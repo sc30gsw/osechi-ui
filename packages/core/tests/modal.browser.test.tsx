@@ -440,6 +440,59 @@ test("a short Modal is as tall as its content, and one taller than the window st
   expect(reached.bottom).toBeLessThanOrEqual(box.bottom);
 });
 
+test("the scrollbar of a Modal's own scroll area is over its header, and one of a scroll area in its body goes under it", async () => {
+  const always = library.ScrollArea.Autosize.withProps({ type: "always" });
+  const lines = (height: number) => {
+    const block = document.createElement("div");
+    block.style.height = `${height}px`;
+    return block;
+  };
+  using page = mounted(true, {
+    scrollAreaComponent: always,
+    get children() {
+      return [
+        createComponent(library.ScrollArea, {
+          type: "always",
+          "data-testid": "inner",
+          style: { height: "200px" },
+          get children() {
+            return lines(600);
+          },
+        }),
+        lines(3000),
+      ];
+    },
+  });
+  await shown(page.host).toBe(true);
+  await atRest();
+  const dialog = content(page.host) as HTMLElement;
+  const header = dialog.querySelector("header") as HTMLElement;
+  const barIn = (root: ParentNode) =>
+    root.querySelector<HTMLElement>(
+      ".osechi-ScrollArea-scrollbar[data-orientation=vertical], .osechi-ScrollAreaAutosize-scrollbar[data-orientation=vertical]",
+    ) as HTMLElement;
+  const inner = dialog.querySelector("[data-testid=inner]") as HTMLElement;
+  const outerBar = [...dialog.querySelectorAll<HTMLElement>("[data-orientation=vertical]")].find(
+    (bar) => bar.className.includes("scrollbar") && !inner.contains(bar),
+  ) as HTMLElement;
+  const isDrawnAt = (bar: HTMLElement, y: number) => {
+    const { left, width } = bar.getBoundingClientRect();
+    return bar.contains(document.elementFromPoint(left + width / 2, y));
+  };
+  const underTheHeader = header.getBoundingClientRect().bottom - 10;
+  await expect.poll(() => isDrawnAt(outerBar, underTheHeader)).toBe(true);
+
+  const innerBar = barIn(inner);
+  await expect
+    .poll(() => isDrawnAt(innerBar, innerBar.getBoundingClientRect().top + 20))
+    .toBe(true);
+  const viewport = header.parentElement?.closest<HTMLElement>("[class*=viewport]") as HTMLElement;
+  viewport.scrollTop = 60;
+  await atRest();
+  expect(innerBar.getBoundingClientRect().top).toBeLessThan(underTheHeader);
+  expect(isDrawnAt(innerBar, underTheHeader)).toBe(false);
+});
+
 test.each([{ lockScroll: false }, { trapFocus: false }])(
   "with %o the overlay takes a press where the page behind has a button, and closes the Modal only while closeOnClickOutside is on",
   async (given) => {

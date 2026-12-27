@@ -15,6 +15,7 @@ const padding = "var(--mb-padding, 1.5rem)";
 
 const styles = stylex.create({
   root: {
+    "--scrollarea-scrollbar-z-index": "initial",
     color: tokens["--osechi-color-muted"],
     fontSize: "0.875rem",
     lineHeight: 1.43,

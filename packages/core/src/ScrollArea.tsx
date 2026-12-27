@@ -180,6 +180,7 @@ const styles = stylex.create({
       default: null,
       [vertical]: "var(--scrollarea-scrollbar-size)",
     },
+    zIndex: "var(--scrollarea-scrollbar-z-index, auto)",
   },
   thumb: {
     backgroundColor: `color-mix(in oklch, ${tokens["--osechi-color-text"]} 15%, transparent)`,

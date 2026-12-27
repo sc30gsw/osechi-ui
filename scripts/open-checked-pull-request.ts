@@ -6,6 +6,7 @@ import { parseArgs } from "node:util";
 import { git } from "#/scripts/git.ts";
 import { type Forge, github, runOnSource, source } from "#/scripts/pull-request-check/forge.ts";
 import { composeBody } from "#/scripts/pull-request-body.ts";
+import { recordedReviewLines } from "#/scripts/review-record.ts";
 import { keptFor } from "#/scripts/pull-request-check/kept.ts";
 import type { PullRequestRecord } from "#/scripts/pull-request-check/record.ts";
 import { summaryProblems, uploadSummary } from "#/scripts/upload-summary.ts";
@@ -59,7 +60,7 @@ async function askedIn(args: string[]): Promise<Asked> {
   if (forge === source && summary === undefined) throw new Refusal(usage);
   const problems = summary === undefined ? [] : summaryProblems(summary);
   if (problems.length > 0) throw new Refusal(`The summary: ${problems.join("\n")}`);
-  const { body, problems: writing } = await composeBody(title, folder);
+  const { body, problems: writing } = await composeBody(title, folder, recordedReviewLines(cwd));
   if (writing.length > 0) throw new Refusal(writing.join("\n"));
   return { forge, base, text: { title, body, summary } };
 }

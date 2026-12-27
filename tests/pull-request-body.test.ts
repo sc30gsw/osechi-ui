@@ -13,7 +13,7 @@ const needed = { "specification.md": "Spec.", "scope.md": "Scope.\n", "verificat
 async function composed(parts: Readonly<Record<string, string>>) {
   let result: Awaited<ReturnType<typeof composeBody>> | undefined;
   await inTemporaryTree(parts, async (root) => {
-    result = await composeBody(title, root, root);
+    result = await composeBody(title, root, []);
   });
   return result;
 }
@@ -77,6 +77,11 @@ test.for([
     "a review line written by hand, since its hash can be one the reviewer never read",
     { "verification.md": "Ran.\n\n- Thermos: no Medium or higher at 0123abc" },
     "verification.md holds a Thermos line. Take it out",
+  ],
+  [
+    "a review line written by hand in the images, which stand in the same section",
+    { "images.md": "- comment-sicko: clean at 0123abc" },
+    "images.md holds a comment-sicko line. Take it out",
   ],
   ["a folder with the name of a part", { "why.md/tabs.txt": "Text." }, "why.md is no part"],
   ["a folder among the parts", { "img/tabs.txt": "Text." }, "img is no part of a body."],

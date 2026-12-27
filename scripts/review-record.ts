@@ -1,15 +1,22 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { git, gitRun } from "#/scripts/git.ts";
+import { dirname, join } from "node:path";
+import { git, gitRun, sharedGitFolder } from "#/scripts/git.ts";
+import { mainRef } from "#/scripts/pull-request-check/base.ts";
 import { type ReviewName, reviewLines } from "#/scripts/pull-request-text.ts";
 
-export const reviewNames = Object.keys(reviewLines) as ReviewName[];
+type JudgedFindings = {
+  readonly fixed: number;
+  readonly followUp: number;
+  readonly dismissed: number;
+};
+export type PassedReview =
+  | { readonly review: "comment-sicko" }
+  | { readonly review: "Thermos"; readonly findings: JudgedFindings };
 
-const recordCommand = "node scripts/record-review.ts";
+const reviewNames = Object.keys(reviewLines) as ReviewName[];
 
-function placeOf(cwd: string, commit: string, review: ReviewName): string {
-  const shared = git(["rev-parse", "--git-common-dir"], { cwd }).trim();
-  return join(resolve(cwd, shared), "reviews", commit, `${review}.md`);
+function placeOf(shared: string, commit: string, review: ReviewName): string {
+  return join(shared, "reviews", commit, `${review}.md`);
 }
 
 export function reviewCheckoutRefusals(cwd: string): string[] {
@@ -27,21 +34,27 @@ export function reviewCheckoutRefusals(cwd: string): string[] {
   ];
 }
 
-export function recordReview(cwd: string, review: ReviewName, counts: string): string {
+function countsOf({ fixed, followUp, dismissed }: JudgedFindings): string {
+  return ` (fixed ${fixed}, follow-up ${followUp}, dismissed ${dismissed})`;
+}
+
+export function recordReview(cwd: string, passed: PassedReview): string {
   const commit = git(["rev-parse", "HEAD"], { cwd }).trim();
-  const line = `${reviewLines[review]}${commit.slice(0, 9)}${counts}`;
-  const place = placeOf(cwd, commit, review);
+  const counts = passed.review === "Thermos" ? countsOf(passed.findings) : "";
+  const line = `${reviewLines[passed.review]}${commit.slice(0, 9)}${counts}`;
+  const place = placeOf(sharedGitFolder(cwd), commit, passed.review);
   mkdirSync(dirname(place), { recursive: true });
   writeFileSync(place, line);
   return line;
 }
 
 export function recordedReviewLines(cwd: string): string[] {
-  const own = ["rev-list", "--first-parent", "HEAD", "^refs/remotes/origin/main"];
-  const commits = gitRun(own, { cwd }).stdout.split("\n").filter(Boolean);
+  const shared = sharedGitFolder(cwd);
+  const own = git(["rev-list", "--first-parent", "HEAD", `^${mainRef}`], { cwd });
+  const commits = own.split("\n").filter(Boolean);
   return reviewNames.flatMap((review) => {
     const place = commits
-      .map((commit) => placeOf(cwd, commit, review))
+      .map((commit) => placeOf(shared, commit, review))
       .find((each) => existsSync(each));
     return place === undefined ? [] : [readFileSync(place, "utf8")];
   });
@@ -52,6 +65,6 @@ export function handWrittenReviewProblems(file: string, prose: readonly string[]
     .filter((review) => prose.some((line) => line.trimStart().startsWith(`- ${review}:`)))
     .map(
       (review) =>
-        `${file} holds a ${review} line. Take it out: the command writes it from the record that ${recordCommand} makes in the checkout of the review, so it names the commit that was read.`,
+        `${file} holds a ${review} line. Take it out: the command writes it from the record that node scripts/record-review.ts makes in the checkout of the review, so it names the commit that was read. When a review passed and this clone has no record of it, make a checkout of the commit it read with scripts/review-checkout.ts and record it there.`,
     );
 }

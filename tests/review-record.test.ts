@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { git as gitIn } from "#/scripts/git.ts";
 import { composeBody } from "#/scripts/pull-request-body.ts";
+import { recordedReviewLines } from "#/scripts/review-record.ts";
 import { title } from "#/tests/pull-request-text-cases.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -43,7 +44,9 @@ async function inReviewedRepository(
     const checkout = join(tree, "checkout");
     git("worktree", "add", "-q", "--detach", checkout, commit("reviewed"));
     const verification = async () =>
-      (await composeBody(title, join(tree, "body"), root)).body.split("## Verification\n\n")[1];
+      (await composeBody(title, join(tree, "body"), recordedReviewLines(root))).body.split(
+        "## Verification\n\n",
+      )[1];
     await run({ root, checkout, commit, verification });
   });
 }
@@ -67,6 +70,9 @@ test("the body names the commit that the review's checkout held, also after late
 
     gitIn(["update-ref", "refs/remotes/origin/main", later], { cwd: root });
     expect(await verification()).toBe("Ran.\n");
+
+    gitIn(["update-ref", "-d", "refs/remotes/origin/main"], { cwd: root });
+    await expect(verification()).rejects.toThrow("origin/main");
   });
 });
 

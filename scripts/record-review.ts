@@ -1,25 +1,42 @@
 import { parseArgs } from "node:util";
-import { recordReview, reviewCheckoutRefusals, reviewNames } from "#/scripts/review-record.ts";
+import {
+  type PassedReview,
+  recordReview,
+  reviewCheckoutRefusals,
+} from "#/scripts/review-record.ts";
 
 const usage =
   "usage: record-review.ts comment-sicko | record-review.ts Thermos --fixed <n> --follow-up <n> --dismissed <n>";
+const count = /^\d+$/;
 
-const { values, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    fixed: { type: "string" },
-    "follow-up": { type: "string" },
-    dismissed: { type: "string" },
-  },
-});
-const review = reviewNames.find((name) => name === positionals[0]);
-const counts = [values.fixed, values["follow-up"], values.dismissed];
-const asked =
-  review === "Thermos"
-    ? counts.every((count) => count !== undefined && /^\d+$/.test(count))
-    : counts.every((count) => count === undefined);
+function passedIn(args: string[]): PassedReview | undefined {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      fixed: { type: "string" },
+      "follow-up": { type: "string" },
+      dismissed: { type: "string" },
+    },
+  });
+  const { fixed = "", "follow-up": followUp = "", dismissed = "" } = values;
+  const counted = [fixed, followUp, dismissed].every((each) => count.test(each));
+  const [review, ...rest] = positionals;
+  if (rest.length > 0) return undefined;
+  if (review === "comment-sicko" && Object.keys(values).length === 0) return { review };
+  if (review !== "Thermos" || !counted) return undefined;
+  return {
+    review,
+    findings: {
+      fixed: Number(fixed),
+      followUp: Number(followUp),
+      dismissed: Number(dismissed),
+    },
+  };
+}
 
-if (review === undefined || positionals.length !== 1 || !asked) {
+const passed = passedIn(process.argv.slice(2));
+if (passed === undefined) {
   process.stderr.write(`${usage}\n`);
   process.exit(2);
 }
@@ -28,7 +45,4 @@ if (refusals.length > 0) {
   process.stderr.write(`${refusals.join("\n")}\n`);
   process.exit(1);
 }
-const [fixed, followUp, dismissed] = counts;
-const judged =
-  review === "Thermos" ? ` (fixed ${fixed}, follow-up ${followUp}, dismissed ${dismissed})` : "";
-process.stdout.write(`${recordReview(process.cwd(), review, judged)}\n`);
+process.stdout.write(`${recordReview(process.cwd(), passed)}\n`);

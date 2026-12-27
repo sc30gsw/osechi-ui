@@ -12,8 +12,8 @@ const shareRepeated = 0.8;
 const repeatedUntilShared: readonly (readonly string[])[] = [
   ["ButtonGroupSection.root", "IconButtonGroupSection.root"],
   ["Checkbox.icon", "Radio.icon"],
-  ["Checkbox.label", "Radio.label", "Switch.label"],
-  ["Checkbox.labelWrapper", "Radio.labelWrapper", "Switch.labelWrapper"],
+  ["Checkbox.label", "Radio.label"],
+  ["Checkbox.labelWrapper", "Radio.labelWrapper"],
   ["Checkbox.root", "Radio.root"],
   ["CheckboxCard.root", "RadioCard.root"],
 ];
@@ -78,7 +78,10 @@ test("two files do not write the same look twice, but for those that still wait 
     `these parts repeat at least ${shareRepeated * 100}% of the smaller one's declarations. Write them once in a <name>-look.ts and join them with ${withSharedLook.name}, as packages/core/src/RadioIndicator.tsx does`,
   ).toEqual([]);
   expect(
-    repeatedUntilShared.filter((waiting) => !pairs.some((pair) => holds(waiting, pair))),
+    repeatedUntilShared.flatMap((waiting) => {
+      const repeating = pairs.filter((pair) => holds(waiting, pair)).flat();
+      return waiting.filter((name) => !repeating.some(({ part }) => part === name));
+    }),
     "these parts no longer repeat each other, so take them out of repeatedUntilShared",
   ).toEqual([]);
 });

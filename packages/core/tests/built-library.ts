@@ -10,7 +10,7 @@ import type * as PartProps from "#/src/part-props.ts";
 import type * as PanelMotion from "#/src/panel-motion.ts";
 import type * as Parts from "#/src/parts.ts";
 import type * as QueryContainer from "#/src/query-container.ts";
-import { withSharedLook } from "#/src/shared-look.ts";
+import { sharedLookCall } from "../../../tests/support/shared-look-call.ts";
 import type * as StableClass from "#/src/stable-class.ts";
 import type * as StyleProps from "#/src/style-props.ts";
 import type { VariableRow, Variables } from "#/src/variables.ts";
@@ -291,12 +291,9 @@ function compiledStylesIn(
   if (imported !== undefined) return compiledStylesIn(parse(imported), variable, where);
   const initializer = initializerOf(source, variable);
   if (initializer !== undefined && ts.isObjectLiteralExpression(initializer)) return [initializer];
-  if (
-    initializer !== undefined &&
-    ts.isCallExpression(initializer) &&
-    initializer.expression.getText() === withSharedLook.name
-  ) {
-    return initializer.arguments.flatMap((given) =>
+  const joined = sharedLookCall(initializer);
+  if (joined !== undefined) {
+    return [joined.look, joined.own].flatMap((given) =>
       compiledStylesIn(source, given.getText(), where),
     );
   }

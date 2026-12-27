@@ -17,7 +17,7 @@ import {
   variantAttribute,
 } from "#/src/color-table.ts";
 import { stableClassPrefix } from "#/src/stable-class.ts";
-import { withSharedLook } from "#/src/shared-look.ts";
+import { sharedLookCall } from "../../../tests/support/shared-look-call.ts";
 import {
   componentPart,
   type ContrastKind,
@@ -234,22 +234,15 @@ function blocksIn(name: string, style: ts.ObjectLiteralExpression): Block[] {
 }
 
 function withTheSharedLook(source: ts.SourceFile, own: Block[]): Block[] {
-  const joined = constantNamed(source, "styles");
-  const [shared] =
-    joined && ts.isCallExpression(joined) && joined.expression.getText() === withSharedLook.name
-      ? joined.arguments
-      : [];
-  if (shared === undefined) return own;
-  const file = ts.isIdentifier(shared) ? importedFrom(shared) : undefined;
-  if (file === undefined) throw new Error(`${shared.getText()} is imported from no file.`);
-  const sharedBlocks = stylexBlocks(parse(file));
-  return own.map(({ name, properties }) => ({
-    name,
-    properties: new Map([
-      ...(sharedBlocks.find((block) => block.name === name)?.properties ?? []),
-      ...properties,
-    ]),
-  }));
+  const look = sharedLookCall(constantNamed(source, "styles"))?.look;
+  if (look === undefined) return own;
+  const file = ts.isIdentifier(look) ? importedFrom(look) : undefined;
+  if (file === undefined) throw new Error(`${look.getText()} is imported from no file.`);
+  const blocks = new Map(stylexBlocks(parse(file)).map((block) => [block.name, block.properties]));
+  for (const { name, properties } of own) {
+    blocks.set(name, new Map([...(blocks.get(name) ?? []), ...properties]));
+  }
+  return [...blocks].map(([name, properties]) => ({ name, properties }));
 }
 
 function stylexBlocks(source: ts.SourceFile): Block[] {

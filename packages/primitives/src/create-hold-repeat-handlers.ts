@@ -96,8 +96,9 @@ export function createHoldRepeatHandlers<E extends Element = Element>(
         down.key = undefined;
         stop();
       };
-      const press = () => {
+      const press = (key?: string) => {
         if (isDisabled(element)) return;
+        down.key = key;
         held.element = element;
         start();
       };
@@ -132,13 +133,13 @@ export function createHoldRepeatHandlers<E extends Element = Element>(
             watchEvents(element, ["keydown"], (event) => {
               if (!isKeyOfHold(event)) return;
               prevent(event);
-              if (event.repeat) return;
-              down.key = physicalKey(event);
-              press();
+              if (!event.repeat) press(physicalKey(event));
             }),
             watchEvents(element, ["keyup"], (event) => {
-              const ends = down.key ? physicalKey(event) === down.key : isKeyOfHold(event);
-              if (ends || (down.key && event.key === "Meta")) release();
+              const ends = down.key
+                ? event.key === "Meta" || physicalKey(event) === down.key
+                : event.key !== "Meta" && isKeyOfHold(event);
+              if (ends) release();
             }),
             watchEvents(element, ["focusout"], ({ relatedTarget }) => {
               if (!isNode(relatedTarget) || !element.contains(relatedTarget)) release();

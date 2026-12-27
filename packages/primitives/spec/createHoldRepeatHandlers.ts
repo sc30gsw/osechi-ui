@@ -302,8 +302,9 @@ export const createHoldRepeatHandlersSpec: PrimitiveSpec = {
             expect(waiting()).toBe(0);
           });
         }
-        const both = { ...repeats, events: ["pointer", "keyboard"], keys: ["Enter"] } as const;
+        const both = { ...repeats, events: ["pointer", "keyboard"] } as const;
         holdable(env, both, ({ element, waiting }) => {
+          key(element, "keydown", "Enter");
           pointerAt(element, "pointerdown");
           key(element, "keyup", "Meta");
           expect(waiting()).toBe(1);

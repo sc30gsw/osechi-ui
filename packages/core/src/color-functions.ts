@@ -528,6 +528,17 @@ function stopOf(given: unknown, theme: OsechiTheme): string | undefined {
   return namesAColor(given, theme) ? getThemeColor(given, theme) : undefined;
 }
 
+export function usableGradientOf(
+  { from, to, deg }: OsechiGradient,
+  theme: OsechiTheme,
+): OsechiGradient {
+  return {
+    ...(namesAColor(from, theme) ? { from } : {}),
+    ...(namesAColor(to, theme) ? { to } : {}),
+    ...(Number.isFinite(deg) ? { deg } : {}),
+  };
+}
+
 const gradientStops = ["from", "to", "deg"] as const;
 
 type GradientStops = { readonly [Stop in (typeof gradientStops)[number]]?: string };

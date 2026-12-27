@@ -1,4 +1,5 @@
 import { isRecord } from "#/src/box-mod.ts";
+import { usableGradientOf } from "#/src/color-functions.ts";
 import { shadePairOf } from "#/src/color-table.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isWritableValue } from "#/src/css-syntax.ts";
@@ -10,10 +11,10 @@ import { isScale } from "#/src/scale.ts";
 import { writableBreakpointsOf } from "#/src/theme-breakpoints.ts";
 import { noTheme } from "#/src/theme-context.ts";
 import { isPaletteOf, primaryPaletteOf } from "#/src/theme-palettes.ts";
-import { writableScalesOf } from "#/src/theme-scales.ts";
+import { scaleOfThemeKey, writableScalesOf } from "#/src/theme-scales.ts";
 
 /**
- * One theme out of several, each over the ones before it. The keys of a scale, of `fontWeights`, `defaultGradient`, `colors`, `headings` and its `sizes`, `breakpoints` and `other` go one by one, and a component's entry in `components` as a whole. `undefined`, a `null` outside `other`, and a value of a wrong type or that CSS cannot hold add nothing, but an entry of `colors` that is no palette hides the one of its name.
+ * One theme out of several, each over the ones before it. The keys of a scale, of `fontWeights`, `defaultGradient`, `colors`, `headings` and its `sizes`, `breakpoints` and `other` go one by one, and a component's entry in `components` as a whole. `undefined` adds nothing, nor does a `null` outside `other`, nor a value that the library cannot use. An entry of `colors` that is no palette hides the one of its name.
  *
  * @public
  */
@@ -44,6 +45,8 @@ const focusRings: Readonly<Record<FocusRing, true>> = { auto: true, always: true
 
 const isBoolean = (value: unknown) => typeof value === "boolean";
 
+const isString = (value: unknown) => typeof value === "string";
+
 const isUsable = new Map<string, (value: unknown) => boolean>([
   ["scale", isScale],
   ["fontFamily", isWritableValue],
@@ -55,10 +58,21 @@ const isUsable = new Map<string, (value: unknown) => boolean>([
   ["focusRing", (value) => typeof value === "string" && Object.hasOwn(focusRings, value)],
   ["fontSmoothing", isBoolean],
   ["autoContrast", isBoolean],
+  ["focusClassName", isString],
+  ["activeClassName", isString],
+  ...[
+    ...Object.keys(scaleOfThemeKey),
+    "fontWeights",
+    "defaultGradient",
+    "headings",
+    "colors",
+    "components",
+    "breakpoints",
+    "other",
+  ].map((key) => [key, isRecord] as const),
 ]);
 
-const isUsableIn = new Map<string, (value: unknown, name: string) => boolean>([
-  ["defaultGradient", (value, name) => (name === "deg" ? Number.isFinite : isWritableValue)(value)],
+const isUsableIn = new Map<string, (value: unknown) => boolean>([
   ["fontWeights", isWritableValue],
   ["headings", isWritableValue],
   ["other", (value) => value !== undefined],
@@ -95,9 +109,7 @@ export function mergeTheme(outer: OsechiTheme, given: OsechiTheme | undefined): 
     const before = Object.hasOwn(outer, key) ? Reflect.get(outer, key) : undefined;
     const kept = isRecord(value)
       ? Object.fromEntries(
-          Object.entries(value).filter(([name, each]) =>
-            (isUsableIn.get(key) ?? isGiven)(each, name),
-          ),
+          Object.entries(value).filter(([, each]) => (isUsableIn.get(key) ?? isGiven)(each)),
         )
       : value;
     Reflect.defineProperty(merged, key, {
@@ -111,9 +123,20 @@ export function mergeTheme(outer: OsechiTheme, given: OsechiTheme | undefined): 
   const ofTheHeadings = { ...headings, ...headingSizesOf(outer, inner).headings };
   const whole =
     Object.keys(ofTheHeadings).length === 0 ? merged : { ...merged, headings: ofTheHeadings };
-  return isGiven(inner.primaryColor) && !namesPrimary(whole)
-    ? { ...whole, primaryColor: outer.primaryColor }
-    : whole;
+  return {
+    ...whole,
+    ...(isGiven(inner.primaryColor) && !namesPrimary(whole)
+      ? { primaryColor: outer.primaryColor }
+      : {}),
+    ...(isRecord(inner.defaultGradient)
+      ? {
+          defaultGradient: {
+            ...outer.defaultGradient,
+            ...usableGradientOf(inner.defaultGradient, whole),
+          },
+        }
+      : {}),
+  };
 }
 
 function namesPrimary(theme: OsechiTheme): boolean {

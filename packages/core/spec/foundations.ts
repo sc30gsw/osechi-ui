@@ -542,6 +542,34 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "a Radio follows a theme's focusRing and focusClassName, and keeps the line of its error under each",
+      about: "prop theme.focusRing",
+      fixture: fixture("OsechiProvider", { theme: { focusRing: "always" } }, [
+        fixture("Radio", { "aria-label": "Tokyo" }),
+        fixture("Radio", { "aria-label": "Osaka", error: true }),
+      ]),
+      assert: ({ container, update }) => {
+        const [plain = container, wrong = container] = container.querySelectorAll("input");
+        const lines = (focusVisible: boolean) =>
+          [plain, wrong].flatMap((radio) => {
+            const atRest = computed(radio, "outline-width");
+            radio.focus({ focusVisible });
+            const focused = computed(radio, "outline-width");
+            radio.blur();
+            return [atRest, focused];
+          });
+        expect(lines(false), "always, a press").toEqual(["0px", "2px", "1px", "2px"]);
+        update({ theme: {} });
+        expect(lines(true), "auto, the keyboard").toEqual(["0px", "2px", "1px", "2px"]);
+        update({ theme: { focusRing: "never" } });
+        expect(lines(true), "never").toEqual(["0px", "0px", "1px", "1px"]);
+        update({ theme: { focusClassName: "own-focus" } });
+        expect(lines(true), "the app's own class").toEqual(["0px", "0px", "1px", "1px"]);
+        expect(plain.classList.contains("own-focus"), "the class").toBe(true);
+      },
+      status: "holds",
+    },
+    {
       says: "a theme's focusClassName is on each part that takes focus in place of the ring, and on no field for text",
       about: "prop theme.focusClassName",
       fixture: fixture("OsechiProvider", { theme: { focusClassName: "own-focus" } }, [

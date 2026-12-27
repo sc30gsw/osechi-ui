@@ -7,9 +7,15 @@ export const snippetDirectory = ".round-trip";
 
 export const runsPerComponent = 50;
 
+export const generatedIdPrefix = "generatedOnTheServer";
+
 const pairedIds = /\b(id|for|aria-controls|aria-labelledby|aria-describedby)="([^"]*)"/g;
 const hydrationKey = /\s(?:data-hk|_hk)=(?:"[^"]*"|[^\s>]*)/g;
 const anchorName = /--ui-anchor-\d+/g;
+const generatedName = new RegExp(
+  String.raw`(?<=\sname=")(?:cl-\d+|${generatedIdPrefix}[0-9A-Za-z]*)(?=")`,
+  "g",
+);
 const containerScope = /(?<=\bsx-[\w-]*)-c(cl-\d+|[0-9A-Za-z]+)-(\d+)(?![\w-])/g;
 
 export function normalised(html: string): string {
@@ -34,6 +40,7 @@ export function normalised(html: string): string {
   return html
     .replace(hydrationKey, "")
     .replace(anchorName, anchored)
+    .replace(generatedName, named)
     .replace(containerScope, (_, scope: string, slot: string) => `-c${scoped(scope)}-${slot}`)
     .replace(
       pairedIds,

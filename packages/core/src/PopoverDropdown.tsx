@@ -25,6 +25,8 @@ const styles = stylex.create({
     "--layer-start-transform": "initial",
     "--popover-radius": "initial",
     "--popover-shadow": "initial",
+    "--osechi-field-fill": "100%",
+    "--osechi-field-shadow": "none",
     backgroundColor: tokens["--osechi-color-overlay"],
     borderColor: tokens["--osechi-color-border"],
     borderRadius: `var(--popover-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-xl"]}))`,

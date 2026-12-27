@@ -99,7 +99,7 @@ const styles = stylex.create({
   },
   closeButton: {
     color: {
-      default: tokens["--osechi-color-text"],
+      default: null,
       [overCloseButtonColor]: "inherit",
     },
     flexShrink: 0,

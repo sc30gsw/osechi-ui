@@ -14,7 +14,7 @@ const rings = stylex.create({
   never: { outlineStyle: "none" },
 });
 
-export type FocusRing = "auto" | keyof typeof rings;
+export type FocusRing = "auto" | "always" | "never";
 
 const ringKeys = Object.keys(styles.width).filter((key) => key !== "$$css");
 

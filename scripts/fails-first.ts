@@ -19,6 +19,7 @@ type Plan =
       readonly kind: "run";
       readonly tests: readonly string[];
       readonly entries?: readonly SpecEntries[];
+      readonly outOfReach?: readonly string[];
       readonly verification: readonly string[];
     };
 
@@ -63,14 +64,18 @@ export function planOf({ files }: Commit, deleted: readonly string[]): Plan {
           : `it changes no test file the check can run: ${reasons.join(", and ")}`,
     };
   }
-  return { kind: "run", tests, verification };
+  return { kind: "run", tests, outOfReach: testsOutOfReachIn(files, deleted), verification };
 }
 
-export function holdsATestOutOfReach({ files }: Commit, deleted: readonly string[]): boolean {
-  return files.some(
+function testsOutOfReachIn(files: readonly string[], deleted: readonly string[]): string[] {
+  return files.filter(
     (path) =>
       !deleted.includes(path) && testsOutOfReach.some((pattern) => matchesGlob(path, pattern)),
   );
+}
+
+export function holdsATestOutOfReach({ files }: Commit, deleted: readonly string[]): boolean {
+  return testsOutOfReachIn(files, deleted).length > 0;
 }
 
 type SpecChange = { readonly modified: readonly string[]; readonly added: readonly string[] };
@@ -270,6 +275,12 @@ export function commitFindingOf(
   return undefined;
 }
 
+function proofOutOfReach({ tests, outOfReach = [] }: RunPlan): string {
+  return outOfReach.length === 0
+    ? ""
+    : ` The check does not run ${outOfReach.join(", ")}. When the proof is there, move the changes to ${tests.join(", ")} into a test commit of their own.`;
+}
+
 export function parentFindingOf(
   named: string,
   plan: RunPlan,
@@ -296,6 +307,6 @@ export function parentFindingOf(
   }
   return {
     kind: "flagged",
-    line: `${named} is a fix with no test that passes at the commit and fails on its parent with only the commit's verification files applied: each of its ${testsIn(plan)} that passes at the commit passes on its parent too, or its file cannot load there, which never counts. Add a test that fails without the fix's change to its sources.`,
+    line: `${named} is a fix with no test that passes at the commit and fails on its parent with only the commit's verification files applied: each of its ${testsIn(plan)} that passes at the commit passes on its parent too, or its file cannot load there, which never counts. Add a test that fails without the fix's change to its sources.${proofOutOfReach(plan)}`,
   };
 }

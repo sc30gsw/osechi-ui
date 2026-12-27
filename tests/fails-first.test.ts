@@ -461,6 +461,32 @@ test(
 );
 
 test(
+  "a flagged fix that also changes an e2e test is told that the check does not run it, and to move its Vitest changes to a commit of their own, but a fix that deletes one is not",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    const e2eTest = "apps/playground/tests/b.e2e.ts";
+    const advice = `The check does not run ${e2eTest}. When the proof is there, move the changes to tests/b.test.ts into a test commit of their own.`;
+    const vacuousTest = testOf({ "a is still broken": "src/a.ts has broken" });
+
+    await inScratchRepository(brokenSources, ({ commit, check, git }) => {
+      const base = commit("test: b", { [e2eTest]: "old\n" });
+      const fix = { "src/b.ts": "new\n", "tests/b.test.ts": vacuousTest };
+      const changed = check(base, commit("fix: b", { ...fix, [e2eTest]: "new\n" }));
+
+      expect(changed).toMatchObject({ status: 1, flagged: ["fix: b"] });
+      expect(changed.stderr).toContain(advice);
+
+      git("reset", "--quiet", "--hard", base);
+      git("rm", "--quiet", e2eTest);
+      const deleted = check(base, commit("fix: b", fix));
+
+      expect(deleted).toMatchObject({ status: 1, flagged: ["fix: b"] });
+      expect(deleted.stderr).not.toContain("The check does not run");
+    });
+  },
+);
+
+test(
   "the check leaves out every commit the default branch holds when it is given that branch, so a stacked branch that merges main is not held to main's own fixes",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {

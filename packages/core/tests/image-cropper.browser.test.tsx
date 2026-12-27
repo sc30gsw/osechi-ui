@@ -501,6 +501,27 @@ test("the controller gives onCropChange the crop that is shown when the app take
   expect(seen).toEqual([[2.05, told, told]]);
 });
 
+test("a real press of Reset, with a zoom that the app takes, calls onCropChange once", async () => {
+  const [zoom, setZoom] = createSignal(3);
+  const onCropChange = vi.fn();
+  const page = await cropper({
+    aspectRatio: 1,
+    withControls: true,
+    get zoom() {
+      return zoom();
+    },
+    onZoomChange: setZoom,
+    onCropChange,
+  });
+  key(page, "ArrowLeft");
+  onCropChange.mockClear();
+  await userEvent.click(page.button("Reset"));
+  await vi.waitFor(() => expect(shownAs(page)).toEqual([1, 0, 0, 1, 0, 0]), { interval: 5 });
+  expect(onCropChange.mock.calls.map(([{ pixels }]) => pixels)).toEqual([
+    { x: 100, y: 0, width: 200, height: 200, rotation: 0 },
+  ]);
+});
+
 test("a setter called as a part that a click mounts settles changes the cropper", async () => {
   const [isOpen, setIsOpen] = createSignal(false);
   const Panel = (props: { controller: Controller }) => {

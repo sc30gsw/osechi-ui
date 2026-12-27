@@ -30,7 +30,7 @@ export type ImageCropperArea = ImageCropperPoint &
 export type ImageCropperCropData = {
   /** The cropped rectangle in pixels of the image file. */
   readonly pixels: ImageCropperArea;
-  /** The cropped rectangle in percent of that box, from 0 to 100. */
+  /** The cropped rectangle in percent of the box around the rotated image, from 0 to 100. */
   readonly percent: ImageCropperArea;
 };
 

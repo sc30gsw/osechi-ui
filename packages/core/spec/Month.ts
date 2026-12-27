@@ -43,6 +43,7 @@ const reference = {
     "monthRow",
     "monthCell",
     "weekNumber",
+    "weekControl",
     "day",
   ],
   variables: ["--wn-size"],
@@ -418,6 +419,7 @@ export const monthSpec: FunctionSpec<typeof reference> = {
       component: "Month",
       reference,
       fixture: untypedMonth,
+      partsElsewhere: ["weekControl"],
       statuses: {
         parts: "holds",
         mod: "holds",

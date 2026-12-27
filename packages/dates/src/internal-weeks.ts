@@ -12,6 +12,11 @@ export function startOfWeek(date: DateStringValue, firstDayOfWeek: DayOfWeek = 1
   return dateStringOf(dateTime.subtract({ days: (dateTime.dayOfWeek - firstDayOfWeek + 7) % 7 }));
 }
 
+export function weekFrom(date: DateStringValue, firstDayOfWeek?: DayOfWeek): Week {
+  const start = startOfWeek(date, firstDayOfWeek);
+  return Array.from({ length: 7 }, (_, day) => addPeriods(start, day, "day"));
+}
+
 export function endOfWeek(date: DateStringValue, firstDayOfWeek?: DayOfWeek): DateStringValue {
   return addPeriods(startOfWeek(date, firstDayOfWeek), 6, "day");
 }
@@ -28,7 +33,7 @@ export function monthWeeks(month: DateStringValue, options: WeekOptions = {}): W
     .filter(
       (first, week) => options.consistentWeeks || week === 0 || isSamePeriod(first, month, "month"),
     )
-    .map((first) => Array.from({ length: 7 }, (_, day) => addPeriods(first, day, "day")));
+    .map((first) => weekFrom(first, options.firstDayOfWeek));
 }
 
 export function weekNumber(week: readonly DateStringValue[]): number | undefined {

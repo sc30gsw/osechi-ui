@@ -199,6 +199,39 @@ describe("the date pickers section in a freshly hydrated page", () => {
     await caption(browser, "QuarterPicker", "The second quarter of 2027 is picked.");
   });
 
+  test("a press on a day or on the number of a week picks the week, and the arrows move among the weeks", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, datePickersSectionId, component);
+    const { group, press, tells } = pickerOf(browser, "weeks");
+    const week = (number: number) =>
+      group.getByRole("button", { name: new RegExp(`^${number}, `) });
+    const picked = () =>
+      group
+        .locator("[data-week-control][data-selected]")
+        .evaluateAll((all) => all.map((control) => control.textContent));
+    await press("5 March 2026");
+    await tells(["2026-03-02", null]);
+    await expect.poll(picked).toEqual(["10"]);
+    await week(13).hover();
+    await expect.poll(() => group.locator("[data-in-range]").count()).toBe(28);
+    await caption(browser, "WeekPicker", "Week 10 is picked, and the pointer is on week 13.");
+    await week(13).click();
+    await tells(["2026-03-02", "2026-03-23"]);
+    await expect.poll(picked).toEqual(["10", "13"]);
+    expect(await week(14).isDisabled()).toBe(true);
+    await hydrated.keyboard.press("ArrowDown");
+    await expect.poll(() => week(15).evaluate((button) => button.matches(":focus"))).toBe(true);
+    await hydrated.keyboard.press("Enter");
+    await tells(["2026-04-06", null]);
+    await caption(
+      browser,
+      "WeekPicker",
+      "The arrow went past week 14, which is off, and Enter started a new range.",
+    );
+  });
+
   test("months are picked from and to, and a year goes on to no months", async ({
     browser,
     hydrated: _hydrated,

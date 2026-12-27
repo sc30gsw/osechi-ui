@@ -8,6 +8,7 @@ export { MonthPicker, type MonthPickerProps } from "#/src/MonthPicker.tsx";
 export { PickerControl, type PickerControlProps } from "#/src/PickerControl.tsx";
 export { QuarterPicker, type QuarterPickerProps } from "#/src/QuarterPicker.tsx";
 export { TimeInput, type TimeInputProps } from "#/src/TimeInput.tsx";
+export { WeekPicker, type WeekPickerProps } from "#/src/WeekPicker.tsx";
 export { WeekdaysRow, type WeekdaysRowProps } from "#/src/WeekdaysRow.tsx";
 export { YearPicker, type YearPickerProps } from "#/src/YearPicker.tsx";
 export { assignTime } from "#/src/assign-time.ts";

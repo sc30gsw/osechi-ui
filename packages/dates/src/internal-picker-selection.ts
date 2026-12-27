@@ -47,12 +47,12 @@ function datesOf(
 export function createPickerSelection(
   props: PickerSettings<DatePickerType> & { readonly type: DatePickerType },
   period: Period,
-  writePreset?: WriteDate,
+  writes: { readonly value?: WriteDate; readonly preset?: WriteDate } = {},
 ) {
   const given = createMemo(() =>
-    props.value === undefined ? undefined : datesOf(props.type, props.value),
+    props.value === undefined ? undefined : datesOf(props.type, props.value, writes.value),
   );
-  const first = () => datesOf(props.type, props.defaultValue);
+  const first = () => datesOf(props.type, props.defaultValue, writes.value);
   const held = createStagedValue<SelectedDates>({
     value: given,
     defaultValue: first,
@@ -112,13 +112,13 @@ export function createPickerSelection(
       const dates = datesOf(
         untrack(() => props.type),
         value,
-        writePreset,
+        writes.preset,
       );
       const [firstDate = null] = [dates.value].flat();
       if (dates.type === "multiple" && firstDate === null) return;
       if (firstDate !== null) calendar.setDate(firstDate);
       calendar.setLevel(level);
-      take({ kind: "preset", selected: dates });
+      take({ kind: "preset", selected: datesOf(dates.type, dates.value, writes.value) });
     },
     marksOf: (date: DateStringValue) => {
       const { autofocus, ...marks } = dateMarks(selection(), date, period);

@@ -7,10 +7,16 @@ import { directionOf, isHeld, jumpOf } from "#/src/internal-arrows.ts";
 import { type DateBounds, isDayDisabled } from "#/src/internal-bounds.ts";
 import { useCalendarLink } from "#/src/internal-calendar-link.tsx";
 import { DateListBody, type StyledPart } from "#/src/internal-date-list.tsx";
-import { dayCommandOf, moveFromDay } from "#/src/internal-day-focus.ts";
-import { givenDay, givenListControl } from "#/src/internal-given-controls.ts";
+import { useDayPicker } from "#/src/internal-day-picker.tsx";
+import { dayCommandOf, moveFromDay, weekCommandOf } from "#/src/internal-day-focus.ts";
+import { givenDay, givenListControl, givenWeek } from "#/src/internal-given-controls.ts";
 import { dateLabel, defaultLabelFormats } from "#/src/internal-labels.ts";
-import { createGroupFocus, type KeyMoves, LevelFocusContext } from "#/src/internal-level-focus.tsx";
+import {
+  createGroupFocus,
+  type FocusedControls,
+  type KeyMoves,
+  LevelFocusContext,
+} from "#/src/internal-level-focus.tsx";
 import { SelectPageContext } from "#/src/internal-level-select.ts";
 import { moveInList } from "#/src/internal-list-focus.ts";
 import { decadeRange } from "#/src/internal-lists.ts";
@@ -23,6 +29,7 @@ import {
   type YearsListSettings,
 } from "#/src/internal-shared-settings.ts";
 import { type ListPartRole, type ShownList, useListOfAYear } from "#/src/internal-shown-list.tsx";
+import { weekFrom } from "#/src/internal-weeks.ts";
 import { invalidDate } from "#/src/internal-values.ts";
 import { Month } from "#/src/Month.tsx";
 import { toDateString } from "#/src/to-date-string.ts";
@@ -172,14 +179,18 @@ function createShownList(
   };
 }
 
-function createDayKeys(props: CalendarPagesProps): KeyMoves<ReturnType<typeof dayCommandOf> & {}> {
+type DayKeys = KeyMoves<ReturnType<typeof dayCommandOf> & {}>;
+
+function createDayKeys(props: CalendarPagesProps): (on: FocusedControls) => DayKeys {
   const calendar = useCalendarLink();
+  const weekControls = useDayPicker()?.weeks;
   const dates = useDatesContext();
-  return {
+  return (on) => ({
     commandOf: (event, isRtl) => {
       const jump = jumpOf(event);
       if (jump !== undefined) return calendar?.hasYearKeys() ? jump : undefined;
       if (isHeld(event)) return undefined;
+      if (on === "weeks") return weekCommandOf(event.key);
       return dayCommandOf({
         key: event.key,
         isShift: event.shiftKey && calendar?.hasYearKeys() === true,
@@ -190,20 +201,25 @@ function createDayKeys(props: CalendarPagesProps): KeyMoves<ReturnType<typeof da
     move: (from, command, pages) => {
       const settings = props.settings;
       const limits = { ...boundsOf(settings), excludeDate: settings.excludeDate };
+      const firstDayOfWeek = dates.getFirstDayOfWeek(settings.firstDayOfWeek);
+      const isOff = (date: DateStringValue) => isDayDisabled(date, limits);
       return moveFromDay(from, command, {
         ...pages,
         ...limits,
-        controls: "days",
-        firstDayOfWeek: dates.getFirstDayOfWeek(settings.firstDayOfWeek),
+        controls: on,
+        firstDayOfWeek,
         consistentWeeks: dates.consistentWeeks,
         hideOutsideDates: settings.hideOutsideDates,
         isDisabled: (date) => {
-          const day = givenDay(date, isDayDisabled(date, limits), settings.getDayProps);
+          if (on === "weeks" && weekControls) {
+            return givenWeek(weekFrom(date, firstDayOfWeek), isOff, weekControls).disabled;
+          }
+          const day = givenDay(date, isOff(date), settings.getDayProps);
           return Boolean(day.disabled || day.hidden);
         },
       });
     },
-  };
+  });
 }
 
 function listKeys(
@@ -286,7 +302,7 @@ export function CalendarPages(props: CalendarPagesProps): JSX.Element {
       { date: props.date, numberOfColumns: pages().length, ...boundsOf(props.settings) },
       props.level,
     );
-  const focusWith = <Command,>(keys: KeyMoves<Command>) =>
+  const focusWith = <Command,>(keys: (on: FocusedControls) => KeyMoves<Command>) =>
     createGroupFocus<Command>({
       level: () => props.level,
       shown: () => ({
@@ -300,21 +316,21 @@ export function CalendarPages(props: CalendarPagesProps): JSX.Element {
       turn: ({ to, showing }, command) =>
         calendar?.show({
           to,
-          period: keys.turnedPeriod?.(command) ?? props.level,
+          period: keys("days").turnedPeriod?.(command) ?? props.level,
           date: showing,
         }),
-      keys: () => keys,
+      keys,
     });
+  const listKeysOf = (level: ListLevel) => {
+    const keys = listKeys(
+      props,
+      createShownList(props, () => level),
+    );
+    return () => keys;
+  };
   const level = untrack(() => props.level);
   const focusOf =
-    level === "month"
-      ? focusWith(createDayKeys(props))
-      : focusWith(
-          listKeys(
-            props,
-            createShownList(props, () => level),
-          ),
-        );
+    level === "month" ? focusWith(createDayKeys(props)) : focusWith(listKeysOf(level));
 
   const locale = () => dates.getLocale(props.settings.locale);
   const labelOf = (page: DateStringValue): JSX.Element => {

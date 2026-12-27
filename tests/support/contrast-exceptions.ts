@@ -180,6 +180,13 @@ export const contrastExceptions: readonly ContrastException[] = [
   ),
   ...excused(
     "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "7"),
+    bothSchemes,
+    componentPart("Day", rootPart, "[data-selected][data-week-hovered]"),
+  ),
+  ...excused(
+    "text",
     paletteToken("primary", "9"),
     paletteToken("primary", "2"),
     ["light"],
@@ -277,6 +284,20 @@ export const contrastExceptions: readonly ContrastException[] = [
     ["light"],
     componentPart("Month", "weekNumber", "default"),
   ),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "6"),
+    bothSchemes,
+    componentPart("Month", "weekNumber", '[data-week="selected"]'),
+  ),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "7"),
+    bothSchemes,
+    componentPart("Month", "weekNumber", '[data-week="selected"][data-week-hovered]'),
+  ),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
   ...excused(
     "text",
@@ -342,6 +363,7 @@ const labelClasses = [
   stableClass("ProgressLabel", "root"),
   stableClass("MiniCalendar", "dayMonth"),
   stableClass("MiniCalendar", "dayNumber"),
+  stableClass("Month", "weekControl"),
 ];
 
 const inactiveText = [

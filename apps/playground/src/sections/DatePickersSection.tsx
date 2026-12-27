@@ -1,5 +1,5 @@
 import type { DateStringValue, QuarterPickerProps } from "@osechi/dates";
-import { DatePicker, MonthPicker, QuarterPicker, YearPicker } from "@osechi/dates";
+import { DatePicker, MonthPicker, QuarterPicker, WeekPicker, YearPicker } from "@osechi/dates";
 import { createSignal, createStore } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
@@ -22,6 +22,7 @@ export function DatePickersSection() {
     days: "",
     stay: "",
     held: "",
+    weeks: "",
     month: "",
     quarters: "",
     laterQuarter: "",
@@ -43,7 +44,7 @@ export function DatePickersSection() {
 
   return (
     <section id={datePickersSectionId} aria-label="Date pickers">
-      <h2>DatePicker, MonthPicker, QuarterPicker and YearPicker</h2>
+      <h2>DatePicker, MonthPicker, QuarterPicker, WeekPicker and YearPicker</h2>
       <div role="group" aria-label={pickerNames.day}>
         <DatePicker
           ref={refOf("DatePicker")}
@@ -99,6 +100,16 @@ export function DatePickersSection() {
           {deselectSetting}
         </label>
         <Told of="held" />
+      </div>
+      <div role="group" aria-label={pickerNames.weeks}>
+        <WeekPicker
+          ref={refOf("WeekPicker")}
+          {...pickersFrom}
+          type="range"
+          getWeekControlProps={(first) => ({ disabled: first === "2026-03-30" })}
+          onChange={tell("weeks")}
+        />
+        <Told of="weeks" />
       </div>
       <div role="group" aria-label={pickerNames.month}>
         <MonthPicker

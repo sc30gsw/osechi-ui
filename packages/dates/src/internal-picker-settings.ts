@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import type { CalendarSettings } from "#/src/internal-calendar-settings.ts";
+import type { GetWeekControlProps } from "#/src/internal-day-picker.tsx";
 import type { GetDateListControlProps } from "#/src/internal-date-list.tsx";
 import type {
   CalendarLevel,
@@ -68,6 +69,11 @@ export type YearsSettings = Omit<
   | "yearLabelFormat"
 >;
 
+export type WeeksSettings = Omit<CalendarSettings, "withWeekNumbers"> & {
+  /** Gives the button of each week its props, such as `disabled` or `aria-label`, from the first day of the week as `YYYY-MM-DD`. They win over the props of the selection. Without `aria-label` a week is named by its number and its first and last day. */
+  getWeekControlProps?: GetWeekControlProps;
+};
+
 type LevelAboveTheDays = Exclude<CalendarLevel, "month">;
 
 export type QuartersSettings = Omit<
@@ -106,6 +112,10 @@ export const quarterSettings = [
   "onQuarterSelect",
   "onQuarterMouseEnter",
 ] as const satisfies readonly (keyof QuartersSettings)[];
+
+export const weekSettings = [
+  "getWeekControlProps",
+] as const satisfies readonly (keyof WeeksSettings)[];
 
 export type PickerPresetPart = "presetsList" | "presetButton";
 

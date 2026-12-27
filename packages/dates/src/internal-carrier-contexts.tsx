@@ -16,7 +16,8 @@ export type MonthPart =
   | "monthTbody"
   | "monthRow"
   | "monthCell"
-  | "weekNumber";
+  | "weekNumber"
+  | "weekControl";
 
 type ListPart<List extends string> = List | `${List}${"Row" | "Cell" | "Control"}`;
 

@@ -7,6 +7,10 @@ import {
   type CalendarSettings,
   createOwnCalendar,
 } from "#/src/internal-calendar-settings.ts";
+import { useDatesContext } from "#/src/dates-provider.tsx";
+import { createWeeks } from "#/src/internal-picked-weeks.ts";
+import { writeStart } from "#/src/internal-selected-dates.ts";
+import { startOfWeek } from "#/src/internal-weeks.ts";
 import type { StyledPart } from "#/src/internal-date-list.tsx";
 import { DayPickerContext } from "#/src/internal-day-picker.tsx";
 import type { QuartersListPart } from "#/src/internal-carrier-contexts.tsx";
@@ -25,14 +29,17 @@ import {
   type PickerSettings,
   quarterSettings,
   type QuartersSettings,
+  weekSettings,
+  type WeeksSettings,
 } from "#/src/internal-picker-settings.ts";
 import type { CalendarLevel, DatePickerType, DateStringValue } from "#/src/types.ts";
 
-type PickedPeriod = "day" | "month" | "quarter" | "year";
+type PickedPeriod = "day" | "week" | "month" | "quarter" | "year";
 
 export type SettingsOfAPicker = CalendarSettings &
   PickerSettings<DatePickerType> &
-  Pick<QuartersSettings, (typeof quarterSettings)[number]> & { readonly type: DatePickerType };
+  Pick<QuartersSettings, (typeof quarterSettings)[number]> &
+  Pick<WeeksSettings, (typeof weekSettings)[number]> & { readonly type: DatePickerType };
 
 export type SettingsOfAQuarterPicker = SettingsOfAPicker &
   Required<Pick<QuartersSettings, "quartersListFormat">>;
@@ -52,6 +59,7 @@ type PickerRootProps = DrawnPicker<Exclude<PickedPeriod, "quarter">> | PickerOfQ
 
 const lowestLevels = {
   day: "month",
+  week: "month",
   month: "year",
   quarter: "year",
   year: "decade",
@@ -68,6 +76,7 @@ const settingsAndChildren = [
   ...calendarSettings,
   ...pickerSettings,
   ...quarterSettings,
+  ...weekSettings,
   "children",
 ] as const;
 
@@ -119,14 +128,19 @@ export function PickerRoot(props: PickerRootProps): JSX.Element {
   const period = untrack(() => props.period);
   const own = createOwnCalendar(props.settings);
   const controller = () => props.settings.controller ?? own;
-  const selection = createPickerSelection(
-    props.settings,
-    period,
-    period === "quarter" ? getQuarterStart : undefined,
-  );
+  const context = useDatesContext();
+  const firstDayOfWeek = () => context.getFirstDayOfWeek(props.settings.firstDayOfWeek);
+  const selection = createPickerSelection(props.settings, period === "week" ? "day" : period, {
+    value:
+      period === "week" ? writeStart((date) => startOfWeek(date, firstDayOfWeek())) : undefined,
+    preset: period === "quarter" ? getQuarterStart : undefined,
+  });
+  const weeks =
+    period === "week" ? createWeeks(props.settings, selection, firstDayOfWeek) : undefined;
   const lowestLevel = lowestLevels[period];
-  const marksOf = (date: DateStringValue, listed: PickedPeriod) => {
+  const marksOf = (date: DateStringValue, listed: "day" | "month" | "year") => {
     if (period === listed) return selection.marksOf(date);
+    if (weeks && listed === "day") return weeks.marksOfDay(date);
     const only = selection.single();
     return { selected: only !== null && isSamePeriod(date, only, listed) };
   };
@@ -138,7 +152,8 @@ export function PickerRoot(props: PickerRootProps): JSX.Element {
       {...given}
       {...pickProps(props.settings, calendarSettings)}
       controller={controller()}
-      minLevel={period === "day" ? props.settings.minLevel : lowestLevel}
+      withWeekNumbers={weeks !== undefined || props.settings.withWeekNumbers}
+      minLevel={lowestLevel === "month" ? props.settings.minLevel : lowestLevel}
       hideOutsideDates={
         props.settings.hideOutsideDates ??
         (props.settings.numberOfColumns !== undefined && props.settings.numberOfColumns !== 1)
@@ -171,12 +186,13 @@ export function PickerRoot(props: PickerRootProps): JSX.Element {
       onMouseLeave={(event) => {
         callHandler(props.root.onMouseLeave, event);
         selection.leave();
+        weeks?.leave();
       }}
     />
   );
 
   return (
-    <DayPickerContext value={period === "day" ? selection : null}>
+    <DayPickerContext value={weeks?.picker ?? (period === "day" ? selection : null)}>
       <ListOfAYearContext value={quarters}>
         <Show when={props.settings.presets} fallback={drawCalendar(props.root)}>
           {(presets) => (

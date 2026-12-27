@@ -46,6 +46,7 @@ export const daysParts = [
   "monthRow",
   "monthCell",
   "weekNumber",
+  "weekControl",
   "day",
 ] as const satisfies readonly MonthPart[];
 

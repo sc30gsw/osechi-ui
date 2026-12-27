@@ -225,6 +225,7 @@ const rootComponents: ReadonlyMap<string, string> = new Map([
   ["Loader", "LoaderRoot"],
   ["MonthPicker", "PickerRoot"],
   ["QuarterPicker", "PickerRoot"],
+  ["WeekPicker", "PickerRoot"],
   ["Title", "TitleRoot"],
   ["YearPicker", "PickerRoot"],
 ]);

@@ -49,12 +49,13 @@ export function InputSuccess<T extends ValidComponent = "p">(
 ): JSX.Element;
 export function InputSuccess(props: InputSuccessProps): JSX.Element;
 export function InputSuccess(rawProps: InputSuccessProps) {
-  const props = withDefaults(defaults, rawProps);
+  const messages = useInputMessages(rawProps);
+  const props = withDefaults(defaults, messages.props);
   const { root } = createParts(inputSuccessVariables, styles, props, {
     keep: ["children", "size"],
     variables: { "input-success-size": ({ size }) => messageSize(size) },
     mod: () => sizeMod(props.size),
-    carried: useInputMessages()?.({ root: "success" }),
+    carried: messages.carry?.({ root: "success" }),
   });
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return <Root {...root}>{props.children}</Root>;

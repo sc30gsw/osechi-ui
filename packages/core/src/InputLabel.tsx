@@ -55,12 +55,13 @@ export function InputLabel<T extends ValidComponent = "label">(
 ): JSX.Element;
 export function InputLabel(props: InputLabelProps): JSX.Element;
 export function InputLabel<T extends ValidComponent = "label">(rawProps: InputLabelProps<T>) {
-  const props = withDefaults(defaults, rawProps);
+  const messages = useInputMessages(rawProps);
+  const props = withDefaults(defaults, messages.props);
   const { root, part } = createParts(inputLabelVariables, styles, props, {
     keep: ["children", "required", "size"],
     variables: { "input-label-size": "size" },
     mod: () => [sizeMod(props.size), { required: props.required }],
-    carried: useInputMessages()?.({ root: "label", required: "required" }),
+    carried: messages.carry?.({ root: "label", required: "required" }),
   });
   const handleMouseDown = (event: MouseEvent) => {
     callHandler("onMouseDown" in root ? root.onMouseDown : undefined, event);

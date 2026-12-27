@@ -43,13 +43,14 @@ const defaults = defaultsOf<InputErrorProps>(inputErrorVariables)({ component: "
 export function InputError<T extends ValidComponent = "p">(props: InputErrorProps<T>): JSX.Element;
 export function InputError(props: InputErrorProps): JSX.Element;
 export function InputError(rawProps: InputErrorProps) {
-  const props = withDefaults(defaults, rawProps);
+  const messages = useInputMessages(rawProps);
+  const props = withDefaults(defaults, messages.props);
   const { root } = createParts(inputErrorVariables, styles, props, {
     keep: ["children", "size"],
     own: { "aria-live": "polite", "aria-atomic": "true" },
     variables: { "input-error-size": ({ size }) => messageSize(size) },
     mod: () => sizeMod(props.size),
-    carried: useInputMessages()?.({ root: "error" }),
+    carried: messages.carry?.({ root: "error" }),
   });
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return <Root {...root}>{props.children}</Root>;

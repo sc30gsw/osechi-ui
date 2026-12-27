@@ -17,4 +17,4 @@ export const editableNames = {
 export const firstDrink = "Sencha leaves";
 export const firstNote = "Hot water\nTwo minutes";
 export const emptyDrink = "No drink yet";
-export const firstCups = "36";
+export const firstCups = "27";

@@ -294,8 +294,8 @@ describe("the text of a pull request", () => {
         "own commits after it change src/a.ts",
       );
       expect(after(changesOf(["src/a.ts"], [["src/a.ts", "AGENTS.md"]]))).toEqual([
-        "The comment-sicko line names 0123abc, but the pull request's own commits after it change src/a.ts, AGENTS.md. Run comment-sicko again on those commits and name the last one.",
-        "The Thermos line names 0123abc, but the pull request's own commits after it change src/a.ts, AGENTS.md. Run Thermos again on those commits and name the last one.",
+        "The comment-sicko line names 0123abc, but the pull request's own commits after it change src/a.ts, AGENTS.md. Those commits were not reviewed, so a newer hash here would be false. Run comment-sicko again on them, run scripts/record-review.ts in the checkout it read, and write the body again.",
+        "The Thermos line names 0123abc, but the pull request's own commits after it change src/a.ts, AGENTS.md. Those commits were not reviewed, so a newer hash here would be false. Run Thermos again on them, run scripts/record-review.ts in the checkout it read, and write the body again.",
       ]);
     },
   );

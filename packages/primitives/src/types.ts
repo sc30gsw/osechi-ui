@@ -77,8 +77,8 @@ export type ListenerOptions = boolean | AddEventListenerOptions;
 /**
  * The pattern a masked value follows. In a string, each character that `tokens` names is a slot for
  * one character it matches, `\\` makes the next character a literal, `?` makes everything after it
- * optional, and any other character is a literal. A field that shows no empty slots ends before an
- * optional literal that no character follows. In a list, a regular expression is a slot and a string
+ * optional, and any other character is a literal. A field that shows no empty slots ends before its
+ * optional part while that holds no character. In a list, a regular expression is a slot and a string
  * is literals.
  */
 export type MaskPattern = string | readonly (string | RegExp)[];
@@ -96,7 +96,8 @@ export type MaskFormat = {
   tokens?: MaskTokens;
   /**
    * What an empty slot shows, `"_"` by default. A longer string gives each position of the mask its
-   * own character, such as `"DD/MM/YYYY"`. `null` and `""` show nothing from the first empty slot on.
+   * own character, such as `"DD/MM/YYYY"`. `null` and `""` show nothing after the value, and a space
+   * for a slot that the value passed over.
    */
   slotChar?: string | null;
 };
@@ -115,14 +116,15 @@ export type MaskOptions = {
   tokens?: MaybeAccessor<MaskTokens | undefined>;
   /**
    * What an empty slot shows, `"_"` by default. A longer string gives each position of the mask its
-   * own character, such as `"DD/MM/YYYY"`. `null` and `""` show nothing from the first empty slot on.
+   * own character, such as `"DD/MM/YYYY"`. `null` and `""` show nothing after the value, and a space
+   * for a slot that the value passed over.
    */
   slotChar?: MaybeAccessor<string | null | undefined>;
   /** Shows the empty slots without focus and without a value too. Default `false`. */
   alwaysShowMask?: MaybeAccessor<boolean | undefined>;
   /**
-   * Shows the empty slots on focus. Default `true`. With `false` they show from the first change
-   * after the focus on, while the field has a value.
+   * Shows the empty slots on focus. Default `true`. With `false` they show with focus only while the
+   * field has a value.
    */
   showMaskOnFocus?: MaybeAccessor<boolean | undefined>;
   /** Clears a value that is not complete when the field loses focus. Default `false`. */
@@ -136,9 +138,12 @@ export type MaskOptions = {
   modify?: (rawValue: string) => Partial<MaskFormat> | undefined;
   /** Changes each character that comes in, once, before its slot tests it. */
   transform?: (char: string) => string;
-  /** Called with the raw value and the shown one, each time a user changes the raw value. */
+  /** Called with the raw value and the shown one, each time a user or `reset` changes the raw value. */
   onChangeRaw?: (rawValue: string, maskedValue: string) => void;
-  /** Called with the shown value and the raw one when a change fills the last required slot. */
+  /**
+   * Called with the text that shows without focus and the raw value when a change fills the last
+   * required slot.
+   */
   onComplete?: (maskedValue: string, rawValue: string) => void;
 };
 

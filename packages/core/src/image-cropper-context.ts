@@ -1,6 +1,7 @@
-import { createContext, useContext } from "solid-js";
+import { createContext } from "solid-js";
 import type { Carrier } from "#/src/carried-styling.ts";
 import type { ImageCropperController, Wiring } from "#/src/create-image-cropper.ts";
+import { requiredContext } from "#/src/parent-context.ts";
 
 export type ImageCropperPart =
   | "viewport"
@@ -26,8 +27,4 @@ type ImageCropperContextValue = {
 
 export const ImageCropperContext = createContext<ImageCropperContextValue | null>(null);
 
-export function useImageCropper(part: string): ImageCropperContextValue {
-  const context = useContext(ImageCropperContext);
-  if (context === null) throw new Error(`${part} must be rendered inside ImageCropper.`);
-  return context;
-}
+export const useImageCropper = requiredContext(ImageCropperContext, "ImageCropper");

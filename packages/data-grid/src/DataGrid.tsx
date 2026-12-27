@@ -19,7 +19,7 @@ import { children, createMemo, For, omit, Show } from "solid-js";
 import { createDataGrid } from "#/src/create-data-grid.ts";
 import { dataGridVariables } from "#/src/DataGrid.variables.ts";
 import { CellContent, HeaderContent } from "#/src/internal-content.tsx";
-import { headerAttributes, isGroup } from "#/src/internal-header.ts";
+import { headerAttributes, headerKey, isGroup } from "#/src/internal-header.ts";
 import { GridColumns } from "#/src/internal-grid-columns.tsx";
 import { GridScroller } from "#/src/internal-grid-scroller.tsx";
 import { RowPropsReadOnce } from "#/src/internal-row-props.tsx";
@@ -181,7 +181,7 @@ const styles = stylex.create({
     borderBlockStartColor: "var(--data-grid-row-border-color)",
     borderBlockStartStyle: "solid",
     borderBlockStartWidth: "var(--data-grid-line-width)",
-    overflowWrap: "anywhere",
+    overflowWrap: "break-word",
     paddingBlock: "var(--data-grid-cell-padding-y)",
     textOverflow: "var(--data-grid-text-overflow)",
     whiteSpace: "var(--data-grid-white-space)",
@@ -373,7 +373,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
               <For each={table().getHeaderGroups()} keyed={(group) => group.id}>
                 {(group) => (
                   <tr>
-                    <For each={group().headers} keyed={(header) => header.id}>
+                    <For each={group().headers} keyed={headerKey}>
                       {(header) => (
                         <th
                           {...part("th")}

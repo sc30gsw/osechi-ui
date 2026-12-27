@@ -146,6 +146,38 @@ test("a control in a header keeps its element while another column is hidden", (
   expect(all("th input")[0]).toBe(input);
 });
 
+test("a control in a group's header keeps its element while the first column of the group is hidden", () => {
+  const store = mount(() =>
+    createDataGrid<Person>({
+      data: people,
+      columns: column.columns([
+        column.group({ id: "person", header: () => <button type="button">Fold</button>, columns }),
+      ]),
+    }),
+  );
+  const { all } = drawn(() => ({ store }));
+  const [button] = all("th button");
+  store.table.getColumn("name")?.toggleVisibility(false);
+  flush();
+  expect(texts(all("th"))).toEqual(["Fold", "Age"]);
+  expect(all("th button")[0]).toBe(button);
+});
+
+test("a group split by a column moved to the start has a header at each of its places", () => {
+  const store = mount(() =>
+    createDataGrid<Person>({
+      data: people,
+      columns: column.columns([
+        column.accessor((person) => person.id, { id: "id", header: "Id" }),
+        column.group({ id: "person", header: "Person", columns }),
+      ]),
+      tableOptions: { initialState: { columnPinning: { start: ["age"], end: [] } } },
+    }),
+  );
+  const { all } = drawn(() => ({ store }));
+  expect(texts(all("th"))).toEqual(["Person", "", "Person", "Age", "Id", "Name"]);
+});
+
 test("a column moved to the start takes its own width with it", () => {
   const { all } = drawn(() => ({
     store: createDataGrid<Person>({
@@ -155,6 +187,7 @@ test("a column moved to the start takes its own width with it", () => {
     }),
   }));
   expect(texts(all("th"))).toEqual(["Age", "Name"]);
+  expect(texts(all("tbody tr:first-child td"))).toEqual(["36", "Ada"]);
   expect(all("th")[0]?.getBoundingClientRect().width).toBe(80);
 });
 
@@ -281,4 +314,55 @@ test("a grid with a height scrolls inside it, in a ScrollArea or by the browser"
   flush();
   expect(height()).toBe(60);
   expect(all(".osechi-ScrollArea-viewport")).toHaveLength(0);
+});
+
+test("a wrapping cell keeps a short word whole beside a long text", () => {
+  const status = [{ id: "a", name: "Processing", age: 1 }];
+  const { all } = drawn(
+    () => ({
+      data: status,
+      columns: column.columns([
+        column.accessor("name", { header: "Status" }),
+        column.accessor((person) => `${person.name} takes some days, `.repeat(8), {
+          id: "note",
+          header: "Note",
+        }),
+      ]),
+      tableLayout: "auto",
+      textOverflow: "wrap",
+    }),
+    300,
+  );
+  const [cell] = all("td");
+  const words = document.createRange();
+  if (cell) words.selectNodeContents(cell);
+  expect(words.getClientRects()).toHaveLength(1);
+});
+
+test("classes, styles and unstyled reach the parts of a row of data", () => {
+  const [unstyled, setUnstyled] = createSignal(false);
+  const { all } = drawn(() =>
+    given({
+      classes: { td: "own-cell", tr: "own-row" },
+      styles: { td: { color: "rgb(1, 2, 3)" }, tr: { color: "rgb(4, 5, 6)" } },
+      unstyled: unstyled(),
+    }),
+  );
+  const parts = () => [...all("tbody tr").slice(0, 1), ...all("tbody td").slice(0, 1)];
+  const read = (property: "className" | "color") =>
+    parts().map((part) =>
+      property === "color" ? getComputedStyle(part).color : part.className.split(" "),
+    );
+  expect(read("color")).toEqual(["rgb(4, 5, 6)", "rgb(1, 2, 3)"]);
+  expect(read("className")).toEqual([
+    expect.arrayContaining(["osechi-DataGrid-tr", "own-row"]),
+    expect.arrayContaining(["osechi-DataGrid-td", "own-cell"]),
+  ]);
+  const styled = parts().map((part) => part.classList.length);
+  setUnstyled(true);
+  flush();
+  expect(read("color")).toEqual(["rgb(4, 5, 6)", "rgb(1, 2, 3)"]);
+  for (const [index, part] of parts().entries()) {
+    expect(part.classList.length).toBeLessThan(styled[index] ?? 0);
+  }
 });

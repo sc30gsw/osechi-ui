@@ -45,6 +45,14 @@ const store = createDataGrid({ data: parts, columns, getRowId: (part) => part.id
 <DataGrid<Part> store={store} />;
 ```
 
+## A cell of your own
+
+Give a column a `cell` template to draw its cells. Take the whole context and read it inside the JSX. The template then runs once, and an input in the cell keeps its element and its focus while its record changes. A template that destructures `row` runs again for each change of the record.
+
+```tsx
+column.accessor("name", { cell: (cell) => <input value={cell.row.original.name} /> });
+```
+
 ## A table you draw yourself
 
 ```tsx

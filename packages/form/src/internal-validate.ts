@@ -107,9 +107,9 @@ export function validateValues<Values>(
   if (typeof validate === "function") {
     return thenOrNow(validate(values), resultOf);
   }
-  const entries = outcomesOf(validate, undefined, { values, resolve, signal }).map(
-    ([path, outcome]) => thenOrNow(outcome, (result): [string, RuleResult] => [path, result]),
-  );
+  const entries = outcomesOf(validate, undefined, { values, resolve, signal })
+    .toSorted(([, left], [, right]) => Number(isThenable(left)) - Number(isThenable(right)))
+    .map(([path, outcome]) => thenOrNow(outcome, (result): [string, RuleResult] => [path, result]));
   return allOrNow(entries, (settled) => resultOf(Object.fromEntries(settled)));
 }
 
@@ -164,7 +164,10 @@ export function validateFieldValue<Values>(
   signal: AbortSignal = new AbortController().signal,
 ): FormFieldValidationResult | Promise<FormFieldValidationResult> {
   if (typeof path !== "string") return { hasError: false, error: null };
-  const rule = typeof validate === "function" ? undefined : ruleForPath(path, validate, values);
+  if (typeof validate === "function") {
+    return thenOrNow(validate(values), (errors) => fieldResultOf(path, resultOf(errors)));
+  }
+  const rule = ruleForPath(path, validate, values);
   if (rule) {
     return thenOrNow(runRule(rule, path, { values, resolve, signal }), fieldOutcomeOf);
   }

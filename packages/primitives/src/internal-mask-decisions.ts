@@ -158,6 +158,17 @@ function reversed(text: string): string {
 
 type TextChange = Selection & { readonly inserted: string };
 
+export function textBefore(
+  view: MaskView,
+  after: string,
+  caret: number,
+  inputType: string,
+): string {
+  const byFillIn = inputType === "" || inputType === "insertReplacementText";
+  const fillsIn = byFillIn && caret === after.length && !after.startsWith(view.display);
+  return fillsIn ? view.masked : view.display;
+}
+
 export function changeBetween(before: string, after: string, caret: number): TextChange {
   const kept = commonStart(reversed(before), reversed(after.slice(caret)));
   const start = commonStart(

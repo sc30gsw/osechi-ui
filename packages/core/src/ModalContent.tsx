@@ -43,8 +43,8 @@ const styles = stylex.create({
     },
     marginBlockStart: {
       default: "var(--modal-y-offset)",
-      "[data-centered]": "auto",
       "[data-full-screen]": 0,
+      "[data-centered]": "auto",
     },
     marginInline: {
       default: "auto",
@@ -60,9 +60,9 @@ const styles = stylex.create({
     },
     opacity: {
       default: "var(--layer-in-opacity, 1)",
+      "[data-hidden]": 0,
       "[data-starting-style]": "var(--layer-out-opacity, 1)",
       "[data-ending-style]": "var(--layer-out-opacity, 1)",
-      "[data-hidden]": 0,
     },
     overflow: "auto",
     overscrollBehavior: "contain",

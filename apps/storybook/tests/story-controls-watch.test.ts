@@ -51,7 +51,7 @@ test(
         });
         const served = async () => {
           const code =
-            (await server.transformRequest(storyControlsModule, { ssr: true }))?.code ?? "";
+            (await server.environments.ssr.transformRequest(storyControlsModule))?.code ?? "";
           return [optionsOfTone.exec(code)?.[1], literalsOfTone.exec(code)?.[1]];
         };
         try {
@@ -123,7 +123,7 @@ test(
         });
         try {
           const code =
-            (await server.transformRequest(storyControlsModule, { ssr: true }))?.code ?? "";
+            (await server.environments.ssr.transformRequest(storyControlsModule))?.code ?? "";
           const tone = /"Probe":\{"tone":(\{.*?\}\}\})/.exec(code)?.[1] ?? "";
           expect(JSON.parse(tone)).toMatchObject({
             description: "How loud it speaks.",

@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, dirname, join, relative } from "node:path";
+import { basename, join, relative } from "node:path";
 import { createComponent, renderToString } from "@solidjs/web";
 import type { Component } from "solid-js";
 import { definedVariables } from "#/build-pipeline.mjs";
@@ -260,41 +260,15 @@ function keyOf(property: ts.ObjectLiteralElementLike, where: string): string {
   throw new Error(`${where}: write every key of the compiled styles as a name or a string.`);
 }
 
-function importedFrom(source: ts.SourceFile, local: string) {
-  return source.statements
-    .filter(ts.isImportDeclaration)
-    .flatMap(({ importClause, moduleSpecifier }) => {
-      const named = importClause?.namedBindings;
-      if (named === undefined || !ts.isNamedImports(named)) return [];
-      if (!ts.isStringLiteral(moduleSpecifier)) return [];
-      const { text: file } = moduleSpecifier;
-      return named.elements
-        .filter(({ name }) => name.text === local)
-        .map(({ name, propertyName }) => ({
-          file,
-          name: (propertyName ?? name).text,
-        }));
-    })
-    .at(0);
-}
-
-function compiledStylesIn(
-  file: string,
-  variable: string,
-  where: string,
-): ts.ObjectLiteralExpression {
-  const source = parse(file);
-  const shared = importedFrom(source, variable);
-  if (shared !== undefined) {
-    return compiledStylesIn(join(dirname(file), shared.file), shared.name, where);
-  }
+function compiledStylesOf(name: string, where: string): ts.ObjectLiteralExpression {
+  const source = parse(builtFileOf(name));
   const initializer = source.statements
     .filter(ts.isVariableStatement)
     .flatMap((statement) => [...statement.declarationList.declarations])
-    .find((declaration) => declaration.name.getText() === variable)?.initializer;
+    .find((declaration) => declaration.name.getText() === compiledStylesVariable)?.initializer;
   if (!initializer || !ts.isObjectLiteralExpression(initializer)) {
     throw new Error(
-      `${where}: compile the styles to \`const ${compiledStylesVariable} = { ... }\`, or import them as \`${compiledStylesVariable}\` from the module that does.`,
+      `${where}: compile the styles to \`const ${compiledStylesVariable} = { ... }\`.`,
     );
   }
   return initializer;
@@ -315,16 +289,14 @@ function classesIn(entry: ts.ObjectLiteralElementLike, where: string): string[] 
 export function compiledClassesOf(name: string): Record<string, string[]> {
   const where = relative(repositoryRoot, builtFileOf(name));
   return Object.fromEntries(
-    compiledStylesIn(builtFileOf(name), compiledStylesVariable, where).properties.map(
-      (part): [string, string[]] => {
-        if (!ts.isPropertyAssignment(part) || !ts.isObjectLiteralExpression(part.initializer)) {
-          throw new Error(`${where}: compile ${part.getText()} to an object of class names.`);
-        }
-        return [
-          keyOf(part, where),
-          part.initializer.properties.flatMap((entry) => classesIn(entry, where)),
-        ];
-      },
-    ),
+    compiledStylesOf(name, where).properties.map((part): [string, string[]] => {
+      if (!ts.isPropertyAssignment(part) || !ts.isObjectLiteralExpression(part.initializer)) {
+        throw new Error(`${where}: compile ${part.getText()} to an object of class names.`);
+      }
+      return [
+        keyOf(part, where),
+        part.initializer.properties.flatMap((entry) => classesIn(entry, where)),
+      ];
+    }),
   );
 }

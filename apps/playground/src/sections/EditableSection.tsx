@@ -6,6 +6,7 @@ import {
   editableNames,
   editableSectionId,
   emptyDrink,
+  firstCups,
   firstDrink,
   firstNote,
 } from "#/src/sections/editable-setups.ts";
@@ -16,6 +17,10 @@ export function EditableSection() {
   const [on, setOn] = createSignal<readonly (typeof switches)[number][]>([]);
   const [told, setTold] = createSignal("");
   const given = (name: (typeof switches)[number]) => on().includes(name);
+  const [cups, setCups] = createSignal(firstCups);
+  const [counting, setCounting] = createSignal(false);
+  const [soldOut, setSoldOut] = createSignal(false);
+  let order: HTMLButtonElement | undefined;
   const drink = createEditable({
     defaultValue: firstDrink,
     activationMode: () => (given("dblclick") ? "dblclick" : "focus"),
@@ -60,13 +65,52 @@ export function EditableSection() {
       <Editable
         multiline
         autosize
+        minRows={2}
+        maxRows={6}
         defaultValue={firstNote}
+        defaultEditing={false}
+        activationMode="click"
+        submitMode="both"
+        selectOnFocus
+        onValueCommit={(value) => setTold(`Submitted: ${value}`)}
+        onValueRevert={(value) => setTold(`Cancelled: ${value}`)}
         aria-label={editableNames.note}
         style={{ width: "20rem" }}
       >
         <Editable.Preview />
         <Editable.Textarea ref={refOf("EditableTextarea")} />
       </Editable>
+      <form onSubmit={(event) => event.preventDefault()}>
+        <Editable
+          aria-label={editableNames.cups}
+          name="cups"
+          required
+          maxLength={3}
+          value={cups()}
+          onChange={(value) => setCups(value.replaceAll(/[^0-9]/g, ""))}
+          editing={counting()}
+          onEditingChange={(editing) => setCounting(editing)}
+          disabled={soldOut()}
+          readOnly={given("locked")}
+          finalFocusRef={() => order}
+        />{" "}
+        <button
+          type="submit"
+          ref={(element) => {
+            order = element;
+          }}
+        >
+          {editableNames.order}
+        </button>
+        <label>
+          <input
+            type="checkbox"
+            checked={soldOut()}
+            onChange={(event) => setSoldOut(event.currentTarget.checked)}
+          />
+          {editableNames.soldOut}
+        </label>
+      </form>
       <div role="group" aria-label={editableNames.settings}>
         <For each={switches}>
           {(name) => (

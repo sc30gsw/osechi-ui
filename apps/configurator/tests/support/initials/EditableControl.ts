@@ -1,1 +1,1 @@
-export const EditableControl = { children: "Content" };
+export const EditableControl = {};

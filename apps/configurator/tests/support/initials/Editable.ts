@@ -1,1 +1,1 @@
-export const Editable = { "aria-label": "Title", defaultValue: "Green tea" };
+export const Editable = { "aria-label": "Drink", defaultValue: "Green tea" };

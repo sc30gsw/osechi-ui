@@ -1,1 +1,1 @@
-export const EditableSubmitTrigger = {};
+export const EditableSubmitTrigger = { children: "Save" };

@@ -1,1 +1,1 @@
-export const EditableEditTrigger = {};
+export const EditableEditTrigger = { children: "Edit" };

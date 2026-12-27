@@ -4,6 +4,7 @@ import {
   editableNames,
   editableSectionId,
   emptyDrink,
+  firstCups,
   firstDrink,
 } from "#/src/sections/editable-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
@@ -25,6 +26,8 @@ const partsOf = (page: ReturnType<typeof playwrightPage>) => {
     preview: (text: string) => button(`${editableNames.label} ${text}`),
     note: section.getByRole("button", { name: new RegExp(`^${editableNames.note} `) }),
     field: section.getByRole("textbox", { name: editableNames.label, exact: true }),
+    cups: (text: string) => button(`${editableNames.cups} ${text}`),
+    cupsField: section.getByRole("textbox", { name: editableNames.cups, exact: true }),
     noteField: section.getByRole("textbox", { name: editableNames.note, exact: true }),
     button,
     told: () => told.textContent(),
@@ -114,15 +117,15 @@ describe("the editable on a freshly hydrated page", () => {
     await noteField.waitFor();
     await caption(browser, component, "Before: the note has two lines.");
     const twoLines = await height();
-    await keys.type("One");
-    for (const line of ["Two", "Three", "Four"]) {
+    await keys.type("Warm the pot");
+    for (const line of ["Add the leaves", "Pour", "Wait"]) {
       await keys.press("Enter");
       await keys.type(line);
     }
     await expect.poll(height).toBeGreaterThan(twoLines);
     await caption(browser, component, "After four lines: Enter adds a line, and the field grows.");
     await keys.press("Control+Enter");
-    await expect.poll(() => note.textContent()).toBe("One\nTwo\nThree\nFour");
+    await expect.poll(() => note.textContent()).toBe("Warm the pot\nAdd the leaves\nPour\nWait");
     await caption(browser, component, "After Ctrl+Enter: submitted.");
   });
 
@@ -158,5 +161,33 @@ describe("the editable on a freshly hydrated page", () => {
     await text(firstDrink).click();
     expect(await field.count()).toBe(0);
     await caption(browser, component, "Read-only: neither the text nor Edit starts an edit.");
+  });
+
+  test("a text that the app holds takes only what the app takes, gives the focus to the app's button, and is not edited while disabled", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, editableSectionId, component);
+    const { button, cups, cupsField, keys, setting } = partsOf(playwrightPage(hydrated));
+
+    await cups(firstCups).click();
+    await cupsField.waitFor();
+    await caption(browser, component, "Before: the app holds the number of cups.");
+    await keys.type("1a2");
+    await expect.poll(() => cupsField.inputValue()).toBe("12");
+    await caption(browser, component, "After typing 1a2: the app takes the digits.");
+    await keys.press("Enter");
+    await cups("12").waitFor();
+    await expect
+      .poll(() =>
+        button(editableNames.order).evaluate((element) => element === document.activeElement),
+      )
+      .toBe(true);
+    await caption(browser, component, "After Enter: the app's button has the focus.");
+    await setting(editableNames.soldOut).check();
+    await expect.poll(() => cups("12").getAttribute("aria-disabled")).toBe("true");
+    await cups("12").click({ force: true });
+    expect(await cupsField.count()).toBe(0);
+    await caption(browser, component, "Disabled: a press edits nothing.");
   });
 });

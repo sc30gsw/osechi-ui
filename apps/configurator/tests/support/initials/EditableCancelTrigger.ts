@@ -1,1 +1,1 @@
-export const EditableCancelTrigger = {};
+export const EditableCancelTrigger = { children: "Cancel" };

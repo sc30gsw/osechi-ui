@@ -12,7 +12,7 @@ const steps: Readonly<Record<string, string>> = {
   press_edit: "you press the edit button",
   tab_to_trigger: "you tab to a button beside the field",
   tab_to_field: "you go back to the field",
-  leave: "you leave it",
+  leave: "you move the focus out of it",
   key_enter: "you press Enter in the field",
   key_escape: "you press Escape in the field",
   press_submit: "you press the submit button",

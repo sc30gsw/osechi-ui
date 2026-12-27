@@ -229,7 +229,7 @@ export type OsechiTheme = {
   scale?: number | null;
   /** The cursor over an element that a press acts on: `pointer` unless given. A `Dropzone` keeps `pointer`. */
   cursorType?: "default" | "pointer" | null;
-  /** The opacity of a disabled part, from 0 to 1: 0.5 unless given. */
+  /** The opacity of a disabled part, from 0 to 1: 0.5 unless given. A disabled `Dropzone` does not fade. */
   disabledOpacity?: number | null;
   /** When a part that takes focus shows its ring: `auto`, unless given, at the keyboard's focus, `always` at every focus, a press included, and `never` at none. A field for text and a `ScrollArea` keep their own. Give `never` only with another mark of the focus, or a user of the keyboard cannot see where they are. */
   focusRing?: FocusRing | null;

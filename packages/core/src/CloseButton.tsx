@@ -22,6 +22,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { raised } from "#/src/raised.stylex.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
@@ -53,17 +54,21 @@ const styles = stylex.create({
     appearance: "none",
     backgroundColor: {
       default: "transparent",
-      '[data-variant="subtle"]': tokens["--osechi-color-default"],
+      '[data-variant="subtle"]': tokens["--osechi-color-raised"],
       '[data-variant="subtle"]:hover:not(:disabled, [data-disabled])': {
         default: null,
-        "@media (hover: hover)": tokens["--osechi-color-default-hover"],
+        "@media (hover: hover)": tokens["--osechi-color-raised-hover"],
       },
       '[data-variant="subtle"]:active:not(:disabled, [data-disabled])':
-        tokens["--osechi-color-default-hover"],
+        tokens["--osechi-color-raised-hover"],
     },
     borderStyle: "none",
     borderWidth: 0,
     boxSizing: "border-box",
+    boxShadow: {
+      default: null,
+      '[data-variant="subtle"]': raised.shadow,
+    },
     borderRadius: `var(--cb-radius, var(${defaultRadius.property}, 9999px))`,
     color: {
       default: tokens["--osechi-color-text"],

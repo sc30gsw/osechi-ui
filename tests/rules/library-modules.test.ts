@@ -672,6 +672,7 @@ function valuesByCondition(node: ts.Expression | undefined): Readonly<Record<str
 }
 
 const focusWithNoError = ":focus-visible:not(:user-invalid, [data-error]";
+const errorStates = [":user-invalid", "[data-error]"];
 const thinLines = ['"1px"', "inlineControlLengths.border"];
 
 function isTheLineOfAField(outlines: ReadonlyMap<string, ts.Expression>): boolean {
@@ -709,7 +710,10 @@ function areWidthsOfAField(
     resting === '"0px"' &&
     (focus === undefined || given[focus] === "focusRing.width") &&
     others.length > 0 &&
-    others.every(([, value]) => lines.includes(value.replace(/\s+/g, "").replace(",}", "}")))
+    others.every(
+      ([when, value]) =>
+        errorStates.includes(when) && lines.includes(value.replace(/\s+/g, "").replace(",}", "}")),
+    )
   );
 }
 
@@ -861,6 +865,12 @@ test.each([
   [
     "a ring of its own width at every focus",
     'outlineWidth: { default: "0px", ":focus": "3px", "[data-error]": "1px" }',
+    1,
+  ],
+  ["a thin ring at every focus", 'outlineWidth: { default: "0px", ":focus": "1px" }', 1],
+  [
+    "a thin ring at the keyboard's focus",
+    'outlineWidth: { default: "0px", ":focus-visible": inlineControlLengths.border }',
     1,
   ],
   ["the whole ring", theRing, 0],

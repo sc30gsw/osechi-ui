@@ -55,7 +55,7 @@ export function ScrollAreaSection() {
           viewportRef={(element) => (viewport = element)}
           viewportProps={{ role: "region", "aria-label": "Releases" }}
           startScrollPosition={position()}
-          onScrollPositionChange={setPosition}
+          onScrollPositionChange={(next) => setPosition(next)}
           onTopReached={() => setEdge("top")}
           onBottomReached={() => setEdge("bottom")}
           onLeftReached={() => setEdge("left")}

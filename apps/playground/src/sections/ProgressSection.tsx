@@ -5,7 +5,7 @@ import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
 const toggles = [
   "Fill 80%",
-  "Striped",
+  "Shine",
   "Animated",
   "Large",
   "Small corners",
@@ -36,7 +36,7 @@ export function ProgressSection() {
           data-testid="progress-upload"
           aria-label="Upload"
           value={has("Fill 80%") ? 80 : 40}
-          striped={has("Striped")}
+          shine={has("Shine")}
           animated={has("Animated")}
           size={has("Large") ? "xl" : undefined}
           radius={has("Small corners") ? "xs" : undefined}

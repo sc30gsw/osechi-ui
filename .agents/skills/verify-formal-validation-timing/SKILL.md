@@ -41,7 +41,7 @@ node scripts/run-skill-checks.ts verify-formal-validation-timing
 - `submitting` holds while any submit is in flight, and returns to false.
 - After a list change, a result writes only on a row it judged, and nothing for a removed or replaced row.
 - A form result keeps the errors of a row inserted or replaced while it ran.
-- A debounced validation waits on the row it was set for. While it waits, no validation of that field is in flight and no result of an earlier one is shown. While it waits, no validation of that field is in flight and no result of an earlier one is shown.
+- A debounced validation waits on the row it was set for. While it waits, no validation of that field is in flight and no result of an earlier one is shown.
 
 ## Assumptions
 
@@ -56,6 +56,5 @@ node scripts/run-skill-checks.ts verify-formal-validation-timing
 - The values a submit hands over, which the submit browser test checks.
 - Which callers `createAnswers` in `packages/form/src/internal-submissions.ts` moves to a newer validation. The replay restates that step, and the kernel holds no callers. `packages/form/tests/create-form-async.browser.test.ts` checks it for older validations and across a reset, and `packages/form/tests/create-form-submit.browser.test.tsx` for a submit, a handler that throws or validates again, a rule that validates and a rule that throws at once.
 - How `createForm` and `createRuns` compose several list changes and stop the run of a removed row, which `packages/form/tests/create-form-list-validation.browser.test.ts` checks.
-- A validation of the list itself, or of what holds it, which a list change drops. `packages/form/tests/create-form-list-validation.browser.test.ts` checks it.
-- A validation of the list itself, or of what holds it, which a list change drops. `packages/form/tests/create-form-list-validation.browser.test.ts` checks it.
+- A validation of the list itself, or of what holds it, whose run in flight a list change drops and whose wait it keeps. `packages/form/tests/create-form-list-validation.browser.test.ts` checks it.
 - A list inside a list, and a list changed by `setValues` or `setFieldValue`.

@@ -159,8 +159,8 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * `insertListItem`, `removeListItem`, `reorderListItem` and `replaceListItem` move a validation in
  * flight, or one waiting on `validateDebounce`, with its rows: each error lands on the row it
  * judged. A replaced row is a new row. The errors, the touched state and the waiting validation of
- * a removed or replaced row go, and its `validateField` resolves with `superseded: true`, as does
- * one of the list itself or of what holds it. A row put in after `validate()` started keeps its
+ * a removed or replaced row go, and its `validateField` resolves with `superseded: true`. So does
+ * one in flight of the list itself or of what holds it, while one that waits still runs. A row put in after `validate()` started keeps its
  * errors. A list command also clears the error of the list, unless `clearInputErrorOnChange` is
  * `false`, or runs the rule of the list when it has one and `validateInputOnChange` names it. The
  * errors `validate()` resolves with and `onSubmit` hands `handleFailure` keep the paths they were
@@ -357,20 +357,17 @@ export function createForm<Values extends object, TransformedValues>(
     return answers.pending()?.then(told, told) ?? result;
   };
 
-  const judgeField = (path: string, clears: boolean) =>
+  const validateField = (path: string) =>
     runs.run<FormFieldValidationResult, FormFieldValidationResult>({
       scope: path,
-      start: (signal) => {
-        const outcome = validateFieldValue(
+      start: (signal) =>
+        validateFieldValue(
           path,
           options.validate,
           state().values,
           options.resolveValidationError,
           signal,
-        );
-        if (clears && isThenable(outcome)) setFieldError(path, null);
-        return outcome;
-      },
+        ),
       current: (result, follow) => {
         const at = follow(path);
         if (at !== undefined) setFieldError(at, result.error);
@@ -379,22 +376,22 @@ export function createForm<Values extends object, TransformedValues>(
       superseded: () => afterForm({ ...supersededField }),
     });
 
-  const validateField = (path: string) => judgeField(path, false);
-
   const scheduleField = (path: string) => {
     if (runs.disposed()) return;
     clearTimer(path);
+    setFieldError(path, null);
     const delay = options.validateDebounce ?? 0;
     if (delay <= 0) {
-      void judgeField(path, true);
+      void validateField(path);
       return;
     }
     runs.wait(path);
-    setFieldError(path, null);
     const timer: Timer = {
       path,
       handle: setTimeout(() => {
-        if (advance({ kind: "fire", path: timer.path })) void judgeField(timer.path, true);
+        if (!advance({ kind: "fire", path: timer.path })) return;
+        setFieldError(timer.path, null);
+        void validateField(timer.path);
       }, delay),
     };
     timers.set(path, timer);
@@ -496,9 +493,9 @@ export function createForm<Values extends object, TransformedValues>(
       { at: ["values", ...path.split(".")], slots: slotsAfter(operation, length) },
     );
     const follow = followRows(path, operation, length);
-    const scopes: Follow = (key) => (isAtOrUnder(path, key) ? undefined : follow(key));
-    moveTimers(scopes);
-    runs.move(follow, unjudgedRow(path, operation, length), scopes);
+    const running: Follow = (key) => (isAtOrUnder(path, key) ? undefined : follow(key));
+    moveTimers(follow);
+    runs.move(follow, unjudgedRow(path, operation, length), running, follow);
     if (!validates && clearsErrorOnChange()) setFieldError(path, null);
     valuesChanged(previous);
     watchers.notifyChanged(previous, values);

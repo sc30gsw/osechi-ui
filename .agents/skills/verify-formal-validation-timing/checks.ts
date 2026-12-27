@@ -81,7 +81,7 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: "      return { timing: moved(timing, event.follow), current: true };",
+          replace: "      return { timing: moved(timing, event.fields, event.waiting), current: true };",
           with: "      return { timing, current: true };",
         },
       ],
@@ -98,7 +98,7 @@ export default skillChecks({
       edits: [
         {
           file: lists,
-          replace: "  return { ...unjudged, ...followedKeys(judged, follow) };",
+          replace: "  return { ...kept, ...followedKeys(judged, follow) };",
           with: "  return followedKeys(judged, follow);",
         },
       ],

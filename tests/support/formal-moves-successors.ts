@@ -222,7 +222,7 @@ export function validationMovesSuccessors(vars: Vars, step = timingAfter): Succe
 
   const moved = (label: string, operation: ListOperation<number>): Successor => {
     const follow = followRows(list, operation, rows.length);
-    const next = stepped(timing, { kind: "move", follow });
+    const next = stepped(timing, { kind: "move", fields: follow, waiting: follow });
     const values: unknown = changeListAt(list, operation, { [list]: rows });
     const placed = numbersIn((values as Vars)[list], where);
     const unjudged = unjudgedRow(list, operation, rows.length);

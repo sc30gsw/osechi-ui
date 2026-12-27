@@ -39,7 +39,11 @@ function Profile() {
 
 A list command moves touched state with the items, as it moves errors: after `removeListItem("items", 0)` the touched state of `items.1` is that of `items.0`.
 
-A list command also moves a validation in flight with its rows, so each error lands on the row it judged. A replaced row is a new row: the errors, the touched state and the validation of the one before go, as those of a removed row do. A validation of the list itself, or of an object that holds it, is dropped. `validate()` and `handleFailure` get the errors at the paths they were judged at, and `form.errors` holds them at the new paths. The reference drops a validation in flight of a row that moved, and the errors of a `validate()` in flight across a list command.
+A list command also moves a validation in flight with its rows, so each error lands on the row it judged. A replaced row is a new row: the errors, the touched state and the validation of the one before go, as those of a removed row do. A validation in flight of the list itself, or of an object that holds it, is dropped. One that waits still runs, on the values it then finds; the reference drops it. `validate()` and `handleFailure` get the errors at the paths they were judged at, and `form.errors` holds them at the new paths. The reference drops a validation in flight of a row that moved, and the errors of a `validate()` in flight across a list command.
+
+`validate()` in flight across a list command still lands what it judged, the error of the list itself included.
+
+`validateField` and `isValid` of an object or a list run its `formRootRule` alone, or else only the rules inside it. A `formRootRule` runs whatever its value is, also when that is `undefined`.
 
 A list command clears the error of the list itself unless `clearInputErrorOnChange` is `false`. When the list has a rule of its own, a function or a `formRootRule`, and `validateInputOnChange` is `true` or names the list, the command runs that rule instead.
 

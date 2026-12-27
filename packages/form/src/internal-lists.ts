@@ -171,10 +171,10 @@ export function landedErrors<Value>(
   shown: Readonly<Record<string, Value>>,
   judged: Readonly<Record<string, Value>>,
   follow: Follow,
-  inserted: readonly string[],
+  unjudgedRows: readonly string[],
 ): Record<string, Value> {
-  const unjudged = followedKeys(shown, (key) =>
-    inserted.some((row) => isAtOrUnder(key, row)) ? key : undefined,
+  const kept = followedKeys(shown, (key) =>
+    unjudgedRows.some((row) => isAtOrUnder(key, row)) ? key : undefined,
   );
-  return { ...unjudged, ...followedKeys(judged, follow) };
+  return { ...kept, ...followedKeys(judged, follow) };
 }

@@ -282,7 +282,7 @@ describe("the rule of the list itself", () => {
   }) =>
     mount(() =>
       createForm({
-        initialValues: { jobs: [{ title: "" }] },
+        initialValues: { jobs: [{ title: "" }, { title: "" }] },
         initialErrors: { jobs: "old", "jobs.0.title": "row", name: "beside" },
         validate: {
           jobs: {
@@ -295,21 +295,20 @@ describe("the rule of the list itself", () => {
     );
   const row = { "jobs.0.title": "row", name: "beside" };
 
-  test("each list command clears the error of the list, and no other", () => {
-    for (const change of [
-      (form: ReturnType<typeof listForm>) => {
-        form.insertListItem("jobs", { title: "" });
-      },
-      (form: ReturnType<typeof listForm>) => {
-        form.reorderListItem("jobs", { from: 0, to: 0 });
-      },
-    ]) {
+  test.for(["insert", "remove", "reorder", "replace"] as const)(
+    "%s clears the error of the list, and none beside it",
+    (command) => {
       const form = listForm({});
-      change(form);
+
+      if (command === "insert") form.insertListItem("jobs", { title: "" });
+      if (command === "remove") form.removeListItem("jobs", 1);
+      if (command === "reorder") form.reorderListItem("jobs", { from: 0, to: 0 });
+      if (command === "replace") form.replaceListItem("jobs", 1, { title: "" });
       flush();
+
       expect({ ...form.errors }).toStrictEqual(row);
-    }
-  });
+    },
+  );
 
   test("a command keeps the error of the list when clearInputErrorOnChange is false", () => {
     const form = listForm({ clearInputErrorOnChange: false });
@@ -324,6 +323,7 @@ describe("the rule of the list itself", () => {
     const form = listForm({ validateInputOnChange: ["jobs"] });
 
     form.removeListItem("jobs", 0);
+    form.removeListItem("jobs", 0);
     flush();
     expect({ ...form.errors }).toStrictEqual({ jobs: "Add a job", name: "beside" });
 
@@ -337,6 +337,7 @@ describe("the rule of the list itself", () => {
     const form = listForm({ validateInputOnChange: ["jobs"], validateDebounce: 100 });
 
     form.removeListItem("jobs", 0);
+    form.removeListItem("jobs", 0);
     flush();
     expect({ ...form.errors }).toStrictEqual({ name: "beside" });
     expect(form.isValidating("jobs")).toBe(true);
@@ -345,6 +346,35 @@ describe("the rule of the list itself", () => {
     flush();
     expect({ ...form.errors }).toStrictEqual({ jobs: "Add a job", name: "beside" });
     expect(form.isValidating("jobs")).toBe(false);
+    vi.useRealTimers();
+  });
+
+  test("a command leaves the wait of what holds the list, whose rule then reads the changed list", () => {
+    vi.useFakeTimers();
+    const judged: unknown[] = [];
+    const form = mount(() =>
+      createForm({
+        initialValues: { team: { jobs: [1] } },
+        validateInputOnChange: ["team"],
+        validateDebounce: 100,
+        validate: {
+          team: {
+            [formRootRule]: (team: unknown) => {
+              judged.push(team);
+              return "refused";
+            },
+          },
+        },
+      }),
+    );
+
+    form.setFieldValue("team", { jobs: [2] });
+    form.insertListItem("team.jobs", 3);
+    vi.advanceTimersByTime(100);
+    flush();
+
+    expect(judged).toStrictEqual([{ jobs: [2, 3] }]);
+    expect({ ...form.errors }).toStrictEqual({ team: "refused" });
     vi.useRealTimers();
   });
 

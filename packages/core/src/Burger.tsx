@@ -5,6 +5,7 @@ import { sizeMod } from "#/src/box-mod.ts";
 import { burgerVariables } from "#/src/Burger.variables.ts";
 import type { OsechiColor } from "#/src/colors.ts";
 import { isNamedSize } from "#/src/named-size.ts";
+import { givenUnder } from "#/src/part-attributes.ts";
 import {
   createParts,
   defaultsOf,
@@ -168,6 +169,13 @@ export function Burger(rawProps: BurgerProps) {
         "data-opened": props.opened,
       }),
     },
+    own: {
+      get "aria-expanded"() {
+        const given = givenUnder(props.attributes?.root, "aria-expanded");
+        if (props.opened === undefined || given !== undefined) return undefined;
+        return props.opened ? "true" : "false";
+      },
+    },
     wraps: [],
   });
   const lines = part("burger");
@@ -178,11 +186,7 @@ export function Burger(rawProps: BurgerProps) {
     </>
   ));
   return (
-    <UnstyledButton
-      aria-expanded={props.opened === undefined ? undefined : props.opened ? "true" : "false"}
-      {...root}
-      unstyled={props.unstyled}
-    >
+    <UnstyledButton {...root} unstyled={props.unstyled}>
       {content()}
     </UnstyledButton>
   );

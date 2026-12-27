@@ -172,7 +172,7 @@ export const burgerSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Burger.opened.expanded",
-      says: "aria-expanded says what opened is, is absent with no opened, and gives way to a given aria-expanded",
+      says: "aria-expanded says what opened is, is absent with no opened, and gives way to an aria-expanded given as a prop or in attributes, unless that is undefined or null",
       about: "prop opened",
       fixture: burger(),
       assert: ({ root, update }) => {
@@ -183,6 +183,12 @@ export const burgerSpec: FunctionSpec<typeof reference> = {
         expect(root.getAttribute("aria-expanded"), "opened={false}").toBe("false");
         update({ opened: true, "aria-expanded": "false" });
         expect(root.getAttribute("aria-expanded"), "a given one").toBe("false");
+        for (const nothing of [undefined, null]) {
+          update({ "aria-expanded": nothing });
+          expect(root.getAttribute("aria-expanded"), String(nothing)).toBe("true");
+        }
+        update({ attributes: { root: { "aria-expanded": "false" } } });
+        expect(root.getAttribute("aria-expanded"), "in attributes").toBe("false");
       },
       status: "holds",
     },

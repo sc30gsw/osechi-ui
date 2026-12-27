@@ -41,6 +41,22 @@ test(
 );
 
 test(
+  "exported styles, as a look that two components share, stay exported",
+  { tags: ["rule:library-dist-needs-no-stylex"] },
+  () => {
+    const written = withoutStylexTypes(
+      stylesDeclaration.replace("declare const styles", "export declare const buttonLook"),
+      { partTypeFrom: "./parts.js" },
+    );
+
+    expect(written).toContain(
+      'export declare const buttonLook: Readonly<Record<"root" | "inner-part", CompiledPart>>;',
+    );
+    expect(written).not.toContain("stylex");
+  },
+);
+
+test(
   "the file that declares the part type imports nothing for it",
   { tags: ["rule:library-dist-needs-no-stylex"] },
   () => {

@@ -42,10 +42,7 @@ export function variantPart(palette: Palette | undefined, variant: string): stri
 
 export function componentPart(component: string, part: string, condition: string): string {
   const own = `.${stableClass(component, part)}`;
-  if (condition === "default") return own;
-  return part === rootPart
-    ? `${own}${condition}`
-    : `.${stableClass(component, rootPart)}${condition} ${own}`;
+  return condition === "default" ? own : `${own}${condition}`;
 }
 
 export function inPalette(palette: Palette, part: string): string {
@@ -336,7 +333,9 @@ const labelClasses = [
   stableClass("ProgressLabel", "root"),
 ];
 
-const inactiveText = [componentPart("Pill", "label", "[data-disabled]")];
+const inactiveText = [
+  `${componentPart("Pill", rootPart, "[data-disabled]")} ${componentPart("Pill", "label", "default")}`,
+];
 
 function textClassesIn(selector: string): string[] {
   return selector.includes(`[${variantAttribute}="filled"]`)

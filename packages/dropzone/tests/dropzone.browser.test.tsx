@@ -104,6 +104,39 @@ test("the colour of a drag stays under a pointer that rests on the root", async 
   await userEvent.unhover(root);
 });
 
+test("a drag that passes draws a line in the accept colour on the light variant alone", async () => {
+  const lines = [];
+  for (const variant of ["light", "filled"] as const) {
+    for (const file of [png(), pdf]) {
+      const { root } = shown({ acceptColor: "#00ff00", variant });
+      root.style.transition = "none";
+      drag(root, "dragenter", [file]);
+      await settled();
+      const { borderTopColor, borderTopStyle, color } = getComputedStyle(root);
+      lines.push([variant, file.name, borderTopStyle, borderTopColor === color]);
+    }
+  }
+  expect(lines).toEqual([
+    ["light", "a.png", "solid", true],
+    ["light", "a.pdf", "solid", false],
+    ["filled", "a.png", "solid", false],
+    ["filled", "a.pdf", "solid", false],
+  ]);
+});
+
+test("a press held at the edge of a wide root still clicks it, though the root shrinks under the pointer", async () => {
+  let clicks = 0;
+  const { root } = shown({
+    onClick: (event) => {
+      event.preventDefault();
+      clicks += 1;
+    },
+  });
+  Object.assign(root.style, { inlineSize: "1000px", blockSize: "300px", borderRadius: "0" });
+  await userEvent.click(root, { position: { x: 2, y: 150 }, delay: 500 });
+  expect(clicks).toBe(1);
+});
+
 test("a press on the root opens the file dialog after the consumer's own handler, unless that one prevents it", () => {
   const heard: string[] = [];
   const { root, input } = shown({

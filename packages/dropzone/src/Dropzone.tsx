@@ -25,6 +25,8 @@ import { dropzoneOwnKeys, type DropzoneOwnProps } from "#/src/internal-dropzone-
 
 const opensOnClick = "[data-activate-on-click]:not([data-loading], [data-disabled])";
 const canPress = `${opensOnClick}:not([data-accept], [data-reject])`;
+const pressed = `${canPress}:active`;
+const loadsWithoutFocusInside = "[data-loading]:not(:has(:focus-visible))";
 const dragged = ":is([data-accept], [data-reject])";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 
@@ -40,7 +42,7 @@ const styles = stylex.create({
         default: null,
         "@media (hover: hover)": tokens["--osechi-color-surface-secondary"],
       },
-      [`${canPress}:active`]: tokens["--osechi-color-surface-secondary"],
+      [pressed]: tokens["--osechi-color-surface-secondary"],
       [dragged]: variantColors.background,
     },
     borderColor: {
@@ -64,7 +66,7 @@ const styles = stylex.create({
     outlineWidth: focusRing.width,
     padding: tokens["--osechi-spacing-md"],
     position: "relative",
-    transform: { default: null, [`${canPress}:active`]: "scale(0.985)" },
+    transform: { default: null, [pressed]: "scale(0.985)" },
     transitionDuration: `300ms, ${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
     transitionProperty: {
       default: "transform, background-color, border-color",
@@ -72,10 +74,16 @@ const styles = stylex.create({
     },
     transitionTimingFunction: `${tokens["--osechi-ease-out"]}, ease, ease`,
     userSelect: "none",
+    "::before": {
+      content: { default: null, [pressed]: '""' },
+      inset: "-1%",
+      position: "absolute",
+      zIndex: -1,
+    },
   },
   inner: {
     WebkitUserSelect: "none",
-    opacity: { default: null, "[data-loading]:not(:has(:focus-visible))": 0 },
+    opacity: { default: null, [loadsWithoutFocusInside]: 0 },
     pointerEvents: { default: "none", "[data-enable-pointer-events]": "auto" },
     transitionDuration: tokens["--osechi-duration-fast"],
     transitionProperty: { default: "opacity", [reducedMotion]: "none" },

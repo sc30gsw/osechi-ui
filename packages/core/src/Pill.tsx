@@ -9,6 +9,7 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
+  givenUnder,
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
@@ -17,6 +18,7 @@ import { pillLength, type PillSize } from "#/src/pill-sizes.ts";
 import { pillVariables } from "#/src/Pill.variables.ts";
 import { PillGroup } from "#/src/PillGroup.tsx";
 import { stableClass } from "#/src/stable-class.ts";
+import { isLabel } from "#/src/theme-entry.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
@@ -131,7 +133,7 @@ export type PillProps = ElementProps<
     withRemoveButton?: boolean;
     /** Called when the remove button is clicked. No `onClick` of a parent component hears that click. */
     onRemove?: () => void;
-    /** The props of the remove button, a `CloseButton`. It is hidden from assistive technology and out of the tab order. Where it is the only way to remove the pill, give it `tabindex={0}`, an `aria-label` and `aria-hidden="false"`. */
+    /** The props of the remove button, a `CloseButton`. It is named `Remove`: with more than one pill, give each an `aria-label` that names its pill. */
     removeButtonProps?: Omit<CloseButtonProps, "size">;
   }
 >;
@@ -162,10 +164,16 @@ export function Pill(rawProps: PillProps) {
       sizeMod(size()),
       {
         variant: props.variant,
-        "with-remove": props.withRemoveButton === true && props.disabled !== true,
+        "with-remove": props.withRemoveButton === true && !isDisabled(),
         disabled: isDisabled(),
       },
     ],
+    attributesOf: {
+      remove: () => {
+        const label = givenUnder(props.removeButtonProps, "aria-label");
+        return { "aria-label": isLabel(label) ? label : "Remove" };
+      },
+    },
   });
   return (
     <span {...root}>
@@ -177,8 +185,6 @@ export function Pill(rawProps: PillProps) {
           iconSize="100%"
           c={{ base: "inherit" }}
           fz={{ base: "inherit" }}
-          tabindex={-1}
-          aria-hidden="true"
           unstyled={props.unstyled}
           {...part("remove", () => props.removeButtonProps)}
           size="1em"

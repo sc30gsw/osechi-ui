@@ -37,11 +37,11 @@ test("a real mouse that drags the window moves it by as much as the mouse moved,
 
 const windows = await modelGraph(formalModels.floatingWindow);
 const inWindows = "the floating window replay";
-const unit = 100;
+const unit = 10;
 const inUnits = (length: unknown) => Number.parseFloat(String(length)) / unit;
 
 function resizeViewportTo(side: number): void {
-  Object.assign(window, { innerWidth: side, innerHeight: side });
+  Object.assign(document.documentElement, { clientWidth: side, clientHeight: side });
 }
 
 function modelledWindow(start: string, resized: () => void) {
@@ -78,6 +78,8 @@ function modelledWindow(start: string, resized: () => void) {
     const { left, top } = shown.element.getBoundingClientRect();
     mouse(target, "mousedown", [left, top], button);
   };
+  const arrow = (direction: string) =>
+    shown.element.dispatchEvent(new KeyboardEvent("keydown", { key: `Arrow${direction}` }));
   const steps: Readonly<Record<string, (label: string) => void>> = {
     press: () => press(),
     pressDisabled: () => {
@@ -104,13 +106,27 @@ function modelledWindow(start: string, resized: () => void) {
       element.remove();
       ref(shown.element);
     },
-    resizeViewport: () => resizeViewportTo(window.innerWidth === 5 * unit ? 7 * unit : 5 * unit),
+    resizeViewport: () => {
+      const { clientWidth } = document.documentElement;
+      resizeViewportTo(clientWidth === 5 * unit ? 7 * unit : 5 * unit);
+      window.dispatchEvent(new Event("resize"));
+    },
+    arrowLeft: () => arrow("Left"),
+    arrowRight: () => arrow("Right"),
+    arrowUp: () => arrow("Up"),
+    arrowDown: () => arrow("Down"),
+    arrowDisabled: () => {
+      setEnabled(false);
+      flush();
+      arrow("Left");
+      setEnabled(true);
+    },
     askLeft: () => setPosition({ left: 0 }),
     askRight: () => setPosition({ right: 0 }),
     askBottom: () => setPosition({ bottom: 0 }),
     constrain: () => setConstrained((before) => !before),
     resize: () => {
-      const side = shown.element.offsetWidth === unit ? 3 * unit : unit;
+      const side = shown.element.offsetWidth === unit ? 5 * unit : unit;
       Object.assign(shown.element.style, { width: `${side}px`, height: `${side}px` });
       resized();
     },
@@ -156,7 +172,9 @@ for (const start of windows.initial) {
       const wrong: string[] = [];
       const observer = fakeObserver("ResizeObserver");
       const side = 5 * unit;
-      const restores = ["innerWidth", "innerHeight"].map((name) => replaced(window, name, side));
+      const restores = ["clientWidth", "clientHeight"].map((name) =>
+        replaced(document.documentElement, name, side),
+      );
       try {
         const page = modelledWindow(start.id, () => observer.deliver([]));
         await takeEveryStep(windows, start, async (edge) => {

@@ -3,6 +3,7 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const model = formalModels.calendar;
 const kernel = "packages/dates/src/internal-calendar.ts";
+const pages = "packages/dates/src/internal-pages.ts";
 const differential = "tests/formal-calendar-differential.test.ts";
 const replay =
   "the Calendar model takes, from each state it reaches, the level, the date, the callback and the focus that the kernel in packages/dates/src/internal-calendar.ts gives for a label, a pick, a turn and a key";
@@ -27,11 +28,11 @@ const refused = (broken: Break & { readonly saying: string }) =>
     ],
   }) as const;
 
-const disagrees = (broken: Break) =>
+const disagrees = (broken: Break & { readonly file?: string }) =>
   ({
     name: broken.name,
     why: broken.why,
-    edits: [{ file: kernel, replace: broken.replace, with: broken.with }],
+    edits: [{ file: broken.file ?? kernel, replace: broken.replace, with: broken.with }],
     steps: [
       {
         run: { tool: "vitest", files: [differential] },
@@ -55,14 +56,16 @@ export default skillChecks({
     disagrees({
       name: "a year key passes the bounds",
       why: "A year key stops at the first and at the last allowed date.",
-      replace: "  const landed = toDateString(clampDate(turnedDate(to, pagesFrom(date, rules), period), rules));",
-      with: "  const landed = turnedDate(to, pagesFrom(date, rules), period);",
+      file: pages,
+      replace: "  const landed = toDateString(clampDate(pages.minDate, pages.maxDate, turned));",
+      with: "  const landed = turned;",
     }),
     disagrees({
       name: "a year key that stays in its month asks for the bound",
       why: "At the month of the bound the key does nothing, as the page would not change.",
-      replace: "pagesPerTurn[to] > 0 ?",
-      with: "pagesPerTurn[to] >= 0 ?",
+      file: pages,
+      replace: '"month") * pagesPerTurn[jump.to] > 0',
+      with: '"month") * pagesPerTurn[jump.to] >= 0',
     }),
     disagrees({
       name: "the focus of the second label goes to the first",

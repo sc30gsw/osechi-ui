@@ -16,7 +16,7 @@ A calendar shows a level between `minLevel` and `maxLevel`. A label goes one lev
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/dates/src/internal-calendar.ts`: `calendarAfter`, `hasLevelAbove`, `focusAfterLevel` | The pure kernel: the level and the date that an event asks for, whether a label leads up, and where the focus goes after a level change. |
-| `packages/dates/src/internal-pages.ts`: `clampLevel`, `turnedDate` | The level within its limits and the date a turn asks for. The kernel calls both. |
+| `packages/dates/src/internal-pages.ts`: `clampLevel`, `turnedDate`, `jumpedDate` | The level within its limits, and the date a turn or a year key asks for. The kernel calls all three. |
 | `formal/calendar` | The model `Calendar.tla` with its `.cfg`, its chart setup `Calendar.chart.ts` and its view `Calendar.view.ts`. |
 | `tests/formal-calendar-differential.test.ts`, `tests/support/formal-calendar-successors.ts` | The kernel replay, and the number of states pinned, 9406. |
 

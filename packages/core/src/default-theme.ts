@@ -51,7 +51,7 @@ function sizesOf<Key extends ThemeKey>(key: Key): Sizes<Key> {
 }
 
 /**
- * The library's own sizes, shadows, fonts and breakpoints, as a theme. `mergeThemes(defaultTheme, theme)` gives an app's theme with each of them filled in, to read outside a component. The heading sizes are `h1` to `h6` of `fontSizes` and `lineHeights`. A length holds the theme's `scale`, which `px` leaves out. It names no palette: read a colour with `getThemeColor`.
+ * The library's own sizes, shadows, fonts and breakpoints, as a theme. `mergeThemes(defaultTheme, theme)` gives an app's theme with each of them filled in, to read outside a component too. The heading sizes are `h1` to `h6` of `fontSizes` and `lineHeights`. A length in rem holds the theme's `scale`, which `px` leaves out. It names no palette: read a colour with `getThemeColor`.
  *
  * @public
  */

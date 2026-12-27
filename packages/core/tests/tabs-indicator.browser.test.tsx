@@ -1,8 +1,11 @@
 import { createComponent, type JSX, render } from "@solidjs/web";
 import { createSignal, flush, Show } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
+
+beforeAll(linkLibraryStylesheets);
 
 const library = (await import("#/dist/index.js")) as typeof Library;
 
@@ -181,71 +184,107 @@ test("each tab hands its selected line to the indicator for as long as one is mo
   } finally {
     probe.close();
   }
-  const without = document.createElement("div");
-  document.body.append(without);
-  const dispose = render(
-    () =>
-      createComponent(library.Tabs, {
-        defaultValue: "one",
-        get children() {
-          return createComponent(library.Tabs.List, {
-            "aria-label": "plain",
-            get children() {
-              return createComponent(library.Tabs.Tab, { value: "one", children: "One" });
-            },
-          });
-        },
-      }),
-    without,
-  );
-  try {
-    await userEvent.click(without.querySelector('[role="tab"]') as HTMLElement);
-    expect(without.querySelector('[role="tab"]')?.hasAttribute("data-indicated")).toBe(false);
-  } finally {
-    dispose();
-    without.remove();
-  }
 });
 
-test("the tabs take their own selected line back when the indicator unmounts", async () => {
-  const [shown, setShown] = createSignal(true);
+function plainTabs(
+  props: Partial<Library.TabsProps> = {},
+  more?: () => JSX.Element,
+  around: (tabs: () => JSX.Element) => JSX.Element = (tabs) => tabs(),
+) {
   const host = document.createElement("div");
   document.body.append(host);
   const dispose = render(
     () =>
-      createComponent(library.Tabs, {
-        defaultValue: "one",
-        get children() {
-          return createComponent(library.Tabs.List, {
-            "aria-label": "toggled",
-            get children() {
-              return [
-                createComponent(library.Tabs.Tab, { value: "one", children: "One" }),
-                createComponent(Show, {
-                  get when() {
-                    return shown();
-                  },
-                  children: () => createComponent(library.Tabs.Indicator, {}),
-                }),
-              ];
-            },
-          });
-        },
-      }),
+      around(() => (
+        <library.Tabs defaultValue="one" {...props}>
+          <library.Tabs.List aria-label="plain">
+            <library.Tabs.Tab value="one">One</library.Tabs.Tab>
+            <library.Tabs.Tab value="two" color="rgb(250, 128, 114)">
+              Two
+            </library.Tabs.Tab>
+            {more?.()}
+          </library.Tabs.List>
+        </library.Tabs>
+      )),
     host,
   );
-  try {
-    const tab = host.querySelector('[role="tab"]') as HTMLElement;
-    await expect.poll(() => tab.hasAttribute("data-indicated")).toBe(true);
-    setShown(false);
-    flush();
-    expect(tab.hasAttribute("data-indicated")).toBe(false);
-    setShown(true);
-    flush();
-    await expect.poll(() => tab.hasAttribute("data-indicated")).toBe(true);
-  } finally {
+  onTestFinished(() => {
     dispose();
     host.remove();
+  });
+  const [one, two] = host.querySelectorAll<HTMLElement>('[role="tab"]') as unknown as [
+    HTMLElement,
+    HTMLElement,
+  ];
+  const marks = () => [...host.querySelectorAll<HTMLElement>('[role="presentation"]')];
+  const liesOver = (tab: HTMLElement) => {
+    const [mark] = marks();
+    if (!mark?.hasAttribute("data-visible")) return false;
+    const over = mark.getBoundingClientRect();
+    const under = tab.getBoundingClientRect();
+    return Math.abs(over.left - under.left) < 1 && Math.abs(over.width - under.width) < 1;
+  };
+  return { host, one, two, marks, liesOver };
+}
+
+for (const variant of ["default", "outline", "pills"] as const) {
+  test(`without a Tabs.Indicator, one mark of the ${variant} list slides from the old tab to the new one, in the new tab's own colour`, async () => {
+    const page = plainTabs({ variant });
+    await expect.poll(() => page.liesOver(page.one)).toBe(true);
+    const [mark] = page.marks() as [HTMLElement];
+
+    await userEvent.click(page.two);
+
+    await expect
+      .poll(() =>
+        mark.getAnimations().map((motion) => (motion as CSSTransition).transitionProperty),
+      )
+      .toContain("left");
+    await expect.poll(() => page.liesOver(page.two)).toBe(true);
+    expect(page.marks()).toEqual([mark]);
+    if (variant !== "outline") {
+      const drawn = getComputedStyle(mark);
+      expect(variant === "pills" ? drawn.backgroundColor : drawn.borderBottomColor).toBe(
+        "rgb(250, 128, 114)",
+      );
+    }
+  });
+}
+
+test("the theme's styles for TabsIndicator reach the mark the list draws, so a theme can stop its slide", async () => {
+  const theme = library.createTheme({
+    components: { TabsIndicator: { styles: { root: { "transition-duration": "0s" } } } },
+  });
+  const page = plainTabs({}, undefined, (tabs) => (
+    <library.OsechiProvider theme={theme}>{tabs()}</library.OsechiProvider>
+  ));
+  await expect.poll(() => page.marks().length).toBe(1);
+  expect(getComputedStyle(page.marks()[0] as HTMLElement).transitionDuration).toBe("0s");
+});
+
+test("an unstyled Tabs draws no mark of its own", async () => {
+  const unstyled = plainTabs({ unstyled: true });
+  await userEvent.click(unstyled.two);
+  expect(unstyled.marks()).toEqual([]);
+  expect(unstyled.two.hasAttribute("data-indicated")).toBe(false);
+});
+
+test("a Tabs.Indicator that comes and goes takes the mark over from the list and gives it back", async () => {
+  const [shown, setShown] = createSignal(false);
+  const page = plainTabs({}, () => (
+    <Show when={shown()}>
+      <library.Tabs.Indicator data-probe="" />
+    </Show>
+  ));
+  const drawnByTheApp = () => page.marks().map((mark) => mark.hasAttribute("data-probe"));
+  await expect.poll(() => page.liesOver(page.one)).toBe(true);
+  expect(drawnByTheApp()).toEqual([false]);
+  for (const app of [true, false, true]) {
+    setShown(app);
+    flush();
+    await expect.poll(drawnByTheApp).toEqual([app]);
+    await expect.poll(() => page.liesOver(page.one)).toBe(true);
+    expect(page.one.hasAttribute("data-indicated")).toBe(true);
   }
 });
 

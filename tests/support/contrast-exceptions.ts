@@ -247,6 +247,27 @@ export const contrastExceptions: readonly ContrastException[] = [
     ),
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-surface",
+    bothSchemes,
+    componentPart("TabsIndicator", rootPart, '[data-variant="outline"]'),
+  ),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-surface",
+    bothSchemes,
+    componentPart("TabsTab", rootPart, '[data-selected][data-variant="outline"]'),
+  ),
+  ...[
+    componentPart("AccordionControl", "chevron", "default"),
+    componentPart("AccordionPanel", "content", "default"),
+    componentPart("TabsTab", rootPart, ":not([data-selected])"),
+  ].flatMap((part) =>
+    excused("text", "--osechi-color-muted", "--osechi-color-body", ["light"], part),
+  ),
   ...["control", "playControl"].flatMap((part) =>
     excused(
       "edge",

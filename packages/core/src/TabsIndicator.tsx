@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { onSettled } from "solid-js";
+import { onSettled, Show } from "solid-js";
 import { tabsIndicator } from "#/src/headless.ts";
 import {
   createParts,
@@ -35,30 +35,41 @@ const styles = stylex.create({
   root: {
     backgroundColor: {
       default: "transparent",
+      [variant.outline]: tokens["--osechi-color-surface"],
       [variant.pills]: tabsColors.pill,
     },
     borderColor: {
       default: tabsColors.line,
+      [variant.outline]: tokens["--osechi-color-border"],
       [variant.pills]: "transparent",
     },
     borderStyle: "solid",
     borderBlockEndWidth: {
       default: 0,
+      [variant.outline]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-end"]}`]: tabsLengths.line,
     },
     borderBlockStartWidth: {
       default: 0,
+      [variant.outline]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-start"]}`]: tabsLengths.line,
     },
     borderInlineEndWidth: {
       default: 0,
+      [variant.outline]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-end"]}`]: tabsLengths.line,
     },
     borderInlineStartWidth: {
       default: 0,
+      [variant.outline]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-start"]}`]: tabsLengths.line,
     },
-    borderRadius: { default: 0, [variant.pills]: tabsRadius.pill },
+    borderRadius: {
+      default: 0,
+      [variant.outline]: tabsRadius.pill,
+      [variant.pills]: tabsRadius.pill,
+    },
+    boxShadow: { default: null, [variant.pills]: tokens["--osechi-shadow-xs"] },
     boxSizing: "border-box",
     height: "var(--active-tab-height)",
     left: "var(--active-tab-left)",
@@ -74,7 +85,7 @@ const styles = stylex.create({
       default: "left, top, width, height",
       "@media (prefers-reduced-motion: reduce)": "none",
     },
-    transitionTimingFunction: tokens["--osechi-ease-out"],
+    transitionTimingFunction: "cubic-bezier(0.32, 0.72, 0, 1)",
     width: "var(--active-tab-width)",
     zIndex: 0,
   },
@@ -93,20 +104,39 @@ const indicatorMeasures = [
 
 const defaults = defaultsOf<TabsIndicatorProps>("TabsIndicator")({});
 
-export function TabsIndicator(rawProps: TabsIndicatorProps) {
+function TabsMark(rawProps: TabsIndicatorProps) {
   const props = withDefaults(defaults, rawProps);
   const tabs = useTabs("Tabs.Indicator");
   tabs.behaviour.use(tabsIndicator);
-  onSettled(() => tabs.indicate());
   const { root } = tabs.behaviour.bind(
     createParts("TabsIndicator", styles, props, {
       keep: ["children"],
-      mod: () => [lookAttributes(tabs.look()), { "self-marked": tabs.selectedTabDrawsOwnMark() }],
+      color: { filled: { color: "--tabs-color" }, color: () => tabs.selectedTab()?.color },
+      mod: () => [
+        lookAttributes(tabs.look()),
+        { "self-marked": tabs.selectedTab()?.drawsOwnMark === true },
+      ],
       carried: tabs.carried({}),
     }),
     { root: { slot: "indicator", measures: indicatorMeasures } },
   );
   return <span {...root}>{props.children}</span>;
+}
+
+export function TabsListMark() {
+  const tabs = useTabs("Tabs.List");
+  onSettled(() => tabs.drawMark({ drawnBy: "list" }));
+  return <TabsMark />;
+}
+
+export function TabsIndicator(props: TabsIndicatorProps) {
+  const tabs = useTabs("Tabs.Indicator");
+  onSettled(() => tabs.drawMark({ drawnBy: "app" }));
+  return (
+    <Show when={!tabs.markDrawnBy("list")}>
+      <TabsMark {...props} />
+    </Show>
+  );
 }
 
 TabsIndicator.extend = extend<TabsIndicatorProps>;

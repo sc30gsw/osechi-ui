@@ -45,71 +45,58 @@ const drawnInForcedColors = {
 
 const styles = stylex.create({
   root: {
+    WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
     alignItems: "center",
     backgroundColor: {
       default: "transparent",
       [`[data-selected]${variant.outline}`]: tokens["--osechi-color-surface"],
       [`[data-selected]${variant.pills}`]: tabsColors.pill,
+      [`[data-selected]${variant.outline}[data-indicated]`]: "transparent",
       [`[data-selected]${variant.pills}[data-indicated]`]: "transparent",
     },
     borderColor: {
       default: "transparent",
       [`[data-selected]${variant.default}`]: tabsColors.line,
+      [`[data-selected]${variant.outline}`]: tokens["--osechi-color-border"],
       [`[data-selected]${variant.default}[data-indicated]`]: "transparent",
-      [`[data-selected]${variant.outline}`]: tokens["--osechi-color-muted"],
+      [`[data-selected]${variant.outline}[data-indicated]`]: "transparent",
+    },
+    borderRadius: {
+      default: 0,
+      [variant.outline]: tabsRadius.pill,
+      [variant.pills]: tabsRadius.pill,
     },
     borderStyle: drawnInForcedColors,
     borderBlockEndWidth: {
       default: 0,
       [variant.outline]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-end"]}`]: tabsLengths.line,
-      [`${variant.outline}${lineAt["block-end"]}`]: 0,
     },
     borderBlockStartWidth: {
       default: 0,
       [variant.outline]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-start"]}`]: tabsLengths.line,
-      [`${variant.outline}${lineAt["block-start"]}`]: 0,
     },
     borderInlineEndWidth: {
       default: 0,
       [variant.outline]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-end"]}`]: tabsLengths.line,
-      [`${variant.outline}${lineAt["inline-end"]}`]: 0,
     },
     borderInlineStartWidth: {
       default: 0,
       [variant.outline]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-start"]}`]: tabsLengths.line,
-      [`${variant.outline}${lineAt["inline-start"]}`]: 0,
     },
-    borderStartStartRadius: {
-      default: 0,
-      [variant.pills]: tabsRadius.pill,
-      [`${variant.outline}${lineAt["block-end"]}`]: tabsRadius.corner,
-      [`${variant.outline}${lineAt["inline-end"]}`]: tabsRadius.corner,
-    },
-    borderStartEndRadius: {
-      default: 0,
-      [variant.pills]: tabsRadius.pill,
-      [`${variant.outline}${lineAt["block-end"]}`]: tabsRadius.corner,
-      [`${variant.outline}${lineAt["inline-start"]}`]: tabsRadius.corner,
-    },
-    borderEndStartRadius: {
-      default: 0,
-      [variant.pills]: tabsRadius.pill,
-      [`${variant.outline}${lineAt["block-start"]}`]: tabsRadius.corner,
-      [`${variant.outline}${lineAt["inline-end"]}`]: tabsRadius.corner,
-    },
-    borderEndEndRadius: {
-      default: 0,
-      [variant.pills]: tabsRadius.pill,
-      [`${variant.outline}${lineAt["block-start"]}`]: tabsRadius.corner,
-      [`${variant.outline}${lineAt["inline-start"]}`]: tabsRadius.corner,
+    boxShadow: {
+      default: null,
+      [`[data-selected]${variant.pills}`]: tokens["--osechi-shadow-xs"],
+      [`[data-selected]${variant.pills}[data-indicated]`]: "none",
     },
     boxSizing: "border-box",
     color: {
       default: tokens["--osechi-color-text"],
+      ":not([data-selected])": tokens["--osechi-color-muted"],
       [`[data-selected]${variant.pills}`]: tabsColors.pillText,
     },
     cursor: {
@@ -126,29 +113,14 @@ const styles = stylex.create({
     height: "2rem",
     justifyContent: "center",
     lineHeight: tokens["--osechi-line-height-sm"],
-    marginBlockEnd: {
-      default: 0,
-      [`${variant.outline}${lineAt["block-end"]}`]: `-${tabsLengths.edge}`,
-    },
-    marginBlockStart: {
-      default: 0,
-      [`${variant.outline}${lineAt["block-start"]}`]: `-${tabsLengths.edge}`,
-    },
-    marginInlineEnd: {
-      default: 0,
-      [`${variant.outline}${lineAt["inline-end"]}`]: `-${tabsLengths.edge}`,
-    },
-    marginInlineStart: {
-      default: 0,
-      [`${variant.outline}${lineAt["inline-start"]}`]: `-${tabsLengths.edge}`,
-    },
     minWidth: {
       default: "auto",
       [vertical]: { default: "auto", [variant.pills]: "5rem" },
     },
     opacity: {
       default: 1,
-      ":hover:not(:disabled)": { default: 0.7, "[data-selected]": 1 },
+      ":hover:not(:disabled):not([data-selected])": { default: null, "@media (hover: hover)": 0.7 },
+      ":active:not(:disabled):not([data-selected])": 0.7,
       ":disabled": statuses.disabledOpacity,
     },
     outlineColor: focusRing.color,
@@ -167,6 +139,7 @@ const styles = stylex.create({
       "@media (prefers-reduced-motion: reduce)": "none",
     },
     transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}, ${tokens["--osechi-ease-smooth"]}`,
+    userSelect: "none",
     zIndex: 1,
   },
   tabSection: {
@@ -186,7 +159,7 @@ export type TabsTabProps = ElementProps<
     value: string;
     leftSection?: JSX.Element;
     rightSection?: JSX.Element;
-    /** This tab's line, or its pill, in place of the colour of the `Tabs`; a `Tabs.Indicator` draws the colour of the `Tabs` instead, for a tab of the same `variant`. */
+    /** This tab's line, or its pill, in place of the colour of the `Tabs`. */
     color?: OsechiColor;
     /** The tab's own look, in place of the `variant` of the `Tabs`. */
     variant?: TabsVariant;
@@ -203,8 +176,10 @@ export function TabsTab(rawProps: TabsTabProps) {
   const ownVariant = () => look().variant !== tabs.look().variant;
   const selected = () => tabs.selected() === value();
   const indicated = () => tabs.indicated() && !ownVariant();
-  const selfMarked = createMemo(() => selected() && ownVariant());
-  onSettled(() => tabs.registerSelfMarkedTab(selfMarked));
+  const selectedTab = createMemo(() =>
+    selected() ? { drawsOwnMark: ownVariant(), color: props.color } : undefined,
+  );
+  onSettled(() => tabs.registerTab(selectedTab));
   let pressLandedInside = false;
   const { root, part } = tabs.behaviour.bind(
     createParts("TabsTab", styles, props, {
@@ -212,7 +187,6 @@ export function TabsTab(rawProps: TabsTabProps) {
       color: {
         filled: { color: "--tabs-color", text: "--tabs-text-color" },
         autoContrast: tabs.autoContrast,
-        unless: indicated,
       },
       own: {
         get id() {

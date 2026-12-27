@@ -87,8 +87,8 @@ export const tabsReference = {
   border: "1px",
   pillsPadding: "0.25rem",
   pillRadius: "1.5rem",
-  radius: "0.5rem",
   transition: { property: "color, background-color, box-shadow, opacity", duration: "150ms" },
+  slide: { duration: "250ms", ease: "cubic-bezier(0.32, 0.72, 0, 1)" },
 } as const;
 
 export const separatorReference = {

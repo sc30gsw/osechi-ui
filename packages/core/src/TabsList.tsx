@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { createSignal, onSettled, Show } from "solid-js";
 import {
   createParts,
   defaultsOf,
@@ -7,6 +8,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { TabsListMark } from "#/src/TabsIndicator.tsx";
 import { tabsLengths, tabsRadius } from "#/src/tabs-shape.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tabsListVariables } from "#/src/TabsList.variables.ts";
@@ -48,7 +50,6 @@ const styles = stylex.create({
     },
     borderColor: {
       default: tokens["--osechi-color-border"],
-      [variant.outline]: tokens["--osechi-color-muted"],
       [variant.pills]: "transparent",
     },
     borderStyle: "solid",
@@ -63,7 +64,11 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: { default: "row", [vertical]: "column" },
     flexWrap: "wrap",
-    gap: { default: 0, [`${vertical}${variant.pills}`]: tabsLengths.pillsPadding },
+    gap: {
+      default: 0,
+      [variant.outline]: tabsLengths.pillsPadding,
+      [`${vertical}${variant.pills}`]: tabsLengths.pillsPadding,
+    },
     justifyContent: "var(--tabs-justify, flex-start)",
     padding: { default: 0, [variant.pills]: tabsLengths.pillsPadding },
     position: "relative",
@@ -88,6 +93,12 @@ const defaults = defaultsOf<TabsListProps>(tabsListVariables)({});
 export function TabsList(rawProps: TabsListProps) {
   const props = withDefaults(defaults, rawProps);
   const tabs = useTabs("Tabs.List");
+  const [settled, setSettled] = createSignal(false);
+  onSettled(() => {
+    setSettled(true);
+  });
+  const drawsTheMark = () =>
+    settled() && !tabs.markDrawnBy("app") && tabs.unstyled() !== true && props.unstyled !== true;
   const { root } = tabs.behaviour.bind(
     createParts(tabsListVariables, styles, props, {
       variables: { "tabs-justify": "justify" },
@@ -99,7 +110,14 @@ export function TabsList(rawProps: TabsListProps) {
       root: { slot: "list", own: { onKeyDown: tabs.steps.onKeyDown } },
     },
   );
-  return <div {...root}>{props.children}</div>;
+  return (
+    <div {...root}>
+      {props.children}
+      <Show when={drawsTheMark()}>
+        <TabsListMark />
+      </Show>
+    </div>
+  );
 }
 
 TabsList.extend = extend<TabsListProps>;

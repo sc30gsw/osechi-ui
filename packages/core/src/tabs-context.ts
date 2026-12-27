@@ -28,9 +28,8 @@ export type TabsVariantSelectors = {
 };
 
 function lineSide(look: TabsLook): TabsLineSide | undefined {
-  if (look.variant === "pills") return undefined;
+  if (look.variant !== "default") return undefined;
   if (look.orientation !== "vertical") return look.inverted ? "block-start" : "block-end";
-  if (look.variant === "outline") return look.placement === "right" ? "inline-start" : "inline-end";
   return look.placement === "right" ? "inline-end" : "inline-start";
 }
 
@@ -44,14 +43,13 @@ export function lookAttributes(look: TabsLook) {
   };
 }
 
-function lineTowardsTheList(look: TabsLook, own: TabsLineSide): TabsLineSide {
-  return lineSide(look) ?? own;
+export function memberLook(look: TabsLook, variant: TabsVariant = look.variant) {
+  return lookAttributes({ ...look, variant });
 }
 
-export function memberLook(look: TabsLook, variant: TabsVariant = look.variant) {
-  const own = lookAttributes({ ...look, variant });
-  return { ...own, line: own.line && lineTowardsTheList(look, own.line) };
-}
+export type TabsMarkSource = { readonly drawnBy: "app" | "list" };
+
+export type TabsSelectedTab = { readonly drawsOwnMark: boolean; readonly color: unknown };
 
 type TabsContextValue = {
   behaviour: Behaviour<typeof tabs>;
@@ -64,10 +62,12 @@ type TabsContextValue = {
   look: () => TabsLook;
   autoContrast: () => boolean | undefined;
   carried: Carrier<TabsCarriedPart>;
+  unstyled: () => boolean | undefined;
   indicated: () => boolean;
-  indicate: () => () => void;
-  selectedTabDrawsOwnMark: () => boolean;
-  registerSelfMarkedTab: (selfMarked: () => boolean) => () => void;
+  markDrawnBy: (source: TabsMarkSource["drawnBy"]) => boolean;
+  drawMark: (source: TabsMarkSource) => () => void;
+  selectedTab: () => TabsSelectedTab | undefined;
+  registerTab: (selectedTab: () => TabsSelectedTab | undefined) => () => void;
 };
 
 export const TabsContext = createContext<TabsContextValue | null>(null);

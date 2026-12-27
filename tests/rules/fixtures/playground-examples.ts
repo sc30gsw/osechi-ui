@@ -186,14 +186,3 @@ export const propsAwaitingAnExample: Readonly<Record<string, readonly string[]>>
   DropzoneProps: ["autoFocus"],
   DropzoneFullScreenProps: ["portalProps", "withinPortal", "zIndex"],
 };
-
-export const creatorsAwaitingAnExample: readonly string[] = [
-  "createDocumentVisibility",
-  "createEnv",
-  "createHotkeys",
-  "createMutationObserver",
-  "createMutationObserverTarget",
-  "createPageLeave",
-  "createTextSelection",
-  "createWindowEvent",
-];

@@ -1,7 +1,8 @@
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
-import { createRoot, createSignal, flush, Show } from "solid-js";
+import { createRoot, createSignal, flush, onSettled, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
@@ -222,4 +223,27 @@ test("a controller keeps the calendar that stays when another one leaves", () =>
   expect(shown.controller.getDisplayedDate()).toBe("2022-04-11");
   shown.act(({ previous }) => previous());
   expect(shown.labels()).toEqual(["March 2022"]);
+});
+
+test("a part that a press mounts can ask for a level as it settles", async () => {
+  const [isShown, show] = createSignal(false);
+  using held = alone({});
+  function Opener() {
+    onSettled(() => held.controller.setLevel("year"));
+    return <Calendar controller={held.controller} />;
+  }
+  using page = mounted(() => (
+    <>
+      <button type="button" onClick={() => show(true)}>
+        Open
+      </button>
+      <Show when={isShown()}>
+        <Opener />
+      </Show>
+    </>
+  ));
+  await userEvent.click(page.host.querySelector("button") ?? page.host);
+  flush();
+  expect(held.controller.getLevel()).toBe("year");
+  expect(page.host.querySelector("[data-calendar]")).not.toBeNull();
 });

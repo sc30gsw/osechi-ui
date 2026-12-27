@@ -441,7 +441,7 @@ test("Enter held on an arrow turns to the last page, and presses nothing there",
   expect(picked, "a press of its own").toEqual(["2025-01-01"]);
 });
 
-test("Enter held on a control of the app that moves the focus to a day presses nothing there", async () => {
+test("Enter held on a control of the app that moves the focus to an arrow turns no page", async () => {
   const turned: string[] = [];
   using shown = mounted(() => (
     <>

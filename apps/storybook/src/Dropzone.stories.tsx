@@ -138,10 +138,9 @@ export const RejectsLargeFiles: Story = {
 export const Loading: Story = {
   args: { loading: true, loaderProps: { type: "dots" } },
   play: async ({ args, canvas, canvasElement }) => {
-    await expect(canvas.getByRole("status", { name: "Loading" })).toHaveAttribute(
-      "data-type",
-      "dots",
-    );
+    const loading = canvas.getByRole("status");
+    await expect(loading).toHaveTextContent("Loading");
+    await expect(loading.querySelector("[data-type]")).toHaveAttribute("data-type", "dots");
     await dropOn(rootIn(canvasElement), [photo]);
     await expect(args.onDrop).not.toHaveBeenCalled();
   },

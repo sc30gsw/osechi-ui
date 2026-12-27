@@ -17,8 +17,10 @@ export type ProgressRootOwnProps = {
 };
 
 export type ProgressFillProps = {
-  /** The share of the track the section fills, from 0 to 100. */
+  /** The share of the track the section fills, from 0 to 100. Not read while `indeterminate`. */
   value: number;
+  /** For work whose end is not known: a short section passes along the track, over and over, and a screen reader hears no value. Under `prefers-reduced-motion: reduce` it rests at the start of the track. */
+  indeterminate?: boolean;
   /** A palette, at the theme's `primaryShade`, a palette's shade or any CSS colour. The primary palette unless given. */
   color?: OsechiColor;
   /** Lights the leading end of the section, less where it holds text. */
@@ -26,3 +28,5 @@ export type ProgressFillProps = {
   /** Passes one light along the section, over and over. Under `prefers-reduced-motion: reduce` it rests at the leading end, as with `shine`. */
   animated?: boolean;
 };
+
+export const shareOf = (value: number | undefined) => (value === undefined ? 0 : value);

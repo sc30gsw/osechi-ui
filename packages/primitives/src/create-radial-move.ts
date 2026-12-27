@@ -1,11 +1,16 @@
 import { optionIfLoaded } from "#/src/internal-access.ts";
 import { radialMoveAfter } from "#/src/internal-scrub-decisions.ts";
-import { createScrub, type Point, type ScrubReturn } from "#/src/internal-scrub.ts";
+import {
+  createScrub,
+  type Point,
+  type ScrubReturn,
+  type ShouldStart,
+} from "#/src/internal-scrub.ts";
 import { normalizeRadialValue } from "#/src/normalize-radial-value.ts";
 import type { MaybeAccessor } from "#/src/types.ts";
 
 /** The callbacks are read when they are called. */
-export type RadialMoveOptions = {
+export type RadialMoveOptions = ShouldStart & {
   /**
    * The angle between two values, in degrees. `0` counts as `1`. Default `0.01`, also while it
    * loads.
@@ -60,6 +65,7 @@ export function createRadialMove<E extends Element = Element>(
   const last: { value?: number } = {};
   return createScrub(
     {
+      options,
       after: radialMoveAfter,
       takesTheMousePress: false,
       heldTouch: (event) => event.touches[0],

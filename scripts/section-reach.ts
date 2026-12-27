@@ -141,12 +141,17 @@ export function sectionReachOf({
     });
   };
 
-  const closureOf = (entries: readonly string[], literals: boolean): ReadonlySet<string> => {
+  const closureOf = (
+    entries: readonly string[],
+    literals: boolean,
+    leavesOut?: (file: string) => boolean,
+  ): ReadonlySet<string> => {
     const reached = new Set<string>();
     let next = [...entries];
     while (next.length > 0) {
       const found = importClosure(next, {
         atRunTime: true,
+        ...(leavesOut ? { leavesOut } : {}),
         ...(literals ? { literalsFrom: projectRoot } : {}),
       }).filter((file) => !reached.has(file));
       for (const file of found) reached.add(file);
@@ -176,7 +181,9 @@ export function sectionReachOf({
   });
   const everyTestReads = new Set([
     ...everyRunReads,
-    ...closureOf([join(projectRoot, configFile), ...frame, ...builds], true),
+    ...closureOf([join(projectRoot, configFile), ...frame, ...builds], true, (file) =>
+      sectionFiles.includes(file),
+    ),
   ]);
 
   const reachesEveryTest = (file: string): boolean => {

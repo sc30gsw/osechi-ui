@@ -16,15 +16,12 @@ import {
   shades,
   variantAttribute,
 } from "#/src/color-table.ts";
-import { stableClassPrefix } from "#/src/stable-class.ts";
+import { stableClass, stableClassPrefix } from "#/src/stable-class.ts";
 import { sharedLookCall } from "../../../tests/support/shared-look-call.ts";
-import {
-  colorContrastRule,
-  contrastFolder,
-  partContrasts,
-} from "../../../tests/support/contrast-exceptions.ts";
+import { colorContrastRule, partContrasts } from "../../../tests/support/contrast-exceptions.ts";
 import {
   componentPart,
+  contrastFolder,
   type ContrastKind,
   inPalette,
   inScheme,
@@ -932,8 +929,17 @@ test("the end-to-end tests, which read the exceptions files from the disk, give 
 
 test("an exceptions file excuses only what its own component or a part of it draws, and only the file of the palettes excuses a whole variant", () => {
   const componentIn = new RegExp(`\\.${stableClassPrefix}([A-Z]\\w*)-`, "g");
-  const strangers = partContrasts.flatMap(([file, { exceptions = [] }]) =>
-    exceptions.flatMap(({ drawnIn }) => {
+  const strangers = partContrasts.flatMap(([file, part]) => {
+    const { exceptions = [], drawnOverAPart = [] } = part;
+    const classes = [part.labels, part.labelsWhenFilled, part.inactiveText].flatMap(
+      (each) => each ?? [],
+    );
+    const drawings = [
+      ...exceptions.map(({ drawnIn }) => drawnIn),
+      ...classes.map((each) => (each.startsWith(".") ? each : `.${each}`)),
+      ...drawnOverAPart.map(({ component, name }) => `.${stableClass(component, name)}`),
+    ];
+    return drawings.flatMap((drawnIn) => {
       const drawnBy = new Set([...drawnIn.matchAll(componentIn)].map(([, component]) => component));
       const owner = basename(file, ".ts");
       const isItsOwn =
@@ -941,8 +947,8 @@ test("an exceptions file excuses only what its own component or a part of it dra
           ? drawnBy.size === 0
           : drawnBy.size > 0 && [...drawnBy].every((component) => component?.startsWith(owner));
       return isItsOwn ? [] : [`${file}: ${drawnIn}`];
-    }),
-  );
+    });
+  });
 
   expect(contrastExceptions.some(({ drawnIn }) => componentIn.test(drawnIn))).toBe(true);
   expect(strangers).toEqual([]);

@@ -11,6 +11,8 @@ import {
 import { colorSchemeAttribute, defaultColorScheme } from "#/packages/core/src/color-schemes.ts";
 import { stableClass } from "#/packages/core/src/stable-class.ts";
 
+export const contrastFolder = "tests/support/contrast-exceptions";
+
 export type Scheme = "light" | "dark";
 export type ContrastKind = "text" | "edge";
 

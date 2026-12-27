@@ -28,7 +28,8 @@ const files: Record<string, string> = {
     name: "@x/web",
     dependencies: { "@x/lib": "workspace:*" },
   }),
-  "apps/web/src/App.tsx": 'import { createTheme } from "@x/lib";\nimport "@x/lib/styles.css";',
+  "apps/web/src/App.tsx":
+    'import { createTheme } from "@x/lib";\nimport "@x/lib/styles.css";\nimport.meta.glob("./sections/*Section.tsx");',
   "apps/web/src/sections/RiceSection.tsx": 'import { Rice, type RiceProps } from "@x/lib";',
   "apps/web/src/sections/SoupSection.tsx":
     'import { Soup } from "@x/lib";\nimport { bowls } from "#/src/sections/soup-setups.ts";',

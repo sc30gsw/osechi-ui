@@ -30,7 +30,7 @@ const handsOverEachItem: ReadonlySet<string> = new Set([
   "sort",
   "toSorted",
 ]);
-const givesOneResultPerItem: ReadonlySet<string> = new Set(["map", "flatMap"]);
+const givesOneResultPerItem: ReadonlySet<string> = new Set(["map", "flatMap", "from"]);
 const keepsItsItems: ReadonlySet<string> = new Set(["filter", "find", "sort", "toSorted"]);
 const givesBackItsArguments: ReadonlySet<string> = new Set(["Promise", "Math", "Object", "Array"]);
 const exactOperators: ReadonlySet<string> = new Set(["+", "-", "*", "/", "===", "!==", "==", "!="]);
@@ -119,10 +119,10 @@ function holds(outer: ESTree.Node, inner: ESTree.Node): boolean {
   return outer.range[0] <= inner.range[0] && inner.range[1] <= outer.range[1];
 }
 
-function givesFunction(context: Context, node: ESTree.Node): boolean {
+function givesFunction(context: Context, node: ESTree.Node, imported: boolean): boolean {
   if (node.type !== "Identifier") return isFunction(node);
   const definition = bindingOf(context, node, node.name)?.defs[0];
-  if (definition?.type === "ImportBinding") return true;
+  if (definition?.type === "ImportBinding") return imported;
   const origin = definition?.type === "Parameter" ? undefined : definition?.node;
   if (!origin) return false;
   return isFunction(origin.type === "VariableDeclarator" ? (origin.init ?? origin) : origin);
@@ -160,13 +160,15 @@ function stepsFromCall(context: Context, node: ESTree.CallExpression, step: Step
   );
   if (rounds) return [];
   if (callee.type !== "MemberExpression") {
-    const inline = node.arguments.filter(isFunction);
-    return all(inline.length > 0 ? inline : [callee]);
+    const read = node.arguments.filter((argument) => givesFunction(context, argument, false));
+    return all([callee, ...read]);
   }
   const { object } = callee;
   const passesOn =
-    object.type === "Identifier" && givesBackItsArguments.has(object.name) && name !== "from";
-  const made = node.arguments.filter((argument) => givesFunction(context, argument));
+    object.type === "Identifier" &&
+    givesBackItsArguments.has(object.name) &&
+    (name !== "from" || node.arguments.length === 1);
+  const made = node.arguments.filter((argument) => givesFunction(context, argument, true));
   if (made.length > 0 && !passesOn && !keepsItsItems.has(name)) {
     return all(made, givesOneResultPerItem.has(name) && isItem(path[0]) ? path.slice(1) : path);
   }
@@ -205,7 +207,11 @@ function stepsFrom(context: Context, step: Step): Step[] {
     case "ObjectExpression": {
       const [wanted, ...rest] = path;
       if (wanted === undefined || isItem(wanted)) {
-        return node.properties.map((property) => ({ node: property, path: [] }));
+        return node.properties.map((property) =>
+          property.type === "Property"
+            ? { node: property.value, path: rest }
+            : { node: property, path },
+        );
       }
       const own = node.properties.filter((property) => keyName(property) === wanted);
       return own.length === 0

@@ -531,18 +531,28 @@ export const WithoutRoles: Story = {
 
 export const InAModalThatStaysOpen: Story = {
   args: { onDismiss: fn() },
-  render: (args) => (
-    <Modal label="Settings" opened closeOnClickOutside={false} centered>
-      <Popover {...args}>
-        <Popover.Target>
-          <Button>{opener}</Button>
-        </Popover.Target>
-        <Popover.Dropdown data-testid="dropdown">
-          <TextInput label="Name" />
-        </Popover.Dropdown>
-      </Popover>
-    </Modal>
-  ),
+  render: (args) => {
+    const [opened, { close }] = createDisclosure(true);
+    return (
+      <Modal
+        label="Settings"
+        opened={opened()}
+        onClose={close}
+        closeOnClickOutside={false}
+        closeButtonProps={{ "aria-label": "Close settings" }}
+        centered
+      >
+        <Popover {...args}>
+          <Popover.Target>
+            <Button>{opener}</Button>
+          </Popover.Target>
+          <Popover.Dropdown data-testid="dropdown">
+            <TextInput label="Name" />
+          </Popover.Dropdown>
+        </Popover>
+      </Modal>
+    );
+  },
   play: async ({ args }) => {
     await waitFor(() => expect(target()).toBeVisible(), settling);
     await pressesTheTarget();

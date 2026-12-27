@@ -43,7 +43,8 @@ export type MaskReturn = {
   /**
    * Puts a raw value into the mask, as `formatMask` does, and clears the undo history. It calls
    * neither `onChangeRaw` nor `onComplete`. Call it from an event or `onSettled`, not while a
-   * component is set up.
+   * component is set up. Until the next edit the whole value is kept, so a longer mask shows more of
+   * it.
    */
   setValue: (rawValue: string) => void;
 };
@@ -285,15 +286,16 @@ function watchField(
  * value without the mask.
  *
  * A key goes into the next slot that takes it, and the slots it passes over stay empty. One that no
- * slot from the caret on takes changes nothing. The characters behind the caret move one slot on, and
- * one that its next slot refuses is dropped. Pasted text may bring the literals of the mask or leave
- * them out. Literals come by themselves, and Backspace, Delete and the arrow keys step over them.
- * Ctrl or Cmd with Backspace erases from the caret to the start. Ctrl or Cmd with Z undoes, and with
- * Shift and Z, or with Y, it redoes, up to 100 changes back. A click or a focus past the value puts
- * the caret at its end. Text from an input method, such as a Japanese one, is read when its
- * composition ends, and so is what a phone's keyboard, a fill-in or a drop writes. A field that is
- * `readOnly` or `disabled` changes nothing, and `autoClear` leaves it as it is. After a form's reset,
- * call `reset`: the form changes the text and sends the field no event.
+ * slot from the caret on takes changes nothing. A character behind the caret stays unless the new one
+ * needs its slot: then it moves to the next slot, and is dropped if that slot refuses it. Pasted text
+ * may bring the literals of the mask or leave them out. Literals come by themselves, and Backspace,
+ * Delete and the arrow keys step over them. Ctrl or Cmd with Backspace erases from the caret to the
+ * start. Ctrl or Cmd with Z undoes, and with Shift and Z, or with Y, it redoes, up to 100 changes
+ * back. A click or a focus past the value puts the caret at its end. Text from an input method, such
+ * as a Japanese one, is read when its composition ends, and so is what a phone's keyboard, a fill-in
+ * or a drop writes. A field that is `readOnly` or `disabled` changes nothing, and `autoClear` leaves
+ * it as it is. After a form's reset, call `reset`: the form changes the text and sends the field no
+ * event.
  *
  * Text the field holds when the ref receives it, as in markup from the server, is read as the value,
  * and calls nothing. The mask, its options and the callbacks are live. The primitive writes the

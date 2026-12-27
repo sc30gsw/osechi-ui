@@ -199,10 +199,11 @@ export function charsRead(
 type MaskReading = { readonly placed: string; readonly unplaced: string };
 
 /**
- * Which characters of a text are literals of the mask: `none`, `all` that match one, or, `aligned`,
- * all but those that a slot takes too and that stand alone in the text, with no literal beside them.
+ * Which characters of a text are literals of the mask. A slot may take a literal's character too, as
+ * the `91` of `+91 (999)`. Such literals are read only all together: always for `all`, and only next
+ * to another literal in the text for `anchored`.
  */
-type LiteralReading = "none" | "aligned" | "all";
+type LiteralReading = "none" | "anchored" | "all";
 
 function isLiteralAt(slots: MaskSlots, position: number, char: string | undefined): boolean {
   const slot = slots[position];
@@ -213,30 +214,57 @@ function isTakenBy(slots: MaskSlots, read: ReadChar): boolean {
   return read.taken.some((char) => slotTaking(slots, 0, char) < slots.length);
 }
 
+function isSharedLiteral(slots: MaskSlots, position: number): boolean {
+  const slot = slots[position];
+  return slot?.kind === "literal" && slotTaking(slots, 0, slot.char) < slots.length;
+}
+
+type LiteralRun = { readonly start: number; readonly end: number };
+
+function literalRunIn(
+  text: readonly ReadChar[],
+  slots: MaskSlots,
+  { from, before, afterLiteral }: { from: number; before: number; afterLiteral: boolean },
+  literals: LiteralReading,
+): LiteralRun | undefined {
+  const [read] = text;
+  if (literals === "none" || read === undefined) return undefined;
+  const start = slots.findIndex(
+    (_slot, slot) =>
+      slot >= from &&
+      slot < before &&
+      isLiteralAt(slots, slot, read.char) &&
+      (slot === from || !isSharedLiteral(slots, slot) || !isSharedLiteral(slots, slot - 1)),
+  );
+  if (start === -1) return undefined;
+  if (!isTakenBy(slots, read)) return { start, end: start + 1 };
+  const other = slots.findIndex((_slot, slot) => slot > start && !isSharedLiteral(slots, slot));
+  const end = other === -1 ? slots.length : other;
+  const isWhole = slots
+    .slice(start, end)
+    .every((_slot, index) => isLiteralAt(slots, start + index, text[index]?.char));
+  const isAnchored =
+    (afterLiteral && start === from) || isLiteralAt(slots, end, text[end - start]?.char);
+  return isWhole && (literals === "all" || isAnchored) ? { start, end } : undefined;
+}
+
 function readText(
   text: readonly ReadChar[],
   { slots, slotChar }: MaskLayout,
   from: number,
   literals: LiteralReading,
 ): MaskReading {
-  const reading = { placed: "", unplaced: "", at: from, afterLiteral: false };
-  const literalFor = (read: ReadChar, index: number, before: number) => {
-    if (literals === "none") return undefined;
-    const found = slots.findIndex(
-      (_slot, slot) => slot >= reading.at && slot < before && isLiteralAt(slots, slot, read.char),
-    );
-    if (found === -1) return undefined;
-    const isAligned =
-      (reading.afterLiteral && found === reading.at) ||
-      isLiteralAt(slots, found + 1, text[index + 1]?.char);
-    return literals === "all" || isAligned || !isTakenBy(slots, read) ? found : undefined;
-  };
+  const reading = { placed: "", unplaced: "", at: from, afterLiteral: false, readTo: 0 };
   for (const [index, read] of text.entries()) {
+    if (index < reading.readTo) continue;
     const empty = firstToken(slots, reading.at);
-    const literal = literalFor(read, index, empty);
-    reading.afterLiteral = literal !== undefined;
-    if (literal !== undefined) {
-      reading.at = literal + 1;
+    const place = { from: reading.at, before: empty, afterLiteral: reading.afterLiteral };
+    const ahead = text.slice(index, index + slots.length + 1);
+    const run = literalRunIn(ahead, slots, place, literals);
+    reading.afterLiteral = run !== undefined;
+    if (run) {
+      reading.at = run.end;
+      reading.readTo = index + run.end - run.start;
       continue;
     }
     reading.at = empty;
@@ -256,7 +284,10 @@ function readText(
   return reading;
 }
 
-/** A text is masked when it brings a literal, or more characters than there are slots left. */
+/**
+ * `all` when the text has more characters than slots are left, and `anchored` when it brings a literal
+ * that no slot takes.
+ */
 function literalsIn(text: readonly ReadChar[], slots: MaskSlots, from: number): LiteralReading {
   const slotsLeft = slots.filter((slot, index) => index >= from && slot.kind === "token").length;
   if (text.filter((read) => isTakenBy(slots, read)).length > slotsLeft) return "all";
@@ -264,7 +295,7 @@ function literalsIn(text: readonly ReadChar[], slots: MaskSlots, from: number): 
     (read) =>
       !isTakenBy(slots, read) && slots.some((_slot, slot) => isLiteralAt(slots, slot, read.char)),
   );
-  return bringsLiteral ? "aligned" : "none";
+  return bringsLiteral ? "anchored" : "none";
 }
 
 /** Reads what a user puts in at a slot, typed or pasted, with the literals of the mask or without. */
@@ -291,10 +322,9 @@ function sameSlots(slots: MaskSlots, others: MaskSlots): boolean {
 }
 
 /**
- * What `read` gives by the mask of the value it gives, read again, up to four times in all, while that
- * value has another mask.
- * `wanted`, the value with what found no slot, picks the mask after the first reading, so a longer
- * mask gets the characters that the first one had no slot for.
+ * What `read` gives by the mask of the value it gives, read again, at most `layoutPasses` times, while
+ * that value has another mask. `wanted`, the value with what found no slot, picks the mask after the
+ * first reading, so a longer mask gets the characters that the first one had no slot for.
  */
 export function readSettled<
   T extends { readonly raw: string; readonly wanted: string } | undefined,

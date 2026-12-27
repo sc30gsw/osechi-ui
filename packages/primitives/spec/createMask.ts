@@ -1161,7 +1161,7 @@ export const createMaskSpec: PrimitiveSpec = {
     },
     {
       id: "createMask.paste.digit-of-a-literal",
-      says: "keeps a first character equal to one of the mask's literals in a fill-in and a paste that bring other literals, and reads it as the literal where one stands beside it in the text or the text has more characters than slots",
+      says: "keeps a first character equal to one of the mask's literals in a fill-in and a paste that bring other literals, and reads the literals only all together, where another one stands beside them in the text or the text has more characters than slots",
       status: "holds",
       env: "browser",
       check: async (env) => {
@@ -1182,6 +1182,27 @@ export const createMaskSpec: PrimitiveSpec = {
           read.push(seen().shown);
         }
         expect(read).toEqual([whole, whole, whole, whole, whole, whole]);
+        const shownFor = async (mask: string, text: string) => {
+          const field = masked(env, { mask });
+          await field.focus();
+          browserWrites(field.input, text, text.length);
+          const filled = field.seen().shown;
+          field.reset();
+          pasteInto(field.input, text);
+          return [filled, field.seen().shown];
+        };
+        const cases = [
+          ["+\\91 99999 99999", "+91 91234 56789", "+91 91234 56789"],
+          ["+\\91 99999 99999", "91234 56789", "+91 91234 56789"],
+          ["+3\\9 999 999 9999", "+39 392 123 4567", "+39 392 123 4567"],
+          ["+3\\9 999 999 9999", "392 123 4567", "+39 392 123 4567"],
+          ["99/2099", "12/25", "12/2025"],
+          ["99/2099", "12/2025", "12/2025"],
+          ["99/99/2099", "01/02/27", "01/02/2027"],
+        ] as const;
+        for (const [mask, text, shown] of cases) {
+          expect([mask, text, await shownFor(mask, text)]).toEqual([mask, text, [shown, shown]]);
+        }
       },
     },
     {

@@ -404,6 +404,35 @@ describe("onSubmit", () => {
     expect(form.submitting).toBe(false);
   });
 
+  test("a reset right after a newer validate() has answered drops the submit that waits for it, past a validate() that threw", async () => {
+    const own = Promise.withResolvers<Checked>();
+    const newer = Promise.withResolvers<Checked>();
+    const outcomes = [
+      () => own.promise,
+      () => {
+        throw new Error("thrown");
+      },
+      () => newer.promise,
+    ];
+    const form = checkedForm(() => outcomes.shift()?.() ?? { a: null });
+    const handleSubmit = vi.fn();
+
+    form.onSubmit(handleSubmit)();
+    expect(() => form.validate()).toThrow("thrown");
+    const reset = Promise.resolve(form.validate()).then(() => {
+      form.reset();
+    });
+    own.resolve({ a: null });
+    await settleMicrotasks();
+    newer.resolve({ a: null });
+    await reset;
+    await settleMicrotasks();
+
+    expect(handleSubmit).not.toHaveBeenCalled();
+    flush();
+    expect(form.submitting).toBe(false);
+  });
+
   test("a second submit whose rule throws at once leaves the first to its own result", async () => {
     const own = Promise.withResolvers<Checked>();
     const form = checkedForm((values) => {

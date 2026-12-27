@@ -293,7 +293,8 @@ export default skillChecks({
           replace: '      <Box tt="uppercase">tt</Box>\n',
           with: "",
         },
-        { file: "apps/storybook/every-value.tsx", replace: "<For each={valuesOf(meta, prop)}>", with: '<For each={valuesOf(meta, prop).filter((value) => prop !== "strategy" || value !== "grid")}>' },
+        { file: "packages/core/src/Container.tsx", replace: 'strategy?: "block" | "grid";', with: 'strategy?: "block" | "grid" | "in no story";' },
+        { file: "apps/storybook/every-value.tsx", replace: "<For each={valuesOf(meta, prop)}>", with: '<For each={valuesOf(meta, prop).filter((value) => value !== "in no story")}>' },
         {
           file: "apps/storybook/src/Tabs.stories.tsx",
           replace: `  play: async ({ args, canvas }) => {
@@ -326,7 +327,7 @@ export default skillChecks({
             fail: [
               { file: "apps/storybook/tests/story-spec.test.ts", saying: "Flex's prop rowGap", test: "every own prop of every component was received by that component, mounted in the canvas of an indexed story" },
               { file: "apps/storybook/tests/story-spec.test.ts", saying: "the shared prop tt", test: "every own prop of every component was received by that component, mounted in the canvas of an indexed story" },
-              { file: "apps/storybook/tests/story-spec.test.ts", saying: "Container's prop strategy as grid", test: "every value of every prop whose type is a closed union of literals was received by a component mounted in its story's canvas" },
+              { file: "apps/storybook/tests/story-spec.test.ts", saying: "Container's prop strategy as in no story", test: "every value of every prop whose type is a closed union of literals was received by a component mounted in its story's canvas" },
               { file: "apps/storybook/tests/story-spec.test.ts", saying: "Tabs's prop onChange", test: "every prop with behaviour, which its type tells, played" },
               { file: "apps/storybook/tests/story-spec.test.ts", saying: "OsechiProvider's prop getStyleNonce", test: "every prop with behaviour, which its type tells, played" },
               { file: "apps/storybook/tests/story-spec.test.ts", saying: "accordion--heading-level-2", test: "every indexed story whose module gives it a play function carries the play-fn tag in Storybook's index" },

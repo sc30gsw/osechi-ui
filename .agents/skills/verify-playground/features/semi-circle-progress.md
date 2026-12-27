@@ -20,5 +20,5 @@ Preconditions:
 
 ## Gotchas
 
-- The component writes no role. The section gives it `role="progressbar"`, a name and `aria-valuenow`, and the drive finds it by them.
+- The component is a `progressbar` that reads its value. The section gives it a name, and the drive finds it by both.
 - `verify-component-spec` holds each prop, part and variable. This drive proves them on the hydrated page.

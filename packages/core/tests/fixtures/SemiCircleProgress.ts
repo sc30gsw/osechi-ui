@@ -8,7 +8,7 @@ export const semiCircleProgressFixtures = {
     takesDisplay: true,
     polymorphic: false,
     elementProps: { label: true },
-    props: { value: 40, label: "40%" },
+    props: { value: 40, label: "40%", "aria-label": "Storage" },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

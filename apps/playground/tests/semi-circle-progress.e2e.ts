@@ -128,5 +128,6 @@ describe("SemiCircleProgress in a freshly hydrated page", () => {
     await expect.poll(() => progress.getAttribute("data-moved")).toBe("0.8s");
     expect((await drawn()).share).toBe(0.8);
     expect(await progress.getAttribute("aria-valuenow")).toBe("80");
+    expect(await progress.getAttribute("aria-valuetext")).toBe("80%");
   });
 });

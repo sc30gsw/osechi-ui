@@ -11,7 +11,7 @@ import { TransitionWithoutThemeDefaults } from "#/src/transition.tsx";
 
 const styles = stylex.create({
   root: {
-    border: 0,
+    borderWidth: 0,
     height: "100%",
     margin: 0,
     padding: 0,

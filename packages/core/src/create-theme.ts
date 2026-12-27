@@ -29,6 +29,7 @@ import {
   givenLuminanceThreshold,
 } from "#/src/color-functions.ts";
 import { type HeadingLevel, headingLevels } from "#/src/headings.ts";
+import type { FocusRing } from "#/src/interaction-classes.ts";
 import { fontSmoothing, fontSmoothingOfTheBrowser } from "#/src/font-smoothing.ts";
 import { scaleDeclarationsOf, scaleOfThemeKey, type ThemeKey } from "#/src/theme-scales.ts";
 import type { TextWrap } from "#/src/text-wrap.ts";
@@ -195,6 +196,12 @@ export type OsechiTheme = {
   fontSmoothing?: boolean | null;
   /** The cursor over an element that a press acts on: `pointer` unless given. A `Dropzone` keeps `pointer`. */
   cursorType?: "default" | "pointer" | null;
+  /** When a part that takes focus shows its ring: `auto`, unless given, at the keyboard's focus, `always` at every focus, a press included, and `never` at none. A field for text and a `ScrollArea` keep their own. Give `never` only with another mark of the focus, or a user of the keyboard cannot see where they are. */
+  focusRing?: FocusRing | null;
+  /** A class of the app's own for each part that has the ring, in place of the ring and of `focusRing`. The part holds it at all times, a `Text` or a `Paper` that an app may make focusable too, so write its rules under `:focus-visible` or `:focus`. A `ScrollArea` keeps the library's ring, and an empty string changes nothing. */
+  focusClassName?: string | null;
+  /** A class of the app's own for each `Button`, `IconButton`, `CloseButton`, `Toggle` and `Day`, in place of the movement a press gives it. The button holds it unless it is disabled, loading or static, so write its rules under `:active`. An empty string leaves the movement out and adds no class. */
+  activeClassName?: string | null;
   /** The font of the headings: `fontFamily` is the theme's `fontFamily` unless given. `fontWeight` is 600 and `textWrap` is `wrap`. `sizes` gives `h1` to `h6` a font size, over the same key of `fontSizes`, a line height, over the one of `lineHeights`, and a weight, over `fontWeight`. */
   headings?: {
     fontFamily?: string | null;

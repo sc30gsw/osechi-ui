@@ -2,9 +2,12 @@ import type { Page } from "playwright";
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import {
+  themeSettingsClasses,
+  themeSettingsFont,
   themeSettingsHero,
   themeSettingsId,
   themeSettingsNames,
+  themeSettingsOwnSize,
   themeSettingsPrefix,
   themeSettingsSwitches,
 } from "#/src/sections/theme-settings-setups.ts";
@@ -128,5 +131,124 @@ describe("the Theme settings section in a freshly hydrated page", () => {
     expect(await partNames(page)).toContain("osechi-Button-root");
     expect(await shown(page), "every setting taken back").toEqual(inPixels(plain));
     await caption(browser, component, "Step 7. With every setting off again, all is as before.");
+  });
+});
+
+type Look = { ring: string; width: string; transform: string };
+
+async function lookOf(page: Page): Promise<Look> {
+  return buttonOf(page, themeSettingsNames.button).evaluate(async (element) => {
+    await Promise.all(element.getAnimations().map((animation) => animation.finished));
+    const { outlineStyle, outlineWidth, transform } = getComputedStyle(element);
+    return { ring: outlineStyle, width: outlineWidth, transform };
+  });
+}
+
+async function whilePressed(page: Page): Promise<Look> {
+  const button = buttonOf(page, themeSettingsNames.button);
+  await button.scrollIntoViewIfNeeded();
+  const box = await button.boundingBox();
+  if (box === null) throw new Error("The button has no box to press.");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await expect.poll(() => button.evaluate((element) => element.matches(":active"))).toBe(true);
+  const look = await lookOf(page);
+  await page.mouse.up();
+  return look;
+}
+
+async function atTheKeyboard(page: Page): Promise<Look> {
+  await buttonOf(page, themeSettingsNames.read).focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect
+    .poll(() =>
+      buttonOf(page, themeSettingsNames.button).evaluate((element) =>
+        element.matches(":focus-visible"),
+      ),
+    )
+    .toBe(true);
+  return lookOf(page);
+}
+
+describe("the focus and press looks of the Theme settings section", () => {
+  test("focusRing sets when the ring shows, and the two class names give the app's own look in its place", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, themeSettingsId, component);
+    const page = playwrightPage(hydrated);
+    const button = buttonOf(page, themeSettingsNames.button);
+
+    const plainPress = await whilePressed(page);
+    await button.focus();
+    expect((await lookOf(page)).ring, "no ring after a press").toBe("none");
+    expect(plainPress.transform, "a press shrinks the button").toMatch(/^matrix\(0\.9/);
+    expect(await atTheKeyboard(page)).toMatchObject({ ring: "solid", width: "2px" });
+    await caption(browser, component, "Step 1. Before: the keyboard's focus shows the ring.");
+
+    await press(page, "focusRingNever", true);
+    expect((await atTheKeyboard(page)).ring).toBe("none");
+    await caption(browser, component, "Step 2. After focusRing is never: no ring.");
+    await press(page, "focusRingNever", false);
+
+    await press(page, "focusClassName", true);
+    expect(await atTheKeyboard(page)).toMatchObject({ ring: "dashed", width: "4px" });
+    await caption(browser, component, "Step 3. After focusClassName: the app's dashed line.");
+    await press(page, "focusClassName", false);
+
+    await press(page, "activeClassName", true);
+    expect((await whilePressed(page)).transform).toBe("matrix(1, 0, 0, 1, 0, 6)");
+    await caption(browser, component, "Step 4. After activeClassName: a press moves it down.");
+    expect(await button.getAttribute("class")).toContain(themeSettingsClasses.press);
+    await press(page, "activeClassName", false);
+    expect(await button.getAttribute("class")).not.toContain(themeSettingsClasses.press);
+
+    await press(page, "focusRingAlways", true);
+    await whilePressed(page);
+    await button.focus();
+    expect((await lookOf(page)).ring).toBe("solid");
+    await caption(browser, component, "Step 5. After focusRing is always: a press shows it too.");
+  });
+});
+
+describe("the names, the shades and the font of the Theme settings section", () => {
+  test("a size under the app's own name, a twelfth shade and the theme's font reach a heading and a button", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, themeSettingsId, component);
+    const page = playwrightPage(hydrated);
+    const heading = inSection(page, themeSettingsId).getByRole("heading", {
+      name: themeSettingsNames.heading,
+    });
+    const look = () =>
+      heading.evaluate((element) => {
+        const { paddingTop, fontSize, fontFamily } = getComputedStyle(element);
+        return { paddingTop, fontSize, fontFamily };
+      });
+    const before = await look();
+    expect(before.paddingTop).toBe("0px");
+    expect(
+      await buttonOf(page, themeSettingsNames.shade).evaluate(
+        (element) => getComputedStyle(element).backgroundColor,
+      ),
+      "the twelfth shade",
+    ).toBe("rgb(58, 11, 11)");
+    await caption(browser, component, "Step 1. Before: the button takes the twelfth shade.");
+
+    await press(page, "ownSizes", true);
+    expect(await look()).toEqual({
+      ...before,
+      paddingTop: themeSettingsOwnSize.spacing,
+      fontSize: themeSettingsOwnSize.fontSize,
+    });
+    await caption(browser, component, "Step 2. The heading takes sizes under the app's own name.");
+    await press(page, "ownSizes", false);
+
+    await press(page, "fontFamily", true);
+    expect((await look()).fontFamily).toBe(themeSettingsFont);
+    await caption(browser, component, "Step 3. The theme's font reaches the heading.");
+    await press(page, "fontFamily", false);
+    expect(await look()).toEqual(before);
   });
 });

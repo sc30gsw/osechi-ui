@@ -204,6 +204,8 @@ export function Day(rawProps: DayProps): JSX.Element {
       },
     ],
     hiddenByStyle: () => Boolean(props.hidden),
+    isPressable: () =>
+      !props.disabled && !props.static && (props["data-disabled"] ?? false) === false,
     fallback: {
       type: () => (props.static ? undefined : "button"),
       "aria-current": () => (isToday() ? "date" : undefined),

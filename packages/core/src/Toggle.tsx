@@ -34,12 +34,21 @@ const styles = stylex.create({
     "--toggle-active-hover": variantColors.hover,
     "--toggle-size": tokens["--osechi-control-height-sm"],
     WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
     alignItems: "center",
     backgroundColor: {
       default: tokens["--osechi-color-default"],
-      ":is(:hover, :active):not([data-disabled])": tokens["--osechi-color-gray-7"],
+      ":hover:not([data-disabled])": {
+        default: null,
+        "@media (hover: hover)": tokens["--osechi-color-gray-7"],
+      },
+      ":active:not([data-disabled])": tokens["--osechi-color-gray-7"],
       "[data-active]": "var(--toggle-active-bg)",
-      "[data-active]:is(:hover, :active):not([data-disabled])": "var(--toggle-active-hover)",
+      "[data-active]:hover:not([data-disabled])": {
+        default: null,
+        "@media (hover: hover)": "var(--toggle-active-hover)",
+      },
+      "[data-active]:active:not([data-disabled])": "var(--toggle-active-hover)",
     },
     borderRadius: `var(--toggle-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`,
     borderStyle: "none",
@@ -48,7 +57,11 @@ const styles = stylex.create({
     color: {
       default: tokens["--osechi-color-text"],
       "[data-active]": "var(--toggle-active-color)",
-      "[data-active]:is(:hover, :active):not([data-disabled])": "var(--toggle-active-color)",
+      "[data-active]:hover:not([data-disabled])": {
+        default: null,
+        "@media (hover: hover)": "var(--toggle-active-color)",
+      },
+      "[data-active]:active:not([data-disabled])": "var(--toggle-active-color)",
     },
     cursor: {
       default: tokens["--osechi-cursor-type"],
@@ -234,6 +247,7 @@ export function Toggle(rawProps: ToggleProps) {
           disabled: Boolean(props.disabled),
         },
       ],
+      isPressable: () => !props.disabled,
       color: { variants: variantsOfToggle, default: unlistedVariant } satisfies ColorOption,
     }),
     {

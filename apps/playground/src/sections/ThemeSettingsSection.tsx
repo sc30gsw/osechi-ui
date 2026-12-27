@@ -1,10 +1,14 @@
-import { Box, Button, createTheme, Group, OsechiProvider, Stack, Text } from "@osechi/core";
+import { Box, Button, createTheme, Group, OsechiProvider, Stack, Text, Title } from "@osechi/core";
 import { createSignal, For } from "solid-js";
 import {
+  themeSettingsClasses,
+  themeSettingsFont,
   themeSettingsHeading,
   themeSettingsHero,
   themeSettingsId,
   themeSettingsNames,
+  themeSettingsOwnSize,
+  themeSettingsPalette,
   themeSettingsPrefix,
   themeSettingsScope,
   themeSettingsSection,
@@ -15,6 +19,9 @@ import { placeOnPage } from "#/src/section-order.ts";
 declare module "@osechi/core" {
   interface OsechiThemeOther {
     heroHeight: string;
+  }
+  interface OsechiPalettes {
+    lacquer: true;
   }
 }
 
@@ -39,11 +46,26 @@ export function ThemeSettingsSection() {
     setOn((now) =>
       now.includes(setting) ? now.filter((each) => each !== setting) : [...now, setting],
     );
+  const focusRing = () => {
+    if (isOn("focusRingNever")) return "never";
+    return isOn("focusRingAlways") ? "always" : undefined;
+  };
   const theme = () =>
     createTheme({
       fontWeights: isOn("fontWeights") ? { regular: "300", medium: "800" } : undefined,
       cursorType: isOn("cursorType") ? "default" : "pointer",
       fontSmoothing: isOn("fontSmoothing") ? true : undefined,
+      colors: { lacquer: themeSettingsPalette },
+      fontFamily: isOn("fontFamily") ? themeSettingsFont : undefined,
+      spacing: isOn("ownSizes")
+        ? { [themeSettingsOwnSize.name]: themeSettingsOwnSize.spacing }
+        : {},
+      fontSizes: isOn("ownSizes")
+        ? { [themeSettingsOwnSize.name]: themeSettingsOwnSize.fontSize }
+        : {},
+      focusRing: focusRing(),
+      focusClassName: isOn("focusClassName") ? themeSettingsClasses.focus : undefined,
+      activeClassName: isOn("activeClassName") ? themeSettingsClasses.press : undefined,
       other: { heroHeight: isOn("other") ? themeSettingsHero.on : themeSettingsHero.off },
     });
   return (
@@ -80,6 +102,14 @@ export function ThemeSettingsSection() {
             <Button ref={(element) => (button = element)}>{themeSettingsNames.button}</Button>
           </Box>
           <Text>{themeSettingsNames.text}</Text>
+          <Title
+            order={3}
+            p={isOn("ownSizes") ? themeSettingsOwnSize.name : 0}
+            fz={isOn("ownSizes") ? themeSettingsOwnSize.name : undefined}
+          >
+            {themeSettingsNames.heading}
+          </Title>
+          <Button color="lacquer.11">{themeSettingsNames.shade}</Button>
           <Button onClick={readPartNames}>{themeSettingsNames.read}</Button>
           <output aria-label={themeSettingsNames.partNames}>{partNames()}</output>
         </Stack>

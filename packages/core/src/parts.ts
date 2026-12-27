@@ -28,6 +28,7 @@ import {
   consumerClasses,
   consumerStyle,
   givenPartStyles,
+  libraryClass,
   partClass,
   partStyle,
   type PartStyling,
@@ -127,6 +128,7 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly report?: (used: () => readonly Used[]) => void;
   readonly carried?: CarriedStyling;
   readonly hiddenByStyle?: () => boolean;
+  readonly isPressable?: () => boolean;
   readonly hiddenByAttribute?: () => boolean;
   readonly keptStyle?: () => JSX.CSSProperties;
   readonly winningStyle?: () => JSX.CSSProperties;
@@ -313,6 +315,7 @@ export function createParts(
               wrappedParts().map((name) => [
                 name,
                 [
+                  libraryClass(styling, name),
                   staticClassesOf(styling.staticClasses(), [[component, name]]),
                   consumerClasses(styling, name),
                 ],
@@ -384,7 +387,7 @@ export function createParts(
       get class() {
         return [
           options?.motion === undefined ? undefined : panelMotionClass(options.motion),
-          partClass(styling, rootPart),
+          partClass(styling, rootPart, options?.isPressable),
           resolvers.flatMap(({ resolved }) => resolved().classes),
           props.class,
         ];

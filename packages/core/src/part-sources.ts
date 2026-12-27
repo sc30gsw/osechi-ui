@@ -2,6 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { type CarriedStyling, carriedAs, wrappedThemeOf } from "#/src/carried-styling.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { type ThemeEntry, themeEntryOf } from "#/src/theme-entry.ts";
+import { withInteractionClasses } from "#/src/interaction-classes.ts";
 import { type StaticClasses, staticClassesOf } from "#/src/static-classes.ts";
 import { classesOf, inOrder, partsOf, stylesOf, varsOf } from "#/src/styles-api.ts";
 
@@ -145,12 +146,25 @@ export function isUnstyled(
   return props.unstyled || (carrier?.passesUnstyled && carrier.from.unstyled);
 }
 
-export function partClass(styling: PartStyling, name: string): JSX.ClassValue {
-  const { component, compiled, props, carried, staticClasses } = styling;
-  const carrier = carried();
-  const as = carriedAs(carrier, name);
+export function libraryClass(
+  { compiled, props, theme, carried }: PartStyling,
+  name: string,
+  isPressable?: () => boolean,
+): JSX.ClassValue {
+  if (isUnstyled(props, carried()) || !Object.hasOwn(compiled, name)) return undefined;
+  const { look, classes } = withInteractionClasses(compiled[name], theme(), isPressable);
+  return [compiledClass(look), ...classes];
+}
+
+export function partClass(
+  styling: PartStyling,
+  name: string,
+  isPressable?: () => boolean,
+): JSX.ClassValue {
+  const { component, carried, staticClasses } = styling;
+  const as = carriedAs(carried(), name);
   return [
-    isUnstyled(props, carrier) ? undefined : compiledClass(compiled[name]),
+    libraryClass(styling, name, isPressable),
     staticClassesOf(staticClasses(), [
       [component, name],
       ...(as === undefined ? [] : [[as.component, as.as] as const]),

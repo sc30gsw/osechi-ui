@@ -1,16 +1,22 @@
 export { Calendar, type CalendarProps } from "#/src/Calendar.tsx";
 export { CalendarHeader, type CalendarHeaderProps } from "#/src/CalendarHeader.tsx";
 export { DatePicker, type DatePickerProps } from "#/src/DatePicker.tsx";
+export { DatePickerInput, type DatePickerInputProps } from "#/src/DatePickerInput.tsx";
 export { Day, type DayProps } from "#/src/Day.tsx";
 export { MiniCalendar, type MiniCalendarProps } from "#/src/MiniCalendar.tsx";
 export { Month, type MonthProps } from "#/src/Month.tsx";
 export { MonthPicker, type MonthPickerProps } from "#/src/MonthPicker.tsx";
+export { MonthPickerInput, type MonthPickerInputProps } from "#/src/MonthPickerInput.tsx";
 export { PickerControl, type PickerControlProps } from "#/src/PickerControl.tsx";
+export { PickerInputBase, type PickerInputBaseProps } from "#/src/PickerInputBase.tsx";
 export { QuarterPicker, type QuarterPickerProps } from "#/src/QuarterPicker.tsx";
+export { QuarterPickerInput, type QuarterPickerInputProps } from "#/src/QuarterPickerInput.tsx";
 export { TimeInput, type TimeInputProps } from "#/src/TimeInput.tsx";
 export { WeekPicker, type WeekPickerProps } from "#/src/WeekPicker.tsx";
+export { WeekPickerInput, type WeekPickerInputProps } from "#/src/WeekPickerInput.tsx";
 export { WeekdaysRow, type WeekdaysRowProps } from "#/src/WeekdaysRow.tsx";
 export { YearPicker, type YearPickerProps } from "#/src/YearPicker.tsx";
+export { YearPickerInput, type YearPickerInputProps } from "#/src/YearPickerInput.tsx";
 export { assignTime } from "#/src/assign-time.ts";
 export { clampDate } from "#/src/clamp-date.ts";
 export {
@@ -19,6 +25,11 @@ export {
   type CreateCalendarOptions,
   type RegisteredCalendar,
 } from "#/src/create-calendar.ts";
+export { createDatePickerInput } from "#/src/create-date-picker-input.ts";
+export { createMonthPickerInput } from "#/src/create-month-picker-input.ts";
+export { createQuarterPickerInput } from "#/src/create-quarter-picker-input.ts";
+export { createWeekPickerInput } from "#/src/create-week-picker-input.ts";
+export { createYearPickerInput } from "#/src/create-year-picker-input.ts";
 export {
   DATES_PROVIDER_DEFAULT_SETTINGS,
   DatesProvider,
@@ -33,6 +44,7 @@ export { getMonthDays } from "#/src/get-month-days.ts";
 export { getQuarterStart } from "#/src/get-quarter-start.ts";
 export { getStartOfWeek } from "#/src/get-start-of-week.ts";
 export { getTimeRange } from "#/src/get-time-range.ts";
+export { HiddenDatesInput, type HiddenDatesInputProps } from "#/src/hidden-dates-input.tsx";
 export { isSameMonth } from "#/src/is-same-month.ts";
 export { isTimeAfter } from "#/src/is-time-after.ts";
 export { isTimeBefore } from "#/src/is-time-before.ts";

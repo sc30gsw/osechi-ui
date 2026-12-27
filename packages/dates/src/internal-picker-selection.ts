@@ -1,67 +1,25 @@
 import type { CalendarController } from "#/src/create-calendar.ts";
-import { createEffect, createMemo, createSignal, onFlush, untrack } from "solid-js";
+import { createSignal, untrack } from "solid-js";
 import type { Period } from "#/src/internal-periods.ts";
 import type { PickerSettings } from "#/src/internal-picker-settings.ts";
-import {
-  selectedDates,
-  type SelectedDates,
-  type WriteDate,
-} from "#/src/internal-selected-dates.ts";
+import { createHeldDates } from "#/src/internal-held-dates.ts";
+import { datesOf, type WriteDate } from "#/src/internal-selected-dates.ts";
 import { type Selection, selectionAfter, type SelectionEvent } from "#/src/internal-selection.ts";
 import { dateMarks } from "#/src/internal-selection-marks.ts";
-import { createStagedValue } from "#/src/internal-staged-value.ts";
 import type {
   CalendarLevel,
   DatePickerType,
   DatePickerValue,
   DateStringValue,
-  DatesRangeValue,
-  DateValue,
 } from "#/src/types.ts";
-
-const isSeveral = (
-  value: DatePickerValue<DatePickerType> | undefined,
-): value is DateValue[] | DatesRangeValue => Array.isArray(value);
-
-function datesOf(
-  type: DatePickerType,
-  value: DatePickerValue<DatePickerType> | undefined,
-  write?: WriteDate,
-): SelectedDates {
-  switch (type) {
-    case "default":
-      return selectedDates({ type, value: isSeveral(value) ? null : value }, write);
-    case "multiple":
-      return selectedDates({ type, value: isSeveral(value) ? value : [] }, write);
-    case "range":
-      return selectedDates(
-        {
-          type,
-          value: isSeveral(value) ? [value[0] ?? null, value[1] ?? null] : [null, null],
-        },
-        write,
-      );
-  }
-}
 
 export function createPickerSelection(
   props: PickerSettings<DatePickerType> & { readonly type: DatePickerType },
   period: Period,
   writes: { readonly value?: WriteDate; readonly preset?: WriteDate } = {},
 ) {
-  const given = createMemo(() =>
-    props.value === undefined ? undefined : datesOf(props.type, props.value, writes.value),
-  );
-  const first = () => datesOf(props.type, props.defaultValue, writes.value);
-  const held = createStagedValue<SelectedDates>({
-    value: given,
-    defaultValue: first,
-    finalValue: first,
-    onChange: ({ value }) => props.onChange?.(value),
-  });
-  const ofThisType = (selected: SelectedDates) =>
-    selected.type === props.type ? selected : first();
-  const selected = createMemo(() => ofThisType(held.value()));
+  const held = createHeldDates(props, writes.value);
+  const { selected } = held;
   const [selection, setSelection] = createSignal<Selection>(
     (before) =>
       selectionAfter(
@@ -74,21 +32,9 @@ export function createPickerSelection(
         before.selected === after.selected && before.hovered === after.hovered,
     },
   );
-  const type = createMemo(() => props.type);
-  createEffect(type, (_, before) => {
-    if (before === undefined) return undefined;
-    let isCurrent = true;
-    onFlush(() => {
-      const isOfThisType = held.latest().type === props.type;
-      if (isCurrent && !isOfThisType && !held.controlled()) held.ask(first());
-    });
-    return () => {
-      isCurrent = false;
-    };
-  });
   const take = (event: SelectionEvent) => {
     const step = untrack(() =>
-      selectionAfter({ selected: ofThisType(held.latest()), hovered: selection().hovered }, event, {
+      selectionAfter({ selected: held.latest(), hovered: selection().hovered }, event, {
         period,
         allowDeselect: props.allowDeselect,
         allowSingleDateInRange: props.allowSingleDateInRange,

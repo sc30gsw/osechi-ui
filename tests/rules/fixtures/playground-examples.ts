@@ -59,7 +59,6 @@ export const propsAwaitingAnExample: Readonly<Record<string, readonly string[]>>
     "leftSectionWidth",
     "loaderProps",
     "loadingPosition",
-    "radius",
     "required",
     "rightSectionProps",
     "rightSectionWidth",

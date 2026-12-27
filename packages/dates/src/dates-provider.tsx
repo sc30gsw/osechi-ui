@@ -9,6 +9,8 @@ type DatesSettings = {
   weekendDays: readonly DayOfWeek[];
   /** What stands between the two dates of a range. */
   labelSeparator: string;
+  /** What the button says that takes the dates picked in a modal. */
+  submitButtonLabel: string;
   /** Shows six weeks for every month, so that each is as tall as the others. `false` shows only the weeks that hold a day of the month. */
   consistentWeeks: boolean;
 };
@@ -27,6 +29,7 @@ type DatesContext = Readonly<DatesSettings> & {
   readonly getFirstDayOfWeek: (given?: DayOfWeek) => DayOfWeek;
   readonly getWeekendDays: (given?: readonly DayOfWeek[]) => readonly DayOfWeek[];
   readonly getLabelSeparator: (given?: string) => string;
+  readonly getSubmitButtonLabel: (given?: string) => string;
 };
 
 export const DATES_PROVIDER_DEFAULT_SETTINGS = {
@@ -34,6 +37,7 @@ export const DATES_PROVIDER_DEFAULT_SETTINGS = {
   firstDayOfWeek: 1,
   weekendDays: [0, 6],
   labelSeparator: "–",
+  submitButtonLabel: "Save",
   consistentWeeks: true,
 } as const satisfies DatesSettings;
 
@@ -57,6 +61,9 @@ function contextOf(given: GivenSettings): DatesContext {
     get labelSeparator() {
       return given.labelSeparator?.() ?? defaults.labelSeparator;
     },
+    get submitButtonLabel() {
+      return given.submitButtonLabel?.() ?? defaults.submitButtonLabel;
+    },
     get consistentWeeks() {
       return given.consistentWeeks?.() ?? defaults.consistentWeeks;
     },
@@ -64,6 +71,7 @@ function contextOf(given: GivenSettings): DatesContext {
     getFirstDayOfWeek: (given) => given ?? context.firstDayOfWeek,
     getWeekendDays: (given) => given ?? context.weekendDays,
     getLabelSeparator: (given) => given ?? context.labelSeparator,
+    getSubmitButtonLabel: (given) => given ?? context.submitButtonLabel,
   };
   return context;
 }
@@ -77,6 +85,7 @@ export function DatesProvider(props: DatesProviderProps): JSX.Element {
     firstDayOfWeek: createMemo(() => props.settings.firstDayOfWeek),
     weekendDays: createMemo(() => props.settings.weekendDays),
     labelSeparator: createMemo(() => props.settings.labelSeparator),
+    submitButtonLabel: createMemo(() => props.settings.submitButtonLabel),
     consistentWeeks: createMemo(() => props.settings.consistentWeeks),
   });
   return <SettingsContext value={context}>{props.children}</SettingsContext>;

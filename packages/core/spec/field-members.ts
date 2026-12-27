@@ -7,10 +7,19 @@ import {
   holds,
   successStylesApi,
   wrapperPartProps,
+  isPickerInput,
+  labelsOf,
+  type PickerInputName,
 } from "#/spec/input-members.ts";
 import { type IdOf, type MemberEntry, memberSuite, named } from "#/spec/system-props.ts";
 
-type Field = "TextInput" | "InputBase" | "NativeSelect" | "Textarea" | "TimeInput";
+type Field =
+  | "TextInput"
+  | "InputBase"
+  | "NativeSelect"
+  | "Textarea"
+  | "TimeInput"
+  | PickerInputName;
 
 type WrapperProp = "label" | "error" | "success" | "required" | "inputWrapperOrder";
 
@@ -36,6 +45,8 @@ const boxed = (child: unknown) => {
 };
 
 const focusEvents: string[] = [];
+
+const popupNames = ["aria-haspopup", "aria-expanded"];
 
 let fieldRoot: unknown;
 
@@ -75,15 +86,15 @@ function wrapperEntries(component: Field, id: IdOf): readonly FieldEntry[] {
         update({ labelElement: "div" });
         expect(root.querySelector("label"), "no label element").toBeNull();
         expect(at({ part: "label" }).hasAttribute("for"), "no for").toBe(false);
-        expect(at({ part: "input" }).getAttribute("aria-labelledby"), "aria-labelledby").toBe(
-          "mail-label",
-        );
+        expect(labelsOf(at({ part: "input" })), "aria-labelledby").toBe("mail-label");
       },
       status: "holds",
     },
     {
       id: id("asterisk.required"),
-      says: "required marks the label and the input, and withAsterisk decides the asterisk when given",
+      says: isPickerInput(component)
+        ? "required marks the label and not the button, which takes no such attribute, and withAsterisk decides the asterisk when given"
+        : "required marks the label and the input, and withAsterisk decides the asterisk when given",
       about: "prop required",
       fixture: unbuilt(component, { label: "Mail", required: true }),
       assert: ({ at, all, update }) => {
@@ -92,11 +103,12 @@ function wrapperEntries(component: Field, id: IdOf): readonly FieldEntry[] {
           at({ part: "input" }).hasAttribute("required"),
           at({ part: "input" }).getAttribute("aria-required"),
         ];
-        expect(marks(), "required").toEqual([["*"], true, null]);
+        const native = !isPickerInput(component);
+        expect(marks(), "required").toEqual([["*"], native, null]);
         update({ withAsterisk: false });
-        expect(marks(), "with no asterisk").toEqual([[], true, null]);
+        expect(marks(), "with no asterisk").toEqual([[], native, null]);
         update({ required: false, withAsterisk: true });
-        expect(marks(), "an asterisk alone").toEqual([["*"], false, "true"]);
+        expect(marks(), "an asterisk alone").toEqual([["*"], false, native ? "true" : null]);
       },
       status: "holds",
     },
@@ -173,7 +185,7 @@ function wrapperEntries(component: Field, id: IdOf): readonly FieldEntry[] {
         expect(marks(root), "on the root").toEqual([true, null, null, null]);
         expect(marks(at({ part: "input" })), "on the input").toEqual([
           false,
-          "mail",
+          isPickerInput(component) ? null : "mail",
           "email",
           "Mail",
         ]);
@@ -209,6 +221,9 @@ function wrapperEntries(component: Field, id: IdOf): readonly FieldEntry[] {
   ];
 }
 
+const wrappedIn = (component: Field) =>
+  isPickerInput(component) && component !== "PickerInputBase" ? "PickerInputBase" : "InputBase";
+
 function overInputBase(component: Exclude<Field, "InputBase">, id: IdOf): FieldEntry {
   return {
     id: id("parts.over-input-base"),
@@ -217,7 +232,7 @@ function overInputBase(component: Exclude<Field, "InputBase">, id: IdOf): FieldE
     fixture: unbuilt(component, { label: "Mail", leftSection: "L", class: "given" }),
     assert: ({ root, at }) => {
       expect([...root.classList].slice(-3), "the root's classes").toEqual([
-        "osechi-InputBase-root",
+        `osechi-${wrappedIn(component)}-root`,
         `osechi-${component}-root`,
         "given",
       ]);
@@ -235,7 +250,12 @@ function overInputBase(component: Exclude<Field, "InputBase">, id: IdOf): FieldE
   };
 }
 
-export function fieldEntries(component: Field, id: IdOf, control = "input"): readonly FieldEntry[] {
+export function fieldEntries(
+  component: Field,
+  id: IdOf,
+  control = "input",
+  moreParts: readonly string[] = [],
+): readonly FieldEntry[] {
   const themed = (components: Partial<Record<ComponentName, object>>, props = {}) => ({
     ...unbuilt(component, { label: "Name", ...props }),
     provider: { unbuilt: { theme: { components } } },
@@ -285,7 +305,9 @@ export function fieldEntries(component: Field, id: IdOf, control = "input"): rea
       fixture: unbuilt(component, { label: "Name" }),
       assert: ({ exports, classOf }) => {
         expect(Reflect.get(Object(exports[component]), "classes"), "static classes").toEqual(
-          Object.fromEntries([...fieldParts, "success"].map((part) => [part, classOf({ part })])),
+          Object.fromEntries(
+            [...fieldParts, "success", ...moreParts].map((part) => [part, classOf({ part })]),
+          ),
         );
       },
     },
@@ -319,7 +341,9 @@ export function fieldEntries(component: Field, id: IdOf, control = "input"): rea
           ["L", 50, "all"],
           ["R", 40, "auto"],
         ]);
-        expect(input.getAttribute("size"), "inputSize").toBe("12");
+        expect(input.getAttribute("size"), "inputSize").toBe(
+          isPickerInput(component) ? null : "12",
+        );
         expect(computed(input, "border-top-left-radius"), "radius").toBe("3px");
         expect(computed(input, "cursor"), "pointer").toBe("pointer");
         update({ loading: true, loadingPosition: "left", loaderProps: { "data-given": "given" } });
@@ -387,13 +411,15 @@ export function fieldEntries(component: Field, id: IdOf, control = "input"): rea
       assert: ({ at }) => {
         const input = at({ part: "input" });
         expect(
-          input.getAttributeNames().filter((name) => name.startsWith("aria-")),
+          input
+            .getAttributeNames()
+            .filter((name) => name.startsWith("aria-") && !popupNames.includes(name)),
           "aria attributes",
         ).toEqual([]);
         expect(input.id, "id").toBe("name");
         expect(at({ part: "label" }).getAttribute("for"), "the label's for").toBe("name");
         expect(input.hasAttribute("disabled"), "disabled").toBe(true);
-        expect(input.hasAttribute("required"), "required").toBe(true);
+        expect(input.hasAttribute("required"), "required").toBe(!isPickerInput(component));
       },
     },
     {
@@ -516,7 +542,7 @@ export function fieldEntries(component: Field, id: IdOf, control = "input"): rea
 type OwnDefaults = { readonly size?: string; readonly rightSectionPointerEvents?: string };
 
 export function entriesOverInputBase(
-  component: "TextInput" | "NativeSelect" | "TimeInput",
+  component: "TextInput" | "NativeSelect" | "TimeInput" | PickerInputName,
   id: IdOf,
   own: OwnDefaults = {},
 ): readonly MemberEntry<"shared attributes" | "prop success" | "variable --input-height">[] {

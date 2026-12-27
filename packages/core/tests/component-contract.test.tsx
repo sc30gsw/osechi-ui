@@ -425,13 +425,15 @@ test(
 
 test.each(components)(
   "%s reads each prop of its type that takes an element once in a server render of its fixture, so an element a consumer passes is created once",
-  (name, { elementProps, props }) => {
+  (name, { elementProps, opened, props }) => {
     const rendered = Object.keys(elementProps);
 
     expect(Object.keys(props), "the fixture gives each such prop").toEqual(
       expect.arrayContaining(rendered),
     );
-    for (const prop of rendered) expect(readsInOneRender(name, prop), prop).toBe(1);
+    for (const [prop, kind] of Object.entries(elementProps)) {
+      expect(readsInOneRender(name, prop, kind === "opened" ? opened : {}), prop).toBe(1);
+    }
   },
 );
 
@@ -440,12 +442,15 @@ const valuesThePlatformRendersNothingFor = [null, undefined, false, true, "", []
 test.each(components)(
   "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state",
   { tags: ["rule:exported-component-reads-prop"] },
-  (name, { elementProps, hiddenBy, props }) => {
+  (name, { elementProps, hiddenBy, opened, props }) => {
     const rendered = Object.keys(elementProps);
     const hides = new Map(Object.entries(hiddenBy ?? {}));
     for (const [prop, kind] of Object.entries(elementProps)) {
       const hiding = hides.get(prop);
-      const shown = hiding === undefined ? {} : { [String(hiding)]: undefined };
+      const shown = {
+        ...(kind === "opened" ? opened : {}),
+        ...(hiding === undefined ? {} : { [String(hiding)]: undefined }),
+      };
       const without = render(name, { ...shown, [prop]: undefined });
 
       const zero = render(name, { ...shown, [prop]: 0 });
@@ -458,7 +463,7 @@ test.each(components)(
         expect(zero, `${prop}={0}`).toContain(">0<");
       }
       for (const nothing of valuesThePlatformRendersNothingFor.filter(
-        (value) => kind === true || value !== true,
+        (value) => kind === true || kind === "opened" || value !== true,
       )) {
         expect(
           render(name, { ...shown, [prop]: nothing }),

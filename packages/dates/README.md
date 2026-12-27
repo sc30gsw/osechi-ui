@@ -61,16 +61,22 @@ The package exports each component below with its props type, such as `CalendarP
 - `Calendar`, with `CalendarProps`
 - `CalendarHeader`, with `CalendarHeaderProps`
 - `DatePicker`, with `DatePickerProps`
+- `DatePickerInput`, with `DatePickerInputProps`
 - `Day`, with `DayProps`
 - `MiniCalendar`, with `MiniCalendarProps`
 - `Month`, with `MonthProps`
 - `MonthPicker`, with `MonthPickerProps`
+- `MonthPickerInput`, with `MonthPickerInputProps`
 - `PickerControl`, with `PickerControlProps`
+- `PickerInputBase`, with `PickerInputBaseProps`
 - `QuarterPicker`, with `QuarterPickerProps`
+- `QuarterPickerInput`, with `QuarterPickerInputProps`
 - `TimeInput`, with `TimeInputProps`
 - `WeekPicker`, with `WeekPickerProps`
+- `WeekPickerInput`, with `WeekPickerInputProps`
 - `WeekdaysRow`, with `WeekdaysRowProps`
 - `YearPicker`, with `YearPickerProps`
+- `YearPickerInput`, with `YearPickerInputProps`
 
 ## Settings
 

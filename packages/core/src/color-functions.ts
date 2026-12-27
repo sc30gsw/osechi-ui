@@ -48,6 +48,12 @@ const hslSpaces =
 const hslFunction = /^hsla?\(/i;
 const varFunction = /^var\(/i;
 const oklchFunction = /^oklch\(/i;
+const roundedFunction = /^(?:hsla?|oklch)\(/i;
+const cssNumber = String.raw`[-+]?(?:\d*\.)?\d+(?:e[-+]?\d+)?`;
+const oklchColor = new RegExp(
+  String.raw`^oklch\(\s*(${cssNumber}%?|none)\s+(${cssNumber}%?|none)\s+(${cssNumber}(?:deg|grad|rad|turn)?|none)\s*(?:/\s*(${cssNumber}%?|none)\s*)?\)$`,
+  "i",
+);
 export const defaultPrimaryShade = 6;
 
 function hexToRgba(color: string): OsechiRgba {
@@ -129,19 +135,58 @@ function hslToRgba(color: string): OsechiRgba | undefined {
   };
 }
 
+const degreesPerUnit = { deg: 1, grad: 0.9, rad: 180 / Math.PI, turn: 360 } as const;
+
+function degreesOf(hue: string): number {
+  const written = hue.toLowerCase();
+  const unit = (["grad", "rad", "turn"] as const).find((name) => written.endsWith(name)) ?? "deg";
+  return Number.parseFloat(written) * degreesPerUnit[unit];
+}
+
+function shareOf(written: string, full: number): number {
+  return written.endsWith("%") ? (Number.parseFloat(written) / 100) * full : Number(written);
+}
+
+function encodedChannel(light: number): number {
+  const held = between(light, 0, 1);
+  return 255 * (held <= 0.003_130_8 ? 12.92 * held : 1.055 * held ** (1 / 2.4) - 0.055);
+}
+
+function oklchToRgba(color: string): OsechiRgba | undefined {
+  const matches = oklchColor.exec(color);
+  if (matches === null) return undefined;
+  const [lightness = "", chroma = "", hue = "", alpha = "1"] = matches
+    .slice(1)
+    .map((written: string | undefined) => (written?.toLowerCase() === "none" ? "0" : written));
+  const l = between(shareOf(lightness, 1), 0, 1);
+  const c = Math.max(0, shareOf(chroma, 0.4));
+  const h = (degreesOf(hue) * Math.PI) / 180;
+  const [a, b] = [c * Math.cos(h), c * Math.sin(h)];
+  const long = (l + 0.396_337_777_4 * a + 0.215_803_757_3 * b) ** 3;
+  const medium = (l - 0.105_561_345_8 * a - 0.063_854_172_8 * b) ** 3;
+  const short = (l - 0.089_484_177_5 * a - 1.291_485_548 * b) ** 3;
+  return {
+    r: encodedChannel(4.076_741_662_1 * long - 3.307_711_591_3 * medium + 0.230_969_929_2 * short),
+    g: encodedChannel(-1.268_438_004_6 * long + 2.609_757_401_1 * medium - 0.341_319_396_5 * short),
+    b: encodedChannel(-0.004_196_086_3 * long - 0.703_418_614_7 * medium + 1.707_614_701 * short),
+    a: between(shareOf(alpha, 1), 0, 1),
+  };
+}
+
 /**
- * Reads, with the spaces around it trimmed and a function's name in any case, a hex colour of 3, 4, 6 or 8 digits, an `rgb()` or `rgba()` colour with commas or spaces and a slash before the alpha, and an `hsl()` or `hsla()` colour with commas or with spaces and a slash, whose saturation and lightness are held between 0% and 100% before it is converted. Channels are held between 0 and 255, an `hsl()` colour's rounded to whole numbers, and the alpha between 0 and 1. Anything else, an `rgb()` with a missing channel included, reads as opaque black.
+ * Reads, with the spaces around it trimmed and a function's name in any case, a hex colour of 3, 4, 6 or 8 digits, an `rgb()` or `rgba()` colour with commas or spaces and a slash before the alpha, an `hsl()` or `hsla()` colour with commas or with spaces and a slash, whose saturation and lightness are held between 0% and 100% before it is converted, and an `oklch()` colour of numbers, percentages, angles and `none`. Channels are held between 0 and 255, those of an `hsl()` or `oklch()` colour rounded to whole numbers, and the alpha between 0 and 1. Anything else, an `rgb()` with a missing channel included, reads as opaque black.
  * @public
  */
 export function toRgba(color: string): OsechiRgba {
   const read = readRgba(color) ?? black;
-  if (!hslFunction.test(color.trim())) return read;
+  if (!roundedFunction.test(color.trim())) return read;
   return { r: Math.round(read.r), g: Math.round(read.g), b: Math.round(read.b), a: read.a };
 }
 
 function readRgba(color: string): OsechiRgba | undefined {
   const trimmed = color.trim();
   if (hexColor.test(trimmed)) return hexToRgba(trimmed);
+  if (oklchFunction.test(trimmed)) return oklchToRgba(trimmed);
   return hslFunction.test(trimmed) ? hslToRgba(trimmed) : rgbToRgba(trimmed);
 }
 
@@ -221,18 +266,11 @@ function linear(channel: number): number {
 }
 
 /**
- * The relative luminance from 0 to 1 of a colour that `toRgba` reads, from the channels of an `hsl()` colour before `toRgba` rounds them, as the browser takes them, and the lightness of an `oklch()` colour as a fraction.
+ * The relative luminance from 0 to 1 of a colour that `toRgba` reads, from the channels of an `hsl()` or `oklch()` colour before `toRgba` rounds them, as the browser takes them.
  * @public
  */
 export function luminance(color: string): number {
-  const written = color.trim();
-  if (oklchFunction.test(written)) {
-    const matches = /^oklch\(\s*([-+]?(?:\d*\.)?\d+)(%?)/i.exec(written);
-    if (matches === null) return 0;
-    const lightness = Number.parseFloat(matches[1] ?? "0");
-    return between(matches[2] === "%" ? lightness / 100 : lightness, 0, 1);
-  }
-  return luminanceOf(readRgba(written) ?? black);
+  return luminanceOf(readRgba(color) ?? black);
 }
 
 function luminanceOf({ r, g, b }: OsechiRgba): number {
@@ -438,13 +476,15 @@ const whiteText = blackOrWhiteText("white");
 const blackText = blackOrWhiteText("black");
 
 function textOn(value: string, theme: OsechiTheme): string {
-  const read = hexWithoutHash.test(value.trim()) ? undefined : readRgba(value);
+  const written = value.trim();
+  const isLeftToTheBrowser = hexWithoutHash.test(written) || oklchFunction.test(written);
+  const read = isLeftToTheBrowser ? undefined : readRgba(written);
   if (read === undefined) return contrastingText(value);
   return luminanceOf(read) > luminanceThresholdOf(theme) ? blackText : whiteText;
 }
 
 /**
- * The text on a colour, read as `parseThemeColor` reads it. With `autoContrast` off, given or the theme's, it is the white token. Otherwise a palette given without a shade takes its own `contrast` token in every scheme, the token a filled component of that palette reads, which the provider writes at the theme's `primaryShade`; a hex, `rgb()` or `hsl()` colour, a theme palette's shade among them, takes the black token when its luminance is above the theme's `luminanceThreshold` and the white token when it is not; and any other colour, one held in a token included, takes the CSS that picks black or white for it in the browser.
+ * The text on a colour, read as `parseThemeColor` reads it. With `autoContrast` off, given or the theme's, it is the white token. Otherwise a palette given without a shade takes its own `contrast` token in every scheme, the token a filled component of that palette reads, which the provider writes at the theme's `primaryShade`; a hex, `rgb()` or `hsl()` colour, a theme palette's shade among them, takes the black token when its luminance is above the theme's `luminanceThreshold` and the white token when it is not; and any other colour, an `oklch()` one and one held in a token included, takes the CSS that picks black or white for it in the browser.
  * @public
  */
 export function getContrastColor({

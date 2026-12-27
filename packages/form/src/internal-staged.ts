@@ -26,7 +26,7 @@ function slotsOf(list: readonly unknown[], before: readonly unknown[]): (number 
   const slots = list.map((item, index) => (Object.is(before[index], item) ? index : undefined));
   const claimed = new Set(slots);
   const free = Map.groupBy(
-    before.keys().filter((index) => !claimed.has(index)),
+    Array.from(before.keys()).filter((index) => !claimed.has(index)),
     (index) => before[index],
   );
   const kept = slots.map((slot, index) => slot ?? free.get(list[index])?.shift());

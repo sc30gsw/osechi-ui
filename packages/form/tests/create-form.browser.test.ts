@@ -687,3 +687,17 @@ test("a list holds NaN, as an empty number input gives", () => {
 
   expect(form.values.sizes).toStrictEqual([Number.NaN, Number.NaN]);
 });
+
+test("a list works in a browser whose iterators have no filter", () => {
+  const prototype: object = Object.getPrototypeOf(Object.getPrototypeOf([].keys()));
+  const filter = Object.getOwnPropertyDescriptor(prototype, "filter");
+  Reflect.deleteProperty(prototype, "filter");
+  try {
+    const form = mountForm({ initialValues: { tags: ["a"] } });
+    form.insertListItem("tags", "b");
+    flush();
+    expect(form.values.tags).toStrictEqual(["a", "b"]);
+  } finally {
+    if (filter !== undefined) Object.defineProperty(prototype, "filter", filter);
+  }
+});

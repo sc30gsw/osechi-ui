@@ -411,7 +411,7 @@ describe("getInputProps", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  test("onChange gives a radio's own value unless the props name one, and the text of any other control", () => {
+  test("onChange gives a radio's own value unless radio props name one, and the text of any other control", () => {
     const form = mountForm<{ a: unknown }>({ initialValues: { a: "" } });
     const heard = (type: string, props: { onInput: (event: Event) => void }) => {
       const input = Object.assign(document.createElement("input"), { type, value: "own" });

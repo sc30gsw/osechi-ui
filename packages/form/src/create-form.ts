@@ -324,8 +324,8 @@ export function createForm<Values extends object, TransformedValues>(
     return answers.pending()?.then(told, told) ?? result;
   };
 
-  const validateField = (path: string) => {
-    return runs.run<FormFieldValidationResult, FormFieldValidationResult>({
+  const validateField = (path: string) =>
+    runs.run<FormFieldValidationResult, FormFieldValidationResult>({
       scope: path,
       start: (signal) =>
         validateFieldValue(
@@ -342,7 +342,6 @@ export function createForm<Values extends object, TransformedValues>(
       },
       superseded: () => afterForm({ ...supersededField }),
     });
-  };
 
   const scheduleField = (path: string) => {
     if (runs.disposed()) return;

@@ -346,7 +346,7 @@ test("messageOf gives an Error's or a DOMException's message, a primitive as a s
   ).toStrictEqual({ hasErrors: true, errors: { a: "[object Object]" } });
 });
 
-test("messageOf gives the message of any Error, whatever its tag or realm-free shape, and never throws", () => {
+test("messageOf gives the message of any Error, whatever its tag or realm-free shape, and a fixed text for one it cannot read", () => {
   class Tagged extends Error {
     get [Symbol.toStringTag]() {
       return "Tagged";

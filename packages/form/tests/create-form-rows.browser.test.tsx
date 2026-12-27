@@ -283,6 +283,20 @@ describe("a <For> over a list given again in another order", () => {
     expect(view.rows()).toStrictEqual(["c", "b-second"]);
   });
 
+  test("moves the row of an item held twice, and leaves the one that stays in place", () => {
+    const [empty, b] = [{ name: "" }, { name: "b" }];
+    const form = mountForm({ initialValues: { items: [empty, b, empty] } });
+    const view = renderRows(form);
+    view.marks[0]?.("-first");
+    view.marks[2]?.("-third");
+    flush();
+
+    form.setFieldValue("items", [empty, empty]);
+    flush();
+
+    expect(view.rows()).toStrictEqual(["-first", "-third"]);
+  });
+
   test("keeps the rows of a list inside a row whose item is given again", () => {
     const [a, b] = [{ name: "a" }, { name: "b" }];
     const form = mountForm({ initialValues: { groups: [{ items: [a, b] }] } });

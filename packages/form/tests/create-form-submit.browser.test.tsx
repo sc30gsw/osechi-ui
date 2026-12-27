@@ -342,7 +342,7 @@ describe("onSubmit", () => {
     expect(handleFailure.mock.calls).toStrictEqual([[{ a: "empty" }, { a: "" }, undefined]]);
   });
 
-  test("a submit ends without a handler when the validate() it waits for rejects, and the caller gets the error", async () => {
+  test("a submit ends without a handler when the validate() it waits for rejects, and reports no later rejection of its own", async () => {
     const own = Promise.withResolvers<{ a: string | null }>();
     const outcomes = [own.promise, Promise.reject(new Error("rejected"))];
     const surfaced = rejections();

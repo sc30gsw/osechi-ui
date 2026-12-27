@@ -214,11 +214,9 @@ describe("a member of Tabs with its own props", () => {
     const lines = (list: string) =>
       tabsOf(page, list).evaluateAll((tabs) =>
         tabs.map((tab) => {
-          const { borderTopWidth, borderBottomWidth, borderLeftWidth, textDecorationLine } =
-            getComputedStyle(tab);
+          const { borderTopWidth, borderBottomWidth, borderLeftWidth } = getComputedStyle(tab);
           return (
             [borderTopWidth, borderBottomWidth, borderLeftWidth].some((width) => width !== "0px") ||
-            textDecorationLine === "underline" ||
             getComputedStyle(tab, "::after").content !== "none"
           );
         }),

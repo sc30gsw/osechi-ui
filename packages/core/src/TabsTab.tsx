@@ -125,24 +125,28 @@ const styles = stylex.create({
     borderStyle: drawnInForcedColors,
     borderBlockEndWidth: {
       default: 0,
+      [filled]: { default: 0, [forcedColors]: tabsLengths.edge },
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-end"]}`]: tabsLengths.line,
     },
     borderBlockStartWidth: {
       default: 0,
+      [filled]: { default: 0, [forcedColors]: tabsLengths.edge },
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-start"]}`]: tabsLengths.line,
     },
     borderInlineEndWidth: {
       default: 0,
+      [filled]: { default: 0, [forcedColors]: tabsLengths.edge },
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-end"]}`]: tabsLengths.line,
     },
     borderInlineStartWidth: {
       default: 0,
+      [filled]: { default: 0, [forcedColors]: tabsLengths.edge },
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-start"]}`]: tabsLengths.line,
@@ -206,10 +210,7 @@ const styles = stylex.create({
       [variant["pill-compact"]]: tokens["--osechi-spacing-sm"],
     },
     position: "relative",
-    textDecoration: {
-      default: "none",
-      [forcedColors]: { default: "none", [`[data-selected]${filled}`]: "underline" },
-    },
+    textDecoration: "none",
     transitionDuration: "150ms",
     transitionProperty: {
       default: "color, opacity",

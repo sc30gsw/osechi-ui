@@ -572,11 +572,13 @@ test("onPositionChange tells a position given while the dropdown was closed as i
   await expect.poll(() => log.said).toEqual(["right"]);
 });
 
+const longerThanTheTest = 60_000;
+
 test("a closing that cuts the enter transition short calls nothing for it, in a Popover and in a Modal", async () => {
   const log = logged();
   const [opened, setOpened] = createSignal(false);
   const transitionProps = {
-    duration: 600_000,
+    duration: longerThanTheTest,
     exitDuration: 30,
     onEntered: log.say("entered"),
     onExited: log.say("exited"),
@@ -623,7 +625,6 @@ const scaledDown = {
   out: { opacity: "0", transform: "scale(0.1)" },
   transitionProperty: "opacity, transform",
 } as const;
-const longerThanTheTest = 60_000;
 const movedPropertyCount = scaledDown.transitionProperty.split(",").length;
 const rounding = 0.01;
 

@@ -377,13 +377,9 @@ function tokenReferencedBy(
     .map((file) => constantReadBy(value, file))
     .find((name) => name !== undefined);
   if (read !== undefined) return read;
-  const border = tokenOfABorder.exec(constantValue(value, variantBorderFile) ?? "")?.[1];
-  if (border !== undefined) return border;
   const key = ts.isElementAccessExpression(value) ? keyOf(value) : undefined;
   return key !== undefined && key in tokens ? key : undefined;
 }
-
-const tokenOfABorder = / var\((--osechi-color-[\w-]+)\)$/;
 
 const fallbackVariantSlot =
   /^var\(--[\w-]+,\s*(?:var\(--[\w-]+,\s*)?var\((--osechic-variant-[\w-]+)\)\)?\)$/;

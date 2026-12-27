@@ -185,6 +185,12 @@ export type HotkeyItem = readonly [
  */
 export type PacedStateRequest<T> = T | ((current: T) => T);
 
+/**
+ * The effect of `createDebouncedEffect` and `createThrottledEffect`. The function it may return is
+ * called before its next run and when the owner is disposed.
+ */
+export type PacedEffect<T> = (value: T) => void | (() => void);
+
 /** The options of `createDebouncedState` and `createDebouncedValue`. */
 export type DebounceOptions = {
   /** Take the first change at once, instead of after the wait. Default `false`. */
@@ -211,6 +217,18 @@ export type StorageReadOptions<T> = {
    * refuses it. An `undefined` it returns counts as no stored value.
    */
   deserialize?: (text: string) => T;
+};
+
+export type StorageWriteOptions<T> = {
+  key: string;
+  /** The value to store. An `undefined` removes the entry. */
+  value: T;
+  /** Turns the value into the text that is stored. Default `JSON.stringify`. */
+  serialize?: (value: T) => string;
+};
+
+export type StorageRemoveOptions = {
+  key: string;
 };
 
 export type StorageOptions<T> = {
@@ -506,4 +524,26 @@ export type SplitterReturn<E extends Element> = {
   toggleCollapse: (panelIndex: number) => void;
   /** Gives the two panes of a handle their default ratio, within the space they have together. */
   reset: (handleIndex: number) => void;
+};
+
+/**
+ * How long to wait between two repeats, in milliseconds, or a function of how many times the hold
+ * has run its callback.
+ */
+export type HoldRepeatInterval = number | ((count: number) => number | undefined);
+
+/**
+ * A hold repeats only while both `delay` and `interval` give a number. Both are read after each
+ * run, so a change of them counts from the next wait. While one is loading, the hold does not
+ * repeat.
+ */
+export type HoldRepeatOptions = {
+  /** How long to wait after the first run before the second one, in milliseconds. */
+  delay?: MaybeAccessor<number | undefined>;
+  /** How long to wait between the runs that follow. */
+  interval?: HoldRepeatInterval;
+  /** Called before the first run. A `stop` in it prevents that run. */
+  onStart?: () => void;
+  /** Not called when the owner is disposed or a new `start` replaces the hold. */
+  onStop?: () => void;
 };

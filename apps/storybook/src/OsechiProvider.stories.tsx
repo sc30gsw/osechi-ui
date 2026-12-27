@@ -15,7 +15,7 @@ import {
   type OsechiTheme,
   Text,
 } from "@osechi/core";
-import { createEffect, createSignal, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, spyOn, userEvent, waitFor } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
@@ -151,6 +151,52 @@ export const ThemeColours: Story = {
   },
 };
 
+export const OwnSizeNames: Story = {
+  args: {
+    theme: createTheme({
+      spacing: { huge: "5rem" },
+      fontSizes: { huge: "3rem" },
+      lineHeights: { huge: "1.2" },
+      radius: { huge: "2rem" },
+    }),
+  },
+  render: (args) => (
+    <OnItsOwnElement {...args}>
+      <Box p="huge" bg="gray.1" bdrs="huge" data-testid="own sizes">
+        <Text size="huge">Huge</Text>
+      </Box>
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    await expect(canvas.getByTestId("own sizes")).toHaveStyle({
+      paddingTop: `${5 * rem}px`,
+      borderTopLeftRadius: `${2 * rem}px`,
+    });
+    await expect(canvas.getByText("Huge")).toHaveStyle({ fontSize: `${3 * rem}px` });
+  },
+};
+
+export const PaletteOfTwelveShades: Story = {
+  args: { theme: createTheme({ colors: { dusk: [...dusk, "#2a1d5c", "#1a1040"] } }) },
+  render: (args) => (
+    <OnItsOwnElement {...args}>
+      <Group>
+        <Button color="dusk.10">Dusk 10</Button>
+        <Box bg="dusk.11" c="white" p="md">
+          Dusk 11
+        </Box>
+      </Group>
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Dusk 10" })).toHaveStyle({
+      backgroundColor: "rgb(42, 29, 92)",
+    });
+    await expect(canvas.getByText("Dusk 11")).toHaveStyle({ backgroundColor: "rgb(26, 16, 64)" });
+  },
+};
+
 const themedFont = "Georgia, serif";
 const fontScope = "data-themed-font";
 const textIn = { page: "Text outside the theme", theme: "Text under the theme" };
@@ -258,6 +304,40 @@ export const PrimaryColorFallsBack: Story = {
     for (const primaryColor of notPalettes) {
       await expect(globalThis.console.warn).toHaveBeenCalledWith(
         expect.stringContaining(`"${primaryColor}"`),
+      );
+    }
+  },
+};
+
+const notShades = [12, "6", { light: 4 }];
+
+function themeWithShade(primaryShade: unknown): OsechiTheme {
+  const theme = createTheme({});
+  Reflect.set(theme, "primaryShade", primaryShade);
+  return theme;
+}
+
+export const PrimaryShadeFallsBack: Story = {
+  render: () => (
+    <>
+      <For each={notShades}>
+        {(primaryShade) => (
+          <OnItsOwnElement
+            label={`Shade ${JSON.stringify(primaryShade)}`}
+            theme={themeWithShade(primaryShade)}
+            cssVariablesSelector=".unused"
+          >
+            <p>{`Shade ${JSON.stringify(primaryShade)}`}</p>
+          </OnItsOwnElement>
+        )}
+      </For>
+    </>
+  ),
+  beforeEach: PrimaryColorFallsBack.beforeEach,
+  play: async () => {
+    for (const primaryShade of notShades) {
+      await expect(globalThis.console.warn).toHaveBeenCalledWith(
+        expect.stringContaining(`theme.primaryShade=${JSON.stringify(primaryShade)}`),
       );
     }
   },

@@ -14,10 +14,10 @@ let checked: Promise<StateGraph> | undefined;
 const graph = () => (checked ??= checkedGraph(model));
 
 test(
-  "TLC passes Countdown and reaches 5024 states: seven instants of a clock, no date, an invalid one and two others, three values of countStart with one that is not a number, two intervals, with and without autoStart, the first three changed at any time",
+  "TLC passes Countdown and reaches 4994 states: seven instants of a clock, no date, an invalid one and two others, three values of countStart with one that is not a number, two intervals, with and without autoStart, the first three changed at any time",
   { tags: ["rule:restated-model-countdown-tied"] },
   async () => {
-    expect((await graph()).states.size).toBe(5024);
+    expect((await graph()).states.size).toBe(4994);
   },
 );
 

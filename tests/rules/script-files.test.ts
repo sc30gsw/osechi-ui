@@ -151,8 +151,7 @@ function usedWhole(
 ): ts.Node[] {
   const holders = new Set(
     importedNames(nodes)
-      .filter((name) => canGiveARunner(program, name, reaching))
-      .filter((name) => holdsARunner(program, name))
+      .filter((name) => canGiveARunner(program, name, reaching) && holdsARunner(program, name))
       .map(({ text }) => text),
   );
   return nodes

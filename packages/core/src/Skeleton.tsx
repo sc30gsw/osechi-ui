@@ -67,7 +67,7 @@ export type SkeletonProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** Covers the children with the placeholder. `false` shows them, in the size the other props give the root. The covered children stay in the accessibility tree and in the tab order. */
+    /** Covers the children with the placeholder. `false` shows them, in the size the other props give the root. While it covers them the root is `aria-busy`. The covered children stay in the accessibility tree and in the tab order. */
     visible?: boolean;
     /** The height of the root, by default that of its children: a number of pixels or any CSS length. The style prop `h` wins over it. */
     height?: VariableProp<typeof skeletonVariables, "skeleton-height">;
@@ -96,6 +96,7 @@ export function Skeleton(rawProps: SkeletonProps) {
       "skeleton-radius": (given) => (given.circle ? circleRadius : given.radius),
     },
     mod: () => ({ visible: props.visible, animate: props.animate }),
+    fallback: { "aria-busy": () => (props.visible ? ("true" as const) : undefined) },
   });
   return <div {...root} />;
 }

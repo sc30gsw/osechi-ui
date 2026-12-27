@@ -4,11 +4,11 @@ import { classNamesIn } from "#/src/class-names.ts";
 const sharedPortalNode = "data-osechi-shared-portal-node";
 
 export type PortalNodeOptions = {
-  /** The class of the node the portal creates. It is read when the portal makes the node, and the shared node keeps that of the portal that made it. */
+  /** The class of the node the portal makes for itself alone, as with `reuseTargetNode={false}`. It is read when the portal makes the node. The shared node and a `target` do not take it. */
   readonly class?: string;
-  /** The style of the node the portal creates. It is read when the portal makes the node, and the shared node keeps that of the portal that made it. */
+  /** The style of the node the portal makes for itself alone, as with `reuseTargetNode={false}`. It is read when the portal makes the node. The shared node and a `target` do not take it. */
   readonly style?: JSX.CSSProperties | string;
-  /** The id of the node the portal creates. It is read when the portal makes the node, and the shared node keeps that of the portal that made it. */
+  /** The id of the node the portal makes for itself alone, as with `reuseTargetNode={false}`. It is read when the portal makes the node. The shared node and a `target` do not take it. */
   readonly id?: string;
 };
 
@@ -42,10 +42,10 @@ function elementMatching(selector: string): HTMLElement | null | undefined {
   }
 }
 
-function sharedNodeIn(body: HTMLElement, given: PortalNodeOptions): HTMLElement {
+function sharedNodeIn(body: HTMLElement): HTMLElement {
   const existing = document.querySelector<HTMLElement>(`[${sharedPortalNode}]`);
   if (existing !== null) return existing;
-  const node = createPortalNode(given);
+  const node = createPortalNode({});
   node.setAttribute(sharedPortalNode, "true");
   body.append(node);
   return node;
@@ -60,7 +60,7 @@ export function mountFor(
   if (found !== undefined) return { node: found, owned: false };
   const { body } = document;
   if (!body) return undefined;
-  if (shared) return { node: sharedNodeIn(body, given), owned: false };
+  if (shared) return { node: sharedNodeIn(body), owned: false };
   const node = createPortalNode(given);
   body.append(node);
   return { node, owned: true };

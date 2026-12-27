@@ -90,7 +90,7 @@ export function createTooltipHover({
     target.addEventListener(
       "mouseleave",
       (event) => {
-        if (holds) followFrom(event);
+        if (holds || !isIgnored()) followFrom(event);
       },
       { signal },
     );
@@ -103,6 +103,7 @@ export function createTooltipHover({
     const { signal } = heard;
     const holdFrom = (event: MouseEvent) => {
       if (!untrack(interactive)) return;
+      holds = true;
       entered(touches);
       followFrom(event);
     };

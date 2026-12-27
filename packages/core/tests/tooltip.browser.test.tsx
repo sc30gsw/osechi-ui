@@ -272,6 +272,26 @@ test("a mouse that moves off after taps on the target and elsewhere closes the t
   await page.closes();
 });
 
+test("a tooltip that starts shown closes as a mouse that was there before leaves its target", async () => {
+  using page = tooltipPage({ defaultOpened: true });
+  await page.opens();
+  page.get("target").dispatchEvent(new MouseEvent("mouseleave"));
+  await page.closes();
+});
+
+test("a mouse that came back to the tooltip as it closes, and then to a tapped target, closes it as it leaves", async () => {
+  using page = tooltipPage({ closeDelay: 600_000, closeOnClickOutside: false });
+  const target = page.get("target");
+  await pointerRestsOn(target);
+  await page.opens();
+  await pointerRestsAway();
+  await pointerRestsOn(page.get("tooltip"));
+  target.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch" }));
+  target.dispatchEvent(new MouseEvent("mouseenter"));
+  target.dispatchEvent(new MouseEvent("mouseleave"));
+  await page.closes();
+});
+
 test("a tooltip that starts shown stays as a tap comes and goes, when presses outside do not close it", async () => {
   using page = tooltipPage({ defaultOpened: true, closeOnClickOutside: false });
   const target = page.get("target");

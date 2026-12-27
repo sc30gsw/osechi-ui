@@ -11,6 +11,7 @@ import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { settled } from "#/tests/support/settled.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { styleOf } from "#/tests/support/style-of.ts";
 
@@ -216,7 +217,8 @@ describe("the details of a field of the playground", () => {
   }) => {
     const component = "Input.ClearButton";
     await focusOn(browser, fieldDetailsSectionId, component);
-    const { section, button, press } = partsOf(playwrightPage(hydrated));
+    const page = playwrightPage(hydrated);
+    const { section, button, press } = partsOf(page);
     const bare = section.getByRole("textbox", { name: fieldNames.bare, exact: true });
     expect(await bare.count()).toBe(1);
     expect(await bare.getAttribute("aria-labelledby")).toBeNull();
@@ -238,6 +240,7 @@ describe("the details of a field of the playground", () => {
     await expect.poll(width).toBeGreaterThan(small);
     await caption(browser, component, "Size: it is larger.");
     const surface = () => styleOf(clear, "background-color");
+    await settled(page);
     const bareSurface = await surface();
     await clear.hover();
     await expect.poll(surface).not.toBe(bareSurface);

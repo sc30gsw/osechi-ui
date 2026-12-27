@@ -47,3 +47,12 @@ test("the focus stays without manageFocus, and where the user went on", () => {
   expect(read("", ["1", "", "", ""], 3).focus, "in another cell").toBeUndefined();
   expect(read("", ["1", "", "", ""]).focus, "in another field").toBeUndefined();
 });
+
+test("a cell nobody typed in is not typed again after the text of one before it runs past it", () => {
+  expect(read("13", ["245", "3", "", "", ""], 0)).toEqual({ cells: "245__", focus: 3 });
+});
+
+test("text beside the server's character takes its place, whatever a cell accepts", () => {
+  const letters: PinRules = { ...digits, type: "alphanumeric" };
+  expect(read("ab", ["ac", "b"], 0, letters)).toEqual({ cells: "cb", focus: 1 });
+});

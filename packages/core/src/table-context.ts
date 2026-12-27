@@ -1,5 +1,6 @@
-import { createContext, useContext } from "solid-js";
+import { createContext } from "solid-js";
 import type { Carrier } from "#/src/carried-styling.ts";
+import { requiredContext } from "#/src/parent-context.ts";
 
 export type TableStripes = "odd" | "even";
 
@@ -19,8 +20,4 @@ type TableContextValue = {
 
 export const TableContext = createContext<TableContextValue | null>(null);
 
-export function useTable(part: string): TableContextValue {
-  const table = useContext(TableContext);
-  if (table === null) throw new Error(`${part} must be rendered inside Table.`);
-  return table;
-}
+export const useTable = requiredContext(TableContext, "Table");

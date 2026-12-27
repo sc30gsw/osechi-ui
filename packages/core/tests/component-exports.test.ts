@@ -19,6 +19,7 @@ test(
         library.Transition,
         library.Portal,
         library.OptionalPortal,
+        library.FileSize,
         library.FocusTrap,
         library.FocusTrapInitialFocus,
         library.DirectionProvider,

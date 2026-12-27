@@ -474,6 +474,29 @@ export const CursorType: Story = {
   },
 };
 
+export const DisabledOpacity: Story = {
+  args: {
+    theme: createTheme({ disabledOpacity: 0.25 }),
+    cssVariablesSelector: `[${textScope}]`,
+  },
+  render: (args) => (
+    <Group>
+      <Button disabled>Disabled on the page</Button>
+      <OnItsOwnElement {...args}>
+        <Group {...{ [textScope]: "" }}>
+          <Button disabled>Disabled and themed</Button>
+        </Group>
+      </OnItsOwnElement>
+    </Group>
+  ),
+  play: async ({ canvas }) => {
+    const opacityOf = (name: string) =>
+      getComputedStyle(canvas.getByRole("button", { name })).opacity;
+    await expect(opacityOf("Disabled on the page")).toBe("0.5");
+    await expect(opacityOf("Disabled and themed")).toBe("0.25");
+  },
+};
+
 export const FontSmoothing: Story = {
   ...onItsOwnText(createTheme({ fontSmoothing: true })),
   play: async ({ canvas }) => {

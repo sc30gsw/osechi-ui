@@ -17,6 +17,7 @@ import { createSignal, For } from "solid-js";
 import {
   themeSettingsBreakpoints,
   themeSettingsClasses,
+  themeSettingsDisabledOpacity,
   themeSettingsDishes,
   themeSettingsFont,
   themeSettingsHeading,
@@ -86,6 +87,7 @@ export function ThemeSettingsSection() {
       breakpoints: isOn("breakpoints") ? themeSettingsBreakpoints : undefined,
       fontWeights: isOn("fontWeights") ? { regular: "300", medium: "800" } : undefined,
       cursorType: isOn("cursorType") ? "default" : "pointer",
+      disabledOpacity: isOn("disabledOpacity") ? themeSettingsDisabledOpacity : undefined,
       fontSmoothing: isOn("fontSmoothing") ? true : undefined,
       colors: { lacquer: themeSettingsPalette },
       fontFamily: isOn("fontFamily") ? themeSettingsFont : undefined,
@@ -154,6 +156,7 @@ export function ThemeSettingsSection() {
               )}
             </For>
           </SimpleGrid>
+          <Button disabled>{themeSettingsNames.soldOut}</Button>
           <Button color="lacquer.11">{themeSettingsNames.shade}</Button>
           <Button onClick={readPartNames}>{themeSettingsNames.read}</Button>
           <output aria-label={themeSettingsNames.partNames}>{partNames()}</output>

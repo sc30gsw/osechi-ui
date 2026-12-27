@@ -106,6 +106,12 @@ export const themeTokens = [
     of: (theme: OsechiTheme) => theme.cursorType,
   },
   {
+    path: "disabledOpacity",
+    token: "--osechi-disabled-opacity",
+    of: (theme: OsechiTheme) =>
+      Number.isFinite(theme.disabledOpacity) ? String(theme.disabledOpacity) : undefined,
+  },
+  {
     path: "headings.fontFamily",
     token: "--osechi-font-family-headings",
     of: (theme: OsechiTheme) => theme.headings?.fontFamily,
@@ -223,6 +229,8 @@ export type OsechiTheme = {
   scale?: number | null;
   /** The cursor over an element that a press acts on: `pointer` unless given. A `Dropzone` keeps `pointer`. */
   cursorType?: "default" | "pointer" | null;
+  /** The opacity of a disabled part, from 0 to 1: 0.5 unless given. */
+  disabledOpacity?: number | null;
   /** When a part that takes focus shows its ring: `auto`, unless given, at the keyboard's focus, `always` at every focus, a press included, and `never` at none. A field for text and a `ScrollArea` keep their own. Give `never` only with another mark of the focus, or a user of the keyboard cannot see where they are. */
   focusRing?: FocusRing | null;
   /** A class of the app's own for each part that has the ring, in place of the ring and of `focusRing`. The part holds it at all times, a `Text` or a `Paper` that an app may make focusable too, so write its rules under `:focus-visible` or `:focus`. A field for text and a `ScrollArea` keep the library's ring. An empty string drops the class of an outer theme, so `focusRing` applies again. */

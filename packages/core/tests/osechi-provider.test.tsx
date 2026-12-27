@@ -141,6 +141,7 @@ const weightTheme = fc.record(
       value,
     ),
     cursorType: value,
+    disabledOpacity: fc.oneof(fc.double(), value),
     fontSmoothing: fc.constantFrom(true, false, null, "antialiased"),
   },
   { requiredKeys: [] },
@@ -212,6 +213,9 @@ function valueAtPath(given: Record<string, unknown>, path: string): unknown {
 function tokenDeclarations(given: Record<string, unknown>): string[] {
   return themeTokens.flatMap(({ path, token }) => {
     const own = valueAtPath(given, path);
+    if (path === "disabledOpacity") {
+      return typeof own === "number" && Number.isFinite(own) ? [`${token}:${own}`] : [];
+    }
     const declared =
       path === "headings.fontFamily" && !isWritten(own) ? valueAtPath(given, "fontFamily") : own;
     return isWritten(declared) ? [`${token}:${declared}`] : [];

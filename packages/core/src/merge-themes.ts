@@ -55,6 +55,7 @@ const isUsable = new Map<string, (value: unknown) => boolean>([
   ["fontFamily", isWritableValue],
   ["fontFamilyMonospace", isWritableValue],
   ["cursorType", isWritableValue],
+  ["disabledOpacity", Number.isFinite],
   ["white", isWritableValue],
   ["black", isWritableValue],
   ["luminanceThreshold", Number.isFinite],

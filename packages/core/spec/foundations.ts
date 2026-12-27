@@ -31,6 +31,7 @@ const reference = {
     "theme.fontWeights",
     "theme.fontSmoothing",
     "theme.cursorType",
+    "theme.disabledOpacity",
     "theme.focusRing",
     "theme.focusClassName",
     "theme.activeClassName",
@@ -611,6 +612,25 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         expect(computed(root, "cursor"), "themed").toBe("default");
         update({ disabled: true });
         expect(computed(root, "cursor"), "disabled").toBe("not-allowed");
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's disabledOpacity is the opacity of a disabled Button and TextInput, 0 included, one that is no number leaves the 0.5, and a Button that is not disabled stays opaque",
+      about: "prop theme.disabledOpacity",
+      fixture: fixture("OsechiProvider", { theme: { disabledOpacity: 0.3 } }, [
+        fixture("Button", {}, "Save"),
+        fixture("Button", { disabled: true }, "Sold out"),
+        fixture("TextInput", { disabled: true, "aria-label": "Dish" }),
+      ]),
+      assert: ({ container, update }) => {
+        const opacities = () =>
+          [...container.querySelectorAll("button, input")].map((each) => computed(each, "opacity"));
+        expect(opacities(), "0.3").toEqual(["1", "0.3", "0.3"]);
+        update({ theme: { disabledOpacity: 0 } });
+        expect(opacities(), "0").toEqual(["1", "0", "0"]);
+        update({ theme: { disabledOpacity: "faint" } });
+        expect(opacities(), "no number").toEqual(["1", "0.5", "0.5"]);
       },
       status: "holds",
     },

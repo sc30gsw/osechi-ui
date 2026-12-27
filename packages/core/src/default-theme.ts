@@ -76,5 +76,6 @@ export const defaultTheme: OsechiDefaultTheme = {
   },
   scale: 1,
   cursorType: "pointer",
+  disabledOpacity: Number(valueOf("disabled-opacity")),
   focusRing: "auto",
 };

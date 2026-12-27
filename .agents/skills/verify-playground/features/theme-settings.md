@@ -1,6 +1,6 @@
 # Theme settings
 
-A row of switches each gives one provider one setting, and the box, button and text under it take the setting: a larger scale, other breakpoints, other font weights, the default cursor on a button, font smoothing, when the focus ring shows, the app's own look for a focus and for a press, a height the app keeps in the theme's `other`, and other names for the parts or none. Pressing a switch again takes its setting back.
+A row of switches each gives one provider one setting, and the box, button and text under it take the setting: a larger scale, other breakpoints, other font weights, the default cursor on a button, fainter disabled parts, font smoothing, when the focus ring shows, the app's own look for a focus and for a press, a height the app keeps in the theme's `other`, and other names for the parts or none. Pressing a switch again takes its setting back.
 
 ## Sub-features
 
@@ -8,6 +8,7 @@ A row of switches each gives one provider one setting, and the box, button and t
 - `theme-breakpoints` lays the dishes in two columns, from a width under a name of the app's own, until the page is 120em wide.
 - `theme-font-weights` draws the button's label with `fontWeights.medium` and the text with `fontWeights.regular`.
 - `theme-cursor-type` gives the button the default cursor.
+- `theme-disabled-opacity` draws the disabled button at an opacity of 0.25 instead of 0.5.
 - `theme-font-smoothing` gives the text the theme's font smoothing.
 - `theme-focus-ring` shows the ring after a press too, or at no focus.
 - `theme-interaction-classes` gives the button the app's own look at the keyboard's focus, and in place of its shrinking at a press.

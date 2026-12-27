@@ -82,6 +82,10 @@ function modelled(draggableAtFirst: boolean) {
       page.send("mousedown", pressedAt, { button: 2 });
       return "none";
     },
+    pressKey: () => {
+      outside.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      return "none";
+    },
     release: () => {
       page.send("mouseup", pressedAt, {}, outside);
       return "none";

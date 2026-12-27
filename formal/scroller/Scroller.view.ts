@@ -7,6 +7,7 @@ export const title = "What createScroller does with a mouse that presses, drags 
 const steps: Readonly<Record<string, string>> = {
   press: "the primary button goes down",
   pressOther: "another button goes down",
+  pressKey: "a key goes down",
   moveNear: "the mouse moves by five pixels or less",
   moveFar: "the mouse moves by more than five pixels",
   leave: "the pointer goes off the element",

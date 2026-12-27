@@ -7,7 +7,7 @@ description: Model-checks with TLC, on two hand-written TLA+ models, when create
 
 ## The promise
 
-`createScroller` starts a drag only at a press of the primary button while `draggable`. The drag goes on wherever the pointer goes. It ends at the release, and it is dropped at a move with the button up, when the browser starts its own drag of what was pressed, and when the window loses focus. The release of a drag that moved more than five pixels swallows the clicks of its own task, wherever they land, and no later one.
+`createScroller` starts a drag only at a press of the primary button while `draggable`. The drag goes on wherever the pointer goes. It ends at the release, and it is dropped at a move with the button up, when the browser starts its own drag of what was pressed, and when the window loses focus. The release of a drag that moved more than five pixels swallows the clicks of its own task, wherever they land, and no later one. A key or a mouse button that goes down first ends the swallow, because a busy browser can run the task's timer late.
 
 `createScrollIntoView` runs one scroll at a time. A scroll that reaches its target calls `onScrollFinish` once. A wheel or a touch move while it is `cancelable` ends it at the next frame and calls `onScrollCancel` once. `cancel` ends it at once and calls nothing. A scroll that nobody starts again ends.
 
@@ -22,7 +22,7 @@ description: Model-checks with TLC, on two hand-written TLA+ models, when create
 | `packages/primitives/src/internal-scroll-into-view-decisions.ts`: `phaseAfter` | The pure kernel of a scroll: idle, running, or about to stop. |
 | `packages/primitives/src/create-scroll-into-view.ts`: `createScrollIntoView` | The primitive that steps it, which the browser replay drives with a held clock and held frames. |
 | `formal/scroller`, `formal/scroll-into-view` | The two models with their `.cfg`, chart setup and view. |
-| `tests/formal-scroll-to-differential.test.ts`, `tests/support/formal-scroll-to-successors.ts` | The kernel replay, and the number of states pinned, 24 and 20. |
+| `tests/formal-scroll-to-differential.test.ts`, `tests/support/formal-scroll-to-successors.ts` | The kernel replay, and the number of states pinned, 16 and 20. |
 | `packages/primitives/tests/create-scroller.browser.test.ts`, `packages/primitives/tests/create-scroll-into-view.browser.test.ts` | The browser replay of every step of each graph. |
 
 ## Run it
@@ -34,7 +34,7 @@ node scripts/run-skill-checks.ts verify-formal-scroll-to
 ## What holds
 
 - Only a press while `draggable` starts a drag, and only the release of a drag that moved far arms the swallow. A dropped drag does not.
-- The swallow ends with the task of the release, and only then.
+- The swallow ends with the task of the release or at the next key or mouse button that goes down, and only then. So no press loses its click.
 - `onScrollFinish` runs only with the scroll at its target.
 - `onScrollCancel` runs only for a scroll the user stopped, at the frame after.
 - A scroll that is not `cancelable` is not stopped.

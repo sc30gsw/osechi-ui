@@ -465,6 +465,32 @@ export const createScrollerSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createScroller.drag.a-press-right-after-goes-through",
+      says: "lets the click of a key or of a mouse button through when it goes down right after the release of a drag, before any timer runs",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const { element, link } = strip();
+        scrollerOn(env, element);
+        const clicks = clicksOn(link);
+        const presses = [
+          () => link.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })),
+          () => {
+            mouse(link, "mousedown", 50);
+            mouse(link, "mouseup", 50);
+          },
+        ];
+        for (const [index, press] of presses.entries()) {
+          mouse(link, "mousedown", 100);
+          mouse(link, "mousemove", 50);
+          mouse(document.body, "mouseup", 50);
+          press();
+          mouse(link, "click");
+          expect(clicks.length).toBe(index + 1);
+        }
+      },
+    },
+    {
       id: "createScroller.drag.a-later-click-goes-through",
       says: "lets a key open a card after a drag that no click ended: one let go of outside, or one of a button that clicks nothing",
       status: "holds",

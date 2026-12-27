@@ -25,9 +25,15 @@ export function scrollerSuccessors(vars: Vars, after = dragAfter): Successor[] {
     label,
     to: { draggable, ...(signal === undefined ? state : after(state, signal)), click },
   });
+  const expired = after(state, "expired");
+  const pressed = (label: string, next = expired): Successor => ({
+    label,
+    to: { draggable, ...next, click: "none" },
+  });
   return [
-    step("press", draggable ? "pressed" : undefined),
-    step("pressOther"),
+    pressed("press", draggable ? after(expired, "pressed") : expired),
+    pressed("pressOther"),
+    pressed("pressKey"),
     step("moveNear"),
     step("moveFar", "movedFar"),
     step("leave"),

@@ -110,6 +110,10 @@ function contentDrag(element: HTMLElement, show: (dragging: boolean) => void) {
     event.preventDefault();
   });
 
+  const stopExpiring = watchEvents(view, ["keydown", "mousedown"], () => {
+    if (held.state.swallowing) take("expired");
+  });
+
   return {
     press: (event: MouseEvent) => {
       if (event.button !== primaryButton.button) return;
@@ -121,6 +125,7 @@ function contentDrag(element: HTMLElement, show: (dragging: boolean) => void) {
       held.unfollow?.();
       clearTimeout(held.taskEnd);
       stopSwallowing();
+      stopExpiring();
     },
   };
 }
@@ -136,10 +141,11 @@ function contentDrag(element: HTMLElement, show: (dragging: boolean) => void) {
  *
  * `isDragging` is `true` from the press of the primary button to its release, wherever the pointer
  * goes in between. A drag selects no text but in a field, and one that moved more than five pixels
- * swallows the click that ends it, so letting go over a link does not open it. The drag also ends
- * when the window loses focus, and when the browser starts its own drag of what was pressed: a link,
- * an image or a `draggable` element. Give links and images `draggable="false"` to drag the content
- * by them. The primitive writes no style, so give the element its `cursor` from `isDragging`.
+ * swallows the click that ends it, so letting go over a link does not open it. The next key or
+ * mouse button that goes down is not swallowed, however soon. The drag also ends when the window
+ * loses focus, and when the browser starts its own drag of what was pressed: a link, an image or a
+ * `draggable` element. Give links and images `draggable="false"` to drag the content by them. The
+ * primitive writes no style, so give the element its `cursor` from `isDragging`.
  *
  * The three values are `false` on the server, and until the element is measured, right after its ref
  * has it. The commands do nothing on the server, while no element is held, or once the owner is

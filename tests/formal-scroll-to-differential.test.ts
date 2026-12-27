@@ -30,10 +30,10 @@ function replacedIn(model: FormalModel, replace: string, by: string): string {
 }
 
 test(
-  "TLC passes Scroller and reaches 24 states: no drag, one that has moved far or one that has not, the task of its release that swallows clicks, draggable on or off, and what became of the last click",
+  "TLC passes Scroller and reaches 16 states: no drag, one that has moved far or one that has not, the task of its release that swallows clicks, draggable on or off, and what became of the last click",
   { tags: ["rule:restated-model-scroll-to-tied"] },
   async () => {
-    expect((await graphOf(scroller)).states.size).toBe(24);
+    expect((await graphOf(scroller)).states.size).toBe(16);
   },
 );
 
@@ -81,7 +81,7 @@ test(
           : dragAfter(drag, signal),
       );
 
-    expect(broken.rule).toBe("theSwallowEndsWithTheTaskOfTheRelease");
+    expect(broken.rule).toBe("theSwallowEndsWithTheTaskOfTheReleaseOrTheNextPress");
     expect(disagreementsOf(await graphOf(scroller), scroller, alwaysArms)).not.toEqual([]);
   },
 );

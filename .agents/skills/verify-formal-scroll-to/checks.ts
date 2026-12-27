@@ -83,6 +83,18 @@ export default skillChecks({
       steps: [scrollerPageRun],
     },
     {
+      name: "a press right after a drag loses its click",
+      why: "A busy browser can run a key press before the timer of the release, so the press itself must end the swallow.",
+      edits: [
+        {
+          file: "packages/primitives/src/create-scroller.ts",
+          replace: '["keydown", "mousedown"]',
+          with: '["mousedown"]',
+        },
+      ],
+      steps: [scrollerPageRun],
+    },
+    {
       name: "a drag ends where the element ends",
       why: "The primitive must hear the mouse on the whole page, or a release outside never ends the drag.",
       edits: [

@@ -14,12 +14,19 @@ Init ==
 
 press ==
   /\ drag' = IF draggable THEN "near" ELSE drag
+  /\ swallowing' = FALSE
   /\ click' = "none"
-  /\ UNCHANGED <<draggable, swallowing>>
+  /\ UNCHANGED draggable
 
 pressOther ==
+  /\ swallowing' = FALSE
   /\ click' = "none"
-  /\ UNCHANGED <<draggable, drag, swallowing>>
+  /\ UNCHANGED <<draggable, drag>>
+
+pressKey ==
+  /\ swallowing' = FALSE
+  /\ click' = "none"
+  /\ UNCHANGED <<draggable, drag>>
 
 moveNear ==
   /\ click' = "none"
@@ -72,6 +79,7 @@ switchDraggable ==
 Next ==
   \/ press
   \/ pressOther
+  \/ pressKey
   \/ moveNear
   \/ moveFar
   \/ leave
@@ -104,6 +112,10 @@ onlyTheReleaseOfAFarDragArmsTheSwallow ==
 
 onlyAnArmedSwallowTakesAClick == [][click' = "swallowed" => swallowing]_vars
 
-theSwallowEndsWithTheTaskOfTheRelease ==
-  [][(swallowing /\ ~swallowing') => releaseTaskEnds]_vars
+theSwallowEndsWithTheTaskOfTheReleaseOrTheNextPress ==
+  [][(swallowing /\ ~swallowing') =>
+       (releaseTaskEnds \/ press \/ pressOther \/ pressKey)]_vars
+
+aClickAfterAPressReaches ==
+  [][(press \/ pressOther \/ pressKey) => ~swallowing']_vars
 ====

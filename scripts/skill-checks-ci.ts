@@ -2,13 +2,37 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { passedOn } from "#/scripts/branch-receipts.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
-import { affectedSkills } from "#/scripts/run-skill-checks.ts";
-import { plansOf, shardLoads } from "#/scripts/skill-check-costs.ts";
+import { affectedSkills, askedTextOf } from "#/scripts/run-skill-checks.ts";
+import { plansOf, shardLoads, shardSecondsTarget } from "#/scripts/skill-check-costs.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { receiptLineOf, shardReceiptOf } from "#/scripts/skill-receipt.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 
-export type Leg = { skill: string; shard: number; shards: number };
+export type Leg = { skill: string; shard: number; shards: number; seconds: number };
+
+type Machine = { readonly legs: readonly Leg[]; readonly seconds: number };
+
+export function machinesOf(legs: readonly Leg[]): Machine[] {
+  const machines: { legs: Leg[]; seconds: number }[] = [];
+  for (const leg of legs) {
+    const free = machines.find(({ seconds }) => seconds + leg.seconds <= shardSecondsTarget);
+    if (free === undefined) machines.push({ legs: [leg], seconds: leg.seconds });
+    else {
+      free.legs.push(leg);
+      free.seconds += leg.seconds;
+    }
+  }
+  return machines;
+}
+
+function matrixOf(machines: readonly Machine[]): string {
+  const include = machines.map(({ legs }) => ({
+    legs: legs
+      .map(({ skill, shard, shards }) => askedTextOf(skill, { index: shard, count: shards }))
+      .join(" "),
+  }));
+  return JSON.stringify({ include });
+}
 
 function requestedSkills(requested: string): string[] {
   return [...new Set(requested.split(/[\s,]+/).filter(Boolean))];
@@ -49,8 +73,7 @@ export async function legsOf(
         seconds,
       })),
     )
-    .sort((a, b) => b.seconds - a.seconds || a.skill.localeCompare(b.skill) || a.shard - b.shard)
-    .map(({ skill, shard, shards }) => ({ skill, shard, shards }));
+    .sort((a, b) => b.seconds - a.seconds || a.skill.localeCompare(b.skill) || a.shard - b.shard);
 }
 
 type Found = [
@@ -105,15 +128,13 @@ async function main(argv: readonly string[]): Promise<void> {
       value.trim() === "" && base !== "" && branch !== "" ? passedOn(branch, base) : [];
     const legs = await legsOf(repositoryRoot, value, base, passed, besideTests);
     const planned = [...new Set(legs.map(({ skill }) => skill))].sort().join(",");
-    console.log(
-      `matrix=${JSON.stringify({ include: legs })}\ncount=${legs.length}\nplanned=${planned}`,
-    );
+    console.log(`matrix=${matrixOf(machinesOf(legs))}\ncount=${legs.length}\nplanned=${planned}`);
     return;
   }
   if (command === "merge" && value !== "") {
     const texts = readdirSync(value)
       .sort()
-      .map((file) => readFileSync(join(value, file), "utf8"));
+      .flatMap((file) => readFileSync(join(value, file), "utf8").split("\n").filter(Boolean));
     const { line, leftOut } = mergedReceipts(texts);
     for (const skill of leftOut) console.error(`No receipt for ${skill}.`);
     console.log(line);

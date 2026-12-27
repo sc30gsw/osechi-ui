@@ -1,5 +1,14 @@
 import { render } from "@solidjs/web";
-import { createSignal, flush, For } from "solid-js";
+import {
+  type Accessor,
+  createMemo,
+  createRoot,
+  createSignal,
+  flush,
+  For,
+  Loading,
+  merge,
+} from "solid-js";
 import { afterAll, afterEach, beforeAll, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 
@@ -198,4 +207,144 @@ test("another element that scrolls takes the place of the first", async () => {
   view().scrollTop = 50_000;
   await settled();
   expect(Number(keyOf(inView()[0]))).toBeGreaterThan(500);
+});
+
+function plainList(
+  keys: Accessor<readonly string[]>,
+  heightOf: (key: string) => number,
+  options: Partial<Library.VirtualRowsOptions> = {},
+) {
+  let virtual!: Library.VirtualRows;
+  function List() {
+    const rows = createVirtualRows(merge({ keys, estimateHeight: 45 }, options));
+    virtual = rows;
+    return (
+      <div ref={rows.scrollerRef} style={{ height: "400px", overflow: "auto" }}>
+        <Loading fallback={<p>Loading</p>}>
+          <For each={rows.entries()}>
+            {(entry) =>
+              entry.kind === "space" ? (
+                <div style={{ height: `${entry.height}px` }} />
+              ) : (
+                <div
+                  ref={entry.ref}
+                  data-key={entry.key}
+                  style={{ height: `${heightOf(entry.key)}px` }}
+                />
+              )
+            }
+          </For>
+        </Loading>
+      </div>
+    );
+  }
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(() => <List />, host);
+  cleanups.push(() => {
+    dispose();
+    host.remove();
+  });
+  const scroller = host.firstElementChild as HTMLElement;
+  const drawn = () => [...host.querySelectorAll<HTMLElement>("[data-key]")];
+  return { host, scroller, drawn, virtual };
+}
+
+const nextFrames = () =>
+  new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done))));
+
+test("the keys are read once for each change of them, however many rows there are and however often the view scrolls", async () => {
+  const reads: number[] = [];
+  const { scroller, drawn } = plainList(
+    () => {
+      reads.push(1);
+      return numbers.map((key) => key);
+    },
+    () => 45,
+  );
+  await nextFrames();
+  for (const top of [500, 5000, 50_000]) {
+    scroller.scrollTop = top;
+    await expect.poll(() => drawn().map(keyOf)).toContain(String(Math.floor(top / 45)));
+  }
+  expect(reads.length).toBe(1);
+});
+
+test("a scroll up moves the rows by as much as the scroll, where rows above are taller than the estimate", async () => {
+  const { scroller, drawn } = plainList(
+    () => numbers,
+    (key) => (Number(key) % 3 === 0 ? 120 : 45),
+  );
+  await nextFrames();
+  scroller.scrollTop = 60_000;
+  await nextFrames();
+  await nextFrames();
+  const jumps: number[] = [];
+  for (let step = 0; step < 25; step += 1) {
+    const row = drawn().find((one) => one.getBoundingClientRect().top >= 100) as HTMLElement;
+    const before = row.getBoundingClientRect().top;
+    scroller.scrollTop -= 60;
+    await nextFrames();
+    jumps.push(Math.round(row.getBoundingClientRect().top - before));
+  }
+  expect(jumps).toEqual(jumps.map(() => 60));
+});
+
+test("rows whose keys come later show the fallback of Loading, and then scroll", async () => {
+  let come!: (keys: readonly string[]) => void;
+  const later = new Promise<readonly string[]>((resolve) => {
+    come = resolve;
+  });
+  const keys = createRoot((dispose) => {
+    cleanups.push(dispose);
+    return createMemo(() => later);
+  });
+  const { host, scroller, drawn } = plainList(keys, () => 45);
+  await nextFrames();
+  expect(host.textContent).toBe("Loading");
+  come(numbers);
+  await expect.poll(() => drawn().map(keyOf)).toContain("5");
+  scroller.scrollTop = 45_000;
+  await expect.poll(() => drawn().map(keyOf)).toContain("1005");
+});
+
+test("as many other rows below the view give the list their own height at once", async () => {
+  const [keys, setKeys] = createSignal<readonly string[]>(numbers);
+  const { scroller, drawn } = plainList(keys, () => 90);
+  await nextFrames();
+  const unseen = scroller.scrollHeight;
+  scroller.scrollTop = 30_000;
+  await expect.poll(() => drawn().map(keyOf)).not.toContain("0");
+  await nextFrames();
+  scroller.scrollTop = 0;
+  await expect.poll(() => drawn().map(keyOf)).toContain("0");
+  expect(scroller.scrollHeight).toBeGreaterThan(unseen);
+  setKeys(numbers.map((key, index) => (index > 100 ? `other ${key}` : key)));
+  await nextFrames();
+  expect(scroller.scrollHeight).toBe(unseen);
+});
+
+test("a new estimate and a new overscan count at once", async () => {
+  const [estimate, setEstimate] = createSignal(45);
+  const [overscan, setOverscan] = createSignal(0);
+  const { scroller, drawn } = plainList(
+    () => numbers,
+    () => 45,
+    {
+      get estimateHeight() {
+        return estimate();
+      },
+      get overscan() {
+        return overscan();
+      },
+    },
+  );
+  await nextFrames();
+  const few = drawn().length;
+  setOverscan(10);
+  await nextFrames();
+  expect(drawn().length).toBe(few + 10);
+  setEstimate(90);
+  await nextFrames();
+  expect(scroller.scrollHeight).toBe(drawn().length * 45 + (count - drawn().length) * 90);
 });

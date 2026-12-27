@@ -6,12 +6,8 @@ export type DrawnRow = {
 };
 
 export type Placed =
-  | { readonly kind: "row"; readonly id: string; readonly row: DrawnRow }
+  | { readonly kind: "row"; readonly id: string; readonly height: number; readonly row: DrawnRow }
   | { readonly kind: "space"; readonly id: string; readonly height: number };
-
-export function heightOf(entry: Placed): number {
-  return entry.kind === "space" ? entry.height : entry.row.size;
-}
 
 function spaceAbove({ index, start }: DrawnRow): readonly Placed[] {
   if (index === 0) return [];
@@ -28,7 +24,12 @@ export function placed(
   const first = drawn[0];
   const last = drawn.at(-1);
   if (first === undefined || last === undefined) return [];
-  const rows = drawn.map((row): Placed => ({ kind: "row", id: `row:${row.key}`, row }));
+  const rows = drawn.map((row): Placed => ({
+    kind: "row",
+    id: `row:${row.key}`,
+    height: row.size,
+    row,
+  }));
   const below: Placed = {
     kind: "space",
     id: "space:below",

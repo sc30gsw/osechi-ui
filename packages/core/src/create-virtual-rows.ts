@@ -8,11 +8,11 @@ import {
   untrack,
 } from "solid-js";
 import { createVirtualizer } from "#/src/headless.ts";
-import { heightOf, placed } from "#/src/virtual-rows.ts";
+import { placed } from "#/src/virtual-rows.ts";
 
 /** @public */
 export type VirtualRowsOptions = {
-  /** The key of every row, in the order of the table. A measured height follows its key when the rows are sorted or filtered. */
+  /** The key of every row, each one once, in the order of the table. A measured height follows its key when the rows are sorted or filtered. */
   keys: Accessor<readonly string[]>;
   /** The height of a row before it is measured, in pixels. A close guess keeps the scrollbar steady. */
   estimateHeight: number;
@@ -49,41 +49,90 @@ export type VirtualRows = {
   readonly showRow: (key: string, align?: "auto" | "start" | "center" | "end") => void;
 };
 
+function withoutScrollAnchoring({ style }: HTMLElement) {
+  const before = style.getPropertyValue("overflow-anchor");
+  style.setProperty("overflow-anchor", "none");
+  return { restore: () => style.setProperty("overflow-anchor", before) };
+}
+
 /**
  * Draws only the rows of a long table that are in view. An entry of `entries` is a row to draw or a
  * space that holds the place of the rows left out: draw a space as an empty `<tr>` of its height,
  * one for each, so that `striped` stays with its rows. Until the page has hydrated it gives the
  * first few rows, on the server too. A row that scrolls far out of view leaves the page, and focus
- * inside it is lost.
+ * inside it is lost. Rows added above the view push it down.
  *
  * ```tsx
  * const rows = createVirtualRows({ keys: () => plants().map(({ id }) => id), estimateHeight: 45 });
- * <Table.ScrollContainer maxHeight={400} scrollAreaProps={{ viewportRef: rows.scrollerRef }}>
- * <For each={rows.entries()}>
+ * <Table.ScrollContainer
+ *   minWidth={300}
+ *   maxHeight={400}
+ *   scrollAreaProps={{ viewportRef: rows.scrollerRef }}
+ * >
+ *   <Table striped>
+ *     <Table.Tbody>
+ *       <For each={rows.entries()}>
+ *         {(entry) =>
+ *           entry.kind === "space" ? (
+ *             <tr aria-hidden="true">
+ *               <td style={{ height: `${entry.height}px`, padding: 0 }} />
+ *             </tr>
+ *           ) : (
+ *             <Table.Tr ref={entry.ref}>
+ *               <Table.Td>{plants()[entry.index]?.name}</Table.Td>
+ *             </Table.Tr>
+ *           )
+ *         }
+ *       </For>
+ *     </Table.Tbody>
+ *   </Table>
+ * </Table.ScrollContainer>
  * ```
  * @public
  */
 export function createVirtualRows(options: VirtualRowsOptions): VirtualRows {
   const [scroller, setScroller] = createSignal<HTMLElement>();
   const [changes, setChanges] = createSignal(0);
-  const indexes = createMemo(() => new Map(options.keys().map((key, index) => [key, index])));
+  const keys = createMemo(options.keys);
+  const keysHaveCome = createMemo(() => keys().length >= 0);
+  const indexes = createMemo(() => new Map(keys().map((key, index) => [key, index])));
   const virtualizer = createVirtualizer({
-    count: () => untrack(options.keys).length,
-    key: (index) => untrack(options.keys)[index] ?? "",
-    estimate: () => options.estimateHeight,
-    scrollMargin: options.headerHeight,
-    overscan: options.overscan,
+    count: () => untrack(keys).length,
+    key: (index) => untrack(keys)[index] ?? "",
+    estimate: () => untrack(() => options.estimateHeight),
+    get scrollMargin() {
+      return untrack(() => options.headerHeight);
+    },
+    get overscan() {
+      return untrack(() => options.overscan);
+    },
   });
-  onCleanup(virtualizer.subscribe(() => setChanges((count) => count + 1)));
+  const changed = () => setChanges((count) => count + 1);
+  onCleanup(virtualizer.subscribe(changed));
   const shown = createMemo(() => {
     changes();
-    const count = options.keys().length;
-    return placed(virtualizer.items(), count, virtualizer.size());
+    const { length } = keys();
+    return placed(virtualizer.items(), length, virtualizer.size());
   });
-  createEffect(options.keys, () => virtualizer.refresh());
-  createEffect(scroller, (element) => {
-    if (element !== undefined) return virtualizer.connect(element);
-  });
+  createEffect(
+    () => [keys(), options.estimateHeight, options.headerHeight, options.overscan],
+    () => {
+      virtualizer.refresh();
+      changed();
+    },
+  );
+  createEffect(
+    () => (keysHaveCome() ? scroller() : undefined),
+    (element) => {
+      if (element === undefined) return;
+      const anchoring = withoutScrollAnchoring(element);
+      const disconnect = virtualizer.connect(element);
+      return () => {
+        disconnect();
+        anchoring.restore();
+      };
+    },
+  );
 
   const entries = mapArray(
     shown,
@@ -93,7 +142,7 @@ export function createVirtualRows(options: VirtualRowsOptions): VirtualRows {
         return {
           kind: "space",
           get height() {
-            return heightOf(entry());
+            return entry().height;
           },
         };
       }

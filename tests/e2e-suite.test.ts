@@ -18,7 +18,7 @@ import {
 } from "#/scripts/syntax/ast.ts";
 import { parseText } from "#/scripts/syntax/program.ts";
 import { e2eFilesOf } from "#/tests/support/e2e-files.ts";
-import { repositoryRoot, rootManifest } from "#/tests/support/workspace.ts";
+import { type Manifest, repositoryRoot, rootManifest } from "#/tests/support/workspace.ts";
 
 const changedSince = "${OSECHI_E2E_CHANGED_SINCE:+--changed-since $OSECHI_E2E_CHANGED_SINCE}";
 const configKeys = ["filters", "retries", "targets", "tests"];
@@ -245,11 +245,14 @@ test(
 
 const sharedBrowsers = [...engineNames, "chromium-headless-shell"];
 
+function packageJsonOf(name: string): string {
+  return realpathSync(join(repositoryRoot, "node_modules", name, "package.json"));
+}
+
 function browserRevisionsOf(fromPackage: string): Record<string, string> {
-  const packageJson = realpathSync(
-    join(repositoryRoot, "node_modules", fromPackage, "package.json"),
+  const coreDirectory = dirname(
+    createRequire(packageJsonOf(fromPackage)).resolve("playwright-core/package.json"),
   );
-  const coreDirectory = dirname(createRequire(packageJson).resolve("playwright-core/package.json"));
   const manifest: { browsers: { name: string; revision: string }[] } = JSON.parse(
     readFileSync(join(coreDirectory, "browsers.json"), "utf8"),
   );
@@ -265,6 +268,18 @@ test("the playwright-core that @e2e-dev/web resolves uses the same browser revis
     expect(webRevisions[name], name).not.toBe("");
   }
   expect(webRevisions).toEqual(playwrightRevisions);
+});
+
+test("the override of @e2e-dev/web's playwright-core stands only while the package pins another version than playwright does", () => {
+  const coreOf = (name: string) =>
+    (JSON.parse(readFileSync(packageJsonOf(name), "utf8")) as Manifest).dependencies?.[
+      "playwright-core"
+    ];
+
+  expect(
+    coreOf("@e2e-dev/web"),
+    "@e2e-dev/web pins the playwright-core of playwright itself now. Delete the @e2e-dev/web>playwright-core override and the playwright-core pin from pnpm-workspace.yaml.",
+  ).not.toBe(coreOf("playwright"));
 });
 
 const runnerModules = ["@e2e-dev/web", "e2e"];

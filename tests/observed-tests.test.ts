@@ -248,6 +248,12 @@ test(
     expect(messagesOf([inFirefox])).toEqual(["TypeError: x is undefined\nat@http://a.ts:1:29"]);
     const inChromium = { ...inFirefox, stack: "TypeError: x is undefined\n    at a.ts:1:29" };
     expect(messagesOf([inChromium])).toEqual([inChromium.stack]);
+    const inStorybook = {
+      ...inFirefox,
+      message: `\n\u001B[34mClick to debug the error directly in Storybook: http://a/?path=/story/b\u001B[39m\n\n${inFirefox.message}`,
+    };
+    expect(messagesOf([inStorybook])).toEqual(messagesOf([inFirefox]));
+    expect(threwOf([inStorybook])).toBe("TypeError: x is undefined");
     expect(messagesOf([{ code: 1 }])).toEqual(["{ code: 1 }"]);
   },
 );
@@ -428,5 +434,35 @@ test(
     ]);
     expect(observedTestsOfE2eReport("{truncated", "")).toEqual([]);
     expect(observedTestsOfE2eReport(report, "")[0]?.file).toBe("tests/a.e2e.ts");
+  },
+);
+
+test(
+  "a file whose tests never ran names the error that the run had outside its files",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const files = {
+      "package.json": fixturePackage,
+      "vite.config.ts": `import { defineConfig } from "vite-plus";
+export default defineConfig({ test: { pool: "forks" } });
+`,
+      "tests/c.test.ts": `process.kill(process.pid, "SIGKILL");
+await new Promise(() => {});
+`,
+    };
+    await inTemporaryTree(files, async (directory) => {
+      symlinkSync(join(repositoryRoot, "node_modules"), join(directory, "node_modules"));
+      const observed = await defaultExecute(
+        { tool: "vitest", files: ["tests/c.test.ts"] },
+        directory,
+        withoutTestRunnerVariables(),
+      );
+
+      expect(
+        verdictOf({ fail: [{ file: "tests/c.test.ts", test: "anything" }] }, observed),
+      ).toEqual([
+        expect.stringMatching(/What its files threw:\n {2}tests\/c\.test\.ts: [^]*SIGKILL/),
+      ]);
+    });
   },
 );

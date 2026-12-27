@@ -5,21 +5,24 @@ type NavLinkPressed = {
   readonly button: boolean;
   readonly disabled: boolean;
   readonly prevented: boolean;
+  readonly repeated: boolean;
 };
 
 type NavLinkOutcome = {
+  readonly hears: boolean;
   readonly prevents: boolean;
   readonly toggles: boolean;
 };
 
-export function hearsTheClick(disabled: boolean): boolean {
-  return !disabled;
-}
-
 export function navLinkOutcome(
   press: NavLinkPress,
-  { nested, button, disabled, prevented }: NavLinkPressed,
+  { nested, button, disabled, prevented, repeated }: NavLinkPressed,
 ): NavLinkOutcome {
-  const toggles = nested && !disabled && !prevented && (press === "click" || !button);
-  return { prevents: press === "click" ? nested || disabled : toggles, toggles };
+  const isClick = press === "click";
+  const takes = nested && !disabled && !prevented && (isClick || !button);
+  return {
+    hears: !isClick || !disabled,
+    prevents: isClick ? nested || disabled : takes,
+    toggles: takes && !repeated,
+  };
 }

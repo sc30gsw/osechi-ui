@@ -12,15 +12,15 @@ let checked: Promise<StateGraph> | undefined;
 const graph = () => (checked ??= checkedGraph(model));
 
 test(
-  "TLC passes NavLink and reaches 96 states: a link that its app owns or not, a button or not, disabled or not, open or closed, the state its app is asked for, and the handler that the last press called",
+  "TLC passes NavLink and reaches 100 states: a link that its app owns or not, a button or not, disabled or not, open or closed, the state its app is asked for, the handler that the last press called, and whether the last press stopped the browser's own action",
   { tags: ["rule:restated-model-nav-link-tied"] },
   async () => {
-    expect((await graph()).states.size).toBe(96);
+    expect((await graph()).states.size).toBe(100);
   },
 );
 
 test(
-  "the nav link model takes, from each state it reaches, the steps that the kernel in packages/core/src/nav-link-states.ts gives for a click, a Space and one that a handler prevents",
+  "the nav link model takes, from each state it reaches, the steps that the kernel in packages/core/src/nav-link-states.ts gives for a click, a Space, a held Space and a press that a handler prevents",
   { tags: ["rule:restated-model-nav-link-tied"] },
   async () => {
     expect(disagreementsOf(await graph(), model, navLinkSuccessors)).toEqual([]);

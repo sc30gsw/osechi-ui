@@ -1,8 +1,4 @@
-import {
-  hearsTheClick,
-  navLinkOutcome,
-  type NavLinkPress,
-} from "#/packages/core/src/nav-link-states.ts";
+import { navLinkOutcome, type NavLinkPress } from "#/packages/core/src/nav-link-states.ts";
 import type { Successor } from "#/scripts/formal/differential.ts";
 import { booleanIn, stringIn, type Vars } from "#/scripts/formal/tla-value.ts";
 
@@ -19,16 +15,27 @@ export function navLinkSuccessors(
   const asked = stringIn(vars.asked, where);
   const latest = asked === "none" ? opened : asked === "open";
   const moved = owned ? { asked: latest ? "closed" : "open" } : { opened: !opened };
-  const heardIn = { click: hearsTheClick(disabled) ? "onClick" : "nothing", space: "onKeyDown" };
-  const press = (label: string, kind: NavLinkPress, prevented: boolean): Successor => {
-    const { toggles } = outcome(kind, { nested: true, button, disabled, prevented });
-    return { label, to: { ...vars, ...(toggles ? moved : {}), heard: heardIn[kind] } };
+  const handlers = { click: "onClick", space: "onKeyDown" };
+  const press = (
+    label: string,
+    kind: NavLinkPress,
+    { prevented = false, repeated = false } = {},
+  ): Successor => {
+    const pressed = { nested: true, button, disabled, prevented, repeated };
+    const { hears, prevents, toggles } = outcome(kind, pressed);
+    const heard = hears ? handlers[kind] : "nothing";
+    return {
+      label,
+      to: { ...vars, ...(toggles ? moved : {}), heard, stopped: prevented || prevents },
+    };
   };
+  const preventedClick = press("preventedClick", "click", { prevented: true });
   return [
-    press("click", "click", false),
-    ...(hearsTheClick(disabled) ? [press("preventedClick", "click", true)] : []),
-    press("space", "space", false),
-    press("preventedSpace", "space", true),
+    press("click", "click"),
+    ...(preventedClick.to.heard === "nothing" ? [] : [preventedClick]),
+    press("space", "space"),
+    press("heldSpace", "space", { repeated: true }),
+    press("preventedSpace", "space", { prevented: true }),
     ...(asked === "none"
       ? []
       : [
@@ -36,6 +43,8 @@ export function navLinkSuccessors(
           { label: "refuse", to: { ...vars, asked: "none" } },
         ]),
     ...(owned && asked === "none" ? [{ label: "write", to: { ...vars, opened: !opened } }] : []),
-    { label: "switchDisabled", to: { ...vars, disabled: !disabled } },
+    ...(asked === "none"
+      ? [{ label: "switchDisabled", to: { ...vars, disabled: !disabled } }]
+      : []),
   ];
 }

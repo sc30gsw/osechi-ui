@@ -10,7 +10,7 @@ import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { declarable } from "#/src/css-syntax.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { isNamedSize } from "#/src/named-size.ts";
-import { hearsTheClick, navLinkOutcome, type NavLinkPress } from "#/src/nav-link-states.ts";
+import { navLinkOutcome, type NavLinkPress } from "#/src/nav-link-states.ts";
 import { navLinkVariables } from "#/src/NavLink.variables.ts";
 import {
   createParts,
@@ -390,25 +390,29 @@ export function NavLink(rawProps: NavLinkProps) {
   const isRailActive = () =>
     props.variant === "rail" && (props.active === true || props["aria-current"] === "page");
   const collapseId = () => textId(givenUnder(props.attributes?.collapse, "id")) ?? generatedId;
-  const press = (kind: NavLinkPress, event: MouseEvent | KeyboardEvent, next: boolean) => {
-    const { prevents, toggles } = navLinkOutcome(kind, {
-      nested: hasNested(),
-      button: event.currentTarget instanceof HTMLButtonElement,
-      disabled: props.disabled === true,
-      prevented: event.defaultPrevented,
-    });
+  const press = (
+    kind: NavLinkPress,
+    event: MouseEvent | KeyboardEvent,
+    handler: NavLinkProps["onClick"] | NavLinkProps["onKeyDown"],
+  ) => {
+    const next = !asked.now();
+    const outcome = () =>
+      navLinkOutcome(kind, {
+        nested: hasNested(),
+        button: event.currentTarget instanceof HTMLButtonElement,
+        disabled: props.disabled === true,
+        prevented: event.defaultPrevented,
+        repeated: event instanceof KeyboardEvent && event.repeat,
+      });
+    if (outcome().hears) callHandler(handler, event);
+    const { prevents, toggles } = outcome();
     if (prevents) event.preventDefault();
     if (toggles) asked.ask(next);
   };
-  const handleClick = (event: MouseEvent) => {
-    const next = !asked.now();
-    if (hearsTheClick(props.disabled === true)) callHandler(props.onClick, event);
-    press("click", event, next);
-  };
+  const handleClick = (event: MouseEvent) => press("click", event, props.onClick);
   const handleKeyDown = (event: KeyboardEvent) => {
-    const next = !asked.now();
-    callHandler(props.onKeyDown, event);
-    if (event.code === "Space") press("space", event, next);
+    if (event.code === "Space") press("space", event, props.onKeyDown);
+    else callHandler(props.onKeyDown, event);
   };
   return (
     <>

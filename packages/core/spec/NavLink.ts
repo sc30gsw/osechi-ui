@@ -106,11 +106,17 @@ function settled(root: HTMLElement, type: "click" | "keydown", event: Event): bo
 const clicked = (root: HTMLElement) =>
   settled(root, "click", new MouseEvent("click", { bubbles: true, cancelable: true }));
 
-const spacePressed = (root: HTMLElement) =>
+const spacePressed = (root: HTMLElement, repeat = false) =>
   settled(
     root,
     "keydown",
-    new KeyboardEvent("keydown", { code: "Space", key: " ", bubbles: true, cancelable: true }),
+    new KeyboardEvent("keydown", {
+      code: "Space",
+      key: " ",
+      repeat,
+      bubbles: true,
+      cancelable: true,
+    }),
   );
 
 const opens = (root: HTMLElement, value: "true" | "false") =>
@@ -653,6 +659,24 @@ const pressEntries: NavLinkEntry[] = [
       expect(spacePressed(child()), "prevented on a button").toBe(false);
       await atRest();
       expect(expanded(child()), "aria-expanded of a button").toBe("false");
+    },
+    status: "holds",
+  },
+  {
+    id: "NavLink.press.held-space",
+    says: "Space held down on a link opens its nested links once and never scrolls the page",
+    about: "prop children",
+    fixture: nested({ onChange }),
+    assert: async ({ root }) => {
+      onChange.mockClear();
+      expect(spacePressed(root), "prevented at the press").toBe(true);
+      await opens(root, "true");
+      for (const time of [1, 2, 3]) {
+        expect(spacePressed(root, true), `prevented at repeat ${time}`).toBe(true);
+        await atRest();
+      }
+      expect(expanded(root), "aria-expanded").toBe("true");
+      expect(onChange.mock.calls, "onChange").toEqual([[true]]);
     },
     status: "holds",
   },

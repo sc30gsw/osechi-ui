@@ -20,6 +20,7 @@ const steps: Readonly<Record<string, string>> = {
   click: "The user presses the link.",
   preventedClick: "The user presses the link, and onClick prevents the default.",
   space: "The user presses Space.",
+  heldSpace: "The user holds Space down, and the key repeats.",
   preventedSpace: "The user presses Space, and onKeyDown prevents the default.",
   take: "The app opens or closes them as asked.",
   refuse: "The app keeps its own state.",

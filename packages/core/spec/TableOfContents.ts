@@ -99,7 +99,7 @@ const activeOf = (controls: readonly HTMLElement[]) =>
 const offsets = (controls: readonly HTMLElement[]) =>
   controls.map((each) => computed(each, "padding-left"));
 
-const line = (root: HTMLElement) => getComputedStyle(root, "::after");
+const line = (root: HTMLElement) => computed(root, "background-image");
 const bar = (element: HTMLElement) => getComputedStyle(element, "::before");
 
 const systemColor = (name: string) => {
@@ -244,6 +244,47 @@ const headingEntries: TableOfContentsEntry[] = [
       expect(controls[2], "by its id").toBe(second);
       expect(textsOf(controls), "the texts").toEqual(["Guide", "Install", "From npm"]);
       expect(document.activeElement, "the focus").toBe(second);
+    },
+    status: "holds",
+  },
+  {
+    id: "TableOfContents.initial-data.read-again",
+    says: "once the first reading joined an initialData control without an id to the heading at its place, a later reading keeps the control and the focus for that heading, not for the place",
+    about: "prop initialData",
+    fixture: unread(),
+    assert: ({ container, beside }) => {
+      let reinitialize = (): void => undefined;
+      placed(container, guide.slice(0, 2));
+      const shown = beside(
+        contents({
+          "data-testid": "joined",
+          scrollSpyOptions: stillLoading,
+          initialData: [
+            { depth: 1, value: "First guess" },
+            { depth: 2, value: "Second guess" },
+          ],
+          reinitializeRef: (given: () => void) => {
+            reinitialize = given;
+          },
+        }),
+      );
+      const own = () => [...container.querySelectorAll<HTMLElement>('[data-testid="joined"] > *')];
+      const [first, second] = own();
+      second.focus();
+      shown.update({ scrollSpyOptions: inTheBox });
+      expect(own(), "the first reading").toEqual([first, second]);
+      expect(document.activeElement, "the focus").toBe(second);
+      placed(container, [{ tag: "h1", text: "Preface", top: 0, id: "preface" }, ...guide]);
+      reinitialize();
+      shown.update({});
+      expect(textsOf(own()), "the texts").toEqual(["Preface", "Guide", "Install", "From npm"]);
+      expect(own()[1], "the control of Guide").toBe(first);
+      expect(own()[2], "the control of Install").toBe(second);
+      expect(document.activeElement, "the focus after").toBe(second);
+      placed(container, [guide[0]]);
+      reinitialize();
+      shown.update({});
+      expect(document.activeElement, "the focus once its heading is gone").toBe(document.body);
     },
     status: "holds",
   },
@@ -513,7 +554,8 @@ const offsetEntries: TableOfContentsEntry[] = [
     assert: ({ root, all }) => {
       const [, second] = all(control);
       expect(computed(second, "padding-right"), "the offset").toBe("52px");
-      expect([line(root).right, bar(second).right], "the line and the bar").toEqual(["0px", "0px"]);
+      expect(line(root), "the line").toMatch(/^linear-gradient\(to left, .+ 1px, /);
+      expect(bar(second).right, "the bar").toBe("0px");
     },
     status: "holds",
   },
@@ -651,20 +693,39 @@ const lookEntries: TableOfContentsEntry[] = [
   },
   {
     id: "TableOfContents.guideline.drawn",
-    says: "rail draws a line of one pixel along the start of the list, unless withGuideline is false, and no other variant draws one, a mod beside it or not",
+    says: "rail draws a line of one pixel along the start of the list, as a background, which stays while the list scrolls, unless withGuideline is false, and no other variant draws one, a mod beside it or not",
     about: "prop withGuideline",
     fixture: contents({ mod: { compact: true } }),
     assert: ({ root, update }) => {
       expect(root.hasAttribute("data-compact"), "the mod").toBe(true);
       expect(root.hasAttribute("data-with-guideline"), "data-with-guideline").toBe(true);
-      expect([line(root).left, line(root).width], "the line").toEqual(["0px", "1px"]);
-      expect(line(root).height, "the height").toBe(computed(root, "height"));
+      expect(line(root), "the line").toMatch(/^linear-gradient\(to right, .+ 1px, /);
+      expect(computed(root, "background-attachment"), "while it scrolls").toBe("scroll");
       update({ withGuideline: false });
       expect(root.hasAttribute("data-with-guideline"), "false").toBe(false);
-      expect(line(root).content, "false").toBe("none");
+      expect(line(root), "false").toBe("none");
       update({ withGuideline: true, variant: "filled" });
       expect(root.hasAttribute("data-with-guideline"), "filled").toBe(false);
-      expect(line(root).content, "filled").toBe("none");
+      expect(line(root), "filled").toBe("none");
+    },
+    status: "holds",
+  },
+  {
+    id: "TableOfContents.guideline.over",
+    says: "the guideline shows on each control that is not active too, at the start in both directions, so a bg of the root or the hover of a control leaves it",
+    about: "prop withGuideline",
+    fixture: contents({ bg: "red" }),
+    assert: ({ root, all, update }) => {
+      const [resting, active] = all(control);
+      expect(line(root), "the background").toBe("none");
+      expect(computed(resting, "box-shadow"), "not active").toMatch(/ 1px 0px 0px 0px inset$/);
+      expect(computed(active, "box-shadow"), "active").toBe("none");
+      update({ dir: "rtl" });
+      expect(computed(resting, "box-shadow"), "right to left").toMatch(/ -1px 0px 0px 0px inset$/);
+      for (const without of [{ withGuideline: false }, { withGuideline: true, variant: "light" }]) {
+        update(without);
+        expect(computed(resting, "box-shadow"), "without a guideline").toBe("none");
+      }
     },
     status: "holds",
   },
@@ -760,6 +821,27 @@ const lookEntries: TableOfContentsEntry[] = [
     status: "holds",
   })),
   {
+    id: "TableOfContents.forced-colors.guideline",
+    says: "with forced colours, which drop a background's image, the guideline is a border of one pixel at the start in the colour of the text, and withGuideline false draws none",
+    about: "prop withGuideline",
+    fixture: contents(),
+    media: { forcedColors: true },
+    assert: ({ root, update }) => {
+      const border = (side: string) =>
+        ["style", "width"].map((part) => computed(root, `border-${side}-${part}`));
+      expect(line(root), "the background").toBe("none");
+      expect(border("left"), "the line").toEqual(["solid", "1px"]);
+      expect(computed(root, "border-left-color"), "its colour").toBe(computed(root, "color"));
+      expect(border("right"), "the end").toEqual(["none", "0px"]);
+      update({ dir: "rtl" });
+      expect(border("right"), "right to left").toEqual(["solid", "1px"]);
+      expect(line(root), "the background, right to left").toBe("none");
+      update({ withGuideline: false });
+      expect(border("right"), "false").toEqual(["none", "0px"]);
+    },
+    status: "holds",
+  },
+  {
     id: "TableOfContents.unstyled.keeps",
     says: "unstyled drops the look of both parts and keeps the stable classes, the data attributes and the click",
     about: "every part",
@@ -767,7 +849,7 @@ const lookEntries: TableOfContentsEntry[] = [
     assert: ({ root, all, classOf }) => {
       const [, active] = all(control);
       expect(computed(root, "display"), "the root").toBe("block");
-      expect(line(root).content, "the guideline").toBe("none");
+      expect(line(root), "the guideline").toBe("none");
       expect(active.className, "the control").toContain(classOf(control));
       expect(active.hasAttribute("data-active"), "data-active").toBe(true);
       expect(computed(active, "transform"), "the control").toBe("none");

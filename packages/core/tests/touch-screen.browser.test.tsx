@@ -102,6 +102,25 @@ test.for(["xs", "sm", "md", "lg", "xl"] as const)(
   },
 );
 
+test("on a touch screen, a control whose text takes three lines keeps its height in a TableOfContents that scrolls", async () => {
+  const lines = { ...thisPage, getValue: () => "A heading of the page that is long" };
+  const heightIn = async (mah?: number) => {
+    const host = mounted(() => (
+      <TableOfContents w={120} mah={mah} style={{ overflow: "auto" }} scrollSpyOptions={lines} />
+    ));
+    const { atRest } = await commands.looksOnATouchScreen(
+      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
+      "button",
+      "button",
+    );
+    return atRest.height;
+  };
+
+  const whole = await heightIn();
+  expect(whole).toBeGreaterThan(60);
+  expect(await heightIn(40)).toBe(whole);
+});
+
 test.for([
   ...buttons,
   ["month in a PickerControl", () => <PickerControl>January</PickerControl>],

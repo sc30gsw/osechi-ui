@@ -69,7 +69,7 @@ export const Default: Story = {
     await expect(textsOf(controls)).toEqual(recipe.map(({ text }) => text));
     await expect(active).toHaveAttribute("aria-current", "location");
     await expect(styleOf(active, "::before").width).toBe("2px");
-    await expect(styleOf(root, "::after").width).toBe("1px");
+    await expect(styleOf(root).backgroundImage).toMatch(/^linear-gradient\(.+ 1px, /);
     const heading = canvas.getByRole("heading", { name: "How often" });
     const scrollIntoView = fn();
     Object.assign(heading, { scrollIntoView });
@@ -126,7 +126,7 @@ export const WithoutGuideline: Story = {
   args: { withGuideline: false },
   play: async ({ canvasElement }) => {
     const { root } = partsIn(canvasElement);
-    await expect(styleOf(root, "::after").content).toBe("none");
+    await expect(styleOf(root).backgroundImage).toBe("none");
   },
 };
 

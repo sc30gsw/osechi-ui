@@ -49,6 +49,7 @@ const colourEntries = schemes.flatMap((scheme): LookEntry[] => {
   ) => looks(given, property, value, undefined, { scheme, at, ...(state && { state }) });
   const [accentShare, foregroundShare] = tokens.softForeground;
   const pressed = mix(tokens.neutral, 96, tokens.neutralForeground, 4);
+  const separator = separatorReference.color[scheme].replace("286.033", "286.03");
   const soft = mix(tokens.accent, tokens.soft, "transparent");
   const softHover = mix(tokens.accent, tokens.softHover, "transparent");
   return [
@@ -63,10 +64,15 @@ const colourEntries = schemes.flatMap((scheme): LookEntry[] => {
     on(rail, "background-color", pressed, "pressed"),
     on(rail, "color", tokens.foreground),
     looks(rail, "background-color", tokens.accent, undefined, { scheme, at, pseudo: "::before" }),
-    looks(row, "background-color", separatorReference.color[scheme], undefined, {
-      scheme,
-      pseudo: "::after",
-    }),
+    looks(
+      row,
+      "background-image",
+      `linear-gradient(to right, ${separator} 0.0625rem, transparent 0px)`,
+      undefined,
+      {
+        scheme,
+      },
+    ),
     on(light, "background-color", soft),
     on(light, "background-color", softHover, "hover"),
     on(light, "background-color", softHover, "pressed"),

@@ -1,6 +1,6 @@
 import { createScrollSpy } from "@osechi/primitives";
 import { type Accessor, createMemo, mapArray, merge } from "solid-js";
-import { shownHeadings } from "#/src/table-of-contents-states.ts";
+import { headingsAtPlaces, shownHeadings } from "#/src/table-of-contents-states.ts";
 import type {
   InitialTableOfContentsData,
   TableOfContentsControlProps,
@@ -32,10 +32,15 @@ export function createHeadingControls(props: Given): {
   readonly reinitialize: () => void;
 } {
   const spy = createScrollSpy(merge(() => props.scrollSpyOptions));
+  const initial = () => props.initialData ?? [];
+  const joined = createMemo<ReturnType<typeof headingsAtPlaces> | undefined>(
+    (before) => before ?? (spy.initialized() ? headingsAtPlaces(initial(), spy.data()) : undefined),
+  );
   const headings = createMemo(() =>
     shownHeadings({
-      initial: props.initialData ?? [],
+      initial: initial(),
       read: spy.initialized() ? spy.data() : undefined,
+      joined: joined(),
     }),
   );
   const controls = mapArray(

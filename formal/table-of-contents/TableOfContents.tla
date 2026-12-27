@@ -19,7 +19,7 @@ PlaceName(at) == IF at = 1 THEN "1" ELSE "2"
 
 GivenAtFirst == IF initial = "none" THEN <<>> ELSE Headings
 
-KeyIn(list, at) == IF initial = "unnamed" THEN PlaceName(at) ELSE list[at]
+KeyIn(list, at) == IF initial = "unnamed" /\ ~read THEN PlaceName(at) ELSE list[at]
 
 KeysOf(list) == {KeyIn(list, at) : at \in DOMAIN list}
 
@@ -40,6 +40,13 @@ NearestIn(list, on, from) ==
       \/ /\ DistanceOf(list, at, on, from) = DistanceOf(list, other, on, from)
          /\ other <= at
 
+HeadingJoined(control) ==
+  IF initial = "unnamed" /\ ~read
+  THEN IF \E at \in DOMAIN page : control = PlaceName(at)
+       THEN page[CHOOSE at \in DOMAIN page : control = PlaceName(at)]
+       ELSE "nothing"
+  ELSE control
+
 Init ==
   /\ initial \in Initials
   /\ page \in Pages
@@ -53,7 +60,7 @@ Read ==
   /\ read' = TRUE
   /\ shown' = page
   /\ active' = NearestIn(page, page, top)
-  /\ focus' = IF focus \in KeysOf(page) THEN focus ELSE "nothing"
+  /\ focus' = IF HeadingJoined(focus) \in Members(page) THEN HeadingJoined(focus) ELSE "nothing"
   /\ UNCHANGED <<initial, page, top>>
 
 firstRead == ~read /\ Read
@@ -126,12 +133,12 @@ readingShowsThePage == [][Read => shown' = page]_vars
 onlyReadingChangesTheControls == [][shown' # shown => Read]_vars
 
 theFocusStaysOnAHeadingThatStays ==
-  [][(Read /\ initial # "unnamed" /\ focus \in Members(page)) => focus' = focus]_vars
+  [][(Read /\ focus \in Members(page)) => focus' = focus]_vars
 
-theFirstReadingKeepsAControlInItsPlace ==
+theFirstReadingJoinsAControlToTheHeadingAtItsPlace ==
   [][\A at \in DOMAIN shown :
        (firstRead /\ initial = "unnamed" /\ at <= Len(page) /\ focus = PlaceName(at))
-         => focus' = focus]_vars
+         => focus' = page[at]]_vars
 
 aPressBringsItsHeadingToTheTop ==
   [][\A at \in DOMAIN shown :

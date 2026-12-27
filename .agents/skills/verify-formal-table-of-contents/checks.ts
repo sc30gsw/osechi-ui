@@ -46,8 +46,14 @@ export default skillChecks({
     kernelBreak(
       "a control without an id is made again at the first reading",
       "initialData without ids keeps its controls by their place.",
-      "isKeptByPlace(index) ? index : (heading.id ?? index)",
-      "heading.id ?? index",
+      "(read && joined?.get(heading.id)) ?? heading.id",
+      "heading.id",
+    ),
+    kernelBreak(
+      "a later reading keeps a control for its place",
+      "Once a control is joined to a heading, it follows the heading and not the place.",
+      "(read && joined?.get(heading.id))",
+      "(initial[index]?.id === undefined && index < initial.length ? index : undefined)",
     ),
     kernelBreak(
       "initialData stays on a page without headings",
@@ -62,9 +68,15 @@ export default skillChecks({
       "keyed: ({ data }) => data",
     ),
     componentBreak(
+      "each reading joins the controls to the headings at their places",
+      "Only the first reading does, or the focus goes to another heading.",
+      "(before) => before ?? (",
+      "() => (",
+    ),
+    componentBreak(
       "the list shows nothing until the headings are read",
       "initialData shows until then.",
-      "initial: props.initialData ?? []",
+      "initial: initial()",
       "initial: []",
     ),
     componentBreak(
@@ -76,15 +88,22 @@ export default skillChecks({
     modelBreak(
       "the model's focus stays on a control that is gone",
       "The model's rule on the focus must fail when a reading ignores which controls it leaves.",
-      `focus' = IF focus \\in KeysOf(page) THEN focus ELSE "nothing"`,
+      `focus' = IF HeadingJoined(focus) \\in Members(page) THEN HeadingJoined(focus) ELSE "nothing"`,
       "focus' = focus",
       "Invariant theFocusIsOnAControlThatShows is violated",
     ),
     modelBreak(
       "the model's reading takes the focus away",
       "The model's rule that a heading that stays keeps the focus must fail when a reading drops it.",
-      `focus' = IF focus \\in KeysOf(page) THEN focus ELSE "nothing"`,
+      `focus' = IF HeadingJoined(focus) \\in Members(page) THEN HeadingJoined(focus) ELSE "nothing"`,
       `focus' = "nothing"`,
+      "Action property theFocusStaysOnAHeadingThatStays is violated",
+    ),
+    modelBreak(
+      "the model's later reading moves the focus to the first heading",
+      "The model's rule that a heading that stays keeps the focus must fail when a reading goes by place.",
+      "  ELSE control\n",
+      `  ELSE IF control \\in Members(shown) /\\ page # <<>> THEN page[1] ELSE "nothing"\n`,
       "Action property theFocusStaysOnAHeadingThatStays is violated",
     ),
     modelBreak(

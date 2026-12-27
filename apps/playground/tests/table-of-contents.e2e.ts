@@ -72,7 +72,7 @@ describe("TableOfContents in the playground", () => {
     const withGuideline = await setting("No guideline", {
       off: "A line runs along the list.",
       on: "Only the active control has a bar.",
-      read: () => styleOf(list, "content", "::after"),
+      read: () => styleOf(list, "background-image"),
     });
     await withGuideline();
 

@@ -357,6 +357,17 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
             disabled: data.value === "html",
           }),
         }),
+        ...[
+          { getControlProps: () => ({ children: "html", "data-disabled": true }) },
+          { getControlProps: () => ({ children: "html", disabled: "" as const }) },
+          { attributes: { control: { "data-disabled": "" } } },
+          { attributes: { control: { disabled: true } } },
+        ].map((disabled) =>
+          fixture("TableOfContents", {
+            scrollSpyOptions: { selector: "html", getValue: () => "html" },
+            ...disabled,
+          }),
+        ),
       ]),
       assert: ({ container, update }) => {
         const button = container.querySelector("button") ?? container;

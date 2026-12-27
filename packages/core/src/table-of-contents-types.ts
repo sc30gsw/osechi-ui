@@ -1,14 +1,12 @@
-import type { Accessor } from "solid-js";
+import type { MaybeAccessor } from "#/src/access.ts";
 import type { UnstyledButtonProps } from "#/src/UnstyledButton.tsx";
-
-type MaybeAccessor<Value> = Value | Accessor<Value>;
 
 /** @public */
 export type InitialTableOfContentsData = {
   /** 1 for the headings at the top, 2 for those in them, and so on. */
   depth: number;
   value: string;
-  /** The `id` of the heading on the page. Without it, the control is kept for the heading that is read at its place. */
+  /** The `id` of the heading on the page. Without it, the control is kept for the heading that the first reading finds at its place. */
   id?: string;
 };
 

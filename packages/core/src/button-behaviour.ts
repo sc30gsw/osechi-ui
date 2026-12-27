@@ -43,9 +43,9 @@ function givenDataDisabled(props: ButtonRootProps): DataDisabled {
 }
 
 export function disabledMark(
-  props: ButtonRootProps & { readonly disabled?: boolean },
+  props: ButtonRootProps & { readonly disabled?: boolean | "" },
 ): DataDisabled {
-  return props.disabled ? true : givenDataDisabled(props);
+  return props.disabled || props.disabled === "" ? true : givenDataDisabled(props);
 }
 
 export function buttonAttributes(

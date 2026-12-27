@@ -75,11 +75,9 @@ function mountedIn(vars: Vars) {
   }, host);
   flush();
   const controls = () => [...host.querySelectorAll<HTMLElement>(".osechi-TableOfContents-control")];
-  let pressed: { element: HTMLElement; at: number } | undefined;
   const press = (at: number) => {
     const element = controls()[at];
     element.focus();
-    pressed = { element, at };
     element.click();
   };
   const appear = (id: string) => () =>
@@ -99,9 +97,7 @@ function mountedIn(vars: Vars) {
   const focusNow = (shown: readonly HTMLElement[]) => {
     const at = shown.findIndex((control) => control === document.activeElement);
     if (at === -1) return "nothing";
-    if (initial !== "unnamed") return shown[at].textContent;
-    expect(shown[at], "the control that was pressed").toBe(pressed?.element);
-    return String(at + 1);
+    return initial === "unnamed" && !mayRead() ? String(at + 1) : shown[at].textContent;
   };
   return {
     take: (label: string) => {

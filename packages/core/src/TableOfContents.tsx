@@ -1,5 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
+import { isServer } from "@solidjs/web";
 import { For, runWithOwner, untrack } from "solid-js";
+import { disabledMark } from "#/src/button-behaviour.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { createHeadingControls } from "#/src/create-heading-controls.ts";
@@ -25,6 +27,7 @@ import { tableOfContentsVariables } from "#/src/TableOfContents.variables.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { UnstyledButton } from "#/src/UnstyledButton.tsx";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
+import { writingDirection } from "#/src/writing-direction.stylex.ts";
 
 const enabled = ":not(:disabled, [data-disabled])";
 const rail = '[data-variant="rail"]';
@@ -40,9 +43,22 @@ const rowHeight = "calc(var(--toc-padding-y) * 2 + 1em * 10 / 7)";
 const guidelineWidth = "0.0625rem";
 const railWidth = "0.125rem";
 
+const withGuideline = "[data-with-guideline]";
+const onRightToLeft = `:where(${writingDirection.rightToLeft})`;
+
+const guidelineTo = (end: string) =>
+  `linear-gradient(to ${end}, ${tokens["--osechi-color-separator"]} ${guidelineWidth}, transparent 0)`;
+
+const lineFrom = (start: "left" | "right") =>
+  `inset ${start === "left" ? "" : "-"}${guidelineWidth} 0 ${tokens["--osechi-color-separator"]}`;
+
 const styles = stylex.create({
   root: {
     "--toc-bg": variantColors.background,
+    "--toc-line": {
+      default: null,
+      [withGuideline]: { default: lineFrom("left"), [onRightToLeft]: lineFrom("right") },
+    },
     "--toc-color": variantColors.color,
     "--toc-depth-offset": {
       default: "0.75rem",
@@ -73,24 +89,28 @@ const styles = stylex.create({
       '[data-size="lg"]': tokens["--osechi-font-size-lg"],
       '[data-size="xl"]': tokens["--osechi-font-size-xl"],
     },
+    backgroundImage: {
+      default: null,
+      [withGuideline]: {
+        default: guidelineTo("right"),
+        [onRightToLeft]: guidelineTo("left"),
+        [forcedColors]: "none",
+      },
+    },
+    borderInlineStartStyle: {
+      default: null,
+      [withGuideline]: { default: null, [forcedColors]: "solid" },
+    },
+    borderInlineStartWidth: {
+      default: null,
+      [withGuideline]: { default: null, [forcedColors]: guidelineWidth },
+    },
     color: tokens["--osechi-color-text"],
     display: "flex",
     flexDirection: "column",
     fontFamily: tokens["--osechi-font-family"],
     isolation: "isolate",
     position: "relative",
-    "::after": {
-      backgroundColor: {
-        default: tokens["--osechi-color-separator"],
-        [forcedColors]: "CanvasText",
-      },
-      content: { default: null, "[data-with-guideline]": '""' },
-      insetBlock: 0,
-      insetInlineStart: 0,
-      pointerEvents: "none",
-      position: "absolute",
-      width: guidelineWidth,
-    },
   },
   control: {
     WebkitUserSelect: "none",
@@ -109,8 +129,10 @@ const styles = stylex.create({
     borderEndStartRadius: { default: null, [rail]: 0 },
     borderRadius: `var(--toc-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-2xl"]}))`,
     borderStartStartRadius: { default: null, [rail]: 0 },
+    boxShadow: { default: null, [`${rail}:not([data-active])`]: "var(--toc-line, none)" },
     color: { default: "inherit", [active]: "var(--toc-color)" },
     display: "flex",
+    flexShrink: 0,
     fontSize: { default: null, "[data-variant]": "var(--toc-size)" },
     fontWeight: tokens["--osechi-font-weight-medium"],
     lineHeight: "calc(10 / 7)",
@@ -172,7 +194,7 @@ export type TableOfContentsProps = ElementProps<
     radius?: VariableProp<typeof tableOfContentsVariables, "toc-radius">;
     /** Draws a line along the start of the controls, in the `rail` variant. */
     withGuideline?: boolean;
-    /** Given the function that reads the headings of the page again, before the headings are read. */
+    /** Given the function that reads the headings of the page again, in the browser before the headings are read. The server does not call it. */
     reinitializeRef?: (reinitialize: () => void) => void;
     children?: never;
   }
@@ -213,10 +235,9 @@ export function TableOfContents(rawProps: TableOfContentsProps) {
       sizeMod(props.size),
       { "with-guideline": props.withGuideline && props.variant === "rail" },
     ],
-    pressableParts: { control: (given) => !Reflect.get(given ?? {}, "disabled") },
   });
   const givesReinitialize = untrack(() => props.reinitializeRef);
-  runWithOwner(null, () => givesReinitialize?.(reinitialize));
+  if (!isServer) runWithOwner(null, () => givesReinitialize?.(reinitialize));
   return (
     <div {...root}>
       <For each={controls()}>
@@ -226,10 +247,14 @@ export function TableOfContents(rawProps: TableOfContentsProps) {
             unstyled={props.unstyled}
             data-active={isActive() ? "" : undefined}
             aria-current={isActive() ? "location" : undefined}
-            {...part("control", () => ({
-              ...given(),
-              style: [{ "--toc-level": levelOf(depth(), props.minDepthToOffset) }, given().style],
-            }))}
+            {...part(
+              "control",
+              () => ({
+                ...given(),
+                style: [{ "--toc-level": levelOf(depth(), props.minDepthToOffset) }, given().style],
+              }),
+              (drawn) => !disabledMark(drawn),
+            )}
           />
         )}
       </For>

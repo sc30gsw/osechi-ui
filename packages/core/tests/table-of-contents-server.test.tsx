@@ -1,6 +1,11 @@
 import { createComponent, renderToString } from "@solidjs/web";
-import { expect, test } from "vite-plus/test";
+import { createSignal } from "solid-js";
+import { afterEach, expect, test } from "vite-plus/test";
+import { openSolidDiagnosticsGate } from "../../../tests/support/solid-diagnostics.ts";
 import { TableOfContents } from "#/dist/index.js";
+
+const gate = openSolidDiagnosticsGate();
+afterEach(() => expect(gate.rotateDescribed()).toEqual([]));
 
 const serverMarkup = (props: Parameters<typeof TableOfContents>[0]) =>
   renderToString(() => createComponent(TableOfContents, props));
@@ -23,4 +28,12 @@ test("the server draws a control for each heading of initialData, with its offse
 
 test("without initialData the server draws the empty list", () => {
   expect(serverMarkup({})).not.toContain("<button");
+});
+
+test("the server does not call reinitializeRef, whose caller may write the function to a signal", () => {
+  const [readAgain, setReadAgain] = createSignal<() => void>();
+
+  serverMarkup({ reinitializeRef: (reinitialize) => setReadAgain(() => reinitialize) });
+
+  expect(readAgain()).toBeUndefined();
 });

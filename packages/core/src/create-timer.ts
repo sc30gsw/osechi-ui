@@ -24,9 +24,9 @@ import { getTimerValue, parseDuration, type TimerValue } from "#/src/timer-value
 
 /** @public */
 export type TimerOptions = {
-  /** The milliseconds a stopwatch counts from, or a countdown has. 0 without it, for a negative one and for one that is not finite. A change stops the timer and puts it back to the new value. */
+  /** The milliseconds a stopwatch counts from, or a countdown has. 0 without it, for a negative one and for one that is not finite. Rounded to a whole number. A change stops the timer and puts it back to the new value. */
   startMs?: MaybeAccessor<number | undefined>;
-  /** The milliseconds at which the timer stops and calls `onComplete`. Without it a stopwatch runs on and a countdown ends at 0. A start already there completes at once. */
+  /** The milliseconds at which the timer stops and calls `onComplete`. Without it a stopwatch runs on and a countdown ends at 0. A start already there completes at once. Rounded to a whole number. */
   targetMs?: MaybeAccessor<number | undefined>;
   /** Counts down in place of up. A change stops the timer and puts it back to `startMs`. */
   countdown?: MaybeAccessor<boolean | undefined>;
@@ -98,8 +98,9 @@ const sameSettings = (left: TimerSettings, right: TimerSettings) =>
  * On the server it shows `startMs` and does not run. The commands do nothing there and once the
  * owner is disposed. To start it as it is created, set `autoStart`: Solid refuses a write such as
  * `start` in a component's body. A command called in an event handler shows after the handler, as
- * every write does in Solid. A handler that changes `startMs` or `countdown` and then calls `start` calls `flush`
- * from `solid-js` between the two, because the change stops the timer.
+ * every write does in Solid. A handler that changes an option and then calls `start` calls `flush`
+ * from `solid-js` between the two: `start` reads the options as they were, and a change of
+ * `startMs` or `countdown` stops the timer.
  *
  * ```tsx
  * const timer = createTimer({ countdown: true, startMs: 60_000 });

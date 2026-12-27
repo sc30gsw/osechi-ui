@@ -1,4 +1,4 @@
-import { children, createEffect, Show } from "solid-js";
+import { children, createMemo, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import { createTimer, type TimerController } from "#/src/create-timer.ts";
@@ -40,7 +40,7 @@ export type TimerProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** What `createTimer` returns. With it the timer shows and drives that one, and `startMs` to `onComplete` are not read. */
+    /** What `createTimer` returns. With it the timer shows and drives that one, and `startMs` to `onComplete` are not read. Without one again, the timer begins anew. */
     controller?: TimerController | null;
     /** The milliseconds a stopwatch counts from, or a countdown has. 0 unless given. A change stops the timer and puts it back to the new value. */
     startMs?: number;
@@ -83,26 +83,19 @@ function TimerLayout(props: { children: JSX.Element; readout: JSX.Element }) {
 export function Timer(rawProps: TimerProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
-  const own = createTimer({
-    startMs: () => (props.controller ? undefined : props.startMs),
-    targetMs: () => (props.controller ? undefined : props.targetMs),
-    countdown: () => (props.controller ? undefined : props.countdown),
-    interval: () => (props.controller ? undefined : props.interval),
-    autoStart: () => (props.controller ? undefined : props.autoStart),
-    get onTick() {
-      return props.controller ? undefined : props.onTick;
-    },
-    get onComplete() {
-      return props.controller ? undefined : props.onComplete;
-    },
-  });
-  createEffect(
-    () => Boolean(props.controller),
-    (replaced) => {
-      if (replaced) own.reset();
-    },
+  const controller = createMemo(
+    () =>
+      props.controller ??
+      createTimer({
+        startMs: () => props.startMs,
+        targetMs: () => props.targetMs,
+        countdown: () => props.countdown,
+        interval: () => props.interval,
+        autoStart: () => props.autoStart,
+        onTick: (value) => props.onTick?.(value),
+        onComplete: () => props.onComplete?.(),
+      }),
   );
-  const controller = () => props.controller ?? own;
   const { root, part } = createParts("Timer", styles, props, {
     keep: [
       "autoStart",

@@ -52,7 +52,7 @@ export function InputDescription(rawProps: InputDescriptionProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(inputDescriptionVariables, styles, props, {
     keep: ["children", "size"],
-    variables: { "input-description-size": ({ size }) => messageSize(size) },
+    variables: { "input-description-size": ({ size }, theme) => messageSize(size, theme) },
     mod: () => sizeMod(props.size),
     carried: useInputMessages()?.({ root: "description" }),
   });

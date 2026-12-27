@@ -16,9 +16,8 @@ export function SemiCircleProgressSection() {
       <h2>SemiCircleProgress</h2>
       <SemiCircleProgress
         ref={refOf("SemiCircleProgress")}
-        role="progressbar"
-        aria-label="Storage used"
-        aria-valuenow={used()}
+        aria-label={has("Decoration only") ? undefined : "Storage used"}
+        withAria={!has("Decoration only")}
         value={used()}
         label={`${used()}%`}
         orientation={has("Hang down") ? "down" : "up"}

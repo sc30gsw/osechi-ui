@@ -13,6 +13,7 @@ onEveryTemporal(() => {
     expect(clampDate(bounds.minDate, bounds.maxDate, "2022-04-20 00:00:01")).toBe(
       "2022-04-20 00:00:00",
     );
+    expect(clampDate(bounds.minDate, bounds.maxDate, "not a date")).toBe("Invalid Date");
     expect(clampDate("2023-01-01", undefined, "2022-04-15")).toBe("2023-01-01 00:00:00");
   });
 

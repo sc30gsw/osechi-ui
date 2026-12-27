@@ -1,13 +1,14 @@
 import { type FormalModel, formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const { drag, floatingWindow, longPress } = formalModels;
+const { drag, floatingWindow, holdRepeat, longPress } = formalModels;
 const sources = "packages/primitives/src";
 const differential = "tests/formal-press-drag-differential.test.ts";
 const pages = {
   "long press": "packages/primitives/tests/create-long-press.browser.test.ts",
   drag: "packages/primitives/tests/create-drag.browser.test.ts",
   "floating window": "packages/primitives/tests/create-floating-window.browser.test.ts",
+  "hold repeat": "packages/primitives/tests/create-hold-repeat.browser.test.ts",
 } as const;
 
 type Name = keyof typeof pages;
@@ -48,16 +49,21 @@ const windowPage = pageRun(
   "floating window",
   'puts the window where the model says and calls what it says, with {"axis":"x","constrained":true}',
 );
+const holdPage = pageRun(
+  "hold repeat",
+  "calls what the model says, and waits only where it does",
+);
 
 export default skillChecks({
   run: [
     { tool: "tlc", model: longPress },
     { tool: "tlc", model: drag },
     { tool: "tlc", model: floatingWindow },
+    { tool: "tlc", model: holdRepeat },
     { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
     {
       tool: "vitest",
-      files: [pages["long press"], pages.drag, pages["floating window"]],
+      files: Object.values(pages),
       testNamePattern: "model",
     },
   ],
@@ -155,6 +161,45 @@ export default skillChecks({
           "floating window",
           'puts the window where the model says and calls what it says, with {"axis":"free","constrained":false}',
         ),
+      ],
+    },
+    {
+      name: "every wait of a hold is the interval",
+      why: "A short press would run twice, because the wait after the first run is what tells a press from a hold.",
+      edits: [
+        {
+          file: `${sources}/internal-hold-repeat-decisions.ts`,
+          replace: 'const wait = hold.count === 0 ? "delay" : "interval";',
+          with: 'const wait = "interval";',
+        },
+      ],
+      steps: [kernelRun("hold repeat"), holdPage],
+    },
+    {
+      name: "a hold goes on waiting after its callback stopped it",
+      why: "A callback that stops the hold at a limit would run again past it.",
+      edits: [
+        {
+          file: `${sources}/internal-hold-repeat.ts`,
+          replace: "    if (state.hold !== hold) return;\n",
+          with: "",
+        },
+      ],
+      steps: [holdPage],
+    },
+    {
+      name: "the hold repeat model tells no hold its stop",
+      why: "The model's rule that every hold is told its stop must fail when a stop is silent.",
+      edits: [
+        {
+          file: holdRepeat,
+          replace: 'stop == Ends(IF held THEN <<"onStop">> ELSE <<>>) /\\ TRUE',
+          with: 'stop == Ends(<<>>) /\\ TRUE',
+        },
+      ],
+      steps: [
+        tlcRun(holdRepeat, "Action property everyHoldIsToldItsStop is violated"),
+        kernelRun("hold repeat"),
       ],
     },
     {

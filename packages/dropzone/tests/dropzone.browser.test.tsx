@@ -124,19 +124,6 @@ test("a drag that passes draws a line in the accept colour on the light variant 
   ]);
 });
 
-test("a press held at the edge of a wide root clicks it", async () => {
-  let clicks = 0;
-  const { root } = shown({
-    onClick: (event) => {
-      event.preventDefault();
-      clicks += 1;
-    },
-  });
-  Object.assign(root.style, { inlineSize: "1000px", blockSize: "300px", borderRadius: "0" });
-  await userEvent.click(root, { position: { x: 2, y: 150 }, delay: 500 });
-  expect(clicks).toBe(1);
-});
-
 test("a press on the root opens the file dialog after the consumer's own handler, unless that one prevents it", () => {
   const heard: string[] = [];
   const { root, input } = shown({

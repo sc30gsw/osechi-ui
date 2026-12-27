@@ -25,9 +25,7 @@ import { dropzoneOwnKeys, type DropzoneOwnProps } from "#/src/internal-dropzone-
 
 const opensOnClick = "[data-activate-on-click]:not([data-loading], [data-disabled])";
 const canPress = `${opensOnClick}:not([data-accept], [data-reject])`;
-const pressed = `${canPress}:active`;
 const loadsWithoutFocusInside = "[data-loading]:not(:has(:focus-visible))";
-const pressScale = "--osechic-dropzone-press-scale";
 const dragged = ":is([data-accept], [data-reject])";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 
@@ -35,7 +33,6 @@ const corners = `var(--dropzone-radius, var(${defaultRadius.property}, min(2rem,
 
 const styles = stylex.create({
   root: {
-    [pressScale]: { default: "none", [pressed]: "scale(0.97)" },
     WebkitTapHighlightColor: "transparent",
     WebkitUserSelect: "none",
     backgroundColor: {
@@ -44,7 +41,7 @@ const styles = stylex.create({
         default: null,
         "@media (hover: hover)": tokens["--osechi-color-surface-secondary"],
       },
-      [pressed]: tokens["--osechi-color-surface-secondary"],
+      [`${canPress}:active`]: tokens["--osechi-color-surface-tertiary"],
       [dragged]: variantColors.background,
     },
     borderColor: {
@@ -77,10 +74,8 @@ const styles = stylex.create({
     WebkitUserSelect: "none",
     opacity: { default: null, [loadsWithoutFocusInside]: 0 },
     pointerEvents: { default: "none", "[data-enable-pointer-events]": "auto" },
-    transform: `var(${pressScale})`,
-    transitionDuration: `${tokens["--osechi-duration-fast"]}, 250ms`,
-    transitionProperty: { default: "opacity, transform", [reducedMotion]: "none" },
-    transitionTimingFunction: `ease, ${tokens["--osechi-ease-out"]}`,
+    transitionDuration: tokens["--osechi-duration-fast"],
+    transitionProperty: { default: "opacity", [reducedMotion]: "none" },
     userSelect: "none",
   },
 });

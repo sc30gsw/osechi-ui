@@ -1,5 +1,3 @@
-import { Modal } from "@osechi/core";
-
 const distance = 12;
 
 type Swap = "forward" | "back";
@@ -17,8 +15,8 @@ function hideSidewaysScroll(content: HTMLElement, duration: number): void {
 }
 
 export function moveContentIn(root: HTMLElement, swap: Swap): void {
-  const content = root.querySelector<HTMLElement>(`.${Modal.Content.classes.root}`);
-  const body = root.querySelector<HTMLElement>(`.${Modal.Body.classes.root}`);
+  const content = root.querySelector<HTMLElement>("[data-slot=dialog-content]");
+  const body = root.querySelector<HTMLElement>("[data-slot=dialog-description]");
   if (content === null || body === null) return;
   const duration = Number.parseFloat(getComputedStyle(content).transitionDuration) * 1000;
   if (!(duration > 0)) return;

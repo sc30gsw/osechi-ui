@@ -13,7 +13,7 @@ import {
 } from "solid-js";
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { Modal, OsechiProvider, type OsechiProviderProps } from "@osechi/core";
+import { OsechiProvider, type OsechiProviderProps } from "@osechi/core";
 import { drawnUntil } from "../../core/drawn-until.ts";
 import {
   openSolidDiagnosticsGate,
@@ -54,14 +54,14 @@ afterEach(() => {
 
 function provide(
   props: ModalsProviderProps = {},
-  env: OsechiProviderProps["env"] = "default",
+  provider: Omit<OsechiProviderProps, "children"> = {},
 ): ModalsContextValue {
-  return provideOnly({ ...props, modalProps: { ...atOnce, ...props.modalProps } }, env);
+  return provideOnly({ ...props, modalProps: { ...atOnce, ...props.modalProps } }, provider);
 }
 
 function provideOnly(
   props: ModalsProviderProps,
-  env: OsechiProviderProps["env"] = "default",
+  provider: Omit<OsechiProviderProps, "children"> = {},
 ): ModalsContextValue {
   const host = document.createElement("div");
   document.body.append(host);
@@ -72,7 +72,7 @@ function provideOnly(
   };
   const dispose = render(
     () => (
-      <OsechiProvider env={env}>
+      <OsechiProvider {...provider}>
         <ModalsProvider {...props}>
           <Reader />
         </ModalsProvider>
@@ -912,7 +912,7 @@ describe("the motion of one modal taking another's place", () => {
   const withMotion = { modalProps: { transitionProps: { duration: 200 } } };
   const opened = (label: string) => ({ label, children: () => <p>{label}</p> });
   const body = () => {
-    const found = dialog().querySelector<HTMLElement>(`.${Modal.Body.classes.root}`);
+    const found = dialog().querySelector<HTMLElement>("[data-slot=dialog-description]");
     if (found === null) throw new Error("the dialog has no body");
     return found;
   };
@@ -1066,8 +1066,19 @@ describe("the motion of one modal taking another's place", () => {
     expect(dialog()).toBe(kept);
   });
 
+  for (const provider of [{ withStaticClasses: false }, { classNamesPrefix: "app" }]) {
+    test(`moves the content under a provider with ${JSON.stringify(provider)}`, async () => {
+      const context = provide(withMotion, provider);
+      context.openModal(opened("First"));
+      await settle();
+      context.openModal(opened("Second"));
+      await settle();
+      expect(rewoundStarts()).toEqual([{ opacity: "0", x: 12 }]);
+    });
+  }
+
   test("moves nothing in the test environment", async () => {
-    const context = provide(withMotion, "test");
+    const context = provide(withMotion, { env: "test" });
     context.openModal(opened("First"));
     await settle();
     context.openModal(opened("Second"));

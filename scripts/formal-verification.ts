@@ -38,6 +38,7 @@ export const kernelModules = [
   "packages/core/src/tabs-request.ts",
   "packages/core/src/transition-states.ts",
   "packages/core/src/transition-stop.ts",
+  "packages/data-grid/src/internal-row-focus-states.ts",
   "packages/dates/src/internal-selection.ts",
   "packages/dropzone/src/internal-drag-targets.ts",
   "packages/dropzone/src/internal-dropzone-states.ts",

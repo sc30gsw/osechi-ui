@@ -7,6 +7,7 @@ The `Data grid` section draws its own `<table>` from `createDataGrid` in `@osech
 - `data-grid-edit` changes one record among a thousand and draws no cell again.
 - `data-grid-select` keeps a row selected while the records change their order, and leaves a row as it was after two toggles in one press.
 - `data-grid-component` draws the records in `DataGrid`, writes to one cell for a change of one record, and changes its look at once.
+- `data-grid-row-keys` moves focus over the rows with the arrow keys, Home and End, presses one with Enter, and keeps one row the tab stop when the one with focus goes.
 
 ## How to get to it (user POV)
 
@@ -14,6 +15,7 @@ The `Data grid` section draws its own `<table>` from `createDataGrid` in `@osech
 - Choose `1000` under `Records`, press `Receive one Part 3`, and read `Cells drawn`.
 - Tick a part and press `Reverse the order`.
 - Under `Data grid component`, press `Pay Person 3`, choose a size, tick a setting and press a row.
+- Press Tab until a row has focus, press Down, End, Enter and Delete, then Escape.
 
 ## Driving it with the playground's tests
 
@@ -24,6 +26,7 @@ Preconditions:
 - **Edit.** `apps/playground/tests/data-grid.e2e.ts` drives "an edit among a thousand records changes one cell and draws no other": the text of the row changes and the output `Cells drawn` does not.
 - **Selection.** `apps/playground/tests/data-grid.e2e.ts` drives "a selected row stays selected while the records change their order".
 - **Component.** `apps/playground/tests/data-grid-component.e2e.ts` drives "a payment among a thousand people writes to one cell", "the look of a grid follows its settings", "a grid with its own colours calls back for a cell and for a row pressed twice" and "a press on a row names its record".
+- **Row keys.** `apps/playground/tests/data-grid-component.e2e.ts` drives "the keys move over the rows, and one row stays the tab stop when the one with focus goes".
 
 ## Gotchas
 

@@ -4,6 +4,7 @@ import {
   accordionReference,
   schemes,
   separatorReference,
+  statuses,
   visualReference,
 } from "#/spec/look/reference.ts";
 
@@ -21,6 +22,8 @@ const cell = { at: { part: "td" } } as const;
 const body = { at: { part: "tbody" } } as const;
 const row = { at: { part: "tr" } } as const;
 
+const focusedRow = { ...row, state: "focus-visible" } as const;
+
 const sizes = {
   xs: { font: "12px", height: "28px", padding: "8px" },
   sm: { font: "13px", height: "32px", padding: "10px" },
@@ -35,6 +38,11 @@ export const dataGridLook: LookSpec = [
   looks(grid(), "padding-bottom", "4px"),
   looks(grid(), "border-top-width", separatorReference.thickness),
   looks(grid(), "font-weight", "500", undefined, headerCell),
+  looks(grid(), "outline-style", "none", undefined, row),
+  looks(grid(), "outline-style", "solid", undefined, focusedRow),
+  looks(grid(), "outline-width", statuses.focusRingWidth, undefined, focusedRow),
+  looks(grid(), "outline-offset", "-2px", undefined, focusedRow),
+  looks(grid(), "border-top-left-radius", "16px", undefined, focusedRow),
   ...(["xs", "sm", "md", "lg", "xl"] as const).flatMap((size) => [
     looks(grid({ size }), "font-size", sizes[size].font, undefined, cell),
     looks(grid({ size }), "font-size", sizes[size].font, undefined, headerCell),
@@ -51,6 +59,7 @@ export const dataGridLook: LookSpec = [
       looks(grid(), "background-color", tokens.surface, undefined, { ...body, scheme }),
       looks(grid(), "color", tokens.muted, undefined, { ...headerCell, scheme }),
       looks(grid(), "color", tokens.foreground, undefined, { ...cell, scheme }),
+      looks(grid(), "outline-color", tokens.accent, undefined, { ...focusedRow, scheme }),
       looks(
         grid({ highlightOnHover: true }),
         "background-color",

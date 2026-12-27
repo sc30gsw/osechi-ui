@@ -51,7 +51,7 @@ export { button } from "@ui-sdk/core/button";
 export { carousel } from "@ui-sdk/core/carousel";
 export { collapsible, createCollapsibleController } from "@ui-sdk/core/collapsible";
 export { dialog } from "@ui-sdk/core/dialog";
-export { isRTL } from "@ui-sdk/core";
+export { createVirtualizer, isRTL } from "@ui-sdk/core";
 export { popover } from "@ui-sdk/core/popover";
 export { scrollArea } from "@ui-sdk/core/scroll-area";
 export { separator } from "@ui-sdk/core/separator";

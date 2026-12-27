@@ -242,6 +242,13 @@ export {
   type VirtualizedComboboxStoreOptions,
 } from "#/src/create-virtualized-combobox.ts";
 export {
+  createVirtualRows,
+  type VirtualRow,
+  type VirtualRows,
+  type VirtualRowsOptions,
+  type VirtualSpace,
+} from "#/src/create-virtual-rows.ts";
+export {
   type OsechiCssVariables,
   type OsechiCssVariablesResolver,
 } from "#/src/css-variables-resolver.ts";

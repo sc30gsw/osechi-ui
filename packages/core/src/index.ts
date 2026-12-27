@@ -152,7 +152,12 @@ export {
 export { createHovered, type HoveredHandlers } from "#/src/create-hovered.ts";
 export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
-export { createTheme, type OsechiTheme, type OsechiThemedComponents } from "#/src/create-theme.ts";
+export {
+  createTheme,
+  type OsechiTheme,
+  type OsechiThemedComponents,
+  type OsechiThemeOther,
+} from "#/src/create-theme.ts";
 export { createTree } from "#/src/create-tree.ts";
 export {
   type OsechiCssVariables,

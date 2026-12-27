@@ -17,7 +17,7 @@ export const treeLook: LookSpec = [
   looks(tree(), "font-size", "14px", undefined, { at: label }),
   looks(tree(), "padding-top", "6px", undefined, { at: label }),
   looks(tree(), "padding-inline-start", "8px", undefined, { at: label }),
-  looks(tree(), "cursor", "default", undefined, { at: label }),
+  looks(tree(), "cursor", "pointer", undefined, { at: label }),
   ...schemes.flatMap((scheme) => {
     const tokens = visualReference[scheme];
     return [

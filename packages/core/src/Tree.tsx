@@ -98,7 +98,7 @@ const styles = stylex.create({
     borderRadius: tokens["--osechi-radius-2xl"],
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
-    cursor: "default",
+    cursor: tokens["--osechi-cursor-type"],
     display: "flex",
     fontSize: tokens["--osechi-font-size-sm"],
     gap: "0.75rem",

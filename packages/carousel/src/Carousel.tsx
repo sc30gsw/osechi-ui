@@ -105,7 +105,7 @@ const controlLook = {
   boxShadow: tokens["--osechi-shadow-sm"],
   boxSizing: "border-box",
   color: tokens["--osechi-color-text"],
-  cursor: { default: "pointer", [inactive]: "not-allowed" },
+  cursor: { default: tokens["--osechi-cursor-type"], [inactive]: "not-allowed" },
   display: "flex",
   justifyContent: "center",
   minHeight: controlSize,
@@ -218,7 +218,7 @@ const styles = stylex.create({
     borderWidth: 0,
     boxShadow: tokens["--osechi-shadow-sm"],
     boxSizing: "border-box",
-    cursor: "pointer",
+    cursor: tokens["--osechi-cursor-type"],
     height: { default: dotSize, [`${vertical}[data-active]`]: shownDotSize },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,
@@ -691,6 +691,7 @@ export function Carousel(rawProps: CarouselProps) {
       <Show when={props.withIndicators}>
         <div
           {...part("indicators", () => ({
+            "aria-orientation": props.orientation === "vertical" ? "vertical" : undefined,
             style: { "--carousel-indicator-count": String(position().count) },
           }))}
         >

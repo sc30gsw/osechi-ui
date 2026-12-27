@@ -124,7 +124,11 @@ test(
     );
     const names = storied.flat().map((name) => name.charAt(0).toLowerCase() + name.slice(1));
 
-    expect(examples.flat().length).toBeGreaterThan(0);
+    expect(records.length).toBeGreaterThan(0);
+    expect(
+      records.filter((_, at) => examples[at]?.length === 0),
+      "Export the record of each of these under a name that ends in Hooks.",
+    ).toEqual([]);
     expect(
       examples.flat().filter((hook) => !names.includes(hook)),
       "Export a story for each of these in the Hooks story file of its group in apps/storybook/src.",

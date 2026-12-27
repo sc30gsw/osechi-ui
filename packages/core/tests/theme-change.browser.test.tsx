@@ -75,7 +75,8 @@ const itemOf = new Map<unknown, Untyped>([
 function standsAlone(component: Untyped, props: Record<string, unknown>): boolean {
   const host = document.createElement("div");
   try {
-    render(() => createComponent(component, props), host)();
+    const child = document.createElement("span");
+    render(() => createComponent(component, { children: child, ...props }), host)();
     return true;
   } catch {
     return false;

@@ -92,8 +92,8 @@ const controlLook = {
   appearance: "none",
   backgroundColor: {
     default: tokens["--osechi-color-surface"],
-    [`:hover:not(${inactive}, :active)`]: {
-      default: tokens["--osechi-color-surface"],
+    [`:hover:not(${inactive})`]: {
+      default: null,
       [mouse]: tokens["--osechi-color-surface-tertiary"],
     },
     [`:active:not(${inactive})`]: tokens["--osechi-color-surface-tertiary"],

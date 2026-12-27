@@ -53,7 +53,7 @@ test("a change that is no longer caught is new, though one like it on an equal l
   ]);
 });
 
-test("a caught change on a further equal line makes none of the known ones new", () => {
+test("a caught change on a further equal line makes none of the known ones new, and one no test catches names them all", () => {
   for (const known of [["Survived"], ["Survived", "Killed", "Survived"]]) {
     expect(
       addedTo(survivorsIn(onEqualLines(...known)), survivorsIn(onEqualLines("Killed", ...known))),
@@ -64,7 +64,10 @@ test("a caught change on a further equal line makes none of the known ones new",
       survivorsIn(onEqualLines("Survived")),
       survivorsIn(onEqualLines("Survived", "Survived")),
     ),
-  ).toHaveLength(1);
+  ).toEqual([
+    "src/a.ts: return true; | true => false (1 of 2)",
+    "src/a.ts: return true; | true => false (2 of 2)",
+  ]);
 });
 
 test("equal changes keep their order when the report gives them in another", () => {

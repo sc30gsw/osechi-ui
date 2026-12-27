@@ -65,8 +65,9 @@ export function addedTo(known: readonly string[], found: readonly string[]): str
   return [...Map.groupBy(found, withoutPlace)].flatMap(([name, survivors]) => {
     const listed = known.filter((survivor) => withoutPlace(survivor) === name);
     const [first = ""] = survivors;
-    return listed.some((survivor) => alikeInFile(survivor) === alikeInFile(first))
-      ? survivors.filter((survivor) => !listed.includes(survivor))
-      : survivors.slice(listed.length);
+    if (listed.some((survivor) => alikeInFile(survivor) === alikeInFile(first))) {
+      return survivors.filter((survivor) => !listed.includes(survivor));
+    }
+    return survivors.length > listed.length ? survivors : [];
   });
 }

@@ -10,6 +10,7 @@ import { noModuleScopeJsx } from "#/scripts/lint/rules/no-module-scope-jsx.ts";
 import { noModuleScopeLet } from "#/scripts/lint/rules/no-module-scope-let.ts";
 import { noModuleScopeReactive } from "#/scripts/lint/rules/no-module-scope-reactive.ts";
 import { noNondeterminismInRender } from "#/scripts/lint/rules/no-nondeterminism-in-render.ts";
+import { noPartialEquals } from "#/scripts/lint/rules/no-partial-equals.ts";
 import { noPropSeededState } from "#/scripts/lint/rules/no-prop-seeded-state.ts";
 import { noSignalWriteInComponentBody } from "#/scripts/lint/rules/no-signal-write-in-component-body.ts";
 import { noTapHighlight } from "#/scripts/lint/rules/no-tap-highlight.ts";
@@ -29,6 +30,7 @@ export default definePlugin({
     "no-module-scope-let": noModuleScopeLet,
     "no-module-scope-reactive": noModuleScopeReactive,
     "no-nondeterminism-in-render": noNondeterminismInRender,
+    "no-partial-equals": noPartialEquals,
     "no-prop-seeded-state": noPropSeededState,
     "no-signal-write-in-component-body": noSignalWriteInComponentBody,
     "no-tap-highlight": noTapHighlight,

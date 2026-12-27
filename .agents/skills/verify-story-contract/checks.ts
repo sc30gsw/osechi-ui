@@ -1,5 +1,5 @@
 import { skillChecks } from "#/scripts/skill-checks.ts";
-import { storyFiles } from "#/scripts/story-files.ts";
+import { storyFiles, webkitStoryRuns } from "#/scripts/story-files.ts";
 
 const quickFiles = [
   "apps/storybook/tests/accessibility-scan.test.ts",
@@ -33,7 +33,7 @@ export default skillChecks({
     { tool: "vitest", files: storyRunFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
     { tool: "vitest", files: storyFiles, projects: ["stories in*(chromium)"], timeoutMs: 1_200_000 },
     { tool: "vitest", files: storyFiles, projects: ["stories*(firefox)"], timeoutMs: 1_200_000 },
-    { tool: "vitest", files: storyFiles, projects: ["stories*(webkit)"], timeoutMs: 1_200_000 },
+    ...webkitStoryRuns,
   ],
   breaks: [
     {

@@ -51,10 +51,11 @@ const styles = stylex.create({
         ":active:not(:disabled, [data-disabled])": primaryColors["7"],
       },
     },
-    borderColor: { default: tokens["--osechi-color-border"], "[data-active]": "transparent" },
+    borderColor: "transparent",
     borderRadius: "var(--time-grid-radius)",
     borderStyle: "solid",
     borderWidth: "1px",
+    boxShadow: { default: tokens["--osechi-shadow-xs"], "[data-active]": "none" },
     boxSizing: "border-box",
     color: { default: tokens["--osechi-color-text"], "[data-active]": primaryColors.contrast },
     cursor: { default: "pointer", ":disabled": "not-allowed", "[data-disabled]": "not-allowed" },
@@ -62,6 +63,10 @@ const styles = stylex.create({
     fontSize: "var(--time-grid-fz)",
     fontWeight: 500,
     lineHeight: 1.5,
+    minHeight: {
+      default: "calc(var(--time-grid-fz) * 20 / 7)",
+      "@media (min-width: 48rem)": "calc(var(--time-grid-fz) * 18 / 7)",
+    },
     opacity: {
       default: null,
       ":disabled": statuses.disabledOpacity,

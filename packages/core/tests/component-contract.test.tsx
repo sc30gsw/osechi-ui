@@ -586,7 +586,15 @@ test.for(builtComponents)(
 
 function compiledClassesFor(name: string, element: Element, every: string[]): string[] {
   const parts = partsOn(name, element);
-  if (parts.length > 0) return parts.flatMap((part) => compiled[name][part]);
+  if (parts.length > 0) {
+    return parts.flatMap((part) => {
+      const drawer = drawerOf(name, part);
+      return [
+        ...compiled[name][part],
+        ...(drawer === undefined ? [] : compiled[drawer][builtRootPart]),
+      ];
+    });
+  }
   const classes = classesOf(element);
   const ofAMember = builtComponents.some(
     (other) =>
@@ -1545,18 +1553,28 @@ test.for(builtComponents)(
   },
 );
 
-const classesThatRing = (when: RegExp) =>
+const classesOfRule = (rule: RegExp): ReadonlySet<string> =>
   new Set(
     libraryOutputs.flatMap(({ stylesheet }) =>
-      [
-        ...stylesheet.matchAll(
-          new RegExp(`\\.([\\w-]+)${when.source}\\{outline-style:solid\\}`, "g"),
-        ),
-      ].map(([, className]) => className),
+      [...stylesheet.matchAll(rule)].map(([, className]) => className),
     ),
   );
-const ringClasses = classesThatRing(/:focus-visible/);
-const frameRingClasses = classesThatRing(/:has\(:focus\)/);
+
+const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-style:solid\}/g);
+const ringOnFrame = classesOfRule(/\.([\w-]+):has\(:focus\)\{outline-style:solid\}/g);
+const alwaysSolid = classesOfRule(/\.([\w-]+)\{outline-style:solid\}/g);
+const wideOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-width:0\.125rem\}/g);
+
+const hasClassOf = (element: Element, rule: ReadonlySet<string>) =>
+  classesOf(element).some((found) => rule.has(found));
+
+function drawsTheRing(element: Element, ancestors: readonly Element[]): boolean {
+  return (
+    hasClassOf(element, ringOnFocus) ||
+    (hasClassOf(element, alwaysSolid) && hasClassOf(element, wideOnFocus)) ||
+    ancestors.some((ancestor) => hasClassOf(ancestor, ringOnFrame))
+  );
+}
 
 function tabReaches(element: Element): boolean {
   const has = (name: string) => valuesOf(element, name).length > 0;
@@ -1574,14 +1592,9 @@ function tabReaches(element: Element): boolean {
 test.each(components)(
   "%s draws the focus ring on each element that Tab reaches in the server's markup, or on a frame around it",
   (name) => {
-    const rings = (element: Element, classes: ReadonlySet<string>) =>
-      classesOf(element).some((found) => classes.has(found));
     const withoutARing = [...ancestorsByElement(render(name))]
       .filter(([element]) => tabReaches(element))
-      .filter(
-        ([element, ancestors]) =>
-          !rings(element, ringClasses) && !ancestors.some((each) => rings(each, frameRingClasses)),
-      )
+      .filter(([element, ancestors]) => !drawsTheRing(element, ancestors))
       .map(([element]) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
 
     expect(

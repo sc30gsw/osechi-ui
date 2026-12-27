@@ -49,6 +49,7 @@ import {
   librarySources,
   libraryStyleModule,
   lineOf,
+  mayName,
   partsHelper,
   partsHelperFile,
   partsModule,
@@ -101,7 +102,7 @@ function behaviourBindings(node: ts.Node): ts.CallExpression[] {
 
 function referencesToTheBinder(node: ts.Node): ts.Node[] {
   return descendants(node).filter((found) =>
-    memberDeclarations(librarySources, found).some(isTheBinder),
+    memberDeclarations(librarySources, found, mayName([behaviourBinder])).some(isTheBinder),
   );
 }
 
@@ -1109,7 +1110,7 @@ test(
         ),
       );
 
-    expect(components.filter(({ source }) => behaviourBindings(source).length > 0)).not.toEqual([]);
+    expect(components.some(({ source }) => behaviourBindings(source).length > 0)).toBe(true);
     expect([...components.flatMap(problemsWith), ...boundElsewhere]).toEqual([]);
     for (const { file, reason } of bindsWithoutParts) {
       const source = typedSource(join(repositoryRoot, file));

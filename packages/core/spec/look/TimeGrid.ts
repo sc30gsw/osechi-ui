@@ -29,6 +29,9 @@ export const timeGridLook: LookSpec = [
   look(grid(), "padding-top", "0.21875rem"),
   look(grid(), "padding-inline-start", "0.875rem"),
   look(grid(), "border-top-width", "1px"),
+  look(grid(), "height", "40px"),
+  look(grid(), "height", "36px", { media: { width: "md" } }),
+  look(grid({ size: "lg" }), "height", "46.2857px", { media: { width: "md" } }),
   look(grid(), "border-start-start-radius", dayReference.radius),
   look(grid(), "cursor", "pointer"),
   look(grid(), "transform", statuses.pressedScale, { state: "pressed" }),
@@ -41,18 +44,20 @@ export const timeGridLook: LookSpec = [
   look(grid({ disabled: true }), "cursor", "not-allowed"),
   looks(grid(), "column-gap", "0.5rem", undefined, { at: { part: "simpleGrid" } }),
   ...schemes.flatMap((scheme) => {
-    const { accent, accentForeground, background, border, foreground, surface } =
+    const { accent, accentForeground, background, foreground, surface, surfaceShadow } =
       visualReference[scheme];
     return [
       look(grid(), "background-color", surface, { scheme }),
       look(grid(), "color", foreground, { scheme }),
-      look(grid(), "border-top-color", border, { scheme }),
+      look(grid(), "border-top-color", "transparent", { scheme }),
+      look(grid(), "box-shadow", surfaceShadow, { scheme }),
       look(grid(), "background-color", background, { scheme, state: "hover" }),
       look(grid(), "background-color", background, { scheme, state: "pressed" }),
       look(grid({ disabled: true }), "background-color", surface, { scheme, state: "hover" }),
       look(chosen(), "background-color", accent, { scheme }),
       look(chosen(), "color", accentForeground, { scheme }),
       look(chosen(), "border-top-color", "transparent", { scheme }),
+      look(chosen(), "box-shadow", "none", { scheme }),
       look(chosen(), "background-color", mix(accent, 90, accentForeground, 10), {
         scheme,
         state: "hover",

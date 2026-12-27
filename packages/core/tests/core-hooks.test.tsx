@@ -30,6 +30,16 @@ test("createMatches is typed with undefined without a base, and where a breakpoi
     createMatches({ base: 1, 1200: 2, "80em": 3, "90px": 4, "9rem": 5 })(),
   ).returns.toEqualTypeOf<number>();
   expectTypeOf(() => createMatches({ 1200: 2 })()).returns.toEqualTypeOf<number | undefined>();
+  interface Named {
+    base?: number;
+    md?: number;
+  }
+  expectTypeOf((values: Named) => createMatches(values)()).returns.toEqualTypeOf<
+    number | undefined
+  >();
+  expectTypeOf((values: Named) => createMatches(() => values)()).returns.toEqualTypeOf<
+    number | undefined
+  >();
   // @ts-expect-error
   expectTypeOf(() => createMatches<number>({ base: 1, "80vw": 2 })());
   expectTypeOf(() => createMatches(() => ({ base: 1, md: 2 }))()).returns.toEqualTypeOf<number>();

@@ -10,11 +10,15 @@ import {
 
 type Width = number | `${number}${"px" | "em" | "rem"}`;
 
-/** @public */
-export type MatchesValues<T> = {
+type NamedValues<T> = {
   /** The value below the narrowest breakpoint listed, and on the server. */
   readonly base?: T;
-} & { readonly [Name in Breakpoint]?: T } & { readonly [Own in Width]: T | undefined };
+} & { readonly [Name in Breakpoint]?: T };
+
+/** @public */
+export type MatchesValues<T> =
+  | NamedValues<T>
+  | (NamedValues<T> & { readonly [Own in Width]: T | undefined });
 
 function emOf(key: string): number {
   const width = isBreakpoint(key) ? breakpointWidths[key] : key;

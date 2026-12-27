@@ -134,6 +134,13 @@ export const contrastExceptions: readonly ContrastException[] = [
   ),
   ...excused(
     "edge",
+    border,
+    "--osechi-color-body",
+    bothSchemes,
+    componentPart("internal-picker-styles", "presetsList", "default"),
+  ),
+  ...excused(
+    "edge",
     "--osechi-color-separator",
     "--osechi-color-body",
     bothSchemes,

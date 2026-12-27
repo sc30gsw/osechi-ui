@@ -1,6 +1,4 @@
 import * as stylex from "@stylexjs/stylex";
-import { tokens } from "#/src/tokens.stylex.ts";
-import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { isServer, type JSX } from "@solidjs/web";
 import { hearEscape } from "#/src/hear-escape.ts";
 import {
@@ -26,10 +24,11 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import type { PortalProps } from "#/src/portal.tsx";
-import { attachProps, asPanel, soleOf } from "#/src/sole-element.ts";
+import { attachProps, Panel, soleOf } from "#/src/sole-element.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
-import { type PlacedByTheTooltip, wrappedWidth } from "#/src/tooltip-look.ts";
+import { type PlacedByTheTooltip, tooltipLook, wrappedWidth } from "#/src/tooltip-look.ts";
 import {
   restingTooltip,
   type TooltipAsk,
@@ -39,28 +38,14 @@ import {
 } from "#/src/tooltip-states.ts";
 import { tooltipFloatingVariables } from "#/src/TooltipFloating.variables.ts";
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
-    "--tooltip-bg": tokens["--osechi-color-overlay"],
-    "--tooltip-color": tokens["--osechi-color-text"],
-    "--tooltip-radius": "initial",
-    backgroundColor: "var(--tooltip-bg)",
-    borderRadius: `var(--tooltip-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-xl"]})))`,
-    boxShadow: tokens["--osechi-shadow-md"],
-    boxSizing: "border-box",
-    color: "var(--tooltip-color)",
-    fontFamily: tokens["--osechi-font-family"],
-    fontSize: tokens["--osechi-font-size-xs"],
-    lineHeight: tokens["--osechi-line-height-xs"],
-    overflow: "visible",
-    overflowWrap: { default: null, "[data-multiline]": "anywhere" },
-    padding: tokens["--osechi-spacing-xs"],
-    width: "max-content",
-    whiteSpace: { default: "nowrap", "[data-multiline]": "normal" },
     borderStyle: "none",
     pointerEvents: "none",
   },
 });
+
+const styles = withSharedLook(tooltipLook, own);
 
 export type TooltipFloatingProps = ElementProps<
   "div",
@@ -250,11 +235,11 @@ export function TooltipFloating(rawProps: TooltipFloatingProps): JSX.Element {
     <>
       {target()}
       <OptionalPortal {...props.portalProps} withinPortal={props.withinPortal}>
-        {asPanel(
+        <Panel>
           <div {...root} popover="manual" ref={setPanel}>
             {label()}
-          </div>,
-        )}
+          </div>
+        </Panel>
       </OptionalPortal>
     </>
   );

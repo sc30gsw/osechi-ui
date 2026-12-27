@@ -8,7 +8,8 @@ import { writeAttribute } from "#/src/write-attribute.ts";
 
 const panels = new WeakSet<object>();
 
-export function asPanel(rendered: JSX.Element): JSX.Element {
+export function Panel(props: { readonly children: JSX.Element }): JSX.Element {
+  const rendered = untrack(() => props.children);
   if (typeof rendered === "object" && rendered !== null) panels.add(rendered);
   return rendered;
 }

@@ -77,7 +77,9 @@ const iconsOf = ({ all }: Rendered) =>
 const fixedOnTheItem = ({ withProps, ...list }: Fixture): Fixture =>
   withProps === undefined || !Array.isArray(list.children)
     ? list
-    : { ...list, children: list.children.map((each) => ({ ...each, withProps })) };
+    : Object.assign({}, list, {
+        children: list.children.map((each) => ({ ...each, withProps })),
+      });
 
 const sharedByTheItem = memberSuite({
   component: "ListItem",

@@ -1,3 +1,28 @@
+import * as stylex from "@stylexjs/stylex";
+import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
+
+export const tooltipLook = stylex.create({
+  root: {
+    "--tooltip-bg": tokens["--osechi-color-overlay"],
+    "--tooltip-color": tokens["--osechi-color-text"],
+    "--tooltip-radius": "initial",
+    backgroundColor: "var(--tooltip-bg)",
+    borderRadius: `var(--tooltip-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-xl"]})))`,
+    boxShadow: tokens["--osechi-shadow-md"],
+    boxSizing: "border-box",
+    color: "var(--tooltip-color)",
+    fontFamily: tokens["--osechi-font-family"],
+    fontSize: tokens["--osechi-font-size-xs"],
+    lineHeight: tokens["--osechi-line-height-xs"],
+    overflow: "visible",
+    overflowWrap: { default: null, "[data-multiline]": "anywhere" },
+    padding: tokens["--osechi-spacing-xs"],
+    width: "max-content",
+    whiteSpace: { default: "nowrap", "[data-multiline]": "normal" },
+  },
+});
+
 const widestWrapped = "min(20rem, calc(100vw - 1rem))";
 
 export function wrappedWidth(given: {

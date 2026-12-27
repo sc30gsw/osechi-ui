@@ -42,7 +42,8 @@ export function CheckboxSettingsSection() {
           <Checkbox
             label={
               <>
-                I accept the <Link href="#checkbox-settings">{checkboxSettingsNames.link}</Link>
+                I accept the{" "}
+                <Link href={`#${checkboxSettingsSectionId}`}>{checkboxSettingsNames.link}</Link>
               </>
             }
             error={has("Show the error") ? "Accept them to go on" : undefined}

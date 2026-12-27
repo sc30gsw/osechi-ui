@@ -1,5 +1,7 @@
 export const pinInputSettingsSectionId = "settings-of-a-pin-input";
 
+export const codeFromAMessage = "one-time-code";
+
 export const pinInputSettingsNames = {
   live: "Bank code",
   late: "Late code",

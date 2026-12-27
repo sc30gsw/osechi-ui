@@ -26,7 +26,7 @@ const spanOf = (element: Element | null | undefined) => {
 
 test.each([
   { bottomSection: "Prices change on Monday" },
-  { bottomSection: "Prices change on Monday", size: "xl" },
+  { bottomSection: "Price".repeat(20), size: "xl" },
   { bottomSection: "Prices change on Monday", h: 160 },
   { bottomSection: undefined },
 ])("the side sections stand beside the field alone, given %o", (props) => {

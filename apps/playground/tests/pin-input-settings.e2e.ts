@@ -2,6 +2,7 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 
 import {
+  codeFromAMessage,
   pinInputSettingsNames,
   pinInputSettingsSectionId,
   type pinInputSettingsToggles,
@@ -35,7 +36,7 @@ describe("the settings of a pin input in the playground", () => {
       section.getByRole("button", { name, exact: true }).click();
 
     await caption(browser, component, "Before: the cells are empty.");
-    expect(await eachCell("autocomplete")).not.toEqual(["off"]);
+    expect(await eachCell("autocomplete")).toEqual([codeFromAMessage]);
     await flip("Offer no code from a message");
     await expect.poll(() => eachCell("autocomplete")).toEqual(["off"]);
     expect(await eachCell("type")).toEqual(["text"]);

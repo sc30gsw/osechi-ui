@@ -9,6 +9,7 @@ import { createDirection } from "#/src/direction.tsx";
 import type { drawerRootVariables } from "#/src/DrawerRoot.variables.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
 import type { DrawerTransitionProps } from "#/src/drawer-motion.ts";
+import type { ModalTransitionStyles } from "#/src/modal-motion.ts";
 import { createModalBase, modalRootDefaults, type ModalRootOwnProps } from "#/src/modal-base.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
 
@@ -155,12 +156,18 @@ const motion = {
   timingFunction: "cubic-bezier(0.32, 0.72, 0, 1)",
 } as const;
 
+const slides = (away: string, back: string): ModalTransitionStyles => ({
+  in: { transform: back },
+  out: { transform: away },
+  transitionProperty: "transform",
+});
+
 const slidesFrom = {
-  top: "slide-down",
-  right: "slide-left",
-  bottom: "slide-up",
-  left: "slide-right",
-} as const satisfies Record<Edge, string>;
+  top: slides("translateY(-100%)", "translateY(0)"),
+  right: slides("translateX(100%)", "translateX(0)"),
+  bottom: slides("translateY(100%)", "translateY(0)"),
+  left: slides("translateX(-100%)", "translateX(0)"),
+} as const satisfies Record<Edge, ModalTransitionStyles>;
 
 type DrawerBaseInput = Readonly<
   WithDefaults<DrawerRootOwnProps, typeof drawerRootDefaults> & { id?: unknown }
@@ -206,7 +213,7 @@ export function createDrawerBase(props: DrawerBaseInput) {
     placement: (): JSX.CSSProperties => {
       const fills = fullScreen() || swipe.snaps();
       return {
-        "--drawer-length": fills ? "auto" : "var(--drawer-size)",
+        "--drawer-length": fills ? "auto" : "initial",
         "--drawer-rest": fullScreen() ? "0px" : "initial",
         ...swipe.style(),
       };

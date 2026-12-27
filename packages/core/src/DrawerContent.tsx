@@ -78,11 +78,13 @@ const styles = stylex.create({
     left: { default: 0, '[data-position="right"]': "var(--drawer-rest, auto)" },
     height: {
       default: "auto",
-      ':is([data-position="top"], [data-position="bottom"])': "var(--drawer-length)",
+      ':is([data-position="top"], [data-position="bottom"])':
+        "var(--drawer-length, var(--drawer-size))",
     },
     width: {
       default: "auto",
-      ':is([data-position="left"], [data-position="right"])': "var(--drawer-length)",
+      ':is([data-position="left"], [data-position="right"])':
+        "var(--drawer-length, var(--drawer-size))",
     },
     margin: "var(--drawer-gap)",
     marginBottom: {

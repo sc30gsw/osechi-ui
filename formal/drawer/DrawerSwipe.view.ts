@@ -26,7 +26,7 @@ export function state(vars: Vars): string[] {
 }
 
 const steps: Readonly<Record<string, string>> = {
-  open: "the app opens it",
+  open: "the app shows it",
   appCloses: "the app closes it",
   appMovesTo_half: "the app asks for the half point",
   appMovesTo_full: "the app asks for the full point",

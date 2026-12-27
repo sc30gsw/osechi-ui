@@ -72,6 +72,11 @@ function excused(
   }));
 }
 
+const mutedTextOf = (component: string): ContrastException[] =>
+  excused("text", "--osechi-color-muted", "--osechi-color-body", ["light"], rootOf(component)).map(
+    (exception) => ({ ...exception, checkedByAxe: true as const }),
+  );
+
 function inVariant(
   palette: Palette,
   variant: ColorVariant,
@@ -219,6 +224,7 @@ export const contrastExceptions: readonly ContrastException[] = [
     ["light"],
     componentPart("Divider", "label", "default"),
   ),
+  ...mutedTextOf("DrawerBody"),
   ...excused(
     "edge",
     border,
@@ -240,13 +246,7 @@ export const contrastExceptions: readonly ContrastException[] = [
     bothSchemes,
     componentPart("Input", "input", "default"),
   ),
-  ...excused(
-    "text",
-    "--osechi-color-muted",
-    "--osechi-color-body",
-    ["light"],
-    rootOf("ModalBody"),
-  ).map((exception) => ({ ...exception, checkedByAxe: true as const })),
+  ...mutedTextOf("ModalBody"),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
   ...excused(
     "text",

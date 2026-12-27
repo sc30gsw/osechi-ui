@@ -5,6 +5,7 @@ import { importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
 import { sectionReachOf } from "#/scripts/section-reach.ts";
 import { gitRun } from "#/scripts/git.ts";
 import { fileNamedBy, posix } from "#/scripts/subpath.ts";
+import { descendants, parseText, ts } from "#/scripts/syntax.ts";
 import type { Facts } from "#/scripts/pull-request-check/plan.ts";
 
 type Target = { readonly file: string; readonly names: readonly string[] | "all" };
@@ -15,9 +16,22 @@ const bareOrCalled =
   /(?:const\s+(\{[^}]*\})\s*=\s*\(?\s*await\s+)?\bimport\s*\(?\s*["']([^"']+)["']/g;
 const reexport = /\bexport\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g;
 const everyBuild = /["'`][^"'`\s]*(?:packages\/\*\/dist\/|\/dist(?:["'`]|\/\$\{))/;
+const anyQuote = /["'`]/;
+const holdsText: readonly ((node: ts.Node) => boolean)[] = [
+  ts.isStringLiteralLikeNode,
+  ts.isTemplateHead,
+  ts.isTemplateMiddle,
+  ts.isTemplateTail,
+  ts.isRegularExpressionLiteral,
+];
+const namesFoldersAsData = /^(?:scripts|\.source)\//;
+const listsMutations = /^\.agents\/skills\/[^/]+\/checks\.ts$/;
+const test = /\.(?:test|e2e)\.tsx?$/;
+const runnerSettings = /^(?:vite|e2e(?:\.\w+)?)\.config\.ts$/;
+const testSettings = "vite.config.ts";
 const everySheet = /["'`]\.\/styles\.css["'`]\]/;
 const listsFiles = /\b(?:readdirSync|globSync)\(/;
-const sourceFolder = /["'`](?:packages\/[^"'`\s]*\/)?src["'`/]/;
+const sourceFolder = /["'`](?:packages\/[^"'`\s]*\/)?src(?:["'`]|\/[^"'`\s]*\*)/;
 const listedFiles = /["'`]((?:apps|packages)\/[^"'`\s]*\*[^"'`\s]*)["'`]/g;
 const builtModule = /^(packages\/[^/]+)\/dist\/(.+?)\.jsx?$/;
 const librarySource = /^(packages\/[^/]+)\/src\//;
@@ -74,6 +88,15 @@ function filesNamedIn(text: string, file: string, root: string): string[] {
   });
 }
 
+function withoutQuotedCode(file: string, text: string): string {
+  const source = parseText(text, extname(file) === ".tsx" ? ".tsx" : ".ts");
+  return descendants(source)
+    .filter((node) => holdsText.some((test) => test(node)))
+    .map((node) => [node.getStart(source), node.getEnd()] as const)
+    .filter(([start, end]) => anyQuote.test(text.slice(start + 1, end - 1)))
+    .reduceRight((code, [start, end]) => code.slice(0, start) + code.slice(end), text);
+}
+
 function filesListedIn(text: string, root: string): string[] {
   if (!listsFiles.test(text)) return [];
   const patterns = [...text.matchAll(listedFiles)].flatMap(([, pattern = ""]) => pattern);
@@ -105,6 +128,12 @@ function importGraphOf(
     return imports === "at run time"
       ? withoutTypeImports(text)
       : text.replace(typesOfAWholeModule, "");
+  });
+  const codeOf = memoized((file) => {
+    const text = textOf(file);
+    return listsFiles.test(text) || text.includes("/dist") || everySheet.test(text)
+      ? withoutQuotedCode(file, text)
+      : text;
   });
   const sourceOf = (directory: string, module: string): string | undefined =>
     [".ts", ".tsx"].map((end) => `${directory}/src/${module}${end}`).find((it) => library.has(it));
@@ -164,7 +193,7 @@ function importGraphOf(
     });
   };
 
-  const namedBy = (file: string): string[] => [
+  const namedBy = memoized((file): readonly string[] => [
     ...filesNamedIn(textOf(file), join(root, file), root)
       .map((path) => posix(relative(root, path)))
       .filter(
@@ -172,7 +201,7 @@ function importGraphOf(
           extname(path) !== ".css" && !path.startsWith("..") && !path.includes("node_modules/"),
       ),
     ...foundByWholeName.filter((path) => textOf(file).includes(path)),
-  ];
+  ]);
 
   const readBy = memoized((file): readonly string[] => {
     const [, directory] = librarySource.exec(file) ?? [];
@@ -184,8 +213,8 @@ function importGraphOf(
     }
     return [
       ...importsOf(file),
-      ...namedBy(file),
-      ...(everyBuild.test(textOf(file)) ? library : []),
+      ...(listsMutations.test(file) ? [] : namedBy(file).filter((path) => !test.test(path))),
+      ...(!namesFoldersAsData.test(file) && everyBuild.test(codeOf(file)) ? library : []),
     ];
   });
 
@@ -197,15 +226,25 @@ function importGraphOf(
 
   return {
     closureOf(entry: string): ReadonlySet<string> {
-      const text = textOf(entry);
+      const text = codeOf(entry);
+      const listed = filesListedIn(text, root);
       const reached = new Set([
         entry,
         ...sceneOf(entry),
-        ...filesListedIn(text, root),
+        ...listed.filter((file) => !test.test(file)),
         ...(listsEverySource(text) ? library : []),
       ]);
-      for (const file of reached) for (const next of readBy(file)) reached.add(next);
-      return reached;
+      const onlyRead = new Set(listed);
+      const settings = new Set<string>();
+      for (const file of reached) {
+        if (runnerSettings.test(file)) settings.add(file);
+        else {
+          for (const next of readBy(file)) reached.add(next);
+          for (const named of namedBy(file)) onlyRead.add(named);
+        }
+      }
+      for (const file of settings) for (const next of importsOf(file)) settings.add(next);
+      return new Set([...reached, ...onlyRead, ...settings]);
     },
     parts: [
       ...new Set(
@@ -232,10 +271,10 @@ function setupsAt(root: string): string[] {
     const path = join(root, file);
     return existsSync(path) ? readFileSync(path, "utf8") : "";
   };
-  const lists = [...read("vite.config.ts").matchAll(setupLists)].map(([list]) => list);
+  const lists = [...read(testSettings).matchAll(setupLists)].map(([list]) => list);
   const named = filesNamedIn(
     [read(sharedSetups), ...lists].join("\n"),
-    join(root, "vite.config.ts"),
+    join(root, testSettings),
     root,
   );
   const setups = [join(root, sharedSetups), join(root, "scripts/browser-instances.ts"), ...named];
@@ -297,7 +336,7 @@ export function factsOf(root: string, base: string, changed: readonly string[]):
   const storybookSetup = globSync(storybookSetupFiles, { cwd: root }).map(posix);
   return {
     changed,
-    readByEveryTest: [...everyRunReads, "vite.config.ts", ...setupsAt(root)].filter(
+    readByEveryTest: [...everyRunReads, testSettings, ...setupsAt(root)].filter(
       (file) =>
         !(gainsOnly.has(file) && changed.includes(file) && onlyGainsLines(root, base, file)),
     ),

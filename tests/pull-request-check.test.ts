@@ -25,30 +25,31 @@ import { recordsOfStoryFile } from "#/scripts/repository.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
-const cardTest = "packages/core/tests/card.browser.test.tsx";
-const otherTest = "packages/core/tests/other.browser.test.tsx";
+const storybook = "apps/storybook";
+const cardTest = "packages/sample/tests/card.browser.test.tsx";
+const otherTest = "packages/sample/tests/other.browser.test.tsx";
 const cardStory = "apps/storybook/src/Card.stories.tsx";
 const otherStory = "apps/storybook/src/Other.stories.tsx";
 const everyStory = [cardStory, otherStory, storySpec];
-const everyPartTest = "packages/core/tests/spec.browser.test.ts";
+const everyPartTest = "packages/sample/tests/spec.browser.test.ts";
 const parts = Array.from({ length: 20 }, (_, at) => `P${at}`);
 
 const sources: Record<string, string> = {
   "package.json": `{ "name": "scratch", "imports": { "#/*": "./*" } }`,
-  "packages/core/package.json": `{ "name": "@scratch/core", "imports": { "#/*": "./*" } }`,
-  "packages/core/build.mjs": "",
-  "packages/core/src/index.ts": [
+  "packages/sample/package.json": `{ "name": "@scratch/core", "imports": { "#/*": "./*" } }`,
+  "packages/sample/build.mjs": "",
+  "packages/sample/src/index.ts": [
     ...parts.map((part) => `export { ${part} } from "#/src/${part}.ts";`),
     `export { Card } from "#/src/Card.ts";`,
   ].join("\n"),
   ...Object.fromEntries(
     parts.map((part) => [
-      `packages/core/src/${part}.ts`,
+      `packages/sample/src/${part}.ts`,
       `import { shared } from "#/src/shared.ts";\nexport const ${part} = shared;`,
     ]),
   ),
-  "packages/core/src/Card.ts": "export const Card = 1;",
-  "packages/core/src/shared.ts": "export const shared = 1;",
+  "packages/sample/src/Card.ts": "export const Card = 1;",
+  "packages/sample/src/shared.ts": "export const shared = 1;",
   [cardTest]: `const { Card } = await import("#/dist/index.js");`,
   [otherTest]: `import { P1 } from "#/src/index.ts";`,
   [everyPartTest]: "const built = (part) => import(`../dist/${part}.js`);",
@@ -63,7 +64,7 @@ const sources: Record<string, string> = {
   "tests/names.test.ts": `const named = ["formal/card/Card.tla", "notes.json", ".vite-hooks/pre-push"];`,
 };
 const changedCard = {
-  "packages/core/src/Card.ts": "export const Card = 2;",
+  "packages/sample/src/Card.ts": "export const Card = 2;",
   [cardTest]: `const { Card } = await import("#/dist/index.js");\nvoid Card;`,
 };
 
@@ -208,20 +209,48 @@ describe("the check of a pull request", () => {
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
       const lists = {
-        "packages/core/tests/folders.test.ts": `readdirSync(join(directory, "src"));`,
-        "packages/core/tests/sheets.test.ts": `exports?.["./styles.css"];`,
+        "packages/sample/tests/folders.test.ts": `readdirSync(join(directory, "src"));`,
+        "packages/sample/tests/sheets.test.ts": `exports?.["./styles.css"];`,
         "tests/glob.test.ts": `globSync(["packages/*/src/C*.ts"], { cwd: root });`,
         "tests/other-glob.test.ts": `globSync("apps/*/src/**/*.css", { cwd: root });`,
       };
       commitOnBase("main", "origin", lists);
       git("merge", "--quiet", "main");
-      commit({ "packages/core/src/Card.ts": "export const Card = 2;" });
+      commit({ "packages/sample/src/Card.ts": "export const Card = 2;" });
       const read = await relatedFiles();
       expect(Object.keys(lists).filter((file) => read.includes(file))).toEqual([
-        "packages/core/tests/folders.test.ts",
-        "packages/core/tests/sheets.test.ts",
+        "packages/sample/tests/folders.test.ts",
+        "packages/sample/tests/sheets.test.ts",
         "tests/glob.test.ts",
       ]);
+    },
+  );
+
+  test(
+    "a test does not read the library through sample code in a string, a script, a mutation list, the runner's settings or another test that it only names",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const onlyNames = {
+        "tests/sample-code.test.ts": `write('readdirSync("packages/sample/src");');`,
+        "tests/script.test.ts": `import "#/scripts/uploads.ts";`,
+        "tests/mutations.test.ts": `import "#/.agents/skills/verify-card/checks.ts";`,
+        "tests/settings.test.ts": `resolveConfig("vite.config.ts");`,
+        "tests/names-a-test.test.ts": `run("tests/reads-the-build.test.ts");`,
+        "tests/lists-tests.test.ts": `globSync("packages/*/tests/*.test.ts", { cwd: root });`,
+      };
+      commitOnBase("main", "origin", {
+        ...onlyNames,
+        "scripts/uploads.ts": `export const uploads = ["packages/sample/dist", "tests/reads-the-build.test.ts"];`,
+        ".agents/skills/verify-card/checks.ts": `export const file = "tests/built.ts";`,
+        "tests/built.ts": `export const built = "../packages/sample/dist";`,
+        "vite.config.ts": `import "#/tests/built.ts";`,
+        "tests/reads-the-build.test.ts": `import { built } from "#/tests/built.ts";`,
+      });
+      git("merge", "--quiet", "main");
+      commit({ "packages/sample/src/Card.ts": "export const Card = 2;" });
+      const read = await relatedFiles();
+      expect(read).toContain("tests/reads-the-build.test.ts");
+      expect(Object.keys(onlyNames).filter((file) => read.includes(file))).toEqual([]);
     },
   );
 
@@ -229,7 +258,7 @@ describe("the check of a pull request", () => {
     "Source also runs the tests that read every module a shared file is in",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
-      commit({ "packages/core/src/shared.ts": "export const shared = 3;" });
+      commit({ "packages/sample/src/shared.ts": "export const shared = 3;" });
       expect(await related()).toEqual([]);
       const { ran, execute } = executing();
       expect(await repeated(recordHere(), execute)).toEqual([]);
@@ -244,7 +273,7 @@ describe("the check of a pull request", () => {
       commit(changedCard);
       await related();
       const older = recordHere();
-      commit({ "packages/core/src/Card.ts": "export const Card = 3;" });
+      commit({ "packages/sample/src/Card.ts": "export const Card = 3;" });
       expect((await repeated(older)).join()).toMatch(
         /^The record is of [0-9a-f]{40}, but this run/,
       );
@@ -289,7 +318,7 @@ describe("the check of a pull request", () => {
     "a test that is red on the base too is excused, unless the branch changes its file",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
-      commit({ "packages/core/src/shared.ts": "export const shared = 3;" });
+      commit({ "packages/sample/src/shared.ts": "export const shared = 3;" });
       expect(await related("main", [everyPartTest], [everyPartTest])).toEqual([]);
       expect(recordHere().redOnBase.map(({ file }) => file)).toContain(everyPartTest);
       commit(changedCard);
@@ -326,16 +355,18 @@ describe("the check of a pull request", () => {
       commit(changedCard);
       await related();
       const record = recordHere();
-      commitOnBase("main", "origin", { "packages/core/src/shared.ts": "export const shared = 2;" });
+      commitOnBase("main", "origin", {
+        "packages/sample/src/shared.ts": "export const shared = 2;",
+      });
       const saw: string[] = [];
       const reads: Execute = (check) => {
-        saw.push(readFileSync(join(cwd, "packages/core/src/shared.ts"), "utf8"));
+        saw.push(readFileSync(join(cwd, "packages/sample/src/shared.ts"), "utf8"));
         return executing().execute(check);
       };
       expect(await repeated(record, reads)).toEqual([]);
       expect(new Set(saw)).toEqual(new Set(["export const shared = 2;"]));
       git("reset", "--quiet", "--hard", record.head);
-      commitOnBase("main", "origin", { "packages/core/src/Card.ts": "export const Card = 9;" });
+      commitOnBase("main", "origin", { "packages/sample/src/Card.ts": "export const Card = 9;" });
       expect((await repeated(record)).join()).toContain("does not merge with main");
     },
   );
@@ -363,17 +394,17 @@ describe("the check of a pull request", () => {
     "a base that adds an export after the checks ran keeps the record good",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
-      const entry = "packages/core/src/index.ts";
+      const entry = "packages/sample/src/index.ts";
       const adds = (name: string, before: string) =>
         `export { ${name} } from "#/src/${name}.ts";\n${before}`;
       commit({
         [entry]: adds("Mine", sources[entry] ?? ""),
-        "packages/core/src/Mine.ts": "export const Mine = 1;",
+        "packages/sample/src/Mine.ts": "export const Mine = 1;",
         "apps/playground/tests/one.e2e.ts": "",
       });
       expect(await related()).toEqual([]);
       commitOnBase("main", "origin", {
-        "packages/core/src/Theirs.ts": "export const Theirs = 1;",
+        "packages/sample/src/Theirs.ts": "export const Theirs = 1;",
         [entry]: `${sources[entry]}\n\n${adds("Theirs", "")}`,
       });
       expect(await repeated(recordHere())).toEqual([]);
@@ -384,14 +415,14 @@ describe("the check of a pull request", () => {
     "a base that takes a commit of the branch, or renames a test, keeps the record good",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
-      commit({ "packages/core/src/shared.ts": "export const shared = 3;" });
+      commit({ "packages/sample/src/shared.ts": "export const shared = 3;" });
       const first = git("rev-parse", "HEAD");
       commit(changedCard);
       expect(await related()).toEqual([]);
       const record = recordHere();
       git("switch", "--quiet", "main");
       git("merge", "--quiet", "--no-ff", "--no-edit", first);
-      git("mv", everyPartTest, "packages/core/tests/renamed.browser.test.ts");
+      git("mv", everyPartTest, "packages/sample/tests/renamed.browser.test.ts");
       git("commit", "--quiet", "--message", "rename");
       git("push", "--quiet", "origin", "main");
       git("switch", "--quiet", "work");
@@ -403,7 +434,7 @@ describe("the check of a pull request", () => {
     "a changed test that the base renames is red on Source, not left out",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
-      const renamed = "packages/core/tests/renamed.browser.test.tsx";
+      const renamed = "packages/sample/tests/renamed.browser.test.tsx";
       const lines = Array.from({ length: 20 }, (_, at) => `void ${at};`).join("\n");
       commitOnBase("main", "origin", { [cardTest]: `${sources[cardTest]}\n${lines}\n` });
       git("merge", "--quiet", "--no-edit", "main");
@@ -465,7 +496,7 @@ describe("the check of a pull request", () => {
     "a test that fails in more engines than on the base is not excused",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
-      commit({ "packages/core/src/shared.ts": "export const shared = 3;" });
+      commit({ "packages/sample/src/shared.ts": "export const shared = 3;" });
       const inTwoEngines: Execute = async (check) => {
         const seen = await executing([everyPartTest]).execute(check);
         return { ...seen, tests: [...seen.tests, ...seen.tests] };
@@ -499,7 +530,7 @@ describe("the check of a pull request", () => {
       expect(again.files["changed tests"]).toBeUndefined();
       expect(await repeated(recordHere())).toEqual([]);
 
-      commit({ "packages/core/src/Card.ts": "export const Card = 4;" });
+      commit({ "packages/sample/src/Card.ts": "export const Card = 4;" });
       const reached = running();
       expect(await related("main", reached.execute)).toEqual([]);
       expect(reached.files["changed tests"]).toEqual([cardTest]);
@@ -567,9 +598,11 @@ describe("the check of a pull request", () => {
     async () => {
       git("push", "--quiet", "source", "main");
       const readers = [otherTest, everyPartTest];
-      commit({ "packages/core/src/P1.ts": sources["packages/core/src/P1.ts"] + "\n" });
+      commit({ "packages/sample/src/P1.ts": sources["packages/sample/src/P1.ts"] + "\n" });
       expect(await related()).toEqual([]);
-      commitOnBase("main", "source", { "packages/core/src/shared.ts": "export const shared = 9;" });
+      commitOnBase("main", "source", {
+        "packages/sample/src/shared.ts": "export const shared = 9;",
+      });
       git("merge", "--quiet", "--no-edit", "main");
       const merged = running();
       expect(await related("main", merged.execute)).toEqual([]);
@@ -599,7 +632,7 @@ describe("the check of a pull request", () => {
     "a shared-code test is judged by its own result on the base, not by the local run's",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
-      commit({ "packages/core/src/shared.ts": "export const shared = 3;" });
+      commit({ "packages/sample/src/shared.ts": "export const shared = 3;" });
       expect(await related("main", [everyPartTest], [everyPartTest])).toEqual([]);
       const { execute } = executing([everyPartTest]);
       expect(await repeated(recordHere(), execute)).toEqual([
@@ -616,18 +649,18 @@ describe("the check of a pull request", () => {
       git("switch", "--quiet", "main");
       commit({
         [storySpec]: "",
-        "packages/core/drawn-until.ts": "export const drawn = 1;",
-        [cardStory]: `import { drawn } from "../../../packages/core/drawn-until.ts";\nvoid drawn;`,
+        "packages/sample/drawn-until.ts": "export const drawn = 1;",
+        [cardStory]: `import { drawn } from "../../../packages/sample/drawn-until.ts";\nvoid drawn;`,
         [otherStory]: "",
       });
       git("push", "--quiet", "source", "main");
       git("switch", "--quiet", "work");
       git("merge", "--quiet", "--no-edit", "main");
-      commit({ "apps/storybook/.storybook/preview.ts": "" });
+      commit({ [`${storybook}/.storybook/preview.ts`]: "" });
       const first = running();
       expect(await related("main", first.execute)).toEqual([]);
       expect(first.files["story spec"]).toEqual([cardStory, otherStory, storySpec]);
-      commit({ "packages/core/drawn-until.ts": "export const drawn = 2;" });
+      commit({ "packages/sample/drawn-until.ts": "export const drawn = 2;" });
       const again = running();
       expect(await related("main", again.execute)).toEqual([]);
       expect(again.files["story spec"]).toEqual([cardStory, storySpec]);
@@ -650,9 +683,9 @@ describe("the check of a pull request", () => {
   );
 
   test.for([
-    ["a library source", "packages/core/src/Card.ts", [cardStory, storySpec]],
-    ["a type that a component imports", "packages/core/src/card-size.ts", [cardStory, storySpec]],
-    ["what a scene shows", "packages/core/src/P2.ts", [cardStory, storySpec]],
+    ["a library source", "packages/sample/src/Card.ts", [cardStory, storySpec]],
+    ["a type that a component imports", "packages/sample/src/card-size.ts", [cardStory, storySpec]],
+    ["what a scene shows", "packages/sample/src/P2.ts", [cardStory, storySpec]],
     ["what the preview imports", "tests/support/gate.ts", everyStory],
     ["an app that the preview imports", "apps/shown/src/index.ts", everyStory],
     ["a deleted scene", "apps/configurator/scenes/Gone.tsx", everyStory],
@@ -662,11 +695,11 @@ describe("the check of a pull request", () => {
     async ([, changed, played]) => {
       git("switch", "--quiet", "main");
       commit({
-        [storySpec]: `globSync("packages/core/src/**/*.ts", { cwd: root });`,
-        "packages/core/src/card-size.ts": `import type * as Library from "#/src/index.ts";\nexport type Size = Library.Size;`,
-        "packages/core/src/Card.ts": `import type { Size } from "#/src/card-size.ts";\nexport const Card: Size = 1;`,
+        [storySpec]: `globSync("packages/sample/src/**/*.ts", { cwd: root });`,
+        "packages/sample/src/card-size.ts": `import type * as Library from "#/src/index.ts";\nexport type Size = Library.Size;`,
+        "packages/sample/src/Card.ts": `import type { Size } from "#/src/card-size.ts";\nexport const Card: Size = 1;`,
         "tests/support/gate.ts": "export const gate = 1;",
-        "apps/storybook/.storybook/preview.ts": `import { gate } from "../../../tests/support/gate.ts";\nvoid gate;\nimport "@scratch/shown";`,
+        [`${storybook}/.storybook/preview.ts`]: `import { gate } from "../../../tests/support/gate.ts";\nvoid gate;\nimport "@scratch/shown";`,
         "apps/shown/package.json": `{ "name": "@scratch/shown" }`,
         "apps/shown/src/index.ts": "export const shown = 1;",
         "apps/configurator/scenes/Card.tsx": `import { P2 } from "@scratch/core";\nvoid P2;`,
@@ -677,7 +710,7 @@ describe("the check of a pull request", () => {
       git("push", "--quiet", "source", "main");
       git("switch", "--quiet", "work");
       git("merge", "--quiet", "--no-edit", "main");
-      commit({ "packages/core/src/P1.ts": `${sources["packages/core/src/P1.ts"]}\n` });
+      commit({ "packages/sample/src/P1.ts": `${sources["packages/sample/src/P1.ts"]}\n` });
       expect(await related()).toEqual([]);
       writeFileSync(join(recordsHereOf(cardStory), "old.json"), "");
       writeFileSync(join(recordsHereOf(otherStory), "old.json"), "");

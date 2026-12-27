@@ -8,7 +8,7 @@ export const timerFixtures = {
     takesDisplay: true,
     polymorphic: false,
     elementProps: { children: true },
-    props: { children: "Content", startMs: 90_000 },
+    props: { children: undefined, startMs: 90_000 },
     standalone: true,
   },
   TimerControl: {

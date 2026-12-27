@@ -71,6 +71,10 @@ export const Resumes: Story = {
     await press(canvas, "Hold");
     await press(canvas, "Go");
     await shows(canvas, "28");
+    await expect(canvas.getByRole("button", { name: "Go" })).toHaveAttribute(
+      "data-action",
+      "resume",
+    );
   },
 };
 

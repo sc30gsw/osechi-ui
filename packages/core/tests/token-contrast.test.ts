@@ -888,12 +888,14 @@ test("a part that inherits the root's background is measured on the variable the
   expect(
     violationsOf(`${root}, color: ${text}`, `color: "inherit", backgroundColor: "inherit"`),
   ).toEqual([]);
-  expect(
-    violationsOf(
-      `"--bg": { default: ${body}, "[data-x]": ${text} }, backgroundColor: "var(--bg)"`,
-      `color: ${text}, backgroundColor: "inherit"`,
-    ),
-  ).toContainEqual(expect.stringContaining("styles.part ([data-x]): color --osechi-color-text on"));
+  for (const underX of [
+    `"--bg": { default: ${body}, "[data-x]": ${text} }, backgroundColor: "var(--bg)"`,
+    `backgroundColor: { default: ${body}, "[data-x]": ${text} }`,
+  ]) {
+    expect(violationsOf(underX, `color: ${text}, backgroundColor: "inherit"`)).toContainEqual(
+      expect.stringContaining("styles.part ([data-x]): color --osechi-color-text on"),
+    );
+  }
   expect(violationsOf(root, `color: ${body}, backgroundColor: "inherit"`)).toEqual([
     expect.stringContaining("styles.part (default): color --osechi-color-body on"),
     expect.stringContaining("styles.part (default): color --osechi-color-body on"),

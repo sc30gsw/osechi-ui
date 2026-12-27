@@ -935,7 +935,7 @@ const lookEntries: readonly CalendarEntry[] = [
       },
     },
     assert: ({ root, update }) => {
-      expect(root.querySelectorAll(".themed").length, "days").toBe(35);
+      expect(root.querySelectorAll(".themed").length, "days").toBe(42);
       update({ level: "decade" });
       expect(root.querySelectorAll(".themed").length, "years").toBe(10);
     },

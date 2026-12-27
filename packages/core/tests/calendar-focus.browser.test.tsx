@@ -5,7 +5,7 @@ import { expect, test } from "vite-plus/test";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
-const { Calendar } = await builtLibraries<LibraryExports>();
+const { Calendar, DatesProvider } = await builtLibraries<LibraryExports>();
 
 function mounted(view: () => JSX.Element) {
   const host = document.createElement("div");
@@ -34,7 +34,11 @@ function calendarThatWaits() {
   const [date, setDate] = createSignal("2026-08-01");
   const asked: string[] = [];
   return {
-    view: () => <Calendar date={date()} onDateChange={(next) => asked.push(next)} />,
+    view: () => (
+      <DatesProvider settings={{ consistentWeeks: false }}>
+        <Calendar date={date()} onDateChange={(next) => asked.push(next)} />
+      </DatesProvider>
+    ),
     asked,
     show: (next: string) => {
       setDate(next);

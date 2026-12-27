@@ -49,7 +49,11 @@ function pagedMonth(first: string, later?: (turn: () => void) => void) {
     if (later === undefined) turn();
     else later(turn);
   };
-  return () => <Calendar date={date()} onDateChange={turnTo} />;
+  return () => (
+    <DatesProvider settings={{ consistentWeeks: false }}>
+      <Calendar date={date()} onDateChange={turnTo} />
+    </DatesProvider>
+  );
 }
 
 const dated = (date: string) => ({ "data-date": date });
@@ -196,7 +200,9 @@ async function turnedWhileLoading(
   using shown = mounted(() => (
     <Loading>
       <p>{events()}</p>
-      <Calendar date={month()} onNextMonth={() => setMonth((date) => monthOn(date, 1))} />
+      <DatesProvider settings={{ consistentWeeks: false }}>
+        <Calendar date={month()} onNextMonth={() => setMonth((date) => monthOn(date, 1))} />
+      </DatesProvider>
     </Loading>
   ));
   await expect.poll(() => shown.host.textContent).toContain("Events of 2022-05-01");
@@ -289,7 +295,11 @@ test.for([
 
 test("a turn that the app refused does not move the focus at a later turn, once another key was pressed", () => {
   const [month, setMonth] = createSignal("2022-04-01");
-  using shown = mounted(() => <Calendar date={month()} />);
+  using shown = mounted(() => (
+    <DatesProvider settings={{ consistentWeeks: false }}>
+      <Calendar date={month()} />
+    </DatesProvider>
+  ));
   const day = shown.day("1 May 2022");
   day.focus();
   shown.press("ArrowRight");

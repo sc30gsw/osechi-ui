@@ -16,14 +16,9 @@ import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createEffect, createMemo, Show, untrack } from "solid-js";
 import { type CalendarController, createCalendar } from "#/src/create-calendar.ts";
+import { isHeld, jumpOf } from "#/src/internal-arrows.ts";
 import { defaultShownDate } from "#/src/internal-bounds.ts";
-import {
-  calendarAfter,
-  type CalendarEvent,
-  hasLevelAbove,
-  isHeld,
-  jumpOf,
-} from "#/src/internal-calendar.ts";
+import { calendarAfter, type CalendarEvent, hasLevelAbove } from "#/src/internal-calendar.ts";
 import { createCalendarFocus } from "#/src/internal-calendar-focus.ts";
 import {
   type CalendarLink,

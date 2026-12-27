@@ -47,7 +47,7 @@ const calendarPages = [
     pages: ["April 2022", "May 2022", "June 2022"],
     dates: { inside: "2022-04-20", before: "2022-03-31", after: "2022-05-01" },
     control: "day",
-    controls: 35,
+    controls: 42,
     controlProps: "getDayProps",
     keys: {
       inside: {
@@ -572,7 +572,7 @@ const monthSettings = [
     value: true,
     read: ({ daysThat }) => daysThat("[data-hidden]"),
     unset: [],
-    given: [0, 1, 2, 3, 34],
+    given: [0, 1, 2, 3, 34, 35, 36, 37, 38, 39, 40, 41],
   },
   {
     prop: "hideWeekdays",
@@ -605,7 +605,7 @@ const monthSettings = [
     value: true,
     read: ({ texts }) => texts("weekNumber"),
     unset: [],
-    given: ["13", "14", "15", "16", "17"],
+    given: ["13", "14", "15", "16", "17", "18"],
   },
   {
     prop: "static",

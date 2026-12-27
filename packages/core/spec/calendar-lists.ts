@@ -238,7 +238,7 @@ const listEntriesOf = (list: List): readonly FunctionEntry[] => {
     },
     {
       id: `${id}.tab-order.current`,
-      says: `at the ${level} level the button that holds the current day is in the tab order, a selected one takes its place, and when all are disabled it keeps its tab index`,
+      says: `at the ${level} level the button that holds the current day is in the tab order, a selected one takes its place, and when all are disabled none is`,
       about,
       fixture: node({
         get date() {
@@ -258,7 +258,7 @@ const listEntriesOf = (list: List): readonly FunctionEntry[] => {
         update({ [controlProps]: (date: string) => ({ selected: date === chosen }) });
         expect(tabStopsIn({ root }), "the selected one").toEqual([other]);
         update({ [controlProps]: () => ({ disabled: true }) });
-        expect(tabStopsIn({ root }), "all are disabled").toEqual([current]);
+        expect(tabStopsIn({ root }), "all are disabled").toEqual([]);
       },
       status: "holds",
     },

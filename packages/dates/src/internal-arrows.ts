@@ -1,4 +1,4 @@
-import { type Turn } from "#/src/internal-pages.ts";
+import { type Turn, type YearJump } from "#/src/internal-pages.ts";
 import { type DateStringValue } from "#/src/types.ts";
 
 export type Direction = "up" | "down" | "left" | "right";
@@ -22,4 +22,15 @@ export function directionOf(key: string, isRtl: boolean): Direction | undefined 
     default:
       return undefined;
   }
+}
+
+export const isHeld = (event: KeyboardEvent) => event.ctrlKey || event.metaKey;
+
+export function jumpOf(event: KeyboardEvent): YearJump | undefined {
+  if (!isHeld(event) || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return undefined;
+  return {
+    kind: "jump",
+    to: event.key === "ArrowUp" ? "previous" : "next",
+    period: event.shiftKey ? "decade" : "year",
+  };
 }

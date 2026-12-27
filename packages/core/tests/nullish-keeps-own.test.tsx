@@ -159,6 +159,17 @@ test.each(nullish)("the close button given aria-label %s keeps the name Close", 
   expect(first(asAPart, isClose)["aria-label"], "Modal.CloseButton").toBe("Close");
 });
 
+test.each(nullish)(
+  "the remove button of a Pill given aria-label %s keeps the name Remove",
+  (value) => {
+    const html = renderBuilt("Pill", {
+      withRemoveButton: true,
+      removeButtonProps: { "aria-label": value },
+    });
+    expect(first(html, ({ tag }) => tag === "button")["aria-label"]).toBe("Remove");
+  },
+);
+
 test("an aria prop given in two cases keeps the one that holds a value, in either order", () => {
   const label = (props: Record<string, unknown>) =>
     rootAttributes(renderBuilt("Loader", props))["aria-label"];

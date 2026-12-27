@@ -2,7 +2,14 @@ import { createTimer, Timer } from "@osechi/core";
 import { createSignal, For } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
-import { timerNames, timerSectionId, timerStart, timerTold } from "#/src/sections/timer-setups.ts";
+import {
+  teaIsReady,
+  teaStart,
+  timerNames,
+  timerSectionId,
+  timerStart,
+  timerTold,
+} from "#/src/sections/timer-setups.ts";
 
 const switches = ["countsUp", "tenths", "stopsAtTwo", "other"] as const;
 const actions = [
@@ -15,6 +22,8 @@ const actions = [
 export function TimerSection() {
   const [on, setOn] = createSignal<readonly (typeof switches)[number][]>([]);
   const [completed, setCompleted] = createSignal(0);
+  const [teaLeft, setTeaLeft] = createSignal(teaStart);
+  const [teaReady, setTeaReady] = createSignal(false);
   const given = (name: (typeof switches)[number]) => on().includes(name);
   const timer = createTimer({
     countdown: () => !given("countsUp"),
@@ -44,6 +53,24 @@ export function TimerSection() {
         </output>
       </div>
       <progress aria-label="How far it is" value={timer.progress()} max={1} />
+      <div>
+        <Timer
+          autoStart
+          countdown
+          startMs={teaStart}
+          targetMs={1000}
+          interval={500}
+          onTick={({ totalMs }) => setTeaLeft(totalMs)}
+          onComplete={() => setTeaReady(true)}
+          aria-label={timerNames.tea}
+        >
+          <Timer.Segment type="seconds" pad={1} />
+          <Timer.Separator>s</Timer.Separator>
+        </Timer>{" "}
+        <output aria-label={timerNames.teaTold}>
+          {teaReady() ? teaIsReady : `${teaLeft()} ms`}
+        </output>
+      </div>
       <div role="group" aria-label={timerNames.settings}>
         <For each={switches}>
           {(name) => (

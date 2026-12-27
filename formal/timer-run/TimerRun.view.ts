@@ -7,7 +7,7 @@ export const title = "A timer that counts down from 3, as time passes and its op
 const steps: Readonly<Record<string, string>> = {
   mount: "the page shows it",
   wait: "time passes",
-  tick: "it ticks",
+  tick: "its timeout runs",
   press_start: "you start it",
   press_pause: "you pause it",
   press_reset: "you reset it",

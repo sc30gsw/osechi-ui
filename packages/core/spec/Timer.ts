@@ -73,6 +73,33 @@ const pressing =
 
 const heard: string[] = [];
 
+const hearsTheTime = (value: { readonly minutes: number; readonly seconds: number }) =>
+  void heard.push(`${value.minutes}:${value.seconds}`);
+
+type Started = {
+  readonly after: (milliseconds: number) => void;
+  readonly shown: () => string | null | undefined;
+};
+
+const started =
+  (props: Props, check: (timer: Started) => void) =>
+  ({ beside, container, update }: Rendered) =>
+    onAHeldClock(settledBy({ update }), (after) => {
+      heard.length = 0;
+      const { unmount } = beside(unbuilt("Timer", { autoStart: true, ...props }));
+      const shown = () => container.ownerDocument.querySelector('[role="timer"]')?.textContent;
+      check({ after, shown });
+      unmount();
+    });
+
+const everyUnit = unbuilt(
+  "Timer",
+  { startMs: 86_400_000 + 2 * 3_600_000 + 3 * minute + 4005 },
+  (["days", "hours", "minutes", "seconds", "milliseconds"] as const).map((type) =>
+    fixture("Timer.Segment", { type }),
+  ),
+);
+
 const entries: readonly Entry[] = [
   {
     id: "Timer.readout.format",
@@ -102,59 +129,78 @@ const entries: readonly Entry[] = [
   },
   {
     id: "Timer.count.up",
-    says: "with autoStart it counts up from startMs, calls onTick with the time it shows, and stops at targetMs with onComplete",
+    says: "with autoStart it counts up from startMs by itself",
     about: "prop autoStart",
     fixture: fixture("Box", {}),
-    assert: ({ beside, container, update }) =>
-      onAHeldClock(settledBy({ update }), (after) => {
-        heard.length = 0;
-        const { unmount } = beside(
-          unbuilt("Timer", {
-            autoStart: true,
-            startMs: 58_000,
-            targetMs: minute,
-            onTick: ({
-              minutes,
-              seconds,
-            }: {
-              readonly minutes: number;
-              readonly seconds: number;
-            }) => void heard.push(`${minutes}:${seconds}`),
-            onComplete: () => void heard.push("complete"),
-          }),
-        );
-        const shown = () => container.ownerDocument.querySelector('[role="timer"]')?.textContent;
-        after(1000);
-        expect(shown(), "after 1 s").toBe("00:00:59");
-        after(5000);
-        expect(shown(), "at the target").toBe("00:01:00");
-        expect(heard, "the calls").toEqual(["0:59", "1:0", "complete"]);
-        unmount();
-      }),
+    assert: started({ startMs: 58_000 }, ({ after, shown }) => {
+      after(3000);
+      expect(shown()).toBe("00:01:01");
+    }),
+    status: "holds",
+  },
+  {
+    id: "Timer.count.down",
+    says: "with countdown it counts down from startMs, and stops at 0",
+    about: "prop countdown",
+    fixture: fixture("Box", {}),
+    assert: started({ countdown: true, startMs: 3000 }, ({ after, shown }) => {
+      after(1000);
+      expect(shown(), "after 1 s").toBe("00:00:02");
+      after(5000);
+      expect(shown(), "at its end").toBe("00:00:00");
+    }),
+    status: "holds",
+  },
+  {
+    id: "Timer.count.target",
+    says: "it stops at targetMs",
+    about: "prop targetMs",
+    fixture: fixture("Box", {}),
+    assert: started({ startMs: 58_000, targetMs: minute }, ({ after, shown }) => {
+      after(6000);
+      expect(shown()).toBe("00:01:00");
+    }),
     status: "holds",
   },
   {
     id: "Timer.count.by-interval",
     says: "interval sets the time between two ticks",
     about: "prop interval",
-    fixture: unbuilt("Timer", { interval: 100, format: "s.SSS" }, undefined),
-    assert: ({ beside, container, update }) =>
-      onAHeldClock(settledBy({ update }), (after) => {
-        const { unmount } = beside(
-          unbuilt("Timer", {
-            autoStart: true,
-            interval: 250,
-            format: "s.SSS",
-            "data-testid": "fast",
-          }),
-        );
-        after(700);
-        expect(
-          container.ownerDocument.querySelector('[data-testid="fast"]')?.textContent,
-          "after 0.7 s",
-        ).toBe("0.500");
-        unmount();
-      }),
+    fixture: fixture("Box", {}),
+    assert: started({ interval: 250, format: "s.SSS" }, ({ after, shown }) => {
+      after(700);
+      expect(shown()).toBe("0.500");
+    }),
+    status: "holds",
+  },
+  {
+    id: "Timer.callbacks.on-tick",
+    says: "onTick hears the time it shows at each tick",
+    about: "prop onTick",
+    fixture: fixture("Box", {}),
+    assert: started({ startMs: 58_000, onTick: hearsTheTime }, ({ after }) => {
+      after(2000);
+      expect(heard).toEqual(["0:59", "1:0"]);
+    }),
+    status: "holds",
+  },
+  {
+    id: "Timer.callbacks.on-complete",
+    says: "onComplete is called once as it reaches targetMs, after onTick",
+    about: "prop onComplete",
+    fixture: fixture("Box", {}),
+    assert: started(
+      {
+        startMs: 58_000,
+        targetMs: 59_000,
+        onTick: hearsTheTime,
+        onComplete: () => void heard.push("complete"),
+      },
+      ({ after }) => {
+        after(5000);
+        expect(heard).toEqual(["0:59", "complete"]);
+      },
+    ),
     status: "holds",
   },
   {
@@ -214,26 +260,35 @@ const entries: readonly Entry[] = [
     status: "holds",
   },
   {
-    id: "Timer.segment.type-and-pad",
-    says: "Timer.Segment shows the unit of its type, with two digits, three for milliseconds, or as many as pad says, and names it in data-segment",
+    id: "Timer.segment.type",
+    says: "Timer.Segment shows the unit of its type, with two digits, and three for milliseconds",
     about: "prop type",
-    fixture: unbuilt(
-      "Timer",
-      { startMs: 86_400_000 + 2 * 3_600_000 + 3 * minute + 4005 },
-      (["days", "hours", "minutes", "seconds", "milliseconds"] as const).map((type) =>
-        fixture("Timer.Segment", { type }),
-      ),
-    ),
+    fixture: everyUnit,
+    assert: ({ all }) => {
+      expect(all(segment).map((each) => each.textContent)).toEqual(["01", "02", "03", "04", "005"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Timer.segment.pad",
+    says: "Timer.Segment shows at least as many digits as pad says",
+    about: "prop pad",
+    fixture: everyUnit,
     assert: ({ all, update }) => {
-      expect(
-        all(segment).map((each) => each.textContent),
-        "every unit",
-      ).toEqual(["01", "02", "03", "04", "005"]);
-      expect(all(segment)[1]?.dataset.segment, "data-segment").toBe("hours");
       update({ pad: 1 }, 1);
       update({ pad: 4 }, 5);
       expect(all(segment)[0]?.textContent, "pad 1").toBe("1");
       expect(all(segment)[4]?.textContent, "pad 4").toBe("0005");
+    },
+    status: "holds",
+  },
+  {
+    id: "Timer.segment.names-its-unit",
+    says: "Timer.Segment names its unit in data-segment",
+    about: "export TimerSegment",
+    fixture: everyUnit,
+    assert: ({ all }) => {
+      expect(all(segment)[1]?.dataset.segment).toBe("hours");
     },
     status: "holds",
   },
@@ -308,6 +363,12 @@ const entries: readonly Entry[] = [
         expect(shown(), "its own startMs").toBe("07");
         rendered.update({ controller: undefined });
         expect(shown(), "its own timer").toBe("01");
+        rendered.update({ onTick: hearsTheTime });
+        pressing(rendered, after)("start");
+        rendered.update({ controller });
+        heard.length = 0;
+        after(2000);
+        expect(heard, "its own ticks, which nobody sees").toEqual([]);
       }),
     status: "holds",
   },
@@ -360,7 +421,11 @@ const parted = (root: Props, given: Readonly<Partial<Record<Member, Props>>> = {
     members.map((name) => unbuilt(name, { ...memberProps[name], ...given[name] })),
   );
 
-const partOf = (name: Member) => name.slice("Timer".length).toLowerCase();
+type ShortName<Name> = Name extends `Timer${infer Short}` ? Short : never;
+
+const shortName = <Name extends Member>(name: Name) =>
+  name.slice("Timer".length) as ShortName<Name>;
+const partOf = (name: Member) => shortName(name).toLowerCase();
 
 const whole = memberSuite({
   component: "Timer",
@@ -410,7 +475,7 @@ const membersCarry: MemberEntry = {
   status: "holds",
 };
 
-const memberSuites = members.flatMap((name): MemberEntry[] => {
+const memberSuites = members.flatMap((name): Entry[] => {
   const part = partOf(name);
   return [
     ...memberSuite({
@@ -420,12 +485,15 @@ const memberSuites = members.flatMap((name): MemberEntry[] => {
       fixture: (props) => parted({}, { [name]: props }),
       statuses: memberStatuses,
     }).map((entry) => onMember(name, members, entry)),
-    outsideItsRoot(
-      name,
-      `Timer.${name.slice("Timer".length)}`,
-      "Timer",
-      `Timer.${part}-context.outside` as ContractId,
-    ),
+    {
+      ...outsideItsRoot(
+        name,
+        `Timer.${shortName(name)}`,
+        "Timer",
+        `Timer.${part}-context.outside` as ContractId,
+      ),
+      about: `export Timer.${shortName(name)}`,
+    },
   ];
 });
 

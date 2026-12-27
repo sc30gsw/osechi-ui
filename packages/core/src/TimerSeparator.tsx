@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children } from "solid-js";
-import { isGiven } from "#/src/is-given.ts";
+import { rendersSomething } from "#/src/renders-something.ts";
 import {
   createParts,
   defaultsOf,
@@ -41,7 +41,7 @@ export function TimerSeparator(rawProps: TimerSeparatorProps) {
   const given = children(() => props.children);
   return (
     <span {...root} aria-hidden="true">
-      {isGiven(given()) ? given() : ":"}
+      {rendersSomething(given()) ? given() : ":"}
     </span>
   );
 }

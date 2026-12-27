@@ -1,1 +1,1 @@
-export const TimerSegment = { type: "minutes" };
+export const TimerSegment = { type: "hours" };

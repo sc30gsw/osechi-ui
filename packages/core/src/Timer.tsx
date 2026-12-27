@@ -2,7 +2,7 @@ import { children, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import { createTimer, type TimerController } from "#/src/create-timer.ts";
-import { isGiven } from "#/src/is-given.ts";
+import { rendersSomething } from "#/src/renders-something.ts";
 import {
   carrierOf,
   createParts,
@@ -41,7 +41,7 @@ export type TimerProps = ElementProps<
   typeof styles,
   {
     /** What `createTimer` returns. With it the timer shows and drives that one, and the options below it are not read. */
-    controller?: TimerController;
+    controller?: TimerController | null;
     /** The milliseconds a stopwatch counts from, or a countdown has. 0 unless given. A change stops the timer and puts it back to the new value. */
     startMs?: number;
     /** The milliseconds at which the timer stops and calls `onComplete`. Unless given, a stopwatch runs on and a countdown ends at 0. */
@@ -74,7 +74,7 @@ const defaults = defaultsOf<TimerProps>("Timer")({
 function TimerLayout(props: { children: JSX.Element; readout: JSX.Element }) {
   const layout = children(() => props.children);
   return (
-    <Show when={isGiven(layout())} fallback={props.readout}>
+    <Show when={rendersSomething(layout())} fallback={props.readout}>
       {layout()}
     </Show>
   );
@@ -89,8 +89,12 @@ export function Timer(rawProps: TimerProps) {
     countdown: () => (props.controller ? undefined : props.countdown),
     interval: () => (props.controller ? undefined : props.interval),
     autoStart: () => (props.controller ? undefined : props.autoStart),
-    onTick: (value) => props.onTick?.(value),
-    onComplete: () => props.onComplete?.(),
+    get onTick() {
+      return props.controller ? undefined : props.onTick;
+    },
+    get onComplete() {
+      return props.controller ? undefined : props.onComplete;
+    },
   });
   const controller = () => props.controller ?? own;
   const { root, part } = createParts("Timer", styles, props, {

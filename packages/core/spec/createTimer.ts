@@ -243,6 +243,40 @@ export const createTimerSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "createTimer.clock.early",
+      says: "a timeout that the browser runs a millisecond before its time is the tick it was set for, and not one more",
+      about: "export createTimer",
+      fixture: target,
+      assert: (rendered) =>
+        onAHeldClock(flush, (after) => {
+          const down = timing(rendered, { startMs: 3000, countdown: true, autoStart: true });
+          const up = timing(rendered, { autoStart: true });
+          const now = Date.now;
+          Date.now = () => now() - 1;
+          after(1000);
+          expect(down.calls(), "a countdown's first tick").toEqual(["tick 2000"]);
+          expect(up.calls(), "a stopwatch's first tick").toEqual(["tick 1000"]);
+          after(1001);
+          expect(down.calls(), "a countdown's second tick").toEqual(["tick 1000"]);
+          expect(up.calls(), "a stopwatch's second tick").toEqual(["tick 2000"]);
+          Date.now = now;
+        }),
+      status: "holds",
+    },
+    {
+      id: "createTimer.clock.fraction",
+      says: "an interval with a fraction is rounded, and ticks once for each interval",
+      about: "export createTimer",
+      fixture: target,
+      assert: (rendered) =>
+        onAHeldClock(flush, (after) => {
+          const timer = timing(rendered, { interval: 1000 / 60, autoStart: true });
+          after(1000);
+          expect(timer.calls()).toHaveLength(58);
+        }),
+      status: "holds",
+    },
+    {
       id: "createTimer.progress.share",
       says: "progress is the share of the way from startMs to targetMs, 0 for a stopwatch with no targetMs and 1 where there is no way to go",
       about: "export createTimer",
@@ -353,14 +387,24 @@ export const createTimerSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "createTimer.parse.same",
+      says: "createTimer.parse is parseDuration",
+      about: "export createTimer.parse",
+      fixture: target,
+      assert: (rendered) => {
+        const { createTimer, parseDuration } = libraryOf(rendered);
+        expect(createTimer.parse).toBe(parseDuration);
+      },
+      status: "holds",
+    },
+    {
       id: "createTimer.parse.durations",
-      says: "parseDuration and createTimer.parse add the units of an object, keep a number, and give the time until a date or its text, negative for a past one and 0 for one that is not valid",
+      says: "parseDuration adds the units of an object, keeps a number, and gives the time until a date or its text, negative for a past one and 0 for one that is not valid",
       about: "export parseDuration",
       fixture: target,
       assert: (rendered) =>
         onAHeldClock(flush, () => {
-          const { createTimer, parseDuration } = libraryOf(rendered);
-          expect(createTimer.parse, "createTimer.parse").toBe(parseDuration);
+          const { parseDuration } = libraryOf(rendered);
           expect(parseDuration({ hours: 1, minutes: 30 }), "an object").toBe(90 * minute);
           expect(parseDuration({ days: 1, seconds: 2, milliseconds: 3 }), "its other units").toBe(
             day + 2003,

@@ -30,7 +30,7 @@ export type TimerOptions = {
   targetMs?: MaybeAccessor<number | undefined>;
   /** Counts down in place of up. A change stops the timer and puts it back to `startMs`. */
   countdown?: MaybeAccessor<boolean | undefined>;
-  /** The milliseconds between two ticks, 1 to 2147483647. 1000 without it. */
+  /** The milliseconds between two ticks, a whole number from 1 to 2147483647. 1000 without it. */
   interval?: MaybeAccessor<number | undefined>;
   /** Starts the timer once the page shows it. It is read once. */
   autoStart?: MaybeAccessor<boolean | undefined>;
@@ -42,14 +42,14 @@ export type TimerOptions = {
 
 /** @public */
 export type TimerController = {
-  /** The time, split into units, as of the last tick or command. A countdown shows it rounded up to an `interval`. */
+  /** The time, split into units, as of the last tick or command. A countdown shows `startMs` less each whole `interval` that has passed. */
   readonly value: Accessor<TimerValue>;
   readonly running: Accessor<boolean>;
   /** Whether it stopped at a `pause`, so that `start` goes on from there. */
   readonly paused: Accessor<boolean>;
   /** How far `value` is from `startMs` to `targetMs`, 0 to 1. 0 for a stopwatch with no `targetMs`. */
   readonly progress: Accessor<number>;
-  /** Goes on from the time shown, or from `startMs` once it has completed. Does nothing while it runs. */
+  /** Goes on from the time it was paused at, or from `startMs` before its first run and once it has completed. Does nothing while it runs. */
   readonly start: () => void;
   readonly pause: () => void;
   /** The same as `start`. */
@@ -62,6 +62,13 @@ export type TimerController = {
 
 const longestTimeout = 2_147_483_647;
 
+const mostATimeoutIsEarly = 4;
+
+function timeOfATimeout(due: number): number {
+  const now = Date.now();
+  return now < due && due - now <= mostATimeoutIsEarly ? due : now;
+}
+
 const finite = (value: number | undefined) => (Number.isFinite(value) ? value : undefined);
 
 function settingsOf(options: TimerOptions): TimerSettings {
@@ -70,7 +77,9 @@ function settingsOf(options: TimerOptions): TimerSettings {
     countdown: access(options.countdown) ?? false,
     start: Math.max(0, finite(access(options.startMs)) ?? 0),
     target: finite(access(options.targetMs)),
-    interval: Number.isNaN(interval) ? 1000 : Math.min(longestTimeout, Math.max(1, interval)),
+    interval: Number.isNaN(interval)
+      ? 1000
+      : Math.min(longestTimeout, Math.max(1, Math.round(interval))),
   };
 }
 
@@ -88,7 +97,8 @@ const sameSettings = (left: TimerSettings, right: TimerSettings) =>
  * On the server it shows `startMs` and does not run. The commands do nothing there and once the
  * owner is disposed. To start it as it is created, set `autoStart`: Solid refuses a write such as
  * `start` in a component's body. A command called in an event handler shows after the handler, as
- * every write does in Solid.
+ * every write does in Solid. A handler that changes an option and then calls `start` calls `flush`
+ * from `solid-js` between the two, because the change stops the timer.
  *
  * ```tsx
  * const timer = createTimer({ countdown: true, startMs: 60_000 });
@@ -111,21 +121,21 @@ export function createTimer(options: TimerOptions = {}): TimerController {
   });
 
   const take = (step: TimerStep, current: TimerSettings) => {
-    const now = Date.now();
     let before = idleTimer(current);
     let after = before;
     setHeld((staged) => {
       before = staged ?? before;
-      after = step(before, now, current);
+      const due = step === ticked && before.phase === "running" ? before.due : undefined;
+      after = step(before, due === undefined ? Date.now() : timeOfATimeout(due), current);
       return after;
     });
     if (after === before) return;
     clearTimeout(page.tick);
     if (after.phase === "running") {
-      page.tick = setTimeout(() => act(ticked), Math.max(0, after.due - now));
+      page.tick = setTimeout(() => act(ticked), Math.max(0, after.due - Date.now()));
     }
     if (step === ticked) untrack(() => options.onTick?.(getTimerValue(after.shown)));
-    if (after.phase === "completed" && before.phase !== "completed") {
+    if (owner.live && after.phase === "completed" && before.phase !== "completed") {
       untrack(() => options.onComplete?.());
     }
   };

@@ -39,7 +39,7 @@ node scripts/run-skill-checks.ts verify-formal-timer-run
 ## Assumptions
 
 - TLC and Java as `scripts/formal/tlc.ts` pins them.
-- The model's clock takes whole steps and only goes forward. A timer fires at any instant from the one it is due.
+- The model's clock takes whole steps and only goes forward. A timer fires at any instant from the one it is due. A browser can run one a millisecond early, which `createTimer` takes as on time before the kernel sees it, and `createTimer.clock.early` in `packages/core/spec/createTimer.ts` holds.
 - One option changes at a time.
 
 ## What this does not check

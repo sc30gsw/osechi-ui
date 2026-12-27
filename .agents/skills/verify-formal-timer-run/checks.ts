@@ -45,8 +45,8 @@ export default skillChecks({
       edits: [
         {
           file: hook,
-          replace: '    if (after.phase === "completed" && before.phase !== "completed") {',
-          with: '    if (after.phase === "completed") {',
+          replace: '    if (owner.live && after.phase === "completed" && before.phase !== "completed") {',
+          with: '    if (owner.live && after.phase === "completed") {',
         },
       ],
       steps: [pageRun],

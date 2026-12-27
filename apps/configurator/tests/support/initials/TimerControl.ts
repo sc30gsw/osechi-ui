@@ -1,1 +1,1 @@
-export const TimerControl = { action: "start", children: "Start" };
+export const TimerControl = { action: "start", children: "Go" };

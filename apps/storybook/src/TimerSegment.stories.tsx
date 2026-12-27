@@ -28,6 +28,20 @@ export const Default: Story = {
   },
 };
 
+export const Days: Story = {
+  args: { type: "days" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("timer")).toHaveTextContent("01");
+  },
+};
+
+export const Milliseconds: Story = {
+  args: { type: "milliseconds" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("timer")).toHaveTextContent("005");
+  },
+};
+
 export const Pad: Story = {
   args: { pad: 1 },
   play: async ({ canvas }) => {

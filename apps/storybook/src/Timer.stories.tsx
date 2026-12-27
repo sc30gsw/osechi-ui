@@ -1,4 +1,4 @@
-import { Timer } from "@osechi/core";
+import { createTimer, Timer } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -20,6 +20,8 @@ export const Default: Story = {
   args: { autoStart: false },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("timer", { name: "Tea" })).toHaveTextContent("00:01:30");
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await expect(canvas.getByRole("timer")).toHaveTextContent("00:01:30");
   },
 };
 
@@ -85,5 +87,27 @@ export const WithControls: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Pause" }));
     await userEvent.click(canvas.getByRole("button", { name: "Reset" }));
     await waitFor(() => expect(seconds()).toHaveTextContent("30"));
+  },
+};
+
+export const WithController: Story = {
+  render: (args) => {
+    const timer = createTimer({ countdown: true, startMs: 5000 });
+    return (
+      <div>
+        <Timer {...args} controller={timer} />
+        <button type="button" onClick={() => (timer.running() ? timer.pause() : timer.start())}>
+          {timer.running() ? "Pause" : "Start"}
+        </button>
+      </div>
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("timer")).toHaveTextContent("00:00:05");
+    await userEvent.click(canvas.getByRole("button", { name: "Start" }));
+    await waitFor(() => expect(canvas.getByRole("timer")).toHaveTextContent("00:00:04"), {
+      timeout: 3000,
+    });
+    await userEvent.click(canvas.getByRole("button", { name: "Pause" }));
   },
 };

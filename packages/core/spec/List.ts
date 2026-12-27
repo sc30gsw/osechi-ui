@@ -563,7 +563,11 @@ export const listSpec: FunctionSpec<typeof reference> = {
       says: "a list that an item renders elsewhere on the page has no space above it",
       about: "prop spacing",
       fixture: listOf({ spacing: 10 }, [
-        itemOf({}, [unbuilt("Affix", {}, [listOf({ spacing: 4 }, [itemOf(), itemOf()])])]),
+        itemOf({}, [
+          unbuilt("Affix", { portalProps: { reuseTargetNode: false } }, [
+            listOf({ spacing: 4 }, [itemOf(), itemOf()]),
+          ]),
+        ]),
       ]),
       assert: ({ root }) => {
         const elsewhere = [...document.querySelectorAll("ul")].filter(

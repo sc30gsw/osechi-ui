@@ -521,17 +521,25 @@ export function declarationsIn(text: string): (readonly [property: string, value
   });
 }
 
-export function withoutImportantOn(property: string, text: string): string {
+export function rewrittenOn(
+  property: string,
+  text: string,
+  write: (value: string) => string,
+): string {
   let written = "";
   let at = 0;
   for (const group of groupsOf(scan(text).tokens).groups) {
     const [first, last] = [group[0], group.at(-1)];
-    const [name, value] = declarationOf(text, group) ?? [];
-    if (!first || !last || name?.toLowerCase() !== property) continue;
-    written += `${text.slice(at, first.start)}${property}:${value}`;
+    const declaration = declarationOf(text, group);
+    if (!first || !last || declaration?.[0].toLowerCase() !== property) continue;
+    written += `${text.slice(at, first.start)}${property}:${write(declaration[1])}`;
     at = last.end;
   }
   return written + text.slice(at);
+}
+
+export function withoutImportantOn(property: string, text: string): string {
+  return rewrittenOn(property, text, (value) => value);
 }
 
 export function isWritable(text: string): boolean {

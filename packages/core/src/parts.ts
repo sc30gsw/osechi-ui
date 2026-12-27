@@ -54,6 +54,7 @@ import {
 import { useTheme } from "#/src/theme-context.ts";
 import type { ContainerQueries, Used } from "#/src/query-container.ts";
 import {
+  hiddenOverDisplay,
   type VariableSource,
   type Resolver,
   type StyleProps,
@@ -391,7 +392,7 @@ export function createParts(
         ];
       },
       get style() {
-        const given = withConsumerStyle(
+        const styled = withConsumerStyle(
           inOrder([
             options?.keptStyle?.() ?? {},
             ...resolvers.map(({ resolved }) => resolved().properties),
@@ -400,6 +401,7 @@ export function createParts(
           styleOf(props.style, theme()),
           options?.winningStyle?.(),
         );
+        const given = hiddenOverDisplay(styled, rest);
         const hiddenByStyle = options?.hiddenByStyle?.() === true;
         if (!hiddenByStyle && !options?.hiddenByAttribute?.()) return given;
         const yielding = typeof given === "string" ? withoutImportantOn("display", given) : given;

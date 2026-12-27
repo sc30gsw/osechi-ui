@@ -58,10 +58,14 @@ const styles = stylex.create({
     boxShadow: { default: tokens["--osechi-shadow-xs"], "[data-active]": "none" },
     boxSizing: "border-box",
     color: { default: tokens["--osechi-color-text"], "[data-active]": primaryColors.contrast },
-    cursor: { default: "pointer", ":disabled": "not-allowed", "[data-disabled]": "not-allowed" },
+    cursor: {
+      default: tokens["--osechi-cursor-type"],
+      ":disabled": "not-allowed",
+      "[data-disabled]": "not-allowed",
+    },
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--time-grid-fz)",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     lineHeight: 1.5,
     minHeight: {
       default: "calc(1em * 20 / 7)",

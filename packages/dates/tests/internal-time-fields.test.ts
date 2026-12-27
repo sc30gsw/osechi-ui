@@ -129,6 +129,7 @@ test.each([
 test("pastes nothing for a text that does not hold every field shown", () => {
   expect(pastedTime("", pasting)).toBeNull();
   expect(pastedTime("18:30", pasting)).toBeNull();
+  expect(pastedTime("-1:30:00", pasting)).toBeNull();
   expect(pastedTime("9:30 AM", { ...pasting, withSeconds: false })).toBeNull();
 });
 

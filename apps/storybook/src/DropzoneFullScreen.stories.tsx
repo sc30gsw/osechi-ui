@@ -192,6 +192,15 @@ export const Loading: Story = {
   },
 };
 
+export const Uploading: Story = {
+  args: { progress: 40, progressProps: { color: "teal" } },
+  play: async ({ args }) => {
+    await expect(rootIn(coverOnThePage())).toHaveAttribute("data-uploading");
+    await dropOn(rootIn(coverOnThePage()), [photo]);
+    await expect(args.onDrop).not.toHaveBeenCalled();
+  },
+};
+
 export const InAPortal: Story = {
   args: { withinPortal: true, portalProps: { id: "drop-portal", reuseTargetNode: false } },
   play: async ({ canvasElement }) => {

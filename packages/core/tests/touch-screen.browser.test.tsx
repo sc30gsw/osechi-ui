@@ -8,7 +8,7 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Button, CloseButton, IconButton, PickerControl, TimeGrid, TimePicker, Toggle } =
+const { Button, CloseButton, IconButton, PickerControl, Switch, TimeGrid, TimePicker, Toggle } =
   await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
@@ -56,13 +56,29 @@ const buttons: readonly (readonly [name: string, view: () => JSX.Element])[] = [
   ],
 ];
 
+const pressables: readonly (readonly [
+  name: string,
+  view: () => JSX.Element,
+  drawn: string,
+  pressable: string,
+])[] = [
+  ...buttons.map(([name, view]) => [name, view, "button", "button"] as const),
+  ["Switch that is off", () => <Switch label="Wi-Fi" />, ".osechi-Switch-track", "input"],
+  [
+    "Switch that is on",
+    () => <Switch label="Wi-Fi" defaultChecked />,
+    ".osechi-Switch-track",
+    "input",
+  ],
+];
+
 const stylesOfThePage = () =>
   [...document.styleSheets]
     .flatMap((sheet) => [...sheet.cssRules])
     .map((rule) => rule.cssText)
     .join("\n");
 
-function mountedButton(view: () => JSX.Element) {
+function mounted(view: () => JSX.Element) {
   const host = document.createElement("div");
   document.body.append(host);
   const dispose = render(view, host);
@@ -70,16 +86,18 @@ function mountedButton(view: () => JSX.Element) {
     dispose();
     host.remove();
   });
-  return host.querySelector("button") as HTMLButtonElement;
+  return host;
 }
 
-test.for(buttons)(
+test.for(pressables)(
   "on a touch screen, a %s that keeps :hover after a tap looks as at rest, and it changes while it is pressed",
-  async ([, view]) => {
-    const button = mountedButton(view);
+  async ([, view, drawn, pressable]) => {
+    const host = mounted(view);
+    const drawnAlone = drawn === pressable ? host.querySelector(drawn)?.outerHTML : undefined;
     const { atRest, hovered, pressed } = await commands.looksOnATouchScreen(
-      `<!doctype html><style>${stylesOfThePage()}</style>${button.outerHTML}`,
-      "button",
+      `<!doctype html><style>${stylesOfThePage()}</style>${drawnAlone ?? host.innerHTML}`,
+      drawn,
+      pressable,
     );
 
     expect(hovered).toEqual({ ...atRest, isHovered: true });
@@ -93,7 +111,7 @@ test.for([
 ] satisfies typeof buttons)(
   "a %s has no tap highlight, and its text is not selected, by the prefixed property that Safari reads too",
   async ([, view]) => {
-    const root = mountedButton(view);
+    const root = mounted(view).querySelector("button") as HTMLButtonElement;
     const look = getComputedStyle(root);
     const sheets = Object.values(libraryStylesheets).map(async (url) =>
       (await fetch(url, { headers: { Accept: "text/css" } })).text(),

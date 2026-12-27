@@ -37,7 +37,7 @@ export function typedSpinValue(text: string, options: TypingOptions): TypedValue
   if (digits === "") return null;
   const max = typingMaxOf(options);
   const typed = typedNumber(digits, max);
-  const isTemporaryZero = options.allowTemporaryZero === true && typed === 0 && options.min > 0;
+  const isTemporaryZero = options.allowTemporaryZero === true && typed === 0;
   const value = isTemporaryZero ? 0 : within(typed, options.min, max);
   const hasEveryDigit = digits.length >= (options.maxDigits || Infinity);
   const isLastDigit = noDigitCanFollow(value, max) || text.startsWith("00");

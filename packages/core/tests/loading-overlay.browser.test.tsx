@@ -76,7 +76,7 @@ test("a fade shows over an opacity that style gives the root", async () => {
 });
 
 test.each(["loaderProps", "overlayProps"] as const)(
-  "an element in %s is created once at each show, its ref receives the one on the page, and a hide cleans it up",
+  "an element in %s is created once at each show, its ref receives the one on the page, and a hide that takes no time cleans it up",
   (prop) => {
     const received: HTMLElement[] = [];
     let cleaned = 0;
@@ -94,6 +94,7 @@ test.each(["loaderProps", "overlayProps"] as const)(
         () => (
           <LoadingOverlay
             visible={visible()}
+            transitionProps={{ duration: 0 }}
             loaderProps={
               prop === "loaderProps" ? { class: name(), children: <Content /> } : undefined
             }
@@ -149,6 +150,7 @@ function hideableContent(prop: "loaderProps" | "overlayProps", classOf: () => Ac
         <Loading>
           <LoadingOverlay
             visible={visible()}
+            transitionProps={{ duration: 0 }}
             loaderProps={prop === "loaderProps" ? given() : undefined}
             overlayProps={prop === "overlayProps" ? given() : undefined}
           />
@@ -161,7 +163,7 @@ function hideableContent(prop: "loaderProps" | "overlayProps", classOf: () => Ac
 }
 
 test.each(["loaderProps", "overlayProps"] as const)(
-  "a hide in the same tick as a change of %s creates its element no more and cleans it up",
+  "a hide that takes no time, in the same tick as a change of %s, creates its element no more and cleans it up",
   (prop) => {
     const [name, setName] = createSignal("first");
     const { count, container, hide } = hideableContent(prop, () => name);
@@ -175,7 +177,7 @@ test.each(["loaderProps", "overlayProps"] as const)(
 );
 
 test.each(["loaderProps", "overlayProps"] as const)(
-  "a hide while %s wait for new data cleans its element up at once, and the data creates no other",
+  "a hide that takes no time while %s wait for new data cleans its element up at once, and the data creates no other",
   async (prop) => {
     const { promise, resolve } = Promise.withResolvers<string>();
     const [refetched, setRefetched] = createSignal(false);

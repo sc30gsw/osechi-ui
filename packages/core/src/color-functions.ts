@@ -161,16 +161,18 @@ function oklchToRgba(color: string): OsechiRgba | undefined {
   const l = between(shareOf(lightness, 1), 0, 1);
   const c = Math.max(0, shareOf(chroma, 0.4));
   const h = (degreesOf(hue) * Math.PI) / 180;
-  const [a, b] = [c * Math.cos(h), c * Math.sin(h)];
-  const long = (l + 0.396_337_777_4 * a + 0.215_803_757_3 * b) ** 3;
-  const medium = (l - 0.105_561_345_8 * a - 0.063_854_172_8 * b) ** 3;
-  const short = (l - 0.089_484_177_5 * a - 1.291_485_548 * b) ** 3;
-  return {
-    r: encodedChannel(4.076_741_662_1 * long - 3.307_711_591_3 * medium + 0.230_969_929_2 * short),
-    g: encodedChannel(-1.268_438_004_6 * long + 2.609_757_401_1 * medium - 0.341_319_396_5 * short),
-    b: encodedChannel(-0.004_196_086_3 * long - 0.703_418_614_7 * medium + 1.707_614_701 * short),
-    a: between(shareOf(alpha, 1), 0, 1),
-  };
+  const [redGreen, blueYellow] = [c * Math.cos(h), c * Math.sin(h)];
+  const long = (l + 0.396_337_777_4 * redGreen + 0.215_803_757_3 * blueYellow) ** 3;
+  const medium = (l - 0.105_561_345_8 * redGreen - 0.063_854_172_8 * blueYellow) ** 3;
+  const short = (l - 0.089_484_177_5 * redGreen - 1.291_485_548 * blueYellow) ** 3;
+  const channels = [
+    4.076_741_662_1 * long - 3.307_711_591_3 * medium + 0.230_969_929_2 * short,
+    -1.268_438_004_6 * long + 2.609_757_401_1 * medium - 0.341_319_396_5 * short,
+    -0.004_196_086_3 * long - 0.703_418_614_7 * medium + 1.707_614_701 * short,
+  ];
+  if (!channels.every(Number.isFinite)) return undefined;
+  const [r = 0, g = 0, b = 0] = channels.map(encodedChannel);
+  return { r, g, b, a: between(shareOf(alpha, 1), 0, 1) };
 }
 
 /**
@@ -266,7 +268,7 @@ function linear(channel: number): number {
 }
 
 /**
- * The relative luminance from 0 to 1 of a colour that `toRgba` reads, from the channels of an `hsl()` or `oklch()` colour before `toRgba` rounds them, as the browser takes them.
+ * The relative luminance from 0 to 1 of a colour that `toRgba` reads, from the channels of an `hsl()` or `oklch()` colour before `toRgba` rounds them.
  * @public
  */
 export function luminance(color: string): number {

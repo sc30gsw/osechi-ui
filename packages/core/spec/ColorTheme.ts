@@ -301,7 +301,7 @@ export const colorThemeSpec: FunctionSpec<typeof reference> = {
     },
     functionEntry({
       id: "ColorTheme.parseThemeColor.oklch",
-      says: "parseThemeColor's isLight measures the luminance of an oklch() colour, so it agrees with the text getContrastColor gives",
+      says: "parseThemeColor's isLight measures the luminance of an oklch() colour in sRGB, so it agrees with the text getContrastColor gives",
       about: "export parseThemeColor",
       assert: ({ container, exports }) => {
         const parseThemeColor = exportedFunction(exports, "parseThemeColor");

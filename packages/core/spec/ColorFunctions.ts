@@ -293,6 +293,7 @@ export const colorFunctionsSpec: FunctionSpec<typeof reference> = {
           "oklch(50% 0)",
           "oklch(50%, 0, 0)",
           "oklch(calc(1 / 2) 0 0)",
+          "oklch(0.5 1e999 0)",
           "hwb(0 0% 0%)",
           "var(--tone)",
           "",

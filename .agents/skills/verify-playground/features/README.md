@@ -19,6 +19,7 @@ This directory is the maintained source for verifying what a user and a consumer
 - `packages/carousel/src`
 - `packages/core/build-pipeline.mjs`
 - `packages/core/src`
+- `packages/data-grid/src`
 - `packages/dates/src`
 - `packages/form/src`
 - `packages/modals/src`
@@ -84,6 +85,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [CopyButton](./copy-button.md)
 - [Core hooks](./core-hooks.md)
 - [CSS variables resolver](./css-variables.md)
+- [Data grid](./data-grid.md)
 - [Date functions](./date-functions.md)
 - [MonthsList, QuartersList and YearsList](./date-lists.md)
 - [Day](./day.md)

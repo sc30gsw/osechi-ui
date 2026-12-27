@@ -18,7 +18,7 @@ import { baseNamed } from "#/scripts/pull-request-check/base.ts";
 import type { Execute, FailedOnBase } from "#/scripts/pull-request-check/execute.ts";
 import { storySpec } from "#/scripts/fails-first.ts";
 import { keptFor, storyRecordsOf } from "#/scripts/pull-request-check/kept.ts";
-import type { CheckId } from "#/scripts/pull-request-check/plan.ts";
+import type { Check, CheckId } from "#/scripts/pull-request-check/plan.ts";
 import type { PullRequestRecord } from "#/scripts/pull-request-check/record.ts";
 import { summaryParts } from "#/scripts/upload-summary.ts";
 import { recordsOfStoryFile } from "#/scripts/repository.ts";
@@ -274,6 +274,62 @@ describe("the check of a pull request", () => {
         "packages/sample/tests/passes-it-on.test.ts",
         "packages/sample/tests/this-part.test.ts",
       ]);
+    },
+  );
+
+  test(
+    "the tests that play every component leave out the components that no changed file reaches, and leave out none when a changed file is shared or explains no component",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const core = "packages/core";
+      const contract = `${core}/tests/component-contract.test.tsx`;
+      const files = {
+        [`${core}/package.json`]: JSON.stringify({
+          name: "@scratch/parts",
+          imports: { "#/*": "./*" },
+        }),
+        [`${core}/src/index.ts`]: `export { Alone } from "#/src/Alone.tsx";`,
+        [`${core}/src/Alone.tsx`]: "export const Alone = 1;",
+        [`${core}/src/Inner.tsx`]: `import "#/src/size.ts";`,
+        [`${core}/src/Outer.tsx`]: "export const Outer = 1;",
+        [`${core}/src/Unused.tsx`]: `import "#/src/size.ts";`,
+        [`${core}/src/size.ts`]: "export const size = 1;",
+        [`${core}/src/unread.ts`]: "export const unread = 1;",
+        [`${core}/tests/fixtures/Inner.ts`]: `export const rows = { Inner: { within: "Outer" } };`,
+        [`${core}/tests/fixtures.ts`]: `import.meta.glob("./fixtures/*.ts", { eager: true });`,
+        [contract]: `import "#/tests/fixtures.ts";\nread("packages/*/dist/index.js");`,
+      };
+      commitOnBase("main", "origin", files);
+      git("merge", "--quiet", "main");
+      const start = git("rev-parse", "HEAD");
+      const leftOutBy = async (...changed: (keyof typeof files)[]) => {
+        git(
+          "switch",
+          "--quiet",
+          "--create",
+          `change-${changed.join("-").replaceAll(/\W/g, "-")}`,
+          start,
+        );
+        commit(Object.fromEntries(changed.map((file) => [file, `${files[file]}\nvoid 0;`])));
+        let checked: Check | undefined;
+        await related("main", (check) => {
+          if (check.id === "related tests") checked = check;
+          return executing().execute(check);
+        });
+        expect(checked?.files).toContain(contract);
+        return checked?.unreachedComponents;
+      };
+      expect(await leftOutBy(`${core}/src/Alone.tsx`)).toEqual(["Inner", "Outer", "Unused"]);
+      expect(await leftOutBy(`${core}/src/Outer.tsx`)).toEqual(["Alone", "Unused"]);
+      expect(await leftOutBy(`${core}/src/size.ts`)).toEqual(["Alone"]);
+      expect(await leftOutBy(`${core}/tests/fixtures/Inner.ts`)).toEqual(["Alone", "Unused"]);
+      expect(await leftOutBy(`${core}/tests/fixtures.ts`)).toBeUndefined();
+      expect(await leftOutBy(`${core}/src/index.ts`)).toBeUndefined();
+      expect(await leftOutBy(`${core}/src/Alone.tsx`, `${core}/src/unread.ts`)).toBeUndefined();
+      const again = await relatedFiles();
+      expect(again).not.toContain(contract);
+      await leftOutBy(`${core}/src/Outer.tsx`, `${core}/src/Alone.tsx`);
+      expect(await relatedFiles()).toEqual([contract]);
     },
   );
 

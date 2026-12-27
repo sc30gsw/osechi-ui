@@ -8,6 +8,7 @@ import { git, gitRun } from "#/scripts/git.ts";
 import { pinnedPnpmOf } from "#/scripts/package-manager.ts";
 import { cachedBuildArguments, inTheCacheKey, removeBuildOutputs } from "#/scripts/cached-build.ts";
 import { observedTestsVariable, parseObservedTests } from "#/scripts/observed-tests-reporter.ts";
+import { unreachedComponentsVariable } from "#/scripts/repository.ts";
 import type { Observed, Run, RunEnd } from "#/scripts/skill-checks.ts";
 import { narrowedProjects, testFilesOf, type ProjectScope } from "#/scripts/vitest-projects.ts";
 
@@ -25,7 +26,10 @@ const e2eOutput = join(".e2e", "skill-check");
 export function cleanEnvironment(seed?: number): NodeJS.ProcessEnv {
   const entries = Object.entries(process.env).filter(
     ([key]) =>
-      !key.startsWith("GIT_") && key !== "OSECHI_PACKAGES_BUILT" && key !== "OSECHI_PROPERTY_SEED",
+      !key.startsWith("GIT_") &&
+      key !== "OSECHI_PACKAGES_BUILT" &&
+      key !== "OSECHI_PROPERTY_SEED" &&
+      key !== unreachedComponentsVariable,
   );
   const env: NodeJS.ProcessEnv = Object.fromEntries(entries);
   if (seed !== undefined) {

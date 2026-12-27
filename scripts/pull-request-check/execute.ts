@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import { storySpec } from "#/scripts/fails-first.ts";
 import { git } from "#/scripts/git.ts";
-import { keptStoryRecords } from "#/scripts/repository.ts";
+import { keptStoryRecords, unreachedComponentsVariable } from "#/scripts/repository.ts";
 import type { Run } from "#/scripts/skill-checks.ts";
 import {
   cleanEnvironment,
@@ -84,6 +84,9 @@ export function executeIn(root: string, base: string, storyRecords?: string): Ex
         ...(storyRecords === undefined || check.id !== "story spec"
           ? {}
           : { [keptStoryRecords]: storyRecords }),
+        ...(check.unreachedComponents === undefined
+          ? {}
+          : { [unreachedComponentsVariable]: check.unreachedComponents.join(" ") }),
       },
       root,
     );

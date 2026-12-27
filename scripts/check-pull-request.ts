@@ -27,7 +27,8 @@ import {
   repeatsOnSource,
   sharedIn,
 } from "#/scripts/pull-request-check/plan.ts";
-import { factsOf } from "#/scripts/pull-request-check/reads.ts";
+import { isPlayedByComponent } from "#/scripts/pull-request-check/components.ts";
+import { factsOf, unreachedIn } from "#/scripts/pull-request-check/reads.ts";
 import {
   type Checkout,
   dirtyProblems,
@@ -67,7 +68,19 @@ function planFrom(cwd: string, branchedAt: string) {
   const facts = factsOf(cwd, branchedAt, changed);
   for (const { file, reached } of sharedIn(facts))
     say(`shared code: ${reached.length} of ${facts.parts.size} public modules read ${file}.`);
-  return { changed, plan: checksFor(facts) };
+  const checks = checksFor(facts);
+  const plays = checks.some(
+    ({ id, files }) => id === "related tests" && files.some((file) => isPlayedByComponent(file)),
+  );
+  const unreachedComponents = plays ? unreachedIn(cwd, branchedAt, changed) : [];
+  if (unreachedComponents.length === 0) return { changed, plan: checks };
+  say(`related tests: ${unreachedComponents.length} components are not reached.`);
+  return {
+    changed,
+    plan: checks.map((check) =>
+      check.id === "related tests" ? { ...check, unreachedComponents } : check,
+    ),
+  };
 }
 
 function stillPassed(cwd: string, earlier: Earlier, head: string): PassedFiles {
@@ -105,7 +118,12 @@ function reusing(execute: Execute, cwd: string): Execute {
     if (narrowed.has(check.id) && isUnchanged()) {
       passed = {
         ...passed,
-        [check.id]: [...kept, ...filesPassedIn({ ...ended, check: { ...check, files } })],
+        [check.id]: [
+          ...kept,
+          ...filesPassedIn({ ...ended, check: { ...check, files } }).filter(
+            (file) => check.unreachedComponents === undefined || !isPlayedByComponent(file),
+          ),
+        ],
       };
       keepPassed(cwd, head, passed);
     }

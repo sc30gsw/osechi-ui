@@ -6,6 +6,7 @@ import { sectionReachOf } from "#/scripts/section-reach.ts";
 import { gitRun } from "#/scripts/git.ts";
 import { fileNamedBy, posix } from "#/scripts/subpath.ts";
 import { descendants, parseText, ts } from "#/scripts/syntax.ts";
+import { isCase, unreachedComponents } from "#/scripts/pull-request-check/components.ts";
 import type { Facts } from "#/scripts/pull-request-check/plan.ts";
 
 type Target = { readonly file: string; readonly names: readonly string[] | "all" };
@@ -37,6 +38,7 @@ const builtModule = /^(packages\/[^/]+)\/dist\/(.+?)\.jsx?$/;
 const librarySource = /^(packages\/[^/]+)\/src\//;
 const storyFile = /^apps\/storybook\/src\/(\w+)\.stories\.tsx$/;
 const scenes = "apps/configurator/scenes";
+const componentModule = /^packages\/[^/]+\/src\/([A-Z]\w*)\.tsx$/;
 const globImport = /\bimport\.meta\.glob(?:<[^(]*>)?\(\s*["']([^"']+)["']/g;
 const libraryEntry = /^packages\/[^/]+\/src\/index\.ts$/;
 const namedFile = /["'`]([^"'`\s${}\\]+\.[A-Za-z][A-Za-z0-9]*)["'`]/g;
@@ -242,6 +244,20 @@ function importGraphOf(
   };
 
   return {
+    textOf,
+    components: new Map(
+      [...library].flatMap((it) => {
+        const [, name] = componentModule.exec(it) ?? [];
+        return name === undefined ? [] : [[name, it] as const];
+      }),
+    ),
+    besideTheCases(entry: string): ReadonlySet<string> {
+      const reached = new Set([entry]);
+      for (const file of reached)
+        for (const next of [...importsOf(file), ...globbedBy(file), ...namedBy(file)])
+          if (!isCase(next) && !runnerSettings.test(next)) reached.add(next);
+      return reached;
+    },
     closureOf(entry: string): ReadonlySet<string> {
       const text = codeOf(entry);
       const listed = filesListedIn(text, root);
@@ -341,6 +357,35 @@ function onlyGainsLines(root: string, base: string, file: string): boolean {
   });
 }
 
+function readByEveryTestIn(root: string, base: string, changed: readonly string[]): string[] {
+  return [...everyRunReads, testSettings, ...setupsAt(root)].filter(
+    (file) => !(gainsOnly.has(file) && changed.includes(file) && onlyGainsLines(root, base, file)),
+  );
+}
+
+export function unreachedIn(
+  root: string,
+  base: string,
+  changed: readonly string[],
+): readonly string[] {
+  const readByAll = readByEveryTestIn(root, base, changed);
+  if (changed.some((file) => readByAll.includes(file))) return [];
+  const graph = importGraphOf(root, changed);
+  const graphWithTypes = importGraphOf(root, changed, "and of types");
+  const cases = globSync(
+    [
+      "packages/core/{tests/fixtures,spec/registry}/*.ts",
+      `${scenes}/*.tsx`,
+      "apps/configurator/tests/support/initials/*.ts",
+    ],
+    { cwd: root },
+  ).map(posix);
+  return unreachedComponents(
+    { ...graph, closureWithTypesOf: (file) => graphWithTypes.closureOf(file), cases },
+    changed,
+  );
+}
+
 export function factsOf(root: string, base: string, changed: readonly string[]): Facts {
   const graph = importGraphOf(root, changed);
   const graphWithTypes = importGraphOf(root, changed, "and of types");
@@ -353,10 +398,7 @@ export function factsOf(root: string, base: string, changed: readonly string[]):
   const storybookSetup = globSync(storybookSetupFiles, { cwd: root }).map(posix);
   return {
     changed,
-    readByEveryTest: [...everyRunReads, testSettings, ...setupsAt(root)].filter(
-      (file) =>
-        !(gainsOnly.has(file) && changed.includes(file) && onlyGainsLines(root, base, file)),
-    ),
+    readByEveryTest: readByEveryTestIn(root, base, changed),
     readByEveryStory: storybookSetup
       .flatMap((file) => [...graph.closureOf(file)])
       .filter((file) => !librarySource.test(file)),

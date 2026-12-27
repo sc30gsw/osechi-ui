@@ -104,7 +104,7 @@ const styles = stylex.create({
     WebkitTapHighlightColor: "transparent",
     appearance: "none",
     backgroundColor: {
-      default: `color-mix(in oklab, ${tokens["--osechi-color-default"]} var(--input-grey, 0%), ${tokens["--osechi-color-surface"]})`,
+      default: `color-mix(in oklch, ${tokens["--osechi-color-default"]} var(--input-grey, 0%), ${tokens["--osechi-color-surface"]})`,
       [unstyled]: "transparent",
       [`${notInUse}:not(${unstyled})`]: {
         default: null,

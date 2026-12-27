@@ -117,3 +117,17 @@ test.for(cases)(
     host.remove();
   },
 );
+
+test("a field at rest has the background that the surface token gives, in the token's own notation", () => {
+  const host = document.createElement("div");
+  host.style.backgroundColor = "var(--osechi-color-surface)";
+  document.body.append(host);
+  const dispose = render(() => createComponent(library.Input, { "aria-label": "Email" }), host);
+  flush();
+  const field = host.querySelector("input") as HTMLInputElement;
+
+  expect(getComputedStyle(field).backgroundColor).toBe(getComputedStyle(host).backgroundColor);
+
+  dispose();
+  host.remove();
+});

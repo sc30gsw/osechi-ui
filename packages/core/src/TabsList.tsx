@@ -44,7 +44,7 @@ const styles = stylex.create({
     },
     backgroundColor: {
       default: "transparent",
-      [variant.pills]: tokens["--osechi-color-default"],
+      [variant.pills]: tokens["--osechi-color-fill"],
     },
     borderColor: {
       default: tokens["--osechi-color-border"],

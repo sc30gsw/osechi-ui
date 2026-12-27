@@ -15,7 +15,7 @@ Every computed value the library is held to against the reference's literal is h
 
 Only the entry sets its scheme. The host carries it as the library's colour-scheme attribute, and a provider in the fixture gets it as `forceColorScheme`. The type of a look fixture refuses a colour-scheme prop on its provider.
 
-Before anything mounts, the runner reads the entry's value. A value that names a custom property in any case, that the engine does not take for the property, or that computes otherwise in two contexts of different font, colour and size is a `SpecError`, whatever the entry's status. An entry that `holds` then computes, in its state and scheme, what the engine computes for its value: a colour painted over opaque white and over opaque black within 2 of 255 on each channel, and any other property as the same text, as `lookProperties` says. An entry of a variant fixture first requires the root to carry that `data-variant`, so a variant that is not built fails its whole grid as a missing attribute. After the entry the runner lets go of the pointer and the press, and restores the viewport and the motion it changed.
+Before anything mounts, the runner reads the entry's value. A value that names a custom property in any case, that the engine does not take for the property, or that computes otherwise in two contexts of different font, colour and size is a `SpecError`, whatever the entry's status. An entry that `holds` then computes, in its state and scheme, what the engine computes for its value: a colour painted over opaque white and over opaque black within 2 of 255 on each channel, a shadow as the same layers but for those that are fully transparent, and any other property as the same text, as `lookProperties` says. An entry of a variant fixture first requires the root to carry that `data-variant`, so a variant that is not built fails its whole grid as a missing attribute. After the entry the runner lets go of the pointer and the press, and restores the viewport and the motion it changed.
 
 A pending entry names the gap item that will make it hold and is pinned `differs`, its own property computing another value, or a missing export, part or attribute. Once it matches, it fails with `now holds: mark it holds`. `waiting` in `packages/core/spec/look/Button.ts` is a typed table of the cells of Button's variant grid that wait, each matched by its variant, state and property, any of which it may leave out.
 
@@ -31,10 +31,10 @@ A variant renders like another, a hover or a pressed state draws nothing, the da
 
 | Covered code | What the checks assume about it |
 | --- | --- |
-| `packages/core/spec/look` | The look entries, each exported under a name of its own, such as `buttonLook`, and `reference.ts`, the reference's literal values. |
+| `packages/core/spec/look` | The look entries, each exported under a name of its own, such as `buttonLook`, and `reference.ts`, the reference's literal values, with the release of the visual reference they were read from in `visualReferenceRelease`. |
 | `packages/core/spec/format.ts`: `describeLook`, `lookProperties`, `held`, `styledChild` | A look entry's type, its test name, the comparison of each property, and the rule. `styledChild` stands for the child of a component whose child takes a style accessor, as `Transition`'s does. |
 | `packages/core/spec/runner.ts`: `runLookSpecs`, `checkLook`, `expected`, `enter` | It enters each state the way a user does, waits for every CSS transition to finish, and compares the computed value with the one the engine computes for the entry's value before anything mounts. |
-| `packages/core/spec/computed.ts`: `sameColour` | The colour comparison on a canvas over white and over black. |
+| `packages/core/spec/computed.ts`: `sameColour`, `sameShadow` | The colour comparison on a canvas over white and over black, and the shadow comparison, which skips a layer that paints nothing. |
 | `packages/core/spec/commands.ts`: `specCommands` | The press held down and the reduced-motion emulation, through Playwright. |
 | `packages/core/spec/fixtures.ts`: `fixture`, `unbuilt`, `tabs`, `looks`, `button`, `unbuiltButton`, `group`, `testColours` | The fixtures and the look-entry builder. |
 | `packages/core/spec/registry.ts`: `lookSpecs`, `registry` | Every look spec the runner reads, merged from the rows of `packages/core/spec/registry`. |

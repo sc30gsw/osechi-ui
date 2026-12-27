@@ -24,15 +24,8 @@ export function Portal(rawProps: PortalProps): JSX.Element {
   const attemptMount = () => {
     setMountAttempts((attempts) => attempts + 1);
   };
-  const placement = createMemo(
-    () => {
-      const target = props.target || undefined;
-      return { target, shared: target === undefined && props.reuseTargetNode };
-    },
-    {
-      equals: (before, now) => before.target === now.target && before.shared === now.shared,
-    },
-  );
+  const target = createMemo(() => props.target || undefined);
+  const shared = createMemo(() => !props.target && props.reuseTargetNode);
 
   onSettled(attemptMount);
 
@@ -40,7 +33,7 @@ export function Portal(rawProps: PortalProps): JSX.Element {
     () =>
       mountAttempts() > 0
         ? mountFor(
-            placement(),
+            { target: target(), shared: shared() },
             untrack(() => ({ class: props.class, style: props.style, id: props.id })),
           )
         : undefined,

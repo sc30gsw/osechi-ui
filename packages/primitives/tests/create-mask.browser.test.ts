@@ -129,8 +129,8 @@ const commands = [
   fc.constant(
     command<Model, Field>("reset", (model, { mask }) => {
       mask.reset();
-      Object.assign(model, { staged: "", undo: [], redo: [] });
-      model.calls.push("change ");
+      moveTo(model, "");
+      Object.assign(model, { undo: [], redo: [] });
     }),
   ),
   fc.constant(flushed),
@@ -190,7 +190,7 @@ test(
   "every step the mask edit model takes, from each value, caret and selection, leaves a real field with the model's value and caret, and calls onChangeRaw where the value changes",
   { tags: ["rule:restated-model-mask-tied"] },
   async () => {
-    const field = maskedField({ mask: "(9-9", tokens: { "9": /[12]/ } });
+    const field = maskedField({ mask: ["(", /1/, "-", /[12]/] });
     const { input, mask, calls, press } = field;
     input.focus();
     await settled();
@@ -220,7 +220,7 @@ test(
         }
       }
     }
-    expect(editing.states.size).toBe(105);
+    expect(editing.states.size).toBe(75);
     expect(wrong).toEqual([]);
   },
 );

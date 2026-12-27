@@ -33,3 +33,18 @@ export function ToggleButtons<Name extends string>(props: {
     </Group>
   );
 }
+
+export function propsOf<Name extends string, Props extends object>(
+  setups: Readonly<Record<Name, Props>>,
+  has: (name: Name) => boolean,
+): Partial<Props> {
+  return Object.assign(
+    {},
+    ...namesOf(setups)
+      .filter(has)
+      .map((name) => setups[name]),
+  );
+}
+
+export const namesOf = <Name extends string>(setups: Readonly<Record<Name, unknown>>) =>
+  Object.keys(setups) as Name[];

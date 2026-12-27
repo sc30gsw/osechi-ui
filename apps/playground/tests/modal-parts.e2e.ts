@@ -3,6 +3,8 @@ import { expect } from "e2e";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
+import { inSection } from "#/tests/support/in-section.ts";
+import { settled } from "#/tests/support/settled.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 
 const test = base.extend(showsOnly("../src/sections/ModalPartsSection.tsx"));
@@ -58,5 +60,65 @@ describe("a modal built from its parts in a freshly hydrated page", () => {
       await caption(browser, component, `Close with ${way}: after (closed).`);
       await expect.poll(() => readout.textContent()).toBe("The app records the profile as closed.");
     }
+  });
+
+  test("each setting of Modal.Root and of Modal.Overlay changes the modal built from parts", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "modal-parts", component, [], "bottom");
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, "modal-parts");
+    const place = inSection(page, "modal-parts-portal");
+    const content = place.locator("[data-slot=dialog-content]");
+    const overlay = place.locator("[data-slot=dialog-backdrop]");
+    const isOpen = () => content.evaluate((node) => node.matches(":popover-open"));
+    const press = (button: string) =>
+      section.getByRole("button", { name: button, exact: true }).click();
+    const opens = async () => {
+      await press("Open profile");
+      await expect.poll(isOpen).toBe(true);
+      await settled(page);
+    };
+    const look = async () => ({
+      box: await content.evaluate((node) => {
+        const { top, width } = node.getBoundingClientRect();
+        return { top: Math.round(top), fills: width === document.documentElement.clientWidth };
+      }),
+      shadow: await content.evaluate((node) => getComputedStyle(node).boxShadow),
+      dim: await overlay.evaluate((node) => {
+        const { backgroundColor, backdropFilter } = getComputedStyle(node);
+        return `${backgroundColor} ${backdropFilter}`;
+      }),
+    });
+
+    await opens();
+    const before = await look();
+    await caption(browser, component, "Before: in the middle of the page, over a light dim layer.");
+    await page.keyboard.press("Escape");
+    await expect.poll(isOpen).toBe(false);
+
+    const looks = ["Below the top", "Large shadow", "Dark overlay", "Blurred overlay"];
+    for (const name of looks) await press(name);
+    await opens();
+    const after = await look();
+    await caption(browser, component, `${looks.join(", ")}: after (on).`);
+    expect(after.box.top).toBe(40);
+    expect(after.shadow).not.toBe(before.shadow);
+    expect(after.dim).not.toBe(before.dim);
+    await page.keyboard.press("Escape");
+    await expect.poll(isOpen).toBe(false);
+    for (const name of looks) await press(name);
+
+    await press("Full screen");
+    await press("Stays on Escape");
+    await opens();
+    await page.keyboard.press("Escape");
+    await settled(page);
+    await caption(browser, component, "Full screen, Stays on Escape: after (on).");
+    expect(await isOpen()).toBe(true);
+    expect((await look()).box.fills).toBe(true);
+    await place.getByRole("button", { name: "Close profile", exact: true }).click();
+    await expect.poll(isOpen).toBe(false);
   });
 });

@@ -4,6 +4,7 @@ import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { settled } from "#/tests/support/settled.ts";
 
 const name = "Popover";
 
@@ -137,5 +138,151 @@ describe("Popover in a freshly hydrated page", () => {
       await wrapper.locator("input").pressSequentially("a b");
       expect(await wrapper.locator("input").inputValue(), kind).toBe("a b");
     }
+  });
+
+  test("every look and every answer to a press or a key changes the Popover that has it", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "popover", name, ["[data-osechi-shared-portal-node]"]);
+    const page = playwrightPage(hydrated);
+    const card = inSection(page, "popover").getByTestId("popover-filter");
+    const target = card.getByRole("button", { name: "Filter the files", exact: true });
+    const dropdown = card.getByTestId("popover-filter-dropdown");
+    const field = dropdown.getByRole("textbox", { name: "Owner", exact: true });
+    const flip = (setting: string) =>
+      card.getByRole("button", { name: setting, exact: true }).click();
+    const opens = async () => {
+      await target.click();
+      await dropdown.waitFor();
+      await settled(page);
+    };
+    const closes = async () => {
+      await target.click();
+      await dropdown.waitFor({ state: "hidden" });
+    };
+    const isAwayBy = async () => {
+      const [on, panel] = await Promise.all([target.boundingBox(), dropdown.boundingBox()]);
+      if (on === null || panel === null) throw new Error("The target or the dropdown has no box.");
+      return {
+        down: Math.round(panel.y - on.y - on.height),
+        across: Math.round(panel.x + panel.width / 2 - on.x - on.width / 2),
+      };
+    };
+    const styleOf = (property: string) =>
+      dropdown.evaluate(
+        (element, key) => getComputedStyle(element).getPropertyValue(key),
+        property,
+      );
+    const arrowWidth = () =>
+      dropdown
+        .locator(".osechi-Popover-arrow")
+        .evaluate((element) => (element instanceof HTMLElement ? element.offsetWidth : 0));
+
+    await target.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    await opens();
+    await caption(browser, name, "Before: 8 pixels under the target, with a middle shadow.");
+    const near = await isAwayBy();
+    const shadow = await styleOf("box-shadow");
+    expect(near.down).toBe(8);
+    expect(await styleOf("z-index")).toBe("400");
+    expect(await card.getByTestId("popover-filter-side").textContent()).toBe("bottom");
+    await closes();
+
+    await flip("Moved both ways");
+    await flip("Large shadow");
+    await opens();
+    await caption(browser, name, "Moved both ways, Large shadow: after (on).");
+    const moved = await isAwayBy();
+    expect(moved.down).toBe(24);
+    expect(moved.across - near.across).toBe(40);
+    expect(await styleOf("box-shadow")).not.toBe(shadow);
+    await closes();
+    await flip("Moved both ways");
+    await flip("Large shadow");
+
+    const sideAtThePageEnd = async () => {
+      await target.evaluate((element) => element.scrollIntoView({ block: "end" }));
+      await opens();
+      const side = await dropdown.getAttribute("data-position");
+      expect(await card.getByTestId("popover-filter-side").textContent()).toBe(side);
+      return side;
+    };
+    expect(await sideAtThePageEnd()).toBe("top");
+    await caption(browser, name, "At the end of the page: before. It goes above the target.");
+    await closes();
+    await flip("Kept on its side");
+    expect(await sideAtThePageEnd()).toBe("bottom");
+    await caption(browser, name, "Kept on its side: after (on). It stays under the target.");
+    await closes();
+    await flip("Kept on its side");
+    await target.evaluate((element) => element.scrollIntoView({ block: "center" }));
+
+    await flip("Large round arrow");
+    await opens();
+    await caption(browser, name, "Large round arrow: after (on).");
+    expect(await arrowWidth()).toBe(20);
+    await closes();
+    await flip("Large round arrow");
+
+    await flip("Stays on a press outside");
+    await flip("Stays on Escape");
+    await opens();
+    await field.press("Escape");
+    await inSection(page, "popover").getByRole("heading", { name, exact: true }).click();
+    await settled(page);
+    await caption(
+      browser,
+      name,
+      "Stays on Escape, Stays on a press outside: after (on). Both leave it open.",
+    );
+    expect(await dropdown.isVisible()).toBe(true);
+    await closes();
+    await flip("Stays on a press outside");
+    await flip("Stays on Escape");
+
+    await flip("Without roles");
+    await opens();
+    await caption(browser, name, "Without roles: after (on). The dropdown is no dialog.");
+    expect(await dropdown.getAttribute("role")).toBe(null);
+    await closes();
+  });
+
+  test("a word that wraps has its dropdown beside one of its lines only while the app asks", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "popover", name, ["[data-osechi-shared-portal-node]"]);
+    const page = playwrightPage(hydrated);
+    const card = inSection(page, "popover").getByTestId("popover-word");
+    const word = card.locator("mark");
+    const dropdown = card.getByTestId("popover-word-dropdown");
+    const isAboveItsFirstLine = async () => {
+      const middle = await dropdown.evaluate((element) => {
+        const { left, width } = element.getBoundingClientRect();
+        return left + width / 2;
+      });
+      return word.evaluate((element, at) => {
+        const line = element.getClientRects()[0];
+        if (line === undefined) throw new Error("The word has no line.");
+        return Math.abs(line.left + line.width / 2 - at) < 2;
+      }, middle);
+    };
+    const shows = async () => {
+      await word.click();
+      await dropdown.waitFor();
+      await settled(page);
+    };
+
+    await shows();
+    await caption(browser, name, "Before: above the middle of all lines of the word.");
+    expect(await isAboveItsFirstLine()).toBe(false);
+    await word.click();
+    await dropdown.waitFor({ state: "hidden" });
+
+    await card.getByRole("button", { name: "Beside one line", exact: true }).click();
+    await shows();
+    await caption(browser, name, "Beside one line: after (on). Above the first line.");
+    expect(await isAboveItsFirstLine()).toBe(true);
   });
 });

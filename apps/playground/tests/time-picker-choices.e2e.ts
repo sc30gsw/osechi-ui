@@ -176,7 +176,7 @@ describe("the choices of the time pickers", () => {
     await caption(browser, topic, "After: these lists start at 23, lower and with a scroll bar.");
   });
 
-  test("the app moves the focus to each field, names it with a title and hears when the picker is entered and left", async ({
+  test("the app moves the focus to each field, gives it a title and hears when the picker is entered and left", async ({
     browser,
     hydrated,
   }) => {
@@ -202,7 +202,7 @@ describe("the choices of the time pickers", () => {
     await go("seconds").click();
     await page.keyboard.press("ArrowUp");
     await expect.poll(() => fieldsOf(picker)).toEqual(["09", "00", "30", "AM"]);
-    await go("seconds").evaluate((button) => (button as HTMLElement).focus());
+    await go("seconds").focus();
     await expect.poll(() => said.textContent()).toBe(timePickerReach.left);
     await caption(
       browser,

@@ -48,6 +48,13 @@ export const timePickerLook: LookSpec = [
     at,
     state: "focus-visible",
   }),
+  looks(
+    timePicker({ variant: "filled" }),
+    "border-top-color",
+    visualReference.light.accent,
+    undefined,
+    { at, state: "focus-visible" },
+  ),
   looks(timePicker({ disabled: true }), "opacity", statuses.disabledOpacity, undefined, { at }),
   ...rows.flatMap(({ fixture: shown, at: row }) => [
     ...Object.entries(rowLook).map(([property, value]) =>

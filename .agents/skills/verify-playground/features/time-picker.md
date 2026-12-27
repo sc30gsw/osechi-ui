@@ -24,7 +24,7 @@ Preconditions:
 - **Settings.** `apps/playground/tests/time-picker.e2e.ts` drives "the clock, the seconds, the limits and the states of a picker follow the app".
 - **Dropdown.** `apps/playground/tests/time-picker.e2e.ts` drives "a dropdown opens with the focus and gives the time by presses, from its lists or its presets".
 - **Form, duration and theme.** `apps/playground/tests/time-picker.e2e.ts` drives "a form sends the time, a duration passes 24 hours, and the app's theme sets the clock".
-- **Choices.** `apps/playground/tests/time-picker-choices.e2e.ts` drives "the app opens a dropdown with its own button, puts it above, and makes it as wide as the fields", "presets come from a range or in groups", "the steps, day periods, placeholders, pasted text and right section follow their props", "the lists run from the last time to the first, in the height and with the scroll bar that the app asks for" and "the app moves the focus to each field, names it with a title and hears when the picker is entered and left".
+- **Choices.** `apps/playground/tests/time-picker-choices.e2e.ts` drives "the app opens a dropdown with its own button, puts it above, and makes it as wide as the fields", "presets come from a range or in groups", "the steps, day periods, placeholders, pasted text and right section follow their props", "the lists run from the last time to the first, in the height and with the scroll bar that the app asks for" and "the app moves the focus to each field, gives it a title and hears when the picker is entered and left".
 
 ## Gotchas
 

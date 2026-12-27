@@ -41,13 +41,16 @@ const everySheet = /["'`]\.\/styles\.css["'`]\]/;
 const listsFiles = /\b(?:readdirSync|globSync)\(/;
 const sourceFolder = /["'`](?:packages\/[^"'`\s]*\/)?src(?:["'`]|\/[^"'`\s]*\*)/;
 const listsTrackedFiles = /\btrackedFiles\(\)/;
-const matchesSources = /\/\^packages\\\/\S*src\\\//;
 const walksItsFolder = /\breaddirSync\([^]*\brecursive: true/;
 const itsFolder = /new URL\("\.\/", import\.meta\.url\)/;
 const runsFixtures = /,\s*"fixtures"\)/;
 const importsEveryCheck = /\bimportChecks\(/;
 const packageFolder = /^(?:apps|packages)\/[^/]+/;
-const listedFiles = /["'`]((?:apps|packages)\/[^"'`\s]*\*[^"'`\s]*)["'`]/g;
+const listedFiles = /["'`](\.?[\w-]+\/[^"'`\s$]*\*[^"'`\s$]*)["'`]/g;
+const listedAnywhere = /\bglobSync\(\s*["'`](\*\*[^"'`\s$]*)["'`],\s*\{\s*cwd: repositoryRoot\b/g;
+const listsTheE2eTests = /\bglobSync\(\w+\.tests\b/;
+const e2eTests = "apps/**/*.e2e.ts";
+const chartSetup = /\.chart\.ts$/;
 const listedFolder = /\breaddirSync\(\s*["'`]([^"'`\s$*]+)["'`]/g;
 const builtModule = /^(packages\/[^/]+)\/dist\/(.+?)\.jsx?$/;
 const librarySource = /^(packages\/[^/]+)\/src\//;
@@ -63,7 +66,7 @@ const readable = new Set([".ts", ".tsx", ".mjs", ".js"]);
 const notTests = new Set(["node_modules", "dist", "fixtures", ".git"]);
 const testFiles = [
   "{tests,packages,apps}/**/*.test.{ts,tsx}",
-  "apps/**/*.e2e.ts",
+  e2eTests,
   "apps/storybook/src/**/*.stories.tsx",
 ];
 
@@ -163,11 +166,7 @@ function withoutQuotedCode(file: string, text: string): string {
 }
 
 function listsEverySource(text: string): boolean {
-  return (
-    everySheet.test(text) ||
-    (listsTrackedFiles.test(text) && matchesSources.test(text)) ||
-    (listsFiles.test(text) && sourceFolder.test(text))
-  );
+  return everySheet.test(text) || (listsFiles.test(text) && sourceFolder.test(text));
 }
 
 function importGraphOf(
@@ -186,16 +185,27 @@ function importGraphOf(
     ),
     ...deleted.filter((file) => patterns.some((pattern) => posixPath.matchesGlob(file, pattern))),
   ];
-  const filesListedIn = (text: string) =>
-    listsFiles.test(text)
-      ? filesMatching(
-          [
-            ...[...text.matchAll(listedFiles)].map(([, pattern = ""]) => pattern),
-            ...[...text.matchAll(listedFolder)].map(([, folder = ""]) => `${folder}/*.*`),
-          ],
-          notTests,
-        )
-      : [];
+  const filesListedIn = (entry: string, text: string): readonly string[] => {
+    const tracked = listsTrackedFiles.test(text) ? changed : [];
+    if (!listsFiles.test(text)) return tracked;
+    const [ownPackage] = packageFolder.exec(entry) ?? [];
+    const patterns = [...text.matchAll(listedFiles)].map(([, pattern = ""]) => pattern);
+    const besideCharts = patterns
+      .filter((pattern) => chartSetup.test(pattern))
+      .map((pattern) => `${posixPath.dirname(pattern)}/*.*`);
+    const listed = filesMatching(
+      [
+        ...patterns,
+        ...besideCharts,
+        ...(listsTheE2eTests.test(text) ? [e2eTests] : []),
+        ...(ownPackage === undefined ? [] : patterns.map((each) => `${ownPackage}/${each}`)),
+        ...[...text.matchAll(listedAnywhere)].map(([, pattern = ""]) => pattern),
+        ...[...text.matchAll(listedFolder)].map(([, folder = ""]) => `${folder}/*.*`),
+      ],
+      notTests,
+    );
+    return [...tracked, ...listed];
+  };
   const filesWalkedBy = (entry: string, text: string) =>
     walksItsFolder.test(text) && itsFolder.test(text)
       ? filesMatching([`${posixPath.dirname(entry)}/**/*.*`])
@@ -221,7 +231,10 @@ function importGraphOf(
   });
   const codeOf = memoized((file) => {
     const text = textOf(file);
-    return listsFiles.test(text) || text.includes("/dist") || everySheet.test(text)
+    return listsFiles.test(text) ||
+      listsTrackedFiles.test(text) ||
+      text.includes("/dist") ||
+      everySheet.test(text)
       ? withoutQuotedCode(file, text)
       : text;
   });
@@ -351,7 +364,7 @@ function importGraphOf(
     },
     closureOf(entry: string): ReadonlySet<string> {
       const text = codeOf(entry);
-      const listed = filesListedIn(text);
+      const listed = filesListedIn(entry, text);
       const ownScene = sceneOf(entry);
       const isAnotherScene = (file: string) =>
         storyFile.test(entry) && posixPath.dirname(file) === scenes && !ownScene.includes(file);

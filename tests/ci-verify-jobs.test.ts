@@ -97,15 +97,20 @@ function ciWith(
 }
 
 test(
-  "the static job runs vp check --deny-warnings of verify only inside the pre-commit hook's script, so without that step no job runs it",
+  "the static job runs vp check --deny-warnings and vp run lint:solid of verify only inside the pre-commit hook's script, so without that step no job runs them",
   { tags: ["rule:pull-request-push-main"] },
   () => {
     const withoutTheHook = ciWith((_, job) => {
       job.steps = (job.steps ?? []).filter((step) => step.run?.trim() !== hookCommand);
     });
 
-    expect(problemsOf(withoutTheHook)).toContain(
-      `${ciWorkflow}: no job of ${ciWorkflow} runs vp check --deny-warnings, a command of verify.`,
+    expect(problemsOf(withoutTheHook)).toEqual(
+      expect.arrayContaining(
+        ["vp check --deny-warnings", "vp run lint:solid"].map(
+          (command) =>
+            `${ciWorkflow}: no job of ${ciWorkflow} runs ${command}, a command of verify.`,
+        ),
+      ),
     );
   },
 );

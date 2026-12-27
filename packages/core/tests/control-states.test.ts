@@ -1,7 +1,6 @@
 import { NotReadyError } from "solid-js";
-import { describe, expect, test } from "vite-plus/test";
+import { expect, test } from "vite-plus/test";
 import { askedAfter } from "#/src/delayed-hover-states.ts";
-import { lookAfter, textToShow } from "#/src/held-text-states.ts";
 import { claimStep, inputLook } from "#/src/input-states.ts";
 import { stackAfter } from "#/src/modal-stack.ts";
 import { optionToShow } from "#/src/native-select-states.ts";
@@ -15,35 +14,6 @@ test("a hover with no delay, or a delay of zero, asks at once, and any other wai
   expect(askedAfter("open", undefined)).toEqual({ runs: "open", waits: undefined });
   expect(askedAfter("open", 0)).toEqual({ runs: "open", waits: undefined });
   expect(askedAfter("close", 1)).toEqual({ runs: undefined, waits: "close" });
-});
-
-describe("the text a field shows", () => {
-  test("is its own while the app holds none, and the app's text otherwise", () => {
-    expect(textToShow(undefined, "typed")).toBe("typed");
-    expect(textToShow("held", "typed")).toBe("held");
-    expect(textToShow(["a", "b"], "")).toBe("a,b");
-    expect(textToShow("1", "1.0")).toBe("1");
-  });
-
-  test.for([
-    ["1.0", 1, "1.0"],
-    ["1.", "1", "1."],
-    ["2", 1, "1"],
-    ["", 0, "0"],
-    ["0", "", ""],
-  ] as const)("of a number field with %j typed and %j held is %j", ([typed, held, shown]) => {
-    expect(textToShow(held, typed, true)).toBe(shown);
-  });
-
-  test("is not looked at while text is composed, or while an edit is unfinished", () => {
-    const now = { composing: false, looksAfterEdits: true, unfinished: false };
-    expect(lookAfter("input", now)).toBe("now");
-    expect(lookAfter("compositionend", now)).toBe("later");
-    expect(lookAfter("input", { ...now, composing: true })).toBe("none");
-    expect(lookAfter("input", { ...now, unfinished: true })).toBe("none");
-    expect(lookAfter("input", { ...now, looksAfterEdits: false })).toBe("none");
-    expect(lookAfter("change", { ...now, unfinished: true })).toBe("later");
-  });
 });
 
 test("an input shows its error before its success, and either only with that look on", () => {

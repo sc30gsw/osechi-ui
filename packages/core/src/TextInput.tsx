@@ -37,12 +37,10 @@ export function TextInput(rawProps: TextInputProps) {
     own: { type: "text" },
     wraps: Object.keys(InputBase.classes),
   });
-  const ref = createAgentText("input", () => root.ref);
   return (
     <InputBase
       {...root}
-      ref={ref}
-      renderRoot={(control) => <input {...control} />}
+      renderRoot={(control) => createAgentText("input", <input {...control} />)}
       size={props.size}
       variant={props.variant}
     />

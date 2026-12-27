@@ -73,22 +73,20 @@ export function TimeInput(rawProps: TimeInputProps): JSX.Element {
     keep: ["withSeconds", "minTime", "maxTime", "type", "children"],
     wraps: Object.keys(InputBase.classes),
   });
-  const keepToTheLimits = (input: HTMLInputElement | HTMLTextAreaElement) => {
+  const keepToTheLimits = (input: HTMLInputElement) => {
     const limit = passedTimeLimit(input.value, props);
     if (limit === undefined) return;
     input.value = limit;
     input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
     input.dispatchEvent(new Event("change", { bubbles: true }));
   };
-  const ref = createAgentText("input", () => root.ref, keepToTheLimits);
   return (
     <InputBase
       {...root}
-      ref={ref}
       type="time"
       defaultValue={props.value ?? props.defaultValue}
       step={props.step ?? (props.withSeconds ? 1 : 60)}
-      renderRoot={(control) => <input {...control} />}
+      renderRoot={(control) => createAgentText("input", <input {...control} />, keepToTheLimits)}
       size={props.size}
       variant={props.variant}
       onBlur={(event) => {

@@ -323,7 +323,7 @@ type StyledByName = {
 
 type BoundSlot<P extends Primitive> = Bound<P> | BoundAtEachCall<P>;
 
-type SlotsWithoutProps<P extends Primitive> = {
+type SlotsThatNeedNoProps<P extends Primitive> = {
   [Slot in SlotName<P>]: object extends PropsOf<P, Slot> ? Slot : never;
 }[SlotName<P>];
 
@@ -332,7 +332,7 @@ export type Behaviour<P extends Primitive> = {
   present: <Slot extends SlotName<P>>(slot: Slot, props?: () => PropsOf<P, Slot>) => boolean;
   use: (feature: Feature<TypesOf<P>["api"]>) => void;
   subscribe: (listener: () => void) => () => void;
-  refOf: (slot: SlotsWithoutProps<P>) => (element: Element) => void;
+  refOf: (slot: SlotsThatNeedNoProps<P>) => (element: Element) => void;
   bind: <Root, Name extends string, Styled, Given extends readonly unknown[], Slots>(
     parts: StyledParts<Root, Name, Styled, Given> & RendersItsChildrenItself<Root>,
     slots: Slots & {

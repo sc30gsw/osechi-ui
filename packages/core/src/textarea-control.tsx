@@ -1,5 +1,6 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { omit } from "solid-js";
+import { createAgentText } from "#/src/create-agent-text.ts";
 import { createTextFit } from "#/src/create-text-fit.ts";
 import type { AnyProps } from "#/src/headless.ts";
 import { inOrder, type Style, withConsumerStyle } from "#/src/styles-api.ts";
@@ -52,7 +53,8 @@ export function TextareaControl(
       ]),
       props.control.style as Style | undefined,
     );
-  return (
+  return createAgentText(
+    "textarea",
     <textarea
       {...given}
       ref={[props.control.ref as JSX.Ref<HTMLTextAreaElement>, fit]}
@@ -62,6 +64,6 @@ export function TextareaControl(
       data-resizable={(props.resize ?? "none") === "none" ? undefined : ""}
     >
       {props.control.children as JSX.Element}
-    </textarea>
+    </textarea>,
   );
 }

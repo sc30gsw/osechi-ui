@@ -1,5 +1,5 @@
 import { createComponent, render } from "@solidjs/web";
-import { createSignal, flush, merge } from "solid-js";
+import { createSignal, flush, merge, Show } from "solid-js";
 import { afterEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 
@@ -36,6 +36,7 @@ type Heard = { readonly currentTarget: { readonly value: string } };
 
 type FieldProps = {
   readonly value?: string;
+  readonly inputWrapperOrder?: ("label" | "input")[];
   readonly defaultValue?: string;
   readonly disabled?: boolean;
   readonly readonly?: boolean;
@@ -109,6 +110,49 @@ for (const [kind, drawn] of fields) {
     });
   }
 
+  test(`an app that rewrites a ${kind}'s text on input hears its own text on change`, async () => {
+    const [held, setHeld] = createSignal("");
+    const heard: string[] = [];
+    const probe = await mount(() =>
+      drawn({
+        get value() {
+          return held();
+        },
+        onInput: (event) => setHeld(event.currentTarget.value.toUpperCase()),
+        onChange: (event) => heard.push(event.currentTarget.value),
+      }),
+    );
+    await probe.act("setValue", "two");
+    expect(heard).toEqual(["TWO"]);
+  });
+
+  test(`a ${kind} that is drawn again shows the text the app holds, not the text of the one before`, async () => {
+    const [order, setOrder] = createSignal<("label" | "input")[]>(["label", "input"]);
+    const [held, setHeld] = createSignal("");
+    const probe = await mount(() =>
+      drawn({
+        get inputWrapperOrder() {
+          return order();
+        },
+        get value() {
+          return held();
+        },
+        onInput: (event) => setHeld(event.currentTarget.value),
+      }),
+    );
+    await probe.act("setValue", "typed");
+    setOrder(["label"]);
+    setHeld("");
+    flush();
+    expect(probe.host.querySelector(kind)).toBeNull();
+    setOrder(["label", "input"]);
+    flush();
+    await expect.poll(() => probe.seen()?.value).toBe("");
+    expect(probe.host.querySelector(kind)?.value).toBe("");
+    expect((await probe.act("setValue", "again")).ok).toBe(true);
+    expect(probe.host.querySelector(kind)?.value).toBe("again");
+  });
+
   test(`an agent sees what a user types in a ${kind}, what code writes and what a reset brings back`, async () => {
     const probe = await mount(field({ defaultValue: "start" }));
     probe.control.value = "by code";
@@ -163,4 +207,42 @@ test("an agent never reads the text of a password, also one that turns visible",
   setType("text");
   flush();
   expect(JSON.stringify(probe.seen())).not.toContain("hunter2");
+});
+
+test("a ref that the app changes gets the input too", async () => {
+  const [second, setSecond] = createSignal(false);
+  const given: string[] = [];
+  const first = () => given.push("first");
+  const next = () => given.push("second");
+  await mount(() =>
+    createComponent(library.TextInput, {
+      label: "Name",
+      get ref() {
+        return second() ? next : first;
+      },
+    }),
+  );
+  setSecond(true);
+  flush();
+  expect(given).toEqual(["first", "second"]);
+});
+
+test("a field that the app takes away while an agent fills it sends nothing more", async () => {
+  const [shown, setShown] = createSignal(true);
+  const probe = await mount(() => (
+    <Show when={shown()}>
+      <library.TextInput
+        label="Name"
+        onInput={() => {
+          setShown(false);
+          flush();
+        }}
+      />
+    </Show>
+  ));
+  const heard: string[] = [];
+  probe.control.addEventListener("change", () => heard.push("change"));
+  await probe.act("setValue", "Bo");
+  expect(probe.host.querySelector("input")).toBeNull();
+  expect(heard).toEqual([]);
 });

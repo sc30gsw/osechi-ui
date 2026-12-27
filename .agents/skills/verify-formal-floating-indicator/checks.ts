@@ -1,0 +1,96 @@
+import { formalModels } from "#/scripts/formal-verification.ts";
+import { skillChecks } from "#/scripts/skill-checks.ts";
+
+const model = formalModels.floatingIndicator;
+const kernel = "packages/core/src/floating-indicator-states.ts";
+const controller = "packages/core/src/create-floating-indicator.ts";
+const differential = "tests/formal-floating-indicator-differential.test.ts";
+const page = "packages/core/tests/floating-indicator.browser.test.tsx";
+const replay =
+  "the floating indicator model takes, from each state it reaches, the steps that the kernel in packages/core/src/floating-indicator-states.ts gives for another target, a resize, another order, the end of a slide and an indicator that is shown";
+const firstPlace =
+  "it renders nothing without a target or a parent, and takes its first place without a slide or a call";
+const interrupted =
+  "a slide that another interrupts goes on from where it is and reports one end";
+const resized = "it follows a resize of its target and of its parent at once, with no call";
+
+const kernelRun = {
+  run: { tool: "vitest", files: [differential] },
+  expect: { fail: [{ file: differential, test: replay }] },
+} as const;
+const pageRun = (test: string) =>
+  ({
+    run: { tool: "vitest", files: [page] },
+    expect: { fail: [{ file: page, test }] },
+  }) as const;
+
+export default skillChecks({
+  run: [
+    { tool: "tlc", model },
+    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: [page] },
+  ],
+  breaks: [
+    {
+      name: "the first place is slid to",
+      why: "An indicator that comes in must not fly in from the corner of its parent.",
+      edits: [
+        {
+          file: kernel,
+          replace: "  if (last.place === undefined || place === undefined) return stillAt(place);",
+          with: "  if (place === undefined) return stillAt(place);\n  if (last.place === undefined) return { place, sliding: true };",
+        },
+      ],
+      steps: [kernelRun, pageRun(firstPlace)],
+    },
+    {
+      name: "a slide left behind ends the one under way",
+      why: "A slide that another one interrupts reports no end.",
+      edits: [
+        {
+          file: kernel,
+          replace: "  return now === slide ? stillAt(now.place) : now;",
+          with: "  return slide.sliding ? stillAt(now.place) : now;",
+        },
+      ],
+      steps: [kernelRun],
+    },
+    {
+      name: "a resize is slid to",
+      why: "The indicator must not trail a target that grows.",
+      edits: [
+        {
+          file: kernel,
+          replace: '  return cause === "box" || hidden ?',
+          with: "  return hidden ?",
+        },
+      ],
+      steps: [kernelRun, pageRun(resized)],
+    },
+    {
+      name: "a jump leaves the browser's transition running",
+      why: "The size and the place carry a transition, so a jump has to end the one a new place starts.",
+      edits: [{ file: controller, replace: "      else moveAtOnce(element);\n", with: "" }],
+      steps: [pageRun(resized)],
+    },
+    {
+      name: "the model has a slide left behind that ends the one under way",
+      why: "The model's rule that a slide left behind never ends must fail when it does.",
+      edits: [
+        {
+          file: model,
+          replace:
+            '  /\\ waits\' = waits \\ {"stale"}\n  /\\ UNCHANGED <<target, boxes, place, sliding, hidden, heard>>',
+          with: '  /\\ waits\' = waits \\ {"stale"}\n  /\\ sliding\' = FALSE\n  /\\ heard\' = IF sliding THEN "end" ELSE heard\n  /\\ UNCHANGED <<target, boxes, place, hidden>>',
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "tlc", model },
+          expect: { fail: [{ file: model, saying: "aSlideLeftBehindNeverEnds is violated" }] },
+        },
+        kernelRun,
+      ],
+    },
+  ],
+});

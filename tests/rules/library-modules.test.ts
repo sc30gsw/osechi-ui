@@ -385,6 +385,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the content's height as a panel opens, once Solid has mounted the content that the behaviour measured without",
   },
   {
+    file: "packages/core/src/floating-indicator-place.ts",
+    reason:
+      "it reads where the target of an indicator lies in its parent each time the target, its size, the order of the children, the direction or a transition around it changes, and makes the browser start the transitions of a jump so that it can cancel them",
+  },
+  {
     file: "packages/core/src/measured-style.ts",
     reason:
       "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",

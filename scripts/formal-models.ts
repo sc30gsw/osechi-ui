@@ -15,6 +15,7 @@ export const formalModels = {
   drag: "formal/press-drag/Drag.tla",
   dropzone: "formal/dropzone/Dropzone.tla",
   dropzoneFullScreen: "formal/dropzone/DropzoneFullScreen.tla",
+  floatingIndicator: "formal/floating-indicator/FloatingIndicator.tla",
   floatingWindow: "formal/press-drag/FloatingWindow.tla",
   focusReturn: "formal/focus/FocusReturn.tla",
   focusWithin: "formal/focus-within/FocusWithin.tla",

@@ -24,6 +24,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Divider`, with `DividerProps`
 - `Fieldset`, with `FieldsetProps`
 - `Flex`, with `FlexProps`
+- `FloatingIndicator`, with `FloatingIndicatorProps`
 - `Grid`, with `GridProps`, carries `Grid.Col`
 - `Group`, with `GroupProps`
 - `IconButton`, with `IconButtonProps`, carries `IconButton.Group`, `IconButton.GroupSection`

@@ -82,7 +82,9 @@ describe("a control with autofocus", () => {
         page.evaluate((mark) => document.documentElement.hasAttribute(mark), hydratedMark),
       )
       .toBe(true);
-    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
     expect(await focused.subject()).toBe(true);
     await page.unroute(clientScript);
     await focusOn(browser, autofocusSectionId, component);

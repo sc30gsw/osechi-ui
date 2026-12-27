@@ -109,13 +109,16 @@ export function createPickerSelection(
       calendar: CalendarController,
       level: CalendarLevel,
     ) => {
-      const type = untrack(() => props.type);
-      const dates = datesOf(type, value);
+      const dates = datesOf(
+        untrack(() => props.type),
+        value,
+        writePreset,
+      );
       const [firstDate = null] = [dates.value].flat();
       if (dates.type === "multiple" && firstDate === null) return;
       if (firstDate !== null) calendar.setDate(firstDate);
       calendar.setLevel(level);
-      take({ kind: "preset", selected: datesOf(type, value, writePreset) });
+      take({ kind: "preset", selected: dates });
     },
     marksOf: (date: DateStringValue) => {
       const { autofocus, ...marks } = dateMarks(selection(), date, period);

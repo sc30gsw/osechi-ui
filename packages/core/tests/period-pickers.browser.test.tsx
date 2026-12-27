@@ -39,6 +39,7 @@ type Given = {
   readonly value?: unknown;
   readonly defaultValue?: unknown;
   readonly onChange?: (value: unknown) => void;
+  readonly onDateChange?: (date: unknown) => void;
   readonly allowDeselect?: boolean;
   readonly allowSingleDateInRange?: boolean;
   readonly presets?: unknown;
@@ -154,10 +155,12 @@ test.each(pickers)(
   "$name shows the page of a preset and selects it",
   async ({ draw, elsewhere }) => {
     const onChange = vi.fn();
+    const onDateChange = vi.fn();
     using page = mounted(() =>
-      draw({ onChange, presets: [{ label: "Later", value: elsewhere.date }] }),
+      draw({ onChange, onDateChange, presets: [{ label: "Later", value: elsewhere.date }] }),
     );
     await page.press("Later");
+    expect(onDateChange).toHaveBeenLastCalledWith(elsewhere.asked);
     expect(onChange).toHaveBeenLastCalledWith(elsewhere.asked);
     expect(page.label()).toBe(elsewhere.label);
     expect(page.marked("selected")).toEqual([elsewhere.name]);

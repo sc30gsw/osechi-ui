@@ -94,8 +94,8 @@ test(
       "opened' = [n \\in Members |-> n = m]",
       "opened' = [opened EXCEPT ![m] = TRUE]",
     );
-    const closesNone: typeof groupAfterOpen = (group, opened) => ({
-      ...groupAfterOpen(group, opened),
+    const closesNone: typeof groupAfterOpen = (group, opened, afterItsDelay) => ({
+      ...groupAfterOpen(group, opened, afterItsDelay),
       closes: [],
     });
 

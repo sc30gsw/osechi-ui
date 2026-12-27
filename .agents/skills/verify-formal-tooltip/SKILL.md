@@ -18,7 +18,7 @@ In a `Tooltip.Group` at most one tooltip that keeps its own state is shown. The 
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/tooltip-states.ts`: `tooltipAfter`, `tooltipEvents` | The pure kernel: whether a request shows or hides the tooltip, starts a wait, or keeps a move and the focus from showing it. |
-| `packages/core/src/tooltip-group-states.ts` | The pure kernel of the group: which tooltip is shown, which one closes for it, and whether the group is warm. |
+| `packages/core/src/tooltip-group-states.ts` | The pure kernel of the group: which tooltip is shown, which ones close or stop waiting for it, and whether the group is warm. |
 | `packages/core/src/tooltip-base.ts`, `packages/core/src/tooltip-hover.ts`, `packages/core/src/tooltip-focus.ts`, `packages/core/src/tooltip-press.ts`, `packages/core/src/tooltip-group.tsx` | The code that calls the kernels, which the browser replay drives through `Tooltip` and `Tooltip.Group`. |
 | `formal/tooltip`, `formal/tooltip-group` | The two models with their `.cfg`, chart setup and view. |
 | `tests/formal-tooltip-differential.test.ts`, `tests/support/formal-tooltip-successors.ts` | The kernel replay, and the number of states pinned, 2624 and 92. |
@@ -48,5 +48,6 @@ node scripts/run-skill-checks.ts verify-formal-tooltip
 
 - The way between the target and the tooltip that stays open for the pointer, a touch, a target given by `target` and the transitions, which `packages/core/tests/tooltip.browser.test.tsx` holds.
 - Focus on a member of a group right after Escape: the group model lets it show again, and its replay takes the focus away first.
+- Targets of a group inside each other: the group model has the pointer on one target at a time. `packages/core/tests/tooltip-group.browser.test.tsx` holds them.
 - A member of a group that its app controls or disables. A controlled one is shown beside another when its app says so.
 - `Tooltip.Floating`, which `packages/core/tests/tooltip-floating.browser.test.tsx` holds.

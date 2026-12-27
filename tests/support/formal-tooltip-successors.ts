@@ -105,7 +105,7 @@ export function tooltipGroupSuccessors(vars: Vars, afterOpen = groupAfterOpen): 
   const current = stringIn(vars.current, where);
   const group: TooltipGroupState<string> = {
     current: current === none ? undefined : current,
-    waiting: groupMembers.find((member) => waits[member] === "open"),
+    waiting: groupMembers.filter((member) => waits[member] === "open"),
     warm: booleanIn(vars.warm, where),
   };
   const settings: TooltipSettings = {
@@ -127,7 +127,7 @@ export function tooltipGroupSuccessors(vars: Vars, afterOpen = groupAfterOpen): 
     const states = new Map([[member, next]]);
     let after = group;
     if (next.opened) {
-      const taken = afterOpen(group, member);
+      const taken = afterOpen(group, member, ask === "delay-ends");
       after = taken.group;
       for (const other of taken.closes) {
         states.set(other, tooltipAfter("group-moves-on", stateOf(other), settings));

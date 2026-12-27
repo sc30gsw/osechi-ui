@@ -1,25 +1,26 @@
 export type TooltipGroupState<Member> = {
   readonly current: Member | undefined;
-  readonly waiting: Member | undefined;
+  readonly waiting: readonly Member[];
   readonly warm: boolean;
 };
 
 export function groupAfterWait<Member>(
   group: TooltipGroupState<Member>,
-  waiting: Member,
+  member: Member,
 ): TooltipGroupState<Member> {
-  return { ...group, waiting };
+  return { ...group, waiting: [...group.waiting.filter((other) => other !== member), member] };
 }
 
 export function groupAfterOpen<Member>(
   { current, waiting }: TooltipGroupState<Member>,
   opened: Member,
+  afterItsDelay: boolean,
 ): { readonly group: TooltipGroupState<Member>; readonly closes: readonly Member[] } {
+  const others = waiting.filter((member) => member !== opened);
+  const replaced = current === undefined || current === opened ? [] : [current];
   return {
-    group: { current: opened, waiting: undefined, warm: true },
-    closes: [current, waiting].flatMap((member) =>
-      member === undefined || member === opened ? [] : [member],
-    ),
+    group: { current: opened, waiting: afterItsDelay ? others : [], warm: true },
+    closes: afterItsDelay ? replaced : [...replaced, ...others],
   };
 }
 

@@ -263,7 +263,7 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
 
   const member = { close: () => ask("group-moves-on") };
 
-  const land = (next: TooltipState, touch = false) => {
+  const land = (next: TooltipState, touch = false, afterItsDelay = false) => {
     const before = now;
     if (next === before) return;
     now = next;
@@ -272,7 +272,7 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
       if (next.waits === "open") group?.waits(member);
     }
     if (next.opened === before.opened) return;
-    if (next.opened) group?.opened(member);
+    if (next.opened) group?.opened(member, afterItsDelay);
     else group?.closed(member);
   };
 
@@ -293,7 +293,7 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
       setMovesOn(next.opened ? (group?.isWarm() ?? false) : what === "group-moves-on");
       setOwnOpened(next.opened);
     }
-    untrack(() => land(next, touch));
+    untrack(() => land(next, touch, what === "delay-ends"));
   };
 
   onCleanup(() => {
@@ -309,7 +309,7 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
     if (before !== undefined && before !== target) ask("target-goes");
   });
   onSettled(() => {
-    if (now.opened) group?.opened(member);
+    if (now.opened) group?.opened(member, false);
   });
 
   createTooltipHover({

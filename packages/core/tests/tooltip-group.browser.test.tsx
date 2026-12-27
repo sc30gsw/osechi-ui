@@ -105,6 +105,56 @@ test("a tooltip that still waits as another of its group opens does not take its
   expect(page.bold.isOpen()).toBe(false);
 });
 
+function nestedTargets() {
+  const page = shown(() => (
+    <Tooltip.Group openDelay={500}>
+      <Tooltip label="Third" data-testid="third-tooltip">
+        {target("third", 400)}
+      </Tooltip>
+      <Tooltip label="Card" data-testid="card-tooltip">
+        <div
+          data-testid="card"
+          role="group"
+          aria-label="Card"
+          style={{ width: "300px", height: "300px" }}
+        >
+          <Tooltip label="Button" data-testid="button-tooltip">
+            {target("button", 60)}
+          </Tooltip>
+        </div>
+      </Tooltip>
+    </Tooltip.Group>
+  ));
+  return {
+    get: page.get,
+    third: stateOf(page.find, "third-tooltip"),
+    card: stateOf(page.find, "card-tooltip"),
+    button: stateOf(page.find, "button-tooltip"),
+    [Symbol.dispose]: page[Symbol.dispose],
+  };
+}
+
+test("of two targets of a group inside each other, the inner one shows its tooltip", async () => {
+  using page = nestedTargets();
+  await pointerRestsOn(page.get("button"));
+  passes(500);
+  await page.button.opens();
+  await atRest();
+  expect(page.card.isOpen()).toBe(false);
+});
+
+test("a focus on another target ends the wait of both targets under the pointer", async () => {
+  using page = nestedTargets();
+  await pointerRestsOn(page.get("button"));
+  page.get("third").focus({ focusVisible: true });
+  await page.third.opens();
+  passes(500);
+  await atRest();
+  expect(page.third.isOpen()).toBe(true);
+  expect(page.card.isOpen()).toBe(false);
+  expect(page.button.isOpen()).toBe(false);
+});
+
 test("with no delay given a group opens and closes its tooltips at once, over the delays of each", async () => {
   using page = twoTargets({});
   await pointerRestsOn(page.get("bold"));

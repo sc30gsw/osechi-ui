@@ -66,8 +66,20 @@ export default skillChecks({
       edits: [
         {
           file: groupKernel,
-          replace: "    closes: [current, waiting]",
-          with: "    closes: [waiting]",
+          replace: "    closes: afterItsDelay ? replaced : [...replaced, ...others],",
+          with: "    closes: afterItsDelay ? [] : others,",
+        },
+      ],
+      steps: [kernelRun(groupReplay), pageRun(groupPageReplay)],
+    },
+    {
+      name: "a tooltip that waits goes on waiting as another of its group opens",
+      why: "While one tooltip of a group is shown, no other waits to open.",
+      edits: [
+        {
+          file: groupKernel,
+          replace: "    closes: afterItsDelay ? replaced : [...replaced, ...others],",
+          with: "    closes: replaced,",
         },
       ],
       steps: [kernelRun(groupReplay), pageRun(groupPageReplay)],

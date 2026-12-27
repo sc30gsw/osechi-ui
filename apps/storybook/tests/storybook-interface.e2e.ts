@@ -11,6 +11,7 @@ import {
   panelText,
   panelTimeout,
   previewFrame,
+  showDocs,
   storyRoot,
 } from "#/tests/support/e2e-storybook.ts";
 
@@ -44,6 +45,10 @@ const docsPagesWalkedTogether = Object.keys(libraryComponentProps()).reduce<stri
 
 function componentIdOf({ id }: StoryIndexEntry): string {
   return id.slice(0, id.indexOf(componentAndStorySeparator));
+}
+
+function configuratorIdOf(docs: StoryIndexEntry): string {
+  return `${componentIdOf(docs)}${componentAndStorySeparator}configurator`;
 }
 
 const interfaceModes = [
@@ -538,13 +543,17 @@ for (const mode of interfaceModes) {
           expect(docs.length).toBeGreaterThan(0);
 
           const problems: string[] = [];
-          await openInterface(app, browser, { withoutIdleCallbacks: mode.withoutIdleCallbacks });
-          for (const { id } of docs) {
+          await openInterface(app, browser, {
+            path: storybookPath(`/story/${storyWithATextArg}`),
+            waitUntil: "networkidle",
+            withoutIdleCallbacks: mode.withoutIdleCallbacks,
+          });
+          const frame = browser.frameLocator(previewFrame);
+          await frame.locator(storyRoot).getByRole("button").waitFor({ timeout: panelTimeout });
+          for (const page of docs) {
+            const { id } = page;
             await browser.setViewport(wideScreen);
-            await browser.goto(`${app.baseUrl}${storybookPath(`/docs/${id}`)}`, {
-              waitUntil: "networkidle",
-            });
-            const frame = browser.frameLocator(previewFrame);
+            await showDocs(browser, id, configuratorIdOf(page));
             const code = frame.locator('section[aria-label="Code"] pre');
             await code.waitFor({ timeout: panelTimeout });
             const box = await code.boundingBox();

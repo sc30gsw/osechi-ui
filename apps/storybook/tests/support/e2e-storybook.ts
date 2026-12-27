@@ -41,6 +41,11 @@ export const interfaceTest = staticTest.extend<{ consoleClean: null }>({
   ],
 });
 
+type Channel = {
+  on: (event: string, listener: (id: string) => void) => void;
+  emit: (event: string, payload: { storyId: string; viewMode: "docs" }) => void;
+};
+
 type Opening = {
   path?: string;
   waitUntil?: "load" | "domcontentloaded" | "networkidle";
@@ -56,6 +61,32 @@ export async function openInterface(
   if (withoutIdleCallbacks) await browser.addInitScript(removeIdleCallbacks, idleCallbacks);
   await browser.setViewport(interfaceViewport);
   await browser.goto(`${app.baseUrl}${path}`, { waitUntil });
+}
+
+function shownDocs([docsId, storyInDocs]: readonly [string, string]): Promise<null> {
+  const frame = document.querySelector("#storybook-preview-iframe");
+  if (!(frame instanceof HTMLIFrameElement) || frame.contentWindow === null) {
+    throw new Error("Storybook has no preview frame.");
+  }
+  const channel = Reflect.get(frame.contentWindow, "__STORYBOOK_ADDONS_CHANNEL__") as Channel;
+  return new Promise((resolve) => {
+    const awaited = new Set([docsId, storyInDocs]);
+    const rendered = (id: string) => {
+      awaited.delete(id);
+      if (awaited.size === 0) resolve(null);
+    };
+    channel.on("docsRendered", rendered);
+    channel.on("storyRendered", rendered);
+    channel.emit("selectStory", { storyId: docsId, viewMode: "docs" });
+  });
+}
+
+export async function showDocs(
+  browser: Browser,
+  docsId: string,
+  storyInDocs: string,
+): Promise<void> {
+  await browser.evaluate(shownDocs, [docsId, storyInDocs]);
 }
 
 export async function panelText(browser: Browser): Promise<string> {

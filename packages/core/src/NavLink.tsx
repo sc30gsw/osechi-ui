@@ -35,7 +35,7 @@ import { writingDirection } from "#/src/writing-direction.stylex.ts";
 const active = ':is([data-active], [aria-current="page"])';
 const enabled = ":not([data-disabled])";
 const touch = "@media (pointer: coarse)";
-const hover = ':hover:not(:active, [data-active], [aria-current="page"])';
+const hover = ':hover:not(:active, [data-active], [aria-current="page"], [data-disabled])';
 const rail = '[data-variant="rail"]';
 const mouse = "@media (hover: hover)";
 const forcedColors = "@media (forced-colors: active)";
@@ -116,9 +116,9 @@ const styles = stylex.create({
       default: "transparent",
       [hover]: { default: null, [mouse]: tokens["--osechi-color-default"] },
       [active]: "var(--nl-bg)",
-      [`${active}:hover`]: { default: null, [mouse]: "var(--nl-hover)" },
+      [`${active}:hover${enabled}`]: { default: null, [mouse]: "var(--nl-hover)" },
       [`:active${enabled}:not([data-active], [aria-current="page"])`]:
-        tokens["--osechi-color-gray-7"],
+        tokens["--osechi-color-default-hover"],
       [`${active}:active${enabled}`]: "var(--nl-hover)",
     },
     borderRadius: `var(--nl-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-2xl"]}))`,
@@ -127,8 +127,12 @@ const styles = stylex.create({
     color: {
       default: tokens["--osechi-color-text"],
       [active]: "var(--nl-color)",
-      [`${active}:hover`]: { default: null, [mouse]: "var(--nl-color)" },
+      [`${active}:hover${enabled}`]: { default: null, [mouse]: "var(--nl-color)" },
       [`${active}:active${enabled}`]: "var(--nl-color)",
+    },
+    cursor: {
+      default: null,
+      "[data-disabled]": "not-allowed",
     },
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
@@ -145,10 +149,6 @@ const styles = stylex.create({
     },
     paddingBlock: "var(--nl-padding-y)",
     paddingInline: "var(--nl-padding-x)",
-    pointerEvents: {
-      default: null,
-      "[data-disabled]": "none",
-    },
     position: "relative",
     transform: {
       default: null,
@@ -422,7 +422,10 @@ export function NavLink(rawProps: NavLinkProps) {
     if (prevents) event.preventDefault();
     if (toggles) asked.ask(next);
   };
-  const handleClick = (event: MouseEvent) => press("click", event, props.onClick, false);
+  const handleClick = (event: MouseEvent) => {
+    press("click", event, props.onClick, false);
+    if (props.disabled) event.stopPropagation();
+  };
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.code === "Space") press("space", event, props.onKeyDown, event.repeat);
     else callHandler(props.onKeyDown, event);

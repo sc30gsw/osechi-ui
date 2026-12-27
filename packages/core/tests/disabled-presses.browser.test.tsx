@@ -9,7 +9,7 @@ import {
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const { Button, CloseButton, IconButton, NativeSelect, PinInput, Textarea, TextInput } =
+const { Button, CloseButton, IconButton, NativeSelect, NavLink, PinInput, Textarea, TextInput } =
   await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
@@ -47,6 +47,16 @@ test.each<[string, () => JSX.Element, string]>([
   ["Button", () => <Button disabled>Save</Button>, "button"],
   ["IconButton", () => <IconButton aria-label="Save" disabled />, "button"],
   ["CloseButton", () => <CloseButton aria-label="Close" disabled />, "button"],
+  ["NavLink", () => <NavLink label="Home" href="#home" disabled />, "a"],
+  [
+    "NavLink with nested links",
+    () => (
+      <NavLink label="Home" disabled>
+        <NavLink label="Kitchen" />
+      </NavLink>
+    ),
+    "button",
+  ],
 ])("a press on a disabled %s does not press the row that holds it", async (_, field, selector) => {
   let presses = 0;
   const element = shown(() => <div onClick={() => presses++}>{field()}</div>, selector);

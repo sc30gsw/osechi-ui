@@ -81,5 +81,5 @@ export const navLinkLook: LookSpec = [
   looks(row, "transition-duration", `${motion.press}, ${motion.colour}`),
   looks(row, "transition-property", "none", undefined, { media: { reducedMotion: true } }),
   looks(disabled, "opacity", statuses.disabledOpacity),
-  looks(disabled, "pointer-events", "none"),
+  looks(disabled, "cursor", "not-allowed"),
 ];

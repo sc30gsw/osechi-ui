@@ -167,8 +167,7 @@ const outlinedSurface = {
 const neutralFill = {
   ...neutral,
   "--osechic-variant-background": "--osechi-color-default",
-  "--osechic-variant-hover": "--osechi-color-gray-7",
-  "--osechic-variant-border": "transparent",
+  "--osechic-variant-hover": "--osechi-color-default-hover",
 } as const;
 
 const onTheSurface = {

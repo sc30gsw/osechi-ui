@@ -99,17 +99,15 @@ const left = '[data-position="left"]';
 const expanded = (root: HTMLElement) => root.getAttribute("aria-expanded");
 
 function settled(root: HTMLElement, type: "click" | "keydown", event: Event): boolean {
-  const seen = { prevented: false };
-  window.addEventListener(
-    type,
-    (last) => {
-      seen.prevented = last.defaultPrevented;
-      last.preventDefault();
-    },
-    { once: true },
-  );
+  const seen: { prevented?: boolean } = {};
+  const last = () => {
+    seen.prevented = event.defaultPrevented;
+    event.preventDefault();
+  };
+  window.addEventListener(type, last, { once: true });
   root.dispatchEvent(event);
-  return seen.prevented;
+  window.removeEventListener(type, last);
+  return seen.prevented ?? event.defaultPrevented;
 }
 
 const clicked = (root: HTMLElement) =>
@@ -733,14 +731,14 @@ const pressEntries: NavLinkEntry[] = [
   },
   {
     id: "NavLink.disabled.data",
-    says: 'disabled writes data-disabled and aria-disabled="true" on the root and no disabled attribute, takes the pointer from it and keeps it focusable, and false undoes it',
+    says: 'disabled writes data-disabled and aria-disabled="true" on the root and no disabled attribute, keeps the pointer on it and keeps it focusable, and false undoes it',
     about: "prop disabled",
     fixture: leaf({ disabled: true }),
     assert: ({ root, update }) => {
       expect(root.hasAttribute("data-disabled"), "data-disabled").toBe(true);
       expect(root.getAttribute("aria-disabled"), "aria-disabled").toBe("true");
       expect(root.hasAttribute("disabled"), "disabled").toBe(false);
-      expect(computed(root, "pointer-events"), "pointer-events").toBe("none");
+      expect(computed(root, "pointer-events"), "pointer-events").toBe("auto");
       root.focus();
       expect(document.activeElement, "the focused element").toBe(root);
       update({ disabled: false });

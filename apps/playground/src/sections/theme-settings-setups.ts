@@ -12,6 +12,7 @@ export const themeSettingsScope = "theme-settings-scope";
 export const themeSettingsPrefix = "menu-of-ours";
 
 export const themeSettingsSwitches = {
+  scale: "Everything half as large again",
   fontWeights: "Heavier medium, lighter regular",
   cursorType: "Default cursor",
   fontSmoothing: "Font smoothing",
@@ -44,6 +45,8 @@ export const themeSettingsClasses = {
 } as const;
 
 export const themeSettingsOwnSize = { name: "banquet", spacing: "50px", fontSize: "40px" } as const;
+
+export const themeSettingsScale = 1.5;
 
 export const themeSettingsFont = "Georgia, serif";
 

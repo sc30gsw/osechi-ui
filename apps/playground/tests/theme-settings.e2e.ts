@@ -9,6 +9,7 @@ import {
   themeSettingsNames,
   themeSettingsOwnSize,
   themeSettingsPrefix,
+  themeSettingsScale,
   themeSettingsSwitches,
 } from "#/src/sections/theme-settings-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
@@ -250,5 +251,36 @@ describe("the names, the shades and the font of the Theme settings section", () 
     await caption(browser, component, "Step 3. The theme's font reaches the heading.");
     await press(page, "fontFamily", false);
     expect(await look()).toEqual(before);
+  });
+
+  test("scale draws the button and the text half as large again, and leaves the app's own length", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, themeSettingsId, component);
+    const page = playwrightPage(hydrated);
+    const sizes = async () => {
+      const button = await buttonOf(page, themeSettingsNames.button).evaluate((element) => {
+        const { fontSize, height, paddingLeft } = getComputedStyle(element);
+        return [fontSize, height, paddingLeft].map((size) => Number.parseFloat(size));
+      });
+      const hero = await inSection(page, themeSettingsId)
+        .getByRole("group", { name: themeSettingsNames.hero })
+        .evaluate((element) => getComputedStyle(element).minHeight);
+      return { button, hero };
+    };
+    const before = await sizes();
+    await caption(browser, component, "Step 1. Before: the library's own sizes.");
+
+    await press(page, "scale", true);
+    expect(await sizes()).toEqual({
+      button: before.button.map((size) => size * themeSettingsScale),
+      hero: before.hero,
+    });
+    await caption(browser, component, "Step 2. The button and the text are half as large again.");
+
+    await press(page, "scale", false);
+    expect(await sizes()).toEqual(before);
+    await caption(browser, component, "Step 3. The sizes are back.");
   });
 });

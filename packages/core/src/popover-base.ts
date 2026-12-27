@@ -42,6 +42,7 @@ import { answerTo, isShown, type PopoverAsk } from "#/src/popover-states.ts";
 import type { PortalProps } from "#/src/portal.tsx";
 import type { popoverDropdownVariables } from "#/src/PopoverDropdown.variables.ts";
 import { cssValue, type ScaleKey, type VariableProp } from "#/src/style-props.ts";
+import { useTheme } from "#/src/theme-context.ts";
 import type { TransitionName } from "#/src/transitions.ts";
 
 /** @public */
@@ -280,6 +281,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     positionChanged: (position) => untrack(() => props.onPositionChange)?.(position),
   });
 
+  const theme = useTheme();
   const reopening = enterFromWhereItIs(shown, floating.dropdown);
 
   const giveFocusBack = createFocusReturn({
@@ -410,7 +412,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
         width:
           props.width === "target"
             ? "var(--anchor-width)"
-            : String(cssValue({ kind: "length" }, props.width)),
+            : String(cssValue({ kind: "length" }, props.width, theme())),
         "z-index": props.zIndex,
         ...(room && { "max-width": `${room.width}px`, "max-height": `${room.height}px` }),
       };

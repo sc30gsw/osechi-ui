@@ -443,7 +443,12 @@ export function Carousel(rawProps: CarouselProps) {
         withBase<ScaleValue<"spacing">>(props.slideGap, defaultTrack.slideGap),
       "carousel-slide-size": () =>
         eachValue(withBase(props.slideSize, defaultTrack.slideSize), (size) =>
-          slideSizeOf(size, { gap: slideGap, includesGap: props.includeGapInSize, step: sizeStep }),
+          slideSizeOf(size, {
+            gap: slideGap,
+            includesGap: props.includeGapInSize,
+            step: sizeStep,
+            theme: theme(),
+          }),
         ),
     },
     props,

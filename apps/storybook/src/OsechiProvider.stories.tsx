@@ -372,6 +372,21 @@ export const FontWeights: Story = {
   },
 };
 
+export const Scale: Story = {
+  ...onItsOwnText(createTheme({ scale: 1.5 })),
+  play: async ({ canvas }) => {
+    const sizesOf = (name: string) => {
+      const { fontSize, height, paddingLeft } = getComputedStyle(
+        canvas.getByRole("button", { name }),
+      );
+      return [fontSize, height, paddingLeft].map((size) => Number.parseFloat(size));
+    };
+    await expect(sizesOf("Themed button")).toEqual(
+      sizesOf("Button of the page").map((size) => size * 1.5),
+    );
+  },
+};
+
 export const CursorType: Story = {
   ...onItsOwnText(createTheme({ cursorType: "default" })),
   play: async ({ canvas }) => {

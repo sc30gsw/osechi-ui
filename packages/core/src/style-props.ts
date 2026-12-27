@@ -1,3 +1,4 @@
+import { remOf } from "#/src/scale.ts";
 import type { JSX } from "@solidjs/web";
 import { createMemo } from "solid-js";
 import {
@@ -9,7 +10,6 @@ import {
   cssWideKeywordOf,
   keywordClass,
   type PropertyRow,
-  pixelsPerRem,
   type ResponsiveKey,
   type RowOf,
   type Scale,
@@ -166,10 +166,10 @@ export function declaresAValue(row: VariableRow, value: VariableValue): boolean 
 export function cssValue(
   row: Pick<PropertyRow, "kind" | "scale">,
   written: string | number,
-  theme: OsechiTheme = {},
+  theme: OsechiTheme,
 ): string {
   if (typeof written === "number") {
-    return row.kind === "length" ? `${written / pixelsPerRem}rem` : String(written);
+    return row.kind === "length" ? remOf(written, theme) : String(written);
   }
   const token = row.scale === undefined ? undefined : tokenOf(row.scale, written, theme);
   if (token !== undefined) return `var(${token})`;
@@ -191,9 +191,9 @@ function declare(into: Declared, className: string, value: string, takesKeywords
   into.properties[`--${className}`] = value;
 }
 
-function pixelsInRem(word: string): string {
+function pixelsInRem(word: string, theme: OsechiTheme): string {
   const pixels = Number(word.replace("px", ""));
-  return Number.isNaN(pixels) ? word : `${pixels / pixelsPerRem}rem`;
+  return Number.isNaN(pixels) ? word : remOf(pixels, theme);
 }
 
 function negatedTokenOf(written: string, theme: OsechiTheme): string | undefined {
@@ -252,7 +252,7 @@ function borderOf(written: string, theme: OsechiTheme): string {
   return mapWords(written, (word) => {
     const place = borderPlaceOf(word);
     if (place === undefined || !namesPalette(word) || taken.has(place)) {
-      return colourOf(pixelsInRem(word), theme);
+      return colourOf(pixelsInRem(word, theme), theme);
     }
     taken.add(place);
     return word;
@@ -265,7 +265,7 @@ function stylePropValue(
   theme: OsechiTheme,
 ): string | undefined {
   if (typeof written === "number") {
-    return cssValue({ kind: row.kind === "raw" ? "raw" : "length" }, written);
+    return cssValue({ kind: row.kind === "raw" ? "raw" : "length" }, written, theme);
   }
   if (row.kind === "border") return borderOf(written, theme);
   const keyword = ownValueOf(row.keywords, written);
@@ -275,7 +275,10 @@ function stylePropValue(
   const token = tokenOf(row.scale, written, theme);
   if (token !== undefined) return `var(${token})`;
   const negated = row.scale === spacingScale ? negatedTokenOf(written, theme) : undefined;
-  return negated ?? (row.kind === "length" ? mapWords(written, pixelsInRem) : written);
+  return (
+    negated ??
+    (row.kind === "length" ? mapWords(written, (word) => pixelsInRem(word, theme)) : written)
+  );
 }
 
 export function resolveStyleProps(props: StyleProps, theme: OsechiTheme): Resolved {

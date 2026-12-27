@@ -10,6 +10,7 @@ import {
   themeSettingsOwnSize,
   themeSettingsPalette,
   themeSettingsPrefix,
+  themeSettingsScale,
   themeSettingsScope,
   themeSettingsSection,
   themeSettingsSwitches,
@@ -52,6 +53,7 @@ export function ThemeSettingsSection() {
   };
   const theme = () =>
     createTheme({
+      scale: isOn("scale") ? themeSettingsScale : undefined,
       fontWeights: isOn("fontWeights") ? { regular: "300", medium: "800" } : undefined,
       cursorType: isOn("cursorType") ? "default" : "pointer",
       fontSmoothing: isOn("fontSmoothing") ? true : undefined,

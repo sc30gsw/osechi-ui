@@ -32,6 +32,7 @@ import { type HeadingLevel, headingLevels } from "#/src/headings.ts";
 import type { FocusRing } from "#/src/interaction-classes.ts";
 import { fontSmoothing, fontSmoothingOfTheBrowser } from "#/src/font-smoothing.ts";
 import { scaleDeclarationsOf, scaleOfThemeKey, type ThemeKey } from "#/src/theme-scales.ts";
+import { isScale, scaleToken } from "#/src/scale.ts";
 import type { TextWrap } from "#/src/text-wrap.ts";
 import { tokenDefaults } from "#/src/token-defaults.ts";
 import type { ElementValued } from "#/src/element-valued.ts";
@@ -79,6 +80,11 @@ export const themeTokens = [
     token: `--osechi-font-weight-${weight}` as const,
     of: (theme: OsechiTheme) => theme.fontWeights?.[weight],
   })),
+  {
+    path: "scale",
+    token: scaleToken,
+    of: (theme: OsechiTheme) => (isScale(theme.scale) ? String(theme.scale) : undefined),
+  },
   {
     path: "cursorType",
     token: "--osechi-cursor-type",
@@ -194,6 +200,8 @@ export type OsechiTheme = {
   };
   /** Smooths the font of the library's parts, and of the text in them, in grayscale, for the browsers that take it on macOS. `false` gives them the browser's own smoothing. Unless it is given, they take the smoothing of the page around them. */
   fontSmoothing?: boolean | null;
+  /** How large the library draws everything: each length of the library, each token of the theme and each number an app gives as a length is multiplied by it. 1 unless given. For a page whose `html` has a font size other than 16px: `scale: 1.6` with 10px, or `scale: 1 / 1.25` with 20px. A length an app writes as a string, such as `"2rem"`, stays as written, and so does the width a style starts at. */
+  scale?: number | null;
   /** The cursor over an element that a press acts on: `pointer` unless given. A `Dropzone` keeps `pointer`. */
   cursorType?: "default" | "pointer" | null;
   /** When a part that takes focus shows its ring: `auto`, unless given, at the keyboard's focus, `always` at every focus, a press included, and `never` at none. A field for text and a `ScrollArea` keep their own. Give `never` only with another mark of the focus, or a user of the keyboard cannot see where they are. */
@@ -486,6 +494,20 @@ const defaultDeclarations = {
   filledShades: primaryShadeDeclarationsOf(defaultPrimaryShade),
 } as const;
 
+function dependents(declarations: readonly string[], on: string): readonly string[] {
+  const read = new Set([on]);
+  const found = new Set<string>();
+  const isNew = (declaration: string) =>
+    !found.has(declaration) && [...read].some((token) => declaration.includes(`var(${token})`));
+  for (let next = declarations.filter(isNew); next.length > 0; next = declarations.filter(isNew)) {
+    for (const declaration of next) {
+      found.add(declaration);
+      read.add(declaration.slice(0, declaration.indexOf(":")));
+    }
+  }
+  return declarations.filter((declaration) => found.has(declaration));
+}
+
 type ThemeStyleSheetOptions = {
   selector: string;
   merged?: OsechiTheme;
@@ -497,20 +519,30 @@ export function themeStyleSheet(
   theme: OsechiTheme,
   { selector, merged = theme, resolved = [], resetsOuterTheme = false }: ThemeStyleSheetOptions,
 ): string | undefined {
-  const defaults =
-    resetsOuterTheme && !pageSelectors.includes(selector) ? defaultDeclarations : noDeclarations;
+  const isPage = pageSelectors.includes(selector);
+  const resets = resetsOuterTheme && !isPage;
+  const defaults = resets ? defaultDeclarations : noDeclarations;
+  const rescales = isScale(theme.scale) && !isPage;
+  const sized = rescales ? merged : theme;
   const isPaletteName = isPaletteOf(merged);
   const own = ownPalettesOf(theme, merged);
   const redeclared = redeclaredPalettesOf(theme, own, merged);
   const placed: Placed[] = [
+    ...(rescales || resets ? Object.entries(tokenDefaults.conditional) : []).map(
+      ([condition, declarations]): Placed => [
+        (block) => `${condition}{:where(${selector})${block}}`,
+        declarations,
+      ],
+    ),
     [
       (block) => `:where(${selector})${block}`,
       [
         ...defaults.everyScheme,
-        ...scaleDeclarationsOf(theme),
-        ...tokenDeclarationsOf(theme),
+        ...(rescales ? dependents(tokenDefaults.everyScheme, scaleToken) : []),
+        ...scaleDeclarationsOf(sized),
+        ...tokenDeclarationsOf(sized),
         ...fontSmoothingDeclarationsOf(theme.fontSmoothing),
-        ...defaultRadiusDeclarationsOf(theme.defaultRadius, merged),
+        ...defaultRadiusDeclarationsOf(sized.defaultRadius, merged),
         ...luminanceThresholdDeclarationsOf(theme),
       ],
     ],

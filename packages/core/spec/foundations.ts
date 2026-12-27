@@ -25,6 +25,7 @@ const reference = {
     "theme.autoContrast",
     "theme.luminanceThreshold",
     "theme.spacing",
+    "theme.scale",
     "theme.fontWeights",
     "theme.fontSmoothing",
     "theme.cursorType",
@@ -301,6 +302,69 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         expect(box, "bg").toBe("rgb(4, 5, 6)");
         expect(button, "color").toBe("rgb(1, 2, 3)");
         expect(past, "past the last").toBe(plain);
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's scale multiplies each length of the library, a size of the theme and a number an app gives as a length, and leaves a length an app writes as a string",
+      about: "prop theme.scale",
+      fixture: fixture("OsechiProvider", { theme: { scale: 2 } }, [
+        fixture("Box", { p: 16, m: "md", w: "10rem", bd: "3px solid red" }, "Box"),
+        fixture("Button", {}, "Button"),
+        fixture("Button", { size: "compact-sm" }, "Compact"),
+        fixture("Badge", {}, "Badge"),
+        fixture("Day", { date: "2022-02-03" }),
+        fixture("Overlay", { blur: 4 }),
+      ]),
+      assert: ({ container, update }) => {
+        const sizes = () => {
+          const [box, button, compact, badge, day, overlay] = [
+            ...container.querySelectorAll(":scope > :not(style)"),
+          ].map((element) => getComputedStyle(element));
+          const pixels = (written: string | undefined) => Number.parseFloat(written ?? "");
+          return {
+            scaled: [
+              box?.paddingTop,
+              box?.marginTop,
+              box?.borderTopWidth,
+              button?.height,
+              button?.fontSize,
+              button?.paddingLeft,
+              compact?.height,
+              badge?.height,
+              day?.height,
+              overlay?.backdropFilter.slice("blur(".length),
+            ].map(pixels),
+            width: box?.width,
+          };
+        };
+        const large = sizes();
+        update({ theme: {} });
+        const plain = sizes();
+        expect(plain.scaled.every((size) => size > 0)).toBe(true);
+        expect(large.scaled).toEqual(plain.scaled.map((size) => size * 2));
+        expect(large.width, "a width written as a string").toBe(plain.width);
+      },
+      status: "holds",
+    },
+    {
+      says: "a scale of an inner provider multiplies the library's lengths under its selector alone, in place of the outer scale, and keeps the sizes of the outer theme",
+      about: "prop theme.scale",
+      fixture: fixture("OsechiProvider", { theme: { scale: 2, spacing: { md: "10px" } } }, [
+        fixture("Box", { p: "xl" }, [fixture("Button", {}, "Outer")]),
+        fixture("OsechiProvider", { theme: { scale: 3 }, cssVariablesSelector: "[data-inner]" }, [
+          fixture("Box", { p: "xl", mt: "md", "data-inner": "" }, [fixture("Button", {}, "Inner")]),
+        ]),
+      ]),
+      assert: ({ container }) => {
+        const [outer = container, inner = container] = container.querySelectorAll("button");
+        const heightOf = (button: Element) => Number.parseFloat(computed(button, "height"));
+        const around = (button: Element, property: string) =>
+          computed(button.parentElement ?? button, property);
+        expect(around(outer, "padding-top"), "outer").toBe("64px");
+        expect(around(inner, "padding-top"), "inner").toBe("96px");
+        expect(around(inner, "margin-top"), "the outer theme's md").toBe("10px");
+        expect(heightOf(inner) / heightOf(outer), "a height that a media query sets").toBe(1.5);
       },
       status: "holds",
     },

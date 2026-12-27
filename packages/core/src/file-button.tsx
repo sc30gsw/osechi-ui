@@ -23,8 +23,8 @@ export type FileButtonProps<Multiple extends boolean = false> = {
   disabled?: boolean;
   /** The camera a phone opens instead of the dialog: `user` for the one at the front, `environment` for the one at the back. */
   capture?: ComponentProps<"input">["capture"];
-  /** The props of the hidden file input. They win over the ones `FileButton` gives it, so an `onChange` here replaces its own. A `ref` runs beside its own. */
-  inputProps?: ComponentProps<"input">;
+  /** The props of the hidden file input, but `type` and `value`. They win over the ones `FileButton` gives it, so an `onChange` here replaces its own. A `ref` runs beside its own. */
+  inputProps?: Omit<JSX.InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "prop:value">;
   /** Receives the hidden file input. */
   ref?: ComponentProps<"input">["ref"];
 };

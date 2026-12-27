@@ -33,13 +33,22 @@ const styles = stylex.create({
   simpleGrid: {},
   control: {
     WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
     appearance: "none",
     backgroundColor: {
       default: tokens["--osechi-color-surface"],
-      ":hover:not(:disabled, [data-disabled])": tokens["--osechi-color-body"],
+      ":hover:not(:disabled, [data-disabled])": {
+        default: null,
+        "@media (hover: hover)": tokens["--osechi-color-body"],
+      },
+      ":active:not(:disabled, [data-disabled])": tokens["--osechi-color-body"],
       "[data-active]": {
         default: primaryColors["6"],
-        ":hover:not(:disabled, [data-disabled])": primaryColors["7"],
+        ":hover:not(:disabled, [data-disabled])": {
+          default: null,
+          "@media (hover: hover)": primaryColors["7"],
+        },
+        ":active:not(:disabled, [data-disabled])": primaryColors["7"],
       },
     },
     borderColor: { default: tokens["--osechi-color-border"], "[data-active]": "transparent" },

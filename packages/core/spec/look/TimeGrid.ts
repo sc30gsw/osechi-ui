@@ -48,6 +48,7 @@ export const timeGridLook: LookSpec = [
       look(grid(), "color", foreground, { scheme }),
       look(grid(), "border-top-color", border, { scheme }),
       look(grid(), "background-color", background, { scheme, state: "hover" }),
+      look(grid(), "background-color", background, { scheme, state: "pressed" }),
       look(grid({ disabled: true }), "background-color", surface, { scheme, state: "hover" }),
       look(chosen(), "background-color", accent, { scheme }),
       look(chosen(), "color", accentForeground, { scheme }),
@@ -55,6 +56,10 @@ export const timeGridLook: LookSpec = [
       look(chosen(), "background-color", mix(accent, 90, accentForeground, 10), {
         scheme,
         state: "hover",
+      }),
+      look(chosen(), "background-color", mix(accent, 90, accentForeground, 10), {
+        scheme,
+        state: "pressed",
       }),
       look(chosen({ disabled: true }), "background-color", accent, { scheme, state: "hover" }),
       look(grid(), "outline-width", statuses.focusRingWidth, { scheme, state: "focus-visible" }),

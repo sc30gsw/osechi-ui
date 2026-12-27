@@ -10,6 +10,7 @@ import {
 import { checkerCommand } from "#/scripts/formal/tlc.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 
+const chartChecker = join(repositoryRoot, "scripts/formal/chart-checker.ts");
 const usage = `usage: chart-model.ts <model>${modelSuffix}`;
 
 async function setupIn(file: string): Promise<ChartSetup> {
@@ -37,7 +38,7 @@ console.log(
     `  spec       ${files.spec}`,
     `  config     ${files.config}`,
     `  view       ${join(repositoryRoot, besideModel(model, ".view.ts"))}`,
-    `  JAVA       ${checkerCommand}`,
+    `  JAVA       ${chartChecker}`,
     `  TLA2TOOLS  ${checkerCommand}`,
     "",
     "Read pstack's statechart skill and follow it with these: it checks every rule of the config and draws the chart in the view's words.",

@@ -10,6 +10,8 @@ import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { git, pathsIn } from "#/scripts/git.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
+const chartChecker = join(repositoryRoot, "scripts/formal/chart-checker.ts");
+
 const counterWith = (rule: string) =>
   [
     "---- MODULE Counter ----",
@@ -162,11 +164,46 @@ test("the command prints the spec, the config, the view and the two variables th
     expect(spec).toBeDefined();
     expect(printed.stdout).toContain(`  config     ${dirname(spec ?? "")}/StepOverChart.cfg\n`);
     expect(printed.stdout).toContain(join(repositoryRoot, "formal/tabs/StepOver.view.ts"));
-    expect(printed.stdout).toContain(`  JAVA       ${checkerCommand}\n`);
+    expect(printed.stdout).toContain(`  JAVA       ${chartChecker}\n`);
     expect(printed.stdout).toContain(`  TLA2TOOLS  ${checkerCommand}\n`);
   } finally {
     if (spec !== undefined) rmSync(dirname(spec), { recursive: true, force: true });
   }
+});
+
+test("the checker the command names writes what pstack's statechart reads: a step named by its action alone and a module with no comment in its XML", async () => {
+  await inTemporaryTree(
+    {
+      "Steps.tla": [
+        "---- MODULE Steps ----",
+        "EXTENDS Naturals",
+        "VARIABLE at",
+        "Init == at = 0",
+        "(* A comment before a definition. *)",
+        "move(by) == at' = (at + by) % 3",
+        "Next == \\E by \\in 1..2 : move(by)",
+        "Spec == Init /\\ [][Next]_at",
+        "====",
+        "",
+      ].join("\n"),
+      "Steps.cfg": "SPECIFICATION Spec\n",
+    },
+    (root) => {
+      const checked = run(
+        chartChecker,
+        ["tlc2.TLC", "-dump", "dot,actionlabels", "steps.dot", "Steps.tla"],
+        root,
+      );
+      expect(checked.stdout).toContain("No error has been found.");
+      const labels = [
+        ...readFileSync(join(root, "steps.dot"), "utf8").matchAll(/ -> \S+ \[label="([^"]*)"/g),
+      ].map(([, label]) => label);
+      expect(new Set(labels)).toEqual(new Set(["move"]));
+      const xml = run(chartChecker, ["tla2sany.xml.XMLExporter", "-o", "Steps.tla"], root).stdout;
+      expect(xml).toContain("<uniquename>move</uniquename>");
+      expect(xml).not.toContain("CDATA");
+    },
+  );
 });
 
 test.each(["check-model.ts", "chart-model.ts"])(

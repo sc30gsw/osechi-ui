@@ -12,7 +12,7 @@ const shareRepeated = 0.8;
 const repeatedUntilShared: readonly (readonly string[])[] = [
   ["ButtonGroupSection.root", "IconButtonGroupSection.root"],
   ["Checkbox.icon", "Radio.icon"],
-  ["Checkbox.label", "Radio.label"],
+  ["Checkbox.label", "Radio.label", "Switch.label"],
   ["Checkbox.labelWrapper", "Radio.labelWrapper"],
   ["Checkbox.root", "Radio.root"],
   ["CheckboxCard.root", "RadioCard.root"],

@@ -117,7 +117,7 @@ export const themeFunctionsSpec: FunctionSpec<typeof reference> = {
     }),
     functionEntry({
       id: "ThemeFunctions.mergeThemes.unusable",
-      says: "mergeThemes leaves out a scale, a font, a weight, a white, a threshold, a focus ring, a switch, a class and a gradient's stop that the library cannot use",
+      says: "mergeThemes leaves out a scale, a font, a weight, a white, a threshold, a focus ring, a switch, a class, a component's entry and a gradient's stop that the library refuses",
       about: "export mergeThemes",
       assert: (rendered) => {
         const { mergeThemes } = libraryOf(rendered);
@@ -160,14 +160,19 @@ export const themeFunctionsSpec: FunctionSpec<typeof reference> = {
       },
     }),
     functionEntry({
-      id: "ThemeFunctions.mergeThemes.gradientOfALaterPalette",
-      says: "mergeThemes keeps a gradient's stop that names a palette a later theme gives",
+      id: "ThemeFunctions.mergeThemes.laterPalette",
+      says: "mergeThemes keeps a primary colour and a gradient's stop that name a palette a later theme gives",
       about: "export mergeThemes",
       assert: (rendered) => {
         const { mergeThemes } = libraryOf(rendered);
         const defaultGradient = { from: "brand", to: "lime", deg: 90 };
         const colors = { brand: Array.from({ length: 10 }, () => "#fa8072") };
-        expect(mergeThemes({ defaultGradient }, { colors })).toEqual({ defaultGradient, colors });
+        const first = { primaryColor: "brand", defaultGradient };
+        expect(mergeThemes(first, { colors })).toEqual({ ...first, colors });
+        expect(mergeThemes(first, { colors }, { primaryColor: "bogus" })).toEqual({
+          ...first,
+          colors,
+        });
       },
     }),
     {

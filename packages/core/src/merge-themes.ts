@@ -13,7 +13,7 @@ import { isPaletteOf, primaryPaletteOf } from "#/src/theme-palettes.ts";
 import { scaleOfThemeKey, writableScalesOf } from "#/src/theme-scales.ts";
 
 /**
- * One theme out of several, each over the ones before it. The keys of a scale, of `fontWeights`, `defaultGradient`, `colors`, `headings` and its `sizes`, `breakpoints` and `other` go one by one, and a component's entry in `components` as a whole. `undefined` adds nothing, nor does a `null` outside `other`, nor a value of a wrong type, nor text that would end its CSS declaration. An entry of `colors` that is no palette hides the one of its name.
+ * One theme out of several, each over the ones before it. The keys of a scale, of `fontWeights`, `defaultGradient`, `colors`, `headings` and its `sizes`, `breakpoints` and `other` go one by one, and a component's entry in `components` as a whole. `undefined` adds nothing, nor does a `null` outside `other`, nor a value that the library refuses. An entry of `colors` that is no palette hides the one of its name, and a gradient's stop stays even when no theme gives its palette.
  *
  * @public
  */
@@ -23,7 +23,11 @@ export function mergeThemes(
 ): OsechiDefaultTheme;
 export function mergeThemes(...themes: readonly (OsechiTheme | undefined)[]): OsechiTheme;
 export function mergeThemes(...themes: readonly (OsechiTheme | undefined)[]): OsechiTheme {
-  return themes.reduce<OsechiTheme>(mergeTheme, noTheme);
+  const merged = themes.reduce<OsechiTheme>(mergeTheme, noTheme);
+  const primaryColor = themes
+    .map((theme) => theme?.primaryColor)
+    .findLast((each) => isGiven(each) && namesPrimary({ ...merged, primaryColor: each }));
+  return isGiven(primaryColor) ? { ...merged, primaryColor } : merged;
 }
 
 export function settled(theme: OsechiTheme): OsechiTheme {

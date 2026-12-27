@@ -373,7 +373,11 @@ export function Switch(rawProps: SwitchProps) {
   const value = () => valueInAForm(props.value);
   const disabled = () => props.disabled === true || group?.locks(value()) === true;
   const held = () => group?.has(value()) ?? props.checked ?? undefined;
-  const { ref, shown, showAfterTheEvent } = createShownChecked(held, () => props.defaultChecked);
+  const { ref, shown, showAfterTheEvent } = createShownChecked(
+    held,
+    () => props.defaultChecked,
+    () => props.readOnly,
+  );
   const { root, part } = createParts(switchVariables, styles, props, {
     control: "input",
     owns: isFixed,

@@ -623,6 +623,17 @@ const longerThanTheTest = 60_000;
 const movedPropertyCount = scaledDown.transitionProperty.split(",").length;
 const rounding = 0.01;
 
+const holdAt = (animations: readonly Animation[], part: number) => {
+  for (const animation of animations) {
+    animation.pause();
+    animation.currentTime = part * Number(animation.effect?.getComputedTiming().endTime);
+  }
+};
+
+const finish = (animations: readonly Animation[]) => {
+  for (const animation of animations) animation.finish();
+};
+
 for (const layer of ["Popover", "kept Popover", "Popover kept in place", "Modal"] as const) {
   test(`a ${layer} opened again while it leaves goes on from where it is, and the next opening starts from the beginning`, async () => {
     const [opened, setOpened] = createSignal(false);
@@ -667,15 +678,6 @@ for (const layer of ["Popover", "kept Popover", "Popover kept in place", "Modal"
     const moves = async () => {
       await expect.poll(() => page.get("layer").getAnimations().length).toBe(movedPropertyCount);
       return page.get("layer").getAnimations();
-    };
-    const holdAt = (animations: readonly Animation[], part: number) => {
-      for (const animation of animations) {
-        animation.pause();
-        animation.currentTime = part * Number(animation.effect?.getComputedTiming().endTime);
-      }
-    };
-    const finish = (animations: readonly Animation[]) => {
-      for (const animation of animations) animation.finish();
     };
     for (const round of [1, 2]) {
       setOpened(true);
@@ -749,7 +751,7 @@ test("a Popover closed again while it comes back leaves smoothly in every transi
     transitionNames.map((transition) => (
       <Popover
         opened={opened()}
-        transitionProps={{ transition, duration: 1000, timingFunction: "linear" }}
+        transitionProps={{ transition, duration: longerThanTheTest, timingFunction: "linear" }}
       >
         <Popover.Target>
           <button type="button">{transition}</button>
@@ -764,31 +766,39 @@ test("a Popover closed again while it comes back leaves smoothly in every transi
     return [Number(opacity), a, b, c, d, e / 100, f / 100];
   };
   const looks = () => new Map(transitionNames.map((name) => [name, look(name)]));
-  const opacity = () => (page.find("pop") === null ? 0 : (look("pop")[0] ?? 0));
+  const moves = () => transitionNames.map((name) => page.get(name).getAnimations());
+  const allMove = async () => {
+    await expect.poll(() => moves().every((animations) => animations.length > 0)).toBe(true);
+    return moves().flat();
+  };
   setOpened(true);
-  await expect.poll(opacity, { timeout: 5000 }).toBe(1);
+  await expect.poll(() => page.find("pop")).not.toBe(null);
+  finish(await allMove());
   setOpened(false);
-  await expect.poll(opacity).toBeLessThan(0.8);
+  holdAt(await allMove(), 0.35);
   setOpened(true);
-  await framesDrawn(15);
+  await expect
+    .poll(() => transitionNames.some((name) => page.get(name).hasAttribute("data-ending-style")))
+    .toBe(false);
+  await expect
+    .poll(() => transitionNames.some((name) => page.get(name).hasAttribute("data-starting-style")))
+    .toBe(false);
+  holdAt(await allMove(), 0.5);
   let last = looks();
-  let lastAt = performance.now();
   setOpened(false);
   flush();
-  for (let frame = 0; frame < 10; frame += 1) {
+  for (let step = 0; step <= 10; step += 1) {
+    holdAt(moves().flat(), step / 10);
     const next = looks();
-    const at = performance.now();
-    const allowed = 0.2 + (at - lastAt) / 1000;
     for (const [name, values] of next) {
-      const step = Math.max(
+      const moved = Math.max(
         ...values.map((value, part) => Math.abs(value - Number(last.get(name)?.[part]))),
       );
-      expect(step, `the step of ${name} at frame ${frame}`).toBeLessThan(allowed);
+      expect(moved, `how far ${name} moves in step ${step}`).toBeLessThan(0.2);
     }
     last = next;
-    lastAt = at;
-    await framesDrawn(1);
   }
+  expect(last.get("pop")?.[0], "the opacity at the end").toBeCloseTo(0);
 });
 
 test("with a duration of 0 each transition end is told before onOpen and onClose", async () => {

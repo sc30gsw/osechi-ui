@@ -40,8 +40,11 @@ export type ElementKey =
   | "label"
   | "leftSection"
   | "legend"
+  | "offLabel"
+  | "onLabel"
   | "rightSection"
   | "success"
+  | "thumbIcon"
   | "title";
 
 const unfilled = {
@@ -56,9 +59,12 @@ const unfilled = {
   label: true,
   leftSection: true,
   legend: true,
+  offLabel: true,
+  onLabel: true,
   rightSection: true,
   chevron: true,
   success: true,
+  thumbIcon: true,
   title: true,
 } satisfies Record<ControlledKey | ElementKey, true>;
 

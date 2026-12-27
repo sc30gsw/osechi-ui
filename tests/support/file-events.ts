@@ -92,7 +92,10 @@ export function errorsOfThePage(): unknown[] {
 
 export type Picker = (options: unknown) => Promise<unknown>;
 
-export async function withPicker(picker: Picker, run: () => Promise<void>): Promise<void> {
+export async function withPicker(
+  picker: Picker | undefined,
+  run: () => Promise<void>,
+): Promise<void> {
   const own = Object.getOwnPropertyDescriptor(window, "showOpenFilePicker");
   Object.defineProperty(window, "showOpenFilePicker", { value: picker, configurable: true });
   try {

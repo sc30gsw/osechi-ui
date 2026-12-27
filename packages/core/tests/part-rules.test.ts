@@ -137,7 +137,7 @@ test("the wrapperProps in a theme's defaultProps for Input reach the outermost e
   const theme = { components: { Input: { defaultProps: { wrapperProps: { title: "Theme" } } } } };
   const titled = (props: Record<string, unknown>) =>
     valuesOf(
-      partElementOf(renderUnderTheme("TextInput", theme, props), "osechi-InputWrapper-root"),
+      partElementOf(renderUnderTheme("TextInput", theme, props), "osechi-TextInput-root"),
       "title",
     );
 

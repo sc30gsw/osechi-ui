@@ -5,37 +5,26 @@ import {
   type ScrollerDrag,
 } from "#/src/internal-scroller-decisions.ts";
 
-const atRest: ScrollerDrag = { dragging: false, moved: false, swallowing: false };
+const atRest: ScrollerDrag = { drag: "none", swallowing: false };
 
 function after(...signals: DragSignal[]): ScrollerDrag {
   return signals.reduce(dragAfter, atRest);
 }
 
-test("a drag that moved far and ends swallows the next click, once", () => {
-  expect(after("pressed", "movedFar")).toEqual({ dragging: true, moved: true, swallowing: false });
-  expect(after("pressed", "movedFar", "released")).toEqual({ ...atRest, swallowing: true });
-  expect(after("pressed", "movedFar", "released", "clicked")).toEqual(atRest);
-});
-
-test("a drag that leaves swallows no click until it is let go of inside", () => {
-  expect(after("pressed", "movedFar", "left").swallowing).toBe(false);
-  expect(after("pressed", "movedFar", "left", "released")).toEqual({ ...atRest, swallowing: true });
-});
-
-test("a click that never came is swallowed no more", () => {
+test("a drag that moved far swallows clicks from its release until the release's task has ended", () => {
+  expect(after("pressed", "movedFar")).toEqual({ drag: "far", swallowing: false });
+  expect(after("pressed", "movedFar", "released")).toEqual({ drag: "none", swallowing: true });
   expect(after("pressed", "movedFar", "released", "expired")).toEqual(atRest);
 });
 
-test.each<DragSignal>(["pressed", "refused"])(
-  "a press that is %s forgets a click still to swallow, and a drag that left",
-  (press) => {
-    expect(after("pressed", "movedFar", "released", press).swallowing).toBe(false);
-    expect(after("pressed", "movedFar", "left", press, "released").swallowing).toBe(false);
-  },
-);
+test("a drag that did not move far, or that is dropped, swallows nothing", () => {
+  expect(after("pressed", "released")).toEqual(atRest);
+  expect(after("pressed", "movedFar", "dropped")).toEqual(atRest);
+  expect(after("pressed", "movedFar", "dropped", "released")).toEqual(atRest);
+});
 
 test("nothing but a press starts a drag", () => {
-  for (const signal of ["refused", "movedFar", "released", "left", "clicked", "expired"] as const) {
+  for (const signal of ["movedFar", "released", "dropped", "expired"] as const) {
     expect(after(signal)).toEqual(atRest);
   }
 });

@@ -1,4 +1,4 @@
-import { isDocument, isShadowRoot } from "#/src/internal-node.ts";
+import { isDocument, isElement, isShadowRoot } from "#/src/internal-node.ts";
 
 type ActivePath = { element: Element | null; roots: ShadowRoot[] };
 
@@ -26,7 +26,8 @@ export function containsComposed(ancestor: Node, node: Node): boolean {
   const walker: { at: Node | null } = { at: node };
   while (walker.at !== null) {
     if (walker.at === ancestor) return true;
-    const parent: Node | null = walker.at.parentNode;
+    const parent: Node | null =
+      (isElement(walker.at) ? walker.at.assignedSlot : null) ?? walker.at.parentNode;
     walker.at = isShadowRoot(parent) ? parent.host : parent;
   }
   return false;

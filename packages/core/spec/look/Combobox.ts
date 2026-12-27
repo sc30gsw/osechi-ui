@@ -69,10 +69,10 @@ const danger = {
 } as const;
 
 const colours = schemes.flatMap((scheme) => {
-  const { border, foreground, muted, neutral, surface } = visualReference[scheme];
+  const { foreground, muted, neutral, overlayShadow, surface } = visualReference[scheme];
   return [
     at(resting, "ComboboxDropdown", "background-color", surface, { scheme }),
-    at(resting, "ComboboxDropdown", "border-top-color", border, { scheme }),
+    at(resting, "ComboboxDropdown", "box-shadow", overlayShadow, { scheme }),
     at(resting, "ComboboxOption", "background-color", clear, { scheme }),
     at(resting, "ComboboxOption", "color", foreground, { scheme }),
     at(resting, "ComboboxOption", "background-color", neutral, { scheme, state: "hover" }),
@@ -89,6 +89,7 @@ const colours = schemes.flatMap((scheme) => {
 
 export const comboboxLook: LookSpec = [
   ...colours,
+  at(resting, "ComboboxDropdown", "border-top-width", "0px"),
   at(resting, "ComboboxDropdown", "border-top-left-radius", "22px"),
   at(resting, "ComboboxDropdown", "padding-top", "6px"),
   at(resting, "ComboboxOption", "border-top-left-radius", "16px"),

@@ -67,10 +67,18 @@ function bindTarget(
   const roles = () =>
     popover.look.withRoles
       ? {
-          id: popover.targetId(),
-          "aria-haspopup": popupType(),
-          "aria-expanded": popover.opened() ? "true" : "false",
-          "aria-controls": popover.opened() ? popover.dropdownId() : undefined,
+          get id() {
+            return popover.targetId();
+          },
+          get "aria-haspopup"() {
+            return popupType();
+          },
+          get "aria-expanded"() {
+            return popover.opened() ? "true" : "false";
+          },
+          get "aria-controls"() {
+            return popover.opened() ? popover.dropdownId() : undefined;
+          },
         }
       : {};
   return merge(

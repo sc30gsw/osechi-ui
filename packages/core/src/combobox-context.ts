@@ -1,9 +1,10 @@
-import { createContext, useContext } from "solid-js";
+import { createContext } from "solid-js";
 import type { Carrier } from "#/src/carried-styling.ts";
 import type { ComboboxStore } from "#/src/combobox-store.ts";
 import type { ComboboxSize } from "#/src/combobox-sizes.ts";
 import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
 import type { ComboboxOptionProps } from "#/src/ComboboxOption.tsx";
+import { requiredContext } from "#/src/parent-context.ts";
 
 export type ComboboxPart =
   | "options"
@@ -30,8 +31,4 @@ export type ComboboxContextValue = {
 
 export const ComboboxContext = createContext<ComboboxContextValue | null>(null);
 
-export function useCombobox(part: string): ComboboxContextValue {
-  const context = useContext(ComboboxContext);
-  if (context === null) throw new Error(`${part} must be rendered inside Combobox.`);
-  return context;
-}
+export const useCombobox = requiredContext(ComboboxContext, "Combobox");

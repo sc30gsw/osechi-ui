@@ -51,6 +51,8 @@ const propsOf = (member: string | undefined): object =>
     ? { "aria-label": member, ...fixtures[member as ComponentName].props }
     : {};
 
+const centredOnWholePixels = { target: 120, dropdown: 80 };
+
 type Target = (props: { children: JSX.Element }) => JSX.Element;
 
 const targets: Partial<Record<keyof LibraryExports, Target>> = {
@@ -63,7 +65,7 @@ function besideItsTarget(Target: Target | undefined, member: () => JSX.Element):
   return (
     <>
       <Target>
-        <button type="button" style={{ width: "60px" }}>
+        <button type="button" style={{ width: `${centredOnWholePixels.target}px` }}>
           Target
         </button>
       </Target>
@@ -94,6 +96,7 @@ function created(name: ComponentName): JSX.Element {
       ? inside()
       : createComponent(built(member), {
           ...memberProps,
+          ...(member === "Popover" ? { width: centredOnWholePixels.dropdown } : {}),
           get children() {
             return besideItsTarget(targets[member], inside);
           },

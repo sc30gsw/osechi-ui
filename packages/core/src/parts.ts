@@ -9,7 +9,7 @@ import {
   type FilledColorKey,
   type FilledColorOption,
 } from "#/src/colors.ts";
-import type { CarriedStyling } from "#/src/carried-styling.ts";
+import { type CarriedStyling, wrappedThemeOf } from "#/src/carried-styling.ts";
 import { useStaticClasses } from "#/src/static-classes.ts";
 import { type Variables } from "#/src/variables.ts";
 import { withoutImportantOn } from "#/src/css-syntax.ts";
@@ -59,10 +59,12 @@ import { useTheme } from "#/src/theme-context.ts";
 import type { ContainerQueries, Used } from "#/src/query-container.ts";
 import {
   hiddenOverDisplay,
+  hiddenOverStyles,
   type VariableSource,
   type Resolver,
   type StyleProps,
   stylePropResolver,
+  themedUnder,
   variablesResolver,
 } from "#/src/style-props.ts";
 
@@ -296,6 +298,8 @@ export function createParts(
   ].filter(isResolver);
   const rest = omit(props, ...(options?.keep ?? []), ...own.flatMap(({ keys }) => keys));
   const resolvers = [...own, stylePropResolver(rest, theme)];
+  const outerStyleProps = () => wrappedThemeOf(props)?.rootStyleProps?.() ?? [];
+  const rootStyleProps = () => [rest, ...outerStyleProps()];
   const wraps = options?.wraps;
   const rootIsGivenAFunction = () => typeof componentOf(props) === "function";
   const wrapsAComponent = () => wraps !== undefined || rootIsGivenAFunction();
@@ -342,6 +346,7 @@ export function createParts(
               styles: Object.fromEntries(
                 wrappedParts().map((name) => [name, themeStyle(styling, name)]),
               ),
+              rootStyleProps,
             };
           },
           get attributes() {
@@ -418,7 +423,11 @@ export function createParts(
           inOrder([
             options?.keptStyle?.() ?? {},
             ...resolvers.map(({ resolved }) => resolved().properties),
-            partStyle(styling, rootPart),
+            outerStyleProps().reduce(
+              hiddenOverStyles,
+              themedUnder(rootStyleProps, themeStyle(styling, rootPart), theme()),
+            ),
+            consumerStyle(styling, rootPart),
           ]),
           styleOf(props.style, theme()),
           options?.winningStyle?.(),

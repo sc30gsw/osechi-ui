@@ -488,6 +488,17 @@ const arrows: readonly PopoverEntry[] = [
     },
   }),
   held({
+    id: "Popover.arrow.clears-the-corner",
+    says: "with no arrowOffset the arrow of an aligned position starts where the dropdown's round corner ends",
+    about: "prop arrowOffset",
+    fixture: arrow({ position: "bottom-start", arrowPosition: "side" }),
+    assert: async (rendered) => {
+      await shows(rendered);
+      const corner = getComputedStyle(rendered.at({ part: "dropdown" })).borderTopLeftRadius;
+      expect(arrowOf(rendered).style.left).toBe(corner);
+    },
+  }),
+  held({
     id: "Popover.arrow.center",
     says: 'on an aligned position arrowPosition="center" points the arrow at the middle of the target',
     about: "prop arrowPosition",

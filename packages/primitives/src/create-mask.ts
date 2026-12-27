@@ -23,6 +23,7 @@ import {
   type MaskStep,
   type MaskView,
   redoneField,
+  textBefore,
   type Selection,
   typedKey,
   undoneField,
@@ -148,14 +149,16 @@ function watchField(
       show(page, input, now);
       return;
     }
-    const { inserted, ...range } = changeBetween(
-      current.display,
-      input.value,
-      selectionOf(input).start,
-    );
+    const { value } = input;
+    const caret = selectionOf(input).start;
+    const before = textBefore(current, value, caret, inputType);
+    const { inserted, ...range } = changeBetween(before, value, caret);
     const text = field.incoming(inserted);
     const next = changedText(current, { ...range, inserted: text }, inputType, field.rules());
-    edit(current.display === now.display ? next : { ...next, caret: undefined }, range.end);
+    edit(
+      current.display === now.display ? next : { ...next, caret: undefined },
+      current.raw ? range.end : caretLimit(current),
+    );
   };
   const editOf = (event: KeyboardEvent, selection: Selection) => {
     const { key } = event;
@@ -247,7 +250,7 @@ function watchField(
     }),
     watchEvents(input, ["compositionend"], () => {
       page.composing = false;
-      readChange("");
+      readChange("insertCompositionText");
     }),
     watchEvents(input, ["focus"], enter),
     watchEvents<HTMLInputElement, "blur">(input, ["blur"], ({ relatedTarget }) => {

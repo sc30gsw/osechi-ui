@@ -421,15 +421,6 @@ function side(
   root: Block | undefined,
 ): Side {
   const written = valueUnder(values, condition);
-  const inherited = root?.properties.get(property);
-  if (
-    inherited !== undefined &&
-    inherited !== values &&
-    property === "backgroundColor" &&
-    isInherit(written)
-  ) {
-    return side(property, inherited, condition, root);
-  }
   const resolved = resolvedIn(root, written, condition);
   return {
     property,
@@ -443,6 +434,17 @@ function side(
         ? `${written.getText()}, which the root block sets to ${resolved?.getText() ?? "nothing"}`
         : (written?.getText() ?? "nothing"),
   };
+}
+
+function withInherited(values: Conditional, fromRoot: Conditional | undefined): Conditional {
+  if (fromRoot === undefined) return values;
+  const own = [...values].filter(([, value]) => !isInherit(value));
+  const inherited = [...values]
+    .filter(([, value]) => isInherit(value))
+    .flatMap(([condition]) =>
+      [...fromRoot].map(([within, value]) => [together(condition, within), value] as const),
+    );
+  return new Map([...inherited, ...own]);
 }
 
 function conditionsOf(values: Conditional, root: Block | undefined): string[] {
@@ -606,7 +608,15 @@ function pairingsIn(
   const blocks = stylexBlocks(source);
   const taken = variantsTakenIn(source);
   const root = blocks.find(({ name }) => name === "root");
-  return blocks.flatMap(({ name, properties }) => {
+  return blocks.flatMap(({ name, properties: written }) => {
+    const properties = written.has("backgroundColor")
+      ? new Map(
+          [...written].map(([property, values]) => [
+            property,
+            name === "root" ? values : withInherited(values, root?.properties.get(property)),
+          ]),
+        )
+      : written;
     const over = graphicsOverAPart.filter(
       (graphic) => graphic.component === component && graphic.name === name,
     );
@@ -875,6 +885,15 @@ test("the contrast check leaves out a border colour null by default, which is th
 test("a part that inherits the root's background is measured on the variable the root writes it with", () => {
   const root = `"--bg": ${body}, backgroundColor: "var(--bg)"`;
   expect(violationsOf(root, `color: ${text}, backgroundColor: "inherit"`)).toEqual([]);
+  expect(
+    violationsOf(`${root}, color: ${text}`, `color: "inherit", backgroundColor: "inherit"`),
+  ).toEqual([]);
+  expect(
+    violationsOf(
+      `"--bg": { default: ${body}, "[data-x]": ${text} }, backgroundColor: "var(--bg)"`,
+      `color: ${text}, backgroundColor: "inherit"`,
+    ),
+  ).toContainEqual(expect.stringContaining("styles.part ([data-x]): color --osechi-color-text on"));
   expect(violationsOf(root, `color: ${body}, backgroundColor: "inherit"`)).toEqual([
     expect.stringContaining("styles.part (default): color --osechi-color-body on"),
     expect.stringContaining("styles.part (default): color --osechi-color-body on"),

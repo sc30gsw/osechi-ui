@@ -407,6 +407,17 @@ export const alertSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Alert.close-button.text-color",
+      says: "the close button follows a text colour given to the alert, as the title does",
+      about: "part closeButton",
+      fixture: full({ variant: "default", style: { color: olive } }),
+      assert: ({ root }) => {
+        expect(computed(partOf(root, "label"), "color"), "title").toBe(olive);
+        expect(computed(partOf(root, "closeButton"), "color"), "close button").toBe(olive);
+      },
+      status: "holds",
+    },
+    {
       id: "Alert.variables.border",
       says: "--alert-bd given in style is the whole border",
       about: "variable --alert-bd",

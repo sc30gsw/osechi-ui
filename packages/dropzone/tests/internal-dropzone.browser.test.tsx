@@ -277,8 +277,11 @@ test("getFilesFromEvent gives the files, plain ones get a path, and its failure 
 test("getFilesFromEvent may give dragged items, and a file keeps the path it has", async () => {
   const onDrop = vi.fn();
   const own = Object.assign(png("b.png"), { path: "album/b.png", relativePath: "album/b.png" });
-  const items = [...dataOf([png()]).items];
-  const { root } = zoneWith({ onDrop, getFilesFromEvent: async () => [...items, own] });
+  const data = dataOf([png()]);
+  const { root } = zoneWith({
+    onDrop,
+    getFilesFromEvent: async () => [...Array.from(data.items), own],
+  });
   drag(root, "drop");
   await settled();
   expect(onDrop.mock.calls[0]?.[0]).toMatchObject([

@@ -156,6 +156,7 @@ test("Dropzone.FullScreen sees a drag that an element of the page keeps to itsel
 });
 
 test("Dropzone.FullScreen listens to the page only while it is on it and active", () => {
+  onTeardown(() => vi.restoreAllMocks());
   const added = vi.spyOn(document, "addEventListener");
   const removed = vi.spyOn(document, "removeEventListener");
   const dragsOf = (calls: readonly (readonly unknown[])[]) =>
@@ -174,5 +175,4 @@ test("Dropzone.FullScreen listens to the page only while it is on it and active"
   setActive(false);
   flush();
   expect(dragsOf(removed.mock.calls)).toEqual(dragsOf(added.mock.calls));
-  vi.restoreAllMocks();
 });

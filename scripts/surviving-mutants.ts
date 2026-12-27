@@ -32,10 +32,10 @@ export function survivorsIn({ files }: MutationReport): string[] {
       const lines = source.split("\n");
       return mutants
         .filter(({ status }) => missedByTheTests.has(status))
-        .map(
-          ({ location, replacement }) =>
-            `${file}: ${original(lines, location)} => ${firstLine(replacement)}`,
-        );
+        .map(({ location, replacement }) => {
+          const line = (lines[location.start.line - 1] ?? "").trim();
+          return `${file}: ${line} | ${original(lines, location)} => ${firstLine(replacement)}`;
+        });
     })
     .toSorted();
 }

@@ -8,9 +8,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}
-
 jobs:
   mutants:
     name: ${{ matrix.package }}

@@ -25,7 +25,10 @@ const report: MutationReport = {
 };
 
 test("a change no test caught is named by its file and what it changes, not by its line", () => {
-  expect(survivorsIn(report)).toEqual(["src/a.ts: true => false", "src/a.ts: { … => {}"]);
+  expect(survivorsIn(report)).toEqual([
+    "src/a.ts: const on = true; | true => false",
+    "src/a.ts: if (on) { | { … => {}",
+  ]);
 });
 
 test("a survivor is new when the list holds fewer like it", () => {

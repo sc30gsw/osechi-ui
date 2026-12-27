@@ -18,14 +18,12 @@ import {
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import type * as CreateTheme from "#/src/create-theme.ts";
 import { libraryStyleMark } from "#/src/style-prop-table.ts";
-import { dist, library } from "#/tests/built-library.ts";
+import { dist, library, scaleOfThemeKey } from "#/tests/built-library.ts";
 import { elementsOf, valuesOf } from "#/tests/markup.ts";
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
-const { scaleOfThemeKey, themeTokens } = (await import(
-  join(dist, "create-theme.js")
-)) as typeof CreateTheme;
+const { themeTokens } = (await import(join(dist, "create-theme.js"))) as typeof CreateTheme;
 
 const generatedRuns = 300;
 const tokens = Object.keys(tokenValues());
@@ -33,6 +31,8 @@ const themeKeys = Object.keys(scaleOfThemeKey);
 const sizes = [
   ...new Set(tokens.map((token) => token.split("-").at(-1) ?? "")),
   "xxl",
+  "two words",
+  "a:b",
   "toString",
   "__proto__",
 ];
@@ -186,6 +186,10 @@ function isThemeKey(key: string): key is keyof typeof scaleOfThemeKey {
   return Object.hasOwn(scaleOfThemeKey, key);
 }
 
+function isSizeName(size: string): boolean {
+  return /^[\w-]+$/.test(size);
+}
+
 function isWritten(declared: unknown): declared is string {
   return typeof declared === "string" && !refusedValues.includes(declared);
 }
@@ -202,7 +206,9 @@ function valueAtPath(given: Record<string, unknown>, path: string): unknown {
 
 function tokenDeclarations(given: Record<string, unknown>): string[] {
   return themeTokens.flatMap(({ path, token }) => {
-    const declared = valueAtPath(given, path);
+    const declared =
+      valueAtPath(given, path) ??
+      (path === "headings.fontFamily" ? valueAtPath(given, "fontFamily") : undefined);
     return isWritten(declared) ? [`${token}:${declared}`] : [];
   });
 }
@@ -212,7 +218,7 @@ function expectedDeclarations({ theme: given }: Pick<Drawn, "theme">): string[] 
     isThemeKey(key) && typeof written === "object" && written !== null
       ? Object.entries(written).flatMap(([size, declared]) => {
           const token = `--osechi-${scaleOfThemeKey[key]}-${size}`;
-          return isWritten(declared) && tokens.includes(token) ? [`${token}:${declared}`] : [];
+          return isWritten(declared) && isSizeName(size) ? [`${token}:${declared}`] : [];
         })
       : [],
   );
@@ -220,7 +226,7 @@ function expectedDeclarations({ theme: given }: Pick<Drawn, "theme">): string[] 
     ...scales,
     ...tokenDeclarations(given),
     ...smoothingDeclarations(given.fontSmoothing),
-    ...defaultRadiusDeclarations(given.defaultRadius),
+    ...defaultRadiusDeclarations(given),
     ...thresholdDeclarations(given.luminanceThreshold),
   ];
 }
@@ -238,7 +244,10 @@ function thresholdDeclarations(given: unknown): string[] {
     : [];
 }
 
-function defaultRadiusDeclarations(given: unknown): string[] {
+function defaultRadiusDeclarations({
+  defaultRadius: given,
+  radius,
+}: Record<string, unknown>): string[] {
   const property = "--osechi-radius-default";
   const bareNumber = typeof given === "string" && given.trim() !== "" ? Number(given) : given;
   if (typeof bareNumber === "number" && Number.isFinite(bareNumber)) {
@@ -246,7 +255,11 @@ function defaultRadiusDeclarations(given: unknown): string[] {
   }
   if (!isWritten(given)) return [];
   const token = `--osechi-radius-${given}`;
-  return [`${property}:${tokens.includes(token) ? `var(${token})` : given}`];
+  const ownSize =
+    typeof radius === "object" && radius !== null && isSizeName(given)
+      ? Object.getOwnPropertyDescriptor(radius, given)?.value
+      : undefined;
+  return [`${property}:${tokens.includes(token) || isWritten(ownSize) ? `var(${token})` : given}`];
 }
 
 function render(drawn: Drawn): string {

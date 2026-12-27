@@ -2,7 +2,7 @@ import { contrastingText } from "#/src/color-rules.ts";
 import { paletteToken, parseColor, perScheme, type Shade } from "#/src/color-table.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { declarable } from "#/src/css-syntax.ts";
-import { isPaletteOf } from "#/src/theme-palettes.ts";
+import { shadeCountsOf } from "#/src/theme-palettes.ts";
 
 export const defaultMarkColor = "yellow";
 
@@ -14,7 +14,7 @@ export function markColorIn(
   theme: OsechiTheme,
 ): string {
   const written = declarable(color) ?? defaultMarkColor;
-  const parsed = parseColor(written, isPaletteOf(theme));
+  const parsed = parseColor(written, shadeCountsOf(theme));
   if (parsed === undefined) return written;
   return parsed.kind === "palette"
     ? `var(${paletteToken(parsed.palette, shadeIn[scheme])})`

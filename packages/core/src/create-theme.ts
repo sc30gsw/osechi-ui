@@ -30,6 +30,7 @@ import {
 } from "#/src/color-functions.ts";
 import { type HeadingLevel, headingLevels } from "#/src/headings.ts";
 import { fontSmoothing, fontSmoothingOfTheBrowser } from "#/src/font-smoothing.ts";
+import { scaleDeclarationsOf, scaleOfThemeKey, type ThemeKey } from "#/src/theme-scales.ts";
 import type { TextWrap } from "#/src/text-wrap.ts";
 import { tokenDefaults } from "#/src/token-defaults.ts";
 import type { ElementValued } from "#/src/element-valued.ts";
@@ -37,9 +38,8 @@ import { declaredBesideAPalette, paletteDeclarations } from "#/src/color-rules.t
 import type { OsechiGradient } from "#/src/colors.ts";
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
-import { type Scale } from "#/src/style-prop-table.ts";
 import { isWritable, isWritableValue } from "#/src/css-syntax.ts";
-import { cssValue, type ScaleKey, type ScaleValue, tokenOf } from "#/src/style-props.ts";
+import { cssValue, type ScaleKey, type ScaleValue } from "#/src/style-props.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { isRecord } from "#/src/box-mod.ts";
 import { isGiven } from "#/src/is-given.ts";
@@ -55,14 +55,6 @@ import {
   themePalettesOf,
   warnOnceAboutRefused,
 } from "#/src/theme-palettes.ts";
-
-export const scaleOfThemeKey = {
-  spacing: "spacing",
-  radius: "radius",
-  fontSizes: "font-size",
-  lineHeights: "line-height",
-  shadows: "shadow",
-} as const satisfies Record<string, Scale>;
 
 type HeadingStyle = {
   fontSize?: string | null;
@@ -94,7 +86,7 @@ export const themeTokens = [
   {
     path: "headings.fontFamily",
     token: "--osechi-font-family-headings",
-    of: (theme: OsechiTheme) => theme.headings?.fontFamily,
+    of: (theme: OsechiTheme) => theme.headings?.fontFamily ?? theme.fontFamily,
   },
   {
     path: "headings.fontWeight",
@@ -120,8 +112,6 @@ export const themeTokens = [
     })),
   ),
 ] as const;
-
-type ThemeKey = keyof typeof scaleOfThemeKey;
 
 type Exports = typeof Library;
 
@@ -188,7 +178,10 @@ type ThemeComponents = {
 
 /** @public */
 export type OsechiTheme = {
-  [Key in ThemeKey]?: { [Size in ScaleKey<(typeof scaleOfThemeKey)[Key]>]?: string | null };
+  /** A length for each size of the scale, or for shadows a shadow. A name of the app's own, of letters, digits, `_` and `-`, adds a size: `spacing: { huge: "5rem" }` gives `p="huge"`. */
+  [Key in ThemeKey]?: {
+    [Size in ScaleKey<(typeof scaleOfThemeKey)[Key]>]?: string | null;
+  } & Readonly<Record<string, string | null | undefined>>;
 } & {
   fontFamily?: string | null;
   fontFamilyMonospace?: string | null;
@@ -202,14 +195,14 @@ export type OsechiTheme = {
   fontSmoothing?: boolean | null;
   /** The cursor over an element that a press acts on: `pointer` unless given. A `Dropzone` keeps `pointer`. */
   cursorType?: "default" | "pointer" | null;
-  /** The font of the headings: `fontFamily` defaults to the same stack as the theme's `fontFamily` default, and does not follow a theme's `fontFamily`. `fontWeight` is 600 and `textWrap` is `wrap`. `sizes` gives `h1` to `h6` a font size, over the same key of `fontSizes`, a line height, over the one of `lineHeights`, and a weight, over `fontWeight`. */
+  /** The font of the headings: `fontFamily` is the theme's `fontFamily` unless given. `fontWeight` is 600 and `textWrap` is `wrap`. `sizes` gives `h1` to `h6` a font size, over the same key of `fontSizes`, a line height, over the one of `lineHeights`, and a weight, over `fontWeight`. */
   headings?: {
     fontFamily?: string | null;
     fontWeight?: string | null;
     textWrap?: TextWrap | null;
     sizes?: { readonly [Key in HeadingLevel]?: HeadingStyle };
   };
-  /** Palettes that `color`, `primaryColor` and a gradient's stops name beside the library's, or in place of one of them: ten or more colours from shade 0 up, none of which names the palette's own tokens, or a `virtualColor` named after its key over two other palettes, each the library's or a list of colours of these `colors`. A name starts with a letter and holds only letters, digits, `_` and `-`; it is not `primary`, no CSS colour keyword other than a library palette's name, and none whose palette class is one the library uses, as `shade`, `custom` and `white-text` are; `OsechiPalettes` types it. An entry that is not such a palette writes nothing, and inside a provider given it, it hides a palette of the same name that an outer provider gives, so `color` reads that name as the primary. */
+  /** Palettes that `color`, `primaryColor` and a gradient's stops name beside the library's, or in place of one of them: ten or more colours from shade 0 up, each past the tenth named as `brand.10` is, none of which names the palette's own tokens, or a `virtualColor` named after its key over two other palettes, each the library's or a list of colours of these `colors`. A name starts with a letter and holds only letters, digits, `_` and `-`; it is not `primary`, no CSS colour keyword other than a library palette's name, and none whose palette class is one the library uses, as `shade`, `custom` and `white-text` are; `OsechiPalettes` types it. An entry that is not such a palette writes nothing, and inside a provider given it, it hides a palette of the same name that an outer provider gives, so `color` reads that name as the primary. */
   colors?: Readonly<Record<string, OsechiColorsTuple | OsechiVirtualColor>> | null;
   /** `--osechi-color-white`: what `color="white"` paints, the text of `autoContrast={false}`, of a theme palette whose filled shade is a dark hex, `rgb()` or `hsl()` colour, and of a dark colour `getContrastColor` reads. The text a component paints on a shade given after a palette's name or on a CSS colour is pure white. The library reads it with `#fff` in its place, and the provider writes it only when it is given. */
   white?: string | null;
@@ -231,10 +224,6 @@ export type OsechiTheme = {
   /** An app's own values, which the library does not read: the function forms of `classes`, `styles`, `vars` and `style`, and a `cssVariablesResolver`, receive them with the theme. A `null` in it stays. */
   other?: Partial<OsechiThemeOther> | null;
 };
-
-function isThemeKey(key: string): key is ThemeKey {
-  return Object.hasOwn(scaleOfThemeKey, key);
-}
 
 function pointersAt(palette: string): string[] {
   return shades.map(
@@ -288,6 +277,16 @@ function primaryShadeDeclarationsOf(primaryShade: unknown): string[] {
   return filledShadesOf(primaryShade).map(([property, value]) => `${property}:${value};`);
 }
 
+function ownPrimaryShadeDeclarationsOf(given: unknown): string[] {
+  if (isGiven(given) && shadePairOf(given) === undefined) {
+    warnInTheBrowserDuringDevelopment(
+      () =>
+        `theme.primaryShade=${JSON.stringify(given)} is neither a whole number from 0 to 9 nor one for each of light and dark. The theme leaves the shade as it was.`,
+    );
+  }
+  return primaryShadeDeclarationsOf(given);
+}
+
 function blackAndWhiteDeclarationsOf(theme: OsechiTheme): string[] {
   return (["white", "black"] as const).flatMap((name) => {
     const value = givenBlackOrWhite(name, theme);
@@ -306,7 +305,7 @@ const libraryPalette: DeclaredPalette = { kind: "library" };
 
 function paletteShadesOf(palette: DeclaredPalette): readonly string[] {
   if (palette.kind === "library") return [];
-  if (palette.kind === "shades") return palette.shades.slice(0, shadeNumbers.length);
+  if (palette.kind === "shades") return palette.shades;
   return shadeNumbers.map((shade) =>
     perScheme(
       `var(${paletteToken(palette.light, shade)})`,
@@ -382,7 +381,7 @@ function paletteTokenDeclarationsOf(
 ): string[] {
   return palettes.flatMap(([name, palette]) => [
     ...paletteShadesOf(palette).map(
-      (value, shade) => `${paletteToken(name, shadeNumbers[shade])}:${value};`,
+      (value, shade) => `${paletteToken(name, `${shade}`)}:${value};`,
     ),
     `${paletteToken(name, "contrast")}:${paletteContrastOf(name, palette, merged)};`,
   ]);
@@ -436,10 +435,10 @@ function gradientDeclarationsOf(theme: OsechiTheme, merged: OsechiTheme): string
     .map(([property, value]) => `${property}:${value};`);
 }
 
-function defaultRadiusDeclarationsOf(given: unknown): string[] {
+function defaultRadiusDeclarationsOf(given: unknown, merged: OsechiTheme): string[] {
   const written =
     typeof given === "string" || (typeof given === "number" && Number.isFinite(given))
-      ? cssValue({ kind: "length", scale: scaleOfThemeKey.radius }, given)
+      ? cssValue({ kind: "length", scale: scaleOfThemeKey.radius }, given, merged)
       : undefined;
   return isWritableValue(written) ? [`${defaultRadius.property}:${written};`] : [];
 }
@@ -455,16 +454,6 @@ function tokenDeclarationsOf(theme: OsechiTheme): string[] {
   return themeTokens.flatMap(({ token, of }) => {
     const value = of(theme);
     return isWritableValue(value) ? [`${token}:${value};`] : [];
-  });
-}
-
-function scaleDeclarationsOf(theme: OsechiTheme): string[] {
-  return Object.entries(theme).flatMap(([key, sizes]) => {
-    if (!isThemeKey(key) || typeof sizes !== "object" || sizes === null) return [];
-    return Object.entries(sizes).flatMap(([size, value]) => {
-      const token = tokenOf(scaleOfThemeKey[key], size);
-      return token !== undefined && isWritableValue(value) ? [`${token}:${value};`] : [];
-    });
   });
 }
 
@@ -514,7 +503,7 @@ export function themeStyleSheet(
         ...scaleDeclarationsOf(theme),
         ...tokenDeclarationsOf(theme),
         ...fontSmoothingDeclarationsOf(theme.fontSmoothing),
-        ...defaultRadiusDeclarationsOf(theme.defaultRadius),
+        ...defaultRadiusDeclarationsOf(theme.defaultRadius, merged),
         ...luminanceThresholdDeclarationsOf(theme),
       ],
     ],
@@ -535,7 +524,7 @@ export function themeStyleSheet(
     ],
     [
       (block) => `@scope (${selector}){:where(.${colorClass}:not(.${shadeClass}))${block}}`,
-      [...defaults.filledShades, ...primaryShadeDeclarationsOf(theme.primaryShade)],
+      [...defaults.filledShades, ...ownPrimaryShadeDeclarationsOf(theme.primaryShade)],
     ],
     ...paletteClassRulesOf(own, selector, merged.primaryShade),
     [(block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`, resolved],

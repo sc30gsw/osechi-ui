@@ -1,11 +1,11 @@
 import {
+  type AnyShade,
   blackAndWhite,
   blackOrWhiteText,
   contrastLuminance,
   contrastShade,
   defaultGradient,
   gradientProperties,
-  isPrimaryShade,
   isTextColour,
   luminanceWeights,
   mutedToken,
@@ -14,7 +14,6 @@ import {
   perScheme,
   primaryName,
   type PrimaryShade,
-  type Shade,
   shadeNumbers,
   shadePairOf,
   type TextColour,
@@ -28,6 +27,7 @@ import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isWritableValue } from "#/src/css-syntax.ts";
 import {
   isPaletteOf,
+  shadeCountsOf,
   type OsechiColorsTuple,
   primaryPaletteOf,
   type ThemePalette,
@@ -279,7 +279,7 @@ export type OsechiThemeColor = {
   /** A theme palette's shade as the theme gives it, a library or virtual palette's token in `var()`, the `contrast` token in `var()` for a palette given with `contrast` after its name, the theme's `white` or `black`, the scheme's of the two for `bright`, the muted token in `var()` for `dimmed`, or the colour as given. */
   value: string;
   /** The shade given after the palette's name. */
-  shade: PrimaryShade | typeof contrastShade | undefined;
+  shade: number | typeof contrastShade | undefined;
   /** The custom property that holds the colour, for a palette, `white`, `black`, `dimmed` and, in the given scheme, `bright`. */
   variable: `--${string}` | undefined;
   isThemeColor: boolean;
@@ -295,12 +295,12 @@ type ThemeColorInput = {
 };
 
 type ThemeColor =
-  | { readonly kind: "library palette"; readonly palette: string; readonly shade?: Shade }
+  | { readonly kind: "library palette"; readonly palette: string; readonly shade?: AnyShade }
   | {
       readonly kind: "theme palette";
       readonly palette: string;
       readonly entry: ThemePalette;
-      readonly shade?: Shade;
+      readonly shade?: AnyShade;
     }
   | { readonly kind: "black or white"; readonly name: keyof typeof blackAndWhite }
   | { readonly kind: "text colour"; readonly name: TextColour }
@@ -320,7 +320,7 @@ function themeColorOf(color: unknown, theme: OsechiTheme): ThemeColor {
   if (isTextColour(color) && !palettes.has(color)) return { kind: "text colour", name: color };
   const isPaletteName = isPaletteOf(theme);
   const primary = primaryPaletteOf(theme.primaryColor, isPaletteName) ?? primaryName;
-  const parsed = parseColor(color, isPaletteName) ?? { kind: "palette", palette: primary };
+  const parsed = parseColor(color, shadeCountsOf(theme)) ?? { kind: "palette", palette: primary };
   switch (parsed.kind) {
     case "colour":
       return { kind: "literal", value: parsed.value };
@@ -339,11 +339,15 @@ function themeColorOf(color: unknown, theme: OsechiTheme): ThemeColor {
 
 type PaletteColor = Extract<ThemeColor, { palette: string }>;
 
-function shadeAt(color: PaletteColor, theme: OsechiTheme, colorScheme: OsechiColorScheme): Shade {
+function shadeAt(
+  color: PaletteColor,
+  theme: OsechiTheme,
+  colorScheme: OsechiColorScheme,
+): AnyShade {
   return color.shade ?? `${getPrimaryShade(theme, colorScheme)}`;
 }
 
-function paletteValueOf(color: PaletteColor, shade: Shade): string {
+function paletteValueOf(color: PaletteColor, shade: AnyShade): string {
   const literal =
     color.kind === "theme palette" && color.entry.kind === "shades" && shade !== contrastShade
       ? color.entry.shades[Number(shade)]
@@ -363,10 +367,8 @@ function blackOrWhiteOf(name: keyof typeof blackAndWhite, theme: OsechiTheme): s
   return givenBlackOrWhite(name, theme) ?? blackAndWhite[name].value;
 }
 
-function shadeNumberOf(shade: Shade | undefined): OsechiThemeColor["shade"] {
-  if (shade === undefined || shade === contrastShade) return shade;
-  const number = Number(shade);
-  return isPrimaryShade(number) ? number : undefined;
+function shadeNumberOf(shade: AnyShade | undefined): OsechiThemeColor["shade"] {
+  return shade === undefined || shade === contrastShade ? shade : Number(shade);
 }
 
 /**
@@ -519,7 +521,7 @@ export function getPrimaryContrastColor(
 }
 
 function namesAColor(given: unknown, theme: OsechiTheme): given is string {
-  return isTextColour(given) || parseColor(given, isPaletteOf(theme)) !== undefined;
+  return isTextColour(given) || parseColor(given, shadeCountsOf(theme)) !== undefined;
 }
 
 function stopOf(given: unknown, theme: OsechiTheme): string | undefined {

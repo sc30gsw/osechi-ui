@@ -12,6 +12,7 @@ import type * as Parts from "#/src/parts.ts";
 import type * as QueryContainer from "#/src/query-container.ts";
 import type * as StableClass from "#/src/stable-class.ts";
 import type * as StyleProps from "#/src/style-props.ts";
+import type * as ThemeScales from "#/src/theme-scales.ts";
 import type { VariableRow, Variables } from "#/src/variables.ts";
 import {
   exportsReturningAJsxElement,
@@ -94,6 +95,9 @@ export const defaultColorClasses: ReadonlySet<string> = new Set(
 );
 
 export const themeModule = (await import(join(dist, "create-theme.js"))) as typeof CreateTheme;
+export const { scaleOfThemeKey } = (await import(
+  join(dist, "theme-scales.js")
+)) as typeof ThemeScales;
 
 export const { panelMotionClass: builtPanelMotionClass } = (await import(
   join(dist, "panel-motion.js")

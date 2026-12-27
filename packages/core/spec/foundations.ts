@@ -24,6 +24,7 @@ const reference = {
     "theme.black",
     "theme.autoContrast",
     "theme.luminanceThreshold",
+    "theme.spacing",
     "theme.fontWeights",
     "theme.fontSmoothing",
     "theme.cursorType",
@@ -236,6 +237,67 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         expect(textOf(root), "below 0.5").toBe(below);
         update({ color: "#ffffff" });
         expect(textOf(root), "above 0.5").toBe(above);
+      },
+      status: "holds",
+    },
+    {
+      says: "a name of the app's own in the theme's spacing, fontSizes, lineHeights, radius and shadows is one that style props, their negative form and components take",
+      about: "prop theme.spacing",
+      fixture: fixture(
+        "OsechiProvider",
+        {
+          theme: {
+            spacing: { huge: "50px" },
+            fontSizes: { huge: "40px" },
+            lineHeights: { huge: "60px" },
+            radius: { huge: "30px" },
+            shadows: { huge: "rgb(1, 2, 3) 0px 0px 9px 0px" },
+            defaultRadius: "huge",
+          },
+        },
+        [
+          fixture("Box", { p: "huge", mt: "-huge", fz: "huge", lh: "huge", bdrs: "huge" }, "Box"),
+          fixture("Paper", { shadow: "huge", radius: "huge" }, "Paper"),
+          fixture("Stack", { gap: "huge" }, "Stack"),
+          fixture("Button", {}, "Button"),
+          fixture("InputDescription", { size: "huge" }, "Description"),
+        ],
+      ),
+      assert: ({ container }) => {
+        const [box, paper, stack, button, description] = [...container.children];
+        expect(computed(box, "padding-top"), "p").toBe("50px");
+        expect(computed(box, "margin-top"), "a negative mt").toBe("-50px");
+        expect(computed(box, "font-size"), "fz").toBe("40px");
+        expect(computed(box, "line-height"), "lh").toBe("60px");
+        expect(computed(box, "border-top-left-radius"), "bdrs").toBe("30px");
+        expect(computed(paper, "box-shadow"), "shadow").toBe("rgb(1, 2, 3) 0px 0px 9px 0px");
+        expect(computed(paper, "border-top-left-radius"), "radius").toBe("30px");
+        expect(computed(stack, "row-gap"), "gap").toBe("50px");
+        expect(computed(button, "border-top-left-radius"), "defaultRadius").toBe("30px");
+        expect(computed(description, "font-size"), "a message's size").toBe("38px");
+      },
+      status: "holds",
+    },
+    {
+      says: "a shade past the tenth of a theme's palette is one that a style prop, a component and getThemeColor take, and one past its last is none",
+      about: "prop theme.colors",
+      fixture: fixture(
+        "OsechiProvider",
+        { theme: { colors: { brand: [...brandShades, "#010203", "#040506"] } } },
+        [
+          fixture("Box", { bg: "brand.11" }, "Box"),
+          fixture("Button", { color: "brand.10" }, "Button"),
+          fixture("Button", { color: "brand.12" }, "Past the last"),
+          fixture("Button", {}, "Plain"),
+        ],
+      ),
+      assert: ({ container }) => {
+        const [box, button, past, plain] = [...container.children].map((element) =>
+          computed(element, "background-color"),
+        );
+        expect(box, "bg").toBe("rgb(4, 5, 6)");
+        expect(button, "color").toBe("rgb(1, 2, 3)");
+        expect(past, "past the last").toBe(plain);
       },
       status: "holds",
     },

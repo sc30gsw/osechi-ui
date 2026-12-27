@@ -7,9 +7,11 @@ import {
   paletteClass,
   type ParsedColor,
   parseColor,
+  type LibraryPalette,
   primaryName,
   type Shade,
   shadeClass,
+  type ShadeCountOf,
   shadeProperty,
   type TextColour,
   variantAttribute,
@@ -18,15 +20,21 @@ import {
 import { gradientOf } from "#/src/color-functions.ts";
 import { createMemo } from "solid-js";
 import type { OsechiTheme } from "#/src/create-theme.ts";
-import { isPaletteOf } from "#/src/theme-palettes.ts";
+import { shadeCountsOf } from "#/src/theme-palettes.ts";
 import type { CssColorFunction, CssColorKeyword, HexDigit } from "#/src/css-colors.ts";
 import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 import type { Resolved, Resolver } from "#/src/style-props.ts";
 
+type ShadeOf = {
+  [Name in Palette]: Name extends LibraryPalette
+    ? `${Name}.${Shade}`
+    : `${Name}.${number | "contrast"}`;
+};
+
 /** @public */
 export type OsechiColor =
   | Palette
-  | `${Palette}.${Shade}`
+  | ShadeOf[Palette]
   | CssColorKeyword
   | `#${HexDigit}${HexDigit}${HexDigit}${string}`
   | `${CssColorFunction}(${string})`;
@@ -87,9 +95,9 @@ const takesTheDefaultPalette = `The component takes the ${defaultPalette} palett
 function parsedOrWarned(
   color: unknown,
   instead: string,
-  isPaletteName: (name: string) => boolean,
+  shadeCountOf: ShadeCountOf,
 ): ParsedColor | undefined {
-  const parsed = parseColor(color, isPaletteName);
+  const parsed = parseColor(color, shadeCountOf);
   if (parsed === undefined && color !== undefined) {
     warnInTheBrowserDuringDevelopment(
       () =>
@@ -124,12 +132,11 @@ export function resolveColor(
   props: Readonly<Record<string, unknown>>,
   theme: OsechiTheme,
 ): Resolved {
-  const isPaletteName = isPaletteOf(theme);
   const resolved = classesOf(
     parsedOrWarned(
       option.color === undefined ? props.color : option.color(),
       takesTheDefaultPalette,
-      isPaletteName,
+      shadeCountsOf(theme),
     ),
   );
   return {
@@ -159,7 +166,7 @@ function resolveFilled(
   const parsed = parsedOrWarned(
     props.color,
     option.orPrimary ? takesTheDefaultPalette : "The component writes no colour",
-    isPaletteOf(theme),
+    shadeCountsOf(theme),
   );
   if (parsed === undefined && !option.orPrimary) return nothingResolved;
   const resolved = classesOf(parsed);

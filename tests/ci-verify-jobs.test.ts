@@ -558,6 +558,73 @@ test("a job of another engine's stories that runs the story spec, or names no en
   ]);
 });
 
+const webkitShardsBroken: [string, Change, RegExp][] = [
+  [
+    "fewer shards than its story files need",
+    (_, job) => {
+      job.strategy = { "fail-fast": false, matrix: { shard: [1, 2] } };
+      const gate = job.steps?.at(-1);
+      if (gate) gate.run = gate.run?.replace(/\/\d+$/, "/2");
+    },
+    /stories-webkit job has 2 shards for \d+ story files/,
+  ],
+  [
+    "a shard left out",
+    (_, job) => {
+      job.strategy = { "fail-fast": false, matrix: { shard: [1, 2, 3, 5] } };
+    },
+    /shards of the stories-webkit job are \[1,2,3,5\]/,
+  ],
+  [
+    "a run that ignores its shard",
+    (_, job) => {
+      const gate = job.steps?.at(-1);
+      if (gate) gate.run = gate.run?.replace(/ --shard=.*$/, "");
+    },
+    /of the stories-webkit job/,
+  ],
+];
+
+test.for(webkitShardsBroken)(
+  "the verify jobs rule refuses a WebKit stories job with %s",
+  ([, change, problem]) => {
+    expect(problemsOf(ciWith(change, "stories-webkit"))).toEqual([expect.stringMatching(problem)]);
+  },
+);
+
+const traceBroken: [string, Change][] = [
+  [
+    "keeps no trace",
+    (_, job) => {
+      job.steps?.pop();
+    },
+  ],
+  [
+    "leaves out the hidden folder that e2e writes",
+    (_, job) => {
+      Reflect.deleteProperty(job.steps?.at(-1)?.with ?? {}, "include-hidden-files");
+    },
+  ],
+  [
+    "uploads the logs of the servers too",
+    (_, job) => {
+      Object.assign(job.steps?.at(-1)?.with ?? {}, { path: ".e2e" });
+    },
+  ],
+  [
+    "gives the traces of two entries one name",
+    (_, job) => {
+      Object.assign(job.steps?.at(-1)?.with ?? {}, { name: "traces" });
+    },
+  ],
+];
+
+test.for(traceBroken)("the verify jobs rule refuses an e2e job that %s", ([, change]) => {
+  expect(problemsOf(ciWith(change, "e2e"))).toContainEqual(
+    expect.stringContaining("the e2e job's last step must keep the trace of a failed run"),
+  );
+});
+
 const decisionBroken: [string, Change][] = [
   [
     "no step that decides",

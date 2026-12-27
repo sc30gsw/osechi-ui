@@ -18,6 +18,16 @@ export function nearestTo(offset: number, tops: readonly number[]): number {
   );
 }
 
+export function isAtTheEnd({
+  scrollTop,
+  clientHeight,
+  scrollHeight,
+}: Readonly<Record<"scrollTop" | "clientHeight" | "scrollHeight", number>>): boolean {
+  return (
+    scrollTop > 0 && scrollHeight > clientHeight && scrollTop + clientHeight >= scrollHeight - 1
+  );
+}
+
 export type ScrollAxis = "x" | "y";
 
 export type ScrollAlignment = "start" | "end" | "center";

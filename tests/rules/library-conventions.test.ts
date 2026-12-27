@@ -1055,6 +1055,11 @@ function problemsWith({ name, file, source }: Component): string[] {
 
 const bindsWithoutParts: readonly { file: string; reason: string }[] = [
   {
+    file: "packages/core/src/create-agent-text.ts",
+    reason:
+      "it gives the SDK an element that the text inputs draw, by its ref alone, so the SDK writes nothing on it and there is no part to merge",
+  },
+  {
     file: "packages/core/src/popover-target.tsx",
     reason:
       "it renders no element of its own: it puts the behaviour's props on the element the app gives, which keeps its own look",

@@ -1,5 +1,8 @@
 import type { TestSpecification, Vitest } from "vite-plus/test/node";
 import { expect, onTestFinished, test, vi } from "vite-plus/test";
+import { testSeconds } from "#/scripts/test-seconds.ts";
+import { shardsOf } from "#/tests/support/verify-jobs.ts";
+import { workflowAt } from "#/tests/support/workflows.ts";
 import config, { configuredProjectNames } from "#/vite.config.ts";
 
 const Sequencer = config.test?.sequence?.sequencer;
@@ -10,7 +13,7 @@ const pairs = files.flatMap((file) => engines.map((name) => `${file} ${name}`)).
 
 function specifications(order: readonly string[]): TestSpecification[] {
   return files.flatMap((moduleId) =>
-    order.map((name) => ({ moduleId, project: { name } }) as TestSpecification),
+    order.map((name) => ({ moduleId, project: { name, config: { root } } }) as TestSpecification),
   );
 }
 
@@ -41,6 +44,39 @@ test(
       from += count;
       expect(together.sort()).toEqual(pairs);
     }
+  },
+);
+
+test(
+  "the shards of the measured files take the same seconds, to the length of the longest file",
+  { tags: ["rule:pull-request-push-main"] },
+  async () => {
+    if (Sequencer === undefined) throw new Error("the root configuration sets no sequencer");
+    const measured = Object.entries(testSeconds).flatMap(([name, seconds]) =>
+      Object.entries(seconds).map(([file, cost]) => ({
+        spec: {
+          moduleId: `${root}/${file}`,
+          project: { name, config: { root } },
+        } as TestSpecification,
+        cost,
+      })),
+    );
+    const costOf = new Map(measured.map(({ spec, cost }) => [spec, cost]));
+    const count = shardsOf(workflowAt(".github/workflows/ci.yml")).length;
+
+    const loads = await Promise.all(
+      Array.from({ length: count }, async (_, at) => {
+        const chosen = await new Sequencer({
+          config: { root, shard: { index: at + 1, count } },
+        } as Vitest).shard(measured.map(({ spec }) => spec));
+        return chosen.reduce((sum, spec) => sum + (costOf.get(spec) ?? 0), 0);
+      }),
+    );
+
+    const longest = Math.max(...measured.map(({ cost }) => cost));
+    expect(measured.length).toBeGreaterThan(50);
+    expect(Math.min(...loads)).toBeGreaterThan(longest);
+    expect(Math.max(...loads) - Math.min(...loads)).toBeLessThan(longest / 10);
   },
 );
 

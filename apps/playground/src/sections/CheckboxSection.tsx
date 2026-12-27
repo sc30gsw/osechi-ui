@@ -44,6 +44,7 @@ export function CheckboxSection() {
           <Checkbox label={checkboxNames.own} name="device" defaultChecked />
           <Checkbox label={checkboxNames.held} checked />
           <Checkbox.Group
+            ref={refOf("CheckboxGroup")}
             label={checkboxNames.group}
             description="In the order you choose them"
             name="cities"
@@ -62,10 +63,20 @@ export function CheckboxSection() {
           <Checkbox.Group label={checkboxNames.cards} defaultValue={["Breakfast"]}>
             <Stack>
               <For each={checkboxExtras}>
-                {(extra) => (
-                  <Checkbox.Card value={extra} p="sm">
+                {(extra, index) => (
+                  <Checkbox.Card
+                    ref={(element) => {
+                      if (index() === 0) refOf("CheckboxCard")(element);
+                    }}
+                    value={extra}
+                    p="sm"
+                  >
                     <Group>
-                      <Checkbox.Indicator />
+                      <Checkbox.Indicator
+                        ref={(element) => {
+                          if (index() === 0) refOf("CheckboxIndicator")(element);
+                        }}
+                      />
                       {extra}
                     </Group>
                   </Checkbox.Card>

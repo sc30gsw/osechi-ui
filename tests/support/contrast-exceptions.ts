@@ -21,6 +21,7 @@ type ContrastException = {
   readonly scheme: Scheme;
   readonly kind: ContrastKind;
   readonly drawnIn: string;
+  readonly checkedByAxe?: true;
 };
 
 const bothSchemes: readonly Scheme[] = ["light", "dark"];
@@ -45,6 +46,10 @@ export function componentPart(component: string, part: string, condition: string
   return part === rootPart
     ? `${own}${condition}`
     : `.${stableClass(component, rootPart)}${condition} ${own}`;
+}
+
+export function inPalette(palette: Palette, part: string): string {
+  return `${part}.${paletteClass(palette)}:not(.${shadeClass})`;
 }
 
 function rootOf(component: string): string {
@@ -205,6 +210,15 @@ export const contrastExceptions: readonly ContrastException[] = [
     ["light"],
     componentPart("Divider", "label", "default"),
   ),
+  ...["default", "white"].flatMap((variant) =>
+    excused(
+      "text",
+      "--osechi-color-muted",
+      "--osechi-color-body",
+      ["light"],
+      componentPart("Alert", "message", `[data-variant="${variant}"]`),
+    ).map((exception) => ({ ...exception, checkedByAxe: true as const })),
+  ),
   ...excused(
     "text",
     "--osechi-color-muted",
@@ -219,8 +233,24 @@ export const contrastExceptions: readonly ContrastException[] = [
     ["light"],
     componentPart("WeekdaysRow", "weekday", "default"),
   ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart("TimeInput", "input::-webkit-datetime-edit-text", "default"),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
+  ...(["primary", "blue", "red"] as const).flatMap((palette) =>
+    excused(
+      "text",
+      paletteToken(palette, contrastShade),
+      paletteToken(palette, "6"),
+      bothSchemes,
+      inPalette(palette, rootOf("ProgressSection")),
+    ),
+  ),
   ...[rootPart, "arrow"].flatMap((part) =>
     excused(
       "edge",
@@ -231,15 +261,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     ),
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
-  ...["control", "playControl"].flatMap((part) =>
-    excused(
-      "edge",
-      border,
-      "--osechi-color-surface",
-      bothSchemes,
-      componentPart("Carousel", part, "default"),
-    ),
-  ),
   ...excused(
     "edge",
     border,
@@ -251,6 +272,9 @@ export const contrastExceptions: readonly ContrastException[] = [
     componentPart("Checkbox", "input", "default"),
     rootOf("CheckboxCard"),
     rootOf("CheckboxIndicator"),
+    componentPart("Radio", "radio", "default"),
+    rootOf("RadioCard"),
+    rootOf("RadioIndicator"),
   ].flatMap((part) => excused("edge", border, "--osechi-color-body", bothSchemes, part)),
   ...filledEdgesOnThePage.flatMap(([palette, schemes]) =>
     excused(
@@ -290,25 +314,39 @@ export const contrastExceptions: readonly ContrastException[] = [
 ];
 
 const labelClasses = [
+  stableClass("Alert", "label"),
   stableClass("Badge", "label"),
   stableClass("Button", "label"),
   stableClass("IconButton", "icon"),
+  stableClass("ProgressLabel", "root"),
 ];
 
+const inactiveText = [componentPart("Pill", "label", "[data-disabled]")];
+
+function textClassesIn(selector: string): string[] {
+  return selector.includes(`[${variantAttribute}="filled"]`)
+    ? [...labelClasses, stableClass("Alert", "message")]
+    : labelClasses;
+}
+
 const betweenSelectors = /, (?![^(]*\))/;
+const pseudoClassAxeCannotRead = /:(?!not\(|is\()/;
 
 export const colorContrastRule = {
   id: "color-contrast",
   selector: `*${[
     ...new Set(
       contrastExceptions
-        .filter(({ kind }) => kind === "text")
-        .flatMap(({ drawnIn }) => drawnIn.split(betweenSelectors)),
+        .filter(({ checkedByAxe, kind }) => kind === "text" && !checkedByAxe)
+        .flatMap(({ drawnIn }) => drawnIn.split(betweenSelectors))
+        .filter((selector) => !pseudoClassAxeCannotRead.test(selector)),
     ),
   ]
     .map(
       (selector) =>
-        `:not(${selector})${labelClasses.map((label) => `:not(${selector} .${label})`).join("")}`,
+        `:not(${selector})${textClassesIn(selector)
+          .map((label) => `:not(${selector} .${label})`)
+          .join("")}`,
     )
-    .join("")}`,
+    .join("")}${inactiveText.map((part) => `:not(${part})`).join("")}`,
 };

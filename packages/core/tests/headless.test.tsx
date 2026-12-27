@@ -298,6 +298,55 @@ test(
   },
 );
 
+test(
+  "bindSlot gives sdkStyle the behaviour's style, and merges what it gives back as the behaviour's own: under ours, but for a placement property or a custom property",
+  { tags: ["rule:part-bound-behaviour-slot"] },
+  async (context) => {
+    await assertProperty(
+      context,
+      fc.property(declarationsDrawn, declarationsDrawn, declarationsDrawn, (ours, sdk, instead) => {
+        const seen: unknown[] = [];
+        const bound = bindSlot({ style: ours }, {}, () => ({ style: sdk }), {
+          sdkStyle: (written) => {
+            seen.push({ ...written });
+            return instead as JSX.CSSProperties;
+          },
+        });
+
+        expect(declared(bound.style)).toEqual({
+          ...instead,
+          ...ours,
+          ...Object.fromEntries(Object.entries(instead).filter(([name]) => isSdkOwned(name))),
+        });
+        expect(seen[0]).toEqual(sdk);
+      }),
+      { numRuns: generatedRuns },
+    );
+  },
+);
+
+test("bind styles a bound part with the props its slot is given for it, and a part it does not bind with the props that part is asked with", () => {
+  const Given = () => {
+    const behaviour = createBehaviour(tabs, () => ({ value: null }));
+    const { root, part } = behaviour.bind(createParts("Probe", compiled, {}, { keep: [] }), {
+      root: { slot: "root" },
+      list: { slot: "list", given: () => ({ class: "given-list", "data-given": "list" }) },
+    });
+    return (
+      <div {...root}>
+        <div {...part("list")}> </div>
+        <div {...part("panel", () => ({ class: "given-panel", "data-given": "panel" }))}> </div>
+      </div>
+    );
+  };
+  const [, list, panel] = elementsOf(renderToString(() => createComponent(Given, {})));
+
+  expect(classesOf(list)).toEqual(["probe-list", "osechi-Probe-list", "given-list"]);
+  expect([valuesOf(list, "role"), valuesOf(list, "data-given")]).toEqual([["tablist"], ["list"]]);
+  expect(classesOf(panel)).toEqual(["probe-panel", "osechi-Probe-panel", "given-panel"]);
+  expect([valuesOf(panel, "role"), valuesOf(panel, "data-given")]).toEqual([[], ["panel"]]);
+});
+
 function Switched(props: { applies: boolean }) {
   const behaviour = createBehaviour(
     tabs,

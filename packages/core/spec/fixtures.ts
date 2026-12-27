@@ -336,3 +336,9 @@ export function elementRoot(tag: "article" | "button" | "select") {
 }
 
 export { drawnUntil } from "#/drawn-until.ts";
+export { atRest, framesDrawn } from "#/tests/moments.ts";
+
+export const pickedText = {
+  black: "color(srgb-linear 0 0 0)",
+  white: "color(srgb-linear 1 1 1)",
+} as const;

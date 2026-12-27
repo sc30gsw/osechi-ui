@@ -280,7 +280,12 @@ export function dateListSpec(list: DateList): FunctionSpec {
       id: `${component}.tab-order.current`,
       says: `the button that holds the current day is in the tab order, a selected one takes its place, and when all are disabled ${component === "QuartersList" ? "none is" : "it keeps its tab index"}`,
       about,
-      fixture: node({ [page]: Temporal.Now.plainDateISO().toString(), [format]: "YYYY-MM-DD" }),
+      fixture: unbuilt(component, {
+        get [page]() {
+          return Temporal.Now.plainDateISO().toString();
+        },
+        [format]: "YYYY-MM-DD",
+      }),
       assert: ({ root, update }) => {
         const { month, year } = Temporal.Now.plainDateISO();
         const current = {

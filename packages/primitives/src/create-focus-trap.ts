@@ -1,8 +1,8 @@
 import { access } from "#/src/internal-access.ts";
-import { deepActiveElement } from "#/src/internal-active.ts";
+import { containsComposed, deepActiveElement } from "#/src/internal-active.ts";
 import { createElementAttachmentWhen } from "#/src/internal-attachment.ts";
 import { focusFirst, isFocusTarget, moveFocus } from "#/src/internal-focus.ts";
-import { firstTaking, holdsTab } from "#/src/internal-focus-decisions.ts";
+import { firstTaking, holdsTab, takesFirstFocus } from "#/src/internal-focus-decisions.ts";
 import { isComposing } from "#/src/internal-hotkey.ts";
 import { disposeAll, handleEvent, watchEvents } from "#/src/internal-listener.ts";
 import { isHtmlElement, viewOf } from "#/src/internal-node.ts";
@@ -70,7 +70,7 @@ function tabPressIn(container: HTMLElement, event: KeyboardEvent): TabPress | un
   return { active, targets: tabTargetsFrom(container, active, event.shiftKey) };
 }
 
-function trap(container: HTMLElement): () => void {
+function trap(container: HTMLElement, focusedBefore: Element | null): () => void {
   const view = viewOf(container) ?? window;
   const correction: { pending: ReturnType<typeof setTimeout> | undefined } = {
     pending: undefined,
@@ -83,7 +83,11 @@ function trap(container: HTMLElement): () => void {
       focusByTab([...targets, active]);
     }, 0);
   };
-  const initial = setTimeout(() => focusInitially(container), 0);
+  const initial = setTimeout(() => {
+    const active = deepActiveElement(container.ownerDocument);
+    const isInside = (at: Element | null) => at !== null && containsComposed(container, at);
+    if (takesFirstFocus(focusedBefore, active, isInside)) focusInitially(container);
+  }, 0);
   return disposeAll([
     () => clearTimeout(initial),
     () => clearTimeout(correction.pending),
@@ -119,7 +123,8 @@ function trap(container: HTMLElement): () => void {
  * `data-autofocus` and can take focus, else the first element inside it marked `data-autofocus`,
  * else the first tab stop, else the first focusable element, else the container, without
  * scrolling, and the element is then scrolled into view only if it lies outside the viewport
- * (WCAG 2.4.11).
+ * (WCAG 2.4.11). Focus that moves to another element inside before that task stays there, also when
+ * an effect of the update that turned the trap on moves it.
  *
  * The trap holds the Tab key and nothing else. While focus is inside, Tab moves it to the next tab
  * stop of the container and Shift+Tab to the one before, both wrap at the ends, and the text of an
@@ -149,7 +154,21 @@ function trap(container: HTMLElement): () => void {
  * ```
  */
 export function createFocusTrap(active?: MaybeAccessor<boolean>): RefSetter<HTMLElement> {
-  return createElementAttachmentWhen<HTMLElement, true>(trap, () =>
-    access(active ?? true) ? true : undefined,
+  const before: { container?: HTMLElement; focused: Element | null } = { focused: null };
+  const noteFocus = () => {
+    if (before.container) before.focused = deepActiveElement(before.container.ownerDocument);
+  };
+  const attach = createElementAttachmentWhen<HTMLElement, true>(
+    (container) => trap(container, before.focused),
+    () => {
+      if (!access(active ?? true)) return undefined;
+      noteFocus();
+      return true;
+    },
   );
+  return (container) => {
+    before.container = container;
+    noteFocus();
+    attach(container);
+  };
 }

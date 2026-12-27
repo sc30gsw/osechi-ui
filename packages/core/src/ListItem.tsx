@@ -16,6 +16,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
+    "--list-inside-item": 1,
     "--list-item-align": { default: null, "[data-with-icon]": "center" },
     "--list-item-direction": { default: null, "[data-with-icon]": "row" },
     boxSizing: "border-box",

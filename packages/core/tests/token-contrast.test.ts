@@ -9,8 +9,10 @@ import {
   namedPalettes as palettes,
   type Palette,
   paletteToken,
+  type Shade,
   primaryName,
   primaryPalette,
+  shadeProperty,
   shades,
   variantAttribute,
 } from "#/src/color-table.ts";
@@ -18,6 +20,7 @@ import {
   componentPart,
   type ContrastKind,
   contrastExceptions,
+  inPalette,
   inScheme,
   variantPart,
 } from "../../../tests/support/contrast-exceptions";
@@ -49,6 +52,7 @@ type Side = {
   written: string;
   transparent?: boolean;
   slot?: string;
+  shade?: Shade;
 };
 type Pairing = {
   where: string;
@@ -74,6 +78,8 @@ const graphicsOverAPart = [
   { component: "Checkbox", name: "icon", part: "input", shownIn: ":checked" },
   { component: "Checkbox", name: "icon", part: "input", shownIn: "[data-indeterminate]" },
   { component: "CheckboxIndicator", name: "icon", part: "root", shownIn: "[data-checked]" },
+  { component: "Radio", name: "icon", part: "radio", shownIn: ":checked" },
+  { component: "RadioIndicator", name: "icon", part: "root", shownIn: "[data-checked]" },
 ];
 
 const repositoryRoot = join(import.meta.dirname, "../../..");
@@ -103,7 +109,7 @@ const shadowTokens = Object.keys(tokens).filter((name) => tokenKind(name) === "s
 const variants = Object.entries(colorVariantTable);
 const lengthTokens = Object.keys(tokens).filter(isLengthToken);
 const shadowLength = String.raw`(?:0|-?${cssNumber}rem)`;
-const oneShadow = new RegExp(`^(?:${shadowLength} ){2,4}${oklchText}$`);
+const oneShadow = new RegExp(`^(?:inset )?(?:${shadowLength} ){2,4}${oklchText}$`);
 const commaOutsideBrackets = /,\s*(?![^(]*\))/;
 
 function valueIn(name: string, scheme: Scheme): string | undefined {
@@ -162,7 +168,20 @@ function isNull(value: ts.Expression): boolean {
   return value.kind === ts.SyntaxKind.NullKeyword;
 }
 
-function conditional(value: ts.Expression, nested = false): Conditional {
+function withoutTheMouseQuery(value: ts.Expression): ts.Expression {
+  if (!ts.isObjectLiteralExpression(value) || value.properties.length !== 2) return value;
+  const given = (key: string) =>
+    value.properties.filter(ts.isPropertyAssignment).find(({ name }) => keyText(name) === key)
+      ?.initializer;
+  const byDefault = given("default");
+  const forAMouse = given("@media (hover: hover)");
+  return byDefault !== undefined && isNull(byDefault) && forAMouse !== undefined
+    ? forAMouse
+    : value;
+}
+
+function conditional(given: ts.Expression, nested = false): Conditional {
+  const value = withoutTheMouseQuery(given);
   if (!ts.isObjectLiteralExpression(value)) return new Map([["default", value]]);
   return new Map(
     writtenOut(value)
@@ -373,6 +392,16 @@ function slotReferencedBy(value: ts.Expression | undefined): string | undefined 
   return ts.isStringLiteral(value) ? fallbackVariantSlot.exec(value.text)?.[1] : undefined;
 }
 
+const shadeReads: ReadonlyMap<string, Shade> = new Map(
+  [...shades.map((shade) => [shade, shade] as const), ...Object.entries(filledShades)].map(
+    ([name, shade]) => [`var(${shadeProperty(name)})`, shade] as const,
+  ),
+);
+
+function shadeReferencedBy(value: ts.Expression | undefined): Shade | undefined {
+  return value && ts.isStringLiteral(value) ? shadeReads.get(value.text) : undefined;
+}
+
 function isInherit(value: ts.Expression | undefined): boolean {
   return value !== undefined && ts.isStringLiteral(value) && value.text === "inherit";
 }
@@ -392,6 +421,7 @@ function side(
   return {
     property,
     slot: slotReferencedBy(resolved),
+    shade: shadeReferencedBy(resolved),
     token: tokenReferencedBy(resolved, property),
     transparent:
       resolved !== undefined && ts.isStringLiteral(resolved) && resolved.text === "transparent",
@@ -424,6 +454,22 @@ function slotToken(
   return isShade(value)
     ? { token: paletteToken(palette, value), fromAShade: true }
     : { token: value, fromAShade: false };
+}
+
+function inEachPalette(pairing: Pairing): Pairing[] {
+  const { foreground, background } = pairing;
+  if (foreground.shade === undefined && background.shade === undefined) return [pairing];
+  return palettes.map((palette) => {
+    const resolve = (given: Side): Side =>
+      given.shade === undefined ? given : { ...given, token: paletteToken(palette, given.shade) };
+    return {
+      ...pairing,
+      where: `${pairing.where} with color="${palette}"`,
+      part: inPalette(palette, pairing.part),
+      foreground: resolve(foreground),
+      background: resolve(background),
+    };
+  });
 }
 
 function inEachPaletteAndVariant(pairing: Pairing): Pairing[] {
@@ -536,6 +582,9 @@ function orThePage(background: Side): Side {
   return isTransparent(background) ? thePage : background;
 }
 
+const pickedInTheBrowser = (file: string, { written }: Side) =>
+  file === "packages/core/src/Mark.tsx" && written === `"var(--mark-text)"`;
+
 function pairingsIn(
   file: string,
   source: ts.SourceFile = parse(join(repositoryRoot, file)),
@@ -582,7 +631,10 @@ function pairingsIn(
                 : thePage,
             minimum,
           }))
-          .filter(({ foreground }) => !isTransparent(foreground))
+          .filter(
+            ({ foreground }) => !isTransparent(foreground) && !pickedInTheBrowser(file, foreground),
+          )
+          .flatMap(inEachPalette)
           .flatMap(inEachPaletteAndVariant)
           .map((pairing) =>
             onThePageAtItsEdge(pairing) ? { ...pairing, background: thePage } : pairing,
@@ -633,14 +685,19 @@ test("the line height of each heading is a length in rem over the heading's own 
   expect(violations).toEqual([]);
 });
 
-test("every shadow token is a list of shadows, each two to four lengths in rem or 0 and then an OKLCH colour", () => {
+test("every shadow token is, in each scheme, a list of shadows, each two to four lengths in rem or 0, after inset or not, and then an OKLCH colour", () => {
   const violations = shadowTokens
-    .filter(
-      (name) => !tokens[name].split(commaOutsideBrackets).every((shadow) => oneShadow.test(shadow)),
+    .filter((name) =>
+      schemes.some(
+        (scheme) =>
+          !valueIn(name, scheme)
+            ?.split(commaOutsideBrackets)
+            .every((shadow) => oneShadow.test(shadow)),
+      ),
     )
     .map(
       (name) =>
-        `${name} is "${tokens[name]}" in ${tokensFile}. Write each shadow as its offsets, blur and spread in rem or 0, then oklch(L C H / A), and separate the shadows with commas.`,
+        `${name} is "${tokens[name]}" in ${tokensFile}. Write each shadow as inset or nothing, its offsets, blur and spread in rem or 0, then light-dark(oklch(L C H / A), oklch(L C H / A)), and separate the shadows with commas.`,
     );
 
   expect(shadowTokens.length).toBeGreaterThan(0);
@@ -762,6 +819,11 @@ test.for([
     "a border colour is null under a media query inside a selector",
     `borderColor: { default: null, ":hover": { default: ${text}, "@media (hover: hover)": null } }`,
     "styles.root (:hover@media (hover: hover)): borderColor is null, which is not a token",
+  ],
+  [
+    "a colour that a selector gives only to a mouse is measured on that selector",
+    `color: { default: ${text}, ":hover": { default: null, "@media (hover: hover)": ${body} } }, backgroundColor: ${body}`,
+    "styles.root (:hover): color --osechi-color-body on backgroundColor --osechi-color-body",
   ],
   [
     "a colour is read through a variable that reads another, each set under its own condition",

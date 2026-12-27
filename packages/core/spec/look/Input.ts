@@ -37,6 +37,12 @@ export const inputLook: LookSpec = [
   }),
   looks(input({ error: true }), "border-top-width", "2px", undefined, { at: { part: "input" } }),
   ...successBorders,
+  ...(["date", "datetime-local", "month", "time", "week"] as const).map((type) =>
+    looks(input({ type }), "outline-style", "solid", undefined, {
+      at: { part: "input" },
+      state: "focus-visible",
+    }),
+  ),
   looks(input({ pointer: true }), "cursor", "pointer", undefined, { at: { part: "input" } }),
   looks(wrapper({ label: "Mail" }), "font-size", "14px", undefined, {
     at: { of: "Input.Label", part: "root" },

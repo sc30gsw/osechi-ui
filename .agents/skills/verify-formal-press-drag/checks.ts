@@ -122,11 +122,23 @@ export default skillChecks({
       edits: [
         {
           file: `${sources}/internal-floating-window-decisions.ts`,
-          replace: '    y: axis === "x" ? grab.position.y : kept.y,',
-          with: "    y: kept.y,",
+          replace: '    y: axis === "x" ? grab.position.y : pointer.y - grab.hold.y,',
+          with: "    y: pointer.y - grab.hold.y,",
         },
       ],
       steps: [kernelRun("floating window"), windowPage],
+    },
+    {
+      name: "a drag goes on after enabled turns false",
+      why: "A page that turns the drag off expects the window to stop following the pointer.",
+      edits: [
+        {
+          file: `${sources}/create-floating-window.ts`,
+          replace: "      if (!enabled) placement.window?.endLater();\n",
+          with: "",
+        },
+      ],
+      steps: [windowPage],
     },
     {
       name: "a constraint that turns on leaves the window where it is",
@@ -173,6 +185,21 @@ export default skillChecks({
       steps: [
         tlcRun(drag, "Action property aPressUnderTheThresholdMovesNothing is violated"),
         kernelRun("drag"),
+      ],
+    },
+    {
+      name: "the floating window model starts a drag inside another",
+      why: "The model's rule that a drag starts once must fail when a second press starts one.",
+      edits: [
+        {
+          file: floatingWindow,
+          replace: "press ==\n  IF dragging THEN Ignored",
+          with: "press ==\n  IF FALSE THEN Ignored",
+        },
+      ],
+      steps: [
+        tlcRun(floatingWindow, "Action property aDragStartsOnce is violated"),
+        kernelRun("floating window"),
       ],
     },
     {

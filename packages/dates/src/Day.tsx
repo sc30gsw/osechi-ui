@@ -81,8 +81,8 @@ const styles = stylex.create({
     cursor: {
       default: "pointer",
       ":disabled": "not-allowed",
-      "[data-disabled]": "not-allowed",
       "[data-static]": "default",
+      "[data-disabled]": "not-allowed",
     },
     display: "inline-flex",
     fontFamily: tokens["--osechi-font-family"],

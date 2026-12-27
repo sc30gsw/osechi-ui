@@ -9,7 +9,7 @@ import { type ComponentName, components, fixtures } from "#/tests/fixtures.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const library = await builtLibraries<LibraryExports>();
-const { Accordion, DirectionProvider, Popover, Tabs } = library;
+const { Accordion, DirectionProvider, PinInput, Popover, Tabs } = library;
 
 await linkLibraryStylesheets();
 
@@ -124,7 +124,7 @@ function shownPartsFromTheInlineStart(dir: Direction, name: ComponentName) {
   page.dir = dir;
   using _ = mounted(() => created(name));
   const around = page.getBoundingClientRect();
-  return [...document.querySelectorAll('[class*="osechi-"]')]
+  return [...document.querySelectorAll('[class*="osechi-"]:not(body [dir="ltr"] *)')]
     .filter((part) => part.getClientRects().length > 0)
     .map((part) => {
       const box = part.getBoundingClientRect();
@@ -160,6 +160,13 @@ for (const dir of directions) {
       expect(centre(start) < centre(end)).toBe(dir === "ltr");
     });
   }
+
+  test(`under dir="${dir}" the cells of a PinInput go from left to right, as its code is read`, () => {
+    using page = mounted(() => <PinInput length={3} />, dir);
+    const centres = [...page.host.querySelectorAll('input:not([type="hidden"])')].map(centre);
+    expect(centres).toHaveLength(3);
+    expect(centres).toEqual(centres.toSorted((one, other) => one - other));
+  });
 
   test(`under dir="${dir}" the Accordion's chevron sits at the inline end of its control, and at the start with chevronPosition left`, () => {
     using page = mounted(

@@ -12,7 +12,7 @@ const interfaceViewport = { width: 1400, height: 900 };
 export const panelTimeout = 60_000;
 export const previewFrame = "#storybook-preview-iframe";
 export const storyRoot = "#storybook-root";
-export const idleCallbacks = ["requestIdleCallback", "cancelIdleCallback"];
+const idleCallbacks = ["requestIdleCallback", "cancelIdleCallback"];
 
 const staticTest = base.extend<{}, {}, typeof config>({});
 

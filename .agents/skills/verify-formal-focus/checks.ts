@@ -55,6 +55,15 @@ export default skillChecks({
       ],
     },
     {
+      name: "a trap that turns on takes focus that moved inside it meanwhile",
+      why: "Focus that the page put inside the trap before the next task is where the page wants it.",
+      edits: [{ file: kernel, replace: "  return now === before || !isInside(now);", with: "  return true;" }],
+      steps: [
+        { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: tabHoldReplay }] } },
+        { run: inTheBrowser(trapTest), expect: { fail: [{ file: trapTest, test: tabHoldSteps }] } },
+      ],
+    },
+    {
       name: "the trap takes Tab wherever focus is",
       why: "A click or a script moves focus out freely, and Tab outside is the browser's.",
       edits: [{ file: "packages/primitives/src/create-focus-trap.ts", replace: "if (active === null || !holdsTab(container, trapsAround(active))) return undefined;", with: "if (active === null) return undefined;" }],
@@ -159,6 +168,15 @@ export default skillChecks({
       edits: [{ file: tabHold, replace: "  ELSE IF \"inner\" \\in OnAround THEN \"inner\"", with: "  ELSE IF \"outer\" \\in OnAround THEN \"outer\"" }],
       steps: [
         { run: { tool: "tlc", model: tabHold }, expect: { fail: [{ file: tabHold, saying: "Invariant anInnerTrapHoldsTabBeforeTheOneAroundIt is violated" }] } },
+        { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: tabHoldReplay }] } },
+      ],
+    },
+    {
+      name: "the model takes focus that moved inside the trap as it turned on",
+      why: "The model's rule that such focus stays must fail when the trap takes it.",
+      edits: [{ file: tabHold, replace: "  /\\ focus' = IF trap \\in Around(place) THEN place ELSE trap", with: "  /\\ focus' = trap" }],
+      steps: [
+        { run: { tool: "tlc", model: tabHold }, expect: { fail: [{ file: tabHold, saying: "Action property focusThatMovedInsideATrapAsItTurnsOnStays is violated" }] } },
         { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: tabHoldReplay }] } },
       ],
     },

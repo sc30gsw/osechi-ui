@@ -1,8 +1,11 @@
 import { expect, test, vi } from "vite-plus/test";
-import { otherEnginesJob } from "#/tests/support/verify-jobs.ts";
+import { otherEnginesJob, storiesJobs } from "#/tests/support/verify-jobs.ts";
 import { workflowAt } from "#/tests/support/workflows.ts";
 
+type Shell = (parts: TemplateStringsArray, ...values: unknown[]) => Promise<{ stdout: string }>;
+
 type SourceJob = {
+  steps?: readonly { name?: string; do?: (ctx: { inputs: object; sh: Shell }) => unknown }[];
   matrix?: Record<string, readonly unknown[]>;
   matrixInclude?: readonly Record<string, unknown>[];
 };
@@ -27,6 +30,7 @@ async function sourceWorkflow() {
       return workflow;
     },
   };
+  vi.resetModules();
   vi.doMock("@tanstack-source/ci", () => ({
     action: () => ({}),
     artifact: () => ({}),
@@ -58,5 +62,31 @@ test(
     );
     expect(jobs.get("e2e")?.matrixInclude).toEqual(cells);
     expect(jobs.get("test")?.matrix).toEqual(shards);
+  },
+);
+
+test.for(storiesJobs)(
+  "the $name job of TanStack Source runs its projects in its engines",
+  { tags: ["rule:pull-request-push-main"] },
+  async ({ name, engines, projects }) => {
+    const { jobs } = await sourceWorkflow();
+    const commands: string[] = [];
+    const sh: Shell = (parts, ...values) => {
+      commands.push(String.raw({ raw: parts }, ...values.map((value) => [value].flat().join(" "))));
+      return Promise.resolve({ stdout: "" });
+    };
+
+    await jobs
+      .get(name)
+      ?.steps?.find((step) => step.name === "Stories")
+      ?.do?.({ inputs: { base: "main" }, sh });
+
+    expect(commands).toContain(`vp exec playwright install --with-deps ${engines.join(" ")}`);
+    expect(commands.at(-1)).toContain(`OSECHI_ENGINES=${engines.join(" ")} `);
+    expect(commands.at(-1)).toMatch(
+      new RegExp(
+        `vp test ${RegExp.escape(projects.map((each) => `--project ${each}`).join(" "))}$`,
+      ),
+    );
   },
 );

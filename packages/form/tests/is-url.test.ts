@@ -1,5 +1,6 @@
 import { expect, test } from "vite-plus/test";
 import { isUrl } from "#/src/is-url.ts";
+import { type FormError } from "#/src/types.ts";
 
 const error = "is-url-error";
 
@@ -27,6 +28,8 @@ test("isUrl fails text that is not a URL and a value that is not a string", () =
     undefined,
     [],
     {},
+    new URL("https://example.com"),
+    ["https://example.com"],
   ]) {
     expect(isUrl(error)(value)).toBe(error);
   }
@@ -59,4 +62,16 @@ test("isUrl takes a plain object as its options, an empty one included, and the 
   expect(isUrl({})("not-a-url")).toBe(true);
   expect(isUrl({})("https://example.com")).toBeNull();
   expect(isUrl({}, "Invalid URL")("not-a-url")).toBe("Invalid URL");
+});
+
+test("isUrl takes an object without a prototype as its options", () => {
+  const options = Object.assign(Object.create(null), { allowLocalhost: true });
+  expect(isUrl(options, error)("http://localhost")).toBeNull();
+  expect(isUrl(options, error)("not-a-url")).toBe(error);
+});
+
+test("isUrl takes an instance of a class as the error", () => {
+  class Message {}
+  const message = new Message() as FormError;
+  expect(isUrl(message)("not-a-url")).toBe(message);
 });

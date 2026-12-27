@@ -139,7 +139,7 @@ type ThemedExports = Factories<
 >;
 
 export type ThemeComponent<Props> = {
-  /** Each fills a prop the component is given `undefined`, `null` or nothing for, over the component's own default and under `withProps`. It gives no `value`, `defaultValue` or `onChange`, so `null` given to one of them keeps its meaning, and no `children`, `leftSection` or `rightSection`: one element would be one node for every instance, so a theme gives text and values, and an element is the component's to render. */
+  /** Each fills a prop the component is given `undefined`, `null` or nothing for, over the component's own default and under `withProps`. It gives no `value`, `defaultValue` or `onChange`, so `null` given to one of them keeps its meaning, and no `children`, `leftSection` or `rightSection`: one element would be one node for every instance, so a theme gives text and values, and an element is the component's to render. A `title` is taken only as text or `false`. */
   defaultProps?: {
     readonly [Key in keyof Fixed<Props>]?: Key extends "component"
       ? ValidComponent
@@ -419,12 +419,20 @@ function tokenDeclarationsOf(theme: OsechiTheme): string[] {
   });
 }
 
-function scaleDeclarationsOf(theme: OsechiTheme): string[] {
+const differsByScheme = new Set(
+  tokenDefaults.perScheme.map((declaration) => declaration.slice(0, declaration.indexOf(":"))),
+);
+
+function scaleDeclarationsOf(theme: OsechiTheme, inEachScheme: boolean): string[] {
   return Object.entries(theme).flatMap(([key, sizes]) => {
     if (!isThemeKey(key) || typeof sizes !== "object" || sizes === null) return [];
     return Object.entries(sizes).flatMap(([size, value]) => {
       const token = tokenOf(scaleOfThemeKey[key], size);
-      return token !== undefined && isWritableValue(value) ? [`${token}:${value};`] : [];
+      return token !== undefined &&
+        differsByScheme.has(token) === inEachScheme &&
+        isWritableValue(value)
+        ? [`${token}:${value};`]
+        : [];
     });
   });
 }
@@ -472,7 +480,7 @@ export function themeStyleSheet(
       (block) => `:where(${selector})${block}`,
       [
         ...defaults.everyScheme,
-        ...scaleDeclarationsOf(theme),
+        ...scaleDeclarationsOf(theme, false),
         ...tokenDeclarationsOf(theme),
         ...defaultRadiusDeclarationsOf(theme.defaultRadius),
         ...luminanceThresholdDeclarationsOf(theme),
@@ -482,6 +490,7 @@ export function themeStyleSheet(
       (block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`,
       [
         ...defaults.perScheme,
+        ...scaleDeclarationsOf(theme, true),
         ...primaryDeclarationsOf(
           theme,
           merged,

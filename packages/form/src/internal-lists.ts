@@ -24,22 +24,25 @@ function listIndexOf(segment: string): number | undefined {
   return isIndexSegment(segment) ? Number(segment) : undefined;
 }
 
+function spliceIndex(index: number, length: number): number {
+  const start = Math.trunc(index) || 0;
+  return start < 0 ? Math.max(length + start, 0) : Math.min(start, length);
+}
+
 function inRange(operation: ListOperation, length: number): ResolvedListOperation | undefined {
   switch (operation.kind) {
     case "insert":
-      return isListIndex(operation.index ?? length)
-        ? {
-            kind: "insert",
-            item: operation.item,
-            index: Math.min(operation.index ?? length, length),
-          }
-        : undefined;
+      return {
+        kind: "insert",
+        item: operation.item,
+        index: spliceIndex(operation.index ?? length, length),
+      };
     case "remove":
     case "replace":
       return isListIndex(operation.index) && operation.index < length ? operation : undefined;
     case "reorder":
-      return isListIndex(operation.from) && operation.from < length && isListIndex(operation.to)
-        ? { kind: "reorder", from: operation.from, to: Math.min(operation.to, length - 1) }
+      return isListIndex(operation.from) && operation.from < length
+        ? { kind: "reorder", from: operation.from, to: spliceIndex(operation.to, length - 1) }
         : undefined;
   }
 }

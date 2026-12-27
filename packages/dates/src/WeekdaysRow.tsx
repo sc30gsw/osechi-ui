@@ -51,7 +51,6 @@ const styles = stylex.create({
     paddingBlockEnd: "calc(var(--wr-spacing) / 2)",
     paddingBlockStart: 0,
     paddingInline: 0,
-    textAlign: "center",
     textOverflow: "ellipsis",
     textTransform: "capitalize",
     whiteSpace: "nowrap",

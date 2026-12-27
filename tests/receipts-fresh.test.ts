@@ -33,7 +33,12 @@ if (answer === undefined) {
   process.exit(1);
 }
 const text = typeof answer === "string" ? answer : JSON.stringify(answer);
-if (text.includes("\\u001b") && !args.includes("--allow-escape-sequences")) {
+if (answers.knowsNoEscapeFlag) {
+  if (args.includes("--allow-escape-sequences")) {
+    process.stderr.write("unknown flag: --allow-escape-sequences\\n\\nUsage:  gh api <endpoint> [flags]");
+    process.exit(1);
+  }
+} else if (text.includes("\\u001b") && !args.includes("--allow-escape-sequences")) {
   process.stderr.write("the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway");
   process.exit(1);
 }
@@ -215,6 +220,26 @@ describe("check-receipts-fresh", () => {
       );
       await inScratchBranch(
         (digest) => ({
+          [runs]: { workflow_runs: [{ id: 7, conclusion: null }] },
+          [jobsEndpoint]: jobs("success"),
+          [logEndpoint]: logOf(`verify-primitives ${digest}`),
+        }),
+        ({ run }) => {
+          const fresh = run(check, ...head);
+
+          expect([fresh.status, fresh.stderr]).toEqual([0, ""]);
+        },
+      );
+    },
+  );
+
+  test(
+    "reads the log with a gh that does not know --allow-escape-sequences",
+    { tags: ["rule:pull-request-receipts-fresh"] },
+    async () => {
+      await inScratchBranch(
+        (digest) => ({
+          knowsNoEscapeFlag: true,
           [runs]: { workflow_runs: [{ id: 7, conclusion: null }] },
           [jobsEndpoint]: jobs("success"),
           [logEndpoint]: logOf(`verify-primitives ${digest}`),

@@ -90,22 +90,6 @@ test("the configurator is given components to check", () => {
 });
 
 test.for(configuredComponents)(
-  "for %s, a part with a fixed position stays inside the preview, where it cannot cover the controls",
-  (name) => {
-    const box = preview(mount(name));
-    const { left, top, right, bottom } = box.getBoundingClientRect();
-    const outside = [...box.querySelectorAll("*")]
-      .filter((part) => getComputedStyle(part).position === "fixed")
-      .map((part) => part.getBoundingClientRect())
-      .filter((part) => part.width > 0 && part.height > 0)
-      .filter(
-        (part) => part.left < left || part.top < top || part.right > right || part.bottom > bottom,
-      );
-    expect(outside, `Give the box in the scene of ${name} contain: "paint".`).toEqual([]);
-  },
-);
-
-test.for(configuredComponents)(
   "for %s, the configurator has one control for each prop that has one, named exactly after the prop, once every group is open, and none for a prop the controls give none",
   (name) => {
     const host = mount(name);

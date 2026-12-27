@@ -108,9 +108,9 @@ function grouped(
   );
 }
 
-export function formatNumber(value: number | string, layout: NumberLayout): string {
+export function formatNumber(value: number | string | undefined, layout: NumberLayout): string {
   const { allowNegative, decimalSeparator, prefix, suffix } = layout;
-  const decimal = read(value, layout);
+  const decimal = value === undefined ? undefined : read(value, layout);
   if (decimal === undefined) return "";
   const { negative, integer, fraction } = scaled(decimal, layout);
   const sign = negative && allowNegative && !prefix.startsWith("-") ? "-" : "";

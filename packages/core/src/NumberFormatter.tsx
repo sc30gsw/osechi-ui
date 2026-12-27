@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { Show } from "solid-js";
 import { formatNumber, type ThousandsGroupStyle } from "#/src/number-format.ts";
 import {
   createParts,
@@ -72,23 +73,22 @@ export function NumberFormatter(rawProps: NumberFormatterProps) {
       "value",
     ],
   });
+  const isGiven = () => props.value !== undefined;
   return (
-    <>
-      {props.value === undefined ? undefined : (
-        <span {...root}>
-          {formatNumber(props.value, {
-            allowNegative: props.allowNegative,
-            decimalScale: props.decimalScale,
-            decimalSeparator: props.decimalSeparator,
-            fixedDecimalScale: props.fixedDecimalScale,
-            prefix: props.prefix,
-            suffix: props.suffix,
-            thousandSeparator: separatorOf(props.thousandSeparator),
-            thousandsGroupStyle: props.thousandsGroupStyle,
-          })}
-        </span>
-      )}
-    </>
+    <Show when={isGiven()}>
+      <span {...root}>
+        {formatNumber(props.value, {
+          allowNegative: props.allowNegative,
+          decimalScale: props.decimalScale,
+          decimalSeparator: props.decimalSeparator,
+          fixedDecimalScale: props.fixedDecimalScale,
+          prefix: props.prefix,
+          suffix: props.suffix,
+          thousandSeparator: separatorOf(props.thousandSeparator),
+          thousandsGroupStyle: props.thousandsGroupStyle,
+        })}
+      </span>
+    </Show>
   );
 }
 

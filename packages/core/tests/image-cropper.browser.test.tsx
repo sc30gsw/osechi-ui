@@ -215,6 +215,15 @@ test("before the image has loaded it is hidden, there is no window, and no crop"
   await expect(made.controller?.getCroppedImage()).rejects.toThrow("image is not loaded yet");
 });
 
+test("a photo larger than the viewport stays inside it as it loads, before it is measured", async () => {
+  const page = mounted(() => <ImageCropper src={photo(600, 300)} />);
+  const width = await new Promise((resolve) => {
+    const read = () => resolve(page.image().getBoundingClientRect().width);
+    page.host.addEventListener("load", read, { capture: true, once: true });
+  });
+  expect(width).toBe(200);
+});
+
 test("without an aspect ratio the window follows the viewport, and follows a new one", async () => {
   const [aspectRatio, setAspectRatio] = createSignal<number>();
   const page = await controlled({ aspectRatio });

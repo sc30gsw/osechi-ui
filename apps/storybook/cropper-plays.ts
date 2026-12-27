@@ -9,7 +9,7 @@ const partOf = (canvasElement: HTMLElement, selector: string): HTMLElement => {
   return found;
 };
 
-export const windowOf = (canvasElement: HTMLElement) => partOf(canvasElement, "[data-shape]");
+const windowOf = (canvasElement: HTMLElement) => partOf(canvasElement, "[data-shape]");
 
 export const viewportOf = (canvasElement: HTMLElement) => partOf(canvasElement, '[role="group"]');
 

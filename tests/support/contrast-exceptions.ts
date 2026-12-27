@@ -158,7 +158,7 @@ export const contrastExceptions: readonly ContrastException[] = [
     "--osechi-color-muted",
     "--osechi-color-body",
     ["light"],
-    componentPart("AccordionPanel", "content", "default"),
+    rootOf("AccordionPanel"),
   ),
   ...["default", "white"].flatMap((variant) =>
     excused(
@@ -232,18 +232,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     "--osechi-color-body",
     ["light"],
     componentPart("Divider", "label", "default"),
-  ),
-  ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Dropzone")),
-  ...excused(
-    "edge",
-    border,
-    "--osechi-color-surface-secondary",
-    bothSchemes,
-    componentPart(
-      "Dropzone",
-      rootPart,
-      "[data-activate-on-click]:not([data-loading]):not([data-accept], [data-reject]):hover",
-    ),
   ),
   ...excused(
     "edge",
@@ -382,11 +370,13 @@ export const contrastExceptions: readonly ContrastException[] = [
 ];
 
 const labelParts = [
+  componentPart("AccordionPanel", "content", "default"),
   componentPart("Alert", "label", "default"),
   componentPart("Badge", "label", "default"),
   componentPart("Button", "label", "default"),
   componentPart("IconButton", "icon", "default"),
   componentPart("ProgressLabel", rootPart, "default"),
+  componentPart("Switch", "trackLabel", "default"),
   componentPart("TabsTab", "label", "default"),
   `${componentPart("TabsTab", "label", "default")} *`,
   componentPart("TabsTab", "tabSection", "default"),

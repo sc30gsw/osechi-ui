@@ -62,7 +62,7 @@ test(
       })),
     );
     const costOf = new Map(measured.map(({ spec, cost }) => [spec, cost]));
-    const count = shardsOf(workflowAt(".github/workflows/ci.yml")).length;
+    const count = shardsOf(workflowAt(".github/workflows/ci.yml"), "test").length;
 
     const loads = await Promise.all(
       Array.from({ length: count }, async (_, at) => {
@@ -77,6 +77,14 @@ test(
     expect(measured.length).toBeGreaterThan(50);
     expect(Math.min(...loads)).toBeGreaterThan(longest);
     expect(Math.max(...loads) - Math.min(...loads)).toBeLessThan(longest / 10);
+  },
+);
+
+test(
+  "no story file has measured seconds, so the shards of the stories hold the same number of files",
+  { tags: ["rule:pull-request-push-main"] },
+  () => {
+    expect(Object.keys(testSeconds).filter((project) => project.startsWith("stories"))).toEqual([]);
   },
 );
 

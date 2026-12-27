@@ -104,6 +104,11 @@ test("a paste, an input and file handles give files with a path, and an input in
   expect(await pathsOf([handle as FileSystemFileHandle])).toEqual(["./c.png"]);
 });
 
+test("a paste that lists its files without items still gives them", async () => {
+  const data = { types: ["Files"], items: [], files: [text("a.png")] };
+  expect(await pathsOf(pasteOf(data as unknown as DataTransfer))).toEqual(["./a.png"]);
+});
+
 test("a drag carries files when its types or its items say so", () => {
   const withItems = Object.assign(new Event("dragenter"), {
     dataTransfer: { types: ["text/plain"], items: [{ kind: "file" }] },
@@ -114,6 +119,10 @@ test("a drag carries files when its types or its items say so", () => {
     true,
   );
   expect(carriesFiles(withItems)).toBe(true);
+  const typesAlone = Object.assign(new Event("dragenter"), {
+    dataTransfer: { types: ["Files"], items: [] },
+  });
+  expect(carriesFiles(typesAlone)).toBe(true);
   expect(carriesFiles(new DragEvent("dragenter", { dataTransfer: words }))).toBe(false);
   expect(carriesFiles(new DragEvent("dragenter"))).toBe(false);
 });

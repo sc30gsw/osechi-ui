@@ -327,7 +327,8 @@ test(
   { tags: ["rule:data-color-scheme-light-dark", "rule:palettes-shades-const-lists"] },
   () => {
     const { inside, outside } = colorSchemeLayerRules();
-    const others = [pageRoot, ...ownerSchemeHiding.map(([className]) => `.${className}`)];
+    const hidingClasses = ownerSchemeHiding.map(([className]) => `.${className}`);
+    const others = [pageRoot, ...hidingClasses, hidingClasses.join("")];
     const primaryTokens = shades.map((shade) => paletteToken(primaryName, shade));
     const setsOnlyThePrimary = ({ declarations }: PlacedRule) =>
       declarations.every((declaration) =>
@@ -399,7 +400,7 @@ test(
 );
 
 test(
-  "lightHidden and darkHidden each read one inherited custom property with the style props' prefix in the colour-scheme layer, which ranks after every style prop: none where the scheme hides the element, set by :root for the light scheme, by data-osechi-color-scheme for its own, and by auto under each prefers-color-scheme, and elsewhere a value that leaves the display to the layers before",
+  "lightHidden and darkHidden each read one inherited custom property with the style props' prefix in the colour-scheme layer, which ranks after every style prop: none where the scheme hides the element, set by :root for the light scheme, by data-osechi-color-scheme for its own, and by auto under each prefers-color-scheme, and elsewhere a value that leaves the display to the layers before. An element with both classes is hidden in every scheme",
   { tags: ["rule:lighthidden-darkhidden-hide"] },
   () => {
     const { inside } = colorSchemeLayerRules();
@@ -429,13 +430,18 @@ test(
         },
       ]),
     ]);
-    expect(read).toEqual(
-      ownerSchemeHiding.map(([className, , property]) => ({
+    expect(read).toEqual([
+      ...ownerSchemeHiding.map(([className, , property]) => ({
         selector: `.${className}`,
         media: undefined,
         declarations: [`display:var(${property},revert-layer)`],
       })),
-    );
+      {
+        selector: ownerSchemeHiding.map(([className]) => `.${className}`).join(""),
+        media: undefined,
+        declarations: ["display:none"],
+      },
+    ]);
     expect(libraryLayers.indexOf(colorSchemeLayer)).toBeGreaterThan(
       libraryLayers.indexOf(STYLE_PROP_LAYER),
     );

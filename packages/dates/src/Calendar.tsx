@@ -276,6 +276,9 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
         : undefined,
   };
   let pressed: EventTarget | null = null;
+  const release = () => {
+    pressed = null;
+  };
   const stopHeldEnter = (event: KeyboardEvent) => {
     if (event.key !== "Enter") return;
     if (!event.repeat) pressed = event.target;
@@ -307,6 +310,7 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
       }}
       onFocusOut={(event) => {
         callHandler(props.onFocusOut, event);
+        release();
         focus.leave();
       }}
       onKeyDown={(event) => {

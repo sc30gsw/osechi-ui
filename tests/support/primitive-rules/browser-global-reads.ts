@@ -1,8 +1,15 @@
-import { isBrowserOnlyGlobal, reachedFrom, type ts } from "#/scripts/syntax.ts";
+import {
+  declarationsOf,
+  isBrowserOnlyGlobal,
+  reachedFrom,
+  ts,
+  unwrapped,
+} from "#/scripts/syntax.ts";
 import {
   browserOnlyRoles,
   exportedFunctions,
   hasRole,
+  isFromSolid,
   type Library,
   located,
   type PrimitiveRule,
@@ -23,13 +30,33 @@ export function browserGlobalsReached(
   );
 }
 
+function isLeftOutOnTheServer(library: Library, node: ts.Node): boolean {
+  const { parent } = node;
+  const asksForTheServer = (condition: ts.Expression) =>
+    declarationsOf(library.compiled, unwrapped(condition)).some((declaration) =>
+      isFromSolid(declaration, ["isServer"]),
+    );
+  if (ts.isConditionalExpression(parent))
+    return node === parent.whenFalse && asksForTheServer(parent.condition);
+  return (
+    ts.isBinaryExpression(parent) &&
+    parent.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken &&
+    node === parent.right &&
+    ts.isPrefixUnaryExpression(parent.left) &&
+    parent.left.operator === ts.SyntaxKind.ExclamationToken &&
+    asksForTheServer(parent.left.operand)
+  );
+}
+
 const browserGlobalReads: Rule = (library) => {
   const roots = publicModules(library).flatMap((module) => exportedFunctions(module).all);
   const reads = browserGlobalsReached(
     library,
     roots,
     (node) =>
-      hasRole(library, node, browserOnlyRoles) || hasRole(library, node, leftToCommandKinds),
+      isLeftOutOnTheServer(library, node) ||
+      hasRole(library, node, browserOnlyRoles) ||
+      hasRole(library, node, leftToCommandKinds),
   );
   return [...new Set(reads)].map(
     (node) =>

@@ -440,3 +440,26 @@ test("Enter held on an arrow turns to the last page, and presses nothing there",
   await userEvent.keyboard("{Enter}");
   expect(picked, "a press of its own").toEqual(["2025-01-01"]);
 });
+
+test("Enter held on a control of the app that moves the focus to a day presses nothing there", async () => {
+  const turned: string[] = [];
+  using shown = mounted(() => (
+    <>
+      <Calendar defaultDate="2024-01-01" onDateChange={(date) => turned.push(date)} />
+      <button
+        type="button"
+        onClick={() => shown.host.querySelector<HTMLElement>('[data-direction="next"]')?.focus()}
+      >
+        Go
+      </button>
+    </>
+  ));
+  const next = shown.host.querySelector<HTMLElement>('[data-direction="next"]');
+  next?.focus();
+  await userEvent.keyboard("{Enter}");
+  expect(turned).toEqual(["2024-02-01"]);
+  [...shown.host.querySelectorAll("button")].at(-1)?.focus();
+  await userEvent.keyboard("{Enter>4/}");
+  expect(document.activeElement).toBe(next);
+  expect(turned).toEqual(["2024-02-01"]);
+});

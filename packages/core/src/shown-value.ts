@@ -1,4 +1,5 @@
 import { createUncontrolled } from "@osechi/primitives";
+import { isServer } from "@solidjs/web";
 import { type Accessor, flush, untrack } from "solid-js";
 
 type ShownValueOptions<T> = {
@@ -14,12 +15,10 @@ type ShownValue<T> = [
   controlled: Accessor<boolean>,
 ];
 
-type BrowserCallback<Result> = () => Result;
-
 const presses: ReadonlySet<string> = new Set(["click", "keydown", "mousedown", "touchstart"]);
 
-export const isUserPress: BrowserCallback<boolean> = () =>
-  window.event?.isTrusted === true && presses.has(window.event.type);
+export const isUserPress = () =>
+  isServer ? false : window.event?.isTrusted === true && presses.has(window.event.type);
 
 export function landUserPress(): void {
   if (isUserPress()) flush();

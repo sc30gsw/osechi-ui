@@ -1,3 +1,4 @@
+import { isServer } from "@solidjs/web";
 import { createMemo, from } from "solid-js";
 import { access } from "#/packages/primitives/src/internal-access.ts";
 import { createAttachment } from "#/packages/primitives/src/internal-attachment.ts";
@@ -31,6 +32,9 @@ export function createMisbehaving(options: { size: MaybeSize }, element: HTMLEle
   const viaWindow = new window.IntersectionObserver(() => undefined);
   const known = "document" in globalThis && Reflect.has(globalThis, "window");
   const server = import.meta.env.SSR;
+  const guarded = isServer ? 0 : window.outerWidth;
+  const guardedToo = !isServer && window.outerHeight;
+  const unguarded = isServer ? window.screenX : 0;
   try {
     observer.observe(element);
   } catch {
@@ -38,7 +42,7 @@ export function createMisbehaving(options: { size: MaybeSize }, element: HTMLEle
   }
   const isElement = element instanceof Element;
   const later = window.setTimeout(() => undefined, 0);
-  return () => (isElement && known && server && Observer && live && media() && viaWindow && later ? read() : 0);
+  return () => (isElement && known && server && Observer && live && media() && viaWindow && guarded && guardedToo && unguarded && later ? read() : 0);
 }
 
 type MaybeSize = number | (() => number);

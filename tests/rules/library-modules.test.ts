@@ -21,7 +21,9 @@ import {
   isTypeOnlyImport,
   memberDeclarations,
   nameOf,
+  namesGivenAnew,
   moduleSpecifierOf,
+  openProgram,
   parse,
   parseAll,
   parseText,
@@ -30,6 +32,7 @@ import {
   symbolOf,
   ts,
   unwrapped,
+  virtualFile,
 } from "#/scripts/syntax.ts";
 import { layoutMembers } from "#/tests/support/primitive-rules/layout-reads.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -45,6 +48,7 @@ import {
   librarySources,
   libraryStyleModule,
   lineOf,
+  mayName,
   partsHelper,
   partsHelperFile,
   relativePath,
@@ -100,12 +104,23 @@ const collectedTableFolders = [
 const testDirectory = "tests";
 const libraryCode = ["*.{ts,tsx,mjs,js}", "src/**/*.{ts,tsx,mjs,js}"];
 
+const libraryTest = /^packages\/[^/]+\/tests\//;
+
+function isTestToolInATest(file: string, dependency: string, specifier: string): boolean {
+  return libraryTest.test(file) && specifier === `${dependency}/testing`;
+}
+
 function loadsOutsideTheSeam(file: string, source: ts.SourceFile): string[] {
   return descendants(source).flatMap((node) => {
     const specifier = moduleSpecifierOf(node);
     if (!specifier || !ts.isStringLiteralLikeNode(specifier)) return [];
     return importedThroughASeam
-      .filter(({ dependency, seam }) => loads(dependency, specifier.text) && file !== seam)
+      .filter(
+        ({ dependency, seam }) =>
+          loads(dependency, specifier.text) &&
+          file !== seam &&
+          !isTestToolInATest(file, dependency, specifier.text),
+      )
       .map(
         ({ dependency, seam }) =>
           `${file}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}: ${node.getText().split("\n")[0]} loads ${dependency}. Only ${seam} imports it; take what you need from that module.`,
@@ -165,23 +180,22 @@ test(
       loadsOutsideTheSeam(file, sources[index]),
     );
     const [{ dependency }] = importedThroughASeam;
-    const flagged = loadsOutsideTheSeam(
-      "packages/core/src/Elsewhere.tsx",
-      parseText(
-        [
-          `import { tabs } from "${dependency}/tabs";`,
-          `import type { Primitive } from "${dependency}";`,
-          `export { usePrimitive } from "${dependency}/primitive";`,
-          `const later = await import("${dependency}");`,
-          `const required = require("${dependency}");`,
-          `type Handle = import("${dependency}/primitive").PrimitiveHandle<never>;`,
-          'import { createBehaviour } from "#/src/headless.ts";',
-          `const named = "${dependency}";`,
-          `import { other } from "${dependency}-and-more";`,
-        ].join("\n"),
-        ".tsx",
-      ),
-    ).map((violation) => /^[^:]+:(\d+):/.exec(violation)?.[1]);
+    const linesFlaggedIn = (file: string, lines: readonly string[]) =>
+      loadsOutsideTheSeam(file, parseText(lines.join("\n"), ".tsx")).map(
+        (violation) => /^[^:]+:(\d+):/.exec(violation)?.[1],
+      );
+    const flagged = linesFlaggedIn("packages/core/src/Elsewhere.tsx", [
+      `import { tabs } from "${dependency}/tabs";`,
+      `import type { Primitive } from "${dependency}";`,
+      `export { usePrimitive } from "${dependency}/primitive";`,
+      `const later = await import("${dependency}");`,
+      `const required = require("${dependency}");`,
+      `type Handle = import("${dependency}/primitive").PrimitiveHandle<never>;`,
+      'import { createBehaviour } from "#/src/headless.ts";',
+      `const named = "${dependency}";`,
+      `import { other } from "${dependency}-and-more";`,
+    ]);
+    const testTool = `import { checkPattern } from "${dependency}/testing";`;
 
     for (const { dependency: imported, seam } of importedThroughASeam) {
       expect(
@@ -198,6 +212,13 @@ test(
     }
     expect(violations).toEqual([]);
     expect(flagged).toEqual(["1", "2", "3", "4", "5", "6"]);
+    expect(linesFlaggedIn("packages/core/src/Elsewhere.tsx", [testTool])).toEqual(["1"]);
+    expect(
+      linesFlaggedIn("packages/core/tests/elsewhere.browser.test.tsx", [
+        testTool,
+        `import { tabs } from "${dependency}/tabs";`,
+      ]),
+    ).toEqual(["2"]);
   },
 );
 
@@ -226,10 +247,10 @@ const styleSheetClass = "CSSStyleSheet";
 const adoptedStyleSheets = "adoptedStyleSheets";
 const elementNameAt: Record<string, number> = { createElement: 0, createElementNS: 1 };
 
-function domMembersOf(node: ts.Node): string[] {
-  return memberDeclarations(librarySources, node).flatMap((declaration) =>
+function domMembersOf(node: ts.Node, wanted: readonly string[]): string[] {
+  return memberDeclarations(librarySources, node, mayName(wanted)).flatMap((declaration) =>
     ts.isBindingElement(declaration)
-      ? domMembersOf(declaration)
+      ? domMembersOf(declaration, wanted)
       : isDomLibraryFile(fileOf(declaration))
         ? [nameOf(declaration)]
         : [],
@@ -240,7 +261,7 @@ function writesAStyle(node: ts.Node): boolean {
   if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
     return node.tagName.getText() === styleElement;
   }
-  if (domMembersOf(node).includes(adoptedStyleSheets)) return true;
+  if (domMembersOf(node, [adoptedStyleSheets]).includes(adoptedStyleSheets)) return true;
   if (
     constructedClass(librarySources, node).some(
       ({ name, file }) => name === styleSheetClass && isDomLibraryFile(file),
@@ -249,7 +270,7 @@ function writesAStyle(node: ts.Node): boolean {
     return true;
   }
   if (!ts.isCallExpression(node)) return false;
-  return domMembersOf(unwrapped(node.expression)).some((member) =>
+  return domMembersOf(unwrapped(node.expression), Object.keys(elementNameAt)).some((member) =>
     stringsIn(librarySources, node.arguments[elementNameAt[member] ?? -1]).some(
       (name) => name.toLowerCase() === styleElement,
     ),
@@ -279,6 +300,52 @@ test(
     ).toHaveLength(1);
   },
 );
+
+test.for([
+  ["a default export", ["export default getComputedStyle;"], "default"],
+  ["a renamed export", ["export { getComputedStyle as styleOf };"], "styleOf"],
+  ["an export named by a string", ['export { getComputedStyle as "styleOf" };'], "styleOf"],
+  ["a destructured global", ["export const { getComputedStyle: styleOf } = window;"], "styleOf"],
+  [
+    "a renamed import of another module",
+    [
+      "export const { getComputedStyle } = window;",
+      "import { getComputedStyle as styleOf } from FIRST;\nexport { styleOf };",
+    ],
+    "styleOf",
+  ],
+  [
+    "a default import of another module",
+    ["export default getComputedStyle;", "import styleOf from FIRST;\nexport { styleOf };"],
+    "styleOf",
+  ],
+] as const)("a member that %s gives another name is still read", ([, texts, name]) => {
+  const files: string[] = [];
+  const addFile = (text: string) => {
+    files.push(virtualFile(text, ".ts"));
+    return `"./${basename(files.at(-1) ?? "")}"`;
+  };
+  let last = "";
+  for (const text of texts) last = addFile(text.replace("FIRST", last));
+  addFile(
+    `import * as given from ${last};\nexport const read = (element: Element) => given.${name}(element);`,
+  );
+  const program = openProgram(files);
+  try {
+    const sources = files.flatMap((file) => program.sourceFile(file) ?? []);
+    const renamed = namesGivenAnew(program, sources);
+    const read = sources
+      .flatMap(descendants)
+      .filter(
+        (node) =>
+          ts.isPropertyAccessExpression(node) &&
+          memberDeclarations(program, node, (member) => renamed.has(member)).length > 0,
+      );
+    expect(read.map((node) => node.getText())).toEqual([`given.${name}`]);
+  } finally {
+    program.dispose();
+  }
+});
 
 const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
@@ -347,7 +414,7 @@ function layoutReadsIn(file: string): string[] {
   return descendants(typedSource(file))
     .filter(
       (node) =>
-        domMembersOf(node).some((member) => layoutMembers.includes(member)) ||
+        domMembersOf(node, layoutMembers).some((member) => layoutMembers.includes(member)) ||
         readsLayoutThroughTheSeam(node),
     )
     .map(
@@ -568,7 +635,10 @@ const focusRingOffsets = ["outside", "flush", "inside"].map((offset) => `focusRi
 const focusRingDeclarations: Readonly<Record<string, readonly string[]>> = {
   outlineColor: ["focusRing.color"],
   outlineOffset: focusRingOffsets,
-  outlineStyle: ['{default:"none",":focus-visible":"solid"}'],
+  outlineStyle: [
+    '{default:"none",":focus-visible":"solid"}',
+    '{default:"none",[focusedDatetime]:"solid",":focus-visible":"solid"}',
+  ],
   outlineWidth: ["focusRing.width"],
 };
 
@@ -654,6 +724,11 @@ test.each([
   ["no offset", theRing.replace("outlineOffset: focusRing.outside,", ""), 1],
   ["a ring on every focus", theRing.replace(":focus-visible", ":focus"), 1],
   ["the outline shorthand", 'outline: "none"', 1],
+  [
+    "a ring on every focus of a date or time input too",
+    theRing.replace('"none",', '"none", [focusedDatetime]: "solid",'),
+    0,
+  ],
 ])("a style with %s is judged as the focus ring rule says", (_, declarations, problems) => {
   const source = parseText(`stylex.create({ root: { ${declarations} } });`, ".tsx");
 

@@ -26,7 +26,7 @@ function drawnIn(filled: HTMLElement | SVGElement) {
     fromTheRight: box.right - bar.right < 1,
     fromTheBottom: box.bottom - bar.bottom < 1,
     corner: getComputedStyle(track).borderTopLeftRadius,
-    striped: style.backgroundImage !== "none",
+    shine: style.backgroundImage !== "none",
     moves: style.animationName !== "none",
     background: style.backgroundColor,
     whiteText: getComputedStyle(text).color === "rgb(255, 255, 255)",
@@ -36,12 +36,12 @@ function drawnIn(filled: HTMLElement | SVGElement) {
 type Drawn = ReturnType<typeof drawnIn>;
 
 const changes = [
-  ["Striped", "Diagonal stripes cover the filled part.", { striped: false }, { striped: true }],
+  ["Shine", "The leading end of the filled part is lit.", { shine: false }, { shine: true }],
   [
     "Animated",
-    "The stripes show and move.",
-    { striped: false, moves: false },
-    { striped: true, moves: true },
+    "A light passes along the filled part.",
+    { shine: false, moves: false },
+    { shine: true, moves: true },
   ],
   ["Large", "The bar grows from 8 to 16 pixels.", { thickness: 8 }, { thickness: 16 }],
   [
@@ -117,7 +117,7 @@ describe("Progress in a freshly hydrated page", () => {
     expect(await upload.getAttribute("aria-valuetext")).toBe("80%");
   });
 
-  test("the stripes stand still and a new value shows at once for a user who asks for reduced motion", async ({
+  test("the light rests and a new value shows at once for a user who asks for reduced motion", async ({
     browser,
     hydrated,
   }) => {
@@ -128,10 +128,14 @@ describe("Progress in a freshly hydrated page", () => {
     const upload = section.getByRole("progressbar", { name: "Upload", exact: true });
 
     await section.getByRole("button", { name: "Animated", exact: true }).click();
-    await caption(browser, component, "Reduced motion: before. The stripes show and stand still.");
+    await caption(
+      browser,
+      component,
+      "Reduced motion: before. The light rests at the leading end.",
+    );
     expect(await upload.evaluate(drawnIn)).toMatchObject({
       across: 40,
-      striped: true,
+      shine: true,
       moves: false,
     });
 
@@ -144,9 +148,9 @@ describe("Progress in a freshly hydrated page", () => {
     await caption(
       browser,
       component,
-      "Reduced motion, standing up: the stripes stand still at 80%.",
+      "Reduced motion, standing up: the light rests at the top, at 80%.",
     );
-    expect(await upload.evaluate(drawnIn)).toMatchObject({ up: 80, striped: true, moves: false });
+    expect(await upload.evaluate(drawnIn)).toMatchObject({ up: 80, shine: true, moves: false });
 
     await section.getByRole("button", { name: "Fill 80%", exact: true }).click();
     expect(await upload.evaluate((filled) => filled.getAnimations().length)).toBe(0);

@@ -117,12 +117,12 @@ describe("the looks of a Modal in a freshly hydrated page", () => {
     ).toBe(true);
   });
 
-  test("of two Modals that a stack names, only the one on top draws its dim layer", async ({
+  test("two Modals that a stack names draw one dim layer between them", async ({
     browser,
     hydrated,
   }) => {
     await focusOn(browser, "modal-looks", component, [], "bottom");
-    const { page, open, press, close } = looksOn(hydrated);
+    const { page, open, close } = looksOn(hydrated);
     const dimLayers = () =>
       inSection(page, "modal-looks").evaluate(
         (node) =>
@@ -133,8 +133,7 @@ describe("the looks of a Modal in a freshly hydrated page", () => {
     await open("Open the draft", "Draft");
     await caption(browser, component, "One Modal: before. One dim layer.");
     expect(await dimLayers()).toBe(1);
-    await press("Throw it away");
-    await settled(page);
+    await open("Throw it away", "Throw the draft away?");
     await caption(browser, component, "Two Modals: after. Still one dim layer.");
     expect(await dimLayers()).toBe(1);
     await close("Throw the draft away?");

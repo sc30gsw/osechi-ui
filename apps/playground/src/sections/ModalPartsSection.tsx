@@ -46,7 +46,7 @@ export function ModalPartsSection() {
         ref={refOf("ModalRoot")}
       >
         <Modal.Overlay {...propsOf(modalPartsOverlays, overlays.has)} ref={refOf("ModalOverlay")}>
-          <span style={{ color: "white", "background-color": "black" }}>Press here to close</span>
+          <span style={{ color: "white", "background-color": "black" }}>Your profile is open</span>
         </Modal.Overlay>
         <Modal.Content {...propsOf(modalPartsContents, contents.has)} ref={refOf("ModalContent")}>
           <Modal.Header ref={refOf("ModalHeader")}>
@@ -61,6 +61,7 @@ export function ModalPartsSection() {
           </Modal.Header>
           <Modal.Body ref={refOf("ModalBody")}>
             <TextInput aria-label="Nickname" />
+            <Button onClick={() => setOpened(false)}>Done</Button>
           </Modal.Body>
         </Modal.Content>
       </Modal.Root>

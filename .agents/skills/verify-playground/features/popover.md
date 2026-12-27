@@ -8,6 +8,7 @@ A `Popover` shows its `Popover.Dropdown` next to its `Popover.Target` when the t
 - `popover-confirm`: a controlled Popover in place with a kept dropdown, whose target is a function child.
 - `popover-filter`: a Popover with one switch for each other look (offset, side, shadow, corners, width, arrow, overlay, motion) and for each answer it gives to a press, to a key and to focus. The page writes the side the dropdown is on and how often it finished opening and closing. The switches are the names in `apps/playground/src/sections/popover-setups.ts`.
 - `popover-word`: a target that is a text over two lines. `Beside one line` places the dropdown at the middle of its first line in place of the middle of all lines.
+- `popover-tip`: a Popover that starts open. `Show the new feature` puts it on the page with its `Share` target.
 
 ## How to get to it (user POV)
 
@@ -23,6 +24,7 @@ Preconditions:
 - **A function child.** The same file drives "a function child has the target's ARIA attributes in the server's HTML, and the app holds the state".
 - **Looks and answers.** The same file drives "looks, and answers to a press or a key, change the Popover that has them". It leaves `Changes side while open`, `Stays when out of view`, `Slow pop`, `Red blurred overlay`, `Small corners`, `As wide as its target`, `Holds focus`, `Gives focus back` and `Waits for the release outside` to the eye: `verify-component-spec` holds their props.
 - **A text over two lines.** The same file drives "a word that wraps has its dropdown beside one of its lines only while the app asks".
+- **A Popover that starts open.** The same file drives "a Popover that starts open closes by a press on its target, which has the class it is given".
 
 ## Gotchas
 

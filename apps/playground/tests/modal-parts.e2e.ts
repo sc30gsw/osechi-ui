@@ -1,4 +1,4 @@
-import { describe } from "@e2e-dev/web";
+import { type Browser, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
@@ -10,6 +10,32 @@ import { showsOnly } from "#/tests/support/shows-only.ts";
 const test = base.extend(showsOnly("../src/sections/ModalPartsSection.tsx"));
 
 const component = "Modal.Root";
+
+function partsOn(hydrated: Browser) {
+  const page = playwrightPage(hydrated);
+  const section = inSection(page, "modal-parts");
+  const place = inSection(page, "modal-parts-portal");
+  const content = place.locator("[data-slot=dialog-content]");
+  const isOpen = () => content.evaluate((node) => node.matches(":popover-open"));
+  const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
+  return {
+    page,
+    place,
+    content,
+    overlay: place.locator("[data-slot=dialog-backdrop]"),
+    isOpen,
+    press,
+    opens: async () => {
+      await press("Open profile");
+      await expect.poll(isOpen).toBe(true);
+      await settled(page);
+    },
+    closes: async () => {
+      await page.keyboard.press("Escape");
+      await expect.poll(isOpen).toBe(false);
+    },
+  };
+}
 
 describe("a modal built from its parts in a freshly hydrated page", () => {
   test("opens as a modal dialog its title names, with its overlay and its Close button, and closes by that button and by Escape", async ({
@@ -67,19 +93,7 @@ describe("a modal built from its parts in a freshly hydrated page", () => {
     hydrated,
   }) => {
     await focusOn(browser, "modal-parts", component, [], "bottom");
-    const page = playwrightPage(hydrated);
-    const section = inSection(page, "modal-parts");
-    const place = inSection(page, "modal-parts-portal");
-    const content = place.locator("[data-slot=dialog-content]");
-    const overlay = place.locator("[data-slot=dialog-backdrop]");
-    const isOpen = () => content.evaluate((node) => node.matches(":popover-open"));
-    const press = (button: string) =>
-      section.getByRole("button", { name: button, exact: true }).click();
-    const opens = async () => {
-      await press("Open profile");
-      await expect.poll(isOpen).toBe(true);
-      await settled(page);
-    };
+    const { page, place, content, overlay, isOpen, press, opens, closes } = partsOn(hydrated);
     const look = async () => ({
       box: await content.evaluate((node) => {
         const { top, width } = node.getBoundingClientRect();
@@ -93,8 +107,7 @@ describe("a modal built from its parts in a freshly hydrated page", () => {
     await opens();
     const before = await look();
     await caption(browser, component, "Before: in the middle of the page, over a light dim layer.");
-    await page.keyboard.press("Escape");
-    await expect.poll(isOpen).toBe(false);
+    await closes();
 
     const looks = ["Below the top", "Large shadow", "Dark overlay", "Blurred overlay"];
     for (const name of looks) await press(name);
@@ -106,8 +119,7 @@ describe("a modal built from its parts in a freshly hydrated page", () => {
     expect(after.dim).not.toBe(before.dim);
     expect(before.blur).not.toContain("blur(8px)");
     expect(after.blur).toContain("blur(8px)");
-    await page.keyboard.press("Escape");
-    await expect.poll(isOpen).toBe(false);
+    await closes();
     for (const name of looks) await press(name);
 
     await press("Full screen");
@@ -127,28 +139,14 @@ describe("a modal built from its parts in a freshly hydrated page", () => {
     hydrated,
   }) => {
     await focusOn(browser, "modal-parts", component, [], "bottom");
-    const page = playwrightPage(hydrated);
-    const section = inSection(page, "modal-parts");
-    const place = inSection(page, "modal-parts-portal");
-    const content = place.locator("[data-slot=dialog-content]");
-    const overlay = place.locator("[data-slot=dialog-backdrop]");
+    const { place, content, overlay, press, opens, closes } = partsOn(hydrated);
     const button = place.locator(".osechi-ModalCloseButton-root");
-    const isOpen = () => content.evaluate((node) => node.matches(":popover-open"));
-    const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
-    const opens = async () => {
-      await press("Open profile");
-      await expect.poll(isOpen).toBe(true);
-      await settled(page);
-    };
-    const closes = async () => {
-      await page.keyboard.press("Escape");
-      await expect.poll(isOpen).toBe(false);
-    };
     const look = async () => ({
       corners: await content.evaluate((node) => getComputedStyle(node).borderTopLeftRadius),
       shadow: await content.evaluate((node) => getComputedStyle(node).boxShadow),
       button: await button.evaluate((node) => getComputedStyle(node).borderTopLeftRadius),
       icon: await button.evaluate((node) => node.querySelector("svg")?.clientWidth),
+      overlayCorners: await overlay.evaluate((node) => getComputedStyle(node).borderTopLeftRadius),
       layer: await overlay.evaluate((node) => getComputedStyle(node).backgroundImage),
       textAt: await overlay.evaluate((node) => {
         const text = node.querySelector("span")?.getBoundingClientRect();
@@ -168,6 +166,7 @@ describe("a modal built from its parts in a freshly hydrated page", () => {
       "Square Close button",
       "Large Close icon",
       "Gradient overlay",
+      "Round overlay",
       "Overlay text in the middle",
       "Below the top",
     ];
@@ -178,7 +177,8 @@ describe("a modal built from its parts in a freshly hydrated page", () => {
     expect(Number.parseFloat(after.corners)).toBeLessThan(Number.parseFloat(before.corners));
     expect(after.shadow).not.toBe(before.shadow);
     expect(after.button).toBe("0px");
-    expect(after.icon).toBe(24);
+    expect(after.icon).toBe(32);
+    expect(after.overlayCorners).toBe("48px");
     expect(after.layer).toContain("linear-gradient");
     expect(before.textAt).toBeLessThan(200);
     expect(after.textAt).toBeCloseTo(await overlay.evaluate((node) => node.clientWidth / 2), 0);

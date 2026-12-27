@@ -29,6 +29,7 @@ export const modalPartsRoots = {
   "Slow slide": { transitionProps: { transition: "slide-up", duration: 1000 } },
   "In its section": { withinPortal: false },
   "Closed by display": { keepMountedMode: "display-none" },
+  "Round corners": { radius: 48 },
 } as const satisfies Record<string, Partial<ModalRootProps>>;
 
 export const modalPartsOverlays = {
@@ -39,6 +40,8 @@ export const modalPartsOverlays = {
   },
   "Overlay text in the middle": { center: true },
   "Overlay on its own level": { zIndex: 500 },
+  "Round overlay": { radius: 48 },
+  "Slow overlay": { transitionProps: { duration: 1000 } },
 } as const satisfies Record<string, ModalOverlayProps>;
 
 export const modalPartsContents = {
@@ -49,7 +52,7 @@ export const modalPartsContents = {
 
 export const modalPartsCloseButtons = {
   "Square Close button": { radius: 0 },
-  "Large Close icon": { iconSize: 24 },
+  "Large Close icon": { iconSize: 32 },
   "Own Close icon": { icon: "×" },
   "Close button waits": { disabled: true },
 } as const satisfies Record<string, Partial<ModalCloseButtonProps>>;

@@ -7,6 +7,7 @@ import {
   dateLevelSettings,
   dateLevelsSectionId,
   firstDate,
+  longLabels,
 } from "#/src/sections/date-levels-setups.ts";
 
 export function DateLevelsSection() {
@@ -15,6 +16,7 @@ export function DateLevelsSection() {
   const [chosen, setChosen] = createSignal(firstDate);
   const [locale, setLocale] = createSignal("en");
   const [given, setGiven] = createSignal<readonly string[]>([]);
+  const [isLong, setIsLong] = createSignal(false);
   const turnBy = (months: number) => () =>
     setDate((shown) => Temporal.PlainDate.from(shown).add({ months }).toString());
   const goTo = (next: "month" | "year") => (start: string) => ({
@@ -110,10 +112,37 @@ export function DateLevelsSection() {
             </label>
           )}
         </For>
-        <MonthLevel month={firstDate} {...settings()} />
-        <YearLevel year={firstDate} {...settings()} />
-        <QuarterLevel year={firstDate} {...settings()} />
-        <DecadeLevel decade={firstDate} {...settings()} />
+        <label>
+          <input
+            type="checkbox"
+            checked={isLong()}
+            onChange={(event) => setIsLong(event.currentTarget.checked)}
+          />
+          {dateLevelNames.longLabels}
+        </label>
+        <MonthLevel
+          month={firstDate}
+          monthLabelFormat={isLong() ? longLabels.month.label : undefined}
+          {...settings()}
+        />
+        <YearLevel
+          year={firstDate}
+          yearLabelFormat={isLong() ? longLabels.year.label : undefined}
+          monthsListFormat={isLong() ? longLabels.year.list : undefined}
+          {...settings()}
+        />
+        <QuarterLevel
+          year={firstDate}
+          yearLabelFormat={isLong() ? longLabels.quarter.label : undefined}
+          quartersListFormat={isLong() ? longLabels.quarter.list : undefined}
+          {...settings()}
+        />
+        <DecadeLevel
+          decade={firstDate}
+          decadeLabelFormat={isLong() ? longLabels.decade.label : undefined}
+          yearsListFormat={isLong() ? longLabels.decade.list : undefined}
+          {...settings()}
+        />
       </div>
     </section>
   );

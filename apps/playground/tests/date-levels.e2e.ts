@@ -4,6 +4,7 @@ import {
   dateLevelNames,
   dateLevelSettings,
   dateLevelsSectionId,
+  longLabels,
 } from "#/src/sections/date-levels-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
@@ -96,6 +97,48 @@ describe("the date levels section in a freshly hydrated page", () => {
         .locator("[data-level-control]")
         .evaluate((level) => getComputedStyle(level).backgroundColor),
     ).toBe("oklch(0.58 0.22 20)");
+  });
+
+  test("the formats of the label and of the list write both longer when they are switched on, and give them back when they are switched off", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, dateLevelsSectionId, component);
+    const settings = inSection(playwrightPage(hydrated), dateLevelsSectionId).getByRole("group", {
+      name: dateLevelNames.settings,
+    });
+    const long = settings.getByRole("checkbox", { name: dateLevelNames.longLabels, exact: true });
+    const shown = () =>
+      settings
+        .locator(":scope > div")
+        .evaluateAll((levels) =>
+          levels.map((level) =>
+            [level.querySelector("[data-level-control]"), level.querySelector("td button")].map(
+              (element) => element?.textContent,
+            ),
+          ),
+        );
+    const short = [
+      ["March 2026", "23"],
+      ["2026", "Jan"],
+      ["2026", "Q1"],
+      ["2020 – 2029", "2020"],
+    ];
+
+    expect(await shown()).toEqual(short);
+    await caption(browser, component, "Before: each level writes its usual labels.");
+    await long.click();
+    await expect
+      .poll(shown)
+      .toEqual([
+        [...longLabels.month.shows, "23"],
+        longLabels.year.shows,
+        longLabels.quarter.shows,
+        longLabels.decade.shows,
+      ]);
+    await caption(browser, component, "After: the app's formats write longer ones.");
+    await long.click();
+    await expect.poll(shown).toEqual(short);
   });
 
   for (const { name } of dateLevelSettings) {

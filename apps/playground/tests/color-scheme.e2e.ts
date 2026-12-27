@@ -74,10 +74,6 @@ function written(token: string, scheme: Scheme): string {
   return values[scheme];
 }
 
-function fieldSurface(scheme: Scheme): string {
-  return `color-mix(in oklab, transparent 0%, ${written("--osechi-color-surface", scheme)})`;
-}
-
 function colourProbe(colour: string): string {
   const probe = document.createElement("i");
   probe.style.color = colour;
@@ -139,7 +135,7 @@ async function expectTheScheme(browser: Browser, screen: Screen, scheme: Scheme)
     .poll(() => styleThroughTheNumber(browser, input, "background-color"), {
       message: "a component's surface",
     })
-    .toBe(await colourOf(browser, fieldSurface(scheme)));
+    .toBe(await colourOf(browser, written("--osechi-color-surface", scheme)));
   expect(
     await styleThroughTheNumber(browser, input, "color-scheme"),
     "a native control follows",
@@ -524,7 +520,7 @@ describe("the colour scheme", { tags: ["ported"] }, () => {
           expect(await forced.getByText(schemeTexts.forcedShownInLight).isVisible()).toBe(false);
           await expect
             .poll(() => styleThroughTheNumber(hydrated, input, "background-color"))
-            .toBe(await colourOf(hydrated, fieldSurface("dark")));
+            .toBe(await colourOf(hydrated, written("--osechi-color-surface", "dark")));
           expect(await attributeOf(hydrated)).toBe(other);
 
           const before = await hydrated.evaluate(storageEntriesProbe);

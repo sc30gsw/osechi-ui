@@ -9,7 +9,7 @@ inEveryEngine((browser) => {
 
     await expect
       .poll(() => computed(page.getByRole("textbox", { name: "Email" }), "background-color"))
-      .toBe(expected("fieldSurface"));
+      .toBe(expected("--osechi-color-surface"));
 
     await close();
   });

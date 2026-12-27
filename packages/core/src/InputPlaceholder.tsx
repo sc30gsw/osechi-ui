@@ -13,7 +13,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    color: tokens["--osechi-color-muted"],
+    color: `color-mix(in oklab, ${tokens["--osechi-color-text"]} calc(var(--input-grey, 0%) / 8), ${tokens["--osechi-color-muted"]})`,
     fontFamily: tokens["--osechi-font-family"],
     overflow: "hidden",
     textOverflow: "ellipsis",

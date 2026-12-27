@@ -1,6 +1,6 @@
-import { Box, Divider, type DividerProps } from "@osechi/core";
+import { Box, Divider, type DividerProps, Link } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
-import { expect } from "storybook/test";
+import { expect, userEvent } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
@@ -83,3 +83,15 @@ export const EveryOrientation: Story = { ...everyOrientation, play: everyOrienta
 
 const everyLabelPosition = everyValueOf(meta, "labelPosition");
 export const EveryLabelPosition: Story = { ...everyLabelPosition, play: everyLabelPosition.play };
+
+export const ALinkAsTheLabel: Story = {
+  args: { role: "presentation", label: undefined },
+  render: (args) => (
+    <Divider {...args} label={<Link href="#sign-in">Other ways to sign in</Link>} />
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.tab();
+    await expect(canvas.getByRole("link", { name: "Other ways to sign in" })).toHaveFocus();
+    await expect(canvas.queryByRole("separator")).toBeNull();
+  },
+};

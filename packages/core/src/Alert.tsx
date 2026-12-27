@@ -103,7 +103,7 @@ const styles = stylex.create({
       ":active": variantColors.hover,
     },
     color: {
-      default: "inherit",
+      default: null,
       [overCloseButtonColor]: "inherit",
     },
     flexShrink: 0,

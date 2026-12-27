@@ -117,7 +117,7 @@ export const themeFunctionsSpec: FunctionSpec<typeof reference> = {
     }),
     functionEntry({
       id: "ThemeFunctions.mergeThemes.unusable",
-      says: "mergeThemes leaves out a scale, a font, a weight, a white, a threshold and a focus ring that the library cannot use",
+      says: "mergeThemes leaves out a scale, a font, a weight, a white, a threshold, a focus ring, a switch and a gradient's stop that the library cannot use",
       about: "export mergeThemes",
       assert: (rendered) => {
         const { mergeThemes } = libraryOf(rendered);
@@ -128,6 +128,9 @@ export const themeFunctionsSpec: FunctionSpec<typeof reference> = {
           white: "#fafafa",
           luminanceThreshold: 0.5,
           focusRing: "always",
+          fontSmoothing: true,
+          autoContrast: false,
+          defaultGradient: { from: "red", to: "lime", deg: 90 },
         };
         const second = {
           scale: 0,
@@ -136,6 +139,9 @@ export const themeFunctionsSpec: FunctionSpec<typeof reference> = {
           white: "a;b",
           luminanceThreshold: Number.NaN,
           focusRing: "bogus",
+          fontSmoothing: "bogus",
+          autoContrast: "bogus",
+          defaultGradient: { from: "a;b", to: 5, deg: Number.NaN },
         };
         expect(mergeThemes(first, second)).toEqual({ ...first, headings: { fontFamily: "Arial" } });
       },

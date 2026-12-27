@@ -2,6 +2,7 @@ import { isRecord } from "#/src/box-mod.ts";
 import { shadePairOf } from "#/src/color-table.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isWritableValue } from "#/src/css-syntax.ts";
+import type { FocusRing } from "#/src/interaction-classes.ts";
 import type { OsechiDefaultTheme } from "#/src/default-theme.ts";
 import { headingLevels } from "#/src/headings.ts";
 import { isGiven } from "#/src/is-given.ts";
@@ -12,7 +13,7 @@ import { isPaletteOf, primaryPaletteOf } from "#/src/theme-palettes.ts";
 import { writableScalesOf } from "#/src/theme-scales.ts";
 
 /**
- * One theme out of several, each over the ones before it, as a provider's theme goes over the one of the provider around it. The keys of a scale, of `fontWeights`, `defaultGradient`, `colors`, `headings` and its `sizes`, `breakpoints` and `other` go one by one, and a component's entry in `components` as a whole. `undefined` and `null` add nothing, and so does an entry the library cannot use, but for one of `colors`, which hides the palette of its name. After `defaultTheme`, the sizes and the fonts are there to read.
+ * One theme out of several, each over the ones before it. The keys of a scale, of `fontWeights`, `defaultGradient`, `colors`, `headings` and its `sizes`, `breakpoints` and `other` go one by one, and a component's entry in `components` as a whole. `undefined`, a `null` outside `other`, and a value of a wrong type or that CSS cannot hold add nothing, but an entry of `colors` that is no palette hides the one of its name.
  *
  * @public
  */
@@ -39,6 +40,10 @@ export function settled(theme: OsechiTheme): OsechiTheme {
   };
 }
 
+const focusRings: Readonly<Record<FocusRing, true>> = { auto: true, always: true, never: true };
+
+const isBoolean = (value: unknown) => typeof value === "boolean";
+
 const isUsable = new Map<string, (value: unknown) => boolean>([
   ["scale", isScale],
   ["fontFamily", isWritableValue],
@@ -47,10 +52,13 @@ const isUsable = new Map<string, (value: unknown) => boolean>([
   ["white", isWritableValue],
   ["black", isWritableValue],
   ["luminanceThreshold", Number.isFinite],
-  ["focusRing", (value) => value === "auto" || value === "always" || value === "never"],
+  ["focusRing", (value) => typeof value === "string" && Object.hasOwn(focusRings, value)],
+  ["fontSmoothing", isBoolean],
+  ["autoContrast", isBoolean],
 ]);
 
-const isUsableIn = new Map<string, (value: unknown) => boolean>([
+const isUsableIn = new Map<string, (value: unknown, name: string) => boolean>([
+  ["defaultGradient", (value, name) => (name === "deg" ? Number.isFinite : isWritableValue)(value)],
   ["fontWeights", isWritableValue],
   ["headings", isWritableValue],
   ["other", (value) => value !== undefined],
@@ -87,7 +95,9 @@ export function mergeTheme(outer: OsechiTheme, given: OsechiTheme | undefined): 
     const before = Object.hasOwn(outer, key) ? Reflect.get(outer, key) : undefined;
     const kept = isRecord(value)
       ? Object.fromEntries(
-          Object.entries(value).filter(([, each]) => (isUsableIn.get(key) ?? isGiven)(each)),
+          Object.entries(value).filter(([name, each]) =>
+            (isUsableIn.get(key) ?? isGiven)(each, name),
+          ),
         )
       : value;
     Reflect.defineProperty(merged, key, {

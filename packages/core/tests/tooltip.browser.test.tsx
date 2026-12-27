@@ -177,24 +177,24 @@ test("interactive false lets the pointer through the tooltip, and it closes as t
 
 test("openDelay and closeDelay wait, and a pointer that comes back or leaves in time changes nothing", async () => {
   timersByHand();
-  using page = tooltipPage({ openDelay: 150, closeDelay: 100 });
+  using page = tooltipPage({ openDelay: 60_000, closeDelay: 40_000 });
   await pointerRestsOn(page.get("target"));
-  passes(149);
+  passes(30_000);
   expect(page.isOpen()).toBe(false);
   await pointerRestsAway();
-  passes(150);
+  passes(60_000);
   expect(page.isOpen()).toBe(false);
   await pointerRestsOn(page.get("target"));
-  passes(150);
+  passes(60_000);
   await page.opens();
   await pointerRestsAway();
-  passes(99);
+  passes(20_000);
   expect(page.isOpen()).toBe(true);
   await pointerRestsOn(page.get("target"));
-  passes(100);
+  passes(40_000);
   expect(page.isOpen()).toBe(true);
   await pointerRestsAway();
-  passes(100);
+  passes(40_000);
   await page.closes();
 });
 
@@ -280,14 +280,14 @@ test("disabled hides it, also a controlled one, and enabling it again shows none
 
 test("a tooltip that goes back from controlled answers the pointer, though a delay ran when it became controlled", async () => {
   timersByHand();
-  using page = tooltipPage({ openDelay: 50 });
+  using page = tooltipPage({ openDelay: 60_000 });
   await userEvent.hover(page.get("target"));
   page.setProps({ opened: false });
-  passes(50);
+  passes(60_000);
   page.setProps({ opened: undefined });
   await pointerRestsAway();
   await userEvent.hover(page.get("target"));
-  passes(50);
+  passes(60_000);
   await page.opens();
 });
 

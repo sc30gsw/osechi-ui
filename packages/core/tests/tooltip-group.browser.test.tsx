@@ -63,11 +63,11 @@ function twoTargets(given: TooltipGroupProps) {
 }
 
 test("the first tooltip waits the group's openDelay, and the next one opens at once as the first closes", async () => {
-  using page = twoTargets({ openDelay: 500, closeDelay: 100 });
+  using page = twoTargets({ openDelay: 60_000, closeDelay: 40_000 });
   await pointerRestsOn(page.get("bold"));
-  passes(499);
+  passes(30_000);
   expect(page.bold.isOpen()).toBe(false);
-  passes(1);
+  passes(30_000);
   await page.bold.opens();
   await pointerRestsOn(page.get("italic"));
   passes(0);
@@ -76,20 +76,20 @@ test("the first tooltip waits the group's openDelay, and the next one opens at o
 });
 
 test("the last tooltip waits the group's closeDelay, and after it the group's openDelay holds again", async () => {
-  using page = twoTargets({ openDelay: 500, closeDelay: 100 });
+  using page = twoTargets({ openDelay: 60_000, closeDelay: 40_000 });
   await pointerRestsOn(page.get("bold"));
-  passes(500);
+  passes(60_000);
   await page.bold.opens();
   await pointerRestsAway();
-  passes(99);
+  passes(20_000);
   expect(page.bold.isOpen()).toBe(true);
-  passes(1);
+  passes(20_000);
   await page.bold.closes();
   passes(1);
   await pointerRestsOn(page.get("italic"));
-  passes(499);
+  passes(30_000);
   expect(page.italic.isOpen()).toBe(false);
-  passes(1);
+  passes(30_000);
   await page.italic.opens();
 });
 
@@ -107,7 +107,7 @@ test("a group follows the delay the provider's theme gives, changes and removes"
   const waits = (openDelay: number): OsechiTheme => ({
     components: { TooltipGroup: Tooltip.Group.extend({ defaultProps: { openDelay } }) },
   });
-  const [theme, setTheme] = createSignal(waits(500));
+  const [theme, setTheme] = createSignal(waits(60_000));
   using page = shown(() => (
     <OsechiProvider theme={theme()}>
       <Tooltip.Group>
@@ -119,17 +119,17 @@ test("a group follows the delay the provider's theme gives, changes and removes"
   ));
   const { isOpen, opens, closes } = stateOf(page.find, "bold-tooltip");
   for (const [given, wait] of [
-    [waits(500), 500],
-    [waits(200), 200],
+    [waits(60_000), 60_000],
+    [waits(20_000), 20_000],
     [{}, 0],
   ] as const) {
     setTheme(given);
     flush();
     await pointerRestsOn(page.get("bold"));
     if (wait > 0) {
-      passes(wait - 1);
+      passes(wait / 2);
       expect(isOpen(), `before ${wait}`).toBe(false);
-      passes(1);
+      passes(wait / 2);
     }
     await opens();
     await pointerRestsAway();

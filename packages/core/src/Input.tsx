@@ -332,6 +332,7 @@ export function Input(rawProps: InputProps) {
   const takes = (attribute: ControlAttribute) => controlTakes(attribute, componentOf(props));
   const { root, part } = createParts(inputVariables, styles, props, {
     control: "input",
+    ring: "kept",
     fallback: {
       "aria-describedby": aria(() => field()?.describedBy()),
       "aria-disabled": aria(() =>

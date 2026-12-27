@@ -1,4 +1,4 @@
-import { merge, onSettled, untrack } from "solid-js";
+import { merge, onSettled } from "solid-js";
 import { isWritten } from "#/src/part-attributes.ts";
 
 const asked = (props: object) => {
@@ -10,13 +10,17 @@ const isMadeHere = (given: unknown): given is HTMLElement =>
   given instanceof HTMLElement && !given.isConnected;
 
 export function focusOnceAdded<Part extends object>(props: object, part: Part): Part {
-  if (!untrack(() => "autofocus" in props)) return part;
   let added: HTMLElement | undefined;
   const receive = (given: unknown) => {
     if (isMadeHere(given)) added = given;
   };
   onSettled(() => {
-    if (asked(props)) added?.focus();
+    if (added !== undefined && asked(props)) added.focus();
   });
-  return merge(part, { ref: [untrack(() => Reflect.get(part, "ref")) ?? [], receive] }) as Part;
+  return merge(part, {
+    get ref() {
+      const given: unknown = Reflect.get(part, "ref");
+      return "autofocus" in props ? [given ?? [], receive] : given;
+    },
+  }) as Part;
 }

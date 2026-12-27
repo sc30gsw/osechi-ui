@@ -1,5 +1,5 @@
 import { type JSX, render } from "@solidjs/web";
-import { createSignal, flush, Show } from "solid-js";
+import { createSignal, createStore, flush, Loading, merge, Show } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
@@ -149,4 +149,20 @@ test("a component given as the root may hand its ref an object that is no elemen
   ));
   expect(given).toEqual([{ open: true }]);
   expect(document.activeElement).toBe(page.opener);
+});
+
+test("a control whose props are still loading takes the focus once they arrive with autofocus", async () => {
+  using form = opened(() => {
+    const [given] = createStore<{ autofocus?: boolean }>(async () => {
+      await Promise.resolve();
+      return { autofocus: true };
+    }, {});
+    return (
+      <Loading fallback="Waiting">
+        <Input {...merge(given, { "aria-label": "Name" })} />
+      </Loading>
+    );
+  });
+
+  await expect.poll(() => form.inForm("input:focus")).not.toBeNull();
 });

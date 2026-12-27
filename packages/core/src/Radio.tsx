@@ -103,7 +103,7 @@ const styles = stylex.create({
   },
   body: {
     "--radio-cursor": {
-      default: "pointer",
+      default: tokens["--osechi-cursor-type"],
       [holdsADisabledInput]: "not-allowed",
     },
     "--radio-opacity": {
@@ -228,7 +228,7 @@ const styles = stylex.create({
   label: {
     color: tokens["--osechi-color-text"],
     cursor: "var(--radio-cursor)",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     marginInlineEnd: "calc(var(--radio-gap-end) * -1)",
     marginInlineStart: "calc(var(--radio-gap-start) * -1)",
     opacity: "var(--radio-opacity)",

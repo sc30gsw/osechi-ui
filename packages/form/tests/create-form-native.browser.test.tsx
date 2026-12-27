@@ -1,8 +1,8 @@
-import { flush } from "solid-js";
+import { flush, omit } from "solid-js";
 import { For, render, type JSX } from "@solidjs/web";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { createField, createForm, isEmail, isNotEmpty } from "#/src/index.ts";
+import { createField, createForm, type InputProps, isEmail, isNotEmpty } from "#/src/index.ts";
 import { mount, mountForm } from "#/tests/support/harness.ts";
 
 const hosts: (() => void)[] = [];
@@ -466,5 +466,136 @@ describe("a radio group bound with getInputProps", () => {
     form.getInputProps("size", { type: "radio", value: 2 }).onChange("2");
 
     expect(form.getValues()).toStrictEqual({ size: "2" });
+  });
+});
+
+describe("the inputs of a group whose root takes getInputProps", () => {
+  const code = (value: string) => (value.length < 2 ? "too short" : null);
+
+  function focusFrom(host: ParentNode, selector: string): void {
+    elementOf<HTMLElement>(host, selector).focus();
+    flush();
+  }
+
+  test("focus in one of them touches the field, and each time one loses it the field is validated once", () => {
+    const rule = vi.fn(code);
+    const form = mountForm({
+      initialValues: { code: "" },
+      validate: { code: rule },
+      validateInputOnBlur: true,
+    });
+    const host = renderInto(() => (
+      <>
+        <div role="group" {...form.getInputProps("code")}>
+          <input id="first" />
+          <input id="second" />
+        </div>
+        <button id="after" type="button">
+          After
+        </button>
+      </>
+    ));
+
+    expect(form.isTouched("code")).toBe(false);
+    focusFrom(host, "#first");
+    expect([form.isTouched("code"), rule.mock.calls.length]).toStrictEqual([true, 0]);
+    focusFrom(host, "#second");
+    expect(rule).toHaveBeenCalledTimes(1);
+    focusFrom(host, "#after");
+    expect(rule).toHaveBeenCalledTimes(2);
+    expect(form.errors).toStrictEqual({ code: "too short" });
+  });
+
+  test("createField hears them too", () => {
+    const field = mount(() =>
+      createField({ initialValue: "", validate: code, validateOnBlur: true }),
+    );
+    const host = renderInto(() => (
+      <>
+        <div role="group" {...field.getInputProps()}>
+          <input id="first" />
+        </div>
+        <button id="after" type="button">
+          After
+        </button>
+      </>
+    ));
+
+    focusFrom(host, "#first");
+    expect(field.isTouched()).toBe(true);
+    focusFrom(host, "#after");
+    expect(field.error).toBe("too short");
+  });
+
+  test("withFocus: false leaves them alone", () => {
+    const form = mountForm({ initialValues: { code: "" } });
+    const host = renderInto(() => (
+      <div role="group" {...form.getInputProps("code", { withFocus: false })}>
+        <input id="first" />
+      </div>
+    ));
+
+    focusFrom(host, "#first");
+    expect(form.isTouched("code")).toBe(false);
+  });
+});
+
+describe("one input that loses the focus", () => {
+  function checksOnBlur(
+    view: (props: InputProps<string, "input">) => JSX.Element,
+    whileFocused?: () => void,
+  ) {
+    const rule = vi.fn(() => null);
+    const form = mountForm({
+      initialValues: { name: "" },
+      validate: { name: rule },
+      validateInputOnBlur: true,
+    });
+    const input = elementOf<HTMLInputElement>(
+      renderInto(() => view(form.getInputProps("name", { type: "input" }))),
+      "input",
+    );
+    input.focus();
+    whileFocused?.();
+    input.blur();
+    flush();
+    return rule.mock.calls.length;
+  }
+
+  test("is validated once", () => {
+    expect(checksOnBlur((props) => <input {...props} />)).toBe(1);
+  });
+
+  test("is validated once when a component gives onBlur to its input and the other props to its root", () => {
+    function Split(props: InputProps<string, "input">) {
+      return (
+        <div {...omit(props, "onBlur", "onFocus")}>
+          <input onBlur={props.onBlur} onFocus={props.onFocus} />
+        </div>
+      );
+    }
+    expect(checksOnBlur((props) => <Split {...props} />)).toBe(1);
+  });
+
+  test("is validated when it leaves after its component called onBlur while it kept the focus", () => {
+    let close = () => {};
+    function Combobox(props: InputProps<string, "input">) {
+      close = () => props.onBlur?.();
+      return (
+        <div {...omit(props, "onBlur", "onFocus")}>
+          <input />
+        </div>
+      );
+    }
+    expect(
+      checksOnBlur(
+        (props) => <Combobox {...props} />,
+        () => close(),
+      ),
+    ).toBe(2);
+  });
+
+  test("is not validated when the app gives it an onBlur in place of the form's", () => {
+    expect(checksOnBlur((props) => <input {...props} onBlur={() => undefined} />)).toBe(0);
   });
 });

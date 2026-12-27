@@ -9,8 +9,6 @@ const { Day } = await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
 
-const today = Temporal.Now.plainDateISO().toString();
-
 test.each([
   ["plain", {}],
   ["selected", { selected: true }],
@@ -19,6 +17,7 @@ test.each([
 ])(
   "a Day that is %s keeps its background under the pointer in a disabled fieldset",
   async (_, look) => {
+    const today = Temporal.Now.plainDateISO().toString();
     const host = document.createElement("div");
     document.body.append(host);
     const dispose = render(

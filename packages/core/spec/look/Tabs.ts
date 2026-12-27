@@ -1,6 +1,6 @@
 import { looks, tabs, testColours } from "#/spec/fixtures.ts";
 import type { LookEntry, LookFixture, LookProperty, LookSpec, Scheme } from "#/spec/format.ts";
-import { schemes, statuses, tabsReference, visualReference } from "#/spec/look/reference.ts";
+import { mix, schemes, statuses, tabsReference, visualReference } from "#/spec/look/reference.ts";
 
 const firstTab = { of: "TabsTab", part: "root" } as const;
 const list = { of: "TabsList", part: "root" } as const;
@@ -115,7 +115,13 @@ function coloursIn(scheme: Scheme): LookEntry[] {
     entry(selected, "border-bottom-color", tokens.accent, undefined, scheme),
     entry(selected, "background-color", "transparent", undefined, scheme),
     entry(vertical, "border-left-color", tokens.accent, undefined, scheme),
-    entry(pills, "background-color", tokens.neutral, atList, scheme),
+    entry(
+      pills,
+      "background-color",
+      mix(tokens.foreground, tokens.fill, "transparent"),
+      atList,
+      scheme,
+    ),
     entry(pills, "background-color", tokens.segment, undefined, scheme),
     entry(pills, "color", tokens.segmentForeground, undefined, scheme),
     entry(colouredPill, "background-color", testColours.salmon, undefined, scheme),

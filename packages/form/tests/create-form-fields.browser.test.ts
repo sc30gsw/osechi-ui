@@ -11,6 +11,8 @@ function inputProps(fields: Record<string, unknown>): Record<string, unknown> {
     onInput: expect.any(Function),
     onFocus: expect.any(Function),
     onBlur: expect.any(Function),
+    onFocusIn: expect.any(Function),
+    onFocusOut: expect.any(Function),
     "data-path": expect.any(String),
     ref: expect.any(Function),
   };

@@ -21,7 +21,7 @@ export type DropzoneOwnProps = {
   loaderProps?: LoaderProps;
   /** How much of an upload is done, from 0 to 100. While it is a number, the `Dropzone` takes no files, shows `Dropzone.Uploading` in place of `Dropzone.Idle`, and draws a `Progress` along its bottom edge. */
   progress?: number;
-  /** The props of the `Progress` that `progress` shows. Its `aria-label` is "Upload progress" unless given. */
+  /** The props of the `Progress` that `progress` shows. Its `aria-label` is "Upload progress" and its `size` is `sm` unless given. */
   progressProps?: Omit<ProgressProps, "value">;
   /** Called with every drop, paste and pick: first the files that passed, then those that did not. */
   onDropAny?: (files: FileWithPath[], rejections: FileRejection[]) => void;

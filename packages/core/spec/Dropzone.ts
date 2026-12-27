@@ -317,8 +317,8 @@ const inputs: readonly DropzoneEntry[] = [
       update({ progressProps: { "aria-label": undefined, size: undefined } });
       expect(
         [bar()?.ariaLabel, computed(at({ part: "progress" }), "height")],
-        "with undefined progressProps",
-      ).toEqual(["Upload progress", "4px"]);
+        "an undefined in progressProps replaces the name and the size of the bar",
+      ).toEqual([null, "8px"]);
       update({ progress: undefined });
       expect(all({ part: "progressWrapper" }), "not given").toEqual([]);
     },

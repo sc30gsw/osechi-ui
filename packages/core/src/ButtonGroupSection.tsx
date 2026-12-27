@@ -91,6 +91,7 @@ export function ButtonGroupSection(rawProps: ButtonGroupSectionProps) {
       sizeMod(props.size),
       {
         "has-variant": isPainted(),
+        joins: true,
       },
     ],
     color: {

@@ -266,6 +266,7 @@ export function Button(rawProps: ButtonProps) {
           disabled: focusAttrs().dataDisabled && disabledMark(props),
           loading: focusAttrs().dataLoading,
           "has-variant": isPainted(),
+          joins: true,
         },
       ],
       isPressable: () => !disabledMark(props) && !props.loading,

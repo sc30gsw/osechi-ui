@@ -18,11 +18,13 @@ import {
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import type * as CreateTheme from "#/src/create-theme.ts";
 import { libraryStyleMark } from "#/src/style-prop-table.ts";
-import { dist, library, scaleOfThemeKey } from "#/tests/built-library.ts";
+import { dist, library, themeScalesModule } from "#/tests/built-library.ts";
+import { inRem } from "#/tests/in-rem.ts";
 import { elementsOf, valuesOf } from "#/tests/markup.ts";
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
+const { scaleOfThemeKey } = themeScalesModule;
 const { themeTokens } = (await import(join(dist, "create-theme.js"))) as typeof CreateTheme;
 
 const generatedRuns = 300;
@@ -93,7 +95,10 @@ const value = fc.oneof(
 );
 const scaleTheme = fc.dictionary(
   fc.constantFrom(...themeKeys, "colors", "other"),
-  fc.dictionary(fc.constantFrom(...sizes), value, { maxKeys: 4 }),
+  fc.oneof(
+    { weight: 6, arbitrary: fc.dictionary(fc.constantFrom(...sizes), value, { maxKeys: 4 }) },
+    fc.constantFrom(undefined, null),
+  ),
   { maxKeys: 5 },
 );
 const fontTheme = fc.record(
@@ -251,7 +256,7 @@ function defaultRadiusDeclarations({
   const property = "--osechi-radius-default";
   const bareNumber = typeof given === "string" && given.trim() !== "" ? Number(given) : given;
   if (typeof bareNumber === "number" && Number.isFinite(bareNumber)) {
-    return [`${property}:${bareNumber / 16}rem`];
+    return [`${property}:${bareNumber === 0 ? "0rem" : inRem(bareNumber / 16)}`];
   }
   if (!isWritten(given)) return [];
   const token = `--osechi-radius-${given}`;

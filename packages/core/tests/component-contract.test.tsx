@@ -96,6 +96,7 @@ import {
   withoutLeadingRules,
 } from "#/tests/markup.ts";
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
+import { inRem } from "#/tests/in-rem.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
 const generatedRuns = 300;
@@ -1016,7 +1017,7 @@ test.each(polymorphicComponents)(
     expect(Object.fromEntries(declarationsIn(valuesOf(root, "style")[0]))).toEqual({
       ...Object.fromEntries(bare.flatMap((own) => declarationsIn(valuesOf(own, "style")[0]))),
       "--sx-display": "flex",
-      "--sx-p": "0.25rem",
+      "--sx-p": inRem(0.25),
     });
     expect(
       [...root.attributes, ...control.attributes].filter(([attribute]) =>

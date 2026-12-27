@@ -5,7 +5,11 @@ import { VARIABLES_MODULE } from "#/packages/core/build-pipeline.mjs";
 import { STYLEX_MODULE } from "#/packages/core/stylex-module.mjs";
 import { fontSmoothing } from "#/packages/core/src/font-smoothing.ts";
 import { stylePropKeys, stylePropTable } from "#/packages/core/src/style-prop-table.ts";
-import { scaleOfThemeKey, themeModule, variableRows } from "#/packages/core/tests/built-library.ts";
+import {
+  themeModule,
+  themeScalesModule,
+  variableRows,
+} from "#/packages/core/tests/built-library.ts";
 import { loads } from "#/scripts/runtime-dependencies.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import { joinWrappedExports } from "#/scripts/barrel-statements.ts";
@@ -504,7 +508,7 @@ test("every public token is named --osechi-*, is used by a component or the scal
     ...[...Object.values(stylePropTable), ...variableRows.map(({ row }) => row)].flatMap((row) =>
       "scale" in row && row.scale !== undefined ? [row.scale] : [],
     ),
-    ...Object.values(scaleOfThemeKey),
+    ...Object.values(themeScalesModule.scaleOfThemeKey),
   ];
   const defined = Object.keys(tokenValues());
   const usedByStyleProps = defined.filter((name) =>

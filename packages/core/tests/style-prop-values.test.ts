@@ -1,6 +1,7 @@
 import { expect, test } from "vite-plus/test";
 import type { BoxProps } from "#/src/index.ts";
 import { render, renderUnderTheme } from "#/tests/fixture-markup.ts";
+import { inRem } from "#/tests/in-rem.ts";
 import { declarationsIn, partElementOf, rootElementOf, valuesOf } from "#/tests/markup.ts";
 
 function written(props: BoxProps): Record<string, string> {
@@ -41,15 +42,19 @@ function writtenUnder(theme: object, props: BoxProps): Record<string, string> {
 }
 
 test.each([
-  ["a unitless width is pixels in rem", "2 solid", "0.125rem solid"],
-  ["a width in pixels is written in rem", "1px solid", "0.0625rem solid"],
+  ["a unitless width is pixels in rem", "2 solid", `${inRem(0.125)} solid`],
+  ["a width in pixels is written in rem", "1px solid", `${inRem(0.0625)} solid`],
   ["a width in rem stays as given", "1rem solid", "1rem solid"],
   [
     "a palette's shade reads its token",
     "1px solid red.8",
-    "0.0625rem solid var(--osechi-color-red-8)",
+    `${inRem(0.0625)} solid var(--osechi-color-red-8)`,
   ],
-  ["a palette reads its solid shade", "1px solid red", "0.0625rem solid var(--osechi-color-red-6)"],
+  [
+    "a palette reads its solid shade",
+    "1px solid red",
+    `${inRem(0.0625)} solid var(--osechi-color-red-6)`,
+  ],
   ["a CSS colour stays as given", "1rem solid #000", "1rem solid #000"],
   [
     "a colour with spaces stays whole",
@@ -59,16 +64,24 @@ test.each([
   [
     "runs of spaces count as one",
     "1px     solid    red   ",
-    "0.0625rem solid var(--osechi-color-red-6)",
+    `${inRem(0.0625)} solid var(--osechi-color-red-6)`,
   ],
-  ["dimmed reads the muted token", "1px solid dimmed", "0.0625rem solid var(--osechi-color-muted)"],
+  [
+    "dimmed reads the muted token",
+    "1px solid dimmed",
+    `${inRem(0.0625)} solid var(--osechi-color-muted)`,
+  ],
   [
     "a colour token reads as it does for bg",
     "1px solid error",
-    "0.0625rem solid var(--osechi-color-error)",
+    `${inRem(0.0625)} solid var(--osechi-color-error)`,
   ],
   ["a colour is read with no width", "solid red.6", "solid var(--osechi-color-red-6)"],
-  ["the parts come in any order", "red.8 dashed 1px", "var(--osechi-color-red-8) dashed 0.0625rem"],
+  [
+    "the parts come in any order",
+    "red.8 dashed 1px",
+    `var(--osechi-color-red-8) dashed ${inRem(0.0625)}`,
+  ],
   [
     "a computed width stays whole",
     "calc(1px * 2) solid red.8",
@@ -79,12 +92,12 @@ test.each([
 });
 
 test("bd given a number writes it as pixels in rem", () => {
-  expect(written({ bd: 1 })).toEqual({ "--sx-bd": "0.0625rem" });
+  expect(written({ bd: 1 })).toEqual({ "--sx-bd": inRem(0.0625) });
 });
 
 test("bd reads the shade of a palette the theme adds", () => {
   expect(writtenUnder({ colors: { brand } }, { bd: "2px solid brand.3" })).toEqual({
-    "--sx-bd": "0.125rem solid var(--osechi-color-brand-3)",
+    "--sx-bd": `${inRem(0.125)} solid var(--osechi-color-brand-3)`,
   });
 });
 
@@ -119,10 +132,10 @@ test("bd keeps its style and width words when the theme names palettes after the
 });
 
 test.each([
-  ["2px solid medium", "0.125rem solid var(--osechi-color-medium-6)"],
-  ["medium 2px solid", "var(--osechi-color-medium-6) 0.125rem solid"],
+  ["2px solid medium", `${inRem(0.125)} solid var(--osechi-color-medium-6)`],
+  ["medium 2px solid", `var(--osechi-color-medium-6) ${inRem(0.125)} solid`],
   ["thin solid medium", "thin solid var(--osechi-color-medium-6)"],
-  ["1px solid solid", "0.0625rem solid var(--osechi-color-solid-6)"],
+  ["1px solid solid", `${inRem(0.0625)} solid var(--osechi-color-solid-6)`],
   ["solid medium", "solid medium"],
 ])(
   "bd=%s reads a palette named after a keyword as the colour once that place is taken",
@@ -147,17 +160,17 @@ test.each([
 });
 
 test.each([
-  ["m", "10px", "0.625rem"],
-  ["p", "-10px", "-0.625rem"],
-  ["w", "100", "6.25rem"],
-  ["bdrs", "12px", "0.75rem"],
-  ["fz", "12px", "0.75rem"],
-  ["m", "10px 20px", "0.625rem 1.25rem"],
+  ["m", "10px", inRem(0.625)],
+  ["p", "-10px", inRem(-0.625)],
+  ["w", "100", inRem(6.25)],
+  ["bdrs", "12px", inRem(0.75)],
+  ["fz", "12px", inRem(0.75)],
+  ["m", "10px 20px", `${inRem(0.625)} ${inRem(1.25)}`],
   ["w", "1rem", "1rem"],
   ["w", "50%", "50%"],
   ["w", "calc(100% - 10px)", "calc(100% - 10px)"],
   ["p", "0 calc(10px * 2 + 4px)", "0rem calc(10px * 2 + 4px)"],
-  ["m", "min(10px, 2vw) 10px", "min(10px, 2vw) 0.625rem"],
+  ["m", "min(10px, 2vw) 10px", `min(10px, 2vw) ${inRem(0.625)}`],
   ["lts", "10px", "10px"],
   ["top", "10px", "10px"],
   ["lh", "12px", "12px"],
@@ -172,7 +185,7 @@ test.each([
   [{ ff: "toString" }, { "--sx-ff": "toString" }],
   [{ c: "toString" }, { "--sx-c": "toString" }],
   [{ bg: "constructor" }, { "--sx-bg": "constructor" }],
-  [{ bd: "1px solid hasOwnProperty" }, { "--sx-bd": "0.0625rem solid hasOwnProperty" }],
+  [{ bd: "1px solid hasOwnProperty" }, { "--sx-bd": `${inRem(0.0625)} solid hasOwnProperty` }],
 ] satisfies [BoxProps, Record<string, string>][])(
   "%o names no keyword or named colour through an object's own keys, so it is written as given",
   (props, declared) => {

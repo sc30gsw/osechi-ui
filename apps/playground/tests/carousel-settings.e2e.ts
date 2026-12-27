@@ -86,9 +86,9 @@ describe("the Carousel settings in a freshly hydrated page", () => {
     await toggle("Sized by its own width");
     await expect.poll(shown).toBe("Slide 1 of 6");
 
-    await photos.getByRole("tab", { name: "Show photo 3", exact: true }).click();
+    await photos.getByRole("button", { name: "Show photo 3", exact: true }).click();
     await expect.poll(shown).toBe("Slide 3 of 6");
-    await photos.getByRole("tab", { name: "Show photo 1", exact: true }).click();
+    await photos.getByRole("button", { name: "Show photo 1", exact: true }).click();
     await expect.poll(shown).toBe("Slide 1 of 6");
 
     await button("Next slide").focus();

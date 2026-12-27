@@ -160,3 +160,30 @@ test("Tabs ArrowRight skips a tab marked aria-disabled", () => {
   dispose();
   host.remove();
 });
+
+test("Accordion steps from a control for a key pressed on something in it", () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const dispose = render(
+    () => (
+      <Accordion>
+        {["A", "B"].map((name) => (
+          <Accordion.Item value={name}>
+            <Accordion.Control>
+              <span tabindex={-1}>{name}</span>
+            </Accordion.Control>
+            <Accordion.Panel>{name}</Accordion.Panel>
+          </Accordion.Item>
+        ))}
+      </Accordion>
+    ),
+    host,
+  );
+  flush();
+  const [first] = host.querySelectorAll<HTMLElement>("[data-accordion-control] span");
+  first.focus();
+  press(first, "ArrowDown");
+  expect(document.activeElement?.textContent).toBe("B");
+
+  dispose();
+  host.remove();
+});

@@ -8,7 +8,7 @@ import {
   variableOf,
   viewportWidths,
 } from "#/spec/button-members.ts";
-import { sharedSuite, still } from "#/spec/shared.ts";
+import { settled, sharedSuite, still } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
 
 const iconButtonReference = {
@@ -221,10 +221,10 @@ const iconEntries: IconButtonEntry[] = [
       expect(at({ part: "icon" }).hasAttribute("data-loading"), "the icon's data-loading").toBe(
         true,
       );
-      expect(computed(at({ part: "icon" }), "opacity"), "the icon is hidden").toBe("0");
+      expect(settled(at({ part: "icon" }), "opacity"), "the icon is hidden").toBe("0");
       update({ loading: false });
       expect(root.hasAttribute("data-loading"), "data-loading after false").toBe(false);
-      expect(computed(at({ part: "icon" }), "opacity"), "the icon is shown").toBe("1");
+      expect(settled(at({ part: "icon" }), "opacity"), "the icon is shown").toBe("1");
     },
     status: "holds",
   },

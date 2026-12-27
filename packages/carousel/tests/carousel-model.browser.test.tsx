@@ -108,16 +108,16 @@ function mountedCarousel(setup: Vars) {
   const actions: Record<string, (what: string) => void | Promise<void>> = {
     pressNext: () => press("next"),
     pressPrevious: () => press("previous"),
-    pressIndicator: (at) => all('[role="tab"]')[Number(at)]?.click(),
+    pressIndicator: (at) => all(".osechi-Carousel-indicator")[Number(at)]?.click(),
     callNext: () => theApi().scrollNext(),
     callPrevious: () => theApi().scrollPrev(),
     focusSlide: async () => {
       await vi.waitFor(() =>
-        expect(all('[role="group"][data-active][data-in-view]')).toHaveLength(1),
+        expect(all('[aria-roledescription="slide"][data-active][data-in-view]')).toHaveLength(1),
       );
-      all('[role="group"][data-active] button')[0]?.focus();
+      all('[aria-roledescription="slide"][data-active] button')[0]?.focus();
     },
-    focusIndicator: () => all('[role="tab"][aria-selected="true"]')[0]?.focus(),
+    focusIndicator: () => all('.osechi-Carousel-indicator[aria-current="true"]')[0]?.focus(),
     key: (key) => {
       document.activeElement?.dispatchEvent(
         new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
@@ -129,8 +129,8 @@ function mountedCarousel(setup: Vars) {
   };
   const focus = () => {
     const active = document.activeElement;
-    const slide = indexIn(all('[role="group"]'), active);
-    const indicator = indexIn(all('[role="tab"]'), active);
+    const slide = indexIn(all('[aria-roledescription="slide"]'), active);
+    const indicator = indexIn(all(".osechi-Carousel-indicator"), active);
     if (slide !== -1) return { focus: "slide", at: slide };
     if (indicator !== -1) return { focus: "indicator", at: indicator };
     return { focus: host.contains(active) ? "control" : "elsewhere", at: 0 };
@@ -144,8 +144,9 @@ function mountedCarousel(setup: Vars) {
   });
   const page = () => ({
     status: host.querySelector('[role="status"]')?.textContent,
-    selected: Array.from(all('[role="tab"]'), (tab) => tab.getAttribute("aria-selected")),
-    stops: Array.from(all('[role="tab"]'), (tab) => tab.tabIndex),
+    current: Array.from(all(".osechi-Carousel-indicator"), (indicator) =>
+      indicator.getAttribute("aria-current"),
+    ),
     ends: ["previous", "next"].map((type) =>
       host.querySelector(`button[data-type="${type}"]`)?.getAttribute("aria-disabled"),
     ),
@@ -188,8 +189,7 @@ function pageOf(vars: Vars) {
   const slides = Array.from({ length: count }, (_, at) => at);
   return {
     status: count === 0 ? "" : `Slide ${index + 1} of ${count}`,
-    selected: slides.map((at) => String(at === index)),
-    stops: slides.map((at) => (at === index ? 0 : -1)),
+    current: slides.map((at) => (at === index ? "true" : null)),
     ends: [index > 0 || goesRound, index < count - 1 || goesRound].map((moves) =>
       String(count === 0 || !moves),
     ),

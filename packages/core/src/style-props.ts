@@ -8,6 +8,7 @@ import {
   containerVariableClass,
   cssWideKeywordOf,
   keywordClass,
+  hidingProperties,
   type PropertyRow,
   pixelsPerRem,
   type ResponsiveKey,
@@ -31,9 +32,10 @@ import type { ContainerQueries, ContainerWidth, Used } from "#/src/query-contain
 import { type VariableRow, type Variables } from "#/src/variables.ts";
 import { isTextColour, parseColor, textColours } from "#/src/color-table.ts";
 import { getThemeColor } from "#/src/color-functions.ts";
+import type { Style } from "#/src/styles-api.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isPaletteOf } from "#/src/theme-palettes.ts";
-import { declarable, mapWords } from "#/src/css-syntax.ts";
+import { declarable, mapWords, rewrittenOn } from "#/src/css-syntax.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const colorScale = "color" satisfies Scale;
@@ -295,6 +297,18 @@ export function resolveStyleProps(props: StyleProps, theme: OsechiTheme): Resolv
     if (className !== undefined) declared.classes.push(className);
   }
   return { ...declared, mod: {} };
+}
+
+export function hiddenOverDisplay(style: Style | undefined, props: StyleProps): Style | undefined {
+  if (style === undefined) return style;
+  const properties = hidingProperties(props);
+  if (properties.length === 0) return style;
+  const unlessHidden = (display: string) =>
+    properties.reduce((shown, property) => `var(${property},${shown})`, display);
+  if (typeof style === "string") return rewrittenOn("display", style, unlessHidden);
+  return typeof style.display === "string" && style.display.trim() !== ""
+    ? { ...style, display: unlessHidden(style.display) }
+    : style;
 }
 
 export function stylePropResolver(props: StyleProps, theme: () => OsechiTheme): Resolver {

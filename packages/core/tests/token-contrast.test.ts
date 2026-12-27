@@ -17,6 +17,7 @@ import {
   variantAttribute,
 } from "#/src/color-table.ts";
 import { stableClassPrefix } from "#/src/stable-class.ts";
+import { sharedLookCall } from "../../../tests/support/shared-look-call.ts";
 import {
   componentPart,
   type ContrastKind,
@@ -75,12 +76,24 @@ const minimumContrast: [property: RegExp, minimum: Minimum][] = [
 const pageBackground = "--osechi-color-body";
 const graphicMinimum: Minimum = { ratio: 3, criterion: "WCAG 1.4.11" };
 
-const graphicsOverAPart = [
+const switchIsOn = ":has(> * > :checked)";
+
+const drawnOverAPart: readonly {
+  readonly component: string;
+  readonly name: string;
+  readonly part: string;
+  readonly shownIn: string;
+  readonly isText?: true;
+}[] = [
   { component: "Checkbox", name: "icon", part: "input", shownIn: ":checked" },
   { component: "Checkbox", name: "icon", part: "input", shownIn: "[data-indeterminate]" },
   { component: "CheckboxIndicator", name: "icon", part: "root", shownIn: "[data-checked]" },
   { component: "Radio", name: "icon", part: "radio", shownIn: ":checked" },
   { component: "RadioIndicator", name: "icon", part: "root", shownIn: "[data-checked]" },
+  { component: "Switch", name: "thumb", part: "thumb", shownIn: "default" },
+  { component: "Switch", name: "thumb", part: "thumb", shownIn: switchIsOn },
+  { component: "Switch", name: "trackLabel", part: "track", shownIn: "default", isText: true },
+  { component: "Switch", name: "trackLabel", part: "track", shownIn: switchIsOn, isText: true },
 ];
 
 const repositoryRoot = join(import.meta.dirname, "../../..");
@@ -113,8 +126,13 @@ const shadowLength = String.raw`(?:0|-?${cssNumber}rem)`;
 const oneShadow = new RegExp(`^(?:inset )?(?:${shadowLength} ){2,4}${oklchText}$`);
 const commaOutsideBrackets = /,\s*(?![^(]*\))/;
 
+const namedColours: Readonly<Record<string, string>> = {
+  black: "light-dark(oklch(0 0 0), oklch(0 0 0))",
+  white: "light-dark(oklch(1 0 0), oklch(1 0 0))",
+};
+
 function valueIn(name: string, scheme: Scheme): string | undefined {
-  return schemeValues(tokens[name])?.[scheme];
+  return schemeValues(tokens[name] ?? namedColours[name])?.[scheme];
 }
 
 function colourIn(name: string, scheme: Scheme): Oklch | undefined {
@@ -232,6 +250,18 @@ function blocksIn(name: string, style: ts.ObjectLiteralExpression): Block[] {
   return [{ name, properties }, ...pseudoElements];
 }
 
+function withTheSharedLook(source: ts.SourceFile, own: Block[]): Block[] {
+  const look = sharedLookCall(constantNamed(source, "styles"))?.look;
+  if (look === undefined) return own;
+  const file = ts.isIdentifier(look) ? importedFrom(look) : undefined;
+  if (file === undefined) throw new Error(`${look.getText()} is imported from no file.`);
+  const blocks = new Map(stylexBlocks(parse(file)).map((block) => [block.name, block.properties]));
+  for (const { name, properties } of own) {
+    blocks.set(name, new Map([...(blocks.get(name) ?? []), ...properties]));
+  }
+  return [...blocks].map(([name, properties]) => ({ name, properties }));
+}
+
 function stylexBlocks(source: ts.SourceFile): Block[] {
   const blocks: Block[] = [];
   const visit = (node: ts.Node): void => {
@@ -248,14 +278,14 @@ function stylexBlocks(source: ts.SourceFile): Block[] {
     node.forEachChild(visit);
   };
   visit(source);
-  return blocks;
+  return withTheSharedLook(source, blocks);
 }
 
 function minimumFor(property: string): Minimum | undefined {
   return minimumContrast.find(([pattern]) => pattern.test(property))?.[1];
 }
 
-const simpleSelector = /\[[^\]]+\]|:not\([^)]*\)|:[\w-]+(?!\()/g;
+const simpleSelector = /\[[^\]]+\]|:(?:not|has)\([^)]*\)|:[\w-]+(?!\()/g;
 
 function selectorsOf(condition: string): string[] | undefined {
   const selectors = condition.match(simpleSelector);
@@ -366,6 +396,7 @@ function tokenReferencedBy(
   if (ts.isStringLiteral(value)) {
     if (property === "backgroundColor" && value.text === "transparent") return pageBackground;
     if (property === "color" && value.text === "inherit") return "--osechi-color-text";
+    if (Object.hasOwn(namedColours, value.text)) return value.text;
   }
   const read = [primaryColorsFile, focusRingFile, tabsColorsFile]
     .map((file) => constantReadBy(value, file))
@@ -595,7 +626,7 @@ function pairingsIn(
   const taken = variantsTakenIn(source);
   const root = blocks.find(({ name }) => name === "root");
   return blocks.flatMap(({ name, properties }) => {
-    const over = graphicsOverAPart.filter(
+    const over = drawnOverAPart.filter(
       (graphic) => graphic.component === component && graphic.name === name,
     );
     const background = (
@@ -604,7 +635,13 @@ function pairingsIn(
     const foregrounds = [...properties].flatMap(([property, values]) => {
       const minimum = minimumFor(property);
       return minimum
-        ? [{ property, values, minimum: over.length > 0 ? graphicMinimum : minimum }]
+        ? [
+            {
+              property,
+              values,
+              minimum: over.length > 0 && !over[0].isText ? graphicMinimum : minimum,
+            },
+          ]
         : [];
     });
     const conditions = new Set(
@@ -844,10 +881,15 @@ test.for([
 });
 
 test("each graphic the contrast check compares with the part under it names that part, and a state the part has", () => {
-  const unknown = graphicsOverAPart.filter(({ component, name, part, shownIn }) => {
+  const unknown = drawnOverAPart.filter(({ component, name, part, shownIn }) => {
     const blocks = stylexBlocks(parse(join(repositoryRoot, sourceDirectory, `${component}.tsx`)));
+    const root = blocks.find((block) => block.name === "root");
     const under = blocks.find((block) => block.name === part)?.properties.get("backgroundColor");
-    return !blocks.some((block) => block.name === name) || !under?.has(shownIn);
+    return (
+      !blocks.some((block) => block.name === name) ||
+      !under ||
+      !conditionsOf(under, root).includes(shownIn)
+    );
   });
 
   expect(unknown).toEqual([]);

@@ -156,6 +156,7 @@ export const ContainedVariant: Story = {
   play: async ({ canvas }) => {
     const security = canvas.getByRole("tab", { name: "Security" });
     await userEvent.click(security);
+    await expect(security).toHaveAttribute("data-variant", "contained");
     await expectLook(security, {
       "background-color": "var(--osechi-color-segment)",
       color: "var(--osechi-color-segment-foreground)",
@@ -182,6 +183,7 @@ export const PillsVariant: Story = {
   play: async ({ canvas }) => {
     const security = canvas.getByRole("tab", { name: "Security" });
     await userEvent.click(security);
+    await expect(security).toHaveAttribute("data-variant", "pills");
     await expectLook(security, {
       "background-color": "var(--osechi-color-segment)",
       "border-block-end-width": "0px",

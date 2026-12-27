@@ -85,6 +85,7 @@ export const DefaultVariant: Story = {
 export const OutlineVariant: Story = {
   args: { variant: "outline" },
   play: async ({ canvas }) => {
+    await expect(canvas.getByRole("tablist")).toHaveAttribute("data-variant", "outline");
     await expectLook(canvas.getByRole("tablist"), {
       "background-color": "transparent",
       "border-block-end-width": "0px",
@@ -106,6 +107,7 @@ export const InsetVariant: Story = {
 export const PillCompactVariant: Story = {
   args: { variant: "pill-compact" },
   play: async ({ canvas }) => {
+    await expect(canvas.getByRole("tablist")).toHaveAttribute("data-variant", "pill-compact");
     await expectLook(canvas.getByRole("tablist"), {
       "background-color": "transparent",
       "border-block-end-width": "0px",
@@ -138,6 +140,7 @@ export const EnclosedVariant: Story = {
 export const PillsVariant: Story = {
   args: { variant: "pills" },
   play: async ({ canvas }) => {
+    await expect(canvas.getByRole("tablist")).toHaveAttribute("data-variant", "pills");
     await expectLook(canvas.getByRole("tablist"), {
       "background-color": "var(--osechi-color-fill)",
       "border-block-end-width": "0px",

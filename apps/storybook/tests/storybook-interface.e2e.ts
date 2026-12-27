@@ -4,7 +4,7 @@ import type { StoryIndexEntry } from "storybook/internal/types";
 import { libraryComponentProps } from "../../../scripts/component-props.ts";
 import { variantAttribute } from "../../../packages/core/src/color-table.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
-import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
+import { colorContrastRule } from "../../../tests/support/contrast-rule-on-disk.ts";
 import {
   interfaceTest as test,
   openInterface,

@@ -1,51 +1,28 @@
 import { type JSX, render } from "@solidjs/web";
 import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
 import { commands } from "vite-plus/test/browser";
-import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { merged, tablesIn } from "#/spec/collected.ts";
+import type { TouchCases } from "#/tests/touch-screen.ts";
 import {
-  builtLibraries,
   libraryStylesheets,
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Button, CloseButton, IconButton, PickerControl, Switch, Toggle } =
-  await builtLibraries<LibraryExports>();
-
 beforeAll(linkLibraryStylesheets);
 
-const buttons: readonly (readonly [name: string, view: () => JSX.Element])[] = [
-  ["filled Button", () => <Button>Save</Button>],
-  ["default Button", () => <Button variant="default">Save</Button>],
-  ["transparent Button", () => <Button variant="transparent">Save</Button>],
-  ["filled IconButton", () => <IconButton aria-label="Save">S</IconButton>],
-  [
-    "transparent IconButton",
-    () => (
-      <IconButton aria-label="Save" variant="transparent">
-        S
-      </IconButton>
+const cases = Object.entries(
+  merged(
+    tablesIn<TouchCases>(
+      "packages/core/tests/touch-screen",
+      "Touch",
+      import.meta.glob<Readonly<Record<string, TouchCases>>>("./touch-screen/*.tsx", {
+        eager: true,
+      }),
     ),
-  ],
-  ["Toggle that is off", () => <Toggle>Bold</Toggle>],
-  ["Toggle that is on", () => <Toggle defaultActive>Bold</Toggle>],
-  ["subtle CloseButton", () => <CloseButton aria-label="Close" />],
-];
-
-const pressables: readonly (readonly [
-  name: string,
-  view: () => JSX.Element,
-  drawn: string,
-  pressable: string,
-])[] = [
-  ...buttons.map(([name, view]) => [name, view, "button", "button"] as const),
-  ["Switch that is off", () => <Switch label="Wi-Fi" />, ".osechi-Switch-track", "input"],
-  [
-    "Switch that is on",
-    () => <Switch label="Wi-Fi" defaultChecked />,
-    ".osechi-Switch-track",
-    "input",
-  ],
-];
+  ),
+);
+const casesOf = (check: "look" | "tap") =>
+  cases.filter(([, { checksOnly = check }]) => checksOnly === check);
 
 const stylesOfThePage = () =>
   [...document.styleSheets]
@@ -64,9 +41,9 @@ function mounted(view: () => JSX.Element) {
   return host;
 }
 
-test.for(pressables)(
+test.for(casesOf("look"))(
   "on a touch screen, a %s that keeps :hover after a tap looks as at rest, and it changes while it is pressed",
-  async ([, view, drawn, pressable]) => {
+  async ([, { view, drawn = "button", pressable = "button" }]) => {
     const host = mounted(view);
     const { atRest, hovered, pressed } = await commands.looksOnATouchScreen(
       `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
@@ -79,12 +56,9 @@ test.for(pressables)(
   },
 );
 
-test.for([
-  ...buttons,
-  ["month in a PickerControl", () => <PickerControl>January</PickerControl>],
-] satisfies typeof buttons)(
+test.for(casesOf("tap"))(
   "a %s has no tap highlight, and its text is not selected, by the prefixed property that Safari reads too",
-  async ([, view]) => {
+  async ([, { view }]) => {
     const root = mounted(view).querySelector("button") as HTMLButtonElement;
     const look = getComputedStyle(root);
     const sheets = Object.values(libraryStylesheets).map(async (url) =>

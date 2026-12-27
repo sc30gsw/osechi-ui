@@ -655,13 +655,6 @@ const pieces: readonly DrawerEntry[] = [
   },
 ];
 
-const moves = {
-  left: "translateX(-100%)",
-  right: "translateX(100%)",
-  top: "translateY(-100%)",
-  bottom: "translateY(100%)",
-};
-
 const ends: string[] = [];
 
 const motion: readonly DrawerEntry[] = [
@@ -670,13 +663,31 @@ const motion: readonly DrawerEntry[] = [
     says: "with no transitionProps the content slides from its side of the page in 250ms and back in 200ms",
     about: "prop transitionProps",
     fixture: drawer(),
-    assert: ({ at, update }) => {
+    assert: ({ at }) => {
       const content = at({ part: "content" });
       expect(computed(content, "transition-duration"), "in").toMatch(/^0\.25s/);
       expect(computed(content, "--layer-exit-duration"), "back").toBe("200ms");
-      for (const [position, move] of Object.entries(moves)) {
+    },
+    status: "holds",
+  },
+  {
+    id: "Drawer.transition.off-the-page",
+    says: "a closed Drawer ends past its side of the page with its offset and its bar, and does not fade",
+    about: "prop offset",
+    fixture: drawer({ offset: 16, withHandle: true, size: 200 }),
+    assert: ({ at, update }) => {
+      const content = at({ part: "content" });
+      expect(computed(content, "--layer-out-opacity"), "it does not fade").toBe("");
+      for (const position of ["left", "right", "top", "bottom"]) {
         update({ position });
-        expect(computed(content, "--layer-out-transform"), `at the ${position}`).toBe(move);
+        content.style.setProperty("transition", "none");
+        content.style.setProperty("transform", "var(--layer-out-transform)");
+        for (const part of ["content", "handle"]) {
+          const { left, right, top, bottom } = box(at({ part }));
+          const isOff =
+            right <= 0 || left >= window.innerWidth || bottom <= 0 || top >= window.innerHeight;
+          expect(isOff, `the ${part} at the ${position}`).toBe(true);
+        }
       }
     },
     status: "holds",

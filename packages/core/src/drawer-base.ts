@@ -156,17 +156,19 @@ const motion = {
   timingFunction: "cubic-bezier(0.32, 0.72, 0, 1)",
 } as const;
 
-const slides = (away: string, back: string): ModalTransitionStyles => ({
-  in: { transform: back },
-  out: { transform: away },
+const beyond = "100% + var(--drawer-offset, 0px) + 0.5rem";
+
+const slides = (axis: "X" | "Y", way: 1 | -1): ModalTransitionStyles => ({
+  in: { transform: `translate${axis}(0)` },
+  out: { transform: `translate${axis}(calc(${way} * (${beyond})))` },
   transitionProperty: "transform",
 });
 
 const slidesFrom = {
-  top: slides("translateY(-100%)", "translateY(0)"),
-  right: slides("translateX(100%)", "translateX(0)"),
-  bottom: slides("translateY(100%)", "translateY(0)"),
-  left: slides("translateX(-100%)", "translateX(0)"),
+  top: slides("Y", -1),
+  right: slides("X", 1),
+  bottom: slides("Y", 1),
+  left: slides("X", -1),
 } as const satisfies Record<Edge, ModalTransitionStyles>;
 
 type DrawerBaseInput = Readonly<

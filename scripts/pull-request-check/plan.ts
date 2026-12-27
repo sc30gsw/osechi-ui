@@ -22,7 +22,7 @@ export type Facts = {
   readonly changed: readonly string[];
   readonly readByEveryTest: readonly string[];
   readonly readByEveryStory: readonly string[];
-  readonly storiesLosingLines: readonly string[];
+  readonly storiesAltered: readonly string[];
   readonly unreachedExports: readonly string[];
   readonly declaresSharedProps: ReadonlySet<string>;
   readonly vitest: ReadonlyMap<string, ReadonlySet<string>>;
@@ -97,14 +97,14 @@ function reachesEveryStory({ changed, readByEveryStory }: Facts): boolean {
 }
 
 function playsEveryStory(facts: Facts): boolean {
-  const { changed, declaresSharedProps, readByEveryTest, storiesLosingLines, vitest } = facts;
+  const { changed, declaresSharedProps, readByEveryTest, storiesAltered, vitest } = facts;
   const readBySpec = changed.filter(
     (file) => readByEveryTest.includes(file) || vitest.get(storySpec)?.has(file),
   );
   return (
     reachesEveryStory(facts) ||
     changed.some((file) => declaresSharedProps.has(file)) ||
-    storiesLosingLines.length > 0 ||
+    storiesAltered.length > 0 ||
     readBySpec.some((file) => !librarySource.test(file))
   );
 }

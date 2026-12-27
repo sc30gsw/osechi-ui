@@ -234,6 +234,54 @@ describe("the check of a pull request", () => {
   );
 
   test(
+    "a test that lists files anywhere in the repository, in its own package or among the tracked ones is run when one is added there, and a model's setup brings the files beside it",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const charts = "tests/charts.test.ts";
+      const e2eFiles = "tests/e2e-files.test.ts";
+      const everywhere = "tests/everywhere.test.ts";
+      const ownFiles = "packages/sample/tests/own-files.test.ts";
+      const tracked = "tests/tracked.test.ts";
+      commitOnBase("main", "origin", {
+        [charts]: `globSync("formal/**/*.chart.ts", { cwd: root });`,
+        [everywhere]: `globSync("**/*.{ts,mts}", {\n  cwd: repositoryRoot,\n});`,
+        [e2eFiles]: `globSync(e2eConfig.tests, { cwd: "." });`,
+        [ownFiles]: `const sources = ["scenes/**/*.ts"];\nglobSync(sources, { cwd: directory });`,
+        [tracked]: `trackedFiles().filter((file) => file.startsWith(".vite-hooks/"));`,
+      });
+      git("merge", "--quiet", "main");
+      const start = git("rev-parse", "HEAD");
+      const readAfter = async (files: Record<string, string>) => {
+        git("reset", "--quiet", "--hard", start);
+        commit(files);
+        return await relatedFiles();
+      };
+      expect(
+        await readAfter({ "formal/hold/Hold.chart.ts": "", "formal/hold/Hold.tla": "" }),
+      ).toEqual([charts, everywhere, tracked]);
+      git("reset", "--quiet", "--hard", start);
+      commitOnBase("main", "origin", {
+        "formal/hold/Hold.chart.ts": "",
+        "formal/hold/Hold.tla": "one",
+      });
+      git("merge", "--quiet", "main");
+      commit({ "formal/hold/Hold.tla": "two" });
+      expect(await relatedFiles()).toEqual([charts, tracked]);
+      expect(await readAfter({ "packages/sample/scenes/Card.ts": "" })).toEqual([
+        ownFiles,
+        everywhere,
+        tracked,
+      ]);
+      expect(await readAfter({ ".vite-hooks/post-commit": "" })).toEqual([tracked]);
+      expect(await readAfter({ "apps/sample/tests/card.e2e.ts": "" })).toEqual([
+        e2eFiles,
+        everywhere,
+        tracked,
+      ]);
+    },
+  );
+
+  test(
     "a test does not read the library through sample code in a string, a script, a mutation list, the runner's settings or another test that it only names",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
@@ -986,14 +1034,16 @@ describe("the check of a pull request", () => {
   );
 
   test(
-    "a first check of a library source plays only the stories that read it, and judges only the components it reaches, but plays every story once an edited story loses a line",
+    "a first check of a library source plays only the stories that read it, and judges only the components it reaches, but plays every story once a statement of an edited story changes or goes",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
+      const loadsP1 = `import { P1 } from "@scratch/core";\nvoid P1;`;
+      const large = `export const Large = {\n  args: { radius: "xs" },\n};`;
       git("switch", "--quiet", "main");
       commit({
         [storySpec]: `globSync("packages/sample/src/**/*.ts", { cwd: root });`,
         [cardStory]: `import { Card } from "@scratch/core";\nvoid Card;`,
-        [otherStory]: `import { P1 } from "@scratch/core";\nvoid P1;`,
+        [otherStory]: `${loadsP1}\n${large}`,
       });
       git("push", "--quiet", "origin", "main");
       git("switch", "--quiet", "work");
@@ -1028,7 +1078,7 @@ describe("the check of a pull request", () => {
         unreachedComponents: ["Card", ...parts].toSorted(),
         playedStories: [],
       });
-      const gains = { [otherStory]: `import { P1 } from "@scratch/core";\nvoid P1;\nvoid 0;` };
+      const gains = { [otherStory]: `${loadsP1}\n${large}\nvoid 0;` };
       expect(await storySpecOf({ ...card, ...gains })).toMatchObject({
         files: [cardStory, otherStory, storySpec],
         playedStories: [cardStory, otherStory],
@@ -1038,6 +1088,16 @@ describe("the check of a pull request", () => {
         files: everyStory,
       });
       expect(await storySpecOf(gains)).toMatchObject({ files: [otherStory, storySpec] });
+      expect(
+        await storySpecOf({
+          [otherStory]: `import { Card, P1 } from "@scratch/core";\nvoid P1;\nvoid Card;\n${large}`,
+        }),
+      ).toMatchObject({ files: [otherStory, storySpec] });
+      expect(
+        await storySpecOf({
+          [otherStory]: `${loadsP1}\n${large.replace("\n};", "\n  render: () => null,\n};")}`,
+        }),
+      ).toEqual({ id: "story spec", files: everyStory });
       expect(await storySpecOf({ [otherStory]: "" })).toEqual({
         id: "story spec",
         files: everyStory,

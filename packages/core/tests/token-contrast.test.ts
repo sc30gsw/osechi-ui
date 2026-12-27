@@ -388,6 +388,8 @@ function constantReadBy(value: ts.Expression, file: string): string | undefined 
   return readProperty.exec(constantValue(value, file) ?? "")?.[1];
 }
 
+const takesTheTextColour: ReadonlySet<string> = new Set(["inherit", "currentColor"]);
+
 function tokenReferencedBy(
   value: ts.Expression | undefined,
   property?: string,
@@ -395,7 +397,7 @@ function tokenReferencedBy(
   if (value === undefined) return undefined;
   if (ts.isStringLiteral(value)) {
     if (property === "backgroundColor" && value.text === "transparent") return pageBackground;
-    if (property === "color" && value.text === "inherit") return "--osechi-color-text";
+    if (property === "color" && takesTheTextColour.has(value.text)) return "--osechi-color-text";
     if (Object.hasOwn(namedColours, value.text)) return value.text;
   }
   const read = [primaryColorsFile, focusRingFile, tabsColorsFile]

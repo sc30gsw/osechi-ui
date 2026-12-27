@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { builtComponents, compiledClassesOf } from "#/packages/core/tests/built-library.ts";
-import { fixtures } from "#/packages/core/tests/fixtures.ts";
+import { followedByIn } from "#/packages/core/tests/followed-by.ts";
 import { libraryAnalysisTimeout } from "#/tests/support/every-component.ts";
 import {
   componentsIn,
@@ -667,8 +667,7 @@ function rootProblems(
   const containers = jsxTags(fn).filter((found) =>
     spreadsOn(found).includes(`${partBinding}("${containerPart}")`),
   );
-  const fixture: { followedBy?: string } | undefined = fixtures[name as keyof typeof fixtures];
-  const followedBy = fixture?.followedBy;
+  const followedBy = followedByIn(name);
   problems.push(...[root, ...containers].flatMap((tag) => besideProblems(tag, followedBy)));
   return [...problems, ...targetProblems(name, fn, shape, call, root)];
 }

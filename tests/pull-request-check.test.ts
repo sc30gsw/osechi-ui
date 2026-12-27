@@ -447,6 +447,30 @@ describe("the check of a pull request", () => {
   );
 
   test(
+    "a test that takes every component from the story controls runs when any component or the code that makes the controls changes, and one that takes a story's own controls does not",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const everyComponent = "apps/sample/tests/every.test.ts";
+      const inputs = "apps/sample/tests/support/inputs.ts";
+      commitOnBase("main", "origin", {
+        [inputs]: `import {\n  configuredComponents,\n  exportedComponents,\n} from "virtual:story-controls";`,
+        [everyComponent]: `import "./support/inputs.ts";`,
+        "scripts/story-controls.ts": `import { scenes } from "./configurator-scenes.ts";`,
+        "scripts/configurator-scenes.ts": "export const scenes = 1;",
+        "apps/sample/tests/own.test.ts": `import { controlsOf } from "virtual:story-controls";`,
+      });
+      git("merge", "--quiet", "--no-edit", "main");
+      commit({ "packages/sample/src/Card.ts": "export const Card = 2;" });
+      const ran = await relatedFiles();
+      expect(ran.filter((file) => file.startsWith("apps/sample/"))).toEqual([everyComponent]);
+      commitOnBase("main", "origin", { "packages/sample/src/Card.ts": "export const Card = 2;" });
+      git("merge", "--quiet", "--no-edit", "main");
+      commit({ "scripts/configurator-scenes.ts": "export const scenes = 2;" });
+      expect(await relatedFiles()).toContain(everyComponent);
+    },
+  );
+
+  test(
     "a test that imports every file of a folder with import.meta.glob reads each of them, and one that is deleted",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {

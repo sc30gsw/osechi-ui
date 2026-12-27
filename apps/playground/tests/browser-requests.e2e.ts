@@ -1,8 +1,9 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
+import { opened } from "#/tests/support/opening.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test as base } from "#/tests/support/e2e-playground.ts";
+import { openHydrated, test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 
@@ -24,7 +25,7 @@ describe("the hooks that ask the browser for something, on a freshly hydrated pa
     const page = playwrightPage(hydrated);
     const section = inSection(page, sectionId);
     const button = section.getByRole("button", { name: /^(Copy the link|Copied)$/ });
-    const error = section.getByTestId("copy-error");
+    const error = section.getByRole("status", { name: "Copy error", exact: true });
     await page.evaluate(() => {
       const answers = [
         async () => undefined,
@@ -73,10 +74,77 @@ describe("the hooks that ask the browser for something, on a freshly hydrated pa
     await caption(browser, name, "Before: the field is empty.");
     await section.getByRole("button", { name: "Copy the link", exact: true }).click();
     await section.getByRole("button", { name: "Copied", exact: true }).waitFor();
-    expect(await section.getByTestId("copy-error").textContent()).toBe("none");
+    expect(
+      await section.getByRole("status", { name: "Copy error", exact: true }).textContent(),
+    ).toBe("none");
     await field.press("ControlOrMeta+V");
     await expect.poll(() => field.inputValue()).toBe("https://example.com/shared");
     await caption(browser, name, "After a copy and a paste: the field holds the link.");
+  });
+
+  test("createClipboard copies a picture to the browser's own clipboard, and a paste gives the picture back", async ({
+    browser,
+    hydrated,
+  }) => {
+    const name = "createClipboard";
+    await focusOn(browser, sectionId, name);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, sectionId);
+    if (browser.name === "chromium") {
+      await page.context().grantPermissions(["clipboard-write"]);
+    }
+    const readout = (label: string) => section.getByRole("status", { name: label, exact: true });
+    await expect.poll(() => readout("Copies pictures").textContent()).toBe("yes");
+    await page.evaluate((id) => {
+      const field = document.createElement("textarea");
+      field.setAttribute("aria-label", "Paste here");
+      field.addEventListener("paste", async (event) => {
+        event.preventDefault();
+        const [file] = event.clipboardData?.files ?? [];
+        if (!file) return;
+        const { width, height } = await createImageBitmap(file);
+        field.value = `${file.type}, ${width} by ${height}`;
+      });
+      document.getElementById(id)?.append(field);
+    }, sectionId);
+    const field = section.getByRole("textbox", { name: "Paste here", exact: true });
+
+    await caption(browser, name, "Before: the button says Copy the picture.");
+    await section.getByRole("button", { name: "Copy the picture", exact: true }).click();
+    await section.getByRole("button", { name: "Picture copied", exact: true }).waitFor();
+    expect(await readout("Picture error").textContent()).toBe("none");
+    await field.press("ControlOrMeta+V");
+    await expect.poll(() => field.inputValue()).toBe("image/png, 96 by 48");
+    await caption(browser, name, "After a copy and a paste: the page got a picture of 96 by 48.");
+  });
+
+  test("createClipboard turns the picture's button off in a browser that copies only text", async ({
+    app,
+    browser,
+    hydrated,
+  }) => {
+    const name = "createClipboard";
+    const page = playwrightPage(hydrated);
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: { writeText: async () => undefined },
+      });
+    });
+    const address = page.url();
+    await opened(page, "about:blank", "load");
+    await openHydrated(app, browser, address);
+    await focusOn(browser, sectionId, name);
+    const section = inSection(page, sectionId);
+    const readout = section.getByRole("status", { name: "Copies pictures", exact: true });
+    await caption(browser, name, "Before a copy: this browser copies only text.");
+    expect(await readout.textContent()).toBe("no");
+    expect(
+      await section.getByRole("button", { name: "Copy the picture", exact: true }).isEnabled(),
+    ).toBe(false);
+    await section.getByRole("button", { name: "Copy the link", exact: true }).click();
+    await section.getByRole("button", { name: "Copied", exact: true }).waitFor();
+    await caption(browser, name, "After Copy the link: text still copies.");
   });
 
   test("createEyeDropper gives the colour the user picks", async ({ browser, hydrated }) => {
@@ -144,7 +212,7 @@ describe("the hooks that ask the browser for something, on a freshly hydrated pa
     const name = "createFullscreenElement and createFullscreenDocument";
     await focusOn(browser, sectionId, name);
     const section = inSection(playwrightPage(hydrated), sectionId);
-    const picture = section.getByRole("button", { name: /the picture$/ });
+    const picture = section.getByRole("button", { name: /^(Enlarge|Shrink) the picture$/ });
     const whole = section.getByRole("button", {
       name: /^(Show the page fullscreen|Leave fullscreen)$/,
     });

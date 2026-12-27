@@ -166,7 +166,7 @@ describe("the Form section in a freshly hydrated page", () => {
 
   test("errors start, change and clear from outside the validation", async ({ browser }) => {
     await focusOn(browser, "form", "@osechi/form");
-    const { choose, press, says, silent, reads } = driving(browser);
+    const { choose, press, says, silent, reads, holds } = driving(browser);
     await choose("Errors");
     await says("This card has expired");
     await caption(
@@ -184,7 +184,15 @@ describe("the Form section in a freshly hydrated page", () => {
     await caption(
       browser,
       "@osechi/form",
-      "Errors: after. Both fields are refused. Now every error is cleared.",
+      "Errors: after. Both fields are refused. Now setValues fills in the holder.",
+    );
+    await press("Fill in the holder");
+    await holds("Card holder", "Aya");
+    await reads("Fields with an error", '["card"]');
+    await caption(
+      browser,
+      "@osechi/form",
+      "Errors: only the holder's error is gone. Now every error is cleared.",
     );
     await press("Clear every error");
     await reads("Fields with an error", "[]");

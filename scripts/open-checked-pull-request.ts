@@ -3,8 +3,9 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { unaskedReceiptsNote } from "#/scripts/branch-receipts.ts";
 import { git } from "#/scripts/git.ts";
-import { baseNamed, fetchBase } from "#/scripts/pull-request-check/base.ts";
+import { baseNamed, fetchBase, mainRef } from "#/scripts/pull-request-check/base.ts";
 import { type Forge, github, runOnSource, source } from "#/scripts/pull-request-check/forge.ts";
 import { composeBody } from "#/scripts/pull-request-body.ts";
 import { staleReviewProblems } from "#/scripts/pull-request-text.ts";
@@ -155,6 +156,8 @@ function checkAndOpen({ forge, base: wanted, text }: Asked): void {
   if (wanted !== undefined && wanted !== base)
     throw new Refusal(`The open pull request goes into ${base}, not ${wanted}.`);
   refuseStaleReviews(base, forge.remote);
+  const note = base === "main" ? unaskedReceiptsNote(branch, mainRef) : undefined;
+  if (note !== undefined) process.stderr.write(`${note}\n`);
   const record = passedRecord(base, branch, forge.remote);
   run("The push failed.", "git", ["push", forge.remote, `${record.head}:refs/heads/${branch}`]);
   if (opened === undefined && text !== undefined) {

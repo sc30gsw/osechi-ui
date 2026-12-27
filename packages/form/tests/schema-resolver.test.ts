@@ -92,6 +92,7 @@ test("a resolved schema puts an issue with no path under the empty key, and keep
 test("a resolved schema gives its errors in the order of the values, not of the issues", async () => {
   const at = (path: string) => ({ message: path, path: path.split(".") });
   const paths = [
+    "missing.inside",
     "missing",
     "rows.10.name",
     "last",
@@ -119,6 +120,7 @@ test("a resolved schema gives its errors in the order of the values, not of the 
     "last",
     "",
     "missing",
+    "missing.inside",
   ];
 
   expect(Object.keys(schemaResolver(schema, { sync: true })(values))).toStrictEqual(inOrder);

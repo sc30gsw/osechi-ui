@@ -14,34 +14,29 @@ function keyOf(issue: StandardSchemaIssue): string {
     .join(".");
 }
 
-function placeIn(container: unknown, segment: string): number | undefined {
-  if (!isContainer(container)) return undefined;
+function placeIn(container: unknown, segment: string): number {
+  if (!isContainer(container)) return Infinity;
   if (Array.isArray(container)) {
     return isIndexSegment(segment) && Number(segment) < container.length
       ? Number(segment)
-      : undefined;
+      : Infinity;
   }
   const place = Object.keys(container).indexOf(segment);
-  return place === -1 ? undefined : place;
+  return place === -1 ? Infinity : place;
 }
 
 function placesOf(path: string, values: unknown): number[] {
   const places: number[] = [];
-  let current = values;
-  for (const segment of path.split(".")) {
-    const place = placeIn(current, segment);
-    if (place === undefined) return [...places, Infinity];
-    places.push(place);
-    current = childOf(current, segment);
-  }
+  path.split(".").reduce((container, segment) => {
+    places.push(placeIn(container, segment));
+    return childOf(container, segment);
+  }, values);
   return places;
 }
 
 function comparePlaces(left: readonly number[], right: readonly number[]): number {
   for (const [depth, place] of left.entries()) {
-    const other = right[depth];
-    if (other === undefined) return 1;
-    if (place !== other) return place - other;
+    if (place !== right[depth]) return place - (right[depth] ?? -1);
   }
   return left.length - right.length;
 }

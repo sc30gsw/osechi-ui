@@ -121,6 +121,26 @@ test("the colour of a drag stays under a pointer that rests on the root", async 
   await userEvent.unhover(root);
 });
 
+test("a drag turns the dashed line off, and one that passes on the light variant draws a solid line in the accept colour", async () => {
+  const lines = [];
+  for (const variant of ["light", "filled"] as const) {
+    for (const file of [png(), pdf]) {
+      const { root } = shown({ acceptColor: "#00ff00", variant });
+      root.style.transition = "none";
+      drag(root, "dragenter", [file]);
+      await settled();
+      const { borderTopColor, borderTopStyle, color } = getComputedStyle(root);
+      lines.push([variant, file.name, borderTopStyle, borderTopColor === color || borderTopColor]);
+    }
+  }
+  expect(lines).toEqual([
+    ["light", "a.png", "solid", true],
+    ["light", "a.pdf", "solid", "rgba(0, 0, 0, 0)"],
+    ["filled", "a.png", "solid", "rgba(0, 0, 0, 0)"],
+    ["filled", "a.pdf", "solid", "rgba(0, 0, 0, 0)"],
+  ]);
+});
+
 test("a press on the root opens the file dialog after the consumer's own handler, unless that one prevents it", () => {
   const heard: string[] = [];
   const { root, input } = shown({
@@ -226,4 +246,65 @@ test("autoFocus leaves the focus where the user put it when loading ends", () =>
   flush();
   expect(root.tabIndex).toBe(0);
   expect(document.activeElement).toBe(field);
+});
+
+test("the root is a presentation that keeps the component's own props off the page and takes a radius", () => {
+  const { root } = shown({ autoFocus: true, variant: "filled", radius: 7 });
+  expect(root.getAttribute("role")).toBe("presentation");
+  expect(["autofocus", "variant", "radius"].filter((name) => root.hasAttribute(name))).toEqual([]);
+  expect(getComputedStyle(root).borderTopLeftRadius).toBe("7px");
+});
+
+test("the input takes several files unless multiple is false", () => {
+  expect(shown().input.multiple).toBe(true);
+  expect(shown({ multiple: false }).input.multiple).toBe(false);
+});
+
+test("a state's part wraps text and a list in a span, and leaves an element as it is", () => {
+  const { root } = shown({
+    get children() {
+      return (
+        <>
+          <Dropzone.Idle>words</Dropzone.Idle>
+          <Dropzone.Idle>
+            <em>one</em>
+            <em>two</em>
+          </Dropzone.Idle>
+        </>
+      );
+    },
+  });
+  const parents = [...root.querySelectorAll("i, em")].map((mark) => mark.parentElement?.tagName);
+  expect(parents).toEqual(["DIV", "SPAN", "SPAN"]);
+  expect([...root.querySelectorAll("span")].map((span) => span.textContent)).toContain("words");
+});
+
+test("a Dropzone with no settings takes no focus, lets drags bubble and shows a refused drag in red", async () => {
+  const { parent, root } = shown();
+  expect(document.activeElement).not.toBe(root);
+  const heard: string[] = [];
+  parent.addEventListener("dragenter", (event) => heard.push(event.type));
+  drag(root, "dragenter", dataOf([pdf]));
+  const red = shown({ rejectColor: "red" }).root;
+  drag(red, "dragenter", dataOf([pdf]));
+  await settled();
+  expect(heard).toEqual(["dragenter"]);
+  const paint = (element: HTMLElement) => {
+    element.style.transition = "none";
+    return getComputedStyle(element).backgroundColor;
+  };
+  expect(paint(root)).toBe(paint(red));
+  expect(paint(root)).not.toBe(paint(shown().root));
+});
+
+test("the classes of its parts are named for the parts", () => {
+  expect(Dropzone.classes).toEqual({
+    root: "osechi-Dropzone-root",
+    inner: "osechi-Dropzone-inner",
+  });
+  expect(Dropzone.FullScreen.classes).toEqual({
+    root: "osechi-DropzoneFullScreen-root",
+    dropzone: "osechi-DropzoneFullScreen-dropzone",
+    inner: "osechi-DropzoneFullScreen-inner",
+  });
 });

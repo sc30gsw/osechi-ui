@@ -1,5 +1,6 @@
 import { isRecord } from "#/src/box-mod.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
+import { isSizeName } from "#/src/css-syntax.ts";
 import { isQueryWidth, pixelsOf } from "#/src/query-width.ts";
 import {
   baseKey,
@@ -7,7 +8,6 @@ import {
   breakpointWidths,
   libraryBreakpoints,
 } from "#/src/style-prop-table.ts";
-import { isSizeName } from "#/src/theme-scales.ts";
 
 const idOffset = 2_166_136_261;
 const idPrime = 16_777_619;

@@ -409,6 +409,31 @@ const indicatorEntries: CarouselEntry[] = [
     status: "holds",
   },
   {
+    id: "Carousel.indicators.orientation",
+    says: "the row of indicators says which way its arrow keys go: vertical when the slides do, and nothing, which means horizontal, when they do not",
+    about: "part indicators",
+    fixture: carousel({ withIndicators: true, orientation: "vertical", height: 200 }),
+    media: instant,
+    assert: async (rendered) => {
+      await shows(rendered, 1);
+      const orientation = () =>
+        rendered.all({ part: "indicators" })[0]?.getAttribute("aria-orientation");
+      const press = (key: string) =>
+        rendered
+          .all({ part: "indicator" })
+          .find(({ tabIndex }) => tabIndex === 0)
+          ?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+      expect(orientation()).toBe("vertical");
+      press("ArrowDown");
+      await shows(rendered, 2);
+      rendered.update({ orientation: "horizontal" });
+      await vi.waitFor(() => expect(orientation()).toBeNull());
+      press("ArrowRight");
+      await shows(rendered, 3);
+    },
+    status: "holds",
+  },
+  {
     id: "Carousel.indicators.props",
     says: "getIndicatorProps gives props to the indicator of each index, counted from 0, over its own name",
     about: "prop getIndicatorProps",

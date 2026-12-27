@@ -269,6 +269,22 @@ export const portalSpec: FunctionSpec<typeof reference> = {
       },
     ),
     besideEntry(
+      "Portal.reuse.takes-no-look",
+      "prop reuseTargetNode",
+      "the shared node takes no class, style or id of the Portal that makes it, nor of a later one",
+      ({ beside }) => {
+        const look = { class: "given", style: { color: "red" }, id: "given" };
+        beside(portal(look, "First"));
+        beside(portal(look, "Second"));
+        expect(
+          nodes(shared).map((node) => node.outerHTML),
+          "the shared nodes",
+        ).toEqual([
+          '<div data-portal="true" data-osechi-shared-portal-node="true">FirstSecond</div>',
+        ]);
+      },
+    ),
+    besideEntry(
       "Portal.reuse.made-again",
       "prop reuseTargetNode",
       "a Portal makes a new shared node when the one before it was taken out of the document",

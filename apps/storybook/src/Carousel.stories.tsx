@@ -1,6 +1,7 @@
-import { Carousel } from "@osechi/carousel";
+import { Carousel, type CarouselApi } from "@osechi/carousel";
+import { Progress, Stack } from "@osechi/core";
 import type { JSX } from "@solidjs/web";
-import { For } from "solid-js";
+import { createSignal, For } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import type { within } from "storybook/test";
 import { expect, fn, mocked, userEvent, waitFor } from "storybook/test";
@@ -178,6 +179,32 @@ export const MovedByTheApp: Story = {
     await waitFor(() => expect(calls).toHaveLength(1));
     calls[0]?.[0].scrollTo(3);
     await shows(canvas, 4);
+  },
+};
+
+export const WithAProgressBar: Story = {
+  args: { initialSlide: 2, withIndicators: false },
+  render: (args) => {
+    const [progress, setProgress] = createSignal(0);
+    const follow = (api: CarouselApi) => {
+      const read = () => setProgress(Math.round(api.scrollProgress() * 100));
+      read();
+      api.on("scroll", read);
+    };
+    return (
+      <Stack gap="sm">
+        <Carousel {...args} getApi={follow}>
+          <Photos count={6} />
+        </Carousel>
+        <Progress aria-label="Photos passed" value={progress()} />
+      </Stack>
+    );
+  },
+  play: async ({ canvas }) => {
+    const bar = canvas.getByRole("progressbar", { name: "Photos passed" });
+    await waitFor(() => expect(bar).toHaveAttribute("aria-valuenow", "40"));
+    await userEvent.click(next(canvas));
+    await waitFor(() => expect(bar).toHaveAttribute("aria-valuenow", "60"));
   },
 };
 

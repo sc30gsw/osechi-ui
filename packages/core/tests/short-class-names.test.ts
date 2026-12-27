@@ -15,9 +15,9 @@ const red = rule("sx1e2nbdu", "color:red");
 const wide = rule("sxh8yej3", "width:100%");
 const tall = rule("sx5yr21d", "height:100%");
 const cssOf = (rules: Rule[]) => rules.map(([, { ltr }]) => ltr).join("\n");
-const built = (rules: Rule[]) => {
-  const names = shortClassNames("sx", rules, cssOf(rules));
-  return { names, css: withShortNames(cssOf(rules), names) };
+const built = (rules: Rule[], css = cssOf(rules)) => {
+  const names = shortClassNames("sx", rules, css);
+  return { names, css: withShortNames(css, names) };
 };
 const classes = (css: string): string[] => css.match(/(?<=\.)[\w-]+/g) ?? [];
 
@@ -39,6 +39,14 @@ test("two builds whose rules differ share no class, so a page that loads both, o
 
   expect(after.filter((name) => before.includes(name))).toEqual([]);
   expect(classes(built([red, wide]).css)).toEqual(before);
+});
+
+test("two builds share no class when only the value of a constant differs, which StyleX writes into the stylesheet and not into the class name", () => {
+  const inset = rule("sx1abc12", "inset:var(--constant)");
+  const withInset = (value: string) =>
+    classes(built([inset], cssOf([inset]).replace("var(--constant)", value)).css);
+
+  expect(withInset("20%")).not.toEqual(withInset("21%"));
 });
 
 test("the build renames a class that a rule holds inside a media query, and no word that is not a compiled class", () => {

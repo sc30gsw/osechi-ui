@@ -350,12 +350,7 @@ class Width {
   }
 }
 
-class Height {
-  size: unknown;
-  constructor(size: unknown) {
-    this.size = size;
-  }
-}
+class Height extends Width {}
 
 const leaf = fc.constantFrom<unknown>(0, 1, undefined);
 

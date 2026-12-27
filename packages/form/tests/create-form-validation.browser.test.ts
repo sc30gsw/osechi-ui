@@ -143,7 +143,7 @@ describe("validate", () => {
     });
   });
 
-  test("clears an error that no longer holds, also when another field's value settled it", () => {
+  test("clears an error that no longer holds once another field's value settled it", () => {
     const form = mountForm({
       initialValues: { password: "", again: "secret" },
       validate: {

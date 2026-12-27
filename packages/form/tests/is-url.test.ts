@@ -64,11 +64,13 @@ test("isUrl takes a plain object as its options, an empty one included, and the 
   expect(isUrl({}, "Invalid URL")("not-a-url")).toBe("Invalid URL");
 });
 
-test("isUrl takes an object without a prototype as its options, and an instance of a class as the error", () => {
+test("isUrl takes an object without a prototype as its options", () => {
   const options = Object.assign(Object.create(null), { allowLocalhost: true });
   expect(isUrl(options, error)("http://localhost")).toBeNull();
   expect(isUrl(options, error)("not-a-url")).toBe(error);
+});
 
+test("isUrl takes an instance of a class as the error", () => {
   class Message {}
   const message = new Message() as FormError;
   expect(isUrl(message)("not-a-url")).toBe(message);

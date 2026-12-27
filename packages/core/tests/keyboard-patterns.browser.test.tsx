@@ -5,7 +5,8 @@ import { userEvent } from "vite-plus/test/browser";
 import type { JSX } from "@solidjs/web";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
-const { Accordion, Checkbox, Combobox, createCombobox, Modal, Popover, Radio, Tabs } = library;
+const { Accordion, Checkbox, Combobox, createCombobox, Modal, Popover, Radio, Switch, Tabs } =
+  library;
 
 type Case = { readonly view: () => JSX.Element; readonly opensFirst?: boolean };
 
@@ -151,7 +152,7 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>>> = {
     "Radio.Group of cards": { view: radioCards },
   },
   slider: {},
-  switch: {},
+  switch: { "Switch with a label": { view: () => <Switch label="Alerts" /> } },
   tabs: {
     Tabs: { view: tabs("horizontal") },
     "vertical Tabs": { view: tabs("vertical") },

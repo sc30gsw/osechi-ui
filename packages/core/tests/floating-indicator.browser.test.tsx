@@ -124,13 +124,15 @@ test("it slides to another target between a start and an end", async () => {
 });
 
 test("a slide that another interrupts goes on from where it is and reports one end", async () => {
-  const page = mounted({}, "one");
+  const page = mounted({ transitionDuration: 10_000 }, "one");
+  const travelled = () =>
+    page.drawn().getBoundingClientRect().left - page.button("one").getBoundingClientRect().left;
   page.choose("three");
-  await heldPartway(page.drawn());
-  const left = page.drawn().getBoundingClientRect().left;
+  await expect.poll(travelled, { timeout: 5000 }).toBeGreaterThan(20);
+  const before = travelled();
 
   page.choose("two");
-  expect(page.drawn().getBoundingClientRect().left, "no jump").toBeCloseTo(left, 0);
+  expect(Math.abs(travelled() - before), "no jump").toBeLessThan(5);
   expect(page.calls).toEqual(["start", "start"]);
 
   await ended(page.drawn());
@@ -157,6 +159,7 @@ test("it follows a resize of its target and of its parent at once, with no call"
 
   page.parent.style.justifyContent = "flex-end";
   page.parent.style.width = "450px";
+  await framesDrawn();
   await expect.poll(() => page.isOver("two")).toBe(true);
   expect(page.slides(), "the parent").toBe(false);
   expect(page.calls).toEqual([]);

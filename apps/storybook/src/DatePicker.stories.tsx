@@ -104,6 +104,7 @@ export const Presets: Story = {
     await userEvent.click(preset("Next month"));
     await expect(canvas.getByRole("button", { name: "April 2026" })).toBeVisible();
     await expect(pressed(canvas)).toEqual(["14 April 2026"]);
+    preset("Next month").focus();
     await userEvent.keyboard("{ArrowDown}{Enter}");
     await expect(preset("No date")).toHaveFocus();
     await expect(pressed(canvas)).toEqual([]);

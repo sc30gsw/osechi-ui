@@ -1,4 +1,4 @@
-import { Button, Group, Input, Loader, Stack, TextInput } from "@osechi/core";
+import { Button, Checkbox, Group, Input, Loader, PinInput, Stack, TextInput } from "@osechi/core";
 import { createForm, FORM_INDEX, formRootRule, hasLength, isEmail, isNotEmpty } from "@osechi/form";
 import { createSignal, For, Show } from "solid-js";
 import { nameRefusal } from "#/src/form-examples/lookups.ts";
@@ -83,13 +83,21 @@ function FunctionForm() {
 function TimedForm() {
   const form = createForm({
     validateInputOnChange: ["title", `jobs.${FORM_INDEX}.place`],
-    validateInputOnBlur: ["mail"],
+    validateInputOnBlur: ["mail", "days", "code"],
     clearInputErrorOnChange: false,
-    initialValues: { title: "", mail: "", jobs: [{ place: "" }, { place: "" }] },
+    initialValues: {
+      title: "",
+      mail: "",
+      jobs: [{ place: "" }, { place: "" }],
+      days: [] as string[],
+      code: "",
+    },
     validate: {
       title: hasLength({ min: 3 }, "Three letters or more"),
       mail: isEmail("Not an address"),
       jobs: { place: hasLength({ min: 3 }, "Three letters or more") },
+      days: isNotEmpty("Choose a day"),
+      code: hasLength(4, "Four characters"),
     },
   });
 
@@ -106,6 +114,17 @@ function TimedForm() {
           )}
         </For>
         <TextInput label="On leaving" {...form.getInputProps("mail")} />
+        <Checkbox.Group label="Days, on leaving" {...form.getInputProps("days")}>
+          <Group>
+            <Checkbox value="sat" label="Saturday" />
+            <Checkbox value="sun" label="Sunday" />
+          </Group>
+        </Checkbox.Group>
+        <Input.Wrapper label="Code, on leaving" error={form.errors.code}>
+          <PinInput {...form.getInputProps("code")} error={form.errors.code !== undefined} />
+        </Input.Wrapper>
+        <Readout label="Days touched" value={form.isTouched("days")} />
+        <Readout label="Code touched" value={form.isTouched("code")} />
       </Stack>
     </form>
   );

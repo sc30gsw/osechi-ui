@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { normalised } from "#/tests/support/round-trip.ts";
+import { generatedIdPrefix, normalised } from "#/tests/support/round-trip.ts";
 
 const rule = (scope: string, slot: number, name = "col-width") =>
   `@property --sx-${name}-c${scope}-${slot}{syntax:"*"}<div class="sx-${name}-c${scope}-${slot}"></div>`;
@@ -28,4 +28,15 @@ test("normalised names an anchor by where it first appears, and tells two anchor
     `<button style="anchor-name: --ui-anchor-${target}"></button><div style="position-anchor: --ui-anchor-${panel}"></div>`;
   expect(normalised(pair(72, 72))).toBe(normalised(pair(71, 71)));
   expect(normalised(pair(72, 72))).not.toBe(normalised(pair(72, 73)));
+});
+
+test("normalised names a generated name of a radio by where it first appears, keeps a given one, and tells two groups apart", () => {
+  const radios = (one: string, other: string) =>
+    `<input type="radio" name="${one}"><input type="radio" name="${other}">`;
+  const onServer = (id: number) => `${generatedIdPrefix}${id}`;
+  expect(normalised(radios(onServer(310), onServer(310)))).toBe(normalised(radios("cl-7", "cl-7")));
+  expect(normalised(radios(onServer(310), onServer(310)))).not.toBe(
+    normalised(radios(onServer(310), onServer(311))),
+  );
+  expect(normalised(radios("city", "city"))).not.toBe(normalised(radios("town", "town")));
 });

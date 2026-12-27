@@ -61,7 +61,7 @@ export function FileButtonSection() {
             setSent(false);
           }}
         >
-          Remove
+          Remove the photo
         </Button>
         <form id="box-photos">
           <Button variant="default" disabled={names().length === 0} onClick={send}>

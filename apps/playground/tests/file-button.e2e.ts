@@ -22,7 +22,7 @@ function opened(page: Page): FileChooser[] {
 }
 
 describe("FileButton in a freshly hydrated page", () => {
-  test("a click opens the browser's file dialog, the names of the photos picked show, the form sends them, and Remove lets the same photo count again", async ({
+  test("a click opens the browser's file dialog, the names of the photos picked show, the form sends them, and Remove the photo lets the same photo count again", async ({
     browser,
     hydrated,
   }) => {
@@ -54,9 +54,9 @@ describe("FileButton in a freshly hydrated page", () => {
     await expect.poll(shown).toBe("Sent new-year.png");
     await caption(browser, name, "After Send: the form holds the photo under name.");
 
-    await press("Remove");
+    await press("Remove the photo");
     await expect.poll(shown).toBe("No photo yet");
-    await caption(browser, name, "After Remove: no photo is picked.");
+    await caption(browser, name, "After Remove the photo: no photo is picked.");
     await (await dialogOf()).setFiles(photo("new-year.png"));
     await expect.poll(shown).toBe("new-year.png");
     await caption(browser, name, "After a pick of the same photo: its name shows again.");

@@ -100,12 +100,23 @@ const collectedTableFolders = [
 const testDirectory = "tests";
 const libraryCode = ["*.{ts,tsx,mjs,js}", "src/**/*.{ts,tsx,mjs,js}"];
 
+const libraryTest = /^packages\/[^/]+\/tests\//;
+
+function isTestToolInATest(file: string, dependency: string, specifier: string): boolean {
+  return libraryTest.test(file) && specifier === `${dependency}/testing`;
+}
+
 function loadsOutsideTheSeam(file: string, source: ts.SourceFile): string[] {
   return descendants(source).flatMap((node) => {
     const specifier = moduleSpecifierOf(node);
     if (!specifier || !ts.isStringLiteralLikeNode(specifier)) return [];
     return importedThroughASeam
-      .filter(({ dependency, seam }) => loads(dependency, specifier.text) && file !== seam)
+      .filter(
+        ({ dependency, seam }) =>
+          loads(dependency, specifier.text) &&
+          file !== seam &&
+          !isTestToolInATest(file, dependency, specifier.text),
+      )
       .map(
         ({ dependency, seam }) =>
           `${file}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}: ${node.getText().split("\n")[0]} loads ${dependency}. Only ${seam} imports it; take what you need from that module.`,
@@ -165,23 +176,22 @@ test(
       loadsOutsideTheSeam(file, sources[index]),
     );
     const [{ dependency }] = importedThroughASeam;
-    const flagged = loadsOutsideTheSeam(
-      "packages/core/src/Elsewhere.tsx",
-      parseText(
-        [
-          `import { tabs } from "${dependency}/tabs";`,
-          `import type { Primitive } from "${dependency}";`,
-          `export { usePrimitive } from "${dependency}/primitive";`,
-          `const later = await import("${dependency}");`,
-          `const required = require("${dependency}");`,
-          `type Handle = import("${dependency}/primitive").PrimitiveHandle<never>;`,
-          'import { createBehaviour } from "#/src/headless.ts";',
-          `const named = "${dependency}";`,
-          `import { other } from "${dependency}-and-more";`,
-        ].join("\n"),
-        ".tsx",
-      ),
-    ).map((violation) => /^[^:]+:(\d+):/.exec(violation)?.[1]);
+    const linesFlaggedIn = (file: string, lines: readonly string[]) =>
+      loadsOutsideTheSeam(file, parseText(lines.join("\n"), ".tsx")).map(
+        (violation) => /^[^:]+:(\d+):/.exec(violation)?.[1],
+      );
+    const flagged = linesFlaggedIn("packages/core/src/Elsewhere.tsx", [
+      `import { tabs } from "${dependency}/tabs";`,
+      `import type { Primitive } from "${dependency}";`,
+      `export { usePrimitive } from "${dependency}/primitive";`,
+      `const later = await import("${dependency}");`,
+      `const required = require("${dependency}");`,
+      `type Handle = import("${dependency}/primitive").PrimitiveHandle<never>;`,
+      'import { createBehaviour } from "#/src/headless.ts";',
+      `const named = "${dependency}";`,
+      `import { other } from "${dependency}-and-more";`,
+    ]);
+    const testTool = `import { checkPattern } from "${dependency}/testing";`;
 
     for (const { dependency: imported, seam } of importedThroughASeam) {
       expect(
@@ -198,6 +208,13 @@ test(
     }
     expect(violations).toEqual([]);
     expect(flagged).toEqual(["1", "2", "3", "4", "5", "6"]);
+    expect(linesFlaggedIn("packages/core/src/Elsewhere.tsx", [testTool])).toEqual(["1"]);
+    expect(
+      linesFlaggedIn("packages/core/tests/elsewhere.browser.test.tsx", [
+        testTool,
+        `import { tabs } from "${dependency}/tabs";`,
+      ]),
+    ).toEqual(["2"]);
   },
 );
 
@@ -568,7 +585,10 @@ const focusRingOffsets = ["outside", "flush", "inside"].map((offset) => `focusRi
 const focusRingDeclarations: Readonly<Record<string, readonly string[]>> = {
   outlineColor: ["focusRing.color"],
   outlineOffset: focusRingOffsets,
-  outlineStyle: ['{default:"none",":focus-visible":"solid"}'],
+  outlineStyle: [
+    '{default:"none",":focus-visible":"solid"}',
+    '{default:"none",[focusedDatetime]:"solid",":focus-visible":"solid"}',
+  ],
   outlineWidth: ["focusRing.width"],
 };
 
@@ -654,6 +674,11 @@ test.each([
   ["no offset", theRing.replace("outlineOffset: focusRing.outside,", ""), 1],
   ["a ring on every focus", theRing.replace(":focus-visible", ":focus"), 1],
   ["the outline shorthand", 'outline: "none"', 1],
+  [
+    "a ring on every focus of a date or time input too",
+    theRing.replace('"none",', '"none", [focusedDatetime]: "solid",'),
+    0,
+  ],
 ])("a style with %s is judged as the focus ring rule says", (_, declarations, problems) => {
   const source = parseText(`stylex.create({ root: { ${declarations} } });`, ".tsx");
 

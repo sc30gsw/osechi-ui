@@ -346,6 +346,42 @@ const headingEntries: TableOfContentsEntry[] = [
     status: "holds",
   },
   {
+    id: "TableOfContents.headings.without-ids",
+    says: "keeps the control and the focus of a heading without an id when another heading comes before it",
+    about: "part control",
+    fixture: unread(),
+    assert: ({ container, beside }) => {
+      let reinitialize = (): void => undefined;
+      const [first] = placed(
+        container,
+        guide.slice(0, 2).map(({ tag, text, top }) => ({ tag, text, top })),
+      );
+      const shown = beside(
+        contents({
+          "data-testid": "without-ids",
+          scrollSpyOptions: inTheBox,
+          reinitializeRef: (given: () => void) => {
+            reinitialize = given;
+          },
+        }),
+      );
+      const own = () => [
+        ...container.querySelectorAll<HTMLElement>('[data-testid="without-ids"] > *'),
+      ];
+      const [, install] = own();
+      install.focus();
+      const preface = document.createElement("h2");
+      preface.textContent = "Preface";
+      first.before(preface);
+      reinitialize();
+      shown.update({});
+      expect(textsOf(own()), "the texts").toEqual(["Preface", "Guide", "Install"]);
+      expect(own()[2], "the control of Install").toBe(install);
+      expect(document.activeElement, "the focus").toBe(install);
+    },
+    status: "holds",
+  },
+  {
     id: "TableOfContents.headings.alike",
     says: "gives each of two headings with the same id a control",
     about: "part control",
@@ -726,6 +762,18 @@ const lookEntries: TableOfContentsEntry[] = [
         update(without);
         expect(computed(resting, "box-shadow"), "without a guideline").toBe("none");
       }
+    },
+    status: "holds",
+  },
+  {
+    id: "TableOfContents.guideline.one-line",
+    says: "the line of the list is where the line of each control is, inside a padding of the root, and repeats downwards only, so none shows at the end under a border",
+    about: "prop withGuideline",
+    fixture: contents({ p: 16 }),
+    assert: ({ root }) => {
+      expect(computed(root, "padding-left"), "the padding").toBe("16px");
+      expect(computed(root, "background-origin"), "where it starts").toBe("content-box");
+      expect(computed(root, "background-repeat"), "how often").toBe("repeat-y");
     },
     status: "holds",
   },

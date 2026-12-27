@@ -56,8 +56,10 @@ export function tableOfContentsSuccessors(
   const list = (headings: readonly string[] | undefined, readFirst = headings ?? []) =>
     shown({
       initial,
-      read: headings?.map(headingOnThePage),
-      joined: headingsAtPlaces(initial, readFirst.map(headingOnThePage)),
+      read: headings && {
+        headings: headings.map(headingOnThePage),
+        joined: headingsAtPlaces(initial, readFirst.map(headingOnThePage)),
+      },
     });
   const keyOf = ({ key }: { readonly key: string | number }) =>
     typeof key === "number" ? String(key + 1) : key;

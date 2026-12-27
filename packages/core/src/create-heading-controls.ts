@@ -36,13 +36,13 @@ export function createHeadingControls(props: Given): {
   const joined = createMemo<ReturnType<typeof headingsAtPlaces> | undefined>(
     (before) => before ?? (spy.initialized() ? headingsAtPlaces(initial(), spy.data()) : undefined),
   );
-  const headings = createMemo(() =>
-    shownHeadings({
+  const headings = createMemo(() => {
+    const places = joined();
+    return shownHeadings({
       initial: initial(),
-      read: spy.initialized() ? spy.data() : undefined,
-      joined: joined(),
-    }),
-  );
+      read: places && { headings: spy.data(), joined: places },
+    });
+  });
   const controls = mapArray(
     headings,
     (heading, index): HeadingControl => {

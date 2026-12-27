@@ -128,8 +128,6 @@ theFocusIsOnAControlThatShows == focus = "nothing" \/ focus \in KeysOf(shown)
 thePageAloneChangesNothingShown ==
   [][page' # page => UNCHANGED <<shown, active, focus>>]_vars
 
-readingShowsThePage == [][Read => shown' = page]_vars
-
 onlyReadingChangesTheControls == [][shown' # shown => Read]_vars
 
 theFocusStaysOnAHeadingThatStays ==

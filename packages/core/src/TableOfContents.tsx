@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { isServer } from "@solidjs/web";
 import { For, runWithOwner, untrack } from "solid-js";
 import { disabledMark } from "#/src/button-behaviour.ts";
+import { booleanAttribute } from "#/src/css-syntax.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { createHeadingControls } from "#/src/create-heading-controls.ts";
@@ -97,6 +98,8 @@ const styles = stylex.create({
         [forcedColors]: "none",
       },
     },
+    backgroundOrigin: { default: null, [withGuideline]: "content-box" },
+    backgroundRepeat: { default: null, [withGuideline]: "repeat-y" },
     borderInlineStartStyle: {
       default: null,
       [withGuideline]: { default: null, [forcedColors]: "solid" },
@@ -253,7 +256,9 @@ export function TableOfContents(rawProps: TableOfContentsProps) {
                 ...given(),
                 style: [{ "--toc-level": levelOf(depth(), props.minDepthToOffset) }, given().style],
               }),
-              (drawn) => !disabledMark(drawn),
+              ({ disabled, "data-disabled": marked }) =>
+                disabledMark({ disabled: booleanAttribute(disabled), "data-disabled": marked }) ===
+                undefined,
             )}
           />
         )}

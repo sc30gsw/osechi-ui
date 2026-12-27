@@ -1222,6 +1222,25 @@ test(
 );
 
 test.for([
+  { call: 'part("a")', allowed: true },
+  { call: 'part("a", () => given)', allowed: true },
+  { call: 'part("a", () => given, (drawn) => isPressable(drawn))', allowed: true },
+  { call: 'part("placed", () => given, place)', allowed: true },
+  { call: "part(name)", allowed: false },
+  { call: 'part("a", given)', allowed: false },
+  { call: 'part("a", { style })', allowed: false },
+  { call: 'part("a", () => given, isPressable)', allowed: false },
+  { call: 'part("a", () => given, () => true, place)', allowed: false },
+])(
+  "the call `$call` is written the one way: $allowed",
+  { tags: ["rule:component-one-shape-function"] },
+  ({ call, allowed }) => {
+    const found = descendants(parseText(`${call};`, ".tsx")).find(ts.isCallExpression) ?? unread();
+    expect(namesOnePart(found, new Set(["placed"]))).toBe(allowed);
+  },
+);
+
+test.for([
   { body: 'return <div {...part("a")}>text</div>;', advice: undefined },
   { body: 'const a = part("a"); return <circle {...a} />;', advice: undefined },
   { body: 'const input = part("input"); return <input {...input} />;', advice: undefined },

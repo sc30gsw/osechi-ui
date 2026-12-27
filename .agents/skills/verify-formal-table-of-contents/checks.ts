@@ -46,20 +46,20 @@ export default skillChecks({
     kernelBreak(
       "a control without an id is made again at the first reading",
       "initialData without ids keeps its controls by their place.",
-      "(read && joined?.get(heading.id)) ?? heading.id",
+      "joinedPlace(heading.id) ?? heading.id",
       "heading.id",
     ),
     kernelBreak(
       "a later reading keeps a control for its place",
       "Once a control is joined to a heading, it follows the heading and not the place.",
-      "(read && joined?.get(heading.id))",
+      "joinedPlace(heading.id)",
       "(initial[index]?.id === undefined && index < initial.length ? index : undefined)",
     ),
     kernelBreak(
       "initialData stays on a page without headings",
       "Once the page is read the list is the page's, even if that is nothing.",
-      "(read ?? initial)",
-      "(read?.length ? read : initial)",
+      "(read?.headings ?? initial)",
+      "(read?.headings.length ? read.headings : initial)",
     ),
     componentBreak(
       "each reading makes every control again",

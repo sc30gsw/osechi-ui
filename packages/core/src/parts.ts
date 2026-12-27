@@ -94,12 +94,12 @@ type Part = {
 
 export type GivenToPart = () => GivenLook | undefined;
 
-type DrawnPart = Part & {
+type DisabledAttributes = {
   readonly disabled?: boolean | "";
   readonly "data-disabled"?: unknown;
 };
 
-type IsPressable = (drawn: DrawnPart) => boolean;
+type IsPressable = (drawn: DisabledAttributes) => boolean;
 
 type Compiled = Record<typeof rootPart, CompiledPart> & Readonly<Record<string, CompiledPart>>;
 
@@ -434,7 +434,7 @@ export function createParts(
     );
   const partOf = (name: string, readGiven?: GivenToPart, isPressable?: IsPressable): Part => {
     const givenToPart = readGiven && createMemo(readGiven, { lazy: true });
-    const attributes = [
+    const sources = [
       () => givenToPart?.() ?? {},
       () =>
         control === name
@@ -443,16 +443,19 @@ export function createParts(
       () => attributesOfOption(name),
       () => givenAttributes(props, name, refusedOn(name)),
     ];
+    const attributes: DisabledAttributes = merge(
+      ...(control === name ? heldByTheConsumer(sources) : sources),
+    );
     const own = {
       get class() {
-        return partClass(styling, name, isPressable && (() => isPressable(given)));
+        return partClass(styling, name, isPressable && (() => isPressable(attributes)));
       },
       get style() {
         return withConsumerStyle(partStyle(styling, name));
       },
     };
-    const given: DrawnPart = merge(
-      ...(control === name ? heldByTheConsumer(attributes) : attributes),
+    const given = merge(
+      attributes,
       givenToPart === undefined ? own : joinedLook(own, givenToPart, theme),
     );
     return fallenBackOn(name, given);

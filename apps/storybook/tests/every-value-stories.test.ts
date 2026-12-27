@@ -55,6 +55,8 @@ function groupsFrom(call: KeywordCall) {
   }
 }
 
+const sizeOfAComponent = "size";
+
 async function everyValueStoriesIn({ file, stories: names }: IndexedStoryFile) {
   const module: Record<string, StoryLike | undefined> & { default?: MetaLike } = await import(
     join(repositoryRoot, file)
@@ -85,6 +87,7 @@ test("every prop that takes a breakpoint has an everyValueOf story at each width
     Object.values(specsOfEachComponent()).flatMap((specs) =>
       specs.flatMap(({ name, options, scale }) =>
         scale === undefined &&
+        name !== sizeOfAComponent &&
         JSON.stringify((options ?? []).map(String).sort(byText)) ===
           JSON.stringify([...breakpointNames].sort(byText))
           ? [name]

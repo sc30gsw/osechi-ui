@@ -10,20 +10,22 @@ const still = { "--osechi-duration-normal": "0s" } as const;
 const meta = {
   component: Stepper,
   argTypes: argTypesOf(Stepper),
-  args: { defaultActive: 1, onActiveChange: fn(), onStepClick: fn(), style: still },
+  args: { defaultActive: 1, onActiveChange: fn(), onStepClick: fn() },
   render: (args: StepperProps) => (
-    <Stepper {...args}>
-      <Stepper.Step label="Account" description="Create it">
-        Choose a name and a password.
-      </Stepper.Step>
-      <Stepper.Step label="Address" description="Where to send">
-        Write your address.
-      </Stepper.Step>
-      <Stepper.Step label="Payment" description="Pay by card">
-        Write the number of your card.
-      </Stepper.Step>
-      <Stepper.Completed>All done.</Stepper.Completed>
-    </Stepper>
+    <div style={still}>
+      <Stepper {...args}>
+        <Stepper.Step label="Account" description="Create it">
+          Choose a name and a password.
+        </Stepper.Step>
+        <Stepper.Step label="Address" description="Where to send">
+          Write your address.
+        </Stepper.Step>
+        <Stepper.Step label="Payment" description="Pay by card">
+          Write the number of your card.
+        </Stepper.Step>
+        <Stepper.Completed>All done.</Stepper.Completed>
+      </Stepper>
+    </div>
   ),
 } satisfies ComponentMeta<typeof Stepper>;
 

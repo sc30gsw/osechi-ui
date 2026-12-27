@@ -1,3 +1,4 @@
+import type { Interaction } from "#/src/interaction-classes.ts";
 import { createMemo, merge, omit } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { type BoxMod, boxAttributes, isRecord } from "#/src/box-mod.ts";
@@ -129,7 +130,7 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly carried?: CarriedStyling;
   readonly hiddenByStyle?: () => boolean;
   readonly isPressable?: () => boolean;
-  readonly keepsRing?: boolean;
+  readonly ring?: Interaction["ring"];
   readonly hiddenByAttribute?: () => boolean;
   readonly keptStyle?: () => JSX.CSSProperties;
   readonly winningStyle?: () => JSX.CSSProperties;
@@ -281,7 +282,7 @@ export function createParts(
     theme,
     carried: () => options?.carried,
     staticClasses: useStaticClasses(),
-    keepsRing: options?.keepsRing,
+    ring: options?.ring,
   };
   const own = [
     options?.color === undefined ? undefined : colorResolver(options.color, props, theme),

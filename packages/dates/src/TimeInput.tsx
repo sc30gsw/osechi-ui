@@ -16,7 +16,6 @@ import {
 import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { omit } from "solid-js";
 import { passedTimeLimit } from "#/src/internal-time-limits.ts";
 
 const segment = {
@@ -81,16 +80,15 @@ export function TimeInput(rawProps: TimeInputProps): JSX.Element {
     input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
     input.dispatchEvent(new Event("change", { bubbles: true }));
   };
+  const ref = createAgentText("input", () => root.ref, keepToTheLimits);
   return (
     <InputBase
       {...root}
+      ref={ref}
       type="time"
       defaultValue={props.value ?? props.defaultValue}
       step={props.step ?? (props.withSeconds ? 1 : 60)}
-      renderRoot={(control) => {
-        const ref = createAgentText("input", control.ref, keepToTheLimits);
-        return <input {...omit(control, "ref")} ref={ref} />;
-      }}
+      renderRoot={(control) => <input {...control} />}
       size={props.size}
       variant={props.variant}
       onBlur={(event) => {

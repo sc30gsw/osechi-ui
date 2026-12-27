@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
+import { createAgentText } from "#/src/create-agent-text.ts";
 import { createEnv } from "#/src/env.ts";
 import { InputBase } from "#/src/InputBase.tsx";
 import { inputFamily, type InputBaseOwnProps } from "#/src/input-field-props.ts";
@@ -46,9 +47,11 @@ export function Textarea(rawProps: TextareaProps) {
     keep: ["autosize", "minRows", "maxRows", "resize", "children"],
     wraps: Object.keys(InputBase.classes),
   });
+  const ref = createAgentText("textarea", () => root.ref);
   return (
     <InputBase<"textarea">
       {...root}
+      ref={ref}
       multiline
       renderRoot={(control) => (
         <TextareaControl

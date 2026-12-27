@@ -7,7 +7,7 @@ const primitives = { input, textarea };
 
 export function createAgentText(
   kind: keyof typeof primitives,
-  given: unknown,
+  given: () => unknown,
   onFilled: (element: TextElement) => void = () => {},
 ): (element: TextElement) => void {
   let element: TextElement | undefined;
@@ -26,7 +26,7 @@ export function createAgentText(
   const tellTheSdk = createBehaviour(primitives[kind], () => options).refOf("root");
   return (drawn) => {
     element = drawn;
-    giveRef(given, drawn);
+    giveRef(given(), drawn);
     tellTheSdk(drawn);
   };
 }

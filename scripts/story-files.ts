@@ -29,3 +29,20 @@ export const storyFiles: readonly string[] = storyFilesOf(
   patternsOf(storybook.stories),
   trackedFilesIn(repositoryRoot),
 );
+
+export const mostFilesInOneBrowser = 40;
+
+export function partsOf(
+  files: readonly string[],
+  most: number = mostFilesInOneBrowser,
+): readonly (readonly string[])[] {
+  const count = Math.ceil(files.length / most);
+  return Array.from({ length: count }, (_, part) => files.filter((_, at) => at % count === part));
+}
+
+export const webkitStoryRuns = partsOf(storyFiles).map((files) => ({
+  tool: "vitest" as const,
+  files,
+  projects: ["stories*(webkit)"],
+  timeoutMs: 1_200_000,
+}));

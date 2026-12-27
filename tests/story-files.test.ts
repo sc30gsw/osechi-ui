@@ -1,7 +1,14 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { storyFilesOf, trackedFilesIn } from "#/scripts/story-files.ts";
+import {
+  mostFilesInOneBrowser,
+  partsOf,
+  storyFiles,
+  storyFilesOf,
+  trackedFilesIn,
+  webkitStoryRuns,
+} from "#/scripts/story-files.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 
@@ -68,5 +75,30 @@ test(
     });
 
     expect(files).toEqual(["src/Both.stories.tsx"]);
+  },
+);
+
+test(
+  "the check skills run each story file in WebKit once, and no browser takes more files than its memory holds",
+  { tags: ["rule:check-skills-run-every-story"] },
+  () => {
+    const runs = webkitStoryRuns.map(({ files }) => files);
+    expect(runs.flat().sort()).toEqual(storyFiles);
+    expect(Math.max(...runs.map(({ length }) => length))).toBeLessThanOrEqual(
+      mostFilesInOneBrowser,
+    );
+  },
+);
+
+test(
+  "one story file more than a browser takes makes one more part, of about the same size",
+  { tags: ["rule:check-skills-run-every-story"] },
+  () => {
+    expect(partsOf(["a", "b", "c", "d"], 2)).toEqual([
+      ["a", "c"],
+      ["b", "d"],
+    ]);
+    expect(partsOf(["a", "b", "c", "d", "e"], 2)).toEqual([["a", "d"], ["b", "e"], ["c"]]);
+    expect(partsOf([], 2)).toEqual([]);
   },
 );

@@ -79,10 +79,14 @@ export const AsAnInput: Story = {
 export const AsAButton: Story = {
   args: {
     targetType: "button",
-    children: (props) => <Button {...props}>Fruit</Button>,
+    children: (props) => (
+      <Button {...props} aria-label="Fruit">
+        Fruit
+      </Button>
+    ),
   },
   play: async () => {
-    screen.getByRole("button", { name: "Fruit" }).focus();
+    screen.getByRole("combobox", { name: "Fruit" }).focus();
     await userEvent.keyboard(" ");
     await shownDropdown();
     await userEvent.keyboard(" ");

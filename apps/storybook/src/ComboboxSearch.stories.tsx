@@ -14,7 +14,7 @@ const meta = {
     <ComboboxScene
       target={
         <Combobox.Target targetType="button">
-          <Button>Address</Button>
+          <Button aria-label="Address">Address</Button>
         </Combobox.Target>
       }
       before={<Combobox.Search {...args} />}

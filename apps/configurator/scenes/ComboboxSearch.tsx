@@ -5,7 +5,9 @@ export function Demo(props: ComboboxSearchProps) {
   return (
     <Combobox store={combobox}>
       <Combobox.Target targetType="button">
-        <Button onClick={() => combobox.toggleDropdown()}>Fruit</Button>
+        <Button aria-label="Fruit" onClick={() => combobox.toggleDropdown()}>
+          Fruit
+        </Button>
       </Combobox.Target>
       <Combobox.Dropdown>
         <Combobox.Search {...props} />

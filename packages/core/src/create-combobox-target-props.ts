@@ -19,7 +19,7 @@ export type ComboboxTargetOptions<Target extends HTMLElement = HTMLElement> = {
   readonly withAriaAttributes?: boolean;
   /** Answers the arrow keys, Enter and Escape, and on a `button` Space, Home, End and letters. The hook answers none unless `true`; the parts do unless `false`. */
   readonly withKeyboardNavigation?: boolean;
-  /** Also gives it the role `combobox` and `aria-expanded`, and an `input` that is not read-only `aria-autocomplete`, with `withAriaAttributes`. The hook gives none of them unless `true`; the parts do unless `false`. */
+  /** Also gives it the role `combobox` and `aria-expanded`, and an `input` that is not read-only `aria-autocomplete`, with `withAriaAttributes`. A `combobox` takes no name from its text, so give a `button` an `aria-label`. The hook gives none of them unless `true`; the parts do unless `false`. */
   readonly withExpandedAttribute?: boolean;
   /** Whether the field takes no text, so that it has no `aria-autocomplete`. Its keys still open the dropdown; `readOnly` of `Combobox` stops them. */
   readonly readOnly?: boolean;

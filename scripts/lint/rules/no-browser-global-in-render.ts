@@ -30,7 +30,7 @@ function isTypeOrTypeofOperand(identifier: ESTree.Node): boolean {
   return up?.type === "UnaryExpression" && up.operator === "typeof";
 }
 
-export const noBrowserGlobalInRender = defineRule({
+export const rule = defineRule({
   create(context) {
     return {
       "Program:exit"() {

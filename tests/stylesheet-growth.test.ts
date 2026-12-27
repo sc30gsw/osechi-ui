@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { chmodSync, renameSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { repositoryRoot } from "#/scripts/repository.ts";
@@ -75,6 +75,8 @@ test(
 
 const buildCopyingTheSources = `#!/bin/sh
 for package in packages/*; do
+  if [ ! -e "$package/package.json" ]; then continue; fi
+  if [ -e "$package/killed" ]; then kill -9 $$; fi
   if [ -e "$package/broken" ]; then exit 1; fi
   mkdir -p "$package/dist" && cp "$package/styles.css" "$package/dist/styles.css"
 done
@@ -85,7 +87,7 @@ const rules = (bytes: number) =>
     .slice(0, bytes);
 
 test(
-  "the command compares the last commit with the one it branched from, in any folder, follows a package that moves, and passes a change that repairs a build",
+  "the command compares the last commit with the one it branched from, in any folder, follows a package that moves and leaves its old build behind, passes a change that repairs a build, and never passes for a build that was cut off",
   { tags: ["rule:stylesheet-growth"] },
   async () => {
     const core = rules(4_000);
@@ -125,7 +127,8 @@ test(
         expect(checked(start).said).toContain("One pull request may add 2000");
         expect(checked(start, "packages/core").status).toBe(1);
 
-        renameSync(join(root, "packages/core"), join(root, "packages/base"));
+        mkdirSync(join(root, "packages/base"));
+        git("mv", "packages/core/package.json", "packages/core/styles.css", "packages/base");
         commit();
         expect(checked(grown)).toMatchObject({ status: 0, said: expect.stringContaining("(0)") });
 
@@ -140,6 +143,16 @@ test(
         expect(checked(broken)).toMatchObject({
           status: 0,
           said: expect.stringContaining("does not build"),
+        });
+
+        write("packages/base/killed", "");
+        const killed = commit();
+        git("rm", "--quiet", "packages/base/killed");
+        write("packages/base/styles.css", rules(9_000));
+        commit();
+        expect(checked(killed)).toMatchObject({
+          status: 1,
+          said: expect.stringContaining("ended early: killed"),
         });
 
         const repaired = git("rev-parse", "HEAD");

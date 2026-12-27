@@ -1,6 +1,6 @@
-import { globSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, globSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { cachedBuildArguments, inTheCacheKey, removeBuildOutputs } from "#/scripts/cached-build.ts";
 import { git } from "#/scripts/git.ts";
@@ -25,13 +25,20 @@ async function builtIn(tree: string): Promise<Built> {
   removeBuildOutputs(tree);
   const env = inTheCacheKey(withTheTreesOwnBin(cleanEnvironment(), tree));
   const { end, output } = await runCommand("vp", cachedBuildArguments, tree, env, buildTimeoutMs);
-  if (end.kind !== "exited" || end.code !== 0) return { failure: output };
-  const stylesheets = globSync("packages/*/dist/styles.css", { cwd: tree });
+  if (end.kind !== "exited") throw new Error(`The build in ${tree} ended early: ${end.kind}.`);
+  if (end.code !== 0) return { failure: output };
+  const stylesheets = globSync("packages/*/package.json", { cwd: tree })
+    .map((manifest) => dirname(manifest))
+    .map((folder) => ({
+      name: basename(folder),
+      file: join(tree, folder, "dist/styles.css"),
+    }))
+    .filter(({ file }) => existsSync(file));
   return {
     sizes: Object.fromEntries(
-      stylesheets.map((file) => [
-        relative("packages", dirname(dirname(file))),
-        gzipSync(readFileSync(join(tree, file)), { level: 9 }).length,
+      stylesheets.map(({ name, file }) => [
+        name,
+        gzipSync(readFileSync(file), { level: 9 }).length,
       ]),
     ),
   };
@@ -71,7 +78,9 @@ async function main([base, ...extra]: readonly string[]): Promise<number> {
   }
   const before = await builtAt(from, cwd);
   if ("failure" in before) {
-    console.log(`stylesheets: not compared, because ${from.slice(0, 9)} does not build.`);
+    console.log(
+      `stylesheets: not compared, because ${from.slice(0, 9)} does not build.\n${before.failure}`,
+    );
     return 0;
   }
   const sizes = { before: before.sizes, after: after.sizes };

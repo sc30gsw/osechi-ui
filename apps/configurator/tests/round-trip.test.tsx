@@ -9,6 +9,7 @@ import { codeOf, snippetTokens } from "#/src/print-element.ts";
 import { configuredComponents, inputOf } from "#/tests/support/inputs.ts";
 import {
   elementsOf,
+  generatedIdPrefix,
   normalised,
   runsPerComponent,
   snippetDirectory,
@@ -38,7 +39,6 @@ const propValueErrorCodes = {
 } as const;
 const refusedByPropType = new Set<number>(Object.values(propValueErrorCodes));
 const typeCheckTimeout = 120_000;
-const generatedIdPrefix = "generatedOnTheServer";
 
 function serverMarkup(code: () => JSX.Element): string {
   return normalised(renderToString(code, { renderId: generatedIdPrefix }));

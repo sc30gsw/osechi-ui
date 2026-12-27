@@ -17,7 +17,7 @@ export type PartStyling = {
   readonly theme: () => OsechiTheme;
   readonly carried: () => CarriedStyling | undefined;
   readonly staticClasses: () => StaticClasses;
-  readonly keepsRing: boolean | undefined;
+  readonly ring: Interaction["ring"];
 };
 
 type Source = {
@@ -148,14 +148,14 @@ export function isUnstyled(
 }
 
 export function libraryClass(
-  { compiled, props, theme, carried, keepsRing }: PartStyling,
+  { compiled, props, theme, carried, ring }: PartStyling,
   name: string,
   isPressable?: Interaction["isPressable"],
 ): JSX.ClassValue {
   if (isUnstyled(props, carried()) || !Object.hasOwn(compiled, name)) return undefined;
   const { look, classes } = withInteractionClasses(compiled[name], theme(), {
     isPressable,
-    keepsRing,
+    ring,
   });
   return [compiledClass(look), ...classes];
 }

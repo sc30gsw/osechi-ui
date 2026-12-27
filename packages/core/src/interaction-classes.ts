@@ -22,27 +22,32 @@ function hasRing(part: CompiledPart): boolean {
   return ringKeys.every((key) => typeof part[key] === "string");
 }
 
-function ringOf({ focusRing: given, focusClassName }: OsechiTheme): CompiledPart {
-  if (focusClassName) return styles.noRing;
-  return given === undefined || given === null || given === "auto" ? {} : rings[given];
+export type RingStyles = Readonly<Record<Exclude<FocusRing, "auto">, CompiledPart>>;
+
+function ringOf(
+  { focusRing: given, focusClassName }: OsechiTheme,
+  own: RingStyles | undefined,
+): CompiledPart {
+  if (focusClassName) return own?.never ?? styles.noRing;
+  return given === undefined || given === null || given === "auto" ? {} : (own ?? rings)[given];
 }
 
 export type Interaction = {
   readonly isPressable?: () => boolean;
-  readonly keepsRing?: boolean;
+  readonly ring?: "kept" | RingStyles | undefined;
 };
 
 export function withInteractionClasses(
   part: CompiledPart,
   theme: OsechiTheme,
-  { isPressable, keepsRing }: Interaction,
+  { isPressable, ring }: Interaction,
 ): { readonly look: CompiledPart; readonly classes: readonly (string | null | undefined)[] } {
-  const ringed = keepsRing !== true && hasRing(part);
+  const ringed = ring !== "kept" && hasRing(part);
   const press = isPressable === undefined ? undefined : (theme.activeClassName ?? undefined);
   return {
     look: {
       ...part,
-      ...(ringed ? ringOf(theme) : {}),
+      ...(ringed ? ringOf(theme, ring) : {}),
       ...(press === undefined ? {} : styles.noMovement),
     },
     classes: [

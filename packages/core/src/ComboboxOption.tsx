@@ -18,6 +18,7 @@ import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const fontSize = `var(--combobox-option-fz, ${tokens["--osechi-font-size-sm"]})`;
+const mouse = "@media (hover: hover)";
 const enabled = ":not([data-combobox-disabled])";
 
 const styles = stylex.create({
@@ -26,7 +27,8 @@ const styles = stylex.create({
     backgroundColor: {
       default: "transparent",
       "[data-combobox-selected]": tokens["--osechi-color-default"],
-      [`${enabled}:hover`]: tokens["--osechi-color-default"],
+      [`${enabled}:hover`]: { default: null, [mouse]: tokens["--osechi-color-default"] },
+      [`${enabled}:active`]: tokens["--osechi-color-default"],
     },
     borderRadius: tokens["--osechi-radius-2xl"],
     boxSizing: "border-box",
@@ -57,6 +59,8 @@ const styles = stylex.create({
     },
     transitionTimingFunction: tokens["--osechi-ease-out"],
     userSelect: "none",
+    WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
   },
 });
 

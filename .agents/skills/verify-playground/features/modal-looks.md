@@ -21,9 +21,10 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Each of the four.** `apps/playground/tests/modal-looks.e2e.ts` drives "each look changes where the Modal is and how it is drawn", "a Modal as wide as its content grows with it", "a Modal fills a narrow page only, and follows it while it is open" and "the scrollbar of a scroll area in a Modal is over its header".
+- **Each of the four.** `apps/playground/tests/modal-looks.e2e.ts` drives "looks change where the Modal is and how it is drawn", "a Modal as wide as its content grows with it", "a Modal fills a narrow page only, and follows it while it is open" and "the scrollbar of a scroll area in a Modal is over its header".
 
 ## Gotchas
 
 - The modals are in place, inside the section. `Modal` has the switches of the behaviour, and its portal.
+- The drive does not press `Close to the edges` and `Slow slide`. `Close to the edges` changes nothing on a wide page: it sets the space beside and below the modal on a narrow one.
 - The scrollbar shows only while the pointer is over the modal.

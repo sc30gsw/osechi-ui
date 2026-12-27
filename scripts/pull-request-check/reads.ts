@@ -55,6 +55,7 @@ const componentModule = /^packages\/[^/]+\/src\/([A-Z]\w*)\.tsx$/;
 const globImport = /\bimport\.meta\.glob(?:<[^(]*>)?\(\s*["']([^"']+)["']/g;
 const libraryEntry = /^packages\/[^/]+\/src\/index\.ts$/;
 const namedFile = /["'`]([^"'`\s${}\\]+\.[A-Za-z][A-Za-z0-9]*)["'`]/g;
+const folderBeside = /\bjoin\(import\.meta\.dirname,\s*["']([^"']+)["']\)/g;
 const setupLists = /\b(?:globalSetup|setupFiles):\s*\[([^\]]*)\]/g;
 const sharedSetups = "tests/support/project-setups.ts";
 const readable = new Set([".ts", ".tsx", ".mjs", ".js"]);
@@ -297,6 +298,17 @@ function importGraphOf(
     ),
   );
 
+  const listedBy = (file: string): readonly string[] => {
+    const text = textOf(file);
+    return text.includes("modulesIn(")
+      ? filesMatching(
+          [...text.matchAll(folderBeside)].map(([, name = ""]) =>
+            posixPath.join(posixPath.dirname(file), name, "*.ts"),
+          ),
+        )
+      : [];
+  };
+
   const readBy = memoized((file): readonly string[] => {
     const [, directory] = librarySource.exec(file) ?? [];
     if (directory !== undefined) {
@@ -308,6 +320,7 @@ function importGraphOf(
     return [
       ...importsOf(file),
       ...(listsMutations.test(file) ? [] : namedBy(file).filter((path) => !test.test(path))),
+      ...listedBy(file),
       ...(!namesFoldersAsData.test(file) && everyBuild.test(codeOf(file)) ? library : []),
     ];
   });

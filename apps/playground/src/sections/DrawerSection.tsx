@@ -1,5 +1,5 @@
 import { createSignal, For, Show } from "solid-js";
-import { Box, Button, Drawer, Group, TextInput } from "@osechi/core";
+import { Box, Button, Drawer, Group, ScrollArea, TextInput } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
@@ -8,6 +8,7 @@ const sides = ["left", "right", "top", "bottom"] as const;
 
 const switches = [
   "Pull to close",
+  "Escape closes",
   "Handle",
   "Handle inside",
   "Fit the content",
@@ -15,6 +16,8 @@ const switches = [
   "Whole page",
   "Whole page on a phone",
   "Long list",
+  "Scroll area",
+  "Slow",
 ] as const;
 
 type Switch = (typeof switches)[number];
@@ -24,7 +27,7 @@ const places = Array.from({ length: 40 }, (_, index) => `Place ${index + 1}`);
 export function DrawerSection() {
   const [side, setSide] = createSignal<(typeof sides)[number]>("left");
   const [opened, setOpened] = createSignal(false);
-  const { has, flip } = createToggles<Switch>(["Pull to close"]);
+  const { has, flip } = createToggles<Switch>(["Pull to close", "Escape closes"]);
   const openAt = (next: (typeof sides)[number]) => {
     setSide(next);
     setOpened(true);
@@ -47,6 +50,12 @@ export function DrawerSection() {
         position={side()}
         withSwipe={has("Pull to close")}
         swipeThreshold={0.3}
+        closeOnEscape={has("Escape closes")}
+        scrollAreaComponent={has("Scroll area") ? ScrollArea : undefined}
+        transitionProps={{
+          duration: has("Slow") ? 800 : 250,
+          exitDuration: has("Slow") ? 800 : 200,
+        }}
         withHandle={has("Handle")}
         dragHandlePosition={has("Handle inside") ? "inside" : "outside"}
         size={has("Fit the content") ? "auto" : "md"}

@@ -1,6 +1,6 @@
 # Drawer
 
-A user opens the `Places` Drawer at the left, the right, the top or the bottom of the page. A finger or the mouse pulls it back to that side to close it, and the app's own record follows. Switches of the section turn the pull off, show the bar that pulls it, fit it to its content, keep it away from the sides, fill the page, and put a long list in it.
+A user opens the `Places` Drawer at the left, the right, the top or the bottom of the page. A finger or the mouse pulls it back to that side to close it, and the app's own record follows. Switches of the section turn the pull off, show the bar that pulls it, fit it to its content, keep it away from the sides, fill the page, keep it open on Escape, put a long list or a scroll area in it, and slow its movement.
 
 ## Sub-features
 
@@ -33,4 +33,4 @@ Preconditions:
 
 - The tests pull with the mouse. A finger adds the browser's own scrolling, which no test here drives.
 - A pull that is let go while the mouse still moves is a flick, and closes the Drawer however short it is. `pullTo` holds still before it lets go.
-- The switches `Handle`, `Handle inside`, `Fit the content`, `Away from the sides`, `Whole page` and `Whole page on a phone` have no test here. The function spec of `Drawer` in `packages/core/spec/Drawer.ts` holds what they set.
+- The switches `Handle`, `Handle inside`, `Fit the content`, `Away from the sides`, `Whole page`, `Whole page on a phone`, `Escape closes`, `Scroll area` and `Slow` have no test here. The function spec of `Drawer` in `packages/core/spec/Drawer.ts` holds what they set.

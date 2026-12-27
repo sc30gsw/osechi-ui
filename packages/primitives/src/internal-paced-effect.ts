@@ -8,8 +8,9 @@ export function createPacedEffect<T>(
   effect: PacedEffect<T>,
   startsOverWith: Accessor<unknown> = () => undefined,
 ): void {
-  const held = createMemo(() => ({ value: source() }), {
-    equals: (left, right) => Object.is(left.value, right.value),
+  const held = createMemo<{ readonly value: T }>((before) => {
+    const value = source();
+    return before !== undefined && Object.is(before.value, value) ? before : { value };
   });
   const last: { cleanUp: (() => void) | undefined } = { cleanUp: undefined };
   const cleanUp = () => {

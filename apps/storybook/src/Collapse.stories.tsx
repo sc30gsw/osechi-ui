@@ -144,3 +144,40 @@ export const EveryKeepMountedMode: Story = {
   ...everyKeepMountedMode,
   play: everyKeepMountedMode.play,
 };
+
+export const OneInsideAnother: Story = {
+  args: { expanded: false, transitionDuration: 50 },
+  render: (args) => {
+    const [outer, setOuter] = createSignal(false);
+    const [inner, setInner] = createSignal(false);
+    return (
+      <>
+        <Button onClick={() => setOuter((shown) => !shown)}>Order details</Button>
+        <Collapse {...args} expanded={outer()} data-testid="outer">
+          <p>Two boxes, sent on Monday</p>
+          <Button variant="outline" onClick={() => setInner((shown) => !shown)}>
+            Ship to
+          </Button>
+          <Collapse {...args} expanded={inner()}>
+            <p>3-4-1 Marunouchi, Tokyo</p>
+          </Collapse>
+        </Collapse>
+      </>
+    );
+  },
+  play: async ({ canvas }) => {
+    const address = canvas.getByText("3-4-1 Marunouchi, Tokyo");
+    const outer = canvas.getByTestId("outer");
+    const press = (name: string) => userEvent.click(canvas.getByRole("button", { name }));
+    await press("Order details");
+    await waitFor(() => expect(canvas.getByText("Two boxes, sent on Monday")).toBeVisible());
+    await expect(address).not.toBeVisible();
+    await waitFor(() => expect(outer.style.height).toBe(""));
+    const before = outer.offsetHeight;
+    await press("Ship to");
+    await waitFor(() => expect(address).toBeVisible());
+    await waitFor(() => expect(outer.offsetHeight).toBeGreaterThan(before));
+    await press("Order details");
+    await waitFor(() => expect(address).not.toBeVisible());
+  },
+};

@@ -1,4 +1,12 @@
-import { Button, IconButton, type IconButtonProps, Input } from "@osechi/core";
+import {
+  Button,
+  createTheme,
+  Group,
+  IconButton,
+  type IconButtonProps,
+  Input,
+  OsechiProvider,
+} from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, spyOn, userEvent } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
@@ -221,5 +229,57 @@ export const WhiteText: Story = {
     await expect(getComputedStyle(canvas.getByRole("button", { name: "Favorite" })).color).toBe(
       white,
     );
+  },
+};
+
+const ownLooks = createTheme({
+  components: {
+    IconButton: IconButton.extend({
+      vars: (_theme, { mod, size }) => ({
+        root: {
+          ...(mod === "danger" && {
+            "--ai-bg": "rgb(140, 30, 30)",
+            "--ai-hover": "rgb(160, 40, 40)",
+            "--ai-color": "rgb(255, 240, 240)",
+          }),
+          ...(size === "xxl" && {
+            "--ai-size": "4rem",
+          }),
+        },
+      }),
+    }),
+  },
+});
+
+export const OwnLookAndSizeFromTheTheme: Story = {
+  render: (args) => (
+    <OsechiProvider theme={ownLooks} withCssVariables={false}>
+      <Group>
+        <IconButton {...args} aria-label="Keep">
+          ✕
+        </IconButton>
+        <IconButton {...args} mod="danger" aria-label="Delete">
+          ✕
+        </IconButton>
+        <IconButton {...args} size="xxl" aria-label="Pay">
+          ✕
+        </IconButton>
+      </Group>
+    </OsechiProvider>
+  ),
+  play: async ({ canvas }) => {
+    const looksOf = (name: string) => {
+      const { backgroundColor, color, height } = getComputedStyle(
+        canvas.getByRole("button", { name }),
+      );
+      return { backgroundColor, color, height };
+    };
+    const kept = looksOf("Keep");
+    await expect(looksOf("Delete")).toEqual({
+      backgroundColor: "rgb(140, 30, 30)",
+      color: "rgb(255, 240, 240)",
+      height: kept.height,
+    });
+    await expect(looksOf("Pay")).toEqual({ ...kept, height: "64px" });
   },
 };

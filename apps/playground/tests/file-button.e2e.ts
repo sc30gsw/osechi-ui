@@ -1,6 +1,7 @@
 import { Buffer } from "node:buffer";
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
+import type { FileChooser, Page } from "playwright";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
@@ -14,6 +15,12 @@ const photo = (file: string) => ({
   buffer: Buffer.from(file),
 });
 
+function opened(page: Page): FileChooser[] {
+  const dialogs: FileChooser[] = [];
+  page.on("filechooser", (dialog) => dialogs.push(dialog));
+  return dialogs;
+}
+
 describe("FileButton in a freshly hydrated page", () => {
   test("a click opens the browser's file dialog, the names of the photos picked show, the form sends them, and Remove lets the same photo count again", async ({
     browser,
@@ -26,10 +33,13 @@ describe("FileButton in a freshly hydrated page", () => {
       section.getByRole("button", { name: label, exact: true }).click();
     const upload = section.getByRole("button", { name: "Upload a photo of your box", exact: true });
     const shown = () => section.getByRole("status").textContent();
+    const dialogs = opened(page);
     const dialogOf = async () => {
-      const opened = page.waitForEvent("filechooser");
       await upload.click();
-      return opened;
+      await expect.poll(() => dialogs.length).toBe(1);
+      const [dialog] = dialogs.splice(0);
+      if (dialog === undefined) throw new Error("The click opened no file dialog.");
+      return dialog;
     };
 
     expect(await shown()).toBe("No photo yet");

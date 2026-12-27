@@ -8,6 +8,7 @@ A provider's theme gives the Buttons under it a default `variant` and `size` and
 - `theme-caller-wins` keeps the `variant` and `size` a Button gives itself over the theme's.
 - `theme-with-props` renders the `withProps` link as an `<a>` with its `href`, the declared height of the size `withProps` fixes over the theme's, and the theme's `variant`.
 - `theme-change-keeps-children` moves every Button that takes the theme's `variant` to the new default when the theme changes, and keeps the text and focus of a text input under the same provider.
+- `theme-styles` gives a Button the colour in the theme's `styles`, and a Button with its own `c` keeps that.
 
 ## How to get to it (user POV)
 
@@ -22,6 +23,7 @@ Preconditions:
 
 - **Defaults, own props and withProps.** Read the section with scripts off and on. `apps/playground/tests/theme-defaults.test.ts` drives "a Button given nothing takes the provider's default variant, size and root class, one given its own keeps them, and the withProps link renders an <a> with its href and the declared height of its own size over the theme's".
 - **Theme change.** Type in the field and press the switch twice. `apps/playground/tests/theme-defaults.e2e.ts` drives "typing in the field and pressing the switch moves the Buttons that take the theme's variant to its new default, keeps the field's text and focus, the variant a Button gives itself, and the withProps link an <a> with its href and the declared height of its own size".
+- **The theme's styles.** The same file drives "a Button takes the colour of the theme's styles, and the c of one Button wins over it".
 
 ## Gotchas
 

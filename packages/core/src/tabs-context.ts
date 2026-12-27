@@ -1,7 +1,8 @@
-import { createContext, useContext } from "solid-js";
+import { createContext } from "solid-js";
 import type { Behaviour, tabs } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import type { Carrier } from "#/src/carried-styling.ts";
+import { requiredContext } from "#/src/parent-context.ts";
 import type { SteppedList } from "#/src/step-over-disabled.ts";
 
 export type TabsOrientation = "horizontal" | "vertical";
@@ -100,8 +101,4 @@ type TabsContextValue = {
 
 export const TabsContext = createContext<TabsContextValue | null>(null);
 
-export function useTabs(part: string): TabsContextValue {
-  const context = useContext(TabsContext);
-  if (context === null) throw new Error(`${part} must be rendered inside Tabs.`);
-  return context;
-}
+export const useTabs = requiredContext(TabsContext, "Tabs");

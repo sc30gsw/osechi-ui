@@ -76,8 +76,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/primitives/src/create-scroller.ts",
-          replace: 'take("expired")',
-          with: "undefined",
+          replace: 'setTimeout(() => take("expired"), 0)',
+          with: "setTimeout(() => undefined, 0)",
         },
       ],
       steps: [scrollerPageRun],
@@ -88,8 +88,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/primitives/src/create-scroller.ts",
-          replace: '["keydown", "mousedown"]',
-          with: '["mousedown"]',
+          replace: '    if (held.state.swallowing) take("expired");\n',
+          with: "",
         },
       ],
       steps: [scrollerPageRun],

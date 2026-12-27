@@ -34,7 +34,7 @@ node scripts/run-skill-checks.ts verify-formal-scroll-to
 ## What holds
 
 - Only a press while `draggable` starts a drag, and only the release of a drag that moved far arms the swallow. A dropped drag does not.
-- The swallow ends with the task of the release or at the next key or mouse button that goes down, and only then. So no press loses its click.
+- The swallow ends with the task of the release or at the next key or mouse button that goes down, and only then. So a press after the release does not lose its click to the drag before it.
 - `onScrollFinish` runs only with the scroll at its target.
 - `onScrollCancel` runs only for a scroll the user stopped, at the frame after.
 - A scroll that is not `cancelable` is not stopped.

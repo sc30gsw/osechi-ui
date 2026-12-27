@@ -116,6 +116,6 @@ theSwallowEndsWithTheTaskOfTheReleaseOrTheNextPress ==
   [][(swallowing /\ ~swallowing') =>
        (releaseTaskEnds \/ press \/ pressOther \/ pressKey)]_vars
 
-aClickAfterAPressReaches ==
+aPressEndsTheSwallow ==
   [][(press \/ pressOther \/ pressKey) => ~swallowing']_vars
 ====

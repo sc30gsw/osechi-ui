@@ -492,7 +492,7 @@ export const createScrollerSpec: PrimitiveSpec = {
     },
     {
       id: "createScroller.drag.a-later-click-goes-through",
-      says: "lets a key open a card after a drag that no click ended: one let go of outside, or one of a button that clicks nothing",
+      says: "lets code and a key open a card after a drag that no click ended: one let go of outside, or one of a button that clicks nothing",
       status: "holds",
       env: "browser",
       check: async (env) => {
@@ -503,9 +503,11 @@ export const createScrollerSpec: PrimitiveSpec = {
           mouse(link, "mousedown", 100);
           mouse(link, "mousemove", 50);
           mouse(inside ? element : document.body, "mouseup", 50);
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          link.click();
           link.focus();
           await env.keyboard("{Enter}");
-          expect(clicks.length).toBe(1);
+          expect(clicks.length).toBe(2);
         }
       },
     },

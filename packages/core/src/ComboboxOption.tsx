@@ -34,7 +34,7 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
     cursor: {
-      default: "pointer",
+      default: tokens["--osechi-cursor-type"],
       "[data-combobox-disabled]": "not-allowed",
     },
     display: "flex",

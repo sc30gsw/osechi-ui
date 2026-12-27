@@ -44,7 +44,7 @@ export type FormatPart = { token: Token } | { literal: string };
 export function partsOf(format: string): readonly FormatPart[] {
   const pattern = new RegExp(`\\[([^\\]]+)\\]|(${tokens.join("|")})|[^]`, "gu");
   return Array.from(format.matchAll(pattern), ([text, escaped]) => {
-    const token = escaped === undefined ? tokens.find((known) => known === text) : undefined;
+    const token = tokens.find((known) => known === text);
     return token === undefined ? { literal: escaped ?? text } : { token };
   });
 }

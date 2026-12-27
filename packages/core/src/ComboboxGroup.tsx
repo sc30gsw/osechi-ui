@@ -26,7 +26,7 @@ const styles = stylex.create({
   label: {
     color: tokens["--osechi-color-muted"],
     fontSize: `calc(var(--combobox-option-fz, ${tokens["--osechi-font-size-sm"]}) * 6 / 7)`,
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     padding: "var(--combobox-option-padding, 0.375rem 0.625rem)",
   },
 });

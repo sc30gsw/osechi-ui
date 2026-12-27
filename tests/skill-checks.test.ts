@@ -133,6 +133,13 @@ test(
               run: { tool: "e2e", files: ["apps/playground/tests/a.e2e.ts"] },
               expect: { fail: [{ file: "apps/playground/tests/a.e2e.ts", test: "e2e" }] },
             },
+            {
+              run: { tool: "vitest", files: ["packages/core/tests/a.test.ts"] },
+              expect: {
+                fail: [{ file: "packages/core/tests/a.test.ts", test: "a" }],
+                othersPass: true,
+              },
+            },
           ],
         },
       ],
@@ -164,6 +171,7 @@ test(
       expect.stringContaining(
         "failure in `apps/playground/tests/a.e2e.ts` names no law: give `test`",
       ),
+      expect.stringContaining("othersPass judges the run's files that no failure names"),
     ]);
   },
 );
@@ -272,6 +280,18 @@ test(
       ),
     ).toEqual([
       "The run failed in its collection, which never counts as a holding result.\nWhat its files threw:\n  packages/core/tests/b.test.ts: Counterexample: [1]",
+    ]);
+    expect(
+      verdictOf(
+        { pass: [] },
+        {
+          end: { kind: "exited", code: 1 },
+          output: "An error outside every test: the browser went away",
+          tests: [{ ...collection, messages: [] }],
+        },
+      ),
+    ).toEqual([
+      "The run failed in its collection, which never counts as a holding result.\nThe end of its output:\n  An error outside every test: the browser went away",
     ]);
     expect(
       verdictOf(

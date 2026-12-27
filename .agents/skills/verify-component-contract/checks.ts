@@ -21,6 +21,12 @@ const componentTests = [
   "packages/core/tests/ui-sdk-strict.test.tsx",
 ];
 
+const boxLawFiles = [
+  "packages/core/tests/box.test.tsx",
+  "packages/core/tests/colors.test.tsx",
+  "packages/core/tests/component-contract.test.tsx",
+];
+
 export default skillChecks({
   run: [{ tool: "vitest", files: componentTests, seed: -413326733 }],
   breaks: [
@@ -36,15 +42,18 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: componentTests, seed: -413326733 },
+          run: { tool: "vitest", files: boxLawFiles, seed: -413326733 },
           expect: {
             fail: [
               { file: "packages/core/tests/component-contract.test.tsx", test: "Box starts its root with exactly the classes of its compiled root styles" },
               { file: "packages/core/tests/box.test.tsx", test: "Box: a responsive value sets its base and each breakpoint it names" },
               { file: "packages/core/tests/colors.test.tsx", test: "the colour style props resolve a palette, its shade and the primary the way color does" },
             ],
-            othersPass: true,
           },
+        },
+        {
+          run: { tool: "vitest", files: componentTests.filter((file) => !boxLawFiles.includes(file)), seed: -413326733 },
+          expect: { pass: [{ file: "packages/core/tests/headless.test.tsx", test: "bindSlot reaches the consumer's and the component's handlers with an event whose default is already prevented" }] },
         },
       ],
     },
@@ -72,7 +81,6 @@ export default skillChecks({
                 test: "AccordionPanel with unstyled drops every class of its compiled styles",
               },
             ],
-            othersPass: true,
           },
         },
       ],
@@ -98,7 +106,6 @@ export default skillChecks({
                 test: "LoadingOverlay renders, under its fixture, the root on one element",
               },
             ],
-            othersPass: true,
           },
         },
       ],
@@ -143,8 +150,8 @@ export default skillChecks({
         {
           file: "packages/core/src/parts.ts",
           replace:
-            "carriedStableClass(options?.carried, name),\n                  consumerClasses(styling, name),",
-          with: "carriedStableClass(options?.carried, name),\n                  themeClasses(styling, name),\n                  consumerClasses(styling, name),",
+            "consumerClasses(styling, name),",
+          with: "themeClasses(styling, name), consumerClasses(styling, name),",
         },
         {
           file: "packages/core/src/parts.ts",

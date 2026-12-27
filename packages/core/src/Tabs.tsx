@@ -68,7 +68,7 @@ export type TabsProps = ElementProps<
     variant?: TabsVariant;
     /** The side of its panels a vertical list sits on. */
     placement?: TabsPlacement;
-    /** A horizontal list draws its line and its selected tab's edge above the tabs. */
+    /** A horizontal list of the `default` variant draws its line, and that of the selected tab, above the tabs. */
     inverted?: boolean;
     /** The selected tab's line, or its pill. */
     color?: OsechiColor;

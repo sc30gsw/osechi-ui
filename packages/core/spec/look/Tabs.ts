@@ -38,7 +38,7 @@ const unstyledRoundedPills = tabs({ root: { ...unstyledRoot, radius: 8 }, indica
 const roundedPills = tabs({ root: { variant: "pills", radius: 8 } });
 const memberRadius = tabs({
   root: { variant: "pills" },
-  firstTab: { style: { "--tabs-radius": "0.125rem" } },
+  firstTab: { variant: "outline", style: { "--tabs-radius": "0.125rem" } },
 });
 const unstyledParts = tabs({
   root: { variant: "pills" },

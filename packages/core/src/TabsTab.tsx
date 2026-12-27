@@ -177,7 +177,9 @@ export function TabsTab(rawProps: TabsTabProps) {
   const selected = () => tabs.selected() === value();
   const indicated = () => tabs.indicated() && !ownVariant();
   const selectedTab = createMemo(() =>
-    selected() ? { drawsOwnMark: ownVariant(), color: props.color } : undefined,
+    selected()
+      ? { drawsOwnMark: ownVariant(), unstyled: props.unstyled, color: props.color }
+      : undefined,
   );
   onSettled(() => tabs.registerTab(selectedTab));
   let pressLandedInside = false;

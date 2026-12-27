@@ -49,7 +49,11 @@ export function memberLook(look: TabsLook, variant: TabsVariant = look.variant) 
 
 export type TabsMarkSource = { readonly drawnBy: "app" | "list" };
 
-export type TabsSelectedTab = { readonly drawsOwnMark: boolean; readonly color: unknown };
+export type TabsSelectedTab = {
+  readonly drawsOwnMark: boolean;
+  readonly unstyled: boolean | undefined;
+  readonly color: unknown;
+};
 
 type TabsContextValue = {
   behaviour: Behaviour<typeof tabs>;

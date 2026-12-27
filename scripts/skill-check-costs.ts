@@ -69,7 +69,7 @@ export function tasksOfShard<T extends { readonly order: number; readonly cost: 
   return tasks.filter((task) => owner.get(task) === index);
 }
 
-export type PlannedCheck = { readonly skill: string; readonly checks: SkillChecks };
+export type SkillJob = { readonly skill: string; readonly checks: SkillChecks };
 
 export type SkillPlan = {
   readonly skill: string;
@@ -77,7 +77,7 @@ export type SkillPlan = {
   readonly needs: readonly string[];
 };
 
-export function plansOf(skills: readonly PlannedCheck[], besideTests: boolean): SkillPlan[] {
+export function plansOf(skills: readonly SkillJob[], besideTests: boolean): SkillPlan[] {
   const holders: { readonly run: Run; readonly skill: string }[] = [];
   return [...skills]
     .sort((left, right) => left.skill.localeCompare(right.skill))

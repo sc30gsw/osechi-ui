@@ -100,6 +100,7 @@ test(
       count: "${{ steps.plan.outputs.count }}",
       planned: "${{ steps.plan.outputs.planned }}",
       sha: "${{ steps.sha.outputs.sha }}",
+      attempt: "${{ github.run_attempt }}",
     });
     expect(plan?.steps).toEqual([
       checkout,
@@ -185,7 +186,7 @@ test(
     expect(upload).toEqual({
       uses: "actions/upload-artifact@v7",
       with: {
-        name: "receipt-${{ needs.plan.outputs.sha }}-${{ matrix.skill }}-${{ matrix.shard }}",
+        name: "receipt-${{ needs.plan.outputs.attempt }}-${{ matrix.skill }}-${{ matrix.shard }}",
         path: "receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt",
         "if-no-files-found": "error",
         "retention-days": 14,
@@ -196,7 +197,7 @@ test(
 );
 
 test(
-  "the receipts job runs once every leg has ended, a failed one among them, and merges the lines of the legs that passed at the planned commit",
+  "the receipts job runs once every leg has ended, a failed one among them, and merges the lines of the legs of its own plan that passed",
   { tags: ["rule:job-daily-skill-checks"] },
   () => {
     const receipts = workflow.jobs?.receipts;
@@ -209,7 +210,7 @@ test(
       {
         uses: "actions/download-artifact@v8",
         with: {
-          pattern: "receipt-${{ needs.plan.outputs.sha }}-*",
+          pattern: "receipt-${{ needs.plan.outputs.attempt }}-*",
           path: "receipts",
           "merge-multiple": true,
         },

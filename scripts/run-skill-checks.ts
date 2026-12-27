@@ -30,7 +30,13 @@ import {
   type Run,
   type SkillChecks,
 } from "#/scripts/skill-checks.ts";
-import { plansOf, tasksOfShard, type Shard, type SkillPlan } from "#/scripts/skill-check-costs.ts";
+import {
+  plansOf,
+  tasksOfShard,
+  type Shard,
+  type SkillJob,
+  type SkillPlan,
+} from "#/scripts/skill-check-costs.ts";
 import { type Receipt, receiptLineOf, shardReceiptLineOf } from "#/scripts/skill-receipt.ts";
 import {
   checkSkillNames,
@@ -163,11 +169,6 @@ async function runBreak(
     restoreEditedFiles(originals);
   }
 }
-
-export type SkillJob = {
-  readonly skill: string;
-  readonly checks: SkillChecks;
-};
 
 export type RunSkillsOptions = {
   readonly repoRoot: string;

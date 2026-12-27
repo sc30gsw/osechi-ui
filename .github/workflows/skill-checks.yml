@@ -42,6 +42,7 @@ jobs:
       count: ${{ steps.plan.outputs.count }}
       planned: ${{ steps.plan.outputs.planned }}
       sha: ${{ steps.sha.outputs.sha }}
+      attempt: ${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -109,7 +110,7 @@ jobs:
       - run: "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt"
       - uses: actions/upload-artifact@v7
         with:
-          name: receipt-${{ needs.plan.outputs.sha }}-${{ matrix.skill }}-${{ matrix.shard }}
+          name: receipt-${{ needs.plan.outputs.attempt }}-${{ matrix.skill }}-${{ matrix.shard }}
           path: receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt
           if-no-files-found: error
           retention-days: 14
@@ -130,7 +131,7 @@ jobs:
           cache: true
       - uses: actions/download-artifact@v8
         with:
-          pattern: receipt-${{ needs.plan.outputs.sha }}-*
+          pattern: receipt-${{ needs.plan.outputs.attempt }}-*
           path: receipts
           merge-multiple: true
       - shell: bash

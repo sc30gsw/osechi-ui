@@ -98,9 +98,13 @@ const styles = stylex.create({
   },
   closeButton: {
     backgroundColor: {
-      default: "inherit",
-      ":hover": { default: null, "@media (hover: hover)": variantColors.hover },
-      ":active": variantColors.hover,
+      default: null,
+      [overCloseButtonColor]: "inherit",
+      '[data-variant="transparent"]:hover': {
+        default: null,
+        "@media (hover: hover)": variantColors.hover,
+      },
+      '[data-variant="transparent"]:active': variantColors.hover,
     },
     color: {
       default: null,

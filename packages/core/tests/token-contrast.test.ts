@@ -416,9 +416,6 @@ function isInherit(value: ts.Expression | undefined): boolean {
   return value !== undefined && ts.isStringLiteral(value) && value.text === "inherit";
 }
 
-const inheritsWhereUnset = (property: string, values: Conditional): boolean =>
-  property === "color" && [...values.values()].every((value) => isNull(value) || isInherit(value));
-
 function side(
   property: string,
   values: Conditional,
@@ -431,9 +428,7 @@ function side(
     property,
     slot: slotReferencedBy(resolved),
     shade: shadeReferencedBy(resolved),
-    token: inheritsWhereUnset(property, values)
-      ? "--osechi-color-text"
-      : tokenReferencedBy(resolved, property),
+    token: tokenReferencedBy(resolved, property),
     transparent:
       resolved !== undefined && ts.isStringLiteral(resolved) && resolved.text === "transparent",
     written:
@@ -604,6 +599,28 @@ function orThePage(background: Side): Side {
   return isTransparent(background) ? thePage : background;
 }
 
+function variantFixedOn(source: ts.SourceFile, part: string): string | undefined {
+  const fixed = descendants(source)
+    .filter(ts.isJsxAttributes)
+    .filter(({ properties }) =>
+      properties.some(
+        (given) =>
+          ts.isJsxSpreadAttribute(given) && given.expression.getText() === `part("${part}")`,
+      ),
+    )
+    .flatMap(({ properties }) => properties.filter(ts.isJsxAttribute))
+    .find(({ name }) => name.getText() === "variant")?.initializer;
+  return fixed && ts.isStringLiteral(fixed) ? fixed.text : undefined;
+}
+
+function underItsFixedVariant(values: Conditional, variant: string | undefined): Conditional {
+  if (variant === undefined) return values;
+  const always = `[${variantAttribute}="${variant}"]`;
+  return new Map(
+    [...values].map(([condition, value]) => [condition.replace(always, "") || "default", value]),
+  );
+}
+
 const pickedInTheBrowser = (file: string, { written }: Side) =>
   file === "packages/core/src/Mark.tsx" && written === `"var(--mark-text)"`;
 
@@ -616,14 +633,18 @@ function pairingsIn(
   const taken = variantsTakenIn(source);
   const root = blocks.find(({ name }) => name === "root");
   return blocks.flatMap(({ name, properties: written }) => {
-    const properties = written.has("backgroundColor")
-      ? new Map(
-          [...written].map(([property, values]) => [
-            property,
-            name === "root" ? values : withInherited(values, root?.properties.get(property)),
-          ]),
-        )
-      : written;
+    const variant = variantFixedOn(source, name);
+    const properties = new Map(
+      [...written].map(([property, given]) => {
+        const values = underItsFixedVariant(given, variant);
+        return [
+          property,
+          name === "root" || !written.has("backgroundColor")
+            ? values
+            : withInherited(values, root?.properties.get(property)),
+        ];
+      }),
+    );
     const over = graphicsOverAPart.filter(
       (graphic) => graphic.component === component && graphic.name === name,
     );
@@ -827,8 +848,8 @@ test(
 const text = 'tokens["--osechi-color-text"]';
 const body = 'tokens["--osechi-color-body"]';
 
-function violationsOf(styles: string, part = ""): string[] {
-  const source = `const styles = stylex.create({ root: { ${styles} }, part: { ${part} } });\n`;
+function violationsOf(styles: string, part = "", jsx = ""): string[] {
+  const source = `const styles = stylex.create({ root: { ${styles} }, part: { ${part} } });\n${jsx}`;
   return pairingsIn("Broken.tsx", parseText(source, ".tsx")).flatMap(measured);
 }
 
@@ -885,17 +906,17 @@ test("each graphic the contrast check compares with the part under it names that
   expect(unknown).toEqual([]);
 });
 
-test("the contrast check measures a colour null by default as inherited where every other one inherits", () => {
-  const inherits = `color: { default: null, "[data-x]": "inherit" }`;
-
-  expect(violationsOf(`${inherits}, backgroundColor: ${body}`)).toEqual([]);
-  expect(violationsOf(`${inherits}, backgroundColor: ${text}`)).toContainEqual(
-    expect.stringContaining("styles.root (default): color --osechi-color-text on"),
-  );
-});
-
 test("the contrast check leaves out a border colour null by default, which is the browser's", () => {
   expect(violationsOf(`borderColor: { default: null, "[data-x]": ${text} }`)).toEqual([]);
+});
+
+test("a condition on the variant that a part fixes on the component it draws holds in every variant of its own", () => {
+  const part = `color: { default: null, '[data-variant="transparent"]': ${text} }, backgroundColor: { default: null, '[data-variant="transparent"]': ${body}, '[data-variant="transparent"]:hover': ${text} }`;
+  const jsx = `const drawn = <CloseButton {...part("part")} variant="transparent" />;`;
+  expect(violationsOf("", part, jsx)).toEqual([
+    expect.stringContaining("styles.part (:hover): color --osechi-color-text on"),
+    expect.stringContaining("styles.part (:hover): color --osechi-color-text on"),
+  ]);
 });
 
 test("a part that inherits the root's background is measured on the variable the root writes it with", () => {

@@ -24,7 +24,10 @@ import { variantColors } from "#/src/variant-colors.stylex.ts";
 const styles = stylex.create({
   root: {
     "--badge-bd": variantBorder.plain,
-    "--badge-bg": variantColors.background,
+    "--badge-bg": {
+      default: variantColors.background,
+      '[data-variant="default"]': tokens["--osechi-color-default"],
+    },
     "--badge-color": variantColors.color,
     "--badge-dot-color": {
       default: null,

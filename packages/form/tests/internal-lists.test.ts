@@ -3,8 +3,10 @@ import { expect, test } from "vite-plus/test";
 import {
   changeListAt,
   followRows,
+  insertedRow,
   type ListOperation,
   moveListKeys,
+  slotsAfter,
 } from "#/src/internal-lists.ts";
 import { getPath } from "#/src/internal-paths.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
@@ -522,4 +524,25 @@ test("each list operation in range moves the keys of each item where the operati
       );
     }),
   );
+});
+
+test("a remove and a replace at the end of a list, where no item is, give the values they were given", () => {
+  const values = { items: ["a", "b"] };
+
+  expect(changeListAt("items", removeAt(2), values)).toBe(values);
+  expect(changeListAt("items", replaceAt(2, "c"), values)).toBe(values);
+});
+
+test("slotsAfter names where each item of the changed list came from, and nothing for a new one", () => {
+  expect(slotsAfter(insertAt(1), 2)).toStrictEqual([0, undefined, 1]);
+  expect(slotsAfter(removeAt(0), 2)).toStrictEqual([1]);
+  expect(slotsAfter(reorder(0, 1), 2)).toStrictEqual([1, 0]);
+  expect(slotsAfter(replaceAt(1, "c"), 2)).toStrictEqual([0, 1]);
+  expect(slotsAfter(removeAt(2), 2)).toStrictEqual([0, 1]);
+});
+
+test("insertedRow gives the path of an inserted row, and none for an operation that inserts no row", () => {
+  expect(insertedRow("items", insertAt(), 2)).toBe("items.2");
+  expect(insertedRow("items", removeAt(0), 2)).toBeUndefined();
+  expect(insertedRow("items", removeAt(2), 2)).toBeUndefined();
 });

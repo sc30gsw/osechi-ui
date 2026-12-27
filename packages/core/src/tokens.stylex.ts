@@ -14,6 +14,10 @@ export const tokens = stylex.defineVars({
   "--osechi-color-default": "light-dark(oklch(0.94 0.001 286.38), oklch(0.274 0.006 286.03))",
   "--osechi-color-default-hover":
     "light-dark(oklch(0.9108 0.0012 286.28), oklch(0.3027 0.0058 286.03))",
+  "--osechi-color-raised": "light-dark(oklch(1 0 0), oklch(0.274 0.006 286.03))",
+  "--osechi-color-raised-hover":
+    "light-dark(oklch(0.94 0.001 286.38), oklch(0.3027 0.0058 286.03))",
+  "--osechi-color-raised-shadow": "light-dark(oklch(0 0 0 / 0.12), oklch(0 0 0 / 0))",
   "--osechi-color-fill":
     "light-dark(oklch(0.2103 0.0059 285.89 / 0.045), oklch(0.9911 0 0 / 0.09))",
   "--osechi-color-segment": "light-dark(oklch(1 0 0), oklch(0.3964 0.01 285.93))",

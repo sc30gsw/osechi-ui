@@ -58,7 +58,7 @@ export const alertLook: LookSpec = [
         looks(
           alert({ variant: "default" }),
           "background-color",
-          mix(neutral, 96, neutralForeground, 4),
+          scheme === "light" ? neutral : mix(neutral, 96, neutralForeground, 4),
           undefined,
           { ...at("closeButton"), state },
         ),

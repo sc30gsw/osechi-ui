@@ -28,6 +28,7 @@ type Row = {
   readonly border?: string;
   readonly hover?: string;
   readonly hoverOpacity?: string;
+  readonly shadow?: string;
 };
 
 const variants = [
@@ -43,7 +44,20 @@ const variants = [
 
 type Variant = (typeof variants)[number];
 
-function rowsOf(tokens: Tokens): Record<Variant, Row> {
+const raised: Record<Scheme, Pick<Row, "background" | "hover" | "shadow">> = {
+  light: {
+    background: visualReference.light.surface,
+    hover: visualReference.light.neutral,
+    shadow:
+      "0 0 2px 0 oklch(0 0 0 / 0.12), 0 1px 2px 0 oklch(0 0 0 / 0.12), 0 2px 4px 0 oklch(0 0 0 / 0.12)",
+  },
+  dark: {
+    background: visualReference.dark.neutral,
+    hover: mix(visualReference.dark.neutral, 96, visualReference.dark.neutralForeground, 4),
+  },
+};
+
+function rowsOf(tokens: Tokens, scheme: Scheme): Record<Variant, Row> {
   const { defaultGradient } = functionalReference;
   return {
     filled: {
@@ -73,9 +87,8 @@ function rowsOf(tokens: Tokens): Record<Variant, Row> {
       hover: mix(tokens.accent, tokens.soft, "transparent"),
     },
     default: {
-      background: tokens.neutral,
+      ...raised[scheme],
       text: tokens.neutralForeground,
-      hover: mix(tokens.neutral, 96, tokens.neutralForeground, 4),
     },
     transparent: {
       background: "transparent",
@@ -143,7 +156,7 @@ function variantEntry(
 }
 
 function gridOf(member: Member, variant: Variant, scheme: Scheme): LookEntry[] {
-  const row = rowsOf(visualReference[scheme])[variant];
+  const row = rowsOf(visualReference[scheme], scheme)[variant];
   const at = (state: State, property: LookProperty, value: string | undefined, disabled = false) =>
     value === undefined
       ? []
@@ -151,6 +164,7 @@ function gridOf(member: Member, variant: Variant, scheme: Scheme): LookEntry[] {
   return [
     ...at("rest", "background-color", row.background),
     ...at("rest", "background-image", row.backgroundImage),
+    ...at("rest", "box-shadow", row.shadow),
     ...at("rest", "color", row.text),
     ...at("rest", "border-top-color", row.border),
     ...at("hover", "background-color", row.hover),

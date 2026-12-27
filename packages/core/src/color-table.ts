@@ -149,8 +149,8 @@ export type VariantRow = {
 };
 
 const neutral = {
-  "--osechic-variant-background": "--osechi-color-default",
-  "--osechic-variant-hover": "--osechi-color-default-hover",
+  "--osechic-variant-background": "--osechi-color-raised",
+  "--osechic-variant-hover": "--osechi-color-raised-hover",
   "--osechic-variant-color": "--osechi-color-text",
   "--osechic-variant-border": "transparent",
   "--osechic-variant-image": "none",

@@ -1,7 +1,7 @@
 import { type JSX, render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { afterEach, beforeAll, expect, onTestFinished, test } from "vite-plus/test";
-import { commands } from "vite-plus/test/browser";
+import { commands, page } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
@@ -9,7 +9,10 @@ const { Button, CloseButton, IconButton, LoadingOverlay, Skeleton } =
   (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(linkLibraryStylesheets);
-afterEach(() => commands.releasePress());
+afterEach(async () => {
+  await commands.releasePress();
+  await commands.takePointerAway();
+});
 
 function mounted(view: () => JSX.Element) {
   const host = document.createElement("div");
@@ -59,6 +62,199 @@ test.for(groups)("a pressed %s shrinks, and in a group it keeps its size", async
   await expect.poll(() => host.querySelector("#joined:active")).not.toBeNull();
   expect(lookOf(host, "#joined").transform).toBe("none");
 });
+
+async function lightnessIn(element: HTMLElement) {
+  const base64 = await page.screenshot({ element, base64: true, save: false });
+  const image = new Image();
+  image.src = `data:image/png;base64,${base64}`;
+  await image.decode();
+  const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
+  if (context === null) throw new Error("The browser gives no canvas to read the picture with.");
+  context.drawImage(image, 0, 0);
+  const scale = image.width / element.offsetWidth;
+  return (x: number, y: number) =>
+    context.getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data[0] ?? 0;
+}
+
+const onWhite = (dir: "ltr" | "rtl", view: () => JSX.Element) =>
+  mounted(() => (
+    <div
+      id="card"
+      dir={dir}
+      style={{ background: "white", padding: "20px", width: "fit-content", "line-height": 0 }}
+    >
+      {view()}
+    </div>
+  )).querySelector("#card") as HTMLElement;
+
+const margin = 20;
+const white = 255;
+const leastStepFromWhite = 12;
+
+test("in light mode a default Button is white, and its edge shows all the way round on a white card", async () => {
+  const card = onWhite("ltr", () => <Button variant="default" w={80} />);
+  const at = await lightnessIn(card);
+  const { width, height } = (card.firstElementChild as HTMLElement).getBoundingClientRect();
+  const darkestNear = (points: readonly (readonly [x: number, y: number])[]) =>
+    Math.min(...points.map(([x, y]) => at(x, y)));
+  const steps = [-1, 0, 1];
+
+  expect(at(margin + width / 4, margin + height / 2), "its face").toBe(white);
+  for (const [side, points] of Object.entries({
+    top: steps.map((step) => [margin + width / 2, margin + step] as const),
+    bottom: steps.map((step) => [margin + width / 2, margin + height + step] as const),
+    left: steps.map((step) => [margin + step, margin + height / 2] as const),
+    right: steps.map((step) => [margin + width + step, margin + height / 2] as const),
+  })) {
+    expect(white - darkestNear(points), side).toBeGreaterThanOrEqual(leastStepFromWhite);
+  }
+});
+
+const besideARaisedOne = {
+  default: { variant: "default" },
+  "disabled default": { variant: "default", disabled: true },
+  subtle: { variant: "subtle" },
+} as const;
+type JoinedProps = {
+  w: number;
+  h: number;
+  variant: "default" | "subtle";
+  disabled?: boolean;
+  unstyled?: boolean;
+  style?: JSX.CSSProperties;
+};
+const joinedFamilies = [
+  { name: "Button", Group: Button.Group, Member: (props: JoinedProps) => <Button {...props} /> },
+  {
+    name: "IconButton",
+    Group: IconButton.Group,
+    Member: (props: JoinedProps) => <IconButton aria-label="Star" {...props} />,
+  },
+];
+const joinedWays = joinedFamilies.flatMap((family) =>
+  Object.entries(besideARaisedOne).flatMap(([neighbour, props]) =>
+    (
+      [
+        ["ltr", "horizontal"],
+        ["rtl", "horizontal"],
+        ["ltr", "vertical"],
+      ] as const
+    ).map(([dir, orientation]) => ({ ...family, neighbour, props, dir, orientation })),
+  ),
+);
+
+test.for(joinedWays)(
+  "the shadow of a default $name in a $orientation $dir group stays off a $neighbour one before it, after it and at both sides",
+  async ({ Group, Member, props, dir, orientation }) => {
+    const side = 60.4;
+    const size = { w: side, h: side };
+    const raised = { variant: "default" } as const;
+
+    for (const members of [
+      [raised, props],
+      [props, raised],
+      [props, raised, props],
+    ]) {
+      const card = onWhite(dir, () => (
+        <Group orientation={orientation}>
+          {members.map((member) => (
+            <Member {...size} {...member} />
+          ))}
+        </Group>
+      ));
+      const at = await lightnessIn(card);
+      const seams = members.slice(1).map((_, index) => margin + (index + 1) * side - index);
+      const besideTheSeams = seams.flatMap((seam) =>
+        Array.from({ length: 13 }, (_, step) => seam - 6 + step),
+      );
+      const across = margin + side / 8;
+
+      expect(
+        besideTheSeams.map((along) =>
+          orientation === "horizontal" ? at(along, across) : at(across, along),
+        ),
+        members.map(({ variant }) => variant).join(", "),
+      ).toEqual(besideTheSeams.map(() => white));
+    }
+  },
+);
+
+const unbrokenWays = joinedFamilies.flatMap((family) =>
+  [
+    { side: 60, borderWidth: 1 },
+    { side: 60, borderWidth: 2 },
+    { side: 60, borderWidth: 3 },
+    { side: 60.3, borderWidth: 1 },
+    { side: 60.5, borderWidth: 1 },
+    { side: 60.7, borderWidth: 1 },
+  ].flatMap((sizes) =>
+    (
+      [
+        ["ltr", "horizontal"],
+        ["rtl", "horizontal"],
+        ["ltr", "vertical"],
+      ] as const
+    ).map(([dir, orientation]) => ({ ...family, ...sizes, dir, orientation })),
+  ),
+);
+
+test.for(unbrokenWays)(
+  "the shadow of a $orientation $dir group of default $name parts runs on unbroken where they join, each $side px long with borderWidth $borderWidth",
+  async ({ Group, Member, side, borderWidth, dir, orientation }) => {
+    const size = orientation === "horizontal" ? { w: side, h: 60 } : { w: 60, h: side };
+    const card = onWhite(dir, () => (
+      <Group orientation={orientation} borderWidth={borderWidth}>
+        {[0, 1, 2].map(() => (
+          <Member {...size} variant="default" />
+        ))}
+      </Group>
+    ));
+    const at = await lightnessIn(card);
+    const justOutside = margin + 60;
+    const shadowAt = (along: number) =>
+      orientation === "horizontal" ? at(along, justOutside) : at(justOutside, along);
+    const fromTheMiddleOfTheFirstToThatOfTheLast = Array.from(
+      { length: Math.floor(2 * (side - borderWidth)) },
+      (_, step) => margin + side / 2 + step,
+    );
+    const shades = fromTheMiddleOfTheFirstToThatOfTheLast.map(shadowAt);
+
+    expect(white - Math.max(...shades), "its lightest point").toBeGreaterThanOrEqual(
+      leastStepFromWhite,
+    );
+    expect(Math.max(...shades) - Math.min(...shades), "its spread").toBeLessThanOrEqual(
+      leastStepFromWhite / 2,
+    );
+  },
+);
+
+test.for(joinedFamilies)(
+  "a default $name in a group has no shadow when it is unstyled or when it turns the shadow colour off itself",
+  ({ Group, Member }) => {
+    const size = { w: 60, h: 60 };
+    const card = onWhite("ltr", () => (
+      <Group>
+        <Member {...size} variant="default" />
+        <Member {...size} variant="default" unstyled />
+        <Member
+          {...size}
+          variant="default"
+          style={{ "--osechi-color-raised-shadow": "transparent" }}
+        />
+      </Group>
+    ));
+    const [raised, unstyled, turnedOff] = Array.from(card.querySelectorAll("button"), (button) =>
+      getComputedStyle(button, "::after").boxShadow.replaceAll(
+        /rgba\(0, 0, 0, 0\)|transparent/g,
+        "no colour",
+      ),
+    );
+
+    expect(raised).toContain("0.12");
+    expect(unstyled).toBe("none");
+    expect(turnedOff?.match(/no colour/g)).toHaveLength(3);
+  },
+);
 
 test("a LoadingOverlay in a group covers it, and a Skeleton in a group hides the button in it", () => {
   const host = mounted(() => (

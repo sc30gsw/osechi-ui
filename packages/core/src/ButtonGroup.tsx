@@ -8,16 +8,35 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { raised } from "#/src/raised.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
+import { writingDirection } from "#/src/writing-direction.stylex.ts";
+
+const inAColumn = '[data-orientation="vertical"]';
+const fromTheRight = `:is(${writingDirection.rightToLeft}):not(${inAColumn})`;
 
 const styles = stylex.create({
   root: {
     "--button-border-width": "0.0625rem",
+    "--joined-shadow-between": {
+      default: raised.onlyAtTheTopAndBottom,
+      [inAColumn]: raised.onlyAtTheSides,
+    },
+    "--joined-shadow-first": {
+      default: raised.exceptAtTheRight,
+      [fromTheRight]: raised.exceptAtTheLeft,
+      [inAColumn]: raised.exceptAtTheBottom,
+    },
+    "--joined-shadow-last": {
+      default: raised.exceptAtTheLeft,
+      [fromTheRight]: raised.exceptAtTheRight,
+      [inAColumn]: raised.exceptAtTheTop,
+    },
     display: "inline-flex",
     flexDirection: {
       default: "row",
-      '[data-orientation="vertical"]': "column",
+      [inAColumn]: "column",
     },
   },
 });

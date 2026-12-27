@@ -17,10 +17,46 @@ const separator = {
   opacity: "0.15",
 };
 
+const joinedRaised = `${joinedParts}[data-variant="default"]:not(:only-child)`;
+
 export const joinedNeighbours: readonly ChildRule[] = [
   {
     path: [joinedParts],
     set: () => ({ position: "relative", transform: "none" }),
+  },
+  {
+    path: [joinedRaised],
+    set: () => ({ "box-shadow": "none" }),
+  },
+  {
+    path: [`${joinedRaised}::after`],
+    set: (own) => ({
+      content: '""',
+      position: "absolute",
+      inset: `calc(${own} * -1)`,
+      "border-radius": "inherit",
+      "box-shadow": "var(--joined-shadow)",
+      "clip-path": "var(--joined-shadow-between)",
+      "pointer-events": "none",
+    }),
+  },
+  {
+    path: [`${joinedRaised}:first-child::after`],
+    set: () => ({ "clip-path": "var(--joined-shadow-first)" }),
+  },
+  {
+    path: [`${joinedRaised}:last-child::after`],
+    set: () => ({ "clip-path": "var(--joined-shadow-last)" }),
+  },
+  {
+    when: '[data-orientation="horizontal"]',
+    path: [`${joinedRaised}:not(:last-child)::after`],
+    set: () => ({ "inset-inline-end": "0px" }),
+  },
+  {
+    when: '[data-orientation="vertical"]',
+    path: [`${joinedRaised}:not(:last-child)::after`],
+    set: () => ({ "inset-block-end": "0px" }),
   },
   {
     when: '[data-orientation="horizontal"]',

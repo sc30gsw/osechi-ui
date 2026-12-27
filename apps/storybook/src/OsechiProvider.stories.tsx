@@ -156,6 +156,7 @@ export const OwnSizeNames: Story = {
     theme: createTheme({
       spacing: { huge: "5rem" },
       fontSizes: { huge: "3rem" },
+      lineHeights: { huge: "1.2" },
       radius: { huge: "2rem" },
     }),
   },

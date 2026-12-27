@@ -24,28 +24,39 @@ function scaleToken(scale: Scale, size: string): `--osechi-${string}` {
   return `--osechi-${scale}-${size}`;
 }
 
-export function scaleDeclarationsOf(theme: OsechiTheme): string[] {
-  return Object.entries(theme).flatMap(([key, sizes]) => {
-    if (!isThemeKey(key) || !isRecord(sizes)) return [];
-    return Object.entries(sizes).flatMap(([size, value]) =>
-      sizeName.test(size) && isWritableValue(value)
-        ? [`${scaleToken(scaleOfThemeKey[key], size)}:${value};`]
+export function writableScalesOf(theme: OsechiTheme): Pick<OsechiTheme, ThemeKey> {
+  return Object.fromEntries(
+    Object.entries(theme).flatMap(([key, sizes]) =>
+      isThemeKey(key) && isRecord(sizes)
+        ? [[key, Object.fromEntries(Object.entries(sizes).filter(isWritableSize))]]
         : [],
-    );
-  });
+    ),
+  );
+}
+
+function isWritableSize([size, value]: readonly [string, unknown]): boolean {
+  return sizeName.test(size) && isWritableValue(value);
+}
+
+export function scaleDeclarationsOf(theme: OsechiTheme): string[] {
+  return Object.entries(writableScalesOf(theme)).flatMap(([key, sizes]) =>
+    isThemeKey(key)
+      ? Object.entries(sizes).map(
+          ([size, value]) => `${scaleToken(scaleOfThemeKey[key], size)}:${value};`,
+        )
+      : [],
+  );
 }
 
 function namesASizeOf(theme: OsechiTheme, scale: Scale, size: string): boolean {
   return Object.entries(scaleOfThemeKey).some(([key, each]) => {
     if (each !== scale || !isThemeKey(key)) return false;
     const sizes: unknown = theme[key];
-    return isRecord(sizes) && Object.hasOwn(sizes, size) && isWritableValue(sizes[size]);
+    return isRecord(sizes) && Object.hasOwn(sizes, size) && isWritableSize([size, sizes[size]]);
   });
 }
 
 export function tokenOf(scale: Scale, size: string, theme: OsechiTheme): string | undefined {
   const token = scaleToken(scale, size);
-  return Object.hasOwn(tokens, token) || (sizeName.test(size) && namesASizeOf(theme, scale, size))
-    ? token
-    : undefined;
+  return Object.hasOwn(tokens, token) || namesASizeOf(theme, scale, size) ? token : undefined;
 }

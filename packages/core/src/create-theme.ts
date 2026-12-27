@@ -31,8 +31,13 @@ import {
 import { type HeadingLevel, headingLevels } from "#/src/headings.ts";
 import type { FocusRing } from "#/src/interaction-classes.ts";
 import { fontSmoothing, fontSmoothingOfTheBrowser } from "#/src/font-smoothing.ts";
-import { scaleDeclarationsOf, scaleOfThemeKey, type ThemeKey } from "#/src/theme-scales.ts";
 import { isScale, scaleToken } from "#/src/scale.ts";
+import {
+  scaleDeclarationsOf,
+  scaleOfThemeKey,
+  type ThemeKey,
+  writableScalesOf,
+} from "#/src/theme-scales.ts";
 import type { TextWrap } from "#/src/text-wrap.ts";
 import { tokenDefaults } from "#/src/token-defaults.ts";
 import type { ElementValued } from "#/src/element-valued.ts";
@@ -197,7 +202,7 @@ type ThemeComponents = {
 
 /** @public */
 export type OsechiTheme = {
-  /** A length for each size of the scale, or for shadows a shadow. A name of the app's own, of letters, digits, `_` and `-`, adds a size: `spacing: { huge: "5rem" }` gives `p="huge"`. */
+  /** A length for each size of the scale, or for shadows a shadow. A name of the app's own, of letters, digits, `_` and `-`, adds a size: `spacing: { huge: "5rem" }` gives `p="huge"`. A `size` of `Text` and `List` names a font size and the line height of the same name, so give a name of your own in both. */
   [Key in ThemeKey]?: {
     [Size in ScaleKey<(typeof scaleOfThemeKey)[Key]>]?: string | null;
   } & Readonly<Record<string, string | null | undefined>>;
@@ -222,14 +227,14 @@ export type OsechiTheme = {
   focusClassName?: string | null;
   /** A class of the app's own for each `Button`, `IconButton`, `CloseButton`, `Toggle` and `Day`, in place of the movement a press gives it. The button holds it unless it is disabled, loading or static, so write its rules under `:active`. An empty string leaves the movement out and adds no class. */
   activeClassName?: string | null;
-  /** The font of the headings: `fontFamily` is the theme's `fontFamily` unless given. `fontWeight` is 600 and `textWrap` is `wrap`. `sizes` gives `h1` to `h6` a font size, over the same key of `fontSizes`, a line height, over the one of `lineHeights`, and a weight, over `fontWeight`. */
+  /** The font of the headings: `fontFamily` is the theme's `fontFamily` unless given, and an inner theme's `fontFamily` replaces the one of an outer theme's headings too. `fontWeight` is 600 and `textWrap` is `wrap`. `sizes` gives `h1` to `h6` a font size, over the same key of `fontSizes`, a line height, over the one of `lineHeights`, and a weight, over `fontWeight`. */
   headings?: {
     fontFamily?: string | null;
     fontWeight?: string | null;
     textWrap?: TextWrap | null;
     sizes?: { readonly [Key in HeadingLevel]?: HeadingStyle };
   };
-  /** Palettes that `color`, `primaryColor` and a gradient's stops name beside the library's, or in place of one of them: ten or more colours from shade 0 up, each past the tenth named as `brand.10` is, which the types take after a name of the app's own and not after a library palette's or `primary`, none of which names the palette's own tokens, or a `virtualColor` named after its key over two other palettes, each the library's or a list of colours of these `colors`. A name starts with a letter and holds only letters, digits, `_` and `-`; it is not `primary`, no CSS colour keyword other than a library palette's name, and none whose palette class is one the library uses, as `shade`, `custom` and `white-text` are; `OsechiPalettes` types it. An entry that is not such a palette writes nothing, and inside a provider given it, it hides a palette of the same name that an outer provider gives, so `color` reads that name as the primary. */
+  /** Palettes that `color`, `primaryColor` and a gradient's stops name beside the library's, or in place of one of them: ten or more colours from shade 0 up, each past the tenth named as `brand.10` is, none of which names the palette's own tokens, or a `virtualColor` named after its key over two other palettes, each the library's or a list of colours of these `colors`. A name starts with a letter and holds only letters, digits, `_` and `-`; it is not `primary`, no CSS colour keyword other than a library palette's name, and none whose palette class is one the library uses, as `shade`, `custom` and `white-text` are; `OsechiPalettes` types it. The types take a shade past the tenth after a name of the app's own, not after a library palette's or `primary`. An entry that is not such a palette writes nothing, and inside a provider given it, it hides a palette of the same name that an outer provider gives, so `color` reads that name as the primary. */
   colors?: Readonly<Record<string, OsechiColorsTuple | OsechiVirtualColor>> | null;
   /** `--osechi-color-white`: what `color="white"` paints, the text of `autoContrast={false}`, of a theme palette whose filled shade is a dark hex, `rgb()` or `hsl()` colour, and of a dark colour `getContrastColor` reads. The text a component paints on a shade given after a palette's name or on a CSS colour is pure white. The library reads it with `#fff` in its place, and the provider writes it only when it is given. */
   white?: string | null;
@@ -242,7 +247,7 @@ export type OsechiTheme = {
   primaryColor?: Exclude<Palette, typeof primaryName>;
   /** The shade a palette's `filled` variant paints and, one darker, hovers (shade 8 for 9): one for both schemes, or one for each. Shade 6 unless given. */
   primaryShade?: PrimaryShade | { light: PrimaryShade; dark: PrimaryShade };
-  /** The radius of a component that takes `radius` and is given none, in place of its own: a key of the `radius` scale, a number of pixels or any CSS length. */
+  /** The radius of a component that takes `radius` and is given none, in place of its own: a key of the `radius` scale, a number of pixels or any CSS length. An inner theme that gives the size of that name another radius changes the default with it. A size named `default` in `radius` is the default itself, over this. */
   defaultRadius?: ScaleValue<"radius"> | null;
   /** The `gradient` variant's colours and angle where a component is given no `gradient`. */
   defaultGradient?: OsechiGradient;
@@ -561,10 +566,10 @@ export function themeStyleSheet(
       [
         ...defaults.everyScheme,
         ...(rescales ? dependents(tokenDefaults.everyScheme, scaleToken) : []),
+        ...defaultRadiusDeclarationsOf(sized, merged),
         ...scaleDeclarationsOf(sized),
         ...tokenDeclarationsOf(sized),
         ...fontSmoothingDeclarationsOf(theme.fontSmoothing),
-        ...defaultRadiusDeclarationsOf(sized, merged),
         ...luminanceThresholdDeclarationsOf(theme),
       ],
     ],
@@ -614,6 +619,7 @@ function settled(theme: OsechiTheme): OsechiTheme {
   const ofTheHeadings = isWritableValue(headings?.fontFamily) ? headings.fontFamily : fontFamily;
   return {
     ...rest,
+    ...writableScalesOf(theme),
     ...(shadePairOf(primaryShade) === undefined ? {} : { primaryShade }),
     ...(isGiven(ofTheHeadings) ? { headings: { ...headings, fontFamily: ofTheHeadings } } : {}),
   };
@@ -626,15 +632,21 @@ export function mergeThemes(outer: OsechiTheme, given: OsechiTheme | undefined):
   for (const [key, value] of Object.entries(inner).filter(([, each]) => isGiven(each))) {
     const isKept = key === "other" ? (each: unknown) => each !== undefined : isGiven;
     const before = Object.hasOwn(outer, key) ? Reflect.get(outer, key) : undefined;
-    const given = isRecord(value)
+    const kept = isRecord(value)
       ? Object.fromEntries(Object.entries(value).filter(([, each]) => isKept(each)))
       : value;
     Reflect.defineProperty(merged, key, {
-      value: isRecord(before) && isRecord(given) ? { ...before, ...given } : given,
+      value: isRecord(before) && isRecord(kept) ? { ...before, ...kept } : kept,
       enumerable: true,
       writable: true,
       configurable: true,
     });
   }
-  return merged;
+  return isGiven(inner.primaryColor) && !namesPrimary(merged)
+    ? { ...merged, primaryColor: outer.primaryColor }
+    : merged;
+}
+
+function namesPrimary(theme: OsechiTheme): boolean {
+  return primaryPaletteOf(theme.primaryColor, isPaletteOf(theme)) !== undefined;
 }

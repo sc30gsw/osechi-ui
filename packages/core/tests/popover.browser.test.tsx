@@ -1,7 +1,7 @@
 import { createMemo, createSignal, createStore, Errored, flush, Loading } from "solid-js";
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import type { PopoverProps, TransitionName } from "#/src/index.ts";
+import type { ModalProps, PopoverProps, TransitionName } from "#/src/index.ts";
 import { ended, framesDrawn, heldPartway } from "#/tests/moments.ts";
 import { basic, library, listeners, logged, shown } from "#/tests/popover-pages.tsx";
 import {
@@ -988,3 +988,118 @@ for (const closes of [true, false]) {
     expect(log.said).toEqual(["change:false", "dismiss", "close", ...(closes ? ["modal"] : [])]);
   });
 }
+
+function inAnOpenedModal(
+  modal: Partial<ModalProps>,
+  popover: Partial<PopoverProps>,
+  onClose: () => void = () => {},
+) {
+  const [opened, setOpened] = createSignal(false);
+  const page = shown(() => (
+    <>
+      <button data-testid="opener" type="button" onClick={() => setOpened(true)}>
+        Open
+      </button>
+      <Modal
+        label="Modal"
+        overlayProps={{ "data-testid": "overlay" }}
+        {...modal}
+        opened={opened()}
+        onClose={() => {
+          onClose();
+          setOpened(false);
+        }}
+      >
+        <Popover {...popover}>
+          <Popover.Target>
+            <button data-testid="target" type="button">
+              Target
+            </button>
+          </Popover.Target>
+          <Popover.Dropdown data-testid="dropdown">
+            <input aria-label="Name" data-testid="input" />
+          </Popover.Dropdown>
+        </Popover>
+      </Modal>
+    </>
+  ));
+  return {
+    ...page,
+    showsDropdown: () =>
+      expect.poll(() => page.find("dropdown")?.matches(":popover-open")).toBe(true),
+    [Symbol.dispose]: page[Symbol.dispose],
+  };
+}
+
+test("a press on the overlay of a Modal gives focus back to what opened it, also from a Popover inside it", async () => {
+  using page = inAnOpenedModal({}, {});
+  await userEvent.click(page.get("opener"));
+  await userEvent.click(page.get("target"));
+  await page.showsDropdown();
+  page.get("input").focus();
+  await userEvent.click(page.get("overlay"), { position: { x: 5, y: 5 } });
+  await expect.poll(() => page.find("dropdown")).toBe(null);
+  await expect.poll(() => document.activeElement).toBe(page.get("opener"));
+});
+
+test("a Popover asks once for a press outside a Modal that leaves the page usable", async () => {
+  const log = logged();
+  using page = inAnOpenedModal(
+    { trapFocus: false, lockScroll: false, withOverlay: false },
+    { ...listeners(log), opened: true },
+  );
+  await userEvent.click(page.get("opener"));
+  await page.showsDropdown();
+  await userEvent.click(document.documentElement, { position: { x: 5, y: 400 } });
+  await framesDrawn();
+  expect(log.said).toEqual(["change:false", "dismiss"]);
+});
+
+test("a Modal is asked to close by a press on its overlay also when the Popover inside it throws", async () => {
+  const failed = new Error("dismiss");
+  const errors: unknown[] = [];
+  const caught = (event: ErrorEvent) => {
+    event.preventDefault();
+    errors.push(event.error);
+  };
+  window.addEventListener("error", caught);
+  onTestFinished(() => window.removeEventListener("error", caught));
+  const onClose = vi.fn();
+  using page = inAnOpenedModal(
+    {},
+    {
+      onDismiss: () => {
+        throw failed;
+      },
+    },
+    onClose,
+  );
+  await userEvent.click(page.get("opener"));
+  await userEvent.click(page.get("target"));
+  await page.showsDropdown();
+  await userEvent.click(page.get("overlay"), { position: { x: 5, y: 5 } });
+  await expect.poll(() => onClose.mock.calls.length).toBe(1);
+  expect(errors).toEqual([failed]);
+});
+
+test("a press on the overlay of a Modal in the dropdown of a Popover is outside both", async () => {
+  const log = logged();
+  using page = shown(() => (
+    <Popover defaultOpened {...listeners(log)}>
+      <Popover.Target>
+        <button type="button">Target</button>
+      </Popover.Target>
+      <Popover.Dropdown data-testid="dropdown">
+        <Modal
+          label="Modal"
+          opened
+          overlayProps={{ "data-testid": "overlay" }}
+          onClose={log.say("modal")}
+        />
+      </Popover.Dropdown>
+    </Popover>
+  ));
+  await expect.poll(() => page.find("overlay")?.checkVisibility()).toBe(true);
+  await userEvent.click(page.get("overlay"), { position: { x: 5, y: 5 } });
+  await expect.poll(() => log.said).toEqual(["change:false", "dismiss", "close", "modal"]);
+});

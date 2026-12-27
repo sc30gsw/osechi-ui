@@ -5,6 +5,7 @@ import {
   createMemo,
   createSignal,
   createUniqueId,
+  flush,
   merge,
   latest,
   onCleanup,
@@ -216,6 +217,9 @@ function isInAModalInside(dropdown: HTMLElement | undefined, target: EventTarget
   return modal !== null && dropdown !== undefined && !modal.contains(dropdown);
 }
 
+const isFocusLost = () =>
+  document.activeElement === null || document.activeElement === document.body;
+
 const closesAtOnce = (open: () => boolean) => () => latest(open) && open();
 
 export function createPopoverBase(props: PopoverInput): PopoverBase {
@@ -319,8 +323,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
   const pressedOutside = () => {
     if (!ask("outside-press") || !untrack(() => props.returnFocus)) return;
     setTimeout(() => {
-      const isLost = document.activeElement === null || document.activeElement === document.body;
-      if (isLost && !untrack(shown)) giveFocusBack();
+      if (isFocusLost() && !untrack(shown)) giveFocusBack();
     });
   };
   const outsideEventsAsked = () => [...(props.clickOutsideEvents ?? outsideEvents)];
@@ -341,7 +344,14 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
       return hearSwallowedPresses((press) => {
         const path = press.composedPath();
         const isInside = untrack(inside).some((node) => node !== undefined && path.includes(node));
-        if (!isInside) pressedOutside();
+        if (isInside) return;
+        const [target, dropdown] = untrack(inside);
+        const holdsFocus = () => dropdown?.contains(document.activeElement) === true;
+        const heldFocus = holdsFocus();
+        callEach([pressedOutside, flush]);
+        if (heldFocus && (holdsFocus() || isFocusLost()) && !untrack(shown)) {
+          target?.focus({ preventScroll: true });
+        }
       });
     },
   );

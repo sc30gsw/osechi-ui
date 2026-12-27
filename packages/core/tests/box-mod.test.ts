@@ -107,12 +107,12 @@ test("a size that holds a space and is not blank reads as a number, and one spli
   for (const size of [" md", "md ", "a b"]) {
     expect(boxAttributes({ size }, []), `size ${JSON.stringify(size)}`).toStrictEqual({});
   }
-  for (const size of ["a\tb", "a\nb", "   "]) {
+  for (const size of ["a\tb", "a\nb", "5\ta", "   "]) {
     expect(boxAttributes({ size }, []), `size ${JSON.stringify(size)}`).toStrictEqual({
       "data-size": size,
     });
   }
-  expect(boxAttributes({ size: "\t5\t" }, []), "size \\t5\\t").toStrictEqual({});
+  expect(boxAttributes({ size: "\t5\t\t6px\t" }, [])).toStrictEqual({});
 });
 
 test("mod writes over variant and size", () => {

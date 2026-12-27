@@ -82,10 +82,6 @@ function isColorsTuple(value: unknown): value is OsechiColorsTuple {
   );
 }
 
-function shadesOf(given: unknown): OsechiColorsTuple | undefined {
-  return isColorsTuple(given) ? given : undefined;
-}
-
 type PaletteRegistry = ReadonlyMap<string, ThemePalette>;
 
 const noPalettes: PaletteRegistry = new Map();
@@ -113,10 +109,9 @@ function parsedPalette(
       ? { kind: "virtual", light: given.light, dark: given.dark }
       : undefined;
   }
-  const tuple = shadesOf(given);
-  return tuple === undefined || namesItself(name, tuple)
-    ? undefined
-    : { kind: "shades", shades: tuple };
+  return isColorsTuple(given) && !namesItself(name, given)
+    ? { kind: "shades", shades: given }
+    : undefined;
 }
 
 function namesItself(name: string, given: readonly string[]): boolean {
@@ -129,9 +124,7 @@ function namesItself(name: string, given: readonly string[]): boolean {
 function parsePalettes(colors: Readonly<Record<string, unknown>>): PaletteRegistry {
   const entries = Object.entries(colors);
   const shadeNames = new Set(
-    entries.flatMap(([name, value]) =>
-      isPaletteName(name) && shadesOf(value) !== undefined ? [name] : [],
-    ),
+    entries.flatMap(([name, value]) => (isPaletteName(name) && isColorsTuple(value) ? [name] : [])),
   );
   return new Map(
     entries.flatMap(([name, value]) => {

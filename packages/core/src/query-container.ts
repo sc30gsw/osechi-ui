@@ -50,7 +50,7 @@ export type QueryContainer = {
 function widthOf(written: string): { amount: number; unit: ContainerWidthUnit } | undefined {
   const [, amount, given] = containerWidthPattern.exec(written) ?? [];
   const unit = containerWidthUnits.find((found) => found === given);
-  return amount === undefined || unit === undefined ? undefined : { amount: Number(amount), unit };
+  return unit === undefined ? undefined : { amount: Number(amount), unit };
 }
 
 export function isContainerWidth(written: string): written is ContainerWidth {
@@ -58,13 +58,11 @@ export function isContainerWidth(written: string): written is ContainerWidth {
 }
 
 export function containerWidthOf(breakpoint: Breakpoint): string {
-  const written = breakpointWidths[breakpoint];
-  const parsed = widthOf(written);
-  return parsed?.unit === "em" ? `${parsed.amount}rem` : written;
+  return breakpointWidths[breakpoint].replace("em", "rem");
 }
 
 export function containerKeysOf(value: unknown): [key: string, width: string][] {
-  if (value === undefined || value === null || typeof value !== "object") return [];
+  if (typeof value !== "object" || value === null) return [];
   return Object.keys(value).flatMap((key): [string, string][] => {
     if (isBreakpoint(key)) return [[key, containerWidthOf(key)]];
     return isContainerWidth(key) ? [[key, key]] : [];
@@ -96,27 +94,8 @@ function keyOf([name, slot]: Used): string {
   return `${name} ${slot}`;
 }
 
-function sameUsed(before: readonly Used[], after: readonly Used[]): boolean {
-  return (
-    before.length === after.length &&
-    before.every(([name, slot], index) => name === after[index]?.[0] && slot === after[index]?.[1])
-  );
-}
-
-function sameQueries(
-  before: ContainerQueries | undefined,
-  after: ContainerQueries | undefined,
-): boolean {
-  if (before === after) return true;
-  if (before === undefined || after === undefined) return false;
-  return (
-    before.scope === after.scope &&
-    before.widths.length === after.widths.length &&
-    before.widths.every(
-      ([key, width], index) =>
-        key === after.widths[index]?.[0] && width === after.widths[index]?.[1],
-    )
-  );
+function sameWritten(before: unknown, after: unknown): boolean {
+  return JSON.stringify(before) === JSON.stringify(after);
 }
 
 function uniqueUsed(used: readonly Used[]): Used[] {
@@ -144,12 +123,12 @@ function queriesOf(
           .toSorted(([, narrower], [, wider]) => pixelsOf(narrower) - pixelsOf(wider)),
       };
     },
-    { equals: sameQueries },
+    { equals: sameWritten },
   );
 }
 
 function placedOf(used: () => readonly Used[]): () => readonly Used[] {
-  return createMemo(() => uniqueUsed(used()), { equals: sameUsed });
+  return createMemo(() => uniqueUsed(used()), { equals: sameWritten });
 }
 
 function everyPairOf(

@@ -1,6 +1,6 @@
-import { createShownValue } from "@osechi/core/authoring";
 import { type Accessor, createSignal, untrack } from "solid-js";
 import { clampLevel, type Turn, turnedDate } from "#/src/internal-pages.ts";
+import { createStagedValue } from "#/src/internal-staged-value.ts";
 import { toDateString } from "#/src/to-date-string.ts";
 import type { CalendarLevel, DateStringValue, DateValue } from "#/src/types.ts";
 
@@ -62,25 +62,6 @@ export type CalendarController = {
   /** `Calendar` calls it with its settings once it is on the page, and what it returns when it leaves. An app does not. */
   readonly registerCalendar: (calendar: RegisteredCalendar) => () => void;
 };
-
-type Staged<T> = { readonly over: T; readonly value: T };
-
-function createStagedValue<T>(options: Parameters<typeof createShownValue<T>>[0]) {
-  const [value, setValue, controlled] = createShownValue<T>(options);
-  let staged: Staged<T> | undefined;
-  return {
-    value,
-    controlled,
-    latest: () => {
-      const shown = untrack(value);
-      return staged?.over === shown && !untrack(controlled) ? staged.value : shown;
-    },
-    ask: (next: T) => {
-      staged = untrack(controlled) ? undefined : { over: untrack(value), value: next };
-      setValue(next);
-    },
-  };
-}
 
 /**
  * Holds the date and the level of a `Calendar`, so that an app can read and change them from outside.

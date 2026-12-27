@@ -91,6 +91,7 @@ const specNodeModules = [
   "input-members",
   "calendar-lists",
   "calendar-pages",
+  "picker-members",
   "field-members",
   "button-members",
   "inline-icon-members",
@@ -106,7 +107,10 @@ const specNodeModules = [
   "commands",
   "look/reference",
 ].map((module) => `packages/core/spec/${module}.ts`);
-const sharedLookModule = "packages/core/spec/look/button-family.ts";
+const sharedLookModules = [
+  "packages/core/spec/look/button-family.ts",
+  "packages/core/spec/look/picker-presets.ts",
+];
 const specRunnerModuleNames = ["spec/runner.ts", "spec/computed.ts"];
 const specRunnerModules = specRunnerModuleNames.map((name) => `packages/core/${name}`);
 const specRunnerImporters = [
@@ -145,6 +149,7 @@ const functionSpecDocumentImports = [
     "input-members",
     "calendar-lists",
     "calendar-pages",
+    "picker-members",
     "field-members",
     "button-members",
   ].map((module) => `\\#/spec/${module}.ts`),
@@ -159,6 +164,7 @@ const lookSpecDocumentImports = [
   ...functionSpecDocumentImports,
   "\\#/spec/look/reference.ts",
   "\\#/spec/look/button-family.ts",
+  "\\#/spec/look/picker-presets.ts",
 ];
 const specBrowserModules = [
   "@solidjs/web",
@@ -598,7 +604,7 @@ export default defineConfig({
         },
       },
       {
-        files: [sharedLookModule],
+        files: sharedLookModules,
         rules: {
           "no-restricted-imports": restrictedImports({
             patterns: [sourceValues, runnerOnlyInItsTests, noBrowserModule],

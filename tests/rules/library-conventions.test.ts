@@ -220,9 +220,12 @@ function spreadsOn(tag: JsxTag): string[] {
 
 const rootComponents: ReadonlyMap<string, string> = new Map([
   ["Code", "CodeRoot"],
+  ["DatePicker", "PickerRoot"],
   ["List", "ListRoot"],
   ["Loader", "LoaderRoot"],
+  ["MonthPicker", "PickerRoot"],
   ["Title", "TitleRoot"],
+  ["YearPicker", "PickerRoot"],
 ]);
 
 function takesTheRoot(tag: JsxTag): boolean {
@@ -713,7 +716,7 @@ function targetProblems(
   const target = targetOf(fn, root, call);
   if (typeof target === "string") return [target];
   const tag = target.tagName.getText();
-  if (wrapsALibraryComponent(call)) {
+  if (wrapsALibraryComponent(call) && !rootComponents.has(name)) {
     return isLibraryComponent(tag)
       ? []
       : [
@@ -899,6 +902,26 @@ function parameterProblems(name: string, fn: ts.FunctionDeclaration): string[] {
   ];
 }
 
+function takesEachPartFromSharedStyles(initializer: ts.Expression | undefined): boolean {
+  if (initializer === undefined || !ts.isObjectLiteralExpression(initializer)) return false;
+  const owners = initializer.properties.map((property) =>
+    ts.isPropertyAssignment(property) && ts.isPropertyAccessExpression(property.initializer)
+      ? property.initializer.expression
+      : undefined,
+  );
+  const [shared] = owners;
+  if (shared === undefined || owners.some((owner) => owner?.getText() !== shared.getText())) {
+    return false;
+  }
+  return declarationsOfSymbol(symbolOf(librarySources, shared)).some(
+    (declaration) =>
+      ts.isVariableDeclaration(declaration) &&
+      descendants(declaration.getSourceFile()).some(
+        (node) => ts.isCallExpression(node) && node.expression.getText() === stylesFactory,
+      ),
+  );
+}
+
 function stylesProblems(source: ts.SourceFile, shape: PropsShape): string[] {
   const initializer = variableNamed(source, stylesVariable)?.initializer;
   return [
@@ -907,12 +930,13 @@ function stylesProblems(source: ts.SourceFile, shape: PropsShape): string[] {
       : [
           `pass ${stylesApiTypeArgument} as the second type argument of ${shape.kind}, so classes and styles name exactly the parts of ${stylesVariable}.`,
         ]),
-    ...(initializer !== undefined &&
-    ts.isCallExpression(initializer) &&
-    initializer.expression.getText() === stylesFactory
+    ...((initializer !== undefined &&
+      ts.isCallExpression(initializer) &&
+      initializer.expression.getText() === stylesFactory) ||
+    takesEachPartFromSharedStyles(initializer)
       ? []
       : [
-          `declare the styles once, as \`const ${stylesVariable} = ${stylesFactory}({ ... })\`, keyed by part.`,
+          `declare the styles once, as \`const ${stylesVariable} = ${stylesFactory}({ ... })\`, keyed by part, or name for each part the style that one module shares among components, as { root: sharedStyles.root }.`,
         ]),
   ];
 }

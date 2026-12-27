@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { createComponent, renderToString } from "@solidjs/web";
 import type { Component } from "solid-js";
 import { definedVariables } from "#/build-pipeline.mjs";
@@ -260,8 +260,9 @@ function keyOf(property: ts.ObjectLiteralElementLike, where: string): string {
   throw new Error(`${where}: write every key of the compiled styles as a name or a string.`);
 }
 
-function compiledStylesOf(name: string, where: string): ts.ObjectLiteralExpression {
-  const source = parse(builtFileOf(name));
+function compiledStylesIn(file: string): ts.ObjectLiteralExpression {
+  const where = relative(repositoryRoot, file);
+  const source = parse(file);
   const initializer = source.statements
     .filter(ts.isVariableStatement)
     .flatMap((statement) => [...statement.declarationList.declarations])
@@ -286,17 +287,39 @@ function classesIn(entry: ts.ObjectLiteralElementLike, where: string): string[] 
   return entry.initializer.text.split(/\s+/).filter((found) => found !== "");
 }
 
+function sharedStyle(
+  shared: ts.PropertyAccessExpression,
+  file: string,
+): ts.ObjectLiteralExpression | undefined {
+  const module = parse(file)
+    .statements.filter(ts.isImportDeclaration)
+    .find(({ importClause }) => importClause?.getText().includes(shared.expression.getText()));
+  if (module === undefined || !ts.isStringLiteral(module.moduleSpecifier)) return undefined;
+  const from = join(dirname(file), module.moduleSpecifier.text);
+  const style = compiledStylesIn(from).properties.find(
+    (property) => keyOf(property, relative(repositoryRoot, from)) === shared.name.text,
+  );
+  return style !== undefined &&
+    ts.isPropertyAssignment(style) &&
+    ts.isObjectLiteralExpression(style.initializer)
+    ? style.initializer
+    : undefined;
+}
+
 export function compiledClassesOf(name: string): Record<string, string[]> {
-  const where = relative(repositoryRoot, builtFileOf(name));
+  const file = builtFileOf(name);
+  const where = relative(repositoryRoot, file);
   return Object.fromEntries(
-    compiledStylesOf(name, where).properties.map((part): [string, string[]] => {
-      if (!ts.isPropertyAssignment(part) || !ts.isObjectLiteralExpression(part.initializer)) {
+    compiledStylesIn(file).properties.map((part): [string, string[]] => {
+      const given = ts.isPropertyAssignment(part) ? part.initializer : undefined;
+      const style =
+        given !== undefined && ts.isPropertyAccessExpression(given)
+          ? sharedStyle(given, file)
+          : given;
+      if (style === undefined || !ts.isObjectLiteralExpression(style)) {
         throw new Error(`${where}: compile ${part.getText()} to an object of class names.`);
       }
-      return [
-        keyOf(part, where),
-        part.initializer.properties.flatMap((entry) => classesIn(entry, where)),
-      ];
+      return [keyOf(part, where), style.properties.flatMap((entry) => classesIn(entry, where))];
     }),
   );
 }

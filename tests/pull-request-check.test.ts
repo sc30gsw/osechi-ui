@@ -1190,7 +1190,7 @@ esac
       const skill = ".agents/skills/verify-card";
       commitOnBase("main", "origin", {
         [`${skill}/SKILL.md`]:
-          "| Covered code | Assumes |\n| --- | --- |\n| `packages/core/src/Card.ts` | One. |\n",
+          "| Covered code | Assumes |\n| --- | --- |\n| `packages/sample/src/Card.ts` | One. |\n",
         [`${skill}/checks.ts`]: "",
       });
       git("merge", "--quiet", "main");

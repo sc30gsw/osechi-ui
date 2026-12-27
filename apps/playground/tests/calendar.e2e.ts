@@ -142,7 +142,7 @@ describe("the calendar section in a freshly hydrated page", () => {
     const year = group.getByRole("combobox", { name: "Year", exact: true });
     const chosen = async () => [await month.inputValue(), await year.inputValue()];
     const days = () =>
-      group.getByRole("table").getByRole("button").first().getAttribute("aria-label");
+      group.getByRole("grid").getByRole("button").first().getAttribute("aria-label");
 
     expect(await chosen()).toEqual(["2", "2026"]);
     await caption(browser, component, "Before: March 2026, in two selects.");

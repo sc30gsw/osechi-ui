@@ -57,7 +57,7 @@ export type MonthSettings = {
   minDate?: DateValue;
   /** Disables the days after it. */
   maxDate?: DateValue;
-  /** Replaces the number of each day, which stays where this gives nothing, `""` or `0`. */
+  /** Replaces the number of each day, which stays where this gives `null` or `undefined`. `false` leaves the day empty. */
   renderDay?: (date: DateStringValue) => JSX.Element;
   /** Hides the days of the months before and after. Their cells stay. */
   hideOutsideDates?: boolean;

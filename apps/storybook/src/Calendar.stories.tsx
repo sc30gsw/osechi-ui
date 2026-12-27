@@ -20,7 +20,7 @@ type Played = { canvas: ReturnType<typeof within> };
 async function expectPlainLevel({ canvas }: Played): Promise<void> {
   await expect(canvas.getByRole("button", { name: "Previous" })).toBeEnabled();
   await expect(canvas.getByRole("button", { name: "Next" })).toBeEnabled();
-  await expect(canvas.getByRole("table").getBoundingClientRect().width).toBeLessThan(300);
+  await expect(canvas.getByRole("grid").getBoundingClientRect().width).toBeLessThan(300);
   await expect(canvas.getAllByRole("cell")[0]).toHaveStyle({ padding: "0.5px" });
 }
 
@@ -72,7 +72,7 @@ export const Default: Story = {
     await userEvent.click(button("2024"));
     await userEvent.click(button("Feb"));
     await expect(button("February 2024")).toBeVisible();
-    await expect(focusedElement().closest("table")).toBe(canvas.getByRole("table"));
+    await expect(focusedElement().closest("table")).toBe(canvas.getByRole("grid"));
   },
 };
 
@@ -268,7 +268,7 @@ export const Limits: Story = {
 export const Columns: Story = {
   args: { numberOfColumns: 2, columnsToScroll: 1 },
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getAllByRole("table")).toHaveLength(2);
+    await expect(canvas.getAllByRole("grid")).toHaveLength(2);
     await userEvent.click(canvas.getByRole("button", { name: "Next" }));
     await expect(canvas.getByRole("button", { name: "April 2026" })).toBeVisible();
     await expect(canvas.getByRole("button", { name: "May 2026" })).toBeVisible();
@@ -346,7 +346,7 @@ export const FullWidth: Story = {
     </div>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("table").getBoundingClientRect().width).toBe(560);
+    await expect(canvas.getByRole("grid").getBoundingClientRect().width).toBe(560);
   },
 };
 
@@ -413,7 +413,7 @@ export const EveryFirstDay: Story = {
   ),
   play: async ({ canvas }) => {
     const first = canvas
-      .getAllByRole("table")
+      .getAllByRole("grid")
       .map((table) => table.querySelector("th")?.textContent);
     await expect(first).toEqual(["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]);
   },

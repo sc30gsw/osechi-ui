@@ -266,12 +266,20 @@ export const daySpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Day.render-day.content",
-      says: "renderDay is given the date and replaces the number, and the number stays where it gives nothing or 0",
+      says: "renderDay is given the date and replaces the number, and the number stays where it gives null or undefined",
       about: "prop renderDay",
       fixture: day({ renderDay: (given: string) => `on ${given}` }),
       assert: ({ root, update }) => {
         expect(root.textContent, "rendered").toBe(`on ${date}`);
-        for (const nothing of [null, undefined, "", 0]) {
+        for (const [content, shown] of [
+          [0, "0"],
+          ["", ""],
+          [false, ""],
+        ] as const) {
+          update({ renderDay: () => content });
+          expect(root.textContent, `rendered ${JSON.stringify(content)}`).toBe(shown);
+        }
+        for (const nothing of [null, undefined]) {
           update({ renderDay: () => nothing });
           expect(root.textContent, `rendered ${JSON.stringify(nothing)}`).toBe("3");
         }

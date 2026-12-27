@@ -61,6 +61,7 @@ The package exports each component below with its props type, such as `CalendarP
 - `Calendar`, with `CalendarProps`
 - `CalendarHeader`, with `CalendarHeaderProps`
 - `Day`, with `DayProps`
+- `MiniCalendar`, with `MiniCalendarProps`
 - `Month`, with `MonthProps`
 - `PickerControl`, with `PickerControlProps`
 - `TimeInput`, with `TimeInputProps`
@@ -68,7 +69,7 @@ The package exports each component below with its props type, such as `CalendarP
 
 ## Settings
 
-`DatesProvider` gives every component of the package below it one locale and one first day of the week. `Month` also takes `weekendDays` and `consistentWeeks` from it. With `consistentWeeks: true` a month always has six weeks. A prop of a component wins over the provider, but `consistentWeeks` has no prop.
+`DatesProvider` gives every component of the package below it one locale and one first day of the week. `Month` also takes `weekendDays` and `consistentWeeks` from it. A month always has six weeks, so that no month is taller than another. `consistentWeeks: false` leaves out the weeks with no day of the month. A prop of a component wins over the provider, but `consistentWeeks` has no prop.
 
 ```tsx
 import { DatesProvider, WeekdaysRow } from "@osechi/dates";

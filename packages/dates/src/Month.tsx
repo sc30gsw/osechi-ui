@@ -187,7 +187,7 @@ export function Month(rawProps: MonthProps): JSX.Element {
   const weekdaysSize = () =>
     !props.size || isNamedSize(props.size) ? props.size : "calc(var(--wn-size) / 3)";
   return (
-    <table {...root}>
+    <table role={props.static ? undefined : "grid"} {...root}>
       <MonthCarrierContext
         value={carrierOf<MonthCarriedPart>("Month", props, theme, {
           passesUnstyled: true,

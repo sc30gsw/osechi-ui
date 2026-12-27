@@ -21,7 +21,7 @@ function readClock() {
   };
 }
 
-function readToday(): DateStringValue {
+export function readToday(): DateStringValue {
   return readClock().today;
 }
 

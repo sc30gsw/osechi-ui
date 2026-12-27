@@ -1,5 +1,5 @@
 import { type JSX, render } from "@solidjs/web";
-import { flush } from "solid-js";
+import { createSignal, flush } from "solid-js";
 import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
@@ -127,6 +127,27 @@ test.for(["hour", "minute", "second", "ampm"])(
   },
 );
 
+function placeholderRulesOf(input: HTMLInputElement): string[] {
+  return [...document.styleSheets]
+    .flatMap((sheet) => styleRulesIn(sheet.cssRules))
+    .filter(({ selectorText, style }) => {
+      const [on = "", part] = selectorText.split("::");
+      return part === "before" && style.content === "attr(placeholder)" && input.matches(on);
+    })
+    .map(({ parentRule }) =>
+      parentRule instanceof CSSSupportsRule ? parentRule.conditionText : "every browser",
+    );
+}
+
+test("an empty time shows its placeholder in a touch Safari, which draws nothing in its place, and in no other browser", () => {
+  const { input: empty } = mounted(() => <TimeInput label="Visit" placeholder="Choose" />);
+  const { input: held } = mounted(() => (
+    <TimeInput label="Visit" placeholder="Choose" defaultValue="10:30" />
+  ));
+  expect(placeholderRulesOf(empty), "empty").toEqual(["(-webkit-touch-callout: none)"]);
+  expect(placeholderRulesOf(held), "with a time").toEqual([]);
+});
+
 test("a required time that a submit found missing keeps the border of an error while it has the focus, as a text does", async () => {
   const borderOf = async (view: () => JSX.Element) => {
     const { host, input } = mounted(() => <form>{view()}</form>);
@@ -139,4 +160,61 @@ test("a required time that a submit found missing keeps the border of an error w
 
   const text = await borderOf(() => <TextInput label="Name" required />);
   expect(await borderOf(() => <TimeInput label="Visit" required />)).toBe(text);
+});
+
+test("data-empty follows a form's reset, to a first time and to none", async () => {
+  const { host } = mounted(() => (
+    <form>
+      <TimeInput label="Visit" defaultValue="09:15" />
+      <TimeInput label="Leave" />
+    </form>
+  ));
+  const [visit, leave] = [...host.querySelectorAll("input")] as const;
+  if (visit === undefined || leave === undefined) throw new Error("no inputs");
+  const marks = () => [visit, leave].map((input) => input.hasAttribute("data-empty"));
+  await userEvent.fill(visit, "");
+  await userEvent.fill(leave, "10:30");
+  await expect.poll(marks, { message: "typed" }).toEqual([true, false]);
+  host.querySelector("form")?.reset();
+  await expect.poll(marks, { message: "reset" }).toEqual([false, true]);
+});
+
+test("an app that takes the held time as the input is left can still have one typed, and data-empty says what the input shows", async () => {
+  const [time, setTime] = createSignal("");
+  const { input } = mounted(() => (
+    <TimeInput
+      label="Visit"
+      value={time()}
+      onBlur={(event) => setTime(event.currentTarget.value)}
+    />
+  ));
+  await userEvent.fill(input, "14:45");
+  await expect.poll(() => input.hasAttribute("data-empty")).toBe(false);
+  expect(input.value, "typed").toBe("14:45");
+  input.blur();
+  flush();
+  expect(time(), "held").toBe("14:45");
+});
+
+test("data-empty stays while the app refuses each time", async () => {
+  const { input } = mounted(() => <TimeInput label="Visit" value="" onInput={() => {}} />);
+  await userEvent.fill(input, "14:45");
+  await expect.poll(() => input.value, { message: "shown" }).toBe("");
+  await expect.poll(() => input.hasAttribute("data-empty")).toBe(true);
+});
+
+test("the app hears each second typed into a time it holds with seconds", async () => {
+  const [time, setTime] = createSignal("12:30:15");
+  const { input } = mounted(() => (
+    <TimeInput
+      label="Visit"
+      value={time()}
+      onInput={(event) => setTime(event.currentTarget.value)}
+    />
+  ));
+  input.value = "12:30:00";
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  flush();
+  expect(time(), "as the first digit is typed").toBe("12:30:00");
+  expect(input.step, "the browser still asks for seconds").toBe("1");
 });

@@ -200,14 +200,17 @@ export const weekdaysRowSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "WeekdaysRow.cell-component.element",
-      says: "cellComponent renders every cell as a td or a th, the one of the week numbers too",
+      says: "cellComponent renders every cell as a td, or as a th of scope col, the one of the week numbers too",
       about: "prop cellComponent",
       fixture: row({ cellComponent: "td", withWeekNumbers: true }),
       assert: (rendered) => {
         const tags = () => new Set(cellsOf(rendered).map(({ localName }) => localName));
+        const scopes = () => new Set(cellsOf(rendered).map((cell) => cell.getAttribute("scope")));
         expect(tags(), "td").toEqual(new Set(["td"]));
+        expect(scopes(), "scope of a td").toEqual(new Set([null]));
         rendered.update({ cellComponent: "th" });
         expect(tags(), "th").toEqual(new Set(["th"]));
+        expect(scopes(), "scope of a th").toEqual(new Set(["col"]));
       },
       status: "holds",
     },

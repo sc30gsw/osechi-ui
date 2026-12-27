@@ -8,12 +8,22 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Button, CalendarHeader, CloseButton, Day, IconButton, PickerControl, Toggle } =
-  await builtLibraries<LibraryExports>();
+const {
+  Button,
+  CalendarHeader,
+  CloseButton,
+  Day,
+  IconButton,
+  MiniCalendar,
+  PickerControl,
+  Toggle,
+} = await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
 
-const buttons: readonly (readonly [name: string, view: () => JSX.Element])[] = [
+type ButtonCase = readonly [name: string, view: () => JSX.Element, selector?: string];
+
+const buttons: readonly ButtonCase[] = [
   ["filled Button", () => <Button>Save</Button>],
   ["default Button", () => <Button variant="default">Save</Button>],
   ["transparent Button", () => <Button variant="transparent">Save</Button>],
@@ -37,6 +47,17 @@ const buttons: readonly (readonly [name: string, view: () => JSX.Element])[] = [
     "label of a CalendarHeader",
     () => <CalendarHeader label="March 2026" withPrevious={false} withNext={false} />,
   ],
+  ["arrow of a MiniCalendar", () => <MiniCalendar />, '[data-direction="next"]'],
+  [
+    "day of a MiniCalendar",
+    () => <MiniCalendar date="2026-01-15" numberOfDays={1} />,
+    ".osechi-MiniCalendar-day",
+  ],
+  [
+    "selected day of a MiniCalendar",
+    () => <MiniCalendar value="2026-01-15" numberOfDays={1} />,
+    ".osechi-MiniCalendar-day",
+  ],
 ];
 
 const stylesOfThePage = () =>
@@ -58,11 +79,11 @@ function mounted(view: () => JSX.Element) {
 
 test.for(buttons)(
   "on a touch screen, a %s that keeps :hover after a tap looks as at rest, and it changes while it is pressed",
-  async ([, view]) => {
+  async ([, view, selector = "button"]) => {
     const host = mounted(view);
     const { atRest, hovered, pressed } = await commands.looksOnATouchScreen(
       `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
-      "button",
+      selector,
     );
 
     expect(hovered).toEqual({ ...atRest, isHovered: true });
@@ -76,8 +97,8 @@ test.for([
   ["month in a PickerControl", () => <PickerControl>January</PickerControl>],
 ] satisfies typeof buttons)(
   "a %s has no tap highlight, and its text is not selected, by the prefixed property that Safari reads too",
-  async ([, view]) => {
-    const root = mounted(view).querySelector("button") as HTMLButtonElement;
+  async ([, view, selector = "button"]) => {
+    const root = mounted(view).querySelector(selector) as HTMLButtonElement;
     const look = getComputedStyle(root);
     const sheets = Object.values(libraryStylesheets).map(async (url) =>
       (await fetch(url, { headers: { Accept: "text/css" } })).text(),

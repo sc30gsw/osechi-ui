@@ -20,8 +20,9 @@ describe("the input parts of the playground", () => {
     await focusOn(browser, inputPartsSectionId, component);
     const section = inSection(playwrightPage(hydrated), inputPartsSectionId);
     const boxOf = async (locator: ReturnType<typeof section.getByText>) => {
-      const { y, height } = (await locator.boundingBox()) ?? {};
-      return { y, height };
+      const box = await locator.boundingBox();
+      expect(box).not.toBeNull();
+      return { y: box?.y, height: box?.height };
     };
     const field = section.getByRole("textbox", { name: inputPartsNames.price, exact: true });
 

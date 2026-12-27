@@ -423,7 +423,11 @@ export function Input(rawProps: InputProps) {
   };
   const heldText = createHeldText(props);
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
-  const defaultOption = createDefaultOption(() => componentOf(props) === "select", props);
+  const defaultOption = createDefaultOption(
+    () => componentOf(props) === "select",
+    props,
+    () => part("input").ref,
+  );
   const Control = dynamic(() => props.renderRoot ?? props.component);
   return (
     <div {...root} {...givenDir()} {...wrapped}>

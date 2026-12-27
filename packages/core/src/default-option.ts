@@ -7,12 +7,12 @@ import { type NativeSelectValue, ownValue, showDefaultValue } from "#/src/native
 type SelectProps = {
   readonly defaultValue?: NativeSelectValue | null;
   readonly value?: NativeSelectValue | null;
-  readonly ref?: unknown;
 };
 
 export function createDefaultOption(
   isSelect: () => boolean,
   props: SelectProps,
+  givenRef: () => unknown,
 ): () => Readonly<Record<string, unknown>> {
   const first = () =>
     isSelect() && ownValue(props.value) === undefined ? ownValue(props.defaultValue) : undefined;
@@ -25,7 +25,7 @@ export function createDefaultOption(
   );
   const ref = (element: HTMLSelectElement) => {
     select = element;
-    giveRef(props.ref, element);
+    giveRef(givenRef(), element);
   };
   const showsTheDefault = () =>
     props.defaultValue !== undefined && !(isServer && isGiven(props.value));

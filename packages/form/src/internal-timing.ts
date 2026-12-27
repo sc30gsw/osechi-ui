@@ -100,7 +100,10 @@ export function timingAfter(timing: Timing, event: TimingEvent): TimingStep {
       return settled(timing, event.path, event.ticket);
     case "wait":
       return {
-        timing: timingWith(timing, { waiting: new Set(timing.waiting).add(event.path) }),
+        timing: timingWith(timing, {
+          fields: without(timing.fields, event.path),
+          waiting: new Set(timing.waiting).add(event.path),
+        }),
         current: true,
       };
     case "fire":

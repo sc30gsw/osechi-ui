@@ -97,7 +97,7 @@ export default skillChecks({
       edits: [
         {
           file: "packages/form/src/create-form.ts",
-          replace: "    runs.move(follow, insertedRow(path, operation, length));\n",
+          replace: "    runs.move(follow, unjudgedRow(path, operation, length), scopes);\n",
           with: "",
         },
       ],
@@ -114,8 +114,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/form/src/create-form.ts",
-          replace: "    moveTimers(follow);\n",
-          with: "",
+          replace: "    moveTimers(scopes);\n    runs.move(follow,",
+          with: "    runs.move(follow,",
         },
       ],
       steps: [

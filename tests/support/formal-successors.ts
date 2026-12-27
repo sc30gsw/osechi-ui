@@ -659,6 +659,11 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
   const timing = timingIn(vars, where);
   const runs = timingRunsIn(vars.runs, where);
   const shown = vars.shown;
+  const shownWith = (scope: string, at: number): TlaValue =>
+    typeof shown === "object" && shown !== null && !Array.isArray(shown)
+      ? { ...shown, [scope]: at }
+      : shown;
+  const fieldCleared = { shown: shownWith("field", 0) };
   const answers = answersIn(vars.answers, where);
   const given = answersIn(vars.given, where);
   const newest = numberIn(vars.newest, where);
@@ -676,13 +681,17 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
   const submitEvents: TimingEvent[] = submitWaits
     ? [{ kind: "submit" }, { kind: "submitted" }, { kind: "start" }]
     : [{ kind: "submit" }, { kind: "start" }];
-  const fieldStart = (): Vars =>
+  const fieldStart = (rest: Vars = {}): Vars =>
     after([{ kind: "start", path: timingPath }], {
+      ...rest,
       runs: begun(runs, ticket, { scope: "field", submit: false, valid: false, phase: "current" }),
     });
   const change = (): Vars[] => {
-    if (booleanIn(vars.debounce, where)) return [after([{ kind: "wait", path: timingPath }], {})];
-    return room ? [fieldStart()] : [];
+    if (booleanIn(vars.debounce, where)) {
+      const wait: TimingEvent = { kind: "wait", path: timingPath };
+      return [after([wait], { ...fieldCleared, runs: superseded(runs, ["field"]) })];
+    }
+    return room ? [fieldStart(fieldCleared)] : [];
   };
   const fired = step(timing, { kind: "fire", path: timingPath });
   const arrivals = timingTickets.flatMap((at): Successor[] => {
@@ -694,17 +703,13 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
     const next =
       run.submit && !succeeds ? step(settled.timing, { kind: "submitted" }).timing : settled.timing;
     const newerRuns = timing.form !== 0 && timing.form !== at;
-    const written =
-      settled.current && typeof shown === "object" && shown !== null && !Array.isArray(shown)
-        ? { ...shown, [run.scope]: at }
-        : shown;
     return [
       {
         label: `arrive_${at}`,
         to: {
           ...vars,
           ...timingVars(next),
-          shown: written,
+          shown: settled.current ? shownWith(run.scope, at) : shown,
           answers: answers.map((answer) => {
             if (answer !== at) return answer;
             return newerRuns ? timing.form : 0;
@@ -767,6 +772,7 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
               ...timingVars(
                 timingThrough(fired.timing, [{ kind: "start", path: timingPath }], step),
               ),
+              ...fieldCleared,
               runs: begun(runs, ticket, {
                 scope: "field",
                 submit: false,

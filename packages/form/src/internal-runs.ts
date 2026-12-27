@@ -33,6 +33,7 @@ type Validation<Result, Given> = {
 type Runs = {
   advance: (event: TimingEvent, unseen?: boolean) => boolean;
   run: <Result, Given>(validation: Validation<Result, Given>) => Given | Promise<Given>;
+  wait: (path: string) => void;
   move: (errors: Follow, unjudged: string | undefined, scopes?: Follow) => void;
   stop: () => void;
   disposed: () => boolean;
@@ -66,6 +67,13 @@ export function createRuns(
   const stop = () => {
     for (const { controller } of running.values()) controller.abort();
     running.clear();
+  };
+
+  const wait = (path: string) => {
+    advance({ kind: "wait", path });
+    const replaced = running.get(path);
+    running.delete(path);
+    replaced?.controller.abort();
   };
 
   const move: Runs["move"] = (errors, unjudged, scopes = errors) => {
@@ -137,5 +145,5 @@ export function createRuns(
     });
   };
 
-  return { advance, run, move, stop, disposed: () => lifetime.disposed };
+  return { advance, run, wait, move, stop, disposed: () => lifetime.disposed };
 }

@@ -5,11 +5,11 @@ import {
   changeListAt,
   type Follow,
   followRows,
-  insertedRow,
   landedErrors,
   type ListOperation,
   moveListKeys,
   slotsAfter,
+  unjudgedRow,
 } from "#/src/internal-lists.ts";
 import { childOf, getPath, hasPath, isAtOrUnder, setPath } from "#/src/internal-paths.ts";
 import { createStaged } from "#/src/internal-staged.ts";
@@ -36,6 +36,7 @@ import {
 import { idleTiming, type Timing, timingAfter } from "#/src/internal-timing.ts";
 import {
   shouldValidateOnChange,
+  ruleForPath,
   validateFieldValue,
   validateValues,
 } from "#/src/internal-validate.ts";
@@ -79,15 +80,17 @@ type FormView<Values> = Pick<FormState<Values>, "values" | "errors" | "initializ
 };
 
 function validatingAt(timing: Timing, path?: string): boolean {
-  return path === undefined ? timing.form !== 0 || timing.fields.size > 0 : timing.fields.has(path);
+  return path === undefined
+    ? timing.form !== 0 || timing.fields.size > 0 || timing.waiting.size > 0
+    : timing.fields.has(path) || timing.waiting.has(path);
 }
 
 function seesSame(shown: Timing, next: Timing): boolean {
   return (
     validatingAt(shown) === validatingAt(next) &&
     shown.submitting === next.submitting &&
-    shown.fields.size === next.fields.size &&
-    Array.from(next.fields.keys()).every((path) => shown.fields.has(path))
+    [...shown.fields.keys(), ...shown.waiting].every((path) => validatingAt(next, path)) &&
+    [...next.fields.keys(), ...next.waiting].every((path) => validatingAt(shown, path))
   );
 }
 
@@ -134,7 +137,9 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * it, and keep every other error, unless `clearInputErrorOnChange` is `false`. When
  * `validateInputOnChange` is `true` or names the field, `setFieldValue` clears none, and the
  * validation that follows a changed value replaces the error of exactly that field, not those
- * inside it. Call `clearErrors()` to drop every error.
+ * inside it. Its old error goes at once when the validation waits on `validateDebounce` or is
+ * asynchronous, and `isValidating` answers `true` for a field that waits. Call `clearErrors()` to
+ * drop every error.
  *
  * `resetField` restores the value of its field, clears its errors and those inside it, and drops
  * the validations of the field, of what is inside it and of each object or list that holds it, in
@@ -153,9 +158,11 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  *
  * `insertListItem`, `removeListItem`, `reorderListItem` and `replaceListItem` move a validation in
  * flight, or one waiting on `validateDebounce`, with its rows: each error lands on the row it
- * judged, and a removed row gets none. A removed row's waiting validation is cancelled, and its
- * `validateField` resolves with `superseded: true`. A replaced row is the same row, so its
- * validation still lands on it, and a row inserted after `validate()` started keeps its errors. The
+ * judged. A replaced row is a new row. The errors, the touched state and the waiting validation of
+ * a removed or replaced row go, and its `validateField` resolves with `superseded: true`, as does
+ * one of the list itself or of what holds it. A row put in after `validate()` started keeps its
+ * errors. A list command also clears the error of the list, unless `clearInputErrorOnChange` is
+ * `false`, or runs the rule of the list when it has one and `validateInputOnChange` names it. The
  * errors `validate()` resolves with and `onSubmit` hands `handleFailure` keep the paths they were
  * judged at. `setValues` and `setFieldValue` move nothing. The index of an insert and the `to` of a
  * reorder count as `splice` counts its start, so a negative one counts from the end.
@@ -350,17 +357,20 @@ export function createForm<Values extends object, TransformedValues>(
     return answers.pending()?.then(told, told) ?? result;
   };
 
-  const validateField = (path: string) =>
+  const judgeField = (path: string, clears: boolean) =>
     runs.run<FormFieldValidationResult, FormFieldValidationResult>({
       scope: path,
-      start: (signal) =>
-        validateFieldValue(
+      start: (signal) => {
+        const outcome = validateFieldValue(
           path,
           options.validate,
           state().values,
           options.resolveValidationError,
           signal,
-        ),
+        );
+        if (clears && isThenable(outcome)) setFieldError(path, null);
+        return outcome;
+      },
       current: (result, follow) => {
         const at = follow(path);
         if (at !== undefined) setFieldError(at, result.error);
@@ -369,19 +379,22 @@ export function createForm<Values extends object, TransformedValues>(
       superseded: () => afterForm({ ...supersededField }),
     });
 
+  const validateField = (path: string) => judgeField(path, false);
+
   const scheduleField = (path: string) => {
     if (runs.disposed()) return;
     clearTimer(path);
     const delay = options.validateDebounce ?? 0;
     if (delay <= 0) {
-      void validateField(path);
+      void judgeField(path, true);
       return;
     }
-    advance({ kind: "wait", path });
+    runs.wait(path);
+    setFieldError(path, null);
     const timer: Timer = {
       path,
       handle: setTimeout(() => {
-        if (advance({ kind: "fire", path: timer.path })) void validateField(timer.path);
+        if (advance({ kind: "fire", path: timer.path })) void judgeField(timer.path, true);
       }, delay),
     };
     timers.set(path, timer);
@@ -470,6 +483,9 @@ export function createForm<Values extends object, TransformedValues>(
     const list = getPath(path, previous);
     const length = Array.isArray(list) ? list.length : 0;
     const { errors, touched, dirty, snapshot } = state();
+    const validates =
+      ruleForPath(path, options.validate, values) !== undefined &&
+      shouldValidateOnChange(path, options.validateInputOnChange ?? false);
     staged.write(
       {
         values,
@@ -480,10 +496,13 @@ export function createForm<Values extends object, TransformedValues>(
       { at: ["values", ...path.split(".")], slots: slotsAfter(operation, length) },
     );
     const follow = followRows(path, operation, length);
-    moveTimers(follow);
-    runs.move(follow, insertedRow(path, operation, length));
+    const scopes: Follow = (key) => (isAtOrUnder(path, key) ? undefined : follow(key));
+    moveTimers(scopes);
+    runs.move(follow, unjudgedRow(path, operation, length), scopes);
+    if (!validates && clearsErrorOnChange()) setFieldError(path, null);
     valuesChanged(previous);
     watchers.notifyChanged(previous, values);
+    if (validates) scheduleField(path);
   };
 
   const isValid = (path?: string) => {

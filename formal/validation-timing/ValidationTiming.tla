@@ -66,12 +66,18 @@ StartField ==
   /\ runs' = Begin("field", FALSE, FALSE)
   /\ UNCHANGED <<form, answers, newest, given>>
 
-Quiet == UNCHANGED <<debounce, submits, submitting, shown>>
+Still == UNCHANGED <<debounce, submits, submitting>>
+
+Quiet == Still /\ UNCHANGED shown
+
+TheFieldsResultGoes == shown' = [shown EXCEPT !.field = 0]
 
 Change ==
   IF debounce
   THEN /\ waiting' = TRUE
-       /\ UNCHANGED <<issued, form, field, runs, answers, newest, given>>
+       /\ field' = 0
+       /\ runs' = [t \in Tickets |-> Supersede(runs[t], "field")]
+       /\ UNCHANGED <<issued, form, answers, newest, given>>
   ELSE StartField
 
 Submitted ==
@@ -118,11 +124,11 @@ submit ==
   /\ submitting' = TRUE
   /\ UNCHANGED <<debounce, shown>>
 
-edit == Change /\ Quiet
+edit == Change /\ Still /\ TheFieldsResultGoes
 
-blur == Change /\ Quiet
+blur == Change /\ Still /\ TheFieldsResultGoes
 
-fire == waiting /\ StartField /\ Quiet
+fire == waiting /\ StartField /\ Still /\ TheFieldsResultGoes
 
 arrive_1 == Settle(1) /\ TRUE
 arrive_2 == Settle(2) /\ TRUE
@@ -166,6 +172,9 @@ theSubmitsInFlightAreCounted ==
   submits = Cardinality({t \in Tickets : runs[t].submit /\ InFlight(t)})
 
 aDebounceWaitsOnlyWhenOneIsSet == waiting => debounce
+
+aFieldThatWaitsHasNoRunAndShowsNoResultOfOne ==
+  waiting => field = 0 /\ shown["field"] = 0
 
 anAnswerComesFromAFormValidationInFlight ==
   \A t \in Tickets :

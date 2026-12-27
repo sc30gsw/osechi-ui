@@ -115,7 +115,7 @@ function movedIndex(index: number, operation: ResolvedListOperation): number | u
     case "reorder":
       return reorderedIndex(index, operation);
     case "replace":
-      return index;
+      return index === operation.index ? undefined : index;
   }
 }
 
@@ -156,13 +156,15 @@ export function followRows(path: string, operation: ListOperation, length: numbe
   return (key) => (resolved === undefined ? key : movedKey(key, path, resolved));
 }
 
-export function insertedRow(
+export function unjudgedRow(
   path: string,
   operation: ListOperation,
   length: number,
 ): string | undefined {
   const resolved = inRange(operation, length);
-  return resolved?.kind === "insert" ? joinPath(path, String(resolved.index)) : undefined;
+  return resolved?.kind === "insert" || resolved?.kind === "replace"
+    ? joinPath(path, String(resolved.index))
+    : undefined;
 }
 
 export function landedErrors<Value>(

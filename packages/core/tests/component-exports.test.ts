@@ -21,6 +21,7 @@ test(
         library.Transition,
         library.Portal,
         library.OptionalPortal,
+        library.FileSize,
         library.FocusTrap,
         library.FocusTrapInitialFocus,
         library.DirectionProvider,
@@ -31,6 +32,7 @@ test(
         library.DropzoneAccept,
         library.DropzoneReject,
         library.DropzoneIdle,
+        library.DropzoneUploading,
       ]),
     );
   },

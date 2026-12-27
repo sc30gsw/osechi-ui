@@ -36,7 +36,7 @@ describe("the Carousel section in a freshly hydrated page", () => {
     expect(await previous.getAttribute("aria-disabled")).toBe("false");
     expect(await passed.textContent()).toBe("1");
 
-    await photos.getByRole("tab", { name: "Go to slide 7", exact: true }).click();
+    await photos.getByRole("button", { name: "Go to slide 7", exact: true }).click();
     await caption(browser, component, "A press of the last indicator shows the last slide.");
     await expect.poll(() => photos.getByRole("status").textContent()).toBe("Slide 7 of 7");
     expect(await passed.textContent()).toBe("6");

@@ -76,7 +76,7 @@ const said = {
   transitionProps: { duration: 0 },
 } as const;
 
-export const tooltip = (props: Props = {}, at?: Place): Node<"Tooltip"> =>
+const tooltip = (props: Props = {}, at?: Place): Node<"Tooltip"> =>
   unbuilt("Tooltip", { ...said, ...props }, [targetAt(at)]);
 
 export const shownTooltip = (props: Props = {}, at?: Place): Node<"Tooltip"> =>

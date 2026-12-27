@@ -74,39 +74,33 @@ function afterFocusLeaves(state: TooltipState, settings: TooltipSettings): Toolt
   return settings.opensOnFocus && state.opened ? settled(unblocked, false) : unblocked;
 }
 
+const closes = (state: TooltipState): TooltipState => settled(state, false);
+
+const answers: Readonly<
+  Record<TooltipAsk, (state: TooltipState, settings: TooltipSettings) => TooltipState>
+> = {
+  "pointer-enters": afterPointerEnters,
+  "pointer-leaves": afterPointerLeaves,
+  "focus-arrives": (state, { opensOnFocus }) =>
+    opensOnFocus && !state.focusBlocked ? settled(state, true) : state,
+  "focus-leaves": afterFocusLeaves,
+  press: (state, { opensOnPress }) => (opensOnPress ? settled(state, !state.opened) : state),
+  "outside-press": (state, { closeOnClickOutside }) =>
+    state.opened && closeOnClickOutside ? closes(state) : state,
+  escape: (state, { closeOnEscape }) =>
+    state.opened && closeOnEscape ? { ...closes(state), focusBlocked: true } : state,
+  "delay-ends": (state) =>
+    state.waits === undefined ? state : settled(state, state.waits === "open"),
+  "agent-open": (state) => settled(state, true),
+  "agent-close": closes,
+  "group-moves-on": closes,
+};
+
 export function tooltipAfter(
   ask: TooltipAsk,
   state: TooltipState,
   settings: TooltipSettings,
 ): TooltipState {
   if (settings.controlled || settings.disabled) return state;
-  switch (ask) {
-    case "pointer-enters":
-      return afterPointerEnters(state, settings);
-    case "pointer-leaves":
-      return afterPointerLeaves(state, settings);
-    case "focus-arrives":
-      return settings.opensOnFocus && !state.focusBlocked ? settled(state, true) : state;
-    case "focus-leaves":
-      return afterFocusLeaves(state, settings);
-    case "press":
-      return settings.opensOnPress ? settled(state, !state.opened) : state;
-    case "outside-press":
-      return state.opened && settings.closeOnClickOutside ? settled(state, false) : state;
-    case "escape":
-      return state.opened && settings.closeOnEscape
-        ? { opened: false, waits: undefined, focusBlocked: true }
-        : state;
-    case "delay-ends":
-      return state.waits === undefined ? state : settled(state, state.waits === "open");
-    case "agent-open":
-      return settled(state, true);
-    case "agent-close":
-    case "group-moves-on":
-      return settled(state, false);
-    default: {
-      const exhaustive: never = ask;
-      return exhaustive;
-    }
-  }
+  return answers[ask](state, settings);
 }

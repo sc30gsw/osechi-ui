@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { isServer, type JSX } from "@solidjs/web";
+import { hearEscape } from "#/src/hear-escape.ts";
 import { children, createEffect, createMemo, createSignal, latest, untrack } from "solid-js";
 import type { OsechiColor } from "#/src/colors.ts";
 import { createDirection } from "#/src/direction.tsx";
@@ -138,16 +139,9 @@ export function TooltipFloating(rawProps: TooltipFloatingProps): JSX.Element {
     (element) => {
       if (element === undefined) return;
       element.showPopover();
-      const heard = new AbortController();
-      document.addEventListener(
-        "keydown",
-        (event) => {
-          if (event.key === "Escape" && !event.isComposing) ask("escape");
-        },
-        heard,
-      );
+      const stopHearing = hearEscape(() => ask("escape"));
       return () => {
-        heard.abort();
+        stopHearing();
         if (element.isConnected) element.hidePopover();
       };
     },

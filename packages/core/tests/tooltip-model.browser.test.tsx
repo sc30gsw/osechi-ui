@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { library, pointerRestsAway, shown, stateOf, tooltipPage } from "#/tests/tooltip-pages.tsx";
 import { framesDrawn } from "#/tests/moments.ts";
 import { modelGraph, takeEveryStep, varsOf } from "../../primitives/tests/support/model-graph.ts";
+import { eventsNamed, groupMembers } from "../../../tests/support/formal-tooltip-successors.ts";
 import type { GraphState } from "../../../scripts/formal/state-graph.ts";
 import { formalModels } from "../../../scripts/formal-models.ts";
 import { booleanIn, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
@@ -58,20 +59,12 @@ function ringsAsForTheKeyboard(target: HTMLElement): void {
   });
 }
 
-const eventsNamedInTheModel: Readonly<Record<string, object>> = {
-  "hover and focus": {},
-  hover: { focus: false },
-  focus: { hover: false },
-  click: { click: true },
-  none: { hover: false, focus: false },
-};
-
 function modelledTooltip(start: Vars) {
   const controlled = is(start, "controlled");
   let held = is(start, "opened");
   const page = tooltipPage({
     ...(controlled ? { opened: held } : { defaultOpened: held }),
-    events: eventsNamedInTheModel[stringIn(start.events, where)],
+    events: eventsNamed(start.events),
     openDelay: is(start, "openDelays") ? delay : 0,
     closeDelay: is(start, "closeDelays") ? delay : 0,
     closeOnEscape: is(start, "escapeCloses"),
@@ -156,15 +149,13 @@ test.each(replayed.map((start) => ({ start, given: settingsOf(start.vars) })))(
   },
 );
 
-const members = ["first", "second", "third"] as const;
-
 function modelledGroup(start: Vars) {
   const page = shown(() => (
     <Tooltip.Group
       openDelay={is(start, "openDelays") ? delay : 0}
       closeDelay={is(start, "closeDelays") ? delay : 0}
     >
-      {members.map((member) => (
+      {groupMembers.map((member) => (
         <Tooltip
           label={member}
           data-testid={`${member}-tooltip`}
@@ -178,7 +169,8 @@ function modelledGroup(start: Vars) {
       ))}
     </Tooltip.Group>
   ));
-  const opened = () => members.filter((member) => stateOf(page.find, `${member}-tooltip`).isOpen());
+  const opened = () =>
+    groupMembers.filter((member) => stateOf(page.find, `${member}-tooltip`).isOpen());
   const focusOn = (target: HTMLElement) => {
     ringsAsForTheKeyboard(target);
     const [open] = opened();

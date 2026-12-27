@@ -27,6 +27,7 @@ import {
   sideOf,
 } from "#/src/floating-position.ts";
 import { type Behaviour, createBehaviour, tooltip } from "#/src/headless.ts";
+import { hearEscape } from "#/src/hear-escape.ts";
 import { isGiven } from "#/src/is-given.ts";
 import { escapeOpenModals } from "#/src/modal-escape.ts";
 import type { PortalProps } from "#/src/portal.tsx";
@@ -319,16 +320,8 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
   createEffect(
     () => shown() && !controlled(),
     (listens) => {
-      if (!listens) return;
-      const heard = new AbortController();
-      document.addEventListener(
-        "keydown",
-        (event) => {
-          if (event.key === "Escape" && !event.isComposing) ask("escape");
-        },
-        heard,
-      );
-      return () => heard.abort();
+      if (listens) return hearEscape(() => ask("escape"));
+      return undefined;
     },
   );
   describeWhile(shown, floating.target, panelId);

@@ -19,7 +19,7 @@ export type TooltipGroupProps = {
   children?: JSX.Element;
 };
 
-export type TooltipGroupMember = { readonly close: () => void };
+type TooltipGroupMember = { readonly close: () => void };
 
 type TooltipGroupValue = {
   readonly openDelay: () => number;

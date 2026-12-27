@@ -4,6 +4,7 @@ import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { sizeOf } from "#/tests/support/size-of.ts";
 
 const name = "Combobox";
 const portals = ["[data-osechi-shared-portal-node]"];
@@ -224,7 +225,7 @@ describe("Combobox in a freshly hydrated page", () => {
     const list = dropdown.getByRole("listbox");
     const chevron = card.locator("svg").first();
     const look = async () => ({
-      clear: (await clear.boundingBox())?.width,
+      clear: (await sizeOf(clear)).width,
       arrow: await chevron.evaluate((element) => getComputedStyle(element).stroke),
       canClear: await clear.isEnabled(),
       submitted: await submitted(),
@@ -274,7 +275,7 @@ describe("Combobox in a freshly hydrated page", () => {
       popup: null,
       scrolls: true,
     });
-    expect(after.clear).toBeGreaterThan(before.clear ?? Infinity);
+    expect(after.clear).toBeGreaterThan(before.clear);
     expect(after.arrow).not.toBe(before.arrow);
     await closes();
 

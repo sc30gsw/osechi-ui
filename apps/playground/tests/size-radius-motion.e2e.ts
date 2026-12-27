@@ -5,9 +5,11 @@ import {
   sizeRadiusMotionValues,
 } from "#/src/sections/size-radius-motion-setups.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { openHydrated, test } from "#/tests/support/e2e-playground.ts";
+import { openHydrated, test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { computed } from "#/tests/support/playground.ts";
 
+const test = base.extend(showsOnly("../src/sections/SizeRadiusMotionSection.tsx"));
 function toggleAndPanel(hydrated: Browser) {
   const page = playwrightPage(hydrated);
   return {

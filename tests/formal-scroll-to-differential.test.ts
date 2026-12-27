@@ -30,10 +30,10 @@ function replacedIn(model: FormalModel, replace: string, by: string): string {
 }
 
 test(
-  "TLC passes Scroller and reaches 20 states: a drag that has moved far or not, one the pointer left, a click still to swallow, draggable on or off, and what became of the last click",
+  "TLC passes Scroller and reaches 16 states: no drag, one that has moved far or one that has not, the task of its release that swallows clicks, draggable on or off, and what became of the last click",
   { tags: ["rule:restated-model-scroll-to-tied"] },
   async () => {
-    expect((await graphOf(scroller)).states.size).toBe(20);
+    expect((await graphOf(scroller)).states.size).toBe(16);
   },
 );
 
@@ -46,7 +46,7 @@ test(
 );
 
 test(
-  "the scroller model takes, from each state it reaches, the steps that dragAfter in packages/primitives/src/internal-scroller-decisions.ts gives for a press, a move, a release, a leave and a click",
+  "the scroller model takes, from each state it reaches, the steps that dragAfter in packages/primitives/src/internal-scroller-decisions.ts gives for a press, a move, a release, a drag that is dropped and a click",
   { tags: ["rule:restated-model-scroll-to-tied"] },
   async () => {
     expect(disagreementsOf(await graphOf(scroller), scroller, scrollerSuccessors)).toEqual([]);
@@ -64,11 +64,15 @@ test(
 );
 
 test(
-  "TLC refuses a scroller model whose press keeps the swallow, and the model disagrees with a kernel that arms it at every release",
+  "TLC refuses a scroller model whose click ends the swallow, and the model disagrees with a kernel that arms it at every release",
   { tags: ["rule:restated-model-scroll-to-tied"] },
   async () => {
     const broken = await runTlc(scroller, {
-      source: replacedIn(scroller, "/\\ swallowing' = FALSE", "/\\ swallowing' = swallowing"),
+      source: replacedIn(
+        scroller,
+        'ELSE "reaches"\n  /\\ UNCHANGED <<draggable, drag, swallowing>>',
+        'ELSE "reaches"\n  /\\ swallowing\' = FALSE\n  /\\ UNCHANGED <<draggable, drag>>',
+      ),
     });
     const alwaysArms = (vars: Parameters<typeof scrollerSuccessors>[0]) =>
       scrollerSuccessors(vars, (drag, signal) =>
@@ -77,7 +81,7 @@ test(
           : dragAfter(drag, signal),
       );
 
-    expect(broken.rule).toBe("aNewPressForgetsTheSwallow");
+    expect(broken.rule).toBe("theSwallowEndsWithTheTaskOfTheReleaseOrTheNextPress");
     expect(disagreementsOf(await graphOf(scroller), scroller, alwaysArms)).not.toEqual([]);
   },
 );

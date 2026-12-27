@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
 import type { ColorOption, ColorProps, OsechiColor } from "#/src/colors.ts";
-import { indicatorLook } from "#/src/indicator-look.ts";
+import { indicatorLook } from "#/src/inline-control-look.ts";
 import { inlineControlLengths, inlineControlSizes } from "#/src/inline-control.stylex.ts";
 import { isNamedSize } from "#/src/named-size.ts";
 import {

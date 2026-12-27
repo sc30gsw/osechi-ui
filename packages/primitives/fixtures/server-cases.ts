@@ -136,8 +136,8 @@ const cases = {
   createClipboard: valueCase({
     create: (createClipboard) => createClipboard({ timeout: () => 1000 }),
     value: {
-      read: ({ copied, error }) => [copied(), error()],
-      expected: [false, null],
+      read: ({ copied, error, supported }) => [copied(), error(), supported()],
+      expected: [false, null, false],
     },
     browserCommands: ({ reset }) => reset(),
   }),

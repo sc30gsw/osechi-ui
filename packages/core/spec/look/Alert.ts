@@ -41,6 +41,7 @@ export const alertLook: LookSpec = [
         at("title"),
       ),
       looks(alert(), "color", muted, undefined, at("message")),
+      looks(alert({ variant: "unlisted" }), "color", muted, undefined, at("message")),
       looks(alert({ variant: "outline" }), "color", foreground, undefined, at("message")),
       looks(alert({ variant: "filled" }), "background-color", accent, undefined, { scheme }),
       looks(alert({ variant: "filled" }), "color", accentForeground, undefined, at("message")),

@@ -89,11 +89,10 @@ const styles = stylex.create({
   },
   message: {
     color: {
-      default: tokens["--osechi-color-text"],
-      '[data-variant="default"]': tokens["--osechi-color-muted"],
+      default: tokens["--osechi-color-muted"],
       '[data-variant="filled"]': "inherit",
-      '[data-variant="light"]': tokens["--osechi-color-muted"],
-      '[data-variant="white"]': tokens["--osechi-color-muted"],
+      '[data-variant="outline"]': tokens["--osechi-color-text"],
+      '[data-variant="transparent"]': tokens["--osechi-color-text"],
     },
     fontSize: tokens["--osechi-font-size-sm"],
     lineHeight: "1.25rem",

@@ -209,15 +209,13 @@ export const contrastExceptions: readonly ContrastException[] = [
     ["light"],
     componentPart("Divider", "label", "default"),
   ),
-  ...["default", "light", "white"].flatMap((variant) =>
-    excused(
-      "text",
-      "--osechi-color-muted",
-      "--osechi-color-body",
-      ["light"],
-      componentPart("Alert", "message", `[data-variant="${variant}"]`),
-    ).map((exception) => ({ ...exception, checkedByAxe: true as const })),
-  ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart("Alert", "message", "default"),
+  ).map((exception) => ({ ...exception, checkedByAxe: true as const })),
   ...excused(
     "text",
     "--osechi-color-muted",

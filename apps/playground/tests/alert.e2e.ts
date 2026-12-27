@@ -26,7 +26,7 @@ describe("Alert in a freshly hydrated page", () => {
     const close = alert.getByRole("button", { name: "Dismiss the message", exact: true });
     const toggle = (name: string) => section.getByRole("button", { name, exact: true }).click();
 
-    await caption(browser, component, "Filled: before (off). A soft blue tint with blue text.");
+    await caption(browser, component, "Filled: before (off). A raised surface with a blue title.");
     const light = await alert.evaluate(lookOf);
     await toggle("Filled");
     await caption(browser, component, "Filled: after (on). Solid blue with white text.");

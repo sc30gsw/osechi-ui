@@ -1,4 +1,4 @@
-import { createMutationObserverTarget, createReducedMotion } from "@osechi/primitives";
+import { createReducedMotion } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
 import { type Accessor, createEffect, createMemo, createSignal, untrack } from "solid-js";
 import { afterAll, transitionsOf } from "#/src/after-transitions.ts";
@@ -103,17 +103,15 @@ export function createFloatingIndicator(options: FloatingIndicatorOptions) {
     const stopWatching = watchSizes(now, () => look("box"));
     const order = new MutationObserver(() => look("order"));
     order.observe(now.parent, { childList: true, subtree: true });
+    const direction = new MutationObserver(() => look("box"));
+    const [page] = now.parent.ownerDocument.children;
+    if (page) direction.observe(page, { attributeFilter: ["dir"] });
     return () => {
       stopWatching?.();
       order.disconnect();
+      direction.disconnect();
     };
   });
-
-  createMutationObserverTarget(
-    () => look("box"),
-    { attributes: true, attributeFilter: ["dir"] },
-    () => followed()?.parent.ownerDocument.documentElement,
-  );
 
   createEffect(
     indicator,

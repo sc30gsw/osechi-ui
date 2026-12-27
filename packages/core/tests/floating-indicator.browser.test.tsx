@@ -211,9 +211,11 @@ test("a change of the direction of the page moves it at once", async () => {
   });
   const page = mounted({}, "one");
   await framesDrawn();
-  document.documentElement.dir = "rtl";
-  await expect.poll(() => page.isOver("one")).toBe(true);
-  expect(page.slides()).toBe(false);
+  for (const next of ["rtl", "ltr"]) {
+    document.documentElement.dir = next;
+    await expect.poll(() => page.isOver("one"), { message: next }).toBe(true);
+    expect(page.slides(), next).toBe(false);
+  }
   expect(page.calls).toEqual([]);
 });
 

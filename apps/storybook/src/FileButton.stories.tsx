@@ -9,7 +9,6 @@ const meta = {
   argTypes: argTypesOf(FileButton),
   args: {
     accept: "image/png,image/jpeg",
-    inputProps: { "aria-label": "Photo" },
     onChange: fn(),
     children: ({ onClick }) => <Button onClick={onClick}>Upload a photo</Button>,
   },

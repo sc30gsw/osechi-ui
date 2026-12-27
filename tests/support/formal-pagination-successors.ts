@@ -95,7 +95,13 @@ export function paginationSuccessors(
   return [
     ...[...enabled, "elsewhere", "nowhere"]
       .filter((place) => place !== focus)
-      .map((place) => ({ label: `focus_${place}`, to: { ...vars, focus: place } })),
+      .map((place) => ({
+        label: `focus_${place}`,
+        to: { ...vars, focus: place, owed: place === "nowhere" ? owed : "none" },
+      })),
+    ...(focus === "nowhere" && owed === "none"
+      ? []
+      : [{ label: "leave", to: { ...vars, focus: "nowhere", owed: "none" } }]),
     ...presses(),
     ...writes.map((number) => become(`write_${number}`, { page: number })),
     ...numbers

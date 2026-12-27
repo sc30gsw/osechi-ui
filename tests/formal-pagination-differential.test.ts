@@ -15,10 +15,10 @@ let checked: Promise<StateGraph> | undefined;
 const graph = () => (checked ??= checkedGraph(model));
 
 test(
-  "TLC passes Pagination and reaches 332 states: a page of its own or the app's, up to three pages, the controls on or off, where focus sits and the edge control that was pressed",
+  "TLC passes Pagination and reaches 204 states: a page of its own or the app's, up to three pages, the controls on or off, where focus sits and the edge control that was pressed",
   { tags: ["rule:restated-model-pagination-tied"] },
   async () => {
-    expect((await graph()).states.size).toBe(332);
+    expect((await graph()).states.size).toBe(204);
   },
 );
 

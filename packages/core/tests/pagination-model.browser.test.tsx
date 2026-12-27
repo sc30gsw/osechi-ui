@@ -66,6 +66,10 @@ function mountedIn(vars: Vars) {
   };
   const steps: Record<string, (parameter: TlaValue) => void> = {
     focus: (place) => (place === "nowhere" ? blur() : elementAt(stringIn(place, model))?.focus()),
+    leave: () => {
+      document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      blur();
+    },
     press: () => pressTheFocused(false),
     take: () => pressTheFocused(true),
     refuse: () => pressTheFocused(false),

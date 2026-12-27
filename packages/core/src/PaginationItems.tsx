@@ -43,7 +43,7 @@ export function PaginationItems(rawProps: PaginationItemsProps) {
   });
   const dots = () => (typeof props.dotsIcon === "function" ? props.dotsIcon() : props.dotsIcon);
   const goTo = (page: number) => {
-    context.pressed.edge = undefined;
+    context.pressed.forget();
     context.goTo(page);
   };
   return (

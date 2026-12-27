@@ -32,7 +32,8 @@ export function state({ page, disabled, focus, owed }: Vars): string {
 }
 
 const steps: Readonly<Record<string, string>> = {
-  focus: "focus moves",
+  focus: "focus moves, or the browser takes it away",
+  leave: "the user presses the page where nothing takes focus",
   press: "the user presses the focused control",
   take: "the user presses the focused control, and the app takes the page",
   refuse: "the user presses the focused control, and the app keeps its page",

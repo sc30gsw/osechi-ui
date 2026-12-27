@@ -4,6 +4,7 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 const model = formalModels.pagination;
 const kernel = "packages/core/src/pagination-states.ts";
 const edge = "packages/core/src/create-pagination-edge.ts";
+const pressed = "packages/core/src/pagination-pressed.ts";
 const differential = "tests/formal-pagination-differential.test.ts";
 const page = "packages/core/tests/pagination-model.browser.test.tsx";
 const replay =
@@ -19,10 +20,10 @@ const modelBreak = (name: string, why: string, replace: string, by: string, rule
   ],
 });
 
-const pageBreak = (name: string, why: string, replace: string, by: string) => ({
+const pageBreak = (name: string, why: string, file: string, replace: string, by = "") => ({
   name,
   why,
-  edits: [{ file: edge, replace, with: by }],
+  edits: [{ file, replace, with: by }],
   steps: [
     {
       run: { tool: "vitest" as const, files: [page] },
@@ -56,15 +57,21 @@ export default skillChecks({
     },
     pageBreak(
       "a press is remembered after focus moved on",
-      "A press counts only while focus has not moved to another control or into the app.",
-      ' && now.focusBefore !== "elsewhere"',
-      "",
+      "A press counts only until focus moves to another control or into the app.",
+      pressed,
+      '      page.addEventListener("focusin", forget, { capture: true, signal });\n',
+    ),
+    pageBreak(
+      "a press is remembered after a press on the page",
+      "A press counts only until the user presses elsewhere.",
+      pressed,
+      '      page.addEventListener("pointerdown", forget, { capture: true, signal });\n',
     ),
     pageBreak(
       "a disabled control keeps focus",
       "The active page takes the focus of an edge control that ends.",
+      edge,
       "        focusActivePage(edge, root);\n",
-      "",
     ),
     modelBreak(
       "the model's ended control loses its focus",
@@ -79,6 +86,13 @@ export default skillChecks({
       'focus = edge \\/ (focus = "nowhere" /\\ owed = edge)',
       'focus = edge \\/ (focus \\in {"nowhere", "elsewhere"} /\\ owed = edge)',
       "Action property focusInTheAppIsNeverTaken is violated",
+    ),
+    modelBreak(
+      "the model's refused press is remembered after focus moved on",
+      "The model's rule that a move of focus ends the wait must fail when the press stays remembered.",
+      '  /\\ owed\' = IF place = "nowhere" THEN owed ELSE "none"',
+      "  /\\ owed' = owed",
+      "Action property aRefusedPressIsForgottenOnceFocusMovesOn is violated",
     ),
     modelBreak(
       "the model's refused page moves",

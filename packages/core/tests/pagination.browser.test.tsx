@@ -1,5 +1,6 @@
 import { createPagination, type PaginationReturn } from "@osechi/primitives";
-import { flush } from "solid-js";
+import { render } from "@solidjs/web";
+import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { library, shown } from "#/tests/popover-pages.tsx";
@@ -144,4 +145,78 @@ test("on a touch screen a gap wider than the room for a finger stays, and so doe
   using _ = asIf("(pointer: coarse)");
   expect(second - first).toBeCloseTo(82, 1);
   expect(page.get("single").getBoundingClientRect().height).toBeCloseTo(22, 1);
+});
+
+test("inside a shadow root a next control that ends takes no focus from a field of the page around it", () => {
+  const field = document.body.appendChild(document.createElement("input"));
+  const host = document.body.appendChild(document.createElement("div"));
+  const inside = host.attachShadow({ mode: "open" });
+  const [active, setActive] = createSignal(1);
+  const dispose = render(() => <Pagination total={2} value={active()} />, inside);
+  flush();
+  const next = () => inside.querySelector<HTMLElement>('[aria-label="Next page"]');
+
+  next()?.focus();
+  next()?.click();
+  field.focus();
+  setActive(2);
+  flush();
+  expect(document.activeElement, "focus in the page").toBe(field);
+
+  setActive(1);
+  flush();
+  next()?.focus();
+  setActive(2);
+  flush();
+  expect(inside.activeElement?.textContent, "focus on the control that ends").toBe("2");
+
+  dispose();
+  host.remove();
+  field.remove();
+});
+
+test.for([
+  [
+    "a press on the page around it",
+    () => userEvent.click(document.body, { position: { x: 1, y: 1 } }),
+  ],
+  [
+    "a move of focus to a field and out of it again",
+    async () => {
+      const field = document.querySelector<HTMLElement>('[aria-label="Field"]');
+      field?.focus();
+      field?.blur();
+    },
+  ],
+] as const)(
+  "a press on the next control that the app refuses is forgotten after %s, so a page the app gives later takes no focus",
+  async ([, moveAway]) => {
+    const [active, setActive] = createSignal(1);
+    using page = shown(() => (
+      <>
+        <Pagination data-testid="root" total={2} value={active()} m={40} />
+        <input aria-label="Field" />
+      </>
+    ));
+    const next = page.get("root").querySelector<HTMLElement>('[aria-label="Next page"]');
+    next?.focus();
+    await userEvent.keyboard("{Enter}");
+    await moveAway();
+    expect(document.activeElement).toBe(document.body);
+    setActive(2);
+    flush();
+    expect(document.activeElement).toBe(document.body);
+  },
+);
+
+test("a press on the next control that the app answers late still gives focus to the active page, also where the browser blurred the control", async () => {
+  const [active, setActive] = createSignal(1);
+  using page = shown(() => <Pagination data-testid="root" total={2} value={active()} />);
+  const next = page.get("root").querySelector<HTMLElement>('[aria-label="Next page"]');
+  next?.focus();
+  await userEvent.keyboard("{Enter}");
+  next?.blur();
+  setActive(2);
+  flush();
+  expect(document.activeElement?.textContent).toBe("2");
 });

@@ -1,8 +1,8 @@
 import { createEffect } from "solid-js";
 import type { StylesApiInput } from "#/src/carried-styling.ts";
 import { usePagination } from "#/src/pagination-context.ts";
+import { focusedNear, focusFrom } from "#/src/pagination-focus.ts";
 import {
-  type FocusPlace,
   givesFocusAway,
   isAtEnd,
   landingOrder,
@@ -18,17 +18,6 @@ const edges = {
 } as const satisfies Record<PaginationEdge, { readonly part: string; readonly name: string }>;
 
 const enabledControls = ":is(button, a[href]):not(:disabled, [data-disabled])";
-
-function focusedNear(element: Element): Element | null {
-  const root = element.getRootNode();
-  return root instanceof Document || root instanceof ShadowRoot ? root.activeElement : null;
-}
-
-function focusFrom(control: Element): FocusPlace {
-  const focused = focusedNear(control);
-  if (focused === control) return "control";
-  return focused === null || focused === control.ownerDocument.body ? "nowhere" : "elsewhere";
-}
 
 function focusActivePage(edge: PaginationEdge, root: HTMLElement): void {
   const controls = [...root.querySelectorAll<HTMLElement>(enabledControls)];
@@ -52,12 +41,10 @@ export function createPaginationEdge(
       position: context.position(),
       disabled: disabled(),
       allDisabled: context.disabled(),
-      focusBefore: control === undefined ? "nowhere" : focusFrom(control),
     }),
     (now, before) => {
-      const wasPressed = context.pressed.edge === edge;
-      if (wasPressed) context.pressed.edge = undefined;
-      const pressed = wasPressed && now.focusBefore !== "elsewhere";
+      const pressed = context.pressed.is(edge);
+      if (pressed) context.pressed.forget();
       const root = context.element();
       if (control === undefined || root === undefined || before === undefined) return;
       const ended = now.disabled && !before.disabled && !now.allDisabled;
@@ -78,8 +65,9 @@ export function createPaginationEdge(
       control = element;
     },
     press: () => {
-      const hasFocus = control !== undefined && focusFrom(control) === "control";
-      context.pressed.edge = hasFocus ? edge : undefined;
+      if (control !== undefined && focusFrom(control) === "control") {
+        context.pressed.remember(edge, control);
+      } else context.pressed.forget();
       context.goToEdge[edge]();
     },
   };

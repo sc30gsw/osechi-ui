@@ -4,6 +4,7 @@ import { untrack } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { isNamedSize } from "#/src/named-size.ts";
 import { PaginationContext, type PaginationPart } from "#/src/pagination-context.ts";
+import { createPressedEdge } from "#/src/pagination-pressed.ts";
 import type { PaginationRootOwnProps } from "#/src/pagination-props.ts";
 import { lastPage, type PaginationEdge } from "#/src/pagination-states.ts";
 import { paginationRootVariables } from "#/src/PaginationRoot.variables.ts";
@@ -81,6 +82,7 @@ export function PaginationRoot(rawProps: PaginationRootProps) {
     startValue: () => props.startValue,
     total: () => props.total,
   });
+  const pressed = createPressedEdge();
   const pages = () => props.controller ?? own;
   const position = () => {
     const { active, startValue, total } = pages();
@@ -152,7 +154,7 @@ export function PaginationRoot(rawProps: PaginationRootProps) {
           goToEdge,
           itemProps: (page) => props.getItemProps?.(page),
           position,
-          pressed: { edge: undefined },
+          pressed,
           range: () => pages().range(),
         }}
       >

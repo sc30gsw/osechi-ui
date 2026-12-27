@@ -62,7 +62,14 @@ Focus(place) ==
   /\ place # focus
   /\ place \in Pages \cup Edges => TakesFocus(place, page, total, disabled)
   /\ focus' = place
-  /\ UNCHANGED <<owner, page, total, disabled, owed>>
+  /\ owed' = IF place = "nowhere" THEN owed ELSE "none"
+  /\ UNCHANGED <<owner, page, total, disabled>>
+
+leave ==
+  /\ focus # "nowhere" \/ owed # "none"
+  /\ focus' = "nowhere"
+  /\ owed' = "none"
+  /\ UNCHANGED <<owner, page, total, disabled>>
 
 OwedBy(control) == IF control \in Edges THEN control ELSE "none"
 
@@ -112,7 +119,7 @@ resize_3 == Resize(3) /\ TRUE
 Next ==
   \/ focus_p1 \/ focus_p2 \/ focus_p3
   \/ focus_first \/ focus_previous \/ focus_next \/ focus_last
-  \/ focus_elsewhere \/ focus_nowhere
+  \/ focus_elsewhere \/ focus_nowhere \/ leave
   \/ press \/ take \/ refuse
   \/ write_1 \/ write_2 \/ write_3
   \/ resize_1 \/ resize_2 \/ resize_3
@@ -146,6 +153,12 @@ aFocusedPageThatStaysKeepsFocus ==
        => focus' = focus]_vars
 
 focusInTheAppIsNeverTaken == [][Moved /\ focus = "elsewhere" => focus' = focus]_vars
+
+aRefusedPressIsForgottenOnceFocusMovesOn ==
+  [][~Moved /\ focus' # focus /\ focus' # "nowhere" => owed' = "none"]_vars
+
+aRefusedPressIsForgottenOnceTheUserPressesThePage ==
+  [][leave => focus' = "nowhere" /\ owed' = "none"]_vars
 
 aRefusedPressMovesNothing == [][refuse => page' = page /\ focus' = focus]_vars
 

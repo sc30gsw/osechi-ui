@@ -60,7 +60,9 @@ const styles = stylex.create({
       '[data-size="lg"]': "2.125rem",
       '[data-size="xl"]': "2.625rem",
     },
+    alignItems: "center",
     height: side,
+    justifyContent: "center",
     paddingBlock: `calc(${tokens["--osechi-spacing-xs"]} / 2)`,
     paddingInline: `calc(${tokens["--osechi-spacing-xs"]} / 2)`,
     position: "relative",
@@ -76,6 +78,10 @@ const styles = stylex.create({
     backgroundColor: {
       default: "var(--burger-color)",
       '[data-opened][data-closed-state="x"]': "transparent",
+    },
+    outlineStyle: {
+      default: "solid",
+      '[data-opened][data-closed-state="x"]': "none",
     },
     position: "relative",
     userSelect: "none",
@@ -134,7 +140,7 @@ export type BurgerProps = ElementProps<
     color?: OsechiColor;
     /** How long the lines take to turn, in milliseconds, `--osechi-duration-normal` unless given. */
     transitionDuration?: number;
-    /** Any `transition-timing-function`, `ease` unless given. */
+    /** Any `transition-timing-function`, `--osechi-ease-smooth` unless given. */
     transitionTimingFunction?: string;
     /** Rendered after the lines, such as a `VisuallyHidden` that names the button. */
     children?: JSX.Element;

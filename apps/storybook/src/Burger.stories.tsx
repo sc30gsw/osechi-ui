@@ -85,7 +85,9 @@ export const Color: Story = {
   args: { color: "red" },
   play: async ({ canvas }) => {
     const button = canvas.getByRole("button", { name: "Menu" });
-    await expect(getComputedStyle(button).getPropertyValue("--burger-color")).not.toBe("");
+    await expect(getComputedStyle(linesOf(button)).backgroundColor).not.toBe(
+      getComputedStyle(button).color,
+    );
   },
 };
 

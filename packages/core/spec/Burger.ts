@@ -408,6 +408,21 @@ export const burgerSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
+    {
+      id: "Burger.root.display",
+      says: "the lines stay in the middle of the button when display makes it a flex or a grid box",
+      about: "part burger",
+      fixture: burger(),
+      assert: ({ root, at, update }) => {
+        const fromTheTop = () =>
+          at(middle).getBoundingClientRect().top - root.getBoundingClientRect().top;
+        for (const display of ["flex", "inline-flex", "grid"]) {
+          update({ display });
+          expect(fromTheTop(), display).toBeCloseTo(15, 0);
+        }
+      },
+      status: "holds",
+    },
     ...setByAnApp.map(
       ([variable, value, property]): FunctionSpec<typeof reference>["entries"][number] => ({
         id: `Burger.variables.${variable.slice("--burger-".length)}`,
@@ -422,13 +437,18 @@ export const burgerSpec: FunctionSpec<typeof reference> = {
     ),
     {
       id: "Burger.lines.forced-colors",
-      says: "each line has a transparent outline of one pixel, which forced colours paint where they drop the background",
+      says: "each line has a transparent outline of one pixel, which forced colours paint where they drop the background, but for the middle line of a cross",
       about: "part burger",
       fixture: burger(),
-      assert: ({ at }) => {
+      assert: ({ at, update }) => {
         expect(ofEveryLine(at(middle), "outline-style"), "style").toEqual(["solid"]);
         expect(ofEveryLine(at(middle), "outline-width"), "width").toEqual(["1px"]);
         expect(ofEveryLine(at(middle), "outline-color"), "colour").toEqual(["rgba(0, 0, 0, 0)"]);
+        const outlined = () => linesOf(at(middle)).map((line) => line.outlineStyle);
+        update({ opened: true });
+        expect(outlined(), "a cross").toEqual(["none", "solid", "solid"]);
+        update({ closedState: "leftArrow" });
+        expect(outlined(), "an arrow").toEqual(["solid", "solid", "solid"]);
       },
       status: "holds",
     },

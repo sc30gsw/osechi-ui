@@ -26,6 +26,7 @@ const styles = stylex.create({
   root: {
     "--bq-bd": primaryColors["6"],
     "--bq-icon-color": primaryColors["9"],
+    "--bq-icon-size": "1.5rem",
     borderInlineStartColor: "var(--bq-bd)",
     borderInlineStartStyle: "solid",
     borderInlineStartWidth: 4,
@@ -94,9 +95,9 @@ export function Blockquote(rawProps: BlockquoteProps) {
   const icon = children(() => props.icon);
   const cite = children(() => props.cite);
   const { root, part } = createParts(blockquoteVariables, styles, props, {
-    keep: ["children", "cite", "icon"],
+    keep: ["children", "cite", "color", "icon"],
     variables: {
-      "bq-bd": "color",
+      "bq-bd": () => getThemeColor(props.color, theme()),
       "bq-icon-color": () => iconColorOf(props.color, theme()),
       "bq-icon-size": "iconSize",
       "bq-text-wrap": "textWrap",

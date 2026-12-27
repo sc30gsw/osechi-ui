@@ -9,8 +9,10 @@ export const aspectRatioVariables = defineVariables("AspectRatio", {
         path: ["*:not(style)"],
         set: (own) => ({ "aspect-ratio": own, "box-sizing": "border-box", width: "100%" }),
       },
-      { path: ["img"], set: () => ({ "object-fit": "cover" }) },
-      { path: ["video"], set: () => ({ "object-fit": "cover" }) },
+      {
+        path: ["*:not(canvas,embed,object)"],
+        set: () => ({ "object-fit": "var(--image-object-fit, cover)" }),
+      },
     ],
   },
 });

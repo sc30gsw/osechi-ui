@@ -28,8 +28,10 @@ describe("a quote with an icon and a source", () => {
         return {
           text: quote.textContent,
           line: style.borderInlineStartWidth,
+          wrap: style.textWrap,
           colour: style.borderInlineStartColor,
-          icon: icon === null ? undefined : getComputedStyle(icon).fontSize,
+          icon: icon === null ? undefined : Number.parseFloat(getComputedStyle(icon).fontSize),
+          iconColour: icon === null ? undefined : getComputedStyle(icon).color,
         };
       });
 
@@ -38,16 +40,18 @@ describe("a quote with an icon and a source", () => {
     expect(first).toMatchObject({
       text: `❝${blockquoteText}A cook in Kyoto`,
       line: "4px",
-      icon: "24px",
+      icon: 24,
     });
 
     await flip("Large icon");
     await caption(browser, component, "After: iconSize is 48, so the icon is twice as large.");
-    expect((await drawn()).icon).toBe("48px");
+    expect((await drawn()).icon).toBe(48);
 
     await flip("Red");
     await caption(browser, component, "After: color is red. The line and the icon take it.");
-    expect((await drawn()).colour).not.toBe(first.colour);
+    const red = await drawn();
+    expect(red.colour).not.toBe(first.colour);
+    expect(red.iconColour).not.toBe(first.iconColour);
 
     await flip("Balanced lines");
     await caption(
@@ -55,6 +59,8 @@ describe("a quote with an icon and a source", () => {
       component,
       "After: textWrap is balance, so the lines are about as wide.",
     );
+
+    expect((await drawn()).wrap).toBe("balance");
 
     await flip("Icon");
     await flip("Source");

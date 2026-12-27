@@ -18,7 +18,7 @@ const framed = (props: Props = {}) => unbuilt("AspectRatio", props, content);
 
 const box = (props: Props = {}) => unbuilt("Box", props);
 
-const media = (component: "img" | "video" | "canvas") => box({ component });
+const media = (component: "img" | "video" | "canvas" | "object") => box({ component });
 
 const childrenOf = (root: HTMLElement) => [...root.children] as HTMLElement[];
 
@@ -129,14 +129,35 @@ export const aspectRatioSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "AspectRatio.children.media",
-      says: "a direct img or video covers its box, and another element keeps its own object-fit",
+      says: "a direct img or video covers its box, and a canvas or an object keeps its own object-fit",
       about: "every part",
-      fixture: unbuilt("AspectRatio", { w: 320 }, [media("img"), media("video"), media("canvas")]),
+      fixture: unbuilt("AspectRatio", { w: 320 }, [
+        media("img"),
+        media("video"),
+        media("canvas"),
+        media("object"),
+      ]),
       assert: ({ root }) => {
         expect(
           childrenOf(root).map((child) => computed(child, "object-fit")),
-          "img, video, canvas",
-        ).toEqual(["cover", "cover", "fill"]);
+          "img, video, canvas, object",
+        ).toEqual(["cover", "cover", "fill", "fill"]);
+      },
+      status: "holds",
+    },
+    {
+      id: "AspectRatio.children.image-fit",
+      says: "an Image keeps the fit it is given, and covers its box without one",
+      about: "every part",
+      fixture: unbuilt("AspectRatio", { w: 320 }, [
+        unbuilt("Image", { fit: "contain" }),
+        unbuilt("Image", {}),
+      ]),
+      assert: ({ root }) => {
+        expect(
+          childrenOf(root).map((child) => computed(child, "object-fit")),
+          "with fit, without",
+        ).toEqual(["contain", "cover"]);
       },
       status: "holds",
     },

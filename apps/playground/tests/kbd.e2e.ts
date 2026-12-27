@@ -19,11 +19,11 @@ describe("the keys of a shortcut", () => {
     const drawn = () =>
       key.evaluate((node) => {
         const { height, borderRadius } = getComputedStyle(node);
-        return { tag: node.localName, height, borderRadius };
+        return { tag: node.localName, height: Number.parseFloat(height), borderRadius };
       });
 
     await caption(browser, component, "Before: size is not given, so each key is 24px high.");
-    expect(await drawn()).toEqual({ tag: "kbd", height: "24px", borderRadius: "8px" });
+    expect(await drawn()).toEqual({ tag: "kbd", height: 24, borderRadius: "8px" });
 
     await section.getByRole("button", { name: "Show the largest size", exact: true }).click();
     await caption(
@@ -32,11 +32,11 @@ describe("the keys of a shortcut", () => {
       "After: size is xl. The text, the height and the padding of each key grow together.",
     );
     const large = await drawn();
-    expect(Number.parseFloat(large.height)).toBeGreaterThan(34);
+    expect(large.height).toBeGreaterThan(34);
 
     await section.getByRole("button", { name: "Show the default size", exact: true }).click();
     await caption(browser, component, "Before: the keys have the look of a key again.");
-    expect((await drawn()).height).toBe("24px");
+    expect((await drawn()).height).toBe(24);
 
     await section.getByRole("button", { name: "Unstyle the keys", exact: true }).click();
     await caption(

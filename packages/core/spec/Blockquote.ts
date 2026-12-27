@@ -110,7 +110,7 @@ export const blockquoteSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Blockquote.icon-size.box",
-      says: "iconSize gives the icon's width, height and font size, 24 unless given",
+      says: "iconSize gives the icon's width, height and font size, 24 unless given or empty",
       about: "prop iconSize",
       fixture: full(),
       assert: ({ at, update }) => {
@@ -121,6 +121,8 @@ export const blockquoteSpec: FunctionSpec<typeof reference> = {
         expect(sizes(), "40").toEqual(["40px", "40px", "40px"]);
         update({ iconSize: "2rem" });
         expect(sizes(), "2rem").toEqual(["32px", "32px", "32px"]);
+        update({ iconSize: "" });
+        expect(sizes(), "an empty size").toEqual(["24px", "24px", "24px"]);
       },
       status: "holds",
     },
@@ -161,6 +163,20 @@ export const blockquoteSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Blockquote.color.invalid",
+      says: "a color that is empty or names no colour paints the line and the icon as no color does",
+      about: "prop color",
+      fixture: full(),
+      assert: ({ root, at, update }) => {
+        const none = [lineOf(root), inkOf(at(iconPart))];
+        for (const color of ["", "nope", "red.12"]) {
+          update({ color });
+          expect([lineOf(root), inkOf(at(iconPart))], JSON.stringify(color)).toEqual(none);
+        }
+      },
+      status: "holds",
+    },
+    {
       id: "Blockquote.color.css",
       says: "a CSS colour paints the line and the icon and leaves the quote and the source as they are",
       about: "prop color",
@@ -191,11 +207,12 @@ export const blockquoteSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Blockquote.layout.right-to-left",
-      says: "in a right-to-left page the line is on the right",
+      says: "in a right-to-left page the line and the space beside it are on the right",
       about: "every part",
       fixture: full({ dir: "rtl" }),
       assert: ({ root }) => {
         expect(computed(root, "border-right-width"), "right").toBe("4px");
+        expect(computed(root, "padding-right"), "the space beside it").toBe("16px");
         expect(computed(root, "border-left-width"), "left").toBe("0px");
       },
       status: "holds",
@@ -209,6 +226,29 @@ export const blockquoteSpec: FunctionSpec<typeof reference> = {
         expect(computed(root, "text-wrap"), "none").toBe("wrap");
         update({ textWrap: "balance" });
         expect(computed(root, "text-wrap"), "balance").toBe("balance");
+      },
+      status: "holds",
+    },
+    {
+      id: "Blockquote.icon-size.variable",
+      says: "--bq-icon-size given through vars wins over iconSize",
+      about: "variable --bq-icon-size",
+      fixture: full({ iconSize: 40, vars: () => ({ root: { "--bq-icon-size": "20px" } }) }),
+      assert: ({ at }) => {
+        expect(computed(at(iconPart), "width"), "width").toBe("20px");
+      },
+      status: "holds",
+    },
+    {
+      id: "Blockquote.text-wrap.variable",
+      says: "--bq-text-wrap given through vars wins over textWrap",
+      about: "variable --bq-text-wrap",
+      fixture: full({
+        textWrap: "nowrap",
+        vars: () => ({ root: { "--bq-text-wrap": "balance" } }),
+      }),
+      assert: ({ root }) => {
+        expect(computed(root, "text-wrap"), "text-wrap").toBe("balance");
       },
       status: "holds",
     },

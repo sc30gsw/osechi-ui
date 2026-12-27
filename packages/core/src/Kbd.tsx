@@ -25,7 +25,7 @@ const styles = stylex.create({
     display: "inline-flex",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--kbd-fz)",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     height: "calc(1.5em / 0.875)",
     justifyContent: "center",
     lineHeight: "calc(1.25 / 0.875)",

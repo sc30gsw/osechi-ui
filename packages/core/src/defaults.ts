@@ -70,12 +70,14 @@ const unfilled = {
   title: true,
 } satisfies Record<ControlledKey | ElementKey, true>;
 
-const isPlainTitle = (key: string, value: unknown) =>
-  key === "title" && (typeof value === "string" || value === false);
+const textOrElement = ["cite", "title"] as const satisfies readonly ElementKey[];
+
+const isPlainText = (key: string, value: unknown) =>
+  textOrElement.some((name) => name === key) && (typeof value === "string" || value === false);
 
 const fillable = (key: string, value: unknown, fillChevron: boolean) =>
   key !== "__proto__" &&
-  (!Object.hasOwn(unfilled, key) || (fillChevron && key === "chevron") || isPlainTitle(key, value));
+  (!Object.hasOwn(unfilled, key) || (fillChevron && key === "chevron") || isPlainText(key, value));
 
 const fillsChevronMark = Symbol("fillsChevron");
 
@@ -93,14 +95,17 @@ type TextChevron<P> = "chevron" extends keyof P
       : { readonly chevron?: P["chevron"] }
   : unknown;
 
-type PlainTitle<P> = "title" extends keyof P
-  ? { readonly title?: Extract<P["title"], string | false | undefined> }
-  : unknown;
+type PlainText<P> = {
+  readonly [K in Extract<keyof P, (typeof textOrElement)[number]>]?: Extract<
+    P[K],
+    string | false | undefined
+  >;
+};
 
 export type Fixed<P> = {
   readonly [K in Exclude<keyof P, ControlledKey | ElementKey>]?: P[K];
 } & TextChevron<P> &
-  PlainTitle<P>;
+  PlainText<P>;
 
 type DefaultsFor<P, D> = {
   readonly [K in keyof D]: K extends ControlledKey

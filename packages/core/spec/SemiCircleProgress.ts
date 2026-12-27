@@ -164,10 +164,10 @@ export const semiCircleProgressSpec: FunctionSpec<typeof reference> = {
           { r, "stroke-width": width },
         ];
         expect(drawn(), "no thickness").toEqual(both("88", "12"));
-        expect(computed(root, "--scp-thickness"), "no thickness").toBe("0.75rem");
+        expect(computedAs("width", computed(root, "--scp-thickness")), "no thickness").toBe("12px");
         update({ thickness: 20 });
         expect(drawn(), "20").toEqual(both("80", "20"));
-        expect(computed(root, "--scp-thickness"), "20").toBe("1.25rem");
+        expect(computedAs("width", computed(root, "--scp-thickness")), "20").toBe("20px");
       },
       status: "holds",
     },

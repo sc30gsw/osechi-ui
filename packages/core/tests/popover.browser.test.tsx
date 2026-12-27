@@ -11,6 +11,12 @@ import {
 
 const { Modal, Popover } = library;
 
+const atRest = async (element: HTMLElement) => {
+  await expect.poll(() => element.hasAttribute("data-starting-style")).toBe(false);
+  await Promise.all(element.getAnimations().map(({ finished }) => finished));
+  return element.getBoundingClientRect();
+};
+
 let gate: SolidDiagnosticsGate;
 
 beforeEach(() => {
@@ -31,7 +37,7 @@ test("a press on the target opens the dropdown under it and the next one closes 
   await userEvent.click(page.get("target"));
   await page.opens();
   const target = page.get("target").getBoundingClientRect();
-  const dropdown = page.get("dropdown").getBoundingClientRect();
+  const dropdown = await atRest(page.get("dropdown"));
   expect(dropdown.top - target.bottom).toBeCloseTo(8, 0);
   expect(dropdown.left + dropdown.width / 2).toBeCloseTo(target.left + target.width / 2, 0);
   expect(page.get("dropdown").dataset.position).toBe("bottom");
@@ -318,7 +324,7 @@ test("the dropdown keeps the side it opened on, chooses again at the next openin
 test("flip and shift are switched apart, and shift stops 5 pixels from the edge", async () => {
   using shifted = basic({ defaultOpened: true }, { left: 2, top: 200 });
   await shifted.opens();
-  expect(shifted.get("dropdown").getBoundingClientRect().left).toBeCloseTo(5, 0);
+  expect((await atRest(shifted.get("dropdown"))).left).toBeCloseTo(5, 0);
   shifted.setProps({ middlewares: { shift: false } });
   await expect.poll(() => shifted.get("dropdown").getBoundingClientRect().left).toBeLessThan(0);
 });
@@ -373,10 +379,8 @@ test("keepMounted keeps the content, hidden, and keepMountedMode display-none hi
   await userEvent.click(page.get("target"));
   await page.opens();
   expect(page.get("dropdown").checkVisibility()).toBe(true);
-  expect(
-    page.get("dropdown").getBoundingClientRect().top -
-      page.get("target").getBoundingClientRect().bottom,
-  ).toBeCloseTo(8, 0);
+  const { top } = await atRest(page.get("dropdown"));
+  expect(top - page.get("target").getBoundingClientRect().bottom).toBeCloseTo(8, 0);
 });
 
 test("each transition end calls the callback of transitionProps, then the prop, once", async () => {
@@ -901,4 +905,73 @@ test("the overlay of a Popover inside a Modal covers the Modal under the dropdow
   await userEvent.click(overlay, { position: { x: 5, y: 5 } });
   await expect.poll(() => page.find("dropdown")).toBe(null);
   expect(log.said).toEqual(["popover"]);
+});
+
+const partsAtRest = (selector: string) =>
+  [...document.querySelectorAll<HTMLElement>(selector)].map((part) => {
+    const { opacity, transform } = getComputedStyle(part);
+    return { opacity, transform, moves: part.getAnimations().length };
+  });
+
+const atItsLook = { opacity: "1", transform: "none", moves: 0 };
+
+const turnsAboutACorner = {
+  in: { transform: "none", "transform-origin": "0px 0px" },
+  out: { transform: "none", "transform-origin": "9px 9px" },
+  transitionProperty: "transform-origin",
+} as const;
+
+test("a Popover and a Modal that mount open are at their full look before the page draws a frame, and move when they open again", async () => {
+  const drawsNoFrame = vi.spyOn(window, "requestAnimationFrame").mockReturnValue(0);
+  onTestFinished(() => drawsNoFrame.mockRestore());
+  const [opened, setOpened] = createSignal(true);
+  using _page = shown(() => (
+    <>
+      <Popover opened={opened()} withinPortal={false}>
+        <Popover.Target>
+          <button type="button">Target</button>
+        </Popover.Target>
+        <Popover.Dropdown>Dropdown</Popover.Dropdown>
+      </Popover>
+      <Modal onClose={() => {}} opened={opened()} withinPortal={false}>
+        Body
+      </Modal>
+    </>
+  ));
+  const parts = ".osechi-Popover-dropdown, .osechi-Modal-content, .osechi-Modal-overlay";
+  await expect.poll(() => partsAtRest(parts)).toEqual([atItsLook, atItsLook, atItsLook]);
+  drawsNoFrame.mockRestore();
+  setOpened(false);
+  await expect
+    .poll(() => [...document.querySelectorAll(parts)].some((part) => part.checkVisibility()))
+    .toBe(false);
+  setOpened(true);
+  await expect
+    .poll(() => partsAtRest(parts).filter(({ moves }) => moves > 0), { interval: 5 })
+    .toHaveLength(3);
+});
+
+test("a Popover and a Modal that mount open start at the origin of the in side of their transition", async () => {
+  const drawsNoFrame = vi.spyOn(window, "requestAnimationFrame").mockReturnValue(0);
+  onTestFinished(() => drawsNoFrame.mockRestore());
+  const transitionProps = { transition: turnsAboutACorner };
+  using _page = shown(() => (
+    <>
+      <Popover defaultOpened transitionProps={transitionProps} withinPortal={false}>
+        <Popover.Target>
+          <button type="button">Target</button>
+        </Popover.Target>
+        <Popover.Dropdown>Dropdown</Popover.Dropdown>
+      </Popover>
+      <Modal onClose={() => {}} opened transitionProps={transitionProps} withinPortal={false}>
+        Body
+      </Modal>
+    </>
+  ));
+  const layers = () => [
+    ...document.querySelectorAll(".osechi-Popover-dropdown, .osechi-Modal-content"),
+  ];
+  await expect
+    .poll(() => layers().map((layer) => getComputedStyle(layer).transformOrigin))
+    .toEqual(["0px 0px", "0px 0px"]);
 });

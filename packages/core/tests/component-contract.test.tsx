@@ -196,6 +196,14 @@ function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
 
+function keptStyleOfTheComponentOn(element: Element): [string, string][] {
+  const classes = classesOf(element);
+  const drawn = Object.keys(compiled).find((name) =>
+    classes.includes(builtStableClass(name, builtRootPart)),
+  );
+  return drawn === undefined ? [] : keptStyleOf(drawn);
+}
+
 function behaviourWrites(name: string, element: Element, unstyled: boolean): readonly string[] {
   const fixture = fixtures[name as keyof typeof fixtures];
   const written: Readonly<Record<string, readonly string[]>> = fixture?.behaviourWrites ?? {};
@@ -554,7 +562,9 @@ test.for(servedNames)(
           for (const element of elementsOf(html)) {
             const [part] = partsOn(name, element);
             const wanted = [
-              ...(part === undefined ? [] : keptStyleOf(name, part)),
+              ...(part === undefined
+                ? keptStyleOfTheComponentOn(element)
+                : keptStyleOf(name, part)),
               ...presentDeclarations((part === undefined ? undefined : byPart[part]) ?? []),
               ...(part === builtRootPart ? declaredBy(consumerStyle) : []),
             ];
@@ -575,7 +585,7 @@ test.for(servedNames)(
                 ),
               ),
               part === undefined
-                ? `<${element.tag}>, which is no part, has no style`
+                ? `<${element.tag}>, which is no part, has no style but what the component it is the root of keeps`
                 : `the ${part} part's style holds styles.${part} without its undefined and null values${part === builtRootPart ? ", and then the consumer's style without its undefined and null values, which wins" : ""}`,
             ).toEqual(Object.fromEntries(wanted));
           }

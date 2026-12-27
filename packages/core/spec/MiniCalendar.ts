@@ -41,11 +41,13 @@ type MiniCalendarEntry = FunctionEntry<typeof reference>;
 
 const { salmon } = testColours;
 
+const namedByDate = { getDayAriaLabel: (date: string) => date } as const;
+
 const calendar = (props: Partial<PropsOf<"MiniCalendar">> = {}) =>
-  fixture("MiniCalendar", { date: "2025-01-01", numberOfDays: 3, ...props });
+  fixture("MiniCalendar", { date: "2025-01-01", numberOfDays: 3, ...namedByDate, ...props });
 
 const ownCalendar = (props: PropsOf<"MiniCalendar"> = {}) =>
-  fixture("MiniCalendar", { numberOfDays: 3, ...props });
+  fixture("MiniCalendar", { numberOfDays: 3, ...namedByDate, ...props });
 
 const untypedCalendar = (props: Props) =>
   unbuilt("MiniCalendar", { date: "2025-01-01", numberOfDays: 3, ...props });
@@ -58,11 +60,7 @@ type Shown = Pick<Rendered, "all">;
 const buttonsIn = ({ all }: Shown, part: "control" | "day"): HTMLButtonElement[] =>
   all({ part }).filter((button) => button instanceof HTMLButtonElement);
 
-const dateOf = (day: HTMLButtonElement) => {
-  const written = day.ariaLabel?.split(", ").at(-1);
-  const read = new Date(`${written} UTC`);
-  return Number.isNaN(read.getTime()) ? written : read.toISOString().slice(0, 10);
-};
+const dateOf = (day: HTMLButtonElement) => day.ariaLabel;
 
 const datesIn = (rendered: Shown) => buttonsIn(rendered, "day").map(dateOf);
 
@@ -194,13 +192,19 @@ export const miniCalendarSpec: FunctionSpec<typeof reference> = {
       id: "MiniCalendar.day.name",
       says: "a day is named by the text it shows and its date, and by its date alone when its month is an element",
       about: "part day",
-      fixture: calendar({ numberOfDays: 1, monthLabelFormat: "MMMM" }),
+      fixture: fixture("MiniCalendar", {
+        date: "2025-01-01",
+        numberOfDays: 1,
+        monthLabelFormat: "MMMM",
+      }),
       assert: (rendered) => {
         const day = () => rendered.at(dayPart);
         expect(day().ariaLabel, "tokens").toBe("January 1, 1 January 2025");
         expect(day().textContent, "the text it shows").toBe("January 1");
         rendered.update({ monthLabelFormat: () => document.createElement("b") });
         expect(day().ariaLabel, "an element").toBe("1 January 2025");
+        rendered.update({ locale: "de" });
+        expect(day().ariaLabel, "German").toBe("1 Januar 2025");
       },
       status: "holds",
       decision: "Q117",
@@ -210,13 +214,13 @@ export const miniCalendarSpec: FunctionSpec<typeof reference> = {
       says: "getDayAriaLabel names each day, and a day it gives no text keeps its own name",
       about: "prop getDayAriaLabel",
       fixture: calendar({
-        numberOfDays: 2,
-        getDayAriaLabel: (date) => (date === "2025-01-01" ? `Pick ${date}` : undefined),
+        getDayAriaLabel: (date) => ({ "2025-01-01": `Pick ${date}`, "2025-01-02": "" })[date],
       }),
       assert: (rendered) => {
         expect(buttonsIn(rendered, "day").map((day) => day.ariaLabel)).toEqual([
           "Pick 2025-01-01",
           "Jan 2, 2 January 2025",
+          "Jan 3, 3 January 2025",
         ]);
       },
       status: "holds",
@@ -266,9 +270,13 @@ export const miniCalendarSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "MiniCalendar.date.unreadable",
-      says: "a date that is no date reads Invalid Date on every day and calls no format function",
+      says: "a date that is no date reads Invalid Date on every day and calls no function that writes or names a day",
       about: "prop date",
-      fixture: calendar({ date: "no date", monthLabelFormat: () => "called" }),
+      fixture: calendar({
+        date: "no date",
+        monthLabelFormat: () => "called",
+        getDayAriaLabel: () => "called",
+      }),
       assert: (rendered) => {
         const invalid = ["Invalid Date", "Invalid Date", "Invalid Date"];
         expect(datesIn(rendered), "names").toEqual(invalid);
@@ -768,7 +776,11 @@ export const miniCalendarSpec: FunctionSpec<typeof reference> = {
       id: "MiniCalendar.accessibility.axe",
       says: "a calendar, and one with a selected day and disabled ones, have no accessibility violation",
       about: "every part",
-      fixture: calendar(stillControls),
+      fixture: fixture("MiniCalendar", {
+        date: "2025-01-01",
+        numberOfDays: 3,
+        ...stillControls,
+      }),
       assert: async ({ axe, update }) => {
         expect(await axe(), "a plain calendar").toEqual([]);
         update({ value: "2025-01-02", minDate: "2025-01-02" });

@@ -198,7 +198,7 @@ export type MiniCalendarProps = ElementProps<
     numberOfDays?: number;
     /** How the month over each day is written: format tokens, or a function that gets the day as `YYYY-MM-DD`. */
     monthLabelFormat?: DateLabelFormat<JSX.Element>;
-    /** Names the button of a day, which gets the day as `YYYY-MM-DD`. Without it a day is named by the text it shows and its date, such as `Jan 1, 1 January 2025`, and by its date alone when `monthLabelFormat` gives an element. */
+    /** Names the button of a day, given as `YYYY-MM-DD`. A day it gives nothing or `""` for is named by its text and date, such as `Jan 1, 1 January 2025`, or by its date alone when `monthLabelFormat` gives an element. */
     getDayAriaLabel?: (date: DateStringValue) => string | undefined;
     /** Called when the next button is pressed, before `onDateChange`. */
     onNext?: () => void;
@@ -212,7 +212,7 @@ export type MiniCalendarProps = ElementProps<
     previousControlProps?: MiniCalendarControlProps;
     /** Props of the next button, named `Next` unless they give an `aria-label`. Their `children` replace the arrow, their `disabled` wins over `maxDate`, and their `onClick` replaces the turn. */
     nextControlProps?: MiniCalendarControlProps;
-    /** The language of the months, in place of that of the `DatesProvider`: a BCP 47 language tag, such as `en` or `pt-BR`. */
+    /** The language of the months and of the names of the days, in place of that of the `DatesProvider`: a BCP 47 language tag, such as `en` or `pt-BR`. */
     locale?: string;
     /** Not taken: the days are the content. */
     children?: never;
@@ -317,22 +317,27 @@ export function MiniCalendar(rawProps: MiniCalendarProps): JSX.Element {
   );
 
   const locale = () => dates.getLocale(props.locale);
-  const createDay = (date: DateStringValue) => ({
-    number: Number(date.slice(-2)),
-    given: createMemo(() => props.getDayProps?.(date)),
-    month: createMemo(() => dateLabel(date, { format: props.monthLabelFormat, locale: locale() })),
-  });
-  const dayName = (date: DateStringValue, { month, number }: ReturnType<typeof createDay>) => {
-    const given = props.getDayAriaLabel?.(date);
-    if (given) return given;
-    const fullDate = dateLabel(date, { format: defaultLabelFormats.dayName, locale: locale() });
-    const label = month();
-    return typeof label === "string" ? `${label} ${number}, ${fullDate}` : fullDate;
+  const createDay = (date: DateStringValue) => {
+    const number = Number(date.slice(-2));
+    const month = createMemo(() =>
+      dateLabel(date, { format: props.monthLabelFormat, locale: locale() }),
+    );
+    const name = createMemo(() => {
+      const given = dateLabel(date, {
+        format: (day) => props.getDayAriaLabel?.(day),
+        locale: locale(),
+      });
+      if (given) return given;
+      const fullDate = dateLabel(date, { format: defaultLabelFormats.dayName, locale: locale() });
+      const label = month();
+      return typeof label === "string" ? `${label} ${number}, ${fullDate}` : fullDate;
+    });
+    return { given: createMemo(() => props.getDayProps?.(date)), month, name, number };
   };
   const drawDay = (date: DateStringValue, day: ReturnType<typeof createDay>) => (
     <button
       type="button"
-      aria-label={dayName(date, day)}
+      aria-label={day.name()}
       aria-current={date === today() ? "date" : undefined}
       aria-pressed={isSelected(date) && !isDisabled(date) ? "true" : "false"}
       data-disabled={isDisabled(date) ? "" : undefined}

@@ -44,6 +44,9 @@ inEveryEngine((browser) => {
 
       expect(html, "the server's markup").not.toContain("2031-07-31");
       await expect.poll(first).toBe("Jul 31, 31 July 2031");
+      await expect
+        .poll(() => calendar.locator('[aria-current="date"]').allTextContents())
+        .toEqual(["Jul 31"]);
       await calendar.getByRole("button", { name: "Next" }).click();
       await expect.poll(first).toBe("Aug 7, 7 August 2031");
       expect(consoleProblemsSinceLastAsked(), "errors and warnings of the page").toEqual([]);

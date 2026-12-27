@@ -19,16 +19,13 @@ type CalendarFocus = {
   readonly wait: (awaited: AwaitedFocus | undefined) => void;
 };
 
+type RootOfTheCalendar = Node & Partial<Pick<DocumentOrShadowRoot, "activeElement">>;
+
 const keptFocus = ":focus:not(:disabled, [data-hidden])";
 
 function hasFocusElsewhere(calendar: HTMLElement): boolean {
-  const root = calendar.getRootNode();
-  const focused = "activeElement" in root ? root.activeElement : null;
-  return (
-    focused instanceof Element &&
-    focused !== calendar.ownerDocument.body &&
-    !calendar.contains(focused)
-  );
+  const { activeElement: focused = null } = calendar.getRootNode() as RootOfTheCalendar;
+  return focused !== null && focused !== calendar.ownerDocument.body && !calendar.contains(focused);
 }
 
 export function createCalendarFocus(

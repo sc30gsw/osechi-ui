@@ -24,12 +24,14 @@ export function directionOf(key: string, isRtl: boolean): Direction | undefined 
   }
 }
 
+const typedInto = "input, select, textarea";
+
+const isHtmlElement = (target: EventTarget | undefined): target is HTMLElement =>
+  target !== undefined && "isContentEditable" in target;
+
 export function isTypedInto(event: Event): boolean {
   const [target] = event.composedPath();
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || target.matches("input, select, textarea"))
-  );
+  return isHtmlElement(target) && (target.isContentEditable || target.matches(typedInto));
 }
 
 export const isHeld = (event: KeyboardEvent) => event.ctrlKey || event.metaKey;

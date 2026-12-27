@@ -142,6 +142,9 @@ export function CalendarSection() {
           defaultLevel="year"
           minLevel="year"
           maxLevel="decade"
+          size="md"
+          monthsListFormat="MMMM"
+          yearsListFormat="[’]YY"
           yearLabelFormat="[Year] YYYY"
           decadeLabelFormat={(first, last) => `${first.slice(0, 4)} to ${last.slice(0, 4)}`}
           ariaLabels={periodControls}

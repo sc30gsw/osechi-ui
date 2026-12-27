@@ -247,11 +247,20 @@ export function reaches(
   );
 }
 
-function isRole(alias: Alias, roles: readonly string[], ownSource: string): boolean {
+function sourceHolding(node: ts.Node): string {
+  const [source = fileOf(node)] =
+    /^.*?[\\/]packages[\\/][^\\/]+[\\/]src[\\/]/.exec(fileOf(node)) ?? [];
+  return source;
+}
+
+function isRole(
+  alias: Alias,
+  roles: readonly string[],
+  ownSources: readonly [library: string, holder: string],
+): boolean {
   return (
     roles.includes(alias.name) &&
-    (alias.file.startsWith(primitivesSource) ||
-      alias.file.startsWith(ownSource) ||
+    ([primitivesSource, ...ownSources].some((source) => alias.file.startsWith(source)) ||
       solidPackage.test(alias.file))
   );
 }
@@ -269,7 +278,9 @@ function mayTakeARole(node: ts.Node): boolean {
 export function hasRole(library: Library, node: ts.Node, roles: readonly string[]): boolean {
   return (
     mayTakeARole(node) &&
-    contextualAliases(library.compiled, node).some((alias) => isRole(alias, roles, library.source))
+    contextualAliases(library.compiled, node).some((alias) =>
+      isRole(alias, roles, [library.source, sourceHolding(node)]),
+    )
   );
 }
 

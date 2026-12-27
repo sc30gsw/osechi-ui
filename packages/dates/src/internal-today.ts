@@ -7,7 +7,6 @@ import {
   onSettled,
   untrack,
 } from "solid-js";
-import { isServer } from "@solidjs/web";
 import { useCalendarLink } from "#/src/internal-calendar-link.tsx";
 import { localNow } from "#/src/internal-temporal.ts";
 import type { DateStringValue } from "#/src/types.ts";
@@ -40,7 +39,7 @@ export function createFirstToday(): FirstToday {
   const prefix = `${createUniqueId()} `;
   const first = (isHydrating() ? serversDay(prefix) : undefined) ?? readToday();
   const [today, setToday] = createSignal(first);
-  const [mark, setMark] = createSignal(isServer || isHydrating() ? `${prefix}${first}` : undefined);
+  const [mark, setMark] = createSignal<string | undefined>(`${prefix}${first}`);
   onSettled(() => {
     setMark(undefined);
     setToday(readToday());

@@ -367,8 +367,11 @@ export function createParts(
   const control = options?.control;
   const forwards = options?.forwards;
   const fallback = Object.entries(options?.fallback ?? {});
-  const fallenBackOn = (name: string, given: Part): Part =>
-    name === (control ?? rootPart) ? withFallback(given, fallback) : given;
+  const fallenBackOn = (name: string, given: Part): Part => {
+    if (name !== (control ?? rootPart)) return given;
+    const holder = withFallback(given, fallback);
+    return wraps === undefined && forwards === undefined ? focusOnceAdded(rest, holder) : holder;
+  };
   const rootData =
     wraps === undefined
       ? [
@@ -440,14 +443,11 @@ export function createParts(
     );
     return fallenBackOn(name, given);
   };
-  const heldPart = (held: Part): Part => (wraps === undefined ? focusOnceAdded(rest, held) : held);
-  const controlPart = control === undefined ? undefined : heldPart(partOf(control));
+  const controlPart = control === undefined ? undefined : partOf(control);
   const forwardedPart = forwardedPartOf(component, options, () => ownership.over(ownership.own));
   const part = (name: string, given?: GivenToPart): Part => {
     if (forwardedPart !== undefined && name === forwards) return forwardedPart;
     return controlPart !== undefined && name === control ? controlPart : partOf(name, given);
   };
-  const rootPartGiven = fallenBackOn(rootPart, root);
-  const holdsTheProps = control === undefined && forwards === undefined;
-  return { root: holdsTheProps ? heldPart(rootPartGiven) : rootPartGiven, part };
+  return { root: fallenBackOn(rootPart, root), part };
 }

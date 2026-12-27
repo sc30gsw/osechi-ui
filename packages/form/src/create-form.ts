@@ -11,7 +11,7 @@ import {
   moveListKeys,
   slotsAfter,
 } from "#/src/internal-lists.ts";
-import { childOf, getPath, hasPath, setPath } from "#/src/internal-paths.ts";
+import { childOf, getPath, hasPath, isAtOrUnder, setPath } from "#/src/internal-paths.ts";
 import { createStaged } from "#/src/internal-staged.ts";
 import {
   changedDirty,
@@ -66,11 +66,10 @@ type FormState<Values> = {
   touched: FormStatus;
   dirty: DirtyState;
   initialized: boolean;
-  formKey: number;
   timing: Timing;
 };
 
-type FormView<Values> = Pick<FormState<Values>, "values" | "errors" | "initialized" | "formKey"> & {
+type FormView<Values> = Pick<FormState<Values>, "values" | "errors" | "initialized"> & {
   validating: boolean;
   submitting: boolean;
 };
@@ -93,7 +92,6 @@ function viewOf<Values>(state: FormState<Values>): FormView<Values> {
     values: state.values,
     errors: state.errors,
     initialized: state.initialized,
-    formKey: state.formKey,
     validating: validatingAt(state.timing),
     submitting: state.timing.submitting,
   };
@@ -126,8 +124,13 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * accessor `watchValue()` returns read the same stores, so they too show a write after the next
  * flush. Each option but the `initial*` ones is read when it is used. `mode` and the
  * `forceUpdate` of `setFieldValue` are accepted and change nothing: an input bound with
- * `getInputProps` always gets a live `value` or `checked`, and `form.key(path)` changes only on
- * `reset` and the first `initialize`.
+ * `getInputProps` always gets a live `value` or `checked`.
+ *
+ * `setValues` and `setFieldValue` clear the errors of each field they set and of the fields inside
+ * it, and keep every other error, unless `clearInputErrorOnChange` is `false`. When
+ * `validateInputOnChange` is `true` or names the field, `setFieldValue` clears none, and the
+ * validation that follows a changed value replaces the error of exactly that field, not those
+ * inside it. Call `clearErrors()` to drop every error.
  *
  * `isDirty(path)` answers with the flag set for exactly that path, dotted paths included, by a
  * write, `setDirty` or `initialDirty`. With no such flag it compares the value with the initial
@@ -202,7 +205,6 @@ export function createForm<Values extends object, TransformedValues>(
       touched: options.initialTouched ?? {},
       dirty: givenDirty(options.initialDirty ?? {}),
       initialized: false,
-      formKey: 0,
       timing: idleTiming(),
     },
     viewOf,
@@ -272,6 +274,14 @@ export function createForm<Values extends object, TransformedValues>(
     } else if (errors[path] !== error) {
       staged.write({ errors: { ...errors, [path]: error } });
     }
+  };
+  const clearErrorsOf = (paths: readonly string[]) => {
+    const { errors } = state();
+    const kept = Object.entries(errors).filter(
+      ([key]) => !paths.some((path) => isAtOrUnder(key, path)),
+    );
+    if (kept.length < Object.keys(errors).length)
+      staged.write({ errors: Object.fromEntries(kept) });
   };
   const setFieldTouched = (path: string, touched: boolean) => {
     const current = state().touched;
@@ -364,26 +374,23 @@ export function createForm<Values extends object, TransformedValues>(
   const setFieldValue = (path: string, value: unknown) => {
     const validates = shouldValidateOnChange(path, options.validateInputOnChange ?? false);
     if ((options.touchTrigger ?? "change") === "change") setFieldTouched(path, true);
-    if (!validates && clearsErrorOnChange()) setFieldError(path, null);
+    if (!validates && clearsErrorOnChange()) clearErrorsOf([path]);
     if (writeField(path, value, false) && validates) scheduleField(path);
-  };
-
-  const replaceValues = (values: Values, previous: Values) => {
-    if (clearsErrorOnChange()) staged.write({ errors: {} });
-    watchers.notifyChanged(previous, values);
   };
 
   const setValues: FormReturn["setValues"] = (update) => {
     const previous = state().values;
     const resolved = typeof update === "function" ? update(previous) : update;
     const values = { ...previous, ...resolved };
-    const dirty = Object.keys(resolved).reduce(
+    const fields = Object.keys(resolved);
+    const dirty = fields.reduce(
       (current, key) => updatedDirty(current, key, values, state().snapshot),
       state().dirty,
     );
     staged.write({ values, dirty });
     valuesChanged(previous);
-    replaceValues(values, previous);
+    if (clearsErrorOnChange()) clearErrorsOf(fields);
+    watchers.notifyChanged(previous, values);
   };
 
   const initialize = (values: Values) => {
@@ -395,11 +402,11 @@ export function createForm<Values extends object, TransformedValues>(
         values: initialized,
         snapshot: values,
         dirty: refreshedDirty(state().dirty, initialized, values),
-        formKey: state().formKey + 1,
       });
       valuesChanged(previous);
     }
-    replaceValues(state().values, previous);
+    if (clearsErrorOnChange()) staged.write({ errors: {} });
+    watchers.notifyChanged(previous, state().values);
   };
 
   const reset = () => {
@@ -413,7 +420,6 @@ export function createForm<Values extends object, TransformedValues>(
       errors: {},
       dirty: givenDirty({}),
       touched: {},
-      formKey: state().formKey + 1,
       timing: timingAfter(state().timing, { kind: "reset" }).timing,
     });
     valuesChanged(previous);
@@ -670,7 +676,6 @@ export function createForm<Values extends object, TransformedValues>(
     },
     getInputProps: getInputProps as FormReturn["getInputProps"],
     getInputNode: nodes.first,
-    key: (path) => `${staged.view().formKey}-${path}`,
     watch: (path, subscriber) => {
       watchers.add(path, subscriber as FormFieldSubscriber<unknown>);
     },

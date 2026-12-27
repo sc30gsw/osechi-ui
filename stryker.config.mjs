@@ -3,6 +3,9 @@ import { existsSync } from "node:fs";
 const name = process.env.OSECHI_MUTATED_PACKAGE ?? "form";
 const mutated = `packages/${name}`;
 const testsReadTheBuild = existsSync(`${mutated}/tests/built-dist.d.ts`);
+const unseenByTheirOwnTests = {
+  dates: ["packages/dates/src/**/*.tsx", "packages/dates/src/**/*.variables.ts"],
+};
 
 export default {
   testRunner: "vitest",
@@ -11,7 +14,10 @@ export default {
   timeoutMS: 30_000,
   plugins: ["@stryker-mutator/vitest-runner", "./scripts/stylex-ignorer.mjs"],
   ignorers: ["stylex"],
-  mutate: [`${mutated}/src/**/*.{ts,tsx}`],
+  mutate: [
+    `${mutated}/src/**/*.{ts,tsx}`,
+    ...(unseenByTheirOwnTests[name] ?? []).map((files) => `!${files}`),
+  ],
   ignorePatterns: [
     ".agents",
     ".claude",

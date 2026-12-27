@@ -204,6 +204,7 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
     await languageSet(page, "language", "ja-JP");
     return { expected: '"ja-JP"', restore: () => languageRestored(page, "language") };
   },
+  createClipboard: async () => ({ expected: "[false,null,true]", restore: async () => undefined }),
   createDocumentVisibility: async (page) => {
     await page.evaluate(() => {
       Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });

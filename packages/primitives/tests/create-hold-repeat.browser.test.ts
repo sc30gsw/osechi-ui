@@ -65,7 +65,9 @@ function modelledHold(start: string, passes: (milliseconds: number) => void) {
   const passed = (from: string) => {
     const waited = stringIn(varsOf(holdRepeat, from).waiting, inHoldRepeat);
     if (waited !== "delay" && waited !== "interval") throw new Error("nothing is due.");
-    passes(lengths[waited]);
+    passes(lengths[waited] - 1);
+    if (calls.length > 0) calls.push(`before the ${waited} ended`);
+    passes(1);
   };
   const steps: Readonly<Record<string, (edge: GraphEdge) => void>> = {
     start: hold.start,

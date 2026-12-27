@@ -1,5 +1,5 @@
 import { skillChecks } from "#/scripts/skill-checks.ts";
-import { everyStoryRuns, specStoryRun } from "#/scripts/story-files.ts";
+import { everyStoryRuns } from "#/scripts/story-files.ts";
 
 const quickFiles = [
   "apps/storybook/tests/accessibility-scan.test.ts",
@@ -25,6 +25,7 @@ const interfaceE2eFile = "apps/storybook/tests/storybook-interface.e2e.ts";
 const sourceDigestFile = "tests/source-digest.test.ts";
 const buttonStories = "apps/storybook/src/Button.stories.tsx";
 const previewFile = "apps/storybook/.storybook/preview.ts";
+const [specStoryRun] = everyStoryRuns;
 
 export default skillChecks({
   run: [

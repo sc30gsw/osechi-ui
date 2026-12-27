@@ -40,7 +40,7 @@ export function costedTasks(
   return [...quick, ...broken];
 }
 
-export function tasksBesideTests<T extends { readonly order: number }>(
+function tasksBesideTests<T extends { readonly order: number }>(
   tasks: readonly T[],
   { run }: SkillChecks,
 ): T[] {

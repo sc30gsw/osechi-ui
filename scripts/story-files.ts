@@ -48,14 +48,12 @@ export const webkitStoryRuns = partsOf(storyFiles).map((files) =>
   storyRunOf(files, ["stories*(webkit)"]),
 );
 
-export const specStoryRun = storyRunOf(
-  [...storyFiles, "apps/storybook/tests/story-spec.test.ts"],
-  ["stories (chromium)", "story spec"],
-);
-
 export const everyStoryRuns = [
-  specStoryRun,
+  storyRunOf(
+    [...storyFiles, "apps/storybook/tests/story-spec.test.ts"],
+    ["stories (chromium)", "story spec"],
+  ),
   storyRunOf(storyFiles, ["stories in*(chromium)"]),
   storyRunOf(storyFiles, ["stories*(firefox)"]),
   ...webkitStoryRuns,
-];
+] as const;

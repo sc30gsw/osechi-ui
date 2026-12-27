@@ -401,57 +401,49 @@ function refuseShardOfMany(
   }
 }
 
-function parseCliArguments(argv: readonly string[]): {
-  readonly skills: string[];
+type CliArguments = {
+  readonly skills: readonly string[];
   readonly mode: RunMode;
   readonly affected?: string;
   readonly jobs: number;
   readonly shard?: Shard;
   readonly besideTests: boolean;
   readonly planned?: readonly string[];
-} {
+};
+
+const switches: Readonly<Record<string, Partial<CliArguments>>> = {
+  "--run": { mode: "run" },
+  "--breaks": { mode: "breaks" },
+  "--beside-tests": { besideTests: true },
+};
+
+const valued: Readonly<Record<string, (value: string) => Partial<CliArguments>>> = {
+  "--affected": (value) => ({ affected: affectedRefOf(value) }),
+  "--jobs": (value) => ({ jobs: jobCountOf(value) }),
+  "--shard": (value) => ({ shard: shardOf(value) }),
+  "--planned": (value) => ({ planned: value.split(",").filter(Boolean) }),
+};
+
+function parseCliArguments(argv: readonly string[]): CliArguments {
   const skills: string[] = [];
-  let mode: RunMode = "all";
-  let affected: string | undefined;
-  let jobs = defaultJobs();
-  let shard: Shard | undefined;
-  let besideTests = false;
-  let planned: readonly string[] | undefined;
+  let given: Partial<CliArguments> = {};
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index] ?? "";
-    if (arg === "--run") mode = "run";
-    else if (arg === "--breaks") mode = "breaks";
-    else if (arg === "--beside-tests") besideTests = true;
-    else if (arg === "--affected") {
-      affected = affectedRefOf(flagValue(argv, index, "--affected"));
+    const read = valued[arg];
+    if (read !== undefined) {
+      given = { ...given, ...read(flagValue(argv, index, arg)) };
       index += 1;
-    } else if (arg === "--jobs") {
-      jobs = jobCountOf(flagValue(argv, index, "--jobs"));
-      index += 1;
-    } else if (arg === "--shard") {
-      shard = shardOf(flagValue(argv, index, "--shard"));
-      index += 1;
-    } else if (arg === "--planned") {
-      planned = flagValue(argv, index, "--planned").split(",").filter(Boolean);
-      index += 1;
-    } else if (arg.startsWith("-")) throw new Error(`Unknown flag: ${arg}`);
+    } else if (switches[arg] !== undefined) given = { ...given, ...switches[arg] };
+    else if (arg.startsWith("-")) throw new Error(`Unknown flag: ${arg}`);
     else skills.push(arg);
   }
-  refuseShardOfMany(shard, skills, affected);
-  if (planned !== undefined && shard === undefined) {
+  refuseShardOfMany(given.shard, skills, given.affected);
+  if (given.planned !== undefined && given.shard === undefined) {
     throw new Error(
       "--planned takes a --shard, whose receipt names the shared runs it leaves out.",
     );
   }
-  return {
-    skills,
-    mode,
-    jobs,
-    besideTests,
-    ...(affected === undefined ? {} : { affected }),
-    ...(shard === undefined ? {} : { shard }),
-    ...(planned === undefined ? {} : { planned }),
-  };
+  return { mode: "all", jobs: defaultJobs(), besideTests: false, ...given, skills };
 }
 
 async function loadSkillJob(skill: string, tree: CheckTree): Promise<SkillJob | undefined> {
@@ -486,6 +478,24 @@ function reportOf(result: SkillRunResult, mode: RunMode): { ok: boolean; receipt
   };
 }
 
+async function plannedJobOf(skill: string): Promise<SkillJob> {
+  return { skill, checks: await importChecks(repositoryRoot, skill) };
+}
+
+function receiptLineIn(
+  { shard, besideTests }: CliArguments,
+  receipts: readonly Receipt[],
+  skills: readonly SkillJob[],
+  planned: readonly SkillJob[] | undefined,
+): string {
+  if (shard === undefined) return receiptLineOf(receipts);
+  return shardReceiptLineOf(
+    shard,
+    receipts,
+    skills.flatMap((job) => planOfSkill(job, planned, besideTests).needs),
+  );
+}
+
 async function main(): Promise<void> {
   const parsed = parseCliArguments(process.argv.slice(2));
   const selected =
@@ -504,14 +514,7 @@ async function main(): Promise<void> {
   const loaded = await Promise.all(selected.map((skill) => loadSkillJob(skill, tree)));
   const skills = loaded.filter((job): job is SkillJob => job !== undefined);
   let failed = skills.length !== selected.length;
-  const planned =
-    parsed.planned &&
-    (await Promise.all(
-      parsed.planned.map(async (skill) => ({
-        skill,
-        checks: await importChecks(repositoryRoot, skill),
-      })),
-    ));
+  const planned = parsed.planned && (await Promise.all(parsed.planned.map(plannedJobOf)));
   const results = await runSkillsInWorktrees({
     repoRoot: repositoryRoot,
     skills,
@@ -530,15 +533,7 @@ async function main(): Promise<void> {
     if (report.receipt !== undefined) receipts.push(report.receipt);
   }
   if (!failed && receipts.length === selected.length) {
-    console.log(
-      parsed.shard === undefined
-        ? receiptLineOf(receipts)
-        : shardReceiptLineOf(
-            parsed.shard,
-            receipts,
-            skills.flatMap((job) => planOfSkill(job, planned, parsed.besideTests).needs),
-          ),
-    );
+    console.log(receiptLineIn(parsed, receipts, skills, planned));
   }
   if (failed) process.exitCode = 1;
 }

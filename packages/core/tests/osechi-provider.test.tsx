@@ -269,6 +269,9 @@ function defaultRadiusDeclarations({
   radius,
 }: Record<string, unknown>): string[] {
   const property = "--osechi-radius-default";
+  if (typeof radius === "object" && radius !== null) {
+    if (isWritten(Object.getOwnPropertyDescriptor(radius, "default")?.value)) return [];
+  }
   const bareNumber = typeof given === "string" && given.trim() !== "" ? Number(given) : given;
   if (typeof bareNumber === "number" && Number.isFinite(bareNumber)) {
     return [`${property}:${bareNumber === 0 ? "0rem" : inRem(bareNumber / 16)}`];
@@ -334,7 +337,19 @@ test("on the server, the provider writes its theme as one marked style with the 
         expect(writtenRules(styleOf(html))).toEqual(expectedRules(drawn));
       },
     ),
-    { numRuns: generatedRuns },
+    {
+      numRuns: generatedRuns,
+      examples: [
+        [
+          {
+            theme: { radius: { default: "8px" }, defaultRadius: 0 },
+            selector: ":root",
+            nonce: undefined,
+            withCssVariables: true,
+          },
+        ],
+      ],
+    },
   );
 });
 

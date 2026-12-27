@@ -26,6 +26,13 @@ export const semiCircleProgressLook: LookSpec = [
     undefined,
     filledSegment,
   ),
+  looks(
+    animated,
+    "transition-timing-function",
+    "cubic-bezier(0, 0, 0.2, 1)",
+    undefined,
+    filledSegment,
+  ),
   looks(animated, "transition-property", "none", undefined, {
     ...filledSegment,
     media: { reducedMotion: true },

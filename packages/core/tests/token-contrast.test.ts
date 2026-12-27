@@ -78,6 +78,8 @@ const graphicsOverAPart = [
   { component: "Checkbox", name: "icon", part: "input", shownIn: ":checked" },
   { component: "Checkbox", name: "icon", part: "input", shownIn: "[data-indeterminate]" },
   { component: "CheckboxIndicator", name: "icon", part: "root", shownIn: "[data-checked]" },
+  { component: "Radio", name: "icon", part: "radio", shownIn: ":checked" },
+  { component: "RadioIndicator", name: "icon", part: "root", shownIn: "[data-checked]" },
 ];
 
 const drawsAnIconAlone = (component: string, name: string, condition: string) =>

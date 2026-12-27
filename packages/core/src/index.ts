@@ -138,7 +138,6 @@ export {
   isColorScheme,
   type OsechiColorScheme,
 } from "#/src/color-schemes.ts";
-export { type OsechiBreakpoints } from "#/src/style-prop-table.ts";
 export { type ColorVariant, type OsechiPalettes } from "#/src/color-table.ts";
 export { type ColorProps, type OsechiColor, type OsechiGradient } from "#/src/colors.ts";
 export { type OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
@@ -214,6 +213,7 @@ export {
   type RadioVariant,
 } from "#/src/radio-types.ts";
 export { type ScrollAreaAxis, type ScrollAreaPosition } from "#/src/scroll-area-props.ts";
+export { type OsechiBreakpoints } from "#/src/style-prop-table.ts";
 export { type TabsChangeDetails, type TabsChangeReason } from "#/src/tabs-change.ts";
 export {
   isVirtualColor,

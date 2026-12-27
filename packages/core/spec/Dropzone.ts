@@ -307,13 +307,14 @@ const inputs: readonly DropzoneEntry[] = [
   {
     id: "Dropzone.loading.label",
     says: "loadingLabel is the text of the status that loading shows, Loading unless given",
-    about: "prop loading",
+    about: "prop loadingLabel",
     fixture: dropzone({ loading: true }),
     assert: ({ at, update }) => {
       const status = at({ of: "LoadingOverlay", part: "root" });
       expect(status.textContent, "with none given").toBe("Loading");
       update({ loadingLabel: "Reading the photos" });
       expect(status.textContent, "given").toBe("Reading the photos");
+      expect(status.ariaBusy, "its changes are told while the root is busy").toBe("false");
     },
     status: "holds",
   },
@@ -345,12 +346,15 @@ const inputs: readonly DropzoneEntry[] = [
       progress: 40,
       progressProps: { "aria-label": "Photos", size: 9, class: "mine", style: { opacity: 0.5 } },
     }),
-    assert: ({ root, at }) => {
+    assert: ({ root, at, update }) => {
       const progress = at({ part: "progress" });
       expect(root.querySelector('[role="progressbar"]')?.ariaLabel, "its name").toBe("Photos");
       expect(computed(progress, "height"), "its size").toBe("9px");
       expect(computed(progress, "opacity"), "its style").toBe("0.5");
       expect([...progress.classList], "its class").toContain("mine");
+      update({ progressProps: { indeterminate: true } });
+      const bar = root.querySelector('[role="progressbar"]');
+      expect([bar?.ariaValueNow, root.ariaBusy], "with no known end").toEqual([null, "true"]);
     },
     status: "holds",
   },

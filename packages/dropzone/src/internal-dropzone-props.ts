@@ -17,7 +17,7 @@ export type DropzoneOwnProps = {
   disabled?: boolean;
   /** Covers the content with a `LoadingOverlay`, and takes no files while it does. */
   loading?: boolean;
-  /** What a screen reader hears while `loading`, "Loading" unless given. */
+  /** What a screen reader hears while `loading`, "Loading" unless given. It is not seen. Give `""` when the `children` of `loaderProps` say it. */
   loadingLabel?: string;
   /** The props of the `Loader` that `loading` shows. */
   loaderProps?: LoaderProps;

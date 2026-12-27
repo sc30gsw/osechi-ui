@@ -210,3 +210,34 @@ test("autoFocus leaves the focus where the user put it when loading ends", () =>
   expect(root.tabIndex).toBe(0);
   expect(document.activeElement).toBe(field);
 });
+
+test("the root is a presentation that keeps the component's own props off the page and takes a radius", () => {
+  const { root } = shown({ autoFocus: true, variant: "filled", radius: 7 });
+  expect(root.getAttribute("role")).toBe("presentation");
+  expect(["autofocus", "variant", "radius"].filter((name) => root.hasAttribute(name))).toEqual([]);
+  expect(getComputedStyle(root).borderTopLeftRadius).toBe("7px");
+});
+
+test("the input takes several files unless multiple is false", () => {
+  expect(shown().input.multiple).toBe(true);
+  expect(shown({ multiple: false }).input.multiple).toBe(false);
+});
+
+test("a state's part wraps text and a list in a span, and leaves an element as it is", () => {
+  const { root } = shown({
+    get children() {
+      return (
+        <>
+          <Dropzone.Idle>words</Dropzone.Idle>
+          <Dropzone.Idle>
+            <em>one</em>
+            <em>two</em>
+          </Dropzone.Idle>
+        </>
+      );
+    },
+  });
+  const parents = [...root.querySelectorAll("i, em")].map((mark) => mark.parentElement?.tagName);
+  expect(parents).toEqual(["DIV", "SPAN", "SPAN"]);
+  expect([...root.querySelectorAll("span")].map((span) => span.textContent)).toContain("words");
+});

@@ -1,7 +1,6 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { omit } from "solid-js";
 import { cssValue } from "#/src/style-props.ts";
-import { useTheme } from "#/src/theme-context.ts";
 import { mergedStyle } from "#/src/styles-api.ts";
 
 /** @public */
@@ -15,10 +14,9 @@ export type CheckIconProps = ComponentProps<"svg"> & {
  * @public
  */
 export function CheckIcon(props: CheckIconProps): JSX.Element {
-  const theme = useTheme();
   const box = () => {
     if (props.size === undefined || props.size === null) return undefined;
-    const length = cssValue({ kind: "length" }, props.size, theme());
+    const length = cssValue({ kind: "length" }, props.size);
     return { width: length, height: length };
   };
   return (

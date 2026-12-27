@@ -1,6 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
-import type { OsechiTheme } from "#/src/create-theme.ts";
 import { declarable } from "#/src/css-syntax.ts";
 import { isGiven } from "#/src/is-given.ts";
 import { overlayVariables } from "#/src/Overlay.variables.ts";
@@ -12,10 +11,8 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { remOf } from "#/src/scale.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import type { VariableProp } from "#/src/style-props.ts";
-import { useTheme } from "#/src/theme-context.ts";
+import { cssValue, type VariableProp } from "#/src/style-props.ts";
 
 const styles = stylex.create({
   root: {
@@ -83,25 +80,24 @@ function paintOf(props: Pick<OverlayProps, "color" | "backgroundOpacity" | "grad
   };
 }
 
-function filterOf(blur: number | string | undefined, theme: OsechiTheme): string | undefined {
+function filterOf(blur: number | string | undefined): string | undefined {
   const given = declarable(blur);
   if (given === undefined || given === 0) return undefined;
   const pixels = Number(given);
-  return `blur(${Number.isNaN(pixels) ? given : remOf(pixels, theme)})`;
+  return `blur(${Number.isNaN(pixels) ? given : cssValue({ kind: "length" }, pixels)})`;
 }
 
 export function Overlay<T extends ValidComponent = "div">(props: OverlayProps<T>): JSX.Element;
 export function Overlay(props: OverlayProps): JSX.Element;
 export function Overlay<T extends ValidComponent = "div">(rawProps: OverlayProps<T>) {
   const props = withDefaults(defaults, rawProps);
-  const theme = useTheme();
   const { root } = createParts(overlayVariables, styles, props, {
     keep: ["backgroundOpacity", "blur", "center", "color", "fixed", "gradient", "children"],
     variables: {
       "overlay-color": () => paintOf(props).color,
       "overlay-gradient": () => paintOf(props).gradient,
       "overlay-opacity": () => paintOf(props).opacity,
-      "overlay-filter": () => filterOf(props.blur, theme()),
+      "overlay-filter": () => filterOf(props.blur),
       "overlay-radius": "radius",
       "overlay-z-index": "zIndex",
     },

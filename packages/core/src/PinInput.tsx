@@ -33,7 +33,7 @@ const styles = stylex.create({
     "--input-padding-x": 0,
     "--input-text-align": "center",
     "--input-text-size": "calc(var(--pin-input-size) * 0.45)",
-    "--input-width": "calc(var(--pin-input-size) - 2px)",
+    "--input-width": "calc(var(--pin-input-size) - 0.125rem)",
     "--pin-input-size": {
       default: "2.5rem",
       '[data-size="xs"]': "2.125rem",

@@ -64,6 +64,17 @@ type HeadingStyle = {
   fontWeight?: string | null;
 };
 
+function givenScaleOf(given: unknown): string | undefined {
+  if (isScale(given)) return String(given);
+  if (isGiven(given)) {
+    warnInTheBrowserDuringDevelopment(
+      () =>
+        `theme.scale=${JSON.stringify(given)} is no number over 0. The theme leaves the scale as it was.`,
+    );
+  }
+  return undefined;
+}
+
 export const themeTokens = [
   {
     path: "fontFamily",
@@ -83,7 +94,7 @@ export const themeTokens = [
   {
     path: "scale",
     token: scaleToken,
-    of: (theme: OsechiTheme) => (isScale(theme.scale) ? String(theme.scale) : undefined),
+    of: (theme: OsechiTheme) => givenScaleOf(theme.scale),
   },
   {
     path: "cursorType",
@@ -200,7 +211,7 @@ export type OsechiTheme = {
   };
   /** Smooths the font of the library's parts, and of the text in them, in grayscale, for the browsers that take it on macOS. `false` gives them the browser's own smoothing. Unless it is given, they take the smoothing of the page around them. */
   fontSmoothing?: boolean | null;
-  /** How large the library draws everything: each length of the library, each token of the theme and each number an app gives as a length is multiplied by it. 1 unless given. For a page whose `html` has a font size other than 16px: `scale: 1.6` with 10px, or `scale: 1 / 1.25` with 20px. A length an app writes as a string, such as `"2rem"`, stays as written, and so does the width a style starts at. */
+  /** How large the library draws everything: each length in rem of the library, each size of its own and each number of pixels an app gives, `16`, `"16"` or `"16px"`, is multiplied by it. 1 unless given. For a page whose `html` has a font size other than 16px: `scale: 1.6` with 10px, or `scale: 1 / 1.25` with 20px. A length an app writes in another unit, such as `"2rem"`, stays as written, and so do a size of the theme and the width a style starts at. A provider with a `cssVariablesSelector` of its own writes the library's sizes again for its scale, over what a `cssVariablesResolver` around it set. */
   scale?: number | null;
   /** The cursor over an element that a press acts on: `pointer` unless given. A `Dropzone` keeps `pointer`. */
   cursorType?: "default" | "pointer" | null;
@@ -528,12 +539,6 @@ export function themeStyleSheet(
   const own = ownPalettesOf(theme, merged);
   const redeclared = redeclaredPalettesOf(theme, own, merged);
   const placed: Placed[] = [
-    ...(rescales || resets ? Object.entries(tokenDefaults.conditional) : []).map(
-      ([condition, declarations]): Placed => [
-        (block) => `${condition}{:where(${selector})${block}}`,
-        declarations,
-      ],
-    ),
     [
       (block) => `:where(${selector})${block}`,
       [
@@ -546,6 +551,12 @@ export function themeStyleSheet(
         ...luminanceThresholdDeclarationsOf(theme),
       ],
     ],
+    ...(rescales || resets ? Object.entries(tokenDefaults.conditional) : []).map(
+      ([condition, declarations]): Placed => [
+        (block) => `${condition}{:where(${selector})${block}}`,
+        declarations,
+      ],
+    ),
     [
       (block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`,
       [

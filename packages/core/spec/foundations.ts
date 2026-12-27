@@ -306,7 +306,7 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "a theme's scale multiplies each length of the library, a size of the theme and a number an app gives as a length, and leaves a length an app writes as a string",
+      says: "a theme's scale multiplies each length of the library, and a number of pixels an app gives, as a number or as a string, and leaves a length in another unit",
       about: "prop theme.scale",
       fixture: fixture("OsechiProvider", { theme: { scale: 2 } }, [
         fixture("Box", { p: 16, m: "md", w: "10rem", bd: "3px solid red" }, "Box"),
@@ -315,10 +315,13 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         fixture("Badge", {}, "Badge"),
         fixture("Day", { date: "2022-02-03" }),
         fixture("Overlay", { blur: 4 }),
+        fixture("InputDescription", { size: "sm" }, "Description"),
+        fixture("Stack", { gap: "12px" }, "Stack"),
+        fixture("Paper", { withBorder: true }, "Paper"),
       ]),
       assert: ({ container, update }) => {
         const sizes = () => {
-          const [box, button, compact, badge, day, overlay] = [
+          const [box, button, compact, badge, day, overlay, description, stack, paper] = [
             ...container.querySelectorAll(":scope > :not(style)"),
           ].map((element) => getComputedStyle(element));
           const pixels = (written: string | undefined) => Number.parseFloat(written ?? "");
@@ -334,6 +337,9 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
               badge?.height,
               day?.height,
               overlay?.backdropFilter.slice("blur(".length),
+              description?.fontSize,
+              stack?.rowGap,
+              paper?.borderTopWidth,
             ].map(pixels),
             width: box?.width,
           };

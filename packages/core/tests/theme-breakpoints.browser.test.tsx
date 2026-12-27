@@ -84,15 +84,17 @@ test("a hidden element, lightHidden and darkHidden beat a display under a theme'
         box("hidden", { display: "flex", hidden: true }),
         box("lightHidden", { display: "flex", lightHidden: true }),
         box("darkHidden", { display: "flex", darkHidden: true }),
+        box("both", { display: "flex", lightHidden: true, darkHidden: true }),
       ];
     },
   }));
 
-  expect(["shown", "hidden", "lightHidden", "darkHidden"].map(live.displayOf)).toEqual([
+  expect(["shown", "hidden", "lightHidden", "darkHidden", "both"].map(live.displayOf)).toEqual([
     "flex",
     "none",
     "none",
     "flex",
+    "none",
   ]);
 });
 

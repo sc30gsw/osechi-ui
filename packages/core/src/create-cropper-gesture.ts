@@ -67,18 +67,19 @@ function fromTheMiddle(viewport: Element, { x, y }: ImageCropperPoint): ImageCro
   return { x: x - left - width / 2, y: y - top - height / 2 };
 }
 
+const isSameRules = (a: Rules, b: Rules) =>
+  a.disabled === b.disabled && a.resizable === b.resizable && a.src === b.src;
+
 export function createCropperGesture(options: GestureOptions) {
   const { controller, wiring } = options;
-  const rules = createMemo<Rules>(
-    () => ({
+  const rules = createMemo<Rules>((before) => {
+    const now = {
       disabled: options.disabled(),
       resizable: controller.resizable(),
       src: options.src(),
-    }),
-    {
-      equals: (a, b) => a.disabled === b.disabled && a.resizable === b.resizable && a.src === b.src,
-    },
-  );
+    };
+    return before !== undefined && isSameRules(before, now) ? before : now;
+  });
   const [movedUnder, setMovedUnder] = createSignal<Rules>();
   const contacts = new Map<number, Contact>();
   let gesture: CropperGesture = noGesture;

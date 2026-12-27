@@ -1,6 +1,8 @@
 import { type JSX, render } from "@solidjs/web";
 import {
+  action,
   createMemo,
+  createOptimistic,
   createSignal,
   Errored,
   flush,
@@ -1029,4 +1031,34 @@ test("an app places a corner and a line of the grid by its own class or by style
   expect(await leftOf({ styles: { resizeHandle: { left: "-8px" } } }, corner)).toBe("-8px");
   expect(await leftOf({ classes: { gridLine: "line-by-class" } }, line)).toBe("50px");
   expect(await leftOf({ styles: { gridLine: { left: "10px" } } }, line)).toBe("10px");
+});
+
+test("what an action saves beside a photo that is still to come lands, and the photo then shows", async () => {
+  const address = Promise.withResolvers<string>();
+  const answer = Promise.withResolvers<void>();
+  const app: { guess?: (value: boolean) => void } = {};
+  const [saved, setSaved] = createSignal(false);
+  const page = mounted(() => {
+    const [guess, setGuess] = createOptimistic(() => saved());
+    const loaded = createMemo(() => address.promise);
+    app.guess = setGuess;
+    return (
+      <Loading fallback="Loading">
+        <ImageCropper src={guess() ? loaded() : `${loaded()}`} />
+      </Loading>
+    );
+  });
+  const saving = action(function* () {
+    app.guess?.(true);
+    yield answer.promise;
+    setSaved(true);
+  })();
+  flush();
+  answer.resolve();
+  await saving;
+  flush();
+  expect(saved()).toBe(true);
+  address.resolve(wide);
+  await vi.waitFor(() => expect(page.image().src).toBe(wide), { interval: 5 });
+  await isMeasured(page);
 });

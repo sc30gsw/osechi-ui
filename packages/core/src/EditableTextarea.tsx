@@ -18,7 +18,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { TextareaControl } from "#/src/textarea-control.tsx";
+import { createTextareaSize } from "#/src/textarea-control.tsx";
 
 const own = stylex.create({
   root: {
@@ -74,20 +74,30 @@ export function EditableTextarea(rawProps: EditableTextareaProps) {
     carried: editable.carried({ root: "input" }),
   });
   const given = createEditableField(editable, props, { multiline: true });
-  const control = merge(root, given, {
-    ref: [untrack(() => root.ref) ?? [], editable.focus.setField],
-    get rows() {
-      return props.rows ?? field.minRows;
+  const { fit, size } = createTextareaSize({
+    control: merge(root, given, {
+      get rows() {
+        return props.rows ?? field.minRows;
+      },
+    }),
+    get followsText() {
+      return field.autosize && env() !== "test";
+    },
+    get minRows() {
+      return field.minRows;
+    },
+    get maxRows() {
+      return field.maxRows;
     },
   });
   return (
     <Show when={controller().editing()}>
-      <TextareaControl
-        control={control}
-        autosize={field.autosize === true}
-        followsText={field.autosize === true && env() !== "test"}
-        minRows={field.minRows}
-        maxRows={field.maxRows}
+      <textarea
+        {...root}
+        {...given()}
+        {...size}
+        ref={[untrack(() => root.ref) ?? [], editable.focus.setField, fit]}
+        data-no-overflow={field.autosize && field.maxRows === undefined ? "" : undefined}
       />
     </Show>
   );

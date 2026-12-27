@@ -14,6 +14,13 @@ export const closeButtonLook: LookSpec = [
   looks(closeButton({ size: "lg" }), "width", "2.125rem"),
   looks(closeButton({ size: "xl" }), "width", "2.75rem"),
   looks(closeButton({ disabled: true }), "opacity", statuses.disabledOpacity),
+  looks(closeButton({ disabled: true }), "pointer-events", "auto"),
+  ...[{ disabled: true }, { "data-disabled": true }].flatMap((disabled) => [
+    ...(["hover", "pressed"] as const).map((state) =>
+      looks(closeButton(disabled), "background-color", "transparent", undefined, { state }),
+    ),
+    looks(closeButton(disabled), "transform", "none", undefined, { state: "pressed" }),
+  ]),
   ...schemes.flatMap((scheme) => [
     looks(closeButton(), "outline-width", statuses.focusRingWidth, undefined, {
       scheme,

@@ -345,6 +345,9 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         expect(lines(true), "never").toEqual([own, own]);
         update({ theme: { focusClassName: "own-focus" } });
         expect(lines(true), "the app's own class").toEqual([own, own]);
+        for (const card of container.querySelectorAll("button")) {
+          expect(computed(card, "outline-offset"), "nothing of the ring is left").toBe("0px");
+        }
       },
       status: "holds",
     },

@@ -9,6 +9,8 @@ const styles = stylex.create({
   noMovement: { transform: null },
 });
 
+export const noRing: CompiledPart = styles.noRing;
+
 export const themeRings = stylex.create({
   always: { outlineStyle: { default: "none", ":focus": "solid" } },
   never: { outlineStyle: "none" },
@@ -22,13 +24,15 @@ function hasRing(part: CompiledPart): boolean {
   return ringKeys.every((key) => typeof part[key] === "string");
 }
 
-export type RingStyles = Readonly<Record<Exclude<FocusRing, "auto">, CompiledPart>>;
+export type RingStyles = Readonly<Record<Exclude<FocusRing, "auto">, CompiledPart>> & {
+  readonly ownClass?: CompiledPart;
+};
 
 function ringOf(
   { focusRing: given, focusClassName }: OsechiTheme,
   own: RingStyles | undefined,
 ): CompiledPart {
-  if (focusClassName) return own?.never ?? styles.noRing;
+  if (focusClassName) return own?.ownClass ?? own?.never ?? noRing;
   return given === undefined || given === null || given === "auto"
     ? {}
     : (own ?? themeRings)[given];

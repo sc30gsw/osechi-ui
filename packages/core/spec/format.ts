@@ -203,6 +203,7 @@ export const lookProperties = {
   "padding-top": "text",
   "pointer-events": "text",
   stroke: "colour",
+  "stroke-dasharray": "text",
   "stroke-dashoffset": "text",
   "text-align": "text",
   "text-decoration-color": "colour",

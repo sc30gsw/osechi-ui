@@ -4,7 +4,7 @@ import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { fieldGround } from "#/src/field-ground.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { inlineControlLengths, inlineControlMotion } from "#/src/inline-control.stylex.ts";
-import { type RingStyles, themeRings } from "#/src/interaction-classes.ts";
+import { noRing, type RingStyles, themeRings } from "#/src/interaction-classes.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -180,4 +180,5 @@ const chosenLine = stylex.create({
 export const inlineCardRings: RingStyles = {
   always: { ...themeRings.always, ...chosenLine.always },
   never: { ...themeRings.never, ...chosenLine.never },
+  ownClass: { ...noRing, ...chosenLine.never },
 };

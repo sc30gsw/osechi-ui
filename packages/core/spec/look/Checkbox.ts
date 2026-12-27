@@ -75,6 +75,11 @@ export const checkboxLook: LookSpec = [
       looks(shown({ checked }), "stroke-dashoffset", checked ? "0" : "15.4", undefined, {
         at: tick,
       }),
+      looks(shown({ checked }), "transition-duration", "100ms, 150ms", undefined, { at: tick }),
+      looks(shown({ checked }), "transition-property", "opacity, stroke-dashoffset", undefined, {
+        at: tick,
+      }),
+      looks(shown({ checked }), "stroke-dasharray", "14px, 28px", undefined, { at: tick }),
       looks(shown({ checked }), "transition-property", "none", undefined, {
         at: tick,
         media: { reducedMotion: true },

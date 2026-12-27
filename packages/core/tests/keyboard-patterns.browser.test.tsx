@@ -104,39 +104,42 @@ const radioCards = () => (
 
 const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
   accordion: {
-    Accordion: { builtBy: ["Accordion.tsx"], view: accordion(false) },
-    "Accordion with multiple": { builtBy: ["Accordion.tsx"], view: accordion(true) },
+    Accordion: { builtBy: ["core/Accordion.tsx"], view: accordion(false) },
+    "Accordion with multiple": { builtBy: ["core/Accordion.tsx"], view: accordion(true) },
   },
   alertdialog: noComponentYet,
   checkbox: {
-    Checkbox: { builtBy: ["Checkbox.tsx"], view: () => <Checkbox label="Agree" /> },
+    Checkbox: { builtBy: ["core/Checkbox.tsx"], view: () => <Checkbox label="Agree" /> },
     "Checkbox.Card": {
-      builtBy: ["CheckboxCard.tsx"],
+      builtBy: ["core/CheckboxCard.tsx"],
       view: () => <Checkbox.Card>Agree</Checkbox.Card>,
     },
   },
   combobox: noComponentYet,
   dialog: {
-    Modal: { builtBy: ["modal-base.ts"], view: modal, opensFirst: true },
+    Modal: { builtBy: ["core/modal-base.ts"], view: modal, opensFirst: true },
     "Popover with trapFocus": {
-      builtBy: ["popover-base.ts"],
+      builtBy: ["core/popover-base.ts"],
       view: popover(true),
       opensFirst: true,
     },
   },
-  disclosure: { Popover: { builtBy: ["popover-base.ts"], view: popover(false) } },
+  disclosure: { Popover: { builtBy: ["core/popover-base.ts"], view: popover(false) } },
   listbox: noComponentYet,
   menu: noComponentYet,
   menubar: noComponentYet,
   "radio-group": {
-    "Radio.Group": { builtBy: ["Radio.tsx", "RadioGroup.tsx"], view: radios },
-    "Radio.Group of cards": { builtBy: ["RadioCard.tsx", "RadioGroup.tsx"], view: radioCards },
+    "Radio.Group": { builtBy: ["core/Radio.tsx", "core/RadioGroup.tsx"], view: radios },
+    "Radio.Group of cards": {
+      builtBy: ["core/RadioCard.tsx", "core/RadioGroup.tsx"],
+      view: radioCards,
+    },
   },
   slider: noComponentYet,
   switch: noComponentYet,
   tabs: {
-    Tabs: { builtBy: ["Tabs.tsx"], view: tabs("horizontal") },
-    "vertical Tabs": { builtBy: ["Tabs.tsx"], view: tabs("vertical") },
+    Tabs: { builtBy: ["core/Tabs.tsx"], view: tabs("horizontal") },
+    "vertical Tabs": { builtBy: ["core/Tabs.tsx"], view: tabs("vertical") },
   },
   toolbar: noComponentYet,
   tree: noComponentYet,
@@ -153,14 +156,16 @@ const cases = Object.entries(casesOf).flatMap(([pattern, views]) =>
 );
 
 const withoutPattern: Readonly<Record<string, string>> = {
-  "button-behaviour.ts": "a button is one control, and the SDK has no pattern for it",
-  "Toggle.tsx": "a button that stays pressed is one control, and the SDK has no pattern for it",
-  "Collapse.tsx": "it is the region alone, and the app gives the button",
-  "Divider.tsx": "a separator takes no focus",
-  "ProgressSection.tsx": "a progress bar takes no focus",
-  "ScrollArea.tsx": "the browser scrolls it, and the SDK has no pattern for it",
-  "TabsIndicator.tsx": "it is a mark beside the tabs, which Tabs checks",
-  "Carousel.tsx": "the SDK has no pattern for a carousel",
+  "core/button-behaviour.ts": "a button is one control, and the SDK has no pattern for it",
+  "core/Toggle.tsx":
+    "a button that stays pressed is one control, and the SDK has no pattern for it",
+  "core/Collapse.tsx": "it is the region alone, and the app gives the button",
+  "core/Divider.tsx": "a separator takes no focus",
+  "core/ProgressSection.tsx": "a progress bar takes no focus",
+  "core/ScrollArea.tsx": "the browser scrolls it, and the SDK has no pattern for it",
+  "core/TabsIndicator.tsx": "it is a mark beside the tabs, which Tabs checks",
+  "carousel/Carousel.tsx":
+    "its indicators are tabs whose slides have the role group, and the tabs pattern wants a tabpanel",
 };
 
 const sources = Object.entries(
@@ -169,7 +174,11 @@ const sources = Object.entries(
     query: "?raw",
     import: "default",
   }),
-).map(([path, source]) => ({ path, name: path.split("/").at(-1) ?? path, source }));
+).map(([path, source]) => ({
+  path,
+  name: path.replace("../../", "").replace("/src/", "/"),
+  source,
+}));
 
 const seam = sources.find(({ path }) => path.endsWith("/src/headless.ts"))?.source ?? "";
 

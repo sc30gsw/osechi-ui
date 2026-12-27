@@ -31,6 +31,7 @@ export const formalModels = {
   nativeSelect: "formal/native-select/NativeSelect.tla",
   nestedScheme: "formal/color-scheme/NestedScheme.tla",
   pace: "formal/pace/Pace.tla",
+  pagination: "formal/pagination/Pagination.tla",
   pinInput: "formal/pin-input/PinInput.tla",
   popover: "formal/popover/Popover.tla",
   radioCards: "formal/radio-group/RadioCards.tla",

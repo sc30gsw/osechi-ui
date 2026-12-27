@@ -38,6 +38,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Modal`, with `ModalProps`, carries `Modal.Root`, `Modal.Overlay`, `Modal.Content`, `Modal.Header`, `Modal.Title`, `Modal.CloseButton`, `Modal.Body`, `Modal.Stack`
 - `NativeSelect`, with `NativeSelectProps`
 - `Overlay`, with `OverlayProps`
+- `Pagination`, with `PaginationProps`, carries `Pagination.Root`, `Pagination.Control`, `Pagination.Dots`, `Pagination.First`, `Pagination.Last`, `Pagination.Next`, `Pagination.Previous`, `Pagination.Items`, `Pagination.Label`
 - `Paper`, with `PaperProps`
 - `Pill`, with `PillProps`, carries `Pill.Group`
 - `PinInput`, with `PinInputProps`

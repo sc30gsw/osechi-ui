@@ -36,10 +36,14 @@ export type ElementKey =
   | "chevron"
   | "description"
   | "error"
+  | "firstIcon"
   | "icon"
   | "label"
+  | "lastIcon"
   | "leftSection"
   | "legend"
+  | "nextIcon"
+  | "previousIcon"
   | "rightSection"
   | "success"
   | "title";
@@ -52,10 +56,14 @@ const unfilled = {
   children: true,
   description: true,
   error: true,
+  firstIcon: true,
   icon: true,
   label: true,
+  lastIcon: true,
   leftSection: true,
   legend: true,
+  nextIcon: true,
+  previousIcon: true,
   rightSection: true,
   chevron: true,
   success: true,

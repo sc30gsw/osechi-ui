@@ -21,6 +21,7 @@ const {
   Input,
   InputBase,
   NativeSelect,
+  Pagination,
   PinInput,
   Popover,
   Radio,
@@ -145,6 +146,15 @@ const chosenOf = (selector: string): Pick<Case, "act" | "state"> => ({
     [...target.querySelectorAll('[role="radio"], input')].map((each) => each.matches(selector)),
 });
 
+const pageShown: Pick<Case, "act" | "state" | "last"> = {
+  act: (target, round) => press(target.querySelectorAll("button")[round % 2]),
+  state: (target) => ({
+    active: target.querySelector("[data-active]")?.textContent,
+    said: target.querySelector('[aria-current="page"]')?.textContent,
+  }),
+  last: { active: "1", said: "1" },
+};
+
 const item = () => (
   <Accordion.Item value="a">
     <Accordion.Control data-testid="target">A</Accordion.Control>
@@ -240,6 +250,30 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       )),
       act: (target, round) => userEvent.selectOptions(target, round % 2 === 1 ? "b" : "a"),
       state: valueOf,
+    },
+  },
+  Pagination: {
+    "pressed on its pages": {
+      view: holding(1, ({ given, changed }) => (
+        <Pagination
+          data-testid="target"
+          total={3}
+          withControls={false}
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      ...pageShown,
+    },
+  },
+  PaginationRoot: {
+    "pressed on its pages": {
+      view: holding(1, ({ given, changed }) => (
+        <Pagination.Root data-testid="target" total={3} value={given()} onChange={changed}>
+          <Pagination.Items />
+        </Pagination.Root>
+      )),
+      ...pageShown,
     },
   },
   PinInput: {

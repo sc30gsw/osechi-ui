@@ -8,7 +8,7 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Button, CloseButton, IconButton, PickerControl, Toggle } =
+const { Button, CloseButton, IconButton, Pagination, PickerControl, Toggle } =
   await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
@@ -28,6 +28,30 @@ const buttons: readonly (readonly [name: string, view: () => JSX.Element])[] = [
   ],
   ["Toggle that is off", () => <Toggle>Bold</Toggle>],
   ["Toggle that is on", () => <Toggle defaultActive>Bold</Toggle>],
+  [
+    "Pagination.Control",
+    () => (
+      <Pagination.Root total={3}>
+        <Pagination.Control>1</Pagination.Control>
+      </Pagination.Root>
+    ),
+  ],
+  [
+    "Pagination.Control of the active page",
+    () => (
+      <Pagination.Root total={3}>
+        <Pagination.Control active>1</Pagination.Control>
+      </Pagination.Root>
+    ),
+  ],
+  [
+    "Pagination.Next",
+    () => (
+      <Pagination.Root total={3}>
+        <Pagination.Next />
+      </Pagination.Root>
+    ),
+  ],
   ["subtle CloseButton", () => <CloseButton aria-label="Close" />],
 ];
 

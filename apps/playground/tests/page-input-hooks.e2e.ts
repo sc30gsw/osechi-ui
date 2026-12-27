@@ -114,15 +114,15 @@ describe("the page and input hooks on a freshly hydrated page", () => {
     await focusOn(hydrated, sectionId, hook);
     const { example, page, reads } = hookExample(hydrated, sectionId, hook);
 
-    await reads("Selected", "");
+    await reads("Selected text", "");
     await caption(hydrated, hook, "Before: no text is selected.");
     await example
       .getByText("Select a part of this sentence.", { exact: true })
       .evaluate((text) => window.getSelection()?.selectAllChildren(text));
-    await reads("Selected", "Select a part of this sentence.");
+    await reads("Selected text", "Select a part of this sentence.");
     await caption(hydrated, hook, "After a selection: its text.");
     await page.evaluate(() => window.getSelection()?.removeAllRanges());
-    await reads("Selected", "");
+    await reads("Selected text", "");
   });
 
   test("createMutationObserver sees a new item in a list, and a new name when asked", async ({

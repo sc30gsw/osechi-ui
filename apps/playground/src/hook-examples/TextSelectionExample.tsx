@@ -8,7 +8,7 @@ export function TextSelectionExample() {
   return (
     <Stack gap="sm">
       <Text>Select a part of this sentence.</Text>
-      <Readout label="Selected" value={selection()?.toString() ?? ""} />
+      <Readout label="Selected text" value={selection()?.toString() ?? ""} />
     </Stack>
   );
 }

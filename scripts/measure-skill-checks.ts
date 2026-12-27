@@ -26,7 +26,11 @@ export function secondsOfLogs(logs: readonly string[]): Seconds {
 }
 
 export function overlaySeconds(base: Seconds, found: Seconds): Seconds {
-  return { ...base, ...found };
+  const overlaid = Object.entries(found).map(([skill, seconds]) => [
+    skill,
+    { ...base[skill], ...seconds },
+  ]);
+  return { ...base, ...Object.fromEntries(overlaid) };
 }
 
 export function renderSeconds(name: string, seconds: Seconds): string {

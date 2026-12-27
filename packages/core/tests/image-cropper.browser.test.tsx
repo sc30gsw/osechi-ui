@@ -1008,3 +1008,25 @@ test("an image that has loaded before the cropper is there, under a src chosen b
   const page = mounted(() => <ImageCropper src={isTall() ? photos.tall : photos.wide} />);
   await isMeasured(page);
 });
+
+test("an app places a corner and a line of the grid by its own class or by styles", async () => {
+  const sheet = document.head.appendChild(document.createElement("style"));
+  sheet.textContent = `
+    .corner-by-class[data-corner="top-left"] { left: -12px }
+    .line-by-class[data-position="1"] { left: 50% }`;
+  cleanups.push(() => sheet.remove());
+  const leftOf = async (props: Props, part: string) => {
+    const page = mounted(() => (
+      <ImageCropper src={wide} aspectRatio={1} resizable withGrid {...props} />
+    ));
+    await isMeasured(page);
+    return getComputedStyle(page.find(part)).left;
+  };
+  const corner = '[data-corner="top-left"]';
+  const line = '[data-orientation="vertical"][data-position="1"]';
+
+  expect(await leftOf({ classes: { resizeHandle: "corner-by-class" } }, corner)).toBe("-12px");
+  expect(await leftOf({ styles: { resizeHandle: { left: "-8px" } } }, corner)).toBe("-8px");
+  expect(await leftOf({ classes: { gridLine: "line-by-class" } }, line)).toBe("50px");
+  expect(await leftOf({ styles: { gridLine: { left: "10px" } } }, line)).toBe("10px");
+});

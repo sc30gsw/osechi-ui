@@ -71,6 +71,7 @@ const styles = stylex.create({
   },
   gridLine: {
     backgroundColor: "rgba(255, 255, 255, 0.4)",
+    inset: "var(--image-cropper-place)",
     minHeight: "1px",
     minWidth: "1px",
     position: "absolute",
@@ -81,6 +82,7 @@ const styles = stylex.create({
       ':is([data-corner="top-right"], [data-corner="bottom-left"])': "nesw-resize",
     },
     height: `min(${targetSize.minimum}, 50%)`,
+    inset: "var(--image-cropper-place)",
     pointerEvents: "auto",
     position: "absolute",
     width: `min(${targetSize.minimum}, 50%)`,
@@ -236,7 +238,9 @@ export function ImageCropperViewport(rawProps: ImageCropperViewportProps) {
           <div {...part("grid")} aria-hidden="true">
             <For each={lines}>
               {({ orientation, position, inset }) => {
-                const line = part("gridLine", () => ({ style: { inset } }));
+                const line = part("gridLine", () => ({
+                  style: { "--image-cropper-place": inset },
+                }));
                 return <span {...line} data-orientation={orientation} data-position={position} />;
               }}
             </For>
@@ -245,7 +249,9 @@ export function ImageCropperViewport(rawProps: ImageCropperViewportProps) {
         <Show when={isResizable()}>
           <For each={corners}>
             {(corner) => {
-              const handle = part("resizeHandle", () => ({ style: { inset: placeOf[corner] } }));
+              const handle = part("resizeHandle", () => ({
+                style: { "--image-cropper-place": placeOf[corner] },
+              }));
               return <span {...handle} data-corner={corner} aria-hidden="true" />;
             }}
           </For>

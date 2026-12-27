@@ -165,6 +165,15 @@ describe("createForm bound to native controls", () => {
     expect(form.getInputNode("name")).toBe(name);
   });
 
+  test("getInputNode gives the first in the document, also when it was bound last", () => {
+    const form = profileForm();
+    const host = renderInto(() => <input id="bound-first" {...form.getInputProps("name")} />);
+    const other = renderInto(() => <input id="bound-last" {...form.getInputProps("name")} />);
+    host.before(other);
+
+    expect(form.getInputNode("name")).toBe(elementOf(other, "input"));
+  });
+
   test("getInputNode tells apart two forms with no name and the same path", () => {
     const first = profileForm();
     const second = profileForm();

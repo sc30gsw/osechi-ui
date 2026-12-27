@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 const pressable = "pointer";
 const still = { cursor: "default" } as const;
 const press = { WebkitTapHighlightColor: "transparent" } as const;
+const cursorOfTheTheme = tokens["--osechi-cursor-type"];
 
 export const styles = stylex.create({
   root: { cursor: "pointer" },
@@ -14,4 +15,6 @@ export const styles = stylex.create({
   laterCursor: { ...still, cursor: "pointer" },
   laterHighlight: { ...press, cursor: "pointer", WebkitTapHighlightColor: "grey" },
   nested: { cursor: { default: "default", "[data-link]": { default: null, ":enabled": pressable } } },
+  token: { cursor: tokens["--osechi-cursor-type"] },
+  heldToken: { cursor: cursorOfTheTheme },
 });

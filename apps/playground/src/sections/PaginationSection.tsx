@@ -85,7 +85,12 @@ function ComposedPaginations(props: { readonly has: Has }) {
           </Pagination.Control>
         </Group>
       </Pagination.Root>
-      <Pagination.Root aria-label="Albums" total={20} defaultValue={10}>
+      <Pagination.Root
+        aria-label="Albums"
+        total={20}
+        defaultValue={10}
+        getItemProps={(page) => ({ children: <b>{page}</b> })}
+      >
         <Group gap={4}>
           <Pagination.Items dotsIcon={icon("…")} />
         </Group>

@@ -1,6 +1,6 @@
 import { createPagination, type PaginationReturn } from "@osechi/primitives";
 import { render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createSignal, flush, untrack } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { library, shown } from "#/tests/popover-pages.tsx";
@@ -145,6 +145,24 @@ test("on a touch screen a gap wider than the room for a finger stays, and so doe
   using _ = asIf("(pointer: coarse)");
   expect(second - first).toBeCloseTo(82, 1);
   expect(page.get("single").getBoundingClientRect().height).toBeCloseTo(22, 1);
+});
+
+test("an element that getItemProps gives as children, and one that getControlProps gives as icon, is made once for each control", () => {
+  const made: string[] = [];
+  const Mark = (props: { readonly name: string }) => {
+    made.push(untrack(() => props.name));
+    return <b>{props.name}</b>;
+  };
+  using page = shown(() => (
+    <Pagination
+      data-testid="root"
+      total={3}
+      getItemProps={(number) => ({ children: <Mark name={`page ${number}`} /> })}
+      getControlProps={(control) => ({ icon: <Mark name={control} /> })}
+    />
+  ));
+  expect(made).toEqual(["previous", "page 1", "page 2", "page 3", "next"]);
+  expect(page.get("root").textContent).toBe("previouspage 1page 2page 3next");
 });
 
 test("inside a shadow root a next control that ends takes no focus from a field of the page around it", () => {

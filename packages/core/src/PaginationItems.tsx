@@ -1,7 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
-import { For } from "solid-js";
+import { createMemo, For, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { usePagination } from "#/src/pagination-context.ts";
+import { keepFocusWithin } from "#/src/pagination-focus.ts";
 import { paginationLook } from "#/src/pagination-look.stylex.ts";
 import type { PaginationDotsIcon } from "#/src/pagination-props.ts";
 import { PaginationControl } from "#/src/PaginationControl.tsx";
@@ -34,6 +35,20 @@ export type PaginationItemsProps = ElementProps<
 
 const defaults = defaultsOf<PaginationItemsProps>("PaginationItems")({});
 
+function Page(props: { readonly page: number; readonly goTo: (page: number) => void }) {
+  const context = usePagination("Pagination.Items");
+  const given = createMemo(() => context.itemProps(props.page));
+  return (
+    <PaginationControl
+      active={context.position().active === props.page}
+      onClick={() => props.goTo(props.page)}
+      {...given()}
+    >
+      {(given()?.children as JSX.Element) ?? props.page}
+    </PaginationControl>
+  );
+}
+
 export function PaginationItems(rawProps: PaginationItemsProps) {
   const props = withDefaults(defaults, rawProps);
   const context = usePagination("Pagination.Items");
@@ -46,21 +61,21 @@ export function PaginationItems(rawProps: PaginationItemsProps) {
     context.pressed.forget();
     context.goTo(page);
   };
+  let list: HTMLElement | undefined;
+  keepFocusWithin(() => list, context.range);
   return (
-    <div {...root}>
+    <div
+      {...root}
+      ref={[
+        (element: HTMLElement) => {
+          list = element;
+        },
+        untrack(() => root.ref) ?? [],
+      ]}
+    >
       <For each={context.range()}>
         {(item) =>
-          item === "dots" ? (
-            <PaginationDots icon={dots()} />
-          ) : (
-            <PaginationControl
-              active={context.position().active === item}
-              onClick={() => goTo(item)}
-              {...context.itemProps(item)}
-            >
-              {(context.itemProps(item)?.children as JSX.Element) ?? item}
-            </PaginationControl>
-          )
+          item === "dots" ? <PaginationDots icon={dots()} /> : <Page page={item} goTo={goTo} />
         }
       </For>
     </div>

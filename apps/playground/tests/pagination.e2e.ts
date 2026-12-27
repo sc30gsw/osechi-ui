@@ -280,6 +280,7 @@ describe("Pagination in a freshly hydrated page", () => {
     const finish = steps.getByRole("button", { name: "Finish", exact: true });
     await caption(browser, component, "Parts, before: their own icons, their own text, and on.");
     expect(await albums.textContent()).toBe("19101120");
+    expect(await albums.locator("b").count()).toBe(5);
     expect(await finish.isDisabled()).toBe(false);
     await toggle("Own icons");
     await caption(browser, component, "Own icons: after (on), the app's arrow and dots in parts.");

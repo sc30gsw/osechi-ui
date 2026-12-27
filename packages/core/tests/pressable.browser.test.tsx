@@ -101,3 +101,56 @@ test("a part that nobody can press changes at once when a prop changes it", () =
     expect(getComputedStyle(root).transitionProperty).toBe("none");
   }
 });
+
+function channelsOf(color: string): readonly [red: number, green: number, blue: number] {
+  const context = document.createElement("canvas").getContext("2d");
+  if (context === null) throw new Error("no canvas to read a colour from");
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  const [red = 0, green = 0, blue = 0] = context.getImageData(0, 0, 1, 1).data;
+  return [red, green, blue];
+}
+
+function luminanceOf(color: string): number {
+  const [red, green, blue] = channelsOf(color).map((channel) => {
+    const share = channel / 255;
+    return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+function linkedCard(colorScheme: "light" | "dark") {
+  const around = mounted(() => (
+    <div data-osechi-color-scheme={colorScheme}>
+      <Card component="a" href={address}>
+        <Text c="dimmed">Half a day</Text>
+      </Card>
+    </div>
+  ));
+  const card = around.firstElementChild as HTMLElement;
+  return { card, muted: card.firstElementChild as HTMLElement };
+}
+
+test.for(["light", "dark"] as const)(
+  "muted text in a Card that is a link stays readable while it is hovered, in the %s scheme",
+  async (colorScheme) => {
+    const { card, muted } = linkedCard(colorScheme);
+    const { backgroundColor } = await hoveredLook(card);
+    const [one, other] = [
+      luminanceOf(backgroundColor),
+      luminanceOf(getComputedStyle(muted).color),
+    ].sort((lighter, darker) => darker - lighter) as [number, number];
+
+    expect((one + 0.05) / (other + 0.05)).toBeGreaterThanOrEqual(4.5);
+  },
+);
+
+test("the muted colour of a theme keeps its hue in a hovered Card", async () => {
+  const { card, muted } = linkedCard("light");
+  card.parentElement?.style.setProperty("--osechi-color-muted", "rgb(150, 0, 0)");
+  await hoveredLook(card);
+  const [red, green, blue] = channelsOf(getComputedStyle(muted).color);
+
+  expect(red).toBeGreaterThan(100);
+  expect(Math.max(green, blue)).toBeLessThan(40);
+});

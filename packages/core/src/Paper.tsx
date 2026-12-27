@@ -11,7 +11,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { pressable } from "#/src/pressable.stylex.ts";
+import { pressable, pressedColors } from "#/src/pressable.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleKey, VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -26,6 +26,14 @@ const styles = stylex.create({
   root: {
     "--paper-radius": "initial",
     "--paper-shadow": "initial",
+    "--osechi-color-muted": {
+      default: null,
+      [hovered]: {
+        default: null,
+        "@media (hover: hover)": pressedColors["--osechic-muted-on-press"],
+      },
+      [pressed]: pressedColors["--osechic-muted-on-press"],
+    },
     WebkitTapHighlightColor: "transparent",
     WebkitUserSelect: { default: null, [canPress]: "none" },
     backgroundColor: {

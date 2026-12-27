@@ -1,6 +1,5 @@
 import { afterEach, beforeAll, beforeEach, expect } from "vite-plus/test";
-import { commands, page } from "vite-plus/test/browser";
-import { resetLabel } from "#/src/code-view.tsx";
+import { commands } from "vite-plus/test/browser";
 import { type Mounted, mountConfigurator } from "#/tests/support/mount.tsx";
 import {
   openSolidDiagnosticsGate,
@@ -38,20 +37,3 @@ export function mountsOfEachTest() {
     },
   };
 }
-
-export async function overflowingRegionsBecomeTabStops(): Promise<void> {
-  const frame = () => new Promise((done) => requestAnimationFrame(done));
-  await frame();
-  await frame();
-}
-
-export function preview(host: HTMLElement): Element {
-  const found = page.elementLocator(host).getByRole("group", { name: "Preview", exact: true });
-  return found.element();
-}
-
-export const statusOf = (host: HTMLElement) =>
-  host.querySelector('section[aria-label="Code"]')?.textContent ?? "";
-
-export const resetOf = (host: HTMLElement) =>
-  [...host.querySelectorAll("button")].find((button) => button.textContent === resetLabel);

@@ -4,14 +4,16 @@ import { groupsAttribute, schemeLabel } from "#/src/Configurator.tsx";
 import { argSpecsOf } from "#/src/element.ts";
 import { kindOf } from "#/src/kind-of.ts";
 import { configuredComponents, inputOf } from "#/tests/support/inputs.ts";
-import { controlRoles, controlsOf, openEveryGroup } from "#/tests/support/mount.tsx";
+import { mountsOfEachTest } from "#/tests/support/each-test.ts";
 import {
-  mountsOfEachTest,
+  controlRoles,
+  controlsOf,
+  openEveryGroup,
   overflowingRegionsBecomeTabStops,
   preview,
   resetOf,
   statusOf,
-} from "#/tests/support/mounts.tsx";
+} from "#/tests/support/mount.tsx";
 
 const { mount } = mountsOfEachTest();
 
@@ -40,7 +42,7 @@ function layersOutside(shown: Element): string[] {
           rect.bottom > box.bottom + 1)
       );
     })
-    .map(({ tagName, className }) => `${tagName} ${className}`);
+    .map((element) => `${element.tagName} ${element.getAttribute("class") ?? ""}`);
 }
 
 function outlineOf(element: Element, pseudo?: string): string {

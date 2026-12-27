@@ -1,8 +1,8 @@
 import axe from "axe-core";
 import { expect, test } from "vite-plus/test";
 import { configuredComponents } from "#/tests/support/inputs.ts";
-import { openEveryGroup } from "#/tests/support/mount.tsx";
-import { mountsOfEachTest, overflowingRegionsBecomeTabStops } from "#/tests/support/mounts.tsx";
+import { mountsOfEachTest } from "#/tests/support/each-test.ts";
+import { openEveryGroup, overflowingRegionsBecomeTabStops } from "#/tests/support/mount.tsx";
 import { wcag2AAndAATags } from "../../../../tests/support/browser-gates.ts";
 import { colorContrastRule } from "../../../../tests/support/contrast-exceptions.ts";
 

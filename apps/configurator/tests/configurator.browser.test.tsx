@@ -7,8 +7,8 @@ import { Configurator, groupsAttribute, PreviewOf, schemeLabel } from "#/src/Con
 import { customChoice, customSuffix, shadeSuffix } from "#/src/controls.tsx";
 import type { configuredComponents } from "#/tests/support/inputs.ts";
 import { inputOf } from "#/tests/support/inputs.ts";
-import { controlsOf, openEveryGroup } from "#/tests/support/mount.tsx";
-import { mountsOfEachTest, preview, resetOf, statusOf } from "#/tests/support/mounts.tsx";
+import { mountsOfEachTest } from "#/tests/support/each-test.ts";
+import { controlsOf, openEveryGroup, preview, resetOf, statusOf } from "#/tests/support/mount.tsx";
 
 const { mount, mounted } = mountsOfEachTest();
 

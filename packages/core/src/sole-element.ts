@@ -1,12 +1,12 @@
 import { applyRef, type JSX, isServer } from "@solidjs/web";
-import { createEffect, omit, untrack } from "solid-js";
+import { children, createEffect, createMemo, omit, untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import { classNamesIn } from "#/src/class-names.ts";
 import type { AnyProps } from "#/src/headless.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { writeAttribute } from "#/src/write-attribute.ts";
 
-export function soleOf(rendered: unknown, refusal: string): unknown {
+function soleOf(rendered: unknown, refusal: string): unknown {
   const found = [rendered].flat(Number.POSITIVE_INFINITY).filter(rendersSomething);
   const [sole] = found;
   if (found.length !== 1 || (typeof sole !== "object" && typeof sole !== "function")) {
@@ -14,6 +14,32 @@ export function soleOf(rendered: unknown, refusal: string): unknown {
   }
   if (!isServer && !(sole instanceof Element)) throw new Error(refusal);
   return sole;
+}
+
+type Render<Bound> = (props: Bound) => JSX.Element;
+
+function isRender<Bound>(child: JSX.Element | Render<Bound>): child is Render<Bound> {
+  return typeof child === "function" && child.length > 0;
+}
+
+export function renderSole<Bound extends AnyProps>(
+  given: () => JSX.Element | Render<Bound>,
+  bound: Bound,
+  refusal: string,
+): JSX.Element {
+  const child = createMemo(given);
+  const rendered = children(() => {
+    const held = child();
+    return isRender(held) ? held(bound) : held;
+  });
+  const prepared = createMemo(() => {
+    const element = soleOf(rendered(), refusal);
+    if (!isServer && !isRender(child()) && element instanceof Element) {
+      untrack(() => attachProps(element, bound));
+    }
+    return rendered();
+  });
+  return prepared as unknown as JSX.Element;
 }
 
 const isHandler = (name: string) => /^on[A-Z]/.test(name);
@@ -32,7 +58,7 @@ function attributesOf(props: AnyProps): Record<string, string | undefined> {
   );
 }
 
-export function attachProps(element: Element, props: AnyProps): void {
+function attachProps(element: Element, props: AnyProps): void {
   const own = new Map([["id", element.getAttribute("id")]]);
   applyRef(props.ref as Parameters<typeof applyRef>[0], element);
   createEffect(

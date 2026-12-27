@@ -6,6 +6,7 @@ const where = "Popover";
 
 const anywhere = {
   pressTarget: "target-press",
+  pressContextMenu: "context-press",
   pressOutside: "outside-press",
   agentOpens: "agent-open",
   agentCloses: "agent-close",

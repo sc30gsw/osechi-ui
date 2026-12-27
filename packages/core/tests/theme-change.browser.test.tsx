@@ -228,6 +228,11 @@ const followed: { readonly [Name in WithoutParts]: Followed } = {
     given: { opened: true, transitionProps: { duration: 0 } },
     shows: () => document.querySelector(`.${library.Popover.classes.overlay}`) !== null,
   },
+  PopoverContextMenu: {
+    prop: "disabled",
+    unset: false,
+    shows: (child) => child instanceof HTMLElement && child.style.length === 0,
+  },
   PopoverTarget: {
     prop: "popupType",
     unset: false,

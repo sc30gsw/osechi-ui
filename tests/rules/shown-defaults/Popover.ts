@@ -25,5 +25,6 @@ export const popoverDefaults = {
     withinPortal: "true",
     zIndex: "300",
   },
+  PopoverContextMenu: { disabled: "false", longPressDelay: "500" },
   PopoverTarget: { popupType: '"dialog"' },
 } satisfies { readonly [Name in keyof typeof Library]?: Readonly<Record<string, string>> };

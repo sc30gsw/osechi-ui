@@ -4,6 +4,7 @@ import type { WithDefaults } from "#/src/defaults.ts";
 import { carrierOf, defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
 import type { StylesApiProps } from "#/src/part-props.ts";
 import { createPopoverBase, popoverDefaults, type PopoverOwnProps } from "#/src/popover-base.ts";
+import { PopoverContextMenu } from "#/src/popover-context-menu.tsx";
 import { PopoverContext, type PopoverPart } from "#/src/popover-context.ts";
 import { PopoverOverlay } from "#/src/popover-overlay.tsx";
 import { PopoverTarget } from "#/src/popover-target.tsx";
@@ -17,7 +18,7 @@ export type PopoverProps = PopoverOwnProps &
     StylesApiProps<{ readonly [Part in PopoverPart]: unknown }, PopoverOwnProps>,
     "mod" | "size"
   > & {
-    /** `Popover.Target` and `Popover.Dropdown`. */
+    /** `Popover.Target`, `Popover.ContextMenu` or both, and `Popover.Dropdown`. */
     children?: JSX.Element;
   };
 
@@ -57,6 +58,7 @@ export function Popover(rawProps: PopoverProps): JSX.Element {
 }
 
 Popover.Target = PopoverTarget;
+Popover.ContextMenu = PopoverContextMenu;
 Popover.Dropdown = PopoverDropdown;
 Popover.classes = {
   dropdown: stableClass("Popover", "dropdown"),

@@ -24,6 +24,12 @@ import {
   sideOf,
 } from "#/src/floating-position.ts";
 
+export type FloatingPoint = { readonly x: number; readonly y: number };
+
+type Pressed = { readonly point: FloatingPoint | undefined; readonly isOfAnOldOpening: boolean };
+
+const noPress: Pressed = { point: undefined, isOfAnOldOpening: false };
+
 type FloatingArrow = { readonly size: number; readonly offset: number };
 
 type FloatingInput = {
@@ -45,14 +51,18 @@ type Kept = { readonly wanted: FloatingPosition; readonly position: FloatingPosi
 
 export type Floating = {
   readonly target: () => HTMLElement | undefined;
+  readonly area: () => HTMLElement | undefined;
   readonly dropdown: () => HTMLElement | undefined;
   readonly setTarget: (element: HTMLElement) => void;
+  readonly setArea: (element: HTMLElement) => void;
+  readonly pointAt: (point: FloatingPoint) => void;
   readonly setDropdown: (element: HTMLElement) => void;
   readonly position: () => FloatingPosition;
   readonly room: () => Size | undefined;
   readonly rightToLeft: () => boolean;
   readonly detached: () => boolean;
   readonly contentProps: () => AnchoredAt & {
+    readonly anchor: HTMLElement | FloatingPoint | undefined;
     readonly collisionPadding: number;
     readonly arrowPadding: number;
   };
@@ -105,6 +115,16 @@ export function createFloating(input: FloatingInput): Floating {
   const [target, setTargetElement] = createSignal<HTMLElement | undefined>(undefined, {
     ownedWrite: true,
   });
+  const [area, setArea] = createSignal<HTMLElement | undefined>(undefined, { ownedWrite: true });
+  const isOpen = createMemo(input.opened);
+  const [pressed, setPressed] = createSignal<Pressed>(
+    (before = noPress) => {
+      if (!isOpen()) return { ...before, isOfAnOldOpening: true };
+      return before.isOfAnOldOpening ? noPress : before;
+    },
+    { ownedWrite: true },
+  );
+  const point = createMemo(() => pressed().point);
   const [dropdown, setDropdown] = createSignal<HTMLElement | undefined>(undefined, {
     ownedWrite: true,
   });
@@ -183,19 +203,22 @@ export function createFloating(input: FloatingInput): Floating {
 
   const place = (): AnchoredAt => {
     const now = wanted();
-    const [anchor, floating] = untrack(() => [target(), dropdown()] as const);
+    const at = point();
+    const [anchor, floating] = untrack(
+      () => [at === undefined ? (target() ?? area()) : (area() ?? target()), dropdown()] as const,
+    );
     if (disposed || !anchor?.isConnected || !floating?.offsetWidth) {
       return latest?.at ?? restingAt(now.position);
     }
     const style = getComputedStyle(floating);
     const rightToLeft = style.direction === "rtl";
-    const box = boxOf(anchor);
+    const box = at === undefined ? boxOf(anchor) : { ...at, width: 0, height: 0 };
     const size = sizeOf(floating, style);
     const held = now.keepsSide && kept?.wanted === now.position ? kept.position : undefined;
     const placement = placementOf({
       ...now,
       anchor: box,
-      ...(now.inline && { lines: [...anchor.getClientRects()] }),
+      ...(now.inline && at === undefined && { lines: [...anchor.getClientRects()] }),
       size,
       inner: { width: floating.clientWidth, height: floating.clientHeight },
       viewport: viewportNow(),
@@ -203,11 +226,11 @@ export function createFloating(input: FloatingInput): Floating {
       flip: held === undefined ? now.flip : undefined,
       rightToLeft,
     });
-    const at = anchoredOffsets({ anchor: box, size, rightToLeft }, placement);
+    const offsets = anchoredOffsets({ anchor: box, size, rightToLeft }, placement);
     const { position, room, x, y } = placement;
     latest = {
       placed: { position, room: now.apply === undefined ? room : undefined, rightToLeft },
-      at,
+      at: offsets,
       applied: room && {
         availableWidth: room.width,
         availableHeight: room.height,
@@ -221,7 +244,7 @@ export function createFloating(input: FloatingInput): Floating {
       publishing = true;
       queueMicrotask(publish);
     }
-    return at;
+    return offsets;
   };
 
   const placedAt = () => {
@@ -236,18 +259,36 @@ export function createFloating(input: FloatingInput): Floating {
 
   return {
     target,
+    area,
     dropdown,
     setTarget: (element) => {
       setTargetElement(element);
       intersection.ref(element);
     },
+    setArea,
+    pointAt: (next) => {
+      kept = undefined;
+      setPressed({ point: next, isOfAnOldOpening: false });
+    },
     setDropdown,
     position: () => placed().position,
     room: () => placed().room,
     rightToLeft: () => placed().rightToLeft,
-    detached: () =>
-      input.opened() && input.hidesDetached() && intersection.entry()?.isIntersecting === false,
+    detached: () => {
+      const pointer = point();
+      return (
+        input.opened() &&
+        input.hidesDetached() &&
+        pointer === undefined &&
+        intersection.entry()?.isIntersecting === false
+      );
+    },
     contentProps: () => ({
+      get anchor() {
+        const pointer = point();
+        const besideATarget = target();
+        return pointer ?? (besideATarget === undefined ? area() : undefined);
+      },
       get side() {
         return place().side;
       },

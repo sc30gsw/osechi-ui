@@ -500,7 +500,15 @@ export default defineConfig({
           allow: [
             {
               from: "lib",
-              name: ["addListener", "event", "execCommand", "keyCode", "removeListener", "write"],
+              name: [
+                "addListener",
+                "cancelBubble",
+                "event",
+                "execCommand",
+                "keyCode",
+                "removeListener",
+                "write",
+              ],
             },
             { from: "package", package: "@solidjs/signals", name: "createTrackedEffect" },
           ],

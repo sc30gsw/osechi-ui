@@ -2,6 +2,7 @@ import { expect } from "vite-plus/test";
 import { fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { ComponentName, ContractId, Fixture, Props, Reference } from "#/spec/format.ts";
 import { opened, popover, type PopoverEntry, soon } from "#/spec/popover-reference.ts";
+import { popoverContextMenus } from "#/spec/popover-context-menu.ts";
 import { expectStyleProps, layoutStatuses, stylePropCases } from "#/spec/shared.ts";
 import { type MemberEntry, memberSuite, seenFrom } from "#/spec/system-props.ts";
 
@@ -274,4 +275,10 @@ export const popoverMembers: readonly PopoverEntry[] = [
   ),
   ...own,
   ...targets,
+  ...popoverContextMenus,
+  thrownOutside(
+    "PopoverContextMenu",
+    "Popover.context-menu.context",
+    "PopoverContextMenu: outside a Popover it throws an error that names both",
+  ),
 ];

@@ -54,6 +54,9 @@ escapeElsewhere == Shown /\ Ignored
 
 back == Shown /\ EscapeWhereItCloses
 
+pressContextMenu ==
+  IF disabled \/ opened THEN Ignored ELSE AskFor(TRUE) /\ NothingSaid
+
 agentOpens ==
   IF disabled \/ opened THEN Ignored ELSE AskFor(TRUE) /\ NothingSaid
 
@@ -81,7 +84,7 @@ appDisables ==
   /\ UNCHANGED <<opened, settings>>
 
 Next ==
-  \/ pressTarget \/ pressOutside
+  \/ pressTarget \/ pressContextMenu \/ pressOutside
   \/ escapeInside \/ escapeElsewhere \/ back
   \/ agentOpens \/ agentCloses
   \/ appGrants \/ appChanges \/ appDisables
@@ -107,6 +110,10 @@ aDisabledPopoverAnswersNothing ==
 
 aPressOnTheTargetTogglesOrDoesNothing ==
   [][pressTarget => (opened' = IF disabled \/ controlled THEN opened ELSE ~opened)]_vars
+
+aContextMenuPressNeverCloses ==
+  [][pressContextMenu /\ ~disabled =>
+       (~dismissed' /\ IF controlled THEN (opened' = opened /\ (~opened => asked' = "open")) ELSE opened')]_vars
 
 aPressOutsideDismissesExactlyWhileOn ==
   [][pressOutside => (dismissed' = (Shown /\ outsideCloses))]_vars

@@ -54,7 +54,14 @@ export const miniCalendarSettings: readonly {
   },
   {
     name: "own names of the days",
-    given: { getDayAriaLabel: (date) => `Choose ${date}` },
+    given: {
+      getDayAriaLabel: (date) =>
+        Temporal.PlainDate.from(date).toLocaleString("en", {
+          weekday: "long",
+          month: "short",
+          day: "numeric",
+        }),
+    },
     of: "day",
     changes: "aria-label",
   },

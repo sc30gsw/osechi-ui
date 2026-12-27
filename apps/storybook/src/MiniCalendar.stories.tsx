@@ -92,9 +92,16 @@ export const HeldByTheApp: Story = {
 };
 
 export const OwnNames: Story = {
-  args: { getDayAriaLabel: (date) => `Choose ${date}` },
+  args: {
+    getDayAriaLabel: (date) =>
+      Temporal.PlainDate.from(date).toLocaleString("en", {
+        weekday: "long",
+        month: "short",
+        day: "numeric",
+      }),
+  },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Choose 2026-01-14" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Wednesday, Jan 14" })).toBeVisible();
   },
 };
 

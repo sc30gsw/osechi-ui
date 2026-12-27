@@ -4,7 +4,17 @@ import { isEmail } from "#/src/is-email.ts";
 const error = "email-error";
 
 test("isEmail fails a value that is not an email address", () => {
-  for (const value of ["", "test", "test@test", "test@test.", "test@test.c", 1, null]) {
+  for (const value of [
+    "",
+    "test",
+    "test@test",
+    "test@test.",
+    "test@test.c",
+    "to: test@email.com",
+    "test@email.com, other",
+    1,
+    null,
+  ]) {
     expect(isEmail(error)(value)).toBe(error);
   }
   expect(isEmail()("test")).toBe(true);

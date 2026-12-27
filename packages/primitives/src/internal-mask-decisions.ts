@@ -181,11 +181,6 @@ export function editedField(
   return step.field.raw === entry.raw ? { field, caret: step.caret } : step;
 }
 
-export function rawOfText(text: string, rules: MaskRules): string {
-  const edit = { start: 0, end: 0, asks: { insert: text } };
-  return editedField(emptyField, edit, 0, rules)?.field.raw ?? "";
-}
-
 function commonStart(left: string, right: string): number {
   const shorter = Math.min(left.length, right.length);
   const differs = left.split("").findIndex((char, index) => char !== right.charAt(index));

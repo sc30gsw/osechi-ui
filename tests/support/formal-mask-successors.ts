@@ -16,8 +16,6 @@ import {
   undoneField,
   viewOfField,
 } from "#/packages/primitives/src/internal-mask-decisions.ts";
-import { layoutFor } from "#/packages/primitives/src/internal-mask.ts";
-import type { MaskFormatOptions } from "#/packages/primitives/src/types.ts";
 import type { Successor } from "#/scripts/formal/differential.ts";
 import {
   booleanIn,
@@ -32,9 +30,14 @@ const historyWhere = "MaskHistory";
 const kept = 2;
 const chars = ["1", "2"] as const;
 
-function rulesOf(options: MaskFormatOptions, autoClear = false): MaskRules {
+function rulesOf(mask: readonly (string | RegExp)[], autoClear = false): MaskRules {
+  const slots = mask.map((slot) =>
+    typeof slot === "string"
+      ? ({ kind: "literal", char: slot, optional: false } as const)
+      : ({ kind: "token", pattern: slot, optional: false } as const),
+  );
   return {
-    layoutOf: (raw) => layoutFor(options, raw),
+    layoutOf: () => ({ slots, slotChar: "_" }),
     alwaysShowMask: false,
     showMaskOnFocus: true,
     autoClear,
@@ -52,7 +55,7 @@ function charsOf(raw: string): number[] {
 const maskEditKernel = { editedField };
 
 export function maskEditSuccessors(vars: Vars, kernel = maskEditKernel): Successor[] {
-  const rules = rulesOf({ mask: ["(", /1/, "-", /[12]/] });
+  const rules = rulesOf(["(", /1/, "-", /[12]/]);
   const raw = rawIn(vars.raw, editWhere);
   const start = numberIn(vars.start, editWhere);
   const end = numberIn(vars.end, editWhere);
@@ -104,7 +107,7 @@ const maskHistoryKernel = { editedField };
 
 export function maskHistorySuccessors(vars: Vars, kernel = maskHistoryKernel): Successor[] {
   const clears = booleanIn(vars.clears, historyWhere);
-  const rules = rulesOf({ mask: [/[12]/, "-", /[12]/] }, clears);
+  const rules = rulesOf([/[12]/, "-", /[12]/], clears);
   const entriesIn = (value: TlaValue) => {
     if (!Array.isArray(value)) throw new Error(`${historyWhere}: the model holds no history.`);
     return value.map((entry) => {

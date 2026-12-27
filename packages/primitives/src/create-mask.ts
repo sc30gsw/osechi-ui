@@ -18,7 +18,6 @@ import {
   type MaskEdit,
   type MaskStep,
   type MaskView,
-  rawOfText,
   redoneField,
   textBefore,
   type Selection,
@@ -131,7 +130,8 @@ function watchField(
   const writtenView = () => page.written.get(input) ?? field.shown();
   const adoptText = () => {
     if ([writtenView(), field.shown()].some(({ display }) => input.value === display)) return;
-    const raw = rawOfText(input.value, field.rules());
+    const read = { start: 0, end: 0, asks: { insert: input.value } };
+    const raw = editedField(emptyField, read, 0, field.rules())?.field.raw ?? "";
     field.change((staged) => ({ ...staged, raw }));
   };
   const clampSoon = (target: (caret: number) => number) => {

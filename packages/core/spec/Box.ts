@@ -15,6 +15,7 @@ import {
   linkRoot,
   type Props,
   type Reference,
+  type Rendered,
 } from "#/spec/format.ts";
 import { sharedSuite, stylePropEntries } from "#/spec/shared.ts";
 
@@ -360,6 +361,21 @@ export const boxSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
+    ...(["light", "dark"] as const).map((scheme) => ({
+      id: `Box.visibility.hidden-in-both-schemes.${scheme}` as const,
+      says: `in the ${scheme} scheme a root given both lightHidden and darkHidden is hidden, and shows again without them`,
+      about: "prop lightHidden" as const,
+      fixture: {
+        ...fixture("Box", { lightHidden: true, darkHidden: true }, content),
+        provider: { props: { defaultColorScheme: scheme } },
+      },
+      assert: ({ root, update }: Rendered) => {
+        expect(hidden(root), "lightHidden and darkHidden").toBe(true);
+        update({ lightHidden: undefined, darkHidden: undefined });
+        expect(hidden(root), "neither").toBe(false);
+      },
+      status: "holds" as const,
+    })),
     ...stylePropEntries<typeof reference>("Box", fixture("Box", {}, content)),
     {
       id: "Box.style-props.font-family-keywords",

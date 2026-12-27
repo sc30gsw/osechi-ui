@@ -193,17 +193,20 @@ test("a handler above the area that prevents the default keeps the Popover close
   expect(page.isOpen()).toBe(false);
 });
 
-function stopsContextMenu(area: HTMLElement): void {
-  area.addEventListener("contextmenu", (event) => event.stopPropagation());
-}
-
 test.each<[string, Given]>([
   ["the area", { area: { onContextMenu: (event) => event.stopPropagation() } }],
   ["Popover.ContextMenu", { menu: { onContextMenu: (event) => event.stopPropagation() } }],
-  ["what the area holds", { area: { ref: stopsContextMenu } }],
 ])("a handler of %s that only stops contextmenu leaves the Popover opening", async (_, given) => {
   using page = menuOf(given);
   expect(rightClick(page.get("area"), [100, 100]).defaultPrevented).toBe(true);
+  await page.opens();
+});
+
+test("a handler of what the area holds that only stops contextmenu leaves the Popover opening", async () => {
+  const held = document.createElement("span");
+  held.addEventListener("contextmenu", (event) => event.stopPropagation());
+  using page = menuOf({ area: { ref: (area) => area.append(held) } });
+  expect(rightClick(held, [100, 100]).defaultPrevented).toBe(true);
   await page.opens();
 });
 

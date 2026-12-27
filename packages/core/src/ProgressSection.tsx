@@ -67,15 +67,15 @@ const styles = stylex.create({
     alignItems: "center",
     animationDirection: {
       default: "normal",
-      [horizontalFromTheRight]: { default: "reverse", "[data-indeterminate]": "normal, reverse" },
+      [horizontalFromTheRight]: "normal, reverse",
     },
-    animationDuration: { default: "2.2s", "[data-indeterminate]": "1.5s, 2.2s" },
+    animationDuration: "1.5s, 2.2s",
     animationIterationCount: "infinite",
     animationName: {
       default: "none",
       "[data-animated]": {
-        default: slide,
-        [vertical]: { default: climb, [reducedMotion]: "none" },
+        default: `none, ${slide}`,
+        [vertical]: { default: `none, ${climb}`, [reducedMotion]: "none" },
         [reducedMotion]: "none",
       },
       "[data-indeterminate]": {
@@ -89,10 +89,7 @@ const styles = stylex.create({
         [reducedMotion]: "none",
       },
     },
-    animationTimingFunction: {
-      default: "linear",
-      "[data-indeterminate]": "cubic-bezier(0.65, 0, 0.35, 1), linear",
-    },
+    animationTimingFunction: "cubic-bezier(0.65, 0, 0.35, 1), linear",
     backgroundColor: "var(--progress-section-color)",
     backgroundImage: {
       default: "none",

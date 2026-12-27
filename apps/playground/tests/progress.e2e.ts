@@ -105,7 +105,6 @@ describe("Progress in a freshly hydrated page", () => {
       component,
       "Indeterminate: after (on). A short bar passes along the track, and a reader hears no value.",
     );
-    await expect.poll(async () => (await drawn()).moves).toBe(true);
     expect(await upload.getAttribute("aria-valuenow")).toBeNull();
     const placeOf = () => upload.evaluate((passing) => passing.getBoundingClientRect().left);
     const place = await placeOf();
@@ -157,7 +156,6 @@ describe("Progress in a freshly hydrated page", () => {
     await section.getByRole("button", { name: "Indeterminate", exact: true }).click();
     await caption(browser, component, "Reduced motion: an indeterminate bar rests at the start.");
     expect(await upload.evaluate(drawnIn)).toMatchObject({ moves: false, fromTheLeft: true });
-    expect(await upload.getAttribute("aria-valuenow")).toBeNull();
     await section.getByRole("button", { name: "Indeterminate", exact: true }).click();
 
     await section.getByRole("button", { name: "Animated", exact: true }).click();

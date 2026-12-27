@@ -267,6 +267,19 @@ const inputs: readonly DropzoneEntry[] = [
     status: "holds",
   },
   {
+    id: "Dropzone.loading.label",
+    says: "loadingLabel is the text of the status that loading shows, Loading unless given",
+    about: "prop loading",
+    fixture: dropzone({ loading: true }),
+    assert: ({ at, update }) => {
+      const status = at({ of: "LoadingOverlay", part: "root" });
+      expect(status.textContent, "with none given").toBe("Loading");
+      update({ loadingLabel: "Reading the photos" });
+      expect(status.textContent, "given").toBe("Reading the photos");
+    },
+    status: "holds",
+  },
+  {
     id: "Dropzone.a11y.axe",
     says: "it breaks no WCAG 2 A or AA rule of axe, at rest, disabled and loading",
     about: "part root",

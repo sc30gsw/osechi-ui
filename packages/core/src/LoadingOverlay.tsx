@@ -45,11 +45,11 @@ export type LoadingOverlayProps = ElementProps<
   {
     /** Shows the overlay and its loader over the nearest positioned ancestor. What they cover can still take keyboard focus. */
     visible?: boolean;
-    /** What a screen reader hears while the overlay is there, "Loading" unless given. It is not seen. */
+    /** What a screen reader hears while the overlay is there, "Loading" unless given. It is not seen. Give `""` when the `children` of `loaderProps` say it. */
     loadingLabel?: string;
     /** `--lo-z-index` on the root, 400 unless given. The loader is one above it. */
     zIndex?: VariableProp<typeof loadingOverlayVariables, "lo-z-index", number | string>;
-    /** The props of the `Loader`, which has no role or name here: the overlay is the `status`, and `loadingLabel` its text. Its `children` replace the loader with content of your own. */
+    /** The props of the `Loader`, which has no role or name unless given here: the overlay is the `status`, and `loadingLabel` its text. Its `children` replace the loader with content of your own. */
     loaderProps?: LoaderProps;
     /** The props of the `Overlay`, whose `backgroundOpacity` is 0.75 and whose `color` is the surface colour of the scheme unless given. An undefined `backgroundOpacity` gives the `Overlay`'s own 0.6. A `zIndex` or `unstyled` here does nothing: the overlay takes those of `LoadingOverlay`. */
     overlayProps?: OverlayProps;

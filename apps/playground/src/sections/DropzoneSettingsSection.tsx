@@ -169,6 +169,7 @@ function SettingsDropzone() {
               validator={has("Refuses empty files") ? refuseEmpty : undefined}
               getFilesFromEvent={has("Renamed by the app") ? renamed : undefined}
               loading={has("Loading dots")}
+              loadingLabel="Reading the pictures"
               loaderProps={{ type: "dots" }}
               inputProps={{ "aria-label": "Files of one kind to add" }}
               onDragOver={() => setHeld(true)}

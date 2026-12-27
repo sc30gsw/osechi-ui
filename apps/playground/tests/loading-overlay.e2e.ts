@@ -38,6 +38,7 @@ describe("LoadingOverlay in a freshly hydrated page", () => {
     );
     await loader.waitFor();
     expect(await overlay.getAttribute("role")).toBe("status");
+    expect(await coversTheField()).toBe(true);
 
     await caption(browser, "LoadingOverlay", "Own label: before (off). A reader hears Loading.");
     expect(await overlay.textContent()).toBe("Loading");
@@ -49,7 +50,6 @@ describe("LoadingOverlay in a freshly hydrated page", () => {
     );
     expect(await overlay.textContent()).toBe("Saving your profile");
     await toggle("Own label");
-    expect(await coversTheField()).toBe(true);
 
     await caption(browser, "LoadingOverlay", "Dots loader: before (off). The loader is an oval.");
     expect(await loader.getAttribute("data-type")).toBe("oval");

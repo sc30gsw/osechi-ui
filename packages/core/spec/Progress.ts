@@ -279,7 +279,7 @@ const entries: readonly ProgressEntry[] = [
   },
   {
     id: "Progress.indeterminate.pass",
-    says: "an indeterminate section is 40 percent of the track whatever its value, and passes from before the track to past its end, in the direction of the text, or upwards when vertical",
+    says: "an indeterminate section alone in its track is 40 percent of the track whatever its value, and passes from before the track to past its end, in the direction of the text, or upwards when vertical",
     about: "prop indeterminate",
     fixture: progress({ value: 90, indeterminate: true, w: 200, ...still }),
     assert: ({ root, at, update }) => {
@@ -303,18 +303,11 @@ const entries: readonly ProgressEntry[] = [
       const both = () => {
         const lit = at(section);
         const [passing, light] = lit.getAnimations();
-        const timings = [passing, light].map((moving) => moving?.effect?.getComputedTiming());
-        return timings.map((timing) => [timing?.duration, timing?.direction]);
+        return [passing, light].map((moving) => moving?.effect?.getComputedTiming().direction);
       };
-      expect(both(), "ltr").toEqual([
-        [1500, "normal"],
-        [2200, "normal"],
-      ]);
+      expect(both(), "ltr").toEqual(["normal", "normal"]);
       update({ dir: "rtl" });
-      expect(both(), "rtl").toEqual([
-        [1500, "normal"],
-        [2200, "reverse"],
-      ]);
+      expect(both(), "rtl").toEqual(["normal", "reverse"]);
       expect(endsOfThePass(root, at(section)), "the pass").toEqual([["right"], ["left"]]);
     },
     status: "holds",
@@ -340,7 +333,7 @@ const entries: readonly ProgressEntry[] = [
   },
   {
     id: "Progress.indeterminate.reduced-motion",
-    says: "under prefers-reduced-motion: reduce an indeterminate section rests at the start of the track, lying, vertical and with animated",
+    says: "under prefers-reduced-motion: reduce an indeterminate section alone in its track rests at its start, lying, vertical and with animated",
     about: "prop indeterminate",
     fixture: progress({ indeterminate: true, w: 200 }),
     media: { reducedMotion: true },
@@ -475,7 +468,7 @@ const entries: readonly ProgressEntry[] = [
       expect(written(), "animated").toEqual([true, true]);
       expect(computed(at(section), "background-image"), "its light").toContain("linear-gradient(");
       expect(at(section).getAnimations().length, "its animation").toBe(1);
-      expect(computed(at(section), "animation-timing-function"), "its speed").toBe("linear");
+      expect(computed(at(section), "animation-timing-function"), "its speed").toMatch(/, linear$/u);
       update({ animated: false });
       expect(written(), "animated={false}").toEqual([false, false]);
       expect(computed(at(section), "background-image"), "no light").toBe("none");

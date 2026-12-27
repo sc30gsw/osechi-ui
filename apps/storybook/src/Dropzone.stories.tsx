@@ -146,6 +146,13 @@ export const Loading: Story = {
   },
 };
 
+export const LoadingLabel: Story = {
+  args: { loading: true, loadingLabel: "Reading the photos" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("status")).toHaveTextContent(/^Reading the photos$/u);
+  },
+};
+
 export const Disabled: Story = {
   args: { disabled: true },
   play: async ({ args, canvasElement }) => {

@@ -17,6 +17,8 @@ export type DropzoneOwnProps = {
   disabled?: boolean;
   /** Covers the content with a `LoadingOverlay`, and takes no files while it does. */
   loading?: boolean;
+  /** What a screen reader hears while `loading`, "Loading" unless given. */
+  loadingLabel?: string;
   /** The props of the `Loader` that `loading` shows. */
   loaderProps?: LoaderProps;
   /** Called with every drop, paste and pick: first the files that passed, then those that did not. */
@@ -74,6 +76,7 @@ export const dropzoneOwnKeys = [
   "rejectColor",
   "disabled",
   "loading",
+  "loadingLabel",
   "loaderProps",
   "onDropAny",
   "onDrop",

@@ -9,11 +9,7 @@ import {
 } from "#/src/parts.ts";
 import { type ProgressPart, progressParts } from "#/src/progress-context.ts";
 import { ProgressLabel } from "#/src/ProgressLabel.tsx";
-import {
-  type ProgressFillProps,
-  type ProgressRootOwnProps,
-  shareOf,
-} from "#/src/progress-props.ts";
+import type { ProgressFillProps, ProgressRootOwnProps } from "#/src/progress-props.ts";
 import { ProgressRoot } from "#/src/ProgressRoot.tsx";
 import { ProgressSection } from "#/src/ProgressSection.tsx";
 import { stableClassesLike } from "#/src/stable-class.ts";
@@ -38,7 +34,7 @@ export type ProgressProps = ElementProps<
   ProgressPart
 >;
 
-const defaults = defaultsOf<ProgressProps>("Progress")({});
+const defaults = defaultsOf<ProgressProps>("Progress")({ value: 0 });
 
 export function Progress(rawProps: ProgressProps) {
   const props = withDefaults(defaults, rawProps);
@@ -59,7 +55,7 @@ export function Progress(rawProps: ProgressProps) {
   return (
     <ProgressRoot {...root} size={props.size}>
       <ProgressSection
-        value={shareOf(props.value)}
+        value={props.value}
         indeterminate={props.indeterminate}
         color={props.color}
         shine={props.shine}

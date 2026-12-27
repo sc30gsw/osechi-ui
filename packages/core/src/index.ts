@@ -167,6 +167,7 @@ export {
   type DirectionProviderProps,
 } from "#/src/direction.tsx";
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
+export { FileButton, type FileButtonProps } from "#/src/file-button.tsx";
 export { type FloatingArrowPosition } from "#/src/floating-arrow.ts";
 export {
   type FloatingFlip,

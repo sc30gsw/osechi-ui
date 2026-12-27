@@ -219,8 +219,8 @@ export function createImageCropper(
     onChange: (next) => tell(flipIsHeld, () => options.onFlipChange?.(next)),
   });
 
-  const [place, setPlace] = createSignal<CropPlace>(firstPlace, { ownedWrite: true });
-  const [window, setWindow] = createSignal<CropWindow>(wholeWindow, { ownedWrite: true });
+  const [place, setPlace] = createSignal<CropPlace>(firstPlace);
+  const [window, setWindow] = createSignal<CropWindow>(wholeWindow);
   const [loaded, setLoaded] = createSignal<LoadedImage | undefined>(undefined, {
     ownedWrite: true,
   });

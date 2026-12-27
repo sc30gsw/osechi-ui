@@ -25,6 +25,14 @@ function driving(browser: Browser) {
     choose: (label: string, option: string) =>
       section.getByLabel(label, { exact: true }).selectOption(option),
     tick: (label: string) => section.getByRole("checkbox", { name: label, exact: true }).check(),
+    header: (name: string) => section.getByRole("button", { name, exact: true }).first(),
+    sorts: () =>
+      section
+        .locator("thead")
+        .first()
+        .locator("th")
+        .evaluateAll((all) => all.map((header) => header.getAttribute("aria-sort"))),
+    names: () => rows.locator("td:first-child").allTextContents(),
     pay: () => section.getByRole("button", { name: dataGridComponentNames.pay }).click(),
     pressed: () =>
       section.getByRole("status", { name: dataGridComponentNames.pressed }).textContent(),
@@ -95,6 +103,39 @@ describe("DataGrid in a freshly hydrated page", () => {
     await grid.tick(dataGridComponentNames.plain);
     await expect.poll(() => scrollers.count()).toBe(1);
     await caption(browser, component, "After: no lines and no ScrollArea.");
+  });
+
+  test("a press on a header sorts the people, and a payment moves a row", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, dataGridComponentId, component);
+    const grid = driving(hydrated);
+    await caption(browser, component, "Before: the people stand in the order given.");
+    await grid.header("Balance").click();
+    await expect.poll(grid.names).toEqual(["Person 4", "Person 3", "Person 2", "Person 1"]);
+    expect(await grid.sorts()).toEqual(["none", "none", "descending"]);
+    await caption(browser, component, "After: the highest balance stands first.");
+    await grid.pay();
+    await expect.poll(grid.names).toEqual(["Person 3", "Person 4", "Person 2", "Person 1"]);
+    await caption(browser, component, "Person 3 is paid 100 and moves to the first row.");
+  });
+
+  test("the keys sort by one column and then by a second", async ({ browser, hydrated }) => {
+    await focusOn(browser, dataGridComponentId, component);
+    const grid = driving(hydrated);
+    await grid.choose(dataGridComponentNames.people, "1000");
+    await expect.poll(() => grid.rows.count()).toBe(1000);
+    await grid.header("City").focus();
+    await hydrated.keyboard.press("Enter");
+    await expect.poll(grid.sorts).toEqual(["none", "ascending", "none"]);
+    await caption(browser, component, "Enter on City sorts a thousand people by city.");
+    await grid.header("Balance").focus();
+    await hydrated.keyboard.press("Shift+Enter");
+    await expect.poll(grid.sorts).toEqual(["none", "ascending", "descending"]);
+    const first = async () => await grid.rows.first().locator("td").allTextContents();
+    expect(await first()).toEqual(["Person 609", "Haifa", "896"]);
+    await caption(browser, component, "Shift and Enter on Balance sorts each city by balance.");
   });
 
   test("a press on a row names its record", async ({ browser, hydrated }) => {

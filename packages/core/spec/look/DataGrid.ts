@@ -17,6 +17,13 @@ const columns = [{ id: "name", accessorKey: "name", header: "Name" }] as unknown
 const grid = (props: GridProps = {}) =>
   fixture("DataGrid", { data: [{ name: "Ada" }], columns, ...props });
 
+const sortable = [
+  { id: "name", accessorKey: "name", header: "Name", enableSorting: true },
+] as unknown as typeof columns;
+
+const sortButton = { at: { part: "headerCell" } } as const;
+const sortIcon = { at: { part: "sortIcon" } } as const;
+
 const headerCell = { at: { part: "th" } } as const;
 const cell = { at: { part: "td" } } as const;
 const body = { at: { part: "tbody" } } as const;
@@ -25,11 +32,11 @@ const row = { at: { part: "tr" } } as const;
 const focusedRow = { ...row, state: "focus-visible" } as const;
 
 const sizes = {
-  xs: { font: "12px", height: "28px", padding: "8px" },
-  sm: { font: "13px", height: "32px", padding: "10px" },
-  md: { font: "14px", height: "36px", padding: "12px" },
-  lg: { font: "15px", height: "44px", padding: "14px" },
-  xl: { font: "16px", height: "52px", padding: "16px" },
+  xs: { icon: "14px", font: "12px", height: "28px", padding: "8px" },
+  sm: { icon: "16px", font: "13px", height: "32px", padding: "10px" },
+  md: { icon: "16px", font: "14px", height: "36px", padding: "12px" },
+  lg: { icon: "18px", font: "15px", height: "44px", padding: "14px" },
+  xl: { icon: "20px", font: "16px", height: "52px", padding: "16px" },
 } as const;
 
 export const dataGridLook: LookSpec = [
@@ -49,7 +56,12 @@ export const dataGridLook: LookSpec = [
     looks(grid({ size }), "height", sizes[size].height, undefined, cell),
     looks(grid({ size }), "height", sizes[size].height, undefined, headerCell),
     looks(grid({ size }), "padding-inline-start", sizes[size].padding, undefined, cell),
+    looks(grid({ size, columns: sortable }), "width", sizes[size].icon, undefined, sortIcon),
+    looks(grid({ size, columns: sortable }), "height", sizes[size].height, undefined, headerCell),
   ]),
+  looks(grid({ columns: sortable }), "font-weight", "500", undefined, sortButton),
+  looks(grid({ columns: sortable }), "cursor", "pointer", undefined, sortButton),
+  looks(grid({ columns: sortable }), "transition-duration", "0.1s", undefined, sortIcon),
   ...schemes.flatMap((scheme) => {
     const tokens = visualReference[scheme];
     const tray = accordionReference.surfaceSecondary[scheme];
@@ -58,6 +70,15 @@ export const dataGridLook: LookSpec = [
       looks(grid(), "border-top-color", separatorReference.color[scheme], undefined, { scheme }),
       looks(grid(), "background-color", tokens.surface, undefined, { ...body, scheme }),
       looks(grid(), "color", tokens.muted, undefined, { ...headerCell, scheme }),
+      looks(grid({ columns: sortable }), "color", tokens.muted, undefined, {
+        ...sortButton,
+        scheme,
+      }),
+      looks(grid({ columns: sortable }), "color", tokens.foreground, undefined, {
+        ...sortButton,
+        scheme,
+        state: "hover",
+      }),
       looks(grid(), "color", tokens.foreground, undefined, { ...cell, scheme }),
       looks(grid(), "outline-color", tokens.accent, undefined, { ...focusedRow, scheme }),
       looks(

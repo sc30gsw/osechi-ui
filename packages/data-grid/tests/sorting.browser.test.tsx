@@ -1,4 +1,4 @@
-import { createSignal, createStore, flush, merge } from "solid-js";
+import { createMemo, createSignal, createStore, flush, Loading, merge } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { createDataGridColumnHelper } from "#/src/create-data-grid-column-helper.ts";
@@ -263,4 +263,35 @@ test("a click that no key made does not take the Shift of an earlier key", async
   press("age");
   press("name");
   expect(sorts()).toEqual(["ascending", "none", null]);
+});
+
+test("a server sorts the records that the grid then shows", async () => {
+  const fetched = async (by: DataGridSorting) => {
+    await Promise.resolve();
+    return by.length === 0 ? people : people.toReversed();
+  };
+  const { all, the } = drawn(() => {
+    const [sorting, setSorting] = createSignal<DataGridSorting>([]);
+    const data = createMemo(() => fetched(sorting()));
+    const store = createDataGrid<Person>({
+      data,
+      columns,
+      getRowId: ({ id }) => id,
+      manualSorting: true,
+      onSortingChange: setSorting,
+      get sorting() {
+        return sorting();
+      },
+    });
+    return (
+      <Loading fallback="Loading">
+        <DataGrid<Person> store={store} />
+      </Loading>
+    );
+  });
+  const order = () => all("tbody tr").map(({ dataset }) => dataset.rowId);
+  await expect.poll(order).toEqual(["a", "b", "c"]);
+  the('th[data-column-id="name"] button').click();
+  await expect.poll(order).toEqual(["c", "b", "a"]);
+  expect(the("th").getAttribute("aria-sort")).toBe("ascending");
 });

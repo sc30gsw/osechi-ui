@@ -5,6 +5,7 @@ import {
   DataGrid,
   type DataGridProps,
   type DataGridSize,
+  type DataGridSorting,
 } from "@osechi/data-grid";
 import { argTypesOf } from "virtual:story-controls";
 import { createSignal, createStore, For } from "solid-js";
@@ -29,6 +30,18 @@ const columns = column.columns([
   column.accessor("role", { header: "Role", size: 120 }),
   column.accessor("city", { header: "City", size: 110 }),
   column.accessor("balance", { header: "Balance", size: 110, meta: { align: "end" } }),
+]);
+
+const sortableColumns = column.columns([
+  column.accessor("name", { header: "Name", size: 160, enableSorting: true }),
+  column.accessor("role", { header: "Role", size: 120, enableSorting: true }),
+  column.accessor("city", { header: "City", size: 110 }),
+  column.accessor("balance", {
+    header: "Balance",
+    size: 110,
+    enableSorting: true,
+    meta: { align: "end" },
+  }),
 ]);
 
 const meta = {
@@ -395,5 +408,105 @@ export const Scrollbars: Story = {
         String(grid.querySelector(".osechi-ScrollArea-root") !== null),
       ),
     ).toEqual(["true", "false"]);
+  },
+};
+
+const namesOf = (grid: Element) =>
+  [...grid.querySelectorAll("tbody td:first-child")]
+    .map((cell) => cell.textContent.split(" ")[0])
+    .join(" ");
+
+export const SortsByItsHeaders: Story = {
+  render: (args) => shown(args, { columns: sortableColumns }),
+  play: async ({ canvas }) => {
+    const user = userEvent.setup();
+    const grid = canvas.getByRole("table");
+    await user.click(canvas.getByRole("button", { name: "Role" }));
+    await expect(namesOf(grid)).toBe("Aiko Ben Chidi Elif Dana");
+    await user.keyboard("{Shift>}");
+    await user.click(canvas.getByRole("button", { name: "Balance" }));
+    await user.keyboard("{/Shift}");
+    await expect(namesOf(grid)).toBe("Aiko Chidi Ben Elif Dana");
+    await expect(canvas.getByRole("columnheader", { name: "Balance" })).toHaveAttribute(
+      "aria-sort",
+      "descending",
+    );
+  },
+};
+
+export const SortedByTheApp: Story = {
+  render: (args) => {
+    const [sorting, setSorting] = createSignal<DataGridSorting>([{ id: "name", desc: true }]);
+    const store = createDataGrid<Person>({
+      data: people,
+      columns: sortableColumns,
+      onSortingChange: setSorting,
+      get sorting() {
+        return sorting();
+      },
+    });
+    const told = () =>
+      sorting()
+        .map(({ id, desc }) => `${id} ${desc ? "down" : "up"}`)
+        .join(", then ");
+    return (
+      <Stack>
+        <Group>
+          <Button onClick={() => setSorting([{ id: "balance", desc: true }])}>Richest first</Button>
+          <output aria-label="Sorted by">{told()}</output>
+        </Group>
+        <DataGrid<Person> {...(args as DataGridProps<Person>)} store={store} />
+      </Stack>
+    );
+  },
+  play: async ({ canvas }) => {
+    const grid = canvas.getByRole("table");
+    await expect(namesOf(grid)).toBe("Elif Dana Chidi Ben Aiko");
+    await userEvent.click(canvas.getByRole("button", { name: "Richest first" }));
+    await expect(namesOf(grid)).toBe("Chidi Elif Aiko Dana Ben");
+    await userEvent.click(canvas.getByRole("button", { name: "Name" }));
+    await expect(canvas.getByRole("status", { name: "Sorted by" })).toHaveTextContent("name up");
+  },
+};
+
+export const SortIcons: Story = {
+  render: (args) =>
+    oneForEach(args, [
+      { columns: sortableColumns, sortIndicator: "hover" },
+      { columns: sortableColumns, sortIndicator: "always" },
+    ]),
+  play: async ({ canvasElement }) => {
+    await expect(
+      ofEachGrid(canvasElement, (grid) => styleOf(grid, ".osechi-DataGrid-sortIcon").opacity),
+    ).toEqual(["0", "1"]);
+  },
+};
+
+export const SortIconPositions: Story = {
+  args: { sortIndicator: "always" },
+  render: (args) =>
+    oneForEach(args, [
+      { columns: sortableColumns, sortIndicatorPosition: "trailing" },
+      { columns: sortableColumns, sortIndicatorPosition: "inline" },
+    ]),
+  play: async ({ canvasElement }) => {
+    const order = (grid: Element) => {
+      const header = grid.querySelector('th[data-column-id="balance"]');
+      const left = (part: string) =>
+        header?.querySelector(`.osechi-DataGrid-${part}`)?.getBoundingClientRect().left ?? 0;
+      return left("sortIcon") > left("headerLabel") ? "label, icon" : "icon, label";
+    };
+    await expect(ofEachGrid(canvasElement, order)).toEqual(["label, icon", "icon, label"]);
+  },
+};
+
+export const SortIconsOfYourOwn: Story = {
+  args: { sortIndicator: "always", sortedIcon: "▼", unsortedIcon: () => <i>↕</i> },
+  render: (args) => shown(args, { columns: sortableColumns }),
+  play: async ({ canvas }) => {
+    const name = canvas.getByRole("columnheader", { name: "Name" });
+    await expect(name).toHaveTextContent("Name↕");
+    await userEvent.click(canvas.getByRole("button", { name: "Name" }));
+    await expect(name).toHaveTextContent("Name▼");
   },
 };

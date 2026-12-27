@@ -22,17 +22,22 @@ import {
 const column = createDataGridColumnHelper<Person>();
 
 const columns = column.columns([
-  column.accessor("name", { header: "Name", size: 180 }),
-  column.accessor("city", { header: "City", size: 140 }),
-  column.accessor("balance", { header: "Balance", meta: { align: "end" } }),
+  column.accessor("name", { header: "Name", size: 180, enableSorting: true }),
+  column.accessor("city", { header: "City", size: 140, enableSorting: true }),
+  column.accessor("balance", { header: "Balance", enableSorting: true, meta: { align: "end" } }),
 ]);
 
 const invoiceColumn = createDataGridColumnHelper<Invoice>();
 
 const invoiceColumns = invoiceColumn.columns([
-  invoiceColumn.accessor("number", { header: "Number", size: 110 }),
+  invoiceColumn.accessor("number", { header: "Number", size: 110, enableSorting: true }),
   invoiceColumn.accessor("note", { header: "Note", size: 160 }),
-  invoiceColumn.accessor("total", { header: "Total", size: 90, meta: { align: "end" } }),
+  invoiceColumn.accessor("total", {
+    header: "Total",
+    size: 110,
+    enableSorting: true,
+    meta: { align: "end" },
+  }),
 ]);
 
 const initialCount = peopleCounts[1];
@@ -110,8 +115,9 @@ export function DataGridComponentSection() {
         </button>
       </p>
       <p>
-        Tab enters the rows. The arrow keys, Home and End move over them, Enter presses one, Delete
-        removes it and Escape leaves.
+        A press on a header sorts the people, and Shift with a press adds a column. Tab enters the
+        rows. The arrow keys, Home and End move over them, Enter presses one, Delete removes it and
+        Escape leaves.
       </p>
       <Readout label={dataGridComponentNames.pressed} value={pressed()} />
       <DataGrid<Person>
@@ -151,6 +157,10 @@ export function DataGridComponentSection() {
         textOverflow="wrap"
         tabularNums
         minHeight={180}
+        sortIndicator="always"
+        sortIndicatorPosition="inline"
+        sortedIcon="▼"
+        unsortedIcon={() => <span>↕</span>}
         withTableBorder={!plain()}
         withRowBorders={plain() ? false : "subtle"}
         withScrollArea={!plain()}

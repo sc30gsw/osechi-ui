@@ -328,6 +328,7 @@ const labelClasses = [
   stableClass("Alert", "label"),
   stableClass("Badge", "label"),
   stableClass("Button", "label"),
+  stableClass("DataGrid", "headerLabel"),
   stableClass("IconButton", "icon"),
   stableClass("ProgressLabel", "root"),
   stableClass("Switch", "trackLabel"),

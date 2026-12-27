@@ -27,6 +27,7 @@ function CheckboxLooks() {
   const every = () => chosen().length === checkboxToppings.length;
   const icon = () => (has("Draw a star") ? Star : undefined);
   const iconColor = () => (has("Make the star yellow") ? "yellow" : undefined);
+  const withBorder = () => !has("Take the lines off the cards");
   const radius = () => (has("Square them") ? 0 : undefined);
   const size = () => (has("Grow them") ? "xl" : "sm");
   return (
@@ -62,7 +63,7 @@ function CheckboxLooks() {
           indeterminate={chosen().length > 0 && !every()}
           onChange={(checked) => setChosen(checked ? [...checkboxToppings] : [])}
           radius={radius()}
-          withBorder={!has("Take the lines off the cards")}
+          withBorder={withBorder()}
           p="sm"
         >
           <Group>
@@ -88,12 +89,7 @@ function CheckboxLooks() {
             )}
           </For>
         </Group>
-        <Checkbox.Card
-          defaultChecked
-          radius={radius()}
-          withBorder={!has("Take the lines off the cards")}
-          p="sm"
-        >
+        <Checkbox.Card defaultChecked radius={radius()} withBorder={withBorder()} p="sm">
           <Group>
             <Checkbox.Indicator />
             {checkboxLooksNames.napkins}

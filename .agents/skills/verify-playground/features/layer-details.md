@@ -4,8 +4,8 @@ A cover over an order, a shade over a picture, a note that waits before it shows
 
 ## Sub-features
 
-- `layer-details-stack`: a `LoadingOverlay` that tells the app each step as it comes and goes, and an `Overlay` under a tag. A button lifts each to another `zIndex`.
-- `layer-details-behaviour`: a `Transition` that waits, moves at one speed and stays in the page or leaves it, a `FocusTrap` that gives its element, a `DirectionProvider` that starts from the right and does not follow the page, and a `Portal` whose node takes a style.
+- `layer-details-stack`: a `LoadingOverlay` that tells the app each step as it comes and goes, a button that ends it, and an `Overlay` under a tag. A stamp stands over the cover and the tag over the shade, until a button lifts each to another `zIndex`.
+- `layer-details-behaviour`: a `Transition` that waits, moves at one speed and stays in the page or leaves it, a `FocusTrap` that gives its element and lets go when either of its two buttons is pressed, a `DirectionProvider` that starts from the right and does not follow the page, and a `Portal` whose node takes a style.
 
 ## How to get to it (user POV)
 
@@ -22,4 +22,4 @@ Preconditions:
 
 ## Gotchas
 
-- The cover leaves by itself once it has entered, so the drive reads its place in the stack as it joins the page.
+- The cover stays until `Finish the save` is pressed. It covers `Save the order`, so press the other button.

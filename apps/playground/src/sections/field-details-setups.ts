@@ -9,7 +9,7 @@ export const fieldNames = {
   note: "The note under the discount",
   frame: "The frame around the price",
   bare: "A field that describes itself",
-  bareHint: "Its wrapper does not name it",
+  bareLabel: "Its wrapper does not name it",
   clear: "Clear the price",
 } as const;
 

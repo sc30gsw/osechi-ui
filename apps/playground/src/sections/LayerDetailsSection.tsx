@@ -35,6 +35,9 @@ export function LayerDetailsSection() {
   const [saving, setSaving] = createSignal(false);
   const [steps, setSteps] = createSignal<readonly string[]>([]);
   const tell = (step: string) => setSteps((before) => [...before, step]);
+  const letGo = () => {
+    if (has("Trap the focus")) flip("Trap the focus");
+  };
   const [trapped, setTrapped] = createSignal("nothing");
   return (
     <section id={layerDetailsSectionId} aria-label="Details of the layers">
@@ -43,26 +46,28 @@ export function LayerDetailsSection() {
         <Box pos="relative" p="md" maw={384}>
           <Button
             onClick={() => {
+              if (saving()) return;
               setSteps([]);
               setSaving(true);
             }}
           >
             {layerNames.save}
           </Button>
+          <Text pos="absolute" top={8} right={8} style={{ "z-index": 450 }}>
+            {layerNames.stamp}
+          </Text>
           <LoadingOverlay
             title={layerNames.overlay}
             visible={saving()}
             zIndex={has("Lift the cover") ? 500 : undefined}
             transitionProps={{ duration: 200 }}
             onEnter={() => tell("enters")}
-            onEntered={() => {
-              tell("covers");
-              setSaving(false);
-            }}
+            onEntered={() => tell("covers")}
             onExit={() => tell("leaves")}
             onExited={() => tell("is gone")}
           />
         </Box>
+        <Button onClick={() => setSaving(false)}>{layerNames.finish}</Button>
         <p>
           The cover: <output aria-label="The cover">{steps().join(", ")}</output>
         </p>
@@ -93,12 +98,12 @@ export function LayerDetailsSection() {
           innerRef={(element) => setTrapped(element.getAttribute("aria-label") ?? "nothing")}
         >
           <Group role="group" aria-label={layerNames.trap}>
-            <Button>Yes</Button>
-            <Button>No</Button>
+            <Button onClick={letGo}>{layerNames.yes}</Button>
+            <Button onClick={letGo}>{layerNames.no}</Button>
           </Group>
         </FocusTrap>
         <p>
-          The trap holds: <output aria-label={layerNames.named}>{trapped()}</output>
+          {layerNames.held}: <output aria-label={layerNames.held}>{trapped()}</output>
         </p>
         <DirectionProvider initialDirection="rtl" detectDirection={false}>
           <Quote />

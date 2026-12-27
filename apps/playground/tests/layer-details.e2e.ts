@@ -29,53 +29,36 @@ describe("the details of the layers of the playground", () => {
       section.getByRole("status", { name: "The cover", exact: true }).textContent();
 
     await caption(browser, component, "Cover: before. Nothing covers the button.");
-    await button(layerNames.save).click();
-    await expect.poll(told).toBe("enters, covers, leaves, is gone");
-    await caption(browser, component, "Cover: after. It told of each step as it came and went.");
-
     const cover = section.getByTitle(layerNames.overlay, { exact: true });
-    const heights: string[] = [];
+    const stamp = section.getByText(layerNames.stamp, { exact: true });
+    const over = (part: typeof cover) =>
+      part.evaluate((node) => {
+        node.scrollIntoView({ block: "center" });
+        const { x, y, width, height } = node.getBoundingClientRect();
+        const top = node.ownerDocument.elementFromPoint(x + width / 2, y + height / 2);
+        return top === node ? "itself" : top?.closest("[title]")?.getAttribute("title");
+      });
     for (const lifted of [false, true]) {
       if (lifted) await flip("Lift the cover");
-      await page.evaluate(
-        ([id, title]) => {
-          const seen = document.documentElement;
-          delete seen.dataset.coverHeight;
-          const watch = new MutationObserver(() => {
-            const root = document.querySelector(`[id="${id}"] [title="${title}"]`);
-            if (root === null) return;
-            seen.dataset.coverHeight = getComputedStyle(root).zIndex;
-            watch.disconnect();
-          });
-          watch.observe(document.body, { childList: true, subtree: true });
-        },
-        [layerDetailsSectionId, layerNames.overlay] as const,
-      );
       await button(layerNames.save).click();
-      const seen = () => page.evaluate(() => document.documentElement.dataset.coverHeight);
-      await expect.poll(seen).toBeDefined();
-      heights.push((await seen()) ?? "");
+      await expect.poll(told).toBe("enters, covers");
+      expect(await over(stamp)).toBe(lifted ? layerNames.overlay : "itself");
+      await caption(
+        browser,
+        component,
+        lifted ? "Cover: lifted over the stamp." : "Cover: the stamp stands over it.",
+      );
+      await button(layerNames.finish).click();
       await expect.poll(told).toBe("enters, covers, leaves, is gone");
       expect(await cover.count()).toBe(0);
     }
-    expect(heights).toEqual(["400", "500"]);
+    await caption(browser, component, "Cover: after. It told of each step as it came and went.");
 
     const tag = section.getByText(layerNames.tag, { exact: true });
-    const onTop = () =>
-      tag.evaluate((node) => {
-        const { x, y, width, height } = node.getBoundingClientRect();
-        return (
-          node.ownerDocument
-            .elementFromPoint(x + width / 2, y + height / 2)
-            ?.getAttribute("title") ?? ""
-        );
-      });
-    await tag.evaluate((node) => node.scrollIntoView({ block: "center" }));
-    expect(await onTop()).toBe("");
+    expect(await over(tag)).toBe("itself");
     await caption(browser, component, "Shade: the tag stands over it.");
     await flip("Lift the shade over the tag");
-    await tag.evaluate((node) => node.scrollIntoView({ block: "center" }));
-    await expect.poll(onTop).toBe(layerNames.shade);
+    await expect.poll(() => over(tag)).toBe(layerNames.shade);
     await caption(browser, component, "Shade: it covers the tag too.");
   });
 
@@ -94,7 +77,25 @@ describe("the details of the layers of the playground", () => {
     expect(await note.count()).toBe(1);
     expect(await note.isVisible()).toBe(false);
     await caption(browser, component, "Slow note: before. It is in the page and hidden.");
-    await flip("Show the slow note");
+    const waited = await note.evaluate(
+      (node, name) =>
+        new Promise<number>((resolve) => {
+          const page = node.ownerDocument;
+          const press = [...page.querySelectorAll("button")].find(
+            (each) => each.textContent === name,
+          );
+          const start = performance.now();
+          const look = () => {
+            const shown = page.querySelector(`[title="${node.getAttribute("title")}"]`);
+            if (shown?.checkVisibility() === true) resolve(performance.now() - start);
+            else requestAnimationFrame(look);
+          };
+          press?.click();
+          look();
+        }),
+      "Show the slow note" satisfies (typeof layerDetails)[number],
+    );
+    expect(waited).toBeGreaterThan(300);
     await expect.poll(() => styleOf(note, "transition-timing-function")).toContain("linear");
     await expect.poll(() => styleOf(note, "opacity")).toBe("1");
     expect(await note.isVisible()).toBe(true);
@@ -108,22 +109,29 @@ describe("the details of the layers of the playground", () => {
     const trap = section.getByRole("group", { name: layerNames.trap, exact: true });
     const inTrap = () => trap.evaluate((node) => node.contains(node.ownerDocument.activeElement));
     await expect
-      .poll(() =>
-        section.getByRole("status", { name: layerNames.named, exact: true }).textContent(),
-      )
+      .poll(() => section.getByRole("status", { name: layerNames.held, exact: true }).textContent())
       .toBe(layerNames.trap);
     await flip("Trap the focus");
     await expect.poll(inTrap).toBe(true);
     for (const _ of [1, 2, 3]) await page.keyboard.press("Tab");
     expect(await inTrap()).toBe(true);
     await caption(browser, component, "Trap: Tab stays on the two answers.");
-    await flip("Trap the focus");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect.poll(inTrap).toBe(false);
+    await caption(browser, component, "Trap: an answer lets the focus go.");
 
     const quote = section.getByTitle(layerNames.quote, { exact: true });
     expect(await styleOf(quote, "direction")).toBe("rtl");
-    expect(await page.evaluate(() => getComputedStyle(document.documentElement).direction)).toBe(
-      "ltr",
+    await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          document.documentElement.dir = "ltr";
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
     );
+    expect(await styleOf(quote, "direction")).toBe("rtl");
     await caption(browser, component, "Direction: one line starts at the right.");
 
     const portal = inSection(page, layerNames.portal);

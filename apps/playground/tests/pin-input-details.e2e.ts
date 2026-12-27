@@ -10,6 +10,7 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
+import { styleOf } from "#/tests/support/style-of.ts";
 
 const test = base.extend(showsOnly("../src/sections/PinInputDetailsSection.tsx"));
 
@@ -49,8 +50,7 @@ describe("the details of a pin input of the playground", () => {
     await expect.poll(() => each("placeholder")).toEqual(["-"]);
     await caption(browser, component, "Placeholder: a dash stands in each empty cell.");
 
-    const corner = () =>
-      cells.first().evaluate((element) => getComputedStyle(element).borderTopLeftRadius);
+    const corner = () => styleOf(cells.first(), "border-top-left-radius");
     expect(await corner()).not.toBe("0px");
     await flip("Square the cells");
     await expect.poll(corner).toBe("0px");

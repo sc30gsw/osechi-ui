@@ -72,7 +72,7 @@ function PriceField() {
         />
       </Input.Wrapper>
       <Input.Wrapper
-        label={fieldNames.bareHint}
+        label={fieldNames.bareLabel}
         labelElement="div"
         description="A search field with a name of its own"
       >

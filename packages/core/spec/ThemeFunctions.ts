@@ -1,0 +1,197 @@
+import { expect } from "vite-plus/test";
+import { computed, fixture, functionEntry } from "#/spec/fixtures.ts";
+import type { FunctionSpec, Reference, Rendered } from "#/spec/format.ts";
+
+const reference = {
+  props: [],
+  parts: [],
+  variables: [],
+  exports: ["useTheme", "mergeThemes", "defaultTheme", "rem", "em", "px"],
+} as const satisfies Reference;
+
+type Theme = Readonly<Record<string, unknown>>;
+
+type DefaultTheme = {
+  readonly [Key in "spacing" | "radius" | "fontSizes" | "lineHeights" | "shadows"]: Readonly<
+    Record<string, string>
+  >;
+} & {
+  readonly fontFamily: string;
+  readonly fontFamilyMonospace: string;
+  readonly fontWeights: { readonly medium: string };
+  readonly headings: {
+    readonly fontFamily: string;
+    readonly fontWeight: string;
+    readonly textWrap: "wrap";
+  };
+};
+
+type ThemeFunctions = {
+  readonly useTheme: () => () => Theme;
+  readonly mergeThemes: (...themes: readonly (Theme | undefined)[]) => DefaultTheme;
+  readonly defaultTheme: DefaultTheme;
+  readonly rem: (value: number | string) => string;
+  readonly em: (value: number | string) => string;
+  readonly px: (value: number | string) => number;
+};
+
+const libraryOf = ({ exports }: Rendered) => exports as unknown as ThemeFunctions;
+
+export const themeFunctionsSpec: FunctionSpec<typeof reference> = {
+  reference,
+  entries: [
+    {
+      id: "ThemeFunctions.useTheme.merged",
+      says: "useTheme gives the theme of the nearest provider merged with those around it, and only what they give",
+      about: "export useTheme",
+      fixture: {
+        ...fixture("Box", {}, "Content"),
+        provider: { props: { theme: { primaryColor: "red", other: { heroHeight: "20rem" } } } },
+      },
+      assert: (rendered) => {
+        const theme = rendered.inside(() => libraryOf(rendered).useTheme());
+        expect(theme()).toEqual({ primaryColor: "red", other: { heroHeight: "20rem" } });
+      },
+      status: "holds",
+    },
+    functionEntry({
+      id: "ThemeFunctions.useTheme.no-provider",
+      says: "useTheme gives an empty theme outside a provider",
+      about: "export useTheme",
+      assert: (rendered) => {
+        expect(rendered.inside(() => libraryOf(rendered).useTheme())()).toEqual({});
+      },
+    }),
+    functionEntry({
+      id: "ThemeFunctions.mergeThemes.order",
+      says: "mergeThemes puts each theme over the ones before it, one key of a scale at a time, and changes none of them",
+      about: "export mergeThemes",
+      assert: (rendered) => {
+        const { mergeThemes } = libraryOf(rendered);
+        const first = { primaryColor: "red", spacing: { sm: "1rem", md: "2rem" } } as const;
+        const second = { spacing: { md: "3rem", huge: "9rem" }, cursorType: "default" } as const;
+        const before = structuredClone([first, second]);
+        expect(mergeThemes(first, undefined, second)).toEqual({
+          primaryColor: "red",
+          spacing: { sm: "1rem", md: "3rem", huge: "9rem" },
+          cursorType: "default",
+        });
+        expect([first, second]).toEqual(before);
+        expect(mergeThemes()).toEqual({});
+      },
+    }),
+    functionEntry({
+      id: "ThemeFunctions.mergeThemes.headings",
+      says: "mergeThemes gives the headings the fontFamily of a later theme, unless that theme gives them their own",
+      about: "export mergeThemes",
+      assert: (rendered) => {
+        const { defaultTheme, mergeThemes } = libraryOf(rendered);
+        const family = (...themes: Theme[]) =>
+          mergeThemes(defaultTheme, ...themes).headings.fontFamily;
+        expect(family({ fontFamily: "Georgia" })).toBe("Georgia");
+        expect(family({ fontFamily: "Georgia", headings: { fontFamily: "Arial" } })).toBe("Arial");
+      },
+    }),
+    functionEntry({
+      id: "ThemeFunctions.mergeThemes.heading-sizes",
+      says: "mergeThemes merges the sizes of the headings one by one, and a later fontSizes or lineHeights of a heading's name takes the place of an earlier size of it",
+      about: "export mergeThemes",
+      assert: (rendered) => {
+        const { mergeThemes } = libraryOf(rendered);
+        const first = {
+          headings: {
+            sizes: { h1: { fontSize: "4rem", lineHeight: "1" }, h2: { fontSize: "3rem" } },
+          },
+        };
+        const second = {
+          fontSizes: { h1: "2rem" },
+          headings: { sizes: { h2: { lineHeight: "2" } } },
+        };
+        expect(mergeThemes(first, second)).toEqual({
+          fontSizes: { h1: "2rem" },
+          headings: {
+            sizes: { h1: { lineHeight: "1" }, h2: { fontSize: "3rem", lineHeight: "2" } },
+          },
+        });
+      },
+    }),
+    functionEntry({
+      id: "ThemeFunctions.mergeThemes.unusable",
+      says: "mergeThemes leaves out a scale, a font and a weight that the library cannot use",
+      about: "export mergeThemes",
+      assert: (rendered) => {
+        const { mergeThemes } = libraryOf(rendered);
+        const first = { scale: 2, fontFamily: "Arial", fontWeights: { medium: "500" } };
+        const second = { scale: 0, fontFamily: "a;b", fontWeights: { medium: "5;x" } };
+        expect(mergeThemes(first, second)).toEqual({ ...first, headings: { fontFamily: "Arial" } });
+      },
+    }),
+    {
+      id: "ThemeFunctions.defaultTheme.given",
+      says: "a provider given defaultTheme draws what one given no theme draws, and writes no style for the breakpoints",
+      about: "export defaultTheme",
+      fixture: fixture("Button", { size: "lg" }, "Save"),
+      assert: (rendered) => {
+        const { defaultTheme } = libraryOf(rendered);
+        rendered.beside(
+          fixture("OsechiProvider", { theme: defaultTheme, cssVariablesSelector: "body" }, [
+            fixture("Button", { size: "lg" }, "Save"),
+          ]),
+        );
+        const [first, second] = document.querySelectorAll("button");
+        const lookOf = (element: Element) =>
+          ["height", "font-size", "font-family", "font-weight", "border-radius", "cursor"].map(
+            (property) => computed(element, property),
+          );
+        if (first === undefined || second === undefined)
+          throw new Error("There are not two buttons.");
+        expect(lookOf(second)).toEqual(lookOf(first));
+        expect(document.querySelector('[data-osechi-rules="breakpoints"]')).toBeNull();
+      },
+      status: "holds",
+    },
+    {
+      id: "ThemeFunctions.rem.scaled",
+      says: "rem gives pixels as a length that the theme's scale multiplies, and each length of a list",
+      about: "export rem",
+      fixture: {
+        ...fixture("Box", {}, "Content"),
+        provider: { props: { theme: { scale: 2 } } },
+      },
+      assert: (rendered) => {
+        const { rem } = libraryOf(rendered);
+        rendered.root.style.padding = rem("4px 8px");
+        rendered.root.style.minHeight = rem(20);
+        expect(computed(rendered.root, "padding")).toBe("8px 16px");
+        expect(computed(rendered.root, "min-height")).toBe("40px");
+      },
+      status: "holds",
+    },
+    functionEntry({
+      id: "ThemeFunctions.em.media",
+      says: "em gives pixels as a width that a media query takes",
+      about: "export em",
+      assert: async (rendered) => {
+        const query = `(min-width: ${libraryOf(rendered).em(500)})`;
+        await rendered.atWidth(500, () => {
+          expect(matchMedia(query).matches).toBe(true);
+        });
+        await rendered.atWidth(499, () => {
+          expect(matchMedia(query).matches).toBe(false);
+        });
+      },
+    }),
+    functionEntry({
+      id: "ThemeFunctions.px.default-sizes",
+      says: "px gives the pixels of a length of defaultTheme, of rem and of em, and NaN for a percentage",
+      about: "export px",
+      assert: (rendered) => {
+        const { defaultTheme, em, px, rem } = libraryOf(rendered);
+        rendered.root.style.width = defaultTheme.spacing["md"] ?? "";
+        expect(`${px(defaultTheme.spacing["md"] ?? "")}px`).toBe(computed(rendered.root, "width"));
+        expect([px(rem(20)), px(em(20))]).toEqual([20, 20]);
+        expect(px("50%")).toBeNaN();
+      },
+    }),
+  ],
+};

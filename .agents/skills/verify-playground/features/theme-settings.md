@@ -14,6 +14,7 @@ A row of switches each gives one provider one setting, and the box, button and t
 - `theme-font-family` gives the heading the theme's `fontFamily`.
 - `theme-long-palette` paints a button with the twelfth shade of a palette of the theme.
 - `theme-other` makes the hero as tall as the theme's `other.heroHeight`, which its `style` function reads.
+- `theme-read` prints what a component reads from the theme: the provider's hero height, the page's medium space and the library's large one, in pixels.
 - `theme-part-names` names the parts `menu-of-ours-Button-…` for a `classNamesPrefix`, and leaves the names out with `withStaticClasses={false}`, while the button keeps its look.
 
 ## How to get to it (user POV)
@@ -32,6 +33,7 @@ Preconditions:
 - **Names, shades and font.** Press the switches of the sizes and the font. The same file drives "a size under the app's own name, a twelfth shade and the theme's font reach a heading and a button".
 
 - **Scale.** Press `Everything half as large again`. The same file drives "scale draws the button and the text half as large again, and leaves the app's own length".
+- **Reading the theme.** Press `Taller hero, from the theme's other` and read the last line of the section. The same file drives "a component reads the theme of its provider, over the page's theme and the library's own sizes".
 
 ## Gotchas
 

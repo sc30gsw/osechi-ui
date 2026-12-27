@@ -9,7 +9,13 @@ import { componentExports } from "#/tests/built-library.ts";
 const slots: readonly Registered[] = Object.values(registry);
 
 test("the registry names the shared foundations, the colours and theme functions, the hooks of hookSections and exactly the components the built library exports", () => {
-  const sections = ["foundations", "ColorTheme", ...hookSections, ...componentExports()];
+  const sections = [
+    "foundations",
+    "ColorTheme",
+    "ThemeFunctions",
+    ...hookSections,
+    ...componentExports(),
+  ];
   expect([
     ...sections
       .filter((section) => !Object.hasOwn(registry, section))

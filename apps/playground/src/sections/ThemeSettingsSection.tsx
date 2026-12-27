@@ -2,12 +2,16 @@ import {
   Box,
   Button,
   createTheme,
+  defaultTheme,
   Group,
+  mergeThemes,
   OsechiProvider,
+  px,
   SimpleGrid,
   Stack,
   Text,
   Title,
+  useTheme,
 } from "@osechi/core";
 import { createSignal, For } from "solid-js";
 import {
@@ -47,6 +51,16 @@ const settings = Object.keys(themeSettingsSwitches) as Setting[];
 
 function isPartName(name: string): boolean {
   return name.startsWith("osechi-") || name.startsWith(`${themeSettingsPrefix}-`);
+}
+
+function ThemeReadout() {
+  const theme = useTheme();
+  const filled = () => mergeThemes(defaultTheme, theme());
+  return (
+    <output aria-label={themeSettingsNames.readout}>
+      {`The hero is ${theme().other?.heroHeight} tall. The medium space of the page is ${px(filled().spacing.md)}px, and the library's large one is ${px(filled().spacing.lg)}px.`}
+    </output>
+  );
 }
 
 export function ThemeSettingsSection() {
@@ -143,6 +157,7 @@ export function ThemeSettingsSection() {
           <Button color="lacquer.11">{themeSettingsNames.shade}</Button>
           <Button onClick={readPartNames}>{themeSettingsNames.read}</Button>
           <output aria-label={themeSettingsNames.partNames}>{partNames()}</output>
+          <ThemeReadout />
         </Stack>
       </OsechiProvider>
     </section>

@@ -4,8 +4,10 @@ import {
   colorSchemeAttribute,
   createColorScheme,
   createTheme,
+  defaultTheme,
   Group,
   localStorageColorSchemeManager,
+  mergeThemes,
   OptionalPortal,
   type OsechiColorScheme,
   type OsechiColorSchemeManager,
@@ -13,8 +15,11 @@ import {
   OsechiProvider,
   type OsechiProviderProps,
   type OsechiTheme,
+  px,
+  rem,
   SimpleGrid,
   Text,
+  useTheme,
 } from "@osechi/core";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
@@ -426,6 +431,36 @@ export const Breakpoints: Story = {
     );
     await expect(columnsOf("Grid under the theme")).toBe(2);
     await expect(canvas.getByText("Shown from the theme's md")).not.toBeVisible();
+  },
+};
+
+function PageFrame(props: { children: string }) {
+  const theme = useTheme();
+  const space = () => mergeThemes(defaultTheme, theme()).spacing.md;
+  return (
+    <Box role="group" aria-label="Frame" style={{ padding: space(), "min-height": rem(120) }}>
+      <Text>{props.children}</Text>
+      <output aria-label="Space in the frame">{px(space())}px</output>
+    </Box>
+  );
+}
+
+export const ReadInAComponent: Story = {
+  args: {
+    theme: mergeThemes(createTheme({ spacing: { md: "1rem" } }), { spacing: { md: "3rem" } }),
+  },
+  render: (args) => (
+    <OnItsOwnElement {...args}>
+      <PageFrame>A frame of the app's own, with the theme's medium space</PageFrame>
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    const { padding, minHeight } = getComputedStyle(canvas.getByRole("group", { name: "Frame" }));
+    await expect(padding).toBe("48px");
+    await expect(minHeight).toBe("120px");
+    await expect(canvas.getByRole("status", { name: "Space in the frame" })).toHaveTextContent(
+      "48px",
+    );
   },
 };
 

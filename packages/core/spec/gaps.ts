@@ -15,7 +15,12 @@ export const hookSections = [
   "createMatches",
 ] as const satisfies readonly (keyof LibraryExports)[];
 
-export type Section = "foundations" | "ColorTheme" | (typeof hookSections)[number] | ComponentName;
+export type Section =
+  | "foundations"
+  | "ColorTheme"
+  | "ThemeFunctions"
+  | (typeof hookSections)[number]
+  | ComponentName;
 
 type GapKey = `${Section} ${number}` | `step ${number}`;
 

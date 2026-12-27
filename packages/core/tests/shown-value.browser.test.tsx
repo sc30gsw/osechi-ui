@@ -40,7 +40,7 @@ type ExportWithADefault = {
     : never;
 }[keyof typeof Library];
 
-type NotPressed = "ColorSchemeScript" | "OsechiProvider" | "createTheme";
+type NotPressed = "ColorSchemeScript" | "OsechiProvider" | "createTheme" | "mergeThemes";
 type ValueHolder = Exclude<ExportWithADefault, NotPressed>;
 
 type Held<Value> = {

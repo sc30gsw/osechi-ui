@@ -253,6 +253,28 @@ describe("the names, the shades and the font of the Theme settings section", () 
     expect(await look()).toEqual(before);
   });
 
+  test("a component reads the theme of its provider, over the page's theme and the library's own sizes", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, themeSettingsId, component);
+    const page = playwrightPage(hydrated);
+    const readout = () =>
+      inSection(page, themeSettingsId)
+        .getByRole("status", { name: themeSettingsNames.readout })
+        .textContent();
+    const text = (hero: string) =>
+      `The hero is ${hero} tall. The medium space of the page is 36px, and the library's large one is 20px.`;
+    expect(await readout()).toBe(text(themeSettingsHero.off));
+    await caption(browser, component, "Step 1. Before: the last line reads the theme.");
+
+    await press(page, "other", true);
+    expect(await readout()).toBe(text(themeSettingsHero.on));
+    await caption(browser, component, "Step 2. The hero grows, and the line reads its new height.");
+    await press(page, "other", false);
+    expect(await readout()).toBe(text(themeSettingsHero.off));
+  });
+
   test("breakpoints give a name of the library's another width and add one of the app's own", async ({
     browser,
     hydrated,

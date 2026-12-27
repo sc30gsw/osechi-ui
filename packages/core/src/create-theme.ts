@@ -34,13 +34,7 @@ import { fontSmoothing, fontSmoothingOfTheBrowser } from "#/src/font-smoothing.t
 import { isScale, scaleToken } from "#/src/scale.ts";
 import type { Breakpoint } from "#/src/style-prop-table.ts";
 import type { QueryWidth } from "#/src/query-width.ts";
-import { writableBreakpointsOf } from "#/src/theme-breakpoints.ts";
-import {
-  scaleDeclarationsOf,
-  scaleOfThemeKey,
-  type ThemeKey,
-  writableScalesOf,
-} from "#/src/theme-scales.ts";
+import { scaleDeclarationsOf, scaleOfThemeKey, type ThemeKey } from "#/src/theme-scales.ts";
 import type { TextWrap } from "#/src/text-wrap.ts";
 import { tokenDefaults } from "#/src/token-defaults.ts";
 import type { ElementValued } from "#/src/element-valued.ts";
@@ -51,6 +45,7 @@ import { shown, warnInTheBrowserDuringDevelopment } from "#/src/development-warn
 import { isWritable, isWritableValue } from "#/src/css-syntax.ts";
 import { cssValue, type ScaleKey, type ScaleValue } from "#/src/style-props.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { settled } from "#/src/merge-themes.ts";
 import { isRecord } from "#/src/box-mod.ts";
 import { isGiven } from "#/src/is-given.ts";
 import type { ValidComponent } from "@solidjs/web";
@@ -634,44 +629,4 @@ export function themeStyleSheet(
 /** @public */
 export function createTheme(theme: OsechiTheme): OsechiTheme {
   return theme;
-}
-
-function settled(theme: OsechiTheme): OsechiTheme {
-  const { primaryShade, defaultRadius: radius, ...rest } = theme;
-  const { fontFamily, headings } = theme;
-  const ofTheHeadings = isWritableValue(headings?.fontFamily) ? headings.fontFamily : fontFamily;
-  return {
-    ...rest,
-    ...writableScalesOf(theme),
-    ...writableBreakpointsOf(theme),
-    ...(isWritableValue(radius) || Number.isFinite(radius) ? { defaultRadius: radius } : {}),
-    ...(shadePairOf(primaryShade) === undefined ? {} : { primaryShade }),
-    ...(isGiven(ofTheHeadings) ? { headings: { ...headings, fontFamily: ofTheHeadings } } : {}),
-  };
-}
-
-export function mergeThemes(outer: OsechiTheme, given: OsechiTheme | undefined): OsechiTheme {
-  if (!isRecord(given)) return outer;
-  const inner = settled(given);
-  const merged: OsechiTheme = { ...outer };
-  for (const [key, value] of Object.entries(inner).filter(([, each]) => isGiven(each))) {
-    const isKept = key === "other" ? (each: unknown) => each !== undefined : isGiven;
-    const before = Object.hasOwn(outer, key) ? Reflect.get(outer, key) : undefined;
-    const kept = isRecord(value)
-      ? Object.fromEntries(Object.entries(value).filter(([, each]) => isKept(each)))
-      : value;
-    Reflect.defineProperty(merged, key, {
-      value: isRecord(before) && isRecord(kept) ? { ...before, ...kept } : kept,
-      enumerable: true,
-      writable: true,
-      configurable: true,
-    });
-  }
-  return isGiven(inner.primaryColor) && !namesPrimary(merged)
-    ? { ...merged, primaryColor: outer.primaryColor }
-    : merged;
-}
-
-function namesPrimary(theme: OsechiTheme): boolean {
-  return primaryPaletteOf(theme.primaryColor, isPaletteOf(theme)) !== undefined;
 }

@@ -34,6 +34,7 @@ export const themeSettingsNames = {
   hero: "Hero",
   heading: "Dishes for the first three days",
   dishes: "Dishes",
+  readout: "What a component reads from the theme",
   shade: "The twelfth shade of our palette",
   read: "Read the part names of the button above",
   partNames: "Part names",

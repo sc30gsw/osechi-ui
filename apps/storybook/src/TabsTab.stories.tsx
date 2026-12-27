@@ -29,6 +29,7 @@ type Story = ComponentStory<typeof meta>;
 export const Configurator: Story = configuratorOf(meta);
 
 export const SelectedByAPress: Story = {
+  args: { disabled: false },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("tab", { name: "Security" }));
     await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Security panel");
@@ -65,6 +66,30 @@ export const AsALink: Story = {
     await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Security panel");
     await expect(security).toHaveAttribute("href", "#security");
     await expectLook(security, { "text-decoration-line": "none" });
+  },
+};
+
+export const RenderRoot: Story = {
+  render: () => (
+    <Tabs defaultValue="profile">
+      <Tabs.List aria-label="Account">
+        <Tabs.Tab value="profile">Profile</Tabs.Tab>
+        <Tabs.Tab
+          value="security"
+          renderRoot={(root) => <a {...root} href="#security" target="_self" />}
+        >
+          Security
+        </Tabs.Tab>
+      </Tabs.List>
+      <Tabs.Panel value="profile">Profile panel</Tabs.Panel>
+      <Tabs.Panel value="security">Security panel</Tabs.Panel>
+    </Tabs>
+  ),
+  play: async ({ canvas }) => {
+    const security = canvas.getByRole("tab", { name: "Security" });
+    await expect(security).toHaveAttribute("href", "#security");
+    await userEvent.click(security);
+    await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Security panel");
   },
 };
 

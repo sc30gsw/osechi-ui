@@ -25,7 +25,7 @@ const callbacks: Readonly<Record<string, string>> = {
 };
 
 export function state({ raw, focused }: Vars): string {
-  const value = ["Empty", "Unfinished", "Complete"][charactersIn(raw, where)];
+  const value = ["Empty", "Unfinished", "Complete"][charactersIn(raw, where).length];
   return `${value} ${focused === true ? "with" : "without"} focus`;
 }
 

@@ -28,5 +28,5 @@ Preconditions:
 
 ## Gotchas
 
-- The dropdown is in a portal, outside the section.
+- The dropdowns of the `TimePicker` section are in portals outside it. The choices section holds its own portal.
 - Only the hours are a tab stop. The arrow keys reach the other fields.

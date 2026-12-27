@@ -580,6 +580,25 @@ test("a Tabs.Indicator that comes and goes is the only mark while it stands", as
   await expect.poll(() => page.liesOver(page.two)).toBe(true);
 });
 
+for (const moment of ["with the selection", "while the mark slides"] as const) {
+  test(`a Tabs.Indicator that comes ${moment} keeps the style it is given and is the only mark`, async () => {
+    const [shown, setShown] = createSignal(false);
+    const page = plainTabs({}, () => (
+      <Show when={shown()}>
+        <library.Tabs.Indicator data-probe="" style={{ "border-color": "rgb(1, 2, 3)" }} />
+      </Show>
+    ));
+    slow(page.host);
+    page.two.click();
+    if (moment === "while the mark slides") flush();
+    setShown(true);
+    flush();
+    expect(page.marks().map((mark) => mark.hasAttribute("data-probe"))).toEqual([true]);
+    await expect.poll(() => page.liesOver(page.two)).toBe(true);
+    expect(page.marks().map((mark) => mark.style.borderColor)).toEqual(["rgb(1, 2, 3)"]);
+  });
+}
+
 test("the indicator gives way to a selected tab of another variant, and comes back for another tab or once the variants agree", async () => {
   const [tabVariant, setTabVariant] = createSignal<Library.TabsTabProps["variant"]>("default");
   const [rootVariant, setRootVariant] = createSignal<Library.TabsProps["variant"]>("pills");

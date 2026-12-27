@@ -27,7 +27,7 @@ type ContrastException = {
 const bothSchemes: readonly Scheme[] = ["light", "dark"];
 const rootPart = "root";
 const canBePressed =
-  ':any-link:not([data-disabled], [aria-disabled="true"]), :enabled:not(fieldset, input, textarea, select, option, optgroup, [data-disabled], [aria-disabled="true"])';
+  ':is(:any-link, :enabled:not(fieldset, input, textarea, select, option, optgroup)):not([data-disabled], [aria-disabled="true"])';
 
 export function inScheme(scheme: Scheme, part: string): string {
   const other = bothSchemes.find((each) => each !== scheme);
@@ -255,7 +255,7 @@ export const contrastExceptions: readonly ContrastException[] = [
       border,
       "--osechi-color-surface-tertiary",
       bothSchemes,
-      componentPart("Paper", rootPart, `:is(${canBePressed}):${state}`),
+      componentPart("Paper", rootPart, `${canBePressed}:${state}`),
     ),
   ),
   ...excused(

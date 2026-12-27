@@ -23,7 +23,7 @@ import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
 const neutral = ':is([data-variant="default"], [data-variant="dot"])';
-const canPress = `:is(${pressable.selectors})`;
+const canPress = `:is(${pressable.elements}):not(${pressable.locked})`;
 const hovered = `${canPress}:hover`;
 const pressed = `${canPress}:active`;
 

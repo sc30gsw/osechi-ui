@@ -20,7 +20,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const shownColor = "--osechic-swatch-color";
 
-const canPress = `:is(${pressable.selectors})`;
+const canPress = `:is(${pressable.elements}):not(${pressable.locked})`;
 const hoveredNotPressed = `${canPress}:hover:not(:active)`;
 const pressed = `${canPress}:active`;
 
@@ -66,7 +66,7 @@ const styles = stylex.create({
     transitionProperty: {
       default: "none",
       [canPress]: {
-        default: "transform",
+        default: "transform, background-color",
         "@media (prefers-reduced-motion: reduce)": "none",
       },
     },

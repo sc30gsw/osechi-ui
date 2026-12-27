@@ -18,7 +18,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const nativeControl = ":is(:enabled, :disabled)";
 
-const canPress = `:is(${pressable.selectors})`;
+const canPress = `:is(${pressable.elements}):not(${pressable.locked})`;
 const hovered = `${canPress}:hover`;
 const pressed = `${canPress}:active`;
 

@@ -20,7 +20,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const nativeControl = ":is(:enabled, :disabled)";
 
-const canPress = `:is(${pressable.selectors})`;
+const canPress = `:is(${pressable.elements}):not(${pressable.locked})`;
 const pressed = `${canPress}:active`;
 
 const styles = stylex.create({
@@ -54,7 +54,7 @@ const styles = stylex.create({
     transitionProperty: {
       default: "none",
       [canPress]: {
-        default: "transform",
+        default: "transform, background-color",
         "@media (prefers-reduced-motion: reduce)": "none",
       },
     },

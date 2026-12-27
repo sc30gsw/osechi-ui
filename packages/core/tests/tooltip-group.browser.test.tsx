@@ -1,6 +1,7 @@
 import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import type { OsechiTheme, TooltipGroupProps } from "#/src/index.ts";
+import { atRest } from "#/tests/moments.ts";
 import {
   library,
   pointerRestsAway,
@@ -91,6 +92,17 @@ test("the last tooltip waits the group's closeDelay, and after it the group's op
   expect(page.italic.isOpen()).toBe(false);
   passes(30_000);
   await page.italic.opens();
+});
+
+test("a tooltip that still waits as another of its group opens does not take its place", async () => {
+  using page = twoTargets({ openDelay: 60_000 });
+  await pointerRestsOn(page.get("bold"));
+  page.get("italic").focus({ focusVisible: true });
+  await page.italic.opens();
+  passes(60_000);
+  await atRest();
+  expect(page.italic.isOpen()).toBe(true);
+  expect(page.bold.isOpen()).toBe(false);
 });
 
 test("with no delay given a group opens and closes its tooltips at once, over the delays of each", async () => {

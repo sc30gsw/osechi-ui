@@ -269,6 +269,7 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
     now = next;
     if (next.waits !== before.waits) {
       waitFor(next, next.waits === undefined ? 0 : delayFor(next.waits, touch));
+      if (next.waits === "open") group?.waits(member);
     }
     if (next.opened === before.opened) return;
     if (next.opened) group?.opened(member);

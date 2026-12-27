@@ -19,7 +19,7 @@ Init ==
 
 Shows(m) ==
   /\ opened' = [n \in Members |-> n = m]
-  /\ waits' = [n \in Members |-> IF n \in {m, current} THEN "nothing" ELSE waits[n]]
+  /\ waits' = [n \in Members |-> "nothing"]
   /\ current' = m
   /\ warm' = TRUE
 
@@ -112,6 +112,9 @@ aColdGroupWaits ==
 
 aMemberThatWaitsToOpenIsUnderThePointer ==
   \A m \in Members: waits[m] = "open" => over = m
+
+aMemberWaitsToOpenOnlyWhileNoneIsOpen ==
+  \A m \in Members: waits[m] = "open" => current = None
 
 theGroupCools == (warm /\ current = None) ~> (~warm \/ current # None)
 ====

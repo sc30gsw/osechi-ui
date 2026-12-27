@@ -5,6 +5,7 @@ import {
   groupAfterClose,
   groupAfterOpen,
   groupAfterRest,
+  groupAfterWait,
   type TooltipGroupState,
 } from "#/src/tooltip-group-states.ts";
 
@@ -24,6 +25,7 @@ type TooltipGroupValue = {
   readonly openDelay: () => number;
   readonly closeDelay: () => number;
   readonly isWarm: () => boolean;
+  readonly waits: (member: TooltipGroupMember) => void;
   readonly opened: (member: TooltipGroupMember) => void;
   readonly closed: (member: TooltipGroupMember) => void;
 };
@@ -39,18 +41,25 @@ const defaults = defaultsOf<TooltipGroupProps>("TooltipGroup")({ openDelay: 0, c
 /** @public */
 export function TooltipGroup(rawProps: TooltipGroupProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
-  let group: TooltipGroupState<TooltipGroupMember> = { current: undefined, warm: false };
+  let group: TooltipGroupState<TooltipGroupMember> = {
+    current: undefined,
+    waiting: undefined,
+    warm: false,
+  };
   let resting: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(resting));
   const value: TooltipGroupValue = {
     openDelay: () => untrack(() => props.openDelay),
     closeDelay: () => untrack(() => props.closeDelay),
     isWarm: () => group.warm,
+    waits: (member) => {
+      group = groupAfterWait(group, member);
+    },
     opened: (member) => {
       clearTimeout(resting);
       const taken = groupAfterOpen(group, member);
       group = taken.group;
-      taken.closes?.close();
+      for (const other of taken.closes) other.close();
     },
     closed: (member) => {
       const next = groupAfterClose(group, member);

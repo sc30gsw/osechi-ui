@@ -66,8 +66,8 @@ export default skillChecks({
       edits: [
         {
           file: groupKernel,
-          replace: "    closes: current === opened ? undefined : current,",
-          with: "    closes: current === opened ? current : undefined,",
+          replace: "    closes: [current, waiting]",
+          with: "    closes: [waiting]",
         },
       ],
       steps: [kernelRun(groupReplay), pageRun(groupPageReplay)],

@@ -39,10 +39,10 @@ test(
 );
 
 test(
-  "TLC passes TooltipGroup and reaches 110 states: which of three tooltips is open, waits or is under the pointer, and whether the group is warm, with and without delays",
+  "TLC passes TooltipGroup and reaches 92 states: which of three tooltips is open, waits or is under the pointer, and whether the group is warm, with and without delays",
   { tags },
   async () => {
-    expect((await graph(tooltipGroup)).states.size).toBe(110);
+    expect((await graph(tooltipGroup)).states.size).toBe(92);
   },
 );
 
@@ -96,7 +96,7 @@ test(
     );
     const closesNone: typeof groupAfterOpen = (group, opened) => ({
       ...groupAfterOpen(group, opened),
-      closes: undefined,
+      closes: [],
     });
 
     expect(broken.rule).toBe("atMostOneIsOpen");

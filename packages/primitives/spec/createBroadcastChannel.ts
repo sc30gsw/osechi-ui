@@ -1,5 +1,5 @@
 import { createEffect } from "solid-js";
-import { expect, onTestFinished } from "vite-plus/test";
+import { expect, onTestFinished, vi } from "vite-plus/test";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
 import { readOnTheServer } from "#/spec/server.ts";
 import type { BroadcastChannelReturn } from "#/src/index.ts";
@@ -197,6 +197,28 @@ export const createBroadcastChannelSpec: PrimitiveSpec = {
         setName(third);
         env.flush();
         expect(ours.channel()?.name).toBe(third);
+      },
+    },
+    {
+      id: "createBroadcastChannel.supported.refused",
+      says: "has no channel where the browser refuses one with a SecurityError, and post does nothing",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const restore = env.replaced(
+          window,
+          "BroadcastChannel",
+          vi.fn<(name: string) => BroadcastChannel>(function refuse() {
+            throw new DOMException("blocked", "SecurityError");
+          }) as unknown as typeof BroadcastChannel,
+        );
+        try {
+          const { channel, post } = env.mount(() => env.library.createBroadcastChannel("refused"));
+          post("lost");
+          expect(channel()).toBeNull();
+        } finally {
+          restore();
+        }
       },
     },
     {

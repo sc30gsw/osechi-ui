@@ -213,7 +213,12 @@ export function createSettledBrowserValue<T, C>(
 ): BrowserValue<T> {
   const [value, deliver] = createBrowserSignal(loadingValue);
   createAttachment<{ given: C }>(
-    ({ given }) => watch(deliver, given),
+    ({ given }) =>
+      whereAllowed(
+        () => watch(deliver, given),
+        () => () => undefined,
+        () => undefined,
+      ),
     () => ({ given: config() }),
   );
   return value;

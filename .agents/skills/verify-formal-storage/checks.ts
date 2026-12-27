@@ -58,8 +58,8 @@ export default skillChecks({
       edits: [
         {
           file: primitive,
-          replace: "    window.dispatchEvent(new CustomEvent(toldAs[name], { detail }));",
-          with: "    void detail;",
+          replace: "    tellHooks(name, { key, value: held.value });",
+          with: "    void tellHooks;",
         },
       ],
       steps: [pageRun(pageReplay), pageRun(refusedReplay)],

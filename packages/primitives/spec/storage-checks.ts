@@ -744,7 +744,7 @@ export function storageEntries(kind: Kind): readonly PrimitiveEntry[] {
           env.flush();
           expect([value() === large, other() === large]).toEqual([true, true]);
           expect(warnings).toEqual([
-            `[osechi] ${area} refused to be read or written. What a hook sets then lives only on this page.`,
+            `[osechi] ${area} refused to be read or written. What is set then lives only on this page.`,
           ]);
         });
         expect(storage.getItem(key)).toBe('"default"');

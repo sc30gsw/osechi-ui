@@ -12,9 +12,8 @@ import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
 import type { BrowserValue, MaybeAccessor } from "#/src/types.ts";
 
 export type BroadcastChannelReturn<T> = {
-  /** Whether the browser has `BroadcastChannel`. */
   readonly supported: BrowserValue<boolean>;
-  /** The open channel, or `null` on the server, without one and after `close`. */
+  /** The open channel, or `null` where the browser has none or refuses it and after `close`. */
   readonly channel: BrowserValue<BroadcastChannel | null>;
   /**
    * The last message that arrived, `undefined` before the first. An effect that reads it runs for

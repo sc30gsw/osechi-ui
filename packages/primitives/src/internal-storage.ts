@@ -47,7 +47,7 @@ function unlessRefused<R>(
   } catch (error) {
     if (DEV)
       console.warn(
-        `[osechi] ${name} refused to be read or written. What a hook sets then lives only on this page.`,
+        `[osechi] ${name} refused to be read or written. What is set then lives only on this page.`,
         error,
       );
     return refused();

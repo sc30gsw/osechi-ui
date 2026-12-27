@@ -29,6 +29,10 @@ export type PaginationReturn = {
   /** The page numbers to show, in order, with `"dots"` for each run left out. */
   readonly range: Accessor<PaginationItem[]>;
   readonly active: Accessor<number>;
+  /** The `total` option as it is given, which may be a fraction or lie below `startValue`. */
+  readonly total: Accessor<number>;
+  /** The first page: the `startValue` option cut to a whole number of at least `1`. */
+  readonly startValue: Accessor<number>;
   /** Asks for a page. One outside the pages asks for the nearest. */
   readonly setPage: (page: number) => void;
   readonly next: () => void;
@@ -67,8 +71,9 @@ export type PaginationReturn = {
  * ```
  */
 export function createPagination(options: PaginationOptions): PaginationReturn {
+  const total = () => access(options.total);
   const start = () => firstPageOf(access(options.startValue) ?? 1);
-  const end = () => lastPageOf(access(options.total), start());
+  const end = () => lastPageOf(total(), start());
   const { shown: active, request } = createControllable<number>({
     value: () => options.page?.(),
     first: () => access(options.initialPage) ?? start(),
@@ -77,7 +82,7 @@ export function createPagination(options: PaginationOptions): PaginationReturn {
   const goTo = (decide: (staged: number, first: number, last: number) => number) =>
     request((staged) => {
       const first = firstPageOf(optionIfLoaded(() => options.startValue) ?? 1);
-      const last = lastPageOf(access(options.total), first);
+      const last = lastPageOf(total(), first);
       return pageWithin(decide(staged, first, last), first, last);
     });
   return {
@@ -92,6 +97,8 @@ export function createPagination(options: PaginationOptions): PaginationReturn {
       { equals: sameItems },
     ),
     active,
+    total,
+    startValue: start,
     setPage: (page) => goTo(() => page),
     next: () => goTo((staged) => staged + 1),
     previous: () => goTo((staged) => staged - 1),

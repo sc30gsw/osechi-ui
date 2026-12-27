@@ -278,7 +278,7 @@ export type NavLinkProps<T extends ValidComponent = "a"> = PolymorphicProps<
     withGuideline?: boolean;
     /** The link ignores clicks but stays focusable, with `aria-disabled`. */
     disabled?: boolean;
-    /** Keeps closed nested links in the document; `false` takes them out once they have closed. */
+    /** Keeps closed nested links in the document. With `false` they are created as they open and taken out once they have closed, and until they open the chevron shows for any `children` given. */
     keepMounted?: boolean;
   }
 >;
@@ -314,7 +314,8 @@ export function NavLink(rawProps: NavLinkProps) {
   const left = children(() => props.leftSection);
   const right = children(() => props.rightSection);
   const nested = children(() => props.children);
-  const hasNested = () => rendersSomething(nested());
+  const createsNested = () => props.keepMounted || opened();
+  const hasNested = () => (createsNested() ? rendersSomething(nested()) : "children" in props);
   const hasRight = () => rendersSomething(right());
   const hasChevron = () => {
     const given = right();

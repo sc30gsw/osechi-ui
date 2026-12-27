@@ -308,6 +308,33 @@ test("a tooltip that the focus shows stays as a mouse passes over it", async () 
   expect(page.isOpen()).toBe(true);
 });
 
+test("a tooltip with the focus on something in it stays as a mouse passes over it", async () => {
+  using page = tooltipPage({
+    label: <a href="#more">More</a>,
+    withinPortal: false,
+    defaultOpened: true,
+  });
+  await page.opens();
+  page.get("tooltip").querySelector("a")?.focus();
+  await pointerRestsOn(page.get("tooltip"));
+  await pointerRestsAway();
+  await atRest();
+  expect(page.isOpen()).toBe(true);
+});
+
+test("a tooltip that starts shown stays as a tap on it is over, when presses outside do not close it", async () => {
+  using page = tooltipPage({ defaultOpened: true, closeOnClickOutside: false });
+  await page.opens();
+  const tooltip = page.get("tooltip");
+  for (const name of ["pointerenter", "pointerdown", "pointerleave"]) {
+    tooltip.dispatchEvent(new PointerEvent(name, { pointerType: "touch" }));
+  }
+  tooltip.dispatchEvent(new MouseEvent("mouseenter"));
+  document.body.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
+  await atRest();
+  expect(page.isOpen()).toBe(true);
+});
+
 test("a tooltip that starts shown closes as a mouse that was there before leaves its target", async () => {
   using page = tooltipPage({ defaultOpened: true });
   await page.opens();

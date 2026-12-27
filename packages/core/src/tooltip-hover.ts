@@ -108,13 +108,13 @@ export function createTooltipHover({
       entered(touches);
       followFrom(event);
     };
-    const leavesItToTheFocus = () =>
-      isIgnored() || untrack(floating.target)?.matches(":focus-within") === true;
+    const hasTheFocus = () =>
+      [untrack(floating.target), panel].some((part) => part?.contains(document.activeElement));
     panel.addEventListener("pointerenter", noticePointer, { signal });
     panel.addEventListener(
       "mouseenter",
       (event) => {
-        if (closesSoon() || (untrack(shown) && !leavesItToTheFocus())) holdFrom(event);
+        if (closesSoon() || (untrack(shown) && !isIgnored() && !hasTheFocus())) holdFrom(event);
       },
       { signal },
     );

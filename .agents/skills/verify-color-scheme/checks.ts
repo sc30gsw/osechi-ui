@@ -1,5 +1,5 @@
 import { skillChecks } from "#/scripts/skill-checks.ts";
-import { storyFiles } from "#/scripts/story-files.ts";
+import { storyFiles, webkitStoryRuns } from "#/scripts/story-files.ts";
 
 const quickFiles = [
   "packages/core/tests/token-contrast.test.ts",
@@ -16,7 +16,6 @@ export default skillChecks({
     { tool: "vitest", files: quickFiles, seed: 1 },
     { tool: "vitest", files: storyFiles, projects: ["stories*(chromium)"], timeoutMs: 1_200_000 },
     { tool: "vitest", files: storyFiles, projects: ["stories*(firefox)"], timeoutMs: 1_200_000 },
-    { tool: "vitest", files: storyFiles, projects: ["stories*(webkit)"], timeoutMs: 1_200_000 },
     {
       tool: "e2e",
       files: [
@@ -25,6 +24,7 @@ export default skillChecks({
         "apps/playground/tests/color-scheme-hidden.e2e.ts",
       ],
     },
+    ...webkitStoryRuns,
   ],
   breaks: [
     {

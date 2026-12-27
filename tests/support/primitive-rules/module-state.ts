@@ -15,7 +15,18 @@ import {
 } from "#/tests/support/primitive-rules/library.ts";
 import { cacheList, type ModuleCache } from "#/tests/support/workspace.ts";
 
-const callsAllowedAtModuleLevel = ["Symbol", "Object.freeze"];
+const freeze = "Object.freeze";
+const callsAllowedAtModuleLevel = ["Symbol", freeze];
+const keepsItsPlace = /[gy][a-z]*$/;
+
+function isFrozenPattern(literal: ts.Node): boolean {
+  const { parent } = literal;
+  return (
+    ts.isCallExpression(parent) &&
+    parent.expression.getText() === freeze &&
+    !keepsItsPlace.test(literal.getText())
+  );
+}
 
 function givesAnEmptyContext(call: ts.CallExpression): boolean {
   const [initial, ...others] = call.arguments;
@@ -28,7 +39,8 @@ function givesAnEmptyContext(call: ts.CallExpression): boolean {
 
 function stateIn(initializer: ts.Expression): ts.Node[] {
   return outsideClosures(initializer).filter((node) => {
-    if (ts.isNewExpression(node) || ts.isRegularExpressionLiteral(node)) return true;
+    if (ts.isRegularExpressionLiteral(node)) return !isFrozenPattern(node);
+    if (ts.isNewExpression(node)) return true;
     if (ts.isTaggedTemplateExpression(node)) return true;
     return (
       ts.isCallExpression(node) &&

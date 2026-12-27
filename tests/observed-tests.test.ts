@@ -126,6 +126,97 @@ test(
   },
 );
 
+const slowTests = `import * as fc from "fast-check";
+import { expect, onTestFinished, test } from "vite-plus/test";
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const within = (ms: number) => ({
+  plugins: [fc.interruptAfterTimeLimit(ms, { failOnInterrupt: true })],
+});
+
+test("waits for ever", () => wait(60_000), 50);
+
+test("cleans up for ever", () => {
+  onTestFinished(() => wait(60_000), 50);
+});
+
+test("a property nothing breaks", () =>
+  fc.assert(fc.asyncProperty(fc.integer(), () => wait(20)), within(100)));
+
+test("a property broken before its time ends", () => {
+  let runs = 0;
+  return fc.assert(
+    fc.asyncProperty(fc.integer({ min: 1000 }), async () => {
+      runs += 1;
+      if (runs > 1) await wait(2_000);
+      expect(1).toBe(2);
+    }),
+    within(500),
+  );
+});
+
+test("is judged", () => expect(1).toBe(2));
+`;
+
+test(
+  "a test that only ran out of time, in its body, its cleanup or its property, never counts as a break's failure, unless the break names the timeout, and the verdict names the test",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const files = { "package.json": fixturePackage, "tests/a.test.ts": slowTests };
+    await inTemporaryTree(files, async (directory) => {
+      symlinkSync(join(repositoryRoot, "node_modules"), join(directory, "node_modules"));
+      const observed = await defaultExecute(
+        { tool: "vitest", files: ["tests/a.test.ts"] },
+        directory,
+        withoutTestRunnerVariables(),
+      );
+      const problemsOf = (law: string, saying?: string) =>
+        verdictOf({ fail: [{ file: "tests/a.test.ts", test: law, saying }] }, observed);
+
+      for (const law of ["waits for ever", "cleans up for ever", "a property nothing breaks"]) {
+        expect(problemsOf(law)).toEqual([
+          [
+            `No failed test matched expected failure: tests/a.test.ts test "${law}".`,
+            "These tests only ran out of time, which a busy machine does too, so they do not count. Where the break itself makes the test wait for ever, name the timeout in `saying`:",
+            `  tests/a.test.ts > ${law}`,
+          ].join("\n"),
+        ]);
+      }
+      expect(problemsOf("waits for ever", "timed out in 50ms")).toEqual([]);
+      expect(problemsOf("a property broken before its time ends")).toEqual([]);
+      expect(problemsOf("is judged")).toEqual([]);
+    });
+  },
+);
+
+test.for([
+  ["ACTION_FAILED: operation timed out in browser.goto http://127.0.0.1:1/", 1],
+  ["TEST_TIMEOUT: test timed out after 60000 ms", 1],
+  [
+    "ACTION_FAILED: click timed out before the page answered; its input may have been dispatched",
+    1,
+  ],
+  ["ACTION_FAILED: click timed out after its input was dispatched: locator.click: Timeout", 1],
+  ["ASSERTION_FAILED: expect.poll(...).toContain(...) timed out after 5000 ms", 0],
+  ["ACTION_FAILED: the button is covered by another element", 0],
+] as const)(
+  "an e2e test that fails with %j leaves %i problems, so an assertion that waited in vain still counts, on a busy machine too",
+  { tags: ["rule:skill-checks-data-runner"] },
+  ([message, problems]) => {
+    const failed: ObservedTest = {
+      file: "tests/a.e2e.ts",
+      name: "opens",
+      state: "failed",
+      messages: [message],
+      ms: 1,
+    };
+    const observed = { end: { kind: "exited", code: 1 }, output: "", tests: [failed] } as const;
+    expect(verdictOf({ fail: [{ file: failed.file, test: failed.name }] }, observed)).toHaveLength(
+      problems,
+    );
+  },
+);
+
 test(
   "a break whose law begins in the title of a describe and ends in the title of a test runs that test and no other",
   { tags: ["rule:skill-break-runs-its-laws"] },

@@ -63,7 +63,7 @@ export default skillChecks({
     {
       name: "Accordion handles a key and leaves focus where it was",
       why: "Accordion 3: a key the kernel handles moves focus to the control it steps to.",
-      edits: [{ file: "packages/core/src/step-over-disabled.ts", replace: "      next?.focus();", with: "" }],
+      edits: [{ file: "packages/core/src/step-over-disabled.ts", replace: "    next.focus();\n", with: "" }],
       steps: [{ run: { tool: "e2e", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: replayFiles[0], test: "in the modelled accordion, with Shipping open and focus on Shipping, press ArrowDown: with Shipping open and focus on Returns" }] } }],
     },
     {
@@ -75,7 +75,7 @@ export default skillChecks({
     {
       name: "the arrows wrap without loop",
       why: "Accordion 3: ArrowDown and ArrowUp wrap only with loop.",
-      edits: [{ file: kernel, replace: "  if (layout.loop) return all.map(", with: "  return all.map(" }],
+      edits: [{ file: kernel, replace: "layout.loop ? (reached + count) % count : reached", with: "(reached + count) % count" }],
       steps: [{ run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: replay }] } }],
     },
     {

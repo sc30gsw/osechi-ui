@@ -389,7 +389,7 @@ const indicatorEntries: CarouselEntry[] = [
   },
   {
     id: "Carousel.indicators.press",
-    says: "pressing an indicator shows its slide, and the indicator of the slide that shows has data-active, aria-selected=true and the one tab stop",
+    says: "pressing an indicator shows its slide, and the indicator of the slide that shows has data-active and aria-current=true",
     about: "part indicator",
     fixture: carousel({ withIndicators: true }),
     media: instant,
@@ -403,31 +403,48 @@ const indicatorEntries: CarouselEntry[] = [
         false,
         true,
       ]);
-      expect(indicators().map((each) => each.ariaSelected)).toEqual(["false", "false", "true"]);
-      expect(indicators().map((each) => each.tabIndex)).toEqual([-1, -1, 0]);
+      expect(indicators().map((each) => each.getAttribute("aria-current"))).toEqual([
+        null,
+        null,
+        "true",
+      ]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Carousel.indicators.role",
+    says: "the indicators are buttons of a group named Slides, each a tab stop, and no tabs",
+    about: "part indicators",
+    fixture: carousel({ withIndicators: true }),
+    assert: async ({ all }) => {
+      const indicators = () => all({ part: "indicator" });
+      await vi.waitFor(() => expect(indicators()).toHaveLength(3));
+      const [group] = all({ part: "indicators" });
+      expect([group?.role, group?.ariaLabel]).toEqual(["group", "Slides"]);
+      for (const indicator of indicators()) {
+        expect([indicator.localName, indicator.getAttribute("role")]).toEqual(["button", null]);
+        expect(indicator.hasAttribute("aria-selected")).toBe(false);
+        expect(indicator.tabIndex).toBe(0);
+      }
     },
     status: "holds",
   },
   {
     id: "Carousel.indicators.orientation",
-    says: "the row of indicators says which way its arrow keys go: vertical when the slides do, and nothing, which means horizontal, when they do not",
+    says: "on an indicator the arrow keys go the way of the slides: up and down when the slides do, and left and right when they do not",
     about: "part indicators",
     fixture: carousel({ withIndicators: true, orientation: "vertical", height: 200 }),
     media: instant,
     assert: async (rendered) => {
       await shows(rendered, 1);
-      const orientation = () =>
-        rendered.all({ part: "indicators" })[0]?.getAttribute("aria-orientation");
       const press = (key: string) =>
         rendered
           .all({ part: "indicator" })
-          .find(({ tabIndex }) => tabIndex === 0)
+          .find((indicator) => indicator.ariaCurrent === "true")
           ?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
-      expect(orientation()).toBe("vertical");
       press("ArrowDown");
       await shows(rendered, 2);
       rendered.update({ orientation: "horizontal" });
-      await vi.waitFor(() => expect(orientation()).toBeNull());
       press("ArrowRight");
       await shows(rendered, 3);
     },

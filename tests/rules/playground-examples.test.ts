@@ -8,10 +8,7 @@ import {
 } from "#/scripts/component-props.ts";
 import { composedPackages } from "#/scripts/libraries.ts";
 import { parseAll, parseText } from "#/scripts/syntax.ts";
-import {
-  creatorsAwaitingAnExample,
-  propsAwaitingAnExample,
-} from "#/tests/rules/fixtures/playground-examples.ts";
+import { creatorsAwaitingAnExample } from "#/tests/rules/fixtures/playground-examples.ts";
 import {
   creatorsExportedBy,
   creatorsWithoutExample,
@@ -38,7 +35,7 @@ const pageOf = (files: Readonly<Record<string, string>>) =>
   );
 
 test(
-  "a tag of the playground names every prop of its own that a component of the library has, there or on another component that takes the prop from the same type, or spreads an object while a file it reads sets a key of that name, but for the props in the list of the ones that wait, by the type that declares them, which holds no prop that is given",
+  "a tag of the playground names every prop of its own that a component of the library has, there or on another component that takes the prop from the same type, or spreads an object while a file it reads sets a key of that name",
   { tags: ["rule:playground-gives-every-prop"] },
   () => {
     const own = Object.fromEntries(
@@ -50,8 +47,8 @@ test(
 
     expect(
       propsWithoutExample(own, libraryStaticParts(entries), page),
-      `Give a new prop an example in the component's section of apps/playground/src/sections. Take a prop that now has one out of ${fixtures}, and never add one there.`,
-    ).toEqual(propsAwaitingAnExample);
+      "Give each prop an example in the component's section of apps/playground/src/sections.",
+    ).toEqual({});
   },
 );
 

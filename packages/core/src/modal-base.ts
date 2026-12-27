@@ -57,7 +57,7 @@ export type ModalRootOwnProps = OpenedProps & {
   size?: VariableProp<typeof modalRootVariables, "modal-size", ScaleValue<"modal-size"> | "auto">;
   /** The content's corners, `--modal-radius`: a key of the `radius` scale, a number of pixels or any CSS length; unless given, the theme's default radius, or with none the `3xl` radius up to 2rem, so a theme whose `3xl` is larger does not round the dialog further. */
   radius?: VariableProp<typeof modalRootVariables, "modal-radius">;
-  /** The header's and the body's padding, `--mb-padding`: a key of the `spacing` scale, a number of pixels or any CSS length, 1.5rem unless given. Half of it is between the header and the body. */
+  /** The header's and the body's padding, `--mb-padding`: a key of the `spacing` scale, a number of pixels or any CSS length, 1.5 times the theme's `md` spacing unless given. Half of it is between the header and the body. */
   padding?: VariableProp<typeof modalRootVariables, "mb-padding">;
   /** The content's shadow, `--mb-shadow`: a key of the `shadow` scale or any CSS box-shadow; the `md` shadow unless given, or none with `fullScreen`. The header draws its share of the shadow's inner edge, so remove the shadow with `none` here, not with `box-shadow`. */
   shadow?: VariableProp<typeof modalRootVariables, "mb-shadow", ScaleKey<"shadow"> | (string & {})>;

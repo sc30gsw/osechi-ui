@@ -970,3 +970,27 @@ for (const { modal, keepMounted, loadReadBeside } of openings) {
     expect(page.host.querySelector("output")?.textContent).toBe("Bea");
   });
 }
+
+test("a theme's spacing, sizes and weights reach the padding and the text of a Modal", async () => {
+  const themed = {
+    "--osechi-spacing-md": "2rem",
+    "--osechi-font-size-sm": "1.25rem",
+    "--osechi-font-size-md": "1.5rem",
+    "--osechi-font-weight-medium": "600",
+  };
+  const page = document.documentElement;
+  for (const [name, value] of Object.entries(themed)) page.style.setProperty(name, value);
+  try {
+    using modal = mounted(true);
+    await expect.poll(() => content(modal.host)?.matches(":popover-open")).toBe(true);
+    const styleOf = (part: string) =>
+      getComputedStyle(modal.host.querySelector(`.osechi-Modal-${part}`) as HTMLElement);
+    expect(styleOf("header").paddingLeft).toBe("48px");
+    expect(styleOf("body").paddingLeft).toBe("48px");
+    expect(styleOf("body").fontSize).toBe("20px");
+    expect(styleOf("title").fontSize).toBe("24px");
+    expect(styleOf("title").fontWeight).toBe("600");
+  } finally {
+    for (const name of Object.keys(themed)) page.style.removeProperty(name);
+  }
+});

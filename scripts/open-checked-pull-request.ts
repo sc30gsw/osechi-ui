@@ -4,8 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { git } from "#/scripts/git.ts";
+import { baseNamed, fetchBase } from "#/scripts/pull-request-check/base.ts";
 import { type Forge, github, runOnSource, source } from "#/scripts/pull-request-check/forge.ts";
 import { composeBody } from "#/scripts/pull-request-body.ts";
+import { staleReviewProblems } from "#/scripts/pull-request-text.ts";
+import { recordedReviewLines, recordedReviews } from "#/scripts/review-record.ts";
+import { ownChangesBetween } from "#/scripts/pull-request-check/own-changes.ts";
 import { keptFor } from "#/scripts/pull-request-check/kept.ts";
 import type { PullRequestRecord } from "#/scripts/pull-request-check/record.ts";
 import { summaryProblems, uploadSummary } from "#/scripts/upload-summary.ts";
@@ -59,7 +63,7 @@ async function askedIn(args: string[]): Promise<Asked> {
   if (forge === source && summary === undefined) throw new Refusal(usage);
   const problems = summary === undefined ? [] : summaryProblems(summary);
   if (problems.length > 0) throw new Refusal(`The summary: ${problems.join("\n")}`);
-  const { body, problems: writing } = await composeBody(title, folder);
+  const { body, problems: writing } = await composeBody(title, folder, recordedReviewLines(cwd));
   if (writing.length > 0) throw new Refusal(writing.join("\n"));
   return { forge, base, text: { title, body, summary } };
 }
@@ -70,13 +74,28 @@ function branchHere(): string {
   return branch;
 }
 
-function passedRecord(base: string, remote: string): PullRequestRecord {
+function refuseStaleReviews(name: string, remote: string): void {
+  const base = baseNamed(name, remote);
+  fetchBase(cwd, base);
+  const changes = ownChangesBetween(base.ref, "HEAD");
+  if (changes === undefined) throw new Refusal(`git cannot compare ${base.ref} with this branch.`);
+  const stale = staleReviewProblems(recordedReviews(cwd), changes);
+  if (stale.length > 0)
+    throw new Refusal(`No check ran, and nothing was pushed or opened.\n${stale.join("\n")}`);
+}
+
+function passedRecord(base: string, branch: string, remote: string): PullRequestRecord {
   const checked = { head: git(["rev-parse", "HEAD"], { cwd }).trim(), base };
   const before = keptFor(cwd, checked);
   if (before !== undefined) {
     process.stdout.write(`${checked.head.slice(0, 9)} passed against ${base} before.\n`);
     return before;
   }
+  run(
+    `The push would fail, as the lines above say, so no check ran. If ${branch} moved on ${remote}, fetch it, merge it with git merge -m, and run this again.`,
+    "git",
+    ["push", "--dry-run", remote, `HEAD:refs/heads/${branch}`],
+  );
   const related = [
     "ci",
     "run",
@@ -135,7 +154,8 @@ function checkAndOpen({ forge, base: wanted, text }: Asked): void {
   const base = opened?.base ?? wanted ?? "main";
   if (wanted !== undefined && wanted !== base)
     throw new Refusal(`The open pull request goes into ${base}, not ${wanted}.`);
-  const record = passedRecord(base, forge.remote);
+  refuseStaleReviews(base, forge.remote);
+  const record = passedRecord(base, branch, forge.remote);
   run("The push failed.", "git", ["push", forge.remote, `${record.head}:refs/heads/${branch}`]);
   if (opened === undefined && text !== undefined) {
     if (text.summary !== undefined) sendSummary(branch, text.summary);

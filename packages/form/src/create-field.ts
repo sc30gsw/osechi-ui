@@ -107,7 +107,6 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
 
   const validate = (): Promise<FormError | null> => {
     if (runs.disposed()) return Promise.resolve(state().error);
-    const rule = options.validate ?? (() => null);
     let asked = 0;
     let started = false;
     const thrown: { error?: unknown } = {};
@@ -120,14 +119,18 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
               forget();
               asked = run.asked;
               const resolver = options.resolveValidationError ?? messageOf;
-              return runRule((_at, value, _path, signal) => rule(value as Value, signal), "", {
-                values: state().value,
-                resolve: (error) => {
-                  thrown.error = error;
-                  return resolver(error);
+              return runRule(
+                (_at, value, _path, signal) => options.validate?.(value as Value, signal),
+                "",
+                {
+                  values: state().value,
+                  resolve: (error) => {
+                    thrown.error = error;
+                    return resolver(error);
+                  },
+                  signal,
                 },
-                signal,
-              });
+              );
             },
             current: (result) => {
               setError(result);
@@ -149,7 +152,7 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
     if (Object.is(state().value, value)) return;
     supersede({ value });
     options.onValueChange?.(value);
-    if ((options.clearErrorOnChange ?? true) && state().error !== null) setError(null);
+    if (options.clearErrorOnChange ?? true) setError(null);
     if (options.validateOnChange === true) void validate();
   };
 

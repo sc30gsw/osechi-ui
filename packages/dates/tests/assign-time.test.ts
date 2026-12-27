@@ -44,6 +44,20 @@ onEveryTemporal(() => {
     expect([before, written, after].toSorted()).toEqual([before, written, after]);
   });
 
+  test("reads now in UTC where the machine names no time zone", () => {
+    vi.stubEnv("TZ", "");
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
+    const now = () => new Date().toISOString().slice(0, 19).replace("T", " ");
+    const before = now();
+    const written = assignTime(null, "");
+    const after = now();
+
+    expect(Temporal.Now.timeZoneId()).toBe("Etc/Unknown");
+    expect([before, written, after].toSorted()).toEqual([before, written, after]);
+  });
+
   test.each([
     ["America/New_York", "skips", 3],
     ["Asia/Tokyo", "has", 2],

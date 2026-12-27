@@ -1,7 +1,7 @@
-import { TextInput } from "@osechi/core";
-import { createSignal } from "solid-js";
-import { expect, userEvent, within } from "storybook/test";
+import { Button, TextInput } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
+import { createSignal, Show } from "solid-js";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { fieldStoriesOf, inAContainer, inputStories, pointerEventsOf } from "#/input-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -19,6 +19,24 @@ type Story = ComponentStory<typeof meta>;
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {};
+
+export const FocusedWhenItComes: Story = {
+  render: (args) => {
+    const [asked, setAsked] = createSignal(false);
+    return (
+      <>
+        <Button onClick={() => setAsked((before) => !before)}>Ask for the email</Button>
+        <Show when={asked()}>
+          <TextInput {...args} autofocus />
+        </Show>
+      </>
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Ask for the email" }));
+    await waitFor(() => expect(canvas.getByRole("textbox")).toHaveFocus());
+  },
+};
 
 const input = inputStories({ error: "Enter an address", success: "Looks good" });
 

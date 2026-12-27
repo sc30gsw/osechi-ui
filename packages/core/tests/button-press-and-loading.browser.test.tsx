@@ -176,6 +176,46 @@ test.for(joinedWays)(
   },
 );
 
+const unbrokenWays = Object.entries(families).flatMap(([name, family]) =>
+  [1, 2, 3].flatMap((borderWidth) =>
+    (
+      [
+        ["ltr", "horizontal"],
+        ["rtl", "horizontal"],
+        ["ltr", "vertical"],
+      ] as const
+    ).map(([dir, orientation]) => ({ name, family, borderWidth, dir, orientation })),
+  ),
+);
+
+test.for(unbrokenWays)(
+  "the shadow of a $orientation $dir group of default $name parts runs on unbroken where they join, with borderWidth $borderWidth",
+  async ({ family: { Group, Member }, borderWidth, dir, orientation }) => {
+    const side = 60;
+    const card = onWhite(dir, () => (
+      <Group orientation={orientation} borderWidth={borderWidth}>
+        {[0, 1, 2].map(() => (
+          <Member w={side} h={side} variant="default" />
+        ))}
+      </Group>
+    ));
+    const at = await lightnessIn(card);
+    const justOutside = margin + side;
+    const shadowAt = (along: number) =>
+      orientation === "horizontal" ? at(along, justOutside) : at(justOutside, along);
+    const fromTheMiddleOfTheFirstToThatOfTheLast = Array.from(
+      { length: 2 * (side - borderWidth) },
+      (_, step) => margin + side / 2 + step,
+    );
+    const shades = fromTheMiddleOfTheFirstToThatOfTheLast.map(shadowAt);
+
+    expect(white - Math.max(...shades), "its lightest point").toBeGreaterThanOrEqual(
+      leastStepFromWhite,
+    );
+    expect(Math.max(...shades) - Math.min(...shades), "its spread").toBeLessThanOrEqual(1);
+  },
+);
+
 test("a LoadingOverlay in a group covers it, and a Skeleton in a group hides the button in it", () => {
   const host = mounted(() => (
     <Button.Group pos="relative">

@@ -1,0 +1,18 @@
+const before = await like.boundingBox();
+const after = await like.boundingBox();
+expect([after?.width, after?.height]).toEqual([before?.width, before?.height]);
+expect([input?.height, button?.height], size).toEqual([height, height]);
+const boxes = await kids.evaluateAll((all) => all.map((kid) => kid.getBoundingClientRect().toJSON() as DOMRect));
+expect(boxes.map(({ height }) => height)).toEqual([36, 36, 36]);
+expect((await button.boundingBox())?.width).toBe(44);
+expect(await like.boundingBox()).toStrictEqual(before);
+const heightOf = (name: string) => named(name).evaluate((node) => node.getBoundingClientRect().height);
+expect(await heightOf("Notes")).toBe(40);
+await expect.poll(() => heightOf("Notes")).toBe(40);
+function drawnIn(root: HTMLElement) {
+  const { width } = root.getBoundingClientRect();
+  return { width, name: root.id };
+}
+expect(await like.evaluate(drawnIn)).toMatchObject({ width: 40 });
+expect((await like.evaluate(drawnIn)).width).not.toBe(40);
+expect(after.width - before.width).toBe(8);

@@ -1,0 +1,19 @@
+const before = await sizeOf(like);
+expect(await sizeOf(like)).toEqual(before);
+const box = await like.boundingBox();
+expect(Math.round(box.width)).toBe(40);
+expect(box.width.toFixed(2)).toBe("40.00");
+expect([box.width, box.height].map(Math.round)).toEqual([40, 40]);
+expect(box.width).toBeCloseTo(40, 2);
+expect(box.width).toBeGreaterThan(40);
+expect(box.width > 40).toBe(true);
+function drawnIn(root: HTMLElement) {
+  const { width } = root.getBoundingClientRect();
+  return { width, name: root.id };
+}
+expect((await like.evaluate(drawnIn)).name).toBe("like");
+const onTop = await like.evaluate((node) => {
+  const { x, width } = node.getBoundingClientRect();
+  return document.elementFromPoint(x + width / 2, 0) === node;
+});
+expect(onTop).toBe(true);

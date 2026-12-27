@@ -217,6 +217,7 @@ describe("Combobox in a freshly hydrated page", () => {
     await search.press("ArrowDown");
     await expect.poll(() => selected.count()).toBe(1);
     await caption(browser, name, "Before: every setting is off. Two fruits are in the form.");
+    const list = dropdown.getByRole("listbox");
     const chevron = card.locator("svg").first();
     const look = async () => ({
       clear: (await clear.boundingBox())?.width,
@@ -226,6 +227,7 @@ describe("Combobox in a freshly hydrated page", () => {
       isInvalid: await search.getAttribute("aria-invalid"),
       succeeds: (await dropdown.locator("[data-success]").count()) > 0,
       popup: await search.getAttribute("aria-haspopup"),
+      scrolls: await list.evaluate((element) => element.scrollHeight > element.clientHeight),
     });
     const closes = async () => {
       await search.press("Escape");
@@ -251,23 +253,22 @@ describe("Combobox in a freshly hydrated page", () => {
     await target.click();
     await dropdown.waitFor();
     await search.press("ArrowDown");
-    const last = dropdown.getByRole("option", { name: "Plum", exact: true });
-    await last.scrollIntoViewIfNeeded();
     await caption(
       browser,
       name,
       "After (on): large icons, a blue arrow, no clearing, an invalid search with no keys or ARIA, and a list that scrolls in the page.",
     );
     expect(await selected.count()).toBe(0);
-    const [plum, panel] = await Promise.all([last.boundingBox(), dropdown.boundingBox()]);
-    if (plum === null || panel === null) throw new Error("The list is not on the page.");
-    expect(plum.y + plum.height).toBeLessThanOrEqual(panel.y + panel.height);
+    const [options, panel] = await Promise.all([list.boundingBox(), dropdown.boundingBox()]);
+    if (options === null || panel === null) throw new Error("The list is not on the page.");
+    expect(options.y + options.height).toBeLessThanOrEqual(panel.y + panel.height);
     const after = await look();
     expect(after).toMatchObject({
       canClear: false,
       submitted: "Lemon/Pear",
       isInvalid: "true",
       popup: null,
+      scrolls: true,
     });
     expect(after.clear).toBeGreaterThan(before.clear ?? Infinity);
     expect(after.arrow).not.toBe(before.arrow);
@@ -311,7 +312,13 @@ describe("Combobox in a freshly hydrated page", () => {
     await field.pressSequentially("c");
     await field.press("Escape");
     await caption(browser, name, "Keys off: after (on). Escape does not close the list.");
-    expect(await card.getByTestId("combobox-basket-dropdown").isVisible()).toBe(true);
+    const dropdown = card.getByTestId("combobox-basket-dropdown");
+    expect(await dropdown.isVisible()).toBe(true);
+    await toggle("Keys off");
+    await field.pressSequentially("k");
+    await dropdown.waitFor();
+    await field.press("Escape");
+    await dropdown.waitFor({ state: "hidden" });
   });
 
   test("a list of 10,000 numbers renders the rows in view and the keys reach the last one", async ({

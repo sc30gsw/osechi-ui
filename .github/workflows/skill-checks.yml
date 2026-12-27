@@ -22,6 +22,9 @@ on:
 permissions:
   contents: read
 
+env:
+  BESIDE_TESTS: ${{ github.event_name == 'schedule' && '--beside-tests' || '' }}
+
 concurrency:
   group: "skill-checks-${{ github.event_name == 'push' && contains(github.event.head_commit.message, 'Skill-Checks: run') && github.ref || github.run_id }}"
   cancel-in-progress: ${{ github.event_name == 'push' }}
@@ -52,7 +55,7 @@ jobs:
       - id: sha
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - id: plan
-        run: node scripts/skill-checks-ci.ts plan "$SKILLS" "$BASE" "$BRANCH" >> "$GITHUB_OUTPUT"
+        run: node scripts/skill-checks-ci.ts plan "$SKILLS" "$BASE" "$BRANCH" $BESIDE_TESTS >> "$GITHUB_OUTPUT"
         env:
           SKILLS: ${{ inputs.skills }}
           BASE: ${{ github.event_name == 'push' && 'origin/main' || '' }}
@@ -82,9 +85,24 @@ jobs:
           distribution: temurin
           java-version: "25"
       - run: vp install
+      - id: packages
+        if: ${{ !(github.ref_name == 'main' && strategy.job-index == 0) }}
+        uses: actions/cache/restore@v6
+        with:
+          path: /tmp/browser-packages/*.deb
+          key: browser-packages-${{ runner.arch }}-${{ github.run_id }}
+          restore-keys: browser-packages-${{ runner.arch }}-
+      - run: |
+          mkdir -p /tmp/browser-packages
+          echo 'Dir::Cache::Archives "/tmp/browser-packages";' | sudo tee /etc/apt/apt.conf.d/99-browser-packages
       - run: vp exec playwright install --with-deps chromium firefox webkit
+      - if: ${{ strategy.job-index == 0 && !steps.packages.outputs.cache-matched-key }}
+        uses: actions/cache/save@v6
+        with:
+          path: /tmp/browser-packages/*.deb
+          key: browser-packages-${{ runner.arch }}-${{ github.run_id }}
       - shell: bash
-        run: node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 | tee skill-checks.log
+        run: node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 $BESIDE_TESTS | tee skill-checks.log
       - run: "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt"
       - uses: actions/upload-artifact@v7
         with:

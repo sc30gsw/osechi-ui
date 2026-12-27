@@ -1,11 +1,14 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import { dayNames, daySectionId, daySettings } from "#/src/sections/day-setups.ts";
+import { dayDates, dayNames, daySectionId, daySettings } from "#/src/sections/day-setups.ts";
 import { stableClass } from "../../../packages/core/src/stable-class.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+
+const test = base.extend(showsOnly("../src/sections/DaySection.tsx"));
 
 const component = "Day";
 const dayRoot = stableClass("Day", "root");
@@ -48,6 +51,19 @@ describe("the Day section in a freshly hydrated page", () => {
     expect(await styleOf(dayNames.own, "background-color")).toBe("oklch(0.58 0.22 20)");
     expect(await styleOf(dayNames.own, "padding-top")).toBe(expected("--osechi-spacing-md"));
     expect(await styleOf(dayNames.chosen, "padding-top")).toBe("0px");
+  });
+
+  test("a Day shows what the app draws for its date in place of its number", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, daySectionId, component);
+    const section = inSection(playwrightPage(hydrated), daySectionId);
+    const marked = section.getByRole("button", { name: dayNames.marked, exact: true });
+
+    await caption(browser, component, "The 18th has an exclamation mark that the app draws.");
+    expect(await marked.locator("strong").getAttribute("title")).toBe(dayDates.marked);
+    expect(await marked.textContent()).toBe(dayNames.marked);
   });
 
   test("a range read from right to left rounds the right corners of its first Day and the left corners of its last", async ({

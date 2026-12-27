@@ -15,7 +15,7 @@ type Watchers = {
 export function createWatchers(status: Status, cascades: () => boolean): Watchers {
   const registry = new Map<string, Subscriber[]>();
   const call = (path: string, previous: unknown, current: unknown) => {
-    for (const subscriber of registry.get(path)?.slice() ?? []) {
+    for (const subscriber of registry.get(path) ?? []) {
       subscriber({
         previousValue: getPath(path, previous),
         value: getPath(path, current),

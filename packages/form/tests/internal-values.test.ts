@@ -343,6 +343,25 @@ test("isDeepEqual matches the objects of a Set in another order without trying e
   expect(reads.count).toBeLessThan(size * 10);
 });
 
+test("isDeepEqual matches the same instances in another order without comparing every pair", () => {
+  const reads = { count: 0 };
+  class Counted {
+    readonly #n: number;
+    constructor(n: number) {
+      this.#n = n;
+    }
+    valueOf(): number {
+      reads.count += 1;
+      return this.#n;
+    }
+  }
+  const size = 400;
+  const members = Array.from({ length: size }, (_, n) => new Counted(n));
+
+  expect(isDeepEqual(new Set(members), new Set(members.toReversed()))).toBe(true);
+  expect(reads.count).toBeLessThan(size * 10);
+});
+
 class Width {
   size: unknown;
   constructor(size: unknown) {
@@ -403,4 +422,74 @@ test("isDeepEqual agrees with Node's strict comparison on generated records, lis
       ],
     },
   );
+});
+
+class Tagged {
+  id: number;
+  readonly #tag: number;
+  constructor(id: number, tag: number) {
+    this.id = id;
+    this.#tag = tag;
+  }
+  valueOf(): number {
+    return this.#tag;
+  }
+}
+
+test.for([
+  ["NaN and a number", Number.NaN, 1],
+  ["a number and NaN", 1, Number.NaN],
+  ["a record and null", {}, null],
+  ["null and a record", null, {}],
+  ["a list and a primitive", [], ""],
+  ["an instance and a plain object with the same fields", new Size(1), { width: 1 }],
+  ["an empty list and one with a gap", [], Array.from({ length: 1 })],
+  ["records that differ only in a key of the right one", { a: undefined }, { b: undefined }],
+  ["sets whose members differ in one key", new Set([{ a: 1 }]), new Set([{ a: 1, b: 1 }])],
+] as const)("isDeepEqual tells %s apart", ([_name, left, right]) => {
+  expect(isDeepEqual(left, right)).toBe(false);
+  expect(isDeepEqual(right, left)).toBe(false);
+});
+
+test("isDeepEqual compares a field named length by what it holds", () => {
+  expect(isDeepEqual({ length: { cm: 1 } }, { length: { cm: 1 } })).toBe(true);
+});
+
+test.for([
+  [
+    "objects with their keys in another order",
+    () => new Set([{ a: 1, b: 2 }]),
+    () => new Set([{ b: 2, a: 1 }]),
+  ],
+  [
+    "objects with no prototype",
+    () => new Set([Object.assign(Object.create(null), { a: 1 })]),
+    () => new Set([Object.assign(Object.create(null), { a: 1 })]),
+  ],
+  [
+    "instances that valueOf alone decides, whatever their own fields hold",
+    () => new Set([new Tagged(1, 5), new Tagged(2, 6)]),
+    () => new Set([new Tagged(3, 6), new Tagged(4, 5)]),
+  ],
+  ["a record that holds null", () => new Set([{ a: null }]), () => new Set([{ a: null }])],
+] as const)("isDeepEqual finds the match of a Set's %s", ([_name, left, right]) => {
+  expect(isDeepEqual(left(), right())).toBe(true);
+});
+
+test("isDeepEqual tells apart sets of records that point to each other and differ only in a nested value", () => {
+  const ring = (n: number) => {
+    const back: { back?: object } = {};
+    const node = { k: back, n: { v: n } };
+    back.back = node;
+    return { back, node };
+  };
+  const [one, two] = [ring(1), ring(2)];
+  const copyOf = ({ node }: typeof one) => ({ k: node.k, n: { v: node.n.v } });
+
+  expect(
+    isDeepEqual(
+      new Set([one.node, copyOf(two), one.back]),
+      new Set([two.node, copyOf(one), two.back]),
+    ),
+  ).toBe(false);
 });

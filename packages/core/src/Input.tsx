@@ -128,7 +128,7 @@ const styles = stylex.create({
     color: tokens["--osechi-color-text"],
     cursor: {
       default: "text",
-      "[data-pointer]:not(:disabled, [data-disabled])": "pointer",
+      "[data-pointer]:not(:disabled, [data-disabled])": tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
       "[data-disabled]": "not-allowed",
     },
@@ -328,6 +328,7 @@ export function Input(rawProps: InputProps) {
   const takes = (attribute: ControlAttribute) => controlTakes(attribute, componentOf(props));
   const { root, part } = createParts(inputVariables, styles, props, {
     control: "input",
+    ring: "kept",
     fallback: {
       "aria-describedby": aria(() => field()?.describedBy()),
       "aria-disabled": aria(() =>

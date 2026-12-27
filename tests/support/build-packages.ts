@@ -1,19 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { cachedBuildVariable, installedVp, repositoryRoot } from "#/scripts/repository.ts";
+import { cachedBuildArguments, inTheCacheKey, removeBuildOutputs } from "#/scripts/cached-build.ts";
+import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
 import { gitVariablesIn } from "#/tests/support/git-free-environment.ts";
 import { withoutTestRunnerVariables } from "#/tests/support/test-runner-environment.ts";
 
 const packagesBuilt = Symbol.for("osechi.packagesBuilt");
 export const packagesBuiltVariable = "OSECHI_PACKAGES_BUILT";
 const productionBuild = "production";
-
-export function productionEnvironment(): NodeJS.ProcessEnv {
-  return { ...withoutTestRunnerVariables(), NODE_ENV: "production" };
-}
-
-export function packageBuildArguments(env: NodeJS.ProcessEnv): string[] {
-  return ["run", ...(env[cachedBuildVariable] === "1" ? ["--cache"] : []), "-r", "build"];
-}
 
 export function setup(): void {
   const gitVariables = gitVariablesIn(process.env);
@@ -27,9 +20,10 @@ export function setup(): void {
     Reflect.set(process, packagesBuilt, true);
     return;
   }
-  execFileSync(installedVp, packageBuildArguments(process.env), {
+  removeBuildOutputs(repositoryRoot);
+  execFileSync(installedVp, cachedBuildArguments, {
     cwd: repositoryRoot,
-    env: productionEnvironment(),
+    env: inTheCacheKey(withoutTestRunnerVariables()),
     stdio: "inherit",
   });
   Reflect.set(process, packagesBuilt, true);

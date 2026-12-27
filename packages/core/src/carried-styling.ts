@@ -28,8 +28,7 @@ export function isWrapped(props: object): props is { readonly wrappedTheme: unkn
 }
 
 export function wrappedThemeOf(from: object): WrappedTheme | undefined {
-  if (!isWrapped(from)) return undefined;
-  const given = from.wrappedTheme;
+  const given: unknown = Reflect.get(from, "wrappedTheme");
   return isRecord(given) ? given : undefined;
 }
 
@@ -58,7 +57,7 @@ export function carriedAs(
   carried: CarriedStyling | undefined,
   name: string,
 ): (CarriedStyling & { readonly as: string }) | undefined {
-  const as =
-    carried !== undefined && Object.hasOwn(carried.parts, name) ? carried.parts[name] : undefined;
-  return carried === undefined || as === undefined ? undefined : { ...carried, as };
+  if (carried === undefined || !Object.hasOwn(carried.parts, name)) return undefined;
+  const as = carried.parts[name];
+  return as === undefined ? undefined : { ...carried, as };
 }

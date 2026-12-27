@@ -35,7 +35,7 @@ export function keepMeasures(
       style.removeProperty("display");
       style.setProperty("display", given.display ?? "");
     }
-    for (const [name, size] of measured) if (size !== "") style.setProperty(name, size);
+    for (const [name, size] of measured) style.setProperty(name, size);
     laidOutAsBlock = expanding && !isHiddenByItsCaller(element);
     if (laidOutAsBlock) style.setProperty("display", "block", "important");
   };

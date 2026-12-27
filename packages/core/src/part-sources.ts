@@ -70,33 +70,26 @@ function givenStyle({ styling, props, part, theme }: Source): JSX.CSSProperties 
   return stylesOfParts(styling(), props, theme())[part] ?? {};
 }
 
-function wrappedThemeSource(
-  given: object,
+function wrappedThemeSources(
+  from: object,
   part: string,
   theme: () => OsechiTheme,
-): Source | undefined {
-  const wrapped = wrappedThemeOf(given);
-  return wrapped === undefined ? undefined : givenSource(wrapped, part, theme);
+): readonly Source[] {
+  const wrapped = wrappedThemeOf(from);
+  return wrapped === undefined ? [] : [givenSource(wrapped, part, theme)];
 }
 
 function themeSourcesOf(
   { component, props, theme, carried }: PartStyling,
   name: string,
 ): readonly Source[] {
-  const as = carriedAs(carried(), name);
-  const wrappedFrom = as === undefined ? undefined : wrappedThemeOf(as.from);
-  const wrapped =
-    as === undefined
-      ? wrappedThemeSource(props, name, theme)
-      : wrappedFrom === undefined
-        ? undefined
-        : givenSource(wrappedFrom, as.as, as.theme);
   const own = themeSource(component, name, props, theme);
+  const as = carriedAs(carried(), name);
   return as === undefined
-    ? [own, ...(wrapped === undefined ? [] : [wrapped])]
+    ? [own, ...wrappedThemeSources(props, name, theme)]
     : [
         themeSource(as.component, as.as, as.from, as.theme),
-        ...(wrapped === undefined ? [] : [wrapped]),
+        ...wrappedThemeSources(as.from, as.as, as.theme),
         own,
       ];
 }

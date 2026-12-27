@@ -12,7 +12,7 @@ export const ariaKey = /^aria-/i;
 
 export const ariaName = (key: string) => (ariaKey.test(key) ? asciiLowercase(key) : key);
 
-const ariaValue = <Value>(key: string, value: Value): Value | string =>
+export const ariaValue = <Value>(key: string, value: Value): Value | string =>
   typeof value === "boolean" && ariaKey.test(key) ? String(value) : value;
 
 export const isWritten = (value: unknown) =>

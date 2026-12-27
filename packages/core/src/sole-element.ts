@@ -1,34 +1,34 @@
 import { applyRef, type JSX, isServer } from "@solidjs/web";
-import { createEffect, omit, untrack } from "solid-js";
+import { createEffect, untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import { classNamesIn } from "#/src/class-names.ts";
 import type { AnyProps } from "#/src/headless.ts";
+import { ariaValue } from "#/src/part-attributes.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { writeAttribute } from "#/src/write-attribute.ts";
 
+const isAnElement = (rendered: unknown) =>
+  isServer ? typeof rendered === "object" : rendered instanceof Element;
+
 export function soleOf(rendered: unknown, refusal: string): unknown {
-  const found = [rendered].flat(Number.POSITIVE_INFINITY).filter(rendersSomething);
-  const [sole] = found;
-  if (found.length !== 1 || (typeof sole !== "object" && typeof sole !== "function")) {
-    throw new Error(refusal);
-  }
-  if (!isServer && !(sole instanceof Element)) throw new Error(refusal);
-  return sole;
+  const found = [rendered].flat().filter(rendersSomething);
+  if (found.length !== 1 || !found.every(isAnElement)) throw new Error(refusal);
+  return found[0];
 }
 
 const isHandler = (name: string) => /^on[A-Z]/.test(name);
 
-const writtenApart = (name: PropertyKey) =>
-  name === "class" || name === "ref" || (typeof name === "string" && isHandler(name));
-
-function attributesOf(props: AnyProps): Record<string, string | undefined> {
+function attributesOf(props: AnyProps): Readonly<Record<string, string>> {
   return Object.fromEntries(
-    Object.entries(omit(props, writtenApart)).map(([name, value]) => {
-      if (value === true) return [name, name.startsWith("aria-") ? "true" : ""];
-      if (value === false) return [name, name.startsWith("aria-") ? "false" : undefined];
-      const written = typeof value === "string" || typeof value === "number";
-      return [name, written ? String(value) : undefined];
-    }),
+    Object.keys(props)
+      .filter((name) => name !== "class")
+      .flatMap((name) => {
+        const value = ariaValue(name, props[name]);
+        if (value === true) return [[name, ""]];
+        return typeof value === "string" || typeof value === "number"
+          ? [[name, String(value)]]
+          : [];
+      }),
   );
 }
 
@@ -64,14 +64,10 @@ export function attachProps(element: Element, props: AnyProps): void {
   createEffect(
     () => attributesOf(props),
     (attributes) => {
-      for (const name of [...own.keys()].filter((held) => !(held in attributes))) {
-        writeAttribute(element, name, own.get(name));
-      }
-      for (const [name, value] of Object.entries(attributes)) {
-        if (value === undefined && !own.has(name)) continue;
+      for (const name of Object.keys(attributes)) {
         if (!own.has(name)) own.set(name, element.getAttribute(name));
-        writeAttribute(element, name, value ?? own.get(name));
       }
+      for (const [name, value] of own) writeAttribute(element, name, attributes[name] ?? value);
     },
   );
 }

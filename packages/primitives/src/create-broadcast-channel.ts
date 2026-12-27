@@ -25,7 +25,10 @@ export type BroadcastChannelReturn<T> = {
   readonly error: BrowserValue<MessageEvent | null>;
   /** Sends a message to every other context on the channel. Does nothing while none is open. */
   readonly post: (message: T) => void;
-  /** Closes the channel. It opens again only when `name` changes. */
+  /**
+   * Closes the open channel. A new one opens only when `name` changes, even if `close` is called
+   * before that change is flushed.
+   */
   readonly close: () => void;
 };
 

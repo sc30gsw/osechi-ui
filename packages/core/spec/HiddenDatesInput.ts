@@ -91,7 +91,7 @@ export const hiddenDatesInputSpec: FunctionSpec<typeof reference> = {
     },
     sends({
       id: "HiddenDatesInput.type.default",
-      says: "one date is sent as YYYY-MM-DD, whatever holds it",
+      says: "one date is sent as YYYY-MM-DD, also when a Date holds it",
       about: "prop type",
       given: { type: "default", value: noon },
       sent: "2022-04-11",
@@ -145,6 +145,27 @@ export const hiddenDatesInputSpec: FunctionSpec<typeof reference> = {
       given: { type: "default", value: "soon" },
       sent: "",
     }),
+    sends({
+      id: "HiddenDatesInput.type.one-date-as-several",
+      says: "a single date under multiple counts as none, as while the type changes before the value",
+      about: "prop type",
+      given: { type: "multiple", value: "2022-04-11" } as unknown as Given,
+      sent: "",
+    }),
+    sends({
+      id: "HiddenDatesInput.type.one-date-as-range",
+      says: "a single date under range counts as none",
+      about: "prop type",
+      given: { type: "range", value: "2022-04-11" } as unknown as Given,
+      sent: "",
+    }),
+    sends({
+      id: "HiddenDatesInput.type.several-as-one",
+      says: "several dates under default count as none",
+      about: "prop type",
+      given: { type: "default", value: ["2022-04-11", "2022-05-11"] } as unknown as Given,
+      sent: "",
+    }),
     {
       id: "HiddenDatesInput.value.live",
       says: "the text follows the value",
@@ -157,7 +178,7 @@ export const hiddenDatesInputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     sends({
-      id: "HiddenDatesInput.with-time.one",
+      id: "HiddenDatesInput.with-time.multiple",
       says: "withTime adds the time as HH:mm:ss, midnight for a date without one",
       about: "prop withTime",
       given: { type: "multiple", value: [noon, "2022-05-11"], withTime: true },

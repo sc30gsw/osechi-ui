@@ -96,7 +96,9 @@ import { HiddenDatesInput } from "@osechi/dates";
 </form>;
 ```
 
-The form sends `2026-03-14 – 2026-03-20` as `stay`. Several dates are parted by `, `, and no date sends an empty text.
+The form sends `2026-03-14 – 2026-03-20` as `stay`. Several dates are separated by `, `. A range that has no end yet sends `2026-03-14 –`. No date, and a range without a start, send an empty text.
+
+Give strings here when the server renders the form. A `Date` gives the day of the zone it is read in, and the browser keeps the text the server wrote until the value changes.
 
 ## Temporal
 

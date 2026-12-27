@@ -15,7 +15,7 @@ const meta = {
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          const text = new FormData(event.currentTarget).get("visit");
+          const text = new FormData(event.currentTarget).get(args.name ?? "");
           setSent(typeof text === "string" ? text : "nothing");
         }}
       >
@@ -37,7 +37,7 @@ const sends =
   (text: string): Story["play"] =>
   async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Send the form" }));
-    await expect(canvas.getByRole("status")).toHaveTextContent(text);
+    await expect(canvas.getByRole("status").textContent).toBe(text);
   };
 
 export const Configurator: Story = configuratorOf(meta);

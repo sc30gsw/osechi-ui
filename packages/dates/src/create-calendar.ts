@@ -89,8 +89,8 @@ function createStagedValue<T>(options: Parameters<typeof createShownValue<T>>[0]
  *
  * A step does nothing while there is neither a date nor a calendar on the page. It ignores `minDate`
  * and `maxDate`. While the app does not hold the date, each step counts from the one before it, so
- * `next()` twice turns two pages. Where several calendars share a controller, `minLevel`, `maxLevel`
- * and the columns of the last one on the page count.
+ * `next()` twice turns two pages. Where several calendars share a controller, the one mounted last
+ * gives the limits of the level, the columns and the date to start from while there is none.
  *
  * ```tsx
  * const calendar = createCalendar({ defaultDate: "2026-06-15" });

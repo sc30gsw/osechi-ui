@@ -755,13 +755,22 @@ const keyEntries: readonly CalendarEntry[] = [
   },
   {
     id: "Calendar.enable-keyboard-navigation.disabled-turn",
-    says: "a year key that disables the arrow in focus hands the focus to the grid",
+    says: "a year key that disables the arrow in focus hands the focus to the grid, or to the other arrow where the grid has nothing enabled",
     about: "prop enableKeyboardNavigation",
     fixture: node({ maxDate: "2023-04-20" }),
     assert: (rendered) => {
       rendered.root.querySelector<HTMLElement>('button[data-direction="next"]')?.focus();
       pressKey(rendered, "ArrowDown", { ctrlKey: true });
       expect(focused(), "the tab stop of the grid").toBe("27 March 2023");
+      rendered.update({ columnsToScroll: 3 });
+      rendered.root.querySelector<HTMLElement>('button[data-direction="previous"]')?.click();
+      rendered.update({ columnsToScroll: 6 });
+      const next = rendered.root.querySelector<HTMLElement>('button[data-direction="next"]');
+      next?.focus();
+      next?.click();
+      rendered.update({});
+      expect(shownIn(rendered), "a page past the last date").toEqual(["July 2023"]);
+      expect(focused(), "where no day is enabled").toBe("Previous");
     },
     status: "holds",
   },

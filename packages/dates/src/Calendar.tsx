@@ -109,13 +109,13 @@ export type CalendarProps = ElementProps<
     onNextMonth?: (date: DateStringValue) => void;
     /** Called with the new date when the days turn back. */
     onPreviousMonth?: (date: DateStringValue) => void;
-    /** Called with the new date when the months turn onward, or a year key goes on. */
+    /** Called with the new date when the months turn onward, or Ctrl or Cmd with ArrowDown, or Shift with PageDown, turns the page. */
     onNextYear?: (date: DateStringValue) => void;
-    /** Called with the new date when the months turn back, or a year key goes back. */
+    /** Called with the new date when the months turn back, or Ctrl or Cmd with ArrowUp, or Shift with PageUp, turns the page. */
     onPreviousYear?: (date: DateStringValue) => void;
-    /** Called with the new date when the years turn onward, or a year key with Shift goes on. */
+    /** Called with the new date when the years turn onward, or Ctrl or Cmd with Shift and ArrowDown turns the page. */
     onNextDecade?: (date: DateStringValue) => void;
-    /** Called with the new date when the years turn back, or a year key with Shift goes back. */
+    /** Called with the new date when the years turn back, or Ctrl or Cmd with Shift and ArrowUp turns the page. */
     onPreviousDecade?: (date: DateStringValue) => void;
     /** While focus is in the calendar, Ctrl or Cmd with ArrowUp and ArrowDown goes `columnsToScroll` years back and on, with Shift too as many times ten years, Shift with PageUp and PageDown a year from a day, and Y shows the months. */
     enableKeyboardNavigation?: boolean;
@@ -275,6 +275,12 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
           }
         : undefined,
   };
+  let pressed: EventTarget | null = null;
+  const stopHeldEnter = (event: KeyboardEvent) => {
+    if (event.key !== "Enter") return;
+    if (!event.repeat) pressed = event.target;
+    else if (event.target !== pressed) event.preventDefault();
+  };
   const onKeyDown = (event: KeyboardEvent) => {
     if (!props.enableKeyboardNavigation || props.static) return;
     if (event.defaultPrevented || event.altKey) return;
@@ -305,6 +311,7 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
       }}
       onKeyDown={(event) => {
         callHandler(props.onKeyDown, event);
+        stopHeldEnter(event);
         onKeyDown(event);
       }}
     >

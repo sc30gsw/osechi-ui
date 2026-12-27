@@ -7,7 +7,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, the level, the
 
 ## The promise
 
-A calendar shows a level between `minLevel` and `maxLevel`. A label goes one level up and keeps the date. A month or a year goes one level down, unless it is the lowest one. An arrow or a year key keeps the level, and a year key never leaves the bounds. What the app holds changes only when the app gives it. The label that was pressed hands the focus to the label of its column, or to the grid when that is no button. The calendar never takes the focus from elsewhere.
+A calendar shows a level between `minLevel` and `maxLevel`. A label goes one level up and keeps the date. A month or a year goes one level down, unless it is the lowest one, where the pages stay. An arrow or a year key keeps the level, and a year key never leaves the bounds. What the app holds changes only when the app gives it. The label that was pressed hands the focus to the label of its column, or to the grid when that is no button. The calendar never takes the focus from elsewhere.
 
 `formal/calendar/Calendar.tla` is the hand-written TLA+ specification of that behaviour, for two columns that turn one page at a time and four months of bounds. TLC checks every rule of `Calendar.cfg`. The model restates the kernel in `packages/dates/src/internal-calendar.ts`. `tests/formal-calendar-differential.test.ts` ties the two: from every state TLC reaches, the steps the kernel gives are the steps the model takes.
 
@@ -32,17 +32,18 @@ node scripts/run-skill-checks.ts verify-formal-calendar
 - A label has the focus only while it is a button, and an arrow only while it is enabled.
 - A page that the user reaches holds a date in the bounds.
 - A calendar that holds its own page takes what it asks for. One whose page the app holds changes only from the app.
-- The focus leaves only with the user, or with an arrow that becomes disabled.
+- The focus leaves only with the user.
 
 ## Assumptions
 
 - TLC and Java as `scripts/formal/tlc.ts` pins them.
-- The replay restates by hand what the component does around the kernel: that a request is written back when the calendar holds its own page, and that a disabled arrow loses the focus.
+- The replay restates by hand what the component does around the kernel: that a request is written back when the calendar holds its own page, and that a disabled arrow hands the focus to the grid.
 
 ## What this does not check
 
 - When an arrow is disabled, which the replay restates. `packages/dates/tests/internal-pages.test.ts` holds it.
 - The arrow keys, Home, End, Page Up and Page Down among the controls of a page, which `packages/dates/tests` and `packages/core/tests/calendar-page-focus.browser.test.tsx` hold.
+- A page with nothing enabled in its grid, where the other arrow takes the focus, and Enter held on an arrow. `packages/core/spec/Calendar.ts` and `packages/core/tests/calendar-page-focus.browser.test.tsx` hold them.
 - An app that gives another date without being asked, and one that holds only the level or only the date.
 - `static`, the native selects and the callbacks' order, which the entries of `packages/core/spec/Calendar.ts` hold.
 - The component on a page beyond the walks of `apps/playground/tests/calendar.e2e.ts` and of the spec.

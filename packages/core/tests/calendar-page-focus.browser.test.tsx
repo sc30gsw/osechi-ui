@@ -420,3 +420,23 @@ test("a prop that the app gives for the first time redraws no page, so the focus
   expect(shown.day("12 April 2022")).toBe(day);
   expect(shown.focused()).toBe("12 April 2022");
 });
+
+test("Enter held on an arrow turns to the last page, and presses nothing there", async () => {
+  const picked: string[] = [];
+  using shown = mounted(() => (
+    <Calendar
+      defaultLevel="year"
+      defaultDate="2024-01-01"
+      maxDate="2025-06-15"
+      onMonthSelect={(date) => picked.push(date)}
+    />
+  ));
+  shown.host.querySelector<HTMLElement>('[data-direction="next"]')?.focus();
+  await userEvent.keyboard("{Enter>4/}");
+  flush();
+  expect(shown.host.querySelector("[data-level-control]")?.textContent).toBe("2025");
+  expect(shown.focused(), "the tab stop of the months").toBe("Jan");
+  expect(picked).toEqual([]);
+  await userEvent.keyboard("{Enter}");
+  expect(picked, "a press of its own").toEqual(["2025-01-01"]);
+});

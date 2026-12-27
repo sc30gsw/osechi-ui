@@ -1,4 +1,5 @@
 import {
+  appendFileSync,
   chmodSync,
   existsSync,
   mkdirSync,
@@ -654,6 +655,7 @@ describe("the check of a pull request", () => {
     ["what a scene shows", "packages/core/src/P2.ts", [cardStory, storySpec]],
     ["what the preview imports", "tests/support/gate.ts", everyStory],
     ["an app that the preview imports", "apps/shown/src/index.ts", everyStory],
+    ["a deleted scene", "apps/configurator/scenes/Gone.tsx", everyStory],
   ] as const)(
     "a change of %s plays again the stories that read it, without their old records",
     { tags: ["rule:pull-request-record-repeated"] },
@@ -668,6 +670,7 @@ describe("the check of a pull request", () => {
         "apps/shown/package.json": `{ "name": "@scratch/shown" }`,
         "apps/shown/src/index.ts": "export const shown = 1;",
         "apps/configurator/scenes/Card.tsx": `import { P2 } from "@scratch/core";\nvoid P2;`,
+        "apps/configurator/scenes/Gone.tsx": "export const gone = 1;",
         [cardStory]: `import { Card } from "@scratch/core";\nvoid Card;`,
         [otherStory]: `import { P1 } from "@scratch/core";\nvoid P1;`,
       });
@@ -679,7 +682,9 @@ describe("the check of a pull request", () => {
       writeFileSync(join(recordsHereOf(cardStory), "old.json"), "");
       writeFileSync(join(recordsHereOf(otherStory), "old.json"), "");
 
-      commit({ [changed]: `${readFileSync(join(cwd, changed), "utf8")}\n` });
+      if (changed.endsWith("Gone.tsx")) rmSync(join(cwd, changed));
+      else appendFileSync(join(cwd, changed), "\n");
+      commit({});
       const again = running();
       expect(await related("main", again.execute)).toEqual([]);
       expect(again.files["story spec"]).toEqual(played);

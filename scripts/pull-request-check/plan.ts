@@ -31,7 +31,7 @@ type Shared = {
 const partsThatMakeAFileShared = 1 / 10;
 const rulesTest = /^tests\/rules\//;
 const structureTest = /^tests\/(?:repository-conventions|migration|roadmap)\.test\.ts$/;
-const storybook = /^apps\/storybook\/(?!tests\/)/;
+const drawsEveryStory = /^apps\/(?:storybook\/(?!tests\/)|configurator\/scenes\/)/;
 const isStory = (file: string) => file.endsWith(".stories.tsx");
 const libraryBrowserTest = /^packages\/.*\.browser\.test\.tsx?$/;
 
@@ -82,7 +82,7 @@ function readsAChangeOf({ changed, readByEveryTest, vitest }: Facts) {
 
 function reachesEveryStory({ changed, readByEveryStory }: Facts): boolean {
   return changed.some(
-    (file) => readByEveryStory.includes(file) || (storybook.test(file) && !isStory(file)),
+    (file) => readByEveryStory.includes(file) || (drawsEveryStory.test(file) && !isStory(file)),
   );
 }
 

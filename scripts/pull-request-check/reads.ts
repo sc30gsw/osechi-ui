@@ -217,7 +217,7 @@ function importGraphOf(
   };
 }
 
-const storybookSetupFiles = ["apps/storybook/{*.{ts,tsx},.storybook/*.ts}", `${scenes}/*.tsx`];
+const storybookSetupFiles = "apps/storybook/{*.{ts,tsx},.storybook/*.ts}";
 const storybookConfig = "e2e.storybook.config.ts";
 
 export function configOf(file: string): string {

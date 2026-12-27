@@ -120,7 +120,7 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>>> = {
     "Radio.Group of cards": { view: radioCards },
   },
   slider: {},
-  switch: { Switch: { view: () => <Switch label="Alerts" /> } },
+  switch: { "Switch with a label": { view: () => <Switch label="Alerts" /> } },
   tabs: {
     Tabs: { view: tabs("horizontal") },
     "vertical Tabs": { view: tabs("vertical") },

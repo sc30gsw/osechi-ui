@@ -1,4 +1,5 @@
 packages/dropzone/src/Dropzone.tsx: data-enable-pointer-events={props.enablePointerEvents ? "" : undefined} | "" => "Stryker was here!"
+packages/dropzone/src/Dropzone.tsx: data-loading={props.loading ? "" : undefined} | "" => "Stryker was here!"
 packages/dropzone/src/Dropzone.tsx: default: "light", | "light" => ""
 packages/dropzone/src/Dropzone.tsx: if (props.autoFocus && takesFiles()) element?.focus(); | element?.focus => element.focus
 packages/dropzone/src/Dropzone.tsx: keep: [...dropzoneOwnKeys, "autoFocus", "variant", "children"], | "children" => ""

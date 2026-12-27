@@ -183,6 +183,30 @@ export const FromAnotherSite: Story = {
   },
 };
 
+export const FromAnotherSiteWithCookies: Story = {
+  args: { crossOrigin: "use-credentials" },
+  play: async ({ canvasElement }) => {
+    await expect(imageOf(canvasElement)).toHaveAttribute("crossorigin", "use-credentials");
+  },
+};
+
+export const FromAnotherSiteWithAnEmptyValue: Story = {
+  args: { crossOrigin: "" },
+  play: async ({ canvasElement }) => {
+    await expect(imageOf(canvasElement)).toHaveAttribute("crossorigin", "");
+  },
+};
+
+export const RectangleWithNothingAdded: Story = {
+  args: { cropShape: "rectangle", withGrid: false, withControls: false },
+  play: async ({ canvas, canvasElement }) => {
+    const shown = await windowShown(canvasElement);
+    await expect(getComputedStyle(shown).borderTopLeftRadius).not.toBe("50%");
+    await expect(shown.querySelector("[data-orientation]")).toBeNull();
+    await expect(canvas.queryByRole("slider")).toBeNull();
+  },
+};
+
 export const OwnLayout: Story = {
   render: (args) => (
     <ImageCropper {...args}>

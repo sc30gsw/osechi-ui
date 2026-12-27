@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import type { ComponentProps, JSX } from "@solidjs/web";
+import type { JSX } from "@solidjs/web";
 import { Show, untrack } from "solid-js";
 import {
   createImageCropper,
@@ -7,7 +7,11 @@ import {
   wiringOf,
 } from "#/src/create-image-cropper.ts";
 import { GivenOr } from "#/src/given-or.tsx";
-import { ImageCropperContext, type ImageCropperPart } from "#/src/image-cropper-context.ts";
+import {
+  ImageCropperContext,
+  type ImageCropperCrossOrigin,
+  type ImageCropperPart,
+} from "#/src/image-cropper-context.ts";
 import type {
   ImageCropperCropData,
   ImageCropperCropShape,
@@ -46,11 +50,11 @@ export type ImageCropperProps = ElementProps<
   typeof styles,
   {
     /** What `createImageCropper` returned, read once, for an app with controls of its own. The props that `createImageCropper` takes are then ignored here. */
-    controller?: ImageCropperController;
+    controller?: ImageCropperController | null;
     /** The address of the image. */
     src?: string;
     /** `anonymous` lets the app draw the crop of an image from another site that allows it. */
-    crossOrigin?: ComponentProps<"img">["crossorigin"];
+    crossOrigin?: ImageCropperCrossOrigin;
     /** The width of the window over its height, such as `16 / 9`, which the viewport takes too. That of the viewport unless given. */
     aspectRatio?: number;
     /** Lets the user move the window and drag its corners. The image then always fills the window, rotated or not. */

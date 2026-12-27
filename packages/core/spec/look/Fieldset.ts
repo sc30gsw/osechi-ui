@@ -1,6 +1,6 @@
 import { fixture, looks, unbuilt } from "#/spec/fixtures.ts";
 import type { LookSpec, PropsOf } from "#/spec/format.ts";
-import { mix, schemes, visualReference } from "#/spec/look/reference.ts";
+import { flat, mix, schemes, visualReference } from "#/spec/look/reference.ts";
 
 const fieldset = (props: PropsOf<"Fieldset"> = {}) =>
   fixture("Fieldset", { legend: "Address", ...props }, "Fields");
@@ -15,7 +15,6 @@ const legend = { at: { part: "legend" } } as const;
 const groundsOfAField = (scheme: (typeof schemes)[number]): LookSpec => {
   const { fill, foreground } = visualReference[scheme];
   const grey = mix(foreground, fill, "transparent");
-  const flat = (colour: string) => `linear-gradient(${colour}, ${colour})`;
   const none = mix(foreground, 0, "transparent");
   const ground = (around: Parameters<typeof looks>[0], value: string) =>
     looks(around, "background-image", flat(value), undefined, { ...input, scheme });

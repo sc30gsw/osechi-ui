@@ -37,6 +37,8 @@ const checked = {
 
 const drawn = "[data-drawn]";
 
+const grey = `color-mix(in oklab, ${tokens["--osechi-color-fill"]} var(--osechi-field-fill, 0%), transparent)`;
+
 const styles = stylex.create({
   root: {
     "--checkbox-indicator-icon-color": variantColors.color,
@@ -52,8 +54,12 @@ const styles = stylex.create({
     "--checkbox-indicator-icon-opacity": { default: 0, [checked.any]: 1 },
     "--checkbox-indicator-icon-transform": { default: "scale(0.7)", [checked.any]: "none" },
     backgroundColor: {
-      default: `color-mix(in oklab, ${tokens["--osechi-color-fill"]} var(--osechi-field-fill, 0%), ${tokens["--osechi-color-surface"]})`,
+      default: tokens["--osechi-color-surface"],
       [checked.any]: variantColors.background,
+    },
+    backgroundImage: {
+      default: `linear-gradient(${grey}, ${grey})`,
+      [checked.any]: "none",
     },
     borderColor: {
       default: "transparent",

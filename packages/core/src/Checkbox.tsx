@@ -56,6 +56,8 @@ const labelAtTheLeft = '[data-label-position="left"]';
 const drawn = "[data-drawn]";
 const holdsADisabledInput = ":has(> * > :disabled)";
 
+const grey = `color-mix(in oklab, ${tokens["--osechi-color-fill"]} var(--osechi-field-fill, 0%), transparent)`;
+
 const styles = stylex.create({
   root: {
     "--checkbox-bg": variantColors.background,
@@ -137,9 +139,14 @@ const styles = stylex.create({
   input: {
     appearance: "none",
     backgroundColor: {
-      default: `color-mix(in oklab, ${tokens["--osechi-color-fill"]} var(--osechi-field-fill, 0%), ${tokens["--osechi-color-surface"]})`,
+      default: tokens["--osechi-color-surface"],
       ":checked": "var(--checkbox-fill)",
       "[data-indeterminate]": "var(--checkbox-fill)",
+    },
+    backgroundImage: {
+      default: `linear-gradient(${grey}, ${grey})`,
+      ":checked": "none",
+      "[data-indeterminate]": "none",
     },
     borderColor: {
       default: "transparent",

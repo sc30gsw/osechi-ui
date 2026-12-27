@@ -465,7 +465,7 @@ test(
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     const e2eTest = "apps/playground/tests/b.e2e.ts";
-    const advice = `The check does not run ${e2eTest}. When the proof is there, move the changes to tests/b.test.ts into a test commit of their own.`;
+    const advice = `The check does not run ${e2eTest}. If you saw the test there fail without the fix, move the changes to tests/b.test.ts into a test commit of their own.`;
     const vacuousTest = testOf({ "a is still broken": "src/a.ts has broken" });
 
     await inScratchRepository(brokenSources, ({ commit, check, git }) => {

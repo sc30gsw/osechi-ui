@@ -278,7 +278,7 @@ export function commitFindingOf(
 function proofOutOfReach({ tests, outOfReach = [] }: RunPlan): string {
   return outOfReach.length === 0
     ? ""
-    : ` The check does not run ${outOfReach.join(", ")}. When the proof is there, move the changes to ${tests.join(", ")} into a test commit of their own.`;
+    : ` The check does not run ${outOfReach.join(", ")}. If you saw the test there fail without the fix, move the changes to ${tests.join(", ")} into a test commit of their own.`;
 }
 
 export function parentFindingOf(

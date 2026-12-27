@@ -53,10 +53,11 @@ function errorOf(result: RuleResult): FormError | null {
  * `getInputProps()` returns update at the next flush. `isDirty()` compares the value with
  * `initialValue` by identity. `validate()` always returns a promise of the error it leaves: a
  * validation that a newer one, a new value or `reset()` supersedes writes nothing, its signal
- * aborts, and its promise gives the error the newest validation leaves. `reset()` restores the
- * initial value, clears the error and touched state, and changes `key`. Each option but the
- * `initial*` ones is read when it is used; `mode` changes nothing. Disposing the field's owner
- * aborts its validation.
+ * aborts, and its promise gives the error the newest validation leaves. When the rule and
+ * `resolveValidationError` both throw at once, it rejects with the rule's error. `reset()`
+ * restores the initial value, clears the error and touched state, and changes `key`. Each option
+ * but the `initial*` ones is read when it is used; `mode` changes nothing. Disposing the field's
+ * owner aborts its validation.
  *
  * ```tsx
  * const field = createField({ initialValue: "", validate: isNotEmpty("Required") });
@@ -108,26 +109,39 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
     if (runs.disposed()) return Promise.resolve(state().error);
     const rule = options.validate ?? (() => null);
     let asked = 0;
-    const settled = Promise.resolve(
-      runs.run<RuleResult, FormError | null | Promise<FormError | null>>({
-        scope: undefined,
-        start: (signal) => {
-          forget();
-          asked = run.asked;
-          return runRule((_at, value, _path, signal) => rule(value as Value, signal), "", {
-            values: state().value,
-            resolve: options.resolveValidationError ?? messageOf,
-            signal,
-          });
-        },
-        current: (result) => {
-          setError(result);
-          return state().error;
-        },
-        superseded: () => run.newest ?? state().error,
-      }),
-    );
-    if (run.asked === asked) run.newest = settled;
+    let started = false;
+    const thrown: { error?: unknown } = {};
+    const settled = new Promise<FormError | null>((resolve, reject) => {
+      try {
+        resolve(
+          runs.run<RuleResult, FormError | null | Promise<FormError | null>>({
+            scope: undefined,
+            start: (signal) => {
+              forget();
+              asked = run.asked;
+              const resolver = options.resolveValidationError ?? messageOf;
+              return runRule((_at, value, _path, signal) => rule(value as Value, signal), "", {
+                values: state().value,
+                resolve: (error) => {
+                  thrown.error = error;
+                  return resolver(error);
+                },
+                signal,
+              });
+            },
+            current: (result) => {
+              setError(result);
+              return state().error;
+            },
+            superseded: () => run.newest ?? state().error,
+          }),
+        );
+        started = true;
+      } finally {
+        if (!started && "error" in thrown) reject(thrown.error);
+      }
+    });
+    if (started && run.asked === asked) run.newest = settled;
     return settled;
   };
 

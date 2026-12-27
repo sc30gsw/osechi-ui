@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, expectTypeOf, test } from "vite-plus/test";
-import { getPath, setPath, splitPath } from "#/src/internal-paths.ts";
+import { getPath, hasPath, setPath, splitPath } from "#/src/internal-paths.ts";
 import {
   type FormArrayElement,
   type FormPathValue,
@@ -191,6 +191,29 @@ test("setPath sets a property deep in lists and objects, and keeps every branch 
   expect(written.duties[1].when).toBe(values.duties[1].when);
   expect(written.job).toBe(values.job);
   expect(values.duties[1].info.activity[0].event).toBe("log");
+});
+
+test("setPath gives a copy whose key can be written, listed and deleted, as after an assignment", () => {
+  for (const before of [{ a: 0 }, {}]) {
+    expect(Object.getOwnPropertyDescriptors(setPath<object>("a", 1, before))).toStrictEqual(
+      Object.getOwnPropertyDescriptors({ a: 1 }),
+    );
+  }
+});
+
+test("hasPath finds a key that holds undefined, and nothing at a missing or inherited key, at a __proto__ segment or in values that are not an object", () => {
+  expect(hasPath("a.b", { a: { b: undefined } })).toBe(true);
+  for (const [path, held] of [
+    ["a.c", { a: { b: 1 } }],
+    ["a.b", {}],
+    ["toString", {}],
+    ["__proto__", {}],
+    ["__proto__.toString", {}],
+    ["a", undefined],
+    ["length", "text"],
+  ] as const) {
+    expect(hasPath(path, held), path).toBe(false);
+  }
 });
 
 test("setPath writes nothing to Object.prototype through a path that reaches it", () => {

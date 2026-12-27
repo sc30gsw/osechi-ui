@@ -5,6 +5,7 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
+import { toHundredths } from "#/tests/support/size-of.ts";
 
 const test = base.extend(showsOnly("../src/sections/ButtonStatesSection.tsx"));
 
@@ -46,11 +47,9 @@ describe("Button in a form and in a group in a freshly hydrated page", () => {
     });
     const heights = await group
       .locator("> *")
-      .evaluateAll((kids) =>
-        kids.map((kid) => Math.round(kid.getBoundingClientRect().height * 100) / 100),
-      );
+      .evaluateAll((kids) => kids.map((kid) => kid.getBoundingClientRect().height));
 
-    expect(heights).toEqual([40, 40, 40]);
+    expect(heights.map(toHundredths)).toEqual([40, 40, 40]);
     await caption(
       browser,
       "Button.GroupSection",

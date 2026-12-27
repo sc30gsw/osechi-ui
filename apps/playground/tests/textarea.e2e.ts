@@ -6,7 +6,7 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
-import { sizeOf } from "#/tests/support/size-of.ts";
+import { sizeOf, toHundredths } from "#/tests/support/size-of.ts";
 
 const test = base.extend(showsOnly("../src/sections/TextareaSection.tsx"));
 
@@ -83,7 +83,7 @@ describe("the textareas of the playground", () => {
       await page.mouse.down();
       await page.mouse.move(x + width - 5, y + height + 55, { steps: 10 });
       await page.mouse.up();
-      return Math.round(((await sizeOf(named(name))).height - before.height) * 100) / 100;
+      return toHundredths((await sizeOf(named(name))).height - before.height);
     };
 
     const { counted, fixed, resizable } = textareaNames;

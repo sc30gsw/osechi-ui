@@ -100,9 +100,9 @@ test("a timer with a delay is refused in core's specs, browser tests and their h
 
 const unroundedSize = "no-unrounded-size";
 
-test("a size read from an element's box and compared exactly is found, as IconButton's test had it, through a variable, a helper of the file or a list, and one that is rounded, compared within a distance or read through another file is not", async () => {
+test("a size read from an element's box and compared exactly is found, as IconButton's test had it, through a variable, a helper of the file or a list, and one that is rounded, compared within a distance, compared with null or read through another file, and a position, are not", async () => {
   expect(await linesFoundIn(unroundedSize, fixture(`${unroundedSize}.broken.txt`))).toEqual([
-    3, 6, 7, 8, 10, 11, 16, 17, 18,
+    3, 5, 6, 7, 9, 10, 15, 16, 17, 18, 19, 20, 21, 23, 24,
   ]);
   expect(await linesFoundIn(unroundedSize, fixture(`${unroundedSize}.clean.txt`))).toEqual([]);
 });

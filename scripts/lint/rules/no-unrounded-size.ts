@@ -1,5 +1,5 @@
 import { type Context, defineRule, type ESTree } from "vite-plus/lint/plugins";
-import { bindingOf } from "#/scripts/lint/solid-syntax.ts";
+import { bindingOf, type Func, isFunction } from "#/scripts/lint/solid-syntax.ts";
 
 const boxReads: ReadonlySet<string> = new Set(["boundingBox", "getBoundingClientRect"]);
 const sizes: ReadonlySet<string> = new Set(["width", "height"]);
@@ -15,27 +15,17 @@ const withoutTheNumber: ReadonlySet<string> = new Set([
   "ceil",
   "trunc",
   "toFixed",
-  "some",
-  "every",
-  "includes",
+  "closeTo",
 ]);
-const keepsItsItems: ReadonlySet<string> = new Set(["filter", "find"]);
+const keepsItsItems: ReadonlySet<string> = new Set(["filter", "find", "sort", "toSorted"]);
 const givesBackItsArguments: ReadonlySet<string> = new Set(["Promise", "Math", "Object", "Array"]);
-const arithmetic: ReadonlySet<string> = new Set(["+", "-", "*", "/"]);
+const exactOperators: ReadonlySet<string> = new Set(["+", "-", "*", "/", "===", "!=="]);
+const deepestPath = 8;
 
 const message =
   "Firefox gives an element's box as single-precision numbers, so a 32 px button far down the page can read 32.00001525878906. Read the size with `sizeOf` of apps/playground/tests/support/size-of.ts, round it to hundredths with `Math.round(size * 100) / 100`, or compare it with `toBeCloseTo`.";
 
-type Func = ESTree.Function | ESTree.ArrowFunctionExpression;
-type Step = { readonly node: ESTree.Node; readonly wanted: string | undefined };
-
-function isFunction(node: ESTree.Node): node is Func {
-  return (
-    node.type === "FunctionDeclaration" ||
-    node.type === "FunctionExpression" ||
-    node.type === "ArrowFunctionExpression"
-  );
-}
+type Step = { readonly node: ESTree.Node; readonly path: readonly string[] };
 
 function memberName(node: ESTree.Node): string | undefined {
   return node.type === "MemberExpression" && !node.computed && node.property.type === "Identifier"
@@ -66,48 +56,59 @@ function resultsOf(context: Context, { body }: Func): ESTree.Node[] {
   return body.type === "BlockStatement" ? returnedBy(context, body) : [body];
 }
 
-function nameTakenBy(name: ESTree.Node | undefined): string | undefined {
-  for (let up = name?.parent; up; up = up.parent) {
-    if (up.type === "Property") return keyName(up);
-    if (up.type !== "AssignmentPattern") return undefined;
+function namesTakenBy(name: ESTree.Node | undefined): string[] {
+  const names: string[] = [];
+  for (let up = name?.parent; up && up.type !== "VariableDeclarator" && !isFunction(up);) {
+    const key = keyName(up);
+    if (key !== undefined) names.unshift(key);
+    up = up.parent;
   }
-  return undefined;
+  return names;
 }
 
-function namesFunction(context: Context, node: ESTree.Node): boolean {
-  if (node.type !== "Identifier") return false;
+function isNothing(node: ESTree.Node): boolean {
+  return (
+    (node.type === "Literal" && node.value === null) ||
+    (node.type === "Identifier" && node.name === "undefined")
+  );
+}
+
+function givesFunction(context: Context, node: ESTree.Node): boolean {
+  if (node.type !== "Identifier") return isFunction(node);
   const definition = bindingOf(context, node, node.name)?.defs[0];
-  const origin = definition?.node;
-  if (definition?.type === "Parameter" || !origin) return false;
+  if (definition?.type === "ImportBinding") return true;
+  const origin = definition?.type === "Parameter" ? undefined : definition?.node;
+  if (!origin) return false;
   return isFunction(origin.type === "VariableDeclarator" ? (origin.init ?? origin) : origin);
 }
 
-function originOf(context: Context, { node, wanted }: Step): Step[] {
+function originOf(context: Context, { node, path }: Step): Step[] {
   if (node.type !== "Identifier") return [];
   const definition = bindingOf(context, node, node.name)?.defs[0];
   const origin = definition?.node;
-  const next = nameTakenBy(definition?.name) ?? wanted;
+  const taken = [...namesTakenBy(definition?.name), ...path];
   if (origin?.type === "VariableDeclarator") {
-    return origin.init ? [{ node: origin.init, wanted: next }] : [];
+    return origin.init ? [{ node: origin.init, path: taken }] : [];
   }
   if (!origin || !isFunction(origin)) return [];
-  if (definition?.type !== "Parameter") return [{ node: origin, wanted }];
+  if (definition?.type !== "Parameter") return [{ node: origin, path }];
   const call = origin.parent;
   return call?.type === "CallExpression" && call.callee.type === "MemberExpression"
-    ? [{ node: call.callee.object, wanted: next }]
+    ? [{ node: call.callee.object, path: taken }]
     : [];
 }
 
 function stepsFrom(context: Context, step: Step): Step[] {
-  const { node, wanted } = step;
-  const all = (nodes: readonly ESTree.Node[]) => nodes.map((next) => ({ node: next, wanted }));
+  const { node, path } = step;
+  const all = (nodes: readonly ESTree.Node[]) => nodes.map((next) => ({ node: next, path }));
   if (isFunction(node)) return all(resultsOf(context, node));
   switch (node.type) {
     case "Identifier":
       return originOf(context, step);
     case "MemberExpression": {
       const name = memberName(node);
-      return name === "length" ? [] : [{ node: node.object, wanted: name ?? wanted }];
+      if (name === "length") return [];
+      return [{ node: node.object, path: name === undefined ? path : [name, ...path] }];
     }
     case "CallExpression": {
       const name = memberName(node.callee);
@@ -115,25 +116,31 @@ function stepsFrom(context: Context, step: Step): Step[] {
         withoutTheNumber.has(memberName(callee) ?? ""),
       );
       if (takesTheNumberAway) return [];
-      const made = node.arguments.filter(isFunction);
+      const made = node.arguments.filter((argument) => givesFunction(context, argument));
       if (made.length > 0 && !keepsItsItems.has(name ?? "")) return all(made);
       if (node.callee.type !== "MemberExpression") return all([node.callee]);
       const { object } = node.callee;
-      const passedOn =
-        object.type === "Identifier" && givesBackItsArguments.has(object.name)
-          ? node.arguments
-          : node.arguments.filter((argument) => namesFunction(context, argument));
-      return all([object, ...passedOn]);
+      return object.type === "Identifier" && givesBackItsArguments.has(object.name)
+        ? all(node.arguments)
+        : all([object]);
     }
     case "ObjectExpression": {
+      const [wanted, ...rest] = path;
       const own = node.properties.filter((property) => keyName(property) === wanted);
-      if (wanted === undefined || own.length === 0) return all(node.properties);
-      return own.map((property) => ({ node: property, wanted: undefined }));
+      return wanted === undefined || own.length === 0
+        ? all(node.properties)
+        : own.flatMap((property) =>
+            property.type === "Property" ? [{ node: property.value, path: rest }] : [],
+          );
     }
     case "Property":
-      return wanted === undefined ? all([node.value]) : [];
+      return path.length === 0 ? all([node.value]) : [];
     case "BinaryExpression":
-      return arithmetic.has(node.operator) ? all([node.left, node.right]) : [];
+      return exactOperators.has(node.operator) && ![node.left, node.right].some(isNothing)
+        ? all([node.left, node.right])
+        : [];
+    case "LogicalExpression":
+      return all(node.operator === "&&" ? [node.right] : [node.left, node.right]);
     case "UnaryExpression":
       return node.operator === "-" ? all([node.argument]) : [];
     case "ConditionalExpression":
@@ -143,16 +150,18 @@ function stepsFrom(context: Context, step: Step): Step[] {
   }
 }
 
-function readsSize(context: Context, compared: ESTree.Node): boolean {
-  const seen = new Map<ESTree.Node, Set<string | undefined>>();
-  const open: Step[] = [{ node: compared, wanted: undefined }];
+function readsSize(context: Context, start: Step): boolean {
+  const seen = new Map<ESTree.Node, Set<string>>();
+  const open = [start];
   for (let step = open.pop(); step; step = open.pop()) {
-    const { node, wanted } = step;
+    const { node, path } = step;
     const before = seen.get(node) ?? new Set();
-    if (before.has(wanted)) continue;
-    seen.set(node, before.add(wanted));
+    const key = path.join(".");
+    if (before.has(key) || path.length > deepestPath) continue;
+    seen.set(node, before.add(key));
     if (node.type === "CallExpression" && boxReads.has(memberName(node.callee) ?? "")) {
-      if (wanted === undefined || sizes.has(wanted)) return true;
+      const [first] = path;
+      if (first === undefined || sizes.has(first)) return true;
       continue;
     }
     open.push(...stepsFrom(context, step));
@@ -169,13 +178,30 @@ function comparedBy(matcher: ESTree.Node): ESTree.Node | undefined {
   return maker.type === "Identifier" && maker.name === "expect" ? chain.arguments[0] : undefined;
 }
 
+function pathsCompared(expected: ESTree.Node): string[][] {
+  if (isNothing(expected)) return [];
+  if (expected.type === "CallExpression" && memberName(expected.callee) === "closeTo") return [];
+  if (expected.type !== "ObjectExpression") return [[]];
+  return expected.properties.flatMap((property) => {
+    const key = keyName(property);
+    if (property.type !== "Property" || key === undefined) return [[]];
+    return pathsCompared(property.value).map((path) => [key, ...path]);
+  });
+}
+
 export const rule = defineRule({
   create(context) {
     return {
       CallExpression(node) {
         if (!exactMatchers.has(memberName(node.callee) ?? "")) return;
         const compared = comparedBy(node.callee);
-        if (compared && readsSize(context, compared)) context.report({ node: compared, message });
+        const expected = node.arguments[0];
+        if (!compared || !expected) return;
+        const steps = [
+          ...pathsCompared(expected).map((path) => ({ node: compared, path })),
+          { node: expected, path: [] },
+        ];
+        if (steps.some((step) => readsSize(context, step))) context.report({ node, message });
       },
     };
   },

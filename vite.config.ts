@@ -49,10 +49,12 @@ const preBundledForSpecTests = [
   "vite-plus/test/browser",
 ];
 const givenToTheTests = Object.fromEntries(
-  [seedVariable, runsVariable, unreachedComponentsVariable, playedStoriesVariable].map((name) => [
-    name,
-    process.env[name] ?? "",
-  ]),
+  [seedVariable, runsVariable, unreachedComponentsVariable, playedStoriesVariable].flatMap(
+    (name) => {
+      const value = process.env[name];
+      return value === undefined ? [] : [[name, value]];
+    },
+  ),
 );
 const seedNoticeShown = `${seedVariable}_NOTICE_SHOWN`;
 const seedNoticeText = seedNotice(process.env[seedVariable]);

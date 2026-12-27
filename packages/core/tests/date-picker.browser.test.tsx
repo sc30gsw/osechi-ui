@@ -242,6 +242,17 @@ test("a change of type empties the value the picker holds, or starts again from 
   expect(onChange).toHaveBeenCalledTimes(3);
 });
 
+test("another prop given together with the same type leaves the dates the picker holds", async () => {
+  const onChange = vi.fn();
+  const [given, setGiven] = createSignal<PickerProps>({ type: "range", size: "sm" });
+  using page = mounted(() => <DatePicker {...april} onChange={onChange} {...given()} />);
+  await page.press("2022-04-11");
+  setGiven({ type: "range", size: "lg" });
+  flush();
+  expect(page.marked("selected")).toEqual(["11"]);
+  expect(onChange.mock.calls).toEqual([[["2022-04-11", null]]]);
+});
+
 test("the props of getDayProps win over the selection's, and its handlers run before the pick", async () => {
   const told: string[] = [];
   using page = mounted(() => (

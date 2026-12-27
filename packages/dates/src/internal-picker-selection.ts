@@ -61,8 +61,9 @@ export function createPickerSelection(
         { period },
       ).selection,
   );
+  const type = createMemo(() => props.type);
   createEffect(
-    () => props.type,
+    type,
     () => {
       if (!untrack(held.controlled)) held.ask(untrack(first));
     },

@@ -85,6 +85,7 @@ onEveryTemporal(() => {
     expect(clampDate("2022-04-11 09:59:59", bounds)).toBe("2022-04-11 10:00:00");
     expect(clampDate("2022-04-20 00:00:01", bounds)).toBe("2022-04-20 00:00:00");
     expect(clampDate("2022-04-15", { minDate: "2023-01-01" })).toBe("2023-01-01 00:00:00");
+    expect(clampDate(unreadable, bounds)).toBe("Invalid Date");
   });
 
   test("a midnight that a change of the clocks skips is kept", () => {

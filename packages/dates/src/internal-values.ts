@@ -60,13 +60,11 @@ export function readDateTime(value: PresentDate): Temporal.PlainDateTime | null 
 }
 
 export function dateStringOf(dateTime: Temporal.PlainDateTime): string {
-  return dateTime.toPlainDate().toString({ calendarName: "never" });
+  return dateTime.toPlainDate().toString();
 }
 
 export function dateTimeStringOf(dateTime: Temporal.PlainDateTime): string {
-  return dateTime
-    .toString({ calendarName: "never", smallestUnit: "second", roundingMode: "trunc" })
-    .replace("T", " ");
+  return dateTime.toString({ smallestUnit: "second", roundingMode: "trunc" }).replace("T", " ");
 }
 
 export function writeDate<Value extends PresentDate | null | undefined>(

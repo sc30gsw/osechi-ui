@@ -23,6 +23,7 @@ import {
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 import type {} from "../../../tests/support/collect-garbage.ts";
+import { isReached } from "../../../tests/support/reached-components.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const mounted: Mounted[] = [];
@@ -85,11 +86,13 @@ function preview(host: HTMLElement): Element {
   return found.element();
 }
 
+const playedComponents = configuredComponents.filter(isReached);
+
 test("the configurator is given components to check", () => {
   expect(configuredComponents.length).toBeGreaterThan(0);
 });
 
-test.for(configuredComponents)(
+test.for(playedComponents)(
   "for %s, the configurator has one control for each prop that has one, named exactly after the prop, once every group is open, and none for a prop the controls give none",
   (name) => {
     const host = mount(name);
@@ -110,7 +113,7 @@ test.for(configuredComponents)(
   },
 );
 
-test.for(configuredComponents)(
+test.for(playedComponents)(
   "for %s, no two of the configurator's controls share an accessible name, and each control beside a prop's own is named after that prop",
   (name) => {
     const host = mount(name);
@@ -140,7 +143,7 @@ test.for(configuredComponents)(
   },
 );
 
-test.for(configuredComponents)(
+test.for(playedComponents)(
   "for %s, no layer the preview positions out of the flow reaches beyond the preview's box, so an overlay covers the preview and not the page around it",
   (name) => {
     const fills = inputOf(name).props.some((prop) => prop.name === "fixed");
@@ -175,7 +178,7 @@ const outlineOf = (element: Element, pseudo?: string) => {
   return `${outlineStyle} ${outlineWidth}`;
 };
 
-test.for(configuredComponents)(
+test.for(playedComponents)(
   "for %s, every part of the library that the preview makes a tab stop shows the library's focus ring when the keyboard focuses it",
   async (name) => {
     const shown = preview(mount(name));
@@ -401,7 +404,7 @@ test("the preview's scheme switch sets the scheme on the preview alone, never on
 });
 
 for (const scheme of ["light", "dark"] as const) {
-  for (const name of configuredComponents) {
+  for (const name of playedComponents) {
     test(`axe finds no violation of WCAG 2 A or AA in the configurator of ${name}, every group open, in the ${scheme} scheme`, async () => {
       axe.configure({ rules: [colorContrastRule] });
       try {
@@ -650,7 +653,7 @@ test(
   },
 );
 
-test.for(configuredComponents)("%s's groups come in one order", (name) => {
+test.for(playedComponents)("%s's groups come in one order", (name) => {
   const order = ["Styles API", "Style props", "Visibility", "Element"];
   const host = mount(name);
   const labels = [...host.querySelectorAll(`[${groupsAttribute}] [data-accordion-control]`)].map(
@@ -736,7 +739,7 @@ const statusOf = (host: HTMLElement) =>
 const resetOf = (host: HTMLElement) =>
   [...host.querySelectorAll("button")].find((button) => button.textContent === resetLabel);
 
-test.for(configuredComponents)("%s starts with 0 changed and Reset disabled", (name) => {
+test.for(playedComponents)("%s starts with 0 changed and Reset disabled", (name) => {
   const host = mount(name);
   expect(statusOf(host), name).toContain("0 changed");
   expect(resetOf(host)?.disabled, name).toBe(true);

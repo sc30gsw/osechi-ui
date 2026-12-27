@@ -12,6 +12,7 @@ import {
 const resting = dropzone();
 const disabled = dropzone({ disabled: true });
 const loading = dropzone({ loading: true });
+const content = { at: { part: "inner" } } as const;
 const pressed = { state: "pressed" } as const;
 const focused = { state: "focus-visible" } as const;
 
@@ -22,17 +23,28 @@ export const dropzoneLook: LookSpec = [
   looks(resting, "cursor", "pointer"),
   looks(dropzone({ activateOnClick: false }), "cursor", "default"),
   looks(loading, "cursor", "default"),
-  looks(loading, "opacity", "0", undefined, { at: { part: "inner" } }),
-  looks(loading, "transform", "none", undefined, pressed),
+  looks(loading, "opacity", "0", undefined, content),
   looks(disabled, "cursor", "not-allowed"),
   looks(disabled, "box-shadow", "none"),
-  looks(disabled, "transform", "none", undefined, pressed),
-  looks(resting, "transform", "scale(0.985)", undefined, pressed),
+  looks(dropzone({ disabled: true, enablePointerEvents: true }), "transform", "none", undefined, {
+    ...content,
+    ...pressed,
+  }),
+  looks(dropzone({ enablePointerEvents: true }), "transform", statuses.pressedScale, undefined, {
+    ...content,
+    ...pressed,
+  }),
   looks(resting, "border-top-color", "transparent"),
-  looks(resting, "transition-property", "transform, background-color, border-color"),
-  looks(resting, "transition-duration", `300ms, ${motion.colour}, ${motion.colour}`),
-  looks(resting, "transition-timing-function", `${motion.out}, ${motion.smooth}, ${motion.smooth}`),
+  looks(resting, "transition-property", "background-color, border-color"),
+  looks(resting, "transition-duration", motion.colour),
+  looks(resting, "transition-timing-function", motion.smooth),
   looks(resting, "transition-property", "none", undefined, { media: { reducedMotion: true } }),
+  looks(resting, "transition-property", "opacity, transform", undefined, content),
+  looks(resting, "transition-duration", `${motion.colour}, ${motion.press}`, undefined, content),
+  looks(resting, "transition-property", "none", undefined, {
+    ...content,
+    media: { reducedMotion: true },
+  }),
   looks(resting, "outline-style", "none"),
   looks(resting, "outline-style", "solid", undefined, focused),
   looks(resting, "outline-width", statuses.focusRingWidth, undefined, focused),

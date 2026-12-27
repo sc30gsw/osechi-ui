@@ -27,6 +27,7 @@ const opensOnClick = "[data-activate-on-click]:not([data-loading], [data-disable
 const canPress = `${opensOnClick}:not([data-accept], [data-reject])`;
 const pressed = `${canPress}:active`;
 const loadsWithoutFocusInside = "[data-loading]:not(:has(:focus-visible))";
+const pressScale = "--osechic-dropzone-press-scale";
 const dragged = ":is([data-accept], [data-reject])";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 
@@ -34,6 +35,7 @@ const corners = `var(--dropzone-radius, var(${defaultRadius.property}, min(2rem,
 
 const styles = stylex.create({
   root: {
+    [pressScale]: { default: "none", [pressed]: "scale(0.97)" },
     WebkitTapHighlightColor: "transparent",
     WebkitUserSelect: "none",
     backgroundColor: {
@@ -66,27 +68,19 @@ const styles = stylex.create({
     outlineWidth: focusRing.width,
     padding: tokens["--osechi-spacing-md"],
     position: "relative",
-    transform: { default: null, [pressed]: "scale(0.985)" },
-    transitionDuration: `300ms, ${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
-    transitionProperty: {
-      default: "transform, background-color, border-color",
-      [reducedMotion]: "none",
-    },
-    transitionTimingFunction: `${tokens["--osechi-ease-out"]}, ease, ease`,
+    transitionDuration: tokens["--osechi-duration-fast"],
+    transitionProperty: { default: "background-color, border-color", [reducedMotion]: "none" },
+    transitionTimingFunction: "ease",
     userSelect: "none",
-    "::before": {
-      content: { default: null, [pressed]: '""' },
-      inset: "-1%",
-      position: "absolute",
-      zIndex: -1,
-    },
   },
   inner: {
     WebkitUserSelect: "none",
     opacity: { default: null, [loadsWithoutFocusInside]: 0 },
     pointerEvents: { default: "none", "[data-enable-pointer-events]": "auto" },
-    transitionDuration: tokens["--osechi-duration-fast"],
-    transitionProperty: { default: "opacity", [reducedMotion]: "none" },
+    transform: `var(${pressScale})`,
+    transitionDuration: `${tokens["--osechi-duration-fast"]}, 250ms`,
+    transitionProperty: { default: "opacity, transform", [reducedMotion]: "none" },
+    transitionTimingFunction: `ease, ${tokens["--osechi-ease-out"]}`,
     userSelect: "none",
   },
 });

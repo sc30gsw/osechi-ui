@@ -124,7 +124,7 @@ test("a drag that passes draws a line in the accept colour on the light variant 
   ]);
 });
 
-test("a press held at the edge of a wide root still clicks it, though the root shrinks under the pointer", async () => {
+test("a press held at the edge of a wide root clicks it", async () => {
   let clicks = 0;
   const { root } = shown({
     onClick: (event) => {

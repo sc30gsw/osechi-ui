@@ -156,7 +156,11 @@ const changes: [what: string, to: (name: string) => OsechiTheme][] = [
   ["a default the theme removes", (name) => entry(name, { defaultProps: {} })],
 ];
 
-test.for(themed.flatMap((name) => changes.map(([what, to]) => [name, what, to] as const)))(
+const writesOnlyText: readonly string[] = ["FileSize"];
+
+const holdsAnElement = themed.filter((name) => !writesOnlyText.includes(name));
+
+test.for(holdsAnElement.flatMap((name) => changes.map(([what, to]) => [name, what, to] as const)))(
   "%s keeps its child and every element it rendered when the provider's theme changes %s",
   ([name, , to]) => {
     const [theme, setTheme] = createSignal(firstTheme(name));
@@ -192,6 +196,7 @@ test.for(themed.flatMap((name) => changes.map(([what, to]) => [name, what, to] a
 type Followed = {
   readonly prop: string;
   readonly unset: boolean;
+  readonly themed?: (on: boolean) => unknown;
   readonly given?: Record<string, unknown>;
   readonly shows: (child: Element | null, host: Element) => boolean;
 };
@@ -211,6 +216,13 @@ const followed: { readonly [Name in WithoutParts]: Followed } = {
     prop: "data-given",
     unset: false,
     shows: (child) => child?.hasAttribute("data-given") === true,
+  },
+  FileSize: {
+    prop: "unitSystem",
+    unset: false,
+    themed: (on) => (on ? "binary" : "decimal"),
+    given: { value: 1024, locale: "en-US" },
+    shows: (_, host) => host.textContent === "1 KiB",
   },
   FocusTrap: {
     prop: "active",
@@ -274,8 +286,9 @@ test.for(themed.filter((name) => !Object.hasOwn(followed, name)))(
 
 test.for(Object.entries(followed))(
   "%s follows a default the provider's theme changes or removes after the first render",
-  async ([name, { prop, unset, given, shows }]) => {
-    const defaultOf = (value: boolean) => entry(name, { defaultProps: { [prop]: value } });
+  async ([name, { prop, unset, themed: valueOf, given, shows }]) => {
+    const defaultOf = (on: boolean) =>
+      entry(name, { defaultProps: { [prop]: valueOf?.(on) ?? on } });
     const [theme, setTheme] = createSignal(defaultOf(!unset));
     const child = (payload?: { readonly "data-given"?: boolean }) => {
       const made = document.createElement("p");

@@ -9,6 +9,7 @@ import type { InputErrorProps } from "#/src/InputError.tsx";
 import type { InputLabelProps } from "#/src/InputLabel.tsx";
 import type { InputSuccessProps } from "#/src/InputSuccess.tsx";
 import type { LoaderProps } from "#/src/Loader.tsx";
+import type { NativeSelectValue } from "#/src/native-select-value.ts";
 import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
 
 type NoContent = {
@@ -66,9 +67,14 @@ export type InputFieldProps = {
   wrapperProps?: InputDivProps;
 };
 
-export type InputControlChildren<T extends ValidComponent> = {
+export type InputControlProps<T extends ValidComponent> = {
   children?: [T] extends ["input"] ? never : JSX.Element;
-};
+} & ([T] extends ["select"]
+  ? {
+      /** The value of the option a `select` starts at and goes back to when its form is reset. */
+      defaultValue?: NativeSelectValue;
+    }
+  : unknown);
 
 export type InputWrapperOwnProps = {
   label?: JSX.Element;

@@ -9,7 +9,7 @@ import {
   inputFamily,
   inputFieldKeys,
   type InputBaseOwnProps,
-  type InputControlChildren,
+  type InputControlProps,
   inputWrapperDefaults,
   inputWrapperKeys,
   ownWrapperProps,
@@ -42,7 +42,7 @@ const styles = stylex.create({
 export type InputBaseProps<T extends ValidComponent = "input"> = PolymorphicProps<
   T,
   typeof styles,
-  InputBaseOwnProps & InputControlChildren<T>,
+  InputBaseOwnProps & InputControlProps<T>,
   InputWrapperPart | InputFieldPart
 >;
 

@@ -3,6 +3,7 @@ import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
+import { createDefaultOption } from "#/src/default-option.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import {
   type ControlAttribute,
@@ -10,7 +11,7 @@ import {
   isLabelable,
 } from "#/src/input-control-attributes.ts";
 import {
-  type InputControlChildren,
+  type InputControlProps,
   inputFieldDefaults,
   inputFieldKeys,
   type InputFieldProps,
@@ -292,7 +293,7 @@ export type InputProps<T extends ValidComponent = "input"> = PolymorphicProps<
   T,
   typeof styles,
   InputFieldProps &
-    InputControlChildren<T> & {
+    InputControlProps<T> & {
       /** Marks the field as invalid. `Input` shows no message, so give it `true` or text; give an element to `Input.Wrapper` or `TextInput`, which show it. `Input` would create the element without showing it, and a development build then warns of a missed hydration key on a server-rendered page. */
       error?: JSX.Element;
       /** Marks the field as succeeded, unless it has an `error`. `Input` shows no message, so give it `true` or text; give an element to `Input.Wrapper` or `TextInput`, which show it. */
@@ -405,6 +406,7 @@ export function Input(rawProps: InputProps) {
     callHandler(props.onClick, event);
   };
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
+  const defaultOption = createDefaultOption(() => componentOf(props) === "select", props);
   const Control = dynamic(() => props.renderRoot ?? props.component);
   return (
     <div {...root} {...givenDir()} {...wrapped}>
@@ -418,6 +420,7 @@ export function Input(rawProps: InputProps) {
       <Control
         {...part("input")}
         {...givenDir()}
+        {...defaultOption()}
         onClick={handleClick}
         id={field()?.id() ?? props.id}
         size={takes("size") ? props.inputSize : undefined}

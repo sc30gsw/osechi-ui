@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { InputBase } from "#/src/InputBase.tsx";
 import {
   type InputBaseOwnProps,
-  type InputControlChildren,
+  type InputControlProps,
   inputFamily,
 } from "#/src/input-field-props.ts";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
@@ -23,7 +23,7 @@ const styles = stylex.create({
 export type TextInputProps = ElementProps<
   "input",
   typeof styles,
-  InputBaseOwnProps & InputControlChildren<"input">,
+  InputBaseOwnProps & InputControlProps<"input">,
   InputWrapperPart | InputFieldPart
 >;
 

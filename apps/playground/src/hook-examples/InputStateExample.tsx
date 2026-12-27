@@ -1,6 +1,6 @@
 import { Button, Checkbox, Group, Stack, TextInput } from "@osechi/core";
 import { createInputState } from "@osechi/primitives";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 
 export function InputStateExample() {
   const [name, setName] = createInputState("");

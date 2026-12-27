@@ -1,6 +1,6 @@
 import { Button, Group, Stack } from "@osechi/core";
 import { createToggle } from "@osechi/primitives";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 
 export function ToggleExample() {
   const [size, nextSize] = createToggle(["Small", "Medium", "Large"]);

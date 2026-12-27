@@ -1,7 +1,7 @@
 import { Button, Group, Stack } from "@osechi/core";
 import { createStateHistory } from "@osechi/primitives";
 import { For } from "solid-js";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 
 const seasons = ["Spring", "Summer", "Autumn"];
 
@@ -29,7 +29,7 @@ export function StateHistoryExample() {
           Forward
         </Button>
         <Button variant="default" onClick={reset}>
-          Forget the history
+          Start over
         </Button>
       </Group>
       <Readout label="Season" value={season()} />

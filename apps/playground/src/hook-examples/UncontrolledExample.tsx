@@ -1,7 +1,7 @@
 import { Button, Checkbox, Group, Stack } from "@osechi/core";
 import { createUncontrolled } from "@osechi/primitives";
 import { createSignal, For } from "solid-js";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 
 type StarsProps = {
   value?: number;

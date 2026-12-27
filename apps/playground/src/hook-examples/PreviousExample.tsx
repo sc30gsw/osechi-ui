@@ -1,6 +1,6 @@
 import { Stack, TextInput } from "@osechi/core";
 import { createInputState, createPrevious } from "@osechi/primitives";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 
 export function PreviousExample() {
   const [text, setText] = createInputState("");

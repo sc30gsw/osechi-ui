@@ -1,7 +1,7 @@
 import { Button, Group, Stack } from "@osechi/core";
 import { createCounter, createQueue } from "@osechi/primitives";
 import { For } from "solid-js";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 
 export function QueueExample() {
   const [limit, { increment: raiseLimit }] = createCounter(2);

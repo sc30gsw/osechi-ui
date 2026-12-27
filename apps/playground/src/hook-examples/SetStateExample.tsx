@@ -1,6 +1,6 @@
 import { Button, Group, Stack } from "@osechi/core";
 import { createSetState } from "@osechi/primitives";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 
 export function SetStateExample() {
   const [person, setPerson] = createSetState({ name: "Aya", age: 35, job: "Engineer" });

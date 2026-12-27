@@ -1,6 +1,6 @@
 import { Stack, TextInput } from "@osechi/core";
 import { createValidatedState } from "@osechi/primitives";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 
 const isAddress = (text: string) => /^\S+@\S+$/.test(text);
 

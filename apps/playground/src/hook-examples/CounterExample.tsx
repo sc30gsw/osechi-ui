@@ -1,7 +1,7 @@
 import { Button, Checkbox, Group, Stack } from "@osechi/core";
 import { createCounter } from "@osechi/primitives";
 import { createSignal } from "solid-js";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 
 export function CounterExample() {
   const [inThrees, setInThrees] = createSignal(false);

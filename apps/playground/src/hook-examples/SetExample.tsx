@@ -1,7 +1,7 @@
 import { Button, Group, Stack, TextInput } from "@osechi/core";
 import { createSet } from "@osechi/primitives";
 import { createSignal, For } from "solid-js";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 
 const teamTags = new Set(["design", "urgent"]);
 

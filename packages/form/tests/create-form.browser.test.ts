@@ -86,6 +86,53 @@ describe("values", () => {
     expect(keeping.errors).toStrictEqual({ a: 1, b: 2 });
   });
 
+  test("setValues clears the errors of the fields it sets and of what is inside them, and keeps the others", () => {
+    const form = mountForm<Record<string, unknown>>({
+      initialValues: { address: { city: "", rooms: [] }, addressee: "", name: "" },
+      initialErrors: {
+        address: "Incomplete",
+        "address.city": "Required",
+        "address.rooms.0": "Taken",
+        addressee: "Required",
+        name: "Required",
+      },
+    });
+
+    form.setValues({});
+    flush();
+    expect(Object.keys(form.errors)).toHaveLength(5);
+
+    form.setValues((values) => ({ address: values.address }));
+    flush();
+    expect({ ...form.errors }).toStrictEqual({ addressee: "Required", name: "Required" });
+  });
+
+  test("setFieldValue clears the errors of its field and of what is inside it, and keeps the others", () => {
+    const initialErrors = {
+      address: "Incomplete",
+      "address.city": "Required",
+      "address.zip": "Required",
+      addressee: "Required",
+    };
+    const initialValues = { address: { city: "", zip: "" }, addressee: "" };
+    const inside = mountForm({ initialValues, initialErrors });
+    const whole = mountForm({ initialValues, initialErrors });
+    const keeping = mountForm({ initialValues, initialErrors, clearInputErrorOnChange: false });
+
+    inside.setFieldValue("address.city", "Lyon");
+    whole.setFieldValue("address", { city: "Lyon", zip: "69001" });
+    keeping.setFieldValue("address", { city: "Lyon", zip: "69001" });
+    flush();
+
+    expect({ ...inside.errors }).toStrictEqual({
+      address: "Incomplete",
+      "address.zip": "Required",
+      addressee: "Required",
+    });
+    expect({ ...whole.errors }).toStrictEqual({ addressee: "Required" });
+    expect({ ...keeping.errors }).toStrictEqual(initialErrors);
+  });
+
   test("setValues merges a partial into the values", () => {
     const form = mountForm({ initialValues: { a: 1, b: 2 } });
 

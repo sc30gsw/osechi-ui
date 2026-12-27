@@ -11,7 +11,7 @@ import {
   moveListKeys,
   slotsAfter,
 } from "#/src/internal-lists.ts";
-import { childOf, getPath, hasPath, setPath } from "#/src/internal-paths.ts";
+import { childOf, getPath, hasPath, isAtOrUnder, setPath } from "#/src/internal-paths.ts";
 import { createStaged } from "#/src/internal-staged.ts";
 import {
   changedDirty,
@@ -125,6 +125,11 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * flush. Each option but the `initial*` ones is read when it is used. `mode` and the
  * `forceUpdate` of `setFieldValue` are accepted and change nothing: an input bound with
  * `getInputProps` always gets a live `value` or `checked`.
+ *
+ * `setValues` and `setFieldValue` clear the errors of each field they set and of the fields inside
+ * it, and keep every other error, unless `clearInputErrorOnChange` is `false`. `setFieldValue`
+ * leaves them to the validation when `validateInputOnChange` names the field. Call
+ * `clearErrors()` to drop them all.
  *
  * `isDirty(path)` answers with the flag set for exactly that path, dotted paths included, by a
  * write, `setDirty` or `initialDirty`. With no such flag it compares the value with the initial
@@ -269,6 +274,14 @@ export function createForm<Values extends object, TransformedValues>(
       staged.write({ errors: { ...errors, [path]: error } });
     }
   };
+  const clearErrorsOf = (paths: readonly string[]) => {
+    const { errors } = state();
+    const kept = Object.entries(errors).filter(
+      ([key]) => !paths.some((path) => isAtOrUnder(key, path)),
+    );
+    if (kept.length < Object.keys(errors).length)
+      staged.write({ errors: Object.fromEntries(kept) });
+  };
   const setFieldTouched = (path: string, touched: boolean) => {
     const current = state().touched;
     if (getStatus(current, path) !== touched) {
@@ -360,26 +373,23 @@ export function createForm<Values extends object, TransformedValues>(
   const setFieldValue = (path: string, value: unknown) => {
     const validates = shouldValidateOnChange(path, options.validateInputOnChange ?? false);
     if ((options.touchTrigger ?? "change") === "change") setFieldTouched(path, true);
-    if (!validates && clearsErrorOnChange()) setFieldError(path, null);
+    if (!validates && clearsErrorOnChange()) clearErrorsOf([path]);
     if (writeField(path, value, false) && validates) scheduleField(path);
-  };
-
-  const replaceValues = (values: Values, previous: Values) => {
-    if (clearsErrorOnChange()) staged.write({ errors: {} });
-    watchers.notifyChanged(previous, values);
   };
 
   const setValues: FormReturn["setValues"] = (update) => {
     const previous = state().values;
     const resolved = typeof update === "function" ? update(previous) : update;
     const values = { ...previous, ...resolved };
-    const dirty = Object.keys(resolved).reduce(
+    const fields = Object.keys(resolved);
+    const dirty = fields.reduce(
       (current, key) => updatedDirty(current, key, values, state().snapshot),
       state().dirty,
     );
     staged.write({ values, dirty });
     valuesChanged(previous);
-    replaceValues(values, previous);
+    if (clearsErrorOnChange()) clearErrorsOf(fields);
+    watchers.notifyChanged(previous, values);
   };
 
   const initialize = (values: Values) => {
@@ -394,7 +404,8 @@ export function createForm<Values extends object, TransformedValues>(
       });
       valuesChanged(previous);
     }
-    replaceValues(state().values, previous);
+    if (clearsErrorOnChange()) staged.write({ errors: {} });
+    watchers.notifyChanged(previous, state().values);
   };
 
   const reset = () => {

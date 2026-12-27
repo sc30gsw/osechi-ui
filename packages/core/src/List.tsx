@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
-import { createMemo, useContext } from "solid-js";
+import { createMemo } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { ListContext } from "#/src/list-context.ts";
 import { ListRoot } from "#/src/list-root.tsx";
@@ -30,7 +30,7 @@ const styles = stylex.create({
     lineHeight: "var(--list-lh)",
     listStylePosition: "outside",
     margin: 0,
-    marginTop: { default: 0, "[data-nested]": "var(--list-spacing, 0)" },
+    marginTop: "calc(var(--list-spacing, 0px) * var(--list-inside-item, 0))",
     padding: 0,
     paddingInlineStart: {
       default: "var(--list-marker-gap)",
@@ -71,7 +71,6 @@ export function List(rawProps: ListProps) {
   const props = withDefaults(defaults, rawProps);
   const icon = createMemo(() => props.icon);
   const hasIcon = () => rendersSomething(icon());
-  const nested = useContext(ListContext) !== null;
   const { root } = createParts(listVariables, styles, props, {
     keep: [
       "center",
@@ -94,7 +93,7 @@ export function List(rawProps: ListProps) {
     variables: { "list-fz": "size", "list-lh": () => props.size, "list-spacing": "spacing" },
     mod: () => [
       sizeMod(props.size),
-      { type: hasIcon() ? "none" : props.listStyleType, withPadding: props.withPadding, nested },
+      { type: hasIcon() ? "none" : props.listStyleType, withPadding: props.withPadding },
     ],
     winningStyle: () => ({ "list-style-type": props.listStyleType }),
   });

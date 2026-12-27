@@ -559,6 +559,22 @@ export const listSpec: FunctionSpec<typeof reference> = {
       decision: "Q586",
     },
     {
+      id: "List.spacing.in-a-portal",
+      says: "a list that an item renders elsewhere on the page has no space above it",
+      about: "prop spacing",
+      fixture: listOf({ spacing: 10 }, [
+        itemOf({}, [unbuilt("Affix", {}, [listOf({ spacing: 4 }, [itemOf(), itemOf()])])]),
+      ]),
+      assert: ({ root }) => {
+        const elsewhere = [...document.querySelectorAll("ul")].filter(
+          (list) => !root.contains(list),
+        );
+        expect(marginsOf(elsewhere), "the list elsewhere").toEqual(["0px"]);
+      },
+      status: "holds",
+      decision: "Q586",
+    },
+    {
       id: "List.size.scale",
       says: "size takes each step's font size and line height, and with none those of md",
       about: "prop size",

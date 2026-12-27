@@ -85,7 +85,7 @@ const styles = stylex.create({
       ":active": "var(--button-hover-color, var(--button-color, var(--osechic-variant-color)))",
     },
     cursor: {
-      default: "pointer",
+      default: tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
       "[data-disabled]": "not-allowed",
     },
@@ -95,7 +95,7 @@ const styles = stylex.create({
     },
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--button-fz)",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     height: "var(--button-height)",
     justifyContent: "center",
     minHeight: {

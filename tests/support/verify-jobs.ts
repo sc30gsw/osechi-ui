@@ -479,7 +479,7 @@ export function verifyJobsProblems(
     ...dailyRunProblems(ci.on),
     ...piece("static", chain.privateTerms, {
       env: privateTermsEnv,
-      runsBeforeTheGate: [chain.lockfile, hookCommand, chain.lint, chain.fallow],
+      runsBeforeTheGate: [chain.lockfile, hookCommand, chain.fallow],
     }),
     ...piece("test", `${chain.vitest} --shard=\${{ matrix.shard }}/${shards}`, {
       setsUpJava: true,

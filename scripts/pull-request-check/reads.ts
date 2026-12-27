@@ -1,8 +1,11 @@
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { basename, dirname, extname, join, posix as posixPath, relative, resolve } from "node:path";
+import { storySpec } from "#/scripts/fails-first.ts";
 import { everyRunReads, reachOf, workspaceAt } from "#/scripts/apps-reached.ts";
 import { importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
 import { sectionReachOf } from "#/scripts/section-reach.ts";
+import { sharedPropTypes } from "#/scripts/component-props.ts";
+import { repositoryRoot } from "#/scripts/repository.ts";
 import { gitRun } from "#/scripts/git.ts";
 import { fileNamedBy, posix } from "#/scripts/subpath.ts";
 import { descendants, parseText, ts } from "#/scripts/syntax.ts";
@@ -50,6 +53,8 @@ const listedFiles = /["'`]((?:apps|packages)\/[^"'`\s]*\*[^"'`\s]*)["'`]/g;
 const builtModule = /^(packages\/[^/]+)\/dist\/(.+?)\.jsx?$/;
 const librarySource = /^(packages\/[^/]+)\/src\//;
 const storyFile = /^apps\/storybook\/src\/(\w+)\.stories\.tsx$/;
+const componentName = /^[A-Z]/;
+const sharedProps = posix(relative(repositoryRoot, sharedPropTypes));
 const componentModule = /^packages\/[^/]+\/src\/([A-Z]\w*)\.tsx$/;
 const globImport = /\bimport\.meta\.glob(?:<[^(]*>)?\(\s*["']([^"']+)["']/g;
 const libraryEntry = /^packages\/[^/]+\/src\/index\.ts$/;
@@ -259,6 +264,10 @@ function importGraphOf(
       ),
   );
 
+  const isMovedIn = (entry: string, names: readonly string[]) =>
+    changed.includes(entry) &&
+    takesFromElsewhere(reexportsBefore(entry), reexportsNow(entry), names);
+
   const importsOf = (file: string): string[] => {
     const text = textOf(file);
     const targets = [...text.matchAll(statement), ...text.matchAll(bareOrCalled)].flatMap(
@@ -271,10 +280,9 @@ function importGraphOf(
     return targets.flatMap(({ file: target, names }) => {
       if (names === "all" || !librarySource.test(target)) return [target];
       const modules = names.map((name) => modulesOf(target).get(name));
-      const isMoved =
-        changed.includes(target) &&
-        takesFromElsewhere(reexportsBefore(target), reexportsNow(target), names);
-      return !isMoved && modules.every((module) => module !== undefined) ? modules : [target];
+      return !isMovedIn(target, names) && modules.every((module) => module !== undefined)
+        ? modules
+        : [target];
     });
   };
 
@@ -314,7 +322,9 @@ function importGraphOf(
   const sceneOf = (entry: string): string[] => {
     const [, name] = storyFile.exec(entry) ?? [];
     const scene = `${scenes}/${name}.tsx`;
-    return name !== undefined && existsSync(join(root, scene)) ? [scene] : [];
+    return name !== undefined && (deleted.includes(scene) || existsSync(join(root, scene)))
+      ? [scene]
+      : [];
   };
 
   return {
@@ -358,6 +368,22 @@ function importGraphOf(
       const settings = new Set(settingsReached);
       for (const file of settings) for (const next of importsOf(file)) settings.add(next);
       return new Set([...reached, ...onlyRead, ...settings]);
+    },
+    exportsUnreached(): string[] {
+      const isUnreached = memoized((module) => {
+        const reads = this.closureOf(module);
+        return !changed.some((file) => reads.has(file));
+      });
+      return [...library]
+        .filter((entry) => libraryEntry.test(entry))
+        .flatMap((entry) =>
+          [...modulesOf(entry)].flatMap(([name, module]) =>
+            componentName.test(name) && !isMovedIn(entry, [name]) && isUnreached(module)
+              ? [name]
+              : [],
+          ),
+        )
+        .toSorted();
     },
     parts: [
       ...new Set(
@@ -425,13 +451,14 @@ function e2eReachedBy(root: string, base: string, changed: readonly string[], e2
 
 const gainsOnly = new Set(["package.json", "pnpm-lock.yaml"]);
 
-function onlyGainsLines(root: string, base: string, file: string): boolean {
+function losesLines(root: string, base: string, file: string): boolean {
   const before = gitRun(["show", `${base}:${file}`], { cwd: root });
   const path = join(root, file);
-  if (before.status !== 0 || !existsSync(path)) return false;
+  if (before.status !== 0) return false;
+  if (!existsSync(path)) return true;
   const now = readFileSync(path, "utf8").split("\n");
   let at = -1;
-  return before.stdout.split("\n").every((line) => {
+  return !before.stdout.split("\n").every((line) => {
     at = now.indexOf(line, at + 1);
     return at !== -1;
   });
@@ -439,7 +466,7 @@ function onlyGainsLines(root: string, base: string, file: string): boolean {
 
 function readByEveryTestIn(root: string, base: string, changed: readonly string[]): string[] {
   return [...everyRunReads, testSettings, ...setupsAt(root)].filter(
-    (file) => !(gainsOnly.has(file) && changed.includes(file) && onlyGainsLines(root, base, file)),
+    (file) => !(gainsOnly.has(file) && changed.includes(file) && !losesLines(root, base, file)),
   );
 }
 
@@ -464,7 +491,9 @@ export function unreachedIn(
   const graph = importGraphOf(root, base, changed);
   const graphWithTypes = importGraphOf(root, base, changed, "and of types");
   const cases = globSync(caseFiles, { cwd: root }).map(posix);
-  const playedByComponent = testsAt(root).filter((file) => isPlayedByComponent(graph.textOf(file)));
+  const playedByComponent = testsAt(root).filter(
+    (file) => file !== storySpec && isPlayedByComponent(graph.textOf(file)),
+  );
   return unreachedComponents(
     {
       ...graph,
@@ -486,6 +515,11 @@ export function factsOf(root: string, base: string, changed: readonly string[]):
   return {
     changed,
     readByEveryTest: readByEveryTestIn(root, base, changed),
+    storiesLosingLines: changed.filter(
+      (file) => storyFile.test(file) && losesLines(root, base, file),
+    ),
+    unreachedExports: graphWithTypes.exportsUnreached(),
+    declaresSharedProps: graphWithTypes.closureOf(sharedProps),
     readByEveryStory: storybookSetup
       .flatMap((file) => [...graph.closureOf(file)])
       .filter((file) => !librarySource.test(file)),

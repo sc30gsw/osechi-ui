@@ -4,7 +4,11 @@ import { join } from "node:path";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import { storySpec } from "#/scripts/fails-first.ts";
 import { git } from "#/scripts/git.ts";
-import { keptStoryRecords, unreachedComponentsVariable } from "#/scripts/repository.ts";
+import {
+  keptStoryRecords,
+  playedStoriesVariable,
+  unreachedComponentsVariable,
+} from "#/scripts/repository.ts";
 import type { Run } from "#/scripts/skill-checks.ts";
 import {
   cleanEnvironment,
@@ -81,7 +85,12 @@ function environmentOf(check: Check, root: string, storyRecords: string | undefi
       OSECHI_ENGINES: engines[check.id] ?? engineNames.join(" "),
       ...(storyRecords === undefined || check.id !== "story spec"
         ? {}
-        : { [keptStoryRecords]: storyRecords }),
+        : {
+            [keptStoryRecords]: storyRecords,
+            ...(check.playedStories === undefined
+              ? {}
+              : { [playedStoriesVariable]: check.playedStories.join(" ") }),
+          }),
       ...(check.unreachedComponents === undefined
         ? {}
         : { [unreachedComponentsVariable]: check.unreachedComponents.join(" ") }),

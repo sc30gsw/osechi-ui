@@ -833,7 +833,8 @@ describe("the check of a pull request", () => {
     ["what a scene shows", "packages/sample/src/P2.ts", [cardStory, storySpec]],
     ["what the preview imports", "tests/support/gate.ts", everyStory],
     ["an app that the preview imports", "apps/shown/src/index.ts", everyStory],
-    ["a deleted scene", "apps/configurator/scenes/Gone.tsx", everyStory],
+    ["a scene", "apps/configurator/scenes/Card.tsx", [cardStory, storySpec]],
+    ["a deleted scene", { deleted: "apps/configurator/scenes/Card.tsx" }, [cardStory, storySpec]],
     [
       "where the entry takes Card from",
       (entry: string) =>
@@ -860,21 +861,20 @@ describe("the check of a pull request", () => {
         "apps/shown/src/index.ts": "export const shown = 1;",
         "apps/configurator/scenes/Card.tsx": `import { P2 } from "@scratch/core";\nvoid P2;`,
         "apps/configurator/src/scenes.ts": `export const demos = import.meta.glob("../scenes/*.tsx");`,
-        "apps/configurator/scenes/Gone.tsx": "export const gone = 1;",
         [cardStory]: `import { Card } from "@scratch/core";\nvoid Card;`,
         [otherStory]: `import { P1 } from "@scratch/core";\nimport { demos } from "../../configurator/src/scenes.ts";\nvoid P1;`,
       });
       git("push", "--quiet", "source", "main");
       git("switch", "--quiet", "work");
       git("merge", "--quiet", "--no-edit", "main");
-      commit({ "packages/sample/src/P1.ts": `${sources["packages/sample/src/P1.ts"]}\n` });
+      commit({ "tests/support/gate.ts": "export const gate = 2;" });
       expect(await related()).toEqual([]);
       writeFileSync(join(recordsHereOf(cardStory), "old.json"), "");
       writeFileSync(join(recordsHereOf(otherStory), "old.json"), "");
 
       const entry = join(cwd, "packages/sample/src/index.ts");
       if (typeof changed === "function") writeFileSync(entry, changed(readFileSync(entry, "utf8")));
-      else if (changed.endsWith("Gone.tsx")) rmSync(join(cwd, changed));
+      else if (typeof changed !== "string") rmSync(join(cwd, changed.deleted));
       else appendFileSync(join(cwd, changed), "\n");
       commit({});
       const again = running();
@@ -884,6 +884,67 @@ describe("the check of a pull request", () => {
         expect(existsSync(join(recordsHereOf(story), "old.json"))).toBe(
           !(played as readonly string[]).includes(story),
         );
+    },
+  );
+
+  test(
+    "a first check of a library source plays only the stories that read it, and judges only the components it reaches, but plays every story once an edited story loses a line",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      git("switch", "--quiet", "main");
+      commit({
+        [storySpec]: `globSync("packages/sample/src/**/*.ts", { cwd: root });`,
+        [cardStory]: `import { Card } from "@scratch/core";\nvoid Card;`,
+        [otherStory]: `import { P1 } from "@scratch/core";\nvoid P1;`,
+      });
+      git("push", "--quiet", "origin", "main");
+      git("switch", "--quiet", "work");
+      git("merge", "--quiet", "--no-edit", "main");
+      const start = git("rev-parse", "HEAD");
+      const storySpecOf = async (files: Record<string, string>) => {
+        git("reset", "--quiet", "--hard", start);
+        commit(files);
+        let spec: Check | undefined;
+        await related("main", (check) => {
+          if (check.id === "story spec") spec = check;
+          return executing().execute(check);
+        });
+        return spec;
+      };
+      const card = { "packages/sample/src/Card.ts": "export const Card = 2;" };
+      const entry = "packages/sample/src/index.ts";
+      expect(await storySpecOf(card)).toEqual({
+        id: "story spec",
+        files: [cardStory, storySpec],
+        unreachedComponents: parts.toSorted(),
+        playedStories: [cardStory],
+      });
+      expect(
+        await storySpecOf({
+          [entry]: `${sources[entry]}\nexport { Added } from "#/src/Added.ts";`,
+          "packages/sample/src/Added.ts": "export const Added = 1;",
+        }),
+      ).toEqual({
+        id: "story spec",
+        files: [storySpec],
+        unreachedComponents: ["Card", ...parts].toSorted(),
+        playedStories: [],
+      });
+      const gains = { [otherStory]: `import { P1 } from "@scratch/core";\nvoid P1;\nvoid 0;` };
+      expect(await storySpecOf({ ...card, ...gains })).toMatchObject({
+        files: [cardStory, otherStory, storySpec],
+        playedStories: [cardStory, otherStory],
+      });
+      expect(await storySpecOf({ ...card, [otherStory]: "" })).toEqual({
+        id: "story spec",
+        files: everyStory,
+      });
+      expect(
+        await storySpecOf({
+          "packages/core/src/part-props.ts": `import type { Shared } from "./shared.ts";\nexport type ElementProps = Shared;`,
+          "packages/core/src/shared.ts": "export type Shared = {};",
+        }),
+      ).toEqual({ id: "story spec", files: everyStory });
     },
   );
 

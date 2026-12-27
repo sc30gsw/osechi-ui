@@ -18,7 +18,7 @@ import {
   pointerAway,
   uiSdkStrict,
 } from "#/tests/support/project-setups.ts";
-import { unreachedComponentsVariable } from "#/scripts/repository.ts";
+import { playedStoriesVariable, unreachedComponentsVariable } from "#/scripts/repository.ts";
 import { runsVariable } from "#/tests/support/property-runs.ts";
 import { seedNotice, seedVariable } from "#/tests/support/property-seed.ts";
 import { anyFreePort } from "#/tests/support/server-process.ts";
@@ -260,7 +260,7 @@ function restrictedImports({
 }
 
 const givenToTheTests = Object.fromEntries(
-  [seedVariable, runsVariable, unreachedComponentsVariable].map((name) => [
+  [seedVariable, runsVariable, unreachedComponentsVariable, playedStoriesVariable].map((name) => [
     name,
     process.env[name] ?? "",
   ]),

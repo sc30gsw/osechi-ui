@@ -15,12 +15,16 @@ export type Check = {
   readonly id: CheckId;
   readonly files: readonly string[];
   readonly unreachedComponents?: readonly string[];
+  readonly playedStories?: readonly string[];
 };
 
 export type Facts = {
   readonly changed: readonly string[];
   readonly readByEveryTest: readonly string[];
   readonly readByEveryStory: readonly string[];
+  readonly storiesLosingLines: readonly string[];
+  readonly unreachedExports: readonly string[];
+  readonly declaresSharedProps: ReadonlySet<string>;
   readonly vitest: ReadonlyMap<string, ReadonlySet<string>>;
   readonly e2e: readonly string[];
   readonly e2eReached: readonly string[];
@@ -35,7 +39,8 @@ type Shared = {
 const partsThatMakeAFileShared = 1 / 10;
 const rulesTest = /^tests\/rules\//;
 const structureTest = /^tests\/(?:repository-conventions|migration|roadmap)\.test\.ts$/;
-const drawsEveryStory = /^apps\/(?:storybook\/(?!tests\/)|configurator\/scenes\/)/;
+const drawsEveryStory = /^apps\/storybook\/(?!tests\/)/;
+const librarySource = /^packages\/[^/]+\/src\//;
 const isStory = (file: string) => file.endsWith(".stories.tsx");
 const libraryBrowserTest = /^packages\/.*\.browser\.test\.tsx?$/;
 
@@ -90,6 +95,36 @@ function reachesEveryStory({ changed, readByEveryStory }: Facts): boolean {
   );
 }
 
+function playsEveryStory(facts: Facts): boolean {
+  const { changed, declaresSharedProps, readByEveryTest, storiesLosingLines, vitest } = facts;
+  const readBySpec = changed.filter(
+    (file) => readByEveryTest.includes(file) || vitest.get(storySpec)?.has(file),
+  );
+  return (
+    reachesEveryStory(facts) ||
+    changed.some((file) => declaresSharedProps.has(file)) ||
+    readBySpec.some((file) => !librarySource.test(file)) ||
+    (readBySpec.length > 0 && storiesLosingLines.length > 0)
+  );
+}
+
+function storySpecOf(facts: Facts): Check {
+  const { changed, unreachedExports, vitest } = facts;
+  const stories = [...vitest.keys()].filter(isStory).sort();
+  const readsAChange = readsAChangeOf(facts);
+  const id = "story spec";
+  if (!vitest.has(storySpec)) return { id, files: [] };
+  if (playsEveryStory(facts)) return { id, files: [...stories, storySpec] };
+  if (!readsAChange(storySpec)) return { id, files: [] };
+  const played = stories.filter((file) => changed.includes(file) || readsAChange(file));
+  return {
+    id,
+    files: [...played, storySpec],
+    unreachedComponents: unreachedExports,
+    playedStories: played,
+  };
+}
+
 export function filesReached(facts: Facts): ReadonlySet<string> {
   const { changed, vitest } = facts;
   const tests = [...vitest.keys()];
@@ -115,9 +150,7 @@ export function checksFor(facts: Facts): readonly Check[] {
   const reachedByPackage = [...Map.groupBy(reachedParts, packageOf).values()];
   const readsEveryReachedPart = (file: string) =>
     reachedByPackage.some((parts) => parts.every((part) => vitest.get(file)?.has(part)));
-  const playsEveryStory =
-    tests.includes(storySpec) &&
-    (isChanged(storySpec) || readsAChange(storySpec) || reachesEveryStory(facts));
+  const stories = storySpecOf(facts);
   const withFiles: readonly Check[] = [
     { id: "rules", files: tests.filter((file) => rulesTest.test(file)) },
     { id: "structure", files: tests.filter((file) => structureTest.test(file)) },
@@ -133,11 +166,11 @@ export function checksFor(facts: Facts): readonly Check[] {
           !isChanged(file) &&
           !readsEveryFile(file) &&
           file !== storySpec &&
-          !(playsEveryStory && isStory(file)) &&
+          !stories.files.includes(file) &&
           readsAChange(file),
       ),
     },
-    { id: "story spec", files: playsEveryStory ? [...tests.filter(isStory), storySpec] : [] },
+    stories,
     {
       id: "shared code",
       files: tests.filter(

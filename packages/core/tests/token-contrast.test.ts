@@ -402,11 +402,8 @@ function tokenReferencedBy(
     .map((file) => constantReadBy(value, file))
     .find((name) => name !== undefined);
   if (read !== undefined) return read;
-  if (ts.isTemplateExpression(value) && readsWithFallback.test(value.head.text)) {
-    return tokenReferencedBy(value.templateSpans[0]?.expression, property);
-  }
-  const alone = colourAtNoShare(value);
-  if (alone !== undefined) return tokenReferencedBy(alone, property);
+  const written = colourWrittenIn(value);
+  if (written !== undefined) return tokenReferencedBy(written, property);
   const key = ts.isElementAccessExpression(value) ? keyOf(value) : undefined;
   return key !== undefined && key in tokens ? key : undefined;
 }
@@ -416,10 +413,10 @@ const fallbackVariantSlot =
 
 const readsWithFallback = /^var\(--[\w-]+, $/;
 
-function colourAtNoShare(value: ts.Expression): ts.Expression | undefined {
-  if (!ts.isTemplateExpression(value) || !value.head.text.startsWith("color-mix(")) {
-    return undefined;
-  }
+function colourWrittenIn(value: ts.Expression): ts.Expression | undefined {
+  if (!ts.isTemplateExpression(value)) return undefined;
+  if (readsWithFallback.test(value.head.text)) return value.templateSpans[0]?.expression;
+  if (!value.head.text.startsWith("color-mix(")) return undefined;
   const [share, rest] = value.templateSpans;
   return share !== undefined &&
     /^ (?:var\(--[\w-]+, 0%\)|calc\(var\(--[\w-]+, 0%\) \/ \d+\)), $/.test(share.literal.text) &&

@@ -146,7 +146,7 @@ const styles = stylex.create({
     color: tokens["--osechi-color-text"],
     cursor: {
       default: "text",
-      "[data-pointer]:not(:disabled, [data-disabled])": "pointer",
+      "[data-pointer]:not(:disabled, [data-disabled])": tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
       "[data-disabled]": "not-allowed",
     },

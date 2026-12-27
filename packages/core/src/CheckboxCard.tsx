@@ -57,7 +57,7 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: "inherit",
     cursor: {
-      default: "pointer",
+      default: tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
     },
     display: "block",

@@ -86,7 +86,7 @@ const styles = stylex.create({
     flexShrink: 0,
     fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-md"],
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     gridColumn: "1 / -1",
     lineHeight: tokens["--osechi-line-height-md"],
     marginBlockEnd: "var(--fieldset-legend-space)",

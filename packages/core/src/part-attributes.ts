@@ -6,7 +6,7 @@ import type { PartAttributes } from "#/src/part-props.ts";
 export const unwritable = (key: PropertyKey) => typeof key === "string" && !isAttributeName(key);
 
 export const asciiLowercase = (name: string) =>
-  name.replace(/[A-Z]+/g, (upper) => upper.toLowerCase());
+  name.replace(/[A-Z]/g, (upper) => upper.toLowerCase());
 
 export const ariaKey = /^aria-/i;
 

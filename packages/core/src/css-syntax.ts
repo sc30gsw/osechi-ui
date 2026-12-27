@@ -257,9 +257,10 @@ function endsADeclaration(text: string): boolean {
 const wholeUrls = ["url", "ident open string close"];
 
 function isOneUrl(text: string): boolean {
-  const tokens = scan(text);
-  const kinds = tokens.filter((each) => each.kind !== "whitespace").map((each) => each.kind);
-  return wholeUrls.includes(kinds.join(" ")) && tokens.every(tokenIsClosed);
+  const kinds = scan(text)
+    .filter((each) => each.kind !== "whitespace")
+    .map((each) => each.kind);
+  return isClosed(text) && wholeUrls.includes(kinds.join(" "));
 }
 
 export function urlOf(address: string): string {

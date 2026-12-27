@@ -54,6 +54,7 @@ export function DropzoneSection() {
         ref={refOf("DropzoneFullScreen")}
         id="dropzone-cover"
         active={has("Cover the page")}
+        portalProps={{ reuseTargetNode: false }}
         inputProps={{ "aria-label": "Files to add anywhere" }}
         onDrop={() => undefined}
         onDropAny={receive}

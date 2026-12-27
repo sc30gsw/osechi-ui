@@ -86,21 +86,20 @@ describe("the Dropzone settings in a freshly hydrated page", () => {
     const toggle = (name: string) => section.getByRole("button", { name, exact: true }).click();
     const reads = (text: string | RegExp) => expect.poll(() => told.textContent()).toMatch(text);
     const drop = (...files: GivenFile[]) => drag(zone, [...over, "drop"], files);
+    let dialogs = 0;
+    page.on("filechooser", () => {
+      dialogs += 1;
+    });
     const opensADialog = async (act: () => Promise<void>) => {
-      const dialog = page.waitForEvent("filechooser");
+      const before = dialogs;
       await act();
-      await dialog;
+      await expect.poll(() => dialogs).toBe(before + 1);
     };
     const opensNoDialog = async (act: () => Promise<void>) => {
-      let opened = false;
-      const hear = () => {
-        opened = true;
-      };
-      page.on("filechooser", hear);
+      const before = dialogs;
       await act();
       await page.waitForTimeout(500);
-      page.off("filechooser", hear);
-      expect(opened).toBe(false);
+      expect(dialogs).toBe(before);
     };
 
     await drop(photo, other);

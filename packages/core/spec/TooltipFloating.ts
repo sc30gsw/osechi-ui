@@ -205,7 +205,7 @@ const own: readonly FloatingEntry[] = [
     },
   }),
   holds({
-    id: "TooltipFloating.vars.function",
+    id: "TooltipFloating.vars.over-radius",
     says: "vars given a function puts its value of --tooltip-radius on the tooltip over the one of radius",
     about: "variable --tooltip-radius",
     fixture: floating({ radius: 3, vars: () => ({ root: { "--tooltip-radius": "9px" } }) }),

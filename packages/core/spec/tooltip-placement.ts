@@ -112,7 +112,7 @@ export const tooltipPlacement: readonly TooltipEntry[] = [
             withinPortal: false,
             transitionProps: { duration: 0 },
           },
-          [unbuilt("Box", { component: "span", "data-target": "" }, "aa aaaaaaaaa")],
+          [unbuilt("Box", { component: "a", href: "#first", "data-target": "" }, "aa aaaaaaaaa")],
         ),
       ],
     ),
@@ -275,7 +275,7 @@ export const tooltipPlacement: readonly TooltipEntry[] = [
     },
   }),
   holds({
-    id: "Tooltip.vars.function",
+    id: "Tooltip.vars.over-radius",
     says: "vars given a function puts its value of --tooltip-radius on the tooltip over the one of radius",
     about: "variable --tooltip-radius",
     fixture: shownTooltip({ radius: 3, vars: () => ({ root: { "--tooltip-radius": "9px" } }) }),

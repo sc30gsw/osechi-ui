@@ -3,8 +3,6 @@ export type TooltipGroupState<Member> = {
   readonly warm: boolean;
 };
 
-export const restingGroup: TooltipGroupState<never> = { current: undefined, warm: false };
-
 export function groupAfterOpen<Member>(
   { current }: TooltipGroupState<Member>,
   opened: Member,

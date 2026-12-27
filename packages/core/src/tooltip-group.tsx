@@ -5,7 +5,6 @@ import {
   groupAfterClose,
   groupAfterOpen,
   groupAfterRest,
-  restingGroup,
   type TooltipGroupState,
 } from "#/src/tooltip-group-states.ts";
 
@@ -40,7 +39,7 @@ const defaults = defaultsOf<TooltipGroupProps>("TooltipGroup")({ openDelay: 0, c
 /** @public */
 export function TooltipGroup(rawProps: TooltipGroupProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
-  let group: TooltipGroupState<TooltipGroupMember> = restingGroup;
+  let group: TooltipGroupState<TooltipGroupMember> = { current: undefined, warm: false };
   let resting: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(resting));
   const value: TooltipGroupValue = {

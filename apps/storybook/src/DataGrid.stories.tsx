@@ -8,7 +8,7 @@ import {
 } from "@osechi/data-grid";
 import { argTypesOf } from "virtual:story-controls";
 import { createSignal, createStore, For } from "solid-js";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -184,6 +184,10 @@ export const ScrollsInAHeight: Story = {
         balance: index * 10,
       })),
     }),
+  play: async ({ canvas }) => {
+    const viewport = canvas.getByRole("table").closest('[data-slot="scroll-area-viewport"]');
+    await waitFor(() => expect(viewport).toHaveAttribute("tabindex", "0"));
+  },
 };
 
 export const Empty: Story = {

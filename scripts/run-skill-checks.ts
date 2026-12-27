@@ -449,6 +449,9 @@ function parseCliArguments(argv: readonly string[]): CliArguments {
     else if (arg.startsWith("-")) throw new Error(`Unknown flag: ${arg}`);
     else skills.push(askedNameOf(arg));
   }
+  if (given.affected !== undefined && (given.planned !== undefined || skills.length > 0)) {
+    throw new Error("--affected names the skills itself, so it takes no skill and no --planned.");
+  }
   if (given.planned !== undefined && skills.some(({ shard }) => shard === undefined)) {
     throw new Error(
       "--planned takes each skill as <skill>:<index>/<count>, because only a shard's receipt names the shared runs it leaves out.",

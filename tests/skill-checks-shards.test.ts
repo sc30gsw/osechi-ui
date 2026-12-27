@@ -378,6 +378,20 @@ test(
   },
 );
 
+test.for([["--planned", "verify-color-scheme"], ["verify-color-scheme:1/4"], ["verify-form"]])(
+  "a run of the affected skills refuses %j beside it",
+  { tags: ["rule:skill-checks-data-runner"] },
+  (beside) => {
+    const run = spawnSync(
+      process.execPath,
+      ["scripts/run-skill-checks.ts", "--affected", "HEAD", ...beside],
+      { cwd: repositoryRoot, encoding: "utf8" },
+    );
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain("--affected names the skills itself");
+  },
+);
+
 test(
   "each shard that passed gets a line of its own whatever its neighbours did, and the skills asked for whole share one line only when they all passed",
   { tags: ["rule:skill-checks-data-runner"] },

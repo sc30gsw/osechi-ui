@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { merge, Show } from "solid-js";
+import { Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
@@ -18,6 +18,7 @@ import { pillLength, type PillSize } from "#/src/pill-sizes.ts";
 import { pillVariables } from "#/src/Pill.variables.ts";
 import { PillGroup } from "#/src/PillGroup.tsx";
 import { stableClass } from "#/src/stable-class.ts";
+import { isLabel } from "#/src/theme-entry.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
@@ -167,13 +168,13 @@ export function Pill(rawProps: PillProps) {
         disabled: isDisabled(),
       },
     ],
-  });
-  const removeButton = () =>
-    merge(props.removeButtonProps, {
-      get "aria-label"() {
-        return givenUnder(props.removeButtonProps, "aria-label") ?? "Remove";
+    attributesOf: {
+      remove: () => {
+        const label = givenUnder(props.removeButtonProps, "aria-label");
+        return { "aria-label": isLabel(label) ? label : "Remove" };
       },
-    });
+    },
+  });
   return (
     <span {...root}>
       <span {...part("label")}>{props.children}</span>
@@ -185,7 +186,7 @@ export function Pill(rawProps: PillProps) {
           c="inherit"
           fz="inherit"
           unstyled={props.unstyled}
-          {...part("remove", removeButton)}
+          {...part("remove", () => props.removeButtonProps)}
           size="1em"
           disabled={isDisabled() || props.removeButtonProps?.disabled}
           onMouseDown={(event) => {

@@ -137,3 +137,16 @@ test("a part whose behaviour measures it takes a style string, as every root doe
   expectTypeOf<StyleOf<TabsIndicatorProps>>().toEqualTypeOf<StyleOf<ButtonProps>>();
   expectTypeOf<string>().toExtend<StyleOf<CollapseProps>>();
 });
+
+type Other = NonNullable<OsechiTheme["other"]>;
+
+test("a theme's other takes any key and reads one that is not declared as unknown", () => {
+  expectTypeOf<{ heroHeight: string; links: { docs: string } }>().toExtend<Other>();
+  expectTypeOf<Other["heroHeight"]>().toEqualTypeOf<unknown>();
+});
+
+test("a theme's cursorType and fontWeights take no other name", () => {
+  expectTypeOf<{ cursorType: "grab" }>().not.toExtend<OsechiTheme>();
+  expectTypeOf<{ medium: "600" }>().toExtend<NonNullable<OsechiTheme["fontWeights"]>>();
+  expectTypeOf<NonNullable<OsechiTheme["fontWeights"]>>().not.toHaveProperty("semibold");
+});

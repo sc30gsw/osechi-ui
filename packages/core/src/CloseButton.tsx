@@ -63,7 +63,7 @@ const styles = stylex.create({
     borderRadius: `var(--cb-radius, var(${defaultRadius.property}, 9999px))`,
     color: tokens["--osechi-color-text"],
     cursor: {
-      default: "pointer",
+      default: tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
       "[data-disabled]": "not-allowed",
     },

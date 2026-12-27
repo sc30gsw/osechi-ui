@@ -103,7 +103,7 @@ const styles = stylex.create({
       [`[data-selected]${variant.pills}`]: tabsColors.pillText,
     },
     cursor: {
-      default: "pointer",
+      default: tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
       "[data-disabled]": "not-allowed",
     },
@@ -112,7 +112,7 @@ const styles = stylex.create({
     flexGrow: "var(--tabs-grow, 0)",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-sm"],
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     gap: tokens["--osechi-spacing-xs"],
     height: "2rem",
     justifyContent: "center",

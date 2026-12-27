@@ -219,7 +219,7 @@ export const fileSizeSpec: FunctionSpec<typeof reference> = {
     ),
     functionEntry({
       id: "FileSize.locale.number",
-      says: "locale writes the number and places the unit as its language does, and a binary unit keeps its English name",
+      says: "locale writes the number and places the unit as its language does, a binary unit keeps its English name, and a text that is no language tag counts as no locale",
       about: "prop locale",
       assert: ({ exports }) => {
         const formatBytes = exportedFunction(exports, "formatBytes");
@@ -245,17 +245,24 @@ export const fileSizeSpec: FunctionSpec<typeof reference> = {
           unitDisplay: "long",
         }).format(1.45);
         expect(formatBytes(1450, long), "no locale").toBe(machine);
+        for (const locale of ["", "d", "de-", "not a language"]) {
+          expect(formatBytes(1450, { ...long, locale }), JSON.stringify(locale)).toBe(machine);
+        }
       },
     }),
     functionCases(
       "FileSize.maximum-fraction-digits.rounding",
       "prop maximumFractionDigits",
-      "maximumFractionDigits is the most digits after the decimal point, and formatBytes writes no zero to fill them",
+      "maximumFractionDigits is the most digits after the decimal point, and formatBytes writes no zero to fill them, and one outside 0 to 100 takes the nearest of the two",
       [
         [1450, { maximumFractionDigits: 0 }, "1 kB"],
         [1450, { maximumFractionDigits: 1 }, "1.5 kB"],
         [1_234_567, { maximumFractionDigits: 4 }, "1.2346 MB"],
         [1400, { maximumFractionDigits: 3 }, "1.4 kB"],
+        [1450, { maximumFractionDigits: -1 }, "1 kB"],
+        [1450, { maximumFractionDigits: 101 }, "1.45 kB"],
+        [1450, { maximumFractionDigits: Number.POSITIVE_INFINITY }, "1.45 kB"],
+        [1450, { maximumFractionDigits: Number.NaN }, "1.45 kB"],
       ],
     ),
     functionCases(

@@ -7,8 +7,9 @@ export type FormatBytesOptions = {
   unitSystem?: "decimal" | "binary";
   /** In English, `short` writes `1.45 kB`, `long` writes `1.45 kilobytes` and `narrow` writes `1.45kB`. */
   unitDisplay?: "short" | "long" | "narrow";
-  /** Such as `de-DE`. Without it the machine's own language is used, which can differ between the server and the browser. A `binary` unit is always in English. */
+  /** Such as `de-DE`. Without it the machine's own language is used, which can differ between the server and the browser. A text that is no language tag, such as `d`, counts as none. A `binary` unit is always in English. */
   locale?: string;
+  /** 0 to 100. A number outside that takes the nearest of the two. */
   maximumFractionDigits?: number;
 };
 
@@ -34,6 +35,21 @@ const largestPower = { byte: 5, bit: 4 } as const satisfies Record<Unit, number>
 
 const symbols = { byte: "B", bit: "bit" } as const satisfies Record<Unit, string>;
 
+const mostFractionDigits = 100;
+
+const fractionDigitsOf = (digits: number): number =>
+  Number.isNaN(digits)
+    ? formatBytesDefaults.maximumFractionDigits
+    : Math.min(mostFractionDigits, Math.max(0, digits));
+
+function languageOf(locale: string | undefined): string | undefined {
+  try {
+    return Intl.getCanonicalLocales(locale)[0];
+  } catch {
+    return undefined;
+  }
+}
+
 const givenOf = (options: FormatBytesOptions): FormatBytesOptions =>
   Object.fromEntries(Object.entries(options).filter(([, option]) => isGiven(option)));
 
@@ -44,17 +60,18 @@ const givenOf = (options: FormatBytesOptions): FormatBytesOptions =>
  */
 export function formatBytes(value: number, options: FormatBytesOptions = {}): string {
   if (!Number.isFinite(value)) return "";
-  const { unit, unitSystem, unitDisplay, locale, maximumFractionDigits } = {
+  const { unit, unitSystem, unitDisplay, locale, ...given } = {
     ...formatBytesDefaults,
     ...givenOf(options),
   };
+  const maximumFractionDigits = fractionDigitsOf(given.maximumFractionDigits);
   const base = unitSystem === "binary" ? 1024 : 1000;
   const step =
     steps.findLast(
       ({ power }) => power <= largestPower[unit] && Math.abs(value) >= base ** power,
     ) ?? steps[0];
   const scaled = value / base ** step.power;
-  const format = new Intl.NumberFormat(locale, {
+  const format = new Intl.NumberFormat(languageOf(locale), {
     style: "unit",
     unit: `${step.decimal}${unit}`,
     unitDisplay,

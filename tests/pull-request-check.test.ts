@@ -735,7 +735,9 @@ esac
         return run.said;
       };
       standInForGh(`echo '{"workflow_runs":[]}'`);
-      expect(checked()).toContain("owes skill receipts for verify-card");
+      const note = checked();
+      expect(note).toContain("owes skill receipts for verify-card");
+      expect(note).toContain("with those skills as its skills input");
       standInForGh("exit 1");
       expect(checked()).toContain("Which skill receipts this commit owes is unknown");
       standInForGh("echo '{}'");

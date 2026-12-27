@@ -107,7 +107,7 @@ export function unaskedReceiptsNote(branch: string, base: string): string | unde
     if (left.length === 0) return undefined;
     return [
       ...unreadable,
-      `This commit owes skill receipts for ${left.map(({ skill }) => skill).join(", ")}, no finished run on ${branch} or started by hand printed them, and its message has no ${askForSkillChecks} line. Before the merge, end the message of the next commit you push with that line, a merge of main too, or run ${skillChecksWorkflow} by hand with the branch as its ref input. Do not amend a reviewed commit, because its review records would no longer count. The checks go on.`,
+      `This commit owes skill receipts for ${left.map(({ skill }) => skill).join(", ")}, no finished run on ${branch} or started by hand printed them, and its message has no ${askForSkillChecks} line. When the reviews are done, end the message of the next commit you push with that line, a merge of main too. Or, once this commit is pushed, run ${skillChecksWorkflow} by hand with those skills as its skills input and the branch as its ref input. Do not amend a reviewed commit, because its review records would no longer count. The checks go on.`,
     ].join("\n");
   } catch (error) {
     return `Which skill receipts this commit owes is unknown: ${error instanceof Error ? error.message : String(error)}`;

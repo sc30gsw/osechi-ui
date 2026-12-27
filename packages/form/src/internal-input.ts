@@ -85,7 +85,7 @@ function fromInside(event: Event) {
 
 export function boundInput(binding: Binding, bound: Bound) {
   const option =
-    bound.options !== undefined && Object.hasOwn(bound.options, "value")
+    bound.type === "radio" && bound.options !== undefined && Object.hasOwn(bound.options, "value")
       ? { value: bound.options.value }
       : undefined;
   const onChange = (next: unknown) => {

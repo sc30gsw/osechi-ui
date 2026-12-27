@@ -71,6 +71,7 @@ export function createSubmissions(runs: SubmissionRuns) {
   const cell: { undecided?: symbol } = {};
   const isUndecided = (submission: symbol) => !runs.disposed() && cell.undecided === submission;
   const end = (submission: symbol) => {
+    if (cell.undecided === submission) cell.undecided = undefined;
     if (inFlight.delete(submission)) runs.advance({ kind: "submitted" });
   };
   return {

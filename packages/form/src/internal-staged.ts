@@ -23,8 +23,13 @@ function isKeylessInstance(value: object): boolean {
 }
 
 function slotsOf(list: readonly unknown[], before: readonly unknown[]): (number | undefined)[] {
-  const free = Map.groupBy(before.keys(), (index) => before[index]);
-  const kept = list.map((item) => free.get(item)?.shift());
+  const slots = list.map((item, index) => (Object.is(before[index], item) ? index : undefined));
+  const claimed = new Set(slots);
+  const free = Map.groupBy(
+    before.keys().filter((index) => !claimed.has(index)),
+    (index) => before[index],
+  );
+  const kept = slots.map((slot, index) => slot ?? free.get(list[index])?.shift());
   const taken = new Set(kept);
   return kept.map((slot, index) => slot ?? (taken.has(index) ? undefined : index));
 }
@@ -50,6 +55,7 @@ function copyList(
 ): unknown[] {
   const slots = slotsFor(list, before, moved);
   return list.map((item, index) => {
+    if (!isContainer(item)) return item;
     const slot = slots[index];
     const previous = slot === undefined ? undefined : shown[slot];
     const prior: unknown = isContainer(previous) ? keyOfRow(previous) : undefined;

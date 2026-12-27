@@ -343,6 +343,25 @@ test("isDeepEqual matches the objects of a Set in another order without trying e
   expect(reads.count).toBeLessThan(size * 10);
 });
 
+test("isDeepEqual matches the same instances in another order without comparing every pair", () => {
+  const reads = { count: 0 };
+  class Counted {
+    readonly #n: number;
+    constructor(n: number) {
+      this.#n = n;
+    }
+    valueOf(): number {
+      reads.count += 1;
+      return this.#n;
+    }
+  }
+  const size = 400;
+  const members = Array.from({ length: size }, (_, n) => new Counted(n));
+
+  expect(isDeepEqual(new Set(members), new Set(members.toReversed()))).toBe(true);
+  expect(reads.count).toBeLessThan(size * 10);
+});
+
 class Width {
   size: unknown;
   constructor(size: unknown) {
@@ -457,7 +476,7 @@ test.for([
   expect(isDeepEqual(left(), right())).toBe(true);
 });
 
-test("isDeepEqual drops a match that held only while a later part, found different, was taken as equal", () => {
+test("isDeepEqual tells apart sets of records that point to each other and differ only in a nested value", () => {
   const ring = (n: number) => {
     const back: { back?: object } = {};
     const node = { k: back, n: { v: n } };

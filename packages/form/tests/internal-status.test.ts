@@ -77,7 +77,7 @@ test("updatedDirty keeps the flag of the path itself unless it is told to clear 
   expect(updatedDirty(current, "a", values, snapshot, true).flags).toStrictEqual({ b: true });
 });
 
-test("the dirty state tells apart flags that share no key, a flag that went, and one that turned", () => {
+test("updatedDirty removes a cleared flag, turns one whose field differs, and adds one for a new field", () => {
   const current: DirtyState = { flags: { a: true, b: false }, given: new Set() };
 
   expect(updatedDirty(current, "b", { b: 1 }, { b: 1 }, true).flags).toStrictEqual({ a: true });

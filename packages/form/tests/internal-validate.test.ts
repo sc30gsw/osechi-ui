@@ -3,7 +3,6 @@ import { expect, test, vi } from "vite-plus/test";
 import { FORM_INDEX, formRootRule } from "#/src/constants.ts";
 import {
   messageOf,
-  unreadableError,
   ruleForPath,
   runRule,
   shouldValidateOnChange,
@@ -371,8 +370,8 @@ test("messageOf gives the message of any Error, whatever its tag or realm-free s
   expect(messageOf(new Tagged("tagged"))).toBe("tagged");
   expect(messageOf(oldStyle)).toBe("old style");
   expect(messageOf(objectMessage)).toBe("[object Object]");
-  expect(messageOf(throwingTag)).toBe(unreadableError);
-  expect(messageOf(throwingMessage)).toBe(unreadableError);
+  expect(messageOf(throwingTag)).toBe("Unknown error");
+  expect(messageOf(throwingMessage)).toBe("Unknown error");
 });
 
 test("runRule hands the rule the value at its path, the values, the path and the signal", () => {
@@ -592,9 +591,8 @@ test("shouldValidateOnChange takes an index only as a whole segment, a leading o
   expect(shouldValidateOnChange("a.01", [`a.${FORM_INDEX}`])).toBe(false);
 });
 
-test("messageOf gives a thrown function its tag, not its source, and a fixed text for what it cannot read", () => {
+test("messageOf gives a thrown function its tag, not its source", () => {
   expect(messageOf(() => "secret")).toBe("[object Function]");
-  expect(unreadableError).toBe("Unknown error");
 });
 
 test("the rules under a parent whose value is no object run nothing, its root rule included", () => {

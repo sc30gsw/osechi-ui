@@ -422,6 +422,7 @@ describe("getInputProps", () => {
     const named = form.getInputProps("a", { type: "radio", value: 1 });
 
     expect(heard("radio", form.getInputProps("a"))).toBe("own");
+    expect(heard("radio", form.getInputProps("a", { type: "input", value: 1 }))).toBe("own");
     expect(heard("radio", named)).toBe(1);
     expect(heard("text", named)).toBe("own");
   });

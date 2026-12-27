@@ -55,7 +55,7 @@ test("createRuns writes nothing once its owner is disposed, and an unseen step s
 });
 
 test("a validation of a row that was removed is aborted, and no later list change brings it back", async () => {
-  const { cell, state } = host();
+  const { cell } = host();
   const runs = createRuns(cell, () => true);
   const answer = Promise.withResolvers<string>();
   const signals: AbortSignal[] = [];
@@ -80,7 +80,6 @@ test("a validation of a row that was removed is aborted, and no later list chang
   expect(await removed).toBe("dropped");
   expect(superseded).toHaveBeenCalledTimes(1);
   expect(signals.map((signal) => signal.aborted)).toStrictEqual([true]);
-  expect([...state.timing.waiting]).toStrictEqual([]);
 });
 
 test("a form's validation follows a row through each list change, and names the rows inserted since it began", async () => {

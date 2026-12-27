@@ -68,10 +68,16 @@ function shapeOf(value: unknown): string {
 
 function collectionsEqual(left: Collection, right: Collection, verdicts: Verdicts): boolean {
   if (left.size !== right.size) return false;
-  const candidates = Map.groupBy<string, [unknown, unknown]>(right.entries(), ([key]) =>
-    shapeOf(key),
+  const held = new Map<unknown, unknown>(right.entries());
+  const matched = new Set(
+    Array.from(left.entries())
+      .filter(([key, value]) => held.has(key) && valuesEqual(value, held.get(key), verdicts))
+      .map(([key]) => key),
   );
-  return Array.from<[unknown, unknown]>(left.entries()).every(([key, value]) => {
+  const restOf = (own: Collection) =>
+    Array.from<[unknown, unknown]>(own.entries()).filter(([key]) => !matched.has(key));
+  const candidates = Map.groupBy(restOf(right), ([key]) => shapeOf(key));
+  return restOf(left).every(([key, value]) => {
     const alike = candidates.get(shapeOf(key)) ?? [];
     const at = alike.findIndex(
       ([otherKey, otherValue]) =>

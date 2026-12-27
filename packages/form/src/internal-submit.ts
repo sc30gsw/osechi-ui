@@ -15,12 +15,9 @@ export function formOf(event: Event | undefined): Element | undefined {
   return formAround(event?.currentTarget ?? event?.target);
 }
 
-export function focusFirstOf(
-  root: Element | undefined,
-  dataPaths: ReadonlySet<string | null>,
-): void {
+export function focusFirstOf(root: Element | undefined, dataPaths: ReadonlySet<string>): void {
   Array.from(root?.querySelectorAll<HTMLElement>(dataPathSelector) ?? [])
-    .find((node) => dataPaths.has(node.getAttribute("data-path")))
+    .find((node) => dataPaths.has(node.getAttribute("data-path") ?? ""))
     ?.focus();
 }
 
@@ -69,6 +66,9 @@ function submitNatively(root: Element | undefined, submitter: unknown): void {
 export function createResumes() {
   const waiting: { timer?: ReturnType<typeof setTimeout> } = {};
   const resuming = new Set<Element | undefined>();
+  const drop = () => {
+    if (waiting.timer !== undefined) clearTimeout(waiting.timer);
+  };
   const resume = (root: Element | undefined, submitter: unknown) => {
     resuming.add(root);
     try {
@@ -80,12 +80,11 @@ export function createResumes() {
   return {
     skips: (root: Element | undefined) => resuming.delete(root),
     later: (root: Element | undefined, submitter: unknown, current: () => boolean) => {
+      drop();
       waiting.timer = setTimeout(() => {
         if (current()) resume(root, submitter);
       }, 0);
     },
-    drop: () => {
-      if (waiting.timer !== undefined) clearTimeout(waiting.timer);
-    },
+    drop,
   };
 }

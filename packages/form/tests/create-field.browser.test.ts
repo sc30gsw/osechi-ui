@@ -622,7 +622,7 @@ describe("readers", () => {
   });
 });
 
-describe("validate at the edges", () => {
+describe("validate again, with no rule, and with no owner", () => {
   test("gives no error with no rule, and clears the one there", async () => {
     const field = mountField({ initialValue: "a", initialError: "wrong" });
 
@@ -692,9 +692,9 @@ describe("validate at the edges", () => {
   });
 
   test.each([
-    ["resets the field", (field: CreateFieldReturn<string>) => field.reset(), null],
-    ["changes the value", (field: CreateFieldReturn<string>) => field.setValue("b"), null],
-  ] as const)("writes nothing when its rule %s while it runs", async (_name, change, expected) => {
+    ["resets the field", (field: CreateFieldReturn<string>) => field.reset()],
+    ["changes the value", (field: CreateFieldReturn<string>) => field.setValue("b")],
+  ] as const)("writes nothing when its rule %s while it runs", async (_name, change) => {
     const field: CreateFieldReturn<string> = mountField({
       initialValue: "a",
       validate: () => {
@@ -703,19 +703,19 @@ describe("validate at the edges", () => {
       },
     });
 
-    expect(await field.validate()).toBe(expected);
+    expect(await field.validate()).toBeNull();
     flush();
     expect(field.error).toBeNull();
   });
+});
 
-  test("a radio with no value of its own is checked while the field has none", () => {
-    const field = mountField<string | undefined, "radio">({
-      initialValue: undefined,
-      type: "radio",
-    });
-
-    const props = field.getInputProps();
-
-    expect([props.value, props.checked]).toStrictEqual([undefined, true]);
+test("a radio with no value of its own is checked while the field has none", () => {
+  const field = mountField<string | undefined, "radio">({
+    initialValue: undefined,
+    type: "radio",
   });
+
+  const props = field.getInputProps();
+
+  expect([props.value, props.checked]).toStrictEqual([undefined, true]);
 });

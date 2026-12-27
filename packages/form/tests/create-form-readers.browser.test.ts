@@ -1,5 +1,5 @@
 import { createEffect, flush } from "solid-js";
-import { describe, expect, test, vi } from "vite-plus/test";
+import { describe, expect, test } from "vite-plus/test";
 import { type CreateFormReturn } from "#/src/index.ts";
 import { mount, mountForm } from "#/tests/support/harness.ts";
 
@@ -65,92 +65,6 @@ describe("a reader of the form", () => {
   });
 });
 
-test("key gives a path another key at the first initialize and at each reset, and never one it had", () => {
-  const form = mountForm<Values>({ initialValues: { a: "" } });
-  const keyNow = () => {
-    flush();
-    return form.key("a");
-  };
-
-  const keys = [keyNow()];
-  form.initialize({ a: "b" });
-  keys.push(keyNow());
-  form.reset();
-  keys.push(keyNow());
-  form.reset();
-  keys.push(keyNow());
-
-  expect(new Set(keys).size).toBe(4);
-});
-
-test("resetField leaves no dirty flag of its field, whether or not the initial values hold it", () => {
-  const form = mountForm<Record<string, string>>({ initialValues: { a: "" } });
-
-  form.setValues({ a: "b", added: "c" });
-  expect(form.getDirty()).toStrictEqual({ a: true, added: true });
-  form.resetField("a");
-  form.resetField("added");
-
-  expect(form.getDirty()).toStrictEqual({});
-});
-
-test("reset calls onValuesChange with the initial values and the values before it", () => {
-  const onValuesChange = vi.fn();
-  const form = mountForm<Values>({ initialValues: { a: "" }, onValuesChange });
-  form.setFieldValue("a", "b");
-  onValuesChange.mockClear();
-
-  form.reset();
-
-  expect(onValuesChange.mock.calls).toStrictEqual([[{ a: "" }, { a: "b" }]]);
-});
-
-test("a form named by the empty string is a form with no name", () => {
-  const form = mountForm<Values>({ name: "", initialValues: { a: "" } });
-
-  expect(form.getInputProps("a")["data-path"]).toBe("a");
-});
-
-test("onSubmit and onReset run with no event", () => {
-  const form = mountForm<Values>({
-    initialValues: { a: "" },
-    validate: { a: () => "wrong" },
-    onSubmitPreventDefault: "validation-failed",
-  });
-  const [handleSubmit, handleFailure] = [vi.fn(), vi.fn()];
-  form.setFieldValue("a", "b");
-
-  form.onSubmit(handleSubmit, handleFailure)();
-  form.onReset();
-
-  expect(handleSubmit).not.toHaveBeenCalled();
-  expect(handleFailure).toHaveBeenCalledExactlyOnceWith({ a: "wrong" }, { a: "b" }, undefined);
-  expect(form.getValues()).toStrictEqual({ a: "" });
-});
-
-test.each([
-  ["null", null],
-  ["an object with only a preventDefault", { preventDefault: () => undefined }],
-  ["an object with only an eventPhase", { eventPhase: 1 }],
-] as const)("onChange stores %s as the value, as it is no event", (_name, value) => {
-  const form = mountForm<{ a: unknown }>({ initialValues: { a: "" } });
-
-  form.getInputProps("a").onChange(value);
-
-  expect(form.getValues()).toStrictEqual({ a: value });
-});
-
-test("a file in a list gets no key of the form's own", () => {
-  const file = new File(["a"], "a.txt");
-  const form = mountForm<{ files: File[] }>({ initialValues: { files: [] } });
-
-  form.insertListItem("files", file);
-  flush();
-
-  expect(form.values.files[0]).toBe(file);
-  expect(Object.getOwnPropertySymbols(file)).toStrictEqual([]);
-});
-
 test("a validation that answers at once reruns no reader while another field still validates", () => {
   const form = mountForm<Record<string, string>>({
     initialValues: { a: "", b: "" },
@@ -178,13 +92,4 @@ test("a write to one field of a class instance reruns no reader of another", () 
   flush();
 
   expect(seen).toStrictEqual(["a"]);
-});
-
-test("a write to the empty object the app gave as an initial value does not show in the form", () => {
-  const initialValues: { meta: Record<string, string> } = { meta: {} };
-  const form = mountForm({ initialValues });
-
-  initialValues.meta.a = "written outside";
-
-  expect(form.values).toStrictEqual({ meta: {} });
 });

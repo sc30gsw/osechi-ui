@@ -6,7 +6,7 @@ export function isNotEmptyHTML(error?: FormError): (value: unknown) => FormError
   return (value) =>
     typeof value === "string" &&
     value
-      .replace(/&(?:nbsp|NonBreakingSpace|#0*160|#[xX]0*[aA]0);/g, "")
+      .replace(/&(?:nbsp|NonBreakingSpace|#0*160|#[xX]0*[aA]0);/g, " ")
       .replace(/<\/?[^>]+(>|$)/g, "")
       .trim().length > 0
       ? null

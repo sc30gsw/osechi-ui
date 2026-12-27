@@ -343,10 +343,9 @@ describe("onSubmit", () => {
   });
 
   test("a submit ends without a handler when the validate() it waits for rejects, and the caller gets the error", async () => {
-    const outcomes = [
-      new Promise<{ a: string | null }>(() => undefined),
-      Promise.reject(new Error("rejected")),
-    ];
+    const own = Promise.withResolvers<{ a: string | null }>();
+    const outcomes = [own.promise, Promise.reject(new Error("rejected"))];
+    const surfaced = rejections();
     const form = mountForm({
       initialValues: { a: "" },
       validate: (): Promise<{ a: string | null }> => at(outcomes, 0),
@@ -358,7 +357,10 @@ describe("onSubmit", () => {
     await expect(form.validate()).rejects.toThrow("rejected");
     flush();
     expect(form.submitting).toBe(false);
+    own.reject(new Error("late"));
+    await nextTask();
     expect(handler).not.toHaveBeenCalled();
+    expect(surfaced).toStrictEqual([]);
   });
 
   test.each([
@@ -1112,6 +1114,30 @@ describe("the resumed submit", () => {
 
     expect(handleSubmit).toHaveBeenCalledTimes(1);
     expect(submits.map((submit) => submit.prevented)).toStrictEqual([true, true]);
+  });
+
+  test("comes once, from the newer one, when the handler of a submit presses another button", async () => {
+    const submits = submissions();
+    const form = asynchronousForm();
+    const host = renderView(() => (
+      <form>
+        <button type="submit" onClick={form.onSubmit(() => other()?.click())}>
+          Send
+        </button>
+        <button type="submit" onClick={form.onSubmit(() => undefined)}>
+          Other
+        </button>
+      </form>
+    ));
+    const other = () => host.querySelectorAll("button")[1];
+
+    buttonIn(host).click();
+    await vi.waitFor(() => {
+      expect(submits.length).toBeGreaterThan(0);
+    });
+    await nextTask();
+
+    expect(submits.map((submit) => submit.submitter)).toStrictEqual([other()]);
   });
 
   test("that the browser's constraints block leaves the next submit to onSubmit", async () => {

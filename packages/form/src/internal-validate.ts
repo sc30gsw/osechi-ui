@@ -26,7 +26,7 @@ type AnyRule = Rule<unknown, unknown>;
 
 type Validation = { values: unknown; resolve: ResolveValidationError; signal: AbortSignal };
 
-export const unreadableError = "Unknown error";
+const unreadableError = "Unknown error";
 
 function isAnError(value: unknown): boolean {
   return Error.isError(value) || Error.prototype.isPrototypeOf(Object(value));

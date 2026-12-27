@@ -142,6 +142,22 @@ describe("a <For> over a list that holds one item twice", () => {
     expect(view.marks).toHaveLength(2);
   });
 
+  test("keeps both rows when the first of them changes", () => {
+    const empty = { name: "" };
+    const form = mountForm({ initialValues: { items: [empty, empty] } });
+    const view = renderRows(form);
+    view.marks[0]?.("-first");
+    view.marks[1]?.("-second");
+    flush();
+    const rows = view.elements();
+
+    form.setFieldValue("items.0.name", "x");
+    flush();
+
+    expect(view.rows()).toStrictEqual(["x-first", "-second"]);
+    expect(view.elements()).toStrictEqual(rows);
+  });
+
   test("keeps both rows when setValues holds an item and its edited copy", () => {
     const form = mountForm({ initialValues: { items: [{ name: "a" }], other: "" } });
     const [original] = form.getValues().items;

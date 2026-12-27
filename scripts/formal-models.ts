@@ -13,6 +13,7 @@ export const formalModels = {
   modal: "formal/modal/Modal.tla",
   modalsManager: "formal/modals-manager/ModalsManager.tla",
   modalStack: "formal/modal-stack/ModalStack.tla",
+  heldText: "formal/held-text/HeldText.tla",
   nativeSelect: "formal/native-select/NativeSelect.tla",
   pinInput: "formal/pin-input/PinInput.tla",
   popover: "formal/popover/Popover.tla",

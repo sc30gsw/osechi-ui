@@ -516,15 +516,58 @@ export const listSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "List.spacing.nested",
-      says: "a list inside another takes the outer one's spacing, and its own over it",
+      says: "a list inside another takes the outer one's spacing, above its first item as well, and its own over it",
       about: "prop spacing",
       fixture: nestedIn({ spacing: 10 }),
-      assert: ({ all, update }) => {
+      assert: (rendered) => {
+        const { all, root, update } = rendered;
+        const lists = () => marginsOf([root, innerList(rendered)]);
         expect(marginsOf(all(item)), "outer").toEqual(["0px", "0px", "10px", "10px"]);
+        expect(lists(), "the lists").toEqual(["0px", "10px"]);
         update({ spacing: 4 }, 2);
         expect(marginsOf(all(item)), "own").toEqual(["0px", "0px", "4px", "10px"]);
+        expect(lists(), "the lists, own").toEqual(["0px", "4px"]);
+        update({ spacing: undefined }, 2);
+        update({ spacing: undefined });
+        expect(lists(), "the lists, none").toEqual(["0px", "0px"]);
       },
       status: "holds",
+      decision: "Q586",
+    },
+    {
+      id: "List.spacing.in-another-item",
+      says: "a list in an item of a list that is not a List has no space above it",
+      about: "prop spacing",
+      fixture: unbuilt("Box", { component: "ul" }, [
+        unbuilt("Box", { component: "li" }, [listOf({ spacing: 10 }, [itemOf(), itemOf()])]),
+      ]),
+      assert: ({ root }) => {
+        const inner = root.querySelector("li > ul");
+        if (inner === null) throw new Error("the list is missing");
+        expect(marginsOf([inner, ...inner.children])).toEqual(["0px", "0px", "10px"]);
+      },
+      status: "holds",
+      decision: "Q586",
+    },
+    {
+      id: "List.spacing.in-a-portal",
+      says: "a list that an item renders elsewhere on the page has no space above it",
+      about: "prop spacing",
+      fixture: listOf({ spacing: 10 }, [
+        itemOf({}, [
+          unbuilt("Affix", { portalProps: { reuseTargetNode: false } }, [
+            listOf({ spacing: 4 }, [itemOf(), itemOf()]),
+          ]),
+        ]),
+      ]),
+      assert: ({ root }) => {
+        const elsewhere = [...document.querySelectorAll("ul")].filter(
+          (list) => !root.contains(list),
+        );
+        expect(marginsOf(elsewhere), "the list elsewhere").toEqual(["0px"]);
+      },
+      status: "holds",
+      decision: "Q586",
     },
     {
       id: "List.size.scale",

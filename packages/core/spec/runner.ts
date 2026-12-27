@@ -20,7 +20,7 @@ import {
   Show,
   untrack,
 } from "solid-js";
-import { describe, test } from "vite-plus/test";
+import { describe, test, vi } from "vite-plus/test";
 import { commands, page, userEvent } from "vite-plus/test/browser";
 import type * as PanelMotion from "#/src/panel-motion.ts";
 import type * as StableClass from "#/src/stable-class.ts";
@@ -649,7 +649,8 @@ export async function checkLook(scope: Scope, entry: LookEntry): Promise<void> {
   const want = expected(entry.property, entry.value);
   await held(describeLook(entry), entry.status, async () => {
     const rendered = mount(scope, entry.fixture, entry.scheme ?? "light", "look");
-    const target = entry.at === undefined ? rendered.root : rendered.at(entry.at);
+    const { at } = entry;
+    const target = at === undefined ? rendered.root : await vi.waitFor(() => rendered.at(at));
     requireAttribute(rendered.root, entry.requires);
     await enter(scope, entry.state ?? "rest", target);
     await transitionsSettled(target);

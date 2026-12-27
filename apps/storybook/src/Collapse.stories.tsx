@@ -1,4 +1,5 @@
 import { Button, Collapse } from "@osechi/core";
+import { createDisclosure } from "@osechi/primitives";
 import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
@@ -148,14 +149,20 @@ export const EveryKeepMountedMode: Story = {
 export const OneInsideAnother: Story = {
   args: { expanded: false, transitionDuration: 50 },
   render: (args) => {
-    const [outer, setOuter] = createSignal(false);
-    const [inner, setInner] = createSignal(false);
+    const [outer, { toggle: toggleOuter }] = createDisclosure();
+    const [inner, { toggle: toggleInner }] = createDisclosure();
     return (
       <>
-        <Button onClick={() => setOuter((shown) => !shown)}>Order details</Button>
+        <Button aria-expanded={outer() ? "true" : "false"} onClick={toggleOuter}>
+          Order details
+        </Button>
         <Collapse {...args} expanded={outer()} data-testid="outer">
           <p>Two boxes, sent on Monday</p>
-          <Button variant="outline" onClick={() => setInner((shown) => !shown)}>
+          <Button
+            variant="outline"
+            aria-expanded={inner() ? "true" : "false"}
+            onClick={toggleInner}
+          >
             Ship to
           </Button>
           <Collapse {...args} expanded={inner()}>
@@ -172,7 +179,7 @@ export const OneInsideAnother: Story = {
     await press("Order details");
     await waitFor(() => expect(canvas.getByText("Two boxes, sent on Monday")).toBeVisible());
     await expect(address).not.toBeVisible();
-    await waitFor(() => expect(outer.style.height).toBe(""));
+    await waitFor(() => expect(outer.getAnimations({ subtree: true })).toEqual([]));
     const before = outer.offsetHeight;
     await press("Ship to");
     await waitFor(() => expect(address).toBeVisible());

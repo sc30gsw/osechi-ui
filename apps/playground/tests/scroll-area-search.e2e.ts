@@ -49,5 +49,10 @@ describe("a searched ScrollArea in a freshly hydrated page", () => {
     await page.keyboard.press("Enter");
     await expect.poll(() => chosen.textContent()).toBe("Potatoes");
     await caption(browser, component, "After Enter: Potatoes is chosen.");
+    await section.getByRole("option", { name: "Tomatoes", exact: true }).click();
+    await expect.poll(() => chosen.textContent()).toBe("Tomatoes");
+    await page.keyboard.press("ArrowUp");
+    await expect.poll(() => active.textContent()).toBe("Potatoes");
+    await caption(browser, component, "After a click on Tomatoes, the up arrow still moves.");
   });
 });

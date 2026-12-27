@@ -2,7 +2,7 @@ import { Button, type ButtonProps, createTheme, Group, OsechiProvider } from "@o
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, spyOn, userEvent } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
-import { eachVariantNamed, plainVariants } from "#/variant-plays.tsx";
+import { eachVariantNamed, plainVariants, ownLookAndSizePlay } from "#/variant-plays.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -212,31 +212,21 @@ const ownLooks = createTheme({
 
 export const OwnLookAndSizeFromTheTheme: Story = {
   render: (args) => (
-    <OsechiProvider theme={ownLooks} withCssVariables={false}>
-      <Group>
+    <OsechiProvider
+      theme={ownLooks}
+      withCssVariables={false}
+      getRootElement={() => document.getElementById("own-looks") ?? undefined}
+    >
+      <Group id="own-looks">
         <Button {...args}>Keep</Button>
         <Button {...args} mod="danger">
           Delete
         </Button>
         <Button {...args} size="xxl">
-          Pay
+          Large
         </Button>
       </Group>
     </OsechiProvider>
   ),
-  play: async ({ canvas }) => {
-    const looksOf = (name: string) => {
-      const { backgroundColor, color, height } = getComputedStyle(
-        canvas.getByRole("button", { name }),
-      );
-      return { backgroundColor, color, height };
-    };
-    const kept = looksOf("Keep");
-    await expect(looksOf("Delete")).toEqual({
-      backgroundColor: "rgb(140, 30, 30)",
-      color: "rgb(255, 240, 240)",
-      height: kept.height,
-    });
-    await expect(looksOf("Pay")).toEqual({ ...kept, height: "64px" });
-  },
+  play: ownLookAndSizePlay,
 };

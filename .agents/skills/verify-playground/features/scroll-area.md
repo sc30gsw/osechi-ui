@@ -21,7 +21,7 @@ Preconditions:
 
 - **Scrolling.** `apps/playground/tests/scroll-area.e2e.ts` drives "the wheel, the thumb, the track and the keyboard scroll it, and it tells which edge it reached".
 - **Each switch, before and after.** The same file drives "each setting changes the scrollbars, the room for them and the edges".
-- **Fade, ends and place.** The same file drives "the fade and the ends of the list have settings, and a list opens again where it was".
+- **Fade, ends and place.** The same file drives "the depth of the fade and what happens at an end of the list have settings" and "a list opens again where it was".
 - **Growing.** The same file drives "the autosize area grows with its messages up to its maximum, then scrolls and says so".
 
 ## Gotchas

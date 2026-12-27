@@ -9,7 +9,7 @@ A theme gives `Button` and `IconButton` a danger look and an `xxl` size through 
 
 ## How to get to it (user POV)
 
-- Open the playground root page `/` and scroll to the `Looks and sizes of the app's own` section below the theme sections.
+- Open the playground root page `/` and scroll to the `Looks and sizes of the app's own` section below `Theme defaults`.
 
 ## Driving it with the playground's tests
 

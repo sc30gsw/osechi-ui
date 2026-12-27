@@ -120,6 +120,7 @@ export const SearchedWithTheKeyboard: Story = {
                 role="option"
                 id={optionId(index())}
                 aria-selected={index() === active() ? "true" : "false"}
+                onMouseDown={(event) => event.preventDefault()}
                 bg={index() === active() ? "surface-tertiary" : undefined}
               >
                 {release}

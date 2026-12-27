@@ -41,11 +41,6 @@ export function ScrollAreaSearchSection() {
     setActive(index);
     viewport?.querySelectorAll("[role=option]")[index]?.scrollIntoView({ block: "nearest" });
   };
-  const steps: Readonly<Record<string, () => void>> = {
-    ArrowDown: () => moveTo(active() + 1),
-    ArrowUp: () => moveTo(active() - 1),
-    Enter: () => setChosen((before) => found()[active()] ?? before),
-  };
   return (
     <section id="scroll-area-search" aria-label="ScrollArea search">
       <h2>Search a ScrollArea with the keyboard</h2>
@@ -62,10 +57,11 @@ export function ScrollAreaSearchSection() {
           setActive(-1);
         }}
         onKeyDown={(event) => {
-          const step = steps[event.key];
+          if (event.key === "Enter") setChosen((before) => found()[active()] ?? before);
+          const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
           if (step === undefined) return;
           event.preventDefault();
-          step();
+          moveTo(active() + step);
         }}
       />
       <ScrollArea.Autosize
@@ -87,7 +83,11 @@ export function ScrollAreaSearchSection() {
               px="md"
               py={5}
               bg={index() === active() ? "surface-tertiary" : undefined}
-              onClick={() => setChosen(name)}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                setActive(index());
+                setChosen(name);
+              }}
             >
               {name}
             </Box>

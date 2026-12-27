@@ -64,7 +64,7 @@ export const ACounter: Story = {
           One fewer
         </Button>
         <ButtonGroupSection variant="default" miw={80}>
-          <output>{guests()}</output>
+          <output aria-label="Number of guests">{guests()}</output>
         </ButtonGroupSection>
         <Button variant="default" onClick={increment}>
           One more

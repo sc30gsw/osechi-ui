@@ -155,31 +155,39 @@ describe("ScrollArea in a freshly hydrated page", () => {
     expect(await height()).toBeLessThan(140);
   });
 
-  test("the fade and the ends of the list have settings, and a list opens again where it was", async ({
+  test("the depth of the fade and what happens at an end of the list have settings", async ({
     browser,
     hydrated,
   }) => {
     await focusOn(browser, "scroll-area", component);
     const section = inSection(playwrightPage(hydrated), "scroll-area");
     const viewport = section.getByRole("region", { name: "Releases", exact: true });
-    const position = section.getByTestId("scroll-area-position");
     const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
-    const style = (name: "maskImage" | "overscrollBehaviorY") =>
-      viewport.evaluate((element, read) => getComputedStyle(element)[read], name);
-    const scrollTop = () => viewport.evaluate((element) => Math.round(element.scrollTop));
+    const mask = () => viewport.evaluate((element) => getComputedStyle(element).maskImage);
 
     await press("Fade the edges");
     await caption(browser, component, "Fade further in: before (off). A narrow edge fades.");
-    const narrow = await style("maskImage");
+    const narrow = await mask();
     await press("Fade further in");
     await caption(browser, component, "Fade further in: after (on). 80 px of the edge fade.");
-    expect(await style("maskImage")).not.toBe(narrow);
+    expect(await mask()).not.toBe(narrow);
 
+    const atTheEnds = () =>
+      viewport.evaluate((element) => getComputedStyle(element).overscrollBehaviorY);
     await caption(browser, component, "Keep the page still at the ends: before (off).");
-    expect(await style("overscrollBehaviorY")).toBe("auto");
+    expect(await atTheEnds()).toBe("auto");
     await press("Keep the page still at the ends");
     await caption(browser, component, "Keep the page still at the ends: after (on).");
-    expect(await style("overscrollBehaviorY")).toBe("contain");
+    expect(await atTheEnds()).toBe("contain");
+  });
+
+  test("a list opens again where it was", async ({ browser, hydrated }) => {
+    await focusOn(browser, "scroll-area", component);
+    const section = inSection(playwrightPage(hydrated), "scroll-area");
+    const viewport = section.getByRole("region", { name: "Releases", exact: true });
+    const position = section.getByTestId("scroll-area-position");
+    const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
+    const scrollTop = () => viewport.evaluate((element) => Math.round(element.scrollTop));
 
     await press("Go to the first release");
     await expect.poll(() => section.getByTestId("scroll-area-edge").textContent()).toBe("bottom");

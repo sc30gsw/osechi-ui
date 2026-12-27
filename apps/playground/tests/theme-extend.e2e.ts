@@ -38,11 +38,11 @@ describe("looks and sizes the app adds through its theme, in a freshly hydrated 
       await caption(browser, component, `${both}: the red look and the xxl size, 64 px high.`);
       expect(await lookOf(both)).toEqual({ background: own.background, height: 64 });
     }
-    const resting = await lookOf("Cancel the order");
-    await button("Cancel the order").hover();
-    await expect
-      .poll(async () => (await lookOf("Cancel the order")).background)
-      .not.toBe(resting.background);
-    await caption(browser, component, "Pointer over Cancel the order: its own hover colour.");
+    for (const name of ["Cancel the order", "Remove the item"]) {
+      const resting = await lookOf(name);
+      await button(name).hover();
+      await expect.poll(async () => (await lookOf(name)).background).not.toBe(resting.background);
+      await caption(browser, component, `Pointer over ${name}: its own hover colour.`);
+    }
   });
 });

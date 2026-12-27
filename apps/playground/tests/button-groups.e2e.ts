@@ -30,6 +30,9 @@ describe("Button groups in a freshly hydrated page", () => {
     for (let presses = 0; presses < 4; presses += 1) await press("Fewer");
     await expect.poll(() => guests.textContent()).toBe("0");
     await caption(browser, component, "After four presses on Fewer: 0 guests, not −1.");
+    for (let presses = 0; presses < 9; presses += 1) await press("More");
+    await expect.poll(() => guests.textContent()).toBe("8");
+    await caption(browser, component, "After nine presses on More: 8 guests, not 9.");
   });
 
   test("each setting changes both groups", async ({ browser, hydrated }) => {

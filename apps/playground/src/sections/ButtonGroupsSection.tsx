@@ -13,30 +13,23 @@ export function ButtonGroupsSection() {
   const [nights, nightCounter] = createCounter(3, { min: 1, max: 14 });
   const orientation = () => (has("Upright") ? "vertical" : "horizontal");
   const borderWidth = () => (has("Thick borders") ? 4 : undefined);
-  const radius = () => (has("Square corners") ? 0 : undefined);
-  const size = () => (has("Large") ? "xl" : undefined);
+  const look = () => ({
+    variant: "default" as const,
+    size: has("Large") ? ("xl" as const) : undefined,
+    radius: has("Square corners") ? 0 : undefined,
+  });
   return (
     <section id="button-groups" aria-label="Button groups">
       <h2>Button groups</h2>
       <Group mb="md" gap="xl" align="flex-start">
         <Button.Group aria-label="Guests" orientation={orientation()} borderWidth={borderWidth()}>
-          <Button
-            variant="default"
-            size={size()}
-            radius={radius()}
-            onClick={guestCounter.decrement}
-          >
+          <Button {...look()} onClick={guestCounter.decrement}>
             Fewer
           </Button>
-          <Button.GroupSection variant="default" size={size()} radius={radius()} miw={80}>
+          <Button.GroupSection {...look()} miw={80}>
             <output aria-label="Number of guests">{guests()}</output>
           </Button.GroupSection>
-          <Button
-            variant="default"
-            size={size()}
-            radius={radius()}
-            onClick={guestCounter.increment}
-          >
+          <Button {...look()} onClick={guestCounter.increment}>
             More
           </Button>
         </Button.Group>
@@ -45,31 +38,17 @@ export function ButtonGroupsSection() {
           orientation={orientation()}
           borderWidth={borderWidth()}
         >
-          <IconButton
-            variant="default"
-            aria-label="One night fewer"
-            size={size()}
-            radius={radius()}
-            onClick={nightCounter.decrement}
-          >
+          <IconButton {...look()} aria-label="One night fewer" onClick={nightCounter.decrement}>
             −
           </IconButton>
           <IconButton.GroupSection
-            variant="default"
-            size={size()}
-            radius={radius()}
+            {...look()}
             miw={has("Upright") ? undefined : 60}
             px={has("Upright") ? 0 : undefined}
           >
             <output aria-label="Number of nights">{nights()}</output>
           </IconButton.GroupSection>
-          <IconButton
-            variant="default"
-            aria-label="One night more"
-            size={size()}
-            radius={radius()}
-            onClick={nightCounter.increment}
-          >
+          <IconButton {...look()} aria-label="One night more" onClick={nightCounter.increment}>
             +
           </IconButton>
         </IconButton.Group>

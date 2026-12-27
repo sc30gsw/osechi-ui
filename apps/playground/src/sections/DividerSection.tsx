@@ -5,7 +5,6 @@ import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
 const toggles = [
   "Label",
-  "Label as a link",
   "Label on the left",
   "Label on the right",
   "Dashed",
@@ -27,14 +26,7 @@ export function DividerSection() {
         <Divider
           ref={refOf("Divider")}
           data-testid="divider-live"
-          role={has("Label as a link") ? "presentation" : undefined}
-          label={
-            has("Label as a link") ? (
-              <Link href="#divider">Other ways to sign in</Link>
-            ) : has("Label") ? (
-              "Or continue with"
-            ) : undefined
-          }
+          label={has("Label") ? "Or continue with" : undefined}
           labelPosition={
             has("Label on the left") ? "left" : has("Label on the right") ? "right" : undefined
           }
@@ -45,6 +37,13 @@ export function DividerSection() {
         />
         <Box p="sm">Sign in with a passkey</Box>
       </Box>
+      <Divider
+        data-testid="divider-with-link"
+        role="presentation"
+        maw={480}
+        mb="md"
+        label={<Link href="#divider">Other ways to sign in</Link>}
+      />
       <ToggleButtons names={toggles} has={has} flip={flip} />
     </section>
   );

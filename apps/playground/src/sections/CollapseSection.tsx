@@ -1,4 +1,5 @@
 import { Box, Button, Collapse, Group } from "@osechi/core";
+import { createDisclosure } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
 import { createSignal } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
@@ -17,14 +18,10 @@ function Disclosure(props: {
   readonly has: (motion: Motion) => boolean;
   readonly children: JSX.Element;
 }) {
-  const [expanded, setExpanded] = createSignal(false);
+  const [expanded, { toggle }] = createDisclosure();
   return (
     <>
-      <Button
-        variant="outline"
-        aria-expanded={expanded() ? "true" : "false"}
-        onClick={() => setExpanded((shown) => !shown)}
-      >
+      <Button variant="outline" aria-expanded={expanded() ? "true" : "false"} onClick={toggle}>
         {props.label}
       </Button>
       <Collapse

@@ -7,6 +7,7 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { openHydrated, test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { settled } from "#/tests/support/settled.ts";
 import { computed } from "#/tests/support/playground.ts";
 
 const test = base.extend(showsOnly("../src/sections/CollapseSection.tsx"));
@@ -167,27 +168,21 @@ describe("the Collapse section in a freshly hydrated page", () => {
     const page = playwrightPage(hydrated);
     await focusOn(hydrated, sectionId, collapseSection);
     const section = inSection(page, sectionId);
-    const press = (name: string) =>
-      section
-        .getByRole("button", { name, exact: true })
-        .and(section.locator("[aria-expanded]"))
-        .click();
+    const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
     const outer = section.locator(`[role=group][aria-label="${collapseNames.outer}"]`);
     const inner = section.locator(`[role=group][aria-label="${collapseNames.inner}"]`);
-    const settled = (root: Locator) =>
-      expect.poll(() => root.evaluate((node) => (node as HTMLElement).style.height)).toBe("");
 
     await caption(hydrated, collapseSection, "Before: Order details is closed.");
     expect(await outer.isVisible()).toBe(false);
     await press(collapseNames.outer);
     await expect.poll(() => outer.isVisible()).toBe(true);
-    await settled(outer);
+    await settled(page);
     expect(await inner.isVisible()).toBe(false);
     const closed = await sizeOf(outer, "height");
     await caption(hydrated, collapseSection, "Before: the one inside it is closed.");
     await press(collapseNames.inner);
     await expect.poll(() => inner.isVisible()).toBe(true);
-    await settled(inner);
+    await settled(page);
     expect(await sizeOf(outer, "height")).toBeGreaterThan(closed);
     await caption(
       hydrated,

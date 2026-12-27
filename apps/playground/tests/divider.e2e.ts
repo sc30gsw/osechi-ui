@@ -132,24 +132,20 @@ describe("Divider in a freshly hydrated page", () => {
     expect(await divider.getAttribute("aria-orientation")).toBe("vertical");
   });
 
-  test("a link on the line takes the focus, and the line is then no separator", async ({
+  test("a link on the line takes the focus, and its line is no separator", async ({
     browser,
     hydrated,
   }) => {
     await focusOn(browser, "divider", "Divider");
     const page = playwrightPage(hydrated);
-    const section = inSection(page, "divider");
-    const live = section.getByTestId("divider-live");
-    const link = live.getByRole("link", { name: "Other ways to sign in", exact: true });
+    const line = inSection(page, "divider").getByTestId("divider-with-link");
+    const link = line.getByRole("link", { name: "Other ways to sign in", exact: true });
 
-    await caption(browser, "Divider", "Label as a link: before (off). The line has no text.");
-    expect(await live.getAttribute("role")).toBe("separator");
-    expect(await link.count()).toBe(0);
-    await section.getByRole("button", { name: "Label as a link", exact: true }).click();
+    expect(await line.getAttribute("role")).toBe("presentation");
+    await caption(browser, "Divider", "A link on the line: before it is followed.");
     await link.focus();
-    await caption(browser, "Divider", "Label as a link: after (on). The link has the focus.");
-    expect(await live.getAttribute("role")).toBe("presentation");
     await page.keyboard.press("Enter");
     await expect.poll(() => page.evaluate(() => location.hash)).toBe("#divider");
+    await caption(browser, "Divider", "A link on the line: after Enter, the address names it.");
   });
 });

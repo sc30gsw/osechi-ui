@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { git, gitRun, sharedGitFolder } from "#/scripts/git.ts";
 import { mainRef } from "#/scripts/pull-request-check/base.ts";
-import { type ReviewName, reviewLines } from "#/scripts/pull-request-text.ts";
+import { type RecordedReview, type ReviewName, reviewLines } from "#/scripts/pull-request-text.ts";
 
 type JudgedFindings = {
   readonly fixed: number;
@@ -48,16 +48,20 @@ export function recordReview(cwd: string, passed: PassedReview): string {
   return line;
 }
 
-export function recordedReviewLines(cwd: string): string[] {
+export function recordedReviews(cwd: string): RecordedReview[] {
   const shared = sharedGitFolder(cwd);
   const own = git(["rev-list", "--first-parent", "HEAD", `^${mainRef}`], { cwd });
   const commits = own.split("\n").filter(Boolean);
   return reviewNames.flatMap((review) => {
-    const place = commits
-      .map((commit) => placeOf(shared, commit, review))
-      .find((each) => existsSync(each));
-    return place === undefined ? [] : [readFileSync(place, "utf8")];
+    const commit = commits.find((each) => existsSync(placeOf(shared, each, review)));
+    return commit === undefined
+      ? []
+      : [{ review, commit, line: readFileSync(placeOf(shared, commit, review), "utf8") }];
   });
+}
+
+export function recordedReviewLines(cwd: string): string[] {
+  return recordedReviews(cwd).map(({ line }) => line);
 }
 
 export function handWrittenReviewProblems(file: string, prose: readonly string[]): string[] {

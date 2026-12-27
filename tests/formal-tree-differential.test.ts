@@ -109,10 +109,10 @@ test(
 );
 
 test(
-  "TLC passes TreeDrag and reaches 120 states: which of three nodes is dragged, by itself or by its handle, and which place it would be dropped at",
+  "TLC passes TreeDrag and reaches 90 states: which of three nodes is dragged, by itself or by its handle, and which place it would be dropped at",
   { tags: ["rule:restated-model-tree-tied"] },
   async () => {
-    expect((await graphOf(treeDrag)).states.size).toBe(120);
+    expect((await graphOf(treeDrag)).states.size).toBe(90);
   },
 );
 

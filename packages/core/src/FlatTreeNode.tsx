@@ -14,7 +14,12 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
-import type { FlattenedTreeNodeData, FlatTreeLineState, TreeNodeData } from "#/src/tree-data.ts";
+import {
+  type FlattenedTreeNodeData,
+  type FlatTreeLineState,
+  rowOf,
+  type TreeNodeData,
+} from "#/src/tree-data.ts";
 import {
   pressTreeItem,
   pressTreeKey,
@@ -23,8 +28,7 @@ import {
   type TreeItemEvent,
 } from "#/src/tree-item.ts";
 import { treeLines } from "#/src/tree-lines.stylex.ts";
-import type { TreeRow } from "#/src/tree-key-states.ts";
-import type { RenderTreeNode, RenderTreeNodePayload } from "#/src/tree-node-payload.ts";
+import { type RenderTreeNode, treeNodePayload } from "#/src/tree-node-payload.ts";
 import type { TreeStore } from "#/src/tree-store.ts";
 
 const nestedInLines = ':is([data-with-lines] *):not([data-level="1"])';
@@ -131,18 +135,6 @@ const defaults = defaultsOf<FlatTreeNodeProps>("FlatTreeNode")({
   expandOnSpace: true,
 });
 
-const rowOf = ({
-  node,
-  level,
-  hasChildren,
-  expanded,
-}: Omit<FlattenedTreeNodeData, "linesPath" | "parent">): TreeRow => ({
-  value: node.value,
-  level,
-  hasChildren,
-  expanded,
-});
-
 /**
  * One row of a tree whose rows are rendered as a list, such as a virtualized one. Render one for
  * each row of `flattenTreeData`, in an element with `role="tree"` and `data-tree-root`.
@@ -150,7 +142,7 @@ const rowOf = ({
  * ```tsx
  * const tree = createTree();
  * createEffect(data, (nodes) => tree.initialize(nodes));
- * const rows = () => flattenTreeData(data(), tree.expandedState());
+ * const rows = createMemo(() => flattenTreeData(data(), tree.expandedState()));
  *
  * <div role="tree" data-tree-root aria-label="Files">
  *   <For each={rows()} keyed={(row) => row.node.value}>
@@ -166,7 +158,7 @@ export function FlatTreeNode(rawProps: FlatTreeNodeProps) {
   const value = () => props.node.value;
   const selected = createMemo(() => props.store.selectedState().includes(value()));
   const isLoading = () => props.store.isNodeLoading(value());
-  const place = () => placeInSet(props.flatData, value());
+  const place = createMemo(() => placeInSet(props.flatData, value()));
   const item = (): TreeItem =>
     untrack(() => ({
       value: value(),
@@ -225,37 +217,15 @@ export function FlatTreeNode(rawProps: FlatTreeNodeProps) {
       },
     },
   );
-  const payload: RenderTreeNodePayload = {
-    get level() {
-      return props.level;
-    },
-    get expanded() {
-      return props.expanded;
-    },
-    get hasChildren() {
-      return props.hasChildren;
-    },
-    get selected() {
-      return selected();
-    },
-    get isRoot() {
-      return props.level === 1;
-    },
-    get isLoading() {
-      return isLoading();
-    },
-    get loadError() {
-      return props.store.getNodeLoadError(value());
-    },
-    get node() {
-      return props.node;
-    },
-    get store() {
-      return props.store;
-    },
+  const payload = treeNodePayload({
+    node: () => props.node,
+    level: () => props.level,
+    store: () => props.store,
+    expanded: () => props.expanded,
+    hasChildren: () => props.hasChildren,
+    selected,
     elementProps,
-    dragHandleProps: undefined,
-  };
+  });
   const onKeyDown = (event: TreeItemEvent<KeyboardEvent>) => {
     callHandler(props.onKeyDown, event);
     if (event.defaultPrevented) return;
@@ -286,7 +256,7 @@ export function FlatTreeNode(rawProps: FlatTreeNodeProps) {
       onKeyDown={onKeyDown}
       onFocusIn={(event) => {
         callHandler(props.onFocusIn, event);
-        if (event.target === event.currentTarget) member?.focused();
+        member?.focused();
       }}
     >
       <For each={props.linesPath}>
@@ -302,8 +272,12 @@ export function FlatTreeNode(rawProps: FlatTreeNodeProps) {
           </Show>
         )}
       </For>
-      <Show when={props.renderNode} fallback={<div {...elementProps}>{props.node.label}</div>}>
-        {(render) => untrack(render)(payload)}
+      <Show
+        keyed
+        when={props.renderNode}
+        fallback={<div {...elementProps}>{props.node.label}</div>}
+      >
+        {(render) => render(payload)}
       </Show>
     </div>
   );

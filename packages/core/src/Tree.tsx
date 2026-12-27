@@ -7,7 +7,6 @@ import { createTreeDrag } from "#/src/create-tree-drag.ts";
 import { createTreeMove } from "#/src/create-tree-move.ts";
 import { createBehaviour, tree } from "#/src/headless.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
-import { createKept } from "#/src/kept-value.ts";
 import {
   createParts,
   defaultsOf,
@@ -26,6 +25,8 @@ import {
   isBranch,
   isExpandedIn,
   loadedChildrenOf,
+  rowOf,
+  textOf,
   type TreeDragDropPayload,
   type TreeNodeData,
 } from "#/src/tree-data.ts";
@@ -167,7 +168,7 @@ export type TreeProps = ElementProps<
     checkOnSpace?: boolean;
     /** A press on a node, or Enter, selects it. */
     selectOnClick?: boolean;
-    /** With `multiple` on the store, a press with Shift, and Shift with ArrowUp or ArrowDown, select every node from the one selected last. */
+    /** With `multiple` on the store, a press with Shift, and Shift with ArrowUp or ArrowDown, select every node from the one last selected by itself. */
     allowRangeSelection?: boolean;
     /** A press outside the tree clears the selection. */
     clearSelectionOnOutsideClick?: boolean;
@@ -177,7 +178,7 @@ export type TreeProps = ElementProps<
     keepMounted?: boolean;
     /** Called when a node is dropped. Giving it lets nodes be dragged, and moved by the keyboard: Control or Command with an arrow key picks a node up, the arrow keys move it, Enter drops it and Escape cancels. The data is yours to change, for example with `moveTreeNode`. */
     onDragDrop?: (payload: TreeDragDropPayload) => void;
-    /** Whether a node may be dropped at a place. A place it refuses is not marked. */
+    /** Whether a node may be dropped at a place. A place it refuses is not marked, except the one where a move by the keyboard began. */
     allowDrop?: TreeAllowDrop;
     /** Lets a drag start only from the element that `renderNode` gives `dragHandleProps`. */
     withDragHandle?: boolean;
@@ -199,7 +200,7 @@ type Item = { value: string; label: string; children?: Item[] };
 function itemsOf(data: readonly TreeNodeData[]): Item[] {
   return data.map((node) => ({
     value: node.value,
-    label: typeof node.label === "string" ? node.label : node.value,
+    label: textOf(node),
     ...(isBranch(node) ? { children: itemsOf(loadedChildrenOf(node)) } : {}),
   }));
 }
@@ -213,17 +214,10 @@ export function Tree(rawProps: TreeProps) {
   const store = untrack(() => props.store) ?? ownStore;
   const instructionsId = createUniqueId();
   const elements = new Map<string, HTMLElement>();
-  const refocus = createKept<string | null>(null);
+  let refocus: string | undefined;
 
   const rows = (): TreeRow[] =>
-    untrack(() =>
-      flattenTreeData(props.data, store.getExpandedState()).map(({ node, ...row }) => ({
-        value: node.value,
-        level: row.level,
-        hasChildren: row.hasChildren,
-        expanded: row.expanded,
-      })),
-    );
+    untrack(() => flattenTreeData(props.data, store.getExpandedState()).map(rowOf));
   const allows = (payload: TreeDragDropPayload) =>
     untrack(() => props.allowDrop)?.(payload) !== false;
   const drops = (payload: TreeDragDropPayload) => untrack(() => props.onDragDrop)?.(payload);
@@ -236,12 +230,17 @@ export function Tree(rawProps: TreeProps) {
     allows,
     onDrop: drops,
   });
-  const labels = () => ({ ...defaultTreeLabels, ...props.labels });
+  const labels = () => ({
+    ...defaultTreeLabels,
+    ...Object.fromEntries(
+      Object.entries(props.labels ?? {}).filter(([, label]) => label !== undefined),
+    ),
+  });
   const move = createTreeMove({
     rows,
     allows,
     onDrop: (payload) => {
-      refocus.keep(payload.draggedNode);
+      refocus = payload.draggedNode;
       if (payload.position === "inside") store.expand(payload.targetNode);
       drops(payload);
     },
@@ -373,7 +372,6 @@ export function Tree(rawProps: TreeProps) {
   const parted: TreeParts = {
     store,
     settings: () => props,
-    renderNode: () => props.renderNode,
     itemProps: (given, state, element) =>
       part(
         "node",
@@ -436,19 +434,19 @@ export function Tree(rawProps: TreeProps) {
 
   createEffect(
     () => ({ data: props.data, shape: shapeOf(props.data) }),
-    ({ data }) => store.initialize(data),
+    ({ data }) => {
+      store.initialize(data);
+      if (refocus === undefined) return;
+      const moved = elements.get(refocus);
+      const { activeElement, body } = document;
+      if (activeElement === moved) return;
+      refocus = undefined;
+      if (activeElement === null || activeElement === body) moved?.focus();
+    },
   );
   createEffect(
     () => ({ data: props.data, state: store.expandedState() }),
     () => store.applyPendingScroll(),
-  );
-  createEffect(
-    () => ({ data: props.data, value: refocus.shown() }),
-    ({ value }) => {
-      if (value === null) return;
-      refocus.keep(null);
-      elements.get(value)?.focus();
-    },
   );
 
   return (

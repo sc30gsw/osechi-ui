@@ -51,6 +51,7 @@ function updateTabStop(root: FlatRoot): void {
 function focusIfAwaited(place: Element, root: FlatRoot, element: HTMLElement, value: string): void {
   if (root.awaited !== value) return;
   root.awaited = undefined;
+  root.focused = value;
   const { activeElement, body } = element.ownerDocument;
   if (activeElement === null || activeElement === body || place.contains(activeElement)) {
     element.focus();

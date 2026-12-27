@@ -1,4 +1,5 @@
 import type { JSX } from "@solidjs/web";
+import type { TreeRow } from "#/src/tree-key-states.ts";
 
 /** @public */
 export type TreeNodeData = {
@@ -60,12 +61,21 @@ export function loadedChildrenOf(node: TreeNodeData): readonly TreeNodeData[] {
   return Array.isArray(node.children) ? node.children : [];
 }
 
+export function rowOf(row: Omit<FlattenedTreeNodeData, "linesPath" | "parent">): TreeRow {
+  const { node, level, hasChildren, expanded } = row;
+  return { value: node.value, level, hasChildren, expanded };
+}
+
 export function isBranch(node: TreeNodeData): boolean {
   return loadedChildrenOf(node).length > 0 || Boolean(node.hasChildren);
 }
 
 export function isExpandedIn(state: TreeExpandedState, value: string): boolean {
   return Object.hasOwn(state, value) && state[value];
+}
+
+export function textOf({ label, value }: TreeNodeData): string {
+  return typeof label === "string" ? label : value;
 }
 
 function* walk(data: readonly TreeNodeData[]): Generator<TreeNodeData, undefined> {
@@ -75,14 +85,13 @@ function* walk(data: readonly TreeNodeData[]): Generator<TreeNodeData, undefined
   }
 }
 
-function hasNode(data: readonly TreeNodeData[], value: string): boolean {
-  for (const node of walk(data)) if (node.value === value) return true;
-  return false;
-}
-
 function findNode(data: readonly TreeNodeData[], value: string): TreeNodeData | undefined {
   for (const node of walk(data)) if (node.value === value) return node;
   return undefined;
+}
+
+function hasNode(data: readonly TreeNodeData[], value: string): boolean {
+  return findNode(data, value) !== undefined;
 }
 
 /**
@@ -106,8 +115,7 @@ export function getTreeExpandedState(
  * @public
  */
 export function defaultTreeNodeFilter(query: string, node: TreeNodeData): boolean {
-  const label = typeof node.label === "string" ? node.label : node.value;
-  return label.toLowerCase().includes(query.toLowerCase().trim());
+  return textOf(node).toLowerCase().includes(query.toLowerCase().trim());
 }
 
 /**
@@ -170,7 +178,7 @@ function placed(data: TreeNodeData[], node: TreeNodeData, to: TreeDragDropPayloa
 }
 
 /**
- * The data with one node moved as `payload` says, such as the payload of `onDragDrop`. A move onto itself, into its own children, or of or to a node that `data` lacks gives `data` back.
+ * The data with one node moved as `payload` says, such as the payload of `onDragDrop`. A move onto itself, into its own children, or of or to a node that `data` lacks gives `data` back. Load the children of a node before you move another into it: `mergeAsyncChildren` replaces what is in it.
  * @public
  */
 export function moveTreeNode(data: TreeNodeData[], payload: TreeDragDropPayload): TreeNodeData[] {

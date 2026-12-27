@@ -1,4 +1,4 @@
-import { createSignal, flush, For, onSettled } from "solid-js";
+import { createMemo, createSignal, flush, For, onSettled } from "solid-js";
 import { library, shown } from "#/tests/popover-pages.tsx";
 import type * as Library from "#/src/index.ts";
 
@@ -118,6 +118,7 @@ type FlatPageOptions = {
 };
 
 export function flatPage(options: FlatPageOptions = {}) {
+  const [node, setNode] = createSignal<Partial<Library.FlatTreeNodeProps>>(options.node ?? {});
   const { data = files, withFlatData = true, window: size = Number.POSITIVE_INFINITY } = options;
   let made: Library.TreeStore | undefined;
   const [first, setFirst] = createSignal(0);
@@ -127,7 +128,7 @@ export function flatPage(options: FlatPageOptions = {}) {
       const store = createTree(options.store);
       made = store;
       onSettled(() => store.initialize(data));
-      const rows = () => flattenTreeData(data, store.expandedState());
+      const rows = createMemo(() => flattenTreeData(data, store.expandedState()));
       return (
         <div role="tree" data-tree-root="" aria-label="Files">
           <For each={rows().slice(first(), first() + size)} keyed={(row) => row.node.value}>
@@ -138,9 +139,9 @@ export function flatPage(options: FlatPageOptions = {}) {
                 {...(withFlatData ? { flatData: rows() } : {})}
                 onScrollToIndex={(index) => {
                   scrolled.push(index);
-                  setFirst(index);
+                  setFirst(Math.max(0, Math.min(index, rows().length - size)));
                 }}
-                {...options.node}
+                {...node()}
               />
             )}
           </For>
@@ -152,5 +153,12 @@ export function flatPage(options: FlatPageOptions = {}) {
       return made;
     },
   );
-  return { ...page, scrolled };
+  return {
+    ...page,
+    scrolled,
+    setNode: async (next: Partial<Library.FlatTreeNodeProps>) => {
+      setNode((before) => ({ ...before, ...next }));
+      await settled();
+    },
+  };
 }

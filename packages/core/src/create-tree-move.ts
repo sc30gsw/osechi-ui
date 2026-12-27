@@ -26,11 +26,11 @@ function nameOf(element: HTMLElement | undefined, value: string): string {
   if (element === undefined) return value;
   const label = element.getAttribute("aria-label");
   if (label) return label;
-  return [...element.childNodes]
-    .filter((node) => !(node instanceof Element && node.getAttribute("role") === "group"))
-    .map((node) => node.textContent)
-    .join("")
-    .trim();
+  const read = element.cloneNode(true) as HTMLElement;
+  for (const hidden of read.querySelectorAll(':scope > [role="group"], [aria-hidden="true"]')) {
+    hidden.remove();
+  }
+  return read.textContent.trim();
 }
 
 export function createTreeMove({ rows, allows, onDrop, labels, elementOf }: MoveOptions) {

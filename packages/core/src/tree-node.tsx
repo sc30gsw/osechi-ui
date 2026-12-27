@@ -4,10 +4,10 @@ import { Loader } from "#/src/Loader.tsx";
 import type { RootGiven } from "#/src/part-props.ts";
 import { isBranch, isExpandedIn, loadedChildrenOf, type TreeNodeData } from "#/src/tree-data.ts";
 import { type TreeItem, type TreeItemSettings, treeCheckedAttribute } from "#/src/tree-item.ts";
-import type {
-  RenderTreeNode,
-  RenderTreeNodePayload,
-  TreeDragHandleProps,
+import {
+  type RenderTreeNode,
+  type TreeDragHandleProps,
+  treeNodePayload,
 } from "#/src/tree-node-payload.ts";
 import type { TreeStore } from "#/src/tree-store.ts";
 
@@ -19,8 +19,7 @@ export type TreeNodeState = {
 
 export type TreeParts = {
   readonly store: TreeStore;
-  readonly settings: () => TreeItemSettings;
-  readonly renderNode: () => RenderTreeNode | undefined;
+  readonly settings: () => TreeItemSettings & { readonly renderNode?: RenderTreeNode };
   readonly itemProps: (
     given: () => Readonly<Record<string, string | undefined>>,
     state: TreeNodeState,
@@ -75,37 +74,16 @@ function TreeNode(props: {
   onCleanup(() => leave?.());
   const elementProps = tree.rowProps(state);
   const dragHandleProps = createMemo(() => tree.handleFor(value));
-  const payload: RenderTreeNodePayload = {
-    get level() {
-      return props.level;
-    },
-    get expanded() {
-      return expanded();
-    },
-    get hasChildren() {
-      return hasChildren();
-    },
-    get selected() {
-      return selected();
-    },
-    get isRoot() {
-      return props.level === 1;
-    },
-    get isLoading() {
-      return isLoading();
-    },
-    get loadError() {
-      return store.getNodeLoadError(value());
-    },
-    get node() {
-      return props.node;
-    },
-    store,
+  const payload = treeNodePayload({
+    node: () => props.node,
+    level: () => props.level,
+    store: () => store,
+    expanded,
+    hasChildren,
+    selected,
     elementProps,
-    get dragHandleProps() {
-      return dragHandleProps();
-    },
-  };
+    dragHandleProps,
+  });
   return (
     <li
       {...tree.itemProps(
@@ -121,8 +99,12 @@ function TreeNode(props: {
         },
       )}
     >
-      <Show when={tree.renderNode()} fallback={<div {...elementProps}>{props.node.label}</div>}>
-        {(render) => untrack(render)(payload)}
+      <Show
+        keyed
+        when={tree.settings().renderNode}
+        fallback={<div {...elementProps}>{props.node.label}</div>}
+      >
+        {(render) => render(payload)}
       </Show>
       <Show when={children().length > 0 && (expanded() || tree.showsGroup(value()))}>
         <ul {...tree.groupProps(value)}>

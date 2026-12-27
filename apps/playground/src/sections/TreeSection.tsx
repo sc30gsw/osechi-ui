@@ -15,7 +15,7 @@ import {
   type RenderTreeNode,
   type TreeNodeData,
 } from "@osechi/core";
-import { createSignal, For, onSettled, Show } from "solid-js";
+import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { Readout } from "#/src/Readout.tsx";
 import { placeOnPage } from "#/src/section-order.ts";
@@ -156,7 +156,7 @@ function LongTree() {
   const tree = createTree();
   onSettled(() => tree.initialize(logs));
   const [first, setFirst] = createSignal(0);
-  const rows = () => flattenTreeData(logs, tree.expandedState());
+  const rows = createMemo(() => flattenTreeData(logs, tree.expandedState()));
   let list: HTMLDivElement | undefined;
   return (
     <Stack data-testid="tree-long">

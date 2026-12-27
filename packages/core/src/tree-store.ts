@@ -34,11 +34,11 @@ export type TreeStoreOptions = {
   onCheckedStateChange?: (checkedState: string[]) => void;
   /** Lets several nodes be selected at a time. */
   multiple?: MaybeAccessor<boolean | undefined>;
-  /** Called with the value of a node that expands. */
+  /** Called with the value of a node that expands. `expandAllNodes` and `setExpandedState` do not call it. */
   onNodeExpand?: (value: string) => void;
-  /** Called with the value of a node that collapses. */
+  /** Called with the value of a node that collapses. `collapseAllNodes` and `setExpandedState` do not call it. */
   onNodeCollapse?: (value: string) => void;
-  /** Loads the children of a node with `hasChildren` and no `children`, when it first expands. Add them to the data, for example with `mergeAsyncChildren`, before the promise settles. */
+  /** Loads the children of a node with `hasChildren` and no `children`, when it expands and they are not loaded. Add them to the data, for example with `mergeAsyncChildren`, before the promise settles. */
   onLoadChildren?: (value: string) => Promise<void>;
   /** Checks each node by itself: a node changes neither those above it nor those in it. */
   checkStrictly?: MaybeAccessor<boolean | undefined>;
@@ -54,7 +54,7 @@ export type TreeStore = {
   readonly selectedState: Accessor<string[]>;
   /** The values of the checked nodes. */
   readonly checkedState: Accessor<string[]>;
-  /** The node selected last, where a range selected with Shift starts. */
+  /** Where a range selected with Shift starts: the node last selected by itself, or `null`. */
   readonly anchorNode: Accessor<string | null>;
   /** The expanded state as it is at the call, before the page has updated and without being tracked. */
   getExpandedState: () => TreeExpandedState;
@@ -85,10 +85,10 @@ export type TreeStore = {
   checkAllNodes: () => void;
   uncheckAllNodes: () => void;
   setCheckedState: (value: string[]) => void;
-  /** Every node that is checked, or that holds a checked one. */
+  /** Every node that is checked or that holds a checked one. With `checkStrictly`, only the checked ones. */
   getCheckedNodes: () => CheckedNodeStatus[];
   isNodeChecked: (value: string) => boolean;
-  /** Whether some, but not all, of what the node holds is checked. */
+  /** Whether some, but not all, of what the node holds is checked. Never with `checkStrictly`. */
   isNodeIndeterminate: (value: string) => boolean;
   isNodeLoading: (value: string) => boolean;
   /** What the last load of the node's children failed with, or `null`. */

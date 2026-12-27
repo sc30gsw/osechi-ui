@@ -5,7 +5,7 @@ import {
   flattenTreeData,
   type TreeNodeData,
 } from "@osechi/core";
-import { createSignal, For, onSettled } from "solid-js";
+import { createMemo, createSignal, For, onSettled } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -59,7 +59,7 @@ type Settings = Partial<
 function FlatTree(props: { settings: Settings; lines?: boolean; shown?: number }) {
   const store = createTree({ initialExpandedState: { src: true } });
   onSettled(() => store.initialize(projectFiles));
-  const rows = () => flattenTreeData(projectFiles, store.expandedState());
+  const rows = createMemo(() => flattenTreeData(projectFiles, store.expandedState()));
   return (
     <div
       role="tree"
@@ -220,7 +220,7 @@ function LongTree(props: Pick<FlatTreeNodeProps, "onScrollToIndex">) {
     store.expandAllNodes();
   });
   const [first, setFirst] = createSignal(0);
-  const rows = () => flattenTreeData(manyFiles, store.expandedState());
+  const rows = createMemo(() => flattenTreeData(manyFiles, store.expandedState()));
   let list: HTMLDivElement | undefined;
   return (
     <div

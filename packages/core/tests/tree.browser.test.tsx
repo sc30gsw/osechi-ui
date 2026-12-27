@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { files, flatPage, treePage } from "#/tests/tree-pages.tsx";
+import { library } from "#/tests/popover-pages.tsx";
+import type * as Library from "#/src/index.ts";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
@@ -250,8 +252,9 @@ test("a key that moves to a row that is not rendered asks for it, and the row ta
   await page.press("End");
   expect(page.scrolled).toEqual([2]);
   await page.settled();
-  expect(page.values()).toEqual(["readme.md"]);
+  expect(page.values()).toEqual(["package.json", "readme.md"]);
   expect(page.focused()).toBe("readme.md");
+  expect(page.tabStops()).toEqual(["readme.md"]);
 });
 
 test("a tree of the same nodes given again keeps what is open", async () => {
@@ -259,4 +262,103 @@ test("a tree of the same nodes given again keeps what is open", async () => {
   await page.click("src");
   await page.setProps({ data: structuredClone(files) });
   expect(page.get("src").getAttribute("aria-expanded")).toBe("true");
+});
+
+const renderedAs =
+  (kind: string): Library.RenderTreeNode =>
+  (row) => (
+    <div {...row.elementProps} data-kind={kind}>
+      {row.node.label}
+    </div>
+  );
+
+test("a renderNode given in place of another renders the rows that are shown", async () => {
+  using nested = treePage({ tree: { renderNode: renderedAs("first") } });
+  await nested.setProps({ renderNode: renderedAs("second") });
+  expect(nested.labelOf("src").dataset.kind).toBe("second");
+  using flat = flatPage({ node: { renderNode: renderedAs("first") } });
+  await flat.setNode({ renderNode: renderedAs("second") });
+  expect(flat.labelOf("src").dataset.kind).toBe("second");
+});
+
+test("a node dropped by the keyboard keeps the focus when the app moves it later", async () => {
+  const dropped: Library.TreeDragDropPayload[] = [];
+  using page = treePage({ tree: { onDragDrop: (payload) => dropped.push(payload) } });
+  page.get("package.json").focus();
+  await page.press("ArrowRight", { ctrlKey: true });
+  expect(page.labelOf("src").getAttribute("data-drag-over")).toBe("inside");
+  await page.press("Enter");
+  expect(page.focused()).toBe("package.json");
+  const [payload] = dropped;
+  if (payload === undefined) throw new Error("nothing was dropped.");
+  await page.setProps({ data: library.moveTreeNode(files, payload) });
+  expect(page.get("package.json").getAttribute("aria-level")).toBe("2");
+  expect(page.focused()).toBe("package.json");
+});
+
+test("a node dropped by its handle needs the handle for the next drag", async () => {
+  using page = treePage({
+    tree: {
+      onDragDrop: () => {},
+      withDragHandle: true,
+      renderNode: (row) => (
+        <div {...row.elementProps}>
+          <span {...row.dragHandleProps} data-handle="" />
+          {row.node.label}
+        </div>
+      ),
+    },
+  });
+  const send = async (event: Event, at: Element | null) => {
+    at?.dispatchEvent(event);
+    await page.settled();
+  };
+  const dragged = (type: string) =>
+    new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: new DataTransfer() });
+  const handle = page.labelOf("readme.md").querySelector("[data-handle]");
+  await send(new MouseEvent("mousedown", { bubbles: true }), handle);
+  expect(page.labelOf("readme.md").draggable).toBe(true);
+  await send(dragged("dragstart"), page.labelOf("readme.md"));
+  await send(dragged("dragover"), page.labelOf("src"));
+  await send(dragged("drop"), page.labelOf("src"));
+  expect(page.labelOf("readme.md").draggable).toBe(false);
+});
+
+test("Alt, Control and Command with an arrow key stay the browser's", async () => {
+  using page = treePage();
+  await page.click("src");
+  page.get("src").focus();
+  for (const init of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }]) {
+    const event = await page.press("ArrowLeft", init);
+    expect(event.defaultPrevented).toBe(false);
+  }
+  expect(page.store.getExpandedState().src).toBe(true);
+});
+
+test("expandAllNodes opens the nodes that setExpandedState left out", async () => {
+  using page = treePage();
+  page.store.setExpandedState({ src: true });
+  page.store.expandAllNodes();
+  await page.settled();
+  expect(page.values()).toContain("src/components/Button.tsx");
+});
+
+test("a move by the keyboard names a node without what is hidden, and an undefined label keeps the default", async () => {
+  using page = treePage({
+    tree: {
+      onDragDrop: () => {},
+      labels: { dragDropStart: undefined },
+      renderNode: (row) => (
+        <div {...row.elementProps}>
+          <span aria-hidden="true">icon</span>
+          {row.node.label}
+        </div>
+      ),
+    },
+  });
+  page.get("readme.md").focus();
+  await page.press("ArrowUp", { ctrlKey: true });
+  const told = page.host.querySelector('[aria-live="assertive"]')?.textContent;
+  expect(told).toContain("Picked up readme.md.");
+  expect(told).toContain("readme.md before package.json");
 });

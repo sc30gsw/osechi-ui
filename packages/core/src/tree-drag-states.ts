@@ -43,7 +43,6 @@ export function treeDragAfter(drag: TreeDrag, event: TreeDragEvent): TreeDrag {
     case "leave":
       return drag.over?.value === event.value ? { ...drag, over: null } : drag;
     case "drop":
-      return { ...drag, dragged: null, over: null };
     case "end":
       return noTreeDrag();
     default: {

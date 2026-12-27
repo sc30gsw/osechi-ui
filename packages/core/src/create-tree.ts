@@ -174,13 +174,15 @@ export function createTree(options: TreeStoreOptions = {}): TreeStore {
   let looked:
     | { readonly of: readonly unknown[]; readonly statuses: ReadonlyMap<string, boolean> }
     | undefined;
+  const everyNode = () => Object.keys(withEveryNode(expanded.now(), data.now().index));
   const checkedNodes = () => {
     const known = data.newest();
     const state = checked.newest();
     if (checkStrictly()) {
       return state.map((value) => {
         const node = known.index.get(value)?.node;
-        const hasChildren = Boolean(node && ((node.children?.length ?? 0) > 0 || node.hasChildren));
+        const hasChildren =
+          node !== undefined && (node.hasChildren || Boolean(node.children?.length));
         return { checked: true, indeterminate: false, value, hasChildren };
       });
     }
@@ -240,12 +242,12 @@ export function createTree(options: TreeStoreOptions = {}): TreeStore {
     collapse: (value) => expand("collapse", value),
     expand: (value) => expand("expand", value),
     expandAllNodes: () => {
-      const values = Object.keys(expanded.now());
+      const values = everyNode();
       for (const value of values) loadOnExpand(value);
       expanded.ask(Object.fromEntries(values.map((value) => [value, true])));
     },
     collapseAllNodes: () =>
-      expanded.ask(Object.fromEntries(Object.keys(expanded.now()).map((value) => [value, false]))),
+      expanded.ask(Object.fromEntries(everyNode().map((value) => [value, false]))),
     setExpandedState: expanded.ask,
     toggleSelected: (value) => selects({ type: "toggle", value }),
     select: (value) => selects({ type: "select", value }),

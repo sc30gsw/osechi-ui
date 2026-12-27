@@ -99,7 +99,7 @@ export function pressTreeKey(
     return;
   }
   const key = treeKeyOf(event);
-  if (!navigationKeys.has(key)) return;
+  if (!navigationKeys.has(key) || event.altKey || event.ctrlKey || event.metaKey) return;
   claimEvent(event);
   const listed = rows();
   const at = listed.findIndex(({ value }) => value === item.value);

@@ -27,9 +27,9 @@ export type RenderTreeNodePayload = {
   /** The node, as it is in the data. */
   readonly node: TreeNodeData;
   readonly store: TreeStore;
-  /** Spread them on the element that shows the node: they hold its `class`, its `style`, its `id`, what a press does and, with `onDragDrop`, what a drag does. */
+  /** Spread them on the element that shows the node: they hold its `class`, its `style` and what a press does. In `Tree` they also hold its `id` and, with `onDragDrop`, what a drag does. */
   readonly elementProps: RootGiven;
-  /** Spread them on the element a drag starts from. `undefined` without `withDragHandle` or `onDragDrop`. */
+  /** Spread them on the element a drag starts from. `undefined` unless `Tree` has both `withDragHandle` and `onDragDrop`. */
   readonly dragHandleProps: TreeDragHandleProps | undefined;
 };
 
@@ -38,3 +38,48 @@ export type RenderTreeNodePayload = {
  * @public
  */
 export type RenderTreeNode = (payload: RenderTreeNodePayload) => JSX.Element;
+
+export function treeNodePayload(row: {
+  readonly node: () => TreeNodeData;
+  readonly level: () => number;
+  readonly store: () => TreeStore;
+  readonly expanded: () => boolean;
+  readonly hasChildren: () => boolean;
+  readonly selected: () => boolean;
+  readonly elementProps: RootGiven;
+  readonly dragHandleProps?: () => TreeDragHandleProps | undefined;
+}): RenderTreeNodePayload {
+  return {
+    get level() {
+      return row.level();
+    },
+    get expanded() {
+      return row.expanded();
+    },
+    get hasChildren() {
+      return row.hasChildren();
+    },
+    get selected() {
+      return row.selected();
+    },
+    get isRoot() {
+      return row.level() === 1;
+    },
+    get isLoading() {
+      return row.store().isNodeLoading(row.node().value);
+    },
+    get loadError() {
+      return row.store().getNodeLoadError(row.node().value);
+    },
+    get node() {
+      return row.node();
+    },
+    get store() {
+      return row.store();
+    },
+    elementProps: row.elementProps,
+    get dragHandleProps() {
+      return row.dragHandleProps?.();
+    },
+  };
+}

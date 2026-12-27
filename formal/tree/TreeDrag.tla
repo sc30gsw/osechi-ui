@@ -52,8 +52,9 @@ Leave(node) ==
 Drop(node) ==
   /\ dropped' = IF dragged # None /\ target = node THEN <<dragged, node, position>> ELSE <<>>
   /\ dragged' = None
+  /\ handle' = None
   /\ Nothing
-  /\ UNCHANGED <<handle, byHandle>>
+  /\ UNCHANGED byHandle
 
 end == handle' = None /\ dragged' = None /\ Nothing /\ NoDrop
 

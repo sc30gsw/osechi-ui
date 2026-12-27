@@ -9,7 +9,7 @@ import {
   substitutionTookPlace,
   takeRecord,
 } from "#/story-records.ts";
-import { lastStoryRun } from "#/story-run.ts";
+import { lastStoryRun, scanOfTheNextRuns } from "#/story-run.ts";
 
 const substitutingEngine = "chromium";
 const substitutingScheme = "light";
@@ -58,6 +58,7 @@ async function ranAgain(
 ): Promise<unknown> {
   const reports = story.reporting.reports.splice(0);
   startRecording(substitution);
+  scanOfTheNextRuns(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timedOut = new Promise<unknown>((resolve) => {
     timer = setTimeout(() => resolve(outOfTime(timeout, substitution)), timeout);
@@ -70,6 +71,7 @@ async function ranAgain(
     return await Promise.race([ended, timedOut]);
   } finally {
     clearTimeout(timer);
+    scanOfTheNextRuns(true);
     story.reporting.reports.splice(0, story.reporting.reports.length, ...reports);
   }
 }

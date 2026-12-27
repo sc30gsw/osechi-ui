@@ -2,7 +2,14 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import type { Page } from "playwright";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
-import { switchNames, switchSectionId, type switchToggles } from "#/src/sections/switch-setups.ts";
+import {
+  switchHoursSent,
+  type switchLooks,
+  switchNames,
+  switchSectionId,
+  switchTitles,
+  type switchToggles,
+} from "#/src/sections/switch-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
@@ -24,6 +31,12 @@ function partsOf(page: Page) {
       await section.getByRole("button", { name, exact: true }).click();
       await input(switchNames.live).evaluate((node) => node.scrollIntoView({ block: "center" }));
     },
+    flipLook: async (name: (typeof switchLooks)[number]) => {
+      await section.getByRole("button", { name, exact: true }).click();
+      await input(switchNames.night).evaluate((node) => node.scrollIntoView({ block: "center" }));
+    },
+    titled: (title: string) => section.getByTitle(title, { exact: true }),
+    sentHours: () => section.locator(`#${switchHoursSent}`).inputValue(),
     text: (name: "Asked for" | "Chosen") =>
       section.getByRole("status", { name, exact: true }).textContent(),
     message: (text: string) => section.getByText(text, { exact: true }),
@@ -153,6 +166,42 @@ describe("the switches of the playground", () => {
       component,
       "Reset: the switch's own first state is back, and what the app and the group hold stays.",
     );
+  });
+
+  test("a switch of its own takes its corners and its icon, and a group of its own joins what it sends and hands down its size and its locks", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, switchSectionId, component);
+    const { input, trackOf, flipLook, titled, sentHours } = partsOf(playwrightPage(hydrated));
+    const track = trackOf(switchNames.night);
+    const corner = () => track.evaluate((element) => getComputedStyle(element).borderTopLeftRadius);
+    const tall = async () => (await trackOf("Morning").boundingBox())?.height ?? 0;
+
+    expect(await titled(switchTitles.night).getByRole("switch").count()).toBe(1);
+    expect(await titled(switchTitles.hours).getByRole("switch").count()).toBe(3);
+    expect(await corner()).not.toBe("0px");
+    await caption(browser, component, "Looks: before. The track is round.");
+    await flipLook("Square its corners");
+    await expect.poll(corner).toBe("0px");
+    await flipLook("Put a tick in the thumb");
+    await expect.poll(() => track.locator("svg").count()).toBe(1);
+    await caption(browser, component, "Looks: after. The corners are square, with a tick inside.");
+
+    expect(await sentHours()).toBe("Evening");
+    await input("Morning").click();
+    await expect.poll(sentHours).toBe("Evening + Morning");
+    await caption(browser, component, "Hours: Morning joined Evening in what a form sends.");
+    const small = await tall();
+    await flipLook("Enlarge the hours");
+    await expect.poll(tall).toBeGreaterThan(small);
+    await caption(browser, component, "Size: the group made each of its switches larger.");
+    await flipLook("Lock the hours");
+    await input("Weekend").click();
+    expect(await sentHours()).toBe("Evening + Morning");
+    await flipLook("Turn the hours off");
+    await expect.poll(() => input("Weekend").isDisabled()).toBe(true);
+    await caption(browser, component, "Locked, then off: no press changes the hours.");
   });
 
   test("a press before the page hydrates stays on a switch of its own, label included, and a switch the app or a group holds shows what they hold", async ({

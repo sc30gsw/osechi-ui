@@ -1,10 +1,14 @@
-import { Button, Stack, Switch } from "@osechi/core";
+import { Button, CheckIcon, Stack, Switch } from "@osechi/core";
 import { createSignal, For } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import {
+  switchHours,
+  switchHoursSent,
+  switchLooks,
   switchNames,
   switchSectionId,
+  switchTitles,
   switchToggles,
   switchTopics,
 } from "#/src/sections/switch-setups.ts";
@@ -12,6 +16,7 @@ import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
 export function SwitchSection() {
   const { has, flip } = createToggles<(typeof switchToggles)[number]>([]);
+  const looks = createToggles<(typeof switchLooks)[number]>([]);
   const [on, setOn] = createSignal(false);
   const [asked, setAsked] = createSignal("nothing");
   const [topics, setTopics] = createSignal<string[]>(["Orders"]);
@@ -69,6 +74,33 @@ export function SwitchSection() {
         </Stack>
       </form>
       <ToggleButtons names={switchToggles} has={has} flip={flip} />
+      <Stack>
+        <Switch
+          label={switchNames.night}
+          defaultChecked
+          variant="filled"
+          radius={looks.has("Square its corners") ? 0 : undefined}
+          thumbIcon={looks.has("Put a tick in the thumb") ? <CheckIcon size={10} /> : undefined}
+          wrapperProps={{ title: switchTitles.night }}
+        />
+        <Switch.Group
+          id="switch-hours"
+          label={switchNames.hours}
+          name="hours"
+          defaultValue={["Evening"]}
+          hiddenInputProps={{ id: switchHoursSent }}
+          hiddenInputValuesSeparator=" + "
+          size={looks.has("Enlarge the hours") ? "xl" : "sm"}
+          readOnly={looks.has("Lock the hours")}
+          disabled={looks.has("Turn the hours off")}
+          wrapperProps={{ title: switchTitles.hours }}
+        >
+          <Stack>
+            <For each={switchHours}>{(hour) => <Switch label={hour} value={hour} />}</For>
+          </Stack>
+        </Switch.Group>
+      </Stack>
+      <ToggleButtons names={switchLooks} has={looks.has} flip={looks.flip} />
     </section>
   );
 }

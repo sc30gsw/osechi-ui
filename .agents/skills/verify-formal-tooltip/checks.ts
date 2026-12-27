@@ -54,8 +54,8 @@ export default skillChecks({
       edits: [
         {
           file: component,
-          replace: "    (before: boolean = now.opened) => !isOff() && before,",
-          with: "    (before: boolean = now.opened) => before && !isOff(),",
+          replace: "      return !off && before;",
+          with: "      return before;",
         },
       ],
       steps: [pageRun(pageReplay("events none"))],
@@ -78,8 +78,8 @@ export default skillChecks({
       edits: [
         {
           file: model,
-          replace: "       THEN Becomes(FALSE) /\\ focusBlocked' = TRUE",
-          with: "       THEN Ignored /\\ focusBlocked' = TRUE",
+          replace: "       THEN Becomes(FALSE) /\\ dismissed' = TRUE",
+          with: "       THEN Ignored /\\ dismissed' = TRUE",
         },
       ],
       steps: [

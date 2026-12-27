@@ -137,3 +137,20 @@ test("a group follows the delay the provider's theme gives, changes and removes"
     passes(1);
   }
 });
+
+test("a tooltip that starts shown closes as another one of its group shows", async () => {
+  using page = shown(() => (
+    <Tooltip.Group>
+      <Tooltip label="Bold" data-testid="bold-tooltip" defaultOpened>
+        {target("bold", 60)}
+      </Tooltip>
+      <Tooltip label="Italic" data-testid="italic-tooltip">
+        {target("italic", 220)}
+      </Tooltip>
+    </Tooltip.Group>
+  ));
+  await stateOf(page.find, "bold-tooltip").opens();
+  await pointerRestsOn(page.get("italic"));
+  await stateOf(page.find, "italic-tooltip").opens();
+  await stateOf(page.find, "bold-tooltip").closes();
+});

@@ -1,4 +1,4 @@
-import { createSignal, flush } from "solid-js";
+import { createSignal, flush, Show } from "solid-js";
 import { expect, onTestFinished } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -15,6 +15,7 @@ const button = { width: "100px", height: "40px" } as const;
 
 export function tooltipPage(given: Given = {}, at: Place = { left: 150, top: 200 }) {
   const [props, setProps] = createSignal(given);
+  const [version, setVersion] = createSignal(1);
   const page = shown(() => (
     <>
       <button data-testid="before" type="button">
@@ -22,9 +23,13 @@ export function tooltipPage(given: Given = {}, at: Place = { left: 150, top: 200
       </button>
       <div style={{ position: "absolute", left: `${at.left}px`, top: `${at.top}px` }}>
         <Tooltip label="Saves the page" data-testid="tooltip" {...props()}>
-          <button data-testid="target" style={button} type="button">
-            Save
-          </button>
+          <Show when={version()} keyed>
+            {(_version) => (
+              <button data-testid="target" style={button} type="button">
+                Save
+              </button>
+            )}
+          </Show>
         </Tooltip>
       </div>
       <button data-testid="after" type="button">
@@ -36,6 +41,10 @@ export function tooltipPage(given: Given = {}, at: Place = { left: 150, top: 200
     ...page,
     setProps: (next: Given) => {
       setProps((held) => ({ ...held, ...next }));
+      flush();
+    },
+    replaceTarget: () => {
+      setVersion((held) => held + 1);
       flush();
     },
     ...stateOf(page.find),

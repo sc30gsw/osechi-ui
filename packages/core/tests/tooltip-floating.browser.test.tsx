@@ -1,4 +1,4 @@
-import { createSignal, Errored, flush } from "solid-js";
+import { createSignal, Errored, flush, Show } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { TooltipFloatingProps } from "#/src/index.ts";
@@ -164,4 +164,38 @@ test("a child that is no element is refused with what to give", () => {
     </Errored>
   ));
   expect(page.get("said").textContent).toContain("Tooltip.Floating takes one element");
+});
+
+test("it hides when the app puts another element in place of its target", async () => {
+  const [swapped, setSwapped] = createSignal(false);
+  using page = shown(() => (
+    <Tooltip.Floating label="Drop here" data-testid="tooltip">
+      <Show when={swapped()} fallback={<button data-testid="one">One</button>}>
+        <button data-testid="other">Other</button>
+      </Show>
+    </Tooltip.Floating>
+  ));
+  const state = stateOf(page.find);
+  await userEvent.hover(page.get("one"));
+  await state.opens();
+  setSwapped(true);
+  flush();
+  await state.closes();
+});
+
+test("it renders its label once, however far the pointer moves", async () => {
+  let made = 0;
+  const Rich = () => {
+    made += 1;
+    return <i>Rich</i>;
+  };
+  using page = floatingPage({
+    get label() {
+      return <Rich />;
+    },
+  });
+  for (const x of [20, 40, 60])
+    await userEvent.hover(page.get("target"), { position: { x, y: 20 } });
+  await page.opens();
+  expect(made).toBe(1);
 });

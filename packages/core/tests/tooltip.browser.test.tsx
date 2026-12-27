@@ -385,6 +385,77 @@ test("a shown tooltip hides as its target leaves the page, and the next target d
   await state.opens();
 });
 
+test("a function finds an element whose ref comes after the tooltip", async () => {
+  let late: HTMLElement | undefined;
+  using page = shown(() => (
+    <>
+      <Tooltip label="Tip" data-testid="tooltip" target={() => late} />
+      <button
+        data-testid="late"
+        type="button"
+        ref={(element) => {
+          late = element;
+        }}
+      >
+        Late
+      </button>
+    </>
+  ));
+  await atRest();
+  await userEvent.hover(page.get("late"));
+  await stateOf(page.find).opens();
+});
+
+test("a shown tooltip hides when the app puts another element in place of its target", async () => {
+  using page = tooltipPage({ defaultOpened: true });
+  await page.opens();
+  page.replaceTarget();
+  await page.closes();
+});
+
+test("after Escape a move on the target shows nothing until the pointer has left it", async () => {
+  using page = tooltipPage();
+  const target = page.get("target");
+  await userEvent.hover(target, { position: { x: 20, y: 20 } });
+  await page.opens();
+  await userEvent.keyboard("{Escape}");
+  await page.closes();
+  await userEvent.hover(target, { position: { x: 60, y: 20 } });
+  await atRest();
+  expect(page.isOpen()).toBe(false);
+  await pointerRestsAway();
+  await userEvent.hover(target);
+  await page.opens();
+});
+
+test("the target stays described when the app writes other ids while the tooltip is shown", async () => {
+  using page = tooltipPage();
+  const target = page.get("target");
+  await userEvent.hover(target);
+  await page.opens();
+  target.setAttribute("aria-describedby", "error");
+  await expect
+    .poll(() => target.getAttribute("aria-describedby"))
+    .toBe(`error ${page.get("tooltip").id}`);
+  await pointerRestsAway();
+  await page.closes();
+  expect(target.getAttribute("aria-describedby")).toBe("error");
+});
+
+test("it stays in the page to leave each time it closes, not only the first time", async () => {
+  using page = tooltipPage({ transitionProps: { duration: 100_000 } });
+  for (const _time of [1, 2]) {
+    await userEvent.hover(page.get("target"));
+    await page.opens();
+    await atRest();
+    await pointerRestsAway();
+    await page.closes();
+    expect(page.find("tooltip")).not.toBeNull();
+    await atRest();
+    await expect.poll(() => page.find("tooltip")).toBeNull();
+  }
+});
+
 test("handlers of the pointer and the ref go to the target, next to its own, and class only to the tooltip", async () => {
   const heard: string[] = [];
   let given: Element | undefined;
@@ -394,7 +465,8 @@ test("handlers of the pointer and the ref go to the target, next to its own, and
       data-testid="tooltip"
       class="mine"
       onClick={() => heard.push("click")}
-      onMouseEnter={() => heard.push("enter")}
+      onMouseEnter={[(given: string) => heard.push(given), "enter"]}
+      onPointerDown={() => heard.push("down")}
       ref={(element) => {
         given = element;
       }}
@@ -405,9 +477,11 @@ test("handlers of the pointer and the ref go to the target, next to its own, and
     </Tooltip>
   ));
   await userEvent.click(page.get("target"));
-  expect(heard.toSorted()).toEqual(["click", "enter", "own enter"]);
+  expect(heard.toSorted()).toEqual(["click", "down", "enter", "own enter"]);
   expect(given).toBe(page.get("target"));
   await stateOf(page.find).opens();
+  await userEvent.click(page.get("tooltip"));
+  expect(heard).toHaveLength(4);
   expect(page.get("tooltip").classList.contains("mine")).toBe(true);
   expect(page.get("target").classList.contains("mine")).toBe(false);
 });
@@ -458,6 +532,27 @@ test("a Tooltip on the target of a Popover leaves the Popover its press and its 
   await stateOf(page.find, "dropdown").opens();
   expect(page.get("target").getAttribute("aria-expanded")).toBe("true");
   expect(page.get("target").getAttribute("aria-describedby")).toBe(page.get("tooltip").id);
+});
+
+test("in place, a Tooltip or a Tooltip.Floating with its tooltip shown is still one target of a Popover", async () => {
+  using page = shown(() => (
+    <Popover>
+      <Popover.Target>
+        <Tooltip.Floating label="Beside" withinPortal={false}>
+          <Tooltip label="Tip" data-testid="tooltip" withinPortal={false}>
+            <button data-testid="target" type="button">
+              Target
+            </button>
+          </Tooltip>
+        </Tooltip.Floating>
+      </Popover.Target>
+      <Popover.Dropdown data-testid="dropdown">Content</Popover.Dropdown>
+    </Popover>
+  ));
+  await userEvent.hover(page.get("target"));
+  await stateOf(page.find).opens();
+  await userEvent.click(page.get("target"));
+  await stateOf(page.find, "dropdown").opens();
 });
 
 test("in a Modal the tooltip shows over it, and a press on the tooltip leaves the Modal open", async () => {

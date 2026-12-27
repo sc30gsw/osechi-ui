@@ -3,6 +3,7 @@ import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { isServer, type JSX } from "@solidjs/web";
 import { children, createMemo, Show, untrack } from "solid-js";
 import type { OsechiColor } from "#/src/colors.ts";
+import { callHandler } from "#/src/call-handler.ts";
 import { OptionalPortal } from "#/src/optional-portal.tsx";
 import {
   createParts,
@@ -12,7 +13,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { attachProps, soleOf } from "#/src/sole-element.ts";
+import { attachProps, asPanel, soleOf } from "#/src/sole-element.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { createTooltipBase, tooltipDefaults, type TooltipOwnProps } from "#/src/tooltip-base.ts";
@@ -23,14 +24,14 @@ import { TooltipFloating } from "#/src/TooltipFloating.tsx";
 
 const styles = stylex.create({
   root: {
-    "--tooltip-bg": "initial",
-    "--tooltip-color": "initial",
+    "--tooltip-bg": tokens["--osechi-color-overlay"],
+    "--tooltip-color": tokens["--osechi-color-text"],
     "--tooltip-radius": "initial",
-    backgroundColor: `var(--tooltip-bg, ${tokens["--osechi-color-overlay"]})`,
+    backgroundColor: "var(--tooltip-bg)",
     borderRadius: `var(--tooltip-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-xl"]})))`,
     boxShadow: tokens["--osechi-shadow-md"],
     boxSizing: "border-box",
-    color: `var(--tooltip-color, ${tokens["--osechi-color-text"]})`,
+    color: "var(--tooltip-color)",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-xs"],
     lineHeight: tokens["--osechi-line-height-xs"],
@@ -70,8 +71,8 @@ const styles = stylex.create({
     transitionTimingFunction: "var(--layer-timing-function, ease)",
   },
   arrow: {
-    backgroundColor: "inherit",
-    borderColor: `color-mix(in oklab, ${tokens["--osechi-color-border"]} 40%, transparent)`,
+    backgroundColor: "var(--tooltip-bg)",
+    borderColor: tokens["--osechi-color-border"],
     borderStyle: "solid",
     borderWidth: "1px",
     boxSizing: "border-box",
@@ -84,9 +85,9 @@ export type TooltipProps = ElementProps<
   typeof styles,
   TooltipOwnProps &
     PlacedByTheTooltip & {
-      /** The tooltip's background: a palette, a palette's shade or any CSS colour. Its text is then black or white, by how light the colour is. */
+      /** The tooltip's background: a palette, a palette's shade or any CSS colour. The text on it meets its contrast: a palette's own text, or black or white for a shade or any other colour. */
       color?: OsechiColor;
-      /** `false` keeps the text white on every `color`; the theme's `autoContrast` unless given. */
+      /** The theme's `autoContrast` unless given. `false` makes the text on every `color` the theme's white. */
       autoContrast?: boolean;
     }
 >;
@@ -138,9 +139,7 @@ const ownKeys = [
   "portalProps",
   "transitionProps",
   "ref",
-  "onClick",
-  "onMouseEnter",
-  "onMouseLeave",
+  ...heardOnTheTarget,
 ] as const satisfies readonly (keyof TooltipProps)[];
 
 export function Tooltip(rawProps: TooltipProps): JSX.Element {
@@ -180,8 +179,7 @@ export function Tooltip(rawProps: TooltipProps): JSX.Element {
     attachProps(element, { ...heard, ref: [base.targetRef, props.ref] });
   };
   const heardBy = (name: (typeof heardOnTheTarget)[number], event: Event) => {
-    const handler: unknown = props[name];
-    if (typeof handler === "function") handler(event);
+    callHandler(props[name], event);
   };
 
   const isForATarget = createMemo(() => Boolean(props.target));
@@ -203,12 +201,14 @@ export function Tooltip(rawProps: TooltipProps): JSX.Element {
       {target()}
       <OptionalPortal {...props.portalProps} withinPortal={props.withinPortal}>
         <Show when={base.mounted()}>
-          <div {...root} id={base.panelId()} data-instant={undefined}>
-            {props.label}
-            <Show when={props.withArrow}>
-              <div role="presentation" {...arrow} />
-            </Show>
-          </div>
+          {asPanel(
+            <div {...root} id={base.panelId()}>
+              {props.label}
+              <Show when={props.withArrow}>
+                <div role="presentation" {...arrow} />
+              </Show>
+            </div>,
+          )}
         </Show>
       </OptionalPortal>
     </>

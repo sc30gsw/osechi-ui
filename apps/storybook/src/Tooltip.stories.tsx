@@ -385,7 +385,7 @@ export const OnATargetThatWraps: Story = {
   args: { inline: true, transitionProps: { duration: 0 } },
   render: (args) => (
     <p style={{ width: "10rem", margin: "6rem" }}>
-      Read the{" "}
+      Before you go on, read the{" "}
       <Tooltip {...args}>
         <button type="button" style={{ all: "unset", display: "inline", outline: "revert" }}>
           terms of the service
@@ -398,9 +398,12 @@ export const OnATargetThatWraps: Story = {
     const terms = screen.getByRole("button", { name: "terms of the service" });
     await userEvent.hover(terms);
     const found = await shown();
-    await expect(found.getBoundingClientRect().bottom).toBeLessThan(
-      terms.getBoundingClientRect().bottom,
-    );
+    const [firstLine] = terms.getClientRects();
+    if (firstLine === undefined) throw new Error("The button has no line.");
+    await waitFor(() => {
+      const box = found.getBoundingClientRect();
+      return expect(box.left + box.width / 2).toBeCloseTo(firstLine.left + firstLine.width / 2, 0);
+    });
   },
 };
 

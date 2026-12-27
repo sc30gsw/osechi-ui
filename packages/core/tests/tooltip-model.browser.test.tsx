@@ -40,6 +40,8 @@ const is = (vars: Vars, name: string) => booleanIn(vars[name], where);
 
 const farAway = { clientX: 1, clientY: 1 };
 
+const pointerMoves = (target: Element) => void target.dispatchEvent(new MouseEvent("mousemove"));
+
 function pointerEnters(target: Element): void {
   target.dispatchEvent(new PointerEvent("pointerenter", { pointerType: "mouse" }));
   target.dispatchEvent(new MouseEvent("mouseenter"));
@@ -72,8 +74,11 @@ function modelledTooltip(start: Vars) {
     keepMounted: true,
     transitionProps: { duration: 0 },
   });
-  const target = page.get("target");
-  ringsAsForTheKeyboard(target);
+  const target = () => {
+    const now = page.get("target");
+    ringsAsForTheKeyboard(now);
+    return now;
+  };
   const agentTakes = async (action: "open" | "close") => {
     const agent = await createAgent();
     const entry = agent.snapshot().find(({ component }) => component === "tooltip");
@@ -81,11 +86,13 @@ function modelledTooltip(start: Vars) {
     await Promise.race([agent.act({ steps: [{ ref: entry.ref, action }] }), framesDrawn()]);
   };
   const steps: Readonly<Record<string, () => unknown>> = {
-    pointerMovesOn: () => pointerEnters(target),
-    pointerLeaves: () => pointerLeaves(target),
-    focusArrives: () => target.focus(),
-    focusLeaves: () => target.blur(),
-    pressTarget: () => target.click(),
+    pointerEnters: () => pointerEnters(target()),
+    pointerMoves: () => pointerMoves(target()),
+    pointerLeaves: () => pointerLeaves(target()),
+    focusArrives: () => target().focus(),
+    focusLeaves: () => target().blur(),
+    pressTarget: () => target().click(),
+    targetGoes: page.replaceTarget,
     pressOutside: () =>
       page
         .get("after")

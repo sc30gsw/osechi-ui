@@ -3,7 +3,15 @@ import { tokens } from "#/src/tokens.stylex.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { isServer, type JSX } from "@solidjs/web";
 import { hearEscape } from "#/src/hear-escape.ts";
-import { children, createEffect, createMemo, createSignal, latest, untrack } from "solid-js";
+import {
+  children,
+  createEffect,
+  createMemo,
+  createSignal,
+  latest,
+  onCleanup,
+  untrack,
+} from "solid-js";
 import type { OsechiColor } from "#/src/colors.ts";
 import { createDirection } from "#/src/direction.tsx";
 import { placementOf } from "#/src/floating-placement.ts";
@@ -18,7 +26,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import type { PortalProps } from "#/src/portal.tsx";
-import { attachProps, soleOf } from "#/src/sole-element.ts";
+import { attachProps, asPanel, soleOf } from "#/src/sole-element.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { type PlacedByTheTooltip, wrappedWidth } from "#/src/tooltip-look.ts";
@@ -33,14 +41,14 @@ import { tooltipFloatingVariables } from "#/src/TooltipFloating.variables.ts";
 
 const styles = stylex.create({
   root: {
-    "--tooltip-bg": "initial",
-    "--tooltip-color": "initial",
+    "--tooltip-bg": tokens["--osechi-color-overlay"],
+    "--tooltip-color": tokens["--osechi-color-text"],
     "--tooltip-radius": "initial",
-    backgroundColor: `var(--tooltip-bg, ${tokens["--osechi-color-overlay"]})`,
+    backgroundColor: "var(--tooltip-bg)",
     borderRadius: `var(--tooltip-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-xl"]})))`,
     boxShadow: tokens["--osechi-shadow-md"],
     boxSizing: "border-box",
-    color: `var(--tooltip-color, ${tokens["--osechi-color-text"]})`,
+    color: "var(--tooltip-color)",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-xs"],
     lineHeight: tokens["--osechi-line-height-xs"],
@@ -58,7 +66,7 @@ export type TooltipFloatingProps = ElementProps<
   "div",
   typeof styles,
   PlacedByTheTooltip & {
-    /** What the tooltip says. It follows the pointer, so a keyboard, a screen reader and most touch screens never meet it: say anything that matters in the page too, or use `Tooltip`. */
+    /** What the tooltip says. It follows the pointer, so a keyboard and a screen reader never meet it, and a touch only in passing: say anything that matters in the page too, or use `Tooltip`. */
     label: JSX.Element;
     /** The one element the tooltip is for, or a component that renders one. */
     children: JSX.Element;
@@ -70,11 +78,11 @@ export type TooltipFloatingProps = ElementProps<
     offset?: number;
     /** Shows no tooltip. */
     disabled?: boolean;
-    /** Off unless `true`: the text wraps, in a tooltip no wider than 20rem unless `w` is given. Without it the tooltip is one line, however long. */
+    /** Off unless `true`: the text wraps, in a tooltip no wider than 20rem or the page unless `w` or `maw` is given. Without it the tooltip is one line, however long. */
     multiline?: boolean;
-    /** The tooltip's background: a palette, a palette's shade or any CSS colour. Its text is then black or white, by how light the colour is. */
+    /** The tooltip's background: a palette, a palette's shade or any CSS colour. The text on it meets its contrast: a palette's own text, or black or white for a shade or any other colour. */
     color?: OsechiColor;
-    /** `false` keeps the text white on every `color`; the theme's `autoContrast` unless given. */
+    /** The theme's `autoContrast` unless given. `false` makes the text on every `color` the theme's white. */
     autoContrast?: boolean;
     /** The tooltip's corners, `--tooltip-radius`: a key of the `radius` scale, a number of pixels or any CSS length; unless given, the theme's default radius, or with none the `xl` radius up to 2rem. */
     radius?: VariableProp<typeof tooltipFloatingVariables, "tooltip-radius">;
@@ -118,8 +126,10 @@ export function TooltipFloating(rawProps: TooltipFloatingProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const direction = createDirection().dir;
   let now: TooltipState = { ...restingTooltip, opened: untrack(() => props.defaultOpened) };
+  const label = children(() => props.label);
   const [opened, setOpened] = createSignal(now.opened, { ownedWrite: true });
   const [pointer, setPointer] = createSignal<Point | undefined>(undefined);
+  const [isPlaced, setIsPlaced] = createSignal(false);
   const [panel, setPanel] = createSignal<HTMLElement | undefined>(undefined, { ownedWrite: true });
   const wanted = () => opened() && !props.disabled;
   const shown = () => latest(wanted) && wanted();
@@ -131,6 +141,7 @@ export function TooltipFloating(rawProps: TooltipFloatingProps): JSX.Element {
   const follow = ({ clientX, clientY }: MouseEvent) => {
     if (Number.isFinite(clientX) && Number.isFinite(clientY)) {
       setPointer({ x: clientX, y: clientY });
+      setIsPlaced(true);
     }
   };
 
@@ -154,7 +165,7 @@ export function TooltipFloating(rawProps: TooltipFloatingProps): JSX.Element {
       position: props.position,
       offset: props.offset,
       rightToLeft: direction() === "rtl",
-      says: [props.label, props.multiline],
+      says: [label(), props.multiline],
     }),
     ({ element, at, position, offset, rightToLeft }) => {
       if (element === undefined || at === undefined) return;
@@ -205,6 +216,7 @@ export function TooltipFloating(rawProps: TooltipFloatingProps): JSX.Element {
     mod: () => ({ multiline: props.multiline }),
     keptStyle: () => ({
       position: "fixed",
+      ...(isPlaced() ? {} : { left: "auto", "inset-inline-start": "0" }),
       right: "auto",
       bottom: "auto",
       margin: "0",
@@ -218,6 +230,7 @@ export function TooltipFloating(rawProps: TooltipFloatingProps): JSX.Element {
     const rendered = child();
     const element = soleOf(rendered, refusal);
     if (!isServer && element instanceof Element) {
+      onCleanup(() => ask("target-goes"));
       untrack(() =>
         attachProps(element, {
           ref: [props.ref],
@@ -237,9 +250,11 @@ export function TooltipFloating(rawProps: TooltipFloatingProps): JSX.Element {
     <>
       {target()}
       <OptionalPortal {...props.portalProps} withinPortal={props.withinPortal}>
-        <div {...root} popover="manual" ref={setPanel}>
-          {props.label}
-        </div>
+        {asPanel(
+          <div {...root} popover="manual" ref={setPanel}>
+            {label()}
+          </div>,
+        )}
       </OptionalPortal>
     </>
   );

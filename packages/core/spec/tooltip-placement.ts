@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { atRest, computed, testColours } from "#/spec/fixtures.ts";
+import { atRest, computed, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type { Rendered } from "#/spec/format.ts";
 import {
   boxOf,
@@ -23,6 +23,8 @@ const heard: unknown[] = [];
 const arrowOf = ({ at }: Pick<Rendered, "at">) => at({ part: "arrow" });
 
 const nearTheTop = { left: 150, top: 2 };
+
+const centre = ({ left, width }: DOMRect) => left + width / 2;
 
 const gapAbove = (rendered: Rendered) =>
   boxOf(targetOf(rendered)).top - boxOf(rendered.root).bottom;
@@ -87,12 +89,40 @@ export const tooltipPlacement: readonly TooltipEntry[] = [
   }),
   holds({
     id: "Tooltip.place.inline",
-    says: "inline places the tooltip by a line of the target, which is the whole target when it has one line",
+    says: "on a target that wraps over lines, inline centres it over the first line and not over the box around all of them",
     about: "prop inline",
-    fixture: shownTooltip({ inline: true }),
+    fixture: unbuilt(
+      "Box",
+      {
+        style: {
+          position: "fixed",
+          left: "150px",
+          top: "300px",
+          width: "100px",
+          font: "16px monospace",
+        },
+      },
+      [
+        unbuilt(
+          "Tooltip",
+          {
+            label: "Tip",
+            opened: true,
+            inline: true,
+            withinPortal: false,
+            transitionProps: { duration: 0 },
+          },
+          [unbuilt("Box", { component: "span", "data-target": "" }, "aa aaaaaaaaa")],
+        ),
+      ],
+    ),
     assert: async (rendered) => {
-      await shows(rendered);
-      await soon(() => expect(gapAbove(rendered)).toEqual(near(5)));
+      const tip = rendered.root.querySelector<HTMLElement>('[role="tooltip"]');
+      if (tip === null) throw new Error("the tooltip is not in the page.");
+      await shows({ root: tip });
+      const [first] = targetOf(rendered).getClientRects();
+      if (first === undefined) throw new Error("the target has no line.");
+      await soon(() => expect(centre(boxOf(tip)), "its middle").toEqual(near(centre(first))));
     },
   }),
   holds({
@@ -242,6 +272,15 @@ export const tooltipPlacement: readonly TooltipEntry[] = [
         update({ radius });
         expect(computed(root, "border-top-left-radius"), String(radius)).toBe(wanted);
       }
+    },
+  }),
+  holds({
+    id: "Tooltip.vars.function",
+    says: "vars given a function puts its value of --tooltip-radius on the tooltip over the one of radius",
+    about: "variable --tooltip-radius",
+    fixture: shownTooltip({ radius: 3, vars: () => ({ root: { "--tooltip-radius": "9px" } }) }),
+    assert: ({ root }) => {
+      expect(computed(root, "border-top-left-radius")).toBe("9px");
     },
   }),
   holds({

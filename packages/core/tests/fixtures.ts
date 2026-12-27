@@ -54,6 +54,8 @@ type Fixture<Component> = {
   hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
   standalone?: true;
   within?: ComponentName;
+  besideItsTarget?: string;
+  refusesAs?: string;
   carrier?: keyof LibraryExports;
   carrierProps?: Readonly<Record<string, unknown>>;
   controlPart?: string;

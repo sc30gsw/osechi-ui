@@ -31,10 +31,10 @@ function brokenBy(model: FormalModel, right: string, wrong: string) {
 const tags = ["rule:restated-model-tooltip-tied" as const];
 
 test(
-  "TLC passes Tooltip and reaches 2640 states: open or closed, what it waits for, whether Escape still keeps focus from opening it, whether the pointer and the focus are on it, and every setting",
+  "TLC passes Tooltip and reaches 2624 states: open or closed, what it waits for, whether Escape still keeps a move and the focus from opening it, whether the pointer and the focus are on it, and every setting",
   { tags },
   async () => {
-    expect((await graph(tooltip)).states.size).toBe(2640);
+    expect((await graph(tooltip)).states.size).toBe(2624);
   },
 );
 
@@ -70,8 +70,8 @@ test(
   async () => {
     const broken = await brokenBy(
       tooltip,
-      "THEN Becomes(FALSE) /\\ focusBlocked' = TRUE",
-      "THEN Ignored /\\ focusBlocked' = TRUE",
+      "THEN Becomes(FALSE) /\\ dismissed' = TRUE",
+      "THEN Ignored /\\ dismissed' = TRUE",
     );
     const ignoresEscape: typeof tooltipAfter = (ask, state, settings) =>
       ask === "escape" ? state : tooltipAfter(ask, state, settings);

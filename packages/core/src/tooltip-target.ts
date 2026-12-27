@@ -1,6 +1,5 @@
 import { createMutationObserverTarget } from "@osechi/primitives";
-import { isServer } from "@solidjs/web";
-import { type Accessor, createEffect, createSignal, untrack } from "solid-js";
+import { type Accessor, createEffect, createSignal, onSettled, untrack } from "solid-js";
 
 /** @public */
 export type TooltipTarget = HTMLElement | string | (() => HTMLElement | null | undefined);
@@ -19,7 +18,10 @@ export function createTargetElement(
   const [found, setFound] = createSignal<HTMLElement | undefined>(undefined, {
     ownedWrite: true,
   });
-  if (isServer) return found;
+  const [settled, setSettled] = createSignal(false);
+  onSettled(() => {
+    setSettled(true);
+  });
   const selector = () => {
     const given = target();
     return typeof given === "string" ? given : undefined;
@@ -40,7 +42,9 @@ export function createTargetElement(
   return () => {
     const given = target();
     if (typeof given === "string") return found();
-    return (typeof given === "function" ? given() : given) ?? undefined;
+    if (typeof given !== "function") return given ?? undefined;
+    settled();
+    return given() ?? undefined;
   };
 }
 
@@ -54,6 +58,11 @@ function writeIds(element: Element, ids: readonly string[]): void {
   else element.setAttribute(describedBy, ids.join(" "));
 }
 
+function addId(element: Element, id: string): void {
+  const ids = idsIn(element);
+  if (!ids.includes(id)) writeIds(element, [...ids, id]);
+}
+
 export function describeWhile(
   shown: () => boolean,
   element: () => HTMLElement | undefined,
@@ -64,12 +73,19 @@ export function describeWhile(
     (described) => {
       if (described?.element === undefined) return;
       const { element: target, id: added } = described;
-      writeIds(target, [...idsIn(target).filter((each) => each !== added), added]);
+      addId(target, added);
       return () =>
         writeIds(
           target,
           idsIn(target).filter((each) => each !== added),
         );
     },
+  );
+  createMutationObserverTarget(
+    ([record]) => {
+      if (record?.target instanceof Element) addId(record.target, untrack(id));
+    },
+    { attributeFilter: [describedBy] },
+    () => (shown() ? element() : undefined),
   );
 }

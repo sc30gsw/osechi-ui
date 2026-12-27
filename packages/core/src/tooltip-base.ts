@@ -7,6 +7,7 @@ import {
   createUniqueId,
   latest,
   onCleanup,
+  onSettled,
   untrack,
 } from "solid-js";
 import { callEach } from "#/src/call-each.ts";
@@ -53,14 +54,17 @@ export type TooltipEvents = {
   hover?: boolean;
   /** On unless `false`: focus that the browser shows a ring for, as the keyboard gives, opens the tooltip at once, whatever `openDelay` is. */
   focus?: boolean;
-  /** Off unless `true`: a tap on the target opens the tooltip too, at once. */
+  /** Off unless `true`: a tap on the target opens the tooltip too, at once, while `hover` is on. */
   touch?: boolean;
   /** Off unless `true`: a press on the target opens and closes the tooltip, by mouse, touch, Enter or Space, and `hover` and `focus` do nothing. */
   click?: boolean;
 };
 
 /** @public */
-export type TooltipMiddlewares = Omit<FloatingMiddlewares, "size">;
+export type TooltipMiddlewares = Omit<FloatingMiddlewares, "size" | "shift"> & {
+  /** On unless `false`: the tooltip slides along the target to stay in view, no further than its target. Its padding is 8 unless given. */
+  shift?: FloatingMiddlewares["shift"];
+};
 
 export type TooltipOwnProps = {
   /** What the tooltip says. */
@@ -69,7 +73,7 @@ export type TooltipOwnProps = {
   children?: JSX.Element;
   /** The element the tooltip is for, in place of `children`, which are then not rendered: the element, a selector for the first element that matches it, or a function that returns the element. A selector is followed as elements come and go. */
   target?: TooltipTarget | null;
-  /** Whether the tooltip is shown. Giving it makes the tooltip controlled: the pointer, the focus, Escape and a press outside then change nothing. */
+  /** Whether the tooltip is shown. Giving it makes the tooltip controlled: nothing else then shows or hides it but `disabled`. */
   opened?: boolean;
   /** Whether the tooltip starts shown while `opened` is not given. */
   defaultOpened?: boolean;
@@ -85,7 +89,7 @@ export type TooltipOwnProps = {
   closeOnEscape?: boolean;
   /** On unless `false`: a press outside the target and the tooltip closes it. */
   closeOnClickOutside?: boolean;
-  /** Shows no tooltip, whatever `opened` is. One that was shown stays closed once `disabled` is off again. */
+  /** Shows no tooltip, whatever `opened` is. Without `opened`, one that was shown stays closed once `disabled` is off again. */
   disabled?: boolean;
   /** The side of the target the tooltip is on, `top` unless given, and the end it lines up with. In a right-to-left `DirectionProvider`, `left` and `right` change places, and `start` and `end` follow the direction. */
   position?: FloatingPosition;
@@ -109,7 +113,7 @@ export type TooltipOwnProps = {
   arrowRadius?: number;
   /** Where the arrow is on a tooltip that lines up with an end of its target: `side` puts it `arrowOffset` from the corner, `center` at the middle of the target, and `merge` makes it a triangle on the corner itself. On a tooltip with no `start` or `end` it is always at the middle of the target. */
   arrowPosition?: FloatingArrowPosition;
-  /** Off unless `true`: the text wraps, in a tooltip no wider than 20rem unless `w` is given. Without it the tooltip is one line, however long. */
+  /** Off unless `true`: the text wraps, in a tooltip no wider than 20rem or the page unless `w` or `maw` is given. Without it the tooltip is one line, however long. */
   multiline?: boolean;
   /** The tooltip's corners, `--tooltip-radius`: a key of the `radius` scale, a number of pixels or any CSS length; unless given, the theme's default radius, or with none the `xl` radius up to 2rem. */
   radius?: VariableProp<typeof tooltipVariables, "tooltip-radius">;
@@ -157,7 +161,6 @@ type SlotProps = NonNullable<Parameters<Behaviour<typeof tooltip>["present"]>[1]
 export type TooltipBase = {
   readonly behaviour: Behaviour<typeof tooltip>;
   readonly floating: Floating;
-  readonly shown: () => boolean;
   readonly mounted: () => boolean;
   readonly takesPointer: () => boolean;
   readonly contentProps: SlotProps;
@@ -176,7 +179,9 @@ function shiftWithRoom(
   shift: TooltipMiddlewares["shift"] = true,
 ): NonNullable<TooltipMiddlewares["shift"]> {
   if (shift === false) return false;
-  return shift === true ? { padding: shiftPadding } : { padding: shiftPadding, ...shift };
+  return shift === true
+    ? { padding: shiftPadding }
+    : { ...shift, padding: shift.padding ?? shiftPadding };
 }
 
 export function createTooltipBase(props: TooltipInput): TooltipBase {
@@ -203,15 +208,24 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
     opened: untrack(() => props.defaultOpened && !props.disabled),
   };
   const [ownOpened, setOwnOpened] = createSignal(
-    (before: boolean = now.opened) => !isOff() && before,
+    (before: boolean = now.opened) => {
+      const off = isOff();
+      return !off && before;
+    },
     { ownedWrite: true },
   );
   const [movesOn, setMovesOn] = createSignal(false, { ownedWrite: true });
   const wanted = () => !props.disabled && !hasNoTarget() && (props.opened ?? ownOpened());
   const shown = () => latest(wanted) && wanted();
-  const [lingers, setLingers] = createSignal((before: boolean = false) => before || shown(), {
-    ownedWrite: true,
-  });
+  const [lingers, setLingers] = createSignal(
+    (before: boolean = false) => {
+      const isShown = shown();
+      return before || isShown;
+    },
+    {
+      ownedWrite: true,
+    },
+  );
 
   const floating = createFloating({
     opened: shown,
@@ -288,6 +302,13 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
   createEffect(isOff, (off) => {
     if (off) land(restingTooltip);
   });
+  createEffect(floating.target, (target) => {
+    if (target !== undefined) return () => ask("target-goes");
+    return undefined;
+  });
+  onSettled(() => {
+    if (now.opened) group?.opened(member);
+  });
   createEffect(controlled, (isControlled) => {
     if (isControlled) land({ ...now, waits: undefined });
   });
@@ -299,6 +320,7 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
     heedsTouch: () => props.events?.touch ?? false,
     closesSoon: () => now.waits === "close",
     entered: (touch) => ask("pointer-enters", touch),
+    moved: (touch) => ask("pointer-moves", touch),
     left: (touch) => ask("pointer-leaves", touch),
   });
   createTooltipFocus({
@@ -368,7 +390,6 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
   return {
     behaviour,
     floating,
-    shown,
     mounted: createMemo(() => props.keepMounted || shown() || lingers()),
     takesPointer: () => props.interactive && shown(),
     contentProps: floating.contentProps,

@@ -440,7 +440,7 @@ const valuesThePlatformRendersNothingFor = [null, undefined, false, true, "", []
 test.each(components)(
   "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and refuses each of them for a prop that takes one element",
   { tags: ["rule:exported-component-reads-prop"] },
-  (name, { elementProps, hiddenBy, props }) => {
+  (name, { elementProps, hiddenBy, props, refusesAs }) => {
     const rendered = Object.keys(elementProps);
     const hides = new Map(Object.entries(hiddenBy ?? {}));
     for (const [prop, kind] of Object.entries(elementProps)) {
@@ -449,7 +449,7 @@ test.each(components)(
           expect(
             () => render(name, { [prop]: other }),
             `${prop}={${JSON.stringify(other)}}`,
-          ).toThrow(`${name.replace(/^Tooltip(?=.)/, "Tooltip.")} takes one element`);
+          ).toThrow(`${refusesAs} takes one element`);
         }
         continue;
       }

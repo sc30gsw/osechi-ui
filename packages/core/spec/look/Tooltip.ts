@@ -23,5 +23,6 @@ export const tooltipLook: LookSpec = [
   looks(tooltip(), "line-height", "16px"),
   looks(tooltip(), "transition-duration", "150ms"),
   looks(tooltip(), "background-color", "rgb(255, 255, 255)", undefined, arrow),
+  looks(tooltip(), "border-top-color", "oklch(90% 0.004 286.32)", undefined, arrow),
   looks(tooltip(), "border-top-width", "1px", undefined, arrow),
 ];

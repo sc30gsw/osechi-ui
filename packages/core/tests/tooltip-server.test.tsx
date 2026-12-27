@@ -1,6 +1,6 @@
 import { type JSX, renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
-import { OsechiProvider, Tooltip } from "#/dist/index.js";
+import { OsechiProvider, Popover, Tooltip } from "#/dist/index.js";
 import { elementsOf } from "#/tests/markup.ts";
 
 const rendered = (view: () => JSX.Element) =>
@@ -61,4 +61,22 @@ test("a Tooltip.Group adds nothing to the page", () => {
   expect(rendered(() => <Tooltip.Group openDelay={500}>{save()}</Tooltip.Group>)).toBe(
     rendered(save),
   );
+});
+
+test("the server renders a Popover on a target that has shown tooltips in place", () => {
+  const html = rendered(() => (
+    <Popover>
+      <Popover.Target>
+        <Tooltip.Floating label="Beside" withinPortal={false}>
+          <Tooltip label="Tip" opened withinPortal={false}>
+            {save()}
+          </Tooltip>
+        </Tooltip.Floating>
+      </Popover.Target>
+      <Popover.Dropdown>Content</Popover.Dropdown>
+    </Popover>
+  ));
+  expect(html).toContain("Beside");
+  expect(html).toContain("Tip");
+  expect(buttonOf(html)).toMatchObject({ class: "mine" });
 });

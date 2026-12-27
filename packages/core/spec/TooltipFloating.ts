@@ -8,6 +8,7 @@ import {
   boxOf,
   isShown,
   near,
+  panelOf,
   pointerLeaves,
   shows,
   targetAt,
@@ -204,24 +205,37 @@ const own: readonly FloatingEntry[] = [
     },
   }),
   holds({
+    id: "TooltipFloating.vars.function",
+    says: "vars given a function puts its value of --tooltip-radius on the tooltip over the one of radius",
+    about: "variable --tooltip-radius",
+    fixture: floating({ radius: 3, vars: () => ({ root: { "--tooltip-radius": "9px" } }) }),
+    assert: ({ root }) => {
+      expect(computed(root, "border-top-left-radius")).toBe("9px");
+    },
+  }),
+  holds({
     id: "TooltipFloating.portal.shared",
     says: "the tooltip renders in the shared portal node unless withinPortal is false",
     about: "prop withinPortal",
-    fixture: floating({ withinPortal: undefined }),
-    assert: ({ root }) => {
-      expect(root.closest("[data-osechi-shared-portal-node]")).not.toBeNull();
+    fixture: unbuilt("Box", {}, [floating({ withinPortal: undefined })]),
+    assert: async (rendered) => {
+      expect(panelOf(rendered).closest("[data-osechi-shared-portal-node]")).not.toBeNull();
+      rendered.update({ withinPortal: false }, 1);
+      await atRest();
+      expect(rendered.container.contains(panelOf(rendered))).toBe(true);
     },
   }),
   holds({
     id: "TooltipFloating.portal.props",
-    says: "portalProps are the props of that Portal",
+    says: "the target of portalProps holds the tooltip",
     about: "prop portalProps",
-    fixture: floating({
-      withinPortal: undefined,
-      portalProps: { target: "[data-osechi-shared-portal-node]" },
-    }),
-    assert: ({ root }) => {
-      expect(root.closest("[data-osechi-shared-portal-node]")).not.toBeNull();
+    fixture: unbuilt("Box", {}, [floating({ withinPortal: false })]),
+    assert: async (rendered) => {
+      const place = document.createElement("section");
+      rendered.container.append(place);
+      rendered.update({ portalProps: { target: place }, withinPortal: true }, 1);
+      await atRest();
+      expect(place.contains(panelOf(rendered))).toBe(true);
     },
   }),
   holds({

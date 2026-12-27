@@ -91,6 +91,14 @@ export function targetOf({ container }: Pick<Rendered, "container">): HTMLElemen
   return target;
 }
 
+export function panelOf({ container }: Pick<Rendered, "container">): HTMLElement {
+  const panel = container.ownerDocument.querySelector<HTMLElement>(
+    ".osechi-Tooltip-root, .osechi-TooltipFloating-root",
+  );
+  if (panel === null) throw new Error("The page has no tooltip.");
+  return panel;
+}
+
 export const isShown = (tooltipShown: HTMLElement): boolean =>
   tooltipShown.matches(":popover-open") && tooltipShown.checkVisibility();
 

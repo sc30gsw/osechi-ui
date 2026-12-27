@@ -72,9 +72,10 @@ describe("Tooltip in a freshly hydrated page", () => {
     await target.hover();
     await shows();
     await caption(browser, name, "In blue, On several lines: after (on).");
-    expect(Math.round((await boxes()).panel.width)).toBe(180);
+    await expect.poll(async () => Math.round((await boxes()).panel.width)).toBe(180);
 
     await toggle("Wait");
+    await hides();
     await target.hover();
     expect(await tooltip.count()).toBe(0);
     await caption(browser, name, "Wait: after (on). It shows 500 ms after the pointer arrived.");

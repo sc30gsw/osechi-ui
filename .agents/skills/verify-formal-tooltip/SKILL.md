@@ -7,7 +7,7 @@ description: Model-checks with TLC, on two hand-written TLA+ models, whether one
 
 ## The promise
 
-The pointer on the target shows an uncontrolled Tooltip, after `openDelay` when there is one, and the pointer leaving hides it, after `closeDelay` when there is one. Focus from the keyboard shows it at once. Escape hides it while the pointer and the focus stay, and focus shows it again only once one of them has left. With `events.click` a press alone shows and hides it. A controlled Tooltip moves only when its app says so. A disabled one shows nothing, and stays closed when it is enabled again.
+The pointer on the target shows an uncontrolled Tooltip, after `openDelay` when there is one, and the pointer leaving hides it, after `closeDelay` when there is one. Focus from the keyboard shows it at once. Escape hides it while the pointer and the focus stay, and neither a move on the target nor the focus shows it again until one of them has left. A tooltip goes when the app puts another target in place of its own. With `events.click` a press alone shows and hides it. A controlled Tooltip moves only when its app says so. A disabled one shows nothing, and without `opened` it stays closed when it is enabled again.
 
 In a `Tooltip.Group` at most one tooltip is shown. The first one waits for the group's `openDelay`; while one is shown, or was a moment ago, the next one does not wait.
 
@@ -17,11 +17,11 @@ In a `Tooltip.Group` at most one tooltip is shown. The first one waits for the g
 
 | Covered code | What this skill checks |
 | --- | --- |
-| `packages/core/src/tooltip-states.ts`: `tooltipAfter`, `tooltipEvents` | The pure kernel: whether a request shows or hides the tooltip, starts a wait, or keeps focus from showing it. |
+| `packages/core/src/tooltip-states.ts`: `tooltipAfter`, `tooltipEvents` | The pure kernel: whether a request shows or hides the tooltip, starts a wait, or keeps a move and the focus from showing it. |
 | `packages/core/src/tooltip-group-states.ts` | The pure kernel of the group: which tooltip is shown, which one closes for it, and whether the group is warm. |
-| `packages/core/src/tooltip-base.ts`, `tooltip-hover.ts`, `tooltip-focus.ts`, `tooltip-press.ts`, `tooltip-group.tsx` | The code that calls the kernels, which the browser replay drives through `Tooltip` and `Tooltip.Group`. |
+| `packages/core/src/tooltip-base.ts`, `packages/core/src/tooltip-hover.ts`, `packages/core/src/tooltip-focus.ts`, `packages/core/src/tooltip-press.ts`, `packages/core/src/tooltip-group.tsx` | The code that calls the kernels, which the browser replay drives through `Tooltip` and `Tooltip.Group`. |
 | `formal/tooltip`, `formal/tooltip-group` | The two models with their `.cfg`, chart setup and view. |
-| `tests/formal-tooltip-differential.test.ts`, `tests/support/formal-tooltip-successors.ts` | The kernel replay, and the number of states pinned, 2640 and 110. |
+| `tests/formal-tooltip-differential.test.ts`, `tests/support/formal-tooltip-successors.ts` | The kernel replay, and the number of states pinned, 2624 and 110. |
 | `packages/core/tests/tooltip-model.browser.test.tsx`, `packages/core/tests/tooltip-pages.tsx`, `packages/primitives/tests/support/model-graph.ts` | The browser replay: every step of the group's graph, and every step of the tooltip's graph for each set of events with all settings on, all off, one off, and controlled. |
 
 ## Run it
@@ -47,4 +47,5 @@ node scripts/run-skill-checks.ts verify-formal-tooltip
 ## What this does not check
 
 - The way between the target and the tooltip that stays open for the pointer, a touch, a target given by `target` and the transitions, which `packages/core/tests/tooltip.browser.test.tsx` holds.
+- Focus on a member of a group right after Escape: the group model lets it show again, and its replay takes the focus away first.
 - `Tooltip.Floating`, which `packages/core/tests/tooltip-floating.browser.test.tsx` holds.

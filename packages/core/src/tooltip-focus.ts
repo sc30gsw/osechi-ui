@@ -9,16 +9,16 @@ type FocusInput = {
 
 export function createTooltipFocus({ floating, arrived, left }: FocusInput): void {
   let pageLostFocus = false;
-  let isPressed = false;
+  let pressMovesFocus = false;
 
   const isOurs = (node: EventTarget | null) =>
     node instanceof Node &&
     [floating.target(), floating.dropdown()].some((part) => part?.contains(node));
 
-  const pressIn = () => {
-    isPressed = true;
+  const pressBegins = () => {
+    pressMovesFocus = true;
     setTimeout(() => {
-      isPressed = false;
+      pressMovesFocus = false;
     });
   };
 
@@ -34,7 +34,7 @@ export function createTooltipFocus({ floating, arrived, left }: FocusInput): voi
       pageLostFocus = true;
       return;
     }
-    if (!isPressed && !isOurs(relatedTarget)) left();
+    if (!pressMovesFocus && !isOurs(relatedTarget)) left();
   };
 
   createEffect(floating.target, (target) => {
@@ -49,7 +49,7 @@ export function createTooltipFocus({ floating, arrived, left }: FocusInput): voi
     if (panel === undefined) return;
     const heard = new AbortController();
     panel.addEventListener("focusout", focusOut, heard);
-    panel.addEventListener("mousedown", pressIn, heard);
+    panel.addEventListener("mousedown", pressBegins, heard);
     return () => heard.abort();
   });
 }

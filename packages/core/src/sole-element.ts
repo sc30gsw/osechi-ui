@@ -6,13 +6,23 @@ import type { AnyProps } from "#/src/headless.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { writeAttribute } from "#/src/write-attribute.ts";
 
+const panels = new WeakSet<object>();
+
+export function asPanel(rendered: JSX.Element): JSX.Element {
+  if (typeof rendered === "object" && rendered !== null) panels.add(rendered);
+  return rendered;
+}
+
 const isPortalMarker = (rendered: unknown) =>
   !isServer && rendered instanceof Text && rendered.data === "";
+
+const isPanel = (rendered: unknown) =>
+  typeof rendered === "object" && rendered !== null && panels.has(rendered);
 
 export function soleOf(rendered: unknown, refusal: string): unknown {
   const found = [rendered]
     .flat(Number.POSITIVE_INFINITY)
-    .filter((each) => rendersSomething(each) && !isPortalMarker(each));
+    .filter((each) => rendersSomething(each) && !isPortalMarker(each) && !isPanel(each));
   const [sole] = found;
   if (found.length !== 1 || (typeof sole !== "object" && typeof sole !== "function")) {
     throw new Error(refusal);

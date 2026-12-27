@@ -1,1 +1,1 @@
-export const TooltipFloating = { label: "Follows the pointer" };
+export const TooltipFloating = { label: "Drop the files here" };

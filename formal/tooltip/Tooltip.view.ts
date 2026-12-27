@@ -3,19 +3,20 @@ import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 export const title =
   "One Tooltip that keeps its own state, opens on hover and focus, and has both delays";
 
-type TooltipVars = { opened: TlaValue; waits: TlaValue; focusBlocked: TlaValue };
+type TooltipVars = { opened: TlaValue; waits: TlaValue; dismissed: TlaValue };
 
-export function state({ opened, waits, focusBlocked }: TooltipVars): string {
+export function state({ opened, waits, dismissed }: TooltipVars): string {
   const waited = stringIn(waits, "the Tooltip view");
   if (opened === true) {
     return waited === "close" ? "Open, until closeDelay ends" : "Open";
   }
   if (waited === "open") return "Closed, until openDelay ends";
-  return focusBlocked === true ? "Closed by Escape: a focus opens nothing" : "Closed";
+  return dismissed === true ? "Closed by Escape: a move and a focus open nothing" : "Closed";
 }
 
 const steps: Readonly<Record<string, string>> = {
-  pointerMovesOn: "the pointer moves onto the target",
+  pointerEnters: "the pointer enters the target",
+  pointerMoves: "the pointer moves on the target",
   pointerLeaves: "the pointer leaves the target",
   focusArrives: "the focus reaches the target",
   focusLeaves: "the focus leaves the target",
@@ -25,6 +26,7 @@ const steps: Readonly<Record<string, string>> = {
   delayEnds: "the delay ends",
   agentOpens: "an agent opens it",
   agentCloses: "an agent closes it",
+  targetGoes: "the app puts another target in its place",
   appDisables: "the app disables it",
   appEnables: "the app enables it",
   appChanges: "the app changes opened",

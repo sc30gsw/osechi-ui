@@ -51,7 +51,7 @@ export function tooltipSuccessors(vars: Vars, after = tooltipAfter): Successor[]
   const state: TooltipState = {
     opened: is("opened"),
     waits: waitIn(vars.waits),
-    focusBlocked: is("focusBlocked"),
+    dismissed: is("dismissed"),
   };
   const settings: TooltipSettings = {
     controlled: is("controlled"),
@@ -69,7 +69,9 @@ export function tooltipSuccessors(vars: Vars, after = tooltipAfter): Successor[]
   const asks = (label: string, ask: TooltipAsk, changed?: Vars) =>
     becomes(label, after(ask, state, settings), changed);
   return [
-    asks("pointerMovesOn", "pointer-enters", { over: true }),
+    is("over")
+      ? asks("pointerMoves", "pointer-moves")
+      : asks("pointerEnters", "pointer-enters", { over: true }),
     is("over")
       ? asks("pointerLeaves", "pointer-leaves", { over: false })
       : asks("pressOutside", "outside-press"),
@@ -81,6 +83,7 @@ export function tooltipSuccessors(vars: Vars, after = tooltipAfter): Successor[]
     ...(state.waits === undefined ? [] : [asks("delayEnds", "delay-ends")]),
     asks("agentOpens", "agent-open"),
     asks("agentCloses", "agent-close"),
+    asks("targetGoes", "target-goes", { over: false, focused: false }),
     is("disabled")
       ? becomes("appEnables", state, { disabled: false })
       : becomes("appDisables", restingTooltip, {
@@ -116,7 +119,7 @@ export function tooltipGroupSuccessors(vars: Vars, afterOpen = groupAfterOpen): 
   const stateOf = (member: string): TooltipState => ({
     opened: booleanIn(opened[member], where),
     waits: waitIn(waits[member]),
-    focusBlocked: false,
+    dismissed: false,
   });
   const asks = (member: string, action: string, ask: TooltipAsk, changed: Vars = {}): Successor => {
     const next = tooltipAfter(ask, stateOf(member), settings);

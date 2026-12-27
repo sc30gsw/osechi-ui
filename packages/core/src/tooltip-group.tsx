@@ -11,7 +11,7 @@ import {
 
 /** @public */
 export type TooltipGroupProps = {
-  /** Milliseconds the pointer rests on a target before its tooltip opens, 0 unless given. It takes the place of the `openDelay` of each `Tooltip` in the group. */
+  /** Milliseconds the pointer rests on a target before its tooltip opens, 0 unless given. The next tooltip does not wait while one is shown or has just closed. It takes the place of the `openDelay` of each `Tooltip` in the group. */
   openDelay?: number;
   /** Milliseconds before a tooltip closes once the pointer has left it, 0 unless given. It takes the place of the `closeDelay` of each `Tooltip` in the group. */
   closeDelay?: number;

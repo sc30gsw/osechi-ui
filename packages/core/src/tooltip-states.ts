@@ -1,5 +1,6 @@
 export type TooltipAsk =
   | "pointer-enters"
+  | "pointer-moves"
   | "pointer-leaves"
   | "focus-arrives"
   | "focus-leaves"
@@ -9,6 +10,7 @@ export type TooltipAsk =
   | "delay-ends"
   | "agent-open"
   | "agent-close"
+  | "target-goes"
   | "group-moves-on";
 
 export type TooltipWait = "open" | "close" | undefined;
@@ -16,7 +18,7 @@ export type TooltipWait = "open" | "close" | undefined;
 export type TooltipState = {
   readonly opened: boolean;
   readonly waits: TooltipWait;
-  readonly focusBlocked: boolean;
+  readonly dismissed: boolean;
 };
 
 export type TooltipSettings = {
@@ -34,7 +36,7 @@ export type TooltipSettings = {
 export const restingTooltip: TooltipState = {
   opened: false,
   waits: undefined,
-  focusBlocked: false,
+  dismissed: false,
 };
 
 export function tooltipEvents(events: {
@@ -56,21 +58,21 @@ const settled = (state: TooltipState, opened: boolean): TooltipState => ({
   waits: undefined,
 });
 
-function afterPointerEnters(state: TooltipState, settings: TooltipSettings): TooltipState {
-  if (!settings.opensOnHover) return state;
+function afterPointerMoves(state: TooltipState, settings: TooltipSettings): TooltipState {
+  if (!settings.opensOnHover || state.dismissed) return state;
   if (!state.opened && settings.openDelays) return { ...state, waits: "open" };
   return settled(state, true);
 }
 
 function afterPointerLeaves(state: TooltipState, settings: TooltipSettings): TooltipState {
-  const unblocked = { ...state, focusBlocked: false };
+  const unblocked = { ...state, dismissed: false };
   if (!settings.opensOnHover) return unblocked;
   if (state.opened && settings.closeDelays) return { ...unblocked, waits: "close" };
   return settled(unblocked, false);
 }
 
 function afterFocusLeaves(state: TooltipState, settings: TooltipSettings): TooltipState {
-  const unblocked = { ...state, focusBlocked: false };
+  const unblocked = { ...state, dismissed: false };
   return settings.opensOnFocus && state.opened ? settled(unblocked, false) : unblocked;
 }
 
@@ -79,21 +81,24 @@ const closes = (state: TooltipState): TooltipState => settled(state, false);
 const answers: Readonly<
   Record<TooltipAsk, (state: TooltipState, settings: TooltipSettings) => TooltipState>
 > = {
-  "pointer-enters": afterPointerEnters,
+  "pointer-enters": (state, settings) =>
+    afterPointerMoves({ ...state, dismissed: false }, settings),
+  "pointer-moves": afterPointerMoves,
   "pointer-leaves": afterPointerLeaves,
   "focus-arrives": (state, { opensOnFocus }) =>
-    opensOnFocus && !state.focusBlocked ? settled(state, true) : state,
+    opensOnFocus && !state.dismissed ? settled(state, true) : state,
   "focus-leaves": afterFocusLeaves,
   press: (state, { opensOnPress }) => (opensOnPress ? settled(state, !state.opened) : state),
   "outside-press": (state, { closeOnClickOutside }) =>
     state.opened && closeOnClickOutside ? closes(state) : state,
   escape: (state, { closeOnEscape }) =>
-    state.opened && closeOnEscape ? { ...closes(state), focusBlocked: true } : state,
+    state.opened && closeOnEscape ? { ...closes(state), dismissed: true } : state,
   "delay-ends": (state) =>
     state.waits === undefined ? state : settled(state, state.waits === "open"),
   "agent-open": (state) => settled(state, true),
   "agent-close": closes,
   "group-moves-on": closes,
+  "target-goes": () => restingTooltip,
 };
 
 export function tooltipAfter(

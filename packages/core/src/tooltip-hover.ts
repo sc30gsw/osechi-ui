@@ -10,6 +10,7 @@ type HoverInput = {
   readonly heedsTouch: () => boolean;
   readonly closesSoon: () => boolean;
   readonly entered: (touch: boolean) => void;
+  readonly moved: (touch: boolean) => void;
   readonly left: (touch: boolean) => void;
 };
 
@@ -20,6 +21,7 @@ export function createTooltipHover({
   heedsTouch,
   closesSoon,
   entered,
+  moved,
   left,
 }: HoverInput): void {
   let touches = false;
@@ -33,10 +35,10 @@ export function createTooltipHover({
 
   const isIgnored = () => touches && !untrack(heedsTouch);
 
-  const enter = () => {
+  const heardBy = (tell: (touch: boolean) => void) => () => {
     if (isIgnored()) return;
     stopFollowing();
-    entered(touches);
+    tell(touches);
   };
 
   const leave = () => {
@@ -78,8 +80,8 @@ export function createTooltipHover({
     };
     target.addEventListener("pointerenter", noticePointer, { signal });
     target.addEventListener("pointerdown", noticePointer, { signal });
-    target.addEventListener("mouseenter", enter, { signal });
-    target.addEventListener("mousemove", enter, { signal });
+    target.addEventListener("mouseenter", heardBy(entered), { signal });
+    target.addEventListener("mousemove", heardBy(moved), { signal });
     target.addEventListener(
       "mouseleave",
       (event) => {

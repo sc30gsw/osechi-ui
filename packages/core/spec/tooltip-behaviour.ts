@@ -5,6 +5,7 @@ import {
   boxOf,
   closedTooltip,
   isShown,
+  panelOf,
   pointerEnters,
   pointerLeaves,
   shownTooltip,
@@ -73,7 +74,7 @@ export const tooltipBehaviour: readonly TooltipEntry[] = [
   }),
   holds({
     id: "Tooltip.delay.open",
-    says: "openDelay is the wait of the pointer, 0 unless given, and the focus does not wait",
+    says: "openDelay is the wait of the pointer, 0 unless given",
     about: "prop openDelay",
     fixture: closedTooltip({ openDelay: longWait }),
     assert: async (rendered) => {
@@ -247,34 +248,37 @@ export const tooltipBehaviour: readonly TooltipEntry[] = [
   }),
   holds({
     id: "Tooltip.mount.keep",
-    says: "a closed tooltip is not in the document, and keepMounted keeps it there, hidden",
+    says: "keepMounted keeps a closed tooltip in the document, hidden",
     about: "prop keepMounted",
     fixture: closedTooltip({ opened: false }),
-    assert: async ({ root, container, exports }) => {
+    assert: ({ root, container }) => {
       expect(root.checkVisibility(), "kept and closed").toBe(false);
       expect(container.contains(root)).toBe(true);
-      expect(Object.keys(exports)).toContain("Tooltip");
     },
   }),
   holds({
     id: "Tooltip.portal.shared",
     says: "the tooltip renders in the shared portal node, and withinPortal={false} leaves it beside the target",
     about: "prop withinPortal",
-    fixture: shownTooltip({ withinPortal: undefined }),
-    assert: ({ root }) => {
-      expect(root.closest("[data-osechi-shared-portal-node]")).not.toBeNull();
+    fixture: unbuilt("Box", {}, [shownTooltip({ withinPortal: undefined })]),
+    assert: async (rendered) => {
+      expect(panelOf(rendered).closest("[data-osechi-shared-portal-node]")).not.toBeNull();
+      rendered.update({ withinPortal: false }, 1);
+      await atRest();
+      expect(rendered.container.contains(panelOf(rendered))).toBe(true);
     },
   }),
   holds({
     id: "Tooltip.portal.props",
-    says: "portalProps are the props of that Portal",
+    says: "the target of portalProps holds the tooltip",
     about: "prop portalProps",
-    fixture: shownTooltip({
-      withinPortal: undefined,
-      portalProps: { target: "[data-osechi-shared-portal-node]", id: "given" },
-    }),
-    assert: ({ root }) => {
-      expect(root.closest("[data-osechi-shared-portal-node]")).not.toBeNull();
+    fixture: unbuilt("Box", {}, [shownTooltip({ withinPortal: false })]),
+    assert: async (rendered) => {
+      const place = document.createElement("section");
+      rendered.container.append(place);
+      rendered.update({ portalProps: { target: place }, withinPortal: true }, 1);
+      await atRest();
+      expect(place.contains(panelOf(rendered))).toBe(true);
     },
   }),
   holds({

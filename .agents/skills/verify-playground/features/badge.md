@@ -22,5 +22,5 @@ Preconditions:
 
 ## Gotchas
 
-- `Gradient` wins over `Dot`, and `Dot` over `Light`, when more than one is on. `White text` shows a difference only beside `Yellow colour`.
+- `Gradient` wins over `Dot`, and `Dot` over `Light`, when more than one is on. While `Dot` shows its dot, `Left section` draws nothing. `White text` shows a difference only beside `Yellow colour`.
 - `verify-component-spec` holds the full prop, part and `--badge-*` contract, and `verify-visual-spec` each variant's colours; this drive proves them live on the hydrated playground page.

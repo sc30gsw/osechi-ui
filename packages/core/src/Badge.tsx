@@ -82,7 +82,6 @@ const styles = stylex.create({
       default: "1fr",
       "[data-with-left-section]": "auto 1fr",
       '[data-variant="dot"]': "auto 1fr",
-      '[data-variant="dot"][data-with-left-section]': "auto auto 1fr",
     },
     height: "var(--badge-height)",
     justifyContent: "center",
@@ -166,6 +165,7 @@ export type BadgeProps<T extends ValidComponent = "div"> = PolymorphicProps<
     circle?: boolean;
     radius?: VariableProp<typeof badgeVariables, "badge-radius">;
     fullWidth?: boolean;
+    /** Drawn before the label. `variant="dot"` draws its dot there instead. */
     leftSection?: JSX.Element;
     rightSection?: JSX.Element;
     children?: JSX.Element;
@@ -184,7 +184,7 @@ export function Badge(rawProps: BadgeProps) {
   const props = withDefaults(defaults, rawProps);
   const left = children(() => props.leftSection);
   const right = children(() => props.rightSection);
-  const hasLeftSection = () => rendersSomething(left());
+  const hasLeftSection = () => props.variant !== "dot" && rendersSomething(left());
   const hasRightSection = () => rendersSomething(right());
   const { root, part } = createParts(badgeVariables, styles, props, {
     keep: ["size", "circle", "radius", "fullWidth", "leftSection", "rightSection", "children"],

@@ -229,20 +229,35 @@ const variantEntries: BadgeEntry[] = [
     status: "holds",
   },
   {
-    id: "Badge.dot.beside-sections",
-    says: "a dot Badge with both sections keeps the dot, the sections and the label on one line, the label taking the width that is left",
+    id: "Badge.dot.over-left-section",
+    says: "a dot Badge draws its dot in place of its left section, which it leaves out, and another variant brings the section back",
     about: "prop variant",
-    fixture: badge({ variant: "dot", leftSection: "L", rightSection: "R", w: 200 }),
-    assert: ({ root, all, at }) => {
-      const tops = all({ part: "section" }).map((section) => section.getBoundingClientRect().top);
-      expect(new Set(tops).size, "the sections' lines").toBe(1);
-      const [before, after] = all({ part: "section" }).map((section) =>
-        section.getBoundingClientRect(),
-      );
+    fixture: badge({ variant: "dot", leftSection: "L", rightSection: "R" }),
+    assert: ({ root, all, update }) => {
+      const sections = () => all({ part: "section" }).map((section) => section.textContent);
+      expect(sections(), "a dot Badge's sections").toEqual(["R"]);
+      expect(root.hasAttribute("data-with-left-section"), "data-with-left-section").toBe(false);
+      update({ variant: "light" });
+      expect(sections(), "a light Badge's sections").toEqual(["L", "R"]);
+      expect(root.hasAttribute("data-with-left-section"), "a light Badge's").toBe(true);
+    },
+    status: "holds",
+  },
+  {
+    id: "Badge.dot.beside-section",
+    says: "a dot Badge with a right section keeps the dot, the label and the section on one line, the label taking the width that is left",
+    about: "prop variant",
+    fixture: badge({ variant: "dot", rightSection: "R", w: 200 }),
+    assert: ({ root, at }) => {
+      const section = at({ part: "section" }).getBoundingClientRect();
       const text = at({ part: "label" }).getBoundingClientRect();
-      expect(root.getBoundingClientRect().bottom, "inside the root").toBeGreaterThan(text.top);
-      expect((before?.right ?? 0) <= text.left, "after the left section").toBe(true);
-      expect(text.right <= (after?.left ?? 0), "before the right section").toBe(true);
+      const box = root.getBoundingClientRect();
+      expect(text.top, "the label's line").toBeLessThan(section.bottom);
+      expect(text.bottom, "the section's line").toBeGreaterThan(section.top);
+      expect(text.left - box.left, "after the dot").toBeGreaterThan(
+        Number.parseFloat(dotOf(root).width),
+      );
+      expect(text.right <= section.left, "before the right section").toBe(true);
       expect(text.width, "the label's width").toBeGreaterThan(120);
     },
     status: "holds",

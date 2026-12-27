@@ -15,6 +15,7 @@ import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
 const citrus = ["Lemon", "Orange", "Yuzu"] as const;
 const orchard = ["Apple", "Cherry", "Pear"] as const;
+const market = ["Blueberry", "Fig", "Grape", "Mango", "Peach", "Plum"] as const;
 const soldOut = "Orange";
 
 const contains = (text: string) => (fruit: string) =>
@@ -229,7 +230,7 @@ function NewBasket() {
   );
 }
 
-const basketToggles = [
+const severalToggles = [
   "Large icons",
   "Blue arrow",
   "Clear button off",
@@ -241,7 +242,7 @@ const basketToggles = [
   "Slashes in the form",
 ] as const;
 
-type BasketToggle = (typeof basketToggles)[number];
+type SeveralToggle = (typeof severalToggles)[number];
 
 function CountButton(props: { count: number; onPress: () => void }) {
   const target = createComboboxTargetProps<HTMLButtonElement>({
@@ -252,22 +253,22 @@ function CountButton(props: { count: number; onPress: () => void }) {
     onClick: () => props.onPress(),
   });
   return (
-    <Button {...target} variant="default" aria-label={`Fruits: ${props.count}`}>
+    <Button {...target} variant="default" aria-label={`Fruits: ${props.count} in the basket`}>
       {`${props.count} in the basket`}
     </Button>
   );
 }
 
 function SeveralFruits() {
-  const { has, flip } = createToggles<BasketToggle>([]);
+  const { has, flip } = createToggles<SeveralToggle>([]);
   const [text, setText] = createSignal("");
   const [picked, setPicked] = createSignal<readonly string[]>([]);
   const [closings, setClosings] = createSignal(0);
   const combobox = createCombobox({ onDropdownClose: () => combobox.resetSelectedOption() });
-  const fruits = createMemo(() => [...citrus, ...orchard].filter(contains(text())));
+  const fruits = createMemo(() => [...citrus, ...orchard, ...market].filter(contains(text())));
   const iconSize = () => (has("Large icons") ? "lg" : "sm");
   return (
-    <div data-testid="combobox-several" style={{ padding: "1rem 1rem 22rem" }}>
+    <div data-testid="combobox-several" style={{ padding: "1rem 1rem 38rem" }}>
       <Combobox
         store={combobox}
         withinPortal={false}
@@ -297,7 +298,7 @@ function SeveralFruits() {
         </Combobox.DropdownTarget>
         <Combobox.HiddenInput
           name="fruits"
-          value={[...picked()]}
+          value={picked()}
           valuesDivider={has("Slashes in the form") ? "/" : ","}
         />
         <Combobox.Dropdown data-testid="combobox-several-dropdown">
@@ -316,7 +317,7 @@ function SeveralFruits() {
             style={
               has("Fill the page")
                 ? {
-                    "max-height": "var(--combobox-floating-options-max-height)",
+                    "max-height": "calc(var(--combobox-floating-options-max-height) - 6rem)",
                     overflow: "auto",
                   }
                 : undefined
@@ -332,8 +333,8 @@ function SeveralFruits() {
           </Combobox.Options>
         </Combobox.Dropdown>
       </Combobox>
-      <output data-testid="combobox-several-closings">{`Closed by the user: ${closings()}`}</output>
-      <ToggleButtons names={basketToggles} has={has} flip={flip} />
+      <output data-testid="combobox-several-closings">{`Closed from outside or by Escape in the list: ${closings()}`}</output>
+      <ToggleButtons names={severalToggles} has={has} flip={flip} />
     </div>
   );
 }

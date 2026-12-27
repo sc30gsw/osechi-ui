@@ -24,7 +24,8 @@ Preconditions:
 - **Each switch, before and after.** The same file drives "each setting changes the size, the room, what a hover does and whether the list opens".
 - **A field.** The same file drives "a field lists what matches its text, stops at the ends without a loop, and Escape closes it".
 - **A row as the place.** The same file drives "the dropdown takes the place and the width of the row, and the field in it has the keys".
-- **Several values and their switches.** The same file drives "a list picks several fruits for the form, and each setting of its search, its icons and its field turns off and on".
+- **Several values and their switches.** The same file drives "a list picks several fruits for the form, and each setting of its search, its icons, its height and the form's text turns on and off".
+- **A field's switches.** The same file drives "the keys, the ARIA attributes and the autocomplete of a field in a row turn off and on".
 - **A long list.** The same file drives "a list of 10,000 numbers renders the rows in view and the keys reach the last one".
 
 ## Gotchas

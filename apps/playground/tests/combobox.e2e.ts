@@ -188,7 +188,7 @@ describe("Combobox in a freshly hydrated page", () => {
     await expect.poll(() => field.inputValue()).toBe("");
   });
 
-  test("a list picks several fruits for the form, and each setting of its search, its icons and its field turns off and on", async ({
+  test("a list picks several fruits for the form, and each setting of its search, its icons, its height and the form's text turns on and off", async ({
     browser,
     hydrated,
   }) => {
@@ -217,41 +217,101 @@ describe("Combobox in a freshly hydrated page", () => {
     await search.press("ArrowDown");
     await expect.poll(() => selected.count()).toBe(1);
     await caption(browser, name, "Before: every setting is off. Two fruits are in the form.");
-    const small = await clear.boundingBox();
-    await search.press("Escape");
-    await dropdown.waitFor({ state: "hidden" });
+    const chevron = card.locator("svg").first();
+    const look = async () => ({
+      clear: (await clear.boundingBox())?.width,
+      arrow: await chevron.evaluate((element) => getComputedStyle(element).stroke),
+      canClear: await clear.isEnabled(),
+      submitted: await submitted(),
+      isInvalid: await search.getAttribute("aria-invalid"),
+      succeeds: (await dropdown.locator("[data-success]").count()) > 0,
+      popup: await search.getAttribute("aria-haspopup"),
+    });
+    const closes = async () => {
+      await search.press("Escape");
+      await dropdown.waitFor({ state: "hidden" });
+    };
+    const before = await look();
+    await closes();
     await expect
       .poll(() => card.getByTestId("combobox-several-closings").textContent())
-      .toBe("Closed by the user: 1");
+      .toBe("Closed from outside or by Escape in the list: 1");
 
-    await toggle("Large icons");
-    await toggle("Clear button off");
-    await toggle("Slashes in the form");
-    await toggle("Error");
-    await toggle("No keys");
-    await toggle("No ARIA");
-    await expect.poll(submitted).toBe("Lemon/Pear");
-    expect((await clear.boundingBox())?.width).toBeGreaterThan(small?.width ?? Infinity);
-    expect(await clear.isDisabled()).toBe(true);
+    const switches = [
+      "Large icons",
+      "Blue arrow",
+      "Clear button off",
+      "Error",
+      "No keys",
+      "No ARIA",
+      "Fill the page",
+      "Slashes in the form",
+    ];
+    for (const each of switches) await toggle(each);
     await target.click();
     await dropdown.waitFor();
     await search.press("ArrowDown");
+    const last = dropdown.getByRole("option", { name: "Plum", exact: true });
+    await last.scrollIntoViewIfNeeded();
     await caption(
       browser,
       name,
-      "After (on): large icons, no clearing, an invalid search, and its keys and ARIA are off.",
+      "After (on): large icons, a blue arrow, no clearing, an invalid search with no keys or ARIA, and a list that scrolls in the page.",
     );
     expect(await selected.count()).toBe(0);
-    expect(await search.getAttribute("aria-invalid")).toBe("true");
-    expect(await search.getAttribute("aria-haspopup")).toBe(null);
-    await target.click();
-    await dropdown.waitFor({ state: "hidden" });
+    const [plum, panel] = await Promise.all([last.boundingBox(), dropdown.boundingBox()]);
+    if (plum === null || panel === null) throw new Error("The list is not on the page.");
+    expect(plum.y + plum.height).toBeLessThanOrEqual(panel.y + panel.height);
+    const after = await look();
+    expect(after).toMatchObject({
+      canClear: false,
+      submitted: "Lemon/Pear",
+      isInvalid: "true",
+      popup: null,
+    });
+    expect(after.clear).toBeGreaterThan(before.clear ?? Infinity);
+    expect(after.arrow).not.toBe(before.arrow);
+    await closes();
 
-    const basket = section.getByTestId("combobox-basket");
-    const field = basket.getByRole("textbox", { name: "Basket", exact: true });
+    for (const each of switches) await toggle(each);
+    await toggle("Success");
+    await target.click();
+    await dropdown.waitFor();
+    await caption(browser, name, "After (off): as before, and Success marks the search.");
+    expect(await look()).toEqual({ ...before, succeeds: true });
+    await closes();
+    await toggle("Success");
+  });
+
+  test("the keys, the ARIA attributes and the autocomplete of a field in a row turn off and on", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "combobox", name, portals);
+    const card = inSection(playwrightPage(hydrated), "combobox").getByTestId("combobox-basket");
+    const field = card.getByRole("textbox", { name: "Basket", exact: true });
+    const selected = card.locator(chosen);
+    const toggle = (setting: string) =>
+      card.getByRole("button", { name: setting, exact: true }).click();
+
     expect(await field.getAttribute("autocomplete")).toBe("off");
-    await basket.getByRole("button", { name: "Offer my own names", exact: true }).click();
+    await toggle("Offer my own names");
     await expect.poll(() => field.getAttribute("autocomplete")).toBe("nickname");
+    await toggle("Offer my own names");
+    await toggle("ARIA off");
+    await expect.poll(() => field.getAttribute("aria-haspopup")).toBe(null);
+    await toggle("ARIA off");
+    await expect.poll(() => field.getAttribute("aria-haspopup")).toBe("listbox");
+    await caption(browser, name, "Before: Keys off is off. An arrow selects the option.");
+    await field.pressSequentially("Pi");
+    await field.press("ArrowDown");
+    await expect.poll(() => selected.count()).toBe(1);
+    await field.press("Escape");
+    await toggle("Keys off");
+    await field.pressSequentially("c");
+    await field.press("Escape");
+    await caption(browser, name, "Keys off: after (on). Escape does not close the list.");
+    expect(await card.getByTestId("combobox-basket-dropdown").isVisible()).toBe(true);
   });
 
   test("a list of 10,000 numbers renders the rows in view and the keys reach the last one", async ({

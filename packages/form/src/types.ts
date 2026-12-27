@@ -164,6 +164,16 @@ export type GetInputPropsOptions<Type extends GetInputPropsType = GetInputPropsT
   [option: string]: unknown;
 };
 
+type FocusProps = {
+  onFocus?: () => void;
+  /** Give it the event when a component calls it for an input inside, so one loss of focus counts once. */
+  onBlur?: (event?: Event) => void;
+  /** Hears the focus reach an element inside the one that takes these props, which `onFocus` does not. */
+  onFocusIn?: (event: Event) => void;
+  /** Hears the focus leave an element inside the one that takes these props, which `onBlur` does not. */
+  onFocusOut?: (event: Event) => void;
+};
+
 export type InputProps<Value = unknown, Type extends GetInputPropsType = GetInputPropsType> = {
   onChange: (next: unknown) => void;
   onInput: (next: unknown) => void;
@@ -171,11 +181,9 @@ export type InputProps<Value = unknown, Type extends GetInputPropsType = GetInpu
   value?: [Type] extends ["checkbox"] ? undefined : Value;
   checked?: boolean;
   error?: FormError;
-  onFocus?: () => void;
-  onBlur?: () => void;
   ref: (node: HTMLElement) => void;
   [prop: string]: unknown;
-};
+} & FocusProps;
 
 export type FormFieldSubscriber<Value> = (change: {
   previousValue: Value;
@@ -403,9 +411,8 @@ export type FieldInputProps<Value, Type extends GetInputPropsType = "input"> = {
   onChange: (next: unknown) => void;
   onInput: (next: unknown) => void;
   error?: FormError | null;
-  onFocus?: () => void;
-  onBlur?: () => void;
-} & FieldBinding<Value, Type>;
+} & FocusProps &
+  FieldBinding<Value, Type>;
 
 export type CreateFieldReturn<Value, Type extends GetInputPropsType = "input"> = {
   readonly error: FormError | null;

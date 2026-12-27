@@ -578,7 +578,15 @@ test.for(builtComponents)(
 
 function compiledClassesFor(name: string, element: Element, every: string[]): string[] {
   const parts = partsOn(name, element);
-  if (parts.length > 0) return parts.flatMap((part) => compiled[name][part]);
+  if (parts.length > 0) {
+    return parts.flatMap((part) => {
+      const drawer = drawerOf(name, part);
+      return [
+        ...compiled[name][part],
+        ...(drawer === undefined ? [] : compiled[drawer][builtRootPart]),
+      ];
+    });
+  }
   const classes = classesOf(element);
   const ofAMember = builtComponents.some(
     (other) =>
@@ -743,7 +751,7 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
   expect(styleText, "no value that holds a brace reaches style").not.toMatch(/[{}]/);
   expect(
     readByAClass.length,
-    "one class and one custom property for each kept value of a style prop at a breakpoint that is not a CSS-wide keyword, and none for null, an empty or blank string or a value that holds ;, { or }",
+    "one class and one custom property for each kept value of a style prop at a breakpoint that is not a CSS-wide keyword, and none for null, an empty or blank string or a value that holds ;, { or } outside a string or a URL that it closes",
   ).toBe(keptPairs.size - keywordClasses.length);
   expect(
     givenKeywords.toSorted(),
@@ -783,7 +791,7 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
 }
 
 test.for(components)(
-  "%s gives every kept style-prop value it takes one class and the one custom property that class reads, drops null, an empty or blank string and every value that holds ;, { or }, keeps the consumer's class and style on top, renders the element component names, and renders the same markup twice",
+  "%s gives every kept style-prop value it takes one class and the one custom property that class reads, drops null, an empty or blank string and every value that holds ;, { or } outside a string or a URL that it closes, keeps the consumer's class and style on top, renders the element component names, and renders the same markup twice",
   async ([name, { tag, polymorphic }], context) => {
     await assertProperty(
       context,
@@ -1322,7 +1330,7 @@ test.each(builtComponents)(
   },
 );
 
-test("every variable drops null, an empty or blank string and a value that holds ;, { or }, writes each value it keeps as one class and the custom property that class reads, and, when its row names the property it feeds, writes a CSS-wide keyword as that keyword's class alone", async (context) => {
+test("every variable drops null, an empty or blank string and a value that holds ;, { or } outside a string or a URL that it closes, writes each value it keeps as one class and the custom property that class reads, and, when its row names the property it feeds, writes a CSS-wide keyword as that keyword's class alone", async (context) => {
   await assertProperty(
     context,
     fc.property(
@@ -1537,13 +1545,21 @@ test.for(builtComponents)(
   },
 );
 
-const ringClasses = new Set(
-  libraryOutputs.flatMap(({ stylesheet }) =>
-    [...stylesheet.matchAll(/\.([\w-]+):focus-visible\{outline-style:solid\}/g)].map(
-      ([, className]) => className,
+const classesOfRule = (rule: RegExp): ReadonlySet<string> =>
+  new Set(
+    libraryOutputs.flatMap(({ stylesheet }) =>
+      [...stylesheet.matchAll(rule)].map(([, className]) => className),
     ),
-  ),
-);
+  );
+
+const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-style:solid\}/g);
+const alwaysSolid = classesOfRule(/\.([\w-]+)\{outline-style:solid\}/g);
+const wideOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-width:0\.125rem\}/g);
+
+function drawsTheRing(element: Element): boolean {
+  const has = (rule: ReadonlySet<string>) => classesOf(element).some((found) => rule.has(found));
+  return has(ringOnFocus) || (has(alwaysSolid) && has(wideOnFocus));
+}
 
 function tabReaches(element: Element): boolean {
   const has = (name: string) => valuesOf(element, name).length > 0;
@@ -1563,7 +1579,7 @@ test.each(components)(
   (name) => {
     const withoutARing = elementsOf(render(name))
       .filter(tabReaches)
-      .filter((element) => !classesOf(element).some((found) => ringClasses.has(found)))
+      .filter((element) => !drawsTheRing(element))
       .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
 
     expect(

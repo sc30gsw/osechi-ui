@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { storiesProject } from "#/apps/storybook/stories-project.ts";
 import { storiesServers } from "#/apps/storybook/tests/support/test-servers.ts";
 import { browserInEveryEngine } from "#/scripts/browser-instances.ts";
+import { kernelModules } from "#/scripts/formal-verification.ts";
 import { waitingForTouch } from "#/scripts/lint/waiting-for-touch.ts";
 import { allowedRuntimeDependencyNames } from "#/scripts/runtime-dependencies.ts";
 import { ShardSequencer } from "#/scripts/shard-sequencer.ts";
@@ -17,6 +18,7 @@ import {
   pointerAway,
   uiSdkStrict,
 } from "#/tests/support/project-setups.ts";
+import { runsVariable } from "#/tests/support/property-runs.ts";
 import { seedNotice, seedVariable } from "#/tests/support/property-seed.ts";
 import { anyFreePort } from "#/tests/support/server-process.ts";
 import { specCommands } from "#/packages/core/spec/commands.ts";
@@ -88,10 +90,13 @@ const specNodeModules = [
   "shared",
   "system-props",
   "input-members",
+  "date-list-members",
   "field-members",
   "button-members",
-  "check-icon-members",
+  "inline-icon-members",
   "checkbox-*",
+  "radio-*",
+  "inline-control-members",
   "inline-control-readings",
   "inline-field-members",
   "modal-*",
@@ -133,14 +138,17 @@ const functionSpecDocumentImports = [
     "shared",
     "gaps",
     "system-props",
-    "check-icon-members",
+    "inline-icon-members",
+    "inline-control-members",
     "inline-control-readings",
     "inline-field-members",
     "input-members",
+    "date-list-members",
     "field-members",
     "button-members",
   ].map((module) => `\\#/spec/${module}.ts`),
   "\\#/spec/checkbox-*.ts",
+  "\\#/spec/radio-*.ts",
   "\\#/spec/modal-*.ts",
   "\\#/spec/popover-*.ts",
   "\\#/spec/carousel-slide.ts",
@@ -177,6 +185,20 @@ const runnerOnlyInItsTests = {
   group: specRunnerModuleNames.flatMap(inEverySpelling),
   message: `Only ${specRunnerImporters.join(", ")} import the spec runner and its comparison.`,
 };
+
+const librarySourcesFromAnApp = {
+  regex: "(^|/)packages/[^/]+/(src|dist)(/|$)",
+  message:
+    "An app takes a library by its package name, such as @osechi/core, as a user of the library does.",
+};
+
+const kernelStaysPure =
+  "A formal kernel answers only from its arguments, as its TLA+ model does. Pass in what it reads, a time as a number.";
+const globalsNoKernelReads = ["Date", "globalThis"].map((name) => ({
+  name,
+  message: kernelStaysPure,
+}));
+const randomnessNoKernelReads = { object: "Math", property: "random", message: kernelStaysPure };
 
 const openProgramsOnlyInTheirOwn = {
   group: programModules,
@@ -236,6 +258,10 @@ function restrictedImports({
   ];
 }
 
+const propertyVariables = {
+  [seedVariable]: process.env[seedVariable] ?? "",
+  [runsVariable]: process.env[runsVariable] ?? "",
+};
 const seedNoticeShown = `${seedVariable}_NOTICE_SHOWN`;
 const seedNoticeText = seedNotice(process.env[seedVariable]);
 if (seedNoticeText !== undefined && process.env[seedNoticeShown] === undefined) {
@@ -295,7 +321,7 @@ function withoutRefresh<P extends { test: object }>(project: P) {
       ...project.test,
       ...timeouts,
       strictTags: false,
-      env: { [seedVariable]: process.env[seedVariable] ?? "" },
+      env: propertyVariables,
     },
   };
 }
@@ -473,6 +499,18 @@ export default defineConfig({
       "no-else-return": "error",
       "func-style": ["error", "declaration", { allowArrowFunctions: true }],
       "typescript/consistent-type-imports": "error",
+      "typescript/no-deprecated": [
+        "error",
+        {
+          allow: [
+            {
+              from: "lib",
+              name: ["addListener", "event", "execCommand", "keyCode", "removeListener", "write"],
+            },
+            { from: "package", package: "@solidjs/signals", name: "createTrackedEffect" },
+          ],
+        },
+      ],
       "typescript/no-explicit-any": "error",
       "typescript/no-non-null-assertion": "error",
       "import/no-default-export": "error",
@@ -515,6 +553,20 @@ export default defineConfig({
       {
         files: ["apps/*/src/main.tsx"],
         rules: { "osechi/no-browser-global-in-render": "off" },
+      },
+      {
+        files: ["apps/*/src/**"],
+        rules: {
+          "no-restricted-imports": restrictedImports({ patterns: [librarySourcesFromAnApp] }),
+        },
+      },
+      {
+        files: [...kernelModules],
+        rules: {
+          "no-undef": "error",
+          "no-restricted-globals": ["error", ...globalsNoKernelReads],
+          "no-restricted-properties": ["error", randomnessNoKernelReads],
+        },
       },
       {
         files: ["packages/core/**"],
@@ -588,7 +640,7 @@ export default defineConfig({
         rules: { "osechi/no-fast-check-runner": "off" },
       },
       {
-        files: ["packages/core/tests/**"],
+        files: ["packages/core/{spec,tests}/**"],
         rules: { "osechi/no-timed-wait": "error" },
       },
       {
@@ -646,7 +698,7 @@ export default defineConfig({
     options: { typeAware: true, typeCheck: true },
   },
   test: {
-    env: { [seedVariable]: process.env[seedVariable] ?? "" },
+    env: propertyVariables,
     strictTags: false,
     ...timeouts,
     sequence: { sequencer: ShardSequencer },

@@ -1,11 +1,11 @@
 import { type JSX, render } from "@solidjs/web";
 import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import type * as Library from "#/src/index.ts";
-import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const { BackgroundImage, Badge, Card, ColorSwatch, OsechiProvider, Paper, Text } =
-  (await import("#/dist/index.js")) as typeof Library;
+  await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
 

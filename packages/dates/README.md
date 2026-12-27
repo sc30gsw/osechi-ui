@@ -27,6 +27,20 @@ getFormattedDate({
 
 `@osechi/dates/functions` holds the date functions and their types, and loads neither JSX nor Solid. Use it wherever no bundler compiles JSX, such as a script or a server that plain Node runs. `@osechi/dates` exports the same functions beside the components, which ship as JSX, so plain Node cannot load it.
 
+| Function                           | Gives                                                           |
+| ---------------------------------- | --------------------------------------------------------------- |
+| `toDateString`, `toDateTimeString` | a date as `YYYY-MM-DD`, or with its time                        |
+| `getFormattedDate`                 | a date, several or a range as text                              |
+| `assignTime`                       | a date at a time of the day                                     |
+| `clampDate`                        | a date kept between an earliest and a latest one, with its time |
+| `getDefaultClampedDate`            | today, or the bound when today is outside                       |
+| `getQuarterStart`                  | the first day of the date's quarter                             |
+| `getStartOfWeek`, `getEndOfWeek`   | the first and the last day of the date's week                   |
+| `getMonthDays`                     | the weeks of a month, each with seven days                      |
+| `isSameMonth`                      | whether two dates are in one month of one year                  |
+| `getTimeRange`                     | the times from one to another at an interval                    |
+| `isTimeBefore`, `isTimeAfter`      | whether a time is earlier or later than another                 |
+
 ## Styles and peers
 
 A component needs a build with the Solid plugin and two stylesheets, in either order. The first holds the tokens that the second reads.
@@ -45,9 +59,12 @@ The peers are `@osechi/core`, at the same version as this package, `solid-js` an
 The package exports each component below with its props type, such as `DayProps`.
 
 - `Day`, with `DayProps`
+- `MonthsList`, with `MonthsListProps`
 - `PickerControl`, with `PickerControlProps`
+- `QuartersList`, with `QuartersListProps`
 - `TimeInput`, with `TimeInputProps`
 - `WeekdaysRow`, with `WeekdaysRowProps`
+- `YearsList`, with `YearsListProps`
 
 ## Settings
 

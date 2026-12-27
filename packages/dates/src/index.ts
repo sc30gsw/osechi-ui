@@ -1,8 +1,12 @@
 export { Day, type DayProps } from "#/src/Day.tsx";
+export { MonthsList, type MonthsListProps } from "#/src/MonthsList.tsx";
 export { PickerControl, type PickerControlProps } from "#/src/PickerControl.tsx";
+export { QuartersList, type QuartersListProps } from "#/src/QuartersList.tsx";
 export { TimeInput, type TimeInputProps } from "#/src/TimeInput.tsx";
 export { WeekdaysRow, type WeekdaysRowProps } from "#/src/WeekdaysRow.tsx";
+export { YearsList, type YearsListProps } from "#/src/YearsList.tsx";
 export { assignTime } from "#/src/assign-time.ts";
+export { clampDate } from "#/src/clamp-date.ts";
 export {
   DATES_PROVIDER_DEFAULT_SETTINGS,
   DatesProvider,
@@ -10,8 +14,14 @@ export {
   type DatesProviderSettings,
   useDatesContext,
 } from "#/src/dates-provider.tsx";
+export { getDefaultClampedDate } from "#/src/get-default-clamped-date.ts";
+export { getEndOfWeek } from "#/src/get-end-of-week.ts";
 export { getFormattedDate } from "#/src/get-formatted-date.ts";
+export { getMonthDays } from "#/src/get-month-days.ts";
+export { getQuarterStart } from "#/src/get-quarter-start.ts";
+export { getStartOfWeek } from "#/src/get-start-of-week.ts";
 export { getTimeRange } from "#/src/get-time-range.ts";
+export { isSameMonth } from "#/src/is-same-month.ts";
 export { isTimeAfter } from "#/src/is-time-after.ts";
 export { isTimeBefore } from "#/src/is-time-before.ts";
 export { toDateString } from "#/src/to-date-string.ts";

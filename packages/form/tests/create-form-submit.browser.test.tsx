@@ -342,11 +342,10 @@ describe("onSubmit", () => {
     expect(handleFailure.mock.calls).toStrictEqual([[{ a: "empty" }, { a: "" }, undefined]]);
   });
 
-  test("a submit ends without a handler when the validate() it waits for rejects, and the caller gets the error", async () => {
-    const outcomes = [
-      new Promise<{ a: string | null }>(() => undefined),
-      Promise.reject(new Error("rejected")),
-    ];
+  test("a submit ends without a handler when the validate() it waits for rejects, and reports no later rejection of its own", async () => {
+    const own = Promise.withResolvers<{ a: string | null }>();
+    const outcomes = [own.promise, Promise.reject(new Error("rejected"))];
+    const surfaced = rejections();
     const form = mountForm({
       initialValues: { a: "" },
       validate: (): Promise<{ a: string | null }> => at(outcomes, 0),
@@ -358,7 +357,10 @@ describe("onSubmit", () => {
     await expect(form.validate()).rejects.toThrow("rejected");
     flush();
     expect(form.submitting).toBe(false);
+    own.reject(new Error("late"));
+    await nextTask();
     expect(handler).not.toHaveBeenCalled();
+    expect(surfaced).toStrictEqual([]);
   });
 
   test.each([
@@ -400,6 +402,35 @@ describe("onSubmit", () => {
     await settleMicrotasks();
 
     expect(handleSubmit).toHaveBeenCalledTimes(1);
+    flush();
+    expect(form.submitting).toBe(false);
+  });
+
+  test("a reset right after a newer validate() has answered drops the submit that waits for it, past a validate() that threw", async () => {
+    const own = Promise.withResolvers<Checked>();
+    const newer = Promise.withResolvers<Checked>();
+    const outcomes = [
+      () => own.promise,
+      () => {
+        throw new Error("thrown");
+      },
+      () => newer.promise,
+    ];
+    const form = checkedForm(() => outcomes.shift()?.() ?? { a: null });
+    const handleSubmit = vi.fn();
+
+    form.onSubmit(handleSubmit)();
+    expect(() => form.validate()).toThrow("thrown");
+    const reset = Promise.resolve(form.validate()).then(() => {
+      form.reset();
+    });
+    own.resolve({ a: null });
+    await settleMicrotasks();
+    newer.resolve({ a: null });
+    await reset;
+    await settleMicrotasks();
+
+    expect(handleSubmit).not.toHaveBeenCalled();
     flush();
     expect(form.submitting).toBe(false);
   });
@@ -927,7 +958,7 @@ describe("the event's default", () => {
     expect(blocked).not.toHaveBeenCalled();
   });
 
-  test.each(["submit", "requestSubmit"])(
+  test.each(["submit", "requestSubmit", "form"])(
     "a form with a control named %s is still submitted natively once asynchronous rules pass",
     async (name) => {
       const blocked = nativeSubmits();
@@ -1055,6 +1086,231 @@ describe("the event's default", () => {
       expect(blocked).toHaveBeenCalledTimes(1);
     });
     expect(handleSubmit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the resumed submit", () => {
+  const asynchronousForm = (prevents: "always" | "never" = "never") =>
+    mountForm({
+      initialValues: { a: "" },
+      validate: { a: async () => null },
+      onSubmitPreventDefault: prevents,
+    });
+
+  test("never comes with the default always", async () => {
+    const submits = submissions();
+    const form = asynchronousForm("always");
+    const handleSubmit = vi.fn();
+    const host = renderView(() => (
+      <form onSubmit={form.onSubmit(handleSubmit)}>
+        <button type="submit">Send</button>
+      </form>
+    ));
+
+    buttonIn(host).click();
+    await vi.waitFor(() => {
+      expect(handleSubmit).toHaveBeenCalledTimes(1);
+    });
+    await nextTask();
+
+    expect(submits.map((submit) => submit.prevented)).toStrictEqual([true]);
+  });
+
+  test("is dropped by a newer submit that is still validating", async () => {
+    const submits = submissions();
+    const answers = [Promise.resolve(null), deferred().promise];
+    const form = mountForm({
+      initialValues: { a: "" },
+      validate: { a: () => answers.shift() ?? null },
+      onSubmitPreventDefault: "never",
+    });
+    const handleSubmit = vi.fn(() => {
+      queueMicrotask(() => {
+        buttonIn(host).click();
+      });
+    });
+    const host = renderView(() => (
+      <form onSubmit={form.onSubmit(handleSubmit)}>
+        <button type="submit">Send</button>
+      </form>
+    ));
+
+    buttonIn(host).click();
+    await vi.waitFor(() => {
+      expect(submits).toHaveLength(2);
+    });
+    await nextTask();
+
+    expect(handleSubmit).toHaveBeenCalledTimes(1);
+    expect(submits.map((submit) => submit.prevented)).toStrictEqual([true, true]);
+  });
+
+  test("comes once, from the newer one, when the handler of a submit presses another button", async () => {
+    const submits = submissions();
+    const form = asynchronousForm();
+    const host = renderView(() => (
+      <form>
+        <button type="submit" onClick={form.onSubmit(() => other()?.click())}>
+          Send
+        </button>
+        <button type="submit" onClick={form.onSubmit(() => undefined)}>
+          Other
+        </button>
+      </form>
+    ));
+    const other = () => host.querySelectorAll("button")[1];
+
+    buttonIn(host).click();
+    await vi.waitFor(() => {
+      expect(submits.length).toBeGreaterThan(0);
+    });
+    await nextTask();
+
+    expect(submits.map((submit) => submit.submitter)).toStrictEqual([other()]);
+  });
+
+  test("that the browser's constraints block leaves the next submit to onSubmit", async () => {
+    const submits = submissions();
+    const invalid = vi.fn();
+    const form = asynchronousForm();
+    const handleSubmit = vi.fn(() => {
+      native().required = true;
+    });
+    const host = renderView(() => (
+      <form onSubmit={form.onSubmit(handleSubmit)}>
+        <input name="native" onInvalid={invalid} />
+        <button type="submit">Send</button>
+      </form>
+    ));
+    const native = () => {
+      const input = host.querySelector("input");
+      if (input === null) throw new Error("the input did not render");
+      return input;
+    };
+
+    buttonIn(host).click();
+    await vi.waitFor(() => {
+      expect(invalid).toHaveBeenCalledTimes(1);
+    });
+    native().value = "filled";
+    buttonIn(host).click();
+    await vi.waitFor(() => {
+      expect(handleSubmit).toHaveBeenCalledTimes(2);
+    });
+
+    expect(submits.slice(0, 2).map((submit) => submit.prevented)).toStrictEqual([true, true]);
+  });
+
+  test.each([
+    ["no button was pressed", (form: HTMLFormElement) => form.requestSubmit()],
+    [
+      "the pressed button left the form",
+      (form: HTMLFormElement) => {
+        const button = buttonIn(form);
+        button.click();
+        button.remove();
+      },
+    ],
+    [
+      "the pressed button became one that does not submit",
+      (form: HTMLFormElement) => {
+        const button = buttonIn(form);
+        button.click();
+        button.type = "button";
+      },
+    ],
+  ] as const)("carries no button when %s", async (_name, press) => {
+    const submits = submissions();
+    const form = asynchronousForm();
+    const host = renderView(() => (
+      <form onSubmit={form.onSubmit(() => undefined)}>
+        <button type="submit">Send</button>
+      </form>
+    ));
+    const element = host.querySelector("form");
+    if (element === null) throw new Error("the form did not render");
+
+    press(element);
+    await vi.waitFor(() => {
+      expect(submits.map((submit) => submit.prevented)).toStrictEqual([true, false]);
+    });
+
+    expect(submits.at(1)?.submitter).toBeNull();
+  });
+
+  test("carries the button when the click lands on an element inside it", async () => {
+    const submits = submissions();
+    const form = asynchronousForm();
+    const host = renderView(() => (
+      <form>
+        <button type="submit" onClick={form.onSubmit(() => undefined)}>
+          <span>Send</span>
+        </button>
+      </form>
+    ));
+
+    host.querySelector("span")?.click();
+    await vi.waitFor(() => {
+      expect(submits).toHaveLength(1);
+    });
+
+    expect(submits[0]?.submitter).toBe(buttonIn(host));
+  });
+
+  test("does not come from an onSubmit on an element around the form, which still runs its handler", async () => {
+    const submits = submissions();
+    const form = asynchronousForm();
+    const handleSubmit = vi.fn();
+    const host = renderView(() => (
+      <div>
+        <form>
+          <button type="submit">Send</button>
+        </form>
+      </div>
+    ));
+    host.querySelector("div")?.addEventListener("submit", form.onSubmit(handleSubmit));
+
+    buttonIn(host).click();
+    await vi.waitFor(() => {
+      expect(handleSubmit).toHaveBeenCalledTimes(1);
+    });
+    await nextTask();
+
+    expect(submits.map((submit) => submit.prevented)).toStrictEqual([true]);
+  });
+
+  test("does not come from a key on the button, nor from a button of no form", async () => {
+    const submits = submissions();
+    const blocked = nativeSubmits();
+    const form = asynchronousForm();
+    const handleSubmit = vi.fn();
+    const host = renderView(() => (
+      <>
+        <form>
+          <button type="submit" onKeyDown={form.onSubmit(handleSubmit)}>
+            Send
+          </button>
+        </form>
+        <button type="submit" onClick={form.onSubmit(handleSubmit)}>
+          Alone
+        </button>
+      </>
+    ));
+    const [inside, alone] = Array.from(host.querySelectorAll("button"));
+
+    inside?.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }));
+    await vi.waitFor(() => {
+      expect(handleSubmit).toHaveBeenCalledTimes(1);
+    });
+    await nextTask();
+    alone?.click();
+    await vi.waitFor(() => {
+      expect(handleSubmit).toHaveBeenCalledTimes(2);
+    });
+    await nextTask();
+
+    expect(submits).toStrictEqual([]);
+    expect(blocked).not.toHaveBeenCalled();
   });
 });
 

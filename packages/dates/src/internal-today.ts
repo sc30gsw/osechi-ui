@@ -1,8 +1,8 @@
 import { type Accessor, createEffect, createSignal } from "solid-js";
-import { platformTemporal } from "#/src/internal-temporal.ts";
+import { localNow } from "#/src/internal-temporal.ts";
 
 function readClock() {
-  const now = platformTemporal().Now.zonedDateTimeISO();
+  const now = localNow();
   const nextDay = now.add({ days: 1 }).startOfDay();
   return {
     today: now.toPlainDate().toString(),

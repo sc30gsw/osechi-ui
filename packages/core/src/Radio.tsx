@@ -20,6 +20,7 @@ import {
   type InlineMessagePart,
 } from "#/src/inline-field.tsx";
 import type { InputDivProps } from "#/src/input-field-props.ts";
+import { inlineControlLook } from "#/src/inline-control-look.ts";
 import { isNamedSize } from "#/src/named-size.ts";
 import {
   carrierOf,
@@ -46,6 +47,7 @@ import { RadioCard } from "#/src/RadioCard.tsx";
 import { RadioGroup } from "#/src/RadioGroup.tsx";
 import { RadioIndicator } from "#/src/RadioIndicator.tsx";
 import { rendersSomething } from "#/src/renders-something.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
@@ -62,7 +64,7 @@ const variant = {
 const labelAtTheLeft = '[data-label-position="left"]';
 const holdsADisabledInput = ":has(> * > :disabled)";
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
     "--radio-bg": variantColors.background,
     "--radio-border": {
@@ -192,29 +194,14 @@ const styles = stylex.create({
     },
   },
   icon: {
-    alignItems: "center",
     color: "var(--radio-icon-color)",
-    display: "flex",
     inset: "calc((var(--radio-size) - var(--radio-icon-size)) / 2)",
-    justifyContent: "center",
     opacity: "var(--radio-icon-opacity)",
-    pointerEvents: "none",
-    position: "absolute",
     transform: "var(--radio-icon-transform)",
-    transitionDuration: inlineControlMotion.iconDuration,
-    transitionProperty: {
-      default: "opacity, transform",
-      "@media (prefers-reduced-motion: reduce)": "none",
-    },
-    transitionTimingFunction: tokens["--osechi-ease-out"],
   },
   labelWrapper: {
-    display: "flex",
-    flexDirection: "column",
-    fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--radio-label-size)",
     lineHeight: "var(--radio-line-height)",
-    minWidth: 0,
     paddingInlineEnd: {
       default: "var(--radio-gap-end)",
       ":empty": 0,
@@ -223,21 +210,18 @@ const styles = stylex.create({
       default: "var(--radio-gap-start)",
       ":empty": 0,
     },
-    rowGap: "0.25rem",
   },
   label: {
-    color: tokens["--osechi-color-text"],
     cursor: "var(--radio-cursor)",
-    fontWeight: tokens["--osechi-font-weight-medium"],
     marginInlineEnd: "calc(var(--radio-gap-end) * -1)",
     marginInlineStart: "calc(var(--radio-gap-start) * -1)",
     opacity: "var(--radio-opacity)",
-    overflowWrap: "break-word",
     paddingInlineEnd: "var(--radio-gap-end)",
     paddingInlineStart: "var(--radio-gap-start)",
-    userSelect: "none",
   },
 });
+
+const styles = withSharedLook(inlineControlLook, own);
 
 const rings = stylex.create({
   always: {

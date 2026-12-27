@@ -1,5 +1,8 @@
+import { readdirSync } from "node:fs";
+import { basename } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { addedTo, type MutationReport, survivorsIn } from "#/scripts/surviving-mutants.ts";
+import { workflowAt } from "#/tests/support/workflows.ts";
 
 const at = (line: number, column: number) => ({ line, column });
 
@@ -28,4 +31,10 @@ test("a change no test caught is named by its file and what it changes, not by i
 test("a survivor is new when the list holds fewer like it", () => {
   expect(addedTo(["a", "b"], ["b", "a"])).toEqual([]);
   expect(addedTo(["a"], ["a", "a", "c"])).toEqual(["a", "c"]);
+});
+
+test("the daily job breaks each package that has a list of survivors, and no other", () => {
+  const { jobs } = workflowAt(".github/workflows/mutation.yml");
+  const lists = readdirSync("scripts/surviving-mutants").map((file) => basename(file, ".txt"));
+  expect(jobs?.mutants?.strategy).toMatchObject({ matrix: { package: lists.toSorted() } });
 });

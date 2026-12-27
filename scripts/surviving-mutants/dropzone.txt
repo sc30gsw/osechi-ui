@@ -1,0 +1,77 @@
+packages/dropzone/src/Dropzone.tsx: "" => "Stryker was here!"
+packages/dropzone/src/Dropzone.tsx: "children" => ""
+packages/dropzone/src/Dropzone.tsx: "light" => ""
+packages/dropzone/src/Dropzone.tsx: "light" => ""
+packages/dropzone/src/Dropzone.tsx: "light" => ""
+packages/dropzone/src/Dropzone.tsx: "variant" => ""
+packages/dropzone/src/Dropzone.tsx: element?.focus => element.focus
+packages/dropzone/src/Dropzone.tsx: { radius: corners } => {}
+packages/dropzone/src/Dropzone.variables.ts: "radius" => ""
+packages/dropzone/src/Dropzone.variables.ts: false => true
+packages/dropzone/src/DropzoneFullScreen.tsx: "active" => ""
+packages/dropzone/src/DropzoneFullScreen.tsx: "children" => ""
+packages/dropzone/src/DropzoneFullScreen.tsx: "dropzone" => ""
+packages/dropzone/src/DropzoneFullScreen.tsx: "dropzone" => ""
+packages/dropzone/src/DropzoneFullScreen.tsx: "hidden" => ""
+packages/dropzone/src/DropzoneFullScreen.tsx: "none" => ""
+packages/dropzone/src/DropzoneFullScreen.tsx: "portalProps" => ""
+packages/dropzone/src/DropzoneFullScreen.tsx: "radius" => ""
+packages/dropzone/src/DropzoneFullScreen.tsx: "variant" => ""
+packages/dropzone/src/DropzoneFullScreen.tsx: "withinPortal" => ""
+packages/dropzone/src/DropzoneFullScreen.tsx: (key) => !isDropzoneOwnKey(key) => () => undefined
+packages/dropzone/src/DropzoneFullScreen.tsx: [ … => []
+packages/dropzone/src/DropzoneFullScreen.tsx: true => false
+packages/dropzone/src/DropzoneFullScreen.tsx: { passesUnstyled: true } => {}
+packages/dropzone/src/DropzoneFullScreen.variables.ts: "raw" => ""
+packages/dropzone/src/DropzoneFullScreen.variables.ts: false => true
+packages/dropzone/src/DropzoneFullScreen.variables.ts: { kind: "raw", responsive: false } => {}
+packages/dropzone/src/dropzone-status.tsx: () => props.part => () => undefined
+packages/dropzone/src/internal-accept.ts: "" => "Stryker was here!"
+packages/dropzone/src/internal-accept.ts: /\w+\/[-+.\w]+/ => /\w+\/[-+.\w]/
+packages/dropzone/src/internal-accept.ts: /\w+\/[-+.\w]+/ => /\w\/[-+.\w]+/
+packages/dropzone/src/internal-accept.ts: /^.*\.\w+$/ => /.*\.\w+$/
+packages/dropzone/src/internal-accept.ts: /^\w+\/\*$/ => /\w+\/\*$/
+packages/dropzone/src/internal-dropzone-context.ts: `${part} must be rendered inside Dropzone.` => ``
+packages/dropzone/src/internal-dropzone-context.ts: shown === null => false
+packages/dropzone/src/internal-dropzone-props.ts: own === key => own !== key
+packages/dropzone/src/internal-dropzone-props.ts: own === key => true
+packages/dropzone/src/internal-dropzone-states.ts: case "dialogCancelled": … => case "dialogCancelled":
+packages/dropzone/src/internal-dropzone-states.ts: case "dragLeft": … => case "dragLeft":
+packages/dropzone/src/internal-dropzone-states.ts: states.dragRead === signal.read => false
+packages/dropzone/src/internal-dropzone-states.ts: states.dropRead === signal.read => false
+packages/dropzone/src/internal-dropzone-states.ts: states.dropRead === signal.read => states.dropRead !== signal.read
+packages/dropzone/src/internal-dropzone-states.ts: states.dropRead === signal.read => true
+packages/dropzone/src/internal-dropzone-states.ts: { … => {}
+packages/dropzone/src/internal-dropzone.ts: !held.live => false
+packages/dropzone/src/internal-dropzone.ts: !held.live => false
+packages/dropzone/src/internal-dropzone.ts: "drop" => ""
+packages/dropzone/src/internal-dropzone.ts: [] => ["Stryker was here"]
+packages/dropzone/src/internal-dropzone.ts: [] => ["Stryker was here"]
+packages/dropzone/src/internal-dropzone.ts: [] => ["Stryker was here"]
+packages/dropzone/src/internal-dropzone.ts: error !== null => true
+packages/dropzone/src/internal-dropzone.ts: event.dataTransfer !== null => true
+packages/dropzone/src/internal-dropzone.ts: held.input === undefined => false
+packages/dropzone/src/internal-dropzone.ts: held.input === undefined => false
+packages/dropzone/src/internal-dropzone.ts: held.input.click(); => ;
+packages/dropzone/src/internal-dropzone.ts: navigator.userActivation?.isActive => navigator.userActivation.isActive
+packages/dropzone/src/internal-dropzone.ts: options.onDrop?.(accepted) => options.onDrop(accepted)
+packages/dropzone/src/internal-dropzone.ts: root !== null => true
+packages/dropzone/src/internal-dropzone.ts: { source: event } => {}
+packages/dropzone/src/internal-file-rules.ts: "" => "Stryker was here!"
+packages/dropzone/src/internal-file-rules.ts: rules.maxFiles !== undefined => true
+packages/dropzone/src/internal-full-screen.ts: !listens => false
+packages/dropzone/src/internal-read-files.ts: !isFileEntry(entry) => false
+packages/dropzone/src/internal-read-files.ts: (event.target as HTMLInputElement | null)?.files => (event.target as HTMLInputElement | null).files
+packages/dropzone/src/internal-read-files.ts: [] => ["Stryker was here"]
+packages/dropzone/src/internal-read-files.ts: [] => ["Stryker was here"]
+packages/dropzone/src/internal-read-files.ts: [] => ["Stryker was here"]
+packages/dropzone/src/internal-read-files.ts: [] => ["Stryker was here"]
+packages/dropzone/src/internal-read-files.ts: [] => ["Stryker was here"]
+packages/dropzone/src/internal-read-files.ts: event.dataTransfer === null => false
+packages/dropzone/src/internal-read-files.ts: false => true
+packages/dropzone/src/internal-read-files.ts: files.length > 0 => false
+packages/dropzone/src/internal-read-files.ts: handle.kind === "file" => true
+packages/dropzone/src/internal-read-files.ts: isFileHandle(child) => true
+packages/dropzone/src/internal-read-files.ts: item.getAsFile() ?? [] => item.getAsFile() && []
+packages/dropzone/src/internal-read-files.ts: true => false
+packages/dropzone/src/internal-read-files.ts: true => false

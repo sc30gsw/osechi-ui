@@ -1,0 +1,51 @@
+packages/form/src/create-field.ts: !started && "error" in thrown => !started || "error" in thrown
+packages/form/src/create-field.ts: !started && "error" in thrown => true
+packages/form/src/create-field.ts: "" => "Stryker was here!"
+packages/form/src/create-field.ts: run.asked += 1 => run.asked -= 1
+packages/form/src/create-form.ts: "" => "Stryker was here!"
+packages/form/src/create-form.ts: at !== undefined => true
+packages/form/src/create-form.ts: event?.type === "submit" => true
+packages/form/src/internal-input.ts: Reflect.get(value, "nodeType") === elementNode => true
+packages/form/src/internal-input.ts: [] => ["Stryker was here"]
+packages/form/src/internal-lists.ts: "" => "Stryker was here!"
+packages/form/src/internal-lists.ts: [""] => []
+packages/form/src/internal-lists.ts: from < to => from <= to
+packages/form/src/internal-lists.ts: index > operation.index => index >= operation.index
+packages/form/src/internal-lists.ts: move.from < move.to => move.from <= move.to
+packages/form/src/internal-lists.ts: resolved.kind === "insert" => true
+packages/form/src/internal-paths.ts: "" => "Stryker was here!"
+packages/form/src/internal-paths.ts: "" => "Stryker was here!"
+packages/form/src/internal-paths.ts: descriptor !== undefined => true
+packages/form/src/internal-paths.ts: false => true
+packages/form/src/internal-paths.ts: typeof value === "number" => true
+packages/form/src/internal-runs.ts: running.clear(); => ;
+packages/form/src/internal-runs.ts: { disposed: false } => {}
+packages/form/src/internal-staged.ts: cell.revision += 1 => cell.revision -= 1
+packages/form/src/internal-staged.ts: rows.next += 1 => rows.next -= 1
+packages/form/src/internal-staged.ts: slot === undefined => false
+packages/form/src/internal-staged.ts: slot === undefined => false
+packages/form/src/internal-staged.ts: true => false
+packages/form/src/internal-staged.ts: true => false
+packages/form/src/internal-submissions.ts: cell.newest === asked => false
+packages/form/src/internal-submissions.ts: isThenable(handled.outcome) => true
+packages/form/src/internal-submissions.ts: replaced !== undefined => true
+packages/form/src/internal-submissions.ts: { outcome: undefined } => {}
+packages/form/src/internal-submit.ts: "" => "Stryker was here!"
+packages/form/src/internal-submit.ts: node?.localName => node.localName
+packages/form/src/internal-timing.ts: [] => ["Stryker was here"]
+packages/form/src/internal-timing.ts: true => false
+packages/form/src/internal-timing.ts: true => false
+packages/form/src/internal-timing.ts: true => false
+packages/form/src/internal-timing.ts: true => false
+packages/form/src/internal-timing.ts: true => false
+packages/form/src/internal-timing.ts: true => false
+packages/form/src/internal-validate.ts: "" => "Stryker was here!"
+packages/form/src/internal-validate.ts: "" => "Stryker was here!"
+packages/form/src/internal-values.ts: Array.isArray(left) && Array.isArray(right) => Array.isArray(left) || Array.isArray(right)
+packages/form/src/internal-values.ts: [] => ["Stryker was here"]
+packages/form/src/internal-values.ts: [] => ["Stryker was here"]
+packages/form/src/internal-values.ts: isCollection(left) && isCollection(right) => isCollection(left) || isCollection(right)
+packages/form/src/internal-values.ts: verdicts.known.get(later.left)?.delete => verdicts.known.get(later.left).delete
+packages/form/src/internal-values.ts: { => {}
+packages/form/src/internal-watch.ts: [] => ["Stryker was here"]
+packages/form/src/is-in-range.ts: typeof value === "number" => true

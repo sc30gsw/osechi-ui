@@ -1,0 +1,380 @@
+packages/dates/src/Day.tsx: !props.disabled => props.disabled
+packages/dates/src/Day.tsx: !props.outside => props.outside
+packages/dates/src/Day.tsx: !props.static && props.disabled => !props.static || props.disabled
+packages/dates/src/Day.tsx: !props.static && props.disabled => false
+packages/dates/src/Day.tsx: !props.static && props.disabled => true
+packages/dates/src/Day.tsx: !props.static => props.static
+packages/dates/src/Day.tsx: "Day" => ""
+packages/dates/src/Day.tsx: "button" => ""
+packages/dates/src/Day.tsx: "button" => ""
+packages/dates/src/Day.tsx: "children" => ""
+packages/dates/src/Day.tsx: "date" => ""
+packages/dates/src/Day.tsx: "date" => ""
+packages/dates/src/Day.tsx: "disabled" => ""
+packages/dates/src/Day.tsx: "div" => ""
+packages/dates/src/Day.tsx: "false" => ""
+packages/dates/src/Day.tsx: "firstInRange" => ""
+packages/dates/src/Day.tsx: "fullWidth" => ""
+packages/dates/src/Day.tsx: "hidden" => ""
+packages/dates/src/Day.tsx: "highlightToday" => ""
+packages/dates/src/Day.tsx: "inRange" => ""
+packages/dates/src/Day.tsx: "lastInRange" => ""
+packages/dates/src/Day.tsx: "outside" => ""
+packages/dates/src/Day.tsx: "renderDay" => ""
+packages/dates/src/Day.tsx: "root" => ""
+packages/dates/src/Day.tsx: "selected" => ""
+packages/dates/src/Day.tsx: "size" => ""
+packages/dates/src/Day.tsx: "sm" => ""
+packages/dates/src/Day.tsx: "static" => ""
+packages/dates/src/Day.tsx: "true" => ""
+packages/dates/src/Day.tsx: "weekend" => ""
+packages/dates/src/Day.tsx: () => (isNamedSize(props.size) ? undefined : props.size) => () => undefined
+packages/dates/src/Day.tsx: () => (isToday() ? "date" : undefined) => () => undefined
+packages/dates/src/Day.tsx: () => (props.static ? "div" : "button") => () => undefined
+packages/dates/src/Day.tsx: () => (props.static ? undefined : "button") => () => undefined
+packages/dates/src/Day.tsx: () => Boolean(props.hidden) => () => undefined
+packages/dates/src/Day.tsx: () => [ … => () => undefined
+packages/dates/src/Day.tsx: () => toDateString(props.date) => () => undefined
+packages/dates/src/Day.tsx: () => today() === date() => () => undefined
+packages/dates/src/Day.tsx: () => … => () => undefined
+packages/dates/src/Day.tsx: (given: boolean | undefined) => Boolean(given) && !props.disabled => () => undefined
+packages/dates/src/Day.tsx: -2 => +2
+packages/dates/src/Day.tsx: Boolean(given) && !props.disabled => Boolean(given) || !props.disabled
+packages/dates/src/Day.tsx: Boolean(given) && !props.disabled => false
+packages/dates/src/Day.tsx: Boolean(given) && !props.disabled => true
+packages/dates/src/Day.tsx: [ … => []
+packages/dates/src/Day.tsx: [ … => []
+packages/dates/src/Day.tsx: date().slice(-2) => date()
+packages/dates/src/Day.tsx: enabled(props.weekend) && !props.outside => enabled(props.weekend) || !props.outside
+packages/dates/src/Day.tsx: enabled(props.weekend) && !props.outside => false
+packages/dates/src/Day.tsx: enabled(props.weekend) && !props.outside => true
+packages/dates/src/Day.tsx: props.renderDay?.(props.date) => props.renderDay(props.date)
+packages/dates/src/Day.tsx: props.renderDay?.(props.date) || Number(date().slice(-2)) => false
+packages/dates/src/Day.tsx: props.renderDay?.(props.date) || Number(date().slice(-2)) => props.renderDay?.(props.date) && Number(date().slice(-2))
+packages/dates/src/Day.tsx: props.renderDay?.(props.date) || Number(date().slice(-2)) => true
+packages/dates/src/Day.tsx: today() === date() => false
+packages/dates/src/Day.tsx: today() === date() => today() !== date()
+packages/dates/src/Day.tsx: today() === date() => true
+packages/dates/src/Day.tsx: { "day-size": () => (isNamedSize(props.size) ? undefined : props.size) } => {}
+packages/dates/src/Day.tsx: { root: stableClass("Day", "root") } => {}
+packages/dates/src/Day.tsx: { size: "sm" } => {}
+packages/dates/src/Day.tsx: { … => {}
+packages/dates/src/Day.tsx: { … => {}
+packages/dates/src/Day.tsx: { … => {}
+packages/dates/src/Day.tsx: { … => {}
+packages/dates/src/Day.variables.ts: "Day" => ""
+packages/dates/src/Day.variables.ts: "length" => ""
+packages/dates/src/Day.variables.ts: false => true
+packages/dates/src/Day.variables.ts: { kind: "length", responsive: false } => {}
+packages/dates/src/Day.variables.ts: { … => {}
+packages/dates/src/MonthsList.tsx: "MonthsList" => ""
+packages/dates/src/MonthsList.tsx: "MonthsList" => ""
+packages/dates/src/MonthsList.tsx: "MonthsList" => ""
+packages/dates/src/MonthsList.tsx: "MonthsList" => ""
+packages/dates/src/MonthsList.tsx: "MonthsList" => ""
+packages/dates/src/MonthsList.tsx: "MonthsList" => ""
+packages/dates/src/MonthsList.tsx: "cell" => ""
+packages/dates/src/MonthsList.tsx: "control" => ""
+packages/dates/src/MonthsList.tsx: "getMonthControlProps" => ""
+packages/dates/src/MonthsList.tsx: "monthsListFormat" => ""
+packages/dates/src/MonthsList.tsx: "root" => ""
+packages/dates/src/MonthsList.tsx: "row" => ""
+packages/dates/src/MonthsList.tsx: "year" => ""
+packages/dates/src/MonthsList.tsx: () => [sizeMod(props.size), { fullWidth: props.fullWidth }] => () => undefined
+packages/dates/src/MonthsList.tsx: [...dateListSettings, "year", "monthsListFormat", "getMonthControlProps"] => []
+packages/dates/src/MonthsList.tsx: [sizeMod(props.size), { fullWidth: props.fullWidth }] => []
+packages/dates/src/MonthsList.tsx: true => false
+packages/dates/src/MonthsList.tsx: { fullWidth: props.fullWidth } => {}
+packages/dates/src/MonthsList.tsx: { … => {}
+packages/dates/src/MonthsList.tsx: { … => {}
+packages/dates/src/MonthsList.tsx: { … => {}
+packages/dates/src/MonthsList.tsx: { … => {}
+packages/dates/src/PickerControl.tsx: !marks.selected => marks.selected
+packages/dates/src/PickerControl.tsx: "PickerControl" => ""
+packages/dates/src/PickerControl.tsx: "button" => ""
+packages/dates/src/PickerControl.tsx: "children" => ""
+packages/dates/src/PickerControl.tsx: "disabled" => ""
+packages/dates/src/PickerControl.tsx: "false" => ""
+packages/dates/src/PickerControl.tsx: "firstInRange" => ""
+packages/dates/src/PickerControl.tsx: "fullWidth" => ""
+packages/dates/src/PickerControl.tsx: "inRange" => ""
+packages/dates/src/PickerControl.tsx: "lastInRange" => ""
+packages/dates/src/PickerControl.tsx: "root" => ""
+packages/dates/src/PickerControl.tsx: "selected" => ""
+packages/dates/src/PickerControl.tsx: "size" => ""
+packages/dates/src/PickerControl.tsx: "sm" => ""
+packages/dates/src/PickerControl.tsx: "true" => ""
+packages/dates/src/PickerControl.tsx: () => "button" => () => undefined
+packages/dates/src/PickerControl.tsx: () => (isNamedSize(props.size) ? undefined : props.size) => () => undefined
+packages/dates/src/PickerControl.tsx: () => (rangeMarks(props).selected ? "true" : "false") => () => undefined
+packages/dates/src/PickerControl.tsx: [ … => []
+packages/dates/src/PickerControl.tsx: [ … => []
+packages/dates/src/PickerControl.tsx: marks.inRange && !marks.selected => false
+packages/dates/src/PickerControl.tsx: marks.inRange && !marks.selected => marks.inRange || !marks.selected
+packages/dates/src/PickerControl.tsx: marks.inRange && !marks.selected => true
+packages/dates/src/PickerControl.tsx: true => false
+packages/dates/src/PickerControl.tsx: { "dpc-size": () => (isNamedSize(props.size) ? undefined : props.size) } => {}
+packages/dates/src/PickerControl.tsx: { root: stableClass("PickerControl", "root") } => {}
+packages/dates/src/PickerControl.tsx: { size: "sm" } => {}
+packages/dates/src/PickerControl.tsx: { … => {}
+packages/dates/src/PickerControl.tsx: { … => {}
+packages/dates/src/PickerControl.tsx: { … => {}
+packages/dates/src/PickerControl.tsx: { … => {}
+packages/dates/src/PickerControl.tsx: { … => {}
+packages/dates/src/PickerControl.variables.ts: "PickerControl" => ""
+packages/dates/src/PickerControl.variables.ts: "length" => ""
+packages/dates/src/PickerControl.variables.ts: false => true
+packages/dates/src/PickerControl.variables.ts: { kind: "length", responsive: false } => {}
+packages/dates/src/PickerControl.variables.ts: { … => {}
+packages/dates/src/QuartersList.tsx: "QuartersList" => ""
+packages/dates/src/QuartersList.tsx: "QuartersList" => ""
+packages/dates/src/QuartersList.tsx: "QuartersList" => ""
+packages/dates/src/QuartersList.tsx: "QuartersList" => ""
+packages/dates/src/QuartersList.tsx: "QuartersList" => ""
+packages/dates/src/QuartersList.tsx: "QuartersList" => ""
+packages/dates/src/QuartersList.tsx: "cell" => ""
+packages/dates/src/QuartersList.tsx: "control" => ""
+packages/dates/src/QuartersList.tsx: "getQuarterControlProps" => ""
+packages/dates/src/QuartersList.tsx: "quartersListFormat" => ""
+packages/dates/src/QuartersList.tsx: "root" => ""
+packages/dates/src/QuartersList.tsx: "row" => ""
+packages/dates/src/QuartersList.tsx: "year" => ""
+packages/dates/src/QuartersList.tsx: () => [sizeMod(props.size), { fullWidth: props.fullWidth }] => () => undefined
+packages/dates/src/QuartersList.tsx: [...dateListSettings, "year", "quartersListFormat", "getQuarterControlProps"] => []
+packages/dates/src/QuartersList.tsx: [sizeMod(props.size), { fullWidth: props.fullWidth }] => []
+packages/dates/src/QuartersList.tsx: true => false
+packages/dates/src/QuartersList.tsx: { fullWidth: props.fullWidth } => {}
+packages/dates/src/QuartersList.tsx: { … => {}
+packages/dates/src/QuartersList.tsx: { … => {}
+packages/dates/src/QuartersList.tsx: { … => {}
+packages/dates/src/QuartersList.tsx: { … => {}
+packages/dates/src/TimeInput.tsx: "TimeInput" => ""
+packages/dates/src/TimeInput.tsx: "TimeInput" => ""
+packages/dates/src/TimeInput.tsx: "TimeInput" => ""
+packages/dates/src/TimeInput.tsx: "change" => ""
+packages/dates/src/TimeInput.tsx: "children" => ""
+packages/dates/src/TimeInput.tsx: "input" => ""
+packages/dates/src/TimeInput.tsx: "maxTime" => ""
+packages/dates/src/TimeInput.tsx: "minTime" => ""
+packages/dates/src/TimeInput.tsx: "type" => ""
+packages/dates/src/TimeInput.tsx: "withSeconds" => ""
+packages/dates/src/TimeInput.tsx: (control) => <input {...control} /> => () => undefined
+packages/dates/src/TimeInput.tsx: ["withSeconds", "minTime", "maxTime", "type", "children"] => []
+packages/dates/src/TimeInput.tsx: callHandler(props.onBlur, event); => ;
+packages/dates/src/TimeInput.tsx: keepToTheLimits(event.currentTarget); => ;
+packages/dates/src/TimeInput.tsx: limit === undefined => false
+packages/dates/src/TimeInput.tsx: limit === undefined => limit !== undefined
+packages/dates/src/TimeInput.tsx: limit === undefined => true
+packages/dates/src/TimeInput.tsx: props.step ?? (props.withSeconds ? 1 : 60) => props.step && (props.withSeconds ? 1 : 60)
+packages/dates/src/TimeInput.tsx: props.value ?? props.defaultValue => props.value && props.defaultValue
+packages/dates/src/TimeInput.tsx: true => false
+packages/dates/src/TimeInput.tsx: true => false
+packages/dates/src/TimeInput.tsx: true => false
+packages/dates/src/TimeInput.tsx: { bubbles: true } => {}
+packages/dates/src/TimeInput.tsx: { bubbles: true, composed: true } => {}
+packages/dates/src/TimeInput.tsx: { … => {}
+packages/dates/src/TimeInput.tsx: { … => {}
+packages/dates/src/TimeInput.tsx: { … => {}
+packages/dates/src/TimeInput.tsx: { … => {}
+packages/dates/src/WeekdaysRow.tsx: "#" => ""
+packages/dates/src/WeekdaysRow.tsx: "WeekdaysRow" => ""
+packages/dates/src/WeekdaysRow.tsx: "WeekdaysRow" => ""
+packages/dates/src/WeekdaysRow.tsx: "cellComponent" => ""
+packages/dates/src/WeekdaysRow.tsx: "children" => ""
+packages/dates/src/WeekdaysRow.tsx: "firstDayOfWeek" => ""
+packages/dates/src/WeekdaysRow.tsx: "locale" => ""
+packages/dates/src/WeekdaysRow.tsx: "root" => ""
+packages/dates/src/WeekdaysRow.tsx: "size" => ""
+packages/dates/src/WeekdaysRow.tsx: "sm" => ""
+packages/dates/src/WeekdaysRow.tsx: "td" => ""
+packages/dates/src/WeekdaysRow.tsx: "th" => ""
+packages/dates/src/WeekdaysRow.tsx: "weekday" => ""
+packages/dates/src/WeekdaysRow.tsx: "weekday" => ""
+packages/dates/src/WeekdaysRow.tsx: "weekday" => ""
+packages/dates/src/WeekdaysRow.tsx: "weekdayFormat" => ""
+packages/dates/src/WeekdaysRow.tsx: "withWeekNumbers" => ""
+packages/dates/src/WeekdaysRow.tsx: () => "#" => () => undefined
+packages/dates/src/WeekdaysRow.tsx: () => (isNamedSize(props.size) ? undefined : props.size) => () => undefined
+packages/dates/src/WeekdaysRow.tsx: () => sizeMod(props.size) => () => undefined
+packages/dates/src/WeekdaysRow.tsx: () => … => () => undefined
+packages/dates/src/WeekdaysRow.tsx: (content: () => JSX.Element) => ( … => () => undefined
+packages/dates/src/WeekdaysRow.tsx: (weekday) => cell(weekday) => () => undefined
+packages/dates/src/WeekdaysRow.tsx: [ … => []
+packages/dates/src/WeekdaysRow.tsx: false => true
+packages/dates/src/WeekdaysRow.tsx: props.cellComponent === "td" => false
+packages/dates/src/WeekdaysRow.tsx: props.cellComponent === "td" => props.cellComponent !== "td"
+packages/dates/src/WeekdaysRow.tsx: props.cellComponent === "td" => true
+packages/dates/src/WeekdaysRow.tsx: { "wr-fz": length, "wr-spacing": length } => {}
+packages/dates/src/WeekdaysRow.tsx: { … => {}
+packages/dates/src/WeekdaysRow.tsx: { … => {}
+packages/dates/src/WeekdaysRow.tsx: { … => {}
+packages/dates/src/WeekdaysRow.tsx: { … => {}
+packages/dates/src/WeekdaysRow.tsx: { … => {}
+packages/dates/src/WeekdaysRow.variables.ts: "WeekdaysRow" => ""
+packages/dates/src/WeekdaysRow.variables.ts: "length" => ""
+packages/dates/src/WeekdaysRow.variables.ts: "length" => ""
+packages/dates/src/WeekdaysRow.variables.ts: false => true
+packages/dates/src/WeekdaysRow.variables.ts: false => true
+packages/dates/src/WeekdaysRow.variables.ts: { kind: "length", responsive: false } => {}
+packages/dates/src/WeekdaysRow.variables.ts: { kind: "length", responsive: false } => {}
+packages/dates/src/WeekdaysRow.variables.ts: { … => {}
+packages/dates/src/YearsList.tsx: "YearsList" => ""
+packages/dates/src/YearsList.tsx: "YearsList" => ""
+packages/dates/src/YearsList.tsx: "YearsList" => ""
+packages/dates/src/YearsList.tsx: "YearsList" => ""
+packages/dates/src/YearsList.tsx: "YearsList" => ""
+packages/dates/src/YearsList.tsx: "YearsList" => ""
+packages/dates/src/YearsList.tsx: "cell" => ""
+packages/dates/src/YearsList.tsx: "control" => ""
+packages/dates/src/YearsList.tsx: "decade" => ""
+packages/dates/src/YearsList.tsx: "getYearControlProps" => ""
+packages/dates/src/YearsList.tsx: "root" => ""
+packages/dates/src/YearsList.tsx: "row" => ""
+packages/dates/src/YearsList.tsx: "yearsListFormat" => ""
+packages/dates/src/YearsList.tsx: () => [sizeMod(props.size), { fullWidth: props.fullWidth }] => () => undefined
+packages/dates/src/YearsList.tsx: [...dateListSettings, "decade", "yearsListFormat", "getYearControlProps"] => []
+packages/dates/src/YearsList.tsx: [sizeMod(props.size), { fullWidth: props.fullWidth }] => []
+packages/dates/src/YearsList.tsx: true => false
+packages/dates/src/YearsList.tsx: { fullWidth: props.fullWidth } => {}
+packages/dates/src/YearsList.tsx: { … => {}
+packages/dates/src/YearsList.tsx: { … => {}
+packages/dates/src/YearsList.tsx: { … => {}
+packages/dates/src/YearsList.tsx: { … => {}
+packages/dates/src/dates-provider.tsx: () => props.settings.consistentWeeks => () => undefined
+packages/dates/src/dates-provider.tsx: () => props.settings.firstDayOfWeek => () => undefined
+packages/dates/src/dates-provider.tsx: () => props.settings.labelSeparator => () => undefined
+packages/dates/src/dates-provider.tsx: () => props.settings.locale => () => undefined
+packages/dates/src/dates-provider.tsx: () => props.settings.weekendDays => () => undefined
+packages/dates/src/dates-provider.tsx: (given) => given ?? context.firstDayOfWeek => () => undefined
+packages/dates/src/dates-provider.tsx: (given) => given ?? context.labelSeparator => () => undefined
+packages/dates/src/dates-provider.tsx: (given) => given ?? context.weekendDays => () => undefined
+packages/dates/src/dates-provider.tsx: (given) => given || context.locale => () => undefined
+packages/dates/src/dates-provider.tsx: given ?? context.firstDayOfWeek => given && context.firstDayOfWeek
+packages/dates/src/dates-provider.tsx: given ?? context.labelSeparator => given && context.labelSeparator
+packages/dates/src/dates-provider.tsx: given ?? context.weekendDays => given && context.weekendDays
+packages/dates/src/dates-provider.tsx: given || context.locale => false
+packages/dates/src/dates-provider.tsx: given || context.locale => given && context.locale
+packages/dates/src/dates-provider.tsx: given || context.locale => true
+packages/dates/src/dates-provider.tsx: given.consistentWeeks?.() => given.consistentWeeks()
+packages/dates/src/dates-provider.tsx: given.consistentWeeks?.() ?? defaults.consistentWeeks => given.consistentWeeks?.() && defaults.consistentWeeks
+packages/dates/src/dates-provider.tsx: given.firstDayOfWeek?.() => given.firstDayOfWeek()
+packages/dates/src/dates-provider.tsx: given.firstDayOfWeek?.() ?? defaults.firstDayOfWeek => given.firstDayOfWeek?.() && defaults.firstDayOfWeek
+packages/dates/src/dates-provider.tsx: given.labelSeparator?.() => given.labelSeparator()
+packages/dates/src/dates-provider.tsx: given.labelSeparator?.() ?? defaults.labelSeparator => given.labelSeparator?.() && defaults.labelSeparator
+packages/dates/src/dates-provider.tsx: given.locale?.() => given.locale()
+packages/dates/src/dates-provider.tsx: given.locale?.() ?? defaults.locale => given.locale?.() && defaults.locale
+packages/dates/src/dates-provider.tsx: given.weekendDays?.() => given.weekendDays()
+packages/dates/src/dates-provider.tsx: given.weekendDays?.() ?? defaults.weekendDays => given.weekendDays?.() && defaults.weekendDays
+packages/dates/src/dates-provider.tsx: { … => {}
+packages/dates/src/dates-provider.tsx: { … => {}
+packages/dates/src/dates-provider.tsx: { … => {}
+packages/dates/src/dates-provider.tsx: { … => {}
+packages/dates/src/dates-provider.tsx: { … => {}
+packages/dates/src/dates-provider.tsx: { … => {}
+packages/dates/src/dates-provider.tsx: { … => {}
+packages/dates/src/dates-provider.tsx: { … => {}
+packages/dates/src/dates-provider.tsx: { … => {}
+packages/dates/src/dates-provider.tsx: { … => {}
+packages/dates/src/internal-arrows.ts: default: … => default:
+packages/dates/src/internal-bounds.ts: compareDates(date, bounds.maxDate) > 0 => compareDates(date, bounds.maxDate) >= 0
+packages/dates/src/internal-bounds.ts: compareDates(date, bounds.minDate) < 0 => compareDates(date, bounds.minDate) <= 0
+packages/dates/src/internal-date-list.tsx: "" => "Stryker was here!"
+packages/dates/src/internal-date-list.tsx: "cell" => ""
+packages/dates/src/internal-date-list.tsx: "control" => ""
+packages/dates/src/internal-date-list.tsx: "quarter" => ""
+packages/dates/src/internal-date-list.tsx: "row" => ""
+packages/dates/src/internal-date-list.tsx: () => listRows(props.page, props.period) => () => undefined
+packages/dates/src/internal-date-list.tsx: () => props.page => () => undefined
+packages/dates/src/internal-date-list.tsx: (date) => ( … => () => undefined
+packages/dates/src/internal-date-list.tsx: (date) => Boolean(controls().get(date)?.disabled) => () => undefined
+packages/dates/src/internal-date-list.tsx: (date) => Boolean(controls().get(date)?.selected) => () => undefined
+packages/dates/src/internal-date-list.tsx: (date) => now !== undefined && isSamePeriod(date, now, props.period) => () => undefined
+packages/dates/src/internal-date-list.tsx: (date: DateStringValue) => … => () => undefined
+packages/dates/src/internal-date-list.tsx: (row) => ( … => () => undefined
+packages/dates/src/internal-date-list.tsx: -1 => +1
+packages/dates/src/internal-date-list.tsx: [...controls().keys()] => []
+packages/dates/src/internal-date-list.tsx: [date, { disabled: isOutOfBounds(date, props.period, bounds), ...given }] => []
+packages/dates/src/internal-date-list.tsx: controls().get(date())?.children => controls().get(date()).children
+packages/dates/src/internal-date-list.tsx: controls().get(date())?.children ?? label(date()) => controls().get(date())?.children && label(date())
+packages/dates/src/internal-date-list.tsx: controls().get(date)?.disabled => controls().get(date).disabled
+packages/dates/src/internal-date-list.tsx: controls().get(date)?.selected => controls().get(date).selected
+packages/dates/src/internal-date-list.tsx: false => true
+packages/dates/src/internal-date-list.tsx: false => true
+packages/dates/src/internal-date-list.tsx: inTabOrder() ?? (props.period === "quarter" ? undefined : today()) => inTabOrder() && (props.period === "quarter" ? undefined : today())
+packages/dates/src/internal-date-list.tsx: now !== undefined && isSamePeriod(date, now, props.period) => false
+packages/dates/src/internal-date-list.tsx: now !== undefined && isSamePeriod(date, now, props.period) => now !== undefined || isSamePeriod(date, now, props.period)
+packages/dates/src/internal-date-list.tsx: now !== undefined && isSamePeriod(date, now, props.period) => true
+packages/dates/src/internal-date-list.tsx: now !== undefined => now === undefined
+packages/dates/src/internal-date-list.tsx: now !== undefined => true
+packages/dates/src/internal-date-list.tsx: props.controlProps?.(date) => props.controlProps(date)
+packages/dates/src/internal-date-list.tsx: props.period === "quarter" => false
+packages/dates/src/internal-date-list.tsx: props.period === "quarter" => props.period !== "quarter"
+packages/dates/src/internal-date-list.tsx: props.period === "quarter" => true
+packages/dates/src/internal-date-list.tsx: stop !== undefined && isSamePeriod(date, stop, props.period) => false
+packages/dates/src/internal-date-list.tsx: stop !== undefined && isSamePeriod(date, stop, props.period) => stop !== undefined || isSamePeriod(date, stop, props.period)
+packages/dates/src/internal-date-list.tsx: stop !== undefined && isSamePeriod(date, stop, props.period) => true
+packages/dates/src/internal-date-list.tsx: stop !== undefined => stop === undefined
+packages/dates/src/internal-date-list.tsx: stop !== undefined => true
+packages/dates/src/internal-date-list.tsx: { disabled: isOutOfBounds(date, props.period, bounds), ...given } => {}
+packages/dates/src/internal-date-list.tsx: { format: props.format, locale: context.getLocale(props.settings.locale) } => {}
+packages/dates/src/internal-date-list.tsx: { … => {}
+packages/dates/src/internal-date-list.tsx: { … => {}
+packages/dates/src/internal-date-list.tsx: { … => {}
+packages/dates/src/internal-date-list.tsx: { … => {}
+packages/dates/src/internal-date-list.tsx: { … => {}
+packages/dates/src/internal-date-list.tsx: { … => {}
+packages/dates/src/internal-date-list.tsx: { … => {}
+packages/dates/src/internal-day-focus.ts: "end" => ""
+packages/dates/src/internal-day-focus.ts: command.days < 0 => command.days <= 0
+packages/dates/src/internal-day-focus.ts: comparePeriods(date, view.date, "month") * onward < 0 => comparePeriods(date, view.date, "month") * onward <= 0
+packages/dates/src/internal-day-focus.ts: comparePeriods(date, view.date, "month") * onward => comparePeriods(date, view.date, "month") / onward
+packages/dates/src/internal-day-focus.ts: day * days => day / days
+packages/dates/src/internal-day-focus.ts: default: … => default:
+packages/dates/src/internal-format.ts: () => "" => () => undefined
+packages/dates/src/internal-format.ts: () => "" => () => undefined
+packages/dates/src/internal-format.ts: () => "" => () => undefined
+packages/dates/src/internal-format.ts: () => "" => () => undefined
+packages/dates/src/internal-format.ts: day < 14 => day <= 14
+packages/dates/src/internal-format.ts: day > 10 => day >= 10
+packages/dates/src/internal-list-focus.ts: comparePeriods(placed.date, from, view.period) * pagesPerTurn[turn] => comparePeriods(placed.date, from, view.period) / pagesPerTurn[turn]
+packages/dates/src/internal-names.ts: "" => "Stryker was here!"
+packages/dates/src/internal-names.ts: known !== undefined => false
+packages/dates/src/internal-names.ts: nameLists.clear(); => ;
+packages/dates/src/internal-names.ts: nameLists.set(key, made); => ;
+packages/dates/src/internal-names.ts: nameLists.size >= mostNameLists => false
+packages/dates/src/internal-names.ts: nameLists.size >= mostNameLists => nameLists.size < mostNameLists
+packages/dates/src/internal-names.ts: nameLists.size >= mostNameLists => nameLists.size > mostNameLists
+packages/dates/src/internal-names.ts: nameLists.size >= mostNameLists => true
+packages/dates/src/internal-names.ts: parts.find(({ type }) => type === name)?.value => parts.find(({ …
+packages/dates/src/internal-pages.ts: "month" => ""
+packages/dates/src/internal-pages.ts: "month" => ""
+packages/dates/src/internal-parse.ts: () => ({}) => () => undefined
+packages/dates/src/internal-parse.ts: () => ({}) => () => undefined
+packages/dates/src/internal-selected-dates.ts: [] => ["Stryker was here"]
+packages/dates/src/internal-selection-marks.ts: one < other => one <= other
+packages/dates/src/internal-selection-marks.ts: one === null => false
+packages/dates/src/internal-selection-marks.ts: one === null || other === null => false
+packages/dates/src/internal-selection-marks.ts: one === null || other === null => one === null && other === null
+packages/dates/src/internal-selection-marks.ts: other === null => false
+packages/dates/src/internal-selection-marks.ts: selection.hovered !== null => true
+packages/dates/src/internal-selection-marks.ts: start !== null && selection.hovered !== null => start !== null || selection.hovered !== null
+packages/dates/src/internal-selection-marks.ts: start !== null && selection.hovered !== null => true
+packages/dates/src/internal-selection-marks.ts: start !== null => true
+packages/dates/src/internal-selection.ts: date < start => date <= start
+packages/dates/src/internal-temporal.ts: (whole / millisecondsOfACycle) * yearsOfACycle => whole / millisecondsOfACycle / yearsOfACycle
+packages/dates/src/internal-time-fields.ts: "" => "Stryker was here!"
+packages/dates/src/internal-today.ts: () => clearTimeout(timer) => () => undefined
+packages/dates/src/internal-today.ts: createEffect(date, () => { … => ;
+packages/dates/src/internal-today.ts: nextDay.epochMilliseconds - now.epochMilliseconds => nextDay.epochMilliseconds + now.epochMilliseconds
+packages/dates/src/internal-today.ts: read(); => ;
+packages/dates/src/internal-today.ts: setToday(clock.today); => ;
+packages/dates/src/internal-today.ts: { days: 1 } => {}
+packages/dates/src/internal-today.ts: { … => {}
+packages/dates/src/internal-today.ts: { … => {}
+packages/dates/src/internal-today.ts: { … => {}
+packages/dates/src/internal-today.ts: { … => {}
+packages/dates/src/internal-today.ts: { … => {}
+packages/dates/src/internal-values.ts: "0" => ""
+packages/dates/src/internal-values.ts: "0" => ""
+packages/dates/src/internal-values.ts: "0" => ""
+packages/dates/src/internal-values.ts: Number(year) - 2000 => Number(year) + 2000

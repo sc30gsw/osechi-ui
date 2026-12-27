@@ -1,0 +1,32 @@
+packages/modals/src/internal-events.ts: "osechi-modals" => ""
+packages/modals/src/internal-id.ts: Math.random().toString(36).slice(2, 11) => Math.random().toString(36)
+packages/modals/src/internal-order.ts: state.running === undefined => false
+packages/modals/src/internal-rendered.tsx: "function" => ""
+packages/modals/src/internal-rendered.tsx: typeof held === "function" => false
+packages/modals/src/modals-provider.tsx: !current.modals.some((modal) => modal.id === modalId) => false
+packages/modals/src/modals-provider.tsx: calls.length === 0 => false
+packages/modals/src/modals-provider.tsx: first === undefined => false
+packages/modals/src/modals-provider.tsx: flush(); => ;
+packages/modals/src/modals-provider.tsx: innerProps === undefined => false
+packages/modals/src/modals-provider.tsx: modal.id === modalId => true
+packages/modals/src/modals-provider.tsx: modal.type === "confirm" => true
+packages/modals/src/modals-provider.tsx: own !== undefined => true
+packages/modals/src/modals-provider.tsx: shown?.opening === opened.opening => true
+packages/modals/src/modals-provider.tsx: shown?.opening => shown.opening
+packages/modals/src/modals-provider.tsx: shown?.type === "context" => true
+packages/modals/src/modals-provider.tsx: shown?.type => shown.type
+packages/modals/src/modals-provider.tsx: state().shown?.opening => state().shown.opening
+packages/modals/src/modals-provider.tsx: state().shown?.props => state().shown.props
+packages/modals/src/modals-provider.tsx: top !== undefined => true
+packages/modals/src/modals-provider.tsx: true => false
+packages/modals/src/modals-provider.tsx: true => false
+packages/modals/src/modals-provider.tsx: true => false
+packages/modals/src/modals-provider.tsx: true => false
+packages/modals/src/modals-provider.tsx: true => false
+packages/modals/src/modals-provider.tsx: true => false
+packages/modals/src/modals-provider.tsx: true => false
+packages/modals/src/modals-provider.tsx: true => false
+packages/modals/src/modals-provider.tsx: true => false
+packages/modals/src/modals-provider.tsx: true => false
+packages/modals/src/modals-provider.tsx: true => false
+packages/modals/src/modals-provider.tsx: true => false

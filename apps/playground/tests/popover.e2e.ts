@@ -140,7 +140,7 @@ describe("Popover in a freshly hydrated page", () => {
     }
   });
 
-  test("every look and every answer to a press or a key changes the Popover that has it", async ({
+  test("looks, and answers to a press or a key, change the Popover that has them", async ({
     browser,
     hydrated,
   }) => {
@@ -225,6 +225,17 @@ describe("Popover in a freshly hydrated page", () => {
     await closes();
     await flip("Large round arrow");
 
+    await flip("Arrow near the corner");
+    await opens();
+    await caption(browser, name, "Arrow near the corner: after (on). 40 pixels from the start.");
+    expect(
+      await dropdown
+        .locator(".osechi-Popover-arrow")
+        .evaluate((element) => (element instanceof HTMLElement ? element.offsetLeft : 0)),
+    ).toBe(40);
+    await closes();
+    await flip("Arrow near the corner");
+
     await flip("Stays on a press outside");
     await flip("Stays on Escape");
     await opens();
@@ -246,6 +257,13 @@ describe("Popover in a freshly hydrated page", () => {
     await caption(browser, name, "Without roles: after (on). The dropdown is no dialog.");
     expect(await dropdown.getAttribute("role")).toBe(null);
     await closes();
+    await flip("Without roles");
+
+    await flip("Never opens");
+    await target.click();
+    await settled(page);
+    await caption(browser, name, "Never opens: after (on). A press on the target does nothing.");
+    expect(await dropdown.count()).toBe(0);
   });
 
   test("a word that wraps has its dropdown beside one of its lines only while the app asks", async ({

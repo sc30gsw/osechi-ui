@@ -8,8 +8,10 @@ export const popoverLooks = {
   "Changes side while open": { preventPositionChangeWhenVisible: false },
   "Stays when out of view": { hideDetached: false },
   "Large shadow": { shadow: "xl" },
+  "Large corners": { radius: "xl" },
+  "As wide as its target": { width: "target" },
   "Large round arrow": { withArrow: true, arrowSize: 20, arrowRadius: 6 },
-  "Arrow near the corner": { withArrow: true, arrowPosition: "side", arrowOffset: 40 },
+  "Arrow near the corner": { position: "bottom-start", withArrow: true, arrowOffset: 40 },
   "Red blurred overlay": {
     withOverlay: true,
     overlayProps: { color: "rgb(255, 0, 0)", backgroundOpacity: 0.3, blur: 4 },
@@ -22,4 +24,7 @@ export const popoverAnswers = {
   "Waits for the release outside": { clickOutsideEvents: ["mouseup"], clickOutsideCapture: true },
   "Stays on Escape": { closeOnEscape: false },
   "Without roles": { withRoles: false },
+  "Holds focus": { trapFocus: true },
+  "Gives focus back": { returnFocus: true },
+  "Never opens": { disabled: true },
 } as const satisfies Record<string, Setup>;

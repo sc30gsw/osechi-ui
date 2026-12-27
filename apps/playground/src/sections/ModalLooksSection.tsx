@@ -1,6 +1,6 @@
 import { Box, Button, Modal, ScrollArea } from "@osechi/core";
 import { createDisclosure, createMediaQuery } from "@osechi/primitives";
-import { createSignal, For } from "solid-js";
+import { createSignal, Repeat } from "solid-js";
 import { modalLooks } from "#/src/sections/modal-look-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { createToggles, namesOf, propsOf, ToggleButtons } from "#/src/toggles.tsx";
@@ -28,7 +28,7 @@ function LooksModal() {
 
 function GrowingModal() {
   const [opened, { open, close }] = createDisclosure(false);
-  const [badges, setBadges] = createSignal(1);
+  const [columns, setColumns] = createSignal(1);
   return (
     <>
       <Button onClick={open}>Open the growing modal</Button>
@@ -40,11 +40,11 @@ function GrowingModal() {
         withinPortal={false}
       >
         <div style={{ display: "flex", gap: "0.5rem", "margin-bottom": "1rem" }}>
-          <For each={Array.from({ length: badges() }, (_, index) => index + 1)}>
-            {(number) => <span style={{ "white-space": "nowrap" }}>Column {number}</span>}
-          </For>
+          <Repeat count={columns()}>
+            {(index) => <span style={{ "white-space": "nowrap" }}>Column {index + 1}</span>}
+          </Repeat>
         </div>
-        <Button onClick={() => setBadges((count) => count + 1)}>Add a column</Button>
+        <Button onClick={() => setColumns((count) => count + 1)}>Add a column</Button>
       </Modal>
     </>
   );
@@ -81,9 +81,7 @@ function ScrollingModal() {
         scrollAreaComponent={ScrollArea.Autosize}
         withinPortal={false}
       >
-        <For each={Array.from({ length: 40 }, (_, index) => index + 1)}>
-          {(number) => <p>Term {number}</p>}
-        </For>
+        <Repeat count={40}>{(index) => <p>Term {index + 1}</p>}</Repeat>
       </Modal>
     </>
   );

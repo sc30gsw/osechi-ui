@@ -34,10 +34,7 @@ function looksOn(hydrated: Browser) {
 }
 
 describe("the looks of a Modal in a freshly hydrated page", () => {
-  test("each look changes where the Modal is and how it is drawn", async ({
-    browser,
-    hydrated,
-  }) => {
+  test("looks change where the Modal is and how it is drawn", async ({ browser, hydrated }) => {
     await focusOn(browser, "modal-looks", component, [], "bottom");
     const { press, open, close } = looksOn(hydrated);
     const label = "Preferences";

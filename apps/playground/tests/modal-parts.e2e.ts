@@ -62,7 +62,7 @@ describe("a modal built from its parts in a freshly hydrated page", () => {
     }
   });
 
-  test("each setting of Modal.Root and of Modal.Overlay changes the modal built from parts", async ({
+  test("settings of Modal.Root and of Modal.Overlay change the modal built from parts", async ({
     browser,
     hydrated,
   }) => {
@@ -86,10 +86,8 @@ describe("a modal built from its parts in a freshly hydrated page", () => {
         return { top: Math.round(top), fills: width === document.documentElement.clientWidth };
       }),
       shadow: await content.evaluate((node) => getComputedStyle(node).boxShadow),
-      dim: await overlay.evaluate((node) => {
-        const { backgroundColor, backdropFilter } = getComputedStyle(node);
-        return `${backgroundColor} ${backdropFilter}`;
-      }),
+      dim: await overlay.evaluate((node) => getComputedStyle(node).backgroundColor),
+      blur: await overlay.evaluate((node) => getComputedStyle(node).backdropFilter),
     });
 
     await opens();
@@ -106,6 +104,8 @@ describe("a modal built from its parts in a freshly hydrated page", () => {
     expect(after.box.top).toBe(40);
     expect(after.shadow).not.toBe(before.shadow);
     expect(after.dim).not.toBe(before.dim);
+    expect(before.blur).not.toContain("blur(8px)");
+    expect(after.blur).toContain("blur(8px)");
     await page.keyboard.press("Escape");
     await expect.poll(isOpen).toBe(false);
     for (const name of looks) await press(name);

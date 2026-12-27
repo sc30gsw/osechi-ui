@@ -246,6 +246,34 @@ const inputs: readonly DropzoneEntry[] = [
     status: "holds",
   },
   {
+    id: "Dropzone.input.required",
+    says: "a required input without a file takes the focus when its form is checked, so that the browser can say what is missing",
+    about: "prop inputProps",
+    fixture: dropzone({ inputProps: { required: true } }),
+    assert: ({ container }) => {
+      const input = inputIn(container);
+      expect([input.reportValidity(), document.activeElement === input]).toEqual([false, true]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Dropzone.focus.kept",
+    says: "the root keeps the focus while it loads and uploads, though Tab does not stop at it then",
+    about: "part root",
+    fixture: dropzone(),
+    assert: ({ root, update }) => {
+      root.focus();
+      for (const given of [{ loading: true }, { loading: false, progress: 40 }]) {
+        update(given);
+        expect([document.activeElement === root, root.tabIndex], JSON.stringify(given)).toEqual([
+          true,
+          -1,
+        ]);
+      }
+    },
+    status: "holds",
+  },
+  {
     id: "Dropzone.focus.auto",
     says: "autoFocus focuses the root when it comes on the page, and not again",
     about: "prop autoFocus",
@@ -274,11 +302,16 @@ const inputs: readonly DropzoneEntry[] = [
     says: "progress draws a Progress with its value, named Upload progress, and undefined takes it away",
     about: "prop progress",
     fixture: dropzone({ progress: 0 }),
-    assert: ({ root, all, update }) => {
+    assert: ({ root, all, at, update }) => {
       const bar = () => root.querySelector('[role="progressbar"]');
       expect([bar()?.ariaValueNow, bar()?.ariaLabel], "at 0").toEqual(["0", "Upload progress"]);
       update({ progress: 40 });
       expect(bar()?.ariaValueNow, "at 40").toBe("40");
+      update({ progressProps: { "aria-label": undefined, size: undefined } });
+      expect(
+        [bar()?.ariaLabel, computed(at({ part: "progress" }), "height")],
+        "with undefined progressProps",
+      ).toEqual(["Upload progress", "4px"]);
       update({ progress: undefined });
       expect(all({ part: "progressWrapper" }), "not given").toEqual([]);
     },
@@ -314,7 +347,8 @@ const inputs: readonly DropzoneEntry[] = [
       for (const given of [
         { disabled: undefined, activateOnClick: false },
         { activateOnClick: undefined, activateOnKeyboard: false },
-        { activateOnKeyboard: undefined, loading: true },
+        { activateOnKeyboard: undefined, inputProps: { required: true } },
+        { inputProps: undefined, loading: true },
         { loading: undefined, progress: 40 },
       ]) {
         update(given);

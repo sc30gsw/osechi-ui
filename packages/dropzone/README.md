@@ -32,6 +32,8 @@ export function Photos(props: { upload: (files: File[]) => void }) {
 }
 ```
 
+With `loading` it takes no files and shows a `Loader` over its content. `loaderProps` chooses another one, as `loaderProps={{ type: "bars" }}`, or content of your own, as `loaderProps={{ children: "Reading the files" }}`.
+
 Give it a `progress` from 0 to 100 while the files are uploaded, and take it away at the end. It then takes no files, shows `Dropzone.Uploading` in place of `Dropzone.Idle`, and draws a bar that `progressProps` changes:
 
 ```tsx
@@ -41,7 +43,7 @@ Give it a `progress` from 0 to 100 while the files are uploaded, and take it awa
 </Dropzone>
 ```
 
-`Dropzone.FullScreen` takes the same props but `autoFocus`, and covers the page while files are dragged over it:
+`Dropzone.FullScreen` takes the same props but `autoFocus`, and covers the page while files are dragged over it. It goes when the drag ends, so show the progress of an upload elsewhere on the page:
 
 ```tsx
 <Dropzone.FullScreen active={isLoggedIn()} onDrop={upload}>
@@ -62,5 +64,5 @@ The package exports each component below with its props type, such as `DropzoneP
 - With a `validator`, a drag of files that pass the other rules shows `Dropzone.Idle`, since only the drop can run it.
 - A handler given to `onClick`, `onKeyDown` or `onPaste` runs before the `Dropzone`'s own, which does nothing once the event's default is prevented.
 - An error that `validator` or `getFilesFromEvent` throws reaches the page as an uncaught error, and no callback runs.
-- The `Dropzone` is a button to assistive technology while a click and a key open the file dialog. A button has no other control inside, so give it another `role` when its content has one.
+- The `Dropzone` is a button to assistive technology while a click and a key open the file dialog. A button has no other control inside, so give it another `role` when its content has one. Its content is its name. Give the `Dropzone` an `aria-label` when the content has no text, since the name of the file input is then not read. With `inputProps={{ required: true }}` it is no button, and the file input is there for the browser to point at.
 - The content takes no presses unless `enablePointerEvents` is set. A button inside can also take them with `style={{ "pointer-events": "auto" }}`.

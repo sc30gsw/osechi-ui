@@ -41,7 +41,6 @@ export function DropzoneSection() {
         loading={has("Loading")}
         progress={has("Uploading") ? 40 : undefined}
         disabled={has("Disabled")}
-        inputProps={{ "aria-label": "Files to add" }}
         onDrop={() => undefined}
         onDropAny={receive}
       >

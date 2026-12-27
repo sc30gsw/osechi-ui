@@ -134,7 +134,9 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
     }),
   );
   const shown = (): DropzoneShown => (uploading() ? "uploading" : zone.shown());
-  const isAButton = () => !works() && props.activateOnClick && props.activateOnKeyboard;
+  const needsAFile = () => props.inputProps?.required === true;
+  const isAButton = () =>
+    !works() && !needsAFile() && props.activateOnClick && props.activateOnKeyboard;
   const role = () => props.role ?? (isAButton() ? "button" : "presentation");
   const givesOpen = untrack(() => props.openRef);
   runWithOwner(null, () => givesOpen?.(zone.open));
@@ -179,7 +181,8 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
         element = given;
       },
       get tabindex() {
-        return takesFiles() && props.activateOnKeyboard ? 0 : undefined;
+        if (props.disabled || !props.activateOnKeyboard) return undefined;
+        return works() ? -1 : 0;
       },
     }),
     (attributes) => attributes,
@@ -202,7 +205,7 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
           type="file"
           tabindex="-1"
           aria-label="file upload"
-          hidden={role() === "button"}
+          hidden={role() === "button" && !needsAFile()}
           accept={zone.accept()}
           multiple={props.multiple}
           disabled={!takesFiles()}
@@ -222,10 +225,10 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
       <Show when={uploading()}>
         <div {...part("progressWrapper")}>
           <Progress
-            aria-label="Upload progress"
-            size="sm"
             unstyled={props.unstyled}
             {...part("progress", () => props.progressProps ?? {})}
+            aria-label={props.progressProps?.["aria-label"] ?? "Upload progress"}
+            size={props.progressProps?.size ?? "sm"}
             value={props.progress ?? 0}
           />
         </div>

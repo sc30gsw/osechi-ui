@@ -192,7 +192,7 @@ export function createImageCropper(
     flip: wholeFlip(options.defaultFlip),
   }));
 
-  let calls: { readonly isHeld: boolean; readonly call: () => void }[] = [];
+  const calls: { readonly isHeld: boolean; readonly call: () => void }[] = [];
   const tell = (isHeld: Accessor<boolean>, call: () => void) => {
     calls.push({ isHeld: untrack(isHeld), call });
   };
@@ -298,13 +298,11 @@ export function createImageCropper(
   };
   let isUserEvent = false;
   const tellAll = () => {
-    const due = calls;
-    calls = [];
-    if (due.length === 0) return;
-    const lands = isUserEvent && !due.some(({ isHeld }) => isHeld);
+    if (calls.length === 0) return;
+    const lands = isUserEvent && !calls.some(({ isHeld }) => isHeld);
     isUserEvent = false;
     if (lands) flush();
-    for (const { call } of due) call();
+    for (let next = calls.shift(); next !== undefined; next = calls.shift()) next.call();
   };
   const sceneNow = (offset = getOffset()): CropScene | undefined => {
     const natural = now(image);

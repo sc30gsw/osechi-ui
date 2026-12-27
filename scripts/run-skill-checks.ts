@@ -30,7 +30,13 @@ import {
   type Run,
   type SkillChecks,
 } from "#/scripts/skill-checks.ts";
-import { costedTasks, tasksOfShard, type Shard } from "#/scripts/skill-check-costs.ts";
+import {
+  plansOf,
+  tasksOfShard,
+  type Shard,
+  type SkillJob,
+  type SkillPlan,
+} from "#/scripts/skill-check-costs.ts";
 import { type Receipt, receiptLineOf, shardReceiptLineOf } from "#/scripts/skill-receipt.ts";
 import {
   checkSkillNames,
@@ -164,11 +170,6 @@ async function runBreak(
   }
 }
 
-export type SkillJob = {
-  readonly skill: string;
-  readonly checks: SkillChecks;
-};
-
 export type RunSkillsOptions = {
   readonly repoRoot: string;
   readonly skills: readonly SkillJob[];
@@ -176,6 +177,8 @@ export type RunSkillsOptions = {
   readonly execute?: ExecuteCommand;
   readonly jobs?: number;
   readonly shard?: Shard;
+  readonly besideTests?: boolean;
+  readonly planned?: readonly SkillJob[];
   readonly timed?: (skill: string, key: string, seconds: number) => void;
 };
 
@@ -189,9 +192,14 @@ type Task = {
   readonly run: (worktreeDirectory: string) => Promise<string[]>;
 };
 
-function tasksOf({ skill, checks }: SkillJob, job: number, execute: ExecuteCommand): Task[] {
+function tasksOf(
+  { skill, checks }: SkillJob,
+  { tasks }: SkillPlan,
+  job: number,
+  execute: ExecuteCommand,
+): Task[] {
   const quickCount = checks.run.length;
-  return costedTasks(skill, checks).map(({ key, order, cost }) => ({
+  return tasks.map(({ key, order, cost }) => ({
     job,
     skill,
     key,
@@ -205,6 +213,16 @@ function tasksOf({ skill, checks }: SkillJob, job: number, execute: ExecuteComma
   }));
 }
 
+function planOfSkill(
+  job: SkillJob,
+  planned: readonly SkillJob[] = [job],
+  besideTests = false,
+): SkillPlan {
+  const plan = plansOf(planned, besideTests).find(({ skill }) => skill === job.skill);
+  if (plan === undefined) throw new Error(`--planned does not name ${job.skill}.`);
+  return plan;
+}
+
 export async function runSkillsInWorktrees({
   repoRoot,
   skills,
@@ -212,13 +230,18 @@ export async function runSkillsInWorktrees({
   execute = executeNarrowed,
   jobs = 1,
   shard = { index: 1, count: 1 },
+  besideTests = false,
+  planned,
   timed,
 }: RunSkillsOptions): Promise<SkillRunResult[]> {
   if (!Number.isInteger(jobs) || jobs < 1) {
     throw new Error(`jobs must be a positive integer, not ${jobs}.`);
   }
   const queue = skills
-    .flatMap((job, index) => tasksOfShard(tasksOf(job, index, execute), shard))
+    .flatMap((job, index) => {
+      const plan = planOfSkill(job, planned, besideTests);
+      return tasksOfShard(tasksOf(job, plan, index, execute), shard);
+    })
     .filter(({ quick }) => mode === "all" || (mode === "run") === quick)
     .sort((left, right) => right.cost - left.cost);
   const found = skills.map((): string[][] => []);
@@ -378,42 +401,50 @@ function refuseShardOfMany(
   }
 }
 
-function parseCliArguments(argv: readonly string[]): {
-  readonly skills: string[];
+type CliArguments = {
+  readonly skills: readonly string[];
   readonly mode: RunMode;
   readonly affected?: string;
   readonly jobs: number;
   readonly shard?: Shard;
-} {
+  readonly besideTests: boolean;
+  readonly planned?: readonly string[];
+};
+
+const switches = new Map<string, Partial<CliArguments>>([
+  ["--run", { mode: "run" }],
+  ["--breaks", { mode: "breaks" }],
+  ["--beside-tests", { besideTests: true }],
+]);
+
+const valued = new Map<string, (value: string) => Partial<CliArguments>>([
+  ["--affected", (value) => ({ affected: affectedRefOf(value) })],
+  ["--jobs", (value) => ({ jobs: jobCountOf(value) })],
+  ["--shard", (value) => ({ shard: shardOf(value) })],
+  ["--planned", (value) => ({ planned: value.split(",").filter(Boolean) })],
+]);
+
+function parseCliArguments(argv: readonly string[]): CliArguments {
   const skills: string[] = [];
-  let mode: RunMode = "all";
-  let affected: string | undefined;
-  let jobs = defaultJobs();
-  let shard: Shard | undefined;
+  let given: Partial<CliArguments> = {};
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index] ?? "";
-    if (arg === "--run") mode = "run";
-    else if (arg === "--breaks") mode = "breaks";
-    else if (arg === "--affected") {
-      affected = affectedRefOf(flagValue(argv, index, "--affected"));
+    const read = valued.get(arg);
+    const switched = switches.get(arg);
+    if (read !== undefined) {
+      given = { ...given, ...read(flagValue(argv, index, arg)) };
       index += 1;
-    } else if (arg === "--jobs") {
-      jobs = jobCountOf(flagValue(argv, index, "--jobs"));
-      index += 1;
-    } else if (arg === "--shard") {
-      shard = shardOf(flagValue(argv, index, "--shard"));
-      index += 1;
-    } else if (arg.startsWith("-")) throw new Error(`Unknown flag: ${arg}`);
+    } else if (switched !== undefined) given = { ...given, ...switched };
+    else if (arg.startsWith("-")) throw new Error(`Unknown flag: ${arg}`);
     else skills.push(arg);
   }
-  refuseShardOfMany(shard, skills, affected);
-  return {
-    skills,
-    mode,
-    jobs,
-    ...(affected === undefined ? {} : { affected }),
-    ...(shard === undefined ? {} : { shard }),
-  };
+  refuseShardOfMany(given.shard, skills, given.affected);
+  if (given.planned !== undefined && given.shard === undefined) {
+    throw new Error(
+      "--planned takes a --shard, whose receipt names the shared runs it leaves out.",
+    );
+  }
+  return { mode: "all", jobs: defaultJobs(), besideTests: false, ...given, skills };
 }
 
 async function loadSkillJob(skill: string, tree: CheckTree): Promise<SkillJob | undefined> {
@@ -448,6 +479,24 @@ function reportOf(result: SkillRunResult, mode: RunMode): { ok: boolean; receipt
   };
 }
 
+async function plannedJobOf(skill: string): Promise<SkillJob> {
+  return { skill, checks: await importChecks(repositoryRoot, skill) };
+}
+
+function receiptLineIn(
+  { shard, besideTests }: CliArguments,
+  receipts: readonly Receipt[],
+  skills: readonly SkillJob[],
+  planned: readonly SkillJob[] | undefined,
+): string {
+  if (shard === undefined) return receiptLineOf(receipts);
+  return shardReceiptLineOf(
+    shard,
+    receipts,
+    skills.flatMap((job) => planOfSkill(job, planned, besideTests).needs),
+  );
+}
+
 async function main(): Promise<void> {
   const parsed = parseCliArguments(process.argv.slice(2));
   const selected =
@@ -458,7 +507,7 @@ async function main(): Promise<void> {
       return;
     }
     console.error(
-      "Usage: node scripts/run-skill-checks.ts <skill...> [--run | --breaks] [--affected <ref>] [--jobs <n>] [--shard <index>/<count>]",
+      "Usage: node scripts/run-skill-checks.ts <skill...> [--run | --breaks] [--beside-tests] [--affected <ref>] [--jobs <n>] [--shard <index>/<count> [--planned <skill,...>]]",
     );
     process.exit(1);
   }
@@ -466,14 +515,17 @@ async function main(): Promise<void> {
   const loaded = await Promise.all(selected.map((skill) => loadSkillJob(skill, tree)));
   const skills = loaded.filter((job): job is SkillJob => job !== undefined);
   let failed = skills.length !== selected.length;
+  const planned = parsed.planned && (await Promise.all(parsed.planned.map(plannedJobOf)));
   const results = await runSkillsInWorktrees({
     repoRoot: repositoryRoot,
     skills,
     mode: parsed.mode,
     jobs: parsed.jobs,
+    besideTests: parsed.besideTests,
     timed: (skill, key, seconds) =>
       console.log(`check-seconds ${JSON.stringify({ skill, key, seconds })}`),
     ...(parsed.shard === undefined ? {} : { shard: parsed.shard }),
+    ...(planned === undefined ? {} : { planned }),
   });
   const receipts: Receipt[] = [];
   for (const result of results) {
@@ -482,11 +534,7 @@ async function main(): Promise<void> {
     if (report.receipt !== undefined) receipts.push(report.receipt);
   }
   if (!failed && receipts.length === selected.length) {
-    console.log(
-      parsed.shard === undefined
-        ? receiptLineOf(receipts)
-        : shardReceiptLineOf(parsed.shard, receipts),
-    );
+    console.log(receiptLineIn(parsed, receipts, skills, planned));
   }
   if (failed) process.exitCode = 1;
 }

@@ -11,12 +11,12 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
-const padding = "var(--mb-padding, 1.5rem)";
+const padding = `var(--mb-padding, calc(1.5 * ${tokens["--osechi-spacing-md"]}))`;
 
 const styles = stylex.create({
   root: {
     color: tokens["--osechi-color-muted"],
-    fontSize: "0.875rem",
+    fontSize: tokens["--osechi-font-size-sm"],
     lineHeight: 1.43,
     padding,
     paddingTop: {

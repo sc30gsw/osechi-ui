@@ -72,11 +72,12 @@ test("a timer with a delay is found, through a variable, a window, a helper or a
   expect(await linesFoundIn(timedWait, fixture(`${timedWait}.clean.txt`))).toEqual([]);
 });
 
-test("a timer with a delay is refused in core's browser tests and their helpers, and not in its server tests or another package", async () => {
+test("a timer with a delay is refused in core's specs, browser tests and their helpers, and not in its server tests or another package", async () => {
   const timed = fixture(`${timedWait}.broken.txt`);
   const files = [
     "packages/any/tests/timed.browser.test.ts",
     "packages/core/tests/streaming.test.tsx",
+    "packages/core/spec/timed-helper.ts",
     "packages/core/tests/timed-helper.ts",
     "packages/core/tests/timed.browser.test.ts",
   ];
@@ -235,9 +236,11 @@ test("a :hover key is found unless its value applies only where a mouse hovers, 
   expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
 });
 
-test("a cursor that is a pointer in any condition is found unless the tap highlight beside it or in an object spread there is transparent, and another cursor and a property named pointer are not", async () => {
+test("a cursor that is a pointer or the cursor token in any condition is found unless the tap highlight beside it or in an object spread there is transparent, and another cursor and a property named pointer are not", async () => {
   const rule = "no-tap-highlight";
-  expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([8, 11, 13, 14, 15, 16]);
+  expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([
+    9, 12, 14, 15, 16, 17, 18, 19,
+  ]);
   expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
 });
 
@@ -369,12 +372,7 @@ function rewriteLintImports(source: string): string {
   return source.replaceAll('from "#/', `from "${repositoryRoot}/`);
 }
 
-function linesFoundWithCopiedRule(
-  rule: string,
-  exportName: string,
-  source: string,
-  fixtureSource: string,
-): number[] {
+function linesFoundWithCopiedRule(rule: string, source: string, fixtureSource: string): number[] {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "osechi-lint-mutate-")));
   try {
     symlinkSync(join(repositoryRoot, "node_modules"), join(root, "node_modules"));
@@ -384,10 +382,10 @@ function linesFoundWithCopiedRule(
       join(root, "osechi.ts"),
       [
         'import { definePlugin } from "vite-plus/lint/plugins";',
-        `import { ${exportName} } from "./rules/${rule}.ts";`,
+        `import { rule } from "./rules/${rule}.ts";`,
         "export default definePlugin({",
         '  meta: { name: "osechi" },',
-        `  rules: { "${rule}": ${exportName} },`,
+        `  rules: { "${rule}": rule },`,
         "});",
         "",
       ].join("\n"),
@@ -430,12 +428,8 @@ test(
     const rule = "no-browser-global-in-render";
     const broken = fixture(`${rule}.broken.txt`);
     const expected = [3, 4, 7, 8, 9, 10, 14, 17, 20, 23];
-    expect(
-      linesFoundWithCopiedRule(rule, "noBrowserGlobalInRender", ruleSource(rule), broken),
-    ).toEqual(expected);
-    expect(
-      linesFoundWithCopiedRule(rule, "noBrowserGlobalInRender", silenced(ruleSource(rule)), broken),
-    ).toEqual([]);
+    expect(linesFoundWithCopiedRule(rule, ruleSource(rule), broken)).toEqual(expected);
+    expect(linesFoundWithCopiedRule(rule, silenced(ruleSource(rule)), broken)).toEqual([]);
   },
 );
 
@@ -446,23 +440,17 @@ test(
     const cases = [
       {
         rule: "no-module-scope-reactive",
-        exportName: "noModuleScopeReactive",
         expected: [4, 5, 6, 7, 8, 10, 14],
       },
       {
         rule: "no-module-scope-let",
-        exportName: "noModuleScopeLet",
         expected: [5, 10, 15],
       },
     ] as const;
-    for (const { rule, exportName, expected } of cases) {
+    for (const { rule, expected } of cases) {
       const broken = fixture(`${rule}.broken.txt`);
-      expect(linesFoundWithCopiedRule(rule, exportName, ruleSource(rule), broken)).toEqual([
-        ...expected,
-      ]);
-      expect(
-        linesFoundWithCopiedRule(rule, exportName, silenced(ruleSource(rule)), broken),
-      ).toEqual([]);
+      expect(linesFoundWithCopiedRule(rule, ruleSource(rule), broken)).toEqual([...expected]);
+      expect(linesFoundWithCopiedRule(rule, silenced(ruleSource(rule)), broken)).toEqual([]);
     }
   },
 );

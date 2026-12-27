@@ -1,3 +1,4 @@
+import { globSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { repositoryRoot } from "../../../scripts/repository.ts";
@@ -95,5 +96,42 @@ test(
 
     expect(opening.length).toBeGreaterThan(0);
     expect(problems).toEqual([]);
+  },
+);
+
+const hookStories = "Hooks/";
+
+test(
+  "every hook that a record of hook examples in the playground holds has a story of its name under Hooks",
+  { tags: ["rule:hook-example-has-story"] },
+  async () => {
+    const records = globSync("apps/playground/src/hook-examples/*-hooks.ts", {
+      cwd: repositoryRoot,
+    });
+    const examples = await Promise.all(
+      records.map(async (file) => {
+        const held: Record<string, unknown> = await import(join(repositoryRoot, file));
+        return Object.entries(held).flatMap(([name, record]) =>
+          name.endsWith("Hooks") ? Object.keys(record as object) : [],
+        );
+      }),
+    );
+    const storied = await Promise.all(
+      indexed.map(async ({ file, stories }) => {
+        const { default: meta } = (await import(join(repositoryRoot, file))) as StoryModule;
+        return meta?.title?.startsWith(hookStories) ? [...stories] : [];
+      }),
+    );
+    const names = storied.flat().map((name) => name.charAt(0).toLowerCase() + name.slice(1));
+
+    expect(records.length).toBeGreaterThan(0);
+    expect(
+      records.filter((_, at) => examples[at]?.length === 0),
+      "Export the record of each of these under a name that ends in Hooks.",
+    ).toEqual([]);
+    expect(
+      examples.flat().filter((hook) => !names.includes(hook)),
+      "Export a story for each of these in the Hooks story file of its group in apps/storybook/src.",
+    ).toEqual([]);
   },
 );

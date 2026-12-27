@@ -56,6 +56,13 @@ function provide(
   props: ModalsProviderProps = {},
   env: OsechiProviderProps["env"] = "default",
 ): ModalsContextValue {
+  return provideOnly({ ...props, modalProps: { ...atOnce, ...props.modalProps } }, env);
+}
+
+function provideOnly(
+  props: ModalsProviderProps,
+  env: OsechiProviderProps["env"] = "default",
+): ModalsContextValue {
   const host = document.createElement("div");
   document.body.append(host);
   const held: { context?: ModalsContextValue } = {};
@@ -66,7 +73,7 @@ function provide(
   const dispose = render(
     () => (
       <OsechiProvider env={env}>
-        <ModalsProvider {...props} modalProps={{ ...atOnce, ...props.modalProps }}>
+        <ModalsProvider {...props}>
           <Reader />
         </ModalsProvider>
       </OsechiProvider>
@@ -276,6 +283,14 @@ describe("ModalsProvider", () => {
     context.updateModal({ modalId, children: "New" });
     await settle();
     expect(dialog().textContent).toContain("New");
+  });
+
+  test("opens a modal without a label under a provider without modalProps", async () => {
+    const context = provideOnly({ labels: { confirm: "Yes", cancel: "No" } });
+    context.openConfirmModal({});
+    await settle();
+    expect(buttonNamed("Yes")).toBeDefined();
+    expect(heading()).toBeUndefined();
   });
 
   test("renders content inside the provider and disposes it with the modal", async () => {
@@ -565,6 +580,30 @@ describe("a confirm modal", () => {
     expect(alone && parseFloat(getComputedStyle(alone).marginTop)).toBeGreaterThan(0);
   });
 
+  test("answers with button props that have no onClick, and puts none of its own settings on the page", async () => {
+    const context = provide({ labels });
+    const onConfirm = vi.fn();
+    const onCancel = vi.fn();
+    const settings = { cancelProps: { class: "no" }, confirmProps: { class: "yes" } };
+    context.openConfirmModal({ ...settings, onConfirm, closeOnConfirm: false, onCancel });
+    await settle();
+    const root = dialog().closest(".osechi-Modal-root");
+    expect(root?.outerHTML).not.toMatch(/props=|closeon|labels=|\[object/i);
+    buttonNamed("Yes").click();
+    expect(onConfirm).toHaveBeenCalledOnce();
+    buttonNamed("No").click();
+    expect(onCancel).toHaveBeenCalledOnce();
+    await settle();
+    expect(context.modals).toEqual([]);
+  });
+
+  test("closes for a canceled close without an onCancel", async () => {
+    const context = provide({ labels });
+    context.closeModal(context.openConfirmModal({}), true);
+    await settle();
+    expect(context.modals).toEqual([]);
+  });
+
   test("uses a label where a confirm button's children are empty", async () => {
     const context = provide({ labels });
     context.openConfirmModal({ confirmProps: { children: "" }, cancelProps: { children: "" } });
@@ -596,6 +635,23 @@ describe("a registered modal", () => {
     button.click();
     await settle();
     expect(context.modals).toEqual([]);
+  });
+
+  test("takes an update while another modal is over it, and changes nothing for an id that is not open", async () => {
+    const context = provide({ modals: { greeting: Greeting } });
+    context.openContextModal("greeting", {
+      innerProps: { name: "Aya", greeting: "Hello" },
+    });
+    const over = context.openContextModal("greeting", {
+      innerProps: { name: "Mio", greeting: "Hey" },
+    });
+    context.updateContextModal({ modalId: over, innerProps: { name: "Ren" } });
+    context.updateContextModal({ modalId: "none", innerProps: { name: "Nobody" } });
+    await settle();
+    expect(buttonNamed("Hey Ren")).toBeDefined();
+    context.closeModal(over);
+    await settle();
+    expect(buttonNamed("Hello Aya")).toBeDefined();
   });
 
   test("follows the signals in its inner props after an update of another one", async () => {

@@ -1,91 +1,19 @@
 import { createRoot, flush } from "solid-js";
-import { type JSX, render } from "@solidjs/web";
-import { afterEach, describe, expect, test, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { render } from "@solidjs/web";
+import { describe, expect, onTestFinished, test, vi } from "vite-plus/test";
 import {
   createForm,
   type CreateFormReturn,
   schemaResolver,
   type StandardSchema,
 } from "#/src/index.ts";
-import { mountForm, settleMicrotasks, unmount } from "#/tests/support/harness.ts";
-
-const hosts: (() => void)[] = [];
-
-afterEach(() => {
-  for (const dispose of hosts.splice(0)) dispose();
-  vi.restoreAllMocks();
-});
-
-function submitEvent(): Event {
-  return new Event("submit", { cancelable: true });
-}
-
-function nativeSubmits() {
-  const prototype: HTMLFormElement = Object.getPrototypeOf(document.createElement("form"));
-  return vi.spyOn(prototype, "submit").mockImplementation(() => undefined);
-}
-
-type Submission = {
-  prevented: boolean;
-  submitter: HTMLElement | null;
-  action: string;
-  data: Record<string, string>;
-};
-
-function submissions(): Submission[] {
-  const seen: Submission[] = [];
-  const listener = (event: Event) => {
-    const prevented = event.defaultPrevented;
-    event.preventDefault();
-    const target = event.target;
-    if (!(target instanceof HTMLFormElement) || !(event instanceof SubmitEvent)) return;
-    const submitter = event.submitter;
-    const data = new FormData(target, submitter);
-    seen.push({
-      prevented,
-      submitter,
-      action: submitter instanceof HTMLButtonElement ? submitter.formAction : target.action,
-      data: Object.fromEntries(
-        Array.from(data, ([key, value]) => [key, typeof value === "string" ? value : value.name]),
-      ),
-    });
-  };
-  window.addEventListener("submit", listener);
-  hosts.push(() => {
-    window.removeEventListener("submit", listener);
-  });
-  return seen;
-}
-
-function renderView(view: () => JSX.Element): HTMLElement {
-  const host = document.createElement("div");
-  document.body.append(host);
-  const dispose = render(view, host);
-  hosts.push(() => {
-    dispose();
-    host.remove();
-  });
-  return host;
-}
-
-function buttonIn(host: HTMLElement): HTMLButtonElement {
-  const button = host.querySelector("button");
-  if (button === null) throw new Error("the button did not render");
-  return button;
-}
+import { disposeOnUnmount, mountForm, settleMicrotasks, unmount } from "#/tests/support/harness.ts";
+import { at, deferred, nextTask, submitEvent } from "#/tests/support/submits.ts";
 
 const fruits = {
   banana: (value: string) => (value !== "test-banana" ? "invalid banana" : null),
   orange: (value: string) => (value !== "test-orange" ? "invalid orange" : null),
 };
-
-type Deferred = { promise: Promise<string | null>; resolve: (error: string | null) => void };
-
-function deferred(): Deferred {
-  const { promise, resolve } = Promise.withResolvers<string | null>();
-  return { promise, resolve };
-}
 
 type Checked = { a: string | null };
 
@@ -103,22 +31,10 @@ function rejections(): unknown[] {
     seen.push(event.reason);
   };
   window.addEventListener("unhandledrejection", listener, { capture: true });
-  hosts.push(() => {
+  onTestFinished(() => {
     window.removeEventListener("unhandledrejection", listener, { capture: true });
   });
   return seen;
-}
-
-function nextTask(): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, 20);
-  });
-}
-
-function at<Item>(list: readonly Item[], index: number): Item {
-  const found = list[index];
-  if (found === undefined) throw new Error(`nothing at ${index}`);
-  return found;
 }
 
 function renderForm(
@@ -137,7 +53,7 @@ function renderForm(
     ),
     host,
   );
-  hosts.push(() => {
+  disposeOnUnmount(() => {
     dispose();
     host.remove();
   });
@@ -342,11 +258,10 @@ describe("onSubmit", () => {
     expect(handleFailure.mock.calls).toStrictEqual([[{ a: "empty" }, { a: "" }, undefined]]);
   });
 
-  test("a submit ends without a handler when the validate() it waits for rejects, and the caller gets the error", async () => {
-    const outcomes = [
-      new Promise<{ a: string | null }>(() => undefined),
-      Promise.reject(new Error("rejected")),
-    ];
+  test("a submit ends without a handler when the validate() it waits for rejects, and reports no later rejection of its own", async () => {
+    const own = Promise.withResolvers<{ a: string | null }>();
+    const outcomes = [own.promise, Promise.reject(new Error("rejected"))];
+    const surfaced = rejections();
     const form = mountForm({
       initialValues: { a: "" },
       validate: (): Promise<{ a: string | null }> => at(outcomes, 0),
@@ -358,7 +273,10 @@ describe("onSubmit", () => {
     await expect(form.validate()).rejects.toThrow("rejected");
     flush();
     expect(form.submitting).toBe(false);
+    own.reject(new Error("late"));
+    await nextTask();
     expect(handler).not.toHaveBeenCalled();
+    expect(surfaced).toStrictEqual([]);
   });
 
   test.each([
@@ -400,6 +318,35 @@ describe("onSubmit", () => {
     await settleMicrotasks();
 
     expect(handleSubmit).toHaveBeenCalledTimes(1);
+    flush();
+    expect(form.submitting).toBe(false);
+  });
+
+  test("a reset right after a newer validate() has answered drops the submit that waits for it, past a validate() that threw", async () => {
+    const own = Promise.withResolvers<Checked>();
+    const newer = Promise.withResolvers<Checked>();
+    const outcomes = [
+      () => own.promise,
+      () => {
+        throw new Error("thrown");
+      },
+      () => newer.promise,
+    ];
+    const form = checkedForm(() => outcomes.shift()?.() ?? { a: null });
+    const handleSubmit = vi.fn();
+
+    form.onSubmit(handleSubmit)();
+    expect(() => form.validate()).toThrow("thrown");
+    const reset = Promise.resolve(form.validate()).then(() => {
+      form.reset();
+    });
+    own.resolve({ a: null });
+    await settleMicrotasks();
+    newer.resolve({ a: null });
+    await reset;
+    await settleMicrotasks();
+
+    expect(handleSubmit).not.toHaveBeenCalled();
     flush();
     expect(form.submitting).toBe(false);
   });
@@ -602,7 +549,7 @@ describe("onSubmit", () => {
         resolve(event.reason);
       };
       window.addEventListener("unhandledrejection", listener, { capture: true, once: true });
-      hosts.push(() => {
+      disposeOnUnmount(() => {
         window.removeEventListener("unhandledrejection", listener, { capture: true });
       });
     });
@@ -633,428 +580,6 @@ describe("onSubmit", () => {
     pending.resolve(null);
     await settleMicrotasks();
     expect(handleSubmit).not.toHaveBeenCalled();
-  });
-});
-
-describe("the event's default", () => {
-  test("is prevented always by default, only on failure with validation-failed, and never with never", () => {
-    const valid = (prevents: "always" | "never" | "validation-failed", value: string) => {
-      const form = mountForm({
-        initialValues: { a: value },
-        validate: { a: (input: string) => (input === "" ? "required" : null) },
-        onSubmitPreventDefault: prevents,
-      });
-      const event = submitEvent();
-      form.onSubmit(() => undefined)(event);
-      return event.defaultPrevented;
-    };
-
-    expect([valid("always", "x"), valid("always", "")]).toStrictEqual([true, true]);
-    expect([valid("validation-failed", "x"), valid("validation-failed", "")]).toStrictEqual([
-      false,
-      true,
-    ]);
-    expect([valid("never", "x"), valid("never", "")]).toStrictEqual([false, false]);
-  });
-
-  test("is prevented at once with asynchronous rules, and the form is submitted natively when they pass", async () => {
-    const pending = deferred();
-    const blocked = nativeSubmits();
-    const submits = submissions();
-    const form = mountForm({
-      initialValues: { a: "" },
-      validate: { a: () => pending.promise },
-      onSubmitPreventDefault: "validation-failed",
-    });
-    const handleSubmit = vi.fn();
-    const host = renderView(() => (
-      <form onSubmit={form.onSubmit(handleSubmit)}>
-        <input {...form.getInputProps("a")} />
-        <button type="submit">Send</button>
-      </form>
-    ));
-
-    buttonIn(host).click();
-
-    expect(submits.map((submit) => submit.prevented)).toStrictEqual([true]);
-    pending.resolve(null);
-    await vi.waitFor(() => {
-      expect(submits.map((submit) => submit.prevented)).toStrictEqual([true, false]);
-    });
-    expect(handleSubmit).toHaveBeenCalledTimes(1);
-    expect(blocked).not.toHaveBeenCalled();
-  });
-
-  test.each(["never", "validation-failed"] as const)(
-    "with %s, a click on a button that does not submit runs handleSubmit and submits nothing once asynchronous rules pass",
-    async (prevents) => {
-      const blocked = nativeSubmits();
-      const submits = submissions();
-      const form = mountForm({
-        initialValues: { a: "" },
-        validate: { a: async () => null },
-        onSubmitPreventDefault: prevents,
-      });
-      const handleSubmit = vi.fn();
-      const host = renderView(() => (
-        <form>
-          <input {...form.getInputProps("a")} />
-          <button type="button" onClick={form.onSubmit(handleSubmit)}>
-            Save
-          </button>
-        </form>
-      ));
-
-      buttonIn(host).click();
-
-      await vi.waitFor(() => {
-        expect(handleSubmit).toHaveBeenCalledTimes(1);
-      });
-      await Promise.resolve();
-      expect(submits).toStrictEqual([]);
-      expect(blocked).not.toHaveBeenCalled();
-    },
-  );
-
-  test("a submit whose default an earlier listener prevented is not submitted natively once asynchronous rules pass", async () => {
-    const blocked = nativeSubmits();
-    const submits = submissions();
-    const form = mountForm({
-      initialValues: { a: "" },
-      validate: { a: async () => null },
-      onSubmitPreventDefault: "never",
-    });
-    const handleSubmit = vi.fn();
-    const host = renderView(() => (
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-        }}
-      >
-        <input {...form.getInputProps("a")} />
-        <button type="submit">Send</button>
-      </form>
-    ));
-    host.querySelector("form")?.addEventListener("submit", form.onSubmit(handleSubmit));
-
-    buttonIn(host).click();
-
-    await vi.waitFor(() => {
-      expect(handleSubmit).toHaveBeenCalledTimes(1);
-    });
-    await Promise.resolve();
-    expect(submits.map((submit) => submit.prevented)).toStrictEqual([true]);
-    expect(blocked).not.toHaveBeenCalled();
-  });
-
-  test.each(["never", "validation-failed"] as const)(
-    "with %s, the resumed submit carries the pressed button and its formaction, from the form's submit or the button's click",
-    async (prevents) => {
-      const blocked = nativeSubmits();
-      const submits = submissions();
-      const form = mountForm({
-        initialValues: { a: "" },
-        validate: { a: async () => null },
-        onSubmitPreventDefault: prevents,
-      });
-      const handleSubmit = vi.fn();
-      const host = renderView(() => (
-        <>
-          <form onSubmit={form.onSubmit(handleSubmit)}>
-            <input {...form.getInputProps("a")} />
-            <button type="submit">Send</button>
-            <button type="submit" formaction="/elsewhere" name="intent" value="save">
-              Save
-            </button>
-          </form>
-          <form>
-            <button type="submit" formaction="/clicked" onClick={form.onSubmit(handleSubmit)}>
-              Click
-            </button>
-          </form>
-        </>
-      ));
-      const [, save, click] = Array.from(host.querySelectorAll("button"));
-      if (save === undefined || click === undefined) throw new Error("the buttons did not render");
-
-      save.click();
-      await vi.waitFor(() => {
-        expect(submits.filter((submit) => !submit.prevented)).toHaveLength(1);
-      });
-      click.click();
-      await vi.waitFor(() => {
-        expect(submits.filter((submit) => !submit.prevented)).toHaveLength(2);
-      });
-
-      const resumed = submits.filter((submit) => !submit.prevented);
-      expect(resumed.map((submit) => submit.submitter)).toStrictEqual([save, click]);
-      expect(resumed.map((submit) => new URL(submit.action).pathname)).toStrictEqual([
-        "/elsewhere",
-        "/clicked",
-      ]);
-      expect(at(resumed, 0).data).toStrictEqual({ intent: "save" });
-      expect(handleSubmit).toHaveBeenCalledTimes(2);
-      expect(blocked).not.toHaveBeenCalled();
-    },
-  );
-
-  test.each(["never", "validation-failed"] as const)(
-    "with %s, a user's press of a submit button is resumed once when asynchronous rules settle at once",
-    async (prevents) => {
-      const blocked = nativeSubmits();
-      const submits = submissions();
-      const form = mountForm({
-        initialValues: { a: "" },
-        validate: { a: async () => null },
-        onSubmitPreventDefault: prevents,
-      });
-      const handleSubmit = vi.fn();
-      const host = renderView(() => (
-        <>
-          <form onSubmit={form.onSubmit(handleSubmit)}>
-            <input {...form.getInputProps("a")} />
-            <button type="submit">Send</button>
-          </form>
-          <form>
-            <button type="submit" onClick={form.onSubmit(handleSubmit)}>
-              Click
-            </button>
-          </form>
-        </>
-      ));
-      const [send, click] = Array.from(host.querySelectorAll("button"));
-      if (send === undefined || click === undefined) throw new Error("the buttons did not render");
-
-      await userEvent.click(send);
-      await vi.waitFor(() => {
-        expect(submits.map((submit) => submit.submitter)).toStrictEqual([send, send]);
-      });
-      await userEvent.click(click);
-      await vi.waitFor(() => {
-        expect(submits.map((submit) => submit.submitter)).toStrictEqual([send, send, click]);
-      });
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      expect(submits.map((submit) => submit.prevented)).toStrictEqual([true, false, false]);
-      expect(handleSubmit).toHaveBeenCalledTimes(2);
-      expect(blocked).not.toHaveBeenCalled();
-    },
-  );
-
-  test("a reset before the resume drops it", async () => {
-    const blocked = nativeSubmits();
-    const submits = submissions();
-    const form = mountForm({
-      initialValues: { a: "" },
-      validate: { a: async () => null },
-      onSubmitPreventDefault: "never",
-    });
-    const handleSubmit = vi.fn(() => {
-      queueMicrotask(() => {
-        form.reset();
-      });
-    });
-    const host = renderView(() => (
-      <form onSubmit={form.onSubmit(handleSubmit)}>
-        <input {...form.getInputProps("a")} />
-        <button type="submit">Send</button>
-      </form>
-    ));
-
-    await userEvent.click(buttonIn(host));
-    await vi.waitFor(() => {
-      expect(handleSubmit).toHaveBeenCalledTimes(1);
-    });
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(submits.map((submit) => submit.prevented)).toStrictEqual([true]);
-    expect(blocked).not.toHaveBeenCalled();
-  });
-
-  test("a required input the browser finds empty blocks the resumed submit", async () => {
-    const blocked = nativeSubmits();
-    const submits = submissions();
-    const invalid = vi.fn();
-    const form = mountForm({
-      initialValues: { a: "" },
-      validate: { a: async () => null },
-      onSubmitPreventDefault: "never",
-    });
-    const handleSubmit = vi.fn();
-    const host = renderView(() => (
-      <form>
-        <input name="native" required onInvalid={invalid} />
-        <input {...form.getInputProps("a")} />
-        <button type="submit" onClick={form.onSubmit(handleSubmit)}>
-          Send
-        </button>
-      </form>
-    ));
-
-    buttonIn(host).click();
-
-    await vi.waitFor(() => {
-      expect(invalid).toHaveBeenCalledTimes(1);
-    });
-    expect(handleSubmit).toHaveBeenCalledTimes(1);
-    expect(submits).toStrictEqual([]);
-    expect(blocked).not.toHaveBeenCalled();
-  });
-
-  test("the resumed submit runs no second validation of this form", async () => {
-    const blocked = nativeSubmits();
-    const submits = submissions();
-    const rule = vi.fn(async () => null);
-    const form = mountForm({
-      initialValues: { a: "" },
-      validate: { a: rule },
-      onSubmitPreventDefault: "never",
-    });
-    const handleSubmit = vi.fn();
-    const host = renderView(() => (
-      <form onSubmit={form.onSubmit(handleSubmit)}>
-        <input {...form.getInputProps("a")} />
-        <button type="submit">Send</button>
-      </form>
-    ));
-
-    buttonIn(host).click();
-
-    await vi.waitFor(() => {
-      expect(submits.map((submit) => submit.prevented)).toStrictEqual([true, false]);
-    });
-    await Promise.resolve();
-    expect(rule).toHaveBeenCalledTimes(1);
-    expect(handleSubmit).toHaveBeenCalledTimes(1);
-    expect(blocked).not.toHaveBeenCalled();
-  });
-
-  test.each(["submit", "requestSubmit"])(
-    "a form with a control named %s is still submitted natively once asynchronous rules pass",
-    async (name) => {
-      const blocked = nativeSubmits();
-      const submits = submissions();
-      const form = mountForm({
-        initialValues: { a: "" },
-        validate: { a: async () => null },
-        onSubmitPreventDefault: "never",
-      });
-      const handleSubmit = vi.fn();
-      const host = renderView(() => (
-        <form onSubmit={form.onSubmit(handleSubmit)}>
-          <input {...form.getInputProps("a")} />
-          <button type="submit" name={name}>
-            Send
-          </button>
-        </form>
-      ));
-
-      buttonIn(host).click();
-
-      await vi.waitFor(() => {
-        expect(submits.map((submit) => submit.prevented)).toStrictEqual([true, false]);
-      });
-      expect(handleSubmit).toHaveBeenCalledTimes(1);
-      expect(blocked).not.toHaveBeenCalled();
-    },
-  );
-
-  test("an edit while asynchronous rules run keeps the form from being submitted natively with values nobody validated", async () => {
-    const blocked = nativeSubmits();
-    const submits = submissions();
-    const pending = deferred();
-    const outcomes = [pending.promise];
-    const form = mountForm({
-      initialValues: { a: "first" },
-      validate: { a: () => outcomes.shift() ?? Promise.resolve(null) },
-      onSubmitPreventDefault: "never",
-    });
-    const handleSubmit = vi.fn();
-    const host = renderView(() => (
-      <form onSubmit={form.onSubmit(handleSubmit)}>
-        <input name="a" {...form.getInputProps("a")} />
-        <button type="submit">Send</button>
-      </form>
-    ));
-    const input = host.querySelector("input");
-    if (input === null) throw new Error("the input did not render");
-
-    buttonIn(host).click();
-    input.value = "edited";
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    pending.resolve(null);
-
-    await vi.waitFor(() => {
-      expect(handleSubmit).toHaveBeenCalledTimes(1);
-    });
-    await Promise.resolve();
-    expect(handleSubmit).toHaveBeenCalledWith({ a: "first" }, expect.anything());
-    expect(submits.filter((submit) => !submit.prevented)).toStrictEqual([]);
-    buttonIn(host).click();
-    await vi.waitFor(() => {
-      expect(
-        submits.filter((submit) => !submit.prevented).map((submit) => submit.data),
-      ).toStrictEqual([{ a: "edited" }]);
-    });
-    expect(blocked).not.toHaveBeenCalled();
-  });
-
-  test("a file swapped while asynchronous rules run keeps the form from being submitted natively", async () => {
-    const blocked = nativeSubmits();
-    const submits = submissions();
-    const pending = deferred();
-    const form = mountForm({
-      initialValues: { photo: new File(["a"], "a.png") },
-      validate: { photo: () => pending.promise },
-      onSubmitPreventDefault: "never",
-    });
-    const handleSubmit = vi.fn();
-    const host = renderView(() => (
-      <form onSubmit={form.onSubmit(handleSubmit)}>
-        <button type="submit">Send</button>
-      </form>
-    ));
-
-    buttonIn(host).click();
-    form.setFieldValue("photo", new File(["b"], "b.png"));
-    pending.resolve(null);
-    await vi.waitFor(() => {
-      expect(handleSubmit).toHaveBeenCalledTimes(1);
-    });
-    await new Promise((resolve) => {
-      setTimeout(resolve, 50);
-    });
-
-    expect(submits.filter((submit) => !submit.prevented)).toStrictEqual([]);
-    expect(blocked).not.toHaveBeenCalled();
-  });
-
-  test("a browser without requestSubmit gets submit() once asynchronous rules pass", async () => {
-    const blocked = nativeSubmits();
-    const prototype: HTMLFormElement = Object.getPrototypeOf(document.createElement("form"));
-    const requestSubmit = Object.getOwnPropertyDescriptor(prototype, "requestSubmit");
-    if (requestSubmit === undefined) throw new Error("this browser has no requestSubmit");
-    Reflect.deleteProperty(prototype, "requestSubmit");
-    hosts.push(() => {
-      Object.defineProperty(prototype, "requestSubmit", requestSubmit);
-    });
-    const form = mountForm({
-      initialValues: { a: "" },
-      validate: { a: async () => null },
-      onSubmitPreventDefault: "never",
-    });
-    const handleSubmit = vi.fn();
-    const host = renderView(() => (
-      <form onSubmit={form.onSubmit(handleSubmit)}>
-        <input {...form.getInputProps("a")} />
-        <button type="submit">Send</button>
-      </form>
-    ));
-
-    buttonIn(host).click();
-
-    await vi.waitFor(() => {
-      expect(blocked).toHaveBeenCalledTimes(1);
-    });
-    expect(handleSubmit).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -1192,7 +717,7 @@ describe("focus on a failed submit", () => {
       ),
       host,
     );
-    hosts.push(() => {
+    disposeOnUnmount(() => {
       dispose();
       host.remove();
     });
@@ -1240,7 +765,7 @@ describe("focus on a failed submit", () => {
       ),
       host,
     );
-    hosts.push(() => {
+    disposeOnUnmount(() => {
       dispose();
       host.remove();
     });

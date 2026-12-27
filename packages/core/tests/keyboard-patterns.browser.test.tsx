@@ -5,7 +5,7 @@ import { userEvent } from "vite-plus/test/browser";
 import type { JSX } from "@solidjs/web";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
-const { Accordion, Checkbox, Modal, Popover, Tabs } = library;
+const { Accordion, Checkbox, Modal, Popover, Radio, Switch, Tabs } = library;
 
 type Case = { readonly view: () => JSX.Element; readonly opensFirst?: boolean };
 
@@ -76,6 +76,26 @@ const modal = () => {
   );
 };
 
+const radios = () => (
+  <Radio.Group defaultValue="one" label="Way">
+    <For each={names}>
+      {(name) => <Radio disabled={name === "two"} label={name} value={name} />}
+    </For>
+  </Radio.Group>
+);
+
+const radioCards = () => (
+  <Radio.Group defaultValue="one" label="Way">
+    <For each={names}>
+      {(name) => (
+        <Radio.Card disabled={name === "two"} value={name}>
+          {name}
+        </Radio.Card>
+      )}
+    </For>
+  </Radio.Group>
+);
+
 const casesOf: Record<Pattern, Readonly<Record<string, Case>>> = {
   accordion: {
     Accordion: { view: accordion(false) },
@@ -95,9 +115,12 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>>> = {
   listbox: {},
   menu: {},
   menubar: {},
-  "radio-group": {},
+  "radio-group": {
+    "Radio.Group": { view: radios },
+    "Radio.Group of cards": { view: radioCards },
+  },
   slider: {},
-  switch: {},
+  switch: { "Switch with a label": { view: () => <Switch label="Alerts" /> } },
   tabs: {
     Tabs: { view: tabs("horizontal") },
     "vertical Tabs": { view: tabs("vertical") },

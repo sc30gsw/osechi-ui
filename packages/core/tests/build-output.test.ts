@@ -290,6 +290,17 @@ test("the hidden layer holds one rule, display none on a hidden element with a c
   ]);
 });
 
+test("one rule gives every element with a class that starts with the stable class prefix the font smoothing of the theme's tokens", () => {
+  const selectors: string[] = [];
+  libraryLayer().walkDecls("-webkit-font-smoothing", ({ parent }) => {
+    selectors.push(String(parent));
+  });
+
+  expect(selectors).toEqual([
+    `${libraryPartCondition}{-webkit-font-smoothing:var(--osechi-font-smoothing-webkit);-moz-osx-font-smoothing:var(--osechi-font-smoothing-mac)}`,
+  ]);
+});
+
 test("each value of data-osechi-color-scheme sets color-scheme on its element, both schemes for auto so the operating system chooses, once, in the colour-scheme layer and outside any media query", () => {
   const { inside, outside } = colorSchemeLayerRules();
   const colorSchemeOf = ({ declarations }: PlacedRule) =>
@@ -313,7 +324,8 @@ test(
   { tags: ["rule:data-color-scheme-light-dark", "rule:palettes-shades-const-lists"] },
   () => {
     const { inside, outside } = colorSchemeLayerRules();
-    const others = [pageRoot, ...ownerSchemeHiding.map(([className]) => `.${className}`)];
+    const hidingClasses = ownerSchemeHiding.map(([className]) => `.${className}`);
+    const others = [pageRoot, ...hidingClasses, hidingClasses.join("")];
     const primaryTokens = shades.map((shade) => paletteToken(primaryName, shade));
     const setsOnlyThePrimary = ({ declarations }: PlacedRule) =>
       declarations.every((declaration) =>
@@ -383,7 +395,7 @@ test(
 );
 
 test(
-  "lightHidden and darkHidden each read one inherited custom property with the style props' prefix in the colour-scheme layer, which ranks after every style prop: none where the scheme hides the element, set by :root for the light scheme, by data-osechi-color-scheme for its own, and by auto under each prefers-color-scheme, and elsewhere a value that leaves the display to the layers before",
+  "lightHidden and darkHidden each read one inherited custom property with the style props' prefix in the colour-scheme layer, which ranks after every style prop: none where the scheme hides the element, set by :root for the light scheme, by data-osechi-color-scheme for its own, and by auto under each prefers-color-scheme, and elsewhere a value that leaves the display to the layers before. An element with both classes is hidden in every scheme",
   { tags: ["rule:lighthidden-darkhidden-hide"] },
   () => {
     const { inside } = colorSchemeLayerRules();
@@ -413,13 +425,18 @@ test(
         },
       ]),
     ]);
-    expect(read).toEqual(
-      ownerSchemeHiding.map(([className, , property]) => ({
+    expect(read).toEqual([
+      ...ownerSchemeHiding.map(([className, , property]) => ({
         selector: `.${className}`,
         media: undefined,
         declarations: [`display:var(${property},revert-layer)`],
       })),
-    );
+      {
+        selector: ownerSchemeHiding.map(([className]) => `.${className}`).join(""),
+        media: undefined,
+        declarations: ["display:none"],
+      },
+    ]);
     expect(libraryLayers.indexOf(colorSchemeLayer)).toBeGreaterThan(
       libraryLayers.indexOf(STYLE_PROP_LAYER),
     );
@@ -480,7 +497,15 @@ test(
   },
 );
 
-const stylesheetGzipBudget = 41_800;
+test("the pointer over a press and the weight of a label come from the theme's tokens in every rule of the built stylesheet", () => {
+  const stated = placedRules()
+    .flatMap(({ declarations }) => declarations)
+    .filter((declaration) => /^(?:[\w-]*cursor:\s*pointer|font-weight:\s*\d+)$/.test(declaration));
+
+  expect(stated).toEqual([]);
+});
+
+const stylesheetGzipBudget = 44_013;
 
 test(
   "the built stylesheet stays within its gzip budget, the size a consumer downloads when its server compresses at level 9",

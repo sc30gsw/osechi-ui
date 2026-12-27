@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, expectTypeOf, test } from "vite-plus/test";
-import { getPath, setPath, splitPath } from "#/src/internal-paths.ts";
+import { getPath, hasPath, isListIndex, setPath, splitPath } from "#/src/internal-paths.ts";
 import {
   type FormArrayElement,
   type FormPathValue,
@@ -191,6 +191,27 @@ test("setPath sets a property deep in lists and objects, and keeps every branch 
   expect(written.duties[1].when).toBe(values.duties[1].when);
   expect(written.job).toBe(values.job);
   expect(values.duties[1].info.activity[0].event).toBe("log");
+});
+
+test("setPath gives a copy whose key can be written, listed and deleted, as after an assignment", () => {
+  for (const before of [{ a: 0 }, {}]) {
+    expect(Object.getOwnPropertyDescriptors(setPath<object>("a", 1, before))).toStrictEqual(
+      Object.getOwnPropertyDescriptors({ a: 1 }),
+    );
+  }
+});
+
+test("hasPath finds a key that holds undefined, and nothing at a missing or inherited key, or at a __proto__ segment", () => {
+  expect(hasPath("a.b", { a: { b: undefined } })).toBe(true);
+  for (const [path, held] of [
+    ["a.c", { a: { b: 1 } }],
+    ["a.b", {}],
+    ["toString", {}],
+    ["__proto__", {}],
+    ["__proto__.toString", {}],
+  ] as const) {
+    expect(hasPath(path, held), path).toBe(false);
+  }
 });
 
 test("setPath writes nothing to Object.prototype through a path that reaches it", () => {
@@ -450,4 +471,39 @@ test("getPath reads only own properties, so a path never reaches what a prototyp
   expect(getPath("list.map", { list: [] })).toBeUndefined();
   expect(getPath("name.length", { name: "John" })).toBe(4);
   expect(getPath("list.length", { list: [1, 2] })).toBe(2);
+});
+
+test("getPath gives null for a path through a null, and undefined for one through any other missing parent", () => {
+  expect(getPath("a", { a: null })).toBeNull();
+  expect(getPath("a.b.c", { a: null })).toBeNull();
+  expect(getPath("a.b.c", { a: undefined })).toBeUndefined();
+});
+
+test("isListIndex takes every index a list can hold, and none past the last", () => {
+  expect([0, 2 ** 32 - 2].map(isListIndex)).toStrictEqual([true, true]);
+  expect([-1, 0.5, 2 ** 32 - 1].map(isListIndex)).toStrictEqual([false, false, false]);
+});
+
+test("setPath copies a class instance without calling its setter, and leaves the written field one the app can change", () => {
+  const heard: unknown[] = [];
+  class Account {
+    owner = { name: "a" };
+    get label(): string {
+      return "read";
+    }
+    set label(value: string) {
+      heard.push(value);
+    }
+  }
+
+  const written = setPath("label", "own", new Account());
+
+  expect(heard).toStrictEqual([]);
+  expect(written).toBeInstanceOf(Account);
+  expect(Object.getOwnPropertyDescriptor(written, "label")).toStrictEqual({
+    value: "own",
+    writable: true,
+    enumerable: true,
+    configurable: true,
+  });
 });

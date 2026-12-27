@@ -9,11 +9,12 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    fontSize: "1rem",
-    fontWeight: 500,
+    fontSize: tokens["--osechi-font-size-md"],
+    fontWeight: tokens["--osechi-font-weight-medium"],
     lineHeight: 1.5,
     margin: 0,
   },

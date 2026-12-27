@@ -72,7 +72,7 @@ const styles = stylex.create({
     color: tokens["--osechi-color-text"],
     fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-md"],
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     lineHeight: tokens["--osechi-line-height-md"],
     marginBlockEnd: "var(--fieldset-legend-space)",
     paddingInline: "var(--fieldset-legend-inset)",

@@ -1,4 +1,5 @@
 import { Button, Collapse } from "@osechi/core";
+import { createDisclosure } from "@osechi/primitives";
 import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
@@ -49,7 +50,7 @@ export const CollapsesAndExpandsCallingItsHandlersOnce: Story = {
     await userEvent.click(canvas.getByRole("button", { name: toggle }));
     await waitFor(() => expect(args.onTransitionEnd).toHaveBeenCalledTimes(2));
     await expect(args.onTransitionStart).toHaveBeenCalledTimes(2);
-    await expect(canvas.getByText(content)).toBeVisible();
+    await waitFor(() => expect(canvas.getByText(content)).toBeVisible());
   },
 };
 
@@ -143,4 +144,47 @@ const everyKeepMountedMode = everyValueOf(meta, "keepMountedMode", {
 export const EveryKeepMountedMode: Story = {
   ...everyKeepMountedMode,
   play: everyKeepMountedMode.play,
+};
+
+export const OneInsideAnother: Story = {
+  args: { expanded: false, transitionDuration: 50 },
+  render: (args) => {
+    const [outer, { toggle: toggleOuter }] = createDisclosure();
+    const [inner, { toggle: toggleInner }] = createDisclosure();
+    return (
+      <>
+        <Button aria-expanded={outer() ? "true" : "false"} onClick={toggleOuter}>
+          Order details
+        </Button>
+        <Collapse {...args} expanded={outer()} data-testid="outer">
+          <p>Two boxes, sent on Monday</p>
+          <Button
+            variant="outline"
+            aria-expanded={inner() ? "true" : "false"}
+            onClick={toggleInner}
+          >
+            Ship to
+          </Button>
+          <Collapse {...args} expanded={inner()}>
+            <p>3-4-1 Marunouchi, Tokyo</p>
+          </Collapse>
+        </Collapse>
+      </>
+    );
+  },
+  play: async ({ canvas }) => {
+    const address = canvas.getByText("3-4-1 Marunouchi, Tokyo");
+    const outer = canvas.getByTestId("outer");
+    const press = (name: string) => userEvent.click(canvas.getByRole("button", { name }));
+    await press("Order details");
+    await waitFor(() => expect(canvas.getByText("Two boxes, sent on Monday")).toBeVisible());
+    await expect(address).not.toBeVisible();
+    await waitFor(() => expect(outer).not.toHaveAttribute("data-moving"));
+    const before = outer.offsetHeight;
+    await press("Ship to");
+    await waitFor(() => expect(address).toBeVisible());
+    await waitFor(() => expect(outer.offsetHeight).toBeGreaterThan(before));
+    await press("Order details");
+    await waitFor(() => expect(address).not.toBeVisible());
+  },
 };

@@ -30,6 +30,10 @@ const styles = stylex.create({
       "[data-full-screen]": "var(--modal-content-shadow, var(--mb-shadow, none))",
     },
     "--modal-header-edge": { default: '""', "[data-scroll-area]": "none" },
+    "--modal-margin-below": {
+      default: "max(var(--modal-x-offset), env(safe-area-inset-bottom))",
+      "@media (min-width: 40rem)": "auto",
+    },
     "--modal-space-below": {
       default:
         "var(--modal-y-offset, max(5dvh, var(--modal-x-offset), env(safe-area-inset-bottom)))",
@@ -51,15 +55,14 @@ const styles = stylex.create({
     },
     inset: 0,
     marginBlockEnd: {
-      default: "max(var(--modal-x-offset), env(safe-area-inset-bottom))",
-      "@media (min-width: 40rem)": "auto",
-      "[data-centered]": "auto",
+      default: "var(--modal-margin-below)",
       "[data-full-screen]": 0,
+      "[data-centered]": "auto",
     },
     marginBlockStart: {
       default: "var(--modal-y-offset, auto)",
-      "[data-centered]": "auto",
       "[data-full-screen]": 0,
+      "[data-centered]": "auto",
     },
     marginInline: {
       default: "auto",
@@ -76,9 +79,9 @@ const styles = stylex.create({
     },
     opacity: {
       default: "var(--layer-in-opacity, 1)",
+      "[data-hidden]": 0,
       "[data-starting-style]": "var(--layer-out-opacity, 1)",
       "[data-ending-style]": "var(--layer-out-opacity, 1)",
-      "[data-hidden]": 0,
     },
     overflow: "auto",
     overscrollBehavior: "contain",

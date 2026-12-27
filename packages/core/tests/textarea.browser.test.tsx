@@ -83,6 +83,15 @@ describe("an engine without field-sizing", () => {
     expect(rowsOf(area), "cleared").toBe(1);
   });
 
+  test("an autosize Textarea takes its height back with a line the app refuses", async () => {
+    const area = await mountedWithout(() => (
+      <Textarea aria-label="Notes" autosize value="one" onInput={() => {}} />
+    ));
+    await userEvent.type(area, "{Enter}");
+    await drawn();
+    expect([area.value, rowsOf(area)]).toEqual(["one", 1]);
+  });
+
   test("an autosize Textarea keeps minRows, follows its value and its width, and keeps its height as its style changes", async () => {
     const [value, setValue] = createSignal("one");
     const [resize, setResize] = createSignal<"none" | "vertical">("none");

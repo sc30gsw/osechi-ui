@@ -50,7 +50,7 @@ const styles = stylex.create({
     display: "inline-flex",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--pill-fz)",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     gap: removeGap,
     height: "var(--pill-height)",
     lineHeight: 1,
@@ -175,8 +175,8 @@ export function Pill(rawProps: PillProps) {
           variant="transparent"
           radius={props.radius}
           iconSize="100%"
-          c="inherit"
-          fz="inherit"
+          c={{ base: "inherit" }}
+          fz={{ base: "inherit" }}
           tabindex={-1}
           aria-hidden="true"
           unstyled={props.unstyled}

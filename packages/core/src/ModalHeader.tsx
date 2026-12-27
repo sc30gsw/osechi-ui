@@ -12,6 +12,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const clippedEdge = "2rem";
+const padding = `var(--mb-padding, calc(1.5 * ${tokens["--osechi-spacing-md"]}))`;
 
 const styles = stylex.create({
   root: {
@@ -24,8 +25,8 @@ const styles = stylex.create({
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
     justifyContent: "space-between",
-    padding: "var(--mb-padding, 1.5rem)",
-    paddingBlockEnd: "calc(var(--mb-padding, 1.5rem) / 2)",
+    padding,
+    paddingBlockEnd: `calc(${padding} / 2)`,
     position: "sticky",
     top: 0,
     zIndex: 1000,

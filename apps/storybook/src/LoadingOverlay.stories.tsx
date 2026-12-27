@@ -90,7 +90,7 @@ export const LeavesAndEntersCallingItsHandlers: Story = {
     await userEvent.click(toggle);
     await waitFor(() => expect(args.onEntered).toHaveBeenCalledOnce());
     await expect(args.onEnter).toHaveBeenCalledOnce();
-    await expect(canvas.getByTestId("loading-overlay")).toBeVisible();
+    await waitFor(() => expect(canvas.getByTestId("loading-overlay")).toBeVisible());
   },
 };
 

@@ -2,8 +2,11 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+
+const test = base.extend(showsOnly("../src/sections/MarkSection.tsx"));
 
 const component = "Mark";
 
@@ -27,11 +30,11 @@ describe("a Mark in a light and a dark scheme", () => {
     await caption(
       browser,
       component,
-      "Before: yellow, the default. The light scheme takes a soft shade, the dark one a strong shade, both with black text.",
+      "Before: yellow, the default. The light scheme takes a soft shade with black text, the dark one a thin layer with white text.",
     );
     const yellow = { light: await lookOf("light"), dark: await lookOf("dark") };
     expect(yellow.light.background).not.toBe(yellow.dark.background);
-    expect([yellow.light.text, yellow.dark.text]).toEqual([text.black, text.black]);
+    expect([yellow.light.text, yellow.dark.text]).toEqual([text.black, text.white]);
 
     await choose("teal");
     await caption(browser, component, "After: teal. Each scheme takes its own shade of teal.");

@@ -1,0 +1,59 @@
+packages/dates/src/clamp-date.ts: if (maxDate && compareDates(date, maxDate) > 0) return toDateTimeString(maxDate); | compareDates(date, maxDate) > 0 => compareDates(date, maxDate) >= 0
+packages/dates/src/clamp-date.ts: if (minDate && compareDates(date, minDate) < 0) return toDateTimeString(minDate); | compareDates(date, minDate) < 0 => compareDates(date, minDate) <= 0
+packages/dates/src/internal-arrows.ts: default: | default: … => default:
+packages/dates/src/internal-day-focus.ts: const to = command.days < 0 ? "previous" : "next"; | command.days < 0 => command.days <= 0
+packages/dates/src/internal-day-focus.ts: const week = Array.from({ length: 7 }, (_, day) => addPeriods(first, day * days, "day")); | day * days => day / days
+packages/dates/src/internal-day-focus.ts: default: | default: … => default:
+packages/dates/src/internal-day-focus.ts: if (comparePeriods(date, view.date, "month") * onward < 0) { | comparePeriods(date, view.date, "month") * onward < 0 => comparePeriods(date, view.date, "month") * onward <= 0
+packages/dates/src/internal-day-focus.ts: if (comparePeriods(date, view.date, "month") * onward < 0) { | comparePeriods(date, view.date, "month") * onward => comparePeriods(date, view.date, "month") / onward
+packages/dates/src/internal-day-focus.ts: return { kind: "week-edge", edge: "end" }; | "end" => ""
+packages/dates/src/internal-format.ts: Z: () => "", | () => "" => () => undefined
+packages/dates/src/internal-format.ts: ZZ: () => "", | () => "" => () => undefined
+packages/dates/src/internal-format.ts: const isATeen = day > 10 && day < 14; | day < 14 => day <= 14
+packages/dates/src/internal-format.ts: const isATeen = day > 10 && day < 14; | day > 10 => day >= 10
+packages/dates/src/internal-format.ts: z: () => "", | () => "" => () => undefined
+packages/dates/src/internal-format.ts: zzz: () => "", | () => "" => () => undefined
+packages/dates/src/internal-list-focus.ts: comparePeriods(placed.date, from, view.period) * pagesPerTurn[turn] > 0 && isEnabled(placed), | comparePeriods(placed.date, from, view.period) * pagesPerTurn[turn] => comparePeriods(placed.date, from, view.period) / pagesPerTurn[turn]
+packages/dates/src/internal-names.ts: if (known !== undefined) return known; | known !== undefined => false
+packages/dates/src/internal-names.ts: if (nameLists.size >= mostNameLists) nameLists.clear(); | nameLists.clear(); => ;
+packages/dates/src/internal-names.ts: if (nameLists.size >= mostNameLists) nameLists.clear(); | nameLists.size >= mostNameLists => false
+packages/dates/src/internal-names.ts: if (nameLists.size >= mostNameLists) nameLists.clear(); | nameLists.size >= mostNameLists => nameLists.size < mostNameLists
+packages/dates/src/internal-names.ts: if (nameLists.size >= mostNameLists) nameLists.clear(); | nameLists.size >= mostNameLists => nameLists.size > mostNameLists
+packages/dates/src/internal-names.ts: if (nameLists.size >= mostNameLists) nameLists.clear(); | nameLists.size >= mostNameLists => true
+packages/dates/src/internal-names.ts: nameLists.set(key, made); | nameLists.set(key, made); => ;
+packages/dates/src/internal-names.ts: return parts.find(({ type }) => type === name)?.value ?? ""; | "" => "Stryker was here!"
+packages/dates/src/internal-names.ts: return parts.find(({ type }) => type === name)?.value ?? ""; | parts.find(({ type }) => type === name)?.value => parts.find(({ …
+packages/dates/src/internal-pages.ts: level: CalendarLevel = "month", | "month" => ""
+packages/dates/src/internal-pages.ts: minLevel: CalendarLevel = "month", | "month" => ""
+packages/dates/src/internal-parse.ts: read: () => ({}), | () => ({}) => () => undefined
+packages/dates/src/internal-parse.ts: read: (index: number) => Fields = () => ({}), | () => ({}) => () => undefined
+packages/dates/src/internal-selected-dates.ts: value: (given.value ?? []).flatMap((date) => writtenDate(date, write) ?? []), | [] => ["Stryker was here"] (1 of 2)
+packages/dates/src/internal-selection-marks.ts: if (one === null || other === null) return false; | one === null => false
+packages/dates/src/internal-selection-marks.ts: if (one === null || other === null) return false; | one === null || other === null => false
+packages/dates/src/internal-selection-marks.ts: if (one === null || other === null) return false; | one === null || other === null => one === null && other === null
+packages/dates/src/internal-selection-marks.ts: if (one === null || other === null) return false; | other === null => false
+packages/dates/src/internal-selection-marks.ts: return one < other ? one <= date && date <= other : other <= date && date <= one; | one < other => one <= other
+packages/dates/src/internal-selection-marks.ts: start !== null && selection.hovered !== null && selection.hovered < start; | selection.hovered !== null => true
+packages/dates/src/internal-selection-marks.ts: start !== null && selection.hovered !== null && selection.hovered < start; | start !== null && selection.hovered !== null => start !== null || selection.hovered !== null
+packages/dates/src/internal-selection-marks.ts: start !== null && selection.hovered !== null && selection.hovered < start; | start !== null && selection.hovered !== null => true
+packages/dates/src/internal-selection-marks.ts: start !== null && selection.hovered !== null && selection.hovered < start; | start !== null => true
+packages/dates/src/internal-selection.ts: return date < start ? [date, start] : [start, date]; | date < start => date <= start
+packages/dates/src/internal-temporal.ts: const cycles = cyclesFromTheEnd((whole / millisecondsOfACycle) * yearsOfACycle); | (whole / millisecondsOfACycle) * yearsOfACycle => whole / millisecondsOfACycle / yearsOfACycle
+packages/dates/src/internal-temporal.ts: return Math.abs(year) > farYear ? Math.sign(year) : 0; | Math.abs(year) > farYear => Math.abs(year) >= farYear
+packages/dates/src/internal-time-fields.ts: min: options.min || "00:00:00", | "00:00:00" => ""
+packages/dates/src/internal-time-fields.ts: return dateTime === null ? "" : clockText([dateTime.hour, dateTime.minute, dateTime.second]); | "" => "Stryker was here!"
+packages/dates/src/internal-today.ts: const nextDay = now.add({ days: 1 }).startOfDay(); | { days: 1 } => {}
+packages/dates/src/internal-today.ts: const read = () => { | { … => {}
+packages/dates/src/internal-today.ts: createEffect(date, () => { | createEffect(date, () => { … => ;
+packages/dates/src/internal-today.ts: createEffect(date, () => { | { … => {}
+packages/dates/src/internal-today.ts: export function createToday(date: Accessor<string>): Accessor<string | undefined> { | { … => {}
+packages/dates/src/internal-today.ts: function readClock() { | { … => {}
+packages/dates/src/internal-today.ts: read(); | read(); => ;
+packages/dates/src/internal-today.ts: return () => clearTimeout(timer); | () => clearTimeout(timer) => () => undefined
+packages/dates/src/internal-today.ts: return { | { … => {}
+packages/dates/src/internal-today.ts: setToday(clock.today); | setToday(clock.today); => ;
+packages/dates/src/internal-today.ts: untilNextDay: nextDay.epochMilliseconds - now.epochMilliseconds, | nextDay.epochMilliseconds - now.epochMilliseconds => nextDay.epochMilliseconds + now.epochMilliseconds
+packages/dates/src/internal-values.ts: const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] = | "0" => "" (1 of 3)
+packages/dates/src/internal-values.ts: const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] = | "0" => "" (2 of 3)
+packages/dates/src/internal-values.ts: const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] = | "0" => "" (3 of 3)
+packages/dates/src/internal-values.ts: const cycles = Math.floor((Number(year) - 2000) / yearsOfACycle); | Number(year) - 2000 => Number(year) + 2000

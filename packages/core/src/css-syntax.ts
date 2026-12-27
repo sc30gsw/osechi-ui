@@ -3,7 +3,7 @@ export const characterThatEndsADeclaration = /[;{}]/;
 export function declarable<V>(value: V | null | undefined): V | undefined {
   if (value === undefined || value === null) return undefined;
   if (typeof value !== "string") return value;
-  return value.trim() === "" || characterThatEndsADeclaration.test(value) ? undefined : value;
+  return value.trim() === "" || endsADeclaration(value) ? undefined : value;
 }
 
 export function booleanAttribute(value: boolean | "" | null | undefined): boolean {
@@ -369,6 +369,17 @@ function tokenIsClosed(each: Token): boolean {
 function isClosed(text: string): boolean {
   const scanned = scan(text);
   return bracketsMatch(scanned.tokens) && scanned.tokens.every(tokenIsClosed);
+}
+
+const tokensThatHoldAnyCharacter: ReadonlySet<TokenKind> = new Set(["string", "url"]);
+
+function endsADeclaration(text: string): boolean {
+  if (!characterThatEndsADeclaration.test(text)) return false;
+  return scan(text).tokens.some(
+    (each) =>
+      !tokenIsClosed(each) ||
+      (!tokensThatHoldAnyCharacter.has(each.kind) && characterThatEndsADeclaration.test(each.text)),
+  );
 }
 
 const wholeUrls = ["url", "ident open string close"];

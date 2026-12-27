@@ -179,3 +179,30 @@ test.each([
     expect(written(props)).toEqual(declared);
   },
 );
+
+const image = "url(data:image/svg+xml;base64,PHN2Zy8+)";
+
+test.each([
+  ["bg", image],
+  ["bg", 'url("data:image/svg+xml;utf8,%3Csvg/%3E") center / cover'],
+  ["bg", "url('/tile;v=2.png')"],
+  ["bg", 'url("/a{1}.png")'],
+  ["ff", '"Semi;colon", serif'],
+])("%s=%s is written as given, its semicolon or brace inside a URL or a string", (prop, value) => {
+  const [style = ""] = valuesOf(rootElementOf(render("Box", { [prop]: value })), "style");
+  expect(String(style).replaceAll("&quot;", '"')).toBe(`--sx-${prop}:${value}`);
+});
+
+test.each([
+  "red; color: blue",
+  'url("/a.png"); color: blue',
+  'url("/a.png; color: blue',
+  "url(/a.png; color: blue",
+  "url(/a b.png); color: blue",
+  "url(/a b;c.png)",
+  "'a\n; color: blue'",
+  "red } body { color: blue",
+  "/* ; color: blue",
+])("bg=%j is left out, as it would end its declaration", (bg) => {
+  expect(rootElementOf(render("Box", { bg }))).not.toContain("--sx-bg");
+});

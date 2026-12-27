@@ -1,7 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { Show, untrack } from "solid-js";
-import { createImageCropper, type ImageCropperController } from "#/src/create-image-cropper.ts";
+import {
+  createImageCropper,
+  type ImageCropperController,
+  wiringOf,
+} from "#/src/create-image-cropper.ts";
 import { GivenOr } from "#/src/given-or.tsx";
 import { ImageCropperContext, type ImageCropperPart } from "#/src/image-cropper-context.ts";
 import type {
@@ -43,11 +47,11 @@ export type ImageCropperProps = ElementProps<
   {
     /** What `createImageCropper` returned, read once, for an app with controls of its own. The props that `createImageCropper` takes are then ignored here. */
     controller?: ImageCropperController;
-    /** The address of the image: of a file the user chose, a `data:` one, or one on the network. */
+    /** The address of the image. */
     src?: string;
     /** `anonymous` lets the app draw the crop of an image from another site that allows it. */
     crossOrigin?: ComponentProps<"img">["crossorigin"];
-    /** The width of the window over its height, such as `16 / 9`. That of the viewport unless given. */
+    /** The width of the window over its height, such as `16 / 9`, which the viewport takes too. That of the viewport unless given. */
     aspectRatio?: number;
     /** Lets the user move the window and drag its corners. The image then always fills the window, rotated or not. */
     resizable?: boolean;
@@ -72,7 +76,7 @@ export type ImageCropperProps = ElementProps<
     onZoomChange?: (zoom: number) => void;
     onRotationChange?: (rotation: number) => void;
     onFlipChange?: (flip: ResolvedImageCropperFlip) => void;
-    /** Called with the cropped rectangle, in pixels of the image file and in percent, each time it changes, while the user drags too. */
+    /** Called with the cropped rectangle each time it changes, while the user drags too. */
     onCropChange?: (data: ImageCropperCropData) => void;
     /** Draws lines over the window that cut it in thirds. */
     withGrid?: boolean;
@@ -149,6 +153,7 @@ export function ImageCropper(rawProps: ImageCropperProps) {
       <ImageCropperContext
         value={{
           controller,
+          wiring: wiringOf(controller),
           src: () => props.src,
           crossOrigin: () => props.crossOrigin,
           withGrid: () => Boolean(props.withGrid),

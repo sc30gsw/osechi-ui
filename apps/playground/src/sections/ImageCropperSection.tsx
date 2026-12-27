@@ -14,8 +14,7 @@ function Avatar() {
   const cropper = createImageCropper({ aspectRatio: 1, cropShape: "circle", defaultZoom: 1.5 });
   const [picture, setPicture] = createSignal<string>();
   const save = async () => {
-    const drawn = await cropper.getCroppedImage({ output: "dataURL" });
-    if (typeof drawn === "string") setPicture(drawn);
+    setPicture(await cropper.getCroppedImage({ output: "dataURL" }));
   };
   return (
     <Stack>

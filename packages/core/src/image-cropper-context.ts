@@ -1,7 +1,7 @@
 import type { ComponentProps } from "@solidjs/web";
 import { createContext, useContext } from "solid-js";
 import type { Carrier } from "#/src/carried-styling.ts";
-import type { ImageCropperController } from "#/src/create-image-cropper.ts";
+import type { ImageCropperController, Wiring } from "#/src/create-image-cropper.ts";
 
 export type ImageCropperPart =
   | "viewport"
@@ -15,6 +15,7 @@ export type ImageCropperPart =
 
 type ImageCropperContextValue = {
   readonly controller: ImageCropperController;
+  readonly wiring: Wiring;
   readonly src: () => string | undefined;
   readonly crossOrigin: () => ComponentProps<"img">["crossorigin"];
   readonly withGrid: () => boolean;

@@ -16,6 +16,17 @@ export type GetCroppedImageOptions = {
   output?: "blob" | "dataURL";
 };
 
+export type DataUrlOptions = GetCroppedImageOptions & { output: "dataURL" };
+
+export type BlobOptions = GetCroppedImageOptions & { output?: "blob" };
+
+/** @public */
+export type GetCroppedImage = {
+  (options: DataUrlOptions): Promise<string>;
+  (options?: BlobOptions): Promise<Blob>;
+  (options?: GetCroppedImageOptions): Promise<Blob | string>;
+};
+
 type Export = {
   readonly image: HTMLImageElement;
   readonly area: ImageCropperArea;

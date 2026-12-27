@@ -56,7 +56,6 @@ const notInUse = ":hover:not(:focus, :disabled, [data-disabled])";
 const filled = '[data-variant="filled"]';
 const unstyled = '[data-variant="unstyled"]';
 const phoneFontSize = "@media (max-width: 39.99rem)";
-const greyUnderTheMouse = `color-mix(in oklab, ${tokens["--osechi-color-default"]} 96%, ${tokens["--osechi-color-text"]})`;
 const fontSize = "var(--input-text-size, var(--input-fz))";
 
 const aboveABottomSection = "[data-with-bottom-section]:not([data-multiline])";
@@ -124,7 +123,7 @@ const styles = stylex.create({
       [unstyled]: "transparent",
       [`${notInUse}:not(${unstyled})`]: {
         default: null,
-        [mouse]: `color-mix(in oklab, ${greyUnderTheMouse} var(--input-grey, 0%), ${tokens["--osechi-color-field-hover"]})`,
+        [mouse]: `color-mix(in oklab, ${tokens["--osechi-color-default-hover"]} var(--input-grey, 0%), ${tokens["--osechi-color-field-hover"]})`,
       },
     },
     borderColor: "transparent",

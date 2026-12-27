@@ -1,52 +1,55 @@
 import {
+  afterLast,
+  cellsOf,
+  charsIn,
+  charsRead,
   firstToken,
   isFilled,
   lastToken,
-  maskedOf,
+  type MaskedValue,
+  maskedValue,
   type MaskLayout,
   type MaskSlots,
-  rawFitting,
-  rawReadFrom,
-  settledLayout,
-  takesAt,
-  tokensBefore,
+  movedBehind,
+  placedIn,
+  readInserted,
+  readSettled,
+  textFrom,
+  textOf,
   withSlotsHidden,
   withSlotsShown,
 } from "#/src/internal-mask.ts";
+import type { MaskFormatOptions } from "#/src/types.ts";
 
 type MaskEntry = { readonly raw: string; readonly caret: number };
 
 export type MaskField = {
   readonly raw: string;
   readonly focused: boolean;
-  readonly editedSinceFocus: boolean;
   readonly undo: readonly MaskEntry[];
   readonly redo: readonly MaskEntry[];
 };
 
-export type MaskRules = {
+export type MaskRules = Pick<MaskFormatOptions, "transform"> & {
   readonly layoutOf: (raw: string) => MaskLayout;
   readonly alwaysShowMask: boolean;
   readonly showMaskOnFocus: boolean;
   readonly autoClear: boolean;
 };
 
-export type MaskView = {
-  readonly slots: MaskSlots;
-  readonly raw: string;
-  readonly masked: string;
+export type MaskView = MaskedValue & {
   readonly display: string;
+  /** What shows without focus. */
+  readonly resting: string;
   readonly complete: boolean;
-  /** Whether an edit left it complete: an empty field with only optional slots is, once erased. */
-  readonly completed: boolean;
 };
 
 export type Selection = { readonly start: number; readonly end: number };
 
-/** The characters around the caret. `caret` is its place, beside a literal, while the mask is the same. */
-type MaskChange = { readonly before: string; readonly after: string; readonly caret?: number };
-
-export type MaskEdit = MaskChange | undefined;
+/** What a user asks for at a selection. At a caret, `backward` and `forward` erase one character. */
+export type MaskEdit = Selection & {
+  readonly asks: "backward" | "forward" | "toStart" | { readonly insert: string };
+};
 
 export type MaskStep = { readonly field: MaskField; readonly caret: number };
 
@@ -55,37 +58,24 @@ const historyLimit = 100;
 export const emptyField: MaskField = Object.freeze({
   raw: "",
   focused: false,
-  editedSinceFocus: false,
   undo: Object.freeze([]),
   redo: Object.freeze([]),
 });
 
-function showsSlots(field: MaskField, raw: string, rules: MaskRules): boolean {
-  return (
-    rules.alwaysShowMask ||
-    (field.focused && (rules.showMaskOnFocus || (field.editedSinceFocus && raw !== "")))
-  );
-}
-
 export function viewOfField(field: MaskField, rules: MaskRules): MaskView {
-  const layout = rules.layoutOf(field.raw);
-  const raw = rawFitting(field.raw, layout.slots);
-  const masked = raw === "" ? "" : maskedOf(raw, layout.slots);
-  const complete = isFilled(masked, layout.slots);
+  const value = maskedValue(field.raw, rules.layoutOf);
+  const all = withSlotsShown(value);
+  const resting = rules.alwaysShowMask ? all : withSlotsHidden(value);
   return {
-    slots: layout.slots,
-    raw,
-    masked,
-    display: showsSlots(field, raw, rules)
-      ? withSlotsShown(masked, layout)
-      : withSlotsHidden(masked, layout.slots),
-    complete,
-    completed: complete && (raw !== "" || field.editedSinceFocus),
+    ...value,
+    display: field.focused && (rules.showMaskOnFocus || value.raw !== "") ? all : resting,
+    resting,
+    complete: isFilled(value.cells, value.slots),
   };
 }
 
 export function caretLimit(view: MaskView): number {
-  return view.masked.length || firstToken(view.slots);
+  return view.cells.length;
 }
 
 export function clampedCaret(caret: number, view: MaskView): number {
@@ -93,57 +83,102 @@ export function clampedCaret(caret: number, view: MaskView): number {
   return caret > limit || caret < firstToken(view.slots) ? limit : caret;
 }
 
-function spliced(view: MaskView, selection: Selection, inserted = ""): MaskChange {
+type EditRange = Selection & { readonly caret?: number };
+
+function rangeOf(view: MaskView, edit: MaskEdit): EditRange | undefined {
+  const limit = caretLimit(view);
+  const start = Math.min(edit.start, limit);
+  const end = Math.min(edit.end, limit);
+  if (typeof edit.asks !== "string" || edit.start !== edit.end) return { start, end };
+  if (edit.asks === "toStart") return { start: 0, end, caret: firstToken(view.slots) };
+  if (edit.asks === "backward") {
+    const slot = lastToken(view.slots, start - 1);
+    return slot === -1 ? undefined : { start: slot, end: slot + 1 };
+  }
+  const slot = firstToken(view.slots, edit.start);
+  return slot >= limit ? undefined : { start: slot, end: slot + 1, caret: edit.start };
+}
+
+type Spliced = {
+  readonly raw: string;
+  readonly wanted: string;
+  readonly caret: number;
+  readonly inserted: string;
+};
+
+function changeStart(before: string, slots: MaskSlots, inSameMask: number | undefined): number {
+  return inSameMask ?? cellsOf(before, slots).length;
+}
+
+function splicedIn(
+  slots: MaskSlots,
+  view: MaskView,
+  range: EditRange,
+  insert: ((from: number) => ReturnType<typeof readInserted>) | undefined,
+): Spliced | undefined {
+  const isSameMask = slots === view.slots;
+  const chars = charsIn(view.cells, view.slots);
+  const kept = chars.filter(({ slot }) => slot >= range.end);
+  const before = placedIn(slots, textFrom(chars.filter(({ slot }) => slot < range.start)));
+  const from = changeStart(textFrom(before), slots, isSameMask ? range.start : undefined);
+  const read = insert?.(from) ?? { placed: "", unplaced: "" };
+  const wanted = read.placed + read.unplaced;
+  if (insert && wanted === "") return undefined;
+  const inserted = placedIn(slots, read.placed, afterLast(before));
+  const target = afterLast(inserted, afterLast(before));
+  const behind = isSameMask ? kept : placedIn(slots, textFrom(kept), afterLast(before));
   return {
-    before: view.raw.slice(0, tokensBefore(view.slots, selection.start)).concat(inserted),
-    after: view.raw.slice(tokensBefore(view.slots, selection.end)),
+    raw: textFrom([...before, ...inserted, ...movedBehind(slots, behind, target)]),
+    wanted: textFrom(before) + wanted + textFrom(kept),
+    inserted: read.placed,
+    caret:
+      (isSameMask ? range.caret : undefined) ??
+      (inserted.length > 0 ? firstToken(slots, target) : Math.max(from, firstToken(slots))),
   };
 }
 
-export function insertedText(
-  view: MaskView,
-  selection: Selection,
-  text: string,
-  rules: Pick<MaskRules, "layoutOf">,
-): MaskChange {
-  const replacesAll =
-    tokensBefore(view.slots, selection.start) === 0 &&
-    tokensBefore(view.slots, selection.end) >= view.raw.length;
-  const leading = maskedOf("", view.slots).charAt(0);
-  const carriesLiterals =
-    text.length > 1 && replacesAll && leading !== "" && text.startsWith(leading);
-  if (!carriesLiterals) return spliced(view, selection, text);
-  const read = (slots: MaskSlots) => rawReadFrom(text, slots);
-  return spliced(view, selection, read(settledLayout(rules.layoutOf, read, view.slots).slots));
+function splicedBy(view: MaskView, edit: MaskEdit, rules: MaskRules): MaskEntry | undefined {
+  const range = rangeOf(view, edit);
+  if (range === undefined) return undefined;
+  const text = typeof edit.asks === "string" ? undefined : charsRead(edit.asks.insert, rules);
+  const spliced = readSettled(rules.layoutOf, view.slots, (slots) =>
+    splicedIn(
+      slots,
+      view,
+      range,
+      text && ((from) => readInserted(text, { slots, slotChar: view.slotChar }, from)),
+    ),
+  );
+  return text && spliced?.inserted === "" ? undefined : spliced;
 }
 
-export function typedKey(view: MaskView, selection: Selection, text: string): MaskEdit {
-  const start = Math.min(selection.start, view.masked.length);
-  const slot = firstToken(view.slots, start);
-  if (!takesAt(view.slots, slot, text.charAt(0))) return undefined;
-  return spliced(view, { start: slot, end: Math.max(selection.end, start) }, text);
+function movedTo(
+  entry: MaskEntry,
+  history: Pick<MaskField, "undo" | "redo">,
+  focused: boolean,
+  rules: MaskRules,
+): MaskStep {
+  const view = viewOfField({ ...emptyField, raw: entry.raw }, rules);
+  return {
+    field: { raw: view.raw, focused, undo: history.undo, redo: history.redo },
+    caret: Math.min(entry.caret, caretLimit(view)),
+  };
 }
 
-function erasedSelection(view: MaskView, selection: Selection): MaskChange {
-  return { ...spliced(view, selection), caret: selection.start };
-}
-
-export function erasedBackward(view: MaskView, selection: Selection): MaskEdit {
-  if (selection.start !== selection.end) return erasedSelection(view, selection);
-  const slot = lastToken(view.slots, selection.start - 1);
-  return slot === -1 ? undefined : erasedSelection(view, { start: slot, end: slot + 1 });
-}
-
-export function erasedToStart(view: MaskView, selection: Selection): MaskEdit {
-  if (selection.start !== selection.end) return erasedSelection(view, selection);
-  return erasedSelection(view, { start: 0, end: selection.start });
-}
-
-export function erasedForward(view: MaskView, selection: Selection): MaskEdit {
-  if (selection.start !== selection.end) return erasedSelection(view, selection);
-  const slot = firstToken(view.slots, selection.start);
-  if (slot >= view.masked.length) return undefined;
-  return { ...spliced(view, { start: slot, end: slot + 1 }), caret: selection.start };
+/** The field after an edit of what `view` shows, or `undefined` when the edit has nothing to do. */
+export function editedField(
+  field: MaskField,
+  edit: MaskEdit,
+  caret: number,
+  rules: MaskRules,
+  view: MaskView = viewOfField(field, rules),
+): MaskStep | undefined {
+  const next = splicedBy(view, edit, rules);
+  if (next === undefined) return undefined;
+  const entry = { raw: viewOfField(field, rules).raw, caret };
+  const undo = field.undo.concat(entry).slice(-historyLimit);
+  const step = movedTo(next, { undo, redo: [] }, field.focused, rules);
+  return step.field.raw === entry.raw ? { field, caret: step.caret } : step;
 }
 
 function commonStart(left: string, right: string): number {
@@ -166,7 +201,7 @@ export function textBefore(
 ): string {
   const byFillIn = inputType === "" || inputType === "insertReplacementText";
   const fillsIn = byFillIn && caret === after.length && !after.startsWith(view.display);
-  return fillsIn ? view.masked : view.display;
+  return fillsIn ? textOf(view.cells, view.slotChar) : view.display;
 }
 
 export function changeBetween(before: string, after: string, caret: number): TextChange {
@@ -182,66 +217,19 @@ export function changeBetween(before: string, after: string, caret: number): Tex
   };
 }
 
-export function changedText(
-  view: MaskView,
-  change: TextChange,
-  inputType: string,
-  rules: Pick<MaskRules, "layoutOf">,
-): MaskChange {
-  if (change.inserted !== "") return insertedText(view, change, change.inserted, rules);
-  if (tokensBefore(view.slots, change.start) !== tokensBefore(view.slots, change.end)) {
-    return spliced(view, change);
+/** The edit that a browser made without a key, by what it changed in the text. */
+export function editOfChange(change: TextChange, inputType: string): MaskEdit {
+  if (change.inserted !== "") {
+    return { start: change.start, end: change.end, asks: { insert: change.inserted } };
   }
-  const kept = erasedSelection(view, { start: change.start, end: change.start });
-  if (inputType === "deleteContentBackward") {
-    return erasedBackward(view, { start: change.end, end: change.end }) ?? kept;
+  const erasesOne = change.end - change.start === 1;
+  if (erasesOne && inputType === "deleteContentBackward") {
+    return { start: change.end, end: change.end, asks: "backward" };
   }
-  if (inputType === "deleteContentForward") {
-    return erasedForward(view, { start: change.start, end: change.start }) ?? kept;
+  if (erasesOne && inputType === "deleteContentForward") {
+    return { start: change.start, end: change.start, asks: "forward" };
   }
-  return kept;
-}
-
-type History = Pick<MaskField, "undo" | "redo">;
-
-function movedTo(entry: MaskEntry, history: History, focused: boolean, rules: MaskRules): MaskStep {
-  const view = viewOfField({ ...emptyField, raw: entry.raw }, rules);
-  return {
-    field: {
-      raw: view.raw,
-      focused,
-      editedSinceFocus: true,
-      undo: history.undo,
-      redo: history.redo,
-    },
-    caret: Math.min(entry.caret, caretLimit(view)),
-  };
-}
-
-function entryAfter(change: MaskChange, now: MaskView, rules: MaskRules): MaskEntry {
-  const text = change.before + change.after;
-  const fitting = (slots: MaskSlots) => rawFitting(text, slots);
-  const raw = fitting(settledLayout(rules.layoutOf, fitting, now.slots).slots);
-  const { slots } = rules.layoutOf(raw);
-  const sameText = maskedOf(text, slots) === maskedOf(text, now.slots);
-  return {
-    raw,
-    caret: (sameText ? change.caret : undefined) ?? maskedOf(change.before, slots).length,
-  };
-}
-
-export function editedField(
-  field: MaskField,
-  edit: MaskChange,
-  caret: number,
-  rules: MaskRules,
-): MaskStep {
-  const now = viewOfField(field, rules);
-  const entry = { raw: now.raw, caret };
-  const undo = field.undo.concat(entry).slice(-historyLimit);
-  const next = entryAfter(edit, now, rules);
-  const step = movedTo(next, { undo, redo: [] }, field.focused, rules);
-  return step.field.raw === entry.raw ? { field, caret: step.caret } : step;
+  return { start: change.start, end: change.end, asks: "backward" };
 }
 
 export function undoneField(
@@ -276,7 +264,6 @@ export function blurredField(field: MaskField, rules: MaskRules): MaskField {
   return {
     raw: rules.autoClear && !viewOfField(field, rules).complete ? "" : field.raw,
     focused: false,
-    editedSinceFocus: false,
     undo: field.undo,
     redo: field.redo,
   };
@@ -285,8 +272,8 @@ export function blurredField(field: MaskField, rules: MaskRules): MaskField {
 export function arrowTarget(view: MaskView, caret: number, forward: boolean): number | undefined {
   if (forward) {
     const next = caret + 1;
-    if (view.slots[next]?.kind !== "literal") return undefined;
-    return Math.min(firstToken(view.slots, next), view.display.length);
+    const target = Math.min(firstToken(view.slots, next), view.display.length);
+    return target > next ? target : undefined;
   }
   const slot = lastToken(view.slots, caret - 1);
   return slot === -1 || slot === caret - 1 ? undefined : slot + 1;

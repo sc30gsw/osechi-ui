@@ -48,11 +48,20 @@ async function opensWithFocusInside(rendered: Rendered) {
   dropdownOf(rendered).querySelector("button")?.focus();
 }
 
-async function fadesIn150ms(rendered: Rendered) {
+async function growsIn150ms(rendered: Rendered) {
   await shows(rendered);
   const style = getComputedStyle(dropdownOf(rendered));
-  expect(style.transitionProperty).toBe("opacity");
+  expect(style.transitionProperty).toBe("opacity, transform");
   expect(style.transitionDuration).toBe("0.15s");
+}
+
+function movesFrom(element: HTMLElement): unknown {
+  const move = element
+    .getAnimations()
+    .find((each) => each instanceof CSSTransition && each.transitionProperty === "transform");
+  return move?.effect instanceof KeyframeEffect
+    ? move.effect.getKeyframes()[0]?.transform
+    : undefined;
 }
 
 const states: readonly PopoverEntry[] = [
@@ -571,10 +580,46 @@ const ends = {
 const transitions: readonly PopoverEntry[] = [
   held({
     id: "Popover.transition.default",
-    says: "with transitionProps unset the dropdown fades in 150ms",
+    says: "with transitionProps unset the dropdown grows in 150ms",
     about: "prop transitionProps",
     fixture: opened({ transitionProps: undefined }),
-    assert: fadesIn150ms,
+    assert: growsIn150ms,
+  }),
+  held({
+    id: "Popover.transition.from-the-target",
+    says: "with no transition given the dropdown grows from 90% of its size, 4 pixels nearer its target, out of the middle of the target's side, and is given 95% to leave to",
+    about: "prop transitionProps",
+    fixture: popover({ transitionProps: { duration: 60_000 } }),
+    assert: async (rendered) => {
+      rendered.root.click();
+      await soon(() => {
+        const dropdown = dropdownOf(rendered);
+        expect(movesFrom(dropdown)).toBe("translateY(-4px) scale(0.9)");
+        const [x, y] = getComputedStyle(dropdown).transformOrigin.split(" ").map(Number.parseFloat);
+        const { offsetLeft } = dropdown;
+        const target = rendered.root.getBoundingClientRect();
+        expect(offsetLeft + (x ?? 0), "across").toBeCloseTo(target.x + target.width / 2, -0.5);
+        expect(y, "above the dropdown").toBeLessThanOrEqual(0);
+      });
+      rendered.root.click();
+      await soon(() =>
+        expect(
+          getComputedStyle(dropdownOf(rendered)).getPropertyValue("--layer-out-transform"),
+        ).toBe("scale(0.95)"),
+      );
+    },
+  }),
+  held({
+    id: "Popover.transition.rests-untransformed",
+    says: "once it is in, the dropdown has no transform, so a fixed element inside it stands where the page puts it",
+    about: "prop transitionProps",
+    fixture: opened(),
+    assert: async (rendered) => {
+      await shows(rendered);
+      await soon(() =>
+        expect(getComputedStyle(dropdownOf(rendered)).transform, "at rest").toBe("none"),
+      );
+    },
   }),
   held({
     id: "Popover.transition.given",
@@ -617,10 +662,10 @@ const transitions: readonly PopoverEntry[] = [
   }),
   held({
     id: "Popover.transition.callback-only",
-    says: "transitionProps with a callback alone keeps the fade and its 150ms",
+    says: "transitionProps with a callback alone keeps the default transition and its 150ms",
     about: "prop onExitTransitionEnd",
     fixture: opened({ transitionProps: { onExited: says("exited") } }),
-    assert: fadesIn150ms,
+    assert: growsIn150ms,
   }),
 ];
 

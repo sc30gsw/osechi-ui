@@ -3,7 +3,7 @@ import { createIntersection } from "@osechi/primitives";
 import { createSignal } from "solid-js";
 import { Readout } from "#/src/Readout.tsx";
 
-const quarters = [0, 0.25, 0.5, 0.75, 1];
+const everyFivePercent = Array.from({ length: 21 }, (_, step) => step / 20);
 
 export function IntersectionExample() {
   const [early, setEarly] = createSignal(false);
@@ -11,7 +11,7 @@ export function IntersectionExample() {
   const { ref, entry } = createIntersection(() => ({
     root: list(),
     rootMargin: early() ? "0px 0px 100px 0px" : "0px",
-    threshold: quarters,
+    threshold: everyFivePercent,
   }));
 
   return (

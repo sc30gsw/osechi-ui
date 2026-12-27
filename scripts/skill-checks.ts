@@ -383,9 +383,17 @@ function failsAs(test: ObservedTest, failure: Failure): boolean {
   return failure.test === undefined || test.name.includes(failure.test);
 }
 
+const ranOutOfTime =
+  /^(?:\w*Error: )?(?:Test|Hook) timed out in \d|^TEST_TIMEOUT: |^ACTION_FAILED: operation timed out/;
+
+function onlyRanOutOfTime({ messages }: ObservedTest): boolean {
+  return messages.length > 0 && messages.every((message) => ranOutOfTime.test(message));
+}
+
 function matchesFailure(test: ObservedTest, failure: Failure): boolean {
   if (!failsAs(test, failure)) return false;
   if (test.threw !== undefined) return false;
+  if (failure.saying === undefined && onlyRanOutOfTime(test)) return false;
   if (
     failure.saying !== undefined &&
     !test.messages.some((message) => message.includes(failure.saying ?? ""))
@@ -439,13 +447,21 @@ function judgeFailureExpect(expectation: FailExpect, observed: Observed, exit: n
     if (!observed.tests.some((test) => matchesFailure(test, failure))) {
       problems.push(
         withSection(
-          `No failed test matched expected failure: ${formatFailureDetail(failure)}.`,
-          "Production threw where no assertion judged it, so these failures do not count. Catch the error in the test and assert on it:",
-          observed.tests.flatMap((test) =>
-            test.threw !== undefined && failsAs(test, failure)
-              ? [`${testNameOf(test)}: ${test.threw}`]
-              : [],
+          withSection(
+            `No failed test matched expected failure: ${formatFailureDetail(failure)}.`,
+            "Production threw where no assertion judged it, so these failures do not count. Catch the error in the test and assert on it:",
+            observed.tests.flatMap((test) =>
+              test.threw !== undefined && failsAs(test, failure)
+                ? [`${testNameOf(test)}: ${test.threw}`]
+                : [],
+            ),
           ),
+          "These tests only ran out of time, which a busy machine does too, so they do not count. Where the break itself makes the test wait for ever, name the timeout in `saying`:",
+          failure.saying === undefined
+            ? observed.tests
+                .filter((test) => failsAs(test, failure) && onlyRanOutOfTime(test))
+                .map(testNameOf)
+            : [],
         ),
       );
     }

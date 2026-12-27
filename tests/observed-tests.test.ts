@@ -126,6 +126,65 @@ test(
   },
 );
 
+const slowTests = `import { expect, test } from "vite-plus/test";
+
+test("waits for ever", () => new Promise(() => {}), 50);
+
+test("is judged", () => expect(1).toBe(2));
+`;
+
+test(
+  "a test that only ran out of time never counts as a break's failure, unless the break names the timeout, and the verdict names the test",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const files = { "package.json": fixturePackage, "tests/a.test.ts": slowTests };
+    await inTemporaryTree(files, async (directory) => {
+      symlinkSync(join(repositoryRoot, "node_modules"), join(directory, "node_modules"));
+      const inVitest = await defaultExecute(
+        { tool: "vitest", files: ["tests/a.test.ts"] },
+        directory,
+        withoutTestRunnerVariables(),
+      );
+      const waits = { file: "tests/a.test.ts", test: "waits for ever" };
+
+      expect(verdictOf({ fail: [waits] }, inVitest)).toEqual([
+        [
+          'No failed test matched expected failure: tests/a.test.ts test "waits for ever".',
+          "These tests only ran out of time, which a busy machine does too, so they do not count. Where the break itself makes the test wait for ever, name the timeout in `saying`:",
+          "  tests/a.test.ts > waits for ever",
+        ].join("\n"),
+      ]);
+      expect(verdictOf({ fail: [{ ...waits, saying: "timed out in 50ms" }] }, inVitest)).toEqual(
+        [],
+      );
+      expect(verdictOf({ fail: [{ ...waits, test: "is judged" }] }, inVitest)).toEqual([]);
+    });
+  },
+);
+
+test.for([
+  ["ACTION_FAILED: operation timed out in browser.goto http://127.0.0.1:1/", 1],
+  ["TEST_TIMEOUT: test timed out after 60000 ms", 1],
+  ["ASSERTION_FAILED: expect.poll(...).toContain(...) timed out after 5000 ms", 0],
+  ["ACTION_FAILED: the button is covered by another element", 0],
+] as const)(
+  "an e2e test that fails with %j leaves %i problems",
+  { tags: ["rule:skill-checks-data-runner"] },
+  ([message, problems]) => {
+    const failed: ObservedTest = {
+      file: "tests/a.e2e.ts",
+      name: "opens",
+      state: "failed",
+      messages: [message],
+      ms: 1,
+    };
+    const observed = { end: { kind: "exited", code: 1 }, output: "", tests: [failed] } as const;
+    expect(verdictOf({ fail: [{ file: failed.file, test: failed.name }] }, observed)).toHaveLength(
+      problems,
+    );
+  },
+);
+
 test(
   "a break whose law begins in the title of a describe and ends in the title of a test runs that test and no other",
   { tags: ["rule:skill-break-runs-its-laws"] },

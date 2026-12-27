@@ -99,32 +99,34 @@ function modelledHold(start: string, passes: (milliseconds: number) => void) {
   };
 }
 
+const holdSteps = holdRepeat.initial.flatMap(({ id: start }) =>
+  reachedFrom(holdRepeat, start).flatMap((from) => {
+    const path = pathBetween(holdRepeat, start, from);
+    return (holdRepeat.out.get(from) ?? []).map((edge) => ({ start, path, edge }));
+  }),
+);
+
 test(
   "every step the hold repeat model takes calls what the model says, and waits only where it does",
   { tags: ["rule:restated-model-press-drag-tied"] },
   () => {
     const wrong: string[] = [];
     withHeldTimers(replaced, (passes, waiting) => {
-      for (const start of holdRepeat.initial) {
-        for (const from of reachedFrom(holdRepeat, start.id)) {
-          const path = pathBetween(holdRepeat, start.id, from);
-          for (const edge of holdRepeat.out.get(from) ?? []) {
-            const take = modelledHold(start.id, passes);
-            for (const step of path) take(step);
-            const got = { called: tlaText(take(edge)), waits: waiting() };
-            const { called, waiting: waits } = varsOf(holdRepeat, edge.to);
-            const expected = {
-              called: tlaText(called),
-              waits: stringIn(waits, inHoldRepeat) === "none" ? 0 : 1,
-            };
-            if (JSON.stringify(got) !== JSON.stringify(expected)) {
-              wrong.push(
-                `from ${keyOf(varsOf(holdRepeat, from))}, ${edge.label}: ${JSON.stringify(got)}`,
-              );
-            }
-            unmount();
-          }
+      for (const { start, path, edge } of holdSteps) {
+        const take = modelledHold(start, passes);
+        for (const step of path) take(step);
+        const got = { called: tlaText(take(edge)), waits: waiting() };
+        const { called, waiting: waits } = varsOf(holdRepeat, edge.to);
+        const expected = {
+          called: tlaText(called),
+          waits: stringIn(waits, inHoldRepeat) === "none" ? 0 : 1,
+        };
+        if (JSON.stringify(got) !== JSON.stringify(expected)) {
+          wrong.push(
+            `from ${keyOf(varsOf(holdRepeat, edge.from))}, ${edge.label}: ${JSON.stringify(got)}`,
+          );
         }
+        unmount();
       }
     });
     expect(holdRepeat.initial.length).toBe(2);

@@ -239,6 +239,30 @@ const styles = stylex.create({
   },
 });
 
+const rings = stylex.create({
+  always: {
+    outlineWidth: {
+      default: "0px",
+      ":focus": focusRing.width,
+      "[data-with-error-styles]:user-invalid": {
+        default: inlineControlLengths.border,
+        ":focus": focusRing.width,
+      },
+      "[data-with-error-styles][data-error]": {
+        default: inlineControlLengths.border,
+        ":focus": focusRing.width,
+      },
+    },
+  },
+  never: {
+    outlineWidth: {
+      default: "0px",
+      "[data-with-error-styles]:user-invalid": inlineControlLengths.border,
+      "[data-with-error-styles][data-error]": inlineControlLengths.border,
+    },
+  },
+});
+
 export type RadioProps = ElementProps<
   "input",
   typeof styles,
@@ -299,6 +323,7 @@ export function Radio(rawProps: RadioProps) {
   const { ref, showAfterTheEvent } = createHeldChecked(held);
   const { root, part } = createParts(radioVariables, styles, props, {
     control: "radio",
+    ring: rings,
     owns: isTheType,
     fallback: {
       "aria-invalid": () => (field.isInvalid() ? ("true" as const) : undefined),

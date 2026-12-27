@@ -8,7 +8,7 @@ import { everyValueOf, type Observation } from "#/every-value.tsx";
 const meta = {
   component: NumberFormatter,
   argTypes: argTypesOf(NumberFormatter),
-  args: { value: 1234567.891, thousandSeparator: true },
+  args: { value: "1234567.891", thousandSeparator: true },
 } satisfies ComponentMeta<typeof NumberFormatter>;
 
 export default meta;

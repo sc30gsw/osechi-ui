@@ -1,7 +1,7 @@
 import { createComponent, renderToString } from "@solidjs/web";
 import type { Accessor } from "solid-js";
 import { expect, expectTypeOf, test } from "vite-plus/test";
-import { createDelayedHover, createHovered, createMatches } from "#/dist/index.js";
+import { createDelayedHover, createHovered, createMatches, createTimer } from "#/dist/index.js";
 import type { DelayedHoverHandlers } from "#/src/index.ts";
 
 const shownOnTheServer = (read: () => string) =>
@@ -20,6 +20,24 @@ test("the server renders createHovered at -1 and a createDelayedHover that nothi
       return String(createHovered()[0]());
     }),
   ).toBe("-1");
+});
+
+test("the server renders createTimer at startMs with autoStart, and its commands do nothing there", () => {
+  const calls: string[] = [];
+  expect(
+    shownOnTheServer(() => {
+      const timer = createTimer({
+        autoStart: true,
+        startMs: 90_000,
+        targetMs: 90_000,
+        onComplete: () => calls.push("onComplete"),
+      });
+      timer.start();
+      timer.restart();
+      return `${timer.value().totalMs} ${timer.running()} ${timer.paused()} ${timer.progress()}`;
+    }),
+  ).toBe("90000 false false 1");
+  expect(calls).toEqual([]);
 });
 
 test("createMatches is typed with undefined without a base, and where a breakpoint may hold it", () => {

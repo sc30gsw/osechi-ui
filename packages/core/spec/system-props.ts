@@ -314,7 +314,7 @@ function fixedOn(name: ComponentName, children: Children, withProps: Props): Chi
   }));
 }
 
-function onTheMember(name: ComponentName, { withProps, ...shown }: Fixture): Fixture {
+export function onTheMember(name: ComponentName, { withProps, ...shown }: Fixture): Fixture {
   if (withProps === undefined || shown.children === undefined) return shown;
   return { ...shown, children: fixedOn(name, shown.children, withProps) };
 }

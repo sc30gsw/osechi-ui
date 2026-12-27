@@ -73,6 +73,20 @@ test.for<readonly [name: string, view: () => JSX.Element]>([
   expect((await hoveredLook(mounted(view))).backgroundColor).toBe(olive);
 });
 
+test.for(["default", "dot"] as const)(
+  "a %s Badge that is a link takes the theme's hover colour of a neutral surface",
+  async (variant) => {
+    const link = mounted(() => (
+      <Badge component="a" href={address} variant={variant}>
+        New
+      </Badge>
+    ));
+    link.parentElement?.style.setProperty("--osechi-color-default-hover", olive);
+
+    expect((await hoveredLook(link)).backgroundColor).toBe(olive);
+  },
+);
+
 test.for<readonly [name: string, view: () => JSX.Element]>([
   ["Text that is a link", () => <Text component="a" href={address} />],
   ["BackgroundImage that is a link", () => <BackgroundImage component="a" href={address} src="" />],

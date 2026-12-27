@@ -50,7 +50,7 @@ const styles = stylex.create({
     "--badge-radius": "9999px",
     "--osechic-badge-hover": {
       default: variantColors.hover,
-      [neutral]: tokens["--osechi-color-gray-7"],
+      [neutral]: tokens["--osechi-color-default-hover"],
     },
     WebkitTapHighlightColor: "transparent",
     WebkitUserSelect: { default: null, [canPress]: "none" },

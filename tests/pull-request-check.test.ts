@@ -536,6 +536,80 @@ describe("the check of a pull request", () => {
   );
 
   test(
+    "a test that opens a built page, or reads the stories of an app, runs when anything that the build is made of changes",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const tests = "apps/playground/tests";
+      const [whole, started, ofOneSection, unbuilt] = [
+        `${tests}/whole.test.ts`,
+        `${tests}/started.test.ts`,
+        `${tests}/one-section.test.ts`,
+        `${tests}/unbuilt.test.ts`,
+      ];
+      const [playsBroken, readsTheIndex, buildsIt, readsNoStory] = [
+        `${storybook}/tests/broken.test.ts`,
+        `${storybook}/tests/index.test.ts`,
+        `${storybook}/tests/static.test.ts`,
+        `${storybook}/tests/judge.test.ts`,
+      ];
+      const spawned = "tests/spawned.test.ts";
+      const hover = "apps/playground/src/examples/Hover.tsx";
+      const [first, second] = ["First", "Second"].map(
+        (name) => `apps/playground/src/sections/${name}Section.tsx`,
+      );
+      commitOnBase("main", "origin", {
+        [whole]: `const url = inject("playgroundUrl");`,
+        [started]: `await startServer({ directory: join(import.meta.dirname, "..") });`,
+        [spawned]: `spawn(vp, ["dev"], { cwd: "apps/playground" });`,
+        [ofOneSection]: `const url = urlOfSections(\n  inject("playgroundUrl"),\n  "../src/sections/FirstSection.tsx",\n);`,
+        [unbuilt]: `import { shown } from "./support/shown";\nvoid shown;`,
+        [`${tests}/support/shown.ts`]: "export const shown = 1;",
+        [`${tests}/support/shown/part.ts`]: "",
+        [playsBroken]: "const stories = await storyIndex(brokenDirectory);",
+        [readsTheIndex]: "const stories = await indexedStoryFiles();",
+        [buildsIt]: `const staticBuildScript = "build-storybook";`,
+        [readsNoStory]: "",
+        [hover]: "export const Hover = 1;",
+        [first]: `import { Card } from "@scratch/core";\nvoid Card;`,
+        [second]: `import { Hover } from "#/src/examples/Hover.tsx";\nvoid Hover;`,
+        [`${storybook}/package.json`]: `{ "name": "storybook", "dependencies": { "@scratch/core": "workspace:*" } }`,
+        "e2e.storybook.config.ts": "",
+        [cardStory]: "",
+      });
+      git("merge", "--quiet", "--no-edit", "main");
+      const start = git("rev-parse", "HEAD");
+      const relatedTo = async (files: Record<string, string>) => {
+        git("reset", "--quiet", "--hard", start);
+        commit(files);
+        const { files: ran, execute } = running();
+        await related("main", execute);
+        return ran["related tests"]?.filter((file) => file.startsWith("apps/") || file === spawned);
+      };
+      const everyPage = [ofOneSection, started, whole, spawned];
+      expect(await relatedTo({ [hover]: "export const Hover = 2;" })).toEqual(everyPage);
+      expect(await relatedTo({ [first]: "" })).toEqual(everyPage);
+      expect(await relatedTo({ [second]: "" })).toEqual([started, whole, spawned]);
+      expect(await relatedTo({ [`${tests}/support/shown.ts`]: "export const shown = 2;" })).toEqual(
+        [unbuilt],
+      );
+      expect(await relatedTo({ "packages/sample/src/Card.ts": "export const Card = 2;" })).toEqual([
+        ofOneSection,
+        started,
+        whole,
+        playsBroken,
+        readsTheIndex,
+        buildsIt,
+        spawned,
+      ]);
+      expect(await relatedTo({ [cardStory]: "export default {};" })).toEqual([
+        playsBroken,
+        readsTheIndex,
+        buildsIt,
+      ]);
+    },
+  );
+
+  test(
     "a base that adds an export after the checks ran keeps the record good",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
@@ -936,6 +1010,11 @@ describe("the check of a pull request", () => {
         playedStories: [cardStory, otherStory],
       });
       expect(await storySpecOf({ ...card, [otherStory]: "" })).toEqual({
+        id: "story spec",
+        files: everyStory,
+      });
+      expect(await storySpecOf(gains)).toMatchObject({ files: [otherStory, storySpec] });
+      expect(await storySpecOf({ [otherStory]: "" })).toEqual({
         id: "story spec",
         files: everyStory,
       });

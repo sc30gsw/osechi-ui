@@ -27,7 +27,7 @@ export type Facts = {
   readonly declaresSharedProps: ReadonlySet<string>;
   readonly vitest: ReadonlyMap<string, ReadonlySet<string>>;
   readonly e2e: readonly string[];
-  readonly e2eReached: readonly string[];
+  readonly reachedByBuild: readonly string[];
   readonly parts: ReadonlyMap<string, ReadonlySet<string>>;
 };
 
@@ -84,8 +84,9 @@ export function sharedIn({ changed, readByEveryTest, parts }: Facts): Shared[] {
   });
 }
 
-function readsAChangeOf({ changed, readByEveryTest, vitest }: Facts) {
+function readsAChangeOf({ changed, reachedByBuild, readByEveryTest, vitest }: Facts) {
   return (file: string) =>
+    reachedByBuild.includes(file) ||
     changed.some((path) => readByEveryTest.includes(path) || vitest.get(file)?.has(path));
 }
 
@@ -103,8 +104,8 @@ function playsEveryStory(facts: Facts): boolean {
   return (
     reachesEveryStory(facts) ||
     changed.some((file) => declaresSharedProps.has(file)) ||
-    readBySpec.some((file) => !librarySource.test(file)) ||
-    (readBySpec.length > 0 && storiesLosingLines.length > 0)
+    storiesLosingLines.length > 0 ||
+    readBySpec.some((file) => !librarySource.test(file))
   );
 }
 
@@ -115,7 +116,7 @@ function storySpecOf(facts: Facts): Check {
   const id = "story spec";
   if (!vitest.has(storySpec)) return { id, files: [] };
   if (playsEveryStory(facts)) return { id, files: [...stories, storySpec] };
-  if (!readsAChange(storySpec)) return { id, files: [] };
+  if (!readsAChange(storySpec) && !changed.some(isStory)) return { id, files: [] };
   const played = stories.filter((file) => changed.includes(file) || readsAChange(file));
   return {
     id,
@@ -136,7 +137,7 @@ export function filesReached(facts: Facts): ReadonlySet<string> {
   return new Set([
     ...reached,
     ...(reached.some(isStory) ? [storySpec] : []),
-    ...facts.e2eReached,
+    ...facts.reachedByBuild,
     ...checksFor(facts).flatMap(({ id, files }) => (id === "story spec" ? [] : files)),
   ]);
 }

@@ -231,6 +231,30 @@ const entries: readonly Entry[] = [
     status: "holds",
   },
   {
+    id: "TimeInput.limits.valid",
+    says: "a time that the component leaves as it is keeps the form valid, with a limit written without seconds and with a time that starts with them",
+    about: "prop maxTime",
+    fixture: field({ withSeconds: true, maxTime: "17:00" }),
+    assert: ({ root }) => {
+      expect(leftWith(root, "17:00:30"), "within the last minute").toBe("17:00:30");
+      expect(inputIn(root).validity.valid, "within the last minute").toBe(true);
+      const input = inputIn(root);
+      input.value = "17:01:00";
+      expect(input.validity.rangeOverflow, "the minute after").toBe(true);
+    },
+    status: "holds",
+  },
+  {
+    id: "TimeInput.limits.valid-started",
+    says: "a time that starts with seconds stays valid with a minTime and without withSeconds",
+    about: "prop minTime",
+    fixture: field({ minTime: "10:00", defaultValue: "12:30:15" }),
+    assert: ({ root }) => {
+      expect(inputIn(root).validity.valid).toBe(true);
+    },
+    status: "holds",
+  },
+  {
     id: "TimeInput.empty.typed",
     says: "data-empty marks the input while it holds no time",
     about: "shared attributes",

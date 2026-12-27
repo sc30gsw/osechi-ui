@@ -274,6 +274,7 @@ export const daySpec: FunctionSpec<typeof reference> = {
         for (const [content, shown] of [
           [0, "0"],
           ["", ""],
+          [false, ""],
         ] as const) {
           update({ renderDay: () => content });
           expect(root.textContent, `rendered ${JSON.stringify(content)}`).toBe(shown);

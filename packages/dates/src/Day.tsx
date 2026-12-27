@@ -149,7 +149,7 @@ export type DayProps = ElementProps<
     inRange?: boolean;
     firstInRange?: boolean;
     lastInRange?: boolean;
-    /** Replaces the day's number, which stays where this gives `null` or `undefined`. It is given the day as `YYYY-MM-DD`. */
+    /** Replaces the day's number, which stays where this gives `null` or `undefined`. `false` leaves the day empty. It is given the day as `YYYY-MM-DD`. */
     renderDay?: (date: DateStringValue) => JSX.Element;
     /** Paints today, which the browser's clock and time zone decide after hydration and again at each midnight. */
     highlightToday?: boolean;

@@ -15,7 +15,7 @@ import {
 import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { createSignal, untrack } from "solid-js";
+import { createEmptyMark } from "#/src/internal-empty-mark.ts";
 import { nativeTimeLimits, passedTimeLimit } from "#/src/internal-time-limits.ts";
 
 const segment = {
@@ -84,9 +84,8 @@ export function TimeInput(rawProps: TimeInputProps): JSX.Element {
     keep: ["withSeconds", "minTime", "maxTime", "type", "children"],
     wraps: Object.keys(InputBase.classes),
   });
-  const [isLeftEmpty, setLeftEmpty] = createSignal(untrack(() => !props.defaultValue));
-  const isEmpty = () => (props.value === undefined ? isLeftEmpty() : !props.value);
-  const nativeLimits = () => nativeTimeLimits(props);
+  const { startsEmpty, watch } = createEmptyMark(props);
+  const nativeLimits = () => nativeTimeLimits(props, props.value ?? props.defaultValue);
   const keepToTheLimits = (input: HTMLInputElement) => {
     const limit = passedTimeLimit(input.value, props);
     if (limit === undefined) return;
@@ -96,20 +95,18 @@ export function TimeInput(rawProps: TimeInputProps): JSX.Element {
   };
   return (
     <InputBase
+      data-empty={startsEmpty ? "" : undefined}
       {...root}
       type="time"
       defaultValue={props.value ?? props.defaultValue}
       step={props.step ?? (props.withSeconds ? 1 : 60)}
       min={props.min ?? nativeLimits().min}
       max={props.max ?? nativeLimits().max}
-      data-empty={isEmpty() ? "" : undefined}
-      renderRoot={(control) => <input {...control} />}
+      renderRoot={(control) => (
+        <input {...control} ref={[control.ref as JSX.Ref<HTMLInputElement>, watch]} />
+      )}
       size={props.size}
       variant={props.variant}
-      onInput={(event) => {
-        setLeftEmpty(!event.currentTarget.value);
-        callHandler(props.onInput, event);
-      }}
       onBlur={(event) => {
         callHandler(props.onBlur, event);
         keepToTheLimits(event.currentTarget);

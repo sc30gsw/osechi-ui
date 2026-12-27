@@ -38,6 +38,7 @@ const touch = "@media (pointer: coarse)";
 const hover = ':hover:not(:active, [data-active], [aria-current="page"])';
 const rail = '[data-variant="rail"]';
 const mouse = "@media (hover: hover)";
+const forcedColors = "@media (forced-colors: active)";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const rightToLeft = `:where(${writingDirection.rightToLeft})`;
 
@@ -46,16 +47,9 @@ const rowHeight = "calc(var(--nl-padding-y) * 2 + var(--nl-fz) * 12 / 7)";
 const guidelineWidth = "0.0625rem";
 const railWidth = "0.125rem";
 
-const paintedInForcedColors = {
-  outlineColor: "transparent",
-  outlineOffset: "-1px",
-  outlineStyle: "solid",
-  outlineWidth: 1,
-} as const;
-
 const styles = stylex.create({
   root: {
-    "--nl-bg": variantColors.background,
+    "--nl-bg": { default: variantColors.background, [forcedColors]: "Highlight" },
     "--nl-chevron-size": {
       default: "0.875rem",
       '[data-size="xs"]': "0.75rem",
@@ -63,7 +57,11 @@ const styles = stylex.create({
       '[data-size="lg"]': "1.125rem",
       '[data-size="xl"]': "1.25rem",
     },
-    "--nl-color": variantColors.color,
+    "--nl-color": { default: variantColors.color, [forcedColors]: "HighlightText" },
+    "--nl-content-color-adjust": {
+      default: "auto",
+      [active]: "none",
+    },
     "--nl-description-fz": {
       default: tokens["--osechi-font-size-xs"],
       '[data-size="xs"]': "0.6875rem",
@@ -78,7 +76,7 @@ const styles = stylex.create({
       '[data-size="lg"]': tokens["--osechi-font-size-lg"],
       '[data-size="xl"]': tokens["--osechi-font-size-xl"],
     },
-    "--nl-hover": variantColors.hover,
+    "--nl-hover": { default: variantColors.hover, [forcedColors]: "Highlight" },
     "--nl-padding-x": {
       default: "0.5rem",
       '[data-size="xs"]': "0.375rem",
@@ -97,8 +95,14 @@ const styles = stylex.create({
       default: "currentColor",
       [`${rail}${active}`]: "var(--nl-rail-icon-color)",
     },
-    "--nl-rail-color": "var(--osechic-shade-filled)",
-    "--nl-rail-icon-color": "var(--osechic-shade-9)",
+    "--nl-rail-color": {
+      default: "var(--osechic-shade-filled)",
+      [forcedColors]: "HighlightText",
+    },
+    "--nl-rail-icon-color": {
+      default: "var(--osechic-shade-9)",
+      [forcedColors]: "HighlightText",
+    },
     "--nl-section-gap": {
       default: "0.75rem",
       '[data-size="xs"]': "0.625rem",
@@ -161,7 +165,6 @@ const styles = stylex.create({
     "::before": {
       backgroundColor: "var(--nl-rail-color)",
       content: { default: null, [`${rail}${active}`]: '""' },
-      ...paintedInForcedColors,
       insetBlock: 0,
       insetInlineStart: 0,
       pointerEvents: "none",
@@ -177,6 +180,7 @@ const styles = stylex.create({
     },
     display: "flex",
     flexShrink: 0,
+    forcedColorAdjust: "var(--nl-content-color-adjust)",
     justifyContent: "center",
     transform: {
       default: null,
@@ -192,6 +196,7 @@ const styles = stylex.create({
   body: {
     flexBasis: "0%",
     flexGrow: 1,
+    forcedColorAdjust: "var(--nl-content-color-adjust)",
     overflow: "hidden",
     overflowWrap: "break-word",
     textOverflow: "ellipsis",
@@ -224,9 +229,11 @@ const styles = stylex.create({
     paddingInlineStart: "var(--nl-offset)",
     position: "relative",
     "::before": {
-      backgroundColor: tokens["--osechi-color-separator"],
+      backgroundColor: {
+        default: tokens["--osechi-color-separator"],
+        [forcedColors]: "CanvasText",
+      },
       content: { default: null, "[data-with-guideline]": '""' },
-      ...paintedInForcedColors,
       insetBlock: 0,
       insetInlineStart: "var(--nl-guideline-offset)",
       pointerEvents: "none",

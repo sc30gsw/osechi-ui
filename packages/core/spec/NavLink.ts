@@ -83,6 +83,15 @@ const withChild = (props: Props = {}) =>
 const everyPart = (props: Props = {}) =>
   nested({ leftSection: "L", description: "Monthly", ...props });
 
+const systemColor = (name: string) => {
+  const probe = document.createElement("i");
+  probe.style.color = name;
+  document.body.append(probe);
+  const { color } = getComputedStyle(probe);
+  probe.remove();
+  return color;
+};
+
 const link = { part: "root" } as const;
 const right = '[data-position="right"]';
 const left = '[data-position="left"]';
@@ -949,24 +958,48 @@ const lookEntries: NavLinkEntry[] = [
     },
     status: "holds",
   },
+  ...(["light", "filled", "subtle", "rail"] as const).map((variant): NavLinkEntry => ({
+    id: `NavLink.forced-colors.${variant}`,
+    says: `with forced colours an active ${variant} link and its left section are painted as the system paints a chosen item, with no box of the engine's own behind the text, by active and by aria-current, and one that is not active is not`,
+    about: "prop active",
+    fixture: leaf({ variant, active: true, color: "red", leftSection: "L", ...still }),
+    media: { forcedColors: true },
+    assert: ({ root, at, update }) => {
+      const section = root.querySelector(left);
+      if (section === null) throw new Error("the link has no left section.");
+      const label = at({ part: "label" });
+      const painted = () => [
+        computed(root, "background-color"),
+        computed(root, "color"),
+        computed(section, "color"),
+        computed(label, "color"),
+        ...[root, section, label].map((element) => computed(element, "forced-color-adjust")),
+      ];
+      const text = systemColor("HighlightText");
+      const chosen = [systemColor("Highlight"), text, text, text, "auto", "none", "none"];
+      expect(painted(), "active").toEqual(chosen);
+      update({ active: false });
+      expect(painted()[0], "not active").not.toBe(chosen[0]);
+      update({ "aria-current": "page" });
+      expect(painted(), 'aria-current="page"').toEqual(chosen);
+    },
+    status: "holds",
+  })),
   {
-    id: "NavLink.rail.forced-colors",
-    says: "the bar and the guideline have a transparent outline, which forced colours paint where they drop the background, and a link that is not active or open links without a guideline draw neither",
+    id: "NavLink.forced-colors.lines",
+    says: "with forced colours the bar of rail takes the system's colour for chosen text and the guideline the one for text, and neither has an outline",
     about: "every part",
     fixture: nested({ variant: "rail", active: true, withGuideline: true, defaultOpened: true }),
-    assert: ({ root, at, update }) => {
-      const drawn = () =>
-        [root, at({ part: "children" })].map((element) => {
-          const { content, outlineColor, outlineStyle, outlineWidth } = getComputedStyle(
-            element,
-            "::before",
-          );
-          return content === "none" ? "nothing" : [outlineColor, outlineStyle, outlineWidth];
-        });
-      const outline = ["rgba(0, 0, 0, 0)", "solid", "1px"];
-      expect(drawn(), "the bar and the guideline").toEqual([outline, outline]);
-      update({ active: false, withGuideline: false });
-      expect(drawn(), "without them").toEqual(["nothing", "nothing"]);
+    media: { forcedColors: true },
+    assert: ({ root, at }) => {
+      const lines = [root, at({ part: "children" })].map((element) => {
+        const { backgroundColor, outlineStyle } = getComputedStyle(element, "::before");
+        return [backgroundColor, outlineStyle];
+      });
+      expect(lines, "the bar and the guideline").toEqual([
+        [systemColor("HighlightText"), "none"],
+        [systemColor("CanvasText"), "none"],
+      ]);
     },
     status: "holds",
   },

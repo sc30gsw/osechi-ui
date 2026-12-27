@@ -11,11 +11,12 @@ export const cropperPhotos = {
   night: house("#1c2d5a", "#f1f3f5"),
 } as const;
 
-export const cropperSectionId = "image-cropper";
+export const cropperSectionId = "photo-cropper";
 
 export const cropperNames = {
   photo: "Your photo",
   avatar: "Your avatar",
+  scan: "Your scan",
   crop: "The crop",
 } as const;
 

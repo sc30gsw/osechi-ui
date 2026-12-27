@@ -7,11 +7,11 @@ const differential = "tests/formal-image-cropper-differential.test.ts";
 const page = "packages/core/tests/image-cropper-model.browser.test.tsx";
 const gestureReplay = {
   file: differential,
-  test: "the cropper gesture model takes, from each state it reaches, the step that pressed, movedFar, motionOf, lifted and isTap give",
+  test: "the cropper gesture model takes, from each state it reaches, the step that pressed, movedFar, motionOf, holds, lifted and isTap give",
 };
 const placeReplay = {
   file: differential,
-  test: "the cropper place model takes, from each state it reaches, the step that zoomAsked, keptPlace and isSameImage give",
+  test: "the cropper place model takes, from each state it reaches, the step that zoomAsked, keptPlace, anchorOf, offsetAt, firstPlace and isSameImage give",
 };
 const gestureOnThePage = {
   file: page,
@@ -167,6 +167,14 @@ export default skillChecks({
       "  /\\ offset' = HeldAt(offset, zoom', image)\n",
       "  /\\ offset' = HeldAt(Room(Most), zoom', image)\n",
       "Action property zoomingInNeverMovesTheImage is violated",
+    ),
+    modelBreak(
+      place,
+      "the model zooms a pinch around the middle of the image",
+      "The model's rule on a pinch must fail when the place under the fingers moves.",
+      "  /\\ offset' = HeldAt(offset + zoom - zoom', zoom', image)\n",
+      "  /\\ offset' = HeldAt(offset + 0, zoom', image)\n",
+      "Action property pinchingInKeepsThePlaceUnderTheFingers is violated",
     ),
     modelBreak(
       place,

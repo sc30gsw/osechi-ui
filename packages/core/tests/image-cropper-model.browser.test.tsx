@@ -30,6 +30,7 @@ function square(colour: string): string {
 
 const pictures: Readonly<Record<string, string>> = { A: square("#f00"), B: square("#00f") };
 const narrow = 200;
+const leastPinch = 0.5;
 
 type Options = Library.ImageCropperControllerOptions;
 
@@ -82,7 +83,8 @@ async function placeIn(mode: string) {
       if (mode === "takes") setZoom(next);
     },
   });
-  const { controller, host, image, setSrc, src } = page;
+  const { controller, host, image, setSrc, src, viewport } = page;
+  viewport.setPointerCapture = vi.fn();
   await nextFrame();
   await nextFrame();
   let width = narrow;
@@ -100,9 +102,32 @@ async function placeIn(mode: string) {
     await arrives;
     await new Promise((resolve) => setTimeout(resolve));
   };
+  const pinch = (step: number) => {
+    const { left, top, width: wide, height } = viewport.getBoundingClientRect();
+    const zoom = controller.getZoom();
+    const middle = left + wide / 2 + controller.getCrop().x + zoom * unit();
+    const send = (name: string, pointerId: number, apart: number) =>
+      viewport.dispatchEvent(
+        new PointerEvent(name, {
+          bubbles: true,
+          pointerId,
+          pointerType: "touch",
+          button: 0,
+          clientX: middle + (pointerId === 2 ? -apart : apart),
+          clientY: top + height / 2,
+        }),
+      );
+    const apart = 60;
+    const then = (apart * (zoom + step || leastPinch)) / zoom;
+    for (const finger of [2, 3]) send("pointerdown", finger, apart);
+    for (const finger of [2, 3]) send("pointermove", finger, then);
+    for (const finger of [2, 3]) send("pointerup", finger, then);
+  };
   const steps: Readonly<Record<string, () => unknown>> = {
     zoomIn: () => controller.zoomBy(1),
     zoomOut: () => controller.zoomBy(-1),
+    pinchIn: () => pinch(1),
+    pinchOut: () => pinch(-1),
     panLeft: () => controller.setCrop({ x: controller.getCrop().x - unit(), y: 0 }),
     panRight: () => controller.setCrop({ x: controller.getCrop().x + unit(), y: 0 }),
     turn: () => controller.setRotation(controller.getRotation() === 0 ? 90 : 0),

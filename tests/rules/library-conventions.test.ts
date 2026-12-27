@@ -195,6 +195,11 @@ function inItsPlacement(returned: ts.Node): ts.Node {
   return only === undefined || others.length > 0 ? returned : inItsPlacement(only);
 }
 
+function isInAFunctionOfTheJsx(returned: ts.Node): boolean {
+  const drawing = returned.parent.parent;
+  return ts.isArrowFunction(drawing) && ts.isJsxExpression(drawing.parent);
+}
+
 function returnedRoots(fn: ts.FunctionDeclaration): JsxTag[] {
   return descendants(fn).flatMap((node): JsxTag[] => {
     if (!ts.isReturnStatement(node) || !node.expression) return [];
@@ -202,7 +207,8 @@ function returnedRoots(fn: ts.FunctionDeclaration): JsxTag[] {
     const placed = inItsPlacement(returned);
     if (ts.isJsxFragment(placed)) return rootAfterItsRules(placed);
     const tag = tagOf(placed);
-    return tag ? [tag] : [];
+    const isAnotherPart = isInAFunctionOfTheJsx(node) && tag !== undefined && !takesTheRoot(tag);
+    return tag && !isAnotherPart ? [tag] : [];
   });
 }
 

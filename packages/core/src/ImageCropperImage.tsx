@@ -35,14 +35,12 @@ export type ImageCropperImageProps = ElementProps<
   {
     /** In place of the `ImageCropper`'s. */
     src?: string;
-    /** Empty unless given. */
-    alt?: string;
     /** Takes none: an `img` holds no content. */
     children?: never;
   }
 >;
 
-const defaults = defaultsOf<ImageCropperImageProps>("ImageCropperImage")({ alt: "" });
+const defaults = defaultsOf<ImageCropperImageProps>("ImageCropperImage")({});
 
 const toThousandths = (value: number) => Math.round(value * 1000) / 1000;
 
@@ -80,6 +78,7 @@ export function ImageCropperImage(rawProps: ImageCropperImageProps) {
   });
   return (
     <img
+      alt=""
       crossorigin={context.crossOrigin()}
       draggable="false"
       {...root}

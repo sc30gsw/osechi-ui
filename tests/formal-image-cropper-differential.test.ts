@@ -18,16 +18,16 @@ const graphs = {
 };
 
 test(
-  "TLC passes CropperGesture and CropperPlace and reaches 66 and 627 states: a mouse and two fingers that press, move, let go and are cancelled, and a crop that is zoomed, moved, turned, resized, reset and given another image",
+  "TLC passes CropperGesture and CropperPlace and reaches 66 and 631 states: a mouse and two fingers that press, move, let go and are cancelled, and a crop that is zoomed, pinched, moved, turned, resized, reset and given another image",
   { tags: ["rule:restated-model-image-cropper-tied"] },
   async () => {
     expect((await graphs.gesture).states.size).toBe(66);
-    expect((await graphs.place).states.size).toBe(627);
+    expect((await graphs.place).states.size).toBe(631);
   },
 );
 
 test(
-  "the cropper gesture model takes, from each state it reaches, the step that pressed, movedFar, motionOf, lifted and isTap give",
+  "the cropper gesture model takes, from each state it reaches, the step that pressed, movedFar, motionOf, holds, lifted and isTap give",
   { tags: ["rule:restated-model-image-cropper-tied"] },
   async () => {
     expect(
@@ -37,7 +37,7 @@ test(
 );
 
 test(
-  "the cropper place model takes, from each state it reaches, the step that zoomAsked, keptPlace and isSameImage give",
+  "the cropper place model takes, from each state it reaches, the step that zoomAsked, keptPlace, anchorOf, offsetAt, firstPlace and isSameImage give",
   { tags: ["rule:restated-model-image-cropper-tied"] },
   async () => {
     expect(disagreementsOf(await graphs.place, imageCropperPlace, cropperPlaceSuccessors)).toEqual(

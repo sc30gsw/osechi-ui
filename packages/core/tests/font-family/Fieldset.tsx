@@ -15,7 +15,7 @@ const { Fieldset } = library;
 const reads = {
   Fieldset: [
     ["root", theApps, byTestId("Fieldset")],
-    ["legend", theToken, inside("Fieldset", "legend")],
+    ["legend", theToken, inside("Fieldset", "legend > span")],
   ],
 } satisfies {
   readonly [Name in keyof typeof Library as Name extends ComponentName ? Name : never]?: Read[];
@@ -32,7 +32,7 @@ export const fieldsetFontFamily: FontFamilySection = {
     {
       name: "Fieldset",
       markup: (props) => <Fieldset {...props} legend="Address" />,
-      parts: [["legend", "legend"]],
+      parts: [["legend", "legend > span"]],
     },
   ],
 };

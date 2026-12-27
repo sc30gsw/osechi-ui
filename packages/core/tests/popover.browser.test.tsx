@@ -576,7 +576,7 @@ test("a closing that cuts the enter transition short calls nothing for it, in a 
   const log = logged();
   const [opened, setOpened] = createSignal(false);
   const transitionProps = {
-    duration: 600,
+    duration: 600_000,
     exitDuration: 30,
     onEntered: log.say("entered"),
     onExited: log.say("exited"),

@@ -236,6 +236,7 @@ test(
   () => {
     const inner = {
       spacing: { md: "7px" },
+      shadows: { sm: "0 0 2px blue" },
       fontFamily: "monospace",
       defaultRadius: "5px",
       primaryColor: "teal",
@@ -250,9 +251,22 @@ test(
       const reset = shownAlone({ outer: outerTheme, inner, inherit: () => false, scheme });
       expect(reset, scheme).toEqual(shownAlone({ inner, scheme }));
       expect(reset.tokens["--osechi-spacing-md"]).toBe("7px");
+      expect(reset.tokens["--osechi-shadow-sm"]).toBe("0 0 2px blue");
     }
   },
 );
+
+test("a theme's shadow reaches an element of its own colour scheme inside the provider", () => {
+  const { tokens, islandTokens } = shownAlone({
+    outer: { shadows: { sm: "0 0 1px red" } },
+    scheme: "light",
+  });
+
+  expect([tokens["--osechi-shadow-sm"], islandTokens["--osechi-shadow-sm"]]).toEqual([
+    "0 0 1px red",
+    "0 0 1px red",
+  ]);
+});
 
 test(
   "inherit follows its signal both ways and keeps the children, and undefined inherits as true does",
@@ -280,7 +294,7 @@ test(
 );
 
 test(
-  "inherit={false} takes back a library token that an outer cssVariablesResolver writes, except one that is no colour on a colour-scheme element, and leaves what the resolver adds",
+  "inherit={false} takes back a library token that an outer cssVariablesResolver writes, except one that is the same in both schemes on a colour-scheme element, and leaves what the resolver adds",
   { tags: ["rule:provider-inherit-starts-from-defaults"] },
   () => {
     const [spacing, text, added] = ["--osechi-spacing-md", "--osechi-color-text", "--added"];

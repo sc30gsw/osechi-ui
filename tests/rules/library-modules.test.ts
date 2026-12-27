@@ -22,7 +22,9 @@ import {
   isTypeOnlyImport,
   memberDeclarations,
   nameOf,
+  namesGivenAnew,
   moduleSpecifierOf,
+  openProgram,
   parse,
   parseAll,
   parseText,
@@ -31,6 +33,7 @@ import {
   symbolOf,
   ts,
   unwrapped,
+  virtualFile,
 } from "#/scripts/syntax.ts";
 import { layoutMembers } from "#/tests/support/primitive-rules/layout-reads.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -46,6 +49,7 @@ import {
   librarySources,
   libraryStyleModule,
   lineOf,
+  mayName,
   partsHelper,
   partsHelperFile,
   relativePath,
@@ -244,10 +248,10 @@ const styleSheetClass = "CSSStyleSheet";
 const adoptedStyleSheets = "adoptedStyleSheets";
 const elementNameAt: Record<string, number> = { createElement: 0, createElementNS: 1 };
 
-function domMembersOf(node: ts.Node): string[] {
-  return memberDeclarations(librarySources, node).flatMap((declaration) =>
+function domMembersOf(node: ts.Node, wanted: readonly string[]): string[] {
+  return memberDeclarations(librarySources, node, mayName(wanted)).flatMap((declaration) =>
     ts.isBindingElement(declaration)
-      ? domMembersOf(declaration)
+      ? domMembersOf(declaration, wanted)
       : isDomLibraryFile(fileOf(declaration))
         ? [nameOf(declaration)]
         : [],
@@ -258,7 +262,7 @@ function writesAStyle(node: ts.Node): boolean {
   if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
     return node.tagName.getText() === styleElement;
   }
-  if (domMembersOf(node).includes(adoptedStyleSheets)) return true;
+  if (domMembersOf(node, [adoptedStyleSheets]).includes(adoptedStyleSheets)) return true;
   if (
     constructedClass(librarySources, node).some(
       ({ name, file }) => name === styleSheetClass && isDomLibraryFile(file),
@@ -267,7 +271,7 @@ function writesAStyle(node: ts.Node): boolean {
     return true;
   }
   if (!ts.isCallExpression(node)) return false;
-  return domMembersOf(unwrapped(node.expression)).some((member) =>
+  return domMembersOf(unwrapped(node.expression), Object.keys(elementNameAt)).some((member) =>
     stringsIn(librarySources, node.arguments[elementNameAt[member] ?? -1]).some(
       (name) => name.toLowerCase() === styleElement,
     ),
@@ -297,6 +301,52 @@ test(
     ).toHaveLength(1);
   },
 );
+
+test.for([
+  ["a default export", ["export default getComputedStyle;"], "default"],
+  ["a renamed export", ["export { getComputedStyle as styleOf };"], "styleOf"],
+  ["an export named by a string", ['export { getComputedStyle as "styleOf" };'], "styleOf"],
+  ["a destructured global", ["export const { getComputedStyle: styleOf } = window;"], "styleOf"],
+  [
+    "a renamed import of another module",
+    [
+      "export const { getComputedStyle } = window;",
+      "import { getComputedStyle as styleOf } from FIRST;\nexport { styleOf };",
+    ],
+    "styleOf",
+  ],
+  [
+    "a default import of another module",
+    ["export default getComputedStyle;", "import styleOf from FIRST;\nexport { styleOf };"],
+    "styleOf",
+  ],
+] as const)("a member that %s gives another name is still read", ([, texts, name]) => {
+  const files: string[] = [];
+  const addFile = (text: string) => {
+    files.push(virtualFile(text, ".ts"));
+    return `"./${basename(files.at(-1) ?? "")}"`;
+  };
+  let last = "";
+  for (const text of texts) last = addFile(text.replace("FIRST", last));
+  addFile(
+    `import * as given from ${last};\nexport const read = (element: Element) => given.${name}(element);`,
+  );
+  const program = openProgram(files);
+  try {
+    const sources = files.flatMap((file) => program.sourceFile(file) ?? []);
+    const renamed = namesGivenAnew(program, sources);
+    const read = sources
+      .flatMap(descendants)
+      .filter(
+        (node) =>
+          ts.isPropertyAccessExpression(node) &&
+          memberDeclarations(program, node, (member) => renamed.has(member)).length > 0,
+      );
+    expect(read.map((node) => node.getText())).toEqual([`given.${name}`]);
+  } finally {
+    program.dispose();
+  }
+});
 
 const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
@@ -365,7 +415,7 @@ function layoutReadsIn(file: string): string[] {
   return descendants(typedSource(file))
     .filter(
       (node) =>
-        domMembersOf(node).some((member) => layoutMembers.includes(member)) ||
+        domMembersOf(node, layoutMembers).some((member) => layoutMembers.includes(member)) ||
         readsLayoutThroughTheSeam(node),
     )
     .map(

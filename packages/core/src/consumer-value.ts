@@ -1,4 +1,4 @@
-import { createUncontrolled } from "@osechi/primitives";
+import { createShownValue } from "#/src/shown-value.ts";
 
 type ConsumerValueOptions<T> = {
   value: () => T | undefined;
@@ -10,6 +10,6 @@ type ConsumerValueOptions<T> = {
 export function createConsumerValue<T>(
   options: ConsumerValueOptions<T>,
 ): [value: () => T, setValue: (value: T) => void] {
-  const [value, setValue] = createUncontrolled<T>(options);
+  const [value, setValue] = createShownValue<T>(options);
   return [value, setValue];
 }

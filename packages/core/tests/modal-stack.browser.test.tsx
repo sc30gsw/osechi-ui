@@ -3,6 +3,7 @@ import { createMemo, createSignal, flush, Loading, merge, Show, type Signal } fr
 import { expect, test } from "vite-plus/test";
 import { page as browserPage, userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { atRest } from "#/tests/moments.ts";
 import { portalHost } from "#/tests/portal-host.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;
@@ -94,7 +95,7 @@ test("a Modal that is opened again keeps its place, and one that closes under th
   await opened(page, "a", "b", "c");
   page.stack.open("a");
   flush();
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await atRest();
   expect(drawn(page.host).map(({ parentElement }) => nameOf(parentElement))).toEqual(["c"]);
   page.stack.close("b");
   flush();
@@ -253,7 +254,7 @@ function modalsOnPage(view: (modal: OpenModal) => JSX.Element) {
     escape: async () => {
       closes.length = 0;
       await userEvent.keyboard("{Escape}");
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await atRest();
       return closes.toSorted();
     },
     [Symbol.dispose]() {
@@ -358,7 +359,7 @@ test("an Escape from a composition, or one that a handler stopped or prevented, 
   field.addEventListener("keydown", preventer);
   press({}, field);
   field.removeEventListener("keydown", preventer);
-  await new Promise((resolve) => setTimeout(resolve, 150));
+  await atRest();
   expect(page.stack.state).toEqual({ a: true, b: true, c: false });
   let heard = 0;
   document.body.addEventListener("keydown", () => (heard += 1), { once: true });
@@ -495,7 +496,7 @@ for (const change of ["opened", "closed"] as const) {
     if (change === "opened") page.stack.open("top");
     else page.stack.close("top");
     await expect.poll(() => openIn(page.host)).toEqual(["under"]);
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await atRest();
     await userEvent.keyboard("{Escape}");
     await expect.poll(() => page.asked.length).toBeGreaterThan(0);
     expect(page.asked).toEqual(["under"]);

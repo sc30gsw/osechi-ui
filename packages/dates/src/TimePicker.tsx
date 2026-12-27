@@ -51,8 +51,13 @@ const control = {
   appearance: "none",
   backgroundColor: {
     default: "transparent",
-    ":hover": tokens["--osechi-color-body"],
-    "[data-active]": { default: primaryColors["6"], ":hover": primaryColors["7"] },
+    ":hover": { default: null, "@media (hover: hover)": tokens["--osechi-color-body"] },
+    ":active": tokens["--osechi-color-body"],
+    "[data-active]": {
+      default: primaryColors["6"],
+      ":hover": { default: null, "@media (hover: hover)": primaryColors["7"] },
+      ":active": primaryColors["7"],
+    },
   },
   borderRadius: tokens["--osechi-radius-lg"],
   borderWidth: 0,

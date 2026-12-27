@@ -1,3 +1,4 @@
+import { mkdirSync, readFileSync, realpathSync, symlinkSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, expect, test } from "vite-plus/test";
@@ -27,6 +28,7 @@ import {
 } from "#/tests/support/image-captures.ts";
 import { fastCheckName, fastCheckRunners } from "#/scripts/lint/fast-check-runners.ts";
 import { definePropertyRunnerTests } from "#/tests/support/property-runner-cases.ts";
+import { filesReachingPackage } from "#/tests/support/files-reaching-a-package.ts";
 import { located } from "#/tests/support/primitive-rules/library.ts";
 import {
   repositoryRoot,
@@ -34,6 +36,7 @@ import {
   scriptFilesInDotDirectories,
   trackedFiles,
 } from "#/tests/support/workspace.ts";
+import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import config from "#/vite.config.ts";
 
 const lintRule = "osechi/no-fast-check-runner";
@@ -142,14 +145,19 @@ function usedWhole(program: Program, nodes: readonly ts.Node[]): ts.Node[] {
     .flatMap((holder) => whereItIsUsedWhole(program, holder) ?? []);
 }
 
-function waysRoundTheRunner(program: Program, file: string): string[] {
+function waysRoundTheRunner(
+  program: Program,
+  file: string,
+  reaching: ReadonlySet<string>,
+): string[] {
   const source = program.sourceFile(file);
   if (!source) throw new Error(`${file}: TypeScript opened no source for this file.`);
   const nodes = descendants(source);
   const found = (node: ts.Node, why: string) =>
     `${located(node)}: ${firstLine(node)}: ${why} Instead, ${useTheRunner}`;
+  const readers = reaching.has(source.fileName) ? nodes : [];
   return [
-    ...nodes
+    ...readers
       .filter((node) => namesARunner(program, node))
       .map((node) => found(node, `this names one of ${runners.name}'s runners.`)),
     ...nodes
@@ -161,7 +169,7 @@ function waysRoundTheRunner(program: Program, file: string): string[] {
           `this call is given ${runners.name}'s name, or loads a file of it, so what it gets cannot be followed.`,
         ),
       ),
-    ...usedWhole(program, nodes).map((node) =>
+    ...usedWhole(program, readers).map((node) =>
       found(
         node,
         `this uses what holds ${runners.name}'s runners as a whole, or by a name the type checker does not know, so a runner can be reached through it unseen.`,
@@ -170,13 +178,19 @@ function waysRoundTheRunner(program: Program, file: string): string[] {
   ];
 }
 
+const packageRoot = realpathSync(join(repositoryRoot, "node_modules", runners.name));
 const packageEntry = fileURLToPath(import.meta.resolve(runners.name));
 const reExportingModule = virtualFile(`export * from "${runners.name}";\n`, ".ts");
+const secondReExportingModule = virtualFile(
+  `export * from "./${basename(reExportingModule)}";\n`,
+  ".ts",
+);
 const refusedSpellings: Record<string, string> = {
   "an import under another name": `import { assert as run } from "${runners.name}";\nexport const kept = run;`,
   "a namespace import": `import * as whole from "${runners.name}";\nexport const kept = whole.assert;`,
   "a re-export under another name": `export { sample as drawn } from "${runners.name}";`,
   "an import from a module that re-exports the package": `import { statistics } from "./${basename(reExportingModule)}";\nexport const kept = statistics;`,
+  "an import from a module two re-exports away from the package": `import { statistics } from "./${basename(secondReExportingModule)}";\nexport const kept = statistics;`,
   "a dynamic import": `export const later = await import("${runners.name}");`,
   "a dynamic import of a constant": `const name = "${runners.name}";\nexport const later: unknown = await import(name);`,
   "a dynamic import of a file of the package": `export const later: unknown = await import(${JSON.stringify(packageEntry)});`,
@@ -216,6 +230,16 @@ const program = openProgram(checkedFiles.map((file) => join(repositoryRoot, file
 const spellings = openProgram(
   [...refused, ...allowed, ...refusedCaptures, ...allowedCaptures].map(([, file]) => file),
 );
+const reachesTheRunners = filesReachingPackage(
+  program,
+  checkedFiles.map((file) => join(repositoryRoot, file)),
+  runners.name,
+);
+const spellingsReachTheRunners = filesReachingPackage(
+  spellings,
+  [...refused, ...allowed].map(([, file]) => file),
+  runners.name,
+);
 afterAll(() => {
   program.dispose();
   spellings.dispose();
@@ -224,7 +248,18 @@ afterAll(() => {
 test("the lint rule that refuses fast-check's runners is on, exempts exactly one module, and that module names a runner", () => {
   expect(config.lint?.rules?.[lintRule]).toBe("error");
   expect(exempt).toHaveLength(1);
-  expect(waysRoundTheRunner(program, exempt[0])).not.toEqual([]);
+  expect(waysRoundTheRunner(program, exempt[0], reachesTheRunners)).not.toEqual([]);
+});
+
+test("no installed package depends on fast-check, so a file reaches its runners only through files of this repository", () => {
+  const lockfile = readFileSync(join(repositoryRoot, "pnpm-lock.yaml"), "utf8");
+  const dependsOnIt = new RegExp(`^ {6}'?${runners.name}'?: .+$`, "gm");
+
+  expect(lockfile).toContain(`${runners.name}@`);
+  expect(
+    lockfile.match(dependsOnIt) ?? [],
+    `a package of pnpm-lock.yaml depends on ${runners.name}, so its types can hold the runners. Make filesReachingPackage in tests/support/files-reaching-a-package.ts follow that package too.`,
+  ).toEqual([]);
 });
 
 test(
@@ -235,7 +270,7 @@ test(
       checkedFiles
         .map((file) => join(repositoryRoot, file))
         .filter((file) => !exempt.includes(file))
-        .flatMap((file) => waysRoundTheRunner(program, file)),
+        .flatMap((file) => waysRoundTheRunner(program, file, reachesTheRunners)),
     ).toEqual([]);
   },
 );
@@ -248,11 +283,75 @@ test("every file git tracks whose name ends as a script's does, .mts and .jsx in
 });
 
 test.for(refused)("the rule refuses %s", ([, file]) => {
-  expect(waysRoundTheRunner(spellings, file)).not.toEqual([]);
+  expect(waysRoundTheRunner(spellings, file, spellingsReachTheRunners)).not.toEqual([]);
+});
+
+test.for<[string, Record<string, string>]>([
+  [
+    "a global that a declaration file with no import or export gives every file",
+    {
+      "global.d.ts": `declare const whole: typeof import("${runners.name}");\n`,
+      "uses.ts": "export const kept = whole.assert;\n",
+    },
+  ],
+  [
+    "a global that a module declares",
+    {
+      "global.ts": `export {};\ndeclare global {\n  const whole: typeof import("${runners.name}");\n}\n`,
+      "uses.ts": "export const kept = whole.assert;\n",
+    },
+  ],
+  [
+    "a name that a declaration file exports as a namespace",
+    {
+      "names.d.ts": `export * from "${runners.name}";\nexport as namespace Whole;\n`,
+      "uses.ts": "export const kept = Whole.assert;\n",
+    },
+  ],
+  [
+    "a package that another file gives the runners by adding to its types",
+    {
+      "node_modules/inner/index.d.ts":
+        "export interface Held {}\nexport declare const held: Held;\n",
+      "node_modules/outer/index.d.ts": 'export { held } from "inner";\n',
+      "adds.ts": `export {};\ndeclare module "inner" {\n  interface Held {\n    whole: typeof import("${runners.name}");\n  }\n}\n`,
+      "uses.ts": 'import { held } from "outer";\nexport const kept = held.whole.assert;\n',
+    },
+  ],
+  [
+    "an import of a module that imports the package with import and require",
+    {
+      "whole.cts": `import whole = require("${runners.name}");\nexport = whole;\n`,
+      "uses.cts": 'import whole = require("./whole.cts");\nexport const kept = whole.assert;\n',
+    },
+  ],
+  [
+    "an import of the package installed under another name",
+    { "uses.ts": 'import { assert as run } from "other-name";\nexport const kept = run;\n' },
+  ],
+])("the rule refuses %s", async ([, files]) => {
+  await inTemporaryTree(files, async (root) => {
+    mkdirSync(join(root, "node_modules"), { recursive: true });
+    for (const name of [runners.name, "other-name"]) {
+      symlinkSync(packageRoot, join(root, "node_modules", name));
+    }
+    const paths = Object.keys(files)
+      .filter((file) => !file.startsWith("node_modules/"))
+      .map((file) => join(root, file));
+    const tree = openProgram(paths);
+    try {
+      const reaching = filesReachingPackage(tree, paths, runners.name);
+      const uses = paths.filter((file) => basename(file).startsWith("uses."));
+      expect(uses).toHaveLength(1);
+      expect(uses.flatMap((file) => waysRoundTheRunner(tree, file, reaching))).not.toEqual([]);
+    } finally {
+      tree.dispose();
+    }
+  });
 });
 
 test.for(allowed)("the rule passes %s", ([, file]) => {
-  expect(waysRoundTheRunner(spellings, file)).toEqual([]);
+  expect(waysRoundTheRunner(spellings, file, spellingsReachTheRunners)).toEqual([]);
 });
 
 test(

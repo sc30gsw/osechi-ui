@@ -2,24 +2,28 @@ import "#/scripts/supported-node.ts";
 import solid from "@solidjs/vite-plugin";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import type { BrowserCommand } from "vite-plus/test/node";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { storiesProject } from "#/apps/storybook/stories-project.ts";
 import { storiesServers } from "#/apps/storybook/tests/support/test-servers.ts";
 import { browserInEveryEngine } from "#/scripts/browser-instances.ts";
-import { ruleTag, rulesOf } from "#/scripts/rules-table.ts";
 import { allowedRuntimeDependencyNames } from "#/scripts/runtime-dependencies.ts";
 import { ShardSequencer } from "#/scripts/shard-sequencer.ts";
 import { storyControls } from "#/scripts/story-controls.ts";
-import { nodeTestFiles, packagesBuiltFirst, uiSdkStrict } from "#/tests/support/project-setups.ts";
+import {
+  nodeTestFiles,
+  packagesBuiltFirst,
+  pointerAway,
+  uiSdkStrict,
+} from "#/tests/support/project-setups.ts";
 import { seedNotice, seedVariable } from "#/tests/support/property-seed.ts";
 import { anyFreePort } from "#/tests/support/server-process.ts";
 import { specCommands } from "#/packages/core/spec/commands.ts";
+import { pointerCommands } from "#/tests/support/pointer-command.ts";
 import { formalCommands } from "#/tests/support/state-graph-command.ts";
 import { memoryCommands } from "#/tests/support/collect-garbage.ts";
 
 const filesOwnedByOtherTools = [".agents/**", ".claude/**", "skills-lock.json"];
-const tablesKeptCompact = ["AGENTS.md", "MIGRATION.md"];
+const tablesKeptCompact = ["MIGRATION.md"];
 const e2eModules = [
   "**/*.e2e.ts",
   "apps/playground/tests/support/e2e-playground.ts",
@@ -256,17 +260,26 @@ function withPackagesBuiltFirst<P extends { test?: object }>(project: P) {
   return { ...project, test: { ...project.test, globalSetup } };
 }
 
-function withUiSdkStrict<P extends { test?: object }>(project: P) {
+function withSetups<P extends { test?: object }>(project: P, setups: readonly string[]) {
   const own: unknown =
     project.test !== undefined && "setupFiles" in project.test ? project.test.setupFiles : [];
   const ownSetups = [own].flat().filter((file) => typeof file === "string");
-  const setupFiles = [join(import.meta.dirname, uiSdkStrict), ...ownSetups];
+  const setupFiles = [...setups.map((file) => join(import.meta.dirname, file)), ...ownSetups];
   return { ...project, test: { ...project.test, setupFiles } };
 }
 
-const ruleTags = rulesOf(readFileSync(join(import.meta.dirname, "AGENTS.md"), "utf8")).rules.map(
-  ({ id }) => ({ name: ruleTag(id) }),
-);
+function withUiSdkStrict<P extends { test?: object }>(project: P) {
+  return withSetups(project, [uiSdkStrict]);
+}
+
+function withPointerAway<P extends { test?: object }>(project: P) {
+  const browser: unknown =
+    project.test !== undefined && "browser" in project.test ? project.test.browser : undefined;
+  if (typeof browser !== "object" || browser === null) return withSetups(project, []);
+  const own: unknown = Reflect.get(browser, "commands");
+  Object.assign(browser, { commands: Object.assign({}, own, pointerCommands) });
+  return withSetups(project, [pointerAway]);
+}
 
 function withoutRefresh<P extends { test: object }>(project: P) {
   return {
@@ -276,7 +289,7 @@ function withoutRefresh<P extends { test: object }>(project: P) {
     test: {
       ...project.test,
       ...timeouts,
-      tags: ruleTags,
+      strictTags: false,
       env: { [seedVariable]: process.env[seedVariable] ?? "" },
     },
   };
@@ -391,7 +404,8 @@ const projects = [
   }),
 ]
   .map(withPackagesBuiltFirst)
-  .map(withUiSdkStrict);
+  .map(withUiSdkStrict)
+  .map(withPointerAway);
 
 type NamedProject = { test?: { name?: unknown; browser?: unknown } };
 
@@ -444,6 +458,7 @@ export default defineConfig({
       "import/no-duplicates": "error",
       "unicorn/no-array-for-each": "error",
       "no-restricted-imports": restrictedImports({}),
+      "osechi/no-dropped-component-ref": "error",
       "osechi/no-fast-check-runner": "error",
     },
     overrides: [
@@ -538,6 +553,17 @@ export default defineConfig({
         rules: { "osechi/no-fast-check-runner": "off" },
       },
       {
+        files: ["packages/core/tests/**"],
+        rules: { "osechi/no-timed-wait": "error" },
+      },
+      {
+        files: [
+          "packages/core/tests/aria-attribute-values.test.tsx",
+          "packages/core/tests/streaming.test.tsx",
+        ],
+        rules: { "osechi/no-timed-wait": "off" },
+      },
+      {
         files: ["scripts/**", "packages/*/build.mjs"],
         rules: { "no-console": "off" },
       },
@@ -586,7 +612,7 @@ export default defineConfig({
   },
   test: {
     env: { [seedVariable]: process.env[seedVariable] ?? "" },
-    tags: ruleTags,
+    strictTags: false,
     ...timeouts,
     sequence: { sequencer: ShardSequencer },
     projects,

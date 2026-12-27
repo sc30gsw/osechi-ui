@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { Show } from "solid-js";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { notBlank, partId } from "#/src/headless.ts";
 import {
   createParts,
@@ -21,6 +22,13 @@ const styles = stylex.create({
     },
     fontSize: tokens["--osechi-font-size-md"],
     lineHeight: tokens["--osechi-line-height-md"],
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
+    outlineStyle: {
+      default: "none",
+      ":focus-visible": "solid",
+    },
+    outlineWidth: focusRing.width,
   },
 });
 

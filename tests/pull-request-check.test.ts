@@ -677,7 +677,15 @@ esac
     return { status: run.status, said: `${run.stdout}${run.stderr}` };
   }
 
-  const titled = ["--title", "one", "--body-file", "package.json"];
+  function titled(parts: Readonly<Record<string, string>> = {}): readonly string[] {
+    const folder = join(scratch, "body");
+    rmSync(folder, { recursive: true, force: true });
+    mkdirSync(folder);
+    const body = { "specification.md": "Text.", "scope.md": "Text.", "verification.md": "Text." };
+    for (const [file, text] of Object.entries({ ...body, ...parts }))
+      writeFileSync(join(folder, file), text);
+    return ["--title", "ci: open one", "--body", folder];
+  }
   function summaryOf(parts: readonly string[]): string {
     const file = join(scratch, "summary.md");
     writeFileSync(file, parts.map((part) => `## ${part}\n\nNone.\n`).join("\n"));
@@ -685,7 +693,7 @@ esac
   }
 
   const open = () =>
-    script("open-checked-pull-request.ts", [...titled, "--summary", summaryOf(summaryParts)]);
+    script("open-checked-pull-request.ts", [...titled(), "--summary", summaryOf(summaryParts)]);
 
   test(
     "a failed check pushes and opens nothing",
@@ -726,10 +734,33 @@ esac
       commit(changedCard);
       standInForSrc([], "pass");
       const name = "open-checked-pull-request.ts";
-      expect(script(name, titled)).toMatchObject({ status: 1 });
-      const lacking = script(name, [...titled, "--summary", summaryOf(["Intent"])]);
+      expect(script(name, titled())).toMatchObject({ status: 1 });
+      const lacking = script(name, [...titled(), "--summary", summaryOf(["Intent"])]);
       expect(lacking).toMatchObject({ status: 1 });
       expect(lacking.said).toContain("Reasons");
+      expect(log()).toBe("");
+    },
+  );
+
+  test(
+    "a body with a part missing or unknown, or with a word left unexplained, checks and opens nothing",
+    { tags: ["rule:pull-request-opens-checked"] },
+    () => {
+      commit(changedCard);
+      standInForSrc([], "pass");
+      for (const [parts, said] of [
+        [{ "scope.md": "" }, "Every body needs scope.md."],
+        [{ "notes.md": "Text." }, "notes.md is no part of a body."],
+        [{ "why.md": "It reads the store." }, 'The body uses "store"'],
+      ] as const) {
+        const run = script("open-checked-pull-request.ts", [
+          ...titled(parts),
+          "--summary",
+          summaryOf(summaryParts),
+        ]);
+        expect(run.status).toBe(1);
+        expect(run.said).toContain(said);
+      }
       expect(log()).toBe("");
     },
   );

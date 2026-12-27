@@ -3,7 +3,7 @@ import type { LintSettings } from "#/scripts/lint/settings.ts";
 export const settings: LintSettings = {
   overrides: [
     {
-      files: ["packages/core/tests/**"],
+      files: ["packages/core/{spec,tests}/**"],
       rules: { "osechi/no-timed-wait": "error" },
     },
     {

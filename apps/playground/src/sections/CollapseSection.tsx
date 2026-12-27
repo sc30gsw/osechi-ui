@@ -1,12 +1,45 @@
 import { Box, Button, Collapse, Group } from "@osechi/core";
+import { createDisclosure } from "@osechi/primitives";
+import type { JSX } from "@solidjs/web";
 import { createSignal } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { collapseNames, collapseSection, collapseValues } from "#/src/sections/collapse-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
+import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
 const size = `${collapseValues.contentSize}px`;
 
+const motions = ["Without the fade", "At an even speed"] as const;
+
+type Motion = (typeof motions)[number];
+
+function Disclosure(props: {
+  readonly label: string;
+  readonly has: (motion: Motion) => boolean;
+  readonly children: JSX.Element;
+}) {
+  const [expanded, { toggle }] = createDisclosure();
+  return (
+    <>
+      <Button variant="outline" aria-expanded={expanded() ? "true" : "false"} onClick={toggle}>
+        {props.label}
+      </Button>
+      <Collapse
+        role="group"
+        aria-label={props.label}
+        expanded={expanded()}
+        animateOpacity={!props.has("Without the fade")}
+        transitionDuration={collapseValues.duration}
+        transitionTimingFunction={props.has("At an even speed") ? "linear" : undefined}
+      >
+        {props.children}
+      </Collapse>
+    </>
+  );
+}
+
 export function CollapseSection() {
+  const { has, flip } = createToggles<Motion>([]);
   const [expanded, setExpanded] = createSignal(true);
   const [started, setStarted] = createSignal(0);
   const [ended, setEnded] = createSignal(0);
@@ -76,6 +109,16 @@ export function CollapseSection() {
           <p style={{ height: size, margin: 0 }}>{collapseNames.displayNone}</p>
         </Collapse>
       </Group>
+      <h3>{collapseNames.nested}</h3>
+      <Disclosure label={collapseNames.outer} has={has}>
+        <Box p="sm">
+          <p>{collapseNames.outerContent}</p>
+          <Disclosure label={collapseNames.inner} has={has}>
+            <p>{collapseNames.innerContent}</p>
+          </Disclosure>
+        </Box>
+      </Disclosure>
+      <ToggleButtons names={motions} has={has} flip={flip} />
     </Box>
   );
 }

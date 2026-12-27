@@ -10,6 +10,7 @@ export const slowRuleFiles = [
   "tests/rules/library-declarations.test.ts",
   "tests/rules/library-modules.test.ts",
   "tests/rules/osechi-lint.test.ts",
+  "tests/rules/playground-examples.test.ts",
   "tests/rules/playground-verification-conventions.test.ts",
   "tests/rules/primitive-conventions.test.ts",
   "tests/rules/script-files.test.ts",

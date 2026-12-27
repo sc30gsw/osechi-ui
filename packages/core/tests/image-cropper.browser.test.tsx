@@ -522,6 +522,29 @@ test("a real press of Reset, with a zoom that the app takes, calls onCropChange 
   ]);
 });
 
+test("a real press of Reset, with a zoom that the app takes after it flips the image, calls onCropChange once", async () => {
+  const [zoom, setZoom] = createSignal(3);
+  const onCropChange = vi.fn();
+  const page = mounted(() => {
+    const controller = createImageCropper({
+      aspectRatio: 1,
+      zoom,
+      onZoomChange: (next) => {
+        controller.flipHorizontal();
+        setZoom(next);
+      },
+      onCropChange,
+    });
+    return <ImageCropper controller={controller} src={wide} withControls />;
+  });
+  await isMeasured(page);
+  key(page, "ArrowLeft");
+  onCropChange.mockClear();
+  await userEvent.click(page.button("Reset"));
+  await vi.waitFor(() => expect(shownAs(page)).toEqual([-1, 0, 0, 1, 0, 0]), { interval: 5 });
+  expect(onCropChange).toHaveBeenCalledTimes(1);
+});
+
 test("a setter called as a part that a click mounts settles changes the cropper", async () => {
   const [isOpen, setIsOpen] = createSignal(false);
   const Panel = (props: { controller: Controller }) => {

@@ -300,10 +300,10 @@ export function createImageCropper(
   const tellAll = () => {
     const due = calls;
     calls = [];
-    if (isUserEvent && due.length > 0 && !due.some(({ isHeld }) => isHeld)) {
-      isUserEvent = false;
-      flush();
-    }
+    if (due.length === 0) return;
+    const lands = isUserEvent && !due.some(({ isHeld }) => isHeld);
+    isUserEvent = false;
+    if (lands) flush();
     for (const { call } of due) call();
   };
   const sceneNow = (offset = getOffset()): CropScene | undefined => {

@@ -19,6 +19,7 @@ This directory is the maintained source for verifying what a user and a consumer
 - `packages/carousel/src`
 - `packages/core/build-pipeline.mjs`
 - `packages/core/src`
+- `packages/data-grid/src`
 - `packages/dates/src`
 - `packages/form/src`
 - `packages/modals/src`

@@ -1,34 +1,16 @@
-import { afterEach, beforeAll, beforeEach, expect, test } from "vite-plus/test";
+import { expect, test } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
-import { type Mounted, mountConfigurator } from "#/tests/support/mount.tsx";
-import {
-  openSolidDiagnosticsGate,
-  type SolidDiagnosticsGate,
-} from "../../../tests/support/solid-diagnostics.ts";
-import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
+import { mountsOfEachTest } from "#/tests/support/each-test.ts";
+import { preview } from "#/tests/support/mount.tsx";
 
-const mounted: Mounted[] = [];
-let gate: SolidDiagnosticsGate;
-
-beforeAll(linkLibraryStylesheets);
-
-beforeEach(() => {
-  gate = openSolidDiagnosticsGate({ exclusive: true });
-});
-
-afterEach(() => {
-  for (const { dispose } of mounted.splice(0)) dispose();
-  expect(gate.finishDescribed()).toEqual([]);
-});
+const { mount } = mountsOfEachTest();
 
 test.for(["horizontal", "vertical"])(
   "the preview of a %s Progress has room for the bar it draws",
   (orientation) => {
-    const made = mountConfigurator("Progress", undefined, undefined, { orientation });
-    mounted.push(made);
+    const host = mount("Progress", undefined, undefined, { orientation });
     const bar = page
-      .elementLocator(made.host)
-      .getByRole("group", { name: "Preview", exact: true })
+      .elementLocator(preview(host))
       .getByRole("progressbar")
       .element()
       .getBoundingClientRect();
@@ -40,12 +22,8 @@ test.for(["horizontal", "vertical"])(
 test.for(["horizontal", "vertical"])(
   "the preview of a %s Progress.Root gives each section its share of the track",
   async (orientation) => {
-    const made = mountConfigurator("ProgressRoot", undefined, undefined, { orientation });
-    mounted.push(made);
-    const sections = page
-      .elementLocator(made.host)
-      .getByRole("group", { name: "Preview", exact: true })
-      .getByRole("progressbar");
+    const host = mount("ProgressRoot", undefined, undefined, { orientation });
+    const sections = page.elementLocator(preview(host)).getByRole("progressbar");
     const along = orientation === "vertical" ? "height" : "width";
     const shares = () =>
       sections.elements().map((section) => {

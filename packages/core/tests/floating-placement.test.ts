@@ -2,6 +2,7 @@ import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { callEach } from "#/src/call-each.ts";
 import {
+  applyOf,
   type FloatingMiddlewares,
   flippingOf,
   roomOf,
@@ -23,6 +24,7 @@ import {
   type FloatingPosition,
   type FloatingSide,
   isVertical,
+  positionIn,
   sideOf,
 } from "#/src/floating-position.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
@@ -111,7 +113,9 @@ test("with no correction a panel is at the position asked for, its offset away",
       const placed = placementOf(wanted);
       expect(placed.position).toBe(given.position);
       expect(placed.room).toBeUndefined();
-      expect(anchoredOffsets(wanted, placed).sideOffset).toBeCloseTo(given.mainAxis);
+      const { align, sideOffset } = anchoredOffsets(wanted, placed);
+      expect(align).toBe(alignOf(given.position) ?? "center");
+      expect(sideOffset).toBeCloseTo(given.mainAxis);
     }),
   );
 });
@@ -358,6 +362,21 @@ test.each(placedByReference)(
     expect(placed.room).toEqual(expected.room);
   },
 );
+
+test("left and right change places from right to left, and keep their alignment", () => {
+  expect(positionIn("rtl", "left")).toBe("right");
+  expect(positionIn("rtl", "right-end")).toBe("left-end");
+  expect(positionIn("rtl", "top-start")).toBe("top-start");
+  expect(positionIn("ltr", "left-start")).toBe("left-start");
+});
+
+test("only the size given as settings has an apply", () => {
+  const apply = () => {};
+  expect(applyOf({ apply })).toBe(apply);
+  expect(applyOf({})).toBeUndefined();
+  expect(applyOf(true)).toBeUndefined();
+  expect(applyOf(undefined)).toBeUndefined();
+});
 
 test("callEach runs every call and then throws the first error", () => {
   const said: string[] = [];

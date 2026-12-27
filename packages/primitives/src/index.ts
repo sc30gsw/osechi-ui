@@ -4,6 +4,7 @@ export { createBrowserLanguage } from "#/src/create-browser-language.ts";
 export { createClickOutside, type ClickOutsideHandler } from "#/src/create-click-outside.ts";
 export {
   createClipboard,
+  type ClipboardCopyValue,
   type ClipboardOptions,
   type ClipboardReturn,
 } from "#/src/create-clipboard.ts";

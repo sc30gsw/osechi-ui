@@ -314,7 +314,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
     const given = own.emptyState;
     if (typeof given !== "function") return given;
     return given({
-      rowCount: table().options.rowCount ?? table().getCoreRowModel().rows.length,
+      rowCount: table().getCoreRowModel().rows.length,
       table: table(),
     });
   });

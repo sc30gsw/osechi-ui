@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { createDataGridColumnHelper } from "#/src/create-data-grid-column-helper.ts";
 import { createDataGrid } from "#/src/create-data-grid.ts";
-import { mount } from "#/tests/support/harness.ts";
+import { focusSettled, mount } from "#/tests/support/harness.ts";
 import type { DataGridProps } from "#/src/index.ts";
 
 const { DataGrid } = await import("#/dist/DataGrid.jsx");
@@ -82,17 +82,19 @@ test("Escape leaves the row, and Tab then goes back to it", async () => {
   expect(tabStops()).toEqual(["c"]);
 });
 
-test("one row is the tab stop, also when the row with focus goes and when it comes back", () => {
+test("one row is the tab stop, also when the row with focus goes and when it comes back", async () => {
   const { row, show, tabStops } = drawn();
   expect(tabStops()).toEqual(["a"]);
   row("c").focus();
-  flush();
+  await focusSettled();
   expect(tabStops()).toEqual(["c"]);
   show("b", "d");
+  await focusSettled();
   expect(tabStops()).toEqual(["b"]);
   show();
   expect(tabStops()).toEqual([]);
   show("d", "c", "b", "a");
+  await focusSettled();
   expect(tabStops()).toEqual(["c"]);
 });
 

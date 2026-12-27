@@ -20,6 +20,7 @@ export { createFocusLeave } from "#/src/focus-leave.ts";
 export type { ThemeComponent } from "#/src/create-theme.ts";
 export { containerKeysOf, createQueryContainer } from "#/src/query-container.ts";
 export { rendersSomething } from "#/src/renders-something.ts";
+export { createRovingItems } from "#/src/roving-items.ts";
 export { stableClass, stableClassesLike } from "#/src/stable-class.ts";
 export {
   type ContainerProp,

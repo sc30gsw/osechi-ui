@@ -9,7 +9,9 @@ export type Grid<Data extends RowData, Props = object> = {
 };
 
 export type GridParts<Data extends RowData> = {
-  readonly row?: (row: Accessor<DataGridRow<Data>>) => Omit<DataGridRowProps, "class" | "style">;
+  readonly row?: (
+    row: Accessor<DataGridRow<Data>>,
+  ) => Omit<DataGridRowProps, "class" | "style"> & Pick<ComponentProps<"tr">, "ref">;
   readonly cell?: (
     cell: Accessor<DataGridCell<Data>>,
   ) => Omit<ComponentProps<"td">, "children" | "class" | "ref" | "style">;

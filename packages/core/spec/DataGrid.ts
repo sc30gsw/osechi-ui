@@ -409,14 +409,14 @@ const keyEntries: GridEntry[] = [
       attributes: { tr: { tabindex: 0 } },
       getRowProps: () => ({ tabindex: 0 }),
     }),
-    assert: (rendered) => {
+    assert: async (rendered) => {
       const stops = () => rowsOf(rendered).map(({ tabIndex }) => tabIndex);
       expect(stops()).toEqual([0, -1, -1]);
       rowsOf(rendered)[2]?.focus();
       rendered.update({});
       expect(stops()).toEqual([-1, -1, 0]);
       rendered.update({ data: records.slice(1) });
-      expect(stops()).toEqual([0, -1]);
+      await expect.poll(stops).toEqual([0, -1]);
     },
     status: "holds",
   },

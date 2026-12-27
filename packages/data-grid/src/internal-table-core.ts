@@ -1,9 +1,12 @@
 export {
+  columnPinningFeature,
+  columnSizingFeature,
+  columnVisibilityFeature,
   constructRow,
   constructTable,
   createColumnHelper,
   metaHelper,
-  stockFeatures,
+  rowSelectionFeature,
   tableFeatures,
 } from "@tanstack/table-core";
 export type {
@@ -14,7 +17,6 @@ export type {
   Row,
   RowData,
   RowModel,
-  StockFeatures,
   Table,
   TableOptions,
 } from "@tanstack/table-core";

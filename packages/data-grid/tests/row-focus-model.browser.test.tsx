@@ -6,7 +6,7 @@ import { keyOf, numberIn, numbersIn, type Vars } from "../../../scripts/formal/t
 import { modelGraph } from "../../primitives/tests/support/model-graph.ts";
 import { createDataGridColumnHelper } from "#/src/create-data-grid-column-helper.ts";
 import { createDataGrid } from "#/src/create-data-grid.ts";
-import "#/tests/support/harness.ts";
+import { focusSettled } from "#/tests/support/harness.ts";
 
 const { DataGrid } = await import("#/dist/DataGrid.jsx");
 
@@ -91,22 +91,28 @@ function expectedOf({ shown, focus, tabStop }: Vars) {
   };
 }
 
-test("a grid takes every step of the row focus model once a row has had focus: its rows, the one with focus and its one tab stop are the model's", () => {
-  const grid = modelledGrid();
-  const wrong: string[] = [];
-  let taken = 0;
-  for (const { id, vars } of graph.states.values()) {
-    if (numberIn(vars.held, where) === none) continue;
-    for (const edge of graph.out.get(id) ?? []) {
-      const to = graph.states.get(edge.to)?.vars;
-      if (to === undefined) throw new Error(`the model's graph has no state ${edge.to}.`);
-      grid.startAt(vars);
-      grid.take(edge.label);
-      taken += 1;
-      const [got, expected] = [grid.got(), expectedOf(to)].map(keyOf);
-      if (got !== expected) wrong.push(`${keyOf(vars)}, ${edge.label}: ${got}, not ${expected}`);
+test(
+  "a grid takes every step of the row focus model once a row has had focus: its rows, the one with focus and its one tab stop are the model's",
+  { timeout: 60_000 },
+  async () => {
+    const grid = modelledGrid();
+    const wrong: string[] = [];
+    let taken = 0;
+    for (const { id, vars } of graph.states.values()) {
+      if (numberIn(vars.held, where) === none) continue;
+      for (const edge of graph.out.get(id) ?? []) {
+        const to = graph.states.get(edge.to)?.vars;
+        if (to === undefined) throw new Error(`the model's graph has no state ${edge.to}.`);
+        grid.startAt(vars);
+        await focusSettled();
+        grid.take(edge.label);
+        await focusSettled();
+        taken += 1;
+        const [got, expected] = [grid.got(), expectedOf(to)].map(keyOf);
+        if (got !== expected) wrong.push(`${keyOf(vars)}, ${edge.label}: ${got}, not ${expected}`);
+      }
     }
-  }
-  expect(taken).toBe(816);
-  expect(wrong.slice(0, 3)).toEqual([]);
-});
+    expect(taken).toBe(816);
+    expect(wrong.slice(0, 3)).toEqual([]);
+  },
+);

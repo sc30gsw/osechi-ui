@@ -11,6 +11,10 @@ const importStatement =
 const wholeImport = /\bimport\s*\(\s*["']([^"']+)["']|\bimport\s+["']([^"']+)["']/g;
 const namedReexport = /export\s+(?:type\s+)?\{([^}]*)\}\s*from\s*"([^"]+)";/g;
 const onlySections = /\bshowsOnly\(([^)]*)\)/;
+const pageInjected = /\binject\(\s*"playgroundUrl"\s*\)/g;
+const injectedSections = /\burlOfSections\(\s*inject\(\s*"playgroundUrl"\s*\)\s*,([^)]*)\)/g;
+export const runsThePlayground = /\bcwd: "apps\/playground"/;
+const startsTheServer = /\bstartServer\(/;
 const quoted = /"([^"]+)"/g;
 const builtFile = /["'`]([\w.-]+)\.js["'`]/g;
 const sourceExtensions = [".ts", ".tsx"];
@@ -79,6 +83,18 @@ function onlyAddsExports(before: Entry, after: Entry): boolean {
 
 function read(file: string): string {
   return readFileSync(file, "utf8");
+}
+
+export function opensThePage(text: string): boolean {
+  return text.search(pageInjected) !== -1 || startsTheServer.test(text);
+}
+
+function sectionsNamedIn(text: string): string | undefined {
+  if (startsTheServer.test(text) || runsThePlayground.test(text)) return undefined;
+  const injected = [...text.matchAll(injectedSections)].map(([, names = ""]) => names);
+  return injected.length > 0 && injected.length === [...text.matchAll(pageInjected)].length
+    ? injected.join(",")
+    : onlySections.exec(text)?.[1];
 }
 
 export type TestReach = {
@@ -188,7 +204,7 @@ export function sectionReachOf({
   };
 
   const sectionsOf = (file: string): readonly string[] | undefined => {
-    const call = onlySections.exec(read(file))?.[1];
+    const call = sectionsNamedIn(read(file));
     if (call === undefined || call.replace(quoted, "").replace(/[\s,]/g, "") !== "")
       return undefined;
     const named = [...call.matchAll(quoted)].map(([, path = ""]) => resolve(dirname(file), path));

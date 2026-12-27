@@ -131,7 +131,7 @@ describe("DataGrid in a freshly hydrated page", () => {
     await caption(browser, component, "End and Up reach the third row, and Enter presses it.");
     await press("Delete");
     await expect.poll(() => grid.rows.count()).toBe(3);
-    expect(await tabStops()).toEqual(["person-1"]);
+    await expect.poll(tabStops).toEqual(["person-1"]);
     await caption(
       browser,
       component,

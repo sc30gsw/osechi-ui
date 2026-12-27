@@ -26,7 +26,7 @@ export function CollapseExample() {
           Opening hours
         </Button>
       </Group>
-      <div {...getCollapseProps()}>
+      <div data-testid="collapse-panel" {...getCollapseProps()}>
         <Paper p="md" withBorder>
           Open on weekdays, 9:00 to 18:00. Closed for the first three days of January.
         </Paper>

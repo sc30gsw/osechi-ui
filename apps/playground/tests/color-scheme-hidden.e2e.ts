@@ -2,9 +2,11 @@ import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { inSection } from "#/tests/support/in-section.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { colorSchemeId, schemeButtons, schemeTexts } from "#/src/sections/color-scheme-setups.ts";
 
+const test = base.extend(showsOnly("../src/sections/ColorSchemeSection.tsx"));
 const component = "Box lightHidden and darkHidden";
 
 test("a Box with both lightHidden and darkHidden stays hidden as the page switches between light and dark, where a Box with one of them shows in the other scheme", async ({

@@ -248,3 +248,40 @@ describe("a <For> over a list while validations run", () => {
     expect(view.elements()).toStrictEqual([second]);
   });
 });
+
+describe("a <For> over a list given again in another order", () => {
+  test("keeps each row whose item it still holds, and gives a new item in a kept row's old place a new one", () => {
+    const [a, b] = [{ name: "a" }, { name: "b" }];
+    const form = mountForm({ initialValues: { items: [a, b] } });
+    const view = renderRows(form);
+    view.marks[0]?.("-first");
+    view.marks[1]?.("-second");
+    flush();
+
+    form.setFieldValue("items", [b, a]);
+    flush();
+    expect(view.rows()).toStrictEqual(["b-second", "a-first"]);
+
+    form.setFieldValue("items", [{ name: "c" }, b]);
+    flush();
+    expect(view.rows()).toStrictEqual(["c", "b-second"]);
+  });
+
+  test("keeps the rows of a list inside a row whose item is given again", () => {
+    const [a, b] = [{ name: "a" }, { name: "b" }];
+    const form = mountForm({ initialValues: { groups: [{ items: [a, b] }] } });
+    const view = renderRows({
+      get values() {
+        return { items: form.values.groups[0]?.items ?? [] };
+      },
+    });
+    view.marks[0]?.("-first");
+    view.marks[1]?.("-second");
+    flush();
+
+    form.setFieldValue("groups", [{ items: [b, a] }]);
+    flush();
+
+    expect(view.rows()).toStrictEqual(["b-second", "a-first"]);
+  });
+});

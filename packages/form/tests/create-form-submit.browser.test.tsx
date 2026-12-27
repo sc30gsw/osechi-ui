@@ -1231,6 +1231,28 @@ describe("the resumed submit", () => {
     expect(submits[0]?.submitter).toBe(buttonIn(host));
   });
 
+  test("does not come from an onSubmit on an element around the form, which still runs its handler", async () => {
+    const submits = submissions();
+    const form = asynchronousForm();
+    const handleSubmit = vi.fn();
+    const host = renderView(() => (
+      <div>
+        <form>
+          <button type="submit">Send</button>
+        </form>
+      </div>
+    ));
+    host.querySelector("div")?.addEventListener("submit", form.onSubmit(handleSubmit));
+
+    buttonIn(host).click();
+    await vi.waitFor(() => {
+      expect(handleSubmit).toHaveBeenCalledTimes(1);
+    });
+    await nextTask();
+
+    expect(submits.map((submit) => submit.prevented)).toStrictEqual([true]);
+  });
+
   test("does not come from a key on the button, nor from a button of no form", async () => {
     const submits = submissions();
     const blocked = nativeSubmits();

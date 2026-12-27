@@ -50,7 +50,6 @@ function copyList(
 ): unknown[] {
   const slots = slotsFor(list, before, moved);
   return list.map((item, index) => {
-    if (!isContainer(item)) return item;
     const slot = slots[index];
     const previous = slot === undefined ? undefined : shown[slot];
     const prior: unknown = isContainer(previous) ? keyOfRow(previous) : undefined;

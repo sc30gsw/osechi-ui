@@ -6,7 +6,7 @@ import {
   type CreateFieldReturn,
   isNotEmpty,
 } from "#/src/index.ts";
-import { mount, unmount } from "#/tests/support/harness.ts";
+import { mount, settleMicrotasks, unmount } from "#/tests/support/harness.ts";
 
 function mountField<Value, Type extends "input" | "checkbox" | "radio" = "input">(
   options: CreateFieldInput<Value, Type>,
@@ -629,6 +629,56 @@ describe("validate at the edges", () => {
     expect(await field.validate()).toBeNull();
     flush();
     expect(field.error).toBeNull();
+  });
+
+  test("raises no diagnostic for a field created with no owner", async () => {
+    const field = createField({ initialValue: "a", validate: () => "wrong" });
+
+    expect(await field.validate()).toBe("wrong");
+  });
+
+  test("waits for the newest validation when an older one settles first", async () => {
+    const answers: PromiseWithResolvers<string>[] = [];
+    const field = mountField({
+      initialValue: "a",
+      validate: () => {
+        const answer = Promise.withResolvers<string>();
+        answers.push(answer);
+        return answer.promise;
+      },
+    });
+    const first = field.validate();
+    const second = field.validate();
+
+    answers[0]?.resolve("older");
+    await settleMicrotasks();
+    answers[1]?.resolve("newer");
+
+    expect(await Promise.all([first, second])).toStrictEqual(["newer", "newer"]);
+  });
+
+  test("gives the inner validation's error when an asynchronous rule validates the field again", async () => {
+    const rule = vi.fn(async (): Promise<string> => "inner");
+    rule.mockImplementationOnce(async () => {
+      void field.validate();
+      return "outer";
+    });
+    const field: CreateFieldReturn<string> = mountField({ initialValue: "a", validate: rule });
+
+    expect(await field.validate()).toBe("inner");
+  });
+
+  test("reruns no reader for a synchronous validation that changes no error", async () => {
+    const field = mountField({ initialValue: "a", validate: () => null });
+    const read = vi.fn(() => field.isDirty());
+    mount(() => {
+      createEffect(read, () => undefined);
+    });
+
+    await field.validate();
+    flush();
+
+    expect(read).toHaveBeenCalledTimes(1);
   });
 
   test("runs no rule once the owner is disposed, and gives the error the field has", async () => {

@@ -623,6 +623,7 @@ test("validateFieldValue of an unsafe path runs no rule for it", () => {
 test("shouldValidateOnChange names no unsafe path, and tells an index from an empty name", () => {
   expect(shouldValidateOnChange("__proto__.a", ["__proto__.a"])).toBe(false);
   expect(shouldValidateOnChange("a", ["__proto__.a"])).toBe(false);
+  expect(shouldValidateOnChange("__proto__.a", ["a"])).toBe(false);
   expect(shouldValidateOnChange("a.0", ["a."])).toBe(false);
   expect(shouldValidateOnChange("a.", [`a.${FORM_INDEX}`])).toBe(false);
 });

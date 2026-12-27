@@ -8,6 +8,7 @@ A `TimeInput` of `@osechi/dates` is the browser's own `<input type="time">` in a
 - `time-input-limits`: a time before the earliest or after the latest one turns into that limit when the input is left, and the app hears of it.
 - `time-input-first-time`: an input with a `defaultValue`, in a form with a reset button.
 - `time-input-theme`: an input whose size and seconds come from `OsechiProvider`.
+- `time-input-agent` lets an agent of UI SDK set a time, and tells it the limit that a time past it turns into.
 
 ## How to get to it (user POV)
 
@@ -21,6 +22,7 @@ Preconditions:
 
 - **Each setting off, then on.** `apps/playground/tests/time-input.e2e.ts` drives "a typed time reaches the app, a time outside the limits turns into the limit when the input is left, and each setting changes the input".
 - **First time, reset and theme.** `apps/playground/tests/time-input.e2e.ts` drives "a form reset brings the first time back, and the app's theme gives the size and the seconds".
+- **Agent.** On the development page, ask an agent to set `Opening time`, without a limit and past one. `apps/playground/tests/dev/agent-text-inputs.e2e.ts` drives "fills a time, and is told the limit that a later time turns into".
 
 ## Gotchas
 

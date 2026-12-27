@@ -47,7 +47,7 @@ function fieldReadOf(context: Context, equals: InlineFunction): ESTree.Node | un
     );
 }
 
-export const noPartialEquals = defineRule({
+export const rule = defineRule({
   create(context) {
     return {
       CallExpression(node) {

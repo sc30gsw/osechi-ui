@@ -3,7 +3,7 @@ import { sizeMod } from "#/src/box-mod.ts";
 import { useCheckboxCard } from "#/src/checkbox-context.ts";
 import { CheckboxIcon } from "#/src/checkbox-icon.tsx";
 import { checkboxLengths } from "#/src/checkbox-shape.stylex.ts";
-import { indicatorLook } from "#/src/indicator-look.ts";
+import { indicatorLook } from "#/src/inline-control-look.ts";
 import { inlineControlLengths, inlineControlSizes } from "#/src/inline-control.stylex.ts";
 import { isNamedSize } from "#/src/named-size.ts";
 import {

@@ -30,7 +30,7 @@ function isNamespaceOfFastCheck(context: Context, identifier: ESTree.Node): bool
   return false;
 }
 
-export const noFastCheckRunner = defineRule({
+export const rule = defineRule({
   create(context) {
     const refuse = (node: ESTree.Node, name: string) =>
       context.report({

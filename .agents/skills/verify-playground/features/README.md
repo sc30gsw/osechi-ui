@@ -84,6 +84,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [MonthsList, QuartersList and YearsList](./date-lists.md)
 - [Day](./day.md)
 - [Direction](./direction.md)
+- [Disabled field](./disabled-field.md)
 - [Divider](./divider.md)
 - [Dropzone](./dropzone.md)
 - [Fieldset](./fieldset.md)

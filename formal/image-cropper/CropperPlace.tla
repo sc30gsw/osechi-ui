@@ -36,6 +36,12 @@ ZoomBy(step) ==
   /\ offset' = HeldAt(offset, zoom', image)
   /\ UNCHANGED <<mode, turned, image, last>>
 
+PinchBy(step) ==
+  /\ image # "none"
+  /\ AskZoom(Clamp(zoom + step, Least, Most))
+  /\ offset' = HeldAt(offset + zoom - zoom', zoom', image)
+  /\ UNCHANGED <<mode, turned, image, last>>
+
 PanBy(step) ==
   /\ offset + step \in -Room(Most)..Room(Most)
   /\ offset' = HeldAt(offset + step, zoom, image)
@@ -56,6 +62,8 @@ Load(next) ==
 
 zoomIn == ZoomBy(1) /\ TRUE
 zoomOut == ZoomBy(-1) /\ TRUE
+pinchIn == PinchBy(1) /\ TRUE
+pinchOut == PinchBy(-1) /\ TRUE
 panLeft == PanBy(-1) /\ TRUE
 panRight == PanBy(1) /\ TRUE
 load_A == Load("A") /\ TRUE
@@ -86,6 +94,8 @@ reset ==
 Next ==
   \/ zoomIn
   \/ zoomOut
+  \/ pinchIn
+  \/ pinchOut
   \/ panLeft
   \/ panRight
   \/ turn
@@ -113,7 +123,10 @@ aRefusedZoomChangesNothing ==
   [][mode = "refuses" => UNCHANGED zoom]_vars
 
 zoomingInNeverMovesTheImage ==
-  [][(image # "none" /\ image' = image /\ zoom' > zoom) => (offset' = offset \/ offset' = 0)]_vars
+  [][(zoomIn /\ image # "none") => offset' = offset]_vars
+
+pinchingInKeepsThePlaceUnderTheFingers ==
+  [][pinchIn => offset' + zoom' = offset + zoom]_vars
 
 anotherImageStartsAgain ==
   [][(last # "none" /\ last' # last) => (offset' = 0 /\ ~turned')]_vars

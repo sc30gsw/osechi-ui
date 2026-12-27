@@ -19,9 +19,13 @@ function Avatar() {
   };
   return (
     <Stack>
-      <ImageCropper controller={cropper} src={cropperPhotos.day} w={280}>
+      <ImageCropper controller={cropper} w={280}>
         <ImageCropper.Viewport ref={refOf("ImageCropperViewport")} aria-label={cropperNames.avatar}>
-          <ImageCropper.Image ref={refOf("ImageCropperImage")} />
+          <ImageCropper.Image
+            ref={refOf("ImageCropperImage")}
+            src={cropperPhotos.day}
+            alt={cropperNames.photo}
+          />
         </ImageCropper.Viewport>
         <ImageCropper.Controls ref={refOf("ImageCropperControls")}>
           <Button onClick={() => cropper.rotateBy(90)}>Turn right</Button>
@@ -36,6 +40,39 @@ function Avatar() {
           {(src) => <Image src={src()} alt={cropperNames.crop} w={80} />}
         </Show>
       </Group>
+    </Stack>
+  );
+}
+
+function Scan() {
+  const [asked, setAsked] = createSignal("nothing yet");
+  return (
+    <Stack>
+      <ImageCropper
+        src={cropperPhotos.day}
+        crossOrigin="anonymous"
+        w={280}
+        aspectRatio={1}
+        defaultZoom={1.5}
+        defaultRotation={90}
+        defaultFlip={{ horizontal: true }}
+        minZoom={1.2}
+        maxZoom={2}
+        zoomStep={0.3}
+        onZoomChange={(zoom) => setAsked(`zoom ${zoom}`)}
+        onRotationChange={(rotation) => setAsked(`rotation ${rotation}`)}
+        onFlipChange={({ horizontal, vertical }) =>
+          setAsked(`flip ${horizontal ? "horizontal" : "-"} ${vertical ? "vertical" : "-"}`)
+        }
+      >
+        <ImageCropper.Viewport aria-label={cropperNames.scan}>
+          <ImageCropper.Image />
+        </ImageCropper.Viewport>
+        <ImageCropper.Controls />
+      </ImageCropper>
+      <p>
+        Asked last: <output aria-label="Asked last">{asked()}</output>
+      </p>
     </Stack>
   );
 }
@@ -69,6 +106,7 @@ export function ImageCropperSection() {
           Cropped: <output aria-label="Cropped">{area()}</output>
         </p>
         <Avatar />
+        <Scan />
       </Stack>
       <ToggleButtons names={cropperToggles} has={has} flip={flip} />
     </section>

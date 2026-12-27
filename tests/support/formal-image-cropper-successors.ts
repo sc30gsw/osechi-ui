@@ -1,8 +1,11 @@
 import {
+  anchorOf,
   type CropperGesture,
   type CropperGrip,
   type CropperImage,
   type CropPlace,
+  firstPlace,
+  holds,
   isSameImage,
   isTap,
   keptPlace,
@@ -11,6 +14,7 @@ import {
   motionOf,
   movedFar,
   noGesture,
+  offsetAt,
   pressed,
   zoomAsked,
 } from "#/packages/core/src/image-cropper-states.ts";
@@ -87,7 +91,7 @@ export function cropperGestureSuccessors(vars: Vars, press = pressed): Successor
   return [
     ...pointers.flatMap((pointer) => {
       const does = motionOf(gesture, pointer);
-      const left = lifted(gesture, pointer);
+      const left = holds(gesture, pointer) ? lifted(gesture, pointer) : gesture;
       return [
         ...grips.map((on) =>
           step(`press_${pointer}`, press(gesture, { pointer, touch: pointer !== mouse, on })),
@@ -136,6 +140,20 @@ export function cropperPlaceSuccessors(vars: Vars, keep = keptPlace): Successor[
     const to = asked(next);
     return { ...vars, ...to, offset: kept(image, to.zoom, mediaWidth) };
   };
+  const pinchedBy = (step: number): Successor[] => {
+    if (image === "none") return [];
+    const to = asked(zoomAsked(zoom + step, leastZoom, mostZoom) ?? zoom);
+    const middle = { x: from.at.x + zoom, y: 0 };
+    const anchor = anchorOf(middle, from.at, zoom);
+    const places: readonly CropPlace[] = [
+      { middle, anchor },
+      { at: offsetAt(middle, anchor, to.zoom), mediaWidth },
+    ];
+    return places.map((place) => ({
+      label: step < 0 ? "pinchOut" : "pinchIn",
+      to: { ...vars, ...to, offset: kept(image, to.zoom, mediaWidth, place) },
+    }));
+  };
   const pannedBy = (step: number): Successor[] => {
     const x = from.at.x + step;
     if (Math.abs(x) >= mostZoom) return [];
@@ -143,7 +161,12 @@ export function cropperPlaceSuccessors(vars: Vars, keep = keptPlace): Successor[
     const to = { ...vars, told: 0, offset: kept(image, zoom, mediaWidth, place) };
     return [{ label: step < 0 ? "panLeft" : "panRight", to }];
   };
-  const started = { ...asked(firstZoom), offset: 0, turned: false };
+  const begun = asked(firstZoom);
+  const started = {
+    ...begun,
+    offset: kept(image, begun.zoom, mediaWidth, firstPlace),
+    turned: false,
+  };
   const loaded = (next: string) => {
     const isAnother = last !== "none" && !isSameImage(pictures[last], pictures[next]);
     const to = isAnother ? started : { told: 0, offset: kept(next, zoom, mediaWidth) };
@@ -163,6 +186,8 @@ export function cropperPlaceSuccessors(vars: Vars, keep = keptPlace): Successor[
   return [
     { label: "zoomIn", to: zoomedBy(1) },
     { label: "zoomOut", to: zoomedBy(-1) },
+    ...pinchedBy(1),
+    ...pinchedBy(-1),
     ...pannedBy(-1),
     ...pannedBy(1),
     { label: "turn", to: { ...vars, told: 0, turned: !booleanIn(vars.turned, inPlace) } },

@@ -1,6 +1,6 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 import {
   cropperNames,
   cropperPhotos,
@@ -17,9 +17,16 @@ const test = base.extend(showsOnly("../src/sections/ImageCropperSection.tsx"));
 
 const component = "ImageCropper";
 
+const shapeOf = (image: Locator) =>
+  image.evaluate((node) => {
+    const { a, b, c, d } = new DOMMatrix(getComputedStyle(node).transform);
+    return [a, b, c, d].map((value) => Math.round(value * 100) / 100 + 0);
+  });
+
 function partsOf(page: Page) {
   const section = inSection(page, cropperSectionId);
-  const viewport = section.getByRole("group", { name: "Image cropper", exact: true });
+  const usual = section.locator(`[data-ref="${component}"]`);
+  const viewport = usual.getByRole("group", { name: "Image cropper", exact: true });
   const button = (name: string) => section.getByRole("button", { name, exact: true });
   const image = viewport.locator("img");
   return {
@@ -28,17 +35,14 @@ function partsOf(page: Page) {
     button,
     image,
     window: viewport.locator("[data-shape]"),
-    slider: section.getByRole("slider", { name: "Zoom", exact: true }),
+    tool: (name: string) => usual.getByRole("button", { name, exact: true }),
+    slider: usual.getByRole("slider", { name: "Zoom", exact: true }),
     flip: async (name: (typeof cropperToggles)[number]) => {
       await button(name).click();
       await viewport.evaluate((node) => node.scrollIntoView({ block: "center" }));
     },
     cropped: () => section.getByRole("status", { name: "Cropped", exact: true }).textContent(),
-    shape: () =>
-      image.evaluate((node) => {
-        const { a, b, c, d } = new DOMMatrix(getComputedStyle(node).transform);
-        return [a, b, c, d].map((value) => Math.round(value * 100) / 100 + 0);
-      }),
+    shape: () => shapeOf(image),
     middle: async () => {
       const box = await viewport.boundingBox();
       if (box === null) throw new Error("the cropper is not on the page");
@@ -54,7 +58,7 @@ describe("the image cropper of the playground", () => {
   }) => {
     await focusOn(browser, cropperSectionId, component);
     const page = playwrightPage(hydrated);
-    const { viewport, button, slider, cropped, shape, middle } = partsOf(page);
+    const { viewport, tool, slider, cropped, shape, middle } = partsOf(page);
     const { mouse, keyboard } = page;
 
     await viewport.evaluate((node) => node.scrollIntoView({ block: "center" }));
@@ -82,13 +86,13 @@ describe("the image cropper of the playground", () => {
     await expect.poll(shape).toEqual([2, 0, 0, 2]);
     await caption(browser, component, "Slider: the photo grows to 2 times.");
 
-    await button("Rotate").click();
+    await tool("Rotate").click();
     await expect.poll(shape).toEqual([0, -2, 2, 0]);
-    await button("Flip horizontal").click();
+    await tool("Flip horizontal").click();
     await expect.poll(shape).toEqual([0, 2, 2, 0]);
     await caption(browser, component, "Rotate and flip: the photo lies on its side, mirrored.");
 
-    await button("Reset").click();
+    await tool("Reset").click();
     await expect.poll(shape).toEqual([1, 0, 0, 1]);
     await expect.poll(cropped).toBe("427 × 320 at 27, 0");
     await caption(browser, component, "Reset: the photo is as it was first.");
@@ -109,7 +113,7 @@ describe("the image cropper of the playground", () => {
   }) => {
     await focusOn(browser, cropperSectionId, component);
     const page = playwrightPage(hydrated);
-    const { viewport, button, image, slider, window, flip, cropped, shape } = partsOf(page);
+    const { viewport, tool, image, slider, window, flip, cropped, shape } = partsOf(page);
     const { keyboard } = page;
     const width = async () => Math.round((await window.boundingBox())?.width ?? 0);
     const handles = window.locator("[data-corner]");
@@ -160,7 +164,7 @@ describe("the image cropper of the playground", () => {
     await caption(browser, component, "Controls: the buttons and the slider are gone.");
     await flip("Take the controls away");
 
-    await button("Rotate").click();
+    await tool("Rotate").click();
     await expect.poll(shape).toEqual([0, -1, 1, 0]);
     await flip("Show the night photo");
     await expect.poll(() => image.getAttribute("src")).toBe(cropperPhotos.night);
@@ -173,14 +177,14 @@ describe("the image cropper of the playground", () => {
     await flip("Show the night photo");
 
     await flip("Refuse every change");
-    await button("Rotate").click();
+    await tool("Rotate").click();
     expect(await shape()).toEqual([1, 0, 0, 1]);
     await caption(browser, component, "Refused: the app keeps the rotation, and nothing turns.");
     await flip("Refuse every change");
 
     await flip("Turn it off");
     await expect.poll(() => viewport.getAttribute("aria-disabled")).toBe("true");
-    expect(await button("Rotate").isDisabled()).toBe(true);
+    expect(await tool("Rotate").isDisabled()).toBe(true);
     expect(await slider.isDisabled()).toBe(true);
     await caption(
       browser,
@@ -225,5 +229,33 @@ describe("the image cropper of the playground", () => {
       component,
       "Save: after. The picture is the turned circle, clear outside.",
     );
+  });
+
+  test("a scan starts turned, mirrored and zoomed, keeps to its limits, and Reset gives that start back", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, cropperSectionId, component);
+    const page = playwrightPage(hydrated);
+    const { section } = partsOf(page);
+    const scan = section.getByRole("group", { name: cropperNames.scan, exact: true });
+    const reset = scan.locator("..").getByRole("button", { name: "Reset", exact: true });
+    const asked = () =>
+      section.getByRole("status", { name: "Asked last", exact: true }).textContent();
+    const shape = () => shapeOf(scan.locator("img"));
+
+    await scan.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    await expect.poll(shape).toEqual([0, -1.5, -1.5, 0]);
+    await caption(browser, component, "Scan: before. It starts on its side, mirrored and zoomed.");
+    await scan.focus();
+    await page.keyboard.press("+");
+    await expect.poll(asked).toBe("zoom 1.8");
+    await page.keyboard.press("+");
+    await expect.poll(asked).toBe("zoom 2");
+    await expect.poll(shape).toEqual([0, -2, -2, 0]);
+    await caption(browser, component, "Limit: the photo grows to 2 times, and no more.");
+    await reset.click();
+    await expect.poll(shape).toEqual([0, -1.5, -1.5, 0]);
+    await caption(browser, component, "Scan: after Reset. It is as it started.");
   });
 });

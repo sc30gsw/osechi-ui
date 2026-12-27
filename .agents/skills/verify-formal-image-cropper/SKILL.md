@@ -1,6 +1,6 @@
 ---
 name: verify-formal-image-cropper
-description: Model-checks with TLC, on two hand-written TLA+ models, what a mouse and two fingers over an ImageCropper do as they press, tremble, travel, are let go and are cancelled, and where its image is as it is zoomed, moved, turned, resized, reset and replaced, with a zoom of its own, one the app takes and one the app refuses, and replays every step of each model's state graph against the kernel in packages/core/src/image-cropper-states.ts and against the built ImageCropper in the browser. Use when a change edits ImageCropper, createImageCropper, packages/core/src/ImageCropper.tsx, packages/core/src/ImageCropperViewport.tsx, packages/core/src/ImageCropperImage.tsx, packages/core/src/create-image-cropper.ts, packages/core/src/create-cropper-gesture.ts, packages/core/src/image-cropper-states.ts, packages/core/src/image-cropper-geometry.ts, formal/image-cropper, tests/formal-image-cropper-differential.test.ts, tests/support/formal-image-cropper-successors.ts or packages/core/tests/image-cropper-model.browser.test.tsx.
+description: Model-checks with TLC, on two hand-written TLA+ models, what a mouse and two fingers over an ImageCropper do as they press, tremble, travel, are let go and are cancelled, and where its image is as it is zoomed, pinched, moved, turned, resized, reset and replaced, with a zoom of its own, one the app takes and one the app refuses, and replays every step of each model's state graph against the kernel in packages/core/src/image-cropper-states.ts and against the built ImageCropper in the browser. Use when a change edits ImageCropper, createImageCropper, packages/core/src/ImageCropper.tsx, packages/core/src/ImageCropperViewport.tsx, packages/core/src/ImageCropperImage.tsx, packages/core/src/create-image-cropper.ts, packages/core/src/create-cropper-gesture.ts, packages/core/src/image-cropper-states.ts, packages/core/src/image-cropper-geometry.ts, formal/image-cropper, tests/formal-image-cropper-differential.test.ts, tests/support/formal-image-cropper-successors.ts or packages/core/tests/image-cropper-model.browser.test.tsx.
 ---
 
 # Verify formal image cropper
@@ -9,11 +9,11 @@ description: Model-checks with TLC, on two hand-written TLA+ models, what a mous
 
 One pointer drags the image, or the window when the window can be moved and the pointer is on it. A second finger turns the drag into a pinch, and a mouse never joins one. A pointer on a corner resizes the window alone. A pointer that is let go before it travelled is a tap, which sends its place to the middle. A pointer that the gesture does not hold changes nothing.
 
-The image fills the window at every zoom. A zoom the app refuses changes nothing. Another image starts from the first zoom, unmoved and unturned, and the same image that comes back keeps what was chosen.
+The image fills the window at every zoom. The place between two fingers that go apart stays between them. A zoom the app refuses changes nothing. Another image starts from the first zoom, unmoved and unturned, and the same image that comes back keeps what was chosen.
 
 When this breaks, a photo shows an empty strip in the crop, a second finger throws the image across the window, or a new photo opens turned on its side.
 
-`formal/image-cropper/CropperGesture.tla` is the hand-written TLA+ specification of the pointers, and `formal/image-cropper/CropperPlace.tla` the one of the place of the image. TLC checks every rule of each `.cfg`. `tests/formal-image-cropper-differential.test.ts` ties the models to the kernel: from each of the 66 and the 627 states TLC reaches, the steps the kernel gives are the ones the model takes. `packages/core/tests/image-cropper-model.browser.test.tsx` takes every step from every state on the built `ImageCropper`.
+`formal/image-cropper/CropperGesture.tla` is the hand-written TLA+ specification of the pointers, and `formal/image-cropper/CropperPlace.tla` the one of the place of the image. TLC checks every rule of each `.cfg`. `tests/formal-image-cropper-differential.test.ts` ties the models to the kernel: from each of the 66 and the 631 states TLC reaches, the steps the kernel gives are the ones the model takes. `packages/core/tests/image-cropper-model.browser.test.tsx` takes every step from every state on the built `ImageCropper`.
 
 ## Covered code
 
@@ -39,11 +39,11 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 
 - TLC and Java as `scripts/formal/tlc.ts` pins them.
 - The gesture model holds one mouse and two fingers. `drop` stands for each change that ends a gesture: the cropper is disabled, its window becomes fixed or resizable, or it gets another image. The browser replay disables it.
-- The place model holds one axis, three zooms and two images, and the room that an image as large as the window has: half its width for each step of zoom. The browser replay uses square images in a square viewport.
+- The place model holds one axis, three zooms and two images, and the room that an image as large as the window has: half its width for each step of zoom. Its pinch holds the right edge of the image. The browser replay uses square images in a square viewport.
 - The two models are apart: a gesture asks for places, and any order of places is in the second.
 
 ## What this does not check
 
-- The point that a pinch keeps under the fingers, and where a window can be moved and resized. `packages/core/tests/image-cropper.browser.test.tsx` holds them.
+- A pinch at another place than the right edge of the image, and where a window can be moved and resized. `packages/core/tests/image-cropper.browser.test.tsx` holds them.
 - The rectangle of a rotated image, and the picture of the crop. The same file holds them.
 - The keys, the wheel and the controls, which ask for the same zooms and places. The same file holds them.

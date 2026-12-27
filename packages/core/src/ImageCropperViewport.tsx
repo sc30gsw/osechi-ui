@@ -247,19 +247,19 @@ export function ImageCropperViewport(rawProps: ImageCropperViewportProps) {
         <Show when={context.withGrid()}>
           <div {...part("grid")} aria-hidden="true">
             <For each={lines}>
-              {({ orientation, position }) => (
-                <span
-                  {...part("gridLine")}
-                  data-orientation={orientation}
-                  data-position={position}
-                />
-              )}
+              {({ orientation, position }) => {
+                const line = part("gridLine");
+                return <span {...line} data-orientation={orientation} data-position={position} />;
+              }}
             </For>
           </div>
         </Show>
         <Show when={isResizable()}>
           <For each={corners}>
-            {(corner) => <span {...part("resizeHandle")} data-corner={corner} aria-hidden="true" />}
+            {(corner) => {
+              const handle = part("resizeHandle");
+              return <span {...handle} data-corner={corner} aria-hidden="true" />;
+            }}
           </For>
         </Show>
       </div>

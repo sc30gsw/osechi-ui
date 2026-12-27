@@ -19,6 +19,8 @@ export function state({ image, zoom, offset }: Vars): string {
 const steps: Readonly<Record<string, string>> = {
   zoomIn: "the user zooms in",
   zoomOut: "the user zooms out",
+  pinchIn: "two fingers go apart",
+  pinchOut: "two fingers come together",
   panLeft: "the user moves the image",
   panRight: "the user moves the image",
   turn: "the user turns the image",

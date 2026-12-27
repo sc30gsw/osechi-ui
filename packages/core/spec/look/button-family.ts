@@ -173,9 +173,33 @@ const statusEntriesOf = (member: Member) =>
     looks(member({ variant: "filled", disabled: true }), "cursor", "not-allowed", undefined, {
       scheme,
     }),
-    looks(member({ variant: "filled", disabled: true }), "pointer-events", "none", undefined, {
+    looks(member({ variant: "filled", disabled: true }), "pointer-events", "auto", undefined, {
       scheme,
     }),
+    ...[{ disabled: true }, { "data-disabled": true }].flatMap((disabled) => [
+      ...(["hover", "pressed"] as const).map((state) =>
+        looks(
+          member({ variant: "filled", ...disabled }),
+          "background-color",
+          visualReference[scheme].accent,
+          undefined,
+          { scheme, state },
+        ),
+      ),
+      ...(["hover", "pressed"] as const).map((state) =>
+        looks(
+          member({ variant: "transparent", ...disabled }),
+          "opacity",
+          statuses.disabledOpacity,
+          undefined,
+          { scheme, state },
+        ),
+      ),
+      looks(member({ variant: "filled", ...disabled }), "transform", "none", undefined, {
+        scheme,
+        state: "pressed",
+      }),
+    ]),
     looks(
       member({ variant: "filled", "data-disabled": true }),
       "opacity",

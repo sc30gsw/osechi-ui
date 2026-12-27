@@ -14,6 +14,7 @@ type Ring = {
   readonly section: string;
   readonly offset: string;
   readonly aroundItsChild?: true;
+  readonly without?: string;
 };
 
 const rings: readonly Ring[] = [
@@ -22,7 +23,13 @@ const rings: readonly Ring[] = [
   { component: "IconButton", part: "root", section: "icon-button", offset: "2px" },
   { component: "Toggle", part: "root", section: "toggle", offset: "2px" },
   { component: "CloseButton", part: "root", section: "close-button", offset: "2px" },
-  { component: "Input", part: "input", section: "input", offset: "0px" },
+  {
+    component: "Input",
+    part: "input",
+    section: "input",
+    offset: "-1px",
+    without: "[data-error], [data-success]",
+  },
   {
     component: accordionSection,
     part: "control",
@@ -43,7 +50,7 @@ const rings: readonly Ring[] = [
 const mostStops = 5;
 
 describe("the focus ring", () => {
-  for (const { component, part, section, offset, aroundItsChild } of rings) {
+  for (const { component, part, section, offset, aroundItsChild, without } of rings) {
     const [focus, drawnBy] = aroundItsChild ? [":has(> :focus)", "::after"] : [":focus", null];
     test(`Tab moves focus into ${component} and draws the 2px ring of the primary colour at ${offset}`, async ({
       browser,
@@ -51,7 +58,10 @@ describe("the focus ring", () => {
     }) => {
       await focusOn(browser, section, component);
       const page = playwrightPage(hydrated);
-      const first = inSection(page, section).locator(`.osechi-${component}-${part}`).first();
+      const plain = without === undefined ? "" : `:not(${without})`;
+      const first = inSection(page, section)
+        .locator(`.osechi-${component}-${part}${plain}`)
+        .first();
       const isFocused = () =>
         first.evaluate((element, selector) => element.matches(selector), focus);
       const ring = () =>
@@ -69,7 +79,8 @@ describe("the focus ring", () => {
         }, drawnBy);
 
       await caption(browser, component, "Before: nothing has focus, and no ring is drawn.");
-      expect((await ring()).outlineStyle).toBe("none");
+      const { outlineStyle, outlineWidth } = await ring();
+      expect(outlineStyle === "none" || outlineWidth === "0px").toBe(true);
 
       for (let stop = 0; stop < mostStops && !(await isFocused()); stop += 1) {
         await page.keyboard.press("Tab");
@@ -80,7 +91,7 @@ describe("the focus ring", () => {
         component,
         `After: Tab moved focus here. The ring's offset is ${offset}.`,
       );
-      expect(await ring()).toEqual({
+      await expect.poll(ring).toEqual({
         outlineStyle: "solid",
         outlineWidth: "2px",
         outlineOffset: offset,

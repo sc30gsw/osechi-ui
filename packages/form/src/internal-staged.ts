@@ -25,18 +25,13 @@ function isKeylessInstance(value: object): boolean {
 function slotsOf(list: readonly unknown[], before: readonly unknown[]): (number | undefined)[] {
   const slots = list.map((item, index) => (Object.is(before[index], item) ? index : undefined));
   const claimed = new Set(slots);
-  const free = new Map<unknown, number[]>();
-  for (const [index, item] of before.entries()) {
-    if (claimed.has(index)) continue;
-    const indexes = free.get(item);
-    if (indexes === undefined) free.set(item, [index]);
-    else indexes.push(index);
-  }
+  const free = Map.groupBy(
+    Array.from(before.keys()).filter((index) => !claimed.has(index)),
+    (index) => before[index],
+  );
   const kept = slots.map((slot, index) => slot ?? free.get(list[index])?.shift());
   const taken = new Set(kept);
-  return kept.map((slot, index) =>
-    slot === undefined && index < before.length && !taken.has(index) ? index : slot,
-  );
+  return kept.map((slot, index) => slot ?? (taken.has(index) ? undefined : index));
 }
 
 function under(moved: MovedRows | undefined, key: string): MovedRows | undefined {

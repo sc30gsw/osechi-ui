@@ -166,10 +166,6 @@ const styles = stylex.create({
       "[data-with-left-section]": "var(--input-left-section-width)",
       '[data-variant="unstyled"]': 0,
     },
-    pointerEvents: {
-      default: null,
-      ":disabled": "none",
-    },
     resize: "var(--input-resize, none)",
     textAlign: "var(--input-text-align, start)",
     width: "100%",

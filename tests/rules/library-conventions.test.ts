@@ -187,7 +187,20 @@ function hasFallback({ attributes }: JsxTag): boolean {
   );
 }
 
+const targetCall = "target()";
+
+function besideItsTarget(fragment: ts.JsxFragment): ts.Node | undefined {
+  const [first, placed, ...others] = rendered(fragment.children);
+  const isTheTarget =
+    first !== undefined && ts.isJsxExpression(first) && first.expression?.getText() === targetCall;
+  return isTheTarget && others.length === 0 ? placed : undefined;
+}
+
 function inItsPlacement(returned: ts.Node): ts.Node {
+  if (ts.isJsxFragment(returned)) {
+    const placed = besideItsTarget(returned);
+    return placed === undefined ? returned : inItsPlacement(placed);
+  }
   if (!ts.isJsxElement(returned)) return returned;
   if (!placements.includes(returned.openingElement.tagName.getText())) return returned;
   if (hasFallback(returned.openingElement)) return returned;
@@ -1055,6 +1068,11 @@ const bindsWithoutParts: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/scroll-area-bar.tsx",
     reason:
       "ScrollArea draws a scrollbar for each axis and takes one away while it lives, so each binds its parts as it is drawn, and the behaviour lets go of them with it",
+  },
+  {
+    file: "packages/core/src/tooltip-base.ts",
+    reason:
+      "it puts the behaviour's props of the trigger on the element the app gives, which keeps its own look",
   },
 ];
 

@@ -56,6 +56,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Textarea`, with `TextareaProps`
 - `Title`, with `TitleProps`
 - `Toggle`, with `ToggleProps`
+- `Tooltip`, with `TooltipProps`, carries `Tooltip.Group`, `Tooltip.Floating`
 - `UnstyledButton`, with `UnstyledButtonProps`
 - `VisuallyHidden`, with `VisuallyHiddenProps`
 

@@ -1,0 +1,139 @@
+import { createSignal, flush } from "solid-js";
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
+import type { OsechiTheme, TooltipGroupProps } from "#/src/index.ts";
+import {
+  library,
+  pointerRestsAway,
+  pointerRestsOn,
+  shown,
+  stateOf,
+} from "#/tests/tooltip-pages.tsx";
+import {
+  openSolidDiagnosticsGate,
+  type SolidDiagnosticsGate,
+} from "../../../tests/support/solid-diagnostics.ts";
+
+const { OsechiProvider, Tooltip } = library;
+
+let gate: SolidDiagnosticsGate;
+
+beforeEach(async () => {
+  await pointerRestsAway();
+  gate = openSolidDiagnosticsGate({ exclusive: true });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  onTestFinished(() => void vi.useRealTimers());
+});
+
+afterEach(() => {
+  for (const node of document.querySelectorAll("[data-osechi-shared-portal-node]")) node.remove();
+  expect(gate.finishDescribed()).toEqual([]);
+});
+
+const passes = (milliseconds: number) => void vi.advanceTimersByTime(milliseconds);
+
+const target = (name: string, left: number) => (
+  <button
+    data-testid={name}
+    style={{ position: "absolute", left: `${left}px`, top: "200px", width: "80px" }}
+    type="button"
+  >
+    {name}
+  </button>
+);
+
+function twoTargets(given: TooltipGroupProps) {
+  const page = shown(() => (
+    <Tooltip.Group {...given}>
+      <Tooltip label="Bold" data-testid="bold-tooltip" openDelay={1} closeDelay={1}>
+        {target("bold", 60)}
+      </Tooltip>
+      <div>
+        <Tooltip label="Italic" data-testid="italic-tooltip">
+          {target("italic", 220)}
+        </Tooltip>
+      </div>
+    </Tooltip.Group>
+  ));
+  return {
+    get: page.get,
+    bold: stateOf(page.find, "bold-tooltip"),
+    italic: stateOf(page.find, "italic-tooltip"),
+    [Symbol.dispose]: page[Symbol.dispose],
+  };
+}
+
+test("the first tooltip waits the group's openDelay, and the next one opens at once as the first closes", async () => {
+  using page = twoTargets({ openDelay: 500, closeDelay: 100 });
+  await pointerRestsOn(page.get("bold"));
+  passes(499);
+  expect(page.bold.isOpen()).toBe(false);
+  passes(1);
+  await page.bold.opens();
+  await pointerRestsOn(page.get("italic"));
+  passes(0);
+  await page.italic.opens();
+  await page.bold.closes();
+});
+
+test("the last tooltip waits the group's closeDelay, and after it the group's openDelay holds again", async () => {
+  using page = twoTargets({ openDelay: 500, closeDelay: 100 });
+  await pointerRestsOn(page.get("bold"));
+  passes(500);
+  await page.bold.opens();
+  await pointerRestsAway();
+  passes(99);
+  expect(page.bold.isOpen()).toBe(true);
+  passes(1);
+  await page.bold.closes();
+  passes(1);
+  await pointerRestsOn(page.get("italic"));
+  passes(499);
+  expect(page.italic.isOpen()).toBe(false);
+  passes(1);
+  await page.italic.opens();
+});
+
+test("with no delay given a group opens and closes its tooltips at once, over the delays of each", async () => {
+  using page = twoTargets({});
+  await pointerRestsOn(page.get("bold"));
+  passes(0);
+  await page.bold.opens();
+  await pointerRestsAway();
+  passes(0);
+  await page.bold.closes();
+});
+
+test("a group follows the delay the provider's theme gives, changes and removes", async () => {
+  const waits = (openDelay: number): OsechiTheme => ({
+    components: { TooltipGroup: Tooltip.Group.extend({ defaultProps: { openDelay } }) },
+  });
+  const [theme, setTheme] = createSignal(waits(500));
+  using page = shown(() => (
+    <OsechiProvider theme={theme()}>
+      <Tooltip.Group>
+        <Tooltip label="Bold" data-testid="bold-tooltip" transitionProps={{ duration: 0 }}>
+          {target("bold", 60)}
+        </Tooltip>
+      </Tooltip.Group>
+    </OsechiProvider>
+  ));
+  const { isOpen, opens, closes } = stateOf(page.find, "bold-tooltip");
+  for (const [given, wait] of [
+    [waits(500), 500],
+    [waits(200), 200],
+    [{}, 0],
+  ] as const) {
+    setTheme(given);
+    flush();
+    await pointerRestsOn(page.get("bold"));
+    if (wait > 0) {
+      passes(wait - 1);
+      expect(isOpen(), `before ${wait}`).toBe(false);
+      passes(1);
+    }
+    await opens();
+    await pointerRestsAway();
+    await closes();
+    passes(1);
+  }
+});

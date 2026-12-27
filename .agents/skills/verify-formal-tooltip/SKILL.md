@@ -1,0 +1,50 @@
+---
+name: verify-formal-tooltip
+description: Model-checks with TLC, on two hand-written TLA+ models, whether one Tooltip is shown as the pointer and the focus come and go, its target or the page outside it is pressed, Escape is pressed, a delay ends, an agent opens or closes it and the app changes or disables it, and which one of three tooltips in a Tooltip.Group is shown and when the next one skips its delay, and replays every step of each model's state graph against the kernels in packages/core/src/tooltip-states.ts and packages/core/src/tooltip-group-states.ts and against the built components in the browser project. Use when a change edits Tooltip, Tooltip.Group, packages/core/src/tooltip-base.ts, packages/core/src/tooltip-group.tsx, either kernel, formal/tooltip, formal/tooltip-group, tests/formal-tooltip-differential.test.ts, tests/support/formal-tooltip-successors.ts, packages/core/tests/tooltip-model.browser.test.tsx or packages/primitives/tests/support/model-graph.ts.
+---
+
+# Verify formal tooltip
+
+## The promise
+
+The pointer on the target shows an uncontrolled Tooltip, after `openDelay` when there is one, and the pointer leaving hides it, after `closeDelay` when there is one. Focus from the keyboard shows it at once. Escape hides it while the pointer and the focus stay, and focus shows it again only once one of them has left. With `events.click` a press alone shows and hides it. A controlled Tooltip moves only when its app says so. A disabled one shows nothing, and stays closed when it is enabled again.
+
+In a `Tooltip.Group` at most one tooltip is shown. The first one waits for the group's `openDelay`; while one is shown, or was a moment ago, the next one does not wait.
+
+`formal/tooltip/Tooltip.tla` and `formal/tooltip-group/TooltipGroup.tla` are the hand-written TLA+ specifications of that behaviour, and TLC checks every rule of their `.cfg` files. `tests/formal-tooltip-differential.test.ts` ties them to the kernels: from every state TLC reaches, the step a kernel gives is the one the model takes. `packages/core/tests/tooltip-model.browser.test.tsx` ties them to the built components: it takes the models' steps on a real page and compares what is shown after each one.
+
+## Covered code
+
+| Covered code | What this skill checks |
+| --- | --- |
+| `packages/core/src/tooltip-states.ts`: `tooltipAfter`, `tooltipEvents` | The pure kernel: whether a request shows or hides the tooltip, starts a wait, or keeps focus from showing it. |
+| `packages/core/src/tooltip-group-states.ts` | The pure kernel of the group: which tooltip is shown, which one closes for it, and whether the group is warm. |
+| `packages/core/src/tooltip-base.ts`, `tooltip-hover.ts`, `tooltip-focus.ts`, `tooltip-press.ts`, `tooltip-group.tsx` | The code that calls the kernels, which the browser replay drives through `Tooltip` and `Tooltip.Group`. |
+| `formal/tooltip`, `formal/tooltip-group` | The two models with their `.cfg`, chart setup and view. |
+| `tests/formal-tooltip-differential.test.ts`, `tests/support/formal-tooltip-successors.ts` | The kernel replay, and the number of states pinned, 2640 and 110. |
+| `packages/core/tests/tooltip-model.browser.test.tsx`, `packages/core/tests/tooltip-pages.tsx`, `packages/primitives/tests/support/model-graph.ts` | The browser replay: every step of the group's graph, and every step of the tooltip's graph for each set of events with all settings on, all off, one off, and controlled. |
+
+## Run it
+
+```sh
+node scripts/run-skill-checks.ts verify-formal-tooltip
+```
+
+## What holds
+
+- Only the app moves a controlled Tooltip.
+- Nothing under the pointer goes away by itself.
+- Escape hides the tooltip though neither the pointer nor the focus moves.
+- A delay that started always ends, and one that waits to open has the pointer on its target.
+- Two tooltips of a group are never shown together, and a group with none shown cools.
+
+## Assumptions
+
+- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- An agent's step that changes the tooltip reaches it within two frames. The replay does not wait for the agent's report, which comes a second later when a step changes nothing.
+- The replay moves the clock by hand and dispatches the pointer's events. `packages/core/tests/tooltip.browser.test.tsx` holds the pointer and the Tab key of the engine.
+
+## What this does not check
+
+- The way between the target and the tooltip that stays open for the pointer, a touch, a target given by `target` and the transitions, which `packages/core/tests/tooltip.browser.test.tsx` holds.
+- `Tooltip.Floating`, which `packages/core/tests/tooltip-floating.browser.test.tsx` holds.

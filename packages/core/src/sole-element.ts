@@ -6,8 +6,13 @@ import type { AnyProps } from "#/src/headless.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { writeAttribute } from "#/src/write-attribute.ts";
 
+const isPortalMarker = (rendered: unknown) =>
+  !isServer && rendered instanceof Text && rendered.data === "";
+
 export function soleOf(rendered: unknown, refusal: string): unknown {
-  const found = [rendered].flat(Number.POSITIVE_INFINITY).filter(rendersSomething);
+  const found = [rendered]
+    .flat(Number.POSITIVE_INFINITY)
+    .filter((each) => rendersSomething(each) && !isPortalMarker(each));
   const [sole] = found;
   if (found.length !== 1 || (typeof sole !== "object" && typeof sole !== "function")) {
     throw new Error(refusal);

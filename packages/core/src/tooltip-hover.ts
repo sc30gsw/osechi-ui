@@ -1,0 +1,112 @@
+import { createEffect, onCleanup, untrack } from "solid-js";
+import type { Floating } from "#/src/create-floating.ts";
+import { sideOf } from "#/src/floating-position.ts";
+import { keepsTheTooltip } from "#/src/tooltip-reach.ts";
+
+type HoverInput = {
+  readonly floating: Floating;
+  readonly shown: () => boolean;
+  readonly interactive: () => boolean;
+  readonly heedsTouch: () => boolean;
+  readonly closesSoon: () => boolean;
+  readonly entered: (touch: boolean) => void;
+  readonly left: (touch: boolean) => void;
+};
+
+export function createTooltipHover({
+  floating,
+  shown,
+  interactive,
+  heedsTouch,
+  closesSoon,
+  entered,
+  left,
+}: HoverInput): void {
+  let touches = false;
+  let following: AbortController | undefined;
+
+  const stopFollowing = () => {
+    following?.abort();
+    following = undefined;
+  };
+  onCleanup(stopFollowing);
+
+  const isIgnored = () => touches && !untrack(heedsTouch);
+
+  const enter = () => {
+    if (isIgnored()) return;
+    stopFollowing();
+    entered(touches);
+  };
+
+  const leave = () => {
+    stopFollowing();
+    left(touches);
+  };
+
+  const staysOpenAt = ({ clientX, clientY }: MouseEvent) =>
+    untrack(() => {
+      const [target, panel] = [floating.target(), floating.dropdown()];
+      if (!shown() || !interactive() || target === undefined || panel === undefined) return false;
+      return keepsTheTooltip(
+        { x: clientX, y: clientY },
+        target.getBoundingClientRect(),
+        panel.getBoundingClientRect(),
+        sideOf(floating.position()),
+      );
+    });
+
+  const followFrom = (event: MouseEvent) => {
+    if (!staysOpenAt(event)) {
+      leave();
+      return;
+    }
+    if (following !== undefined) return;
+    following = new AbortController();
+    const { signal } = following;
+    const page = document;
+    page.addEventListener("mousemove", followFrom, { signal });
+    page.documentElement.addEventListener("mouseleave", leave, { signal });
+  };
+
+  createEffect(floating.target, (target) => {
+    if (target === undefined) return;
+    const heard = new AbortController();
+    const { signal } = heard;
+    const noticePointer = ({ pointerType }: PointerEvent) => {
+      touches = pointerType === "touch";
+    };
+    target.addEventListener("pointerenter", noticePointer, { signal });
+    target.addEventListener("pointerdown", noticePointer, { signal });
+    target.addEventListener("mouseenter", enter, { signal });
+    target.addEventListener("mousemove", enter, { signal });
+    target.addEventListener(
+      "mouseleave",
+      (event) => {
+        if (!isIgnored()) followFrom(event);
+      },
+      { signal },
+    );
+    return () => heard.abort();
+  });
+
+  createEffect(floating.dropdown, (panel) => {
+    if (panel === undefined) return;
+    const heard = new AbortController();
+    const { signal } = heard;
+    const holdFrom = (event: MouseEvent) => {
+      if (!untrack(interactive)) return;
+      entered(touches);
+      followFrom(event);
+    };
+    panel.addEventListener(
+      "mouseenter",
+      (event) => {
+        if (closesSoon()) holdFrom(event);
+      },
+      { signal },
+    );
+    panel.addEventListener("mousedown", holdFrom, { signal });
+    return () => heard.abort();
+  });
+}

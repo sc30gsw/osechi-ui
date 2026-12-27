@@ -139,6 +139,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [TimeInput](./time-input.md)
 - [Title](./title.md)
 - [Toggle](./toggle.md)
+- [Tooltip](./tooltip.md)
 - [Value and state hooks](./value-hooks.md)
 - [VisuallyHidden](./visually-hidden.md)
 - [Weekdays](./weekdays.md)

@@ -50,6 +50,8 @@ export const formalModels = {
   tabHold: "formal/focus/TabHold.tla",
   tabStep: "formal/focus/TabStep.tla",
   timers: "formal/timers/Timers.tla",
+  tooltip: "formal/tooltip/Tooltip.tla",
+  tooltipGroup: "formal/tooltip-group/TooltipGroup.tla",
   transition: "formal/transition/Transition.tla",
   transitionStop: "formal/transition-stop/TransitionStop.tla",
   validationMoves: "formal/validation-moves/ValidationMoves.tla",

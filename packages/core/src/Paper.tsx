@@ -26,6 +26,8 @@ const styles = stylex.create({
   root: {
     "--paper-radius": "initial",
     "--paper-shadow": "initial",
+    "--osechi-field-fill": "100%",
+    "--osechi-field-shadow": "none",
     WebkitTapHighlightColor: "transparent",
     WebkitUserSelect: { default: null, [canPress]: "none" },
     backgroundColor: {

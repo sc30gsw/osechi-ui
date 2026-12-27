@@ -12,6 +12,14 @@ const surfaceHover = {
   dark: mix(visualReference.dark.surface, 92, visualReference.dark.foreground, 8),
 };
 
+const input = { at: { of: "Input", part: "input" } } as const;
+
+const aroundAField = fixture("Paper", {}, [fixture("Input")]);
+const cardAroundAField = fixture("Card", {}, [fixture("Input")]);
+const greyFieldset = fixture("Paper", {}, [
+  fixture("Fieldset", { legend: "Address", variant: "filled" }, [fixture("Input")]),
+]);
+
 export const paperLook: LookSpec = [
   looks(paper(), "border-top-left-radius", "1.5rem"),
   looks(paper({ withBorder: true }), "border-top-width", "1px"),
@@ -19,7 +27,21 @@ export const paperLook: LookSpec = [
   looks(focusable, "transform", "scale(0.985)", undefined, { state: "pressed" }),
   looks(focusable, "transition-property", "none", undefined, { media: { reducedMotion: true } }),
   looks(focusable, "cursor", "pointer"),
+  looks(aroundAField, "box-shadow", "none", undefined, input),
   ...schemes.flatMap((scheme) => [
+    ...[aroundAField, cardAroundAField].map((around) =>
+      looks(
+        around,
+        "background-color",
+        mix(visualReference[scheme].foreground, visualReference[scheme].fill, "transparent"),
+        undefined,
+        { ...input, scheme },
+      ),
+    ),
+    looks(greyFieldset, "background-color", visualReference[scheme].surface, undefined, {
+      ...input,
+      scheme,
+    }),
     looks(paper(), "background-color", visualReference[scheme].surface, undefined, {
       scheme,
       state: "hover",

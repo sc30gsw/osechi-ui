@@ -19,6 +19,7 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
     live: true,
   }),
   createBrowserLanguage: () => ({ create: () => primitives.createBrowserLanguage() }),
+  createClipboard: () => ({ create: () => primitives.createClipboard().supported }),
   createDocumentVisibility: () => ({ create: () => primitives.createDocumentVisibility() }),
   createEyeDropper: () => ({ create: () => primitives.createEyeDropper().supported }),
   createFileDialog: () => ({ create: () => primitives.createFileDialog().files }),
@@ -120,6 +121,7 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
 const missingApis: { [K in PageValuePrimitive]: () => () => void } = {
   createActiveElement: () => replaced(document, "activeElement", undefined),
   createBrowserLanguage: () => replaced(navigator, "language", undefined),
+  createClipboard: () => replaced(navigator, "clipboard", undefined),
   createDocumentVisibility: () => replaced(document, "visibilityState", undefined),
   createEyeDropper: () => replaced(window, "EyeDropper", undefined),
   createFileDialog: () => replaced(window, "DataTransfer", undefined),

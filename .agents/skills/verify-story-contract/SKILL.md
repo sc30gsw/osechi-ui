@@ -88,7 +88,7 @@ node scripts/run-skill-checks.ts verify-story-contract --run
 
 Its first run builds the library and runs the listing, coverage, broken-story, interface and interface-library checks, without `--project`. Its second run runs every story in Chromium in the light scheme, where each value that a story file gives is swapped, refuses a stale build, and then runs the story spec. Its third run runs every story in Chromium in the dark scheme, and its fourth in Firefox. The runs after it share out every story in WebKit, which keeps the memory of each story file until its browser closes, so that no browser takes more than `mostStoryFilesInOneWebkit` of `scripts/story-files.ts`. The first run leaves the story spec out. `verify-color-scheme` asks for the same story runs, `everyStoryRuns`, so a CI plan that holds both skills runs them once, in that skill's legs, and this skill gets its receipt only when all of that skill's legs pass. All three engines must be installed: a run of a missing one stops.
 
-To iterate on stories and the story spec without running the full skill check, run `vp run stories-loop`.
+To iterate on stories and the story spec without running the full skill check, run `vp run stories-loop`. To run the stories of some components only, and hear only of the props of these, run `vp run stories-of Grid GridCol`. A prop that only the story file of another component plays is reported there as a gap.
 
 To look at the stories yourself, run `vp exec storybook dev --ci` in `apps/storybook`. The configuration keeps telemetry off there too.
 

@@ -27,6 +27,12 @@ import { formalCommands } from "#/tests/support/state-graph-command.ts";
 import { memoryCommands } from "#/tests/support/collect-garbage.ts";
 
 const filesOwnedByOtherTools = [".agents/**", ".claude/**", "skills-lock.json"];
+const lintIgnoresOfOtherTools = [
+  ".agents/skills/*/*",
+  "!.agents/skills/*/checks.ts",
+  ".claude/**",
+  "skills-lock.json",
+];
 const tablesKeptCompact = ["MIGRATION.md"];
 const e2eModules = [
   "**/*.e2e.ts",
@@ -490,7 +496,7 @@ export default defineConfig({
     ],
   },
   lint: {
-    ignorePatterns: [...filesOwnedByOtherTools, ...ruleFixtures],
+    ignorePatterns: [...lintIgnoresOfOtherTools, ...ruleFixtures],
     plugins: ["typescript", "unicorn", "oxc", "import"],
     jsPlugins: [
       { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
@@ -679,6 +685,7 @@ export default defineConfig({
           "e2e.agents.config.ts",
           "e2e.storybook.config.ts",
           ".source/workflows/*.ts",
+          ".agents/skills/*/checks.ts",
           "e2e.stylex.config.ts",
           "apps/*/vite.config.ts",
           "apps/*/src/App.tsx",

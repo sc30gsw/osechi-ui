@@ -1,8 +1,8 @@
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import type { StoryIndexEntry } from "storybook/internal/types";
 import { beforeAll, expect, inject, test } from "vite-plus/test";
 import type { Option } from "../../../scripts/component-props.ts";
-import { repositoryRoot } from "../../../scripts/repository.ts";
+import { judgedComponents, repositoryRoot } from "../../../scripts/repository.ts";
 import { type RecordedStory, recordedStories } from "#/story-records-command.ts";
 import {
   openSpecProgram,
@@ -21,6 +21,8 @@ type Received = {
 
 const indexTimeout = 120_000;
 const playFunctionTag = "play-fn";
+const asked = process.env[judgedComponents]?.split(" ");
+const fewest = asked === undefined ? 1 : 0;
 let components: SpecComponent[] = [];
 let stories: StoryIndexEntry[] = [];
 let records: RecordedStory[] = [];
@@ -34,7 +36,9 @@ beforeAll(async () => {
       "No directory for the stories' records was provided. The story spec project's global setup, apps/storybook/story-records-command.ts, provides it; list it in that project's globalSetup.",
     );
   }
-  stories = await storyIndex();
+  stories = (await storyIndex()).filter(
+    (story) => asked?.includes(basename(storyFileOf(story), ".stories.tsx")) ?? true,
+  );
   const indexed = new Set(stories.map(({ id }) => id));
   records = recordedStories(directory).filter(({ storyId }) => indexed.has(storyId));
   received = records.flatMap(({ mounts }) =>
@@ -50,7 +54,7 @@ beforeAll(async () => {
     ),
   );
   const opened = openSpecProgram();
-  components = opened.components;
+  components = opened.components.filter(({ name }) => asked?.includes(name) ?? true);
   opened.program.dispose();
 }, indexTimeout);
 
@@ -59,7 +63,7 @@ function held(keep: (prop: SpecProp) => boolean): Held[] {
   return components.flatMap((component) =>
     component.props.filter(keep).flatMap((prop): Held[] => {
       if (!prop.common) return [{ holder: { kind: "component", name: component.name }, prop }];
-      if (shared.has(prop.name)) return [];
+      if (asked !== undefined || shared.has(prop.name)) return [];
       shared.add(prop.name);
       return [{ holder: { kind: "shared" }, prop }];
     }),
@@ -133,7 +137,7 @@ test("every indexed story whose module gives it a play function carries the play
         `${id}: its play function runs, but Storybook's index gives it no ${playFunctionTag} tag, because the index reads play only from the object literal a story file exports. Export the story as an object literal that names play.`,
     );
 
-  expect(withPlay.length).toBeGreaterThan(0);
+  expect(withPlay.length).toBeGreaterThanOrEqual(fewest);
   expect(untagged, untagged.join("\n")).toEqual([]);
 });
 
@@ -190,6 +194,6 @@ test("every prop with behaviour, which its type tells, played: a component in it
         `No story's play function failed when ${named(entry)}, received by a component mounted in its canvas, was substituted with another value, while it passed as written. Give it in ${where(entry)} whose play function checks what it does, so another value fails it; give the default value as an arg in the story whose play checks it.`,
     );
 
-  expect(behaviour.length).toBeGreaterThan(0);
+  expect(behaviour.length).toBeGreaterThanOrEqual(fewest);
   expect(unplayed, unplayed.join("\n")).toEqual([]);
 });

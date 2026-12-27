@@ -8,6 +8,7 @@ import { git, gitRun } from "#/scripts/git.ts";
 import { pinnedPnpmOf } from "#/scripts/package-manager.ts";
 import { cachedBuildArguments, inTheCacheKey, removeBuildOutputs } from "#/scripts/cached-build.ts";
 import { observedTestsVariable, parseObservedTests } from "#/scripts/observed-tests-reporter.ts";
+import { judgedComponents } from "#/scripts/repository.ts";
 import type { Observed, Run, RunEnd } from "#/scripts/skill-checks.ts";
 import { narrowedProjects, testFilesOf, type ProjectScope } from "#/scripts/vitest-projects.ts";
 
@@ -26,6 +27,7 @@ const variablesOfTheCaller: ReadonlySet<string> = new Set([
   "OSECHI_PACKAGES_BUILT",
   "OSECHI_PROPERTY_RUNS",
   "OSECHI_PROPERTY_SEED",
+  judgedComponents,
 ]);
 
 export function cleanEnvironment(seed?: number): NodeJS.ProcessEnv {

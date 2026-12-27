@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { createEditable, Editable } from "@osechi/core";
+import { Button, createEditable, Editable } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor, type within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -238,9 +238,7 @@ export const FinalFocus: Story = {
   render: (args) => (
     <div>
       <Editable {...args} />
-      <button type="button" id="next-drink">
-        Next
-      </button>
+      <Button id="next-drink">Next</Button>
     </div>
   ),
   play: async ({ canvas }) => {
@@ -297,9 +295,9 @@ export const WithController: Story = {
     return (
       <div>
         <Editable {...args} controller={drink} />
-        <button type="button" disabled={drink.editing()} onClick={() => drink.setValue("Water")}>
+        <Button disabled={drink.editing()} onClick={() => drink.setValue("Water")}>
           Reset
-        </button>
+        </Button>
       </div>
     );
   },

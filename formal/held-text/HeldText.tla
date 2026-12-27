@@ -36,8 +36,8 @@ Refuse(text) ==
 
 Commit ==
   /\ Free
-  /\ owedNow' = ~composing
-  /\ UNCHANGED <<page, hears, shows, composing, owedLater>>
+  /\ owedLater' = (owedLater \/ ~composing)
+  /\ UNCHANGED <<page, hears, shows, composing, owedNow>>
 
 commitTaken ==
   /\ hears = "change"
@@ -130,8 +130,10 @@ aLookLeavesTextTheAppDoesNotHold == [][Looks /\ held = "none" => shows' = shows]
 textTheAppHearsOnLeavingStaysUntilThen ==
   [][hears = "change" /\ (refuse_a \/ refuse_b \/ endComposing) => ~owedNow' /\ owedLater' = owedLater]_vars
 
-aRefusedCommitIsUndoneAtTheLook ==
-  [][look /\ held # "none" /\ ~composing => shows' = held]_vars
+aLookShowsTheHeldText ==
+  [][Looks /\ held # "none" /\ ~composing => shows' = held]_vars
+
+aCommitOwesALook == [][(commitTaken \/ commitRefused) /\ ~composing => owedLater']_vars
 
 aFieldThatLeftIsNotWritten == [][page = "left" => shows' = shows]_vars
 

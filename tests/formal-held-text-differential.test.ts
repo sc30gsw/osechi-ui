@@ -15,10 +15,10 @@ let checked: Promise<StateGraph> | undefined;
 const graph = () => (checked ??= checkedGraph(model));
 
 test(
-  "TLC passes HeldText and reaches 64 states: an app that hears each edit or the whole text, a text held or not, the text that shows, a composition, two looks owed or not, and the field on the page or gone",
+  "TLC passes HeldText and reaches 70 states: an app that hears each edit or the whole text, a text held or not, the text that shows, a composition, two looks owed or not, and the field on the page or gone",
   { tags: ["rule:restated-model-held-text-tied"] },
   async () => {
-    expect((await graph()).states.size).toBe(64);
+    expect((await graph()).states.size).toBe(70);
   },
 );
 

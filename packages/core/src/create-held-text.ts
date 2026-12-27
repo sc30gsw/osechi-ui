@@ -1,71 +1,79 @@
 import { callHandler } from "#/src/call-handler.ts";
-import { caretIn, type HeldText, lookAfter, textToShow } from "#/src/held-text-states.ts";
+import { type Hearing, type HeldText, lookAfter, textToShow } from "#/src/held-text-states.ts";
 import { isGiven } from "#/src/is-given.ts";
 import { newestOf } from "#/src/newest-of.ts";
 
 type HeldTextProps = {
-  readonly value?: unknown;
+  readonly value?: HeldText | null;
   readonly onInput?: unknown;
   readonly onChange?: unknown;
   readonly onCompositionStart?: unknown;
   readonly onCompositionEnd?: unknown;
 };
 
+type HandlerName = Exclude<keyof HeldTextProps, "value">;
+
 type TextControl = HTMLInputElement | HTMLTextAreaElement;
 
-function textControlOf(event: Event): TextControl | undefined {
-  const element = event.currentTarget;
+function textControlOf(event: unknown): TextControl | undefined {
+  const element = event instanceof Event ? event.currentTarget : undefined;
   return element instanceof Element && element.matches("input, textarea")
     ? (element as TextControl)
     : undefined;
 }
 
-const erasesAhead = (event: Event) =>
-  "inputType" in event && String(event.inputType).endsWith("Forward");
+const erasesAhead = (event: unknown) =>
+  event instanceof InputEvent && event.inputType.endsWith("Forward");
 
 export function createHeldText(props: HeldTextProps) {
-  let composing = false;
+  let composedIn: TextControl | undefined;
   const look = (control: TextControl, erasedAhead = false) => {
-    if (composing || !control.isConnected) return;
+    if (composedIn === control || !control.isConnected) return;
     const held = newestOf(
       () => props.value,
       () => undefined,
     );
-    if (!isGiven(held)) return;
-    const text = textToShow(held as HeldText, control.value, control.type === "number");
     const typed = control.value;
+    const text = textToShow(held ?? undefined, typed, control.type === "number");
     if (text === typed) return;
     const caret = control.matches(":focus") ? control.selectionEnd : null;
     control.value = text;
     if (caret === null) return;
-    const at = erasedAhead ? caret : caretIn(text, typed, caret);
+    const at = Math.max(0, erasedAhead ? caret : control.value.length - typed.length + caret);
     control.setSelectionRange(at, at);
   };
-  const lookAfterThe = (event: Event, heard: Parameters<typeof lookAfter>[0]) => {
-    const control = textControlOf(event);
-    if (control === undefined) return;
-    const waitsForChange = isGiven(props.onChange) && !isGiven(props.onInput);
-    const when = lookAfter(heard, { composing, waitsForChange });
+  const lookAfterThe = (event: unknown, control: TextControl, heard: Hearing) => {
+    const when = lookAfter(heard, {
+      composing: composedIn === control,
+      hearsEdits: isGiven(props.onInput) && !isGiven(props.onChange),
+      unfinished: control.validity.badInput,
+    });
     if (when === "now") queueMicrotask(() => look(control, erasesAhead(event)));
     if (when === "later") setTimeout(() => look(control));
   };
-  return {
-    onInput: (event: Event) => {
-      callHandler(props.onInput, event);
-      lookAfterThe(event, "input");
-    },
-    onChange: (event: Event) => {
-      callHandler(props.onChange, event);
-      lookAfterThe(event, "change");
-    },
-    onCompositionStart: (event: Event) => {
-      composing = true;
-      callHandler(props.onCompositionStart, event);
-    },
-    onCompositionEnd: (event: Event) => {
-      composing = false;
-      callHandler(props.onCompositionEnd, event);
-      lookAfterThe(event, "compositionend");
-    },
+  const around =
+    (name: HandlerName, heard: (event: unknown, control: TextControl) => void) =>
+    (...given: readonly unknown[]) => {
+      const [event] = given;
+      const control = textControlOf(event);
+      const handler = props[name];
+      if (typeof handler === "function") handler(...given);
+      else if (event instanceof Event) callHandler(handler, event);
+      if (control !== undefined) heard(event, control);
+    };
+  const onInput = around("onInput", (event, control) => lookAfterThe(event, control, "input"));
+  const afterEdits = {
+    onChange: around("onChange", (event, control) => lookAfterThe(event, control, "change")),
+    onCompositionStart: around("onCompositionStart", (_event, control) => {
+      composedIn = control;
+    }),
+    onCompositionEnd: around("onCompositionEnd", (event, control) => {
+      composedIn = undefined;
+      lookAfterThe(event, control, "compositionend");
+    }),
+  };
+  return () => {
+    if (!isGiven(props.value)) return {};
+    return isGiven(props.onInput) ? { ...afterEdits, onInput } : afterEdits;
   };
 }

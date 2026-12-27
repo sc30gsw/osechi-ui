@@ -37,7 +37,7 @@ const steps: Readonly<Record<string, string>> = {
   startComposing: "a composition starts",
   endComposing: "the composition ends",
   look: "the field checks the app's text",
-  lookLater: "the field checks the app's text after the composition",
+  lookLater: "the field checks the app's text once the event is over",
   write: "the app gives another text",
   leave: "the app takes the field away",
 };

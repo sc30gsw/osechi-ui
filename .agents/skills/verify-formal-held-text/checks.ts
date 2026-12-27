@@ -39,11 +39,22 @@ export default skillChecks({
   ],
   breaks: [
     {
-      name: "text waits for no change",
-      why: "An app that listens to onChange alone hears of the whole text when the user leaves the field, so the field keeps it until then.",
+      name: "an app that hears no edit loses the text",
+      why: "An app that gives an onChange or no onInput hears of the whole text when the user leaves the field, so the field keeps it until then.",
       edits: [
-        { file: kernel, replace: '(waitsForChange && heard !== "change")', with: "false" },
+        { file: kernel, replace: "!hearsEdits || unfinished", with: "unfinished" },
       ],
+      steps: [
+        {
+          run: { tool: "vitest", files: [differential] },
+          expect: { fail: [{ file: differential, test: replay }] },
+        },
+      ],
+    },
+    {
+      name: "the shown text wins",
+      why: "A look shows the text the app holds.",
+      edits: [{ file: kernel, replace: "return sameNumber ? shown : text;", with: "return shown;" }],
       steps: [
         {
           run: { tool: "vitest", files: [differential] },
@@ -60,14 +71,14 @@ export default skillChecks({
     pageBreak(
       "a look writes over text being composed",
       "A look that comes while text is composed leaves it alone.",
-      "if (composing || !control.isConnected) return;",
+      "if (composedIn === control || !control.isConnected) return;",
       "if (!control.isConnected) return;",
     ),
     pageBreak(
       "a field that left is written",
       "A look that comes after the field has left writes nothing.",
-      "if (composing || !control.isConnected) return;",
-      "if (composing) return;",
+      "if (composedIn === control || !control.isConnected) return;",
+      "if (composedIn === control) return;",
     ),
     modelBreak(
       "the model's edit owes no look",

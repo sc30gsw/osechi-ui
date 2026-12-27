@@ -387,7 +387,7 @@ export function Input(rawProps: InputProps) {
       <Control
         {...part("input")}
         {...givenDir()}
-        {...heldText}
+        {...heldText()}
         onClick={handleClick}
         id={field()?.id() ?? props.id}
         size={takes("size") ? props.inputSize : undefined}

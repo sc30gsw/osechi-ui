@@ -95,10 +95,38 @@ test("a deletion the app refuses comes back, with the caret where it was", async
   expect([field.value, field.selectionStart], "Delete").toEqual(["Kyoto", 2]);
 });
 
-test("a value with no handler shows the app's text alone", async () => {
-  const field = mounted(() => <TextInput label="City" value="Kyoto" />);
-  await userEvent.type(field, "x");
-  expect(field.value).toBe("Kyoto");
+test("a field with no onInput keeps the text until the user leaves it, where a form's onChange or an onBlur can take it", async () => {
+  const [city, setCity] = createSignal("");
+  let touched = 0;
+  const take = (event: Event) => setCity((event.target as HTMLInputElement).value);
+  const views: Readonly<Record<string, () => JSX.Element>> = {
+    "a form's onChange": () => (
+      <form onChange={take}>
+        <TextInput label="City" value={city()} />
+      </form>
+    ),
+    "a form's onChange after the field's": () => (
+      <form onChange={take}>
+        <TextInput label="City" value={city()} onChange={() => (touched += 1)} />
+      </form>
+    ),
+    onBlur: () => <TextInput label="City" value={city()} onBlur={take} />,
+  };
+  for (const [name, view] of Object.entries(views)) {
+    setCity("");
+    const field = mounted(view);
+    await userEvent.type(field, "Nara");
+    expect(field.value, name).toBe("Nara");
+    await userEvent.tab();
+    await settled();
+    expect([field.value, city()], name).toEqual(["Nara", "Nara"]);
+  }
+  expect(touched).toBe(1);
+
+  const alone = mounted(() => <TextInput label="City" value="Kyoto" />);
+  await userEvent.type(alone, "x");
+  await userEvent.tab();
+  await expect.poll(() => alone.value).toBe("Kyoto");
 });
 
 test("a field with a defaultValue, a null value or none keeps what the user types", async () => {
@@ -130,6 +158,74 @@ test("an app that listens to onChange alone gets the whole text on leaving, and 
   field.blur();
   await settled();
   expect([field.value, city()], "refused").toEqual(["Osaka", "Osaka"]);
+});
+
+test("a field with onInput and onChange keeps the text until the user leaves it, and its onChange hears of it", async () => {
+  const [city, setCity] = createSignal("Kyoto");
+  const saved: string[] = [];
+  const field = mounted(() => (
+    <TextInput
+      label="City"
+      value={city()}
+      onInput={(event) => {
+        if (!event.currentTarget.value.includes("x")) setCity(event.currentTarget.value);
+      }}
+      onChange={(event) => saved.push(event.currentTarget.value)}
+    />
+  ));
+  caretAt(field, 5);
+  await userEvent.keyboard("ax");
+  await userEvent.tab();
+  await expect.poll(() => field.value).toBe("Kyotoa");
+  expect(saved).toEqual(["Kyotoax"]);
+});
+
+test("a component that is no native control gets the app's handlers as they are, and one without a value too", async () => {
+  const heard: unknown[][] = [];
+  let pick = (..._given: unknown[]) => {};
+  const Picker = (props: { value?: string; onChange?: (...given: unknown[]) => void }) => {
+    pick = (...given) => props.onChange?.(...given);
+    return <button type="button">Pick</button>;
+  };
+  mounted(() => (
+    <Input
+      component={Picker}
+      value="a"
+      onChange={(...given: unknown[]) => void heard.push(given)}
+    />
+  ));
+  pick("b", { id: 1 });
+  pick(null);
+  expect(heard).toEqual([["b", { id: 1 }], [null]]);
+
+  let own = 0;
+  const field = mounted(() => (
+    <Input
+      aria-label="City"
+      renderRoot={(control) => <input onInput={() => (own += 1)} {...control} />}
+    />
+  ));
+  await userEvent.type(field, "a");
+  expect(own).toBe(1);
+});
+
+test("the caret stays where it was in a text whose line ends the browser writes in its own way", async () => {
+  const field = mounted(() => <Textarea label="Notes" value={"a\r\nb"} onInput={() => {}} />);
+  caretAt(field, 1);
+  await userEvent.keyboard("x");
+  expect([field.value, field.selectionStart]).toEqual(["a\nb", 1]);
+
+  const [notes, setNotes] = createSignal("ab\r\ncd\r\nef");
+  const taking = mounted(() => (
+    <Textarea
+      label="Notes"
+      value={notes()}
+      onInput={(event) => setNotes(event.currentTarget.value.replaceAll("\n", "\r\n"))}
+    />
+  ));
+  caretAt(taking, 1);
+  await userEvent.keyboard("xyz");
+  expect([taking.value, notes()]).toEqual(["axyzb\ncd\nef", "axyzb\r\ncd\r\nef"]);
 });
 
 test("a form around the field can take the text, and a handler can stop the event", async () => {
@@ -236,6 +332,10 @@ test("a number field keeps another writing of the app's number, and a refused nu
   put(field, "1000");
   await settled();
   expect(Number(field.value), "refused").toBe(10);
+
+  field.select();
+  await userEvent.keyboard("-3");
+  expect([field.value, count()], "past an unfinished number").toEqual(["-3", -3]);
 });
 
 test("text the app takes stays while the app's update loads, and a refused one goes then too", async () => {

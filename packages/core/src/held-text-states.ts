@@ -1,14 +1,22 @@
 export type HeldText = string | number | readonly string[];
 
-type Hearing = "input" | "change" | "compositionend";
+export type Hearing = "input" | "change" | "compositionend";
 
 export type TextLook = "now" | "later" | "none";
 
+type FieldNow = {
+  readonly composing: boolean;
+  readonly hearsEdits: boolean;
+  readonly unfinished?: boolean;
+};
+
 export function lookAfter(
   heard: Hearing,
-  { composing, waitsForChange }: { composing: boolean; waitsForChange: boolean },
+  { composing, hearsEdits, unfinished = false }: FieldNow,
 ): TextLook {
-  if (composing || (waitsForChange && heard !== "change")) return "none";
+  if (composing) return "none";
+  if (heard === "change") return "later";
+  if (!hearsEdits || unfinished) return "none";
   return heard === "compositionend" ? "later" : "now";
 }
 
@@ -17,8 +25,4 @@ export function textToShow(held: HeldText | undefined, shown: string, isNumber =
   const text = String(held);
   const sameNumber = isNumber && shown !== "" && text !== "" && Number(shown) === Number(text);
   return sameNumber ? shown : text;
-}
-
-export function caretIn(text: string, typed: string, caret: number): number {
-  return Math.max(0, text.length - (typed.length - caret));
 }

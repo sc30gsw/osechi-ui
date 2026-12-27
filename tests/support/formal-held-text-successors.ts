@@ -1,4 +1,4 @@
-import { lookAfter, textToShow } from "#/packages/core/src/held-text-states.ts";
+import { type Hearing, lookAfter, textToShow } from "#/packages/core/src/held-text-states.ts";
 import type { Successor } from "#/scripts/formal/differential.ts";
 import { booleanIn, stringIn, type Vars } from "#/scripts/formal/tla-value.ts";
 
@@ -23,13 +23,13 @@ export function heldTextSuccessors(
   if (!live) return writes;
   const composing = booleanIn(vars.composing, where);
   const owedLater = booleanIn(vars.owedLater, where);
-  const waitsForChange = stringIn(vars.hears, where) === "change";
+  const hearsEdits = stringIn(vars.hears, where) === "input";
   const looked = composing ? shows : kernel.textToShow(held === "none" ? undefined : held, shows);
   if (booleanIn(vars.owedNow, where)) {
     return [{ label: "look", to: { ...vars, shows: looked, owedNow: false } }];
   }
-  const owedAfter = (heard: Parameters<typeof lookAfter>[0], stillComposing = composing) => {
-    const when = kernel.lookAfter(heard, { composing: stillComposing, waitsForChange });
+  const owedAfter = (heard: Hearing, stillComposing = composing) => {
+    const when = kernel.lookAfter(heard, { composing: stillComposing, hearsEdits });
     return { owedNow: when === "now", owedLater: owedLater || when === "later" };
   };
   const typed = texts
@@ -37,15 +37,15 @@ export function heldTextSuccessors(
     .flatMap((text) => {
       const to = { ...vars, shows: text, ...owedAfter("input") };
       const refused = { label: `refuse_${text}`, to };
-      return waitsForChange
-        ? [refused]
-        : [refused, { label: `take_${text}`, to: { ...to, held: text } }];
+      return hearsEdits
+        ? [refused, { label: `take_${text}`, to: { ...to, held: text } }]
+        : [refused];
     });
   const committed = { ...vars, ...owedAfter("change") };
   return [
     ...typed,
     { label: "commitRefused", to: committed },
-    ...(waitsForChange && held !== shows
+    ...(!hearsEdits && held !== shows
       ? [{ label: "commitTaken", to: { ...committed, held: shows } }]
       : []),
     composing

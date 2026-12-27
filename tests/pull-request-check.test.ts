@@ -390,6 +390,7 @@ describe("the check of a pull request", () => {
         [ofOneSection]: `const url = urlOfSections(\n  inject("playgroundUrl"),\n  "../src/sections/FirstSection.tsx",\n);`,
         [unbuilt]: `import { shown } from "./support/shown";\nvoid shown;`,
         [`${tests}/support/shown.ts`]: "export const shown = 1;",
+        [`${tests}/support/shown/part.ts`]: "",
         [playsBroken]: "const stories = await storyIndex(brokenDirectory);",
         [readsTheIndex]: "const stories = await indexedStoryFiles();",
         [buildsIt]: `const staticBuildScript = "build-storybook";`,

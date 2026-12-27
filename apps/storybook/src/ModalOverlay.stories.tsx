@@ -58,6 +58,6 @@ export const WithATimingOfItsOwn: Story = {
   args: { transitionProps: { duration: 50 } },
   play: afterOpening(async (dialog) => {
     await expect(styleOf(dialog).transitionDuration).toBe("0.05s");
-    await expect(getComputedStyle(dialog).transitionDuration).toBe("0.2s");
+    await expect(getComputedStyle(dialog).transitionDuration).toBe("0.25s");
   }),
 };

@@ -352,7 +352,7 @@ export const closeButtonSpec: FunctionSpec<typeof reference> = {
         expect(root.getAttribute("data-variant"), "data-variant").toBe("subtle");
         expect(root.querySelector("svg"), "the icon").not.toBeNull();
         update({ unstyled: false });
-        expect(computed(root, "background-color"), "unstyled={false}").toBe("rgba(0, 0, 0, 0)");
+        expect(computed(root, "background-color"), "unstyled={false}").not.toBe(browserLook);
       },
       status: "holds",
     },

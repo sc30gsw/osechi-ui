@@ -1,14 +1,8 @@
 import { expect, fn, userEvent, waitFor, type within } from "storybook/test";
-import type { AlikeGroup } from "#/every-value-judge.ts";
 
 type Canvas = ReturnType<typeof within>;
 
 type Clicked = { readonly onClick?: unknown };
-
-export const subtleLikeTransparent: AlikeGroup<"subtle" | "transparent"> = {
-  values: ["subtle", "transparent"],
-  because: { kind: "design", reason: "subtle differs from transparent only while hovered" },
-};
 
 export function clickedOnceWith(name: string, attributes: Readonly<Record<string, string>>) {
   return async ({ args, canvas }: { readonly args: Clicked; readonly canvas: Canvas }) => {

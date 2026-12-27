@@ -71,7 +71,7 @@ function drawnTable(
             <For each={store.table.getRowModel().rows} keyed={(row) => row.id}>
               {(row) => (
                 <tr>
-                  <For each={row().getVisibleCells()} keyed={(cell) => cell.column.id}>
+                  <For each={row().getAllCells()} keyed={(cell) => cell.column.id}>
                     {(cell) => {
                       drawn.push(untrack(cell).id);
                       return <td>{String(cell().getValue())}</td>;
@@ -225,7 +225,7 @@ test("columns written as a getter that makes a new array keep the rows and the c
     },
   });
   const [row] = grid.table.getRowModel().rows;
-  const [cell] = row?.getVisibleCells() ?? [];
+  const [cell] = row?.getAllCells() ?? [];
 
   expect(grid.table.getRowModel().rows[0]).toBe(row);
   expect(grid.table.getColumn("name")).toBe(cell?.column);
@@ -239,7 +239,7 @@ test("the functions and the default column that an app gives anew take effect wi
     },
     tableOptions: {
       get defaultColumn() {
-        return { size: changed() ? 50 : 100 };
+        return { meta: { label: changed() ? "After" : "Before" } };
       },
       get getSubRows() {
         return changed() ? ({ id }: Person) => (id === "a" ? people().slice(1) : []) : undefined;
@@ -248,14 +248,14 @@ test("the functions and the default column that an app gives anew take effect wi
   });
   const now = () => ({
     rows: grid.table.getRowModel().rows.map((row) => `${row.id}:${row.subRows.length}`),
-    size: grid.table.getColumn("name")?.getSize(),
+    label: grid.table.getColumn("name")?.columnDef.meta?.label,
   });
-  expect(now()).toEqual({ rows: ["a:0", "b:0", "c:0"], size: 100 });
+  expect(now()).toEqual({ rows: ["a:0", "b:0", "c:0"], label: "Before" });
 
   setChanged(true);
   flush();
 
-  expect(now()).toEqual({ rows: ["Ada:2", "Bo:0", "Cy:0"], size: 50 });
+  expect(now()).toEqual({ rows: ["Ada:2", "Bo:0", "Cy:0"], label: "After" });
 });
 
 test("a table read before a change keeps the rows it had", () => {
@@ -395,11 +395,9 @@ test.each([1, 3])(
     expect(grid.table.getRow("a").getValue("name")).toBe("Ada");
     const heldRows = grid.table.getRowModel().rows;
     expect(heldRows[0]).toBe(grid.table.getRow("a"));
-    grid.table.setCellSelection([
-      { anchorRowId: "b", anchorColumnId: "name", focusRowId: "b", focusColumnId: "name" },
-    ]);
+    grid.table.getRow("b").toggleSelected(true);
     await settleTasks();
-    expect(grid.table.atoms.cellSelection.get()).toHaveLength(1);
+    expect(grid.table.atoms.rowSelection.get()).toEqual({ b: true });
 
     for (const load of loads.splice(0)) load();
     await settleTasks();
@@ -448,7 +446,7 @@ test("options given as getters that read signals raise no diagnostic when the re
   const [selected, setSelected] = createSignal<Record<string, true>>({ a: true });
   const { grid, setData } = peopleGrid({
     get tableOptions() {
-      return { autoResetPageIndex: true, state: { rowSelection: selected() } };
+      return { state: { rowSelection: selected() } };
     },
   });
 
@@ -483,35 +481,3 @@ test("a subscriber of a part of the state hears each change until it leaves", ()
 
   expect(heard).toEqual([["a"]]);
 });
-
-test.each([
-  { name: "sorting", start: [{ id: "age", desc: true }], options: { autoResetSorting: true } },
-  { name: "expanded", start: { a: true as const }, options: { autoResetExpanded: true } },
-  {
-    name: "pagination",
-    start: { pageIndex: 2, pageSize: 1 },
-    options: { autoResetPageIndex: true },
-  },
-] as const)(
-  "$name goes back to its start when the records change, only where the app asks",
-  async (part) => {
-    const changed = async (tableOptions: DataGridOptions<Person>["tableOptions"]) => {
-      const { grid, setData } = peopleGrid({ tableOptions });
-      const { table } = grid;
-      table.setSorting([{ id: "age", desc: true }]);
-      table.setExpanded({ a: true });
-      table.setPagination({ pageIndex: 2, pageSize: 1 });
-      table.getRowModel();
-      flush();
-      setData((all) => all.slice(1));
-      flush();
-      table.getRowModel();
-      await settleTasks();
-      flush();
-      return table.atoms[part.name].get();
-    };
-
-    expect(await changed({})).toEqual(part.start);
-    expect(await changed(part.options)).not.toEqual(part.start);
-  },
-);

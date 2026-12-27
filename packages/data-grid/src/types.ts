@@ -10,10 +10,10 @@ import type {
 } from "#/src/internal-table-core.ts";
 import type { ComponentProps } from "@solidjs/web";
 import type { Accessor } from "solid-js";
-import type { createDataGridFeatures } from "#/src/internal-features.ts";
+import type { dataGridFeatures } from "#/src/internal-features.ts";
 
 /** The features that every table of a data grid has. */
-export type DataGridFeatures = ReturnType<typeof createDataGridFeatures>;
+export type DataGridFeatures = typeof dataGridFeatures;
 
 /** What a column definition holds under `meta`. */
 export type DataGridColumnMeta = {
@@ -95,7 +95,7 @@ export type DataGridRowProps = Omit<ComponentProps<"tr">, "children" | "ref"> & 
 
 /** What a function given as `emptyState` receives. */
 export type DataGridEmptyStatePayload<Data extends RowData> = {
-  /** The number of records, or `rowCount` of the table's options where it is given. */
+  /** The number of records. */
   rowCount: number;
   table: DataGridTable<Data>;
 };

@@ -193,6 +193,14 @@ function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
 
+function keptStyleOfTheComponentOn(element: Element): [string, string][] {
+  const classes = classesOf(element);
+  const drawn = Object.keys(compiled).find((name) =>
+    classes.includes(builtStableClass(name, builtRootPart)),
+  );
+  return drawn === undefined ? [] : keptStyleOf(drawn);
+}
+
 function behaviourWrites(name: string, element: Element, unstyled: boolean): readonly string[] {
   const fixture = fixtures[name as keyof typeof fixtures];
   const written: Readonly<Record<string, readonly string[]>> = fixture?.behaviourWrites ?? {};
@@ -544,7 +552,9 @@ test.for(builtComponents)(
           for (const element of elementsOf(html)) {
             const [part] = partsOn(name, element);
             const wanted = [
-              ...(part === undefined ? [] : keptStyleOf(name, part)),
+              ...(part === undefined
+                ? keptStyleOfTheComponentOn(element)
+                : keptStyleOf(name, part)),
               ...presentDeclarations((part === undefined ? undefined : byPart[part]) ?? []),
               ...(part === builtRootPart ? declaredBy(consumerStyle) : []),
             ];
@@ -565,7 +575,7 @@ test.for(builtComponents)(
                 ),
               ),
               part === undefined
-                ? `<${element.tag}>, which is no part, has no style`
+                ? `<${element.tag}>, which is no part, has no style but what the component it is the root of keeps`
                 : `the ${part} part's style holds styles.${part} without its undefined and null values${part === builtRootPart ? ", and then the consumer's style without its undefined and null values, which wins" : ""}`,
             ).toEqual(Object.fromEntries(wanted));
           }
@@ -1556,10 +1566,21 @@ const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-style:solid
 const alwaysSolid = classesOfRule(/\.([\w-]+)\{outline-style:solid\}/g);
 const wideOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-width:0\.125rem\}/g);
 
-function drawsTheRing(element: Element): boolean {
-  const has = (rule: ReadonlySet<string>) => classesOf(element).some((found) => rule.has(found));
-  return has(ringOnFocus) || (has(alwaysSolid) && has(wideOnFocus));
-}
+const passesTheFocusOn = classesOfRule(
+  /\.([\w-]+):has\(> \* > :focus-visible\)\{--switch-outline:solid\}/g,
+);
+const takesTheFocus = classesOfRule(/\.([\w-]+)\{outline-style:var\(--switch-outline\)\}/g);
+
+const carries = (element: Element, rule: ReadonlySet<string>) =>
+  classesOf(element).some((found) => rule.has(found));
+
+const drawsTheRing = (element: Element) =>
+  carries(element, ringOnFocus) || (carries(element, alwaysSolid) && carries(element, wideOnFocus));
+
+const drawsTheRingOfItsInput = (elements: readonly Element[]) =>
+  [passesTheFocusOn, takesTheFocus].every((rule) =>
+    elements.some((element) => carries(element, rule)),
+  );
 
 function tabReaches(element: Element): boolean {
   const has = (name: string) => valuesOf(element, name).length > 0;
@@ -1577,9 +1598,11 @@ function tabReaches(element: Element): boolean {
 test.each(components)(
   "%s draws the focus ring on each element that Tab reaches in the server's markup",
   (name) => {
-    const withoutARing = elementsOf(render(name))
+    const elements = elementsOf(render(name));
+    const ringed = drawsTheRingOfItsInput(elements);
+    const withoutARing = elements
       .filter(tabReaches)
-      .filter((element) => !drawsTheRing(element))
+      .filter((element) => !(drawsTheRing(element) || (ringed && element.tag === "input")))
       .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
 
     expect(

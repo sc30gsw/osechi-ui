@@ -49,12 +49,13 @@ export function InputDescription<T extends ValidComponent = "p">(
 ): JSX.Element;
 export function InputDescription(props: InputDescriptionProps): JSX.Element;
 export function InputDescription(rawProps: InputDescriptionProps) {
+  const props = withDefaults(defaults, rawProps);
   const messages = useInputMessages(rawProps);
-  const props = withDefaults(defaults, messages.props);
+  const size = () => messages.size() ?? props.size;
   const { root } = createParts(inputDescriptionVariables, styles, props, {
     keep: ["children", "size"],
-    variables: { "input-description-size": ({ size }) => messageSize(size) },
-    mod: () => sizeMod(props.size),
+    variables: { "input-description-size": () => messageSize(size()) },
+    mod: () => sizeMod(size()),
     carried: messages.carry?.({ root: "description" }),
   });
   const Root = dynamic(() => props.renderRoot ?? props.component);

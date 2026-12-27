@@ -399,7 +399,7 @@ export function Input(rawProps: InputProps) {
       "aria-required": () =>
         wiring().ariaRequired && takes("required") ? ("true" as const) : undefined,
     },
-    keep: [...inputFieldKeys, "children", "dir", "error", "success"],
+    keep: [...inputFieldKeys, "children", "defaultValue", "dir", "error", "success"],
     variables: {
       "input-fz": "size",
       "input-height": "size",

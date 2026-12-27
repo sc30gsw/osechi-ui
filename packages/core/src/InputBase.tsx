@@ -69,7 +69,7 @@ export function InputBase(rawProps: InputBaseProps) {
   const success = children(() => props.success);
   const { root, part } = createParts("InputBase", styles, props, {
     forwards: "input",
-    keep: [...inputFieldKeys, ...inputWrapperKeys, "children"],
+    keep: [...inputFieldKeys, ...inputWrapperKeys, "children", "defaultValue"],
     mod: () => [
       sizeMod(props.size),
       {
@@ -100,6 +100,7 @@ export function InputBase(rawProps: InputBaseProps) {
           {...part("input")}
           {...forwardedFieldProps(props)}
           component={props.component}
+          defaultValue={props.defaultValue}
           renderRoot={props.renderRoot}
           error={given(error())}
           success={given(success())}

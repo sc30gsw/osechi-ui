@@ -90,16 +90,12 @@ function rulesFor(queries: ContainerQueries, used: readonly Used[]): string | un
   return [...registrations, ...readers].join("");
 }
 
-function keyOf([name, slot]: Used): string {
-  return `${name} ${slot}`;
-}
-
 function sameWritten(before: unknown, after: unknown): boolean {
   return JSON.stringify(before) === JSON.stringify(after);
 }
 
 function uniqueUsed(used: readonly Used[]): Used[] {
-  const seen = new Map(used.map((pair) => [keyOf(pair), pair]));
+  const seen = new Map(used.map((pair) => [pair.join(" "), pair]));
   return [...seen.values()].sort(([before, beforeSlot], [after, afterSlot]) =>
     beforeSlot === afterSlot ? before.localeCompare(after) : beforeSlot - afterSlot,
   );
@@ -127,10 +123,6 @@ function queriesOf(
   );
 }
 
-function placedOf(used: () => readonly Used[]): () => readonly Used[] {
-  return createMemo(() => uniqueUsed(used()), { equals: sameWritten });
-}
-
 function everyPairOf(
   queries: ContainerQueries,
   descendants: Variables | undefined,
@@ -141,21 +133,17 @@ function everyPairOf(
   return queries.widths.flatMap((_, slot) => names.map((name): Used => [name, slot]));
 }
 
-function scopeOf(scope: string): string {
-  return scope.replace(characterOutsideAClassName, "_");
-}
-
 export function createQueryContainer(
   scope: string,
   widths: () => readonly (readonly [key: string, width: string])[] | undefined,
   descendants?: Variables,
 ): QueryContainer {
-  const queries = queriesOf(scopeOf(scope), widths);
+  const queries = queriesOf(scope.replace(characterOutsideAClassName, "_"), widths);
   let placed: () => readonly Used[] = () => [];
   return {
     queries,
     report(used) {
-      placed = placedOf(used);
+      placed = createMemo(() => uniqueUsed(used()), { equals: sameWritten });
     },
     rules() {
       const current = queries();

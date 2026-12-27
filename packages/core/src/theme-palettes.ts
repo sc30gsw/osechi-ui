@@ -124,7 +124,9 @@ function namesItself(name: string, given: readonly string[]): boolean {
 function parsePalettes(colors: Readonly<Record<string, unknown>>): PaletteRegistry {
   const entries = Object.entries(colors);
   const shadeNames = new Set(
-    entries.flatMap(([name, value]) => (isPaletteName(name) && isColorsTuple(value) ? [name] : [])),
+    entries
+      .filter(([name, value]) => isPaletteName(name) && isColorsTuple(value))
+      .map(([name]) => name),
   );
   return new Map(
     entries.flatMap(([name, value]) => {

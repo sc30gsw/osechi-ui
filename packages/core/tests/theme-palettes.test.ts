@@ -47,8 +47,12 @@ test.each([
   ["ten colours", ten("#111"), true],
   ["more than ten", [...ten("#111"), "#222"], true],
   ["nine", ten("#111").slice(1), false],
-  ["one that cannot be written", [...ten("#111"), "a;b"], false],
-  ["one that is its own token", [...ten("#111"), "var(--osechi-color-brand-3)"], false],
+  ["ten colours and one that cannot be written", [...ten("#111"), "a;b"], false],
+  [
+    "ten colours and one that is its own token",
+    [...ten("#111"), "var(--osechi-color-brand-3)"],
+    false,
+  ],
   ["a token of a longer name", ten("var(--osechi-color-brand-3-x)"), true],
   ["one colour", "#111", false],
 ])("a palette of %s is taken: %j", (_, given, isTaken) => {

@@ -222,7 +222,7 @@ test.each<[mix: typeof darken, color: string, amount: unknown, written: string]>
   [lighten, "#6496c8", 0.5, "rgba(178, 203, 228, 1)"],
   [lighten, "#6496c8", 9, "rgba(255, 255, 255, 1)"],
   [lighten, "var(--x)", 0.25, "color-mix(in srgb, var(--x), white 25%)"],
-])("%o of %j by %j is %j", (mix, color, amount, written) => {
+])("%o of %j by %o is %j", (mix, color, amount, written) => {
   expect(mix(color, amount as number)).toBe(written);
 });
 
@@ -266,7 +266,7 @@ test.each<[color: string, theme: unknown, scheme: Scheme, parsed: Partial<Parsed
   ["#808080", { luminanceThreshold: Number.NaN }, "light", { isLight: true }],
   ["#808080", { luminanceThreshold: "0.5" }, "light", { isLight: true }],
 ])(
-  "parseThemeColor reads %j in %j and the %s scheme as %j",
+  "parseThemeColor reads %j in %o and the %s scheme as %o",
   (color, theme, colorScheme, parsed) => {
     expect(parseThemeColor({ color, theme: theme as OsechiTheme, colorScheme })).toMatchObject(
       parsed,
@@ -300,11 +300,14 @@ test.each<[color: string, theme: unknown, autoContrast: boolean | null | undefin
   expect(getContrastColor({ color, theme: theme as OsechiTheme, ...given })).toBe(text);
 });
 
-test("the text on a virtual colour and on the primary colour is the contrast token of the palette of the scheme", () => {
+test("the text on a virtual colour is the contrast token of the palette of the scheme", () => {
   const virtual = { light: "red", dark: "blue" };
   const off = { autoContrast: false };
   expect(getVirtualColorContrast(virtual, off, "light")).toBe("var(--osechi-color-red-contrast)");
   expect(getVirtualColorContrast(virtual, off, "dark")).toBe("var(--osechi-color-blue-contrast)");
+});
+
+test("the text on the primary colour is the contrast token of its palette", () => {
   expect(getPrimaryContrastColor({ primaryColor: "red" }, "light")).toBe(
     "var(--osechi-color-red-contrast)",
   );

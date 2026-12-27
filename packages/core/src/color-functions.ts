@@ -41,18 +41,18 @@ const black: OsechiRgba = { r: 0, g: 0, b: 0, a: 1 };
 const hexBody = "([0-9A-F]{3,4}|[0-9A-F]{6}|[0-9A-F]{8})";
 const hexColor = new RegExp(`^#?${hexBody}$`, "i");
 const hexWithoutHash = new RegExp(`^${hexBody}$`, "i");
-const unsigned = String.raw`(?:\d*\.)?\d+`;
-const number = `[-+]?${unsigned}`;
-const channel = `(${number}%?)`;
+const unsignedPattern = String.raw`(?:\d*\.)?\d+`;
+const numberPattern = `[-+]?${unsignedPattern}`;
+const channelPattern = `(${numberPattern}%?)`;
 const rgbColor = new RegExp(
-  String.raw`^rgba?\(\s*${channel}(?:\s*,\s*|\s+)${channel}(?:\s*,\s*|\s+)${channel}(?:(?:\s*[,/]\s*|\s+)${channel})?\s*\)$`,
+  String.raw`^rgba?\(\s*${channelPattern}(?:\s*,\s*|\s+)${channelPattern}(?:\s*,\s*|\s+)${channelPattern}(?:(?:\s*[,/]\s*|\s+)${channelPattern})?\s*\)$`,
   "i",
 );
-const percentage = `(${unsigned}%)`;
+const percentagePattern = `(${unsignedPattern}%)`;
 
 function hslPattern(separator: string, beforeAlpha: string): RegExp {
   return new RegExp(
-    String.raw`^hsla?\(\s*(${number})(?:deg)?${separator}${percentage}${separator}${percentage}\s*(?:${beforeAlpha}\s*(${unsigned}%?)\s*)?\)$`,
+    String.raw`^hsla?\(\s*(${numberPattern})(?:deg)?${separator}${percentagePattern}${separator}${percentagePattern}\s*(?:${beforeAlpha}\s*(${unsignedPattern}%?)\s*)?\)$`,
     "i",
   );
 }
@@ -62,7 +62,7 @@ const hslSpaces = hslPattern(String.raw`\s+`, "/");
 const hslFunction = /^hsla?\(/i;
 const varFunction = /^var\(/i;
 const oklchFunction = /^oklch\(/i;
-const oklchLightness = new RegExp(String.raw`^oklch\(\s*${channel}`, "i");
+const oklchLightness = new RegExp(String.raw`^oklch\(\s*${channelPattern}`, "i");
 export const defaultPrimaryShade = 6;
 
 function hexToRgba(color: string): OsechiRgba {
@@ -81,7 +81,7 @@ function between(value: number, low: number, high: number): number {
   return Math.min(high, Math.max(low, value));
 }
 
-function heldPart(written: string, whole: number): number {
+function clampedChannel(written: string, whole: number): number {
   const read = Number.parseFloat(written);
   return between(written.endsWith("%") ? (read / 100) * whole : read, 0, whole);
 }
@@ -90,7 +90,12 @@ function rgbToRgba(color: string): OsechiRgba | undefined {
   const matches = rgbColor.exec(color);
   if (matches === null) return undefined;
   const [, r = "", g = "", b = "", a = "1"] = matches;
-  return { r: heldPart(r, 255), g: heldPart(g, 255), b: heldPart(b, 255), a: heldPart(a, 1) };
+  return {
+    r: clampedChannel(r, 255),
+    g: clampedChannel(g, 255),
+    b: clampedChannel(b, 255),
+    a: clampedChannel(a, 1),
+  };
 }
 
 function hslToRgba(color: string): OsechiRgba | undefined {
@@ -98,14 +103,14 @@ function hslToRgba(color: string): OsechiRgba | undefined {
   if (matches === null) return undefined;
   const [, hue = "", saturation = "", lightness = "", alpha = "1"] = matches;
   const sector = (((Number.parseFloat(hue) % 360) + 360) % 360) / 60;
-  const l = heldPart(lightness, 1);
-  const chroma = (1 - Math.abs(2 * l - 1)) * heldPart(saturation, 1);
+  const l = clampedChannel(lightness, 1);
+  const chroma = (1 - Math.abs(2 * l - 1)) * clampedChannel(saturation, 1);
   const x = chroma * (1 - Math.abs((sector % 2) - 1));
   const m = l - chroma / 2;
   const wheel = [chroma, x, 0, 0, x, chroma];
   const channelAt = (turn: number) =>
     between(((wheel[(Math.floor(sector) + turn) % 6] ?? 0) + m) * 255, 0, 255);
-  return { r: channelAt(0), g: channelAt(4), b: channelAt(2), a: heldPart(alpha, 1) };
+  return { r: channelAt(0), g: channelAt(4), b: channelAt(2), a: clampedChannel(alpha, 1) };
 }
 
 /**
@@ -206,7 +211,7 @@ function linear(channel: number): number {
 export function luminance(color: string): number {
   const written = color.trim();
   if (oklchFunction.test(written)) {
-    return heldPart(oklchLightness.exec(written)?.[1] ?? "0", 1);
+    return clampedChannel(oklchLightness.exec(written)?.[1] ?? "0", 1);
   }
   return luminanceOf(readRgba(written) ?? black);
 }
@@ -360,8 +365,10 @@ function describedIn(
         return { color: read.name, value: textColours.dimmed, variable: mutedToken };
       }
       const name = colorScheme === "dark" ? "white" : "black";
-      const { value, variable } = describedIn(theme, { kind: "black or white", name }, colorScheme);
-      return { color: read.name, value, variable };
+      return {
+        ...describedIn(theme, { kind: "black or white", name }, colorScheme),
+        color: read.name,
+      };
     }
     case "palette": {
       const shade = shadeAt(read, theme, colorScheme);

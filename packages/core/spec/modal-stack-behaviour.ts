@@ -1,7 +1,7 @@
 import { expect, vi } from "vite-plus/test";
-import { computed, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, computed, fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { ContractId, Fixture, Props, Rendered } from "#/spec/format.ts";
-import { escape, focused, isOpen, pause, press, scrollLocked } from "#/spec/modal-actions.ts";
+import { escape, focused, isOpen, press, scrollLocked } from "#/spec/modal-actions.ts";
 import type { ModalEntry } from "#/spec/modal-reference.ts";
 import { settled } from "#/spec/shared.ts";
 
@@ -196,7 +196,7 @@ export const modalStacks: readonly ModalEntry[] = [
       await openedAll(stack, rendered, ["a", "b"]);
       press(partOf(rendered, "b", "overlay"));
       await vi.waitFor(() => expect(stack.opened(), "after the press").toEqual(["a"]));
-      await pause();
+      await atRest();
       expect(stack.opened(), "later").toEqual(["a"]);
     },
   ),
@@ -225,7 +225,7 @@ export const modalStacks: readonly ModalEntry[] = [
       await openedAll(stack, rendered, ["a", "b"]);
       await vi.waitFor(() => expect(scrollLocked(), "two open").toBe(true));
       stack.close("b");
-      await pause(300);
+      await atRest();
       expect(scrollLocked(), "one open").toBe(true);
       stack.close("a");
       await vi.waitFor(() => expect(scrollLocked(), "none open").toBe(false));
@@ -257,7 +257,7 @@ export const modalStacks: readonly ModalEntry[] = [
     async (stack, rendered) => {
       await openedAll(stack, rendered, ["a", "b"]);
       escape();
-      await pause();
+      await atRest();
       expect(stack.opened(), "after the Escape").toEqual(["a", "b"]);
     },
     stackOf(["a", "b"], { b: { closeOnEscape: false } }),

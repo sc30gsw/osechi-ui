@@ -184,6 +184,11 @@ export default skillChecks({
           replace: "    if (state.hold !== hold) return;\n",
           with: "",
         },
+        {
+          file: `${sources}/internal-hold-repeat.ts`,
+          replace: "state.hold === hold ? waitsAfter(hold.count + 1) : undefined",
+          with: "waitsAfter(hold.count + 1)",
+        },
       ],
       steps: [holdPage],
     },

@@ -25,7 +25,7 @@ import {
   useStepper,
 } from "#/src/stepper-context.ts";
 import { stepperLook } from "#/src/stepper-look.stylex.ts";
-import { createPlaceOfAStep } from "#/src/stepper-places.ts";
+import { placed, StepBeingDrawnContext, usePlaceOf } from "#/src/stepper-places.ts";
 import { isStepSelectable, stateOfStep, type StepperStepState } from "#/src/stepper-states.ts";
 import { stepperStepVariables } from "#/src/StepperStep.variables.ts";
 import type { VariableProp } from "#/src/style-props.ts";
@@ -192,18 +192,19 @@ const styles = stylex.create({
     marginTop: { default: 0, [labelBelow]: halfALine },
     maxWidth: "100%",
     minWidth: 0,
-    overflowWrap: "anywhere",
     textAlign: { default: "start", [iconOnTheRight]: "end", [labelBelow]: "center" },
   },
   stepLabel: {
     fontSize: stepperLook.fontSize,
     fontWeight: tokens["--osechi-font-weight-medium"],
     lineHeight: 1.15,
+    maxWidth: "100%",
   },
   stepDescription: {
     fontSize: `calc(${stepperLook.fontSize} - 0.125rem)`,
     lineHeight: 1.2,
     marginTop: "0.125rem",
+    maxWidth: "100%",
   },
 });
 
@@ -256,22 +257,28 @@ function drawnAt(step: Accessor<number>, fragment: StepperFragment): JSX.Element
 export function StepperStep(rawProps: StepperStepProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const stepper = useStepper("Stepper.Step");
-  const place = createPlaceOfAStep();
+  const place = usePlaceOf(rawProps);
+  if (place === undefined) {
+    return placed("Stepper.Step", {
+      draw: (at) => (
+        <StepBeingDrawnContext value={{ props: rawProps, at }}>
+          <StepperStep {...rawProps} />
+        </StepBeingDrawnContext>
+      ),
+      content: () => props.children,
+    });
+  }
   const step = () => props.step ?? place.index();
-  const state = createMemo(() => props.state ?? stateOfStep(step(), stepper.active()), {
-    lazy: true,
-  });
+  const state = createMemo(() => props.state ?? stateOfStep(step(), stepper.active()));
   const isCompleted = () => state() === "stepCompleted";
-  const takesPress = createMemo(
-    () =>
-      isStepSelectable({
-        state: state(),
-        stepperTakesPresses: stepper.takesPresses(),
-        allowNextStepsSelect: stepper.allowNextStepsSelect(),
-        allowStepSelect: props.allowStepSelect,
-        allowStepClick: props.allowStepClick,
-      }),
-    { lazy: true },
+  const takesPress = createMemo(() =>
+    isStepSelectable({
+      state: state(),
+      stepperTakesPresses: stepper.takesPresses(),
+      allowNextStepsSelect: stepper.allowNextStepsSelect(),
+      allowStepSelect: props.allowStepSelect,
+      allowStepClick: props.allowStepClick,
+    }),
   );
   const iconPosition = () => props.iconPosition ?? stepper.iconPosition();
   const drawsTheLine = () =>
@@ -349,107 +356,104 @@ export function StepperStep(rawProps: StepperStepProps): JSX.Element {
     }
     return undefined;
   };
-  const draw = () => {
-    const iconState = createMemo<StepperStepState>((shown) =>
-      isCompleted() ? (shown ?? state()) : state(),
-    );
-    const inProgress = [() => props.progressIcon, stepper.progressIcon];
-    const icon = children(() => {
-      if (props.loading) return loader(color());
-      return drawnFirst([
-        ...(iconState() === "stepProgress" ? inProgress : []),
-        () => props.icon,
-        stepper.icon,
-        () => String(step() + 1),
-      ]);
-    });
-    const completedIcon = children(() => {
-      if (props.loading) return loader("currentColor");
-      return drawnFirst([
-        () => props.completedIcon,
-        stepper.completedIcon,
-        () => <CheckIcon size="60%" />,
-      ]);
-    });
-    const label = children(() => drawn(props.label));
-    const description = children(() => drawn(props.description));
-    const hasLabel = () => rendersSomething(label());
-    const hasDescription = () => rendersSomething(description());
-    const drawing = children(() => (
-      <>
-        <Show when={props.withIcon}>
-          <span {...part("stepWrapper")}>
-            <span
-              {...part("stepIcon")}
-              data-progress={progressMark()}
-              data-completed={completedMark()}
-            >
-              <TransitionWithoutThemeDefaults
-                mounted={isCompleted()}
-                transition="slide-down"
-                duration={iconDuration}
-              >
-                {(motion) => (
-                  <span
-                    {...part("stepCompletedIcon", () => ({ style: motion() }))}
-                    aria-hidden={isCompleted() ? undefined : "true"}
-                  >
-                    {completedIcon()}
-                  </span>
-                )}
-              </TransitionWithoutThemeDefaults>
-              <TransitionWithoutThemeDefaults
-                mounted={!isCompleted()}
-                transition="slide-up"
-                duration={iconDuration}
-              >
-                {(motion) => (
-                  <span
-                    {...part("stepIconContent", () => ({ style: motion() }))}
-                    aria-hidden={isCompleted() ? "true" : undefined}
-                  >
-                    {icon()}
-                  </span>
-                )}
-              </TransitionWithoutThemeDefaults>
-            </span>
-            <Show when={drawsTheLine()}>
-              <span {...verticalSeparator} data-active={completedMark()} />
-            </Show>
-          </span>
-        </Show>
-        <Show when={hasLabel() || hasDescription()}>
+  const iconState = createMemo<StepperStepState>((shown) =>
+    isCompleted() ? (shown ?? state()) : state(),
+  );
+  const inProgress = [() => props.progressIcon, stepper.progressIcon];
+  const icon = children(() => {
+    if (props.loading) return loader(color());
+    return drawnFirst([
+      ...(iconState() === "stepProgress" ? inProgress : []),
+      () => props.icon,
+      stepper.icon,
+      () => String(step() + 1),
+    ]);
+  });
+  const completedIcon = children(() => {
+    if (props.loading) return loader("currentColor");
+    return drawnFirst([
+      () => props.completedIcon,
+      stepper.completedIcon,
+      () => <CheckIcon size="60%" />,
+    ]);
+  });
+  const label = children(() => drawn(props.label));
+  const description = children(() => drawn(props.description));
+  const hasLabel = () => rendersSomething(label());
+  const hasDescription = () => rendersSomething(description());
+  const drawing = children(() => (
+    <>
+      <Show when={props.withIcon}>
+        <span {...part("stepWrapper")}>
           <span
-            {...part("stepBody")}
-            data-icon-position={iconPosition()}
-            data-label-position={stepper.labelPosition()}
-            data-orientation={stepper.orientation()}
+            {...part("stepIcon")}
+            data-progress={progressMark()}
+            data-completed={completedMark()}
           >
-            <Show when={hasLabel()}>
-              <span {...part("stepLabel")}>{label()}</span>
-            </Show>
-            <Show when={hasDescription()}>
-              <span {...part("stepDescription")}>{description()}</span>
-            </Show>
+            <TransitionWithoutThemeDefaults
+              mounted={isCompleted()}
+              transition="slide-down"
+              duration={iconDuration}
+            >
+              {(motion) => (
+                <span
+                  {...part("stepCompletedIcon", () => ({ style: motion() }))}
+                  aria-hidden={isCompleted() ? undefined : "true"}
+                >
+                  {completedIcon()}
+                </span>
+              )}
+            </TransitionWithoutThemeDefaults>
+            <TransitionWithoutThemeDefaults
+              mounted={!isCompleted()}
+              transition="slide-up"
+              duration={iconDuration}
+            >
+              {(motion) => (
+                <span
+                  {...part("stepIconContent", () => ({ style: motion() }))}
+                  aria-hidden={isCompleted() ? "true" : undefined}
+                >
+                  {icon()}
+                </span>
+              )}
+            </TransitionWithoutThemeDefaults>
           </span>
-        </Show>
-      </>
-    ));
-    return (
-      <UnstyledButton
-        {...root}
-        tabindex={takesPress() ? 0 : -1}
-        onClick={(event: MouseEvent) => {
-          callHandler(props.onClick, event);
-          if (takesPress()) stepper.select(step());
-        }}
-        unstyled={isUnstyled(props, carried)}
-      >
-        {drawing()}
-      </UnstyledButton>
-    );
-  };
-  return place.take({ draw, content: () => props.children });
+          <Show when={drawsTheLine()}>
+            <span {...verticalSeparator} data-active={completedMark()} />
+          </Show>
+        </span>
+      </Show>
+      <Show when={hasLabel() || hasDescription()}>
+        <span
+          {...part("stepBody")}
+          data-icon-position={iconPosition()}
+          data-label-position={stepper.labelPosition()}
+          data-orientation={stepper.orientation()}
+        >
+          <Show when={hasLabel()}>
+            <span {...part("stepLabel")}>{label()}</span>
+          </Show>
+          <Show when={hasDescription()}>
+            <span {...part("stepDescription")}>{description()}</span>
+          </Show>
+        </span>
+      </Show>
+    </>
+  ));
+  return (
+    <UnstyledButton
+      {...root}
+      tabindex={takesPress() ? 0 : -1}
+      onClick={(event: MouseEvent) => {
+        callHandler(props.onClick, event);
+        if (takesPress()) stepper.select(step());
+      }}
+      unstyled={isUnstyled(props, carried)}
+    >
+      {drawing()}
+    </UnstyledButton>
+  );
 }
 
 StepperStep.classes = {

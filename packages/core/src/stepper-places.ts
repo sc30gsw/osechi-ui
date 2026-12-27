@@ -1,106 +1,105 @@
-import type { JSX } from "@solidjs/web";
-import { type Accessor, createRoot, getOwner, runWithOwner } from "solid-js";
-import { rendersSomething } from "#/src/renders-something.ts";
+import { isServer, type JSX, ssr } from "@solidjs/web";
+import {
+  type Accessor,
+  createContext,
+  createRoot,
+  createUniqueId,
+  DEV,
+  getOwner,
+  onCleanup,
+  onSettled,
+  runWithOwner,
+  useContext,
+} from "solid-js";
+import { warnDuringDevelopment } from "#/src/development-warning.ts";
 
 export type PlaceOfAStep = {
   readonly index: Accessor<number>;
   readonly isLast: Accessor<boolean>;
 };
 
-type StepPlace = {
-  readonly kind: "step";
-  readonly draw: (at: PlaceOfAStep) => JSX.Element;
-  readonly drawContent: (within: ContentOf) => JSX.Element;
+type Place = {
+  readonly draw?: (at: PlaceOfAStep) => JSX.Element;
+  readonly drawContent: (within: (content: () => JSX.Element) => JSX.Element) => JSX.Element;
 };
-
-type CompletedPlace = {
-  readonly kind: "completed";
-  readonly drawContent: (within: ContentOf) => JSX.Element;
-};
-
-type ContentOf = (content: () => JSX.Element) => JSX.Element;
-
-type Place = StepPlace | CompletedPlace;
-
-type PlacesOfAStepper = {
-  readonly steps: readonly StepPlace[];
-  readonly completed: CompletedPlace | undefined;
-};
-
-const placeKey: unique symbol = Symbol("stepper place");
 
 type Placed = { readonly [placeKey]: Place };
+
+type StepBeingDrawn = { readonly props: object; readonly at: PlaceOfAStep };
+
+export const StepBeingDrawnContext = createContext<StepBeingDrawn | null>(null);
+
+export function usePlaceOf(props: object): PlaceOfAStep | undefined {
+  const step = useContext(StepBeingDrawnContext);
+  return step?.props === props ? step.at : undefined;
+}
+
+const placeKey: unique symbol = Symbol("stepper place");
 
 const isPlaced = (child: unknown): child is Placed =>
   typeof child === "object" && child !== null && placeKey in child;
 
-function placed(place: Place): JSX.Element {
-  const child: Placed = { [placeKey]: place };
-  return child as unknown as JSX.Element;
+export function placeOf(child: unknown): Place | undefined {
+  return isPlaced(child) ? child[placeKey] : undefined;
 }
 
-function drawnWhereItWasWritten(): <T>(draw: () => T) => T {
-  const owner = createRoot(() => getOwner());
-  return (draw) => runWithOwner(owner, draw);
+export function isCompleted(child: unknown): boolean {
+  const place = placeOf(child);
+  return place !== undefined && place.draw === undefined;
 }
 
-type StepToPlace = {
-  readonly draw: () => JSX.Element;
-  readonly content: () => JSX.Element;
-};
-
-export function createPlaceOfAStep(): PlaceOfAStep & {
-  readonly take: (step: StepToPlace) => JSX.Element;
-} {
-  const inside = drawnWhereItWasWritten();
-  let given: PlaceOfAStep | undefined;
-  const at = () => {
-    if (given === undefined) throw new Error("A Stepper.Step has no place until it is drawn.");
-    return given;
+function standingFor(place: Place, part: string): Placed {
+  let reported = false;
+  const reportMisplaced = () => {
+    if (reported) return;
+    reported = true;
+    warnDuringDevelopment(
+      () =>
+        `${part} is inside an element, where its Stepper does not draw it, or inside a Loading that waits on the server, which leaves it out of the server's HTML. Take it out of the element, and put the Loading around the Stepper or inside the content of a step.`,
+    );
   };
-  return {
-    index: () => at().index(),
-    isLast: () => at().isLast(),
-    take: (step) =>
-      placed({
-        kind: "step",
-        draw: (place) => {
-          given = place;
-          return inside(step.draw);
-        },
-        drawContent: (within) => inside(() => within(step.content)),
-      }),
-  };
+  if (isServer) {
+    const node = DEV
+      ? Object.defineProperty(ssr(""), "t", {
+          get: () => {
+            reportMisplaced();
+            return "";
+          },
+        })
+      : ssr("");
+    return Object.assign(node, { [placeKey]: place });
+  }
+  const mark = document.createComment(part);
+  if (DEV) {
+    onSettled(() => {
+      if (mark.parentNode !== null) reportMisplaced();
+    });
+  }
+  return Object.assign(mark, { [placeKey]: place });
 }
 
-export function placeCompleted(content: () => JSX.Element): JSX.Element {
-  const inside = drawnWhereItWasWritten();
-  return placed({
-    kind: "completed",
-    drawContent: (within) => inside(() => within(content)),
-  });
-}
-
-export function createPlaces(children: Accessor<readonly unknown[]>): Accessor<PlacesOfAStepper> {
-  const others = new WeakMap<object, StepPlace>();
-  const otherChild = (child: unknown): StepPlace => {
-    const known = typeof child === "object" && child !== null ? others.get(child) : undefined;
-    if (known !== undefined) return known;
-    const place: StepPlace = {
-      kind: "step",
-      draw: () => child as JSX.Element,
-      drawContent: () => undefined,
-    };
-    if (typeof child === "object" && child !== null) others.set(child, place);
-    return place;
+export function placed(
+  part: string,
+  given: {
+    readonly draw?: (at: PlaceOfAStep) => JSX.Element;
+    readonly content: () => JSX.Element;
+  },
+): JSX.Element {
+  const writtenIn = getOwner();
+  const inside = (draw: () => JSX.Element): JSX.Element => {
+    const id = createUniqueId();
+    const { owner, dispose } = runWithOwner(writtenIn, () =>
+      createRoot((dispose) => ({ owner: getOwner(), dispose }), { id }),
+    );
+    onCleanup(dispose);
+    return runWithOwner(owner, draw);
   };
-  return () => {
-    const places = children()
-      .filter(rendersSomething)
-      .map((child) => (isPlaced(child) ? child[placeKey] : otherChild(child)));
-    return {
-      steps: places.filter((place) => place.kind === "step"),
-      completed: places.find((place) => place.kind === "completed"),
-    };
-  };
+  const { draw, content } = given;
+  return standingFor(
+    {
+      draw: draw && ((at) => inside(() => draw(at))),
+      drawContent: (within) => inside(() => within(content)),
+    },
+    part,
+  ) as unknown as JSX.Element;
 }

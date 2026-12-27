@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { useStepper } from "#/src/stepper-context.ts";
-import { placeCompleted } from "#/src/stepper-places.ts";
+import { placed } from "#/src/stepper-places.ts";
 
 /** @public */
 export type StepperCompletedProps = {
@@ -11,5 +11,5 @@ export type StepperCompletedProps = {
 /** @public */
 export function StepperCompleted(props: StepperCompletedProps): JSX.Element {
   useStepper("Stepper.Completed");
-  return placeCompleted(() => props.children);
+  return placed("Stepper.Completed", { content: () => props.children });
 }

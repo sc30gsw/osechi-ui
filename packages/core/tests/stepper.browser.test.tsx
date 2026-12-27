@@ -1,5 +1,5 @@
 import { createSignal, flush, For, onCleanup, Show, untrack } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
@@ -120,6 +120,136 @@ test("a step written in a component, a fragment, a Show or a context of the app 
   await expect
     .poll(() => page.host.querySelector(".osechi-Stepper-content")?.textContent)
     .toBe("Content of c");
+});
+
+test("a step that is written once and shown again and again is drawn once, and what it drew before is disposed", () => {
+  const { Content, taken } = contentsOf();
+  const [on, setOn] = createSignal(true);
+  const Kept = () => {
+    const step = (
+      <Stepper.Step
+        label={
+          <>
+            b<Content name="label" />
+          </>
+        }
+      >
+        <Content name="content" />
+      </Stepper.Step>
+    );
+    return <Show when={on()}>{step}</Show>;
+  };
+  using page = shown(() => (
+    <Stepper defaultActive={0}>
+      <Kept />
+    </Stepper>
+  ));
+  expect(taken().toSorted()).toEqual(["made content", "made label"]);
+  for (const _ of ["once", "twice", "three times"]) {
+    setOn(false);
+    flush();
+    expect(taken().toSorted()).toEqual(["gone content", "gone label"]);
+    expect(page.host.querySelectorAll("button, input")).toHaveLength(0);
+    setOn(true);
+    flush();
+    expect(taken().toSorted()).toEqual(["made content", "made label"]);
+    expect(page.host.querySelectorAll('input[aria-label="label"]')).toHaveLength(1);
+    expect(page.host.querySelectorAll('input[aria-label="content"]')).toHaveLength(1);
+  }
+});
+
+test("white space between steps is no step", () => {
+  using page = shown(() => (
+    <Stepper>
+      <Stepper.Step label="a" /> {"\n  "}
+      <Stepper.Step label="b" />
+    </Stepper>
+  ));
+  expect(page.host.querySelectorAll('[role="listitem"]')).toHaveLength(2);
+});
+
+const inAnElement = {
+  "alone in an element": () => (
+    <div>
+      <Stepper.Step label="a" />
+    </div>
+  ),
+  "beside another in an element": () => (
+    <div>
+      <Stepper.Step label="a" />
+      <Stepper.Step label="b" />
+    </div>
+  ),
+  "from a For in an element": () => (
+    <div>
+      <For each={["a", "b"]}>{(name) => <Stepper.Step label={name} />}</For>
+    </div>
+  ),
+  "in the label of another": () => <Stepper.Step label={<Stepper.Step label="b" />} />,
+  "a Stepper.Completed in an element": () => (
+    <div>
+      <Stepper.Completed>End</Stepper.Completed>
+    </div>
+  ),
+};
+
+test.for(Object.entries(inAnElement))(
+  "a step that is %s is reported by its name, and the page goes on",
+  ([, Misplaced]) => {
+    const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+    using _ = { [Symbol.dispose]: () => warned.mockRestore() };
+    using page = shown(() => (
+      <Stepper>
+        <Misplaced />
+        <Stepper.Step label="right" />
+      </Stepper>
+    ));
+    expect(labels(page).at(-1)).toBe("2right");
+    const said = warned.mock.calls.map(([message]) => String(message));
+    expect(said).not.toEqual([]);
+    for (const message of said) {
+      expect(message).toMatch(/^\[osechi\] Stepper\.(?:Step|Completed) .*element/);
+    }
+  },
+);
+
+test.for([
+  "short labels",
+  "a long word, wrapped",
+  "a long word below",
+  "a long word below, on one line",
+  "a long word in a vertical stepper",
+] as const)("at 320 pixels the steps break only a word that has no line to itself: %s", (what) => {
+  const long = "Donaudampfschifffahrtsgesellschaftskapitaensmuetze";
+  const names = what === "short labels" ? ["Account", "Address", "Payment", "Done"] : [long, "b"];
+  using page = shown(() => (
+    <div style={{ width: "320px" }}>
+      <Stepper
+        wrap={what !== "short labels" && what !== "a long word below, on one line"}
+        orientation={what === "a long word in a vertical stepper" ? "vertical" : "horizontal"}
+        labelPosition={what.startsWith("a long word below") ? "bottom" : "right"}
+      >
+        <For each={names}>{(name) => <Stepper.Step label={name} />}</For>
+      </Stepper>
+    </div>
+  ));
+  const texts = [...page.host.querySelectorAll<HTMLElement>(".osechi-StepperStep-stepLabel")];
+  const linesOf = (text: HTMLElement) => {
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+  };
+  if (what === "short labels") {
+    expect(texts.map(linesOf)).toEqual([1, 1, 1, 1]);
+    return;
+  }
+  const { right } = (page.host.firstElementChild as Element).getBoundingClientRect();
+  expect(linesOf(texts[0])).toBeGreaterThan(1);
+  for (const text of texts) {
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    expect(range.getBoundingClientRect().right).toBeLessThanOrEqual(right + 1);
+  }
 });
 
 test("an icon, a label and a description given as elements that change follow", async () => {

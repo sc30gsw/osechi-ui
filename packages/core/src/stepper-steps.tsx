@@ -3,7 +3,9 @@ import { children, createEffect, createMemo, For, Show, untrack } from "solid-js
 import type { StepperController } from "#/src/create-stepper.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { showsContent, type StepperSteps } from "#/src/stepper-states.ts";
-import { createPlaces } from "#/src/stepper-places.ts";
+import { isCompleted, placeOf } from "#/src/stepper-places.ts";
+
+const isWhiteSpace = (child: unknown) => typeof child === "string" && child.trim() === "";
 
 type Part = {
   readonly class: JSX.ClassValue;
@@ -37,12 +39,16 @@ export function StepperStepsAndContent(props: {
   readonly children?: JSX.Element;
 }): JSX.Element {
   const given = children(() => props.children);
-  const places = createMemo(createPlaces(given.toArray));
+  const drawn = createMemo(() =>
+    given.toArray().filter((child) => rendersSomething(child) && !isWhiteSpace(child)),
+  );
+  const inTheList = createMemo(() => drawn().filter((child) => !isCompleted(child)));
+  const completed = createMemo(() => drawn().find(isCompleted));
   const steps = (): StepperSteps => ({
-    count: places().steps.length,
-    withCompleted: places().completed !== undefined,
+    count: inTheList().length,
+    withCompleted: drawn().some(isCompleted),
   });
-  const isLast = (index: number) => index === places().steps.length - 1;
+  const isLast = (index: number) => index === inTheList().length - 1;
   createEffect(
     () => ({ controller: props.controller, ...steps() }),
     ({ controller, count, withCompleted }) => controller.registerSteps(count, withCompleted),
@@ -64,10 +70,12 @@ export function StepperStepsAndContent(props: {
   return (
     <>
       <div {...props.part("steps")} role="list">
-        <For each={places().steps}>
+        <For each={inTheList()}>
           {(step, index) => (
             <>
-              <div role="listitem">{step.draw({ index, isLast: () => isLast(index()) })}</div>
+              <div role="listitem">
+                {placeOf(step)?.draw?.({ index, isLast: () => isLast(index()) }) ?? step}
+              </div>
               <Show when={props.horizontal && !isLast(index())}>
                 <div
                   {...props.part("separator")}
@@ -81,9 +89,9 @@ export function StepperStepsAndContent(props: {
           )}
         </For>
       </div>
-      <For each={places().steps}>{(step, index) => step.drawContent(contentOf(index))}</For>
-      <Show when={places().completed} keyed>
-        {(completed) => completed.drawContent(contentOf(() => "completed"))}
+      <For each={inTheList()}>{(step, index) => placeOf(step)?.drawContent(contentOf(index))}</For>
+      <Show when={completed()} keyed>
+        {(last) => placeOf(last)?.drawContent(contentOf(() => "completed"))}
       </Show>
     </>
   );

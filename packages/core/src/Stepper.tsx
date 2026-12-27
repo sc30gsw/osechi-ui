@@ -64,6 +64,11 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: { default: "row", [vertical]: "column" },
     flexWrap: { default: "nowrap", "[data-wrap]": "wrap" },
+    overflowWrap: {
+      default: "break-word",
+      "[data-wrap]": "anywhere",
+      [vertical]: "anywhere",
+    },
     rowGap: { default: null, "[data-wrap]": tokens["--osechi-spacing-md"] },
   },
   separator: {
@@ -103,7 +108,7 @@ export type StepperProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** `Stepper.Step`s and one `Stepper.Completed`, also from `For`, `Show`, a context or a component of yours, but not inside an element. Any other element takes the place of a step with no content. */
+    /** `Stepper.Step`s and one `Stepper.Completed`, also from `For`, `Show`, a context or a component of yours, but not inside an element. Any other element takes the place of a step with no content. Put a `Loading` around the `Stepper` or inside the content of a step: the server leaves the steps inside one that waits out of its HTML. */
     children?: JSX.Element;
     /** What `createStepper` returns. It then holds the active step, and `active`, `defaultActive` and `onActiveChange` are ignored. */
     controller?: StepperController;

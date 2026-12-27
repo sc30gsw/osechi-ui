@@ -9,6 +9,7 @@ A `Stepper` shows the steps of a task and the content of the active one. It hold
 - `stepper-settings`: each switch, from `Vertical` to `Right to left`, changes one prop of the first stepper.
 - `stepper-step`: each switch, from `Busy` to `Always open`, changes one prop of its `Payment` step.
 - `stepper-refused`: with `Refuse` on, the app keeps the step of the parcel, and says which one was asked for.
+- `stepper-loaded`: in the section `Stepper of loaded data`, steps, one step, the active step and a step's label and press come from data that loads, with a `Loading` around each `Stepper`.
 
 ## How to get to it (user POV)
 
@@ -24,6 +25,7 @@ Preconditions:
 - **The settings of one step.** The same file drives "each setting of one step changes that step alone".
 - **The app's own step.** The same file drives "an app that refuses keeps its step, and a stepper with no handler takes no press".
 - **A phone.** The same file drives "on a phone the steps stay in the page and take a finger, across, down and with labels below".
+- **Loaded data.** `apps/playground/tests/stepper-loaded.e2e.ts` drives "takes a press on each step and shows its content, with %s" once for each of the four steppers, in the page as the server streamed it.
 
 ## Gotchas
 

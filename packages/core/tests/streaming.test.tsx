@@ -1,6 +1,6 @@
 import { createComponent, renderToStream } from "@solidjs/web";
 import { createMemo, Loading } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 import type { GridProps } from "#/src/index.ts";
 import { library } from "#/tests/built-library.ts";
 
@@ -195,4 +195,51 @@ test("a FocusTrap whose child waits lets the shell and the fallback of its bound
 
   expect(shell).toContain(fallback);
   expect(rest.join("")).toContain("Trapped");
+});
+
+function AsyncStep() {
+  const label = createMemo(async () => {
+    await new Promise((resolve) => setTimeout(resolve, columnDelay));
+    return "Loaded step";
+  });
+  return createComponent(library.Stepper.Step, {
+    get label() {
+      return label();
+    },
+  });
+}
+
+function LoadedSteps() {
+  const labels = createMemo(async () => {
+    await new Promise((resolve) => setTimeout(resolve, columnDelay));
+    return ["Loaded step"];
+  });
+  return createMemo(() =>
+    labels().map((label) => createComponent(library.Stepper.Step, { label })),
+  ) as unknown as ReturnType<typeof createComponent>;
+}
+
+const stepperOf = (child: () => ReturnType<typeof createComponent>) =>
+  createComponent(library.Stepper, {
+    get children() {
+      return child();
+    },
+  });
+
+test("a Stepper that waits on the server streams its steps with a Loading around it, and reports a step inside one by its name", async () => {
+  using warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const around = await chunksFrom(() =>
+    waiting(() => stepperOf(() => createComponent(AsyncStep, {}))),
+  );
+  expect(around.join("")).toContain("Loaded step");
+  expect(warned).not.toHaveBeenCalled();
+
+  const inside = await chunksFrom(() =>
+    stepperOf(() => waiting(() => createComponent(LoadedSteps, {}))),
+  );
+  expect(inside.join("")).not.toContain("<button");
+  const reports = warned.mock.calls.map(([said]) => String(said));
+  expect(reports.filter((said) => said.startsWith("[osechi] "))).toEqual([
+    expect.stringMatching(/^\[osechi\] Stepper\.Step .*Loading that waits on the server/),
+  ]);
 });

@@ -89,6 +89,7 @@ import {
   type Element,
   elementsOf,
   elementCarrying,
+  memberMarkupOf,
   rootElementOf,
   rulesOf,
   topLevelTags,
@@ -245,8 +246,7 @@ function libraryClassesOf(name: string, part: string): string[] {
   const ofTheOwner = owner !== name && part === controlPartOf(name);
   return [
     ...(ofTheOwner ? libraryClassesOf(owner, part) : []),
-    ...(wrapped !== undefined && hasPart(wrapped, part) ? libraryClassesOf(wrapped, part) : []),
-    ...(wrapped !== undefined && !hasPart(wrapped, part) && drawsForItsOwner(wrapped, part)
+    ...(wrapped !== undefined && (hasPart(wrapped, part) || drawsForItsOwner(wrapped, part))
       ? libraryClassesOf(wrapped, part)
       : []),
     ...motionClassesOf(name, part),
@@ -274,6 +274,19 @@ function expectCompiledClassesFirst(name: string, part: string, element: Element
     `the ${part} part of ${name} starts with exactly the classes of its compiled styles, then its stable class, after those of the component it wraps or that draws it`,
   ).toEqual(library);
 }
+
+test("the markup of a member keeps a stray element around it, and leaves out the list item its carrier draws", () => {
+  const member = '<li class="osechi-ListItem-root">One</li>';
+  const within = (wrapped: string) =>
+    memberMarkupOf(
+      `<ul class="osechi-List-root">${wrapped}</ul>`,
+      "osechi-List-",
+      "osechi-ListItem-",
+    );
+
+  expect(within(`<div>${member}</div>`)).toBe(`<div>${member}</div>`);
+  expect(within(`<div role="listitem">${member}</div>`)).toBe(member);
+});
 
 test(
   "every component the library exports is held to the root contract",

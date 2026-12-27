@@ -103,7 +103,6 @@ const variantBorderFile = join(repositoryRoot, sourceDirectory, "variant-border.
 const primaryColorsFile = join(repositoryRoot, sourceDirectory, "primary-colors.stylex.ts");
 const focusRingFile = join(repositoryRoot, sourceDirectory, "focus-ring.stylex.ts");
 const tabsColorsFile = join(repositoryRoot, sourceDirectory, "tabs-colors.stylex.ts");
-const stepperLookFile = join(repositoryRoot, sourceDirectory, "stepper-look.stylex.ts");
 
 const remLength = /^\d+(?:\.\d+)?rem$/;
 const schemes = ["light", "dark"] as const;
@@ -431,20 +430,28 @@ const shadeReads: ReadonlyMap<string, Shade> = new Map(
   ),
 );
 
-const stepperRoot = stylexBlocks(parse(join(repositoryRoot, sourceDirectory, "Stepper.tsx"))).find(
-  ({ name }) => name === "root",
+const lookSetByTheRootOf = Object.entries({ "stepper-look.stylex.ts": "Stepper" }).map(
+  ([look, component]) => ({
+    look: join(repositoryRoot, sourceDirectory, look),
+    root: stylexBlocks(parse(join(repositoryRoot, sourceDirectory, `${component}.tsx`))).find(
+      ({ name }) => name === "root",
+    ),
+  }),
 );
 
-function shadeOfTheStepper(value: ts.Expression): Shade | undefined {
-  const inherited = constantReadBy(value, stepperLookFile);
-  if (inherited === undefined) return undefined;
-  const given = stepperRoot?.properties.get(inherited)?.get("default");
-  return given === undefined ? shadeReads.get(`var(${inherited})`) : shadeReferencedBy(given);
+function shadeThroughALook(value: ts.Expression): Shade | undefined {
+  for (const { look, root } of lookSetByTheRootOf) {
+    const inherited = constantReadBy(value, look);
+    if (inherited === undefined) continue;
+    const given = root?.properties.get(inherited)?.get("default");
+    return given === undefined ? shadeReads.get(`var(${inherited})`) : shadeReferencedBy(given);
+  }
+  return undefined;
 }
 
 function shadeReferencedBy(value: ts.Expression | undefined): Shade | undefined {
   if (value === undefined) return undefined;
-  return ts.isStringLiteral(value) ? shadeReads.get(value.text) : shadeOfTheStepper(value);
+  return ts.isStringLiteral(value) ? shadeReads.get(value.text) : shadeThroughALook(value);
 }
 
 function isInherit(value: ts.Expression | undefined): boolean {

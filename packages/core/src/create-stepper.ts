@@ -32,9 +32,9 @@ export type StepperController = {
   /** Whether the active step lies after this one. */
   readonly isCompleted: (step: number) => boolean;
   readonly isFirst: () => boolean;
-  /** Whether the last step is active; `false` while no `Stepper` shows its steps. */
+  /** Whether the last step is active; `false` while no `Stepper` shows its steps, on the server and until the page is hydrated. */
   readonly isLast: () => boolean;
-  /** How many steps the `Stepper` of this controller shows, `0` while there is none. */
+  /** How many steps the `Stepper` of this controller shows, `0` while there is none, on the server and until the page is hydrated. */
   readonly getStepCount: () => number;
   /** `Stepper` calls it with its steps, and calls what it returns when it lets go of them. */
   readonly registerSteps: (count: number, withCompleted: boolean) => () => void;

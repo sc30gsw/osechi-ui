@@ -294,6 +294,13 @@ test("a node dropped by the keyboard keeps the focus when the app moves it later
   await page.setProps({ data: library.moveTreeNode(files, payload) });
   expect(page.get("package.json").getAttribute("aria-level")).toBe("2");
   expect(page.focused()).toBe("package.json");
+});
+
+test("a node whose drop the app ignores takes no focus when the data changes later", async () => {
+  using page = treePage({ tree: { onDragDrop: () => {} } });
+  page.get("package.json").focus();
+  await page.press("ArrowRight", { ctrlKey: true });
+  await page.press("Enter");
   page.get("package.json").blur();
   await page.settled();
   await page.setProps({ data: structuredClone(files) });

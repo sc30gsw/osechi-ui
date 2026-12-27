@@ -138,12 +138,6 @@ function startsIdent(text: string, at: number): boolean {
   return next === "-" || isNameStart(next) || isValidEscape(text, at + 1);
 }
 
-function startsHash(text: string, at: number): boolean {
-  if (text[at] !== "#") return false;
-  const next = text.charAt(at + 1);
-  return isName(next) || isValidEscape(text, at + 1);
-}
-
 function token(kind: TokenKind, text: string, start: number, end: number, open = false): Token {
   return { kind, start, end, text: text.slice(start, end), open };
 }
@@ -222,8 +216,7 @@ function nextToken(text: string, at: number): Token {
   const number = scanNumber(text, at);
   if (number !== undefined) return number;
   if (startsIdent(text, at)) return scanIdentOrUrl(text, at);
-  if (startsHash(text, at)) return token("other", text, at, afterName(text, at + 1).end);
-  if (character === "@" && startsIdent(text, at + 1)) {
+  if (character === "#" || character === "@") {
     return token("other", text, at, afterName(text, at + 1).end);
   }
   return token(kindOf[character] ?? "other", text, at, at + 1);

@@ -11,6 +11,8 @@ formal/**/*_TTrace_*.bin
 formal/**/states/
 .e2e
 .app-servers
+/.stryker-tmp
+/reports
 
 # Snippets the configurator's round trip compiles
 apps/configurator/.round-trip

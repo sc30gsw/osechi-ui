@@ -166,6 +166,7 @@ export const functionalReference = {
 export const motion = {
   smooth: "ease",
   out: "cubic-bezier(0, 0, 0.2, 1)",
+  outFluid: "cubic-bezier(0.32, 0.72, 0, 1)",
   press: "250ms",
   colour: "100ms",
 } as const;

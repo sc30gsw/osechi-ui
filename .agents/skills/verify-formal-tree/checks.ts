@@ -22,7 +22,7 @@ const oneNodeOnThePage =
   "Tree with one node selected at most takes every step of its model of presses, keys and calls from the app";
 const severalNodesOnThePage = (steps: string) =>
   `Tree with several nodes selected at most takes every ${steps} of its model`;
-const withShift = "click, press with Shift and call from the app";
+const withShift = "press of a key with Shift";
 const flatOnThePage =
   "a list of FlatTreeNode takes every step that the model of Tree takes with one node selected at most";
 const loadOnThePage =
@@ -71,7 +71,7 @@ export default skillChecks({
           with: "return { selected: between(event.order, anchor, event.value), anchor: event.value };",
         },
       ],
-      steps: [kernelRun(keysReplay), pageRun("press with Shift", severalNodesOnThePage(withShift))],
+      steps: [kernelRun(keysReplay), pageRun("a key with Shift", severalNodesOnThePage(withShift))],
     },
     {
       name: "a load that was asked for again counts as loaded",

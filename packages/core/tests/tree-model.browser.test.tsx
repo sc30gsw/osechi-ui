@@ -146,11 +146,14 @@ test(
     ),
 );
 
-const isPress = (label: string) => label.startsWith("press_");
+const isNamed = (pattern: RegExp) => (label: string) => pattern.test(label);
+const notNamed = (pattern: RegExp) => (label: string) => !pattern.test(label);
 
 for (const [steps, isAsked] of [
-  ["press of a key without Shift", isPress],
-  ["click, press with Shift and call from the app", (label: string) => !isPress(label)],
+  ["press of a key without Shift", isNamed(/^press_/)],
+  ["press of a key with Shift", isNamed(/^shiftPress_/)],
+  ["click", isNamed(/^(click|shiftClick)_/)],
+  ["call from the app", notNamed(/^(press|shiftPress|click|shiftClick)_/)],
 ] as const) {
   test(
     `Tree with several nodes selected at most takes every ${steps} of its model`,

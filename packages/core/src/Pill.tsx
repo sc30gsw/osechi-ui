@@ -131,7 +131,7 @@ export type PillProps = ElementProps<
     withRemoveButton?: boolean;
     /** Called when the remove button is clicked. No `onClick` of a parent component hears that click. */
     onRemove?: () => void;
-    /** The props of the remove button, a `CloseButton`. It is hidden from assistive technology and out of the tab order. Where it is the only way to remove the pill, give it `tabindex={0}`, an `aria-label` and `aria-hidden="false"`. */
+    /** The props of the remove button, a `CloseButton`. It is named `Remove`: with more than one pill, give each an `aria-label` that names its pill. */
     removeButtonProps?: Omit<CloseButtonProps, "size">;
   }
 >;
@@ -162,7 +162,7 @@ export function Pill(rawProps: PillProps) {
       sizeMod(size()),
       {
         variant: props.variant,
-        "with-remove": props.withRemoveButton === true && props.disabled !== true,
+        "with-remove": props.withRemoveButton === true && !isDisabled(),
         disabled: isDisabled(),
       },
     ],
@@ -177,8 +177,7 @@ export function Pill(rawProps: PillProps) {
           iconSize="100%"
           c="inherit"
           fz="inherit"
-          tabindex={-1}
-          aria-hidden="true"
+          aria-label="Remove"
           unstyled={props.unstyled}
           {...part("remove", () => props.removeButtonProps)}
           size="1em"

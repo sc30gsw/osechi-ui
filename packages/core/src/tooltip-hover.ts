@@ -36,9 +36,8 @@ export function createTooltipHover({
   const isIgnored = () => touches && !untrack(heedsTouch);
 
   const heardBy = (tell: (touch: boolean) => void) => () => {
-    if (isIgnored()) return;
     stopFollowing();
-    tell(touches);
+    if (!isIgnored()) tell(touches);
   };
 
   const leave = () => {

@@ -20,9 +20,5 @@ const storyOf = hookStoryOf(holdAndShareHooks);
 export const CreateHoldRepeat: Story = storyOf("createHoldRepeat");
 export const CreateHoldRepeatHandlers: Story = storyOf("createHoldRepeatHandlers");
 export const CreateBroadcastChannel: Story = storyOf("createBroadcastChannel");
-export const LocalStorageValue: Story = storyOf(
-  "writeLocalStorageValue and removeLocalStorageValue",
-);
-export const SessionStorageValue: Story = storyOf(
-  "writeSessionStorageValue and removeSessionStorageValue",
-);
+export const WriteLocalStorageValue: Story = storyOf("writeLocalStorageValue");
+export const WriteSessionStorageValue: Story = storyOf("writeSessionStorageValue");

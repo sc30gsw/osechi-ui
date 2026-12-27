@@ -11,12 +11,12 @@ const sectionId = "hold-and-share-hooks";
 
 const storages = [
   {
-    hook: "writeLocalStorageValue and removeLocalStorageValue",
+    hook: "writeLocalStorageValue",
     kept: "greeting",
     first: "Good morning",
   },
   {
-    hook: "writeSessionStorageValue and removeSessionStorageValue",
+    hook: "writeSessionStorageValue",
     kept: "draft",
     first: "An empty page",
   },
@@ -113,7 +113,7 @@ describe("the hold and share hooks on a freshly hydrated page", () => {
   });
 
   for (const { hook, kept, first } of storages) {
-    test(`${hook} change what is stored and what a hook that follows the key shows`, async ({
+    test(`${hook} changes what is stored and what a hook that follows the key shows`, async ({
       hydrated,
     }) => {
       await focusOn(hydrated, sectionId, hook);

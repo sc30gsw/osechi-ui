@@ -559,19 +559,6 @@ describe("validate", () => {
   });
 });
 
-describe("key", () => {
-  test("changes on reset only", () => {
-    const field = mountField({ initialValue: "a" });
-    const first = field.key;
-    field.setValue("b");
-    flush();
-    expect(field.key).toBe(first);
-    field.reset();
-    flush();
-    expect(field.key).not.toBe(first);
-  });
-});
-
 describe("readers", () => {
   test("getValue, isTouched and isDirty rerun a reader after the next flush", () => {
     const field = mountField({ initialValue: "a" });

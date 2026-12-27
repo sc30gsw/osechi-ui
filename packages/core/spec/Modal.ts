@@ -280,14 +280,24 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       id: "Modal.close.close-button",
       says: "Modal.CloseButton is a CloseButton named Close, which takes CloseButton's size and variant",
       about: "export ModalCloseButton",
-      fixture: compoundModal({ close: { size: "lg", variant: "transparent" } }),
+      fixture: compoundModal({ close: { size: "lg", variant: "subtle" } }),
       assert: ({ at }) => {
         const close = at(member.close);
         expect(close.classList, "its classes").toContain("osechi-CloseButton-root");
         expect(close.getAttribute("aria-label"), "its label").toBe("Close");
         expect(close.dataset.size, "its size").toBe("lg");
-        expect(close.dataset.variant, "its variant").toBe("transparent");
+        expect(close.dataset.variant, "its variant").toBe("subtle");
         expect(close.getAttribute("type"), "its type").toBe("button");
+      },
+      status: "holds",
+    },
+    {
+      id: "Modal.close.variant-default",
+      says: "the variant of Modal.CloseButton is transparent by default",
+      about: "export ModalCloseButton",
+      fixture: compoundModal({}),
+      assert: ({ at }) => {
+        expect(at(member.close).dataset.variant, "its variant").toBe("transparent");
       },
       status: "holds",
     },
@@ -335,11 +345,11 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       id: "Modal.close-button.props",
       says: "closeButtonProps reach the Close button as the props of a CloseButton",
       about: "prop closeButtonProps",
-      fixture: modal({ closeButtonProps: { size: "lg", variant: "transparent" } }),
+      fixture: modal({ closeButtonProps: { size: "lg", variant: "subtle" } }),
       assert: ({ at }) => {
         const close = at({ part: "close" });
         expect(close.dataset.size, "its size").toBe("lg");
-        expect(close.dataset.variant, "its variant").toBe("transparent");
+        expect(close.dataset.variant, "its variant").toBe("subtle");
       },
       status: "holds",
     },

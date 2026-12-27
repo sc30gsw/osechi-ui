@@ -191,8 +191,13 @@ describe("ScrollArea in a freshly hydrated page", () => {
     const position = section.getByTestId("scroll-area-position");
     const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
     const scrollTop = () => viewport.evaluate((element) => Math.round(element.scrollTop));
+    const leftToScroll = () =>
+      viewport.evaluate((element) =>
+        Math.round(element.scrollHeight - element.clientHeight - element.scrollTop),
+      );
 
     await press("Go to the first release");
+    await expect.poll(leftToScroll).toBe(0);
     await expect.poll(() => section.getByTestId("scroll-area-edge").textContent()).toBe("bottom");
     await viewport.evaluate((element) => element.scrollTo({ top: 200 }));
     await expect.poll(() => position.textContent()).toBe("200");

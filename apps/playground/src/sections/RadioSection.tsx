@@ -1,12 +1,15 @@
-import { Button, Group, Radio, RadioIcon, Stack } from "@osechi/core";
+import { Button, CheckIcon, Group, Radio, RadioIcon, Stack } from "@osechi/core";
 import { createSignal, For } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import {
+  radioBerths,
   radioCities,
+  radioLooks,
   radioNames,
   radioSeats,
   radioSectionId,
+  radioTitles,
   radioToggles,
   radioWays,
 } from "#/src/sections/radio-setups.ts";
@@ -14,6 +17,12 @@ import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
 export function RadioSection() {
   const { has, flip } = createToggles<(typeof radioToggles)[number]>([]);
+  const looks = createToggles<(typeof radioLooks)[number]>([]);
+  const [berth, setBerth] = createSignal<string>(radioBerths[0]);
+  const icon = () => (looks.has("Tick them") ? CheckIcon : undefined);
+  const iconColor = () => (looks.has("Make the ticks yellow") ? "yellow" : undefined);
+  const radius = () => (looks.has("Square them") ? 0 : undefined);
+  const size = () => (looks.has("Grow them") ? "xl" : "sm");
   const [way, setWay] = createSignal<string | null>(null);
   const [asked, setAsked] = createSignal("nothing");
   return (
@@ -64,7 +73,12 @@ export function RadioSection() {
             </For>
           </fieldset>
           <Radio label={radioNames.held} checked={false} />
-          <Radio.Group label={radioNames.cards} defaultValue="Tokyo">
+          <Radio.Group
+            id="radio-cities"
+            label={radioNames.cards}
+            defaultValue="Tokyo"
+            wrapperProps={{ title: radioTitles.cards }}
+          >
             <Stack>
               <For each={radioCities}>
                 {(city, index) => (
@@ -93,6 +107,52 @@ export function RadioSection() {
         </Stack>
       </form>
       <ToggleButtons names={radioToggles} has={has} flip={flip} />
+      <Stack>
+        <Radio
+          label={radioNames.table}
+          description="For four people"
+          disabled={looks.has("Disable the seat and the mark")}
+          readOnly={looks.has("Lock the seat")}
+          error={looks.has("Give the seat an error") ? "The table is taken" : undefined}
+          withErrorStyles={!looks.has("Keep the error off its circle")}
+          icon={icon()}
+          iconColor={iconColor()}
+          radius={radius()}
+          size={size()}
+          wrapperProps={{ title: radioTitles.table }}
+        />
+        <Group>
+          <Radio.Indicator
+            role="img"
+            aria-label={radioNames.plain}
+            checked={!looks.has("Clear the mark")}
+            disabled={looks.has("Disable the seat and the mark")}
+            icon={icon()}
+            iconColor={iconColor()}
+            radius={radius()}
+            size={size()}
+          />
+          {radioNames.plain}
+        </Group>
+        <For each={radioBerths}>
+          {(each) => (
+            <Radio.Card
+              name="berth"
+              checked={berth() === each}
+              onClick={() => setBerth(each)}
+              radius={radius()}
+              withBorder={!looks.has("Take the lines off the berths")}
+              p="sm"
+            >
+              <Group>
+                <Radio.Indicator />
+                {each}
+              </Group>
+            </Radio.Card>
+          )}
+        </For>
+      </Stack>
+      <ToggleButtons names={radioLooks} has={looks.has} flip={looks.flip} />
     </section>
   );
 }

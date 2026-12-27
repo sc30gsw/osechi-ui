@@ -21,7 +21,15 @@ export async function windowShown(canvasElement: HTMLElement): Promise<HTMLEleme
   return shown;
 }
 
+const matrixOf = (canvasElement: HTMLElement) =>
+  new DOMMatrix(getComputedStyle(imageOf(canvasElement)).transform);
+
 export function shapeOf(canvasElement: HTMLElement): number[] {
-  const { a, b, c, d } = new DOMMatrix(getComputedStyle(imageOf(canvasElement)).transform);
+  const { a, b, c, d } = matrixOf(canvasElement);
   return [a, b, c, d].map((value) => Math.round(value * 100) / 100 + 0);
+}
+
+export function placeOf(canvasElement: HTMLElement): number[] {
+  const { e, f } = matrixOf(canvasElement);
+  return [e, f].map((value) => Math.round(value * 100) / 100 + 0);
 }

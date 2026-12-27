@@ -12,7 +12,14 @@ import { argTypesOf } from "virtual:story-controls";
 import { createSignal, Show } from "solid-js";
 import { expect, fireEvent, fn, userEvent, waitFor } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { cropperPhoto, imageOf, shapeOf, viewportOf, windowShown } from "#/cropper-plays.ts";
+import {
+  cropperPhoto,
+  imageOf,
+  placeOf,
+  shapeOf,
+  viewportOf,
+  windowShown,
+} from "#/cropper-plays.ts";
 import { everyValueOf } from "#/every-value.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
@@ -64,7 +71,7 @@ export const ByTheKeyboard: Story = {
     await userEvent.keyboard("{+}{+}");
     await waitFor(() => expect(shapeOf(canvasElement)).toEqual([1.2, 0, 0, 1.2]));
     await userEvent.keyboard("{ArrowRight}");
-    await waitFor(() => expect(imageOf(canvasElement).style.transform).toContain("(10px, 0px)"));
+    await waitFor(() => expect(placeOf(canvasElement)).toEqual([10, 0]));
   },
 };
 

@@ -58,7 +58,7 @@ export function ComboboxDropdown(rawProps: ComboboxDropdownProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const combobox = useCombobox("Combobox.Dropdown");
   const { root } = createParts(comboboxDropdownVariables, styles, props, {
-    keep: ["children", "hidden", "w"],
+    keep: ["children", "hidden"],
     variables: {
       "combobox-option-fz": combobox.size,
       "combobox-option-padding": () => comboboxLength(combobox.size(), "optionPadding"),

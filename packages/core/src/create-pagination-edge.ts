@@ -1,7 +1,7 @@
 import { createEffect } from "solid-js";
 import type { StylesApiInput } from "#/src/carried-styling.ts";
 import { usePagination } from "#/src/pagination-context.ts";
-import { focusedNear, focusFrom } from "#/src/pagination-focus.ts";
+import { enabledControls, focusedNear, focusFrom } from "#/src/pagination-focus.ts";
 import {
   givesFocusAway,
   isAtEnd,
@@ -16,8 +16,6 @@ const edges = {
   next: { part: "Pagination.Next", name: "Next page" },
   last: { part: "Pagination.Last", name: "Last page" },
 } as const satisfies Record<PaginationEdge, { readonly part: string; readonly name: string }>;
-
-const enabledControls = ":is(button, a[href]):not(:disabled, [data-disabled])";
 
 function focusActivePage(edge: PaginationEdge, root: HTMLElement): void {
   const controls = [...root.querySelectorAll<HTMLElement>(enabledControls)];

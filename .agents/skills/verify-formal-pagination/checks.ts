@@ -114,6 +114,13 @@ export default skillChecks({
       "Action property aRefusedPressIsForgottenOnceFocusMovesOn is violated",
     ),
     modelBreak(
+      "the model's page that goes loses its focus",
+      "The model's rule that the last page takes the focus of a page that goes must fail when focus is lost.",
+      "  ELSE IF focus \\in Pages /\\ ~off /\\ NumberOf(focus) > end THEN ControlOf(end)\n",
+      "",
+      "Action property aFocusedPageThatGoesGivesItsFocusToTheLastPage is violated",
+    ),
+    modelBreak(
       "the model's refused page moves",
       "The model's rule that a refused press moves nothing must fail when a refused press moves it.",
       "  /\\ Become(page, total, disabled, OwedBy(focus))",

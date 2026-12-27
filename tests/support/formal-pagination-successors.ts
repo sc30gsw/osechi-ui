@@ -1,5 +1,6 @@
 import {
   givesFocusAway,
+  inThePlaceOf,
   isAtEnd,
   landingOrder,
   lastPage,
@@ -60,6 +61,10 @@ export function paginationSuccessors(
     if (giver !== undefined) {
       const active = controls.find((control) => control === `p${next.page}`);
       return landingOrder(giver, active, controls)[0] ?? "nowhere";
+    }
+    const isAPage = (control: string) => numbers.some((number) => control === `p${number}`);
+    if (isAPage(focus) && !controls.includes(focus)) {
+      return inThePlaceOf(Number(focus.slice(1)) - 1, controls.filter(isAPage)) ?? "nowhere";
     }
     return focus === "elsewhere" || controls.includes(focus) ? focus : "nowhere";
   };

@@ -36,6 +36,7 @@ Lands(edge, at, end, off) ==
 
 FocusAfter(at, end, off) ==
   IF \E edge \in Edges : Lands(edge, at, end, off) THEN ControlOf(at)
+  ELSE IF focus \in Pages /\ ~off /\ NumberOf(focus) > end THEN ControlOf(end)
   ELSE IF focus \in Pages \cup Edges /\ ~TakesFocus(focus, at, end, off) THEN "nowhere"
   ELSE focus
 
@@ -151,6 +152,10 @@ anEdgeBlurredBeforeTheAnswerGivesTheSame ==
 aFocusedPageThatStaysKeepsFocus ==
   [][Moved /\ focus \in Pages /\ TakesFocus(focus, page', total', disabled')
        => focus' = focus]_vars
+
+aFocusedPageThatGoesGivesItsFocusToTheLastPage ==
+  [][Moved /\ focus \in Pages /\ ~disabled' /\ NumberOf(focus) > total'
+       => focus' = ControlOf(total')]_vars
 
 focusInTheAppIsNeverTaken == [][Moved /\ focus = "elsewhere" => focus' = focus]_vars
 

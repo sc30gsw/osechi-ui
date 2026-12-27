@@ -611,6 +611,23 @@ const entries: readonly PaginationEntry[] = [
     },
     status: "holds",
   },
+  {
+    id: "Pagination.range.focus-of-a-page-that-goes",
+    says: "a focused page that a smaller total takes away gives its focus to the page in its place, or to the last one, and a page that goes without focus gives none",
+    about: "prop total",
+    fixture: pagination({ total: 20, value: 20 }),
+    assert: (drawn) => {
+      pageOf(drawn, 20).focus();
+      drawn.update({ total: 12, value: 12 });
+      expect(document.activeElement, "as many pages").toBe(pageOf(drawn, 12));
+      drawn.update({ total: 3, value: 1 });
+      expect(document.activeElement, "fewer pages").toBe(pageOf(drawn, 3));
+      pageOf(drawn, 3).blur();
+      drawn.update({ total: 2 });
+      expect(document.activeElement, "no focus").toBe(document.body);
+    },
+    status: "holds",
+  },
   ...everyEdge.map((edge): PaginationEntry => ({
     id: `Pagination.events.${edge}`,
     says: `${handlers[edge]} is called for a press on the ${edge} control alone, before onChange`,

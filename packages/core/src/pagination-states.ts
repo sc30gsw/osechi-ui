@@ -27,6 +27,10 @@ export function givesFocusAway(edge: {
   return edge.focus === "control" || (edge.focus === "nowhere" && edge.pressed);
 }
 
+export function inThePlaceOf<T>(place: number, controls: readonly T[]): T | undefined {
+  return controls[place] ?? controls.at(-1);
+}
+
 export function landingOrder<T>(
   edge: PaginationEdge,
   activePage: T | undefined,

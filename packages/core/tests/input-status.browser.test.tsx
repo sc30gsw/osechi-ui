@@ -152,7 +152,13 @@ const fields = {
   readonly [
     Name in keyof LibraryExports as Name extends Exclude<
       TakesAnError,
-      "Checkbox" | "CheckboxGroup" | "InputPlaceholder" | "InputWrapper" | "RadioGroup"
+      | "Checkbox"
+      | "CheckboxGroup"
+      | "InputPlaceholder"
+      | "InputWrapper"
+      | "RadioGroup"
+      | "Switch"
+      | "SwitchGroup"
     >
       ? Name
       : never

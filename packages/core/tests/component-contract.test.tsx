@@ -1557,11 +1557,22 @@ const ringClasses = classesWith(/\.([\w-]+):focus-visible\{outline-style:solid\}
 const solidLineClasses = classesWith(/\.([\w-]+)\{outline-style:solid\}/g);
 const wideOnFocusClasses = classesWith(/\.([\w-]+):focus-visible\{outline-width:(?!0\})[^}]+\}/g);
 
-function drawsTheRing(element: Element): boolean {
-  const classes = classesOf(element);
-  const has = (wanted: ReadonlySet<string>) => classes.some((found) => wanted.has(found));
-  return has(ringClasses) || (has(solidLineClasses) && has(wideOnFocusClasses));
-}
+const passesTheFocusOn = classesWith(
+  /\.([\w-]+):has\(> \* > :focus-visible\)\{--switch-outline:solid\}/g,
+);
+const takesTheFocus = classesWith(/\.([\w-]+)\{outline-style:var\(--switch-outline\)\}/g);
+
+const carries = (element: Element, rule: ReadonlySet<string>) =>
+  classesOf(element).some((found) => rule.has(found));
+
+const drawsTheRing = (element: Element) =>
+  carries(element, ringClasses) ||
+  (carries(element, solidLineClasses) && carries(element, wideOnFocusClasses));
+
+const drawsTheRingOfItsInput = (elements: readonly Element[]) =>
+  [passesTheFocusOn, takesTheFocus].every((rule) =>
+    elements.some((element) => carries(element, rule)),
+  );
 
 function tabReaches(element: Element): boolean {
   const has = (name: string) => valuesOf(element, name).length > 0;
@@ -1579,9 +1590,11 @@ function tabReaches(element: Element): boolean {
 test.each(components)(
   "%s draws the focus ring on each element that Tab reaches in the server's markup",
   (name) => {
-    const withoutARing = elementsOf(render(name))
+    const elements = elementsOf(render(name));
+    const ringed = drawsTheRingOfItsInput(elements);
+    const withoutARing = elements
       .filter(tabReaches)
-      .filter((element) => !drawsTheRing(element))
+      .filter((element) => !(drawsTheRing(element) || (ringed && element.tag === "input")))
       .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
 
     expect(

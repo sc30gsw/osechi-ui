@@ -59,7 +59,7 @@ function errorsOf(result: StandardSchemaResult, values: unknown): FormErrors {
   );
 }
 
-/** Turns a Standard Schema into a validate function, which gives each issue's message under its path joined with dots, the first issue with a message winning for a path. The errors come in the order of the fields in the values, a field before what is inside it. A path the values do not hold comes after the fields beside it. The function returns a promise unless `options.sync` is `true` and the schema validates synchronously, so with `sync` its type is `FormErrors | Promise<FormErrors>`. */
+/** Turns a Standard Schema into a validate function, which gives each issue's message under its path joined with dots, the first issue with a message winning for a path. The errors come in the order of the fields in the values, a field before what is inside it. A path the values do not hold comes after the fields beside it. As in any object, a path that is a whole number comes before all others. The function returns a promise unless `options.sync` is `true` and the schema validates synchronously, so with `sync` its type is `FormErrors | Promise<FormErrors>`. */
 export function schemaResolver(
   schema: StandardSchema,
   options?: { sync?: false },

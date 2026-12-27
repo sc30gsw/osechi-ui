@@ -66,10 +66,9 @@ export function viewOfField(field: MaskField, rules: MaskRules): MaskView {
   const value = maskedValue(field.raw, rules.layoutOf);
   const all = withSlotsShown(value);
   const resting = rules.alwaysShowMask ? all : withSlotsHidden(value);
-  const showsAll = field.focused && (rules.showMaskOnFocus || value.raw !== "");
   return {
     ...value,
-    display: showsAll ? all : resting,
+    display: field.focused && (rules.showMaskOnFocus || value.raw !== "") ? all : resting,
     resting,
     complete: isFilled(value.cells, value.slots),
   };
@@ -107,6 +106,10 @@ type Spliced = {
   readonly inserted: string;
 };
 
+function changeStart(before: string, slots: MaskSlots, inSameMask: number | undefined): number {
+  return inSameMask ?? cellsOf(before, slots).length;
+}
+
 function splicedIn(
   slots: MaskSlots,
   view: MaskView,
@@ -117,7 +120,7 @@ function splicedIn(
   const chars = charsIn(view.cells, view.slots);
   const kept = chars.filter(({ slot }) => slot >= range.end);
   const before = placedIn(slots, textFrom(chars.filter(({ slot }) => slot < range.start)));
-  const from = isSameMask ? range.start : cellsOf(textFrom(before), slots).length;
+  const from = changeStart(textFrom(before), slots, isSameMask ? range.start : undefined);
   const read = insert?.(from) ?? { placed: "", unplaced: "" };
   const wanted = read.placed + read.unplaced;
   if (insert && wanted === "") return undefined;
@@ -221,16 +224,17 @@ export function changeBetween(before: string, after: string, caret: number): Tex
 
 /** The edit that a browser made without a key, by what it changed in the text. */
 export function editOfChange(change: TextChange, inputType: string): MaskEdit {
-  const { start, end, inserted } = change;
-  if (inserted !== "") return { start, end, asks: { insert: inserted } };
-  const erasesOne = end - start === 1;
+  if (change.inserted !== "") {
+    return { start: change.start, end: change.end, asks: { insert: change.inserted } };
+  }
+  const erasesOne = change.end - change.start === 1;
   if (erasesOne && inputType === "deleteContentBackward") {
-    return { start: end, end, asks: "backward" };
+    return { start: change.end, end: change.end, asks: "backward" };
   }
   if (erasesOne && inputType === "deleteContentForward") {
-    return { start, end: start, asks: "forward" };
+    return { start: change.start, end: change.start, asks: "forward" };
   }
-  return { start, end, asks: "backward" };
+  return { start: change.start, end: change.end, asks: "backward" };
 }
 
 export function undoneField(

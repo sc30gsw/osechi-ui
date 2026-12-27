@@ -114,7 +114,9 @@ export function LayerDetailsSection() {
             id={layerNames.portal}
             style={{ position: "fixed", bottom: "1rem", left: "1rem" }}
           >
-            <Text>{layerNames.note}</Text>
+            <Text bg="surface" p="sm">
+              {layerNames.note}
+            </Text>
           </Portal>
         </Show>
       </Stack>

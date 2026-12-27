@@ -416,7 +416,7 @@ export const burgerSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Burger.root.display",
-      says: "the lines stay in the middle of the button when display makes it a flex or a grid box",
+      says: "the lines stay in the middle of the button at their full width when display makes it a flex or a grid box, with more padding or a text beside them too",
       about: "part burger",
       fixture: burger(),
       assert: ({ root, at, update }) => {
@@ -425,7 +425,12 @@ export const burgerSpec: FunctionSpec<typeof reference> = {
         for (const display of ["flex", "inline-flex", "grid"]) {
           update({ display });
           expect(fromTheTop(), display).toBeCloseTo(15, 0);
+          update({ display, p: "md" });
+          expect(at(middle).getBoundingClientRect().width, `${display}: padding`).toBe(24);
+          update({ p: undefined });
         }
+        update({ display: "flex", children: "Main menu" });
+        expect(at(middle).getBoundingClientRect().width, "beside a text").toBe(24);
       },
       status: "holds",
     },

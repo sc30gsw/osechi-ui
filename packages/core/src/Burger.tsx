@@ -84,6 +84,7 @@ const styles = stylex.create({
       default: "solid",
       '[data-opened][data-closed-state="x"]': "none",
     },
+    flexShrink: 0,
     position: "relative",
     userSelect: "none",
     "::before": {
@@ -139,7 +140,7 @@ export type BurgerProps = ElementProps<
     lineSize?: VariableProp<typeof burgerVariables, "burger-line-size">;
     /** A palette, a palette's shade or any CSS colour, the text colour unless given. */
     color?: OsechiColor;
-    /** How long the lines take to turn, in milliseconds, `--osechi-duration-normal` unless given. */
+    /** How long the lines take to turn, in milliseconds, `--osechi-duration-normal` unless given. Under `prefers-reduced-motion: reduce` they change at once. */
     transitionDuration?: number;
     /** Any `transition-timing-function`, `--osechi-ease-smooth` unless given. */
     transitionTimingFunction?: string;

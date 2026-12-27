@@ -30,7 +30,7 @@ export type PaginationFormatLabel = (input: {
 export type PaginationDotsIcon = string | number | (() => JSX.Element);
 
 export type PaginationRootOwnProps = {
-  /** The height and the least width of a control, `md` unless given: `xs` to `xl`, an `input-*` key as high as an `Input` of that size, a number of pixels or any CSS length. The text of a named size takes a key of the `font-size` scale. */
+  /** The height and the least width of a control, `md` unless given: `xs` to `xl`, an `input-*` key as high as an `Input` of that size, a number of pixels or any CSS length. The text grows with a named size, and is the `sm` font size for a number or a CSS length. */
   size?: VariableProp<
     typeof paginationRootVariables,
     "pagination-control-size",
@@ -56,7 +56,7 @@ export type PaginationRootOwnProps = {
   color?: OsechiColor;
   /** The theme's `autoContrast` unless given. `false` makes the text on `color` the theme's white. */
   autoContrast?: boolean;
-  /** `--osechi-radius-3xl` unless given. */
+  /** The theme's `defaultRadius` unless given, and the `3xl` radius when the theme has none. */
   radius?: VariableProp<typeof paginationRootVariables, "pagination-control-radius">;
   /** Called before the page moves when the next control is pressed. */
   onNextPage?: () => void;
@@ -70,7 +70,7 @@ export type PaginationRootOwnProps = {
   getItemProps?: (page: number) => Readonly<Record<string, unknown>>;
   /** The first page, 1 unless given. */
   startValue?: number;
-  /** `responsive` shows `Pagination.Label` in place of the pages while the pagination is at most 400 pixels wide. */
+  /** `responsive` shows `Pagination.Label` in place of the pages while the pagination is at most 400 pixels wide. It measures the root, whose content then gives it no width, so in a `Group` or another flex row give the root one, such as `w="100%"` or `flex={1}`. */
   layout?: "default" | "responsive";
 };
 

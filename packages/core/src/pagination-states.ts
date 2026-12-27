@@ -11,7 +11,7 @@ export type FocusPlace = "control" | "nowhere" | "elsewhere";
 const leadsBack = (edge: PaginationEdge) => edge === "first" || edge === "previous";
 
 export function lastPage(total: number, first: number): number {
-  return Math.max(Math.trunc(total), first);
+  return Math.max(Math.trunc(total) || first, first);
 }
 
 export function isAtEnd(edge: PaginationEdge, { active, first, last }: PagePosition): boolean {

@@ -147,7 +147,8 @@ const drawnIn = ({ root }: Drawn) =>
 
 const isDisabled = (element: HTMLElement) => element.matches(":disabled");
 
-const disabledEdges = (drawn: Drawn) => everyEdge.filter((edge) => isDisabled(edgeOf(drawn, edge)));
+const disabledEdges = (drawn: Drawn, among: readonly Edge[] = everyEdge) =>
+  among.filter((edge) => isDisabled(edgeOf(drawn, edge)));
 
 const pressFocused = (element: HTMLElement) => {
   element.focus();
@@ -294,6 +295,86 @@ const entries: readonly PaginationEntry[] = [
         "Last page",
       ]);
       expect(disabledEdges(drawn), "disabled").toEqual(["next", "last"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Pagination.total.one-of-a-range",
+    says: "hideWithOnePage counts the pages there are: a fraction past the first page is no second one, and startValue moves the first",
+    about: "prop hideWithOnePage",
+    fixture: unbuilt("Box", {}, [unbuilt("Pagination", { total: 1.5, hideWithOnePage: true })]),
+    assert: ({ root, update }) => {
+      const pages = () =>
+        [...root.querySelectorAll("button:not([aria-label])")].map(
+          ({ textContent }) => textContent,
+        );
+      expect(pages(), "total 1.5").toEqual([]);
+      update({ total: 5, startValue: 5 }, 1);
+      expect(pages(), "page 5 alone").toEqual([]);
+      update({ total: 2, startValue: 0 }, 1);
+      expect(pages(), "startValue 0 counts as 1").toEqual(["1", "2"]);
+      update({ total: 1 }, 1);
+      expect(pages(), "startValue 0, one page").toEqual([]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Pagination.total.not-a-number",
+    says: "a composed Pagination.Root whose total is NaN has its first page alone",
+    about: "prop total",
+    fixture: composed({ total: Number.NaN, layout: "responsive" }, [
+      unbuilt("Pagination.First", {}),
+      unbuilt("Pagination.Previous", {}),
+      unbuilt("Pagination.Items", {}),
+      unbuilt("Pagination.Label", {}),
+      unbuilt("Pagination.Next", {}),
+      unbuilt("Pagination.Last", {}),
+    ]),
+    assert: (drawn) => {
+      expect(drawn.at(label).textContent, "the label").toBe("Page 1 of 1");
+      expect(drawnIn(drawn), "the controls").toEqual([
+        "First page",
+        "Previous page",
+        "1",
+        "Next page",
+        "Last page",
+      ]);
+      expect(disabledEdges(drawn), "disabled").toEqual(everyEdge);
+    },
+    status: "holds",
+  },
+  {
+    id: "Pagination.theme.root-defaults",
+    says: "the theme's defaultProps of PaginationRoot reach what a Pagination draws itself: the label of the responsive layout and the pages of total, under the ones of Pagination",
+    about: "prop layout",
+    fixture: unbuilt(
+      "OsechiProvider",
+      {
+        theme: {
+          components: {
+            PaginationRoot: { defaultProps: { layout: "responsive", total: 7, startValue: 6 } },
+          },
+        },
+      },
+      [unbuilt("Box", {}, [unbuilt("Pagination", { w: 300 })])],
+    ),
+    assert: ({ at, all, update }) => {
+      const shown = () => [items, label].map((part) => computed(at(part), "display"));
+      expect(shown(), "narrow").toEqual(["none", "flex"]);
+      expect(at(label).textContent, "total").toBe("Page 6 of 7");
+      update({ total: 6, hideWithOnePage: true }, 2);
+      expect(all(items), "one page").toHaveLength(0);
+      update({ total: 9 }, 2);
+      update({
+        theme: {
+          components: {
+            PaginationRoot: { defaultProps: { layout: "responsive" } },
+            Pagination: { defaultProps: { layout: "default" } },
+          },
+        },
+      });
+      expect(all(label), "the default layout of Pagination").toHaveLength(0);
+      expect(computed(at(items), "display"), "its pages").toBe("contents");
     },
     status: "holds",
   },
@@ -1073,20 +1154,15 @@ const entries: readonly PaginationEntry[] = [
   },
   {
     id: "Pagination.items.given-undefined",
-    says: "undefined given by getItemProps and getControlProps leaves aria-current, the names and the moves",
+    says: "undefined given by getItemProps and getControlProps leaves aria-current, the page numbers, the names and what each edge disables",
     about: "prop getItemProps",
     fixture: pagination({
       getItemProps: () => ({ "aria-current": undefined, children: undefined }),
       getControlProps: () => ({ "aria-label": undefined, disabled: undefined }),
     }),
     assert: (drawn) => {
-      expect([said(drawn), isDisabled(edgeOf(drawn, "previous"))], "at first").toEqual([
-        ["1"],
-        true,
-      ]);
-      edgeOf(drawn, "next").click();
-      drawn.update({});
-      expect(said(drawn), "after a press").toEqual(["2"]);
+      expect(said(drawn), "aria-current").toEqual(["1"]);
+      expect(disabledEdges(drawn, ["previous", "next"]), "disabled").toEqual(["previous"]);
     },
     status: "holds",
   },

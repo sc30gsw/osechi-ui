@@ -61,6 +61,7 @@ export type PaginationRootProps = ElementProps<
 const defaults = defaultsOf<PaginationRootProps>(paginationRootVariables)({
   boundaries: 1,
   siblings: 1,
+  startValue: 1,
   total: 0,
 });
 

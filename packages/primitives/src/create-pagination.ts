@@ -9,7 +9,7 @@ import type { MaybeAccessor, ReadOnce } from "#/src/types.ts";
 export type PaginationItem = number | "dots";
 
 export type PaginationOptions = {
-  /** The last page. A fraction is cut off, and one below `startValue` counts as `startValue`. */
+  /** The last page. A fraction is cut off, and `NaN` or one below `startValue` counts as `startValue`. */
   total: MaybeAccessor<number>;
   /** How many pages to show on each side of the active one. Default `1`. */
   siblings?: MaybeAccessor<number | undefined>;

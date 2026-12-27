@@ -9,7 +9,7 @@ import type {
   PaginationFormatLabel,
   PaginationRootOwnProps,
 } from "#/src/pagination-props.ts";
-import type { PaginationEdge } from "#/src/pagination-states.ts";
+import { lastPage, type PaginationEdge } from "#/src/pagination-states.ts";
 import { PaginationControl } from "#/src/PaginationControl.tsx";
 import { PaginationDots } from "#/src/PaginationDots.tsx";
 import { PaginationFirst } from "#/src/PaginationFirst.tsx";
@@ -54,7 +54,7 @@ export type PaginationProps = ElementProps<
     dotsIcon?: PaginationDotsIcon;
     /** The space between the controls: a key of the `spacing` scale, a number of pixels or any CSS length. */
     gap?: GroupProps["gap"];
-    /** Renders nothing while `total` is 1. */
+    /** Renders nothing while there is one page. */
     hideWithOnePage?: boolean;
     /** Gives the text of the label in the `responsive` layout, `Page 2 of 5` unless given. */
     formatLabel?: PaginationFormatLabel;
@@ -62,8 +62,11 @@ export type PaginationProps = ElementProps<
   PaginationPart
 >;
 
-const defaults = defaultsOf<PaginationProps>("Pagination")({
+const defaults = defaultsOf<PaginationProps>("Pagination", [
+  { component: "PaginationRoot", props: ["controller", "layout", "size", "startValue", "total"] },
+])({
   gap: 4,
+  startValue: 1,
   withControls: true,
   withPages: true,
 });
@@ -90,9 +93,12 @@ export function Pagination(rawProps: PaginationProps) {
     wraps: paginationParts,
   });
   const total = () => (props.controller ? props.controller.total() : props.total);
+  const first = () =>
+    props.controller ? props.controller.startValue() : Math.max(props.startValue, 1);
   const hasPages = () => {
     const pages = total();
-    return pages !== undefined && pages > 0 && !(props.hideWithOnePage && pages === 1);
+    if (pages === undefined || !(pages > 0)) return false;
+    return !(props.hideWithOnePage && lastPage(pages, first()) === first());
   };
   return (
     <Show when={hasPages()}>

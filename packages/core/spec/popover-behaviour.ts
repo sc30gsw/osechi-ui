@@ -1,7 +1,7 @@
 import type { Rendered } from "#/spec/format.ts";
 import { expect, vi } from "vite-plus/test";
-import { fixture, unbuilt } from "#/spec/fixtures.ts";
-import { escape, focused, pause } from "#/spec/modal-actions.ts";
+import { atRest, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { escape, focused } from "#/spec/modal-actions.ts";
 import {
   dropdownOf,
   isShown,
@@ -96,7 +96,7 @@ const states: readonly PopoverEntry[] = [
     fixture: popover({ opened: false, ...listeners }),
     assert: async (rendered) => {
       rendered.root.click();
-      await pause(50);
+      await atRest();
       expect(isShown(rendered), "after a press").toBe(false);
       expect(heard).toEqual([]);
       rendered.update({ opened: true });
@@ -115,7 +115,7 @@ const states: readonly PopoverEntry[] = [
       outside();
       await soon(() => expect(heard).toEqual(["change false"]));
       escape(dropdownOf(rendered));
-      await pause(50);
+      await atRest();
       expect(heard).toEqual(["change false", "change false"]);
       expect(isShown(rendered), "still open").toBe(true);
     },
@@ -139,7 +139,7 @@ const states: readonly PopoverEntry[] = [
     about: "prop onOpen",
     fixture: popover({ onOpen: listeners.onOpen, onClose: listeners.onClose }),
     assert: async (rendered) => {
-      await pause(20);
+      await atRest();
       expect(heard, "at the mount").toEqual([]);
       rendered.root.click();
       await shows(rendered);
@@ -182,7 +182,7 @@ const states: readonly PopoverEntry[] = [
     fixture: popover({ disabled: true, defaultOpened: true, ...listeners }),
     assert: async (rendered) => {
       rendered.root.click();
-      await pause(50);
+      await atRest();
       expect(rendered.all({ of: "PopoverDropdown", part: "root" }), "dropdowns").toHaveLength(0);
       expect(heard).toEqual([]);
     },
@@ -201,7 +201,7 @@ const dismissals: readonly PopoverEntry[] = [
       await shows(rendered);
       outside("mousedown", dropdownOf(rendered));
       outside("mousedown", rendered.root);
-      await pause(20);
+      await atRest();
       expect(heard, "inside").toEqual([]);
       outside();
       await shows(rendered, false);
@@ -220,7 +220,7 @@ const dismissals: readonly PopoverEntry[] = [
     assert: async (rendered) => {
       await shows(rendered);
       outside();
-      await pause(50);
+      await atRest();
       expect(isShown(rendered), "open").toBe(true);
       expect(heard).toEqual([]);
     },
@@ -234,7 +234,7 @@ const dismissals: readonly PopoverEntry[] = [
       await shows(rendered);
       outside();
       outside("touchstart");
-      await pause(50);
+      await atRest();
       expect(isShown(rendered), "after the default events").toBe(true);
       outside("contextmenu");
       await shows(rendered, false);
@@ -266,7 +266,7 @@ const dismissals: readonly PopoverEntry[] = [
       rendered.container.append(stops);
       await shows(rendered);
       outside("mousedown", stops);
-      await pause(50);
+      await atRest();
       expect(isShown(rendered), "with no capture").toBe(true);
       rendered.update({ clickOutsideCapture: true });
       outside("mousedown", stops);
@@ -280,7 +280,7 @@ const dismissals: readonly PopoverEntry[] = [
     fixture: popover({ keepMounted: true, onDismiss: listeners.onDismiss }),
     assert: async () => {
       outside();
-      await pause(50);
+      await atRest();
       expect(heard).toEqual([]);
     },
   }),
@@ -309,7 +309,7 @@ const dismissals: readonly PopoverEntry[] = [
     assert: async (rendered) => {
       await shows(rendered);
       inside(rendered);
-      await pause(50);
+      await atRest();
       expect(isShown(rendered), "open").toBe(true);
       expect(heard).toEqual([]);
     },
@@ -324,7 +324,7 @@ const dismissals: readonly PopoverEntry[] = [
       await shows(rendered);
       rendered.root.focus();
       escape();
-      await pause(50);
+      await atRest();
       expect(isShown(rendered), "open").toBe(true);
       expect(heard).toEqual([]);
     },
@@ -411,7 +411,7 @@ const dismissals: readonly PopoverEntry[] = [
     assert: async (rendered) => {
       await shows(rendered);
       inside(rendered);
-      await pause(50);
+      await atRest();
       expect(isShown(rendered), "with the default prevented").toBe(true);
       inside(rendered);
       await shows(rendered, false);
@@ -447,7 +447,7 @@ const focusing: readonly PopoverEntry[] = [
       elsewhere.focus();
       rendered.root.click();
       await shows(rendered, false);
-      await pause(50);
+      await atRest();
       expect(focused(), "focus").toBe(elsewhere);
     },
   }),
@@ -475,7 +475,7 @@ const focusing: readonly PopoverEntry[] = [
       rendered.root.focus();
       rendered.root.click();
       await shows(rendered);
-      await pause(50);
+      await atRest();
       expect(focused(), "focus").toBe(rendered.root);
       const tab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
       rendered.root.dispatchEvent(tab);

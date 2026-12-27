@@ -9,7 +9,7 @@ export const timerNames = {
   tenths: "Tick each 100 ms",
   stopsAtTwo: "Stop at 2 seconds",
   other: "Start from 1 minute",
-  tea: "Tea",
+  tea: "Tea on the shelf",
   teaTold: "What the tea told the app",
 } as const;
 

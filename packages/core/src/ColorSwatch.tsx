@@ -13,16 +13,23 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { pressable } from "#/src/pressable.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
 
 const shownColor = "--osechic-swatch-color";
+
+const canPress = `:is(${pressable.selectors})`;
+const hoveredNotPressed = `${canPress}:hover:not(:active)`;
+const pressed = `${canPress}:active`;
 
 const styles = stylex.create({
   root: {
     "--cs-radius": "9999px",
     "--cs-size": "1.75rem",
     WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: { default: null, [canPress]: "none" },
     appearance: "none",
     backgroundColor: "transparent",
     borderRadius: "var(--cs-radius)",
@@ -30,6 +37,7 @@ const styles = stylex.create({
     borderWidth: 0,
     boxSizing: "border-box",
     color: "inherit",
+    cursor: { default: null, [canPress]: tokens["--osechi-cursor-type"] },
     display: "block",
     font: "inherit",
     height: "var(--cs-size)",
@@ -46,6 +54,24 @@ const styles = stylex.create({
     padding: 0,
     position: "relative",
     textDecoration: "none",
+    transform: {
+      default: null,
+      [hoveredNotPressed]: {
+        default: null,
+        "@media (hover: hover)": "scale(1.1)",
+      },
+      [pressed]: "scale(0.97)",
+    },
+    transitionDuration: tokens["--osechi-duration-fast"],
+    transitionProperty: {
+      default: "none",
+      [canPress]: {
+        default: "transform",
+        "@media (prefers-reduced-motion: reduce)": "none",
+      },
+    },
+    transitionTimingFunction: tokens["--osechi-ease-out"],
+    userSelect: { default: null, [canPress]: "none" },
     width: "var(--cs-size)",
   },
   alphaOverlay: {

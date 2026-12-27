@@ -11,18 +11,39 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { pressable, pressedColors } from "#/src/pressable.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleKey, VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const nativeControl = ":is(:enabled, :disabled)";
 
+const canPress = `:is(${pressable.selectors})`;
+const hovered = `${canPress}:hover`;
+const pressed = `${canPress}:active`;
+
 const styles = stylex.create({
   root: {
     "--paper-radius": "initial",
     "--paper-shadow": "initial",
+    "--osechi-color-muted": {
+      default: null,
+      [hovered]: {
+        default: null,
+        "@media (hover: hover)": pressedColors["--osechic-muted-on-press"],
+      },
+      [pressed]: pressedColors["--osechic-muted-on-press"],
+    },
     WebkitTapHighlightColor: "transparent",
-    backgroundColor: tokens["--osechi-color-surface"],
+    WebkitUserSelect: { default: null, [canPress]: "none" },
+    backgroundColor: {
+      default: tokens["--osechi-color-surface"],
+      [hovered]: {
+        default: null,
+        "@media (hover: hover)": tokens["--osechi-color-surface-tertiary"],
+      },
+      [pressed]: tokens["--osechi-color-surface-tertiary"],
+    },
     borderColor: tokens["--osechi-color-border"],
     borderRadius: `var(--paper-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]})))`,
     borderStyle: {
@@ -33,6 +54,7 @@ const styles = stylex.create({
     boxShadow: "var(--paper-shadow, none)",
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
+    cursor: { default: null, [canPress]: tokens["--osechi-cursor-type"] },
     display: "block",
     font: {
       default: null,
@@ -47,6 +69,17 @@ const styles = stylex.create({
     outlineWidth: focusRing.width,
     textDecoration: "none",
     touchAction: "manipulation",
+    transform: { default: null, [pressed]: "scale(0.985)" },
+    transitionDuration: "300ms, 150ms",
+    transitionProperty: {
+      default: "none",
+      [canPress]: {
+        default: "transform, background-color",
+        "@media (prefers-reduced-motion: reduce)": "none",
+      },
+    },
+    transitionTimingFunction: tokens["--osechi-ease-out"],
+    userSelect: { default: null, [canPress]: "none" },
   },
 });
 

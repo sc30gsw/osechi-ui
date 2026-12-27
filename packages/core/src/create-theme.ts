@@ -1,3 +1,4 @@
+import { pressedMuted } from "#/src/pressable.stylex.ts";
 import {
   blackAndWhite,
   colorClass,
@@ -487,6 +488,17 @@ const pageSelectors: readonly string[] = [":root", ":host"];
 
 const noDeclarations = { everyScheme: [], perScheme: [], filledShades: [] } as const;
 
+const mutedOnPress = `--osechic-muted-on-press:${pressedMuted.mix};`;
+const mixedInMutedOnPress = ["--osechi-color-muted:", "--osechi-color-text:"];
+
+function mutedOnPressOver(resolved: readonly string[]): string[] {
+  return resolved.some((declaration) =>
+    mixedInMutedOnPress.some((token) => declaration.startsWith(token)),
+  )
+    ? [mutedOnPress]
+    : [];
+}
+
 const defaultDeclarations = {
   everyScheme: [
     ...tokenDefaults.everyScheme,
@@ -497,6 +509,7 @@ const defaultDeclarations = {
   perScheme: [
     ...tokenDefaults.perScheme,
     ...pointersAt(primaryPalette),
+    mutedOnPress,
     ...[
       ...Object.values(blackAndWhite).map(({ token }) => token),
       ...Object.values(gradientProperties),
@@ -554,7 +567,10 @@ export function themeStyleSheet(
       [...defaults.filledShades, ...primaryShadeDeclarationsOf(theme.primaryShade)],
     ],
     ...paletteClassRulesOf(own, selector, merged.primaryShade),
-    [(block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`, resolved],
+    [
+      (block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`,
+      [...resolved, ...mutedOnPressOver(resolved)],
+    ],
   ];
   const rules = placed.flatMap(([rule, declarations]) =>
     declarations.length === 0 ? [] : [rule(`{${declarations.join("")}}`)],

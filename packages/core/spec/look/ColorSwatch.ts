@@ -19,6 +19,11 @@ export const colorSwatchLook: LookSpec = [
   ...onPart("alphaOverlay", "background-size", "16px 16px"),
   ...onPart("shadowOverlay", "box-shadow", "inset 0 0 0 1px rgba(0, 0, 0, 0.1)"),
   ...onPart("colorOverlay", "background-color", "rgba(255, 0, 0, 0.5)"),
+  looks(swatch(), "transform", "none", undefined, { state: "hover" }),
+  looks(swatchButton, "transform", "scale(1.1)", undefined, { state: "hover" }),
+  looks(swatchButton, "transform", statuses.pressedScale, undefined, { state: "pressed" }),
+  looks(swatchButton, "transition-property", "none", undefined, { media: { reducedMotion: true } }),
+  looks(swatchButton, "cursor", "pointer"),
   ...schemes.flatMap((scheme) => [
     looks(swatchButton, "outline-width", statuses.focusRingWidth, undefined, {
       scheme,

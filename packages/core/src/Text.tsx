@@ -30,6 +30,7 @@ const styles = stylex.create({
     backgroundClip: { default: null, [gradient]: "text" },
     backgroundImage: { default: null, [gradient]: "var(--text-gradient)" },
     boxSizing: "border-box",
+    color: "inherit",
     direction: {
       default: null,
       [cutAtTheStart]: { default: "rtl", [onRightToLeft]: "ltr" },

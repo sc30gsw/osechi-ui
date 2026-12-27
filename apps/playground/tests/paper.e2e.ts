@@ -62,4 +62,33 @@ describe("Paper in a freshly hydrated page", () => {
     await caption(browser, component, "Focus: after Shift+Tab. A ring shows on the link.");
     expect((await lookOf("paper-link")).outlineStyle).toBe("solid");
   });
+
+  test("a Paper that is a link turns grey under the mouse and shrinks while it is pressed, and the Paper around it does neither", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "paper", component);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, "paper");
+    const read = (id: string) =>
+      section.getByTestId(id).evaluate((element) => ({
+        color: getComputedStyle(element).backgroundColor,
+        width: element.getBoundingClientRect().width,
+      }));
+    const [link, around] = [await read("paper-link"), await read("paper-live")];
+
+    await caption(browser, component, "Hover: before. The link has the colour of the surface.");
+    await section.getByTestId("paper-link").hover();
+    await caption(browser, component, "Hover: after. The link is grey, the surface is not.");
+    await expect.poll(async () => (await read("paper-link")).color).not.toBe(link.color);
+
+    await page.mouse.down();
+    await caption(browser, component, "Press: held down. The link is a little smaller.");
+    await expect.poll(async () => (await read("paper-link")).width).toBeLessThan(link.width);
+    expect(await read("paper-live")).toEqual(around);
+
+    await page.mouse.up();
+    await caption(browser, component, "Press: let go. The link has its size again.");
+    await expect.poll(async () => (await read("paper-link")).width).toBe(link.width);
+  });
 });

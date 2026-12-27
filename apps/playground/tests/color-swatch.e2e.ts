@@ -54,6 +54,28 @@ describe("ColorSwatches that choose a colour", () => {
     expect((await shown()).layers).toContain("rgba(22, 101, 52, 0.4)");
   });
 
+  test("a swatch that is a button grows under the mouse and shrinks while it is pressed", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "color-swatch", component);
+    const page = playwrightPage(hydrated);
+    const blue = inSection(page, "color-swatch").getByRole("button", { name: "Blue", exact: true });
+    const width = () => blue.evaluate((swatch) => swatch.getBoundingClientRect().width);
+    const atRest = await width();
+
+    await caption(browser, component, "Hover: before. Every swatch has the same size.");
+    await blue.hover();
+    await caption(browser, component, "Hover: after. Blue is a little larger.");
+    await expect.poll(width).toBeGreaterThan(atRest);
+    await page.mouse.down();
+    await caption(browser, component, "Press: held down. Blue is a little smaller.");
+    await expect.poll(width).toBeLessThan(atRest);
+    await page.mouse.up();
+    await caption(browser, component, "Press: let go. Blue is chosen.");
+    expect(await blue.getAttribute("aria-pressed")).toBe("true");
+  });
+
   for (const colorScheme of ["light", "dark"] as const) {
     test(`with forced colours and a ${colorScheme} palette the checkerboard stays, in squares that the text of the swatch stands out from`, async ({
       browser,

@@ -1,16 +1,37 @@
 import { fixture, looks, unbuilt } from "#/spec/fixtures.ts";
 import type { LookSpec } from "#/spec/format.ts";
-import { schemes, statuses, visualReference } from "#/spec/look/reference.ts";
+import { mix, schemes, statuses, visualReference } from "#/spec/look/reference.ts";
 
 const paper = (props: Parameters<typeof fixture<"Paper">>[1] = {}) =>
   fixture("Paper", props, "Content");
 
 const focusable = unbuilt("Paper", { component: "a", href: "#paper" }, "Content");
 
+const surfaceHover = {
+  light: mix(visualReference.light.surface, 92, visualReference.light.foreground, 8),
+  dark: mix(visualReference.dark.surface, 92, visualReference.dark.foreground, 8),
+};
+
 export const paperLook: LookSpec = [
   looks(paper(), "border-top-left-radius", "1.5rem"),
   looks(paper({ withBorder: true }), "border-top-width", "1px"),
+  looks(paper(), "transform", "none", undefined, { state: "pressed" }),
+  looks(focusable, "transform", "scale(0.985)", undefined, { state: "pressed" }),
+  looks(focusable, "transition-property", "none", undefined, { media: { reducedMotion: true } }),
+  looks(focusable, "cursor", "pointer"),
   ...schemes.flatMap((scheme) => [
+    looks(paper(), "background-color", visualReference[scheme].surface, undefined, {
+      scheme,
+      state: "hover",
+    }),
+    looks(focusable, "background-color", surfaceHover[scheme], undefined, {
+      scheme,
+      state: "hover",
+    }),
+    looks(focusable, "background-color", surfaceHover[scheme], undefined, {
+      scheme,
+      state: "pressed",
+    }),
     looks(paper({ shadow: "xs" }), "box-shadow", visualReference[scheme].surfaceShadow, undefined, {
       scheme,
     }),

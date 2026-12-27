@@ -16,6 +16,9 @@ const focusable = unbuilt(
 export const backgroundImageLook: LookSpec = [
   looks(backgroundImage(), "border-top-left-radius", "0px"),
   looks(backgroundImage({ radius: "md" }), "border-top-left-radius", radiusLengths.md),
+  looks(focusable, "transform", "scale(0.985)", undefined, { state: "pressed" }),
+  looks(focusable, "transition-property", "none", undefined, { media: { reducedMotion: true } }),
+  looks(focusable, "cursor", "pointer"),
   ...schemes.flatMap((scheme) => [
     looks(focusable, "outline-style", "solid", undefined, { scheme, state: "focus-visible" }),
     looks(focusable, "outline-width", statuses.focusRingWidth, undefined, {

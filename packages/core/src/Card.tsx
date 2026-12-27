@@ -21,6 +21,10 @@ import { tokens } from "#/src/tokens.stylex.ts";
 const styles = stylex.create({
   root: {
     "--card-padding": tokens["--osechi-spacing-md"],
+    boxShadow: {
+      default: null,
+      "[data-card]:not([data-with-border])": `var(--paper-shadow, ${tokens["--osechi-shadow-xs"]})`,
+    },
     display: { default: null, "[data-card]": "flex" },
     flexDirection: {
       default: "column",
@@ -36,7 +40,7 @@ export type CardProps<T extends ValidComponent = "div"> = PolymorphicProps<
   T,
   typeof styles,
   {
-    /** A key of the `shadow` scale or any CSS `box-shadow`. No shadow unless given. */
+    /** A key of the `shadow` scale or any CSS `box-shadow`. A thin edge and a faint shadow unless given, and nothing beside `withBorder`. */
     shadow?: VariableProp<
       typeof paperVariables,
       "paper-shadow",

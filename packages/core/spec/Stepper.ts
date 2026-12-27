@@ -1135,7 +1135,11 @@ const entries: readonly StepperEntry[] = [
     fixture: three(),
     assert: ({ at }) => {
       expect(computed(at(step), "user-select"), "user-select").toBe("none");
-      expect(computed(at(step), "-webkit-tap-highlight-color"), "the tap").toBe("rgba(0, 0, 0, 0)");
+      if (CSS.supports("-webkit-tap-highlight-color", "transparent")) {
+        expect(computed(at(step), "-webkit-tap-highlight-color"), "the tap").toBe(
+          "rgba(0, 0, 0, 0)",
+        );
+      }
       expect(computed(at(step), "touch-action"), "touch-action").toBe("manipulation");
     },
     status: "holds",

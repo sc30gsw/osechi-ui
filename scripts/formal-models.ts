@@ -13,6 +13,7 @@ export const formalModels = {
   delayedHover: "formal/delayed-hover/DelayedHover.tla",
   direction: "formal/direction/Direction.tla",
   drag: "formal/press-drag/Drag.tla",
+  drawerSwipe: "formal/drawer/DrawerSwipe.tla",
   dropzone: "formal/dropzone/Dropzone.tla",
   dropzoneFullScreen: "formal/dropzone/DropzoneFullScreen.tla",
   floatingWindow: "formal/press-drag/FloatingWindow.tla",

@@ -58,4 +58,12 @@ describe("the Theme defaults section in a freshly hydrated page", () => {
     await expect(field).toHaveValue(typed);
     expect(await browser.evaluate(focusedLabel)).toBe(themeDefaultsNames.keptInput);
   });
+
+  test("a Button takes the colour of the theme's styles, and the c of one Button wins over it", async ({
+    styleOf,
+  }) => {
+    const colourOf = (name: string) => styleOf({ role: "button", name }, "color");
+    expect(await colourOf(themeDefaultsNames.themeColour)).toBe(themeDefaultsValues.themeColour);
+    expect(await colourOf(themeDefaultsNames.ownColour)).toBe(themeDefaultsValues.ownColour);
+  });
 });

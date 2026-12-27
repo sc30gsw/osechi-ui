@@ -117,14 +117,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     ["9", "2", ["light"]],
   ]),
   ...inVariant("green", "subtle", [["9", "1", ["light"]]]),
-  ...excused(
-    "edge",
-    border,
-    "--osechi-color-surface",
-    bothSchemes,
-    variantPart(undefined, "default"),
-  ),
-  ...excused("edge", border, "--osechi-color-body", bothSchemes, variantPart(undefined, "default")),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, variantPart(undefined, "dot")),
   ...filledEdgesOnThePage.flatMap(([palette, schemes]) =>
     excused(
@@ -145,6 +137,13 @@ export const contrastExceptions: readonly ContrastException[] = [
       rootPart,
       ':is([data-variant="default"], [data-variant="contained"]):not(:last-child)',
     ),
+  ),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-surface",
+    bothSchemes,
+    componentPart("Alert", rootPart, '[data-variant="default"]'),
   ),
   ...["default", "white"].flatMap((variant) =>
     excused(
@@ -226,7 +225,13 @@ export const contrastExceptions: readonly ContrastException[] = [
   ].flatMap((part) =>
     excused("text", "--osechi-color-muted", "--osechi-color-body", ["light"], part),
   ),
-  ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    rootOf("ModalBody"),
+  ).map((exception) => ({ ...exception, checkedByAxe: true as const })),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
   ...excused(
     "text",
@@ -241,15 +246,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     paletteToken("primary", "7"),
     bothSchemes,
     componentPart("PickerControl", rootPart, "[data-selected]:hover"),
-  ),
-  ...[rootPart, "arrow"].flatMap((part) =>
-    excused(
-      "edge",
-      border,
-      "--osechi-color-overlay",
-      bothSchemes,
-      componentPart("PopoverDropdown", part, "default"),
-    ),
   ),
   ...(["primary", "blue", "red"] as const).flatMap((palette) =>
     excused(

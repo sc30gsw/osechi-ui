@@ -128,5 +128,11 @@ describe("SemiCircleProgress in a freshly hydrated page", () => {
     await expect.poll(() => progress.getAttribute("data-moved")).toBe("0.8s");
     expect((await drawn()).share).toBe(0.8);
     expect(await progress.getAttribute("aria-valuenow")).toBe("80");
+    expect(await progress.getAttribute("aria-valuetext")).toBe("80%");
+
+    await caption(browser, component, "Decoration only: before (off). It is read as 80 percent.");
+    await flip("Decoration only");
+    await caption(browser, component, "Decoration only: after (on). Only its text is read.");
+    await expect.poll(() => progress.count()).toBe(0);
   });
 });

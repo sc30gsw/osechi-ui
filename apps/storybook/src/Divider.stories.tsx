@@ -50,6 +50,14 @@ export const Vertical: Story = {
   },
 };
 
+export const VerticalShowsNoLabel: Story = {
+  args: { orientation: "vertical" },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText("Or continue with")).toBeNull();
+    await expect(canvas.getByRole("separator").getBoundingClientRect().width).toBe(1);
+  },
+};
+
 export const Dashed: Story = {
   args: { variant: "dashed", size: "md", label: "Dashed" },
   play: async ({ canvas }) => {

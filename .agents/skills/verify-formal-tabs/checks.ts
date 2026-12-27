@@ -74,7 +74,7 @@ export default skillChecks({
     {
       name: "a key that leaves focus on its tab asks for nothing",
       why: "The shell must hand a key that leaves focus where it is to Tabs, which selects or deselects the tab.",
-      edits: [{ file: "packages/core/src/step-over-disabled.ts", replace: "    if (next === undefined) return;", with: "    if (step.to === from || next === undefined) return;" }],
+      edits: [{ file: "packages/core/src/step-over-disabled.ts", replace: "    if (disabled[step.to]) return;", with: "    if (disabled[step.to] || step.to === from) return;" }],
       steps: [{ run: { tool: "e2e", files: replayFiles, timeoutMs: replayTimeoutMs }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Optional, with Notes selected and focus on Notes, press ArrowLeft: with no tab selected and focus on Notes" }] } }],
     },
     {

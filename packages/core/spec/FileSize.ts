@@ -229,6 +229,14 @@ export const fileSizeSpec: FunctionSpec<typeof reference> = {
         expect(written(1450, { locale: "de-DE", ...binary, ...long }), "binary long").toBe(
           "1,42 kibibytes",
         );
+        const [first] = new Intl.NumberFormat("he-IL", {
+          style: "unit",
+          unit: "kilobyte",
+        }).formatToParts(1);
+        expect(
+          written(1024, { locale: "he-IL", ...binary }).startsWith("KiB"),
+          "the unit before the number where the engine's Hebrew puts it",
+        ).toBe(first?.type === "unit");
         const machine = new Intl.NumberFormat(undefined, {
           style: "unit",
           unit: "kilobyte",

@@ -193,7 +193,7 @@ export type OsechiTheme = {
 } & {
   fontFamily?: string | null;
   fontFamilyMonospace?: string | null;
-  /** `regular`, 400, is the weight of text, and `medium`, 500, the one of labels, buttons and the title of an `Alert`. `bold`, 700, is for an app's own styles, as `var(--osechi-font-weight-bold)`: no component reads it. The headings take theirs from `headings`. */
+  /** `regular`, 400, is the weight of text, and `medium`, 500, the one of labels, buttons and the titles of an `Alert` and a `Modal`. `bold`, 700, is for an app's own styles, as `var(--osechi-font-weight-bold)`: no component reads it. The headings take theirs from `headings`. */
   fontWeights?: {
     regular?: string | null;
     medium?: string | null;

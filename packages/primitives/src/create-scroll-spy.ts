@@ -41,8 +41,9 @@ export type ScrollSpyOptions = {
 
 export type ScrollSpyReturn = {
   /**
-   * The index in `data` of the heading nearest to `offset`, or of the last one while the page is
-   * scrolled to its end, and of the last one in `scrollHost` while that is. `-1` while there is none.
+   * The index in `data` of the heading nearest to `offset`, or of the last one at the end of the
+   * page. With `scrollHost`, at the end of `scrollHost`, the last one inside it. `-1` while there is
+   * none.
    */
   active: BrowserValue<number>;
   data: BrowserValue<readonly ScrollSpyHeading[]>;

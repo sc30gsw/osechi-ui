@@ -161,7 +161,8 @@ export function createCountdown(options: CountdownOptions = {}): CountdownReturn
   );
 
   const goesOnToAnotherDate = (ended: CountdownSettings) => {
-    if (Object.is(held.settings?.target, ended.target)) return false;
+    const target = held.settings?.target;
+    if (target === undefined || Object.is(target, ended.target)) return false;
     return (countdown.update((latest) => latest).value?.count ?? 0) > 0;
   };
 

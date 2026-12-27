@@ -236,7 +236,7 @@ export const createCountdownSpec: PrimitiveSpec = {
     },
     {
       id: "createCountdown.complete.new-target-in-the-last-tick",
-      says: "an onTick that gives it another targetDate in the last tick goes on to that date, with onComplete called there alone, while a date in the past or another interval completes it at once",
+      says: "an onTick that gives it another targetDate in the last tick goes on to that date, with onComplete called there alone, while a date in the past, no date or another interval completes it at once",
       status: "holds",
       env: "browser",
       check: (env) =>
@@ -258,7 +258,14 @@ export const createCountdownSpec: PrimitiveSpec = {
             interval,
             onTick: () => setInterval(500),
           });
+          const [removed, setRemoved] = env.createSignal<number | undefined>(newYear + 1000);
+          const dateless = counted({
+            targetDate: removed,
+            countStart: 5000,
+            onTick: () => setRemoved(undefined),
+          });
           passes(1000);
+          expect(dateless.calls).toEqual(["0", "complete"]);
           expect([movedBack.read(), movedBack.calls]).toEqual([
             [0, false],
             ["0", "complete"],

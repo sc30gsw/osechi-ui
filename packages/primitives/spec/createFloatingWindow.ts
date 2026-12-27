@@ -936,6 +936,7 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
         );
         flush();
         disposed.ref(late);
+        disposed.setPosition({ left: 5 });
         flush();
         press(late, "ArrowRight");
         window.dispatchEvent(new Event("resize"));

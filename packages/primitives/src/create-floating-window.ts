@@ -157,16 +157,18 @@ function styleOf(placed: Placed): JSX.CSSProperties {
 
 /**
  * Lets the user move the element its ref is on around the viewport, with the mouse, a finger or the
- * keyboard. Put `style` on the element after its own styles, and give it `position: fixed`. While the
- * element itself has the focus, an arrow key moves it by 10 pixels, and by 50 with Shift. With Alt,
- * Ctrl or Meta it is left to the browser. Give it
- * `tabindex="0"`, a role and a name, so that the keyboard reaches it (WCAG 2.1.1). `setPosition`
- * moves it from code, as buttons do for a user who cannot drag (WCAG 2.5.7).
+ * keyboard. Put `style` on the element after its own styles, and give it `position: fixed`. While
+ * the element itself has the focus, an arrow key moves it by 10 pixels, and by 50 with Shift. With
+ * Alt, Ctrl or Meta it is left to the browser. Give it `tabindex="0"`, a role and a name, so that
+ * the keyboard reaches it (WCAG 2.1.1). `setPosition` moves it from code, as buttons do for a user
+ * who cannot drag (WCAG 2.5.7).
  *
  * The window starts at `initialPosition`, or where its own styles put it, also when its element
- * takes the place of another in one update. With `constrainToViewport` it stays inside the viewport,
- * without the page's scrollbars, also when the viewport, the window or one of the two constraint
- * options changes. A window larger than the viewport shows its left and top edges.
+ * takes the place of another in one update. With `constrainToViewport` it stays inside the
+ * viewport, without the page's scrollbars, also when the viewport, the window or one of the two
+ * constraint options changes. It hears a new size of the browser's window and of the page, so a
+ * horizontal scrollbar that appears alone waits for the next move. A window larger than the
+ * viewport shows its left and top edges.
  *
  * A press with the primary mouse button, or a touch, starts a drag, on `dragHandleSelector` and
  * outside `excludeDragHandleSelector`. A finger that drags does not scroll the page, no text is
@@ -361,7 +363,7 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
   };
   const tellAndMoveAsAsked = () => {
     placement.window?.tellPlace();
-    for (const asked of placement.asked.splice(0)) placement.window?.move(asked);
+    for (const asked of placement.asked.splice(0)) whileOwned(() => placement.window?.move(asked));
   };
   const [attach, placed] = createElementValue<E, Placed, FloatingWindowEdges>(
     unplaced,
@@ -370,11 +372,7 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
       if (!placement.borrowsPlace || placesBothAxes(edges)) {
         const letGo = place(element, deliver, edges);
         undoneIfItThrows(tellAndMoveAsAsked, letGo);
-        const owner = { live: false };
-        whileOwned(() => {
-          owner.live = true;
-        });
-        if (!owner.live) letGo();
+        if (!whileOwned(() => undefined)) letGo();
         return letGo;
       }
       const late: { letGo?: () => void; gone: boolean } = { gone: false };

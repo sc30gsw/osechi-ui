@@ -12,14 +12,17 @@ function showsARing(stop: HTMLElement): boolean {
 }
 
 const [first, second] = [focusStop(), focusStop()];
-if (!showsARing(first)) {
-  await userEvent.tab();
-  second.blur();
+try {
   if (!showsARing(first)) {
-    throw new Error(
-      "A focus that a script gives shows no ring in this page, and a pressed Tab did not bring it back, so a story of this file would fail for what an earlier file left. Find what else the browser keeps from an earlier focus.",
-    );
+    await userEvent.tab();
+    second.blur();
+    if (!showsARing(first)) {
+      throw new Error(
+        "A focus that a script gives shows no ring in this page, and a pressed Tab did not bring it back, so a story of this file would fail for what an earlier file left. Find what else the browser keeps from an earlier focus.",
+      );
+    }
   }
+} finally {
+  first.remove();
+  second.remove();
 }
-first.remove();
-second.remove();

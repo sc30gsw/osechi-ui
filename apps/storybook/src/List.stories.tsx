@@ -93,6 +93,7 @@ export const Spacing: Story = {
   play: async ({ canvas }) => {
     await expect(getComputedStyle(canvas.getByTestId("first")).marginTop).toBe("0px");
     await expect(getComputedStyle(canvas.getByTestId("second")).marginTop).toBe("20px");
+    await expect(getComputedStyle(canvas.getByTestId("inner")).marginTop).toBe("20px");
   },
 };
 

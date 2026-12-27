@@ -1,7 +1,8 @@
-import { Affix, type AffixProps, Button } from "@osechi/core";
+import { Affix, type AffixProps, Button, Transition } from "@osechi/core";
+import { createWindowScroll } from "@osechi/primitives";
 import { argTypesOf } from "virtual:story-controls";
 import type { within } from "storybook/test";
-import { expect, waitFor } from "storybook/test";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -90,5 +91,35 @@ export const InAPortal: Story = {
     await expect(canvas.getByTestId("window").textContent).toBe("Your orders");
     const root = portal()?.querySelector("[data-testid=affix]")?.getBoundingClientRect();
     await expect(document.documentElement.clientHeight - (root?.bottom ?? 0)).toBeCloseTo(20);
+  },
+};
+
+export const ComesInOnceThePageIsScrolled: Story = {
+  args: { withinPortal: true, position: { bottom: 20, right: 20 } },
+  render: (args) => {
+    const [scroll, scrollTo] = createWindowScroll();
+    return (
+      <div style={{ height: "200vh" }}>
+        Scroll down: a button comes in.
+        <Affix {...args}>
+          <Transition transition="slide-up" mounted={scroll().y > 0}>
+            {(style) => (
+              <Button style={style()} onClick={() => scrollTo({ y: 0 })}>
+                Scroll to top
+              </Button>
+            )}
+          </Transition>
+        </Affix>
+      </div>
+    );
+  },
+  play: async () => {
+    const button = () => screen.queryByRole("button", { name: "Scroll to top" });
+    await expect(button()).toBeNull();
+    window.scrollTo({ top: 200 });
+    await waitFor(() => expect(button()).toBeVisible());
+    await userEvent.click(screen.getByRole("button", { name: "Scroll to top" }));
+    await waitFor(() => expect(window.scrollY).toBe(0));
+    await waitFor(() => expect(button()).toBeNull());
   },
 };

@@ -11,7 +11,7 @@ import { tokensPerScheme } from "../../scripts/tokens-per-scheme.ts";
 import { schemeValues, tokenDefinitions } from "../../scripts/tokens.ts";
 import { colorClassPrefix, perScheme } from "#/src/color-table.ts";
 import { colorSchemeRules, defaultColorScheme } from "#/src/color-schemes.ts";
-import { hiddenPartRule, libraryPartCondition } from "#/src/stable-class.ts";
+import { hiddenPartRule, partCondition } from "#/src/stable-class.ts";
 
 import { stylePropClassPrefix, variableRules } from "#/src/style-prop-table.ts";
 import { scaled, scaleToken } from "#/src/scale.ts";
@@ -38,7 +38,7 @@ export const LIBRARY_CLASS_PREFIXES = [stylePropClassPrefix, colorClassPrefix];
 export const STYLE_PROP_LAYER = stylePropLayer;
 export const HIDDEN_LAYER = hiddenLayer;
 export const BEHAVIOUR_SDK_LAYER = behaviourSdkLayer;
-const FONT_SMOOTHING_RULE = `${libraryPartCondition}{${fontSmoothing.map(({ property, token }) => `${property}:var(${token})`).join(";")}}`;
+const FONT_SMOOTHING_RULE = `${partCondition}{${fontSmoothing.map(({ property, token }) => `${property}:var(${token})`).join(";")}}`;
 
 export const sdkHiddenRuleSource = {
   dependency: "@ui-sdk/core",
@@ -303,7 +303,7 @@ export function behaviourSdkHiddenRule(packageRoot) {
 function scopedToLibraryParts(css) {
   const parsed = postcss.parse(css);
   parsed.walkRules((rule) => {
-    rule.selectors = rule.selectors.map((selector) => `${selector}${libraryPartCondition}`);
+    rule.selectors = rule.selectors.map((selector) => `${selector}${partCondition}`);
   });
   return parsed.toString();
 }

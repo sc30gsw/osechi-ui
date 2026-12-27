@@ -1555,7 +1555,9 @@ const classesOfRule = (rule: RegExp): ReadonlySet<string> =>
 
 const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-style:solid\}/g);
 const alwaysSolid = classesOfRule(/\.([\w-]+)\{outline-style:solid\}/g);
-const wideOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-width:0\.125rem\}/g);
+const wideOnFocus = classesOfRule(
+  /\.([\w-]+):focus-visible\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,
+);
 
 function drawsTheRing(element: Element): boolean {
   const has = (rule: ReadonlySet<string>) => classesOf(element).some((found) => rule.has(found));

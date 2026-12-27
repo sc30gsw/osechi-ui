@@ -1,7 +1,7 @@
 import { globSync, readdirSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { allowedRuntimeDependencies } from "#/scripts/runtime-dependencies.ts";
-import { calledDeclaration, fileOf, openProgram, ts } from "#/scripts/syntax.ts";
+import { calledDeclaration, fileOf, namesGivenAnew, openProgram, ts } from "#/scripts/syntax.ts";
 import { componentLibraries, repositoryRoot } from "#/tests/support/workspace.ts";
 
 export const componentFile = /^[A-Z][A-Za-z0-9]*\.tsx$/;
@@ -35,6 +35,12 @@ export function typedSource(file: string): ts.SourceFile {
   const source = librarySources.sourceFile(file);
   if (!source) throw new Error(`${relativePath(file)}: TypeScript could not read this file.`);
   return source;
+}
+
+const renamed = namesGivenAnew(librarySources, librarySourceFiles.map(typedSource));
+
+export function mayName(names: readonly string[]): (name: string) => boolean {
+  return (name) => names.includes(name) || renamed.has(name);
 }
 
 export const components: Component[] = libraries.flatMap(({ source }) =>

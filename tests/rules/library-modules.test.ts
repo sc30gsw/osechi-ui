@@ -21,7 +21,9 @@ import {
   isTypeOnlyImport,
   memberDeclarations,
   nameOf,
+  namesGivenAnew,
   moduleSpecifierOf,
+  openProgram,
   parse,
   parseAll,
   parseText,
@@ -30,6 +32,7 @@ import {
   symbolOf,
   ts,
   unwrapped,
+  virtualFile,
 } from "#/scripts/syntax.ts";
 import { layoutMembers } from "#/tests/support/primitive-rules/layout-reads.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -45,6 +48,7 @@ import {
   librarySources,
   libraryStyleModule,
   lineOf,
+  mayName,
   partsHelper,
   partsHelperFile,
   relativePath,
@@ -243,10 +247,10 @@ const styleSheetClass = "CSSStyleSheet";
 const adoptedStyleSheets = "adoptedStyleSheets";
 const elementNameAt: Record<string, number> = { createElement: 0, createElementNS: 1 };
 
-function domMembersOf(node: ts.Node): string[] {
-  return memberDeclarations(librarySources, node).flatMap((declaration) =>
+function domMembersOf(node: ts.Node, wanted: readonly string[]): string[] {
+  return memberDeclarations(librarySources, node, mayName(wanted)).flatMap((declaration) =>
     ts.isBindingElement(declaration)
-      ? domMembersOf(declaration)
+      ? domMembersOf(declaration, wanted)
       : isDomLibraryFile(fileOf(declaration))
         ? [nameOf(declaration)]
         : [],
@@ -257,7 +261,7 @@ function writesAStyle(node: ts.Node): boolean {
   if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
     return node.tagName.getText() === styleElement;
   }
-  if (domMembersOf(node).includes(adoptedStyleSheets)) return true;
+  if (domMembersOf(node, [adoptedStyleSheets]).includes(adoptedStyleSheets)) return true;
   if (
     constructedClass(librarySources, node).some(
       ({ name, file }) => name === styleSheetClass && isDomLibraryFile(file),
@@ -266,7 +270,7 @@ function writesAStyle(node: ts.Node): boolean {
     return true;
   }
   if (!ts.isCallExpression(node)) return false;
-  return domMembersOf(unwrapped(node.expression)).some((member) =>
+  return domMembersOf(unwrapped(node.expression), Object.keys(elementNameAt)).some((member) =>
     stringsIn(librarySources, node.arguments[elementNameAt[member] ?? -1]).some(
       (name) => name.toLowerCase() === styleElement,
     ),
@@ -296,6 +300,52 @@ test(
     ).toHaveLength(1);
   },
 );
+
+test.for([
+  ["a default export", ["export default getComputedStyle;"], "default"],
+  ["a renamed export", ["export { getComputedStyle as styleOf };"], "styleOf"],
+  ["an export named by a string", ['export { getComputedStyle as "styleOf" };'], "styleOf"],
+  ["a destructured global", ["export const { getComputedStyle: styleOf } = window;"], "styleOf"],
+  [
+    "a renamed import of another module",
+    [
+      "export const { getComputedStyle } = window;",
+      "import { getComputedStyle as styleOf } from FIRST;\nexport { styleOf };",
+    ],
+    "styleOf",
+  ],
+  [
+    "a default import of another module",
+    ["export default getComputedStyle;", "import styleOf from FIRST;\nexport { styleOf };"],
+    "styleOf",
+  ],
+] as const)("a member that %s gives another name is still read", ([, texts, name]) => {
+  const files: string[] = [];
+  const addFile = (text: string) => {
+    files.push(virtualFile(text, ".ts"));
+    return `"./${basename(files.at(-1) ?? "")}"`;
+  };
+  let last = "";
+  for (const text of texts) last = addFile(text.replace("FIRST", last));
+  addFile(
+    `import * as given from ${last};\nexport const read = (element: Element) => given.${name}(element);`,
+  );
+  const program = openProgram(files);
+  try {
+    const sources = files.flatMap((file) => program.sourceFile(file) ?? []);
+    const renamed = namesGivenAnew(program, sources);
+    const read = sources
+      .flatMap(descendants)
+      .filter(
+        (node) =>
+          ts.isPropertyAccessExpression(node) &&
+          memberDeclarations(program, node, (member) => renamed.has(member)).length > 0,
+      );
+    expect(read.map((node) => node.getText())).toEqual([`given.${name}`]);
+  } finally {
+    program.dispose();
+  }
+});
 
 const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
@@ -339,6 +389,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",
   },
   {
+    file: "packages/core/src/radio-arrows.ts",
+    reason:
+      "it reads the direction of the card at each arrow key, which decides the card beside it, and whether a card shows, which a group of cards also asks each time a card or its size changes",
+  },
+  {
     file: "packages/core/src/scroll-area-extents.ts",
     reason:
       "it reads how far the viewport is scrolled at each scroll, each time the behaviour measures it and at each change of the direction of text, to tell which edges it is at",
@@ -364,7 +419,7 @@ function layoutReadsIn(file: string): string[] {
   return descendants(typedSource(file))
     .filter(
       (node) =>
-        domMembersOf(node).some((member) => layoutMembers.includes(member)) ||
+        domMembersOf(node, layoutMembers).some((member) => layoutMembers.includes(member)) ||
         readsLayoutThroughTheSeam(node),
     )
     .map(
@@ -592,6 +647,66 @@ const focusRingDeclarations: Readonly<Record<string, readonly string[]>> = {
   outlineWidth: ["focusRing.width"],
 };
 
+const errorColor = 'tokens["--osechi-color-error"]';
+const statusColors = [errorColor, 'tokens["--osechi-color-teal-8"]'];
+
+function valuesByCondition(node: ts.Expression | undefined): Readonly<Record<string, string>> {
+  if (node === undefined || !ts.isObjectLiteralExpression(node)) return {};
+  return Object.fromEntries(
+    node.properties.flatMap((property): [string, string][] =>
+      ts.isPropertyAssignment(property)
+        ? [
+            [
+              (staticPropertyName(property) ?? property.name.getText()).replace(
+                /^\[data-with-error-styles\]/,
+                "",
+              ),
+              property.initializer.getText(),
+            ],
+          ]
+        : [],
+    ),
+  );
+}
+
+const focusWithNoError = ":focus-visible:not(:user-invalid, [data-error]";
+const thinLines = ['"1px"', "inlineControlLengths.border"];
+
+function isTheLineOfAField(outlines: ReadonlyMap<string, ts.Expression>): boolean {
+  const { default: color, ...statuses } = valuesByCondition(outlines.get("outlineColor"));
+  const offset = outlines.get("outlineOffset");
+  const { default: restingOffset = offset?.getText(), ...offsets } = valuesByCondition(offset);
+  const {
+    default: resting,
+    ":focus-visible": focused,
+    ...widths
+  } = valuesByCondition(outlines.get("outlineWidth"));
+  return (
+    outlines.size === 4 &&
+    outlines.get("outlineStyle")?.getText() === '"solid"' &&
+    focusRingOffsets.includes(restingOffset ?? "") &&
+    Object.values(offsets).every((value) => value === "focusRing.flush") &&
+    ['"transparent"', "focusRing.color"].includes(color) &&
+    statuses[":user-invalid"] === errorColor &&
+    statuses["[data-error]"] === errorColor &&
+    Object.entries(statuses).every(
+      ([when, value]) =>
+        statusColors.includes(value) ||
+        (value === "focusRing.color" && when.startsWith(focusWithNoError)),
+    ) &&
+    resting === '"0px"' &&
+    focused === "focusRing.width" &&
+    Object.values(widths).length > 0 &&
+    Object.values(widths).every((value) =>
+      thinLines.some(
+        (thin) =>
+          value.replace(/\s+/g, "").replace(",}", "}") ===
+          `{default:${thin},":focus-visible":focusRing.width}`,
+      ),
+    )
+  );
+}
+
 type OtherOutline = {
   readonly file: string;
   readonly property: string;
@@ -631,15 +746,20 @@ function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] 
   );
   return styles.flatMap(descendants).flatMap((node) => {
     if (!ts.isObjectLiteralExpression(node)) return [];
-    const outlines = new Map(
-      node.properties.flatMap((property): [string, string][] => {
+    const written = new Map(
+      node.properties.flatMap((property): [string, ts.Expression][] => {
         if (!ts.isPropertyAssignment(property)) return [];
         const name = staticPropertyName(property);
-        if (name === undefined || !name.startsWith("outline")) return [];
-        return [[name, property.initializer.getText().replace(/\s+/g, "").replace(",}", "}")]];
+        return name?.startsWith("outline") ? [[name, property.initializer]] : [];
       }),
     );
-    if (outlines.size === 0) return [];
+    if (written.size === 0 || isTheLineOfAField(written)) return [];
+    const outlines = new Map(
+      [...written].map(([name, value]) => [
+        name,
+        value.getText().replace(/\s+/g, "").replace(",}", "}"),
+      ]),
+    );
     const other = otherwiseOutlined.find(
       ({ file, property, value }) =>
         file === relativePath(source.fileName) && outlines.get(property) === value,
@@ -654,7 +774,7 @@ function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] 
     if (wrong.length === 0) return [];
     const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
     return [
-      `${relativePath(source.fileName)}:${line}: ${wrong.join(", ")} is not the focus ring's. Write outlineColor: focusRing.color, outlineOffset: ${focusRingOffsets.join(" or ")}, outlineStyle: { default: "none", ":focus-visible": "solid" } and outlineWidth: focusRing.width, from packages/core/src/focus-ring.stylex.ts.`,
+      `${relativePath(source.fileName)}:${line}: ${wrong.join(", ")} is not the focus ring's. Write outlineColor: focusRing.color, outlineOffset: ${focusRingOffsets.join(" or ")}, outlineStyle: { default: "none", ":focus-visible": "solid" } and outlineWidth: focusRing.width, from packages/core/src/focus-ring.stylex.ts. A field that can have an error draws its error line and its focus ring as one outline, as packages/core/src/Radio.tsx does, so it never shows two.`,
     ];
   });
 }
@@ -662,7 +782,56 @@ function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] 
 const theRing = `outlineColor: focusRing.color, outlineOffset: focusRing.outside,
   outlineStyle: { default: "none", ":focus-visible": "solid" }, outlineWidth: focusRing.width`;
 
+const theFieldLine = `outlineColor: {
+    default: focusRing.color,
+    "[data-with-error-styles]:user-invalid": tokens["--osechi-color-error"],
+    "[data-with-error-styles][data-error]": tokens["--osechi-color-error"],
+  }, outlineOffset: {
+    default: focusRing.outside,
+    "[data-with-error-styles]:user-invalid": focusRing.flush,
+    "[data-with-error-styles][data-error]": focusRing.flush,
+  }, outlineStyle: "solid", outlineWidth: {
+    default: "0px",
+    ":focus-visible": focusRing.width,
+    "[data-with-error-styles][data-error]": { default: "1px", ":focus-visible": focusRing.width },
+  }`;
+
 test.each([
+  ["the line of a field", theFieldLine, 0],
+  [
+    "a field's line that is clear until the focus",
+    theFieldLine.replace(
+      "default: focusRing.color",
+      'default: "transparent", ":focus-visible:not(:user-invalid, [data-error])": focusRing.color',
+    ),
+    0,
+  ],
+  [
+    "a field's line that takes the ring's colour on every focus",
+    theFieldLine.replace(
+      "default: focusRing.color",
+      'default: "transparent", ":focus-visible": focusRing.color',
+    ),
+    1,
+  ],
+  [
+    "a field's line in the ring's colour with an error",
+    theFieldLine.replace(
+      '[data-error]": tokens["--osechi-color-error"]',
+      '[data-error]": focusRing.color',
+    ),
+    1,
+  ],
+  [
+    "a field's error line that the focus leaves thin",
+    theFieldLine.replace('"1px", ":focus-visible": focusRing.width', '"1px"'),
+    1,
+  ],
+  [
+    "a field's error line that stands off its box",
+    theFieldLine.replaceAll("focusRing.flush", "focusRing.outside"),
+    1,
+  ],
   ["the whole ring", theRing, 0],
   [
     "a ring around a focused child, in a file that is not listed",

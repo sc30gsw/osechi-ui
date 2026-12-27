@@ -73,7 +73,7 @@ export const PillsVariant: Story = {
   args: { variant: "pills" },
   play: async ({ canvas }) => {
     await expectLook(canvas.getByRole("tablist"), {
-      "background-color": "var(--osechi-color-default)",
+      "background-color": "var(--osechi-color-fill)",
       "border-block-end-width": "0px",
     });
   },

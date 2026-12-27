@@ -3,7 +3,7 @@ import { expect } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { everyValueOf } from "#/every-value.tsx";
+import { everyValueOf, type Observation } from "#/every-value.tsx";
 
 const meta = {
   component: NumberFormatter,
@@ -68,19 +68,30 @@ export const LongNumbers: Story = {
   },
 };
 
-const everyThousandsGroupStyle = everyValueOf(meta, "thousandsGroupStyle");
+const writtenNumber: Observation = {
+  name: "the number it writes",
+  of: (container) => [[container.textContent ?? ""]],
+};
+
+const everyThousandsGroupStyle = everyValueOf(meta, "thousandsGroupStyle", {
+  observe: writtenNumber,
+});
 
 export const EveryThousandsGroupStyle: Story = {
   ...everyThousandsGroupStyle,
   play: everyThousandsGroupStyle.play,
 };
 
-const everyAllowNegative = everyValueOf(meta, "allowNegative", { args: { value: -1234.5 } });
+const everyAllowNegative = everyValueOf(meta, "allowNegative", {
+  args: { value: -1234.5 },
+  observe: writtenNumber,
+});
 
 export const EveryAllowNegative: Story = { ...everyAllowNegative, play: everyAllowNegative.play };
 
 const everyFixedDecimalScale = everyValueOf(meta, "fixedDecimalScale", {
   args: { value: 12.5, decimalScale: 2 },
+  observe: writtenNumber,
 });
 
 export const EveryFixedDecimalScale: Story = {

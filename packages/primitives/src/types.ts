@@ -185,6 +185,12 @@ export type HotkeyItem = readonly [
  */
 export type PacedStateRequest<T> = T | ((current: T) => T);
 
+/**
+ * The effect of `createDebouncedEffect` and `createThrottledEffect`. The function it may return is
+ * called before its next run and when the owner is disposed.
+ */
+export type PacedEffect<T> = (value: T) => void | (() => void);
+
 /** The options of `createDebouncedState` and `createDebouncedValue`. */
 export type DebounceOptions = {
   /** Take the first change at once, instead of after the wait. Default `false`. */

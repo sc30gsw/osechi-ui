@@ -3,17 +3,9 @@ import { gitRun } from "#/scripts/git.ts";
 
 const unset = /^0+$/;
 
-function git(...args) {
-  return gitRun(args);
-}
-
-function hasObject(sha) {
-  return git("cat-file", "-e", `${sha}^{commit}`).status === 0;
-}
-
 function rewrites({ localSha, remoteSha }) {
-  if (unset.test(localSha) || unset.test(remoteSha) || !hasObject(remoteSha)) return false;
-  return git("merge-base", "--is-ancestor", remoteSha, localSha).status !== 0;
+  if (unset.test(localSha) || unset.test(remoteSha)) return false;
+  return gitRun(["merge-base", "--is-ancestor", remoteSha, localSha]).status !== 0;
 }
 
 const pushLine = /^.* (?<localSha>\S+) (?<remoteRef>\S+) (?<remoteSha>\S+)$/;

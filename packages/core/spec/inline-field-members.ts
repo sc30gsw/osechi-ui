@@ -17,7 +17,63 @@ type InlineField = {
   readonly positionOn?: "inner" | "track";
 };
 
+type ErrorStylesEntry = FunctionEntry<{
+  readonly props: readonly ["withErrorStyles"];
+  readonly parts: readonly [];
+  readonly variables: readonly [];
+  readonly exports: readonly [];
+}>;
+
+type ErrorLook = Pick<InlineField, "component" | "control" | "inputOf">;
+
 const labelIn = ({ at }: Pick<Rendered, "at">) => at({ part: "label" });
+
+export function thickBorderInError({ component, control, inputOf }: ErrorLook): ErrorStylesEntry {
+  return {
+    id: `${component}.error.styles`,
+    says: "an error gives the box a border of two pixels in the error colour, ticked or not, and with withErrorStyles={false} the box keeps its own",
+    about: "prop withErrorStyles",
+    status: "holds",
+    fixture: control(),
+    assert: ({ root, update }) => {
+      const border = () =>
+        ["border-top-color", "border-top-width"].map((name) => settled(inputOf(root), name));
+      const own = border();
+      update({ error: true });
+      const wrong = border();
+      expect(wrong[0], "the colour of an error").not.toBe(own[0]);
+      expect(wrong[1], "the width with an error").toBe("2px");
+      update({ checked: true });
+      expect(border(), "ticked").toEqual(wrong);
+      update({ checked: false, withErrorStyles: false });
+      expect(border(), "withErrorStyles={false}").toEqual(own);
+    },
+  };
+}
+
+export function oneLineInError({ component, control, inputOf }: ErrorLook): ErrorStylesEntry {
+  return {
+    id: `${component}.error.styles`,
+    says: "an error draws one line of a pixel in the error colour around the box in place of its border, chosen or not, and with withErrorStyles={false} the box keeps its own border",
+    about: "prop withErrorStyles",
+    status: "holds",
+    fixture: control(),
+    assert: ({ root, update }) => {
+      const line = () =>
+        ["border-top-color", "outline-style", "outline-width", "outline-offset"].map((name) =>
+          settled(inputOf(root), name),
+        );
+      const own = line();
+      const wrong = ["rgba(0, 0, 0, 0)", "solid", "1px", "0px"];
+      update({ error: true });
+      expect(line(), "an error").toEqual(wrong);
+      update({ checked: true });
+      expect(line(), "chosen").toEqual(wrong);
+      update({ checked: false, withErrorStyles: false });
+      expect(line(), "withErrorStyles={false}").toEqual(own);
+    },
+  };
+}
 
 export function inlineFieldEntries({
   component,
@@ -215,34 +271,4 @@ export function inlineFieldEntries({
       },
     },
   ];
-}
-
-type ErrorStylesEntry = FunctionEntry<{
-  readonly props: readonly ["withErrorStyles"];
-  readonly parts: readonly [];
-  readonly variables: readonly [];
-  readonly exports: readonly [];
-}>;
-
-export function errorStylesEntry({ component, control, inputOf }: InlineField): ErrorStylesEntry {
-  return {
-    id: `${component}.error.styles`,
-    says: "an error gives the box a border of two pixels in the error colour, ticked or not, and with withErrorStyles={false} the box keeps its own",
-    about: "prop withErrorStyles",
-    status: "holds",
-    fixture: control(),
-    assert: ({ root, update }) => {
-      const border = () =>
-        ["border-top-color", "border-top-width"].map((name) => settled(inputOf(root), name));
-      const own = border();
-      update({ error: true });
-      const wrong = border();
-      expect(wrong[0], "the colour of an error").not.toBe(own[0]);
-      expect(wrong[1], "the width with an error").toBe("2px");
-      update({ checked: true });
-      expect(border(), "ticked").toEqual(wrong);
-      update({ checked: false, withErrorStyles: false });
-      expect(border(), "withErrorStyles={false}").toEqual(own);
-    },
-  };
 }

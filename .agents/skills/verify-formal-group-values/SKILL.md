@@ -24,6 +24,7 @@ When this breaks, a form sends values that no box shows, or a box shows a tick t
 | `packages/core/src/checkbox-context.ts`, `packages/core/src/switch-context.ts`, `packages/core/src/group-field.tsx`, `packages/core/src/group-items.tsx` | How a control reaches the group, and the element that holds them. |
 | `packages/core/src/held-checked.ts`: `createHeldChecked` | The look a box takes after a press. |
 | `packages/core/src/asked-value.ts`: `createAskedValue` | The values the next press starts from, once the page has updated after the one before it. |
+| `packages/core/src/shown-value.ts`: `createShownValue` | It holds the values while the app gives none, and shows a press of the user before the load that `onChange` starts. The replay presses by script, so `packages/core/tests/shown-value.browser.test.tsx` covers a trusted press. |
 | `formal/group-values` | The model `GroupValues.tla` with its `.cfg`, its chart setup `GroupValues.chart.ts` and its view `GroupValues.view.ts`. |
 | `tests/formal-group-values-differential.test.ts`, `tests/support/formal-group-values-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 360. |
 | `packages/core/tests/group-values-model.browser.test.tsx` | The browser replay: every step of the graph from every state, against the built library. |

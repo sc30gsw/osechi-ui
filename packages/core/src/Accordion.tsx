@@ -9,6 +9,8 @@ import {
   type AccordionHeadingOrder,
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
+import { callEach } from "#/src/call-each.ts";
+import { isUserPress, landUserPress } from "#/src/shown-value.ts";
 import { createEnv } from "#/src/env.ts";
 import { acceptsTheRequest } from "#/src/accordion-request.ts";
 import { AccordionChevron } from "#/src/AccordionChevron.tsx";
@@ -150,14 +152,33 @@ export function Accordion(rawProps: AccordionProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const multiple = () => props.multiple === true;
+  let settled = false;
   const [value, setValue] = createUncontrolled<OpenValue>({
     value: () => props.value,
     defaultValue: () => props.defaultValue,
     finalValue: () => (multiple() ? [] : null),
-    onChange: (next) => (props.onChange as ((value: OpenValue) => void) | undefined)?.(next),
+    onChange: (next) => {
+      if (settled) {
+        settled = false;
+        landUserPress();
+      }
+      (props.onChange as ((value: OpenValue) => void) | undefined)?.(next);
+    },
   });
   const controller = createAccordionController();
   let pushing = false;
+  let onceSettled: (() => void)[] | undefined;
+  const requestOnceSettled = (theSdkHears: () => void) => {
+    const requests: (() => void)[] = [];
+    const outer = onceSettled;
+    onceSettled = requests;
+    try {
+      theSdkHears();
+    } finally {
+      onceSettled = outer;
+    }
+    callEach(requests);
+  };
   const behaviour = createBehaviour(accordion, () => ({
     defaultValue: untrack(() => openListOf(value())),
     controller,
@@ -175,7 +196,19 @@ export function Accordion(rawProps: AccordionProps) {
         controlled && sdk.reason === "trigger-press"
           ? pressedInNewest(openListOf(value()), openListOf(latest(value)), next)
           : next;
-      setValue(multiple() ? open : (next[0] ?? null));
+      const request = () => setValue(multiple() ? open : (next[0] ?? null));
+      if (!controlled && onceSettled !== undefined && isUserPress()) {
+        onceSettled.push(() => {
+          settled = true;
+          try {
+            request();
+          } finally {
+            settled = false;
+          }
+        });
+        return;
+      }
+      request();
       if (controlled) sdk.cancel();
     },
   }));
@@ -253,6 +286,7 @@ export function Accordion(rawProps: AccordionProps) {
           keepMounted: () => props.keepMounted,
           keepMountedMode: () => props.keepMountedMode,
           onKeyDown: steps.onKeyDown,
+          requestOnceSettled,
           carried: carrierOf("Accordion", props, theme, { passesUnstyled: true }),
         }}
       >

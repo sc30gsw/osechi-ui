@@ -1,12 +1,9 @@
-import {
-  createMutationObserver,
-  createResizeObserver,
-  createUncontrolled,
-} from "@osechi/primitives";
+import { createMutationObserver, createResizeObserver } from "@osechi/primitives";
 import { createMemo, createSignal, createUniqueId, onSettled, untrack } from "solid-js";
 import { takesFocus } from "#/src/radio-arrows.ts";
 import { tabStopOf, valueAsked } from "#/src/radio-group-states.ts";
 import type { RadioSize, RadioValue } from "#/src/radio-types.ts";
+import { createShownValue } from "#/src/shown-value.ts";
 
 type RadioGroupState = {
   readonly value?: RadioValue | null;
@@ -27,7 +24,7 @@ const inPageOrder = ({ element: one }: PlacedCard, { element: other }: PlacedCar
 
 export function createRadioGroup(props: RadioGroupState) {
   const generatedName = createUniqueId();
-  const [value, setValue] = createUncontrolled<RadioValue | null>({
+  const [value, setValue] = createShownValue<RadioValue | null>({
     value: () => props.value,
     finalValue: () => (props.defaultValue === undefined ? "" : props.defaultValue),
   });

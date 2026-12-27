@@ -1,6 +1,11 @@
 import { createEffect, flush } from "solid-js";
 import { describe, expect, test, vi } from "vite-plus/test";
-import { createField, type CreateFieldInput, isNotEmpty } from "#/src/index.ts";
+import {
+  createField,
+  type CreateFieldInput,
+  type CreateFieldReturn,
+  isNotEmpty,
+} from "#/src/index.ts";
 import { mount, unmount } from "#/tests/support/harness.ts";
 
 function mountField<Value, Type extends "input" | "checkbox" | "radio" = "input">(
@@ -565,6 +570,28 @@ describe("readers", () => {
       ["a", false, false],
       ["b", true, true],
     ]);
+  });
+
+  test.each([
+    ["getValue", (field: CreateFieldReturn<string>) => field.getValue(), ["a", "b"]],
+    ["isTouched", (field: CreateFieldReturn<string>) => field.isTouched(), [false, true]],
+    ["isDirty", (field: CreateFieldReturn<string>) => field.isDirty(), [false, true]],
+  ] as const)("%s alone reruns its reader after the next flush", (_name, read, expected) => {
+    const seen: unknown[] = [];
+    const field = mount(() => {
+      const created = createField({ initialValue: "a" });
+      createEffect(
+        () => read(created),
+        (value) => {
+          seen.push(value);
+        },
+      );
+      return created;
+    });
+    field.getInputProps().onFocus?.();
+    field.setValue("b");
+    flush();
+    expect(seen).toStrictEqual(expected);
   });
 
   test("getValue and isDirty read the newest value at once, before the flush", () => {

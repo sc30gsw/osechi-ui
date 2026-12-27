@@ -77,11 +77,11 @@ export type SemiCircleProgressProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** The filled share, from 0 to 100. A value outside that range draws as its nearest end. */
+    /** The filled share, from 0 to 100. A value outside that range is drawn and read as its nearest end. */
     value: number;
     /** Width of the drawing and diameter of the full circle, in pixels. The drawing is half as high. */
     size?: number;
-    /** Stroke width of both segments, in pixels, up to half the `size`. */
+    /** Stroke width of both segments, in pixels. Keep it under half the `size`: from there on it is cut to that half, which leaves the circle no radius, and nothing is drawn. */
     thickness?: number;
     /** Which way the half circle bulges. */
     orientation?: Orientation;
@@ -93,7 +93,7 @@ export type SemiCircleProgressProps = ElementProps<
     emptySegmentColor?: OsechiColor;
     /** Milliseconds a change of the filled segment takes, 300 unless given. It shows at once at 0, and under `prefers-reduced-motion: reduce`. */
     transitionDuration?: number;
-    /** Shown inside the half circle. While `withAria` is on a reader hears the value in its place: when the text says something else, give it as `aria-valuetext`. */
+    /** Shown inside the half circle. While `withAria` is on, a screen reader reads the value and may leave this text out: when it says more than the value, give it as `aria-valuetext` too. */
     label?: JSX.Element;
     /** `bottom` is the flat edge of the half circle, at the top when `orientation` is `down`. */
     labelPosition?: "bottom" | "center";

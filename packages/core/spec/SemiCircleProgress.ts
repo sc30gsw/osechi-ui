@@ -226,7 +226,7 @@ export const semiCircleProgressSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "SemiCircleProgress.thickness.limit",
-      says: "a thickness over half the size is cut to half the size, in the drawing and in --scp-thickness",
+      says: "a thickness over half the size is cut to half the size, which leaves the circle a radius of 0 and never a negative one, and --scp-thickness holds the cut",
       about: "prop thickness",
       fixture: progress({ size: 80, thickness: 60 }),
       assert: ({ root, at, update }) => {
@@ -457,16 +457,27 @@ export const semiCircleProgressSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "SemiCircleProgress.aria.value",
-      says: "the root is a progressbar from 0 to 100 at value, read as that many percent, takes a name, and hides the drawing from assistive technology",
+      says: "the root is a progressbar from 0 to 100 at value, read as that many percent, and takes a name",
       about: "prop withAria",
       fixture: progress(),
-      assert: async ({ root, at, update, axe }) => {
+      assert: async ({ root, update, axe }) => {
         expect(read(root), "40").toEqual(["progressbar", "0", "100", "40", "40%"]);
         expect(root.getAttribute("aria-label"), "its name").toBe("Storage");
-        expect(at(svg).getAttribute("aria-hidden"), "the drawing").toBe("true");
         expect(await axe(), "axe").toEqual([]);
         update({ value: 70 });
         expect(read(root), "70").toEqual(["progressbar", "0", "100", "70", "70%"]);
+      },
+      status: "holds",
+    },
+    {
+      id: "SemiCircleProgress.aria.drawing",
+      says: "the drawing is hidden from assistive technology, whatever withAria is",
+      about: "part svg",
+      fixture: progress(),
+      assert: ({ at, update }) => {
+        expect(at(svg).getAttribute("aria-hidden"), "by default").toBe("true");
+        update({ withAria: false });
+        expect(at(svg).getAttribute("aria-hidden"), "without withAria").toBe("true");
       },
       status: "holds",
     },

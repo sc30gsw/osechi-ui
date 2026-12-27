@@ -188,17 +188,11 @@ export const propsAwaitingAnExample: Readonly<Record<string, readonly string[]>>
 };
 
 export const creatorsAwaitingAnExample: readonly string[] = [
-  "createClickOutside",
-  "createCollapse",
   "createDocumentVisibility",
   "createElementSize",
   "createEnv",
-  "createFocusReturn",
-  "createFocusTrap",
   "createHeadroom",
-  "createHorizontalCollapse",
   "createHotkeys",
-  "createHover",
   "createInViewport",
   "createIntersection",
   "createMediaQuery",

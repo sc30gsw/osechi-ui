@@ -75,6 +75,10 @@ const styles = stylex.create({
     "border-block": `var(--button-bd, ${variantBorder.whole})`,
     "border-inline": `var(--button-bd, ${variantBorder.whole})`,
     borderRadius: `var(--button-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`,
+    "--joined-shadow": {
+      default: null,
+      '[data-variant="default"]': raised.shadow,
+    },
     boxShadow: {
       default: null,
       '[data-variant="default"]': raised.shadow,

@@ -71,6 +71,10 @@ const styles = stylex.create({
     "border-block": `var(--ai-bd, ${variantBorder.inIconGroup})`,
     "border-inline": `var(--ai-bd, ${variantBorder.inIconGroup})`,
     borderRadius: `var(--ai-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`,
+    "--joined-shadow": {
+      default: null,
+      '[data-variant="default"]': raised.shadow,
+    },
     boxShadow: {
       default: null,
       '[data-variant="default"]': raised.shadow,

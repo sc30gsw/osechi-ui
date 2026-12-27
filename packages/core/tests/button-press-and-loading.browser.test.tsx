@@ -120,6 +120,8 @@ type JoinedProps = {
   h: number;
   variant: "default" | "subtle";
   disabled?: boolean;
+  unstyled?: boolean;
+  style?: JSX.CSSProperties;
 };
 const joinedFamilies = [
   { name: "Button", Group: Button.Group, Member: (props: JoinedProps) => <Button {...props} /> },
@@ -223,6 +225,34 @@ test.for(unbrokenWays)(
     expect(Math.max(...shades) - Math.min(...shades), "its spread").toBeLessThanOrEqual(
       leastStepFromWhite / 2,
     );
+  },
+);
+
+test.for(joinedFamilies)(
+  "a default $name in a group has no shadow when it is unstyled or when it turns the shadow colour off itself",
+  ({ Group, Member }) => {
+    const size = { w: 60, h: 60 };
+    const card = onWhite("ltr", () => (
+      <Group>
+        <Member {...size} variant="default" />
+        <Member {...size} variant="default" unstyled />
+        <Member
+          {...size}
+          variant="default"
+          style={{ "--osechi-color-raised-shadow": "transparent" }}
+        />
+      </Group>
+    ));
+    const [raised, unstyled, turnedOff] = Array.from(card.querySelectorAll("button"), (button) =>
+      getComputedStyle(button, "::after").boxShadow.replaceAll(
+        /rgba\(0, 0, 0, 0\)|transparent/g,
+        "no colour",
+      ),
+    );
+
+    expect(raised).toContain("0.12");
+    expect(unstyled).toBe("none");
+    expect(turnedOff?.match(/no colour/g)).toHaveLength(3);
   },
 );
 

@@ -20,7 +20,7 @@ function shownPill(props: Library.PillProps) {
   const dispose = render(
     () => (
       <Pill withRemoveButton style={{ transition: "none" }} {...props}>
-        Seaweed
+        {props.children ?? "Seaweed"}
       </Pill>
     ),
     host,
@@ -65,6 +65,16 @@ test("a Pill whose remove button cannot be pressed keeps its colour under the po
   const { pill, colourOf, background } = shownPill({ removeButtonProps: { disabled: true } });
 
   await page.elementLocator(pill).hover();
+
+  expect(background()).toBe(colourOf("--osechi-color-default"));
+});
+
+test("a Pill keeps its colour while the pointer is on a button inside its text", async () => {
+  const { pill, colourOf, background } = shownPill({ children: <button>Seaweed</button> });
+  const inTheText = pill.querySelector(".osechi-Pill-label button");
+  if (inTheText === null) throw new Error("no button in the label");
+
+  await page.elementLocator(inTheText).hover();
 
   expect(background()).toBe(colourOf("--osechi-color-default"));
 });

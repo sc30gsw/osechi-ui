@@ -94,5 +94,6 @@ export function colorSchemeRules(tokens: TokensPerScheme): string {
       inScheme(scheme, [...tokens[scheme], ...hiding(scheme), ...toggles(scheme)]),
     ),
     ...schemeHidingRules,
+    `${hiddenInAScheme.map(({ className }) => `.${className}`).join("")}{display:none}`,
   ].join("\n");
 }

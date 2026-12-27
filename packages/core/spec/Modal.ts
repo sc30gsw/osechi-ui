@@ -1,5 +1,6 @@
 import { expect, vi } from "vite-plus/test";
 import {
+  atRest,
   compoundModal,
   computed,
   drawnUntil,
@@ -666,7 +667,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
           expect(opensEnds, "as it opens").toEqual([]);
           await drawnUntil(() => opensEnds.length > 0, "no transition end was called");
           expect(opensEnds, "once it has opened").toEqual(["enter"]);
-          await new Promise((settled) => setTimeout(settled, 150));
+          await atRest();
           expect(opensEnds, "later").toEqual(["enter"]);
         } finally {
           opensEnds.length = 0;

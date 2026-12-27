@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { createMemo, createSignal, onSettled, untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { imageVariables } from "#/src/Image.variables.ts";
 import {
   createParts,
@@ -21,6 +22,10 @@ const styles = stylex.create({
     display: "block",
     font: { default: null, ":is(:enabled, :disabled)": "inherit" },
     objectFit: "var(--image-object-fit, cover)",
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
+    outlineStyle: { default: "none", ":focus-visible": "solid" },
+    outlineWidth: focusRing.width,
     width: "100%",
   },
 });

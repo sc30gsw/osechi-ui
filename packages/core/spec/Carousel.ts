@@ -314,7 +314,7 @@ const controlEntries: CarouselEntry[] = [
   },
   {
     id: "Carousel.control-size.value",
-    says: "controlSize sets the width and height of both controls, 26px by default",
+    says: "controlSize sets the width and height of both controls, 36px by default",
     about: "prop controlSize",
     fixture: carousel(),
     assert: (rendered) => {
@@ -322,8 +322,8 @@ const controlEntries: CarouselEntry[] = [
         const { width, height } = controlsOf(rendered).next.getBoundingClientRect();
         return [width, height];
       };
-      expect(computed(rendered.root, "--carousel-control-size")).toBe(pixelsInRem(26));
-      expect(sizes()).toEqual([26, 26]);
+      expect(computed(rendered.root, "--carousel-control-size")).toBe(pixelsInRem(36));
+      expect(sizes()).toEqual([36, 36]);
       rendered.update({ controlSize: 40 });
       expect(sizes()).toEqual([40, 40]);
     },
@@ -426,22 +426,68 @@ const indicatorEntries: CarouselEntry[] = [
   },
   {
     id: "Carousel.indicators.target",
-    says: "an indicator can be pressed over a height of 24px, though it is drawn lower",
+    says: "an indicator can be pressed over a square of 24px that no other indicator covers, though its dot is smaller",
     about: "part indicators",
-    fixture: carousel({ withIndicators: true }),
+    fixture: carousel({ withIndicators: true, height: 100 }),
+    media: instant,
     assert: async ({ all }) => {
       await vi.waitFor(() => expect(all({ part: "indicator" })).toHaveLength(3));
-      const [first] = all({ part: "indicator" });
-      if (first === undefined) throw new Error("It has no indicator.");
-      const { height } = first.getBoundingClientRect();
-      const { insetBlockStart, insetBlockEnd } = getComputedStyle(first, "::after");
-      expect(height).toBe(5);
-      expect(height - Number.parseFloat(insetBlockStart) - Number.parseFloat(insetBlockEnd)).toBe(
-        24,
-      );
+      const corners = [-11, 11].flatMap((x) => [-11, 11].map((y) => ({ x, y })));
+      for (const indicator of all({ part: "indicator" })) {
+        const { left, top, width, height } = indicator.getBoundingClientRect();
+        const pressed = corners.map(({ x, y }) =>
+          document.elementFromPoint(left + width / 2 + x, top + height / 2 + y),
+        );
+        expect(pressed).toEqual([indicator, indicator, indicator, indicator]);
+      }
     },
     status: "holds",
   },
+  ...([14, 22, 26, 40] as const).flatMap((count) =>
+    (["horizontal", "vertical"] as const).map((orientation): CarouselEntry => ({
+      id: `Carousel.indicators.many.${count}.${orientation}`,
+      says: `${count} indicators of a ${orientation} carousel of 320 by 100px stay in one line inside it, in sight, and each is pressed at its centre and near both ends, and none outside the carousel`,
+      about: "part indicators",
+      fixture: carousel(
+        {
+          withIndicators: true,
+          orientation,
+          height: orientation === "vertical" ? 320 : 100,
+          style: { width: orientation === "vertical" ? "100px" : "320px" },
+        },
+        count,
+      ),
+      media: instant,
+      assert: async ({ root, all }) => {
+        await vi.waitFor(() => expect(all({ part: "indicator" })).toHaveLength(count));
+        const outside = root.getBoundingClientRect();
+        const dots = all({ part: "indicator" });
+        const boxes = dots.map((dot) => dot.getBoundingClientRect());
+        const across = orientation === "vertical" ? "left" : "top";
+        expect(new Set(boxes.map((box) => box[across])).size).toBe(1);
+        for (const [index, { left, top, right, bottom, width, height }] of boxes.entries()) {
+          expect(Math.min(width, height)).toBeGreaterThanOrEqual(4);
+          expect(left).toBeGreaterThanOrEqual(outside.left);
+          expect(top).toBeGreaterThanOrEqual(outside.top);
+          expect(right).toBeLessThanOrEqual(outside.right);
+          expect(bottom).toBeLessThanOrEqual(outside.bottom);
+          const beside =
+            orientation === "vertical"
+              ? [outside.top - 2, outside.bottom + 2].map((y) => [left + width / 2, y] as const)
+              : [outside.left - 2, outside.right + 2].map((x) => [x, top + height / 2] as const);
+          for (const [x, y] of beside) {
+            expect(dots).not.toContain(document.elementFromPoint(x, y));
+          }
+          for (const share of [0.15, 0.5, 0.85]) {
+            const [x, y] = orientation === "vertical" ? [0.5, share] : [share, 0.5];
+            const pressed = document.elementFromPoint(left + width * x, top + height * y);
+            expect(pressed).toBe(dots[index]);
+          }
+        }
+      },
+      status: "holds",
+    })),
+  ),
   {
     id: "Carousel.indicators.count",
     says: "slidesToScroll in options gives one indicator to each step, and the count follows it",

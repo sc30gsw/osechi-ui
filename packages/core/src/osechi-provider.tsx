@@ -30,7 +30,7 @@ export type OsechiProviderProps = ColorSchemeOptions & {
   inherit?: boolean;
   /** The nonce goes on every style the library adds at run time; without it, or when it gives `undefined`, `null` or an empty or blank string, a provider inside another uses the outer provider's nonce. */
   getStyleNonce?: GetStyleNonce;
-  /** The theme's custom properties go on what it selects, not on the children alone. */
+  /** The theme's custom properties go on what it selects, not on the children alone. Its colours and shadows, which can differ by scheme, also go on every colour-scheme element below it. */
   cssVariablesSelector?: string;
   withCssVariables?: boolean;
   /** Adds custom properties to the ones the theme writes, `variables` in both schemes and `light` and `dark` over them where the nearest colour scheme is that one, on `cssVariablesSelector` and on every colour-scheme element below it. It receives this provider's theme merged over the providers around it, and a provider inside another does not pass it on. Nothing is written with `withCssVariables={false}`, and an entry whose name does not start with `--` or whose value cannot be written is left out. */

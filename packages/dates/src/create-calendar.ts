@@ -4,17 +4,19 @@ import { createStagedValue } from "#/src/internal-staged-value.ts";
 import { toDateString } from "#/src/to-date-string.ts";
 import type { CalendarLevel, DateStringValue, DateValue } from "#/src/types.ts";
 
+type ReadOnce<Value> = Value;
+
 export type CreateCalendarOptions = {
   /** While it reads anything but `undefined`, the app holds the date: a step then only calls `onDateChange`. */
   date?: Accessor<DateValue | undefined>;
   /** The date at first while `date` is not given. */
-  defaultDate?: DateValue;
+  defaultDate?: ReadOnce<DateValue>;
   /** Called with a day of the page to show, as `YYYY-MM-DD`. */
   onDateChange?: (date: DateStringValue) => void;
   /** While it reads anything but `undefined`, the app holds the level: `setLevel` then only calls `onLevelChange`. */
   level?: Accessor<CalendarLevel | undefined>;
   /** The level at first while `level` is not given, `month` unless given. */
-  defaultLevel?: CalendarLevel;
+  defaultLevel?: ReadOnce<CalendarLevel>;
   /** Called with the level to show. */
   onLevelChange?: (level: CalendarLevel) => void;
 };

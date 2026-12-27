@@ -36,6 +36,14 @@ export function hasLevelAbove(level: CalendarLevel, maxLevel?: CalendarLevel): b
   return clampLevel("decade", level, maxLevel) !== level;
 }
 
+const pagesFrom = (date: DateStringValue, rules: CalendarRules) => ({
+  date,
+  numberOfColumns: rules.numberOfColumns,
+  columnsToScroll: rules.columnsToScroll,
+  minDate: rules.minDate,
+  maxDate: rules.maxDate,
+});
+
 export function calendarAfter(
   page: CalendarPage,
   event: CalendarEvent,
@@ -57,11 +65,11 @@ export function calendarAfter(
     }
     case "turn":
       return {
-        date: turnedDate(event.to, { ...rules, date: page.date }, page.level),
+        date: turnedDate(event.to, pagesFrom(page.date, rules), page.level),
         turned: { to: event.to, period: page.level },
       };
     case "jump": {
-      const date = jumpedDate({ ...rules, date: page.date }, event);
+      const date = jumpedDate(pagesFrom(page.date, rules), event);
       return date === undefined ? {} : { date, turned: { to: event.to, period: event.period } };
     }
   }

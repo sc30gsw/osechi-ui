@@ -14,9 +14,12 @@ type ShownValue<T> = [
   controlled: Accessor<boolean>,
 ];
 
+type BrowserCallback<Result> = () => Result;
+
 const presses: ReadonlySet<string> = new Set(["click", "keydown", "mousedown", "touchstart"]);
 
-export const isUserPress = () => window.event?.isTrusted === true && presses.has(window.event.type);
+export const isUserPress: BrowserCallback<boolean> = () =>
+  window.event?.isTrusted === true && presses.has(window.event.type);
 
 export function landUserPress(): void {
   if (isUserPress()) flush();

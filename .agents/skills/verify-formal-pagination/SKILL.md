@@ -1,6 +1,6 @@
 ---
 name: verify-formal-pagination
-description: Model-checks with TLC, on a hand-written TLA+ model, which page one Pagination shows and where focus sits as its user presses a page, First, Previous, Next or Last, its app takes, refuses or writes the page, the number of pages changes and it is disabled and enabled, and replays every step of the model's state graph against the kernel in packages/core/src/pagination-states.ts that Pagination calls and against the built Pagination in the browser. Use when a change edits Pagination or its parts, packages/core/src/Pagination*.tsx, packages/core/src/pagination-states.ts, packages/core/src/create-pagination-edge.ts, packages/core/src/pagination-pressed.ts, packages/core/src/pagination-context.ts, formal/pagination, tests/formal-pagination-differential.test.ts, tests/support/formal-pagination-successors.ts or packages/core/tests/pagination-model.browser.test.tsx.
+description: Model-checks with TLC, on a hand-written TLA+ model, which page one Pagination shows and where focus sits as its user presses a page, First, Previous, Next or Last, its app takes, refuses or writes the page, the number of pages changes and it is disabled and enabled, and replays every step of the model's state graph against the kernel in packages/core/src/pagination-states.ts that Pagination calls and against the built Pagination in the browser. Use when a change edits Pagination or its parts, packages/core/src/Pagination*.tsx, packages/core/src/pagination-states.ts, packages/core/src/create-pagination-edge.ts, packages/core/src/pagination-pressed.ts, packages/core/src/pagination-focus.ts, packages/core/src/pagination-context.ts, formal/pagination, tests/formal-pagination-differential.test.ts, tests/support/formal-pagination-successors.ts packages/core/tests/pagination-model.browser.test.tsx or packages/core/tests/pagination.browser.test.tsx.
 ---
 
 # Verify formal pagination
@@ -24,6 +24,7 @@ When this breaks, a keyboard user who presses Next to the end lands at the top o
 | `formal/pagination` | The model `Pagination.tla` with its `.cfg`, its chart setup `Pagination.chart.ts` and its view `Pagination.view.ts`. |
 | `tests/formal-pagination-differential.test.ts`, `tests/support/formal-pagination-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 204. |
 | `packages/core/tests/pagination-model.browser.test.tsx` | The browser replay: every step of the graph from every state, against the built library. |
+| `packages/core/tests/pagination.browser.test.tsx` | When a press the app refused is forgotten, which one step does not show: by a press on the page, a visit to a field and one inside a shadow root. |
 
 ## Run it
 

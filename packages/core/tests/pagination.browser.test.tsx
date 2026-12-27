@@ -206,6 +206,15 @@ test.for([
       field?.blur();
     },
   ],
+  [
+    "a blur and a visit to a field",
+    async () => {
+      const field = document.querySelector<HTMLElement>('[aria-label="Field"]');
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      field?.focus();
+      field?.blur();
+    },
+  ],
 ] as const)(
   "a press on the next control that the app refuses is forgotten after %s, so a page the app gives later takes no focus",
   async ([, moveAway]) => {
@@ -237,4 +246,31 @@ test("a press on the next control that the app answers late still gives focus to
   setActive(2);
   flush();
   expect(document.activeElement?.textContent).toBe("2");
+});
+
+test("inside a shadow root a refused press is forgotten once focus moves to a field of that root", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const inside = host.attachShadow({ mode: "open" });
+  const [active, setActive] = createSignal(1);
+  const dispose = render(
+    () => (
+      <>
+        <Pagination total={2} value={active()} />
+        <input />
+      </>
+    ),
+    inside,
+  );
+  flush();
+  const next = inside.querySelector<HTMLElement>('[aria-label="Next page"]');
+  next?.focus();
+  next?.click();
+  const field = inside.querySelector("input");
+  field?.focus();
+  field?.blur();
+  setActive(2);
+  flush();
+  expect(inside.activeElement).toBe(null);
+  dispose();
+  host.remove();
 });

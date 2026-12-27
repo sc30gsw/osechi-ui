@@ -65,6 +65,8 @@ A superseded validation's `AbortSignal` is aborted, and it writes nothing. An ol
 
 `validateInputOnChange` and `validateInputOnBlur` take `true` or a list of paths. A path in the list names a list item by its index (`"jobs.0.title"` is the first job only), or by `FORM_INDEX` for any index; the reference matches only `FORM_INDEX`, so its list never names one item. `validateDebounce` waits that many milliseconds after the last change or blur of a path. `reset`, a direct `validateField` of the path and the disposal of the form's owner drop a pending wait; the reference keeps it through a direct `validateField`.
 
+Give `getInputProps` to the root of a group of inputs, such as `Checkbox.Group` or `PinInput`, and the field hears the focus of each input inside: the first focus touches it, and `validateInputOnBlur` validates it each time an input loses the focus, also to the next one of the group.
+
 ```tsx
 <form onSubmit={form.onSubmit((values) => save(values))} onReset={form.onReset} aria-busy={form.submitting}>
 ```

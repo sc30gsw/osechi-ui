@@ -16,6 +16,8 @@ function handlers(fields: Record<string, unknown>): Record<string, unknown> {
     onInput: expect.any(Function),
     onBlur: expect.any(Function),
     onFocus: expect.any(Function),
+    onFocusIn: expect.any(Function),
+    onFocusOut: expect.any(Function),
   };
 }
 

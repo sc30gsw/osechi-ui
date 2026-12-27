@@ -82,6 +82,21 @@ function getterOf(read: () => unknown): PropertyDescriptor {
   return { enumerable: true, configurable: true, get: read };
 }
 
+function heardOnceFrom(run: () => void) {
+  let heard: EventTarget | null | undefined;
+  return {
+    own: (event?: Event) => {
+      heard = event?.target;
+      run();
+    },
+    inside: (event: Event) => {
+      const isHeard = event.target === event.currentTarget || event.target === heard;
+      heard = undefined;
+      if (!isHeard) run();
+    },
+  };
+}
+
 export function boundInput(binding: Binding, bound: Bound) {
   const option =
     bound.type === "radio" && bound.options !== undefined && Object.hasOwn(bound.options, "value")
@@ -104,8 +119,12 @@ export function boundInput(binding: Binding, bound: Bound) {
     ),
   );
   if (bound.withFocus) {
-    props.onFocus = binding.focus;
-    props.onBlur = binding.blur;
+    const focus = heardOnceFrom(binding.focus);
+    const blur = heardOnceFrom(binding.blur);
+    props.onFocus = focus.own;
+    props.onFocusIn = focus.inside;
+    props.onBlur = blur.own;
+    props.onFocusOut = blur.inside;
   }
   return props;
 }

@@ -44,6 +44,11 @@ export function ClickOutsideExample() {
       <Group>
         <Button variant="default">A button outside</Button>
       </Group>
+      <iframe
+        title="A page in a frame"
+        srcdoc="<p>A page in a frame. A press here is outside too.</p>"
+        style={{ width: "100%", height: "72px", border: "1px solid currentColor" }}
+      />
       <Readout label="Order" value={opened() ? "open" : "closed"} />
     </Stack>
   );

@@ -42,7 +42,7 @@ function TextStyles() {
 }
 
 function Invoices() {
-  const { range, active, setPage, next, previous, first, last } = createPagination({
+  const { range, active, total, setPage, next, previous, first, last } = createPagination({
     total: pageCount,
   });
   const rows = createMemo(() => rowsOn(active()));
@@ -119,7 +119,7 @@ function Invoices() {
           </button>
         </nav>
         <p>
-          Page <output data-testid={listHooksNames.shownPage}>{active()}</output> of {pageCount}
+          Page <output data-testid={listHooksNames.shownPage}>{active()}</output> of {total()}
         </p>
       </div>
     </>

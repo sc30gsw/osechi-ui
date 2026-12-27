@@ -344,16 +344,15 @@ function importGraphOf(
     ),
   );
 
-  const listedBy = (file: string): readonly string[] => {
-    const text = textOf(file);
-    return text.includes("modulesIn(")
+  const listedBy = memoized((file): readonly string[] =>
+    textOf(file).includes("modulesIn(")
       ? filesMatching(
-          [...text.matchAll(folderBeside)].map(([, name = ""]) =>
+          [...textOf(file).matchAll(folderBeside)].map(([, name = ""]) =>
             posixPath.join(posixPath.dirname(file), name, "*.ts"),
           ),
         )
-      : [];
-  };
+      : [],
+  );
 
   const onlyViteRuns = memoized(
     (file) => extname(file) === ".tsx" || textOf(file).search(globImport) !== -1,
@@ -439,7 +438,8 @@ function importGraphOf(
       );
       const onlyRead = [...listed, ...filesWalkedBy(entry, text), ...others.flatMap(namedBy)];
       const imported = new Set([...settingsReached, ...checksImportedBy(text)]);
-      for (const file of imported) for (const next of importsOf(file)) imported.add(next);
+      for (const file of imported)
+        for (const next of [...importsOf(file), ...listedBy(file)]) imported.add(next);
       return new Set([...reached, ...onlyRead, ...imported]);
     },
     exportsUnreached(): string[] {

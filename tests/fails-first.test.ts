@@ -43,6 +43,10 @@ if (process.argv[2] === "exec") {
   if (process.argv[3] === "node" && existsSync("webkit-cannot-start")) process.exit(1);
   process.exit(0);
 }
+appendFileSync(
+  join(__dirname, "reaches"),
+  (process.env.OSECHI_ENGINES || "every engine") + (process.argv.includes("--bail=1") ? ", first failure" : "") + "\\n",
+);
 appendFileSync(join(__dirname, "path.first"), process.env.PATH.split(":")[0] + "\\n");
 if (process.env.TMPDIR) {
   const versionFile = join(__dirname, "vp.version");
@@ -86,7 +90,7 @@ const tests = readdirSync(".", { recursive: true })
   .sort()
   .flatMap((file) => {
     const projects = [JSON.parse(readFileSync(file, "utf8"))].flat();
-    return projects.flatMap(({ loads = [], tests }) => {
+    return projects.filter(({ engine }) => !engine || !process.env.OSECHI_ENGINES || engine === process.env.OSECHI_ENGINES).flatMap(({ loads = [], tests }) => {
       if (loads.some((path) => !existsSync(path))) {
         return [{ file, name: "the file's collection", state: "failed", messages: ["Cannot find module"], ms: 0, collectionError: true }];
       }
@@ -214,6 +218,7 @@ type CheckRun = {
   readonly installs: readonly string[];
   readonly browserSteps: readonly string[];
   readonly pathFirsts: readonly string[];
+  readonly reaches: readonly string[];
   readonly vpVersions: readonly string[];
   readonly pnpmVersions: readonly string[];
   readonly stdout: string;
@@ -290,6 +295,7 @@ async function inScratchRepository(
         env: {
           ...process.env,
           PATH: `${bin}:${process.env.PATH}`,
+          OSECHI_ENGINES: "",
           TMPDIR: join(root, "tmp"),
         },
       });
@@ -306,6 +312,11 @@ async function inScratchRepository(
         ? readFileSync(pathFirstRecord, "utf8").trim().split("\n")
         : [];
       rmSync(pathFirstRecord, { force: true });
+      const reachRecord = join(bin, "reaches");
+      const reaches = existsSync(reachRecord)
+        ? readFileSync(reachRecord, "utf8").trim().split("\n")
+        : [];
+      rmSync(reachRecord, { force: true });
       const temporary = join(root, "tmp");
       const linesOf = (name: string): string[] => {
         const file = join(temporary, name);
@@ -321,6 +332,7 @@ async function inScratchRepository(
         installs,
         browserSteps,
         pathFirsts,
+        reaches,
         vpVersions: linesOf("vp.version.seen"),
         pnpmVersions: linesOf("pnpm.version.seen"),
         stdout: run.stdout,
@@ -349,9 +361,38 @@ test(
       const first = check(base, head);
       const second = check(base, head);
 
-      expect(first.pathFirsts).toHaveLength(4);
+      expect(first.pathFirsts).toHaveLength(5);
       expect(second).toMatchObject({ status: 1, held: ["fix: a"], flagged: ["fix: b"] });
-      expect(second.pathFirsts).toHaveLength(2);
+      expect(second.pathFirsts).toHaveLength(3);
+    });
+  },
+);
+
+test(
+  "the parent runs until its first failure in Chromium, and in every engine only when that proves nothing",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenSources, ({ base, commit, git, check }) => {
+      const failingIn = (engine: string) =>
+        JSON.stringify([
+          { engine, tests: { "a is fixed": "src/a.ts has fixed" } },
+          { tests: { "b stays old": "src/b.ts has old" } },
+        ]);
+      const from = (engine: string) => {
+        git("reset", "--quiet", "--hard", base);
+        return check(
+          base,
+          commit("fix: a", { "src/a.ts": "fixed\n", "tests/a.test.ts": failingIn(engine) }),
+        );
+      };
+      const everywhere = "every engine";
+      const quick = "chromium, first failure";
+
+      expect(from("chromium")).toMatchObject({ held: ["fix: a"], reaches: [everywhere, quick] });
+      expect(from("firefox")).toMatchObject({
+        held: ["fix: a"],
+        reaches: [everywhere, quick, everywhere],
+      });
     });
   },
 );

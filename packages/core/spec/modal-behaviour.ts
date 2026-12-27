@@ -337,7 +337,7 @@ const looks: readonly ModalEntry[] = [
         computed(at({ part }), "transition-timing-function"),
       ];
       expect(read("overlay"), "the overlay").toEqual(["0.4s", "linear"]);
-      expect(read("content"), "the content").toEqual(["0.2s", "linear"]);
+      expect(read("content"), "the content").toEqual(["0.25s", "linear"]);
     },
   },
   {
@@ -551,6 +551,57 @@ const structure: readonly ModalEntry[] = [
     status: "holds",
   },
   {
+    id: "Modal.scroll-area.edge",
+    says: "over a scroll area the content draws its edge itself, with the corners and the shadow that a style of the app gives it, and the header draws neither",
+    about: "prop scrollAreaComponent",
+    fixture: plain(
+      {
+        scrollAreaComponent: scrollArea,
+        styles: { content: { "border-radius": "7px", "box-shadow": `inset 0 0 0 3px ${salmon}` } },
+      },
+      lines,
+    ),
+    assert: ({ at }) => {
+      const content = at({ part: "content" });
+      const edge = getComputedStyle(content, "::after");
+      expect(edge.borderTopLeftRadius, "the edge's corner").toBe("7px");
+      expect(edge.boxShadow, "the edge's shadow").toBe(computed(content, "box-shadow"));
+      expect(edge.content, "the edge is drawn").toBe('""');
+      expect(getComputedStyle(at({ part: "header" }), "::before").content, "the header's").toBe(
+        "none",
+      );
+      expect(computed(at({ part: "header" }), "border-top-left-radius"), "the header").toBe("0px");
+    },
+    status: "holds",
+  },
+  {
+    id: "Modal.header.wrapped-edge",
+    says: "a header inside an element of the app draws the content's edge over its own background, with the content's corners",
+    about: "part header",
+    fixture: unbuilt(
+      "Modal.Root",
+      { opened: true, radius: 20, shadow: `inset 0 0 0 3px ${salmon}` },
+      [unbuilt("Modal.Content", {}, [unbuilt("Box", {}, [unbuilt("Modal.Header", {}, "Title")])])],
+    ),
+    assert: ({ at }) => {
+      const edge = getComputedStyle(at({ of: "Modal.Header", part: "root" }), "::before");
+      expect(edge.content, "the edge is drawn").toBe('""');
+      expect(edge.borderTopLeftRadius, "its corner").toBe("20px");
+      expect(edge.boxShadow, "its shadow").toBe(computed(at(member.content), "box-shadow"));
+    },
+    status: "holds",
+  },
+  {
+    id: "Modal.header.given-corners",
+    says: "the header takes the corners that a style of the app gives the content",
+    about: "part header",
+    fixture: plain({ styles: { content: { "border-radius": "7px" } } }),
+    assert: ({ at }) => {
+      expect(computed(at({ part: "header" }), "border-top-left-radius")).toBe("7px");
+    },
+    status: "holds",
+  },
+  {
     id: "Modal.scroll-area.unstyled",
     says: "the scroll area of an unstyled Modal is no taller than the page",
     about: "prop scrollAreaComponent",
@@ -558,7 +609,7 @@ const structure: readonly ModalEntry[] = [
     assert: ({ at }) => {
       const area = at({ part: "content" }).querySelector("[data-area]") as HTMLElement;
       expect(Number.parseFloat(computed(area, "max-height")), "its greatest height").toBeCloseTo(
-        window.innerHeight * 0.9 - 2,
+        window.innerHeight * 0.9,
         0,
       );
     },

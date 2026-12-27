@@ -89,6 +89,46 @@ test("a resolved schema puts an issue with no path under the empty key, and keep
   expect(validate({})).toStrictEqual({ "": "Root error", field: "First error" });
 });
 
+test("a resolved schema gives its errors in the order of the values, not of the issues", async () => {
+  const at = (path: string) => ({ message: path, path: path.split(".") });
+  const paths = [
+    "missing.inside",
+    "missing",
+    "rows.10.name",
+    "last",
+    "rows.2.name",
+    "rows.99.name",
+    "rows.2",
+    "rows.0",
+    "rows",
+    "first",
+    "first.city",
+  ];
+  const values = {
+    first: { city: "" },
+    rows: Array.from({ length: 11 }, () => ({ name: "" })),
+    last: "",
+  };
+  const schema = schemaOf(() => [{ message: "root" }, ...paths.map(at)]);
+  const inOrder = [
+    "first",
+    "first.city",
+    "rows",
+    "rows.0",
+    "rows.2",
+    "rows.2.name",
+    "rows.10.name",
+    "rows.99.name",
+    "last",
+    "",
+    "missing",
+    "missing.inside",
+  ];
+
+  expect(Object.keys(schemaResolver(schema, { sync: true })(values))).toStrictEqual(inOrder);
+  expect(Object.keys(await schemaResolver(schema)(values))).toStrictEqual(inOrder);
+});
+
 test("a resolved schema returns a promise for a schema that validates asynchronously, or without sync", async () => {
   const issues = () => [{ message: "Error", path: ["field"] }];
   const pending = schemaResolver(schemaOf(issues))({});

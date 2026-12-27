@@ -74,10 +74,13 @@ const iconsOf = ({ all }: Rendered) =>
     return each.hasAttribute("data-with-icon") ? (drawn?.textContent ?? "no part") : null;
   });
 
-const fixedOnTheItem = ({ withProps, ...list }: Fixture): Fixture =>
-  withProps === undefined || !Array.isArray(list.children)
+const fixedOnTheItem = (list: Fixture): Fixture =>
+  list.withProps === undefined || !Array.isArray(list.children)
     ? list
-    : { ...list, children: list.children.map((each) => ({ ...each, withProps })) };
+    : Object.assign({}, list, {
+        withProps: undefined,
+        children: list.children.map((each) => ({ ...each, withProps: list.withProps })),
+      });
 
 const sharedByTheItem = memberSuite({
   component: "ListItem",

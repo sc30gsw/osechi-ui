@@ -44,7 +44,9 @@ const variants = [
 
 type Variant = (typeof variants)[number];
 
-const raised: Record<Scheme, Pick<Row, "background" | "hover" | "shadow">> = {
+type Raised = { readonly background: string; readonly hover: string; readonly shadow?: string };
+
+export const raised: Record<Scheme, Raised> = {
   light: {
     background: visualReference.light.surface,
     hover: visualReference.light.neutral,

@@ -1,5 +1,9 @@
 export { clampMovePosition, type MovePosition } from "#/src/clamp-move-position.ts";
 export { createActiveElement, type ActiveElementOptions } from "#/src/create-active-element.ts";
+export {
+  createBroadcastChannel,
+  type BroadcastChannelReturn,
+} from "#/src/create-broadcast-channel.ts";
 export { createBrowserLanguage } from "#/src/create-browser-language.ts";
 export { createClickOutside, type ClickOutsideHandler } from "#/src/create-click-outside.ts";
 export {
@@ -71,6 +75,13 @@ export {
   type HeadroomOptions,
   type HeadroomReturn,
 } from "#/src/create-headroom.ts";
+export {
+  createHoldRepeatHandlers,
+  type HoldRepeatEvent,
+  type HoldRepeatHandlersOptions,
+  type HoldRepeatHandlersReturn,
+} from "#/src/create-hold-repeat-handlers.ts";
+export { createHoldRepeat, type HoldRepeatReturn } from "#/src/create-hold-repeat.ts";
 export { createHorizontalCollapse } from "#/src/create-horizontal-collapse.ts";
 export { createHotkeys } from "#/src/create-hotkeys.ts";
 export { createHover, type HoverReturn } from "#/src/create-hover.ts";
@@ -198,6 +209,8 @@ export { isMaskComplete } from "#/src/is-mask-complete.ts";
 export { normalizeRadialValue } from "#/src/normalize-radial-value.ts";
 export { readLocalStorageValue } from "#/src/read-local-storage-value.ts";
 export { readSessionStorageValue } from "#/src/read-session-storage-value.ts";
+export { removeLocalStorageValue } from "#/src/remove-local-storage-value.ts";
+export { removeSessionStorageValue } from "#/src/remove-session-storage-value.ts";
 export type {
   BrowserValue,
   CollapseOptions,
@@ -210,6 +223,8 @@ export type {
   DragState,
   FloatingWindowEdges,
   FloatingWindowPosition,
+  HoldRepeatInterval,
+  HoldRepeatOptions,
   HotkeyItem,
   HotkeyItemOptions,
   ListenerOptions,
@@ -236,6 +251,10 @@ export type {
   SplitterReturn,
   StorageOptions,
   StorageReadOptions,
+  StorageRemoveOptions,
   StorageReturn,
+  StorageWriteOptions,
 } from "#/src/types.ts";
 export { unformatMask } from "#/src/unformat-mask.ts";
+export { writeLocalStorageValue } from "#/src/write-local-storage-value.ts";
+export { writeSessionStorageValue } from "#/src/write-session-storage-value.ts";

@@ -7,6 +7,7 @@ type Growth = {
 };
 
 export const allowedGrowth = 2_000;
+export const driftAsMainMoves = 200;
 
 const declaredLine = /^Stylesheet-Growth: (\d+) bytes, \S.*$/gm;
 const declaredExample = (bytes: number) => `Stylesheet-Growth: ${bytes} bytes, <what needs them>`;
@@ -30,7 +31,11 @@ export function growthReport({ before, after }: Pick<Growth, "before" | "after">
 
 export function growthProblem({ before, after, messages }: Growth): string | undefined {
   const growth = total(after) - total(before);
-  const declared = [...messages.matchAll(declaredLine)].map(([, bytes]) => Number(bytes));
-  if (growth <= Math.max(allowedGrowth, ...declared)) return undefined;
-  return `This change adds ${growth} bytes to the stylesheets a page downloads. One pull request may add ${allowedGrowth}. Read which rules are new in dist/styles.css and write fewer, or give the size and the reason in a commit message, as a line such as "${declaredExample(growth)}".`;
+  const declared = [...messages.matchAll(declaredLine)].reduce(
+    (sum, [, bytes]) => sum + Number(bytes),
+    0,
+  );
+  if (growth <= Math.max(allowedGrowth, declared + driftAsMainMoves)) return undefined;
+  const allowance = `One pull request may add ${allowedGrowth}${declared === 0 ? "" : `, and its commit messages declare ${declared}`}.`;
+  return `This change adds ${growth} bytes to the stylesheets a page downloads. ${allowance} Read which rules are new in dist/styles.css and write fewer, or give the size and the reason in a commit message, as a line such as "${declaredExample(growth - declared)}". The lines of all commits add up.`;
 }

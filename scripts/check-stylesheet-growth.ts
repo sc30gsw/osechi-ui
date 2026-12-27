@@ -5,6 +5,7 @@ import { gzipSync } from "node:zlib";
 import { cachedBuildArguments, inTheCacheKey, removeBuildOutputs } from "#/scripts/cached-build.ts";
 import { git } from "#/scripts/git.ts";
 import { growthProblem, growthReport, type StylesheetSizes } from "#/scripts/stylesheet-growth.ts";
+import { workspaceFile } from "#/scripts/workspace-file.ts";
 import {
   cleanEnvironment,
   installIfNeeded,
@@ -16,7 +17,7 @@ import {
 
 const usage = "usage: check-stylesheet-growth.ts <base commit>";
 const buildTimeoutMs = 600_000;
-const reachesAStylesheet = ["packages", "scripts", "pnpm-lock.yaml", "pnpm-workspace.yaml"];
+const reachesAStylesheet = ["packages", "scripts", "pnpm-lock.yaml", workspaceFile];
 
 type Built = { readonly sizes: StylesheetSizes } | { readonly failure: string };
 

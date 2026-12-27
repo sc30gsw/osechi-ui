@@ -4,7 +4,12 @@ import { chmodSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { repositoryRoot } from "#/scripts/repository.ts";
-import { allowedGrowth, growthProblem, growthReport } from "#/scripts/stylesheet-growth.ts";
+import {
+  allowedGrowth,
+  driftAsMainMoves,
+  growthProblem,
+  growthReport,
+} from "#/scripts/stylesheet-growth.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 
@@ -43,7 +48,7 @@ test(
 );
 
 test(
-  "a line of a commit message that gives the size and a reason allows that much, and nothing else in a message does",
+  "lines of commit messages that give a size and a reason allow their sum, with room for main to move, and nothing else in a message does",
   { tags: ["rule:stylesheet-growth"] },
   () => {
     const saying = (line: string) =>
@@ -54,7 +59,15 @@ test(
       });
 
     expect(saying("Stylesheet-Growth: 6852 bytes, a class for each keyword")).toBeUndefined();
-    expect(saying("Stylesheet-Growth: 6851 bytes, a class for each keyword")).toBeDefined();
+    expect(
+      saying(`Stylesheet-Growth: ${cssWideKeywords - driftAsMainMoves} bytes, a class each`),
+    ).toBeUndefined();
+    expect(
+      saying(`Stylesheet-Growth: ${cssWideKeywords - driftAsMainMoves - 1} bytes, a class each`),
+    ).toContain("declare 6651");
+    expect(
+      saying("Stylesheet-Growth: 3000 bytes, a\n\nStylesheet-Growth: 3852 bytes, b"),
+    ).toBeUndefined();
     expect(saying("Stylesheet-Growth: 6852 bytes")).toBeDefined();
     expect(saying("The stylesheet grows by 6852 bytes, a class for each keyword")).toBeDefined();
   },

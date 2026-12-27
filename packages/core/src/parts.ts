@@ -1,3 +1,4 @@
+import type { Interaction } from "#/src/interaction-classes.ts";
 import { createMemo, merge, omit } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { type BoxMod, boxAttributes, isRecord } from "#/src/box-mod.ts";
@@ -8,7 +9,7 @@ import {
   type FilledColorKey,
   type FilledColorOption,
 } from "#/src/colors.ts";
-import type { CarriedStyling } from "#/src/carried-styling.ts";
+import { type CarriedStyling, wrappedThemeOf } from "#/src/carried-styling.ts";
 import { staticClassesOf, useStaticClasses } from "#/src/static-classes.ts";
 import { type Variables } from "#/src/variables.ts";
 import { withoutImportantOn } from "#/src/css-syntax.ts";
@@ -55,10 +56,13 @@ import {
 import { useTheme } from "#/src/theme-context.ts";
 import type { ContainerQueries, Used } from "#/src/query-container.ts";
 import {
+  hiddenOverDisplay,
+  hiddenOverStyles,
   type VariableSource,
   type Resolver,
   type StyleProps,
   stylePropResolver,
+  themedUnder,
   variablesResolver,
 } from "#/src/style-props.ts";
 
@@ -129,6 +133,8 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly report?: (used: () => readonly Used[]) => void;
   readonly carried?: CarriedStyling;
   readonly hiddenByStyle?: () => boolean;
+  readonly isPressable?: () => boolean;
+  readonly ring?: Interaction["ring"];
   readonly hiddenByAttribute?: () => boolean;
   readonly keptStyle?: () => JSX.CSSProperties;
   readonly winningStyle?: () => JSX.CSSProperties;
@@ -280,6 +286,7 @@ export function createParts(
     theme,
     carried: () => options?.carried,
     staticClasses: useStaticClasses(),
+    ring: options?.ring,
   };
   const own = [
     options?.color === undefined ? undefined : colorResolver(options.color, props, theme),
@@ -289,6 +296,8 @@ export function createParts(
   ].filter(isResolver);
   const rest = omit(props, ...(options?.keep ?? []), ...own.flatMap(({ keys }) => keys));
   const resolvers = [...own, stylePropResolver(rest, theme)];
+  const outerStyleProps = () => wrappedThemeOf(props)?.rootStyleProps?.() ?? [];
+  const rootStyleProps = () => [rest, ...outerStyleProps()];
   const wraps = options?.wraps;
   const rootIsGivenAFunction = () => typeof componentOf(props) === "function";
   const wrapsAComponent = () => wraps !== undefined || rootIsGivenAFunction();
@@ -335,6 +344,7 @@ export function createParts(
               styles: Object.fromEntries(
                 wrappedParts().map((name) => [name, themeStyle(styling, name)]),
               ),
+              rootStyleProps,
             };
           },
           get attributes() {
@@ -390,21 +400,26 @@ export function createParts(
       get class() {
         return [
           options?.motion === undefined ? undefined : panelMotionClass(options.motion),
-          partClass(styling, rootPart),
+          partClass(styling, rootPart, options?.isPressable),
           resolvers.flatMap(({ resolved }) => resolved().classes),
           props.class,
         ];
       },
       get style() {
-        const given = withConsumerStyle(
+        const styled = withConsumerStyle(
           inOrder([
             options?.keptStyle?.() ?? {},
             ...resolvers.map(({ resolved }) => resolved().properties),
-            partStyle(styling, rootPart),
+            outerStyleProps().reduce(
+              hiddenOverStyles,
+              themedUnder(rootStyleProps, themeStyle(styling, rootPart), theme()),
+            ),
+            consumerStyle(styling, rootPart),
           ]),
           styleOf(props.style, theme()),
           options?.winningStyle?.(),
         );
+        const given = hiddenOverDisplay(styled, rest);
         const hiddenByStyle = options?.hiddenByStyle?.() === true;
         if (!hiddenByStyle && !options?.hiddenByAttribute?.()) return given;
         const yielding = typeof given === "string" ? withoutImportantOn("display", given) : given;

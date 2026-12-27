@@ -1,7 +1,7 @@
-import { OsechiProvider } from "@osechi/core";
+import { OsechiProvider, type OsechiTheme } from "@osechi/core";
 import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { Dropzone, type DropzoneProps } from "#/dist/index.js";
 import "#/tests/support/stylesheets.ts";
@@ -18,12 +18,12 @@ import { onTeardown, settled } from "#/tests/support/harness.tsx";
 
 const pdf = new File(["x"], "a.pdf", { type: "application/pdf" });
 
-function shown(given: Partial<DropzoneProps> = {}) {
+function shown(given: Partial<DropzoneProps> = {}, theme?: OsechiTheme) {
   const dropped: string[] = [];
   const parent = document.body.appendChild(document.createElement("div"));
   const dispose = render(
     () => (
-      <OsechiProvider>
+      <OsechiProvider theme={theme}>
         <Dropzone
           onDrop={(files: File[]) => dropped.push(...files.map(({ name }) => name))}
           accept={["image/png"]}
@@ -52,6 +52,23 @@ function shown(given: Partial<DropzoneProps> = {}) {
   if (root === null || input === null) throw new Error("The Dropzone rendered no root or input.");
   return { parent, root, input, dropped };
 }
+
+test("a Dropzone takes the focus looks of the theme, though its package compiles its own styles", () => {
+  const ringOf = (theme: OsechiTheme, focusVisible: boolean) => {
+    const { root } = shown({}, theme);
+    root.focus({ focusVisible });
+    expect(document.activeElement).toBe(root);
+    return getComputedStyle(root).outlineStyle;
+  };
+
+  expect(ringOf({}, true)).toBe("solid");
+  expect(ringOf({}, false)).toBe("none");
+  expect(ringOf({ focusRing: "always" }, false)).toBe("solid");
+  expect(ringOf({ focusRing: "never" }, true)).toBe("none");
+  const { root } = shown({}, { focusClassName: "own-focus" });
+  expect(root.classList.contains("own-focus")).toBe(true);
+  expect(getComputedStyle(root).outlineWidth, "the library's width").not.toBe("2px");
+});
 
 const states = (root: HTMLElement) =>
   ["idle", "accept", "reject"].filter((name) => root.hasAttribute(`data-${name}`));
@@ -157,7 +174,7 @@ test("loading covers the Dropzone and takes no files, and the input's attributes
   expect(root.tabIndex).toBe(0);
   setCovered(true);
   flush();
-  expect(root.querySelector(".osechi-LoadingOverlay-root")).not.toBeNull();
+  await vi.waitFor(() => expect(root.querySelector(".osechi-LoadingOverlay-root")).not.toBeNull());
   expect([input.disabled, root.tabIndex]).toEqual([true, -1]);
   pick(input, [png()]);
   await settled();

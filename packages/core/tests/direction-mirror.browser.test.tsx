@@ -51,11 +51,15 @@ const propsOf = (member: string | undefined): object =>
     ? fixtures[member as ComponentName].props
     : {};
 
+const centredOnWholePixels = { target: 120, dropdown: 80 };
+
 function besideItsTarget(member: () => JSX.Element): JSX.Element {
   return (
     <>
       <Popover.Target>
-        <button type="button">Target</button>
+        <button type="button" style={{ width: `${centredOnWholePixels.target}px` }}>
+          Target
+        </button>
       </Popover.Target>
       {member()}
     </>
@@ -73,6 +77,7 @@ function created(name: ComponentName): JSX.Element {
       ? inside()
       : createComponent(built(member), {
           ...memberProps,
+          ...(member === "Popover" ? { width: centredOnWholePixels.dropdown } : {}),
           get children() {
             return member === "Popover" ? besideItsTarget(inside) : inside();
           },

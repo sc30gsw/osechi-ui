@@ -1,7 +1,9 @@
-export const stableClassPrefix = "osechi-";
+export const defaultStablePrefix = "osechi";
 
-export function stableClass(component: string, part: string): string {
-  return `${stableClassPrefix}${component}-${part}`;
+export const stableClassPrefix = `${defaultStablePrefix}-`;
+
+export function stableClass(component: string, part: string, prefix = defaultStablePrefix): string {
+  return `${prefix}-${component}-${part}`;
 }
 
 export function stableClassesLike<Part extends string>(

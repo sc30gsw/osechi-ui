@@ -388,7 +388,7 @@ function colourAtNoShare(value: ts.Expression): ts.Expression | undefined {
   }
   const [share, rest] = value.templateSpans;
   return share !== undefined &&
-    /^ var\(--[\w-]+, 0%\), $/.test(share.literal.text) &&
+    /^ (?:var\(--[\w-]+, 0%\)|calc\(var\(--[\w-]+, 0%\) \/ \d+\)), $/.test(share.literal.text) &&
     rest?.literal.text === ")"
     ? rest?.expression
     : undefined;

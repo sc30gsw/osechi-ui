@@ -109,7 +109,15 @@ export function Tabs(rawProps: TabsProps) {
     finalValue: null,
   });
   let requests = 0;
-  let pressedByAStep = false;
+  let keyReason: "list-navigation" | "item-press" | undefined;
+  const followByKey = (tab: HTMLElement, reason: "list-navigation" | "item-press") => {
+    keyReason = reason;
+    try {
+      followLink(tab);
+    } finally {
+      keyReason = undefined;
+    }
+  };
   const [marks, drawMark] = createMembers<TabsMark>();
   const [tabMembers, registerTab] = createMembers<() => TabsSelectedTab | undefined>();
   const loop = () => props.loop;
@@ -131,7 +139,7 @@ export function Tabs(rawProps: TabsProps) {
       const details = changeDetailsOf(sdk);
       props.onChange?.(
         selected,
-        pressedByAStep ? { ...details, reason: "list-navigation", source: "keyboard" } : details,
+        keyReason ? { ...details, reason: keyReason, source: "keyboard" } : details,
       );
       if (props.value === undefined) landUserPress();
       if (!sdk.canceled && request === requests) setValue(selected);
@@ -155,13 +163,7 @@ export function Tabs(rawProps: TabsProps) {
         setValue(request, { reason: "list-navigation", event });
         return;
       }
-      if (leavesTheWindow(item)) return;
-      pressedByAStep = true;
-      try {
-        followLink(item);
-      } finally {
-        pressedByAStep = false;
-      }
+      if (!leavesTheWindow(item)) followByKey(item, "list-navigation");
     },
   });
   const { root } = behaviour.bind(
@@ -197,7 +199,8 @@ export function Tabs(rawProps: TabsProps) {
           selected: value,
           baseId: () => (typeof props.id === "string" ? props.id : undefined),
           steps,
-          pressedByAStep: () => pressedByAStep,
+          pressedByAStep: () => keyReason === "list-navigation",
+          pressByKey: (tab) => followByKey(tab, "item-press"),
           allowTabDeactivation: () => props.allowTabDeactivation,
           keepMounted: () => props.keepMounted,
           keepMountedMode: () => props.keepMountedMode,

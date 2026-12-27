@@ -3,6 +3,7 @@ import { flush } from "solid-js";
 import { beforeAll, beforeEach, expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { atRest } from "#/tests/moments.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;
@@ -179,6 +180,7 @@ test("a click on a disabled link tab that is selected leaves it selected, and ca
 for (const [how, activateTabWithKeyboard, keys] of [
   ["an arrow key", true, "{ArrowRight}"],
   ["Space", false, "{ArrowRight} "],
+  ["Enter", false, "{ArrowRight}{Enter}"],
 ] as const) {
   test(`${how} that follows a link to a place in its panel shows the panel first, scrolls to the place and keeps the focus on the tab`, async () => {
     const host = document.createElement("div");
@@ -238,4 +240,72 @@ test("an arrow key moves the focus to a link to another window and opens nothing
   await userEvent.keyboard("{ArrowRight}");
   expect(document.activeElement).toBe(two);
   expect([clicks, heard]).toEqual([0, []]);
+});
+
+for (const [name, key] of [
+  ["Space", " "],
+  ["Enter", "{Enter}"],
+] as const) {
+  test(`${name} on a link tab selects it as a press by the keyboard`, async () => {
+    const { heard, two } = linkTabs({ activateTabWithKeyboard: false });
+    two.focus();
+    await userEvent.keyboard(key);
+    expect(heard).toEqual([{ value: "two", reason: "item-press", source: "keyboard" }]);
+  });
+
+  test(`${name} on a button inside a link tab presses the button and not the tab`, async () => {
+    let closed = 0;
+    const { heard, two } = linkTabs(
+      {},
+      {
+        rightSection: (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              closed += 1;
+            }}
+          >
+            Close
+          </button>
+        ),
+      },
+    );
+    two.querySelector("button")?.focus();
+    await userEvent.keyboard(key);
+    expect([closed, heard]).toEqual([1, []]);
+  });
+}
+
+test("a link that goes nowhere takes no focus back from what the user presses next", async () => {
+  const content = document.createElement("div");
+  content.innerHTML = '<a href="#content">Go</a><div id="content">Content</div>';
+  document.body.append(content);
+  onTestFinished(() => content.remove());
+  history.replaceState(null, "", "#start");
+  const { one, two } = linkTabs({}, { href: "javascript:void 0" });
+  one.focus();
+  await userEvent.keyboard("{ArrowRight}");
+  await userEvent.click(content.querySelector("a") as HTMLElement);
+  await expect.poll(() => location.hash).toBe("#content");
+  await atRest();
+  expect(document.activeElement).not.toBe(two);
+});
+
+test("two arrow keys in one task leave the focus on the last link", async () => {
+  const { one, two } = linkTabs();
+  const place = document.createElement("div");
+  place.innerHTML = '<p id="one">One</p><p id="two">Two</p>';
+  document.body.append(place);
+  onTestFinished(() => place.remove());
+  one.focus();
+  const right = () =>
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
+    );
+  right();
+  right();
+  await atRest();
+  expect([document.activeElement === one, document.activeElement === two]).toEqual([true, false]);
 });

@@ -6,7 +6,7 @@ import type { OsechiColor } from "#/src/colors.ts";
 import { booleanAttribute } from "#/src/css-syntax.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { notBlank, partId } from "#/src/headless.ts";
-import { followLink, isLink, opensElsewhere } from "#/src/tab-link.ts";
+import { opensElsewhere, pressesALink } from "#/src/tab-link.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import {
   createParts,
@@ -239,9 +239,9 @@ export function TabsTab(rawProps: TabsTabProps) {
             pressLandedInside = false;
           },
           onKeyDown: (event: KeyboardEvent & { currentTarget: HTMLElement }) => {
-            if (event.key === " " && !event.defaultPrevented && isLink(event.currentTarget)) {
+            if (pressesALink(event)) {
               event.preventDefault();
-              followLink(event.currentTarget);
+              tabs.pressByKey(event.currentTarget);
               return;
             }
             if (!pressLandedInside || event.key !== "Tab" || !event.shiftKey) return;
@@ -251,7 +251,7 @@ export function TabsTab(rawProps: TabsTabProps) {
             tab.focus({ preventScroll: true });
           },
           onClick: (event: MouseEvent & { currentTarget: HTMLElement }) => {
-            if (props.disabled) {
+            if (booleanAttribute(props.disabled)) {
               event.preventDefault();
               return;
             }

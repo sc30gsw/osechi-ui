@@ -67,6 +67,7 @@ type TabsContextValue = {
   baseId: () => string | undefined;
   steps: SteppedList<string>;
   pressedByAStep: () => boolean;
+  pressByKey: (tab: HTMLElement) => void;
   allowTabDeactivation: () => boolean;
   keepMounted: () => boolean;
   keepMountedMode: () => KeepMountedMode;

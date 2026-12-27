@@ -47,6 +47,19 @@ const shown = (args: DataGridProps, own: DataGridProps<Person>) => (
   <DataGrid<Person> {...(args as DataGridProps<Person>)} data={people} columns={columns} {...own} />
 );
 
+const oneForEach = (args: DataGridProps, settings: readonly DataGridProps<Person>[]) => (
+  <Stack gap="lg">
+    <For each={settings}>{(own) => shown(args, { data: people.slice(0, 3), ...own })}</For>
+  </Stack>
+);
+
+const ofEachGrid = (canvasElement: Element, read: (grid: Element) => string) =>
+  [...canvasElement.querySelectorAll(".osechi-DataGrid-root")].map(read);
+
+const styleOf = (grid: Element, part: string) => getComputedStyle(grid.querySelector(part) ?? grid);
+
+const [secondRow, secondCell] = ["tbody tr:nth-child(2)", "tbody tr:nth-child(2) td"];
+
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
@@ -84,8 +97,6 @@ export const Striped: Story = {
     await expect(row).toHaveAttribute("data-striped");
   },
 };
-
-export const LinesBetweenTheColumns: Story = { args: { withColumnBorders: true } };
 
 export const NoLines: Story = { args: { withTableBorder: false, withRowBorders: false } };
 
@@ -233,5 +244,139 @@ export const FromAStore: Story = {
     await expect(within(row).getByRole("cell", { name: "187" })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Larger rows" }));
     await expect(row.getBoundingClientRect().height).toBe(44);
+  },
+};
+
+export const KeepsRoomForMoreRows: Story = {
+  args: { minHeight: 300, scrollAreaProps: { type: "always" } },
+  play: async ({ canvas }) => {
+    const grid = canvas.getByRole("table").closest(".osechi-DataGrid-root");
+    await expect(grid?.getBoundingClientRect().height).toBeGreaterThan(300);
+  },
+};
+
+export const RowsOfYourOwn: Story = {
+  args: {
+    getRowProps: (row) => ({ title: `Row ${row.id}` }),
+    onRowDoubleClick: fn(),
+  },
+  play: async ({ args, canvas }) => {
+    await userEvent.dblClick(canvas.getByRole("cell", { name: "Lagos" }));
+    await expect(args.onRowDoubleClick).toHaveBeenCalledOnce();
+    await expect(canvas.getByTitle("Row 2")).toContainElement(
+      canvas.getByRole("cell", { name: "Lagos" }),
+    );
+  },
+};
+
+export const LineAroundTheGrid: Story = {
+  render: (args) => oneForEach(args, [{ withTableBorder: true }, { withTableBorder: false }]),
+  play: async ({ canvasElement }) => {
+    await expect(
+      ofEachGrid(canvasElement, (grid) => getComputedStyle(grid).borderTopStyle),
+    ).toEqual(["solid", "none"]);
+  },
+};
+
+export const LinesBetweenTheRows: Story = {
+  render: (args) =>
+    oneForEach(args, [
+      { withRowBorders: true },
+      { withRowBorders: "subtle" },
+      { withRowBorders: false },
+    ]),
+  play: async ({ canvasElement }) => {
+    const width = (grid: Element) => styleOf(grid, secondCell).borderTopWidth;
+    const color = (grid: Element) => styleOf(grid, secondCell).borderTopColor;
+    await expect(ofEachGrid(canvasElement, width)).toEqual(["1px", "1px", "0px"]);
+    const [full, subtle] = ofEachGrid(canvasElement, color);
+    await expect(subtle).not.toBe(full);
+  },
+};
+
+export const LinesBetweenTheColumns: Story = {
+  render: (args) => oneForEach(args, [{ withColumnBorders: true }, { withColumnBorders: false }]),
+  play: async ({ canvasElement }) => {
+    await expect(
+      ofEachGrid(canvasElement, (grid) => styleOf(grid, secondCell).borderRightWidth),
+    ).toEqual(["1px", "0px"]);
+  },
+};
+
+export const StripesOnOddOrEvenRows: Story = {
+  render: (args) =>
+    oneForEach(args, [
+      { striped: true },
+      { striped: "odd" },
+      { striped: "even" },
+      { striped: false },
+    ]),
+  play: async ({ canvasElement }) => {
+    await expect(
+      ofEachGrid(canvasElement, (grid) =>
+        [...grid.querySelectorAll("tbody tr")]
+          .map((row) => (row.hasAttribute("data-striped") ? "x" : "-"))
+          .join(""),
+      ),
+    ).toEqual(["x-x", "x-x", "-x-", "---"]);
+  },
+};
+
+export const RowsThatAnswerThePointer: Story = {
+  render: (args) => oneForEach(args, [{ highlightOnHover: true }, { highlightOnHover: false }]),
+  play: async ({ canvasElement }) => {
+    await expect(
+      ofEachGrid(canvasElement, (grid) =>
+        String(grid.querySelector(secondRow)?.hasAttribute("data-hover")),
+      ),
+    ).toEqual(["true", "false"]);
+  },
+};
+
+export const DigitsOfOneWidth: Story = {
+  render: (args) => oneForEach(args, [{ tabularNums: true }, { tabularNums: false }]),
+  play: async ({ canvasElement }) => {
+    await expect(
+      ofEachGrid(canvasElement, (grid) => styleOf(grid, secondCell).fontVariantNumeric),
+    ).toEqual(["tabular-nums", "normal"]);
+  },
+};
+
+export const Layouts: Story = {
+  render: (args) => oneForEach(args, [{ tableLayout: "fixed" }, { tableLayout: "auto" }]),
+  play: async ({ canvasElement }) => {
+    await expect(ofEachGrid(canvasElement, (grid) => styleOf(grid, "table").tableLayout)).toEqual([
+      "fixed",
+      "auto",
+    ]);
+  },
+};
+
+export const TextThatDoesNotFit: Story = {
+  render: (args) =>
+    oneForEach(args, [
+      { textOverflow: "ellipsis" },
+      { textOverflow: "wrap" },
+      { textOverflow: "clip" },
+    ]),
+  play: async ({ canvasElement }) => {
+    await expect(
+      ofEachGrid(
+        canvasElement,
+        (grid) =>
+          `${styleOf(grid, secondCell).whiteSpace} ${styleOf(grid, secondCell).textOverflow}`,
+      ),
+    ).toEqual(["nowrap ellipsis", "normal ellipsis", "nowrap clip"]);
+  },
+};
+
+export const Scrollbars: Story = {
+  render: (args) => oneForEach(args, [{ withScrollArea: true }, { withScrollArea: false }]),
+  play: async ({ canvasElement }) => {
+    await expect(
+      ofEachGrid(canvasElement, (grid) =>
+        String(grid.querySelector(".osechi-ScrollArea-root") !== null),
+      ),
+    ).toEqual(["true", "false"]);
   },
 };

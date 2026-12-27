@@ -56,11 +56,16 @@ const styles = stylex.create({
   },
   calendarHeaderControl: {
     WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
     alignItems: "center",
     appearance: "none",
     backgroundColor: {
       default: "transparent",
-      ":hover:not(:disabled, [data-disabled])": tokens["--osechi-color-default"],
+      ":hover:not(:disabled, [data-disabled])": {
+        default: null,
+        "@media (hover: hover)": tokens["--osechi-color-default"],
+      },
+      ":active:not(:disabled, [data-disabled])": tokens["--osechi-color-default"],
     },
     borderRadius: `var(${defaultRadius.property}, ${tokens["--osechi-radius-2xl"]})`,
     borderStyle: "none",
@@ -109,11 +114,16 @@ const styles = stylex.create({
   },
   calendarHeaderLevel: {
     WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
     alignItems: "center",
     appearance: "none",
     backgroundColor: {
       default: "transparent",
-      ":hover:not(:disabled, [data-static])": tokens["--osechi-color-default"],
+      ":hover:not(:disabled, [data-static])": {
+        default: null,
+        "@media (hover: hover)": tokens["--osechi-color-default"],
+      },
+      ":active:not(:disabled, [data-static])": tokens["--osechi-color-default"],
     },
     borderRadius: `var(${defaultRadius.property}, ${tokens["--osechi-radius-lg"]})`,
     borderStyle: "none",

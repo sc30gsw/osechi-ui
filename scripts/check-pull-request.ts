@@ -21,7 +21,7 @@ import {
   filesReached,
   narrowed,
   onlyOnSource,
-  repeatedOnSource,
+  repeatsOnSource,
   sharedIn,
 } from "#/scripts/pull-request-check/plan.ts";
 import { factsOf } from "#/scripts/pull-request-check/reads.ts";
@@ -179,7 +179,7 @@ export async function repeatOnSource(
   if (merged.status !== 0)
     return [`The branch does not merge with ${base.name}:\n${merged.stdout}`];
   const again = plan
-    .filter(({ id }) => repeatedOnSource.has(id))
+    .filter((check) => repeatsOnSource(check, changed))
     .map(({ id, files }) => ({
       id,
       files: files.filter((file) => changed.includes(file) || existsSync(join(cwd, file))),

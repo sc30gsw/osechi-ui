@@ -39,6 +39,8 @@ const shownIn = (page: Page) =>
           tag: first.localName,
           text: first.textContent,
           side: Math.round(first.getBoundingClientRect().width),
+          padding: getComputedStyle(first.parentElement ?? first).paddingLeft,
+          weekend: days.filter((each) => each.hasAttribute("data-weekend")).length,
           tabStop: labelOf(days.find(({ tabIndex }) => tabIndex === 0)),
         };
       },

@@ -50,6 +50,7 @@ The package exports each component below with its props type, such as `CalendarH
 - `MonthsList`, with `MonthsListProps`
 - `PickerControl`, with `PickerControlProps`
 - `QuartersList`, with `QuartersListProps`
+- `TimeInput`, with `TimeInputProps`
 - `WeekdaysRow`, with `WeekdaysRowProps`
 - `YearsList`, with `YearsListProps`
 

@@ -10,7 +10,7 @@ const hexColour = fc
   .map((digits) => `#${digits.join("")}`);
 const freeNumber = fc.integer({ min: -50, max: 400 });
 const freeLength = fc.constantFrom("1rem", "12px", "2.5em", "calc(1rem + 2px)");
-export const readsItsValueAsAFunction = /^(?:ref|on[A-Z].*)$/;
+export const readsItsValueAsAFunction = /^(?:ref|on[A-Z].*|toString)$/;
 export const plainKey = fc.oneof(
   fc.string({ maxLength: 8 }).filter((text) => !readsItsValueAsAFunction.test(text)),
   fc.constantFrom("root", "__proto__", "a-b"),
@@ -26,10 +26,10 @@ const plainData: fc.Arbitrary<PlainData> = fc.oneof(
     plainKey,
     fc.oneof(
       scalar,
-      fc.dictionary(plainKey, scalar, { maxKeys: 3 }),
+      fc.dictionary(plainKey, scalar, { maxKeys: 3, noNullPrototype: true }),
       fc.array(scalar, { maxLength: 3 }),
     ),
-    { maxKeys: 4 },
+    { maxKeys: 4, noNullPrototype: true },
   ),
   fc.array(scalar, { maxLength: 4 }),
 );

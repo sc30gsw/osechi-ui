@@ -192,15 +192,16 @@ export const EveryFirstDayOfWeek: Story = {
   },
 };
 
-const today = Temporal.Now.plainDateISO().toString();
-
 export const Today: Story = {
-  render: (args) => (
-    <>
-      <Month {...args} month={today} highlightToday />
-      <Month {...args} month={today} highlightToday={false} />
-    </>
-  ),
+  render: (args) => {
+    const today = Temporal.Now.plainDateISO().toString();
+    return (
+      <>
+        <Month {...args} month={today} highlightToday />
+        <Month {...args} month={today} highlightToday={false} />
+      </>
+    );
+  },
   play: async ({ canvas }) => {
     const days = canvas.getAllByRole("button", { current: "date" });
     await expect(days.map((day) => day.hasAttribute("data-highlight-today"))).toEqual([

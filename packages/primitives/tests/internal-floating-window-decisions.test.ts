@@ -36,3 +36,15 @@ test("draggedTo keeps the point that was grabbed under the pointer, along its ax
   expect(draggedTo(grab, pointer, "x", free)).toEqual({ x: 20, y: 2 });
   expect(draggedTo(grab, pointer, "y", free)).toEqual({ x: 1, y: 40 });
 });
+
+test("draggedTo brings the axis a drag holds inside too, when the room shrank", () => {
+  const grab = { position: { x: 20, y: 500 }, hold: { x: 5, y: 5 } };
+  const small = {
+    viewport: { width: 1000, height: 300 },
+    size: { width: 100, height: 100 },
+    offset: 0,
+    constrained: true,
+  };
+
+  expect(draggedTo(grab, { x: 35, y: 505 }, "x", small)).toEqual({ x: 30, y: 200 });
+});

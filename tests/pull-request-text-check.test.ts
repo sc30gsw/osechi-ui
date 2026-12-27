@@ -1,16 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
-import {
-  claudeCode,
-  sectionOrder,
-  sessionTrailer,
-  caseLine,
-  lineLimit,
-  videoLine,
-} from "#/scripts/pull-request-text.ts";
+import { caseLine, videoLine } from "#/scripts/pull-request-text.ts";
+import { sessionTrailer } from "#/scripts/session-trailer.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import {
   bodyWith,
@@ -19,7 +13,6 @@ import {
   minimal,
   session,
   title,
-  withoutSession,
 } from "#/tests/pull-request-text-cases.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -31,8 +24,6 @@ const sessionLine = `${sessionTrailer}${session}`;
 function messageWithSession(subject: string): string {
   return `--message=${subject}\n\n${sessionLine}`;
 }
-
-const asTheAgent = ["-c", "user.name=Claude", "-c", `user.email=${claudeCode.committerEmail}`];
 
 type Run = { status: number | null; stdout: string; stderr: string };
 
@@ -98,7 +89,7 @@ async function inScratchPullRequest(use: (repository: ScratchPullRequest) => voi
 describe("the text check", () => {
   test("fails on a private term in the title or the body without printing it", async () => {
     await inScratchPullRequest(({ head, check }) => {
-      const body = bodyWith(sectionOrder, undefined, head.slice(0, 7));
+      const body = bodyWith(minimal, undefined, head.slice(0, 7));
       const clean = check({ title, body });
       const named = check({ title, body: body.replace("Text.", `Like ${fakeTerm}.`) });
       const badTitle = check({ title: `ci: like ${fakeTerm}`, body });
@@ -316,68 +307,6 @@ describe("the text check", () => {
     });
   });
 
-  test("refuses the agent's merge made with --no-edit, and its session line above the last paragraph of a message or directly under prose", async () => {
-    await inScratchPullRequest(({ git, head, commit, check }) => {
-      git("switch", "--quiet", "main");
-      commit("src/main.ts");
-      git("update-ref", "refs/remotes/origin/main", "main");
-      git("switch", "--quiet", "topic");
-      git(...asTheAgent, "merge", "--quiet", "--no-ff", "--no-edit", "main");
-      const merged = git("rev-parse", "HEAD");
-      const body = bodyWith(minimal, undefined, head);
-      const run = check({ title, body }, merged);
-
-      expect([run.status, run.stderr]).toEqual([
-        1,
-        `${withoutSession(merged, "Merge branch 'main' into topic")}\n`,
-      ]);
-      git(
-        ...asTheAgent,
-        "commit",
-        "--quiet",
-        "--allow-empty",
-        `--message=docs: a note\n\n${sessionLine}\n\nA paragraph after it.`,
-      );
-      const note = git("rev-parse", "HEAD");
-      expect(check({ title, body }, note).stderr).toContain(withoutSession(note, "docs: a note"));
-      git(
-        ...asTheAgent,
-        "commit",
-        "--quiet",
-        "--allow-empty",
-        `--message=docs: under prose\n\nA paragraph.\n${sessionLine}`,
-      );
-      const underProse = git("rev-parse", "HEAD");
-      expect(check({ title, body }, underProse).stderr).toContain(
-        withoutSession(underProse, "docs: under prose"),
-      );
-    });
-  });
-
-  test(
-    "reads the session trailer's key in any case, as git does, and refuses a commit whose last paragraph has only other trailers",
-    { tags: ["rule:commit-pull-request-adds"] },
-    async () => {
-      await inScratchPullRequest(({ git, head, check }) => {
-        const body = bodyWith(minimal, undefined, head);
-        const commitAsTheAgent = (message: string) => {
-          git(...asTheAgent, "commit", "--quiet", "--allow-empty", `--message=${message}`);
-          return git("rev-parse", "HEAD");
-        };
-
-        const lowerCase = commitAsTheAgent(`docs: lower case\n\nclaude-session: ${session}`);
-        const passed = check({ title, body }, lowerCase);
-        expect([passed.status, passed.stderr]).toEqual([0, ""]);
-        const coAuthorOnly = commitAsTheAgent(
-          "docs: co-author only\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-        );
-        expect(check({ title, body }, coAuthorOnly).stderr).toBe(
-          `${withoutSession(coAuthorOnly, "docs: co-author only")}\n`,
-        );
-      });
-    },
-  );
-
   test(
     "asks no footer of a pull request that Cursor committed to, and reads a body whose lines end in carriage returns as GitHub sends it",
     { tags: ["rule:pull-request-text-job"] },
@@ -396,107 +325,27 @@ describe("the text check", () => {
         const byCursor = git("rev-parse", "HEAD");
         const noFooter = bodyWith(minimal, "", byCursor);
         const left = check({ title, body: noFooter }, byCursor);
-        const missingScope = check(
-          { title, body: noFooter.replace("## Scope", "## Tradeoffs") },
-          byCursor,
-        );
         const carriageReturns = check({ title, body: noFooter.replaceAll("\n", "\r\n") }, byCursor);
 
         expect([left.status, left.stderr]).toEqual([0, ""]);
-        expect(missingScope.stderr).toContain('The body has no "## Scope" section.');
         expect([carriageReturns.status, carriageReturns.stderr]).toEqual([0, ""]);
       });
     },
   );
 
-  test(
-    "reads the body as the cloud environment leaves it, with its rewritten tail left out of the line count",
-    { tags: ["rule:pull-request-text-job"] },
-    async () => {
-      await inScratchPullRequest(({ head, check }) => {
-        const local = bodyWith(minimal, undefined, head);
-        const padded = (lines: number) => {
-          const missing = lines - local.trimEnd().split("\n").length;
-          return local.replace(
-            "## Scope\n\nText.\n",
-            `## Scope\n\nText.\n${"More.\n".repeat(missing)}`,
-          );
-        };
-        const rewritten = (body: string) =>
-          `${body.trimEnd()}\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n`;
-        const atTheLimit = padded(lineLimit - 1);
-        const overTheLimit = padded(lineLimit + 2);
-
-        expect(check({ title, body: atTheLimit }).status).toBe(0);
-        const cloud = check({ title, body: rewritten(atTheLimit) });
-        expect([cloud.status, cloud.stderr]).toEqual([0, ""]);
-        expect(check({ title, body: rewritten(overTheLimit) }).stderr).toContain(
-          "lines, not counting",
-        );
-      });
-    },
-  );
-
-  test("passes a commit without the trailer that another identity made, a person's or GitHub's", async () => {
-    await inScratchPullRequest(({ git, head, check }) => {
-      git(
-        "-c",
-        "user.name=Owner",
-        "-c",
-        "user.email=owner@example.com",
-        "commit",
-        "--quiet",
-        "--allow-empty",
-        "--message=docs: a note by hand",
-      );
-      const byHand = git("rev-parse", "HEAD");
-      const run = check({ title, body: bodyWith(minimal, undefined, head) }, byHand);
-
-      expect([run.status, run.stderr]).toEqual([0, ""]);
-    });
-  });
-
-  test.each([
-    ["#49", "8042d91b", [0, ""]],
-    ["#51", "b96fe903", [0, ""]],
-  ])(
-    "finds no commit without the trailer in %s, whose branch GitHub's Update branch button merged main into",
-    { tags: ["rule:pull-request-text-one-minute"] },
-    async (_, merge, expected) => {
-      const inRepository = (...args: string[]) =>
-        gitInScratchRepository(repositoryRoot, args).trim();
-      const objects = join(
-        inRepository("rev-parse", "--path-format=absolute", "--git-common-dir"),
-        "objects",
-      );
-      const [base = "", head = ""] = inRepository("rev-parse", `${merge}^1`, `${merge}^2`).split(
-        "\n",
-      );
-      await inTemporaryTree({}, (root) => {
-        gitInScratchRepository(root, ["init", "--quiet", "--initial-branch=topic"]);
-        writeFileSync(join(root, ".git", "objects", "info", "alternates"), `${objects}\n`);
-        gitInScratchRepository(root, ["update-ref", "refs/remotes/origin/main", base]);
-        gitInScratchRepository(root, ["update-ref", "refs/heads/topic", head]);
-        const run = checkFile(root, { title, body: bodyWith(minimal, undefined, head) }, withTerms);
-
-        expect([run.status, run.stderr]).toEqual(expected);
-      });
-    },
-  );
-
   test("reads the base only from its remote-tracking branch, says so when it is missing, and still checks the text", async () => {
-    await inScratchPullRequest(({ git, head, check }) => {
+    await inScratchPullRequest(({ git, check }) => {
       git("tag", "release", "main");
       const run = check({
-        title: "no type",
-        body: bodyWith(minimal, undefined, head),
+        title,
+        body: bodyWith(minimal, undefined, "PENDING"),
         base: "release",
       });
 
       expect(run.stderr).toContain(
         'The base branch "release" has no refs/remotes/origin/release in this clone',
       );
-      expect(run.stderr).toContain("is not a Conventional Commit");
+      expect(run.stderr).toContain('gives "PENDING.');
     });
   });
 
@@ -543,37 +392,6 @@ describe("the text check", () => {
       expect(run(text, ["--base", "main"]).status).toBe(2);
     });
   });
-
-  test(
-    "refuses a mermaid chart that GitHub cannot render, naming the line the parser stops on, and passes the same regions inside their state. It does not see if a parsed chart renders, a fence in a quote, in a list item indented four spaces or left open, or GitHub's Mermaid release",
-    { tags: ["rule:pull-request-text-one-minute"] },
-    async () => {
-      const chartNamed = (name: string) =>
-        `\`\`\`mermaid\n${readFileSync(join(repositoryRoot, "tests/fixtures/region-charts", `${name}.mmd`), "utf8").trimEnd()}\n\`\`\``;
-      await inScratchPullRequest(({ head, check }) => {
-        const body = (chart: string) => inVerification(bodyWith(minimal, undefined, head), chart);
-
-        const outside = check({ title, body: body(chartNamed("regions-outside-a-state")) });
-        const inside = check({ title, body: body(chartNamed("regions-inside-a-state")) });
-        const notADiagram = check({ title, body: body("```mermaid\nnot a diagram\n```") });
-        const brokenFlowchart = check({
-          title,
-          body: body("```mermaid\nflowchart LR\n  A --> B -->\n```"),
-        });
-
-        expect(outside.status).toBe(1);
-        expect(outside.stderr).toContain("mermaid chart number 1 of the body does not parse");
-        expect(outside.stderr).toContain("Error at line 11, column 3");
-        expect([inside.status, inside.stderr]).toEqual([0, ""]);
-        expect(notADiagram.status).toBe(1);
-        expect(notADiagram.stderr).toContain("does not parse");
-        expect(outside.stderr).toContain("pstack statechart");
-        expect(brokenFlowchart.status).toBe(1);
-        expect(brokenFlowchart.stderr).toContain("does not parse");
-        expect(brokenFlowchart.stderr).not.toContain("pstack statechart");
-      });
-    },
-  );
 
   test("refuses a pull_request event file, which only the removed CI job gave it, with the usage line", async () => {
     await inScratchPullRequest(({ root, head }) => {

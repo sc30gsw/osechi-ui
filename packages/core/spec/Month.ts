@@ -211,10 +211,32 @@ const tabOrder: readonly MonthEntry[] = [
     status: "holds",
   },
   {
+    id: "Month.tab-stop.hidden",
+    says: "a day that getDayProps hides is not in the tab order, and one that it shows again can be",
+    about: "prop getDayProps",
+    fixture: april({ getDayProps: only("2022-03-28", { hidden: true }) }),
+    assert: (rendered) => {
+      expect(tabStopsOf(rendered), "the first day hidden").toEqual(["29 March 2022"]);
+      rendered.update({ getDayProps: only("2022-04-15", { hidden: true, selected: true }) });
+      expect(tabStopsOf(rendered), "selected and hidden").toEqual(["28 March 2022"]);
+      rendered.update({
+        hideOutsideDates: true,
+        getDayProps: only("2022-03-30", { hidden: false }),
+      });
+      expect(tabStopsOf(rendered), "an outside day shown again").toEqual(["30 March 2022"]);
+    },
+    status: "holds",
+  },
+  {
     id: "Month.tab-stop.today",
     says: "with no selected day, today is the one in the tab order, and keeps its tabindex when every day is disabled",
     about: "prop month",
-    fixture: april({ month: today().toString(), hideOutsideDates: true }),
+    fixture: fixture("Month", {
+      get month() {
+        return today().toString();
+      },
+      hideOutsideDates: true,
+    }),
     assert: (rendered) => {
       const current = daysOf(rendered).filter((day) => day.hasAttribute("data-today"));
       expect(current.length, "days that are today").toBe(1);
@@ -615,7 +637,11 @@ export const monthSpec: FunctionSpec<typeof reference> = {
       id: "Month.highlight-today.data",
       says: "highlightToday reaches the days, and today has data-today and aria-current with it or without",
       about: "prop highlightToday",
-      fixture: april({ month: today().toString() }),
+      fixture: fixture("Month", {
+        get month() {
+          return today().toString();
+        },
+      }),
       assert: (rendered) => {
         const current = () =>
           daysOf(rendered).find((day) => day.getAttribute("aria-current") === "date");

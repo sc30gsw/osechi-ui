@@ -1,1 +1,0 @@
-| code-file-names-owner | No code file names an owner decision by its number, `Q` and three digits, but a spec entry under `packages/*/spec`, which records the decision it follows: a failure message gives its reason, and the number stays in this table. | test | `tests/repository-conventions.test.ts`. |

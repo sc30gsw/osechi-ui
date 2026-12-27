@@ -83,6 +83,15 @@ describe("an engine without field-sizing", () => {
     expect(rowsOf(area), "cleared").toBe(1);
   });
 
+  test("an autosize Textarea takes its height back with a line the app refuses", async () => {
+    const area = await mountedWithout(() => (
+      <Textarea aria-label="Notes" autosize value="one" onInput={() => {}} />
+    ));
+    await userEvent.type(area, "{Enter}");
+    await drawn();
+    expect([area.value, rowsOf(area)]).toEqual(["one", 1]);
+  });
+
   test("an autosize Textarea keeps minRows, follows its value and its width, and keeps its height as its style changes", async () => {
     const [value, setValue] = createSignal("one");
     const [resize, setResize] = createSignal<"none" | "vertical">("none");
@@ -335,6 +344,8 @@ test("an engine with field-sizing gets no height from a script", async () => {
 });
 
 test("a Textarea keeps what the user types when its app takes the value on change, with no warning", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  cleanups.push(() => void vi.useRealTimers());
   const said = vi.fn();
   vi.spyOn(console, "warn").mockImplementation(said);
   window.addEventListener("error", said);
@@ -348,7 +359,7 @@ test("a Textarea keeps what the user types when its app takes the value on chang
     />
   ));
   await userEvent.type(area, "abc");
-  await new Promise((done) => setTimeout(done, 1500));
+  await vi.advanceTimersByTimeAsync(1500);
   expect(area.value, "typed").toBe("abc");
   area.blur();
   flush();

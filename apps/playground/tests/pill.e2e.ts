@@ -1,0 +1,45 @@
+import { describe } from "@e2e-dev/web";
+import { expect } from "e2e";
+import { caption, focusOn } from "#/tests/support/captions.ts";
+import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { test } from "#/tests/support/e2e-playground.ts";
+import { inSection } from "#/tests/support/in-section.ts";
+
+const component = "Pill";
+
+describe("Pills that can be removed", () => {
+  test("a remove button takes its pill away, by pointer and by keyboard, and a disabled group shows no remove button", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "pill", component);
+    const section = inSection(playwrightPage(hydrated), "pill");
+    const group = section.getByTestId("pills");
+    const shown = () =>
+      group.evaluate((root) => [...root.children].map((pill) => pill.textContent));
+    const remove = (item: string) =>
+      section.getByRole("button", { name: `Remove ${item}`, exact: true });
+
+    await caption(browser, component, "Before: one plain pill and three that can be removed.");
+    expect(await shown()).toEqual(["In the box", "Green tea", "Rice cakes", "Seaweed"]);
+
+    await remove("Rice cakes").click();
+    await caption(browser, component, "After: the button of Rice cakes is pressed. It is gone.");
+    expect(await shown()).toEqual(["In the box", "Green tea", "Seaweed"]);
+
+    await remove("Green tea").press("Enter");
+    await caption(browser, component, "By keyboard: Enter on the button of Green tea.");
+    expect(await shown()).toEqual(["In the box", "Seaweed"]);
+
+    await section.getByRole("checkbox", { name: "Lock the box", exact: true }).click();
+    await caption(browser, component, "Lock the box: every pill is dimmed, with no remove button.");
+    expect(await remove("Seaweed").count()).toBe(0);
+    expect(await shown()).toEqual(["In the box", "Seaweed"]);
+
+    await section.getByRole("checkbox", { name: "Lock the box", exact: true }).click();
+    await section.getByRole("button", { name: "Put everything back", exact: true }).click();
+    await caption(browser, component, "Unlocked, and everything is back.");
+    expect(await remove("Seaweed").count()).toBe(1);
+    expect(await shown()).toEqual(["In the box", "Green tea", "Rice cakes", "Seaweed"]);
+  });
+});

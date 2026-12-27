@@ -7,7 +7,7 @@ description: Model-checks with TLC, on hand-written TLA+ models, which callbacks
 
 ## The promise
 
-`createLongPress` tells one press at a time: `onStart` at its start, the handler once if it lasts, and `onFinish` or `onCancel` at its end, never both. The input that started a press always ends it. `createDrag` follows one pointer from its press to its end, tells `first` once and `last` once, stays on its axis, and says nothing of a press under the threshold unless taps are asked for. `createFloatingWindow` keeps a constrained window inside the viewport whatever moves it, moves it along its axis alone in a drag, and tells each move that the user or the code asked for.
+`createLongPress` tells one press at a time: `onStart` at its start, the handler once if it lasts, and `onFinish` or `onCancel` at its end, never both. The input that started a press always ends it. `createDrag` follows one pointer from its press to its end, tells `first` once and `last` once, stays on its axis, and says nothing of a press under the threshold unless taps are asked for. `createFloatingWindow` keeps a constrained window inside the viewport whatever moves it, moves it along its axis alone in a drag unless the other axis has to come inside, starts and ends each drag once, and tells each move that the user or the code asked for.
 
 `formal/press-drag` holds the three hand-written TLA+ specifications of that behaviour. TLC checks every rule of each `.cfg`. The models restate the kernels, through which the primitives decide each step. `tests/formal-press-drag-differential.test.ts` ties the two: from every state TLC reaches, the state the kernel gives for each step is the one the model takes. The browser tests of the three primitives tie the models to the primitives: they take every step from every state with events on a real page, and compare the calls and the values.
 
@@ -20,7 +20,7 @@ description: Model-checks with TLC, on hand-written TLA+ models, which callbacks
 | `packages/primitives/src/internal-floating-window-decisions.ts`: `keptInRoom`, `positionAsked`, `draggedTo` | The pure kernel that decides where the window goes. |
 | `packages/primitives/src/create-long-press.ts`: `createLongPress`, `packages/primitives/src/create-drag.ts`: `createDrag`, `packages/primitives/src/create-floating-window.ts`: `createFloatingWindow` | The primitives that step the kernels, which the browser replays drive. |
 | `formal/press-drag` | The models `LongPress.tla`, `Drag.tla` and `FloatingWindow.tla` with their `.cfg`, chart setups and views. |
-| `tests/formal-press-drag-differential.test.ts`, `tests/support/formal-press-drag-successors.ts` | The kernel replays, and the number of states pinned, 80, 505 and 564. |
+| `tests/formal-press-drag-differential.test.ts`, `tests/support/formal-press-drag-successors.ts` | The kernel replays, and the number of states pinned, 80, 505 and 2403. |
 | `packages/primitives/tests/create-long-press.browser.test.ts`, `packages/primitives/tests/create-drag.browser.test.ts`, `packages/primitives/tests/create-floating-window.browser.test.ts`, `packages/primitives/spec/gestures.ts`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replays of every step of the graphs, from each setup. |
 
 ## Run it
@@ -35,7 +35,8 @@ node scripts/run-skill-checks.ts verify-formal-press-drag
 - A press ends with `onFinish` after the handler ran and with `onCancel` before, also when `events` changed in the middle of it.
 - A drag that is active is told its end, but for a `cancel` that the page called, which is told nothing.
 - An axis that is locked stays locked until the gesture ends.
-- A constrained window is inside the viewport, its offset from each edge, after every step.
+- A constrained window is inside the viewport, its offset from each edge, after every step that places it, and stays there until the viewport changes its size.
+- A press during a drag of a window changes nothing. The drag ends once: when the pointer goes up, when `enabled` turns false, or when another element takes the window's place.
 - A pointer moves a window only in a drag.
 
 ## Assumptions
@@ -49,4 +50,4 @@ node scripts/run-skill-checks.ts verify-formal-press-drag
 - Time. The threshold of a long press, the speed of a drag and the 100 milliseconds a speed lasts are held by the entries of `packages/primitives/spec/createLongPress.ts` and `createDrag.ts`.
 - The fields of a drag's report other than `movement` and its flags, and the position `onPositionChange` gets, which the entries of the specs hold.
 - A threshold for each axis, `axisThreshold` and `tapThreshold` of other sizes, the handle selectors, and a window larger than the viewport, which the entries of the specs hold.
-- A ref that moves, an element that leaves the page in the middle of a press, and a widget that stops an event, which the contracts and tests of `verify-primitives` hold.
+- A ref that moves and an element that leaves the page in the middle of a press, but for a floating window whose element another replaces, and a widget that stops an event, which the contracts and tests of `verify-primitives` hold.

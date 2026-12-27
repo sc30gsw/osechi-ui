@@ -64,13 +64,22 @@ export function renderTwiceOnOnePage(name: string): string {
   return renderBuiltTwice(name, fixturePropsOf(name), aroundOf(name));
 }
 
+function givenToAPart(props: ConsumerProps): ReadonlySet<string> {
+  return new Set(
+    Object.values(Object(props.attributes)).flatMap((given) =>
+      Object.keys(Object(given)).map((attribute) => attribute.toLowerCase()),
+    ),
+  );
+}
+
 export function render(name: string, props: ConsumerProps = {}): string {
   const fixtureProps = fixturePropsOf(name);
   const html = renderGiven(name, { ...fixtureProps, ...props });
+  const byThePart = givenToAPart(props);
   expect(
     attributesNamed(
       html,
-      Object.keys(fixtureProps).filter((prop) => prop !== childrenProp),
+      Object.keys(fixtureProps).filter((prop) => prop !== childrenProp && !byThePart.has(prop)),
     ),
     `${name} keeps every prop its fixture gives, but children, off its elements`,
   ).toEqual([]);

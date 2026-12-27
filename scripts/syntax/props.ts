@@ -8,13 +8,14 @@ import {
 import * as ts from "#/scripts/syntax/ast.ts";
 import {
   declarationsOfSymbol,
+  isDefaultLibraryFile,
   isFileOfPackage,
   isPackageFile,
   symbolOf,
   unionMembersOf,
 } from "#/scripts/syntax/checker.ts";
 import type { Program } from "#/scripts/syntax/program.ts";
-import { findAncestor } from "#/scripts/syntax/walk.ts";
+import { fileOf, findAncestor } from "#/scripts/syntax/walk.ts";
 
 export type Option = string | number | boolean;
 
@@ -91,6 +92,15 @@ const jsxPackages = ["@solidjs"];
 const absent = TypeFlags.Undefined | TypeFlags.Null | TypeFlags.Void;
 const stringLike = TypeFlags.String | TypeFlags.TemplateLiteral | TypeFlags.StringMapping;
 
+function oncePerType<T>(read: (program: Program, type: Type) => T) {
+  const known = new WeakMap<Type, { readonly value: T }>();
+  return (program: Program, type: Type): T => {
+    const found = known.get(type) ?? { value: read(program, type) };
+    known.set(type, found);
+    return found.value;
+  };
+}
+
 function constrained(program: Program, type: Type): Type {
   if ((type.flags & TypeFlags.TypeParameter) === 0) return type;
   return program.checker.getBaseConstraintOfType(type) ?? type;
@@ -115,7 +125,7 @@ function isStringLike(type: Type): boolean {
   return type.isIntersectionType() && (type.getTypes() ?? []).some(isStringLike);
 }
 
-function memberOf(program: Program, type: Type): Member[] {
+const memberOf = oncePerType((program, type): Member[] => {
   const part = constrained(program, type);
   if (part !== type) return unionMembersOf(part).flatMap((member) => memberOf(program, member));
   if ((part.flags & absent) !== 0 || (part.flags & TypeFlags.Never) !== 0) {
@@ -128,21 +138,32 @@ function memberOf(program: Program, type: Type): Member[] {
   if (isStringLike(part)) return [{ kind: "text" }];
   if ((part.flags & TypeFlags.Number) !== 0) return [{ kind: "number" }];
   if (isCallable(program, part)) return [{ kind: "function", allCallable: true }];
+  if (isRegExp(part)) return [{ kind: "object" }];
   const callables = propertiesCallable(program, part);
   return callables.some(Boolean)
     ? [{ kind: "function", allCallable: callables.every(Boolean) }]
     : [{ kind: "object" }];
+});
+
+function isRegExp(type: Type): boolean {
+  const symbol = type.getSymbol();
+  return (
+    symbol?.name === "RegExp" &&
+    declarationsOfSymbol(symbol).every((declaration) => isDefaultLibraryFile(fileOf(declaration)))
+  );
 }
 
-function propertiesCallable(program: Program, type: Type): boolean[] {
-  return program.checker.getPropertiesOfType(type).map((property) => {
-    const propType = program.checker.getTypeOfSymbol(property);
-    return (
-      propType !== undefined &&
-      isCallable(program, program.checker.getNonNullableType(propType) ?? propType)
-    );
-  });
-}
+const propertiesCallable = oncePerType((program, type): boolean[] => {
+  const properties = program.checker.getPropertiesOfType(type);
+  if (properties.length === 0) return [];
+  return program.checker
+    .getTypeOfSymbol(properties)
+    .map((propType) => propType !== undefined && isCallableWhenPresent(program, propType));
+});
+
+const isCallableWhenPresent = oncePerType((program, type): boolean =>
+  isCallable(program, program.checker.getNonNullableType(type) ?? type),
+);
 
 function isCallable(program: Program, type: Type): boolean {
   return program.checker.getSignaturesOfType(type, SignatureKind.Call).length > 0;
@@ -307,7 +328,7 @@ function isPropsOfAnElement(properties: readonly CheckerSymbol[]): boolean {
   );
 }
 
-function entriesOf(program: Program, type: Type): Record<string, Entry> | undefined {
+const entriesOf = oncePerType((program, type): Record<string, Entry> | undefined => {
   const { checker } = program;
   const properties = checker.getPropertiesOfType(type);
   if (!isPropsOfAnElement(properties)) return undefined;
@@ -326,7 +347,7 @@ function entriesOf(program: Program, type: Type): Record<string, Entry> | undefi
       return entry === undefined ? [] : [[name, entry]];
     }),
   );
-}
+});
 
 export function literalTypeAt(program: Program, node: ts.Node): string | undefined {
   const type = program.checker.getTypeAtLocation(node);
@@ -414,8 +435,9 @@ function propOf(
   const declarations = declarationsOfSymbol(symbol).filter(
     (declaration) => !isPackageFile(declaration.getSourceFile().fileName),
   );
+  if (declarations.length === 0) return undefined;
   const declared = program.checker.getTypeOfSymbol(symbol);
-  if (declarations.length === 0 || !declared) return undefined;
+  if (!declared) return undefined;
   const members = unionMembersOf(declared).flatMap((member) => memberOf(program, member));
   if (members.every((member) => member.kind === "absent")) return undefined;
   const present = program.checker.getNonNullableType(declared) ?? declared;

@@ -47,6 +47,7 @@ const styles = stylex.create({
       '[data-size="xl"]': "3.375rem",
     },
     WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: { default: "none", "[data-static]": "auto" },
     alignItems: "center",
     appearance: "none",
     aspectRatio: { default: null, "[data-full-width]": "1" },
@@ -81,8 +82,8 @@ const styles = stylex.create({
     cursor: {
       default: "pointer",
       ":disabled": "not-allowed",
-      "[data-disabled]": "not-allowed",
       "[data-static]": "default",
+      "[data-disabled]": "not-allowed",
     },
     display: "inline-flex",
     fontFamily: tokens["--osechi-font-family"],

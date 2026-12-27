@@ -15,6 +15,7 @@ const {
   Day,
   IconButton,
   Input,
+  InputBase,
   NativeSelect,
   PickerControl,
   PinInput,
@@ -95,6 +96,7 @@ const controls: Record<string, readonly [() => JSX.Element, string]> = {
     ),
     "button",
   ],
+  InputBase: [() => <InputBase label="Name" autofocus />, "input"],
   Input: [() => <Input aria-label="Name" autofocus />, "input"],
   NativeSelect: [() => <NativeSelect label="Size" data={["s", "m"]} autofocus />, "select"],
   PickerControl: [() => <PickerControl autofocus>May</PickerControl>, "button"],
@@ -128,4 +130,23 @@ test("the ref given to a control still receives it once beside autofocus", () =>
     <TextInput label="Name" autofocus ref={(element: Element) => given.push(element)} />
   ));
   expect(given).toEqual([page.inForm("input")]);
+});
+
+test("a component given as the root may hand its ref an object that is no element", () => {
+  const given: unknown[] = [];
+  const Handle = (props: JSX.IntrinsicElements["button"]) => {
+    for (const receive of [props.ref as unknown].flat(Infinity)) {
+      if (typeof receive === "function") receive({ open: true });
+    }
+    return <button>Save</button>;
+  };
+  using page = opened(() => (
+    <UnstyledButton
+      component={Handle}
+      autofocus
+      ref={(handle: unknown) => void given.push(handle)}
+    />
+  ));
+  expect(given).toEqual([{ open: true }]);
+  expect(document.activeElement).toBe(page.opener);
 });

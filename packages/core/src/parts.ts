@@ -443,5 +443,6 @@ export function createParts(
     return controlPart !== undefined && name === control ? controlPart : partOf(name, given);
   };
   const rootPartGiven = fallenBackOn(rootPart, root);
-  return { root: control === undefined ? heldPart(rootPartGiven) : rootPartGiven, part };
+  const holdsTheProps = control === undefined && forwards === undefined;
+  return { root: holdsTheProps ? heldPart(rootPartGiven) : rootPartGiven, part };
 }

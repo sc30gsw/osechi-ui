@@ -6,11 +6,14 @@ const asked = (props: object) => {
   return isWritten(given) && given !== false;
 };
 
+const isMadeHere = (given: unknown): given is HTMLElement =>
+  given instanceof HTMLElement && !given.isConnected;
+
 export function focusOnceAdded<Part extends object>(props: object, part: Part): Part {
   if (!untrack(() => "autofocus" in props)) return part;
   let added: HTMLElement | undefined;
-  const receive = (element: HTMLElement) => {
-    if (!element.isConnected) added = element;
+  const receive = (given: unknown) => {
+    if (isMadeHere(given)) added = given;
   };
   onSettled(() => {
     if (asked(props)) added?.focus();

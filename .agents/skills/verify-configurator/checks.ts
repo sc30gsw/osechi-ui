@@ -11,8 +11,12 @@ const nodeFiles = [
 ];
 const printFiles = ["apps/configurator/tests/round-trip.test.tsx", "apps/configurator/tests/print-element.test.ts"];
 const browserFile = "apps/configurator/tests/configurator.browser.test.tsx";
+const everyConfiguratorFile = "apps/configurator/tests/every-configurator.browser.test.tsx";
 const browserFiles = [
   browserFile,
+  everyConfiguratorFile,
+  "apps/configurator/tests/axe-dark.browser.test.tsx",
+  "apps/configurator/tests/axe-light.browser.test.tsx",
   "apps/configurator/tests/pending-edits.browser.test.tsx",
   "apps/configurator/tests/preview-room.browser.test.tsx",
   "apps/configurator/tests/round-trip.browser.test.tsx",
@@ -54,7 +58,7 @@ export default skillChecks({
           with: "        <Label for={props.id} spec={{ ...props.spec, name: \"size\" }} />\n        <Box component=\"span\" fz=\"sm\" c=\"text\" ff={monospace}>",
         },
       ],
-      steps: [{ run: { tool: "vitest", files: [browserFile] }, expect: { fail: [{ file: browserFile, test: "no two of the configurator's controls share an accessible name" }] } }],
+      steps: [{ run: { tool: "vitest", files: [everyConfiguratorFile] }, expect: { fail: [{ file: everyConfiguratorFile, test: "the configurator of Button starts unchanged", saying: "names that two controls share" }] } }],
     },
     {
       name: "the slider announces its position",

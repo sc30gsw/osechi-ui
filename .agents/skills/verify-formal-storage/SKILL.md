@@ -1,13 +1,13 @@
 ---
 name: verify-formal-storage
-description: Model-checks with TLC, on a hand-written TLA+ model, what two hooks of one page and one of another tab show and store for one storage key as each starts, settles on what is stored or stores its default, sets, sets undefined, removes and hears of a change, with the storage refused or not, replays every step of the model's state graph against the kernel in packages/primitives/src/internal-storage-decisions.ts that createLocalStorage and createSessionStorage call, and each step that changes what one page sees against createLocalStorage in the browser project. Use when a change edits createLocalStorage, createSessionStorage, packages/primitives/src/internal-storage.ts, packages/primitives/src/internal-storage-decisions.ts, formal/storage, tests/formal-storage-differential.test.ts, tests/support/formal-storage-successors.ts, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
+description: Model-checks with TLC, on a hand-written TLA+ model, what two hooks of one page and one of another tab show and store for one storage key as each starts, settles on what is stored or stores its default, sets, sets undefined, removes and hears of a change, and as code with no hook writes and removes it, with the storage refused or not, replays every step of the model's state graph against the kernel in packages/primitives/src/internal-storage-decisions.ts that createLocalStorage and createSessionStorage call, and each step that changes what one page sees against createLocalStorage in the browser project. Use when a change edits createLocalStorage, createSessionStorage, writeLocalStorageValue, writeSessionStorageValue, removeLocalStorageValue, removeSessionStorageValue, packages/primitives/src/internal-storage.ts, packages/primitives/src/internal-storage-decisions.ts, formal/storage, tests/formal-storage-differential.test.ts, tests/support/formal-storage-successors.ts, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
 ---
 
 # Verify formal storage
 
 ## The promise
 
-Every hook that follows a key shows what the storage holds, once no change is still on its way to its tab. A change by one hook reaches the others of its page before the call returns, also where the browser refuses the storage. A hook stores its default where there is no entry, what is set through it, and nothing it heard, so a removal stays a removal and two tabs never answer each other.
+Every hook that follows a key shows what the storage holds, once no change is still on its way to its tab. A change by one hook reaches the others of its page before the call returns, also where the browser refuses the storage, and so does a write or a removal with no hook. A hook stores its default where there is no entry, what is set through it, and nothing it heard, so a removal stays a removal and two tabs never answer each other.
 
 `formal/storage/Storage.tla` is the hand-written TLA+ specification of that behaviour. TLC checks every rule of `Storage.cfg`. The model restates the kernel in `packages/primitives/src/internal-storage-decisions.ts`. `tests/formal-storage-differential.test.ts` ties the two: from every state TLC reaches, the step the kernel gives is the one the model takes. `packages/primitives/tests/create-local-storage.browser.test.ts` ties the model to the primitive with real hooks, the real storage and a frame that stands in for the other tab.
 
@@ -16,10 +16,10 @@ Every hook that follows a key shows what the storage holds, once no change is st
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/primitives/src/internal-storage-decisions.ts`: `storageStep` | The pure kernel that decides what a hook holds, whether it owes the storage its value, and what it stores. |
-| `packages/primitives/src/internal-storage.ts`: `createStorage` | What stores, tells the page's other hooks and hears of a change, which the browser replay drives through `createLocalStorage`. |
+| `packages/primitives/src/internal-storage.ts`: `createStorage`, `writeStorage`, `removeStorage` | What stores, tells the page's other hooks and hears of a change, which the browser replay drives through `createLocalStorage`. |
 | `packages/primitives/src/create-local-storage.ts`, `packages/primitives/src/create-session-storage.ts` | The two primitives over `createStorage`. |
 | `formal/storage` | The model `Storage.tla` with its `.cfg`, its chart setup and its view. |
-| `tests/formal-storage-differential.test.ts`, `tests/support/formal-storage-successors.ts` | The kernel replay, and the number of states pinned, 2514. |
+| `tests/formal-storage-differential.test.ts`, `tests/support/formal-storage-successors.ts` | The kernel replay, and the number of states pinned, 3620. |
 | `packages/primitives/tests/create-local-storage.browser.test.ts`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay, from each setup of the model. |
 
 ## Run it

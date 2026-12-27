@@ -68,6 +68,16 @@ Remove(hook) ==
   /\ Store("none", PageOf(hook))
   /\ Tell(hook, Default(hook))
 
+TellFromNoHook(value) ==
+  /\ UNCHANGED setup
+  /\ Store(value, "here")
+  /\ held' = [hook \in Hooks |->
+       IF PageOf(hook) = "here" /\ phase[hook] # "off" /\ Follows(hook)
+       THEN OrDefault(value, hook)
+       ELSE held[hook]]
+  /\ phase' = [hook \in Hooks |->
+       IF PageOf(hook) = "here" /\ phase[hook] # "off" /\ Follows(hook) THEN "kept" ELSE phase[hook]]
+
 Arrive(page) ==
   /\ page \in waiting
   /\ waiting' = waiting \ {page}
@@ -98,6 +108,9 @@ remove_first == Remove("first") /\ TRUE
 remove_second == Remove("second") /\ TRUE
 remove_elsewhere == Remove("elsewhere") /\ TRUE
 
+write_here == TellFromNoHook("x") /\ TRUE
+drop_here == TellFromNoHook("none") /\ TRUE
+
 arrive_here == Arrive("here") /\ TRUE
 arrive_there == Arrive("there") /\ TRUE
 
@@ -108,7 +121,7 @@ unset == unset_first \/ unset_second
 remove == remove_first \/ remove_second \/ remove_elsewhere
 arrive == arrive_here \/ arrive_there
 
-Next == start \/ settle \/ set \/ unset \/ remove \/ arrive
+Next == start \/ settle \/ set \/ unset \/ remove \/ write_here \/ drop_here \/ arrive
 
 Spec == Init /\ [][Next]_vars
 
@@ -139,6 +152,12 @@ aChangeReachesEveryHookOfThePage ==
   [][\A hook \in Hooks :
        set_first \/ set_second =>
          (hook # "elsewhere" /\ Runs(hook) /\ (Follows(hook) \/ set_second) => held'[hook] = "x")]_vars
+
+aWriteWithNoHookReachesEveryHookOfThePage ==
+  [][\A hook \in {"first", "second"} :
+       Runs(hook) /\ Follows(hook) =>
+         /\ write_here => held'[hook] = "x"
+         /\ drop_here => held'[hook] = Default(hook)]_vars
 
 hearingStoresNothing ==
   [][arrive => stored' = stored]_vars

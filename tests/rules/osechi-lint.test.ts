@@ -72,11 +72,12 @@ test("a timer with a delay is found, through a variable, a window, a helper or a
   expect(await linesFoundIn(timedWait, fixture(`${timedWait}.clean.txt`))).toEqual([]);
 });
 
-test("a timer with a delay is refused in core's browser tests and their helpers, and not in its server tests or another package", async () => {
+test("a timer with a delay is refused in core's specs, browser tests and their helpers, and not in its server tests or another package", async () => {
   const timed = fixture(`${timedWait}.broken.txt`);
   const files = [
     "packages/any/tests/timed.browser.test.ts",
     "packages/core/tests/streaming.test.tsx",
+    "packages/core/spec/timed-helper.ts",
     "packages/core/tests/timed-helper.ts",
     "packages/core/tests/timed.browser.test.ts",
   ];

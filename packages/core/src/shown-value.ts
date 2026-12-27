@@ -14,7 +14,15 @@ type ShownValue<T> = [
   controlled: Accessor<boolean>,
 ];
 
-const presses: ReadonlySet<string> = new Set(["click", "keydown", "mousedown", "touchstart"]);
+const presses: ReadonlySet<string> = new Set([
+  "click",
+  "input",
+  "keydown",
+  "mousedown",
+  "pointermove",
+  "touchstart",
+  "wheel",
+]);
 
 export const isUserPress = () => window.event?.isTrusted === true && presses.has(window.event.type);
 

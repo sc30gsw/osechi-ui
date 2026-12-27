@@ -28,6 +28,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Group`, with `GroupProps`
 - `IconButton`, with `IconButtonProps`, carries `IconButton.Group`, `IconButton.GroupSection`
 - `Image`, with `ImageProps`
+- `ImageCropper`, with `ImageCropperProps`, carries `ImageCropper.Viewport`, `ImageCropper.Image`, `ImageCropper.Controls`
 - `Input`, with `InputProps`, carries `Input.Wrapper`, `Input.ClearButton`, `Input.Label`, `Input.Description`, `Input.Error`, `Input.Success`, `Input.Placeholder`
 - `InputBase`, with `InputBaseProps`
 - `Link`, with `LinkProps`

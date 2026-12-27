@@ -94,6 +94,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Fieldset](./fieldset.md)
 - [Form](./form.md)
 - [IconButton](./icon-button.md)
+- [ImageCropper](./image-cropper.md)
 - [Image](./image.md)
 - [Input](./input.md)
 - [Details of the layers](./layer-details.md)

@@ -18,6 +18,8 @@ const { createAgent } = await import("#/dist/headless.js");
 const {
   Accordion,
   Checkbox,
+  createImageCropper,
+  ImageCropper,
   Input,
   InputBase,
   NativeSelect,
@@ -152,6 +154,12 @@ const item = () => (
   </Accordion.Item>
 );
 
+const cropperOf = (view: Case["view"]): Case => ({
+  view,
+  act: (target) => press(target.querySelector("button") as HTMLElement),
+  state: (target) => getComputedStyle(target.querySelector("img") as HTMLElement).transform,
+});
+
 const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
   Accordion: {
     "one item": accordionOf(
@@ -206,6 +214,26 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       act: press,
       state: attribute("aria-checked"),
     },
+  },
+  createImageCropper: {
+    "of a cropper": cropperOf(
+      holding(0, ({ given, changed }) => {
+        const controller = createImageCropper({ rotation: given, onRotationChange: changed });
+        return <ImageCropper controller={controller} data-testid="target" withControls />;
+      }),
+    ),
+  },
+  ImageCropper: {
+    "the rotation": cropperOf(
+      holding(0, ({ given, changed }) => (
+        <ImageCropper
+          data-testid="target"
+          onRotationChange={changed}
+          rotation={given()}
+          withControls
+        />
+      )),
+    ),
   },
   Input: {
     alone: typed(({ given, changed }) => (

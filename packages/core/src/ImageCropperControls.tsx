@@ -1,0 +1,136 @@
+import * as stylex from "@stylexjs/stylex";
+import type { JSX } from "@solidjs/web";
+import { GivenOr } from "#/src/given-or.tsx";
+import { useImageCropper } from "#/src/image-cropper-context.ts";
+import {
+  FlipHorizontalIcon,
+  FlipVerticalIcon,
+  ResetIcon,
+  RotateIcon,
+} from "#/src/image-cropper-icons.tsx";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
+import { IconButton } from "#/src/IconButton.tsx";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
+import { stableClass } from "#/src/stable-class.ts";
+import { statuses } from "#/src/statuses.stylex.ts";
+import { targetSize } from "#/src/target-size.stylex.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
+
+const styles = stylex.create({
+  root: {
+    alignItems: "center",
+    display: "flex",
+    gap: tokens["--osechi-spacing-sm"],
+  },
+  zoomSlider: {
+    accentColor: focusRing.color,
+    borderRadius: tokens["--osechi-radius-sm"],
+    cursor: { default: null, ":disabled": "not-allowed" },
+    flexGrow: 1,
+    height: targetSize.minimum,
+    margin: 0,
+    minWidth: 0,
+    opacity: { default: null, ":disabled": statuses.disabledOpacity },
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
+    outlineStyle: { default: "none", ":focus-visible": "solid" },
+    outlineWidth: focusRing.width,
+  },
+});
+
+export type ImageCropperControlsProps = ElementProps<
+  "div",
+  typeof styles,
+  {
+    /** In place of the buttons that rotate, flip and reset, and of the zoom slider. */
+    children?: JSX.Element;
+  }
+>;
+
+const defaults = defaultsOf<ImageCropperControlsProps>("ImageCropperControls")({});
+
+const quarterTurnBack = -90;
+
+type ActionProps = {
+  readonly name: string;
+  readonly disabled: boolean;
+  readonly onPress: () => void;
+  readonly children: JSX.Element;
+};
+
+function Action(props: ActionProps) {
+  return (
+    <IconButton
+      variant="default"
+      size="lg"
+      disabled={props.disabled}
+      onClick={() => props.onPress()}
+      aria-label={props.name}
+    >
+      {props.children}
+    </IconButton>
+  );
+}
+
+export function ImageCropperControls(rawProps: ImageCropperControlsProps) {
+  const props = withDefaults(defaults, rawProps);
+  const context = useImageCropper("ImageCropper.Controls");
+  const { controller, disabled } = context;
+  const { root, part } = createParts("ImageCropperControls", styles, props, {
+    keep: ["children"],
+    carried: context.carried({ root: "controls", zoomSlider: "zoomSlider" }),
+  });
+  const zoomSlider = part("zoomSlider");
+  const zoomTo = (slider: HTMLInputElement) => {
+    controller.setZoom(slider.valueAsNumber);
+    queueMicrotask(() => (slider.value = String(controller.getZoom())));
+  };
+  return (
+    <div {...root}>
+      <GivenOr given={props.children}>
+        <Action
+          name="Rotate"
+          disabled={disabled()}
+          onPress={() => controller.rotateBy(quarterTurnBack)}
+        >
+          <RotateIcon />
+        </Action>
+        <Action name="Flip horizontal" disabled={disabled()} onPress={controller.flipHorizontal}>
+          <FlipHorizontalIcon />
+        </Action>
+        <Action name="Flip vertical" disabled={disabled()} onPress={controller.flipVertical}>
+          <FlipVerticalIcon />
+        </Action>
+        <input
+          {...zoomSlider}
+          type="range"
+          aria-label="Zoom"
+          aria-valuetext={`${controller.zoom().toFixed(1)}×`}
+          min={controller.minZoom()}
+          max={controller.maxZoom()}
+          step={controller.zoomStep()}
+          value={controller.zoom()}
+          disabled={disabled()}
+          onInput={(event) => zoomTo(event.currentTarget)}
+        />
+        <Action name="Reset" disabled={disabled()} onPress={controller.reset}>
+          <ResetIcon />
+        </Action>
+      </GivenOr>
+    </div>
+  );
+}
+
+ImageCropperControls.classes = {
+  root: stableClass("ImageCropperControls", "root"),
+  zoomSlider: stableClass("ImageCropperControls", "zoomSlider"),
+};
+ImageCropperControls.extend = extend<ImageCropperControlsProps>;
+ImageCropperControls.withProps = withProps(ImageCropperControls);

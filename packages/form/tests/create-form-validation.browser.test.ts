@@ -143,6 +143,24 @@ describe("validate", () => {
     });
   });
 
+  test("clears an error that no longer holds once another field's value settled it", () => {
+    const form = mountForm({
+      initialValues: { password: "", again: "secret" },
+      validate: {
+        again: (value: string, values: { password: string }) =>
+          value === values.password ? null : "not the same",
+      },
+    });
+
+    form.validate();
+    flush();
+    expect(form.errors).toStrictEqual({ again: "not the same" });
+    form.setFieldValue("password", "secret");
+    expect(form.validate()).toStrictEqual({ hasErrors: false, errors: {} });
+    flush();
+    expect(form.errors).toStrictEqual({});
+  });
+
   test("a rule that throws gives its message, or what resolveValidationError makes of it", () => {
     const thrower = () => {
       throw new Error("broken");

@@ -1,7 +1,5 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
-import { omit } from "solid-js";
-import { cssValue } from "#/src/style-props.ts";
-import { mergedStyle } from "#/src/styles-api.ts";
+import { InlineIcon } from "#/src/inline-icon.tsx";
 
 /** @public */
 export type CheckIconProps = ComponentProps<"svg"> & {
@@ -14,19 +12,8 @@ export type CheckIconProps = ComponentProps<"svg"> & {
  * @public
  */
 export function CheckIcon(props: CheckIconProps): JSX.Element {
-  const box = () => {
-    if (props.size === undefined || props.size === null) return undefined;
-    const length = cssValue({ kind: "length" }, props.size);
-    return { width: length, height: length };
-  };
   return (
-    <svg
-      viewBox="0 0 12 10"
-      fill="none"
-      aria-hidden="true"
-      {...omit(props, "size", "style")}
-      style={mergedStyle([box(), props.style || undefined])}
-    >
+    <InlineIcon viewBox="0 0 12 10" {...props}>
       <path
         d="M1.5 5.25 4.5 8.25 10.5 1.75"
         stroke="currentColor"
@@ -34,6 +21,6 @@ export function CheckIcon(props: CheckIconProps): JSX.Element {
         stroke-linecap="round"
         stroke-linejoin="round"
       />
-    </svg>
+    </InlineIcon>
   );
 }

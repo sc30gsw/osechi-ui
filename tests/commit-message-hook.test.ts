@@ -21,7 +21,7 @@ import {
   unmeasuredTimeoutProblems,
 } from "#/scripts/commit-message.ts";
 import type { GitRun } from "#/scripts/git.ts";
-import { claudeCode, sessionTrailer } from "#/scripts/pull-request-text.ts";
+import { claudeCode, sessionTrailer } from "#/scripts/session-trailer.ts";
 import { gitInScratchRepository, runInScratchRepository } from "#/tests/support/git.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 

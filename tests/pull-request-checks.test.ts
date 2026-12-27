@@ -14,22 +14,17 @@ import { fixesWithoutATest, verificationFiles } from "#/scripts/fixes-carry-test
 import type { Commit } from "#/scripts/git.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import {
-  claudeCode,
   breakLine,
-  chartLineCap,
-  chartLinesCap,
-  lineLimit,
   type PullRequestChanges,
-  problemsOf,
+  evidenceProblems,
   reviewLines,
-  sectionOrder,
   caseLine,
   imagesEnd,
   imagesStart,
-  linesPerImage,
   noImagesLine,
   videoLine,
 } from "#/scripts/pull-request-text.ts";
+import { claudeCode } from "#/scripts/session-trailer.ts";
 import {
   featureMapIndex,
   pathsReachingTheMap,
@@ -43,8 +38,6 @@ import {
   minimal,
   reviewed,
   session,
-  title,
-  withoutSession,
 } from "#/tests/pull-request-text-cases.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot, trackedFiles, workflowFiles } from "#/tests/support/workspace.ts";
@@ -141,7 +134,6 @@ function changesOf(
   return {
     files: [...new Set([...files, ...touched])],
     commits: [...commits, ...extra],
-    coverage: [],
     appSkills: [],
   };
 }
@@ -229,138 +221,13 @@ describe("the text of a pull request", () => {
       "## Verification\n\n```md\n## Notes\n## Why\n```\n\n~~~\n## Scope\n~~~\n",
     );
 
-    expect(problemsOf({ title, body }, unchanged)).toEqual([]);
-  });
-
-  test("passes with a Conventional title, its sections in order with any section but Scope and Verification dropped", () => {
-    expect(problemsOf({ title, body: bodyWith(sectionOrder) }, unchanged)).toEqual([]);
-    expect(problemsOf({ title: "fix(core)!: x", body: bodyWith(minimal) }, unchanged)).toEqual([]);
-    expect(
-      problemsOf({ title, body: bodyWith(sectionOrder).replaceAll("\n", "\r\n") }, unchanged),
-    ).toEqual([]);
-  });
-
-  test("passes with every heading of pstack's opening-a-pr playbook and Specification in their order, Specification after What changed, Blast Radius between Tradeoffs and Verification, and with Blast Radius dropped", () => {
-    const playbook = [
-      "Why",
-      "What changed",
-      "Specification",
-      "Scope",
-      "Tradeoffs",
-      "Blast Radius",
-      "Verification",
-    ];
-    const withoutBlastRadius = playbook.filter((section) => section !== "Blast Radius");
-
-    expect(problemsOf({ title, body: bodyWith(playbook) }, unchanged)).toEqual([]);
-    expect(problemsOf({ title, body: bodyWith(withoutBlastRadius) }, unchanged)).toEqual([]);
-  });
-
-  test("reads a heading with trailing spaces as the section it names", () => {
-    const body = bodyWith(minimal).replace("## Verification\n", "## Verification  \n");
-
-    expect(problemsOf({ title, body }, unchanged)).toEqual([]);
-  });
-
-  test.each([
-    [
-      "a title with no type",
-      "Check the text of every pull request",
-      "is not a Conventional Commit",
-    ],
-    [
-      "a title with an unknown type",
-      "feature: check pull requests",
-      "is not a Conventional Commit",
-    ],
-    [
-      "a title with no space after the colon",
-      "ci:check pull requests",
-      "is not a Conventional Commit",
-    ],
-  ])("fails %s", (_, badTitle, said) => {
-    expect(
-      problemsOf({ title: badTitle, body: bodyWith(sectionOrder) }, unchanged).join("\n"),
-    ).toContain(said);
-  });
-
-  test.each([
-    ["no Scope", bodyWith(["Why", "What changed", "Verification"]), 'has no "## Scope"'],
-    ["no Verification", bodyWith(["Why", "Scope"]), 'has no "## Verification"'],
-    ["Scope before Why", bodyWith(["Scope", "Why", "Verification"]), "in the order Scope, Why"],
-    [
-      "Verification before Tradeoffs",
-      bodyWith(["Scope", "Verification", "Tradeoffs"]),
-      "Put them in the order",
-    ],
-    [
-      "Blast Radius before Tradeoffs",
-      bodyWith(["Scope", "Blast Radius", "Tradeoffs", "Verification"]),
-      "Put them in the order",
-    ],
-    [
-      "Blast Radius after Verification",
-      bodyWith(["Scope", "Verification", "Blast Radius"]),
-      "Put them in the order",
-    ],
-    ["a section of its own", bodyWith([...minimal, "Notes"]), 'the section "## Notes"'],
-    ["a section twice", bodyWith(["Scope", ...minimal]), 'has "## Scope" more than once'],
-  ])("fails a body with %s", (_, body, said) => {
-    expect(problemsOf({ title, body }, unchanged).join("\n")).toContain(said);
-  });
-
-  test(`fails a body of ${lineLimit} lines or more, leaving out the lines of each closed mermaid chart up to ${chartLineCap}`, () => {
-    const filler = (lines: number) => "Text.\n".repeat(lines);
-    const spare = lineLimit - bodyWith(minimal).trimEnd().split("\n").length;
-    const withScope = (text: string) =>
-      bodyWith(minimal).replace("## Scope\n\nText.\n", `## Scope\n\n${text}`);
-    const chartOf = (arrows: number, fence = "```") =>
-      [
-        `${fence}mermaid`,
-        "stateDiagram-v2",
-        ...Array.from({ length: arrows }, () => "  Open --> Closed: you press close"),
-        fence,
-      ].join("\n");
-    const atLimit = withScope(filler(spare + 1));
-    const underLimit = withScope(filler(spare));
-    const counted = (body: string) =>
-      problemsOf({ title, body }, unchanged).filter((problem) => problem.includes("lines"));
-
-    expect(atLimit.trimEnd().split("\n").length).toBe(lineLimit);
-    expect(counted(atLimit).join("\n")).toContain(`under ${lineLimit} lines`);
-    expect(counted(underLimit)).toEqual([]);
-    expect(counted(inVerification(underLimit, chartOf(30)))).toEqual([]);
-    expect(counted(inVerification(underLimit, chartOf(30, "~~~")))).toEqual([]);
-    expect(counted(inVerification(underLimit, chartOf(chartLineCap)))).toHaveLength(1);
-    expect(counted(inVerification(underLimit, "```\na\n```"))).toHaveLength(1);
-    expect(counted(inVerification(underLimit, "```mermaid\nnot a diagram\n```"))).toHaveLength(1);
-    expect(
-      counted(inVerification(underLimit, "~~~\n```mermaid\nstateDiagram-v2\n```\n~~~")),
-    ).toHaveLength(1);
-    expect(counted(`${underLimit}\n${"```mermaid\nstateDiagram-v2\n".repeat(1)}`)).toHaveLength(1);
-    const fiveCharts = Array.from({ length: 5 }, () => chartOf(50)).join("\n");
-    expect(counted(inVerification(underLimit, fiveCharts))).toHaveLength(1);
-    const twoCharts = Array.from({ length: 2 }, () => chartOf(50)).join("\n");
-    expect(counted(inVerification(underLimit, twoCharts))).toEqual([]);
-    expect(chartLinesCap).toBeGreaterThanOrEqual(2 * 53);
-    const withFrontmatter = chartOf(30).replace("mermaid\n", "mermaid\n---\ntitle: Tabs\n---\n");
-    const withInit = chartOf(30).replace(
-      "mermaid\n",
-      "mermaid\n%%{init: {'theme': 'neutral'}}%%\n",
-    );
-    expect(counted(inVerification(underLimit, withFrontmatter))).toEqual([]);
-    expect(counted(inVerification(underLimit, withInit))).toEqual([]);
-    const withLongInit = chartOf(30).replace(
-      "mermaid\n",
-      "mermaid\n%%{\n  init: { 'theme': 'neutral' }\n}%%\n",
-    );
-    expect(counted(inVerification(underLimit, withLongInit))).toEqual([]);
+    expect(evidenceProblems(body, unchanged)).toEqual([]);
   });
 
   test("reads the review lines after a comment marker written inside a code span", () => {
     const body = inVerification(bodyWith(minimal), "A comment opens with `<!--`.");
 
-    expect(problemsOf({ title, body }, unchanged)).toEqual([]);
+    expect(evidenceProblems(body, unchanged)).toEqual([]);
   });
 
   test.each([
@@ -377,53 +244,17 @@ describe("the text of a pull request", () => {
       const elsewhere = `## Why\n\n${line}${reviewed}.\n\n${without}`;
 
       for (const body of [without, elsewhere]) {
-        expect(problemsOf({ title, body }, unchanged).join("\n")).toContain(
+        expect(evidenceProblems(body, unchanged).join("\n")).toContain(
           `## Verification has no line that starts "${line}"`,
         );
       }
-      expect(problemsOf({ title, body: pending }, unchanged).join("\n")).toContain(
-        `gives "PENDING`,
-      );
-    },
-  );
-
-  test(
-    "fails each commit the agent made whose session trailers give no session URL, a merge commit among them, and names it",
-    { tags: ["rule:commit-pull-request-adds"] },
-    () => {
-      const body = bodyWith(minimal);
-      const subject = "Merge branch 'main' into topic";
-      const mergeWith = (sessions: readonly string[], committerEmail = claudeCode.committerEmail) =>
-        changesOf(
-          [],
-          [],
-          [
-            {
-              ...pullRequestCommit(shaOf("d1"), [shaOf("b"), shaOf("c")], []),
-              subject,
-              committerEmail,
-              sessions,
-            },
-          ],
-        );
-
-      expect(problemsOf({ title, body }, mergeWith([session]))).toEqual([]);
-      for (const sessions of [[], ["https://example.com/code/session_01AbCdEf"]]) {
-        expect(problemsOf({ title, body }, mergeWith(sessions))).toEqual([
-          withoutSession(shaOf("d1"), subject),
-        ]);
-      }
-      for (const committerEmail of ["noreply@github.com", "owner@example.com"]) {
-        expect(problemsOf({ title, body }, mergeWith([], committerEmail))).toEqual([]);
-      }
+      expect(evidenceProblems(pending, unchanged).join("\n")).toContain(`gives "PENDING`);
     },
   );
 
   test("reads a reviewed commit written in backticks or upper case", () => {
     for (const written of [`\`${reviewed}\``, reviewed.toUpperCase()]) {
-      expect(problemsOf({ title, body: bodyWith(minimal, undefined, written) }, unchanged)).toEqual(
-        [],
-      );
+      expect(evidenceProblems(bodyWith(minimal, undefined, written), unchanged)).toEqual([]);
     }
   });
 
@@ -437,9 +268,9 @@ describe("the text of a pull request", () => {
     );
 
     expect(
-      problemsOf({ title, body: bodyWith(minimal, undefined, "fedcba9") }, unchanged).join("\n"),
+      evidenceProblems(bodyWith(minimal, undefined, "fedcba9"), unchanged).join("\n"),
     ).toContain("names fedcba9, which is not a commit of this pull request");
-    expect(problemsOf({ title, body: bodyWith(minimal) }, twins).join("\n")).toContain(
+    expect(evidenceProblems(bodyWith(minimal), twins).join("\n")).toContain(
       "names 0123abc, which is the start of 3 commits of this pull request",
     );
   });
@@ -451,7 +282,7 @@ describe("the text of a pull request", () => {
       const body = bodyWith(minimal);
       const skill = ".agents/skills/verify-tabs/SKILL.md";
       const notInTheDiff = changesOf(["src/a.ts"], [["src/a.ts"]]);
-      const after = (changes: PullRequestChanges) => problemsOf({ title, body }, changes);
+      const after = (changes: PullRequestChanges) => evidenceProblems(body, changes);
 
       expect(after(changesOf(["src/a.ts"], [[skill]]))).toHaveLength(2);
       expect(after(changesOf(["src/a.ts"], [{ merge: [] }]))).toEqual([]);
@@ -472,24 +303,12 @@ describe("the text of a pull request", () => {
   test.for([`${reviewed}zz`, `${reviewed}_1`])(
     "fails a review line whose hash runs on into a word: %s",
     (written) => {
-      expect(problemsOf({ title, body: bodyWith(minimal, undefined, written) }, unchanged)).toEqual(
-        [
-          `The comment-sicko line gives "${written}." where it needs the hash of the commit it reviewed, 7 to 40 hexadecimal digits.`,
-          `The Thermos line gives "${written}," where it needs the hash of the commit it reviewed, 7 to 40 hexadecimal digits.`,
-        ],
-      );
+      expect(evidenceProblems(bodyWith(minimal, undefined, written), unchanged)).toEqual([
+        `The comment-sicko line gives "${written}." where it needs the hash of the commit it reviewed, 7 to 40 hexadecimal digits.`,
+        `The Thermos line gives "${written}," where it needs the hash of the commit it reviewed, 7 to 40 hexadecimal digits.`,
+      ]);
     },
   );
-
-  test("still runs every check of the text alone when git cannot read the changes", () => {
-    const problems = problemsOf(
-      { title: "no type", body: bodyWith(minimal, undefined, "PENDING") },
-      undefined,
-    ).join("\n");
-
-    expect(problems).toContain("is not a Conventional Commit");
-    expect(problems).toContain('gives "PENDING.');
-  });
 
   test.each([
     ["inside an HTML comment", (line: string) => `<!--\n${line}\n-->`],
@@ -500,7 +319,7 @@ describe("the text of a pull request", () => {
       .replace(line, "")
       .concat(`\n${hide(line)}\n`);
 
-    expect(problemsOf({ title, body }, unchanged).join("\n")).toContain(
+    expect(evidenceProblems(body, unchanged).join("\n")).toContain(
       `## Verification has no line that starts "${reviewLines["comment-sicko"]}"`,
     );
   });
@@ -516,22 +335,11 @@ describe("the text of a pull request", () => {
 
       for (const ending of ["", ...Object.values(closingLines)]) {
         for (const changes of [claudeOnly, cursorOnly, both, person]) {
-          expect(problemsOf({ title, body: bodyWith(minimal, ending) }, changes)).toEqual([]);
+          expect(evidenceProblems(bodyWith(minimal, ending), changes)).toEqual([]);
         }
       }
     },
   );
-
-  test("keeps the section rules for a body with a tool's closing lines", () => {
-    const body = bodyWith(["Scope", "Verification"], closingLines.cursor).replace(
-      "## Scope",
-      "## Notes",
-    );
-
-    expect(problemsOf({ title, body }, changesBy(cursorEmail)).join("\n")).toContain(
-      'the section "## Notes"',
-    );
-  });
 
   test.each([
     [".agents/skills/verify-formal-tabs/SKILL.md", false],
@@ -547,21 +355,17 @@ describe("the text of a pull request", () => {
       const namedElsewhere = charted.replace("## Scope\n\nText.", `## Scope\n\n\`${file}\``);
       const chartElsewhere = bodyWith(minimal).replace("## Scope\n\nText.", `## Scope\n\n${chart}`);
 
-      expect(problemsOf({ title, body: bodyWith(minimal) }, changes).join("\n")).toContain(
+      expect(evidenceProblems(bodyWith(minimal), changes).join("\n")).toContain(
         "## Verification has no mermaid chart",
       );
-      expect(problemsOf({ title, body: chartElsewhere }, changes).join("\n")).toContain(
+      expect(evidenceProblems(chartElsewhere, changes).join("\n")).toContain(
         "## Verification has no mermaid chart",
       );
       const unnamed = `The pull request changes the model ${file}, but ## Verification does not name it in backticks beside its chart.`;
-      expect(problemsOf({ title, body: charted }, changes)).toEqual(isModel ? [unnamed] : []);
-      expect(problemsOf({ title, body: namedElsewhere }, changes)).toEqual(
-        isModel ? [unnamed] : [],
-      );
-      expect(problemsOf({ title, body: named }, changes)).toEqual([]);
-      expect(problemsOf({ title, body: bodyWith(minimal) }, changesOf(["models/tabs.ts"]))).toEqual(
-        [],
-      );
+      expect(evidenceProblems(charted, changes)).toEqual(isModel ? [unnamed] : []);
+      expect(evidenceProblems(namedElsewhere, changes)).toEqual(isModel ? [unnamed] : []);
+      expect(evidenceProblems(named, changes)).toEqual([]);
+      expect(evidenceProblems(bodyWith(minimal), changesOf(["models/tabs.ts"]))).toEqual([]);
     },
   );
 
@@ -591,8 +395,8 @@ describe("the text of a pull request", () => {
       const charted = inVerification(short, redChart(name));
       const stating = `${breakLine}${rules.map((rule) => `\`${rule}\``).join(" and ")}, left for the owner.`;
 
-      expect(problemsOf({ title, body: charted }, changes)).toEqual(rules.map(unstated));
-      expect(problemsOf({ title, body: inVerification(charted, stating) }, changes)).toEqual([]);
+      expect(evidenceProblems(charted, changes)).toEqual(rules.map(unstated));
+      expect(evidenceProblems(inVerification(charted, stating), changes)).toEqual([]);
     },
   );
 
@@ -610,8 +414,8 @@ describe("the text of a pull request", () => {
       );
       const stating = `${breakLine}${invariants.map((rule) => `\`${rule}\``).join(" and ")}, left for the owner.`;
 
-      expect(problemsOf({ title, body: charted }, changes)).toEqual(invariants.map(unstated));
-      expect(problemsOf({ title, body: inVerification(charted, stating) }, changes)).toEqual([]);
+      expect(evidenceProblems(charted, changes)).toEqual(invariants.map(unstated));
+      expect(evidenceProblems(inVerification(charted, stating), changes)).toEqual([]);
     },
   );
 
@@ -635,10 +439,8 @@ describe("the text of a pull request", () => {
     const charted = inVerification(bodyWith(minimal), somePaths);
     const stating = `${breakLine}\`focusRestsOnAnEnabledTab\`, left for the owner.`;
 
-    expect(problemsOf({ title, body: charted }, changes)).toEqual([
-      unstated("focusRestsOnAnEnabledTab"),
-    ]);
-    expect(problemsOf({ title, body: inVerification(charted, stating) }, changes)).toEqual([]);
+    expect(evidenceProblems(charted, changes)).toEqual([unstated("focusRestsOnAnEnabledTab")]);
+    expect(evidenceProblems(inVerification(charted, stating), changes)).toEqual([]);
   });
 
   test("the Statechart step of open-pull-request counts only the refusal that names the rule its red chart breaks", () => {
@@ -651,9 +453,9 @@ describe("the text of a pull request", () => {
   });
 
   test("passes a chart that marks no break", () => {
-    expect(
-      problemsOf({ title, body: inVerification(bodyWith(minimal), chart) }, changesOf([skill])),
-    ).toEqual([]);
+    expect(evidenceProblems(inVerification(bodyWith(minimal), chart), changesOf([skill]))).toEqual(
+      [],
+    );
   });
 
   test("reports each rule a Breaks line joins with or, and stops reporting a rule once it is stated", () => {
@@ -662,10 +464,10 @@ describe("the text of a pull request", () => {
     const stating = (rule: string) =>
       inVerification(charted, `${breakLine}\`${rule}\`, the list has no tab stop.`);
 
-    expect(problemsOf({ title, body: stating("selectionRestsOnAnEnabledTab") }, changes)).toEqual(
+    expect(evidenceProblems(stating("selectionRestsOnAnEnabledTab"), changes)).toEqual(
       ["focusRestsOnAnEnabledTab", "theTabStopIsAnEnabledTab"].map(unstated),
     );
-    expect(problemsOf({ title, body: stating("theTabStopIsAnEnabledTab") }, changes)).toEqual(
+    expect(evidenceProblems(stating("theTabStopIsAnEnabledTab"), changes)).toEqual(
       ["focusRestsOnAnEnabledTab", "selectionRestsOnAnEnabledTab"].map(unstated),
     );
   });
@@ -678,136 +480,27 @@ describe("the text of a pull request", () => {
     );
     const stating = `${breakLine}\`theAppHearsEveryRequest\`, left for the owner.`;
 
-    expect(problemsOf({ title, body: elsewhere }, changes)).toEqual([
-      unstated("theAppHearsEveryRequest"),
-    ]);
+    expect(evidenceProblems(elsewhere, changes)).toEqual([unstated("theAppHearsEveryRequest")]);
     expect(
-      problemsOf(
-        { title, body: elsewhere.replace("## Scope\n\n", `## Scope\n\n${stating}\n`) },
-        changes,
-      ),
+      evidenceProblems(elsewhere.replace("## Scope\n\n", `## Scope\n\n${stating}\n`), changes),
     ).toEqual([unstated("theAppHearsEveryRequest")]);
-    expect(problemsOf({ title, body: inVerification(elsewhere, stating) }, changes)).toEqual([]);
+    expect(evidenceProblems(inVerification(elsewhere, stating), changes)).toEqual([]);
   });
 
   test("fails a chart that marks a break whose rule its legend does not name", () => {
     const changes = changesOf([skill]);
     const unnamed = "```mermaid\nstateDiagram-v2\n  s0: open\n  [*] --> s0\n  class s0 breaks\n```";
 
-    expect(
-      problemsOf({ title, body: inVerification(bodyWith(minimal), unnamed) }, changes),
-    ).toEqual([
+    expect(evidenceProblems(inVerification(bodyWith(minimal), unnamed), changes)).toEqual([
       `A chart in the body marks where a rule breaks, but ## Verification has no line that starts "${breakLine}". Fix the rule, or write that line with the rule, the reader's sentence for it, the path as the report numbers it, and why it remains.`,
     ]);
     expect(
-      problemsOf(
-        { title, body: inVerification(bodyWith(minimal), `${unnamed}\n${breakLine}it stays.`) },
+      evidenceProblems(
+        inVerification(bodyWith(minimal), `${unnamed}\n${breakLine}it stays.`),
         changes,
       ),
     ).toEqual([]);
   });
-});
-
-describe("the Specification section of a pull request", () => {
-  const asks =
-    "Say in it, in Japanese and in the words of someone who uses the library, what they can now do: one bullet per feature, each with an example call or a sentence about what the screen shows.";
-  const sections = ["Why", "What changed", "Specification", "Scope", "Verification"];
-  const specified = bodyWith(sections).replace(
-    "## Specification\n\nText.\n",
-    '## Specification\n\n- `createField({ initialValue: "" })` で 1 つの入力欄を作れます。\n',
-  );
-
-  test(
-    "is asked of every body, after What changed, with a line of prose outside code spans. It does not see whether the prose is Japanese, speaks as a user, has one bullet per feature or gives an example, and it counts a heading of level 3 or deeper inside the section as prose. It starts a section only at an ATX heading or a top-level setext heading underlined with =, so a body can hide a section behind any other setext heading, or one after an HTML block or a comment that spans lines",
-    { tags: ["rule:pull-request-text-one-minute"] },
-    () => {
-      const unspecified = bodyWith(sections.filter((section) => section !== "Specification"));
-      const onlyCode = specified.replace(
-        /## Specification\n\n.*\n/,
-        "## Specification\n\n- `createField()`\n<!-- 例 -->\n\n```ts\ncreateField();\n```\n",
-      );
-      const beforeWhatChanged = bodyWith([
-        "Why",
-        "Specification",
-        "What changed",
-        "Scope",
-        "Verification",
-      ]);
-
-      expect(problemsOf({ title, body: specified }, unchanged)).toEqual([]);
-      expect(problemsOf({ title, body: unspecified }, unchanged)).toEqual([
-        `The body has no "## Specification" section. Every pull request has one, after ## What changed. ${asks}`,
-      ]);
-      expect(problemsOf({ title, body: onlyCode }, unchanged)).toEqual([
-        `The "## Specification" section has no line of prose outside code spans. ${asks}`,
-      ]);
-      expect(problemsOf({ title, body: beforeWhatChanged }, unchanged)).toEqual([
-        "The body has its sections in the order Why, Specification, What changed, Scope, Verification. Put them in the order Why, What changed, Specification, Scope, Tradeoffs, Blast Radius, Verification, dropping any but Specification, Scope and Verification that has nothing to say.",
-      ]);
-    },
-  );
-});
-
-describe("the hard words of a pull request", () => {
-  const unexplained = (word: string, sentence: string) =>
-    `The body uses "${word}" in the sentence "${sentence}" without saying what it means. Write the plain word, or explain it in the same sentence: in parentheses right after it, after a dash, or with つまり or すなわち, or put it in parentheses right after the plain words. Only the first use of each word that scripts/pull-request-jargon.ts lists needs this.`;
-  const inScope = (text: string) =>
-    problemsOf(
-      { title, body: bodyWith(minimal).replace("## Scope\n\nText.\n", `## Scope\n\n${text}\n`) },
-      unchanged,
-    );
-
-  test(
-    "asks the first use of each listed word to be glossed in its own sentence, outside code spans, links and fenced code",
-    { tags: ["rule:pull-request-jargon-glossed"] },
-    () => {
-      expect(inScope("値は store に入ります。")).toEqual([
-        unexplained("store", "値は store に入ります。"),
-      ]);
-      expect(inScope("- Case: 値を消す → store は空になり、入れ物（箱）は残る")).toEqual([
-        unexplained("store", "- Case: 値を消す → store は空になり、入れ物（箱）は残る"),
-      ]);
-      expect(inScope("[store](./docs/store.md) を使います。")).toEqual([
-        unexplained("store", "[store](…) を使います。"),
-      ]);
-      expect(inScope("It reads the store.")).toEqual([unexplained("store", "It reads the store.")]);
-      expect(inScope("### Store\n\n値は store に入ります。")).toEqual([
-        unexplained("store", "値は store に入ります。"),
-      ]);
-      expect(inScope("値は store に入ります。入れ物（箱）です。")).toEqual([
-        unexplained("store", "値は store に入ります。"),
-      ]);
-      expect(inScope("store に入ります。store（入れ物）は消えます。")).toEqual([
-        unexplained("store", "store に入ります。"),
-      ]);
-      expect(
-        inScope("A Provider wraps it. The run was Superseded. Resuming waits. A one-shot skip."),
-      ).toEqual([
-        unexplained("Superseded", "The run was Superseded."),
-        unexplained("one-shot", "A one-shot skip."),
-        unexplained("Provider", "A Provider wraps it."),
-        unexplained("Resuming", "Resuming waits."),
-      ]);
-      for (const glossed of [
-        "値は store（値の入れ物）に入ります。store は消えます。",
-        "値は値の入れ物（store）に入ります。",
-        "The kernel — the pure step function — runs once.",
-        "The shim - a thin wrapper - calls it.",
-        "値は store、つまり値の入れ物に入ります。",
-        "値は store すなわち値の入れ物に入ります。",
-        "`createStore` と `FormProvider` と FormProvider と verify-store を使います。",
-        "[the docs](https://example.com/store/snapshot) を読みます。",
-        "```ts\nconst store = createStore();\n```",
-        "- See [docs](./docs/snapshot.md).",
-        "- createStore を solid-js/store から読めるようになった。",
-        "src/store.ts",
-        "### Store\n\n#### The kernel\n\n   ###### Snapshot",
-        ".snapshot/ と mirror.d.ts と ../island と shim/ を足しました。",
-      ]) {
-        expect(inScope(glossed)).toEqual([]);
-      }
-    },
-  );
 });
 
 describe("the video lines of a pull request", () => {
@@ -827,7 +520,7 @@ describe("the video lines of a pull request", () => {
   const marked = (lines: readonly string[]) =>
     inVerification(bodyWith(minimal), [...lines, marker, attached].join("\n"));
   const videoProblems = (lines: readonly string[], changes: PullRequestChanges) =>
-    problemsOf({ title, body: marked(lines) }, changes).filter(
+    evidenceProblems(marked(lines), changes).filter(
       (problem) => /video/i.test(problem) && !problem.includes(caseLine),
     );
   const core = ["packages/core/src/Tabs.tsx"];
@@ -846,8 +539,8 @@ describe("the video lines of a pull request", () => {
       const shown = `<video src="${url}" controls></video>`;
       const shownToo = `<video src="${url}/2" controls></video>`;
       const markerProblems = (lines: readonly string[]) =>
-        problemsOf(
-          { title, body: inVerification(bodyWith(minimal), lines.join("\n")) },
+        evidenceProblems(
+          inVerification(bodyWith(minimal), lines.join("\n")),
           changing(core),
         ).filter((problem) => problem.includes(marker) || problem.startsWith("Recorded "));
 
@@ -879,10 +572,7 @@ describe("the video lines of a pull request", () => {
     { tags: ["rule:pull-request-text-one-minute"] },
     () => {
       const problems = (lines: readonly string[], changes: PullRequestChanges) =>
-        problemsOf(
-          { title, body: marked([...lines, `${noImagesLine}nothing looks different`]) },
-          changes,
-        );
+        evidenceProblems(marked([...lines, `${noImagesLine}nothing looks different`]), changes);
       const video = `${videoLine}verify-playground ${reviewed} ${url}`;
 
       expect(problems([video], changing(core))).toEqual([
@@ -1045,7 +735,7 @@ describe("the images of a pull request that changes a part", () => {
   const image = "![Tabs, before and after](https://example.com/Tabs.png?raw=true)";
   const imagesOf = (...lines: string[]) => [imagesStart, "", ...lines, "", imagesEnd].join("\n");
   const problems = (body: string, files: readonly string[] = [part]) =>
-    problemsOf({ title, body }, changesOf(files));
+    evidenceProblems(body, changesOf(files));
   const asked = [expect.stringContaining("has no image line between the markers")];
 
   test.for([
@@ -1098,23 +788,6 @@ describe("the images of a pull request that changes a part", () => {
   ] as const)("refuses %s", { tags: ["rule:pull-request-body-shows-images"] }, ([, body]) => {
     expect(problems(body)).toEqual(asked);
   });
-
-  test(
-    "leaves the images out of the line count, up to linesPerImage lines for each",
-    { tags: ["rule:pull-request-body-shows-images"] },
-    () => {
-      const room = lineLimit - 1 - bodyWith(minimal).trimEnd().split("\n").length;
-      const full = bodyWith(minimal).replace("Text.\n", `Text.\n${"Text.\n".repeat(room)}`);
-      const shot = [...Array.from({ length: linesPerImage - 6 }, () => "Text."), image];
-
-      expect(problems(`${full}${imagesOf(...shot, ...shot)}`)).toEqual([]);
-      expect(
-        problems(
-          `${full}${imagesOf(...Array.from({ length: linesPerImage }, () => "Text."), image)}`,
-        ),
-      ).toEqual([expect.stringContaining("lines")]);
-    },
-  );
 });
 
 describe("a fix carries its test", () => {
@@ -1651,7 +1324,7 @@ test(
   },
 );
 
-test("the pull request workflow runs the fixes check on every open, push and reopening and on no edit of the title or body, in a step that only calls the script, and only the pull request text workflow runs the text check, while open-pull-request step 7 runs it locally before the pull request opens and again before every later push and every edit of its text", () => {
+test("the pull request workflow runs the fixes check on every open, push and reopening and on no edit of the title or body, in a step that only calls the script, and only the pull request text workflow runs the text check, while open-pull-request step 7 runs it locally before every push to an open pull request and every edit of its body", () => {
   const workflow = readFileSync(join(repositoryRoot, workflowFile), "utf8");
 
   expect(workflow).toContain("  pull_request:\n    types: [opened, synchronize, reopened]\n");
@@ -1665,10 +1338,10 @@ test("the pull request workflow runs the fixes check on every open, push and reo
   ).toEqual([".github/workflows/pull-request-text.yml"]);
   const skill = readFileSync(join(repositoryRoot, openPullRequestSkill), "utf8");
   expect(skill).toContain(`node ${textCheck} --file <file> --base <base branch>`);
-  expect(skill).toContain("CI's `text` job runs it too");
+  expect(skill).toContain("CI's `text` job checks what only the finished pull request can show");
   expect(skill).not.toContain("--ignore-footer");
   expect(skill).toContain(
-    "Run it again, on the text the pull request will carry, before every later push to it, a review round's fixes and a merge of `main` among them, and before every edit of its title or body.",
+    "Run it here before every push to an open pull request and every edit of its body",
   );
   expect(skill).not.toContain("as CI will check the opened pull request");
 });

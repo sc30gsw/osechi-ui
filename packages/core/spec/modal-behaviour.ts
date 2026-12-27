@@ -1,5 +1,13 @@
 import { expect, vi } from "vite-plus/test";
-import { compoundModal, computed, fixture, modal, testColours, unbuilt } from "#/spec/fixtures.ts";
+import {
+  compoundModal,
+  computed,
+  drawnUntil,
+  fixture,
+  modal,
+  testColours,
+  unbuilt,
+} from "#/spec/fixtures.ts";
 import type { Children, ContractId, Fixture, Props, Rendered } from "#/spec/format.ts";
 import {
   escape,
@@ -12,7 +20,6 @@ import {
 } from "#/spec/modal-actions.ts";
 import { modalMember as member, type ModalEntry } from "#/spec/modal-reference.ts";
 import { modalStackApi, modalStacks } from "#/spec/modal-stack-behaviour.ts";
-import { settled } from "#/spec/shared.ts";
 
 const { salmon, olive } = testColours;
 
@@ -575,6 +582,23 @@ const structure: readonly ModalEntry[] = [
     status: "holds",
   },
   {
+    id: "Modal.header.wrapped-edge",
+    says: "a header inside an element of the app draws the content's edge over its own background, with the content's corners",
+    about: "part header",
+    fixture: unbuilt(
+      "Modal.Root",
+      { opened: true, radius: 20, shadow: `inset 0 0 0 3px ${salmon}` },
+      [unbuilt("Modal.Content", {}, [unbuilt("Box", {}, [unbuilt("Modal.Header", {}, "Title")])])],
+    ),
+    assert: ({ at }) => {
+      const edge = getComputedStyle(at({ of: "Modal.Header", part: "root" }), "::before");
+      expect(edge.content, "the edge is drawn").toBe('""');
+      expect(edge.borderTopLeftRadius, "its corner").toBe("20px");
+      expect(edge.boxShadow, "its shadow").toBe(computed(at(member.content), "box-shadow"));
+    },
+    status: "holds",
+  },
+  {
     id: "Modal.header.given-corners",
     says: "the header takes the corners that a style of the app gives the content",
     about: "part header",
@@ -761,7 +785,11 @@ const accessibility: readonly ModalEntry[] = [
     about: "every part",
     fixture: plain(),
     assert: async ({ axe, update, at }) => {
-      settled(at({ part: "content" }), "opacity");
+      const content = at({ part: "content" });
+      await drawnUntil(
+        () => !content.hasAttribute("data-starting-style") && content.getAnimations().length === 0,
+        "the content is still entering",
+      );
       expect(await axe(), "open").toEqual([]);
       update({ label: undefined, attributes: { content: { "aria-label": "Dialog" } } });
       expect(await axe(), "with no label").toEqual([]);

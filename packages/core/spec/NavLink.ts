@@ -1032,6 +1032,27 @@ const lookEntries: NavLinkEntry[] = [
     status: "holds",
   },
   {
+    id: "NavLink.rail.icon-without-props",
+    says: "rail paints the left section of a link that attributes or mod makes the active one, as it does for active",
+    about: "variable --nl-rail-icon-color",
+    fixture: leaf({ variant: "rail", active: true, color: testColours.olive, leftSection: "L" }),
+    assert: ({ root, update }) => {
+      const icon = () => {
+        const section = root.querySelector(left);
+        if (section === null) throw new Error("the link has no left section.");
+        return computed(section, "color");
+      };
+      const painted = icon();
+      update({ active: undefined });
+      expect(icon(), "not active").not.toBe(painted);
+      update({ attributes: { root: { "aria-current": "page" } } });
+      expect(icon(), "aria-current in attributes").toBe(painted);
+      update({ attributes: undefined, mod: { active: true } });
+      expect(icon(), "active in mod").toBe(painted);
+    },
+    status: "holds",
+  },
+  {
     id: "NavLink.offset.vars",
     says: "vars gives --nl-offset for the children part over childrenOffset",
     about: "variable --nl-offset",

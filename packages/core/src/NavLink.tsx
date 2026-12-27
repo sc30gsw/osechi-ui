@@ -93,6 +93,10 @@ const styles = stylex.create({
       '[data-size="lg"]': "0.625rem",
       '[data-size="xl"]': "0.75rem",
     },
+    "--nl-left-section-color": {
+      default: "currentColor",
+      [`${rail}${active}`]: "var(--nl-rail-icon-color)",
+    },
     "--nl-rail-color": "var(--osechic-shade-filled)",
     "--nl-rail-icon-color": "var(--osechic-shade-9)",
     "--nl-section-gap": {
@@ -169,7 +173,7 @@ const styles = stylex.create({
     alignItems: "center",
     color: {
       default: "inherit",
-      '[data-position="left"][data-rail-active]': "var(--nl-rail-icon-color)",
+      '[data-position="left"]': "var(--nl-left-section-color)",
     },
     display: "flex",
     flexShrink: 0,
@@ -388,8 +392,6 @@ export function NavLink(rawProps: NavLinkProps) {
     },
     wraps: [],
   });
-  const isRailActive = () =>
-    props.variant === "rail" && (props.active === true || props["aria-current"] === "page");
   const collapseId = () => textId(givenUnder(props.attributes?.collapse, "id")) ?? generatedId;
   const press = (
     kind: NavLinkPress,
@@ -426,11 +428,7 @@ export function NavLink(rawProps: NavLinkProps) {
         unstyled={props.unstyled}
       >
         <Show when={rendersSomething(left())}>
-          <span
-            {...part("section")}
-            data-position="left"
-            data-rail-active={isRailActive() ? "" : undefined}
-          >
+          <span {...part("section")} data-position="left">
             {left()}
           </span>
         </Show>

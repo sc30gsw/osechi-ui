@@ -130,3 +130,26 @@ test("nested links that turn out to render nothing show a chevron while they are
   setSome(true);
   await expect.poll(() => stateOf(page)).toBe("true");
 });
+
+test.for([
+  ["component", { component: (props: object) => <a {...props} aria-current="page" /> }],
+  ["renderRoot", { renderRoot: (props: object) => <a {...props} aria-current="page" /> }],
+] as const)(
+  "a rail link that its %s makes the current page paints its left section as an active one",
+  async ([, given]) => {
+    using page = shown(() => (
+      <>
+        <NavLink data-testid="active" variant="rail" active label="Reports" leftSection="L" />
+        <NavLink data-testid="current" variant="rail" label="Reports" leftSection="L" {...given} />
+      </>
+    ));
+    const icon = (name: string) => {
+      const section = page.get(name).querySelector(".osechi-NavLink-section");
+      if (section === null) throw new Error(`${name} has no left section.`);
+      return getComputedStyle(section).color;
+    };
+    expect(page.get("current").getAttribute("aria-current")).toBe("page");
+    expect(icon("current")).toBe(icon("active"));
+    expect(icon("current")).not.toBe(getComputedStyle(page.get("current")).color);
+  },
+);

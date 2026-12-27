@@ -3,6 +3,7 @@ import { expect, test } from "vite-plus/test";
 import { repositoryRoot } from "#/scripts/repository.ts";
 import { runSkillsInWorktrees, shardOf } from "#/scripts/run-skill-checks.ts";
 import {
+  breaksAtOnce,
   costedTasks,
   plansOf,
   secondsPerEstimate,
@@ -43,19 +44,19 @@ test(
 );
 
 test(
-  "a task costs its measured seconds when the table has its key, else its estimate in seconds",
+  "a task costs its measured seconds when the table has its key, else its estimate in seconds, and a break costs its share of a machine that runs several breaks at once",
   { tags: ["rule:skill-checks-data-runner"] },
   () => {
     const checks = skillChecks({ run: [{ tool: "check" }], breaks: [breakOf("a"), breakOf("b")] });
     expect(costedTasks("verify-cost", checks, {})).toEqual([
       { key: "run:1", order: 0, cost: 3 * secondsPerEstimate },
-      { key: "break:a", order: 1, cost: 2 * secondsPerEstimate },
-      { key: "break:b", order: 2, cost: 2 * secondsPerEstimate },
+      { key: "break:a", order: 1, cost: (2 * secondsPerEstimate) / breaksAtOnce },
+      { key: "break:b", order: 2, cost: (2 * secondsPerEstimate) / breaksAtOnce },
     ]);
     expect(costedTasks("verify-cost", checks, { "run:1": 7, "break:b": 91 })).toEqual([
       { key: "run:1", order: 0, cost: 7 },
-      { key: "break:a", order: 1, cost: 2 * secondsPerEstimate },
-      { key: "break:b", order: 2, cost: 91 },
+      { key: "break:a", order: 1, cost: (2 * secondsPerEstimate) / breaksAtOnce },
+      { key: "break:b", order: 2, cost: 91 / breaksAtOnce },
     ]);
   },
 );
@@ -73,7 +74,7 @@ test(
       Object.fromEntries(
         ["run:1", ...Array.from({ length: 5 }, (_, index) => `break:b${index}`)].map((key) => [
           key,
-          each,
+          key === "run:1" ? each : each * breaksAtOnce,
         ]),
       );
     expect(shardCountOf(costedTasks("verify-cost", checks, seconds(shardSecondsTarget / 6)))).toBe(

@@ -25,7 +25,7 @@ function breakOf(name: string): Break {
 }
 
 test(
-  "one pool of worktrees runs the quick runs and breaks of every skill at once, never more at a time than jobs, and each skill gets only its own problems in the order of its checks",
+  "one pool of worktrees runs the breaks of every skill at once, never more at a time than jobs, each quick run has the machine to itself, and each skill gets only its own problems in the order of its checks",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
     await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
@@ -36,6 +36,7 @@ test(
 
       let running = 0;
       let mostRunning = 0;
+      const besideQuickRuns: number[] = [];
       const worktrees = new Set<string>();
       const skills = [
         {
@@ -63,9 +64,11 @@ test(
           running += 1;
           mostRunning = Math.max(mostRunning, running);
           worktrees.add(worktree);
-          await new Promise((resolve) => setTimeout(resolve, 50));
-          running -= 1;
           const isBreak = run.tool === "vitest" && run.projects === undefined;
+          if (!isBreak) besideQuickRuns.push(running - 1);
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          if (!isBreak) besideQuickRuns.push(running - 1);
+          running -= 1;
           return isBreak
             ? failed
             : run.tool === "vitest" && run.files[0]?.includes("b.test")
@@ -75,6 +78,7 @@ test(
       });
 
       expect(mostRunning).toBe(2);
+      expect(besideQuickRuns).toEqual([0, 0, 0, 0]);
       expect(worktrees.size).toBe(2);
       expect(results.map(({ skill }) => skill)).toEqual(["verify-first", "verify-second"]);
       const [first, second] = results;

@@ -1,7 +1,13 @@
 import { isDeepStrictEqual } from "node:util";
 import { expect, test } from "vite-plus/test";
 import { repositoryRoot, rootManifest } from "#/scripts/repository.ts";
-import { costedTasks, plansOf, repeatsATest, shardLoads } from "#/scripts/skill-check-costs.ts";
+import {
+  breaksAtOnce,
+  costedTasks,
+  plansOf,
+  repeatsATest,
+  shardLoads,
+} from "#/scripts/skill-check-costs.ts";
 import { legsOf, mergedReceipts } from "#/scripts/skill-checks-ci.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
@@ -174,7 +180,7 @@ test(
     });
     expect(run).toEqual({
       shell: "bash",
-      run: "node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 $PLANNED $BESIDE_TESTS | tee skill-checks.log",
+      run: `node scripts/run-skill-checks.ts \${{ matrix.skill }} --shard \${{ matrix.shard }}/\${{ matrix.shards }} --jobs ${breaksAtOnce} $PLANNED $BESIDE_TESTS | tee skill-checks.log`,
       env: {
         PLANNED:
           "${{ needs.plan.outputs.planned && format('--planned {0}', needs.plan.outputs.planned) || '' }}",

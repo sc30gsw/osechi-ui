@@ -38,6 +38,7 @@ import {
   scriptFilesInDotDirectories,
   trackedFiles,
 } from "#/tests/support/workspace.ts";
+import { scriptFilesInDotDirectoriesIn } from "#/scripts/repository.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import config from "#/vite.config.ts";
 
@@ -391,3 +392,14 @@ test.for(allowedCaptures)("the capture rule passes %s", ([, file]) => {
 });
 
 definePropertyRunnerTests();
+
+test("the copy of the repository that a stopped mutation run leaves in .stryker-tmp adds no file to the files the rules read", async () => {
+  const tree = {
+    ".agents/skills/kept.ts": "",
+    ".stryker-tmp/sandbox-a/scripts/copied.ts": "",
+    ".stryker-tmp/sandbox-a/.agents/skills/copied.ts": "",
+  };
+  expect(await inTemporaryTree(tree, scriptFilesInDotDirectoriesIn)).toEqual([
+    ".agents/skills/kept.ts",
+  ]);
+});

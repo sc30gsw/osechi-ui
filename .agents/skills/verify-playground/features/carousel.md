@@ -11,6 +11,7 @@ A `Carousel` of `@osechi/carousel` shows one slide or a few of a row, and moves 
 - `carousel-loop`: with `loop`, Previous on the first slide shows the last.
 - `carousel-right-to-left`: with `dir="rtl"`, Next is on the left. A step can move several slides.
 - `carousel-autoplay`: with `autoplay`, the slides move by themselves, wait under the mouse, and stop and start by their control.
+- `carousel-touch`: on a touch screen, a control is darker while it is pressed.
 
 ## How to get to it (user POV)
 
@@ -27,6 +28,7 @@ Preconditions:
 - **Loop.** Press Previous on the first slide. `apps/playground/tests/carousel.e2e.ts` drives "a carousel that loops goes from the first slide to the last".
 - **Right to left.** Read where the controls are and press Next. `apps/playground/tests/carousel.e2e.ts` drives "a carousel read from right to left puts Next on the left and moves its slides by three".
 - **Autoplay.** Point at the last carousel, then press its play control twice. `apps/playground/tests/carousel.e2e.ts` drives "a carousel that moves by itself waits under the mouse, and its control stops and starts it".
+- **Touch.** Hold Next down on a screen with no hover. `apps/playground/tests/carousel.e2e.ts` drives "a press on a touch screen darkens the control while it lasts". Only Chromium emulates such a screen; the other engines press with a mouse.
 
 ## Gotchas
 

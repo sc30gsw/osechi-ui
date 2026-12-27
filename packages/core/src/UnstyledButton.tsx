@@ -23,7 +23,7 @@ const styles = stylex.create({
     borderWidth: 0,
     boxSizing: "border-box",
     color: "inherit",
-    cursor: "pointer",
+    cursor: tokens["--osechi-cursor-type"],
     font: "inherit",
     fontSize: tokens["--osechi-font-size-md"],
     outlineColor: focusRing.color,

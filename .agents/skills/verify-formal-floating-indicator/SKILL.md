@@ -16,9 +16,9 @@ At rest the indicator is on the layout place of its target. It slides to another
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/floating-indicator-states.ts`: `indicatorAfter`, `settledBy`, `callAfter` | The pure kernel that decides between a slide and a jump, and which callback runs. |
-| `packages/core/src/create-floating-indicator.ts`: `createFloatingIndicator` | What makes the component read the place again, and what stops a slide. |
+| `packages/core/src/create-floating-indicator.ts`: `createFloatingIndicator` | What makes the component read the place again, that each cause which finds another place starts the watch again, and what stops a slide. |
 | `packages/core/src/floating-indicator-place.ts`: `placeOver`, `clippingBetween`, `isAround`, `rootsAround` | The layout place of the target inside the parent, which no transform changes, the elements between them that clip it, and the trees whose transitions show the indicator. |
-| `packages/core/src/floating-indicator-moves.ts`: `watchPlace` | Hears of every move of the target against the parent, whatever its cause, and looks again in the next frame. |
+| `packages/core/src/floating-indicator-moves.ts`: `watchPlace` | Hears of a move of the target against the parent, whatever its cause, with one window for each axis. Once stopped it reports nothing and keeps no observer. |
 | `formal/floating-indicator` | The model `FloatingIndicator.tla` with its `.cfg`, its chart setup and its view. |
 | `tests/formal-floating-indicator-differential.test.ts`, `tests/support/formal-floating-indicator-successors.ts` | The kernel replay, and the number of states pinned, 570. |
 | `packages/core/tests/floating-indicator.browser.test.tsx` | The built component as its target and parent change. |
@@ -46,7 +46,9 @@ node scripts/run-skill-checks.ts verify-formal-floating-indicator
 
 - A target with `position: fixed`. It does not move with its parent, no observer of the parent hears of it, and the indicator stays at the place it had when the target was chosen or resized.
 - A parent, or an element around it, that stays rotated, skewed or mirrored. The place is corrected by one scale for each axis.
-- A move of less than a pixel, or of the exact share that keeps the part of the target in the observed window the same.
-- A move that no resize of the target or the parent comes with is followed one frame after it is painted.
+- A move of less than a pixel. The next change that is heard brings the indicator to the exact place.
+- An inline target whose text changes and which moves, in the same frame, by exactly a third of what it lost in size. No observer hears of it.
+- A move that no resize of the target or the parent comes with is followed one frame after it is painted. So is a resize in the frame after another change, while the watch starts again.
+- A browser without `IntersectionObserver` or `ResizeObserver`. The indicator lies on its target when it is chosen, and does not hear what the missing one would tell.
 - An indicator with `unstyled` takes part in the layout, so it can move its own target. It follows once in a frame, and where it lies is the caller's choice.
 - The states are replayed against the kernel only. The browser test takes chosen paths, and not every step of the graph.

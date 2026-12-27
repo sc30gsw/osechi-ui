@@ -1,7 +1,5 @@
 import type { IndicatorPlace } from "#/src/floating-indicator-states.ts";
 
-type Corner = { readonly top: number; readonly left: number };
-
 const shadowRootType = 11;
 
 function hostOf(root: Node): Element | undefined {
@@ -77,42 +75,48 @@ export function placeOver(target: HTMLElement, parent: HTMLElement): IndicatorPl
   const isDrawnAsLaidOut = (element: Element) =>
     across > 0 && down > 0 && ![element, ...elementsBetween(element, parent)].some(isTransformed);
 
-  const cornerOf = (element: HTMLElement): Corner => {
-    if (element === parent) return { top: 0, left: 0 };
-    const around = element.offsetParent;
-    if (around === null || isDrawnAsLaidOut(element)) {
-      const { top, left } = element.getBoundingClientRect();
-      return { top: (top - outer.top) / down, left: (left - outer.left) / across };
-    }
-    const corner = cornerOf(around as HTMLElement);
+  const drawnBox = (element: HTMLElement): IndicatorPlace => {
+    const { top, left, width, height } = element.getBoundingClientRect();
+    return {
+      top: (top - outer.top) / down,
+      left: (left - outer.left) / across,
+      width: width / across,
+      height: height / down,
+    };
+  };
+  const walkedBox = (element: HTMLElement, around: HTMLElement): IndicatorPlace => {
+    const { top, left } = boxOf(around);
     const scrolled =
       getComputedStyle(element).position === "absolute"
         ? [around]
         : [around, ...elementsBetween(element, around)];
     return {
       top: scrolled.reduce(
-        (top, { scrollTop }) => top - scrollTop,
-        corner.top + around.clientTop + element.offsetTop,
+        (sum, { scrollTop }) => sum - scrollTop,
+        top + around.clientTop + element.offsetTop,
       ),
       left: scrolled.reduce(
-        (left, { scrollLeft }) => left - scrollLeft,
-        corner.left + around.clientLeft + element.offsetLeft,
+        (sum, { scrollLeft }) => sum - scrollLeft,
+        left + around.clientLeft + element.offsetLeft,
       ),
+      width: element.offsetWidth,
+      height: element.offsetHeight,
     };
   };
+  const boxOf = (element: HTMLElement): IndicatorPlace => {
+    if (element === parent) return { top: 0, left: 0, ...layout };
+    const around = element.offsetParent;
+    return around === null || isDrawnAsLaidOut(element)
+      ? drawnBox(element)
+      : walkedBox(element, around as HTMLElement);
+  };
 
-  const corner = cornerOf(target);
+  const { top, left, width, height } = boxOf(target);
   const { borderTopWidth, borderLeftWidth } = getComputedStyle(parent);
-  const drawn = target.getBoundingClientRect();
-  const size = isDrawnAsLaidOut(target)
-    ? { width: drawn.width / across, height: drawn.height / down }
-    : { width: target.offsetWidth, height: target.offsetHeight };
   return {
-    top: toHundredth(corner.top - unrounded(parent.clientTop, borderTopWidth) + parent.scrollTop),
-    left: toHundredth(
-      corner.left - unrounded(parent.clientLeft, borderLeftWidth) + parent.scrollLeft,
-    ),
-    width: toHundredth(size.width),
-    height: toHundredth(size.height),
+    top: toHundredth(top - unrounded(parent.clientTop, borderTopWidth) + parent.scrollTop),
+    left: toHundredth(left - unrounded(parent.clientLeft, borderLeftWidth) + parent.scrollLeft),
+    width: toHundredth(width),
+    height: toHundredth(height),
   };
 }

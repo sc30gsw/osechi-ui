@@ -2,7 +2,7 @@ import { createReducedMotion } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
 import { type Accessor, createEffect, createMemo, createSignal, untrack } from "solid-js";
 import { afterAll, transitionsOf } from "#/src/after-transitions.ts";
-import { watchPlace } from "#/src/floating-indicator-moves.ts";
+import { type PlaceWatch, watchPlace } from "#/src/floating-indicator-moves.ts";
 import { isAround, placeOver, rootsAround } from "#/src/floating-indicator-place.ts";
 import {
   callAfter,
@@ -27,6 +27,7 @@ type FloatingIndicatorOptions = {
 
 export function createFloatingIndicator(options: FloatingIndicatorOptions) {
   let element: HTMLElement | undefined;
+  let watch: PlaceWatch | undefined;
   const hydrated = createMemo(() => true, { ssrSource: "client", loadingValue: false });
   const followed = createMemo<Followed | undefined>(
     () => {
@@ -41,7 +42,7 @@ export function createFloatingIndicator(options: FloatingIndicatorOptions) {
   const hidden = () => options.waitsForParent() && !parentSettled() && !reducedMotion();
   const [indicator, setIndicator] = createSignal<IndicatorState>(stillAt(undefined));
 
-  const follow = (cause: IndicatorCause) => {
+  const look = (cause: IndicatorCause) => {
     const now = untrack(followed);
     const place = now && placeOver(now.target, now.parent);
     let hasChanged = false;
@@ -50,9 +51,8 @@ export function createFloatingIndicator(options: FloatingIndicatorOptions) {
       hasChanged = next !== last;
       return next;
     });
-    return hasChanged;
+    if (hasChanged) watch?.restart();
   };
-  const followBox = () => follow("box");
 
   createEffect(
     () => (hydrated() ? options.parent() : undefined),
@@ -62,7 +62,7 @@ export function createFloatingIndicator(options: FloatingIndicatorOptions) {
       const settle = ({ target }: Event) => {
         if (!isAround(target, parent)) return;
         setParentSettled(true);
-        followBox();
+        look("box");
       };
       for (const root of rootsAround(parent)) {
         root.addEventListener("transitionend", settle, { signal: listening.signal });
@@ -72,13 +72,14 @@ export function createFloatingIndicator(options: FloatingIndicatorOptions) {
   );
 
   createEffect(followed, (now, before) => {
-    follow(now?.parent === before?.parent ? "target" : "box");
+    look(now?.parent === before?.parent ? "target" : "box");
     if (now === undefined) return;
-    const unwatch = watchPlace(now.target, now.parent, followBox);
-    const order = new MutationObserver(() => follow("order"));
+    watch = watchPlace(now.target, now.parent, () => look("box"));
+    const order = new MutationObserver(() => look("order"));
     order.observe(now.parent, { childList: true, subtree: true });
     return () => {
-      unwatch();
+      watch?.stop();
+      watch = undefined;
       order.disconnect();
     };
   });
@@ -92,7 +93,7 @@ export function createFloatingIndicator(options: FloatingIndicatorOptions) {
       if (now.sliding) {
         afterAll(slide, () => {
           setIndicator((last) => settledBy(last, now));
-          followBox();
+          look("box");
         });
       } else {
         for (const transition of slide) transition.cancel();

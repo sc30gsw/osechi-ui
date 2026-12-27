@@ -1,6 +1,6 @@
 import { render } from "@solidjs/web";
 import { createSignal, flush, For } from "solid-js";
-import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
+import { beforeAll, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { atRest, ended, endsByHand, framesDrawn, heldPartway } from "#/tests/moments.ts";
@@ -460,7 +460,8 @@ function placedIn(
   const part = (name: string) => parent.querySelector(`#${name}`) as HTMLElement;
   const [target, setTarget] = createSignal(part("target"));
   const calls: string[] = [];
-  const dispose = render(
+  let isGone = false;
+  const unmount = render(
     () => (
       <FloatingIndicator
         target={target()}
@@ -473,6 +474,10 @@ function placedIn(
     parent.lastElementChild as HTMLElement,
   );
   flush();
+  const dispose = () => {
+    if (!isGone) unmount();
+    isGone = true;
+  };
   onTestFinished(() => {
     dispose();
     host.remove();
@@ -488,6 +493,7 @@ function placedIn(
   };
   return {
     calls,
+    dispose,
     drawn,
     offBy,
     parent,
@@ -781,4 +787,125 @@ test("it creates its children once", () => {
   flush();
   expect(created).toBe(1);
   expect(host.querySelectorAll("i")).toHaveLength(1);
+});
+
+test.each([
+  [30, -8],
+  [-20, 12],
+  [120, 0],
+])(
+  "it follows a target that moves %i px to the right and %i px down at once",
+  async (right, down) => {
+    const page = placedIn(target, "height: 200px; padding: 60px");
+    page.part("target").style.cssText = "width: 90px; height: 36px";
+    await framesDrawn(12);
+    page.part("target").style.margin = `${down}px 0 0 ${right}px`;
+    await expect.poll(page.offBy).toBeLessThan(0.1);
+  },
+);
+
+const row = ["one", "target", "three"].map((id) => `<button class="box" id="${id}">x</button>`);
+
+const causes: readonly (readonly [
+  says: string,
+  cause: (page: ReturnType<typeof placedIn>) => void,
+])[] = [
+  [
+    "the children take another order",
+    ({ parent, part }) => parent.insertBefore(part("target"), part("three").nextSibling),
+  ],
+  [
+    "a transition of the parent ends",
+    ({ parent, part }) => {
+      part("target").style.marginLeft = "40px";
+      parent.dispatchEvent(new TransitionEvent("transitionend", { bubbles: true }));
+    },
+  ],
+  [
+    "its slide ends",
+    ({ drawn, part }) => {
+      part("target").style.marginLeft = "40px";
+      for (const slide of drawn().getAnimations()) slide.finish();
+    },
+  ],
+];
+
+const soonAfter = causes.flatMap(([says, cause]) =>
+  [0, 1, 2, 3, 4].map((frames) => [says, frames, cause] as const),
+);
+
+test.each(soonAfter)(
+  "it follows the next move too when %s %i frames after a choice",
+  async (_says, frames, cause) => {
+    const page = placedIn(row.join(""), "display: flex; height: 100px");
+    page.choose("one");
+    await framesDrawn(12);
+    page.choose("target");
+    await framesDrawn(frames);
+    cause(page);
+    await atRest();
+    await framesDrawn(12);
+    expect(page.offBy(), "after it").toBeLessThan(0.1);
+    const { style } = page.part("target");
+    style.marginLeft = `${(Number.parseFloat(style.marginLeft) || 0) - 10}px`;
+    await expect.poll(page.offBy, { message: "after the next move" }).toBeLessThan(0.1);
+  },
+);
+
+test("it keeps no more observers while a list in the parent scrolls, and none once it is gone", async () => {
+  const live = new Set<object>();
+  for (const name of ["IntersectionObserver", "MutationObserver", "ResizeObserver"] as const) {
+    const Observer = globalThis[name] as unknown as new (...given: unknown[]) => MutationObserver;
+    vi.stubGlobal(
+      name,
+      class extends Observer {
+        override observe(...given: Parameters<MutationObserver["observe"]>) {
+          live.add(this);
+          super.observe(...given);
+        }
+        override disconnect() {
+          live.delete(this);
+          super.disconnect();
+        }
+      },
+    );
+  }
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  const rows = Array.from({ length: 40 }, () => '<i class="box"></i>').join("");
+  const page = placedIn(
+    `<div id="list" style="overflow: auto; height: 200px">${target}${rows}</div>`,
+  );
+  const list = page.part("list");
+  const scrolled = async (top: number) => {
+    list.scrollTo({ top, behavior: "smooth" });
+    await expect.poll(() => list.scrollTop).toBe(top);
+  };
+  await framesDrawn(12);
+  const atFirst = live.size;
+  expect(atFirst).toBeGreaterThan(0);
+  for (let round = 0; round < 6; round += 1) {
+    await scrolled(60);
+    await scrolled(0);
+  }
+  await framesDrawn(12);
+  expect(live.size, "after the scrolls").toBe(atFirst);
+  list.scrollTo({ top: 60, behavior: "smooth" });
+  await framesDrawn(4);
+  page.dispose();
+  await framesDrawn(12);
+  expect(live.size, "once it is gone").toBe(0);
+});
+
+test("in a browser that has neither observer it still slides to its target and lies on it", async () => {
+  vi.stubGlobal("IntersectionObserver", undefined);
+  vi.stubGlobal("ResizeObserver", undefined);
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  const page = placedIn(row.join(""), "display: flex");
+  page.choose("three");
+  await atRest();
+  expect(page.offBy()).toBeLessThan(0.1);
 });

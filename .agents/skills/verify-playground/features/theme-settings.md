@@ -33,11 +33,8 @@ Preconditions:
 - **Focus and press.** Move to the button by the keyboard, and hold it with the mouse, under each switch. The same file drives "focusRing sets when the ring shows, and the two class names give the app's own look in its place".
 - **Names, shades and font.** Press the switches of the sizes and the font. The same file drives "a size under the app's own name, a twelfth shade and the theme's font reach a heading and a button".
 - **Scale.** Press `Everything half as large again`. The same file drives "scale draws the button and the text half as large again, and leaves the app's own length".
-<<<<<<< HEAD
 - **Reading the theme.** Press `Taller hero, from the theme's other` and read the last line of the section. The same file drives "a component reads the theme of its provider, over the page's theme and the library's own sizes".
-=======
 - **Breakpoints.** Press `Three columns on wide screens only`. The same file drives "breakpoints give a name of the library's another width and add one of the app's own".
->>>>>>> claude/project-thread-lvqxcd-breakpoints
 
 ## Gotchas
 

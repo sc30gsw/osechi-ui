@@ -1,7 +1,12 @@
 import { spawnSync } from "node:child_process";
 import { expect, test } from "vite-plus/test";
 import { repositoryRoot } from "#/scripts/repository.ts";
-import { askedNameOf, runSkillsInWorktrees } from "#/scripts/run-skill-checks.ts";
+import {
+  askedNameOf,
+  askedTextOf,
+  receiptLinesOf,
+  runSkillsInWorktrees,
+} from "#/scripts/run-skill-checks.ts";
 import {
   breaksAtOnce,
   costedTasks,
@@ -36,10 +41,9 @@ test(
   { tags: ["rule:skill-checks-data-runner"] },
   () => {
     expect(askedNameOf("verify-a")).toEqual({ skill: "verify-a" });
-    expect(askedNameOf("verify-a:2/4")).toEqual({
-      skill: "verify-a",
-      shard: { index: 2, count: 4 },
-    });
+    const shard = { index: 2, count: 4 };
+    expect(askedTextOf("verify-a", shard)).toBe("verify-a:2/4");
+    expect(askedNameOf("verify-a:2/4")).toEqual({ skill: "verify-a", shard });
     for (const value of ["", "0/3", "4/3", "3", "a/b", "1/", "/2", "1/2/3", "-1/2", "1/2:1/2"]) {
       expect(() => askedNameOf(`verify-a:${value}`), value).toThrow("A shard is <index>/<count>");
     }
@@ -371,5 +375,30 @@ test(
         { skill: "verify-b", ok: true },
       ]);
     });
+  },
+);
+
+test(
+  "each shard that passed gets a line of its own whatever its neighbours did, and the skills asked for whole share one line only when they all passed",
+  { tags: ["rule:skill-checks-data-runner"] },
+  () => {
+    const a = { skill: "verify-a", digest: "0123456789ab" };
+    const b = { skill: "verify-b", digest: "fedcba987654" };
+    const first = { index: 1, count: 2 };
+    const shardOfA = "- Skill checks shard 1/2: verify-a 0123456789ab + verify-c";
+    const passedA = { receipt: a, shard: first, needs: ["verify-c"] };
+    expect(receiptLinesOf([passedA, { shard: first, needs: [] }])).toEqual([shardOfA]);
+    expect(receiptLinesOf([{ shard: first, needs: [] }])).toEqual([]);
+    expect(receiptLinesOf([passedA, { receipt: b, needs: [] }])).toEqual([
+      shardOfA,
+      "- Skill checks: verify-b fedcba987654",
+    ]);
+    expect(
+      receiptLinesOf([
+        { receipt: a, needs: [] },
+        { receipt: b, needs: [] },
+      ]),
+    ).toEqual(["- Skill checks: verify-a 0123456789ab, verify-b fedcba987654"]);
+    expect(receiptLinesOf([{ receipt: a, needs: [] }, { needs: [] }])).toEqual([]);
   },
 );

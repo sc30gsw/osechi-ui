@@ -231,7 +231,7 @@ test(
 );
 
 test(
-  "a run with no task adds no worktree, quick runs alone add one, and the first task that throws stops the other workers from starting more",
+  "a run with no task adds no worktree, quick runs alone add one, and a task that throws fails its skill and starts none of its other tasks, while the other skills run whole",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
     await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
@@ -268,7 +268,8 @@ test(
       expect(readFileSync(added, "utf8").trim().split("\n")).toHaveLength(1);
 
       let started = 0;
-      const crashing = runSkillsInWorktrees({
+      const ran: string[] = [];
+      const results = await runSkillsInWorktrees({
         repoRoot: directory,
         skills: [
           {
@@ -278,18 +279,34 @@ test(
               breaks: [breakOf("a"), breakOf("b"), breakOf("c"), breakOf("d")],
             }),
           },
+          {
+            skill: "verify-neighbour",
+            checks: skillChecks({ run: [{ tool: "tlc", model: "formal/n.tla" }], breaks: [] }),
+          },
+          {
+            skill: "verify-after",
+            checks: skillChecks({ run: [], breaks: [breakOf("n")] }),
+          },
         ],
         mode: "all",
         jobs: 2,
-        execute: async () => {
+        execute: async (run) => {
+          const file = run.tool === "vitest" ? (run.files[0] ?? "") : run.tool;
+          ran.push(file);
+          if (file === "tlc") return passed;
           started += 1;
           if (started === 1) throw new Error("browser install failed");
           await new Promise((resolve) => setTimeout(resolve, 50));
           return passed;
         },
       });
-      await expect(crashing).rejects.toThrow("browser install failed");
-      expect(started).toBe(2);
+      const [crash, neighbour, after] = results;
+      expect(crash?.ok).toBe(false);
+      expect(crash?.problems).toContainEqual(expect.stringContaining("browser install failed"));
+      expect(neighbour).toMatchObject({ ok: true });
+      expect(after?.problems).not.toContainEqual(expect.stringContaining("did not run to its end"));
+      expect(ran.filter((file) => /[abcd]\.test/.test(file))).toHaveLength(2);
+      expect(ran.filter((file) => file.includes("n.test"))).toHaveLength(1);
     });
   },
 );

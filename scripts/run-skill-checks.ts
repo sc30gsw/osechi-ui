@@ -170,6 +170,10 @@ async function runBreak(
   }
 }
 
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 type AskedSkill = SkillJob & { readonly shard?: Shard };
 
 export type RunSkillsOptions = {
@@ -250,6 +254,7 @@ export async function runSkillsInWorktrees({
   const worktreeCount =
     breaks.length > 0 ? Math.min(jobs, breaks.length) : Math.min(1, runs.length);
   const found = skills.map((): string[][] => []);
+  const crashed = new Set<number>();
   const parentDirectory = realpathSync(mkdtempSync(join(tmpdir(), "osechi-skill-wt-")));
   const worktreeDirectories = Array.from({ length: worktreeCount }, (_, index) =>
     join(parentDirectory, `wt-${index + 1}`),
@@ -264,16 +269,17 @@ export async function runSkillsInWorktrees({
       seedTaskCache(repoRoot, worktreeDirectory);
     }
     async function worker(worktreeDirectory: string, tasks: Task[]): Promise<void> {
-      try {
-        for (let task = tasks.shift(); task !== undefined; task = tasks.shift()) {
+      for (let task = tasks.shift(); task !== undefined; task = tasks.shift()) {
+        if (crashed.has(task.job)) continue;
+        try {
           resetWorktree(worktreeDirectory);
           const started = performance.now();
           found[task.job][task.order] = await task.run(worktreeDirectory);
           timed?.(task.skill, task.key, Math.round((performance.now() - started) / 1000));
+        } catch (error) {
+          crashed.add(task.job);
+          found[task.job][task.order] = [`${task.key} did not run to its end: ${messageOf(error)}`];
         }
-      } catch (error) {
-        tasks.length = 0;
-        throw error;
       }
     }
     const [first, ...others] = worktreeDirectories;
@@ -281,11 +287,7 @@ export async function runSkillsInWorktrees({
       await worker(first, runs);
       for (const other of others) seedTaskCache(first, other);
     }
-    const settled = await Promise.allSettled(
-      worktreeDirectories.map((directory) => worker(directory, breaks)),
-    );
-    const rejected = settled.find((result) => result.status === "rejected");
-    if (rejected !== undefined && rejected.status === "rejected") throw rejected.reason;
+    await Promise.all(worktreeDirectories.map((directory) => worker(directory, breaks)));
     return skills.map(({ skill }, index) => {
       const problems = found[index].flat();
       return { skill, ok: problems.length === 0, problems, installMs };
@@ -403,6 +405,10 @@ function shardOf(value: string): Shard {
 
 type AskedName = { readonly skill: string; readonly shard?: Shard };
 
+export function askedTextOf(skill: string, { index, count }: Shard): string {
+  return `${skill}:${index}/${count}`;
+}
+
 export function askedNameOf(value: string): AskedName {
   const [skill = "", ...rest] = value.split(":");
   return rest.length === 0 ? { skill } : { skill, shard: shardOf(rest.join(":")) };
@@ -459,7 +465,7 @@ async function loadSkillJob(
   try {
     checks = await importChecks(repositoryRoot, skill);
   } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
+    console.error(messageOf(error));
     return undefined;
   }
   const validated = validateChecks(skill, checks, tree);
@@ -490,15 +496,21 @@ async function plannedJobOf(skill: string): Promise<SkillJob> {
   return { skill, checks: await importChecks(repositoryRoot, skill) };
 }
 
-function shardReceiptLineIn(
-  job: AskedSkill | undefined,
-  receipt: Receipt | undefined,
-  planned: readonly SkillJob[] | undefined,
-  besideTests: boolean,
-): string | undefined {
-  return job?.shard === undefined || receipt === undefined
-    ? undefined
-    : shardReceiptLineOf(job.shard, [receipt], planOfSkill(job, planned, besideTests).needs);
+type Outcome = {
+  readonly receipt?: Receipt;
+  readonly shard?: Shard;
+  readonly needs: readonly string[];
+};
+
+export function receiptLinesOf(outcomes: readonly Outcome[]): string[] {
+  const shardLines = outcomes.flatMap(({ receipt, shard, needs }) =>
+    receipt === undefined || shard === undefined ? [] : [shardReceiptLineOf(shard, receipt, needs)],
+  );
+  const whole = outcomes.filter(({ shard }) => shard === undefined);
+  const receipts = whole.flatMap(({ receipt }) => receipt ?? []);
+  return whole.length > 0 && receipts.length === whole.length
+    ? [...shardLines, receiptLineOf(receipts)]
+    : shardLines;
 }
 
 async function main(): Promise<void> {
@@ -520,7 +532,6 @@ async function main(): Promise<void> {
   const tree = repositoryTree(repositoryRoot);
   const loaded = await Promise.all(selected.map((skill) => loadSkillJob(skill, tree)));
   const skills = loaded.filter((job): job is AskedSkill => job !== undefined);
-  let failed = skills.length !== selected.length;
   const planned = parsed.planned && (await Promise.all(parsed.planned.map(plannedJobOf)));
   const results = await runSkillsInWorktrees({
     repoRoot: repositoryRoot,
@@ -532,17 +543,16 @@ async function main(): Promise<void> {
       console.log(`check-seconds ${JSON.stringify({ skill, key, seconds })}`),
     ...(planned === undefined ? {} : { planned }),
   });
-  const receipts: Receipt[] = [];
-  for (const [index, result] of results.entries()) {
-    const { ok, receipt } = reportOf(result, parsed.mode);
-    if (!ok) failed = true;
-    const line = shardReceiptLineIn(skills[index], receipt, planned, parsed.besideTests);
-    if (line !== undefined) console.log(line);
-    else if (receipt !== undefined) receipts.push(receipt);
-  }
-  if (!failed && receipts.length > 0 && receipts.length === selected.length) {
-    console.log(receiptLineOf(receipts));
-  }
+  const reports = results.map((result) => reportOf(result, parsed.mode));
+  const failed = skills.length !== selected.length || reports.some(({ ok }) => !ok);
+  const lines = receiptLinesOf(
+    skills.map((job, index) => ({
+      ...job,
+      ...reports[index],
+      needs: planOfSkill(job, planned, parsed.besideTests).needs,
+    })),
+  );
+  for (const line of lines) console.log(line);
   if (failed) process.exitCode = 1;
 }
 

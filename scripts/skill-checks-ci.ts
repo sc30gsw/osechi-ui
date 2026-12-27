@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { passedOn } from "#/scripts/branch-receipts.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
-import { affectedSkills } from "#/scripts/run-skill-checks.ts";
+import { affectedSkills, askedTextOf } from "#/scripts/run-skill-checks.ts";
 import { plansOf, shardLoads, shardSecondsTarget } from "#/scripts/skill-check-costs.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { receiptLineOf, shardReceiptOf } from "#/scripts/skill-receipt.ts";
@@ -27,7 +27,9 @@ export function machinesOf(legs: readonly Leg[]): Machine[] {
 
 function matrixOf(machines: readonly Machine[]): string {
   const include = machines.map(({ legs }) => ({
-    legs: legs.map(({ skill, shard, shards }) => `${skill}:${shard}/${shards}`).join(" "),
+    legs: legs
+      .map(({ skill, shard, shards }) => askedTextOf(skill, { index: shard, count: shards }))
+      .join(" "),
   }));
   return JSON.stringify({ include });
 }

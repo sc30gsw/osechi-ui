@@ -1,5 +1,5 @@
 import { thenOrNow } from "#/src/internal-outcome.ts";
-import { childOf, isIndexSegment } from "#/src/internal-paths.ts";
+import { childOf } from "#/src/internal-paths.ts";
 import { isContainer } from "#/src/internal-values.ts";
 import {
   type FormErrors,
@@ -16,11 +16,6 @@ function keyOf(issue: StandardSchemaIssue): string {
 
 function placeIn(container: unknown, segment: string): number {
   if (!isContainer(container)) return Infinity;
-  if (Array.isArray(container)) {
-    return isIndexSegment(segment) && Number(segment) < container.length
-      ? Number(segment)
-      : Infinity;
-  }
   const place = Object.keys(container).indexOf(segment);
   return place === -1 ? Infinity : place;
 }

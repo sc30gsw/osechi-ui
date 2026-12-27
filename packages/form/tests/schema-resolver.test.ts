@@ -99,9 +99,10 @@ test("a resolved schema gives its errors in the order of the values, not of the 
     "rows.2.name",
     "rows.99.name",
     "rows.2",
+    "rows.0",
     "rows",
-    "first.city",
     "first",
+    "first.city",
   ];
   const values = {
     first: { city: "" },
@@ -113,6 +114,7 @@ test("a resolved schema gives its errors in the order of the values, not of the 
     "first",
     "first.city",
     "rows",
+    "rows.0",
     "rows.2",
     "rows.2.name",
     "rows.10.name",

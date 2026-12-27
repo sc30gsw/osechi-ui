@@ -1,29 +1,25 @@
 import * as fc from "fast-check";
-import { type Accessor, createEffect, createSignal, type Setter } from "solid-js";
+import { type Accessor, createSignal, type Setter } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { assertProperty } from "../../../tests/support/properties.ts";
 import { type FakeClock, fakeClock } from "#/spec/fake-clock.ts";
 import { createIdle } from "#/src/index.ts";
-import { mount, unmount } from "#/tests/support/browser-harness.ts";
-import { button, reported } from "#/tests/support/dom.ts";
+import { mount, unmount, watch } from "#/tests/support/browser-harness.ts";
+import { button, engineWait, reported } from "#/tests/support/dom.ts";
 import { command, flushCommand, type Tick } from "#/tests/support/model.ts";
 import { replaced } from "#/tests/support/replace.ts";
 
 test("a real press of a key ends the idle state, which comes back on the browser's clock", async () => {
   button("field").focus();
-  const seen: boolean[] = [];
-  const idle = mount(() => {
+  const { idle, seen } = mount(() => {
     const value = createIdle(200, { events: ["keydown"], initialState: false });
-    createEffect(value, (now) => {
-      seen.push(now);
-    });
-    return value;
+    return { idle: value, seen: watch(value) };
   });
   await reported(idle, "the idle state");
 
   await userEvent.keyboard("a");
-  await expect.poll(() => seen).toEqual([false, true, false, true]);
+  await expect.poll(() => seen, engineWait).toEqual([false, true, false, true]);
 });
 
 type Model = Tick<boolean> & { left: number; timeout: Tick<number> };

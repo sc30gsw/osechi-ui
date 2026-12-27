@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import type { Browser } from "@e2e-dev/web";
 import { expect } from "e2e";
 import type config from "../../../../e2e.dev.config.ts";
 import { isExpected } from "../../../../tests/support/console-recorder.ts";
@@ -26,15 +27,13 @@ import {
   unexpectedConsoleProblems,
   unexpectedInConsole,
 } from "#/tests/support/e2e-playground.ts";
+import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { wholePage, withParameter } from "#/tests/support/shows-only.ts";
 import { account, optional, panelOf, tabNames } from "#/tests/support/tabs.ts";
 
 const configuredTest = baseTest.extend<{}, {}, typeof config>({});
-function pathShowing(sections: readonly string[]): string {
-  return `${wholePage}?${new URLSearchParams(sections.map((name) => [sectionParameter, name]))}`;
-}
-
 const sectionsAtOnce = 28;
+const slowestSectionTimer = 2_500;
 const everySection = readdirSync(join(repositoryRoot, "apps/playground/src/sections"))
   .filter((file) => file.endsWith("Section.tsx"))
   .map(sectionFileName);
@@ -76,6 +75,19 @@ type ServerProblems = {
   readonly diagnostics: readonly SolidDiagnostic[];
   readonly otherErrors: readonly string[];
 };
+
+function pathShowing(sections: readonly string[]): string {
+  return `${wholePage}?${new URLSearchParams(sections.map((name) => [sectionParameter, name]))}`;
+}
+
+async function useThePage(browser: Browser): Promise<void> {
+  const lateReports = delay(slowestSectionTimer);
+  const { mouse, keyboard } = playwrightPage(browser);
+  await mouse.move(40, 40);
+  await mouse.wheel(0, 400);
+  await keyboard.press("Tab");
+  await lateReports;
+}
 
 function isTheProbe(diagnostic: SolidDiagnostic): boolean {
   return (
@@ -143,23 +155,21 @@ test("the page reports no console error or warning, nor a diagnostic of Solid's 
       .getByRole("tablist", list)
       .getByRole("tab")
       .filter({ has: screen.getByText(name) });
-  const reported: string[] = [];
-  for (const part of wholePageInParts) {
-    await openHydrated(app, browser, part);
-    reported.push(...(await consoleProblems(hydrated)));
+  const reported: { page: string; problems: string[] }[] = [];
+  for (const page of wholePageInParts) {
+    await openHydrated(app, browser, page);
+    await useThePage(browser);
+    reported.push({ page, problems: await consoleProblems(hydrated) });
   }
 
-  await openHydrated(
-    app,
-    browser,
-    pathShowing([
-      "AccordionSection",
-      "ModalSection",
-      "TextInputSection",
-      "PrimitivesSection",
-      "TabsSection",
-    ]),
-  );
+  const pressedPage = pathShowing([
+    "AccordionSection",
+    "ModalSection",
+    "TextInputSection",
+    "PrimitivesSection",
+    "TabsSection",
+  ]);
+  await openHydrated(app, browser, pressedPage);
   const [shipping] = modelledAccordion.items;
   const control = screen.getByRole("button", shipping.label);
   const content = screen.getByText(accordionPanelOf(shipping.label));
@@ -182,13 +192,17 @@ test("the page reports no console error or warning, nor a diagnostic of Solid's 
   await tabIn(optional, notes).click();
   await screen.getByText(panelOf(notes)).waitFor({ state: "visible" });
 
-  reported.push(...(await consoleProblems(hydrated)));
+  reported.push({ page: pressedPage, problems: await consoleProblems(hydrated) });
   await services.developmentDiagnostics.reportBrowser(
     browser.name,
-    reported.flatMap(diagnosticsInConsole),
+    reported.flatMap(({ problems }) => problems.flatMap(diagnosticsInConsole)),
   );
 
-  expect(reported.flatMap(unexpectedInConsole)).toEqual([]);
+  expect(
+    reported.flatMap(({ page, problems }) =>
+      problems.flatMap(unexpectedInConsole).map((problem) => ({ page, problem })),
+    ),
+  ).toEqual([]);
 });
 
 test("a page whose Modal is open on load reports no console error or warning, nor a diagnostic of Solid's development build", async ({

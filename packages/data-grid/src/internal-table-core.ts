@@ -13,8 +13,8 @@ export type {
   Row,
   RowData,
   RowModel,
+  StockFeatures,
   Table,
-  TableFeatures,
   TableOptions,
 } from "@tanstack/table-core";
 export type { TableAtomOptions, TableReactivityBindings } from "@tanstack/table-core/reactivity";

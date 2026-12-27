@@ -1,9 +1,8 @@
 import type { RowData } from "#/src/internal-table-core.ts";
 import { createMemo } from "solid-js";
-import { createDataGridFeatures } from "#/src/internal-features.ts";
 import { createPlainRecords } from "#/src/internal-records.ts";
 import { createLiveTable } from "#/src/internal-table.ts";
-import type { DataGridFeatures, DataGridOptions, DataGridStore } from "#/src/types.ts";
+import type { DataGridOptions, DataGridStore } from "#/src/types.ts";
 
 function read<Value extends object>(value: Value | (() => Value)): Value {
   return typeof value === "function" ? value() : value;
@@ -14,8 +13,9 @@ function read<Value extends object>(value: Value | (() => Value)): Value {
  * an app or a `DataGrid` draws.
  *
  * Reads of the table are tracked, so what draws one cell runs again only when that cell changes.
- * While a record is the same object at the same place, its row is the same object too. A record that
- * changes gets a new row with the same id, so give `getRowId` when records can move.
+ * While a record is the same object at the same place, over the same rows and with the same columns,
+ * its row is the same object too. A row's id is its index unless `getRowId` gives another, so give
+ * one when records can move.
  *
  * `data` can be an array that is replaced on each change, or a Solid store that is written in place.
  * A store of many records takes longer to show at first than an array of them.
@@ -54,7 +54,7 @@ export function createDataGrid<Data extends RowData>(
     },
   };
   return {
-    table: createLiveTable<DataGridFeatures, Data>(createDataGridFeatures(), {
+    table: createLiveTable<Data>({
       given: () => given,
       passed: () => options.tableOptions,
     }),

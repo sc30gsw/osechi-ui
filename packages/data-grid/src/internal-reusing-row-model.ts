@@ -4,23 +4,16 @@ import {
   type RowData,
   type RowModel,
   type Table,
-  type TableFeatures,
+  type StockFeatures,
 } from "#/src/internal-table-core.ts";
 import { untrack } from "solid-js";
 
-type AnyRow = Row<TableFeatures, RowData>;
-type AnyRowModel = RowModel<TableFeatures, RowData>;
-type AnyTable = Table<TableFeatures, RowData>;
+type AnyRow = Row<StockFeatures, RowData>;
+type AnyRowModel = RowModel<StockFeatures, RowData>;
+type AnyTable = Table<StockFeatures, RowData>;
 type Inputs = { data: readonly RowData[]; columns: unknown; getRowId: unknown };
 type Built = { inputs: Inputs; model: AnyRowModel };
 type Place = { index: number; depth: number; parent: AnyRow | undefined };
-
-const resets = [
-  "autoResetExpanded",
-  "autoResetPageIndex",
-  "autoResetSorting",
-  "autoResetCellSelection",
-] as const;
 
 function inputsOf(table: AnyTable): Inputs {
   return {
@@ -128,7 +121,10 @@ export function createReusingRowModel(table: AnyTable): () => AnyRowModel {
     last.built = { inputs, model };
     if (built !== undefined && built.inputs.data !== inputs.data)
       table._reactivity.schedule(() => {
-        for (const reset of resets) Reflect.get(table, reset)?.();
+        table.autoResetExpanded();
+        table.autoResetPageIndex();
+        table.autoResetSorting();
+        table.autoResetCellSelection();
       });
     return model;
   };

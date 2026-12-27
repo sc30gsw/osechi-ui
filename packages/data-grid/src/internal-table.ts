@@ -1,26 +1,19 @@
-import {
-  constructTable,
-  type RowData,
-  type Table,
-  type TableFeatures,
-  type TableOptions,
-} from "#/src/internal-table-core.ts";
 import { untrack } from "solid-js";
+import { createDataGridFeatures } from "#/src/internal-features.ts";
 import { liveOptions } from "#/src/internal-live-options.ts";
-import { createSolidReactivity } from "#/src/internal-reactivity.ts";
+import { constructTable, type RowData, type Table } from "#/src/internal-table-core.ts";
+import type { DataGridFeatures, DataGridTableOptions } from "#/src/types.ts";
 
-type LiveTableOptions = {
+type LiveTableOptions<Data extends RowData> = {
   given: () => object;
-  passed: () => object | undefined;
+  passed: () => DataGridTableOptions<Data> | undefined;
 };
 
-export function createLiveTable<Features extends TableFeatures, Data extends RowData>(
-  features: Features,
-  sources: LiveTableOptions,
-): Table<Features, Data> {
-  const options = liveOptions({ data: [], columns: [] }, [sources.given, sources.passed]);
+export function createLiveTable<Data extends RowData>(
+  sources: LiveTableOptions<Data>,
+): Table<DataGridFeatures, Data> {
   const table = untrack(() =>
-    constructTable({
+    constructTable<DataGridFeatures, Data>({
       data: [],
       columns: [],
       manualExpanding: true,
@@ -28,9 +21,9 @@ export function createLiveTable<Features extends TableFeatures, Data extends Row
       manualGrouping: true,
       manualPagination: true,
       manualSorting: true,
-      features: { ...features, coreReactivityFeature: createSolidReactivity() },
-      initialState: Reflect.get(options, "initialState"),
-    } as unknown as TableOptions<Features, Data>),
+      features: createDataGridFeatures(),
+      initialState: sources.passed()?.initialState,
+    }),
   );
   return Object.assign(table, {
     options: liveOptions(table.options, [sources.given, sources.passed]),

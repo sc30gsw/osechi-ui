@@ -21,6 +21,7 @@ export const formalModels = {
   groupValues: "formal/group-values/GroupValues.tla",
   headroom: "formal/scroll/Headroom.tla",
   heldText: "formal/held-text/HeldText.tla",
+  holdRepeat: "formal/press-drag/HoldRepeat.tla",
   imageCropperGesture: "formal/image-cropper/CropperGesture.tla",
   imageCropperPlace: "formal/image-cropper/CropperPlace.tla",
   inputStates: "formal/input-states/InputStates.tla",

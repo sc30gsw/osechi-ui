@@ -37,6 +37,8 @@ const others: Readonly<Record<string, string>> = {
 
 export function step(action: string): string {
   const [verb, name] = action.split("_");
+  if (verb === "write") return "a function with no hook stores a value";
+  if (verb === "drop") return "a function with no hook removes the value";
   if (verb === "arrive") {
     return name === "here"
       ? "it hears of the other tab's change"

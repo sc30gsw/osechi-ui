@@ -50,23 +50,27 @@ describe("Fieldset in a freshly hydrated page", () => {
     await caption(
       browser,
       "Fieldset",
-      "Filled: before (off). The group has the colour of the page.",
+      "Filled: before (off). The group is a white card with grey fields.",
     );
-    const page = await styleOf("background-color");
+    const card = await styleOf("background-color");
     await press("Filled");
-    await expect.poll(() => styleOf("background-color")).not.toBe(page);
-    expect(await styleOf("border-top-width")).toBe("1px");
-    await caption(browser, "Fieldset", "Filled: after (on). The group is a lighter surface.");
+    await expect.poll(() => styleOf("background-color")).not.toBe(card);
+    expect(await styleOf("border-bottom-width")).toBe("1px");
+    await caption(
+      browser,
+      "Fieldset",
+      "Filled: after (on). The group is a grey area with white fields.",
+    );
 
-    await caption(browser, "Fieldset", "Round corners: before (off). The corners are 6px.");
-    expect(await styleOf("border-top-left-radius")).toBe("6px");
-    await press("Round corners");
-    await expect.poll(() => styleOf("border-top-left-radius")).toBe("12px");
-    await caption(browser, "Fieldset", "Round corners: after (on). The corners are 12px.");
+    await caption(browser, "Fieldset", "Small corners: before (off). The corners are 24px.");
+    expect(Number.parseFloat(await styleOf("border-bottom-left-radius"))).toBe(24);
+    await press("Small corners");
+    await expect.poll(() => styleOf("border-bottom-left-radius")).toBe("6px");
+    await caption(browser, "Fieldset", "Small corners: after (on). The corners are 6px.");
 
-    await caption(browser, "Fieldset", "Unstyled: before (off). A line runs around the group.");
+    await caption(browser, "Fieldset", "Unstyled: before (off). The group is an area of its own.");
     await press("Unstyled");
-    await expect.poll(() => styleOf("border-top-width")).toBe("0px");
+    await expect.poll(() => styleOf("border-bottom-width")).toBe("0px");
     expect(await styleOf("padding-left")).toBe("0px");
     await caption(
       browser,
@@ -83,7 +87,7 @@ describe("Fieldset in a freshly hydrated page", () => {
     await caption(
       browser,
       "Fieldset",
-      "Legend: after (off). The line closes and the group has no name.",
+      "Legend: after (off). The fields move up and the group has no name.",
     );
   });
 });

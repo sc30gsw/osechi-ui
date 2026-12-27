@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, Show } from "solid-js";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { FieldsetLegend } from "#/src/fieldset-legend.tsx";
 import { fieldsetVariables } from "#/src/Fieldset.variables.ts";
 import {
   createParts,
@@ -16,66 +17,80 @@ import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
+const padding = "1.5rem";
+const onTheCard = '[data-variant="default"]';
+const filled = '[data-variant="filled"]';
+const unstyled = '[data-variant="unstyled"]';
+
 const styles = stylex.create({
   root: {
     "--fieldset-legend-space": {
-      default: "0px",
-      '[data-variant="unstyled"]': tokens["--osechi-spacing-sm"],
+      default: padding,
+      [unstyled]: tokens["--osechi-spacing-sm"],
     },
-    "--fieldset-legend-inset": {
-      default: "0.125rem",
-      '[data-variant="unstyled"]': "0px",
+    "--fieldset-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})`,
+    "--osechi-field-fill": {
+      default: null,
+      [onTheCard]: "100%",
+      [filled]: "initial",
     },
-    "--fieldset-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-md"]})`,
+    "--osechi-field-shadow": {
+      default: null,
+      [onTheCard]: "none",
+      [filled]: "initial",
+    },
     backgroundColor: {
       default: "transparent",
-      '[data-variant="default"]': tokens["--osechi-color-body"],
-      '[data-variant="filled"]': tokens["--osechi-color-surface"],
+      [onTheCard]: tokens["--osechi-color-surface"],
+      [filled]: tokens["--osechi-color-fill"],
     },
     borderColor: {
       default: null,
-      '[data-variant="default"]': tokens["--osechi-color-border"],
-      '[data-variant="filled"]': tokens["--osechi-color-border"],
+      [onTheCard]: "transparent",
+      [filled]: "transparent",
     },
     borderRadius: {
       default: "var(--fieldset-radius)",
-      '[data-variant="unstyled"]': 0,
+      [unstyled]: 0,
     },
     borderStyle: {
       default: null,
-      '[data-variant="default"]': "solid",
-      '[data-variant="filled"]': "solid",
-      '[data-variant="unstyled"]': "none",
+      [onTheCard]: "solid",
+      [filled]: "solid",
+      [unstyled]: "none",
     },
     borderWidth: {
       default: null,
-      '[data-variant="default"]': "1px",
-      '[data-variant="filled"]': "1px",
-      '[data-variant="unstyled"]': 0,
+      [onTheCard]: "1px",
+      [filled]: "1px",
+      [unstyled]: 0,
+    },
+    boxShadow: {
+      default: "none",
+      [onTheCard]: tokens["--osechi-shadow-xs"],
     },
     boxSizing: "border-box",
+    flexWrap: {
+      default: null,
+      ":has(> legend)": "wrap",
+    },
     minInlineSize: "auto",
-    paddingBlockEnd: {
-      default: tokens["--osechi-spacing-lg"],
-      '[data-variant="unstyled"]': 0,
-    },
-    paddingBlockStart: {
-      default: tokens["--osechi-spacing-xs"],
-      '[data-variant="unstyled"]': 0,
-    },
-    paddingInline: {
-      default: tokens["--osechi-spacing-lg"],
-      '[data-variant="unstyled"]': 0,
+    padding: {
+      default: padding,
+      [unstyled]: 0,
     },
   },
   legend: {
     color: tokens["--osechi-color-text"],
+    display: "block",
+    flexShrink: 0,
     fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-md"],
     fontWeight: 500,
+    gridColumn: "1 / -1",
     lineHeight: tokens["--osechi-line-height-md"],
     marginBlockEnd: "var(--fieldset-legend-space)",
-    paddingInline: "var(--fieldset-legend-inset)",
+    width: "100%",
   },
 });
 
@@ -85,11 +100,11 @@ export type FieldsetProps = ElementProps<
   "fieldset",
   typeof styles,
   {
-    /** Names the group. It renders in a native `legend` before the children, and is left out when it renders nothing. A control in it stays enabled while the fieldset is `disabled`. */
+    /** Names the group. It renders in a native `legend` before the children, and is left out when it renders nothing. It takes a full line in a flex or grid layout of the root, and a flex root wraps while it has one. Put the children in a `Group`, a `Stack` or a `SimpleGrid` to lay them out without it. A control in it stays enabled while the fieldset is `disabled`. */
     legend?: JSX.Element;
-    /** Sets `--fieldset-radius` on the root; a number is pixels. Unless given, the theme's `defaultRadius`, and the `md` radius when the theme has none, inside another Fieldset too. The `unstyled` variant has square corners. */
+    /** Sets `--fieldset-radius` on the root; a number is pixels. Unless given, the theme's `defaultRadius`, and the `3xl` radius when the theme has none, inside another Fieldset too. The `unstyled` variant has square corners. */
     radius?: VariableProp<typeof fieldsetVariables, "fieldset-radius">;
-    /** `default` and `filled` draw a line around the group, `filled` on the surface colour; `unstyled` has no line, padding or background. */
+    /** `default` is a card on the surface colour, in which each `Input` of the variant `default` takes the grey of `filled`. `filled` is a grey area with no shadow. `unstyled` has no padding or background. */
     variant?: FieldsetVariant;
     children?: JSX.Element;
   }
@@ -108,7 +123,9 @@ export function Fieldset(rawProps: FieldsetProps) {
   return (
     <fieldset {...root}>
       <Show when={rendersSomething(legend())}>
-        <legend {...part("legend")}>{legend()}</legend>
+        <FieldsetLegend unstyled={props.unstyled}>
+          <span {...part("legend")}>{legend()}</span>
+        </FieldsetLegend>
       </Show>
       {props.children}
     </fieldset>

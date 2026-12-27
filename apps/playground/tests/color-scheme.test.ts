@@ -23,6 +23,10 @@ function written(token: string, scheme: Scheme): string {
   return values[scheme];
 }
 
+function fieldSurface(scheme: Scheme): string {
+  return `color-mix(in oklab, transparent 0%, ${written("--osechi-color-surface", scheme)})`;
+}
+
 async function colourOf(page: Page, value: string): Promise<string> {
   return page.evaluate((colour) => {
     const probe = document.createElement("i");
@@ -76,8 +80,8 @@ async function expectTheScheme(page: Page, scheme: Scheme): Promise<void> {
   expect(await computed(input, "color"), "a component's text").toBe(
     await colourOf(page, written("--osechi-color-text", scheme)),
   );
-  expect(await computed(input, "border-top-color"), "a component's border").toBe(
-    await colourOf(page, written("--osechi-color-border", scheme)),
+  expect(await computed(input, "background-color"), "a component's surface").toBe(
+    await colourOf(page, fieldSurface(scheme)),
   );
   expect(await computed(input, "color-scheme"), "a native control follows").toContain(scheme);
   expect(await section.getByText(schemeTexts.shownInDark).isVisible()).toBe(scheme === "dark");

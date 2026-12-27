@@ -116,6 +116,9 @@ describe("SemiCircleProgress in a freshly hydrated page", () => {
         root.dataset["moved"] = `${elapsedTime.toFixed(1)}s`;
       });
     });
+    await expect
+      .poll(() => progress.evaluate((root) => root.getAnimations({ subtree: true }).length))
+      .toBe(0);
     await flip("Fill 80%");
     await caption(
       browser,

@@ -416,6 +416,9 @@ function isInherit(value: ts.Expression | undefined): boolean {
   return value !== undefined && ts.isStringLiteral(value) && value.text === "inherit";
 }
 
+const inheritsWhereUnset = (property: string, values: Conditional): boolean =>
+  property === "color" && [...values.values()].every((value) => isNull(value) || isInherit(value));
+
 function side(
   property: string,
   values: Conditional,
@@ -432,7 +435,9 @@ function side(
     property,
     slot: slotReferencedBy(resolved),
     shade: shadeReferencedBy(resolved),
-    token: tokenReferencedBy(resolved, property),
+    token: inheritsWhereUnset(property, values)
+      ? "--osechi-color-text"
+      : tokenReferencedBy(resolved, property),
     transparent:
       resolved !== undefined && ts.isStringLiteral(resolved) && resolved.text === "transparent",
     written:
@@ -863,6 +868,15 @@ test("each graphic the contrast check compares with the part under it names that
   });
 
   expect(unknown).toEqual([]);
+});
+
+test("the contrast check measures a colour null by default as inherited where every other one inherits", () => {
+  const inherits = `color: { default: null, "[data-x]": "inherit" }`;
+
+  expect(violationsOf(`${inherits}, backgroundColor: ${body}`)).toEqual([]);
+  expect(violationsOf(`${inherits}, backgroundColor: ${text}`)).toContainEqual(
+    expect.stringContaining("styles.root (default): color --osechi-color-text on"),
+  );
 });
 
 test("the contrast check leaves out a border colour null by default, which is the browser's", () => {

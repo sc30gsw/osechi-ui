@@ -421,15 +421,40 @@ export function seedTaskCache(repoRoot: string, worktreeDirectory: string): void
   cpSync(shared, own, { recursive: true });
 }
 
-export function installBrowsersIn(worktreeDirectory: string): void {
-  const env = withTheTreesOwnBin(cleanEnvironment(), worktreeDirectory);
-  const result = spawnSync(
-    vpBinaryIn(worktreeDirectory),
-    ["exec", "playwright", "install", ...engineNames],
-    { cwd: worktreeDirectory, env, encoding: "utf8", timeout: 300_000 },
-  );
+function execIn(
+  worktreeDirectory: string,
+  { args, timeout, failure }: { args: readonly string[]; timeout: number; failure: string },
+): void {
+  const result = spawnSync(vpBinaryIn(worktreeDirectory), ["exec", ...args], {
+    cwd: worktreeDirectory,
+    env: withTheTreesOwnBin(cleanEnvironment(), worktreeDirectory),
+    encoding: "utf8",
+    timeout,
+  });
   if (result.status !== 0) {
-    throw new Error(`playwright install failed in worktree: ${result.stderr || result.stdout}`);
+    throw new Error(
+      `${failure} in worktree: ${result.error?.message ?? (result.stderr || result.stdout)}`,
+    );
+  }
+}
+
+export function installBrowsersIn(worktreeDirectory: string): void {
+  execIn(worktreeDirectory, {
+    args: ["playwright", "install", ...engineNames],
+    timeout: 300_000,
+    failure: "playwright install failed",
+  });
+}
+
+export function drawFirstFrameIn(worktreeDirectory: string): void {
+  try {
+    execIn(worktreeDirectory, {
+      args: ["node", join(import.meta.dirname, "draw-first-frame.mjs")],
+      timeout: 60_000,
+      failure: "WebKit drew no frame",
+    });
+  } catch (error) {
+    console.warn(`${String(error)}\nA test that needs WebKit can fail for the same reason.`);
   }
 }
 

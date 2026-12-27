@@ -24,6 +24,8 @@ export const copyControl = Symbol("osechi.spec.copyControl");
 
 export const copyInEffect = Symbol("osechi.spec.copyInEffect");
 
+export const downloadControl = Symbol("osechi.spec.downloadControl");
+
 export const directionReader = Symbol("osechi.spec.directionReader");
 
 export const stillLoading = Symbol("osechi.spec.stillLoading");
@@ -71,6 +73,7 @@ export type Children =
   | typeof styledChild
   | typeof copyControl
   | typeof copyInEffect
+  | typeof downloadControl
   | typeof directionReader;
 
 type ProviderProps = Omit<PropsOf<"OsechiProvider">, "getRootElement">;

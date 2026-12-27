@@ -53,7 +53,10 @@ const neededToRender = (name: string): Record<string, unknown> => {
 };
 
 const takesAFunction = (name: string) =>
-  name === "CopyButton" || name === "FileButton" || name === "Transition";
+  name === "CopyButton" ||
+  name === "DownloadTrigger" ||
+  name === "FileButton" ||
+  name === "Transition";
 
 const required = (name: string) => ({
   value: "first",
@@ -209,6 +212,11 @@ type WithoutParts = {
 
 const followed: { readonly [Name in WithoutParts]: Followed } = {
   CopyButton: {
+    prop: "data-given",
+    unset: false,
+    shows: (child) => child?.hasAttribute("data-given") === true,
+  },
+  DownloadTrigger: {
     prop: "data-given",
     unset: false,
     shows: (child) => child?.hasAttribute("data-given") === true,

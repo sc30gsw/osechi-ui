@@ -166,6 +166,12 @@ export {
   DirectionProvider,
   type DirectionProviderProps,
 } from "#/src/direction.tsx";
+export {
+  DownloadTrigger,
+  type DownloadTriggerData,
+  type DownloadTriggerPayload,
+  type DownloadTriggerProps,
+} from "#/src/download-trigger.tsx";
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
 export { FileButton, type FileButtonProps } from "#/src/file-button.tsx";
 export { type FloatingArrowPosition } from "#/src/floating-arrow.ts";

@@ -68,6 +68,24 @@ describe("the TimeGrid section in a freshly hydrated page", () => {
     expect(await grid.getByRole("button", { pressed: true }).count()).toBe(0);
   });
 
+  test("a grid starts at its defaultValue, and a press moves the choice", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, timeGridSectionId, component);
+    const grid = inSection(playwrightPage(hydrated), timeGridSectionId).getByRole("group", {
+      name: timeGridNames.settings,
+      exact: true,
+    });
+    const chosen = grid.getByRole("button", { pressed: true });
+
+    await caption(browser, component, `Before: the grid starts at ${timeGridTimes.second}.`);
+    expect(await chosen.allTextContents()).toEqual([timeGridTimes.second]);
+    await grid.getByRole("button", { name: timeGridTimes.last, exact: true }).click();
+    await caption(browser, component, `After: a press moves the choice to ${timeGridTimes.last}.`);
+    await expect.poll(() => chosen.allTextContents()).toEqual([timeGridTimes.last]);
+  });
+
   test("Tab reaches each time, and Space and Enter choose it", async ({ browser, hydrated }) => {
     await focusOn(browser, timeGridSectionId, component);
     const page = playwrightPage(hydrated);

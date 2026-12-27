@@ -135,6 +135,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [TimeGrid](./time-grid.md)
 - [TimeInput](./time-input.md)
 - [TimePicker](./time-picker.md)
+- [TimeValue](./time-value.md)
 - [Title](./title.md)
 - [Toggle](./toggle.md)
 - [Value and state hooks](./value-hooks.md)

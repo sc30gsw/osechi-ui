@@ -8,9 +8,12 @@ import {
   timePickerChoicesSectionId,
   timePickerFieldNames as fieldNames,
   timePickerGroups,
+  timePickerHints,
+  timePickerListHeight,
   timePickerNames,
   timePickerOpenButton,
   timePickerPeriods,
+  timePickerReach,
 } from "#/src/sections/time-picker-setups.ts";
 
 const portalProps = { target: `#${timePickerChoicesPortal}` };
@@ -28,6 +31,59 @@ const splitAtH: TimePickerProps["pasteSplit"] = ({ time }) => {
     ? null
     : { hours, minutes, seconds: null, amPm: null };
 };
+
+function ReachedPicker() {
+  const [said, setSaid] = createSignal("");
+  let hours: HTMLElement | undefined;
+  let minutes: HTMLElement | undefined;
+  let seconds: HTMLElement | undefined;
+  let amPm: HTMLElement | undefined;
+  return (
+    <div>
+      <TimePicker
+        {...fieldNames}
+        label={timePickerChoices.reached}
+        defaultValue="09:00:20"
+        name="shift"
+        hiddenInputProps={{ autocomplete: "off" }}
+        withSeconds
+        format="12h"
+        secondsStep={10}
+        hoursInputProps={{ title: timePickerHints.hours }}
+        minutesInputProps={{ title: timePickerHints.minutes }}
+        secondsInputProps={{ title: timePickerHints.seconds }}
+        amPmSelectProps={{ title: timePickerHints.amPm }}
+        hoursRef={(element) => {
+          hours = element;
+        }}
+        minutesRef={(element) => {
+          minutes = element;
+        }}
+        secondsRef={(element) => {
+          seconds = element;
+        }}
+        amPmRef={(element) => {
+          amPm = element;
+        }}
+        onFocus={() => setSaid(timePickerReach.entered)}
+        onBlur={() => setSaid(timePickerReach.left)}
+      />
+      <button type="button" onClick={() => hours?.focus()}>
+        {timePickerReach.hours}
+      </button>
+      <button type="button" onClick={() => minutes?.focus()}>
+        {timePickerReach.minutes}
+      </button>
+      <button type="button" onClick={() => seconds?.focus()}>
+        {timePickerReach.seconds}
+      </button>
+      <button type="button" onClick={() => amPm?.focus()}>
+        {timePickerReach.amPm}
+      </button>
+      <output aria-label={timePickerReach.said}>{said()}</output>
+    </div>
+  );
+}
 
 export function TimePickerChoicesSection() {
   const [opened, setOpened] = createSignal(false);
@@ -126,6 +182,16 @@ export function TimePickerChoicesSection() {
             middlewares: { flip: false, shift: false },
           }}
         />
+        <TimePicker
+          {...fieldNames}
+          label={timePickerChoices.latestFirst}
+          withDropdown
+          popoverProps={{ portalProps }}
+          reverseTimeControlsList
+          maxDropdownContentHeight={timePickerListHeight}
+          scrollAreaProps={{ type: "always" }}
+        />
+        <ReachedPicker />
       </SimpleGrid>
     </section>
   );

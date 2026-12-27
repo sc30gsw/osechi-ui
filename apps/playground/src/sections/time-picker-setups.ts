@@ -56,9 +56,30 @@ export const timePickerChoices = {
   both: "Clear button and unit",
   unit: "Unit alone",
   digits: "Room for four digits",
+  reached: "Fields that the app reaches",
+  latestFirst: "Latest times first",
 } as const;
 
 export const timePickerOpenButton = "Choose from a list";
+
+export const timePickerListHeight = 120;
+
+export const timePickerReach = {
+  hours: "Go to the hours",
+  minutes: "Go to the minutes",
+  seconds: "Go to the seconds",
+  amPm: "Go to the day period",
+  said: "What the fields last told the app",
+  entered: "entered",
+  left: "left",
+} as const;
+
+export const timePickerHints = {
+  hours: "The hour the shift starts",
+  minutes: "The minute the shift starts",
+  seconds: "Tens of seconds",
+  amPm: "Before or after noon",
+} as const;
 
 export const timePickerPeriods = { am: "午前", pm: "午後" } as const;
 

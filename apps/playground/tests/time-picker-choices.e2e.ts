@@ -5,9 +5,12 @@ import {
   timePickerChoices,
   timePickerChoicesPortal,
   timePickerChoicesSectionId,
+  timePickerHints,
+  timePickerListHeight,
   timePickerNames,
   timePickerOpenButton,
   timePickerPeriods,
+  timePickerReach,
 } from "#/src/sections/time-picker-setups.ts";
 import { stableClass } from "../../../packages/core/src/stable-class.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
@@ -144,5 +147,67 @@ describe("the choices of the time pickers", () => {
     expect(await both.getByRole("button", clear).count()).toBe(0);
     expect(await both.getByText("h", { exact: true }).count()).toBe(1);
     await caption(browser, topic, "After: the clear button leaves, and the unit stays.");
+  });
+
+  test("the lists run from the last time to the first, in the height and with the scroll bar that the app asks for", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, timePickerChoicesSectionId, topic);
+    const page = playwrightPage(hydrated);
+    const picker = pickerIn(inSection(page, timePickerChoicesSectionId));
+    const dropdown = openDropdown(page);
+    const list = dropdown.locator(`.${stableClass(component, "scrollarea")}`).first();
+    const scrollBar = list.locator(
+      `.${stableClass("ScrollArea", "scrollbar")}[data-orientation="vertical"]`,
+    );
+
+    await hoursOf(picker("wide")).click();
+    await expect.poll(() => list.getByRole("button").first().textContent()).toBe("01");
+    expect(await scrollBar.isVisible()).toBe(false);
+    await caption(browser, topic, "Before: the lists of another picker start at 01.");
+
+    await hoursOf(picker("latestFirst")).click();
+    await expect.poll(() => list.getByRole("button").first().textContent()).toBe("23");
+    expect(await list.evaluate((element) => (element as HTMLElement).offsetHeight)).toBe(
+      timePickerListHeight,
+    );
+    await expect.poll(() => scrollBar.isVisible()).toBe(true);
+    await caption(browser, topic, "After: these lists start at 23, lower and with a scroll bar.");
+  });
+
+  test("the app moves the focus to each field, names it with a title and hears when the picker is entered and left", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, timePickerChoicesSectionId, topic);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, timePickerChoicesSectionId);
+    const picker = pickerIn(section)("reached");
+    const said = section.getByRole("status", { name: timePickerReach.said, exact: true });
+    const go = (part: keyof typeof timePickerHints) =>
+      section.getByRole("button", { name: timePickerReach[part], exact: true });
+
+    await caption(browser, topic, "Before: the app has heard nothing.");
+    expect(await said.textContent()).toBe("");
+    for (const part of ["hours", "minutes", "seconds", "amPm"] as const) {
+      await go(part).click();
+      await expect
+        .poll(() => page.evaluate(() => document.activeElement?.getAttribute("title")))
+        .toBe(timePickerHints[part]);
+      await expect.poll(() => said.textContent()).toBe(timePickerReach.entered);
+    }
+    await caption(browser, topic, "After: each button moves the focus to its field.");
+
+    await go("seconds").click();
+    await page.keyboard.press("ArrowUp");
+    await expect.poll(() => fieldsOf(picker)).toEqual(["09", "00", "30", "AM"]);
+    await go("seconds").evaluate((button) => (button as HTMLElement).focus());
+    await expect.poll(() => said.textContent()).toBe(timePickerReach.left);
+    await caption(
+      browser,
+      topic,
+      "After: the seconds step by ten, and the app hears the picker left.",
+    );
   });
 });

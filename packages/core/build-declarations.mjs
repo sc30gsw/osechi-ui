@@ -13,7 +13,7 @@ const LOCAL_SPECIFIER = /(\bfrom\s+|\bimport\()"(#\/[^"]+)"/g;
 const EXTENSIONLESS_RELATIVE_SPECIFIER = /(\bfrom\s+|\bimport\()"(\.{1,2}\/[^"]+?)(?<!\.js)"/g;
 const JAVASCRIPT_SUFFIX = ".js";
 const KEPT_BETWEEN_BUILDS = join("node_modules", ".cache", "declarations");
-const STYLES_DECLARATION = /^declare const (\w+): Readonly<\{$/;
+const STYLES_DECLARATION = /^((?:export )?declare const (\w+)): Readonly<\{$/;
 const PART_KEY = /^ {4}readonly ("[^"]+"|[A-Za-z_$][\w$]*):/;
 
 function braceDelta(line) {
@@ -53,11 +53,9 @@ export function withoutStylexTypes(text, { partTypeFrom }) {
       return key === undefined ? [] : [key.startsWith('"') ? key : JSON.stringify(key)];
     });
     if (parts.length === 0) {
-      throw new Error(`${declaration[1]} names no part, so its type has nothing to keep.`);
+      throw new Error(`${declaration[2]} names no part, so its type has nothing to keep.`);
     }
-    written.push(
-      `declare const ${declaration[1]}: Readonly<Record<${parts.join(" | ")}, ${PART_TYPE}>>;`,
-    );
+    written.push(`${declaration[1]}: Readonly<Record<${parts.join(" | ")}, ${PART_TYPE}>>;`);
     replaced = true;
     index = end;
   }

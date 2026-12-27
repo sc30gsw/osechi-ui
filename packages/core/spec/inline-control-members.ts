@@ -6,15 +6,7 @@ import { settled } from "#/spec/shared.ts";
 import type { MemberEntry } from "#/spec/system-props.ts";
 
 type InlineControlEntry = FunctionEntry<{
-  readonly props: readonly [
-    "autoContrast",
-    "color",
-    "disabled",
-    "iconColor",
-    "size",
-    "variant",
-    "wrapperProps",
-  ];
+  readonly props: readonly ["color", "disabled", "size", "wrapperProps"];
   readonly parts: readonly [];
   readonly variables: readonly [];
   readonly exports: readonly [];
@@ -25,6 +17,7 @@ type InlineControl = {
   readonly control: (props?: Props) => Fixture;
   readonly inputOf: (root: Element) => HTMLInputElement;
   readonly markedControl: string;
+  readonly paintedOf?: (root: Element) => HTMLElement;
 };
 
 const { olive, salmon } = testColours;
@@ -34,6 +27,7 @@ export function inlineControlEntries({
   control,
   inputOf,
   markedControl,
+  paintedOf = inputOf,
 }: InlineControl): readonly InlineControlEntry[] {
   const marked = (props: Props = {}) => control({ checked: true, ...props });
   return [
@@ -113,6 +107,68 @@ export function inlineControlEntries({
       decision: "Q81",
     },
     {
+      id: `${component}.color.palettes`,
+      says: `each palette gives ${markedControl} a colour of its own`,
+      about: "prop color",
+      status: "holds",
+      fixture: marked(),
+      assert: ({ root, update }) => {
+        const painted = paletteNames.map((color) => {
+          update({ color });
+          return settled(paintedOf(root), "background-color");
+        });
+        expect(new Set(painted).size, "colours").toBe(paletteNames.length);
+      },
+    },
+    {
+      id: `${component}.color.value`,
+      says: `color paints ${markedControl} in a CSS colour or a palette's shade`,
+      about: "prop color",
+      status: "holds",
+      fixture: marked({ color: olive }),
+      assert: ({ root, update }) => {
+        const ground = () => settled(paintedOf(root), "background-color");
+        expect(ground(), "a CSS colour").toBe(olive);
+        update({ color: "red.8" });
+        const shade = ground();
+        expect(shade, "a shade").not.toBe(olive);
+        update({ color: "red" });
+        expect(ground(), "the palette's own").not.toBe(shade);
+      },
+    },
+    {
+      id: `${component}.color.primary`,
+      says: `with no color ${markedControl} is painted in the theme's primary colour`,
+      about: "prop color",
+      status: "holds",
+      fixture: { ...marked(), provider: { unbuilt: { theme: { primaryColor: "teal" } } } },
+      assert: ({ root, update }) => {
+        const ground = () => settled(paintedOf(root), "background-color");
+        const unset = ground();
+        update({ color: "teal" });
+        expect(ground(), "the primary palette").toBe(unset);
+        update({ color: "red" });
+        expect(ground(), "another").not.toBe(unset);
+      },
+    },
+  ];
+}
+
+type InlineVariantEntry = FunctionEntry<{
+  readonly props: readonly ["autoContrast", "iconColor", "variant"];
+  readonly parts: readonly [];
+  readonly variables: readonly [];
+  readonly exports: readonly [];
+}>;
+
+export function inlineVariantEntries({
+  component,
+  control,
+  inputOf,
+}: Omit<InlineControl, "markedControl" | "paintedOf">): readonly InlineVariantEntry[] {
+  const marked = (props: Props = {}) => control({ checked: true, ...props });
+  return [
+    {
       id: `${component}.variant.data`,
       says: "variant writes data-variant on the root, filled unless given, and one the component does not list is drawn and written as filled",
       about: "prop variant",
@@ -131,51 +187,6 @@ export function inlineControlEntries({
         expect(marks(), "not listed").toEqual(filled);
       },
       decision: "Q432",
-    },
-    {
-      id: `${component}.color.palettes`,
-      says: `each palette gives ${markedControl} a colour of its own`,
-      about: "prop color",
-      status: "holds",
-      fixture: marked(),
-      assert: ({ root, update }) => {
-        const painted = paletteNames.map((color) => {
-          update({ color });
-          return settled(inputOf(root), "background-color");
-        });
-        expect(new Set(painted).size, "colours").toBe(paletteNames.length);
-      },
-    },
-    {
-      id: `${component}.color.value`,
-      says: `color paints ${markedControl} in a CSS colour or a palette's shade`,
-      about: "prop color",
-      status: "holds",
-      fixture: marked({ color: olive }),
-      assert: ({ root, update }) => {
-        const ground = () => settled(inputOf(root), "background-color");
-        expect(ground(), "a CSS colour").toBe(olive);
-        update({ color: "red.8" });
-        const shade = ground();
-        expect(shade, "a shade").not.toBe(olive);
-        update({ color: "red" });
-        expect(ground(), "the palette's own").not.toBe(shade);
-      },
-    },
-    {
-      id: `${component}.color.primary`,
-      says: `with no color ${markedControl} is painted in the theme's primary colour`,
-      about: "prop color",
-      status: "holds",
-      fixture: { ...marked(), provider: { unbuilt: { theme: { primaryColor: "teal" } } } },
-      assert: ({ root, update }) => {
-        const ground = () => settled(inputOf(root), "background-color");
-        const unset = ground();
-        update({ color: "teal" });
-        expect(ground(), "the primary palette").toBe(unset);
-        update({ color: "red" });
-        expect(ground(), "another").not.toBe(unset);
-      },
     },
     {
       id: `${component}.icon-color.given`,

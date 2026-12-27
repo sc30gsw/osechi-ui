@@ -13,7 +13,8 @@ import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const clippedEdge = "2rem";
-const spaceBelow = "calc(var(--mb-padding, 1.5rem) / 2)";
+const padding = `var(--mb-padding, calc(1.5 * ${tokens["--osechi-spacing-md"]}))`;
+const spaceBelow = `calc(${padding} / 2)`;
 const roomForFocusRing = `min(${focusRing.width} + ${focusRing.outside}, ${spaceBelow})`;
 
 const styles = stylex.create({
@@ -34,7 +35,7 @@ const styles = stylex.create({
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
     justifyContent: "space-between",
-    padding: "var(--mb-padding, 1.5rem)",
+    padding,
     paddingBlockEnd: `calc(${spaceBelow} - ${roomForFocusRing})`,
     position: "sticky",
     top: 0,

@@ -29,6 +29,8 @@ import {
   givenLuminanceThreshold,
 } from "#/src/color-functions.ts";
 import { type HeadingLevel, headingLevels } from "#/src/headings.ts";
+import type { FocusRing } from "#/src/interaction-classes.ts";
+import { fontSmoothing, fontSmoothingOfTheBrowser } from "#/src/font-smoothing.ts";
 import type { TextWrap } from "#/src/text-wrap.ts";
 import { tokenDefaults } from "#/src/token-defaults.ts";
 import type { ElementValued } from "#/src/element-valued.ts";
@@ -79,6 +81,16 @@ export const themeTokens = [
     path: "fontFamilyMonospace",
     token: "--osechi-font-family-monospace",
     of: (theme: OsechiTheme) => theme.fontFamilyMonospace,
+  },
+  ...(["regular", "medium", "bold"] as const).map((weight) => ({
+    path: `fontWeights.${weight}`,
+    token: `--osechi-font-weight-${weight}` as const,
+    of: (theme: OsechiTheme) => theme.fontWeights?.[weight],
+  })),
+  {
+    path: "cursorType",
+    token: "--osechi-cursor-type",
+    of: (theme: OsechiTheme) => theme.cursorType,
   },
   {
     path: "headings.fontFamily",
@@ -160,6 +172,15 @@ export type ThemeComponent<Props> = {
  */
 export interface OsechiThemedComponents {}
 
+/**
+ * The keys an app keeps in a theme's `other`, each with its type: `declare module "@osechi/core" { interface OsechiThemeOther { heroHeight: string } }`. A key that is not declared reads as `unknown`.
+ *
+ * @public
+ */
+export interface OsechiThemeOther {
+  [key: string]: unknown;
+}
+
 type ThemeComponents = {
   readonly [Name in Themed]?: ThemeComponent<PropsOf<ThemedExports[Name]>>;
 } & {
@@ -172,6 +193,22 @@ export type OsechiTheme = {
 } & {
   fontFamily?: string | null;
   fontFamilyMonospace?: string | null;
+  /** `regular`, 400, is the weight of text, and `medium`, 500, the one of labels, buttons and the titles of an `Alert` and a `Modal`. `bold`, 700, is for an app's own styles, as `var(--osechi-font-weight-bold)`: no component reads it. The headings take theirs from `headings`. */
+  fontWeights?: {
+    regular?: string | null;
+    medium?: string | null;
+    bold?: string | null;
+  };
+  /** Smooths the font of the library's parts, and of the text in them, in grayscale, for the browsers that take it on macOS. `false` gives them the browser's own smoothing. Unless it is given, they take the smoothing of the page around them. */
+  fontSmoothing?: boolean | null;
+  /** The cursor over an element that a press acts on: `pointer` unless given. A `Dropzone` keeps `pointer`. */
+  cursorType?: "default" | "pointer" | null;
+  /** When a part that takes focus shows its ring: `auto`, unless given, at the keyboard's focus, `always` at every focus, a press included, and `never` at none. A field for text and a `ScrollArea` keep their own. Give `never` only with another mark of the focus, or a user of the keyboard cannot see where they are. */
+  focusRing?: FocusRing | null;
+  /** A class of the app's own for each part that has the ring, in place of the ring and of `focusRing`. The part holds it at all times, a `Text` or a `Paper` that an app may make focusable too, so write its rules under `:focus-visible` or `:focus`. A field for text and a `ScrollArea` keep the library's ring, and an empty string changes nothing. */
+  focusClassName?: string | null;
+  /** A class of the app's own for each `Button`, `IconButton`, `CloseButton`, `Toggle` and `Day`, in place of the movement a press gives it. The button holds it unless it is disabled, loading or static, so write its rules under `:active`. An empty string leaves the movement out and adds no class. */
+  activeClassName?: string | null;
   /** The font of the headings: `fontFamily` defaults to the same stack as the theme's `fontFamily` default, and does not follow a theme's `fontFamily`. `fontWeight` is 600 and `textWrap` is `wrap`. `sizes` gives `h1` to `h6` a font size, over the same key of `fontSizes`, a line height, over the one of `lineHeights`, and a weight, over `fontWeight`. */
   headings?: {
     fontFamily?: string | null;
@@ -198,6 +235,8 @@ export type OsechiTheme = {
   defaultGradient?: OsechiGradient;
   /** Keyed by the name a component is exported under, as `Button` or `GridCol`. */
   components?: ThemeComponents;
+  /** An app's own values, which the library does not read: the function forms of `classes`, `styles`, `vars` and `style`, and a `cssVariablesResolver`, receive them with the theme. A `null` in it stays. */
+  other?: Partial<OsechiThemeOther> | null;
 };
 
 function isThemeKey(key: string): key is ThemeKey {
@@ -412,6 +451,13 @@ function defaultRadiusDeclarationsOf(given: unknown): string[] {
   return isWritableValue(written) ? [`${defaultRadius.property}:${written};`] : [];
 }
 
+function fontSmoothingDeclarationsOf(given: unknown): string[] {
+  if (typeof given !== "boolean") return [];
+  return fontSmoothing.map(
+    ({ token, smoothed }) => `${token}:${given ? smoothed : fontSmoothingOfTheBrowser};`,
+  );
+}
+
 function tokenDeclarationsOf(theme: OsechiTheme): string[] {
   return themeTokens.flatMap(({ token, of }) => {
     const value = of(theme);
@@ -482,6 +528,7 @@ export function themeStyleSheet(
         ...defaults.everyScheme,
         ...scaleDeclarationsOf(theme, false),
         ...tokenDeclarationsOf(theme),
+        ...fontSmoothingDeclarationsOf(theme.fontSmoothing),
         ...defaultRadiusDeclarationsOf(theme.defaultRadius),
         ...luminanceThresholdDeclarationsOf(theme),
       ],
@@ -525,9 +572,10 @@ export function mergeThemes(outer: OsechiTheme, inner: OsechiTheme | undefined):
   if (!isRecord(inner)) return outer;
   const merged: OsechiTheme = { ...outer };
   for (const [key, value] of Object.entries(inner).filter(([, each]) => isGiven(each))) {
+    const isKept = key === "other" ? (each: unknown) => each !== undefined : isGiven;
     const before = Object.hasOwn(outer, key) ? Reflect.get(outer, key) : undefined;
     const given = isRecord(value)
-      ? Object.fromEntries(Object.entries(value).filter(([, each]) => isGiven(each)))
+      ? Object.fromEntries(Object.entries(value).filter(([, each]) => isKept(each)))
       : value;
     Reflect.defineProperty(merged, key, {
       value: isRecord(before) && isRecord(given) ? { ...before, ...given } : given,

@@ -6,7 +6,8 @@ A `Combobox` joins a target to a dropdown of options. `createCombobox` makes the
 
 - `combobox-select`: a button that opens a dropdown with a search field over grouped options, one of them disabled, with a header and a footer. A clear button takes the place of the chevron once a fruit is chosen. Four switches change its size, keep it closed as read-only, change what a hover does and give the dropdown more room.
 - `combobox-field`: a text field that lists the fruits that match its text.
-- `combobox-basket`: a dropdown placed on a row that holds the field, a clear button and a chevron.
+- `combobox-basket`: a dropdown placed on a row that holds the field, a clear button and a chevron. Three switches turn off its keys and its ARIA attributes and change its `autocomplete`.
+- `combobox-several`: a list that stays open while several fruits are picked, on a button of the app's own made with `createComboboxTargetProps`. Nine switches change its search field, its icons, its height and what the form gets.
 - `combobox-long`: a list of 10,000 numbers that renders only the rows in view, with `createVirtualizedCombobox`.
 
 ## How to get to it (user POV)
@@ -23,6 +24,7 @@ Preconditions:
 - **Each switch, before and after.** The same file drives "each setting changes the size, the room, what a hover does and whether the list opens".
 - **A field.** The same file drives "a field lists what matches its text, stops at the ends without a loop, and Escape closes it".
 - **A row as the place.** The same file drives "the dropdown takes the place and the width of the row, and the field in it has the keys".
+- **Several values and their switches.** The same file drives "a list picks several fruits for the form, and each setting of its search, its icons and its field turns off and on".
 - **A long list.** The same file drives "a list of 10,000 numbers renders the rows in view and the keys reach the last one".
 
 ## Gotchas

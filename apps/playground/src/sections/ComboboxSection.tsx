@@ -1,6 +1,8 @@
 import {
+  Button,
   Combobox,
   createCombobox,
+  createComboboxTargetProps,
   createVirtualizedCombobox,
   InputBase,
   ScrollArea,
@@ -166,7 +168,12 @@ function CompletedField() {
   );
 }
 
+const fieldToggles = ["Keys off", "ARIA off", "Offer my own names"] as const;
+
+type FieldToggle = (typeof fieldToggles)[number];
+
 function NewBasket() {
+  const { has, flip } = createToggles<FieldToggle>([]);
   const [name, setName] = createSignal("");
   const [made, setMade] = createSignal("");
   const combobox = createCombobox();
@@ -182,7 +189,11 @@ function NewBasket() {
       >
         <Combobox.DropdownTarget>
           <div style={{ display: "flex", "align-items": "center", gap: "0.5rem", width: "20rem" }}>
-            <Combobox.EventsTarget>
+            <Combobox.EventsTarget
+              autocomplete={has("Offer my own names") ? "nickname" : "off"}
+              withAriaAttributes={!has("ARIA off")}
+              withKeyboardNavigation={!has("Keys off")}
+            >
               <TextInput
                 aria-label="Basket"
                 w={200}
@@ -213,6 +224,116 @@ function NewBasket() {
         </Combobox.Dropdown>
       </Combobox>
       <output data-testid="combobox-basket-made">{made()}</output>
+      <ToggleButtons names={fieldToggles} has={has} flip={flip} />
+    </div>
+  );
+}
+
+const basketToggles = [
+  "Large icons",
+  "Blue arrow",
+  "Clear button off",
+  "Error",
+  "Success",
+  "No keys",
+  "No ARIA",
+  "Fill the page",
+  "Slashes in the form",
+] as const;
+
+type BasketToggle = (typeof basketToggles)[number];
+
+function CountButton(props: { count: number; onPress: () => void }) {
+  const target = createComboboxTargetProps<HTMLButtonElement>({
+    targetType: "button",
+    withAriaAttributes: true,
+    withExpandedAttribute: true,
+    withKeyboardNavigation: true,
+    onClick: () => props.onPress(),
+  });
+  return (
+    <Button {...target} variant="default" aria-label={`Fruits: ${props.count}`}>
+      {`${props.count} in the basket`}
+    </Button>
+  );
+}
+
+function SeveralFruits() {
+  const { has, flip } = createToggles<BasketToggle>([]);
+  const [text, setText] = createSignal("");
+  const [picked, setPicked] = createSignal<readonly string[]>([]);
+  const [closings, setClosings] = createSignal(0);
+  const combobox = createCombobox({ onDropdownClose: () => combobox.resetSelectedOption() });
+  const fruits = createMemo(() => [...citrus, ...orchard].filter(contains(text())));
+  const iconSize = () => (has("Large icons") ? "lg" : "sm");
+  return (
+    <div data-testid="combobox-several" style={{ padding: "1rem 1rem 22rem" }}>
+      <Combobox
+        store={combobox}
+        withinPortal={false}
+        floatingHeight={has("Fill the page") ? "viewport" : undefined}
+        onClose={() => setClosings((count) => count + 1)}
+        onOptionSubmit={(fruit) =>
+          setPicked((now) =>
+            now.includes(String(fruit))
+              ? now.filter((each) => each !== fruit)
+              : [...now, String(fruit)],
+          )
+        }
+      >
+        <Combobox.DropdownTarget>
+          <div style={{ display: "flex", "align-items": "center", gap: "0.5rem", width: "20rem" }}>
+            <CountButton count={picked().length} onPress={() => combobox.toggleDropdown()} />
+            <Combobox.Chevron size={iconSize()} color={has("Blue arrow") ? "blue" : undefined} />
+            <Combobox.ClearButton
+              aria-label="Empty the basket"
+              aria-hidden="false"
+              size={iconSize()}
+              variant="subtle"
+              disabled={has("Clear button off")}
+              onClear={() => setPicked([])}
+            />
+          </div>
+        </Combobox.DropdownTarget>
+        <Combobox.HiddenInput
+          name="fruits"
+          value={[...picked()]}
+          valuesDivider={has("Slashes in the form") ? "/" : ","}
+        />
+        <Combobox.Dropdown data-testid="combobox-several-dropdown">
+          <Combobox.Header id="combobox-several-label">Pick any number</Combobox.Header>
+          <Combobox.Search
+            aria-label="Search the basket"
+            value={text()}
+            onInput={(event) => setText(event.currentTarget.value)}
+            error={has("Error")}
+            success={has("Success")}
+            withAriaAttributes={!has("No ARIA")}
+            withKeyboardNavigation={!has("No keys")}
+          />
+          <Combobox.Options
+            labelledBy="combobox-several-label"
+            style={
+              has("Fill the page")
+                ? {
+                    "max-height": "var(--combobox-floating-options-max-height)",
+                    overflow: "auto",
+                  }
+                : undefined
+            }
+          >
+            <For each={fruits()}>
+              {(fruit) => (
+                <Combobox.Option value={fruit} active={picked().includes(fruit)}>
+                  {fruit}
+                </Combobox.Option>
+              )}
+            </For>
+          </Combobox.Options>
+        </Combobox.Dropdown>
+      </Combobox>
+      <output data-testid="combobox-several-closings">{`Closed by the user: ${closings()}`}</output>
+      <ToggleButtons names={basketToggles} has={has} flip={flip} />
     </div>
   );
 }
@@ -306,6 +427,7 @@ export function ComboboxSection() {
       <SearchableSelect />
       <CompletedField />
       <NewBasket />
+      <SeveralFruits />
       <LongList />
     </section>
   );

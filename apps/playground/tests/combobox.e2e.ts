@@ -188,6 +188,72 @@ describe("Combobox in a freshly hydrated page", () => {
     await expect.poll(() => field.inputValue()).toBe("");
   });
 
+  test("a list picks several fruits for the form, and each setting of its search, its icons and its field turns off and on", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "combobox", name, portals);
+    const section = inSection(playwrightPage(hydrated), "combobox");
+    const card = section.getByTestId("combobox-several");
+    const target = card.getByRole("combobox", { name: /^Fruits/ });
+    const dropdown = card.getByTestId("combobox-several-dropdown");
+    const search = dropdown.getByRole("textbox", { name: "Search the basket", exact: true });
+    const clear = card.getByRole("button", { name: "Empty the basket", exact: true });
+    const selected = dropdown.locator(chosen);
+    const toggle = (setting: string) =>
+      card.getByRole("button", { name: setting, exact: true }).click();
+    const submitted = () => card.locator('input[name="fruits"]').inputValue();
+    const pick = (fruit: string) =>
+      dropdown.getByRole("option", { name: fruit, exact: true }).click();
+
+    await target.click();
+    await dropdown.waitFor();
+    await dropdown.getByRole("listbox", { name: "Pick any number", exact: true }).waitFor();
+    await pick("Lemon");
+    await pick("Pear");
+    await expect.poll(submitted).toBe("Lemon,Pear");
+    expect(await target.textContent()).toBe("2 in the basket");
+    expect(await search.getAttribute("aria-haspopup")).toBe("listbox");
+    await search.press("ArrowDown");
+    await expect.poll(() => selected.count()).toBe(1);
+    await caption(browser, name, "Before: every setting is off. Two fruits are in the form.");
+    const small = await clear.boundingBox();
+    await search.press("Escape");
+    await dropdown.waitFor({ state: "hidden" });
+    await expect
+      .poll(() => card.getByTestId("combobox-several-closings").textContent())
+      .toBe("Closed by the user: 1");
+
+    await toggle("Large icons");
+    await toggle("Clear button off");
+    await toggle("Slashes in the form");
+    await toggle("Error");
+    await toggle("No keys");
+    await toggle("No ARIA");
+    await expect.poll(submitted).toBe("Lemon/Pear");
+    expect((await clear.boundingBox())?.width).toBeGreaterThan(small?.width ?? Infinity);
+    expect(await clear.isDisabled()).toBe(true);
+    await target.click();
+    await dropdown.waitFor();
+    await search.press("ArrowDown");
+    await caption(
+      browser,
+      name,
+      "After (on): large icons, no clearing, an invalid search, and its keys and ARIA are off.",
+    );
+    expect(await selected.count()).toBe(0);
+    expect(await search.getAttribute("aria-invalid")).toBe("true");
+    expect(await search.getAttribute("aria-haspopup")).toBe(null);
+    await target.click();
+    await dropdown.waitFor({ state: "hidden" });
+
+    const basket = section.getByTestId("combobox-basket");
+    const field = basket.getByRole("textbox", { name: "Basket", exact: true });
+    expect(await field.getAttribute("autocomplete")).toBe("off");
+    await basket.getByRole("button", { name: "Offer my own names", exact: true }).click();
+    await expect.poll(() => field.getAttribute("autocomplete")).toBe("nickname");
+  });
+
   test("a list of 10,000 numbers renders the rows in view and the keys reach the last one", async ({
     browser,
     hydrated,

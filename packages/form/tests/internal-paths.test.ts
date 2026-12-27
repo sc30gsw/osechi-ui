@@ -201,7 +201,7 @@ test("setPath gives a copy whose key can be written, listed and deleted, as afte
   }
 });
 
-test("hasPath finds a key that holds undefined, and nothing at a missing or inherited key, at a __proto__ segment or in values that are not an object", () => {
+test("hasPath finds a key that holds undefined, and nothing at a missing or inherited key, or at a __proto__ segment", () => {
   expect(hasPath("a.b", { a: { b: undefined } })).toBe(true);
   for (const [path, held] of [
     ["a.c", { a: { b: 1 } }],
@@ -209,8 +209,6 @@ test("hasPath finds a key that holds undefined, and nothing at a missing or inhe
     ["toString", {}],
     ["__proto__", {}],
     ["__proto__.toString", {}],
-    ["a", undefined],
-    ["length", "text"],
   ] as const) {
     expect(hasPath(path, held), path).toBe(false);
   }

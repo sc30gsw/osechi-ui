@@ -239,6 +239,7 @@ export function Toggle(rawProps: ToggleProps) {
           disabled: Boolean(props.disabled),
         },
       ],
+      isPressable: () => !props.disabled,
       color: { variants: variantsOfToggle, default: unlistedVariant } satisfies ColorOption,
     }),
     {

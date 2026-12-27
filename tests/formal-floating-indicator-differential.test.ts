@@ -15,10 +15,10 @@ let checked: Promise<StateGraph> | undefined;
 const graph = () => (checked ??= checkedGraph(model));
 
 test(
-  "TLC passes FloatingIndicator and reaches 336 states, from the 96 starts that a target, two boxes and a hidden indicator give",
+  "TLC passes FloatingIndicator and reaches 570 states, from the 150 starts that a target, two boxes and a hidden indicator give",
   { tags: ["rule:restated-model-floating-indicator-tied"] },
   async () => {
-    expect((await graph()).states.size).toBe(336);
+    expect((await graph()).states.size).toBe(570);
   },
 );
 

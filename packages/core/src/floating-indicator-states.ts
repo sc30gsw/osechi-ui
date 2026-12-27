@@ -14,12 +14,18 @@ export type IndicatorCause = "target" | "order" | "box";
 
 export type IndicatorCall = "start" | "end";
 
-function isSameSize(one: IndicatorPlace, other: IndicatorPlace): boolean {
-  return one.width === other.width && one.height === other.height;
+const readingError = 0.99;
+
+function isSameSize(one: IndicatorPlace, other: IndicatorPlace, error = 0): boolean {
+  return Math.abs(one.width - other.width) <= error && Math.abs(one.height - other.height) <= error;
 }
 
-function isSamePlace(one: IndicatorPlace, other: IndicatorPlace): boolean {
-  return one.top === other.top && one.left === other.left && isSameSize(one, other);
+function isSamePlace(one: IndicatorPlace, other: IndicatorPlace, error = 0): boolean {
+  return (
+    Math.abs(one.top - other.top) <= error &&
+    Math.abs(one.left - other.left) <= error &&
+    isSameSize(one, other, error)
+  );
 }
 
 export function stillAt(place: IndicatorPlace | undefined): IndicatorState {
@@ -32,9 +38,14 @@ export function indicatorAfter(
   place: IndicatorPlace | undefined,
   hidden: boolean,
 ): IndicatorState {
+  if (last.place === undefined && place === undefined) return last;
   if (last.place === undefined || place === undefined) return stillAt(place);
-  if (cause !== "target" && isSamePlace(last.place, place)) return last;
-  const slides = cause === "target" || (cause === "order" && isSameSize(last.place, place));
+  if (cause !== "target" && isSamePlace(last.place, place, last.sliding ? readingError : 0)) {
+    return last;
+  }
+  const hasOnlyMoved =
+    isSameSize(last.place, place, readingError) && !isSamePlace(last.place, place, readingError);
+  const slides = cause === "target" || (cause === "order" && hasOnlyMoved);
   return slides && !hidden ? { place, sliding: true } : stillAt(place);
 }
 

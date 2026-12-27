@@ -389,10 +389,8 @@ test("it follows a target that a sibling moves, one beside an element around the
     ["one beside the target", beside],
   ] as const;
   for (const [says, sibling] of moves) {
-    await paintedWith(() => {
-      sibling.style.width = "120px";
-    });
-    expect(page.isOver("three"), says).toBe(true);
+    sibling.style.width = "120px";
+    await expect.poll(() => page.isOver("three"), { message: says }).toBe(true);
     expect(page.slides(), says).toBe(false);
   }
   expect(page.calls).toEqual([]);
@@ -447,4 +445,340 @@ test("the end of a slide does not wait for a transition of the caller's own", as
   page.choose("two");
   await expect.poll(() => page.calls).toEqual(["start", "end"]);
   expect(page.slides(), "its colour").toBe(true);
+});
+
+function placedIn(
+  markup: string,
+  style = "",
+  given: Partial<Library.FloatingIndicatorProps> = {},
+  within: Document = document,
+) {
+  const host = within.createElement("div");
+  host.innerHTML = `<style>.box { display: block; width: 80px; height: 30px; margin: 0; padding: 0; border: 0 }</style><div style="position: relative; width: 400px; ${style}">${markup}<div></div></div>`;
+  within.body.append(host);
+  const parent = host.children[1] as HTMLElement;
+  const part = (name: string) => parent.querySelector(`#${name}`) as HTMLElement;
+  const [target, setTarget] = createSignal(part("target"));
+  const calls: string[] = [];
+  const dispose = render(
+    () => (
+      <FloatingIndicator
+        target={target()}
+        parent={parent}
+        onTransitionStart={() => calls.push("start")}
+        onTransitionEnd={() => calls.push("end")}
+        {...given}
+      />
+    ),
+    parent.lastElementChild as HTMLElement,
+  );
+  flush();
+  onTestFinished(() => {
+    dispose();
+    host.remove();
+  });
+  const drawn = () => parent.querySelector(".osechi-FloatingIndicator-root") as HTMLElement;
+  const offBy = () => {
+    const [box, over] = [target().getBoundingClientRect(), drawn().getBoundingClientRect()];
+    return Math.max(
+      ...(["left", "top", "width", "height"] as const).map((side) =>
+        Math.abs(box[side] - over[side]),
+      ),
+    );
+  };
+  return {
+    calls,
+    drawn,
+    offBy,
+    parent,
+    part,
+    choose: (name: string) => {
+      setTarget(part(name));
+      flush();
+    },
+  };
+}
+
+const target = '<button class="box" id="target">x</button>';
+
+const longText = "a rather long link that goes on to the next line of this narrow parent and more";
+
+const layouts: readonly (readonly [says: string, markup: string, style: string])[] = [
+  [
+    "a cell of a table",
+    `<table style="border: 6px solid; border-spacing: 4px; margin: 9px"><tr><td>a<td style="border: 5px solid; padding: 3px">${target}</table>`,
+    "",
+  ],
+  [
+    "a cell whose borders collapse",
+    `<table style="border: 6px solid; border-collapse: collapse; margin: 9px"><tr><td>a<td style="border: 8px solid; padding: 3px">${target}</table>`,
+    "",
+  ],
+  ["text on two lines", `some words <a id="target">${longText}</a> after it`, "width: 200px"],
+  [
+    "an absolute box in a scroller that does not contain it",
+    `<div id="scroller" style="overflow: scroll; height: 100px"><div style="height: 400px"></div><button class="box" id="target" style="position: absolute; top: 10px; left: 10px">x</button></div>`,
+    "",
+  ],
+  ["a parent with zoom", target, "padding: 20px; zoom: 1.5"],
+  ["an element with zoom around it", `<div style="padding: 20px; zoom: 1.5">${target}</div>`, ""],
+  [
+    "positioned elements at fractions of a pixel",
+    `<div style="position: relative; padding: 0.4px">`.repeat(5) + target + "</div>".repeat(5),
+    "",
+  ],
+  [
+    "a scaled parent of no height",
+    `<div style="position: absolute; top: 40px">${target}</div>`,
+    "height: 0; transform: scale(0.5)",
+  ],
+];
+
+test.each(layouts)("it lies on %s", async (_says, markup, style) => {
+  const page = placedIn(markup, style);
+  page.parent.querySelector("#scroller")?.scrollTo(0, 50);
+  await framesDrawn(8);
+  expect(page.offBy()).toBeLessThan(0.1);
+});
+
+const wide = '<div style="height: 200px; width: 900px"></div>';
+
+const moves: readonly (readonly [
+  says: string,
+  markup: string,
+  style: string,
+  move: (page: ReturnType<typeof placedIn>) => void,
+])[] = [
+  [
+    "its own margin",
+    target,
+    "",
+    ({ part }) => {
+      part("target").style.marginLeft = "1px";
+    },
+  ],
+  [
+    "the alignment of the parent",
+    target,
+    "display: flex",
+    ({ parent }) => {
+      parent.style.justifyContent = "center";
+    },
+  ],
+  [
+    "the direction of the parent",
+    target,
+    "",
+    ({ parent }) => {
+      parent.dir = "rtl";
+    },
+  ],
+  [
+    "a scroller between it and the parent, out of its view",
+    `<div id="scroller" style="overflow: auto; height: 100px">${wide}${target}${wide}</div>`,
+    "",
+    ({ part }) => {
+      part("scroller").scrollTop = 20;
+    },
+  ],
+  [
+    "a scroller in a scroller",
+    `<div style="overflow: auto; height: 90px">${wide}<div id="scroller" style="overflow: hidden; height: 60px">${target}${wide}</div>${wide}</div>`,
+    "",
+    ({ part }) => {
+      part("scroller").scrollTop = 9;
+    },
+  ],
+  [
+    "a scroller that moves with it out of view",
+    `<div id="scroller" style="overflow: auto; height: 60px">${wide}${target}</div>`,
+    "",
+    ({ part }) => {
+      part("scroller").style.marginTop = "9px";
+    },
+  ],
+  [
+    "a sibling that display: contents hides",
+    `<div style="display: contents"><i id="sibling" style="width: 20px"></i></div>${target}`,
+    "display: flex; height: 50px",
+    ({ part }) => {
+      part("sibling").style.width = "50px";
+    },
+  ],
+  [
+    "the text beside it",
+    '<span id="sibling">one</span> <b id="target">two</b>',
+    "height: 50px",
+    ({ part }) => {
+      (part("sibling").firstChild as Text).data = "one two three";
+    },
+  ],
+  [
+    "its own text that grows shorter",
+    '<b id="target">one two three four</b>',
+    "height: 50px",
+    ({ part }) => {
+      (part("target").firstChild as Text).data = "one";
+    },
+  ],
+  [
+    "its margin in a parent that is scaled",
+    target,
+    "transform: scale(0.6, 0.8); height: 100px",
+    ({ part }) => {
+      part("target").style.marginLeft = "9px";
+    },
+  ],
+];
+
+test.each(moves)(
+  "it follows a target moved by %s, with no slide and no call",
+  async (_says, markup, style, move) => {
+    const page = placedIn(markup, style);
+    await framesDrawn(8);
+    const before = page.part("target").getBoundingClientRect();
+    move(page);
+    const after = page.part("target").getBoundingClientRect();
+    expect([after.left, after.top, after.width]).not.toEqual([
+      before.left,
+      before.top,
+      before.width,
+    ]);
+    await expect.poll(page.offBy).toBeLessThan(0.1);
+    expect(page.drawn().getAnimations()).toEqual([]);
+    expect(page.calls).toEqual([]);
+  },
+);
+
+test("no report of a resize reaches the page as an error, with two indicators in a parent whose scroll bars come and go, and with one that takes part in the layout", async () => {
+  const errors: string[] = [];
+  const listening = new AbortController();
+  onTestFinished(() => listening.abort());
+  window.addEventListener(
+    "error",
+    (event) => {
+      errors.push(event.message);
+      event.preventDefault();
+    },
+    { signal: listening.signal },
+  );
+  const page = placedIn(target, "overflow: auto; max-height: 200px");
+  const beside = document.createElement("div");
+  page.parent.append(beside);
+  const dispose = render(
+    () => <FloatingIndicator target={page.part("target")} parent={page.parent} />,
+    beside,
+  );
+  onTestFinished(dispose);
+  const inFlow = placedIn(target, "", { unstyled: true });
+  await framesDrawn(8);
+  for (const [width, height] of [
+    ["900px", "300px"],
+    ["80px", "30px"],
+    ["900px", "30px"],
+  ]) {
+    for (const { part } of [page, inFlow])
+      part("target").style.cssText = `width: ${width}; height: ${height}`;
+    await framesDrawn(8);
+    expect(page.offBy()).toBeLessThan(0.1);
+  }
+  expect(errors).toEqual([]);
+});
+
+test("a press of a target of fractional size cuts no slide to it short, and the indicator comes to rest on its exact place", async () => {
+  const boxes = ["one", "target"].map(
+    (id) =>
+      `<button class="box" id="${id}" style="width: 80.4px; height: 30.4px; margin: 0.3px">x</button>`,
+  );
+  const page = placedIn(boxes.join(""), "", { transitionDuration: endsByHand });
+  page.choose("one");
+  await ended(page.drawn());
+  page.calls.length = 0;
+  page.part("target").style.transform = "scale(0.97)";
+  page.choose("target");
+  await framesDrawn(8);
+  page.part("target").style.transform = "";
+  await framesDrawn(8);
+  expect(page.calls, "while it slides").toEqual(["start"]);
+  await ended(page.drawn());
+  await expect.poll(() => page.calls).toEqual(["start", "end"]);
+  await expect.poll(page.offBy).toBeLessThan(0.1);
+});
+
+test("an indicator that waits, mounted before the page takes it in, is shown once a transition around it ends", async () => {
+  const [around, parent, over, slot] = ["div", "div", "button", "div"].map((name) =>
+    document.createElement(name),
+  );
+  parent.style.position = "relative";
+  parent.append(over, slot);
+  const dispose = render(
+    () => <FloatingIndicator target={over} parent={parent} displayAfterTransitionEnd />,
+    slot,
+  );
+  flush();
+  around.append(parent);
+  document.body.append(around);
+  onTestFinished(() => {
+    dispose();
+    around.remove();
+  });
+  const shown = () => (slot.firstElementChild as HTMLElement).checkVisibility();
+  await framesDrawn();
+  expect(shown(), "before").toBe(false);
+  around.dispatchEvent(new TransitionEvent("transitionend", { bubbles: true }));
+  await expect.poll(shown).toBe(true);
+});
+
+test("in the document of a frame it lies on its target, slides, reports the end and follows", async () => {
+  const frame = document.createElement("iframe");
+  frame.style.cssText = "width: 600px; height: 300px";
+  document.body.append(frame);
+  onTestFinished(() => frame.remove());
+  const within = frame.contentDocument as Document;
+  const loaded = [...document.querySelectorAll("link[rel=stylesheet]")].map(
+    (link) =>
+      new Promise((resolve) => {
+        const copy = within.importNode(link, true);
+        copy.addEventListener("load", resolve);
+        within.head.append(copy);
+      }),
+  );
+  await Promise.all(loaded);
+  const page = placedIn(
+    `<div style="position: relative; border: 5px solid">${target}<button class="box" id="other">y</button></div>`,
+    "margin: 50px",
+    { transitionDuration: 300 },
+    within,
+  );
+  await framesDrawn();
+  expect(page.offBy()).toBeLessThan(0.1);
+  page.choose("other");
+  await framesDrawn();
+  expect(page.calls, "while it slides").toEqual(["start"]);
+  await expect.poll(() => page.calls).toEqual(["start", "end"]);
+  await expect.poll(page.offBy).toBeLessThan(0.1);
+  page.part("other").style.marginLeft = "20px";
+  await expect.poll(page.offBy).toBeLessThan(0.1);
+});
+
+test("it creates its children once", () => {
+  let created = 0;
+  const Child = () => {
+    created += 1;
+    return <i />;
+  };
+  const page = mounted({}, "one");
+  const host = document.createElement("div");
+  const dispose = render(
+    () => (
+      <FloatingIndicator target={page.button("one")} parent={page.parent}>
+        <Child />
+      </FloatingIndicator>
+    ),
+    host,
+  );
+  onTestFinished(dispose);
+  flush();
+  expect(created).toBe(1);
+  expect(host.querySelectorAll("i")).toHaveLength(1);
 });

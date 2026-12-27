@@ -4,11 +4,13 @@ VARIABLES target, boxes, place, sliding, hidden, waits, heard
 vars == <<target, boxes, place, sliding, hidden, waits, heard>>
 
 Targets == {"one", "two"}
-Spots == {"left", "right", "wide"}
+Spots == {"left", "beside", "right", "wide"}
 Boxes == Spots \cup {"gone"}
 Waits == {"current", "stale"}
 
 SizeOf(spot) == IF spot = "wide" THEN "large" ELSE "small"
+
+Near(one, other) == one = other \/ {one, other} = {"left", "beside"}
 
 BoxOf(aimed, drawn) == IF aimed = "none" THEN "gone" ELSE drawn[aimed]
 
@@ -54,7 +56,10 @@ Aim(next) ==
 Resize(one, box) ==
   /\ box # boxes[one]
   /\ boxes' = [boxes EXCEPT ![one] = box]
-  /\ IF one # target THEN Stay ELSE IF box = "gone" THEN Vanish ELSE Jump(box)
+  /\ IF one # target THEN Stay
+     ELSE IF box = "gone" THEN Vanish
+     ELSE IF sliding /\ Near(place, box) THEN Stay
+     ELSE Jump(box)
   /\ UNCHANGED <<target, hidden>>
 
 Reorder(box) ==
@@ -62,6 +67,8 @@ Reorder(box) ==
   /\ box # boxes[target]
   /\ boxes' = [boxes EXCEPT ![target] = box]
   /\ IF box = "gone" THEN Vanish
+     ELSE IF sliding /\ Near(place, box) THEN Stay
+     ELSE IF Near(place, box) THEN Jump(box)
      ELSE IF place # "gone" /\ SizeOf(box) # SizeOf(place) THEN Jump(box)
      ELSE Move(box)
   /\ UNCHANGED <<target, hidden>>
@@ -71,25 +78,29 @@ aim_one == Aim("one") /\ TRUE
 aim_two == Aim("two") /\ TRUE
 resize_one_gone == Resize("one", "gone") /\ TRUE
 resize_one_left == Resize("one", "left") /\ TRUE
+resize_one_beside == Resize("one", "beside") /\ TRUE
 resize_one_right == Resize("one", "right") /\ TRUE
 resize_one_wide == Resize("one", "wide") /\ TRUE
 resize_two_gone == Resize("two", "gone") /\ TRUE
 resize_two_left == Resize("two", "left") /\ TRUE
+resize_two_beside == Resize("two", "beside") /\ TRUE
 resize_two_right == Resize("two", "right") /\ TRUE
 resize_two_wide == Resize("two", "wide") /\ TRUE
 reorder_gone == Reorder("gone") /\ TRUE
 reorder_left == Reorder("left") /\ TRUE
+reorder_beside == Reorder("beside") /\ TRUE
 reorder_right == Reorder("right") /\ TRUE
 reorder_wide == Reorder("wide") /\ TRUE
 
-reorders == reorder_gone \/ reorder_left \/ reorder_right \/ reorder_wide
+reorders == reorder_gone \/ reorder_left \/ reorder_beside \/ reorder_right \/ reorder_wide
 
 finish ==
   /\ "current" \in waits
   /\ waits' = waits \ {"current"}
   /\ sliding' = FALSE
   /\ heard' = "end"
-  /\ UNCHANGED <<target, boxes, place, hidden>>
+  /\ place' = BoxOf(target, boxes)
+  /\ UNCHANGED <<target, boxes, hidden>>
 
 finishStale ==
   /\ "stale" \in waits
@@ -103,8 +114,8 @@ reveal ==
 
 Next ==
   \/ aim_none \/ aim_one \/ aim_two
-  \/ resize_one_gone \/ resize_one_left \/ resize_one_right \/ resize_one_wide
-  \/ resize_two_gone \/ resize_two_left \/ resize_two_right \/ resize_two_wide
+  \/ resize_one_gone \/ resize_one_left \/ resize_one_beside \/ resize_one_right \/ resize_one_wide
+  \/ resize_two_gone \/ resize_two_left \/ resize_two_beside \/ resize_two_right \/ resize_two_wide
   \/ reorders
   \/ finish \/ finishStale \/ reveal
 
@@ -119,7 +130,8 @@ theStateIsTyped ==
   /\ waits \subseteq Waits
   /\ heard \in {"nothing", "start", "end"}
 
-itSitsOnItsTarget == place = BoxOf(target, boxes)
+itSitsOnItsTarget ==
+  LET box == BoxOf(target, boxes) IN IF sliding THEN Near(place, box) ELSE place = box
 
 aSlideHasStartedAndNotEnded == sliding => heard = "start" /\ "current" \in waits
 
@@ -132,6 +144,13 @@ aNewTargetIsSlidTo ==
 
 aResizeIsFollowedAtOnce ==
   [][boxes' # boxes /\ ~reorders /\ place' # place => ~sliding']_vars
+
+aReadingErrorEndsNoSlide ==
+  [][sliding /\ target' = target /\ boxes' # boxes /\ Near(place, BoxOf(target, boxes'))
+     => sliding' /\ place' = place]_vars
+
+aReadingErrorStartsNoSlide ==
+  [][~sliding /\ target' = target /\ Near(place, place') => ~sliding']_vars
 
 anotherSizeIsTakenAtOnce ==
   [][target' = target /\ place # "gone" /\ place' # "gone" /\ SizeOf(place') # SizeOf(place)

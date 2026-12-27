@@ -1,14 +1,9 @@
-import { createMutationObserverTarget, createReducedMotion } from "@osechi/primitives";
+import { createReducedMotion } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
 import { type Accessor, createEffect, createMemo, createSignal, untrack } from "solid-js";
-import { afterAll } from "#/src/after-transitions.ts";
-import {
-  elementsThatMove,
-  elementsUpFrom,
-  placeOver,
-  rootsAround,
-  slideOf,
-} from "#/src/floating-indicator-place.ts";
+import { afterAll, transitionsOf } from "#/src/after-transitions.ts";
+import { watchPlace } from "#/src/floating-indicator-moves.ts";
+import { isAround, placeOver, rootsAround } from "#/src/floating-indicator-place.ts";
 import {
   callAfter,
   indicatorAfter,
@@ -18,6 +13,8 @@ import {
   settledBy,
   stillAt,
 } from "#/src/floating-indicator-states.ts";
+
+const slidProperties = ["height", "transform", "width"];
 
 type Followed = { readonly target: HTMLElement; readonly parent: HTMLElement };
 
@@ -30,7 +27,6 @@ type FloatingIndicatorOptions = {
 
 export function createFloatingIndicator(options: FloatingIndicatorOptions) {
   let element: HTMLElement | undefined;
-  let measured: Followed | undefined;
   const hydrated = createMemo(() => true, { ssrSource: "client", loadingValue: false });
   const followed = createMemo<Followed | undefined>(
     () => {
@@ -46,9 +42,17 @@ export function createFloatingIndicator(options: FloatingIndicatorOptions) {
   const [indicator, setIndicator] = createSignal<IndicatorState>(stillAt(undefined));
 
   const follow = (cause: IndicatorCause) => {
-    const place = measured && placeOver(measured.target, measured.parent);
-    setIndicator((last) => indicatorAfter(last, cause, place, untrack(hidden)));
+    const now = untrack(followed);
+    const place = now && placeOver(now.target, now.parent);
+    let hasChanged = false;
+    setIndicator((last) => {
+      const next = indicatorAfter(last, cause, place, untrack(hidden));
+      hasChanged = next !== last;
+      return next;
+    });
+    return hasChanged;
   };
+  const followBox = () => follow("box");
 
   createEffect(
     () => (hydrated() ? options.parent() : undefined),
@@ -56,9 +60,9 @@ export function createFloatingIndicator(options: FloatingIndicatorOptions) {
       if (!parent) return;
       const listening = new AbortController();
       const settle = ({ target }: Event) => {
-        if (!(target instanceof Element) || !elementsUpFrom(parent).includes(target)) return;
+        if (!isAround(target, parent)) return;
         setParentSettled(true);
-        follow("box");
+        followBox();
       };
       for (const root of rootsAround(parent)) {
         root.addEventListener("transitionend", settle, { signal: listening.signal });
@@ -67,31 +71,14 @@ export function createFloatingIndicator(options: FloatingIndicatorOptions) {
     },
   );
 
-  createEffect(followed, (now) => {
-    const cause = now?.parent === measured?.parent ? "target" : "box";
-    measured = now;
-    follow(cause);
+  createEffect(followed, (now, before) => {
+    follow(now?.parent === before?.parent ? "target" : "box");
     if (now === undefined) return;
-    const sizes = new ResizeObserver(() => follow("box"));
-    const paddings = new ResizeObserver(() => follow("box"));
-    const watchBoxes = () => {
-      sizes.disconnect();
-      paddings.disconnect();
-      for (const moving of elementsThatMove(now.target, now.parent)) {
-        if (moving === element) continue;
-        sizes.observe(moving, { box: "border-box" });
-        paddings.observe(moving);
-      }
-    };
-    const order = new MutationObserver(() => {
-      follow("order");
-      watchBoxes();
-    });
-    watchBoxes();
+    const unwatch = watchPlace(now.target, now.parent, followBox);
+    const order = new MutationObserver(() => follow("order"));
     order.observe(now.parent, { childList: true, subtree: true });
     return () => {
-      sizes.disconnect();
-      paddings.disconnect();
+      unwatch();
       order.disconnect();
     };
   });
@@ -101,17 +88,17 @@ export function createFloatingIndicator(options: FloatingIndicatorOptions) {
     (now, before = stillAt(undefined)) => {
       const call = callAfter(before, now);
       if (call !== undefined) options.onCall(call);
-      const slide = slideOf(element);
-      if (now.sliding) afterAll(slide, () => setIndicator((last) => settledBy(last, now)));
-      else for (const transition of slide) transition.cancel();
+      const slide = transitionsOf(element, slidProperties);
+      if (now.sliding) {
+        afterAll(slide, () => {
+          setIndicator((last) => settledBy(last, now));
+          followBox();
+        });
+      } else {
+        for (const transition of slide) transition.cancel();
+      }
     },
     { defer: true },
-  );
-
-  createMutationObserverTarget(
-    () => follow("box"),
-    { attributeFilter: ["dir"] },
-    () => followed() && document.documentElement,
   );
 
   return {

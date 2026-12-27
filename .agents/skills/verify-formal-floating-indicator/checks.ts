@@ -4,6 +4,7 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 const model = formalModels.floatingIndicator;
 const kernel = "packages/core/src/floating-indicator-states.ts";
 const controller = "packages/core/src/create-floating-indicator.ts";
+const moves = "packages/core/src/floating-indicator-moves.ts";
 const differential = "tests/formal-floating-indicator-differential.test.ts";
 const page = "packages/core/tests/floating-indicator.browser.test.tsx";
 const replay =
@@ -13,6 +14,9 @@ const firstPlace =
 const interrupted =
   "a slide that another interrupts goes on from where it is and reports one end";
 const resized = "it follows a resize of its target and of its parent at once, with no call";
+const pressed =
+  "a press of a target of fractional size cuts no slide to it short, and the indicator comes to rest on its exact place";
+const moved = "it follows a target moved by its own margin, with no slide and no call";
 const grown = "a target that grows with a new child is followed at once, with no call";
 
 const kernelRun = {
@@ -74,7 +78,7 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: '(cause === "order" && isSameSize(last.place, place))',
+          replace: '(cause === "order" && hasOnlyMoved)',
           with: 'cause === "order"',
         },
       ],
@@ -83,8 +87,38 @@ export default skillChecks({
     {
       name: "a jump leaves the browser's transition running",
       why: "The size and the place carry a transition, so a jump has to end the one a new place starts.",
-      edits: [{ file: controller, replace: "      else for (const transition of slide) transition.cancel();\n", with: "" }],
+      edits: [
+        {
+          file: controller,
+          replace: "        for (const transition of slide) transition.cancel();\n",
+          with: "",
+        },
+      ],
       steps: [pageRun(resized)],
+    },
+    {
+      name: "a reading error of a pressed target ends the slide to it",
+      why: "The place of a target that a press draws smaller is read in whole pixels, and its exact place comes later.",
+      edits: [
+        {
+          file: kernel,
+          replace: "last.sliding ? readingError : 0",
+          with: "0",
+        },
+      ],
+      steps: [kernelRun, pageRun(pressed)],
+    },
+    {
+      name: "only a resize of the target or the parent is heard",
+      why: "A target moves for many reasons, and most come with no resize of either.",
+      edits: [
+        {
+          file: moves,
+          replace: "pairsOf(target, parent).map(",
+          with: "pairsOf(target, parent).slice(0, 0).map(",
+        },
+      ],
+      steps: [pageRun(moved)],
     },
     {
       name: "the model has a slide left behind that ends the one under way",

@@ -1,5 +1,16 @@
-function startPendingTransitions(element: HTMLElement): void {
+export function transitionsOf(
+  element: HTMLElement | undefined,
+  properties?: readonly string[],
+): CSSTransition[] {
+  if (element === undefined) return [];
   getComputedStyle(element).getPropertyValue("display");
+  return element
+    .getAnimations()
+    .filter(
+      (animation): animation is CSSTransition =>
+        "transitionProperty" in animation &&
+        (properties?.includes(String(animation.transitionProperty)) ?? true),
+    );
 }
 
 export function afterAll(moving: readonly Animation[], report: () => void): void {
@@ -11,8 +22,5 @@ export function afterAll(moving: readonly Animation[], report: () => void): void
 }
 
 export function afterTransitions(element: HTMLElement | undefined, report: () => void): void {
-  if (element) startPendingTransitions(element);
-  const moving =
-    element?.getAnimations().filter((animation) => animation instanceof CSSTransition) ?? [];
-  afterAll(moving, report);
+  afterAll(transitionsOf(element), report);
 }

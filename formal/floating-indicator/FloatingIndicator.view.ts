@@ -11,6 +11,7 @@ type FloatingIndicatorVars = {
 
 const spots: Readonly<Record<string, string>> = {
   left: "the left",
+  beside: "the left, less than a pixel off",
   right: "the right",
   wide: "the right, larger",
 };
@@ -32,7 +33,7 @@ export function state(vars: FloatingIndicatorVars): Record<string, string> {
 
 const steps: Readonly<Record<string, string>> = {
   aim: "the app chooses another target, or none",
-  resize: "a target is resized, moved by a sibling that is, or loses its box",
+  resize: "a target is resized, moved, read less than a pixel off, or loses its box",
   reorder: "the children change, and with them the box of the target",
   finish: "the slide ends",
   finishStale: "a transition of a slide left behind ends",

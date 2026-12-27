@@ -29,6 +29,10 @@ const given = (props: Props) => unbuilt("FloatingIndicator", { ...elsewhere(), .
 const indicator = (props: Partial<PropsOf<"FloatingIndicator">> = {}) =>
   fixture("FloatingIndicator", { ...elsewhere(), ...props });
 
+const ownNames = { content: "c", shape: "s", loader: "l", drawing: "d", root: "r" };
+
+const unwritten = [null, undefined, ["item"], { nested: 1 }];
+
 const calls: string[] = [];
 
 type Around = Pick<Rendered, "root" | "container" | "update">;
@@ -103,6 +107,110 @@ export const floatingIndicatorSpec: FunctionSpec<typeof reference> = {
       fixture: fixture("FloatingIndicator", elsewhere(), "Chosen"),
       assert: ({ root }) => {
         expect(root.textContent, "children").toBe("Chosen");
+      },
+      status: "holds",
+    },
+    {
+      id: "FloatingIndicator.root.child-zero",
+      says: "a child of 0 renders, and null, undefined, false, true, an empty string and an empty list render nothing",
+      about: "part root",
+      fixture: given({ children: 0 }),
+      assert: ({ root, update }) => {
+        expect(root.textContent, "0").toBe("0");
+        for (const children of [null, undefined, false, true, "", []]) {
+          update({ children });
+          expect(root.textContent, JSON.stringify(children)).toBe("");
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "FloatingIndicator.root.attribute-names",
+      says: "an attribute whose name the library could take for itself, content, shape, loader, drawing or root, lands on the root",
+      about: "part root",
+      fixture: given(ownNames),
+      assert: ({ root }) => {
+        for (const [name, value] of Object.entries(ownNames)) {
+          expect(root.getAttribute(name), name).toBe(value);
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "FloatingIndicator.root.class-order",
+      says: "the classes of the root are the library's, its stable class, that of classes.root and that of class, in this order, and unstyled leaves the last three",
+      about: "part root",
+      fixture: given({}),
+      assert: ({ root, classOf, update }) => {
+        const own = classOf({ part: "root" });
+        const plain = [...root.classList];
+        expect(plain.at(-1), "not given").toBe(own);
+        const consumer = { classes: { root: "from-classes" }, class: ["given", { left: false }] };
+        update(consumer);
+        expect([...root.classList], "given").toEqual([...plain, "from-classes", "given"]);
+        update({ ...consumer, unstyled: true });
+        expect([...root.classList], "unstyled").toEqual([own, "from-classes", "given"]);
+      },
+      status: "holds",
+    },
+    {
+      id: "FloatingIndicator.root.attributes-merged",
+      says: "attributes.root wins over the root's own attribute in any case of its name and gives way to one given to the component, and an aria attribute that is null, undefined, a list or an object, or a data attribute that is null or undefined, replaces nothing",
+      about: "part root",
+      fixture: given({
+        attributes: {
+          root: { "ARIA-Hidden": "false", "aria-description": "lower", "data-below": "lower" },
+        },
+      }),
+      assert: ({ root, update }) => {
+        expect(root.getAttribute("aria-hidden"), "over the root's own").toBe("false");
+        for (const nothing of [null, undefined]) {
+          update({ "data-below": nothing });
+          expect(root.getAttribute("data-below"), String(nothing)).toBe("lower");
+        }
+        for (const nothing of unwritten) {
+          update({ "ARIA-description": nothing });
+          expect(root.getAttribute("aria-description"), JSON.stringify(nothing)).toBe("lower");
+        }
+        update({ "ARIA-description": "upper", "data-below": "upper" });
+        expect(root.getAttribute("aria-description"), "given").toBe("upper");
+        expect(root.getAttribute("data-below"), "given").toBe("upper");
+        for (const nothing of unwritten) {
+          update({ attributes: { root: { "aria-hidden": nothing } } });
+          expect(root.getAttribute("aria-hidden"), JSON.stringify(nothing)).toBe("true");
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "FloatingIndicator.root.style-merged",
+      says: "style wins over styles.root, and a null or undefined declaration of it replaces nothing",
+      about: "part root",
+      fixture: given({
+        style: { color: olive, "margin-top": undefined, "margin-left": null },
+        styles: { root: { color: "red", "margin-top": "3px", "margin-left": "4px" } },
+      }),
+      assert: ({ root }) => {
+        expect(computed(root, "color"), "both").toBe(olive);
+        expect(computed(root, "margin-top"), "undefined").toBe("3px");
+        expect(computed(root, "margin-left"), "null").toBe("4px");
+      },
+      status: "holds",
+    },
+    {
+      id: "FloatingIndicator.root.unsafe-style-props",
+      says: "a style prop whose value is empty, blank or null, or holds a ;, { or } that would end its declaration, writes no class and no declaration, alone and at a breakpoint",
+      about: "part root",
+      fixture: given({}),
+      assert: ({ root, update }) => {
+        const written = () => [root.className, root.getAttribute("style")];
+        const plain = written();
+        for (const value of [null, "", " ", "1px; color: red", "red}", ".x{color:blue"]) {
+          update({ m: value, bg: { base: value, sm: value } });
+          expect(written(), JSON.stringify(value)).toEqual(plain);
+        }
+        update({ m: "7px", bg: undefined });
+        expect(computed(root, "margin-top"), "a kept value").toBe("7px");
       },
       status: "holds",
     },

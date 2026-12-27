@@ -18,10 +18,11 @@ import {
 
 const where = "FloatingIndicator";
 const targets = ["one", "two"] as const;
-const boxes = ["gone", "left", "right", "wide"] as const;
+const boxes = ["gone", "left", "beside", "right", "wide"] as const;
 
 const places: Readonly<Record<string, IndicatorPlace | undefined>> = {
   left: { top: 0, left: 0, width: 80, height: 40 },
+  beside: { top: 0, left: 0.5, width: 80, height: 40 },
   right: { top: 0, left: 80, width: 80, height: 40 },
   wide: { top: 0, left: 80, width: 120, height: 40 },
 };
@@ -90,7 +91,7 @@ export function floatingIndicatorSuccessors(vars: Vars, after = indicatorAfter):
     ...(waits.includes("current")
       ? [
           step("finish", {
-            ...reached(settledBy(now, now)),
+            ...reached(after(settledBy(now, now), "box", places[boxOf(target)], hidden)),
             waits: setOf(waits.includes("stale") && "stale"),
           }),
         ]
@@ -98,7 +99,7 @@ export function floatingIndicatorSuccessors(vars: Vars, after = indicatorAfter):
     ...(waits.includes("stale")
       ? [
           step("finishStale", {
-            ...reached(settledBy(now, { ...now })),
+            ...reached(after(settledBy(now, { ...now }), "box", places[boxOf(target)], hidden)),
             waits: setOf(waits.includes("current") && "current"),
           }),
         ]

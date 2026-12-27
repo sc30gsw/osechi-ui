@@ -343,6 +343,10 @@ export const pickedText = {
   white: "color(srgb-linear 1 1 1)",
 } as const;
 
+export function inTheBrowser(element: () => HTMLElement): HTMLElement {
+  return typeof document === "undefined" ? ({} as HTMLElement) : element();
+}
+
 export function detachedElement(): HTMLElement {
-  return typeof document === "undefined" ? ({} as HTMLElement) : document.createElement("div");
+  return inTheBrowser(() => document.createElement("div"));
 }

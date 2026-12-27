@@ -1,7 +1,8 @@
+import { inTheBrowser } from "#/spec/fixtures.ts";
 import type * as Library from "#/src/index.ts";
 import type { FixtureOf } from "#/tests/fixtures.ts";
 
-const page = typeof document === "undefined" ? ({} as HTMLElement) : document.documentElement;
+const page = inTheBrowser(() => document.documentElement);
 
 export const floatingIndicatorFixtures = {
   FloatingIndicator: {

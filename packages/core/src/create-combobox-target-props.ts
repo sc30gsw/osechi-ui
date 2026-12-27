@@ -13,7 +13,7 @@ import { usePopover } from "#/src/popover-context.ts";
 
 /** @public */
 export type ComboboxTargetOptions<Target extends HTMLElement = HTMLElement> = {
-  /** Enter submits the selected option of an open dropdown. Otherwise `input` leaves Enter and Space to the field, and a `button` opens on Enter, toggles on Space, goes to the first and the last option on Home and End, selects the option whose text starts with the letters typed, and takes the focus when it is clicked. The letters select nothing in a `createVirtualizedCombobox` store. `input` unless given. */
+  /** Enter submits the selected option of an open dropdown. Otherwise `input` leaves Enter and Space to the field, and a `button` opens on Enter, toggles on Space, goes to the first and the last option on Home and End, opens and selects the option whose text starts with the letters typed, and takes the focus when it is clicked. Within half a second of a letter, Space is part of the text. The letters select nothing in a `createVirtualizedCombobox` store. `input` unless given. */
   readonly targetType?: ComboboxTargetType;
   /** Writes `aria-haspopup`, `aria-controls`, `aria-activedescendant`, `autocomplete`, `data-expanded` and `data-osechi-stop-propagation`. The hook writes none of them unless `true`; the parts do unless `false`. */
   readonly withAriaAttributes?: boolean;
@@ -21,7 +21,7 @@ export type ComboboxTargetOptions<Target extends HTMLElement = HTMLElement> = {
   readonly withKeyboardNavigation?: boolean;
   /** Also gives it the role `combobox` and `aria-expanded`, and an `input` that is not read-only `aria-autocomplete`, with `withAriaAttributes`. The hook gives none of them unless `true`; the parts do unless `false`. */
   readonly withExpandedAttribute?: boolean;
-  /** Whether the field takes no text, so that it has no `aria-autocomplete`. */
+  /** Whether the field takes no text, so that it has no `aria-autocomplete`. Its keys still open the dropdown; `readOnly` of `Combobox` stops them. */
   readonly readOnly?: boolean;
   /** Called before the key is answered. */
   readonly onKeyDown?: JSX.EventHandlerUnion<Target, KeyboardEvent> | undefined;
@@ -118,7 +118,7 @@ export function createComboboxTargetProps<Target extends HTMLElement = HTMLEleme
 
   const answerKey = (event: KeyboardEvent) => {
     const { navigates, ...at } = untrack(() => ({
-      navigates: options.withKeyboardNavigation === true && !readOnly(),
+      navigates: options.withKeyboardNavigation === true && !readOnly() && !popover.look.disabled,
       opened: latest(opened),
       selectedIndex: store.getSelectedOptionIndex(),
       targetType: targetType(),

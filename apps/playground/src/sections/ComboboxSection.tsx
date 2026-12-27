@@ -70,7 +70,16 @@ function SearchableSelect() {
             w={260}
             rightSection={
               <Show when={value()} fallback={<Combobox.Chevron />}>
-                <Combobox.ClearButton data-testid="combobox-clear" onClear={() => setValue(null)} />
+                <Combobox.ClearButton
+                  data-testid="combobox-clear"
+                  aria-label="Clear the fruit"
+                  aria-hidden="false"
+                  tabindex={0}
+                  onClear={() => {
+                    setValue(null);
+                    combobox.focusTarget();
+                  }}
+                />
               </Show>
             }
             rightSectionPointerEvents={value() ? "all" : "none"}
@@ -307,7 +316,10 @@ function SeveralFruits() {
           <Combobox.Search
             aria-label="Search the basket"
             value={text()}
-            onInput={(event) => setText(event.currentTarget.value)}
+            onInput={(event) => {
+              setText(event.currentTarget.value);
+              combobox.updateSelectedOptionIndex();
+            }}
             error={has("Error")}
             success={has("Success")}
             withAriaAttributes={!has("No ARIA")}

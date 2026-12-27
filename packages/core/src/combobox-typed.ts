@@ -25,15 +25,14 @@ function indexOfTyped(
   return places.find((index) => !isDisabled(index) && startsSo(index)) ?? noOption;
 }
 
-const storesThatRenderPartOfTheirOptions = new WeakSet<ComboboxStore>();
+const rendersSomeOptions = Symbol("renders some of its options");
 
 export function rendersPartOfItsOptions(store: ComboboxStore): ComboboxStore {
-  storesThatRenderPartOfTheirOptions.add(store);
-  return store;
+  return Object.assign(store, { [rendersSomeOptions]: true });
 }
 
 function selectTyped(store: ComboboxStore, typed: string): void {
-  if (storesThatRenderPartOfTheirOptions.has(store)) return;
+  if (rendersSomeOptions in store) return;
   const listed = listedIn(listBeside(untrack(store.target), store.getListId()));
   const index = indexOfTyped(typed, store.getSelectedOptionIndex(), listed);
   if (index !== noOption) store.selectOption(index);
@@ -56,12 +55,12 @@ export function createTypedSearch(store: ComboboxStore) {
       ending = setTimeout(() => {
         typed = "";
       }, typedTogetherFor);
+      clearTimeout(selecting);
       if (store.isDropdownOpened()) {
         selectTyped(store, text);
         return;
       }
       store.openDropdown("keyboard");
-      clearTimeout(selecting);
       selecting = setTimeout(() => selectTyped(store, text));
     },
   };

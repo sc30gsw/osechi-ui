@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
-import { children, merge, Show } from "solid-js";
+import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { createHeldText } from "#/src/create-held-text.ts";
@@ -379,7 +379,7 @@ export function Input(rawProps: InputProps) {
     callHandler(props.onClick, event);
     offered.clicked(event);
   };
-  const heldText = createHeldText(merge(props, offered.handlers));
+  const heldText = createHeldText(props, offered.handlers);
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
   const Control = dynamic(() => props.renderRoot ?? props.component);
   return (

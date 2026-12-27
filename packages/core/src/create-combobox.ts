@@ -59,12 +59,13 @@ export function createCombobox(options: ComboboxStoreOptions = {}): ComboboxStor
     index.keep(place);
     if (place === noOption) selectedId.keep(null);
     const option = listed.elements[place];
+    const id = option?.id || null;
     if (option === undefined || listed.isDisabled(place)) return null;
     selections += 1;
     moveMark(listed, option);
-    selectedId.keep(option.id || null);
+    selectedId.keep(id);
     scrollTo(option);
-    return option.id;
+    return id;
   };
 
   return {

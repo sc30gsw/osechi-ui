@@ -288,6 +288,22 @@ export const comboboxKeys: readonly ComboboxEntry[] = [
     },
   }),
   pressing({
+    id: "Combobox.keys.typed-while-opening",
+    says: "a second letter typed on a target of type button while its dropdown opens keeps the option that both letters find",
+    assert: async (rendered) => {
+      const shown = onATarget(rendered, {
+        type: "button",
+        options: [option("Banana"), option("Blueberry"), option("Blackberry")],
+      });
+      typing(shown, "b");
+      await Promise.resolve();
+      typing(shown, "l");
+      expect(marked(shown)).toEqual([1]);
+      await once();
+      expect(marked(shown), "after the first letter would have selected").toEqual([1]);
+    },
+  }),
+  pressing({
     id: "Combobox.keys.typed-space",
     says: "Space after a letter is part of the text typed on a target of type button, and half a second after the last letter it closes the dropdown",
     assert: (rendered) => {
@@ -374,6 +390,32 @@ export const comboboxKeys: readonly ComboboxEntry[] = [
       expect(key(targetOf(rendered), "ArrowDown").defaultPrevented, "unset").toBe(false);
       expect(heard, "unset").toEqual(["own"]);
       hook.unmount();
+    },
+  }),
+  pressing({
+    id: "Combobox.keys.disabled",
+    says: "a disabled Combobox answers no key, so that nothing is selected in a list that does not show, also in a store of createVirtualizedCombobox",
+    assert: async (rendered) => {
+      const { createVirtualizedCombobox } = rendered.exports as unknown as typeof Library;
+      const did: string[] = [];
+      heard.length = 0;
+      const virtual = rendered.inside(() =>
+        createVirtualizedCombobox({
+          totalOptionsCount: 3,
+          getOptionId: (index) => `option-${index}`,
+          selectedOptionIndex: 0,
+          setSelectedOptionIndex: (index) => void did.push(`set ${index}`),
+          onSelectedOptionSubmit: (index) => void did.push(`submit ${index}`),
+          ...listeners,
+        }),
+      );
+      const shown = rendered.beside(combobox({ store: virtual, disabled: true }));
+      for (const name of ["ArrowDown", "Enter"]) {
+        expect(key(targetOf(rendered), name).defaultPrevented, name).toBe(false);
+        await once();
+      }
+      expect([...did, ...heard]).toEqual([]);
+      shown.unmount();
     },
   }),
   pressing({

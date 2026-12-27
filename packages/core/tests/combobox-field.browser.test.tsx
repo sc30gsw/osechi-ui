@@ -3,7 +3,7 @@ import { expect, test, vi } from "vite-plus/test";
 import { library, shown } from "#/tests/popover-pages.tsx";
 import type { ComboboxStore, ComboboxTargetChildProps, ComboboxTargetProps } from "#/src/index.ts";
 
-const { Combobox, createCombobox, createVirtualizedCombobox, TextInput } = library;
+const { Combobox, createCombobox, createVirtualizedCombobox, Input, TextInput } = library;
 
 function page(
   child: () => ComboboxTargetProps["children"],
@@ -145,6 +145,32 @@ test("a handler that a target and its field both have runs for both, the field's
   field.dispatchEvent(new InputEvent("input", { bubbles: true }));
   field.blur();
   expect(heard).toEqual(["field's input", "target's input", "field's blur", "target's blur"]);
+});
+
+test("a component that is no native control gives both handlers all that it calls them with", () => {
+  const heard: unknown[][] = [];
+  let pick = (..._given: unknown[]) => {};
+  const Picker = (props: { onChange?: (...given: unknown[]) => void }) => {
+    pick = (...given) => props.onChange?.(...given);
+    return <button type="button">Pick</button>;
+  };
+  using _ = page(
+    () => (
+      <Input
+        component={Picker}
+        onChange={(...given: unknown[]) => void heard.push(["field", ...given])}
+      />
+    ),
+    { given: { onChange: (...given: unknown[]) => void heard.push(["target", ...given]) } },
+  );
+  pick("b", { id: 1 });
+  pick(null);
+  expect(heard).toEqual([
+    ["field", "b", { id: 1 }],
+    ["target", "b", { id: 1 }],
+    ["field", null],
+    ["target", null],
+  ]);
 });
 
 test("a field offers a completion unless it is read-only", () => {

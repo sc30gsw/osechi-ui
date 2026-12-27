@@ -1,5 +1,5 @@
 import { createContext, createEffect, createMemo, omit, untrack, useContext } from "solid-js";
-import { callHandler } from "#/src/call-handler.ts";
+import { callHandler, callHandlerWith } from "#/src/call-handler.ts";
 import { createFieldClaims } from "#/src/field-claims.ts";
 import { giveRef } from "#/src/give-ref.ts";
 import type { AnyProps } from "#/src/headless.ts";
@@ -23,7 +23,7 @@ export function createTargetOffer(given: AnyProps) {
 
 export const offersCompletion = "aria-autocomplete";
 
-type Handlers = Readonly<Record<`on${string}`, (event: Event) => void>>;
+type Handlers = Readonly<Record<`on${string}`, (...given: readonly unknown[]) => void>>;
 
 type OfferedProps = {
   readonly id: () => unknown;
@@ -53,14 +53,14 @@ export function takeOfferedProps(own: () => AnyProps): OfferedProps {
   createEffect(held, (holds, heldBefore) => {
     if (holds && heldBefore === false && field !== undefined) giveRef(given.ref, field);
   });
-  const chained = new Map<string, (event: Event) => void>();
+  const chained = new Map<string, (...given: readonly unknown[]) => void>();
   const chainOf = (name: string) => {
     const made =
       chained.get(name) ??
-      ((event: Event) => {
+      ((...called: readonly unknown[]) => {
         const [first, second] = untrack(() => [own()[name], given[name]]);
-        callHandler(first, event);
-        callHandler(second, event);
+        callHandlerWith(first, called);
+        callHandlerWith(second, called);
       });
     chained.set(name, made);
     return made;

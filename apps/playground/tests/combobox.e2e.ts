@@ -62,9 +62,13 @@ describe("Combobox in a freshly hydrated page", () => {
     expect(await target.textContent()).toContain("Yuzu");
     expect(await submitted()).toBe("Yuzu");
 
-    await card.getByTestId("combobox-clear").click();
+    await target.press("Tab");
+    const clear = card.getByTestId("combobox-clear");
+    await expect.poll(() => holdsFocus(clear)).toBe(true);
+    await clear.press("Enter");
     await expect.poll(submitted).toBe("");
-    await caption(browser, name, "After a press on the clear button: nothing is chosen.");
+    await expect.poll(() => holdsFocus(target)).toBe(true);
+    await caption(browser, name, "After Tab and Enter on the clear button: nothing is chosen.");
     expect(await target.textContent()).toContain("Pick a fruit");
   });
 
@@ -309,7 +313,14 @@ describe("Combobox in a freshly hydrated page", () => {
     await caption(browser, name, "Home selects the first fruit, and End the last one.");
     await target.press("Enter");
     await expect.poll(() => target.textContent()).toBe("1 in the basket");
-    await target.press("Escape");
+    const search = dropdown.getByRole("textbox", { name: "Search the basket", exact: true });
+    await search.fill("pl");
+    await expect.poll(() => dropdown.getByRole("option").count()).toBe(2);
+    await expect.poll(() => selected.textContent()).toBe("Plum");
+    await search.press("Enter");
+    await expect.poll(() => target.textContent()).toBe("0 in the basket");
+    await caption(browser, name, "A search keeps Plum selected, and Enter takes it out again.");
+    await search.press("Escape");
     await dropdown.waitFor({ state: "hidden" });
   });
 

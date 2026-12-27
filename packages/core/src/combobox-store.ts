@@ -40,7 +40,7 @@ export type ComboboxStore = {
   resetSelectedOption: () => void;
   /** Submits the selected option, as Enter does. A `createCombobox` store clicks its element; a `createVirtualizedCombobox` store calls `onSelectedOptionSubmit`. */
   clickSelectedOption: () => void;
-  /** Sets the index after the options change: to a number at once, or, once the page has updated, to that of the `selected` or the `active` option. `selected` unless given. For `active`, an option selected in between stays. A `createVirtualizedCombobox` store asks for a number or the `active` index at once, leaves `selected` to the app, and scrolls nothing. A later call takes the place of one that waits, unless it has `skipIfPending`. */
+  /** Sets the index after the options change: to a number at once, or, once the page has updated, to that of the `selected` or the `active` option. `selected` unless given. For `active`, an option selected in between stays. A `createVirtualizedCombobox` store asks for a number or the `active` index at once, leaves `selected` to the app, and scrolls nothing. A later call with one of the two takes the place of one that waits, unless it has `skipIfPending`. */
   updateSelectedOptionIndex: (
     target?: "active" | "selected" | number,
     options?: { readonly scrollIntoView?: boolean; readonly skipIfPending?: boolean },

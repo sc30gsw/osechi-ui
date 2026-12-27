@@ -23,6 +23,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Container`, with `ContainerProps`
 - `Divider`, with `DividerProps`
 - `Fieldset`, with `FieldsetProps`
+- `FlatTreeNode`, with `FlatTreeNodeProps`
 - `Flex`, with `FlexProps`
 - `Grid`, with `GridProps`, carries `Grid.Col`
 - `Group`, with `GroupProps`
@@ -56,6 +57,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Textarea`, with `TextareaProps`
 - `Title`, with `TitleProps`
 - `Toggle`, with `ToggleProps`
+- `Tree`, with `TreeProps`
 - `UnstyledButton`, with `UnstyledButtonProps`
 - `VisuallyHidden`, with `VisuallyHiddenProps`
 

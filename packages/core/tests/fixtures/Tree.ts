@@ -25,6 +25,7 @@ export const treeFixtures = {
       linesPath: ["closing"],
       store: library.createTree(),
     },
+    rendersWith: ["node", "level", "parent", "hasChildren", "expanded", "store"],
     keptStyle: { "--tree-level": "2" },
     behaviourWrites: { line: ["--tree-level"] },
   },
@@ -35,6 +36,7 @@ export const treeFixtures = {
     polymorphic: false,
     elementProps: {},
     props: { data: [node], keepMounted: true },
+    rendersWith: ["data"],
     behaviourWrites: { node: ["--tree-level"], label: ["--tree-level"] },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };

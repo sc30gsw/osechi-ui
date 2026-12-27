@@ -19,7 +19,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, what createTim
 | `packages/core/src/timer-span.ts`: `endOf`, `leftAt`, `countedAt` | Where a run ends, and how much of it is counted and left. |
 | `packages/core/src/create-timer.ts`: `createTimer` | The hook that steps the kernel, sets the timer and calls the callbacks, which the browser replay drives. |
 | `formal/timer-run` | The model `TimerRun.tla` with its `.cfg`, its chart setup and its view. |
-| `tests/formal-timer-run-differential.test.ts`, `tests/support/formal-timer-run-successors.ts` | The kernel replay, and the number of states pinned, 9860. |
+| `tests/formal-timer-run-differential.test.ts`, `tests/support/formal-timer-run-successors.ts` | The kernel replay, and the number of states pinned, 9752. |
 | `packages/core/tests/timer-run-model.browser.test.tsx` | The browser replay of every step of the graph. |
 
 ## Run it
@@ -33,13 +33,13 @@ node scripts/run-skill-checks.ts verify-formal-timer-run
 - `onComplete` runs only when a run, a start or a restart reaches the end, and never twice with no run between. A stopwatch without `targetMs` never completes.
 - A running timer has one tick to come, later than now and no later than its end.
 - Neither a late tick nor a pause loses time.
-- A stopwatch shows the exact time at a tick. A countdown shows the time left rounded up to an `interval`.
+- A stopwatch shows the exact time at a tick. A countdown shows `startMs` less each whole `interval` that has passed, and its end once it is there.
 - A new `startMs` or `countdown` puts the timer back and stops it.
 
 ## Assumptions
 
 - TLC and Java as `scripts/formal/tlc.ts` pins them.
-- The model's clock takes whole steps and only goes forward. A timer fires at any instant from the one it is due. A browser can run one a millisecond early, which `createTimer` takes as on time before the kernel sees it, and `createTimer.clock.early` in `packages/core/spec/createTimer.ts` holds.
+- The model's clock takes whole steps and only goes forward. A timer fires at any instant from the one it is due. A browser can run one a millisecond early, which `createTimer` takes as on time before the kernel sees it. The entry `createTimer.clock.early` in `packages/core/spec/createTimer.ts` checks that.
 - One option changes at a time.
 
 ## What this does not check

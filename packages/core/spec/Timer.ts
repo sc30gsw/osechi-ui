@@ -369,6 +369,13 @@ const entries: readonly Entry[] = [
         heard.length = 0;
         after(2000);
         expect(heard, "its own ticks, which nobody sees").toEqual([]);
+        rendered.update({ startMs: 0, controller: undefined });
+        pressing(rendered, after)("start");
+        rendered.update({ controller });
+        after(2000);
+        rendered.update({ controller: undefined });
+        after(2000);
+        expect(shown(), "its own timer, which stopped").toBe("00");
       }),
     status: "holds",
   },

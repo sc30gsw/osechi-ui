@@ -1,4 +1,4 @@
-import { children, Show } from "solid-js";
+import { children, createEffect, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import { createTimer, type TimerController } from "#/src/create-timer.ts";
@@ -40,7 +40,7 @@ export type TimerProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** What `createTimer` returns. With it the timer shows and drives that one, and the options below it are not read. */
+    /** What `createTimer` returns. With it the timer shows and drives that one, and `startMs` to `onComplete` are not read. */
     controller?: TimerController | null;
     /** The milliseconds a stopwatch counts from, or a countdown has. 0 unless given. A change stops the timer and puts it back to the new value. */
     startMs?: number;
@@ -96,6 +96,12 @@ export function Timer(rawProps: TimerProps) {
       return props.controller ? undefined : props.onComplete;
     },
   });
+  createEffect(
+    () => Boolean(props.controller),
+    (replaced) => {
+      if (replaced) own.reset();
+    },
+  );
   const controller = () => props.controller ?? own;
   const { root, part } = createParts("Timer", styles, props, {
     keep: [

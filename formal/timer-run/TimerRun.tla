@@ -25,7 +25,8 @@ ToNextTick(s, time) == Min(s.interval - (Counted(s, time) % s.interval), Left(s,
 
 Shown(s, time) ==
   IF ~s.countdown THEN time
-  ELSE Max(End(s), s.start - (Counted(s, time) \div s.interval) * s.interval)
+  ELSE IF Left(s, time) <= 0 THEN End(s)
+  ELSE s.start - (Counted(s, time) \div s.interval) * s.interval
 
 Time(s) ==
   IF s.countdown THEN Max(End(s), at - (now - since)) ELSE Min(End(s), at + (now - since))
@@ -195,6 +196,8 @@ itCompletesOnceForEachRun ==
   [][Completes => phase # "completed" /\ phase' = "completed"]_vars
 
 aCompletedTimerReachedItsEnd == [][Completes => Left(Now, at') <= 0]_vars
+
+aCompletedCountdownShowsItsEnd == [][Completes /\ countdown => shown' = End(Now)]_vars
 
 aRunStopsNowhereButAtItsEnd ==
   [][Ticks => \/ phase' = "running" /\ Left(Now, at') > 0

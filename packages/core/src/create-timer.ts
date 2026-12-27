@@ -42,7 +42,7 @@ export type TimerOptions = {
 
 /** @public */
 export type TimerController = {
-  /** The time, split into units, as of the last tick or command. A countdown shows `startMs` less each whole `interval` that has passed. */
+  /** The time, split into units, as of the last tick or command. A countdown shows `startMs` less each whole `interval` that has passed, and its end once it is there. */
   readonly value: Accessor<TimerValue>;
   readonly running: Accessor<boolean>;
   /** Whether it stopped at a `pause`, so that `start` goes on from there. */
@@ -62,21 +62,22 @@ export type TimerController = {
 
 const longestTimeout = 2_147_483_647;
 
-const mostATimeoutIsEarly = 4;
+const mostATimeoutIsEarly = 1;
 
 function timeOfATimeout(due: number): number {
   const now = Date.now();
   return now < due && due - now <= mostATimeoutIsEarly ? due : now;
 }
 
-const finite = (value: number | undefined) => (Number.isFinite(value) ? value : undefined);
+const whole = (value: number | undefined) =>
+  value !== undefined && Number.isFinite(value) ? Math.round(value) : undefined;
 
 function settingsOf(options: TimerOptions): TimerSettings {
   const interval = access(options.interval) ?? 1000;
   return {
     countdown: access(options.countdown) ?? false,
-    start: Math.max(0, finite(access(options.startMs)) ?? 0),
-    target: finite(access(options.targetMs)),
+    start: Math.max(0, whole(access(options.startMs)) ?? 0),
+    target: whole(access(options.targetMs)),
     interval: Number.isNaN(interval)
       ? 1000
       : Math.min(longestTimeout, Math.max(1, Math.round(interval))),
@@ -97,7 +98,7 @@ const sameSettings = (left: TimerSettings, right: TimerSettings) =>
  * On the server it shows `startMs` and does not run. The commands do nothing there and once the
  * owner is disposed. To start it as it is created, set `autoStart`: Solid refuses a write such as
  * `start` in a component's body. A command called in an event handler shows after the handler, as
- * every write does in Solid. A handler that changes an option and then calls `start` calls `flush`
+ * every write does in Solid. A handler that changes `startMs` or `countdown` and then calls `start` calls `flush`
  * from `solid-js` between the two, because the change stops the timer.
  *
  * ```tsx
@@ -120,19 +121,20 @@ export function createTimer(options: TimerOptions = {}): TimerController {
     clearTimeout(page.tick);
   });
 
-  const take = (step: TimerStep, current: TimerSettings) => {
+  const take = (step: TimerStep, current: TimerSettings, now = Date.now()) => {
     let before = idleTimer(current);
     let after = before;
     setHeld((staged) => {
       before = staged ?? before;
-      const due = step === ticked && before.phase === "running" ? before.due : undefined;
-      after = step(before, due === undefined ? Date.now() : timeOfATimeout(due), current);
+      after = step(before, now, current);
       return after;
     });
     if (after === before) return;
     clearTimeout(page.tick);
     if (after.phase === "running") {
-      page.tick = setTimeout(() => act(ticked), Math.max(0, after.due - Date.now()));
+      const { due } = after;
+      const delay = Math.max(0, due - Date.now());
+      page.tick = setTimeout(() => act(ticked, timeOfATimeout(due)), delay);
     }
     if (step === ticked) untrack(() => options.onTick?.(getTimerValue(after.shown)));
     if (owner.live && after.phase === "completed" && before.phase !== "completed") {
@@ -140,7 +142,7 @@ export function createTimer(options: TimerOptions = {}): TimerController {
     }
   };
 
-  const act = (step?: TimerStep) => {
+  const act = (step?: TimerStep, now?: number) => {
     if (!owner.live) return;
     const known = page.settings;
     const current = untrack(settings);
@@ -148,7 +150,7 @@ export function createTimer(options: TimerOptions = {}): TimerController {
     if (known === undefined) {
       take(untrack(() => access(options.autoStart)) ? restarted : reset, current);
     } else if (known !== current) take(changedFrom(known), current);
-    if (step !== undefined) take(step, current);
+    if (step !== undefined) take(step, current, now);
   };
   createEffect(settings, () => act());
 

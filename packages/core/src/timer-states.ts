@@ -11,8 +11,9 @@ export type TimerStep = (timer: TimerState, now: number, settings: TimerSettings
 function shownAt(time: number, settings: TimerSettings): number {
   const { countdown, start, interval } = settings;
   if (!countdown) return time;
+  if (leftAt(time, settings) <= 0) return endOf(settings);
   const ticked = Math.floor(countedAt(time, settings) / interval) * interval;
-  return Math.max(endOf(settings), start - ticked);
+  return start - ticked;
 }
 
 function timeOf(run: Run, now: number, settings: TimerSettings): number {

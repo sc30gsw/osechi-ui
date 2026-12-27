@@ -14,10 +14,10 @@ let checked: Promise<StateGraph> | undefined;
 const graph = () => (checked ??= checkedGraph(model));
 
 test(
-  "TLC passes TimerRun and reaches 9860 states: six instants of a clock, up and down, two values of startMs, no targetMs and two others, two intervals, with and without autoStart, all but the last changed at any time",
+  "TLC passes TimerRun and reaches 9752 states: six instants of a clock, up and down, two values of startMs, no targetMs and two others, two intervals, with and without autoStart, all but the last changed at any time",
   { tags: ["rule:restated-model-timer-run-tied"] },
   async () => {
-    expect((await graph()).states.size).toBe(9860);
+    expect((await graph()).states.size).toBe(9752);
   },
 );
 

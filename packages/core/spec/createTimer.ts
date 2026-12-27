@@ -264,15 +264,39 @@ export const createTimerSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "createTimer.complete.between-ticks",
+      says: "a countdown that ends between two ticks shows its end",
+      about: "export createTimer",
+      fixture: target,
+      assert: (rendered) =>
+        onAHeldClock(flush, (after) => {
+          const timer = timing(rendered, { startMs: 2500, countdown: true, autoStart: true });
+          after(2500);
+          expect(timer.calls()).toEqual(["tick 1500", "tick 500", "tick 0", "complete"]);
+          expect(timer.progress(), "progress").toBe(1);
+        }),
+      status: "holds",
+    },
+    {
       id: "createTimer.clock.fraction",
-      says: "an interval with a fraction is rounded, and ticks once for each interval",
+      says: "times with a fraction are rounded, so it ticks once for each interval",
       about: "export createTimer",
       fixture: target,
       assert: (rendered) =>
         onAHeldClock(flush, (after) => {
           const timer = timing(rendered, { interval: 1000 / 60, autoStart: true });
           after(1000);
-          expect(timer.calls()).toHaveLength(58);
+          expect(timer.calls(), "an interval").toHaveLength(58);
+          const down = timing(rendered, { startMs: 4999.7, countdown: true, autoStart: true });
+          after(5000);
+          expect(down.calls(), "a start").toEqual([
+            "tick 4000",
+            "tick 3000",
+            "tick 2000",
+            "tick 1000",
+            "tick 0",
+            "complete",
+          ]);
         }),
       status: "holds",
     },

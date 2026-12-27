@@ -54,7 +54,7 @@ export type Floating = {
   readonly area: () => HTMLElement | undefined;
   readonly dropdown: () => HTMLElement | undefined;
   readonly setTarget: (element: HTMLElement) => void;
-  readonly setArea: (element: HTMLElement) => void;
+  readonly addArea: (element: HTMLElement) => () => void;
   readonly pointAt: (point: FloatingPoint) => void;
   readonly setDropdown: (element: HTMLElement) => void;
   readonly position: () => FloatingPosition;
@@ -115,7 +115,8 @@ export function createFloating(input: FloatingInput): Floating {
   const [target, setTargetElement] = createSignal<HTMLElement | undefined>(undefined, {
     ownedWrite: true,
   });
-  const [area, setArea] = createSignal<HTMLElement | undefined>(undefined, { ownedWrite: true });
+  const [areas, setAreas] = createSignal<readonly HTMLElement[]>([], { ownedWrite: true });
+  const area = createMemo(() => areas().at(-1));
   const isOpen = createMemo(input.opened);
   const [pressed, setPressed] = createSignal<Pressed>(
     (before = noPress) => {
@@ -265,7 +266,12 @@ export function createFloating(input: FloatingInput): Floating {
       setTargetElement(element);
       intersection.ref(element);
     },
-    setArea,
+    addArea: (element) => {
+      setAreas((held) => [...held, element]);
+      return () => {
+        setAreas((held) => held.filter((other) => other !== element));
+      };
+    },
     pointAt: (next) => {
       kept = undefined;
       setPressed({ point: next, isOfAnOldOpening: false });

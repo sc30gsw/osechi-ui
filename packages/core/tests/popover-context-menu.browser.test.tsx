@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createSignal, flush, Show } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { atRest } from "#/tests/moments.ts";
@@ -10,7 +10,7 @@ import {
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const { Popover, Modal } = library;
+const { Box, Popover, Modal } = library;
 
 let gate: SolidDiagnosticsGate;
 
@@ -441,22 +441,64 @@ test("beside a Popover.Target, the target names the dropdown and no two elements
   expect(page.get("second").getAttribute("aria-controls")).toBe(page.get("dropdown").id);
 });
 
-test("of two areas without a Popover.Target, one names the dropdown", async () => {
+test("of two areas without a Popover.Target one names the dropdown, and the other once it is gone", async () => {
+  const [isListed, setListed] = createSignal(true);
   using page = shown(() => (
     <Popover defaultOpened>
       <Popover.ContextMenu>
         <div data-testid="first">First</div>
       </Popover.ContextMenu>
-      <Popover.ContextMenu>
-        <div data-testid="second">Second</div>
-      </Popover.ContextMenu>
+      <Show when={isListed()}>
+        <Popover.ContextMenu>
+          <div data-testid="second">Second</div>
+        </Popover.ContextMenu>
+      </Show>
       <Popover.Dropdown data-testid="dropdown">Rename</Popover.Dropdown>
     </Popover>
   ));
   await expect.poll(() => page.find("dropdown")).not.toBe(null);
   const named = page.get("dropdown").getAttribute("aria-labelledby");
-  const ids = [page.get("first").id, page.get("second").id].filter((id) => id !== "");
-  expect(ids).toEqual([named]);
+  expect([page.get("first").id, page.get("second").id]).toEqual(["", named]);
+  setListed(false);
+  await expect.poll(() => page.get("first").id).toBe(named);
+});
+
+test.each<[string, JSX.HTMLAttributes<HTMLElement>, string | null]>([
+  ["a role that can expand", { role: "button" }, "false"],
+  ["a role that cannot", { role: "group" }, null],
+])("%s given to Popover.ContextMenu decides on aria-expanded", async (_, menu, expected) => {
+  using page = menuOf({ menu });
+  await expect.poll(() => page.get("area").getAttribute("aria-haspopup")).toBe("dialog");
+  expect(page.get("area").getAttribute("aria-expanded")).toBe(expected);
+});
+
+test("a table row has no aria-expanded, and a function child keeps its own id beside a Popover.Target", async () => {
+  using page = shown(() => (
+    <Popover>
+      <Popover.Target>
+        <button type="button">Actions</button>
+      </Popover.Target>
+      <table>
+        <tbody>
+          <Popover.ContextMenu>
+            <tr data-testid="row">
+              <td>Row</td>
+            </tr>
+          </Popover.ContextMenu>
+        </tbody>
+      </table>
+      <Popover.ContextMenu>
+        {(given) => (
+          <Box id="mine" {...given} data-testid="own">
+            Own
+          </Box>
+        )}
+      </Popover.ContextMenu>
+    </Popover>
+  ));
+  await expect.poll(() => page.get("row").getAttribute("aria-haspopup")).toBe("dialog");
+  expect(page.get("row").hasAttribute("aria-expanded")).toBe(false);
+  expect(page.get("own").id).toBe("mine");
 });
 
 test("a function child is given what to spread", async () => {

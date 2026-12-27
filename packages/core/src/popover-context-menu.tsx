@@ -17,7 +17,6 @@ const rolesThatExpand = [
   "menuitem",
   "menuitemcheckbox",
   "menuitemradio",
-  "row",
   "rowheader",
   "switch",
   "tab",
@@ -25,13 +24,13 @@ const rolesThatExpand = [
 ];
 
 const takesExpanded = [
-  ":is(button, a[href], tr):not([role])",
+  ":is(button, a[href]):not([role])",
   ...rolesThatExpand.map((role) => `[role="${role}"]`),
 ].join();
 
 /** @public */
 export type PopoverContextMenuChildProps = {
-  readonly id: string | undefined;
+  readonly id?: string;
   readonly class: JSX.ClassValue;
   readonly ref: ((element: HTMLElement) => void)[];
   readonly "data-expanded": "true" | undefined;
@@ -166,15 +165,19 @@ export function PopoverContextMenu(rawProps: PopoverContextMenuProps): JSX.Eleme
     },
   );
 
+  createEffect(area, (element) => element && popover.floating.addArea(element));
   const namesTheDropdown = () => {
     const target = popover.floating.target();
     return target === undefined && popover.floating.area() === area();
   };
-  const tellsItIsExpanded = () => area()?.matches(takesExpanded) === true;
+  const tellsItIsExpanded = () =>
+    props.role === undefined
+      ? area()?.matches(takesExpanded) === true
+      : rolesThatExpand.some((role) => role === props.role);
   const roles = () =>
     popover.look.withRoles
       ? {
-          id: namesTheDropdown() ? popover.targetId() : undefined,
+          ...(namesTheDropdown() && { id: popover.targetId() }),
           "aria-haspopup": "dialog",
           "aria-expanded": tellsItIsExpanded() ? String(popover.opened()) : undefined,
           "aria-controls": popover.opened() ? popover.dropdownId() : undefined,
@@ -183,7 +186,7 @@ export function PopoverContextMenu(rawProps: PopoverContextMenuProps): JSX.Eleme
   const bound = merge(
     omit(props, "children", "disabled", "longPressDelay"),
     {
-      ref: [setArea, popover.floating.setArea, holds],
+      ref: [setArea, holds],
       get "data-expanded"() {
         return popover.opened() ? "true" : undefined;
       },

@@ -226,7 +226,7 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
         <div {...part("progressWrapper")}>
           <Progress
             unstyled={props.unstyled}
-            {...part("progress", () => props.progressProps ?? {})}
+            {...part("progress", () => props.progressProps)}
             aria-label={props.progressProps?.["aria-label"] ?? "Upload progress"}
             size={props.progressProps?.size ?? "sm"}
             value={props.progress ?? 0}

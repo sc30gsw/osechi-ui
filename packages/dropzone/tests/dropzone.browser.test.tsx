@@ -159,6 +159,7 @@ test("loading covers the Dropzone and takes no files, and the input's attributes
   setCovered(true);
   flush();
   expect(root.querySelector(".osechi-LoadingOverlay-root")).not.toBeNull();
+  expect(root.querySelector<HTMLElement>(".osechi-Dropzone-inner")?.dataset.loading).toBe("");
   expect([input.disabled, root.tabIndex]).toEqual([true, -1]);
   pick(input, [png()]);
   await settled();
@@ -330,10 +331,14 @@ test("progress shows the uploading part and a bar with its value, and takes no f
 });
 
 test("progressProps name and size the bar, and what they leave out keeps its default", () => {
-  const given = shown({ progress: 5, progressProps: { "aria-label": "Photos", size: 9 } }).root;
+  const given = shown({
+    progress: 5,
+    progressProps: { "aria-label": "Photos", size: 9, class: "mine" },
+  }).root;
   const height = (root: HTMLElement) =>
     getComputedStyle(root.querySelector(".osechi-Dropzone-progress") as HTMLElement).height;
   expect([barIn(given)?.ariaLabel, height(given)]).toEqual(["Photos", "9px"]);
+  expect(given.querySelector(".osechi-Dropzone-progress")?.matches(".mine")).toBe(true);
   const unnamed = shown({ progress: 5, progressProps: { "aria-label": undefined } }).root;
   expect([barIn(unnamed)?.ariaLabel, height(unnamed)]).toEqual(["Upload progress", "4px"]);
 });

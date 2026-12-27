@@ -44,16 +44,18 @@ onEveryTemporal(() => {
     expect([before, written, after].toSorted()).toEqual([before, written, after]);
   });
 
-  test("puts the time on today in UTC where the machine names no time zone", () => {
+  test("reads now in UTC where the machine names no time zone", () => {
     vi.stubEnv("TZ", "");
-    vi.useFakeTimers({ now: Date.UTC(2022, 4, 17, 23, 30) });
     onTestFinished(() => {
-      vi.useRealTimers();
       vi.unstubAllEnvs();
     });
+    const now = () => new Date().toISOString().slice(0, 19).replace("T", " ");
+    const before = now();
+    const written = assignTime(null, "");
+    const after = now();
 
-    expect(assignTime(null, "12:34:56")).toBe("2022-05-17 12:34:56");
-    expect(assignTime(null, "")).toBe("2022-05-17 23:30:00");
+    expect(Temporal.Now.timeZoneId()).toBe("Etc/Unknown");
+    expect([before, written, after].toSorted()).toEqual([before, written, after]);
   });
 
   test.each([

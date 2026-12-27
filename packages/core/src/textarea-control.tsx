@@ -1,5 +1,6 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
-import { omit } from "solid-js";
+import { omit, untrack } from "solid-js";
+import { createAgentText } from "#/src/create-agent-text.ts";
 import { createTextFit } from "#/src/create-text-fit.ts";
 import type { AnyProps } from "#/src/headless.ts";
 import { inOrder, type Style, withConsumerStyle } from "#/src/styles-api.ts";
@@ -40,6 +41,10 @@ export function TextareaControl(
     () => props.control.value,
     () => props.control.placeholder,
   );
+  const told = createAgentText(
+    "textarea",
+    untrack(() => props.control.ref),
+  );
   const rows = () => {
     const leastRows = props.followsText ? Math.max(1, props.minRows ?? 1) : undefined;
     return (props.control.rows as number | undefined) ?? leastRows;
@@ -55,7 +60,7 @@ export function TextareaControl(
   return (
     <textarea
       {...given}
-      ref={[props.control.ref as JSX.Ref<HTMLTextAreaElement>, fit]}
+      ref={[told, fit]}
       rows={rows()}
       style={style()}
       data-no-overflow={props.autosize && props.maxRows === undefined ? "" : undefined}

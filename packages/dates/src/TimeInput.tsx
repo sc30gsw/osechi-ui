@@ -2,6 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { InputBase } from "@osechi/core";
 import {
   callHandler,
+  createAgentText,
   createParts,
   defaultsOf,
   type ElementProps,
@@ -15,6 +16,7 @@ import {
 import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { omit } from "solid-js";
 import { passedTimeLimit } from "#/src/internal-time-limits.ts";
 
 const segment = {
@@ -72,7 +74,7 @@ export function TimeInput(rawProps: TimeInputProps): JSX.Element {
     keep: ["withSeconds", "minTime", "maxTime", "type", "children"],
     wraps: Object.keys(InputBase.classes),
   });
-  const keepToTheLimits = (input: HTMLInputElement) => {
+  const keepToTheLimits = (input: HTMLInputElement | HTMLTextAreaElement) => {
     const limit = passedTimeLimit(input.value, props);
     if (limit === undefined) return;
     input.value = limit;
@@ -85,7 +87,10 @@ export function TimeInput(rawProps: TimeInputProps): JSX.Element {
       type="time"
       defaultValue={props.value ?? props.defaultValue}
       step={props.step ?? (props.withSeconds ? 1 : 60)}
-      renderRoot={(control) => <input {...control} />}
+      renderRoot={(control) => {
+        const ref = createAgentText("input", control.ref, keepToTheLimits);
+        return <input {...omit(control, "ref")} ref={ref} />;
+      }}
       size={props.size}
       variant={props.variant}
       onBlur={(event) => {

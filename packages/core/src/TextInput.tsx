@@ -1,4 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
+import { omit } from "solid-js";
+import { createAgentText } from "#/src/create-agent-text.ts";
 import { InputBase } from "#/src/InputBase.tsx";
 import {
   type InputBaseOwnProps,
@@ -39,7 +41,10 @@ export function TextInput(rawProps: TextInputProps) {
   return (
     <InputBase
       {...root}
-      renderRoot={(control) => <input {...control} />}
+      renderRoot={(control) => {
+        const ref = createAgentText("input", control.ref);
+        return <input {...omit(control, "ref")} ref={ref} />;
+      }}
       size={props.size}
       variant={props.variant}
     />

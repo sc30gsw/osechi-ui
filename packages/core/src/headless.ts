@@ -51,6 +51,7 @@ export { button } from "@ui-sdk/core/button";
 export { carousel } from "@ui-sdk/core/carousel";
 export { collapsible, createCollapsibleController } from "@ui-sdk/core/collapsible";
 export { dialog } from "@ui-sdk/core/dialog";
+export { input, textarea } from "@ui-sdk/core/input";
 export { isRTL } from "@ui-sdk/core";
 export { popover } from "@ui-sdk/core/popover";
 export { scrollArea } from "@ui-sdk/core/scroll-area";
@@ -322,11 +323,16 @@ type StyledByName = {
 
 type BoundSlot<P extends Primitive> = Bound<P> | BoundAtEachCall<P>;
 
+type SlotsWithoutProps<P extends Primitive> = {
+  [Slot in SlotName<P>]: object extends PropsOf<P, Slot> ? Slot : never;
+}[SlotName<P>];
+
 export type Behaviour<P extends Primitive> = {
   readonly api: TypesOf<P>["api"];
   present: <Slot extends SlotName<P>>(slot: Slot, props?: () => PropsOf<P, Slot>) => boolean;
   use: (feature: Feature<TypesOf<P>["api"]>) => void;
   subscribe: (listener: () => void) => () => void;
+  refOf: (slot: SlotsWithoutProps<P>) => (element: Element) => void;
   bind: <Root, Name extends string, Styled, Given extends readonly unknown[], Slots>(
     parts: StyledParts<Root, Name, Styled, Given> & RendersItsChildrenItself<Root>,
     slots: Slots & {
@@ -403,6 +409,7 @@ export function createBehaviour<P extends Primitive>(
     present: (slot, props) => handle.present(slot, props),
     use: (feature) => handle.instance.use(feature),
     subscribe: (listener) => handle.instance.subscribe(listener),
+    refOf: (slot) => handle.slot(slot).ref,
     bind: bind as Behaviour<P>["bind"],
   };
 }

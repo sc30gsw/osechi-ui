@@ -1,0 +1,166 @@
+import { createComponent, render } from "@solidjs/web";
+import { createSignal, flush, merge } from "solid-js";
+import { afterEach, expect, test } from "vite-plus/test";
+import type * as Library from "#/src/index.ts";
+
+const { createAgent } = await import("#/dist/headless.js");
+const library = (await import("#/dist/index.js")) as typeof Library;
+
+const open: (() => void)[] = [];
+
+afterEach(() => {
+  for (const close of open.splice(0)) close();
+});
+
+async function mount(view: () => ReturnType<typeof createComponent>) {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const agent = await createAgent();
+  const dispose = render(view, host);
+  open.push(() => {
+    dispose();
+    host.remove();
+  });
+  const control = host.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea");
+  if (control === null) throw new Error("No control was drawn.");
+  return {
+    control,
+    host,
+    seen: () => agent.snapshot().find((entry) => entry.offPage !== true),
+    act: (action: string, ...args: unknown[]) =>
+      agent.act({ steps: [{ ref: "Name", action, args }] }),
+  };
+}
+
+type Heard = { readonly currentTarget: { readonly value: string } };
+
+type FieldProps = {
+  readonly value?: string;
+  readonly defaultValue?: string;
+  readonly disabled?: boolean;
+  readonly readonly?: boolean;
+  readonly ref?: (element: Element) => void;
+  readonly onInput?: (event: Heard) => void;
+  readonly onChange?: (event: Heard) => void;
+};
+
+const fields = [
+  [
+    "input",
+    (props: FieldProps) => createComponent(library.TextInput, merge(props, { label: "Name" })),
+  ],
+  [
+    "textarea",
+    (props: FieldProps) => createComponent(library.Textarea, merge(props, { label: "Name" })),
+  ],
+] as const;
+
+for (const [kind, drawn] of fields) {
+  const field = (props: FieldProps) => () => drawn(props);
+
+  test(`an agent reads, fills and clears a ${kind} by its label, and the app hears each edit`, async () => {
+    const heard: string[] = [];
+    const probe = await mount(
+      field({
+        defaultValue: "Ann",
+        onInput: (event) => heard.push(`input ${event.currentTarget.value}`),
+        onChange: (event) => heard.push(`change ${event.currentTarget.value}`),
+      }),
+    );
+    expect(probe.seen()).toMatchObject({
+      component: kind,
+      label: "Name",
+      value: "Ann",
+      actions: ["setValue", "clear"],
+    });
+
+    expect((await probe.act("setValue", "Bo")).error).toBeUndefined();
+    expect(probe.control.value).toBe("Bo");
+    expect((await probe.act("clear")).error).toBeUndefined();
+    expect(probe.control.value).toBe("");
+    expect(heard).toEqual(["input Bo", "change Bo", "input ", "change "]);
+  });
+
+  for (const handler of ["onInput", "onChange"] as const) {
+    test(`an agent is told what a ${kind} shows once an app that hears ${handler} answers`, async () => {
+      const [held, setHeld] = createSignal("one");
+      const probe = await mount(() =>
+        drawn({
+          get value() {
+            return held();
+          },
+          [handler]: (event: Heard) => {
+            const { value } = event.currentTarget;
+            if (!value.startsWith("x")) setHeld(value.toUpperCase());
+          },
+        }),
+      );
+
+      await probe.act("setValue", "two");
+      expect([held(), probe.control.value, probe.seen()?.value]).toEqual(["TWO", "TWO", "TWO"]);
+
+      const refused = await probe.act("setValue", "xno");
+      expect(refused.ok).toBe(false);
+      expect([held(), probe.control.value, probe.seen()?.value]).toEqual(["TWO", "TWO", "TWO"]);
+
+      setHeld("later");
+      flush();
+      expect(probe.seen()?.value).toBe("later");
+    });
+  }
+
+  test(`an agent sees what a user types in a ${kind}, what code writes and what a reset brings back`, async () => {
+    const probe = await mount(field({ defaultValue: "start" }));
+    probe.control.value = "by code";
+    expect(probe.seen()?.value).toBe("by code");
+
+    probe.control.focus();
+    document.execCommand("insertText", false, "!");
+    expect(probe.seen()?.value).toBe(probe.control.value);
+    expect(probe.control.value).toContain("!");
+
+    const form = document.createElement("form");
+    probe.host.replaceWith(form);
+    form.append(probe.host);
+    form.reset();
+    await expect.poll(() => probe.seen()?.value).toBe("start");
+    form.replaceWith(probe.host);
+  });
+
+  for (const state of ["disabled", "readonly"] as const) {
+    test(`an agent reads a ${state} ${kind} and cannot fill it`, async () => {
+      const probe = await mount(field({ defaultValue: "kept", [state]: true }));
+      expect(probe.seen()).toMatchObject({ label: "Name", value: "kept" });
+      expect((await probe.act("setValue", "other")).ok).toBe(false);
+      expect(probe.control.value).toBe("kept");
+    });
+  }
+
+  test(`a ${kind} gets no attribute for the agent and keeps the app's ref`, async () => {
+    const given: Element[] = [];
+    const probe = await mount(field({ ref: (element: Element) => given.push(element) }));
+    expect(given).toEqual([probe.control]);
+    expect(
+      probe.control
+        .getAttributeNames()
+        .filter((name) => /^(?:role|data-(?:slot|filled))$/.test(name)),
+    ).toEqual([]);
+  });
+}
+
+test("an agent never reads the text of a password, also one that turns visible", async () => {
+  const [type, setType] = createSignal<"password" | "text">("password");
+  const probe = await mount(() =>
+    createComponent(library.TextInput, {
+      label: "Name",
+      defaultValue: "hunter2",
+      get type() {
+        return type();
+      },
+    }),
+  );
+  expect(JSON.stringify(probe.seen())).not.toContain("hunter2");
+  setType("text");
+  flush();
+  expect(JSON.stringify(probe.seen())).not.toContain("hunter2");
+});

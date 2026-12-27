@@ -21,6 +21,8 @@ const sourceFolder = /["'`](?:packages\/[^"'`\s]*\/)?src["'`/]/;
 const listedFiles = /["'`]((?:apps|packages)\/[^"'`\s]*\*[^"'`\s]*)["'`]/g;
 const builtModule = /^(packages\/[^/]+)\/dist\/(.+?)\.jsx?$/;
 const librarySource = /^(packages\/[^/]+)\/src\//;
+const storyFile = /^apps\/storybook\/src\/(\w+)\.stories\.tsx$/;
+const scenes = "apps/configurator/scenes";
 const libraryEntry = /^packages\/[^/]+\/src\/index\.ts$/;
 const namedFile = /["'`]([^"'`\s${}\\]+\.[A-Za-z][A-Za-z0-9]*)["'`]/g;
 const setupLists = /\b(?:globalSetup|setupFiles):\s*\[([^\]]*)\]/g;
@@ -117,7 +119,10 @@ function importGraphOf(
           .slice(owner.name.length + 1)
           .split("/")
           .at(-1) ?? "";
-      return sourceOf(owner.directory, module) ?? sourceOf(owner.directory, "index");
+      const entry = `${owner.directory}/src/index.ts`;
+      return (
+        sourceOf(owner.directory, module) ?? (existsSync(join(root, entry)) ? entry : undefined)
+      );
     }
     const target = fileNamedBy(join(root, importer), specifier);
     if (target === undefined) return undefined;
@@ -184,11 +189,18 @@ function importGraphOf(
     ];
   });
 
+  const sceneOf = (entry: string): string[] => {
+    const [, name] = storyFile.exec(entry) ?? [];
+    const scene = `${scenes}/${name}.tsx`;
+    return name !== undefined && existsSync(join(root, scene)) ? [scene] : [];
+  };
+
   return {
     closureOf(entry: string): ReadonlySet<string> {
       const text = textOf(entry);
       const reached = new Set([
         entry,
+        ...sceneOf(entry),
         ...filesListedIn(text, root),
         ...(listsEverySource(text) ? library : []),
       ]);
@@ -205,7 +217,7 @@ function importGraphOf(
   };
 }
 
-const storybookSetupFiles = "apps/storybook/{*.{ts,tsx},.storybook/*.ts}";
+const storybookSetupFiles = ["apps/storybook/{*.{ts,tsx},.storybook/*.ts}", `${scenes}/*.tsx`];
 const storybookConfig = "e2e.storybook.config.ts";
 
 export function configOf(file: string): string {

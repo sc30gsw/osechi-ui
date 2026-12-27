@@ -28,6 +28,7 @@ const cardTest = "packages/core/tests/card.browser.test.tsx";
 const otherTest = "packages/core/tests/other.browser.test.tsx";
 const cardStory = "apps/storybook/src/Card.stories.tsx";
 const otherStory = "apps/storybook/src/Other.stories.tsx";
+const everyStory = [cardStory, otherStory, storySpec];
 const everyPartTest = "packages/core/tests/spec.browser.test.ts";
 const parts = Array.from({ length: 20 }, (_, at) => `P${at}`);
 
@@ -630,11 +631,14 @@ describe("the check of a pull request", () => {
       expect(await related("main", again.execute)).toEqual([]);
       expect(again.files["story spec"]).toEqual([cardStory, storySpec]);
 
+      expect(existsSync(recordsHereOf(cardStory))).toBe(true);
       rmSync(join(cwd, cardStory));
       commit({});
       const deleted = running();
       expect(await related("main", deleted.execute)).toEqual([]);
       expect(deleted.files["story spec"]).toEqual([storySpec]);
+      expect(existsSync(recordsHereOf(otherStory))).toBe(true);
+      expect(existsSync(recordsHereOf(cardStory))).toBe(false);
 
       rmSync(storyRecordsOf(cwd, git("rev-parse", "HEAD")), { recursive: true });
       commit({ "README.md": "nothing a story reads" });
@@ -647,7 +651,9 @@ describe("the check of a pull request", () => {
   test.for([
     ["a library source", "packages/core/src/Card.ts", [cardStory, storySpec]],
     ["a type that a component imports", "packages/core/src/card-size.ts", [cardStory, storySpec]],
-    ["what the preview imports", "tests/support/gate.ts", [cardStory, otherStory, storySpec]],
+    ["what a scene shows", "packages/core/src/P2.ts", [cardStory, storySpec]],
+    ["what the preview imports", "tests/support/gate.ts", everyStory],
+    ["an app that the preview imports", "apps/shown/src/index.ts", everyStory],
   ] as const)(
     "a change of %s plays again the stories that read it, without their old records",
     { tags: ["rule:pull-request-record-repeated"] },
@@ -658,7 +664,10 @@ describe("the check of a pull request", () => {
         "packages/core/src/card-size.ts": `import type * as Library from "#/src/index.ts";\nexport type Size = Library.Size;`,
         "packages/core/src/Card.ts": `import type { Size } from "#/src/card-size.ts";\nexport const Card: Size = 1;`,
         "tests/support/gate.ts": "export const gate = 1;",
-        "apps/storybook/.storybook/preview.ts": `import { gate } from "../../../tests/support/gate.ts";\nvoid gate;`,
+        "apps/storybook/.storybook/preview.ts": `import { gate } from "../../../tests/support/gate.ts";\nvoid gate;\nimport "@scratch/shown";`,
+        "apps/shown/package.json": `{ "name": "@scratch/shown" }`,
+        "apps/shown/src/index.ts": "export const shown = 1;",
+        "apps/configurator/scenes/Card.tsx": `import { P2 } from "@scratch/core";\nvoid P2;`,
         [cardStory]: `import { Card } from "@scratch/core";\nvoid Card;`,
         [otherStory]: `import { P1 } from "@scratch/core";\nvoid P1;`,
       });

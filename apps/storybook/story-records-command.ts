@@ -24,7 +24,8 @@ export const recordStory: BrowserCommand<[storyId: string, record: StoryRecord]>
   record,
 ) => {
   const directory = project.getProvidedContext().storyRecords;
-  if (directory === undefined || testPath === undefined) return;
+  if (directory === undefined) return;
+  if (testPath === undefined) throw new Error(`${storyId}: the browser named no test file for it.`);
   const file = join(
     recordsOfStoryFile(directory, relative(repositoryRoot, testPath)),
     encodeURIComponent(project.name),

@@ -1,4 +1,4 @@
-import { existsSync, rmSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { git, gitRun } from "#/scripts/git.ts";
@@ -10,9 +10,9 @@ import {
   failedOnBaseIn,
 } from "#/scripts/pull-request-check/execute.ts";
 import {
-  copyStoryRecords,
   type Earlier,
   keep,
+  keepOnlyStoryRecords,
   keepPassed,
   lastPassed,
   type PassedFiles,
@@ -40,7 +40,7 @@ import {
   recordProblems,
   type Seen,
 } from "#/scripts/pull-request-check/record.ts";
-import { recordsOfStoryFile } from "#/scripts/repository.ts";
+import { storySpec } from "#/scripts/fails-first.ts";
 import { changedSince } from "#/scripts/story-spec-affected.ts";
 import { installIfNeeded } from "#/scripts/worktree-run.ts";
 
@@ -70,15 +70,18 @@ function planFrom(cwd: string, branchedAt: string) {
   return { changed, plan: checksFor(facts) };
 }
 
-function stillPassed(cwd: string, earlier: Earlier, recorded: boolean): PassedFiles {
+function stillPassed(cwd: string, earlier: Earlier, head: string): PassedFiles {
   const reached = filesReached(factsOf(cwd, earlier.head, changedSince(earlier.head, cwd)));
-  const isKept = (id: string) => narrowed.has(id) && (id !== "story spec" || recorded);
-  return Object.fromEntries(
+  const passed: PassedFiles = Object.fromEntries(
     Object.entries(earlier.passed).map(([id, files]) => [
       id,
-      isKept(id) ? files.filter((file) => !reached.has(file)) : [],
+      narrowed.has(id) ? files.filter((file) => !reached.has(file)) : [],
     ]),
   );
+  const judged = passed["story spec"] ?? [];
+  const stories = judged.filter((file) => file !== storySpec);
+  const recorded = keepOnlyStoryRecords(cwd, { from: earlier.head, to: head }, stories);
+  return { ...passed, "story spec": recorded.length === stories.length ? judged : recorded };
 }
 
 function reusing(execute: Execute, cwd: string): Execute {
@@ -88,10 +91,7 @@ function reusing(execute: Execute, cwd: string): Execute {
     return now.head === head && now.dirty.length === 0;
   };
   const earlier = lastPassed(cwd);
-  const before =
-    earlier === undefined
-      ? {}
-      : stillPassed(cwd, earlier, copyStoryRecords(cwd, earlier.head, head));
+  const before = earlier === undefined ? {} : stillPassed(cwd, earlier, head);
   let passed = before;
   keepPassed(cwd, head, passed);
   return async (check) => {
@@ -101,12 +101,6 @@ function reusing(execute: Execute, cwd: string): Execute {
       say(`${check.id}: ${kept.length} files passed before and are not reached.`);
     if (kept.length > 0 && files.length === 0)
       return { check, exit: 0, tests: [], passedBefore: kept };
-    if (check.id === "story spec")
-      for (const file of files)
-        rmSync(recordsOfStoryFile(storyRecordsOf(cwd, head), file), {
-          recursive: true,
-          force: true,
-        });
     const ended = await execute({ ...check, files });
     if (narrowed.has(check.id) && isUnchanged()) {
       passed = {

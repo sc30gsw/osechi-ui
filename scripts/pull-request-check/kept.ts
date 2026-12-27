@@ -1,6 +1,15 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { git, gitRun } from "#/scripts/git.ts";
+import { recordsOfStoryFile } from "#/scripts/repository.ts";
 import type { CheckId } from "#/scripts/pull-request-check/plan.ts";
 import { type PullRequestRecord, recordIn } from "#/scripts/pull-request-check/record.ts";
 
@@ -28,11 +37,23 @@ export function storyRecordsOf(cwd: string, head: string): string {
   return join(folderOf(cwd), head, "passed", "stories");
 }
 
-export function copyStoryRecords(cwd: string, from: string, to: string): boolean {
+export function keepOnlyStoryRecords(
+  cwd: string,
+  { from, to }: { readonly from: string; readonly to: string },
+  stories: readonly string[],
+): string[] {
   const [before, now] = [storyRecordsOf(cwd, from), storyRecordsOf(cwd, to)];
-  if (!existsSync(before)) return false;
-  if (before !== now) cpSync(before, now, { recursive: true });
-  return true;
+  const recorded = stories.filter((file) => existsSync(recordsOfStoryFile(before, file)));
+  if (before === now) {
+    const kept = new Set(recorded.map((file) => recordsOfStoryFile(now, file)));
+    for (const name of existsSync(now) ? readdirSync(now) : [])
+      if (!kept.has(join(now, name))) rmSync(join(now, name), { recursive: true });
+    return recorded;
+  }
+  rmSync(now, { recursive: true, force: true });
+  for (const file of recorded)
+    cpSync(recordsOfStoryFile(before, file), recordsOfStoryFile(now, file), { recursive: true });
+  return recorded;
 }
 
 function write(place: string, value: object): void {

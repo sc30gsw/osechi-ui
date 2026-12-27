@@ -43,14 +43,17 @@ type InputMessagesContextValue = {
 
 export const InputMessagesContext = createContext<InputMessagesContextValue | null>(null);
 
-export function useInputMessages(given: {
-  readonly size?: ReturnType<InputMessagesContextValue["size"]>;
-}): {
-  readonly carry: InputCarriers["messages"] | undefined;
-  readonly size: InputMessagesContextValue["size"];
-} {
-  const messages = useContext(InputMessagesContext);
-  return { carry: messages?.carry, size: () => given.size ?? messages?.size() };
+export function useInputMessages(): InputMessagesContextValue | null {
+  return useContext(InputMessagesContext);
+}
+
+export function wrapperSize() {
+  const messages = useInputMessages();
+  return {
+    get size() {
+      return messages?.size();
+    },
+  };
 }
 
 export const InputWrapperContext = createContext<InputWrapperContextValue | null>(null);

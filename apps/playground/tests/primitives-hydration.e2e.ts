@@ -196,6 +196,10 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
     await page.evaluate(() => document.querySelector("h1")?.focus());
     return { expected: '"body"', restore: async () => undefined };
   },
+  createBroadcastChannel: async () => ({
+    expected: '[true,null,"undefined",null]',
+    restore: async () => undefined,
+  }),
   createBrowserLanguage: async (page) => {
     await languageSet(page, "language", "ja-JP");
     return { expected: '"ja-JP"', restore: () => languageRestored(page, "language") };

@@ -35,6 +35,29 @@ test("the stops Tab tries from the container come in the browser's order: positi
   );
 });
 
+test("a native modal dialog inside an inert part keeps its controls, but for those in an inert part of its own", () => {
+  const region = html(`<div inert>
+    <button id="outside">Outside</button>
+    <dialog>
+      <button id="first">First</button>
+      <div inert><button id="covered" data-autofocus>Covered</button></div>
+      <button id="last" data-autofocus>Last</button>
+    </dialog>
+  </div>`);
+  const [dialog] = region.getElementsByTagName("dialog");
+  if (dialog === undefined) throw new Error("the region holds no dialog");
+  dialog.showModal();
+
+  dialog.querySelector<HTMLElement>("#last")?.focus();
+  expect(document.activeElement?.id).toBe("last");
+  expect(ids(tabTargetsFrom(dialog, dialog, false))).toEqual(["first", "last"]);
+  expect(ids(initialFocusCandidates(dialog))[0]).toBe("last");
+
+  dialog.close();
+  dialog.show();
+  expect(tabTargetsFrom(dialog, dialog, false)).toEqual([]);
+});
+
 test("a radio group is one candidate: the checked radio, or with none checked the first going forwards and the last going backwards", () => {
   const region = html(`<div>
     <input type="radio" name="size" id="small" aria-label="Small">

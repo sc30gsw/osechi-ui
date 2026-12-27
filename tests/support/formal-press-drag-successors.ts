@@ -12,6 +12,13 @@ import {
   positionAsked,
 } from "#/packages/primitives/src/internal-floating-window-decisions.ts";
 import {
+  type Hold,
+  holdAfter,
+  notHeld,
+  type HoldCall,
+  type HoldSignal,
+} from "#/packages/primitives/src/internal-hold-repeat-decisions.ts";
+import {
   type LongPress,
   longPressAfter,
   type LongPressInput,
@@ -75,6 +82,67 @@ export function longPressSuccessors(vars: Vars, after = longPressAfter): Success
       },
     ]),
     ...(press.phase === "pressed" ? [step("held", { type: "held" })] : []),
+  ];
+}
+
+const mostRunsCounted = 3;
+
+export function holdRepeatSuccessors(vars: Vars, after = holdAfter): Successor[] {
+  const where = "HoldRepeat";
+  const repeats = booleanIn(vars.repeats, where);
+  const waiting = stringIn(vars.waiting, where);
+  const step = (
+    label: string,
+    signal: "start" | "due" | "stop",
+    inside: { readonly onStart?: "stop"; readonly onTrigger?: "start" | "stop" } = {},
+  ): Successor => {
+    const now: { hold: Hold; waits: string; inside: typeof inside } = {
+      hold: booleanIn(vars.held, where)
+        ? { held: true, count: numberIn(vars.count, where) }
+        : notHeld,
+      waits: waiting,
+      inside,
+    };
+    const called: HoldCall[] = [];
+    const take = (taken: HoldSignal) => {
+      const { hold, calls, waits } = after(now.hold, taken);
+      Object.assign(now, { hold, waits });
+      for (const call of calls) {
+        called.push(call);
+        const asked = call === "onStop" ? undefined : now.inside[call];
+        if (asked) {
+          now.inside = {};
+          take({ kind: asked });
+        }
+        if (now.hold !== hold) break;
+        if (call === "onTrigger") take({ kind: "triggered", repeats });
+      }
+    };
+    take({ kind: signal });
+    return {
+      label,
+      to: {
+        ...vars,
+        held: now.hold.held,
+        count: Math.min(now.hold.count, mostRunsCounted),
+        waiting: now.waits,
+        called,
+      },
+    };
+  };
+  return [
+    step("start", "start"),
+    step("start_ending", "start", { onTrigger: "stop" }),
+    step("start_refused", "start", { onStart: "stop" }),
+    ...(waiting === "none"
+      ? []
+      : [
+          step("due", "due"),
+          step("due_ending", "due", { onTrigger: "stop" }),
+          step("due_restarting", "due", { onTrigger: "start" }),
+        ]),
+    step("stop", "stop"),
+    { label: "option", to: { ...vars, repeats: !repeats, called: [] } },
   ];
 }
 

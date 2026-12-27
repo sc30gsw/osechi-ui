@@ -55,9 +55,9 @@ const sources: Record<string, string> = {
   "formal/card/Card.tla": "",
   "formal/card/Card.cfg": "one",
   "notes.json": "{}",
-  "scripts/listed/one.ts": "export const one = 1;",
-  "scripts/listed.ts": `const folder = join(import.meta.dirname, "listed");\nmodulesIn(folder);`,
-  "tests/listed.test.ts": `import "#/scripts/listed.ts";`,
+  "tests/support/listed/one.ts": "export const one = 1;",
+  "tests/support/listed.ts": `const folder = join(import.meta.dirname, "listed");\nmodulesIn(folder);`,
+  "tests/listed.test.ts": `import "#/tests/support/listed.ts";`,
   "tests/names.test.ts": `const named = ["formal/card/Card.tla", "notes.json", ".vite-hooks/pre-push"];`,
 };
 const changedCard = {
@@ -409,7 +409,7 @@ describe("the check of a pull request", () => {
     ["a setup that every test runs first", { "tests/support/first.ts": "void 0;" }, [cardTest]],
     [
       "a module that another one loads by listing its folder",
-      { "scripts/listed/one.ts": "export const one = 2;" },
+      { "tests/support/listed/one.ts": "export const one = 2;" },
       ["tests/listed.test.ts"],
     ],
     [

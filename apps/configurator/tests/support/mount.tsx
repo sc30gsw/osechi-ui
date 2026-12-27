@@ -109,3 +109,15 @@ export const statusOf = (host: HTMLElement) =>
 
 export const resetOf = (host: HTMLElement) =>
   [...host.querySelectorAll("button")].find((button) => button.textContent === resetLabel);
+
+export async function groupsAreOpen(host: HTMLElement): Promise<void> {
+  await overflowingRegionsBecomeTabStops();
+  for (
+    let moving = host.querySelectorAll("[data-moving]");
+    moving.length > 0;
+    moving = host.querySelectorAll("[data-moving]")
+  ) {
+    for (const panel of moving) for (const animation of panel.getAnimations()) animation.finish();
+    await overflowingRegionsBecomeTabStops();
+  }
+}

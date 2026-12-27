@@ -2,7 +2,7 @@ import axe from "axe-core";
 import { expect, test } from "vite-plus/test";
 import { configuredComponents } from "#/tests/support/inputs.ts";
 import { mountsOfEachTest } from "#/tests/support/each-test.ts";
-import { openEveryGroup, overflowingRegionsBecomeTabStops } from "#/tests/support/mount.tsx";
+import { groupsAreOpen, openEveryGroup } from "#/tests/support/mount.tsx";
 import { wcag2AAndAATags } from "../../../../tests/support/browser-gates.ts";
 import { colorContrastRule } from "../../../../tests/support/contrast-exceptions.ts";
 
@@ -15,7 +15,7 @@ export function everyConfiguratorPassesAxeIn(scheme: "light" | "dark"): void {
       try {
         const host = mount(name, scheme);
         openEveryGroup(host);
-        await overflowingRegionsBecomeTabStops();
+        await groupsAreOpen(host);
         const { violations } = await axe.run(host, {
           runOnly: { type: "tag", values: wcag2AAndAATags },
         });

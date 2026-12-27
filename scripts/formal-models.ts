@@ -22,6 +22,7 @@ export const formalModels = {
   groupValues: "formal/group-values/GroupValues.tla",
   headroom: "formal/scroll/Headroom.tla",
   heldText: "formal/held-text/HeldText.tla",
+  holdRepeat: "formal/press-drag/HoldRepeat.tla",
   inputStates: "formal/input-states/InputStates.tla",
   longPress: "formal/press-drag/LongPress.tla",
   maskEdit: "formal/mask/MaskEdit.tla",

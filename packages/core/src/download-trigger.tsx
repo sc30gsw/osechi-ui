@@ -27,7 +27,7 @@ export type DownloadTriggerProps = {
   mimeType?: string;
   /** Called once the browser was handed the file, which is before it has saved it. */
   onDownloadComplete?: () => void;
-  /** Called with the error when `data` fails or the file cannot be handed to the browser. Without it the error is thrown. */
+  /** Called with the error when `data` fails or the file cannot be handed to the browser. When `data` is read from a computation that failed, it is Solid's error, with yours as its `cause`. Without `onError` the error is thrown. */
   onError?: (error: unknown) => void;
 };
 
@@ -65,14 +65,15 @@ export function DownloadTrigger(rawProps: DownloadTriggerProps): JSX.Element {
       }
       onDownloadComplete?.();
     };
-    let data: DownloadTriggerData | undefined;
+    let read: { data: DownloadTriggerData } | undefined;
     try {
-      data = ifLoaded(() => props.data);
+      read = ifLoaded(() => ({ data: props.data }));
     } catch (error) {
       fail(error);
       return;
     }
-    if (data === undefined) return;
+    if (read === undefined) return;
+    const { data } = read;
     if (typeof data !== "function") {
       save(data);
       return;

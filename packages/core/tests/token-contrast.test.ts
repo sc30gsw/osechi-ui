@@ -586,6 +586,33 @@ function orThePage(background: Side): Side {
 const pickedInTheBrowser = (file: string, { written }: Side) =>
   file === "packages/core/src/Mark.tsx" && written === `"var(--mark-text)"`;
 
+const isAVariable = (property: string): boolean => property.startsWith("--");
+
+function wholeOf(file: string): { component: string; root: Block } | undefined {
+  const component = basename(file, ".tsx");
+  return readdirSync(join(repositoryRoot, sourceDirectory))
+    .filter((entry) => entry.endsWith(".tsx"))
+    .map((entry) => basename(entry, ".tsx"))
+    .filter((name) => name !== component && component.startsWith(name))
+    .flatMap((name) => {
+      const root = stylexBlocks(parse(join(repositoryRoot, sourceDirectory, `${name}.tsx`))).find(
+        (block) => block.name === "root",
+      );
+      return root === undefined ? [] : [{ component: name, root }];
+    })
+    .at(0);
+}
+
+function withVariablesOf(whole: Block, own: Block | undefined): Block {
+  return {
+    name: "root",
+    properties: new Map([
+      ...[...whole.properties].filter(([property]) => isAVariable(property)),
+      ...(own?.properties ?? []),
+    ]),
+  };
+}
+
 function pairingsIn(
   file: string,
   source: ts.SourceFile = parse(join(repositoryRoot, file)),
@@ -593,7 +620,9 @@ function pairingsIn(
   const component = basename(file, ".tsx");
   const blocks = stylexBlocks(source);
   const taken = variantsTakenIn(source);
-  const root = blocks.find(({ name }) => name === "root");
+  const ownRoot = blocks.find(({ name }) => name === "root");
+  const whole = wholeOf(file);
+  const root = whole === undefined ? ownRoot : withVariablesOf(whole.root, ownRoot);
   return blocks.flatMap(({ name, properties }) => {
     const over = graphicsOverAPart.filter(
       (graphic) => graphic.component === component && graphic.name === name,
@@ -612,6 +641,13 @@ function pairingsIn(
         (values) => conditionsOf(values, root),
       ),
     );
+    const ownConditions = new Set(
+      [...properties.values()].flatMap((values) => conditionsOf(values, ownRoot)),
+    );
+    const partUnder = (condition: string): string =>
+      whole === undefined || ownConditions.has(condition)
+        ? componentPart(component, name, condition)
+        : `${componentPart(whole.component, "root", condition)} ${componentPart(component, name, "default")}`;
     const offset = properties.get("outlineOffset");
     return [...conditions]
       .filter(
@@ -623,7 +659,7 @@ function pairingsIn(
           .filter(({ property, values }) => !isTheBrowsersBorder(property, values, condition))
           .map(({ property, values, minimum }) => ({
             where: `${file} styles.${name} (${condition})`,
-            part: componentPart(component, name, condition),
+            part: partUnder(condition),
             variants: variantsUnder(condition, conditions, taken),
             foreground: side(property, values, condition, root),
             background:

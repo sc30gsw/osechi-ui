@@ -12,7 +12,7 @@ import {
   Reread,
 } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
-import { type MemberEntry, memberSuite, rootPromises, seenFrom } from "#/spec/system-props.ts";
+import { memberSuite, onMember, rootPromises } from "#/spec/system-props.ts";
 
 const reference = {
   props: [
@@ -74,11 +74,6 @@ const iconsOf = ({ all }: Rendered) =>
     return each.hasAttribute("data-with-icon") ? (drawn?.textContent ?? "no part") : null;
   });
 
-const fixedOnTheItem = ({ withProps, ...list }: Fixture): Fixture =>
-  withProps === undefined || !Array.isArray(list.children)
-    ? list
-    : { ...list, children: list.children.map((each) => ({ ...each, withProps })) };
-
 const sharedByTheItem = memberSuite({
   component: "ListItem",
   id: (area) => `List.item.${area.replace(".", "-")}`,
@@ -91,11 +86,7 @@ const sharedByTheItem = memberSuite({
   },
   fixture: (props) => listOf({}, [itemOf({ icon: "+", ...props })]),
   statuses: { ...layoutStatuses, "static classes": "holds" },
-}).map((entry): MemberEntry => ({
-  ...entry,
-  fixture: fixedOnTheItem(entry.fixture),
-  assert: (rendered) => entry.assert(seenFrom("ListItem", 1, rendered)),
-}));
+}).map((entry) => onMember("ListItem", ["ListItem"], entry));
 
 const itemEntries: readonly FunctionEntry<typeof reference>[] = [
   ...sharedByTheItem,

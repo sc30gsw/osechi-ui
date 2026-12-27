@@ -26,6 +26,7 @@ type ContrastException = {
 
 const bothSchemes: readonly Scheme[] = ["light", "dark"];
 const rootPart = "root";
+const inTheHeadOrFoot = ":is(thead > tr > *, tfoot > tr > *)";
 
 export function inScheme(scheme: Scheme, part: string): string {
   const other = bothSchemes.find((each) => each !== scheme);
@@ -291,6 +292,55 @@ export const contrastExceptions: readonly ContrastException[] = [
     rootOf("RadioCard"),
     rootOf("RadioIndicator"),
   ].flatMap((part) => excused("edge", border, "--osechi-color-body", bothSchemes, part)),
+  ...[
+    rootOf("Table"),
+    `${componentPart("Table", rootPart, '[data-variant="vertical"]')} ${rootOf("TableTh")}`,
+  ].flatMap((part) =>
+    excused(
+      "edge",
+      "--osechi-color-separator",
+      "--osechi-color-surface-secondary",
+      bothSchemes,
+      part,
+    ),
+  ),
+  ...excused(
+    "edge",
+    "--osechi-color-separator",
+    "--osechi-color-body",
+    bothSchemes,
+    componentPart("Table", rootPart, '[data-variant="transparent"]'),
+  ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    rootOf("TableCaption"),
+  ),
+  ...["root", "root::before"].flatMap((part) =>
+    excused(
+      "edge",
+      "--osechi-color-separator",
+      "--osechi-color-body",
+      bothSchemes,
+      componentPart("TableTd", part, "default"),
+    ),
+  ),
+  ...[
+    componentPart("TableTh", rootPart, "default"),
+    componentPart("TableTh", rootPart, inTheHeadOrFoot),
+    componentPart("TableTh", "root::before", "default"),
+  ].flatMap((part) =>
+    excused("edge", "--osechi-color-separator", "--osechi-color-body", bothSchemes, part),
+  ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart("TableTh", rootPart, inTheHeadOrFoot),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
   ...excused(
     "text",

@@ -151,6 +151,7 @@ const functionSpecDocumentImports = [
   "\\#/spec/radio-*.ts",
   "\\#/spec/modal-*.ts",
   "\\#/spec/popover-*.ts",
+  "\\#/spec/table-*.ts",
   "\\#/spec/carousel-slide.ts",
   "\\#/spec/dropzone-*.ts",
 ];

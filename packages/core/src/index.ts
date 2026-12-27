@@ -81,6 +81,18 @@ export { SimpleGrid, type SimpleGridProps } from "#/src/SimpleGrid.tsx";
 export { Skeleton, type SkeletonProps } from "#/src/Skeleton.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";
 export { Stack, type StackProps } from "#/src/Stack.tsx";
+export { Table, type TableProps } from "#/src/Table.tsx";
+export { TableCaption, type TableCaptionProps } from "#/src/TableCaption.tsx";
+export {
+  TableScrollContainer,
+  type TableScrollContainerProps,
+} from "#/src/TableScrollContainer.tsx";
+export { TableTbody, type TableTbodyProps } from "#/src/TableTbody.tsx";
+export { TableTd, type TableTdProps } from "#/src/TableTd.tsx";
+export { TableTfoot, type TableTfootProps } from "#/src/TableTfoot.tsx";
+export { TableTh, type TableThProps } from "#/src/TableTh.tsx";
+export { TableThead, type TableTheadProps } from "#/src/TableThead.tsx";
+export { TableTr, type TableTrProps } from "#/src/TableTr.tsx";
 export { Tabs, type TabsProps } from "#/src/Tabs.tsx";
 export { TabsIndicator, type TabsIndicatorProps } from "#/src/TabsIndicator.tsx";
 export { TabsList, type TabsListProps } from "#/src/TabsList.tsx";
@@ -213,6 +225,11 @@ export {
   type RadioVariant,
 } from "#/src/radio-types.ts";
 export { type ScrollAreaAxis, type ScrollAreaPosition } from "#/src/scroll-area-props.ts";
+export {
+  type TableData,
+  TableDataRenderer,
+  type TableDataRendererProps,
+} from "#/src/table-data-renderer.tsx";
 export { type TabsChangeDetails, type TabsChangeReason } from "#/src/tabs-change.ts";
 export {
   isVirtualColor,

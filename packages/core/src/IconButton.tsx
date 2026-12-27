@@ -60,11 +60,11 @@ const styles = stylex.create({
     alignItems: "center",
     backgroundColor: {
       default: "var(--ai-bg, var(--osechic-variant-background))",
-      ":hover:not([data-disabled])": {
+      ":hover:not(:disabled, [data-disabled])": {
         default: null,
         "@media (hover: hover)": "var(--ai-hover, var(--osechic-variant-hover))",
       },
-      ":active:not([data-disabled])": "var(--ai-hover, var(--osechic-variant-hover))",
+      ":active:not(:disabled, [data-disabled])": "var(--ai-hover, var(--osechic-variant-hover))",
     },
     backgroundImage: variantColors.image,
     "border-block": `var(--ai-bd, ${variantBorder.inIconGroup})`,
@@ -73,12 +73,12 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: {
       default: "var(--ai-color, var(--osechic-variant-color))",
-      ":hover:not([data-disabled])": {
+      ":hover:not(:disabled, [data-disabled])": {
         default: null,
         "@media (hover: hover)":
           "var(--ai-hover-color, var(--ai-color, var(--osechic-variant-color)))",
       },
-      ":active:not([data-disabled])":
+      ":active:not(:disabled, [data-disabled])":
         "var(--ai-hover-color, var(--ai-color, var(--osechic-variant-color)))",
     },
     cursor: {
@@ -99,11 +99,11 @@ const styles = stylex.create({
       default: null,
       ":disabled": statuses.disabledOpacity,
       "[data-disabled]": statuses.disabledOpacity,
-      '[data-variant="transparent"]:hover:not([data-disabled])': {
+      '[data-variant="transparent"]:hover:not(:disabled, [data-disabled])': {
         default: null,
         "@media (hover: hover)": "0.7",
       },
-      '[data-variant="transparent"]:active:not([data-disabled])': "0.7",
+      '[data-variant="transparent"]:active:not(:disabled, [data-disabled])': "0.7",
     },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,
@@ -115,16 +115,17 @@ const styles = stylex.create({
     padding: 0,
     pointerEvents: {
       default: null,
-      ":disabled": "none",
       "[data-loading]": "none",
     },
     position: "relative",
     textDecorationLine: "none",
     transform: {
       default: null,
-      ":active:not([data-disabled])": "scale(0.97)",
-      ':is([data-size="xs"], [data-size="input-xs"]):active:not([data-disabled])': "scale(0.98)",
-      ':is([data-size="md"], [data-size="input-md"]):active:not([data-disabled])': "scale(0.96)",
+      ":active:not(:disabled, [data-disabled])": "scale(0.97)",
+      ':is([data-size="xs"], [data-size="input-xs"]):active:not(:disabled, [data-disabled])':
+        "scale(0.98)",
+      ':is([data-size="md"], [data-size="input-md"]):active:not(:disabled, [data-disabled])':
+        "scale(0.96)",
     },
     transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
     transitionProperty: {

@@ -12,6 +12,7 @@ import { allowedRuntimeDependencyNames } from "#/scripts/runtime-dependencies.ts
 import { ShardSequencer } from "#/scripts/shard-sequencer.ts";
 import { storyControls } from "#/scripts/story-controls.ts";
 import {
+  fullscreenRefused,
   nodeTestFiles,
   packagesBuiltFirst,
   pointerAway,
@@ -47,6 +48,7 @@ const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const storyRecordsSetup = "apps/storybook/story-records-command.ts";
 const browserTests =
   "packages/{carousel,dropzone,form,modals,primitives}/tests/**/*.browser.test.{ts,tsx}";
+const fullscreenTests = "packages/primitives/tests/create-fullscreen-*.browser.test.ts";
 const configuratorTests = "apps/configurator/tests/**/*.browser.test.{ts,tsx}";
 const specRoot = join(import.meta.dirname, "packages/core");
 const specTestsInTheirRoot = "tests/**/*.browser.test.{ts,tsx}";
@@ -256,7 +258,7 @@ if (seedNoticeText !== undefined && process.env[seedNoticeShown] === undefined) 
   process.stderr.write(`${seedNoticeText}\n`);
 }
 
-const sequenceGroup = { browser: 1, others: 2, storySpec: 3 } as const;
+const sequenceGroup = { browser: 1, fullscreen: 2, others: 3, storySpec: 4 } as const;
 const timeouts = { testTimeout: 30_000, hookTimeout: 30_000 } as const;
 
 function inGroup(groupOrder: number) {
@@ -288,13 +290,15 @@ function withUiSdkStrict<P extends { test?: object }>(project: P) {
   return withSetups(project, [uiSdkStrict]);
 }
 
-function withPointerAway<P extends { test?: object }>(project: P) {
+function withBrowserSetups<P extends { test?: object }>(project: P) {
   const browser: unknown =
     project.test !== undefined && "browser" in project.test ? project.test.browser : undefined;
   if (typeof browser !== "object" || browser === null) return withSetups(project, []);
   const own: unknown = Reflect.get(browser, "commands");
   Object.assign(browser, { commands: Object.assign({}, own, pointerCommands) });
-  return withSetups(project, [pointerAway]);
+  const sharesItsBrowser =
+    project.test === undefined || Reflect.get(project.test, "fileParallelism") !== false;
+  return withSetups(project, [pointerAway, ...(sharesItsBrowser ? [fullscreenRefused] : [])]);
 }
 
 function withoutRefresh<P extends { test: object }>(project: P) {
@@ -314,6 +318,8 @@ function withoutRefresh<P extends { test: object }>(project: P) {
 type InEveryEngine = {
   name: string;
   include: string;
+  exclude?: readonly string[];
+  oneFileAtATime?: boolean;
   preBundled: readonly string[];
   root?: string;
   leftToTheLinkedBuild?: readonly string[];
@@ -323,6 +329,8 @@ type InEveryEngine = {
 function inEveryEngine({
   name,
   include,
+  exclude = [],
+  oneFileAtATime = false,
   preBundled,
   root,
   leftToTheLinkedBuild = [],
@@ -335,6 +343,8 @@ function inEveryEngine({
     test: {
       name,
       include: [include],
+      exclude: ["**/node_modules/**", ...exclude],
+      fileParallelism: !oneFileAtATime,
       api: { port: anyFreePort, strictPort: true },
       browser: Object.assign(browserInEveryEngine(), { commands }),
     },
@@ -354,9 +364,19 @@ const projects = [
     inEveryEngine({
       name: "browser",
       include: browserTests,
+      exclude: [fullscreenTests],
       preBundled: preBundledForBrowserTests,
       leftToTheLinkedBuild: allowedRuntimeDependencyNames(),
       commands: formalCommands,
+    }),
+  ),
+  inGroup(sequenceGroup.fullscreen)(
+    inEveryEngine({
+      name: "fullscreen",
+      include: fullscreenTests,
+      oneFileAtATime: true,
+      preBundled: preBundledForBrowserTests,
+      leftToTheLinkedBuild: allowedRuntimeDependencyNames(),
     }),
   ),
   ...[
@@ -421,7 +441,7 @@ const projects = [
 ]
   .map(withPackagesBuiltFirst)
   .map(withUiSdkStrict)
-  .map(withPointerAway);
+  .map(withBrowserSetups);
 
 type NamedProject = { test?: { name?: unknown; browser?: unknown } };
 

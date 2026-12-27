@@ -18,13 +18,18 @@ import {
 } from "#/src/color-table.ts";
 import { stableClassPrefix } from "#/src/stable-class.ts";
 import {
+  colorContrastRule,
+  contrastFolder,
+  partContrasts,
+} from "../../../tests/support/contrast-exceptions.ts";
+import {
   componentPart,
   type ContrastKind,
-  contrastExceptions,
   inPalette,
   inScheme,
   variantPart,
-} from "../../../tests/support/contrast-exceptions";
+} from "../../../tests/support/contrast-parts.ts";
+import { colorContrastRule as ruleReadFromDisk } from "../../../tests/support/contrast-rule-on-disk.ts";
 import {
   contrastOn,
   cssNumber,
@@ -75,25 +80,7 @@ const minimumContrast: [property: RegExp, minimum: Minimum][] = [
 const pageBackground = "--osechi-color-body";
 const graphicMinimum: Minimum = { ratio: 3, criterion: "WCAG 1.4.11" };
 
-const switchIsOn = ":has(> * > :checked)";
-
-const drawnOverAPart: readonly {
-  readonly component: string;
-  readonly name: string;
-  readonly part: string;
-  readonly shownIn: string;
-  readonly isText?: true;
-}[] = [
-  { component: "Checkbox", name: "icon", part: "input", shownIn: ":checked" },
-  { component: "Checkbox", name: "icon", part: "input", shownIn: "[data-indeterminate]" },
-  { component: "CheckboxIndicator", name: "icon", part: "root", shownIn: "[data-checked]" },
-  { component: "Radio", name: "icon", part: "radio", shownIn: ":checked" },
-  { component: "RadioIndicator", name: "icon", part: "root", shownIn: "[data-checked]" },
-  { component: "Switch", name: "thumb", part: "thumb", shownIn: "default" },
-  { component: "Switch", name: "thumb", part: "thumb", shownIn: switchIsOn },
-  { component: "Switch", name: "trackLabel", part: "track", shownIn: "default", isText: true },
-  { component: "Switch", name: "trackLabel", part: "track", shownIn: switchIsOn, isText: true },
-];
+const drawnOverAPart = partContrasts.flatMap(([, part]) => part.drawnOverAPart ?? []);
 
 const repositoryRoot = join(import.meta.dirname, "../../..");
 const sourceDirectory = dirname(tokensFile);
@@ -272,7 +259,7 @@ function minimumFor(property: string): Minimum | undefined {
   return minimumContrast.find(([pattern]) => pattern.test(property))?.[1];
 }
 
-const simpleSelector = /\[[^\]]+\]|:(?:not|has)\([^)]*\)|:[\w-]+(?!\()/g;
+const simpleSelector = /\[[^\]]+\]|:[\w-]+(?:\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|(?!\())/g;
 
 function selectorsOf(condition: string): string[] | undefined {
   const selectors = condition.match(simpleSelector);
@@ -749,7 +736,7 @@ test("every colour token lies inside sRGB in both schemes", () => {
   expect(violations).toEqual([]);
 });
 
-const exceptionsFile = "tests/support/contrast-exceptions.ts";
+const contrastExceptions = partContrasts.flatMap(([, part]) => part.exceptions ?? []);
 const belowItsMinimum = new Set<string>();
 
 function pairKey(
@@ -800,7 +787,7 @@ function measured({ where, part, foreground, background, minimum }: Pairing): st
     return excepted.has(key)
       ? []
       : [
-          `${where}: ${pair} has contrast ${ratio.toFixed(2)}:1, below the ${minimum.ratio}:1 that ${minimum.criterion} asks for, and contrastExceptions in ${exceptionsFile} does not list ${key}. Change one of them in ${tokensFile}.`,
+          `${where}: ${pair} has contrast ${ratio.toFixed(2)}:1, below the ${minimum.ratio}:1 that ${minimum.criterion} asks for, and no file of ${contrastFolder} lists ${key}. Change one of them in ${tokensFile}.`,
         ];
   });
 }
@@ -808,7 +795,7 @@ function measured({ where, part, foreground, background, minimum }: Pairing): st
 const violations = pairings.flatMap(measured);
 
 test(
-  "in every stylex.create block and condition, in the light and the dark scheme, text and borders meet their contrast against the background, but for a pair contrastExceptions lists",
+  "in every stylex.create block and condition, in the light and the dark scheme, text and borders meet their contrast against the background, but for a pair an exceptions file lists",
   { tags: ["rule:colour-token-written-light-dark"] },
   () => {
     expect(pairings.length).toBeGreaterThan(0);
@@ -886,17 +873,30 @@ test("the contrast check leaves out a border colour null by default, which is th
   expect(violationsOf(`borderColor: { default: null, "[data-x]": ${text} }`)).toEqual([]);
 });
 
-test("contrastExceptions lists the pairs of a palette first, then those of each component in alphabetical order, so that two pull requests that each add a component seldom change the same lines", () => {
-  const drawnBy = contrastExceptions.map(
-    ({ drawnIn }) => new RegExp(`\\.${stableClassPrefix}([A-Z]\\w*)-`).exec(drawnIn)?.[1] ?? "",
+test("the end-to-end tests, which read the exceptions files from the disk, give axe the rule that every other test gives it", () => {
+  expect(ruleReadFromDisk).toEqual(colorContrastRule);
+});
+
+test("an exceptions file excuses only what its own component or a part of it draws, and only the file of the palettes excuses a whole variant", () => {
+  const componentIn = new RegExp(`\\.${stableClassPrefix}([A-Z]\\w*)-`, "g");
+  const strangers = partContrasts.flatMap(([file, { exceptions = [] }]) =>
+    exceptions.flatMap(({ drawnIn }) => {
+      const drawnBy = new Set([...drawnIn.matchAll(componentIn)].map(([, component]) => component));
+      const owner = basename(file, ".ts");
+      const isItsOwn =
+        owner === "Palettes"
+          ? drawnBy.size === 0
+          : drawnBy.size > 0 && [...drawnBy].every((component) => component?.startsWith(owner));
+      return isItsOwn ? [] : [`${file}: ${drawnIn}`];
+    }),
   );
 
-  expect(drawnBy).toContain("Dropzone");
-  expect(drawnBy).toEqual(drawnBy.toSorted());
+  expect(contrastExceptions.some(({ drawnIn }) => componentIn.test(drawnIn))).toBe(true);
+  expect(strangers).toEqual([]);
 });
 
 test(
-  "every pair contrastExceptions lists is drawn by a component and still falls below its minimum, so the list cannot hold a pair that passes",
+  "every pair an exceptions file lists is drawn by a component and still falls below its minimum, so no list can hold a pair that passes",
   { tags: ["rule:contrastexceptions-tests-support"] },
   () => {
     expect(contrastExceptions.length).toBeGreaterThan(0);
@@ -905,7 +905,7 @@ test(
         .filter((key) => !belowItsMinimum.has(key))
         .map(
           (key) =>
-            `${key} is in contrastExceptions in ${exceptionsFile}, but no component draws it below its minimum any more. Take it off the list.`,
+            `${key} is listed in ${contrastFolder}, but no component draws it below its minimum any more. Take it off its file.`,
         ),
     ).toEqual([]);
   },

@@ -9,16 +9,41 @@ type Sources = ReadonlyMap<string, ts.SourceFile>;
 const ownImport = "#/src/";
 const rawValues = "PrimitivesSection.tsx";
 
-function tagsOf(component: string, parts: Parts): string[] {
+type PartOf = { readonly owner: string; readonly part: string };
+
+function partOf(component: string, parts: Parts): PartOf | undefined {
   const owner = Object.keys(parts).find(
     (name) =>
       name !== component &&
       component.startsWith(name) &&
       parts[name]?.includes(component.slice(name.length)),
   );
-  if (owner === undefined) return [component];
-  const part = component.slice(owner.length);
-  return [component, `${owner}.${part}`, propsOfPart(part)];
+  return owner === undefined ? undefined : { owner, part: component.slice(owner.length) };
+}
+
+function tagsOf(component: string, parts: Parts): string[] {
+  const found = partOf(component, parts);
+  return found === undefined ? [component] : [component, `${found.owner}.${found.part}`];
+}
+
+const givenThrough = (tag: string, prop: string) => `${tag} ${prop}`;
+
+function placesOf(component: string, parts: Parts, props: OwnProps): string[] {
+  const tags = tagsOf(component, parts);
+  const found = partOf(component, parts);
+  if (found === undefined) return tags;
+  const prop = propsOfPart(found.part);
+  const typesOf = (name: string) =>
+    (props[name] ?? []).flatMap((own) => (own.name === prop ? [own.declaredBy] : []));
+  const family = [found.owner, ...(parts[found.owner] ?? []).map((part) => found.owner + part)];
+  const types = new Set(family.flatMap(typesOf));
+  const holders = Object.keys(props).filter((name) =>
+    typesOf(name).some((type) => types.has(type)),
+  );
+  return [
+    ...tags,
+    ...holders.flatMap((name) => tagsOf(name, parts)).map((tag) => givenThrough(tag, prop)),
+  ];
 }
 
 function propsOfPart(part: string): string {
@@ -40,7 +65,13 @@ function filesReadFrom(file: string, sources: Sources, read = new Set<string>())
 
 function keysWrittenIn(source: ts.Node): string[] {
   return descendants(source).flatMap((node) => {
-    if (!ts.isPropertyAssignment(node) && !ts.isShorthandPropertyAssignment(node)) return [];
+    if (
+      !ts.isPropertyAssignment(node) &&
+      !ts.isShorthandPropertyAssignment(node) &&
+      !ts.isMethodDeclaration(node)
+    ) {
+      return [];
+    }
     const name = staticPropertyName(node);
     return name === undefined ? [] : [name];
   });
@@ -66,8 +97,9 @@ function propsGivenIn(source: ts.SourceFile): Map<string, Given> {
   for (const node of descendants(source)) {
     if (!ts.isJsxOpeningElement(node) && !ts.isJsxSelfClosingElement(node)) continue;
     const attributes = node.attributes.properties;
+    const tag = node.tagName.getText();
     add(
-      node.tagName.getText(),
+      tag,
       attributes.flatMap((attribute) =>
         ts.isJsxAttribute(attribute) ? [attribute.name.getText()] : [],
       ),
@@ -75,14 +107,20 @@ function propsGivenIn(source: ts.SourceFile): Map<string, Given> {
     );
     for (const attribute of attributes) {
       if (!ts.isJsxAttribute(attribute) || !attribute.name.getText().endsWith("Props")) continue;
-      add(attribute.name.getText(), keysWrittenIn(attribute), false);
+      const keys = keysWrittenIn(attribute);
+      add(givenThrough(tag, attribute.name.getText()), keys, keys.length === 0);
     }
   }
   return given;
 }
 
-function namesShownFor(component: string, parts: Parts, page: PageFacts): Set<string> {
-  const tags = tagsOf(component, parts);
+function namesShownFor(
+  component: string,
+  parts: Parts,
+  props: OwnProps,
+  page: PageFacts,
+): Set<string> {
+  const tags = placesOf(component, parts, props);
   return new Set(
     [...page.given].flatMap(([file, tagsGiven]) => {
       const used = tags.flatMap((tag) => tagsGiven.get(tag) ?? []);
@@ -110,7 +148,7 @@ export function propsWithoutExample(
   const declared = new Map<string, Set<string>>();
   const shown = new Map<string, Set<string>>();
   for (const [component, own] of Object.entries(props)) {
-    const names = namesShownFor(component, parts, page);
+    const names = namesShownFor(component, parts, props, page);
     for (const { name, declaredBy } of own) {
       for (const found of names.has(name) ? [declared, shown] : [declared]) {
         found.set(declaredBy, (found.get(declaredBy) ?? new Set()).add(name));

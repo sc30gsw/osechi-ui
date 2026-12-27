@@ -74,13 +74,13 @@ test(
 const from = (declaredBy: string, ...names: readonly string[]) =>
   names.map((name) => ({ name, declaredBy }));
 
-test("a prop has an example when its component's tag names it, or the tag of another component that takes it from the same type does, spreads an object while a file it reads sets it, or its owner's props for that part set it, and not when the tag spreads nothing or another section's file or another component does", () => {
+test("a prop has an example when its component's tag names it, or the tag of another component that takes it from the same type does, spreads an object while a file it reads sets it, or the props that its owner's family takes for that part set it, and not when the tag spreads nothing or another section's file or the props of that name on another family do", () => {
   const files = {
     "sections/EnvelopeSection.tsx":
       'import { setups } from "#/src/sections/envelope-setups.ts";\nexport const EnvelopeSection = () => <><Envelope padding="md" {...setups.edge} /><Envelope.Flap inheritPadding /></>;',
     "sections/envelope-setups.ts": "export const setups = { edge: { withBorder: true } };",
     "sections/LanternSection.tsx":
-      'import { setups } from "#/src/sections/lantern-setups.ts";\nexport const LanternSection = () => <><Lantern circle shadow={setups.shadow} /><Field captionProps={{ size: "xl" }} /></>;',
+      'import { setups } from "#/src/sections/lantern-setups.ts";\nexport const LanternSection = () => <><Lantern circle shadow={setups.shadow} /><Note.Field captionProps={{ size: "xl" }} /><Lantern captionProps={{ lines: 2 }} /></>;',
     "sections/lantern-setups.ts": "export const setups = { shadow: 1, orientation: 2 };",
   };
 
@@ -90,17 +90,18 @@ test("a prop has an example when its component's tag names it, or the tag of ano
         Lantern: from("LanternProps", "circle", "orientation"),
         Envelope: from("EnvelopeProps", "orientation", "padding", "shadow", "withBorder"),
         EnvelopeFlap: from("EnvelopeFlapProps", "inheritPadding", "bleed"),
-        NoteCaption: from("NoteCaptionProps", "required", "size"),
+        NoteCaption: from("NoteCaptionProps", "lines", "required", "size"),
+        NoteField: from("NoteFieldProps", "captionProps"),
         Parcel: [...from("EnvelopeProps", "padding", "shadow"), ...from("ParcelProps", "size")],
       },
-      { Envelope: ["Flap"], Note: ["Caption"] },
+      { Envelope: ["Flap"], Note: ["Caption", "Field"] },
       pageOf(files),
     ),
   ).toEqual({
     LanternProps: ["orientation"],
     EnvelopeProps: ["orientation", "shadow"],
     EnvelopeFlapProps: ["bleed"],
-    NoteCaptionProps: ["required"],
+    NoteCaptionProps: ["lines", "required"],
     ParcelProps: ["size"],
   });
 });

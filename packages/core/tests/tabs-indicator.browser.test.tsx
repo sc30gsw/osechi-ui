@@ -9,8 +9,11 @@ beforeAll(linkLibraryStylesheets);
 
 const library = (await import("#/dist/index.js")) as typeof Library;
 
-function themeOf(name: string, entry: unknown): Library.OsechiTheme {
-  return library.createTheme(Object({ components: { [name]: entry } }));
+type Themed = NonNullable<Library.OsechiTheme["components"]>;
+
+function themeOf<Name extends keyof Themed>(name: Name, entry: Themed[Name]): Library.OsechiTheme {
+  const components: Pick<Themed, Name> = Object({ [name]: entry });
+  return library.createTheme({ components });
 }
 
 function tabs(props: Partial<Library.TabsProps>, indicator: Partial<Library.TabsIndicatorProps>) {

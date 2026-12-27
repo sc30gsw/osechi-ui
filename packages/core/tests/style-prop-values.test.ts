@@ -203,6 +203,12 @@ test.each([
   "'a\n; color: blue'",
   "red } body { color: blue",
   "/* ; color: blue",
-])("bg=%j is left out, as it would end its declaration", (bg) => {
-  expect(rootElementOf(render("Box", { bg }))).not.toContain("--sx-bg");
+  '<!--url(a"b);color:red;--x:")',
+  'url("a;b"',
+  'rgb(url("a;b")',
+  'url("a;b")\\',
+  '\\\nurl(a/*)"*/);color:red;--x:("',
+])("%j is left out, as it would end its declaration", (value) => {
+  const root = rootElementOf(render("Box", { bg: value, p: value, bd: value }));
+  expect(root).not.toContain("--sx-");
 });

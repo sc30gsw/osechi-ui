@@ -356,11 +356,7 @@ export const contrastExceptions: readonly ContrastException[] = [
     paletteToken("primary", contrastShade),
     "--osechi-color-body",
     ["light"],
-    componentPart(
-      "TabsTab",
-      rootPart,
-      '[data-selected][data-indicated][data-variant="pill-compact"]',
-    ),
+    componentPart("TabsTab", rootPart, '[data-selected][data-variant="pill-compact"]'),
   ),
   ...excused(
     "text",

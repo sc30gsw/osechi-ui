@@ -30,10 +30,10 @@ Preconditions:
 - **keepMountedMode.** Press a tab in the hydrated page. `apps/playground/tests/tabs-looks.e2e.ts` drives "with keepMountedMode display-none a hidden panel keeps its content and is hidden by its style, and the panel a click selects is shown" and "in a list of the default keepMountedMode, a hidden panel keeps its content with no style of its own".
 - **A member's own props.** Read the lists `Grown` and `A pill tab among line tabs`, then press `Tab` from `First` in `A third tab with its own tab stop`. `apps/playground/tests/tabs-contracts.e2e.ts` drives "every tab of a grown list is as wide as the others, whatever its label", "a tab with its own variant is drawn as a pill while the other tabs keep the line" and "Tab goes from the selected tab to the tab whose own tabindex is 0".
 - **Unstyled.** Read the lists `Pills variant` and `Unstyled pills`, then press `Second` in the latter. `apps/playground/tests/tabs-contracts.e2e.ts` drives "an unstyled Tabs drops the look of its list, tabs and panels, and still selects a tab".
+- **Forced colours.** Read the first tab of a list of each variant. `apps/playground/tests/tabs-contracts.e2e.ts` drives "with forced colours the selected tab of every variant draws an edge or a line, and the others draw none".
 
 ## Gotchas
 
 - A tab that is not selected takes the visual reference's muted colour, which is 4.43:1 on the light page; `tests/support/contrast-exceptions.ts` names the pair.
 - The selected tab draws its own mark at rest. While the mark slides, the tab is transparent and an element of the role `presentation` in the list draws it, so read a tab's look once that element is gone.
-- Under forced colours only the selected tab draws its edge.
 - `verify-visual-spec` and `verify-component-spec` hold every look and the Styles API reach from `Tabs`; this drive shows them on a page.

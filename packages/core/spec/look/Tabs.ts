@@ -126,8 +126,6 @@ const colouredContained = tabs({ root: { variant: "contained", color: testColour
 const indicatedContained = tabs({ root: { variant: "contained" }, indicator: true });
 const grownContained = tabs({ root: { variant: "contained" }, list: { grow: true } });
 const enclosed = tabs({ root: { variant: "enclosed" } });
-const laterEnclosed = tabs({ root: { variant: "enclosed", defaultValue: "b" } });
-const centredEnclosed = tabs({ root: { variant: "enclosed" }, list: { justify: "center" } });
 const indicatedEnclosed = tabs({ root: { variant: "enclosed" }, indicator: true });
 const invertedEnclosed = tabs({ root: { variant: "enclosed", inverted: true } });
 const enclosedOnTheLeft = tabs({ root: { variant: "enclosed", orientation: "vertical" } });
@@ -335,6 +333,8 @@ export const tabsLook: LookSpec = [
   entry(compact, "padding-inline-start", tabsReference.compact.paddingInline),
   entry(compact, "border-top-left-radius", tabsReference.pillRadius),
   entry(compact, "column-gap", tabsReference.pillsPadding, atList),
+  entry(contained, "box-sizing", "border-box", atList),
+  entry(enclosed, "box-sizing", "border-box", atPanel),
   entry(contained, "align-self", "flex-start", atList),
   entry(grownContained, "align-self", "stretch", atList),
   entry(contained, "padding-inline-start", tabsReference.pillsPadding, atList),
@@ -352,14 +352,6 @@ export const tabsLook: LookSpec = [
     entry(fixture, `border-${open}-radius`, "0px"),
     entry(fixture, `border-${rounded}-radius`, tabsReference.cardRadius),
   ]),
-  ...[
-    { fixture: enclosed, value: "0px", corner: "start-start" as const },
-    { fixture: invertedEnclosed, value: "0px", corner: "end-start" as const },
-    { fixture: enclosedOnTheLeft, value: "0px", corner: "start-start" as const },
-    { fixture: enclosedOnTheRight, value: "0px", corner: "start-end" as const },
-    { fixture: laterEnclosed, value: tabsReference.cardRadius, corner: "start-start" as const },
-    { fixture: centredEnclosed, value: tabsReference.cardRadius, corner: "start-start" as const },
-  ].map(({ fixture, value, corner }) => entry(fixture, `border-${corner}-radius`, value, atPanel)),
   entry(outlineTabInPills, "background-color", visualReference.dark.surface, undefined, "dark"),
   entry(outlineTabInPills, "border-top-width", border),
   entry(outlineTabInPills, "border-bottom-width", border),

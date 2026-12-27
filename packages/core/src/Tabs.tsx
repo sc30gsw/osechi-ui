@@ -41,14 +41,14 @@ import { tokens } from "#/src/tokens.stylex.ts";
 const tab = '[role="tab"]';
 
 const firstTabJoinsThePanel =
-  ':has(> [role="tablist"]:is(:not([data-justify]), [data-justify="flex-start"]) > [role="tab"]:first-child[data-selected])';
+  ':has(> [role="tablist"]:is(:not([data-justify]), [data-justify="flex-start"], [data-grow]) > :nth-child(1 of [role="tab"])[data-selected][data-open])';
+const lastTabJoinsThePanel =
+  ':has(> [role="tablist"]:is([data-justify="flex-end"], [data-grow]) > :nth-last-child(1 of [role="tab"])[data-selected][data-open])';
 
 const styles = stylex.create({
   root: {
-    "--tabs-joined-corner": {
-      default: tabsRadius.card,
-      [firstTabJoinsThePanel]: "0",
-    },
+    "--tabs-first-corner": { default: tabsRadius.card, [firstTabJoinsThePanel]: "0" },
+    "--tabs-last-corner": { default: tabsRadius.card, [lastTabJoinsThePanel]: "0" },
     display: "flex",
     flexDirection: {
       default: "column",
@@ -77,7 +77,7 @@ export type TabsProps = ElementProps<
     variant?: TabsVariant;
     /** The side of its panels a vertical list sits on. */
     placement?: TabsPlacement;
-    /** A horizontal list of the `default` variant draws its line, and that of the selected tab, above the tabs. */
+    /** For a horizontal list below its panels. `default` and `inset` draw their lines above the tabs, and `enclosed` opens the selected tab upwards. */
     inverted?: boolean;
     /** The selected tab's line, or its pill. Does nothing for `outline`, `contained` and `enclosed`. */
     color?: OsechiColor;

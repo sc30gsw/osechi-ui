@@ -52,9 +52,16 @@ const openAt = {
   "inline-start": '[data-open="inline-start"]',
   "inline-end": '[data-open="inline-end"]',
 } as const satisfies TabsOpenSelectors;
+const filled =
+  ':is([data-variant="pills"], [data-variant="pill-compact"], [data-variant="contained"])';
 const drawnInForcedColors = {
   default: "solid",
   "@media (forced-colors: active)": { default: "none", "[data-selected]": "solid" },
+} as const;
+
+const edgeInForcedColors = {
+  default: 0,
+  "@media (forced-colors: active)": tabsLengths.edge,
 } as const;
 
 const drawsItsMark = "[data-selected]:not([data-indicated])";
@@ -125,24 +132,28 @@ const styles = stylex.create({
     borderStyle: drawnInForcedColors,
     borderBlockEndWidth: {
       default: 0,
+      [filled]: edgeInForcedColors,
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-end"]}`]: tabsLengths.line,
     },
     borderBlockStartWidth: {
       default: 0,
+      [filled]: edgeInForcedColors,
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-start"]}`]: tabsLengths.line,
     },
     borderInlineEndWidth: {
       default: 0,
+      [filled]: edgeInForcedColors,
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-end"]}`]: tabsLengths.line,
     },
     borderInlineStartWidth: {
       default: 0,
+      [filled]: edgeInForcedColors,
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-start"]}`]: tabsLengths.line,
@@ -157,8 +168,7 @@ const styles = stylex.create({
       default: tokens["--osechi-color-text"],
       ":not([data-selected])": tokens["--osechi-color-muted"],
       [`[data-selected]${variant.pills}`]: tabsColors.pillText,
-      [`${drawsItsMark}${variant["pill-compact"]}`]: tabsColors.compactPillText,
-      [`[data-selected][data-indicated]${variant["pill-compact"]}`]: tabsColors.compactPillText,
+      [`[data-selected]${variant["pill-compact"]}`]: tabsColors.compactPillText,
       [`[data-selected]${variant.contained}`]: tokens["--osechi-color-segment-foreground"],
     },
     cursor: {

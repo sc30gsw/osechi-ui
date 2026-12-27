@@ -137,6 +137,112 @@ function pressed(key: string): boolean {
   );
 }
 
+const corners = [
+  "border-start-start-radius",
+  "border-start-end-radius",
+  "border-end-start-radius",
+  "border-end-end-radius",
+] as const;
+
+type Corner = (typeof corners)[number];
+
+type JoinedPanel = {
+  readonly id: string;
+  readonly when: string;
+  readonly given: Given;
+  readonly square: Corner | undefined;
+};
+
+const joinedPanels: readonly JoinedPanel[] = [
+  {
+    id: "first",
+    when: "the first tab is selected",
+    given: {},
+    square: "border-start-start-radius",
+  },
+  {
+    id: "middle",
+    when: "a tab between two others is selected",
+    given: { root: { defaultValue: "b" } },
+    square: undefined,
+  },
+  {
+    id: "centred",
+    when: "the first tab of a centred list is selected",
+    given: { TabsList: { justify: "center" } },
+    square: undefined,
+  },
+  {
+    id: "own-variant",
+    when: "the first tab is selected and has a look of its own",
+    given: { TabsTab: { variant: "pills" } },
+    square: undefined,
+  },
+  {
+    id: "end",
+    when: "the last tab of a list at the end is selected",
+    given: { root: { defaultValue: "c" }, TabsList: { justify: "flex-end" } },
+    square: "border-start-end-radius",
+  },
+  {
+    id: "last-at-the-start",
+    when: "the last tab of a list at the start is selected",
+    given: { root: { defaultValue: "c" } },
+    square: undefined,
+  },
+  {
+    id: "grown-first",
+    when: "the first tab of a grown list is selected, whatever its justify",
+    given: { TabsList: { grow: true, justify: "center" } },
+    square: "border-start-start-radius",
+  },
+  {
+    id: "grown-last",
+    when: "the last tab of a grown list is selected",
+    given: { root: { defaultValue: "c" }, TabsList: { grow: true } },
+    square: "border-start-end-radius",
+  },
+  {
+    id: "inverted-first",
+    when: "the first tab of an inverted list is selected",
+    given: { root: { inverted: true } },
+    square: "border-end-start-radius",
+  },
+  {
+    id: "inverted-last",
+    when: "the last tab of a grown, inverted list is selected",
+    given: { root: { inverted: true, defaultValue: "c" }, TabsList: { grow: true } },
+    square: "border-end-end-radius",
+  },
+  {
+    id: "left-first",
+    when: "the first tab of a vertical list is selected",
+    given: { root: { orientation: "vertical" } },
+    square: "border-start-start-radius",
+  },
+  {
+    id: "left-last",
+    when: "the last tab of a grown vertical list is selected",
+    given: { root: { orientation: "vertical", defaultValue: "c" }, TabsList: { grow: true } },
+    square: "border-end-start-radius",
+  },
+  {
+    id: "right-first",
+    when: "the first tab of a vertical list on the right is selected",
+    given: { root: { orientation: "vertical", placement: "right" } },
+    square: "border-start-end-radius",
+  },
+  {
+    id: "right-last",
+    when: "the last tab of a grown vertical list on the right is selected",
+    given: {
+      root: { orientation: "vertical", placement: "right", defaultValue: "c" },
+      TabsList: { grow: true },
+    },
+    square: "border-end-end-radius",
+  },
+];
+
 type Walk = {
   readonly id: `Tabs.keys.${string}`;
   readonly says: string;
@@ -530,6 +636,20 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
         status: "holds",
       }),
     ),
+    ...joinedPanels.map(({ id, when, given: props, square }): TabsEntry => ({
+      id: `Tabs.variant.enclosed.${id}`,
+      says: `the panel of an enclosed Tabs has ${square === undefined ? "four round corners" : `a square ${square} and three round corners`} when ${when}`,
+      about: "prop variant",
+      fixture: given({ ...props, root: { variant: "enclosed", ...props.root } }),
+      assert: ({ at }) => {
+        const style = getComputedStyle(at(panels));
+        expect(
+          corners.filter((corner) => style.getPropertyValue(corner) === "0px"),
+          "the square corners",
+        ).toEqual(square === undefined ? [] : [square]);
+      },
+      status: "holds",
+    })),
     {
       id: "Tabs.variant.default",
       says: 'with no variant, the root, the list and every tab carry data-variant="default"',

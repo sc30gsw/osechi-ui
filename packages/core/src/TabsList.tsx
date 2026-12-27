@@ -84,6 +84,7 @@ const styles = stylex.create({
       [variant.pills]: `calc(${tabsRadius.pill} + ${tabsLengths.pillsPadding})`,
       [variant.contained]: `calc(${tabsRadius.pill} + ${tabsLengths.pillsPadding})`,
     },
+    boxSizing: "border-box",
     display: "flex",
     flexDirection: { default: "row", [vertical]: "column" },
     flexWrap: "wrap",
@@ -115,7 +116,7 @@ export type TabsListProps = ElementProps<
   {
     /** The tabs grow to fill the list, each as wide as the others while its label fits. */
     grow?: boolean;
-    /** How the tabs sit along the list, as `justify-content`. */
+    /** How the tabs sit along the list, as `justify-content`. A `contained` list is as wide as its tabs, so it shows only with `grow`. */
     justify?: VariableProp<typeof tabsListVariables, "tabs-justify">;
     /** The list's own look, in place of the `variant` of the `Tabs`. */
     variant?: TabsVariant;

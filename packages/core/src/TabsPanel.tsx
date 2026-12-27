@@ -29,13 +29,27 @@ const styles = stylex.create({
     borderRadius: { default: null, [joinsItsTab]: tabsRadius.card },
     borderStartStartRadius: {
       default: null,
-      [openAt["block-end"]]: tabsRadius.joinedCorner,
-      [openAt["inline-end"]]: tabsRadius.joinedCorner,
+      [openAt["block-end"]]: tabsRadius.firstCorner,
+      [openAt["inline-end"]]: tabsRadius.firstCorner,
     },
-    borderStartEndRadius: { default: null, [openAt["inline-start"]]: tabsRadius.joinedCorner },
-    borderEndStartRadius: { default: null, [openAt["block-start"]]: tabsRadius.joinedCorner },
+    borderStartEndRadius: {
+      default: null,
+      [openAt["block-end"]]: tabsRadius.lastCorner,
+      [openAt["inline-start"]]: tabsRadius.firstCorner,
+    },
+    borderEndStartRadius: {
+      default: null,
+      [openAt["block-start"]]: tabsRadius.firstCorner,
+      [openAt["inline-end"]]: tabsRadius.lastCorner,
+    },
+    borderEndEndRadius: {
+      default: null,
+      [openAt["block-start"]]: tabsRadius.lastCorner,
+      [openAt["inline-start"]]: tabsRadius.lastCorner,
+    },
     borderStyle: { default: null, [joinsItsTab]: "solid" },
     borderWidth: { default: null, [joinsItsTab]: tabsLengths.edge },
+    boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
     flexGrow: {
       default: 0,

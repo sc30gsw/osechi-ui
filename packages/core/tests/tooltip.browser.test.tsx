@@ -260,6 +260,18 @@ test("a mouse that leaves the target after a touch on it still waits for closeDe
   expect(page.isOpen()).toBe(true);
 });
 
+test("a mouse that moves off after taps on the target and elsewhere closes the tooltip", async () => {
+  using page = tooltipPage({ closeOnClickOutside: false });
+  const target = page.get("target");
+  await pointerRestsOn(target);
+  await page.opens();
+  for (const name of ["pointerenter", "pointerdown", "pointerleave"]) {
+    target.dispatchEvent(new PointerEvent(name, { pointerType: "touch" }));
+  }
+  target.dispatchEvent(new MouseEvent("mouseleave"));
+  await page.closes();
+});
+
 test("a tooltip that starts shown stays as a tap comes and goes, when presses outside do not close it", async () => {
   using page = tooltipPage({ defaultOpened: true, closeOnClickOutside: false });
   const target = page.get("target");

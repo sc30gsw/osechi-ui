@@ -10,7 +10,7 @@ type HoverInput = {
   readonly heedsTouch: () => boolean;
   readonly closesSoon: () => boolean;
   readonly entered: (touch: boolean) => void;
-  readonly moved: (touch: boolean) => void;
+  readonly moved: (touch: boolean, event: MouseEvent) => void;
   readonly left: (touch: boolean) => void;
 };
 
@@ -25,6 +25,7 @@ export function createTooltipHover({
   left,
 }: HoverInput): void {
   let touches = false;
+  let holds = false;
   let following: AbortController | undefined;
 
   const stopFollowing = () => {
@@ -35,13 +36,16 @@ export function createTooltipHover({
 
   const isIgnored = () => touches && !untrack(heedsTouch);
 
-  const heardBy = (tell: (touch: boolean) => void) => () => {
+  const heardBy = (tell: (touch: boolean, event: MouseEvent) => void) => (event: MouseEvent) => {
     stopFollowing();
-    if (!isIgnored()) tell(touches);
+    if (isIgnored()) return;
+    holds = true;
+    tell(touches, event);
   };
 
   const leave = () => {
     stopFollowing();
+    holds = false;
     left(touches);
   };
 
@@ -71,6 +75,7 @@ export function createTooltipHover({
   };
 
   createEffect(floating.target, (target) => {
+    holds = false;
     if (target === undefined) return;
     const heard = new AbortController();
     const { signal } = heard;
@@ -85,7 +90,7 @@ export function createTooltipHover({
     target.addEventListener(
       "mouseleave",
       (event) => {
-        if (!isIgnored()) followFrom(event);
+        if (holds) followFrom(event);
       },
       { signal },
     );

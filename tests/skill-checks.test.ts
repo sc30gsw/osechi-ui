@@ -133,6 +133,13 @@ test(
               run: { tool: "e2e", files: ["apps/playground/tests/a.e2e.ts"] },
               expect: { fail: [{ file: "apps/playground/tests/a.e2e.ts", test: "e2e" }] },
             },
+            {
+              run: { tool: "vitest", files: ["packages/core/tests/a.test.ts"] },
+              expect: {
+                fail: [{ file: "packages/core/tests/a.test.ts", test: "a" }],
+                othersPass: true,
+              },
+            },
           ],
         },
       ],
@@ -164,6 +171,7 @@ test(
       expect.stringContaining(
         "failure in `apps/playground/tests/a.e2e.ts` names no law: give `test`",
       ),
+      expect.stringContaining("othersPass judges the run's files that no failure names"),
     ]);
   },
 );

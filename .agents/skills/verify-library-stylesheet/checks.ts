@@ -10,6 +10,12 @@ const quickFiles = [
   "packages/core/tests/font-family.browser.test.tsx",
 ];
 
+const layerLawFiles = [
+  "packages/core/tests/stylesheet-properties.test.ts",
+  "packages/core/tests/build-output.test.ts",
+  "apps/playground/tests/behaviour-seam.test.ts",
+];
+
 export default skillChecks({
   run: [
     { tool: "vitest", files: quickFiles, seed: 1953358219 },
@@ -31,7 +37,7 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: quickFiles.slice(0, 5), seed: 1953358219 },
+          run: { tool: "vitest", files: layerLawFiles, seed: 1953358219 },
           expect: {
             fail: [
               { file: "packages/core/tests/stylesheet-properties.test.ts", test: "the stylesheet orders the behaviour SDK's layer first" },

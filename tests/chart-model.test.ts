@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
 import { besideModel, type ChartSetup, checkAndWriteChartFiles } from "#/scripts/formal/chart.ts";
 import { checkerCommand } from "#/scripts/formal/tlc.ts";
-import { outsideSkills } from "#/scripts/package-skills.ts";
+import { isOutsideSkillFile } from "#/tests/support/outside-skills.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { git, pathsIn } from "#/scripts/git.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -79,7 +79,6 @@ test("the scratch holds the model's modules, a module that pins the setup the ch
 const scriptFiles = ["*.ts", "*.tsx", "*.mjs", "*.js"];
 const testFolder = /(^|\/)tests\//;
 const writesAStatechart = /["'`]stateDiagram/;
-const vendoredFolders = outsideSkills().map(({ name }) => `.agents/skills/${name}/`);
 
 test(
   "no module outside the tests and the vendored skills writes a statechart, so pstack's statechart plugin draws every chart",
@@ -97,7 +96,7 @@ test(
       ...scriptFiles,
     ]);
     const drawing = pathsIn(listed)
-      .filter((path) => !vendoredFolders.some((folder) => path.startsWith(folder)))
+      .filter((path) => !isOutsideSkillFile(path))
       .filter((path) => !testFolder.test(path) && existsSync(join(repositoryRoot, path)))
       .filter((path) => writesAStatechart.test(readFileSync(join(repositoryRoot, path), "utf8")))
       .map(

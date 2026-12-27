@@ -87,7 +87,7 @@ export function CheckboxSettingsSection() {
             name="meals"
             defaultValue={["Breakfast", "Dinner"]}
             required={has("Mark the group as required")}
-            withAsterisk={has("Mark it with an asterisk")}
+            withAsterisk={has("Mark it with an asterisk") || undefined}
             error={has("Show the group's error") ? "Lunch is sold out" : undefined}
             readOnly={has("Make the group read-only")}
             hiddenInputValuesSeparator={has("Part the values with a slash") ? "/" : ","}

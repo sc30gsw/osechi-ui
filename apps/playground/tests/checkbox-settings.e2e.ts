@@ -63,8 +63,8 @@ describe("the settings of a checkbox in the playground", () => {
     expect(await section.getByTitle("Framed", { exact: true }).isVisible()).toBe(true);
     await caption(browser, component, "Frame, after: wrapperProps reach the root.");
 
-    const mark = section
-      .locator(".osechi-Checkbox-inner", { has: box(checkboxSettingsNames.star) })
+    const mark = box(checkboxSettingsNames.star)
+      .locator("xpath=..")
       .locator(".osechi-Checkbox-icon");
     const colour = await mark.evaluate((element) => getComputedStyle(element).color);
     await flip("Use a star");
@@ -78,15 +78,20 @@ describe("the settings of a checkbox in the playground", () => {
     const card = box(checkboxSettingsNames.card);
     await card.click();
     await expect.poll(() => card.getAttribute("aria-checked")).toBe("true");
+    const indicator = section.getByRole("img", {
+      name: checkboxSettingsNames.indicator,
+      exact: true,
+    });
+    expect(await indicator.getAttribute("data-checked")).toBe("");
     expect(await section.getByText("Insured", { exact: true }).isVisible()).toBe(true);
     await caption(
       browser,
       component,
       "Card, after: the app holds it, and the indicator below follows.",
     );
-    const line = await read(checkboxSettingsNames.card, "border-top-color");
+    expect(await read(checkboxSettingsNames.card, "border-top-style")).toBe("solid");
     await flip("Take its line away");
-    await expect.poll(() => read(checkboxSettingsNames.card, "border-top-color")).not.toBe(line);
+    await expect.poll(() => read(checkboxSettingsNames.card, "border-top-style")).toBe("none");
     await flip("Choose it partly");
     await expect.poll(() => card.getAttribute("aria-checked")).toBe("mixed");
     await caption(browser, component, "Card, after: partly chosen, with no line.");

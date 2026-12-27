@@ -38,6 +38,7 @@ describe("the settings of a pin input in the playground", () => {
     expect(await eachCell("autocomplete")).toEqual(["one-time-code"]);
     await flip("Offer no code from a message");
     await expect.poll(() => eachCell("autocomplete")).toEqual(["off"]);
+    expect(await eachCell("type")).toEqual(["text"]);
     await flip("Use the phone's dial pad");
     await expect.poll(() => eachCell("type")).toEqual(["tel"]);
     await flip("Ask for a decimal keyboard");

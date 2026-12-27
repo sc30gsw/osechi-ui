@@ -17,7 +17,6 @@ export function PinInputSettingsSection() {
       <Stack>
         <PinInput
           aria-label={pinInputSettingsNames.live}
-          type="number"
           oneTimeCode={!has("Offer no code from a message")}
           inputType={has("Use the phone's dial pad") ? "tel" : undefined}
           inputMode={has("Ask for a decimal keyboard") ? "decimal" : undefined}

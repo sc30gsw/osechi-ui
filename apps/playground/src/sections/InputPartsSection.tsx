@@ -39,7 +39,11 @@ function Tags() {
             <Pill
               withRemoveButton
               onRemove={() => setTags((before) => before.filter((other) => other !== tag))}
-              removeButtonProps={{ "aria-label": `Remove ${tag}`, "aria-hidden": "false" }}
+              removeButtonProps={{
+                "aria-label": `Remove ${tag}`,
+                "aria-hidden": "false",
+                tabindex: 0,
+              }}
             >
               {tag}
             </Pill>
@@ -53,7 +57,7 @@ function Tags() {
           value={draft()}
           onInput={(event) => setDraft(event.currentTarget.value)}
           onKeyDown={(event) => {
-            if (event.key !== "Enter" || draft() === "") return;
+            if (event.key !== "Enter" || event.isComposing || draft() === "") return;
             const added = draft();
             setTags((before) => [...before.filter((tag) => tag !== added), added]);
             setDraft("");
@@ -81,6 +85,7 @@ export function InputPartsSection() {
               ? { title: "Ask about prices", style: { color: "var(--osechi-color-red-9)" } }
               : undefined
           }
+          rightSectionPointerEvents="auto"
           loading={has("Load at the left") || has("Load at the right")}
           loadingPosition={has("Load at the left") ? "left" : "right"}
           loaderProps={has("Change the loader") ? { type: "dots", color: "grape" } : undefined}

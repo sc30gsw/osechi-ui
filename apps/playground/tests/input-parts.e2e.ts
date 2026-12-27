@@ -32,19 +32,11 @@ describe("the input parts of the playground", () => {
       field.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
     const loaders = (side: "left" | "right") =>
       section.locator(`[data-position="${side}"] .osechi-Loader-root`).count();
-    const above = (one: string, other: string) =>
-      section.evaluate(
-        (root, [first, second]) => {
-          const place = (text: string | undefined) =>
-            [...root.querySelectorAll("p, label, div")].find(
-              (element) => element.textContent === text,
-            );
-          const [a, b] = [place(first), place(second)];
-          if (a === undefined || b === undefined) return undefined;
-          return (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
-        },
-        [one, other],
-      );
+    const hint = section.getByText(inputPartsNames.hint, { exact: true });
+    const isAboveTheHint = async () => {
+      const [upper, lower] = await Promise.all([field.boundingBox(), hint.boundingBox()]);
+      return upper !== null && lower !== null && upper.y < lower.y;
+    };
 
     await caption(browser, component, "Before: a field with a section at each side.");
     const narrow = Number.parseFloat(await read("padding-left"));
@@ -63,7 +55,9 @@ describe("the input parts of the playground", () => {
     await flip("Load at the right");
     await expect.poll(() => loaders("right")).toBe(1);
     expect(await loaders("left")).toBe(0);
+    expect(await section.locator(".osechi-Loader-root[data-type=dots]").count()).toBe(0);
     await flip("Change the loader");
+    await expect.poll(() => section.locator(".osechi-Loader-root[data-type=dots]").count()).toBe(1);
     await caption(browser, component, "Loader, after: at the right, as grape dots.");
     await flip("Load at the right");
 
@@ -83,8 +77,9 @@ describe("the input parts of the playground", () => {
     await expect.poll(() => read("outline-color")).toBe(plain);
     await flip("Show the success");
 
-    expect(await above(inputPartsNames.hint, inputPartsNames.live)).toBe(false);
+    expect(await isAboveTheHint()).toBe(false);
     await flip("Put the hint last");
+    await expect.poll(isAboveTheHint).toBe(true);
     await flip("Wrap the field");
     const around = section.getByRole("group", { name: inputPartsNames.container, exact: true });
     await expect.poll(() => around.getByRole("textbox").count()).toBe(1);

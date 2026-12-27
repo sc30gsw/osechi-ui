@@ -1,6 +1,7 @@
 import type { RowData } from "#/src/internal-table-core.ts";
-import { createMemo } from "solid-js";
+import { createEffect, createMemo, merge, untrack } from "solid-js";
 import { createPlainRecords } from "#/src/internal-records.ts";
+import { createSortingOptions } from "#/src/internal-sorting.ts";
 import { createLiveTable } from "#/src/internal-table.ts";
 import type { DataGridOptions, DataGridStore } from "#/src/types.ts";
 
@@ -52,6 +53,7 @@ export function createDataGrid<Data extends RowData>(
   });
   const getRowId = createMemo(() => options.getRowId);
   const getSubRows = createMemo(() => options.tableOptions?.getSubRows);
+  const { withSorting, forTheTable } = createSortingOptions(options, columns);
   const given = {
     get data() {
       return data();
@@ -66,11 +68,26 @@ export function createDataGrid<Data extends RowData>(
       return getSubRows();
     },
   };
-  const table = createLiveTable<Data>(given, () => options.tableOptions);
+  const table = createLiveTable<Data>(merge(given, forTheTable), () => options.tableOptions);
+  createEffect(
+    data,
+    () => {
+      untrack(() => table.autoResetSorting());
+    },
+    { defer: true },
+  );
+  const getSorting = () => table.atoms.sorting.get();
   return {
     table,
     get size() {
       return options.size ?? "sm";
     },
+    get withSorting() {
+      return withSorting();
+    },
+    get sorting() {
+      return getSorting();
+    },
+    getSorting,
   };
 }

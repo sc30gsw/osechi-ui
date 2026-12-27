@@ -162,7 +162,7 @@ export type BurgerProps = ElementProps<
     opened?: boolean;
     /** The icon shown while `opened` is true: a cross, or an arrow that points right or left in either writing direction. */
     closedState?: (typeof closedStates)[number];
-    /** Width and height of the lines' square, `md` unless given: `xs` to `xl`, a number of pixels or any CSS length. The button is `--osechi-spacing-xs` wider and higher. */
+    /** Width of the lines, which are a third of it apart, `md` unless given: `xs` to `xl`, a number of pixels or any CSS length. The button is a square `--osechi-spacing-xs` wider. */
     size?: VariableProp<
       typeof burgerVariables,
       "burger-size",
@@ -170,7 +170,7 @@ export type BurgerProps = ElementProps<
     >;
     /** Height of each line, a twelfth of `size` unless given: a number of pixels or any CSS length. 0 counts as not given. */
     lineSize?: VariableProp<typeof burgerVariables, "burger-line-size">;
-    /** A palette, a palette's shade or any CSS colour, the text colour unless given. */
+    /** Colour of the lines, `--osechi-color-text` unless given: a palette, a palette's shade or any CSS colour. */
     color?: OsechiColor;
     /** How long the lines take to turn, in milliseconds, `--osechi-duration-normal` unless given. Under `prefers-reduced-motion: reduce` they change at once. */
     transitionDuration?: number;

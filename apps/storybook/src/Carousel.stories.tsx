@@ -77,9 +77,11 @@ export const Default: Story = {
 export const Indicators: Story = {
   play: async ({ canvas }) => {
     await shows(canvas, 1);
-    await userEvent.click(canvas.getByRole("tab", { name: "Go to slide 4" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Go to slide 4" }));
     await shows(canvas, 4);
-    await expect(canvas.getByRole("tab", { selected: true })).toHaveAccessibleName("Go to slide 4");
+    await expect(canvas.getByRole("button", { current: true })).toHaveAccessibleName(
+      "Go to slide 4",
+    );
   },
 };
 
@@ -269,7 +271,7 @@ export const NamedIndicators: Story = {
   args: { getIndicatorProps: (index) => ({ "aria-label": `Photo ${index + 1}` }) },
   play: async ({ canvas }) => {
     await shows(canvas, 1);
-    await userEvent.click(canvas.getByRole("tab", { name: "Photo 3" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Photo 3" }));
     await shows(canvas, 3);
   },
 };
@@ -278,7 +280,7 @@ export const WithoutIndicators: Story = {
   args: { withIndicators: false },
   play: async ({ canvas }) => {
     await shows(canvas, 1);
-    await expect(canvas.queryByRole("tablist")).toBeNull();
+    await expect(canvas.queryByRole("group", { name: "Slides" })).toBeNull();
   },
 };
 

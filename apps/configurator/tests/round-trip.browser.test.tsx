@@ -25,7 +25,7 @@ let count = 0;
 beforeAll(linkLibraryStylesheets);
 
 afterAll(async () => {
-  for (const file of written.splice(0)) await commands.removeFile(file);
+  await Promise.all(written.splice(0).map((file) => commands.removeFile(file)));
 });
 
 async function compiled(name: string, code: string): Promise<Component> {

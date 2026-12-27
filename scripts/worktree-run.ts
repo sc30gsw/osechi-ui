@@ -412,8 +412,8 @@ export function installIfNeeded(worktreeDirectory: string): number {
   return Date.now() - started;
 }
 
-export function seedTaskCache(repoRoot: string, worktreeDirectory: string): void {
-  const shared = join(repoRoot, "node_modules", ".vite", "task-cache");
+export function seedTaskCache(sourceDirectory: string, worktreeDirectory: string): void {
+  const shared = join(sourceDirectory, "node_modules", ".vite", "task-cache");
   if (!existsSync(shared) || !existsSync(join(worktreeDirectory, "node_modules"))) return;
   const own = join(worktreeDirectory, "node_modules", ".vite", "task-cache");
   rmSync(own, { recursive: true, force: true });

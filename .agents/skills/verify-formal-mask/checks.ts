@@ -41,8 +41,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: '  if (inputType === "deleteContentBackward") {',
-          with: '  if (inputType === "deleteByCut") {',
+          replace: '  if (erasesOne && inputType === "deleteContentBackward") {',
+          with: '  if (erasesOne && inputType === "deleteByCut") {',
         },
       ],
       steps: [kernelRun(editReplay), pageRun(editPage)],
@@ -77,8 +77,8 @@ export default skillChecks({
       edits: [
         {
           file: maskEdit,
-          replace: "  IF TokensTo(start) = {}\n",
-          with: "  IF TokensTo(start) = {} \\/ ~IsToken(start)\n",
+          replace: "  IF TokensTo(From) = {}\n",
+          with: "  IF TokensTo(From) = {} \\/ ~IsToken(From)\n",
         },
       ],
       steps: [

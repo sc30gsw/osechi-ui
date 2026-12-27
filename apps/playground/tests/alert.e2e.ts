@@ -72,6 +72,12 @@ describe("Alert in a freshly hydrated page", () => {
 
     await caption(browser, component, "Close button: before (on). A cross stands at the end.");
     expect(await close.count()).toBe(1);
+    const crossBackground = () =>
+      close.evaluate((button) => getComputedStyle(button).backgroundColor);
+    const atRest = await crossBackground();
+    await close.hover();
+    await caption(browser, component, "Close button: the pointer is on the cross. A disc shows.");
+    await expect.poll(crossBackground).not.toBe(atRest);
     await toggle("Close button");
     await caption(browser, component, "Close button: after (off). The cross is gone.");
     expect(await close.count()).toBe(0);

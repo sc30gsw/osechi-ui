@@ -27,10 +27,7 @@ const overCloseButtonColor = '[data-variant="transparent"]';
 
 const styles = stylex.create({
   root: {
-    "--alert-bd": {
-      default: variantBorder.plain,
-      '[data-variant="default"]': variantBorder.onASurface,
-    },
+    "--alert-bd": variantBorder.plain,
     "--alert-bg": {
       default: variantColors.background,
       '[data-variant="default"]': tokens["--osechi-color-surface"],
@@ -100,9 +97,14 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
   },
   closeButton: {
-    color: {
+    backgroundColor: {
       default: "inherit",
-      [overCloseButtonColor]: "inherit",
+      ":hover": { default: null, "@media (hover: hover)": variantColors.hover },
+      ":active": variantColors.hover,
+    },
+    color: {
+      default: "var(--alert-color)",
+      [overCloseButtonColor]: "var(--alert-color)",
     },
     flexShrink: 0,
   },

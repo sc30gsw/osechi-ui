@@ -117,13 +117,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     ["9", "2", ["light"]],
   ]),
   ...inVariant("green", "subtle", [["9", "1", ["light"]]]),
-  ...excused(
-    "edge",
-    border,
-    "--osechi-color-surface",
-    bothSchemes,
-    componentPart("Alert", rootPart, '[data-variant="default"]'),
-  ),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, variantPart(undefined, "dot")),
   ...excused(
     "edge",

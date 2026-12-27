@@ -28,9 +28,22 @@ export const alertLook: LookSpec = [
   atPart("title", "height", "24px"),
   atPart("message", "font-size", "0.875rem"),
   atPart("message", "height", "20px"),
+  ...["light", "filled"].map((variant) =>
+    looks(alert({ variant }), "background-color", "transparent", undefined, {
+      at: { part: "closeButton" },
+    }),
+  ),
   ...schemes.flatMap((scheme) => {
-    const { accent, accentForeground, border, foreground, muted, softForeground, surface } =
-      visualReference[scheme];
+    const {
+      accent,
+      accentForeground,
+      foreground,
+      muted,
+      neutral,
+      neutralForeground,
+      softForeground,
+      surface,
+    } = visualReference[scheme];
     const at = (part: string) => ({ at: { part }, scheme });
     return [
       looks(alert(), "background-color", surface, undefined, { scheme }),
@@ -40,6 +53,22 @@ export const alertLook: LookSpec = [
         mix(accent, softForeground[0], foreground, softForeground[1]),
         undefined,
         at("title"),
+      ),
+      ...(["hover", "pressed"] as const).map((state) =>
+        looks(
+          alert({ variant: "default" }),
+          "background-color",
+          mix(neutral, 96, neutralForeground, 4),
+          undefined,
+          { ...at("closeButton"), state },
+        ),
+      ),
+      looks(
+        alert({ variant: "filled" }),
+        "background-color",
+        mix(accent, 90, accentForeground, 10),
+        undefined,
+        { ...at("closeButton"), state: "hover" },
       ),
       looks(alert(), "color", muted, undefined, at("message")),
       looks(alert({ variant: "unlisted" }), "color", muted, undefined, at("message")),
@@ -57,7 +86,9 @@ export const alertLook: LookSpec = [
         looks(alert({ variant }), "color", accent, "Button 22", at("title")),
       ),
       looks(alert({ variant: "outline" }), "border-top-color", accent, "Button 22", { scheme }),
-      looks(alert({ variant: "default" }), "border-top-color", border, undefined, { scheme }),
+      looks(alert({ variant: "default" }), "border-top-color", "transparent", undefined, {
+        scheme,
+      }),
       looks(alert({ variant: "default" }), "color", foreground, undefined, at("title")),
     ];
   }),

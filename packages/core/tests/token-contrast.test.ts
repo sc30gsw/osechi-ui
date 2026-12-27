@@ -422,8 +422,13 @@ function side(
 ): Side {
   const written = valueUnder(values, condition);
   const inherited = root?.properties.get(property);
-  if (inherited !== undefined && property === "backgroundColor" && isInherit(written)) {
-    return side(property, inherited, condition, undefined);
+  if (
+    inherited !== undefined &&
+    inherited !== values &&
+    property === "backgroundColor" &&
+    isInherit(written)
+  ) {
+    return side(property, inherited, condition, root);
   }
   const resolved = resolvedIn(root, written, condition);
   return {
@@ -805,8 +810,8 @@ test(
 const text = 'tokens["--osechi-color-text"]';
 const body = 'tokens["--osechi-color-body"]';
 
-function violationsOf(styles: string): string[] {
-  const source = `const styles = stylex.create({ root: { ${styles} } });\n`;
+function violationsOf(styles: string, part = ""): string[] {
+  const source = `const styles = stylex.create({ root: { ${styles} }, part: { ${part} } });\n`;
   return pairingsIn("Broken.tsx", parseText(source, ".tsx")).flatMap(measured);
 }
 
@@ -865,6 +870,15 @@ test("each graphic the contrast check compares with the part under it names that
 
 test("the contrast check leaves out a border colour null by default, which is the browser's", () => {
   expect(violationsOf(`borderColor: { default: null, "[data-x]": ${text} }`)).toEqual([]);
+});
+
+test("a part that inherits the root's background is measured on the variable the root writes it with", () => {
+  const root = `"--bg": ${body}, backgroundColor: "var(--bg)"`;
+  expect(violationsOf(root, `color: ${text}, backgroundColor: "inherit"`)).toEqual([]);
+  expect(violationsOf(root, `color: ${body}, backgroundColor: "inherit"`)).toEqual([
+    expect.stringContaining("styles.part (default): color --osechi-color-body on"),
+    expect.stringContaining("styles.part (default): color --osechi-color-body on"),
+  ]);
 });
 
 test(

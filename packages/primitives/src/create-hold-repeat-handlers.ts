@@ -44,8 +44,8 @@ function holdsWith(keys: readonly string[] | undefined, key: string): boolean {
   return keys ? keys.includes(key) : key !== "Tab";
 }
 
-function physicalKey({ code, key }: KeyboardEvent): string {
-  return code || key;
+function physicalKey(event: KeyboardEvent): string {
+  return event.code || event.key;
 }
 
 function isDisabled(element: Element): boolean {

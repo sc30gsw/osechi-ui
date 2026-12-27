@@ -200,6 +200,29 @@ export const createBroadcastChannelSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createBroadcastChannel.close.beside-a-new-name",
+      says: "close beside a change of name closes the old channel, and the new one opens, in either order",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const names = [freshName(), freshName(), freshName()] as const;
+        const [name, setName] = env.createSignal<string>(names[0]);
+        const { channel, close } = env.mount(() => env.library.createBroadcastChannel(name));
+        const first = channel();
+        setName(names[1]);
+        close();
+        env.flush();
+        const second = channel();
+        expect(second?.name).toBe(names[1]);
+        close();
+        setName(names[2]);
+        env.flush();
+        expect(channel()?.name).toBe(names[2]);
+        for (const left of [first, second])
+          expect(() => left?.postMessage("closed")).toThrow(DOMException);
+      },
+    },
+    {
       id: "createBroadcastChannel.supported.refused",
       says: "has no channel where the browser refuses one with a SecurityError, at first or for a new name, and post does nothing",
       status: "holds",

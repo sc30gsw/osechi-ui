@@ -10,6 +10,7 @@ export const semiCircleProgressToggles = [
   "Larger",
   "Own colours",
   "Move for 800 ms",
+  "Decoration only",
 ] as const;
 
 export type SemiCircleProgressToggle = (typeof semiCircleProgressToggles)[number];

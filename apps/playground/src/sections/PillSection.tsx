@@ -18,11 +18,7 @@ export function PillSection() {
             <Pill
               withRemoveButton
               onRemove={() => setChosen((held) => held.filter((each) => each !== item))}
-              removeButtonProps={{
-                "aria-hidden": "false",
-                "aria-label": `Remove ${item}`,
-                tabindex: 0,
-              }}
+              removeButtonProps={{ "aria-label": `Remove ${item}` }}
             >
               {item}
             </Pill>

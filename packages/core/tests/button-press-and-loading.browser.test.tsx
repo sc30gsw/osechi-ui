@@ -177,34 +177,41 @@ test.for(joinedWays)(
 );
 
 const unbrokenWays = Object.entries(families).flatMap(([name, family]) =>
-  [1, 2, 3].flatMap((borderWidth) =>
+  [
+    { side: 60, borderWidth: 1 },
+    { side: 60, borderWidth: 2 },
+    { side: 60, borderWidth: 3 },
+    { side: 60.3, borderWidth: 1 },
+    { side: 60.5, borderWidth: 1 },
+    { side: 60.7, borderWidth: 1 },
+  ].flatMap((sizes) =>
     (
       [
         ["ltr", "horizontal"],
         ["rtl", "horizontal"],
         ["ltr", "vertical"],
       ] as const
-    ).map(([dir, orientation]) => ({ name, family, borderWidth, dir, orientation })),
+    ).map(([dir, orientation]) => ({ name, family, ...sizes, dir, orientation })),
   ),
 );
 
 test.for(unbrokenWays)(
-  "the shadow of a $orientation $dir group of default $name parts runs on unbroken where they join, with borderWidth $borderWidth",
-  async ({ family: { Group, Member }, borderWidth, dir, orientation }) => {
-    const side = 60;
+  "the shadow of a $orientation $dir group of default $name parts runs on unbroken where they join, each $side px long with borderWidth $borderWidth",
+  async ({ family: { Group, Member }, side, borderWidth, dir, orientation }) => {
+    const size = orientation === "horizontal" ? { w: side, h: 60 } : { w: 60, h: side };
     const card = onWhite(dir, () => (
       <Group orientation={orientation} borderWidth={borderWidth}>
         {[0, 1, 2].map(() => (
-          <Member w={side} h={side} variant="default" />
+          <Member {...size} variant="default" />
         ))}
       </Group>
     ));
     const at = await lightnessIn(card);
-    const justOutside = margin + side;
+    const justOutside = margin + 60;
     const shadowAt = (along: number) =>
       orientation === "horizontal" ? at(along, justOutside) : at(justOutside, along);
     const fromTheMiddleOfTheFirstToThatOfTheLast = Array.from(
-      { length: 2 * (side - borderWidth) },
+      { length: Math.floor(2 * (side - borderWidth)) },
       (_, step) => margin + side / 2 + step,
     );
     const shades = fromTheMiddleOfTheFirstToThatOfTheLast.map(shadowAt);
@@ -212,7 +219,9 @@ test.for(unbrokenWays)(
     expect(white - Math.max(...shades), "its lightest point").toBeGreaterThanOrEqual(
       leastStepFromWhite,
     );
-    expect(Math.max(...shades) - Math.min(...shades), "its spread").toBeLessThanOrEqual(1);
+    expect(Math.max(...shades) - Math.min(...shades), "its spread").toBeLessThanOrEqual(
+      leastStepFromWhite / 2,
+    );
   },
 );
 

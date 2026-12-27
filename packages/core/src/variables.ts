@@ -50,23 +50,13 @@ export const joinedNeighbours: readonly ChildRule[] = [
   },
   {
     when: '[data-orientation="horizontal"]',
-    path: [`${joinedRaised}:not(:first-child)::after`],
-    set: (own) => ({ "inset-inline-start": `calc(${own} * -1 - var(--joined-shadow-reach))` }),
-  },
-  {
-    when: '[data-orientation="horizontal"]',
     path: [`${joinedRaised}:not(:last-child)::after`],
-    set: () => ({ "inset-inline-end": "calc(var(--joined-shadow-reach) * -1)" }),
-  },
-  {
-    when: '[data-orientation="vertical"]',
-    path: [`${joinedRaised}:not(:first-child)::after`],
-    set: (own) => ({ "inset-block-start": `calc(${own} * -1 - var(--joined-shadow-reach))` }),
+    set: () => ({ "inset-inline-end": "0px" }),
   },
   {
     when: '[data-orientation="vertical"]',
     path: [`${joinedRaised}:not(:last-child)::after`],
-    set: () => ({ "inset-block-end": "calc(var(--joined-shadow-reach) * -1)" }),
+    set: () => ({ "inset-block-end": "0px" }),
   },
   {
     when: '[data-orientation="horizontal"]',

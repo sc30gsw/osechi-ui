@@ -49,7 +49,7 @@ const raised: Record<Scheme, Pick<Row, "background" | "hover" | "shadow">> = {
     background: visualReference.light.surface,
     hover: visualReference.light.neutral,
     shadow:
-      "0 0 0 1px oklab(0 0 0 / 0.06), 0 1px 2px 0 oklch(0 0 0 / 0.12), 0 2px 4px -1px oklch(0 0 0 / 0.12)",
+      "0 0 2px 0 oklch(0 0 0 / 0.12), 0 1px 2px 0 oklch(0 0 0 / 0.12), 0 2px 4px 0 oklch(0 0 0 / 0.12)",
   },
   dark: {
     background: visualReference.dark.neutral,

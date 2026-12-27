@@ -20,7 +20,6 @@ const styles = stylex.create({
   root: {
     "--button-border-width": "0.0625rem",
     "--joined-shadow": raised.shadow,
-    "--joined-shadow-reach": raised.reach,
     "--joined-shadow-between": {
       default: raised.onlyAtTheTopAndBottom,
       [inAColumn]: raised.onlyAtTheSides,

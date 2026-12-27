@@ -1,8 +1,9 @@
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { basename, dirname, extname, join, posix as posixPath, relative, resolve } from "node:path";
+import { storySpec } from "#/scripts/fails-first.ts";
 import { everyRunReads, reachOf, workspaceAt } from "#/scripts/apps-reached.ts";
 import { importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
-import { sectionReachOf } from "#/scripts/section-reach.ts";
+import { opensThePage, sectionReachOf } from "#/scripts/section-reach.ts";
 import { gitRun } from "#/scripts/git.ts";
 import { fileNamedBy, posix } from "#/scripts/subpath.ts";
 import type { Facts } from "#/scripts/pull-request-check/plan.ts";
@@ -252,6 +253,7 @@ function importGraphOf(
 
 const storybookSetupFiles = "apps/storybook/{*.{ts,tsx},.storybook/*.ts}";
 const storybookConfig = "e2e.storybook.config.ts";
+const readsTheStories = /\b(?:storyIndex|indexedStoryFiles)\(\)|\bstoryFiles\b|"build-storybook"/;
 
 export function configOf(file: string): string {
   if (file.startsWith("apps/storybook/")) return storybookConfig;
@@ -275,7 +277,13 @@ function setupsAt(root: string): string[] {
   return importClosure(setups, { atRunTime: true }).map((file) => posix(relative(root, file)));
 }
 
-function e2eReachedBy(root: string, base: string, changed: readonly string[], e2e: string[]) {
+function reachedByBuild(
+  root: string,
+  base: string,
+  changed: readonly string[],
+  files: readonly string[],
+): readonly string[] {
+  if (changed.length === 0) return [];
   const playground = sectionReachOf({
     projectRoot: root,
     configFile: "e2e.config.ts",
@@ -297,7 +305,15 @@ function e2eReachedBy(root: string, base: string, changed: readonly string[], e2
       changed.includes(posix(relative(root, file))),
     ),
   );
-  return e2e.filter((file) => {
+  const readsNoBuild = (file: string) => {
+    if (file.endsWith(".e2e.ts")) return false;
+    if (file === storySpec) return true;
+    const text = readFileSync(join(root, file), "utf8");
+    if (file.startsWith("apps/playground/tests/")) return !opensThePage(text);
+    return !(file.startsWith("apps/storybook/tests/") && readsTheStories.test(text));
+  };
+  return files.filter((file) => {
+    if (readsNoBuild(file)) return false;
     if (changed.includes(file) || reachesConfig(configOf(file))) return true;
     if (!file.startsWith("apps/playground/")) return reachesApp(configOf(file));
     return everyPlaygroundTest || playground.reaches(file, changed);
@@ -344,7 +360,7 @@ export function factsOf(root: string, base: string, changed: readonly string[]):
       ]),
     ),
     e2e,
-    e2eReached: changed.length === 0 ? [] : e2eReachedBy(root, base, changed, e2e),
+    reachedByBuild: reachedByBuild(root, base, changed, files),
     parts: new Map(graph.parts.map((part) => [part, graph.closureOf(part)])),
   };
 }

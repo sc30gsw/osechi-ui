@@ -28,6 +28,7 @@ import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const cardTest = "packages/core/tests/card.browser.test.tsx";
 const otherTest = "packages/core/tests/other.browser.test.tsx";
+const storybook = "apps/storybook";
 const cardStory = "apps/storybook/src/Card.stories.tsx";
 const otherStory = "apps/storybook/src/Other.stories.tsx";
 const everyStory = [cardStory, otherStory, storySpec];
@@ -357,6 +358,68 @@ describe("the check of a pull request", () => {
       expect(() => recordHere("main")).toThrow("no record was kept.");
       expect(await related("main")).toEqual([]);
       expect(changedTests("main")).toBe(2);
+    },
+  );
+
+  test(
+    "a test that opens a built page, or reads the stories of an app, runs when anything that the build is made of changes",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const tests = "apps/playground/tests";
+      const [whole, started, ofOneSection, unbuilt] = [
+        `${tests}/whole.test.ts`,
+        `${tests}/started.test.ts`,
+        `${tests}/one-section.test.ts`,
+        `${tests}/unbuilt.test.ts`,
+      ];
+      const [readsTheIndex, buildsIt, readsNoStory] = [
+        `${storybook}/tests/index.test.ts`,
+        `${storybook}/tests/static.test.ts`,
+        `${storybook}/tests/judge.test.ts`,
+      ];
+      const hover = "apps/playground/src/examples/Hover.tsx";
+      const [first, second] = ["First", "Second"].map(
+        (name) => `apps/playground/src/sections/${name}Section.tsx`,
+      );
+      commitOnBase("main", "origin", {
+        [whole]: `const url = inject("playgroundUrl");`,
+        [started]: `await startServer({ directory: join(import.meta.dirname, "..") });`,
+        [ofOneSection]: `const url = urlOfSections(\n  inject("playgroundUrl"),\n  "../src/sections/FirstSection.tsx",\n);`,
+        [unbuilt]: "",
+        [readsTheIndex]: "const stories = await indexedStoryFiles();",
+        [buildsIt]: `const staticBuildScript = "build-storybook";`,
+        [readsNoStory]: "",
+        [hover]: "export const Hover = 1;",
+        [first]: `import { Card } from "@scratch/core";\nvoid Card;`,
+        [second]: `import { Hover } from "#/src/examples/Hover.tsx";\nvoid Hover;`,
+        [`${storybook}/package.json`]: `{ "name": "storybook", "dependencies": { "@scratch/core": "workspace:*" } }`,
+        "e2e.storybook.config.ts": "",
+        [cardStory]: "",
+      });
+      git("merge", "--quiet", "--no-edit", "main");
+      const start = git("rev-parse", "HEAD");
+      const relatedTo = async (files: Record<string, string>) => {
+        git("reset", "--quiet", "--hard", start);
+        commit(files);
+        const { files: ran, execute } = running();
+        await related("main", execute);
+        return ran["related tests"]?.filter((file) => file.startsWith("apps/"));
+      };
+      const everyPage = [ofOneSection, started, whole];
+      expect(await relatedTo({ [hover]: "export const Hover = 2;" })).toEqual(everyPage);
+      expect(await relatedTo({ [first]: "" })).toEqual(everyPage);
+      expect(await relatedTo({ [second]: "" })).toEqual([started, whole]);
+      expect(await relatedTo({ "packages/core/src/Card.ts": "export const Card = 2;" })).toEqual([
+        ofOneSection,
+        started,
+        whole,
+        readsTheIndex,
+        buildsIt,
+      ]);
+      expect(await relatedTo({ [cardStory]: "export default {};" })).toEqual([
+        readsTheIndex,
+        buildsIt,
+      ]);
     },
   );
 

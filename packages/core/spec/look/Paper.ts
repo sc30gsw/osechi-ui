@@ -1,6 +1,6 @@
 import { fixture, looks, unbuilt } from "#/spec/fixtures.ts";
 import type { LookSpec } from "#/spec/format.ts";
-import { mix, schemes, statuses, visualReference } from "#/spec/look/reference.ts";
+import { flat, mix, schemes, statuses, visualReference } from "#/spec/look/reference.ts";
 
 const paper = (props: Parameters<typeof fixture<"Paper">>[1] = {}) =>
   fixture("Paper", props, "Content");
@@ -32,16 +32,19 @@ export const paperLook: LookSpec = [
     ...[aroundAField, cardAroundAField].map((around) =>
       looks(
         around,
-        "background-color",
-        mix(visualReference[scheme].foreground, visualReference[scheme].fill, "transparent"),
+        "background-image",
+        flat(mix(visualReference[scheme].foreground, visualReference[scheme].fill, "transparent")),
         undefined,
         { ...input, scheme },
       ),
     ),
-    looks(greyFieldset, "background-color", visualReference[scheme].surface, undefined, {
-      ...input,
-      scheme,
-    }),
+    looks(
+      greyFieldset,
+      "background-image",
+      flat(mix(visualReference[scheme].foreground, 0, "transparent")),
+      undefined,
+      { ...input, scheme },
+    ),
     looks(paper(), "background-color", visualReference[scheme].surface, undefined, {
       scheme,
       state: "hover",

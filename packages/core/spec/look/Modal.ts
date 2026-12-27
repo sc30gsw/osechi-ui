@@ -1,5 +1,5 @@
 import { fixture, looks } from "#/spec/fixtures.ts";
-import { schemes, visualReference } from "#/spec/look/reference.ts";
+import { flat, mix, schemes, visualReference } from "#/spec/look/reference.ts";
 import type { LookSpec, PropsOf } from "#/spec/format.ts";
 
 const modal = (props: Partial<PropsOf<"Modal">> = {}) =>
@@ -20,9 +20,15 @@ export const modalLook: LookSpec = [
   looks(modal({ size: "xl" }), "width", "36rem", undefined, content),
   ...schemes.flatMap((scheme) => {
     const field = { at: { of: "Input", part: "input" }, scheme } as const;
-    const { surface, surfaceShadow } = visualReference[scheme];
+    const { foreground, surfaceShadow } = visualReference[scheme];
     return [
-      looks(insideACard, "background-color", surface, undefined, field),
+      looks(
+        insideACard,
+        "background-image",
+        flat(mix(foreground, 0, "transparent")),
+        undefined,
+        field,
+      ),
       looks(insideACard, "box-shadow", surfaceShadow, undefined, field),
     ];
   }),

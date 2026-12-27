@@ -2,7 +2,7 @@ import { defineRule, type ESTree } from "vite-plus/lint/plugins";
 
 const dirPseudoClass = /:dir\(/i;
 
-export const noDirPseudoClass = defineRule({
+export const rule = defineRule({
   create(context) {
     const refuse = (node: ESTree.Node, text: string) => {
       if (!dirPseudoClass.test(text)) return;

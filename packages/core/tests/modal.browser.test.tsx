@@ -417,48 +417,36 @@ function buttonBehind(style = "") {
 }
 
 test.each([
-  { padding: undefined, between: 12, ring: 4 },
-  { padding: "xl", between: 16, ring: 4 },
-  { padding: 4, between: 2, ring: 2 },
-  { padding: 0, between: 0, ring: 0 },
+  { given: "no background", props: {}, color: "oklch(1 0 0)" },
+  {
+    given: "a background colour",
+    props: { styles: { header: { "background-color": "rgb(255, 0, 0)" } } },
+    color: "rgb(255, 0, 0)",
+  },
 ])(
-  "with padding $padding, the header is $between pixels above the first field and leaves the $ring next to it to the field's focus ring",
-  async ({ padding, between, ring }) => {
+  "with $given, the header paints up to 4 pixels above its end, where the first field has its focus ring",
+  async ({ props, color }) => {
     using page = mounted(true, {
-      padding,
-      title: "Settings",
+      ...props,
       get children() {
         return createComponent(library.TextInput, { "aria-label": "Name" });
       },
     });
     await atRest();
     const header = page.host.querySelector("header") as HTMLElement;
-    const close = header.querySelector("button") as HTMLElement;
     const field = page.host.querySelector("input") as HTMLElement;
-    const top = field.getBoundingClientRect().top;
-    expect(top - close.getBoundingClientRect().bottom, "between").toBeCloseTo(between, 1);
-    expect(top - header.getBoundingClientRect().bottom, "for the ring").toBeCloseTo(ring, 1);
+    expect(field.getBoundingClientRect().top).toBe(header.getBoundingClientRect().bottom);
+    expect(getComputedStyle(header).backgroundClip, "of the header itself").toBe("text");
+    const painted = getComputedStyle(header, "::after");
+    expect(painted.backgroundColor).toBe(color);
+    expect([painted.top, painted.right, painted.bottom, painted.left]).toEqual([
+      "0px",
+      "0px",
+      "4px",
+      "0px",
+    ]);
   },
 );
-
-test("the margin of a Modal's first paragraph adds to the space under the header", async () => {
-  using page = mounted(true, {
-    title: "Settings",
-    get children() {
-      const paragraph = document.createElement("p");
-      paragraph.style.margin = "16px 0 0";
-      paragraph.textContent = "Body";
-      return paragraph;
-    },
-  });
-  await atRest();
-  const close = page.host.querySelector("header button") as HTMLElement;
-  const paragraph = page.host.querySelector("p") as HTMLElement;
-  expect(paragraph.getBoundingClientRect().top - close.getBoundingClientRect().bottom).toBeCloseTo(
-    12 + 16,
-    1,
-  );
-});
 
 test("a short Modal is as tall as its content, and one taller than the window stays inside it and scrolls to its end", async () => {
   {

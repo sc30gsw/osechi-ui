@@ -235,6 +235,15 @@ export const contrastExceptions: readonly ContrastException[] = [
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
+  ...["hover", "active"].flatMap((state) =>
+    excused(
+      "edge",
+      border,
+      "--osechi-color-surface-tertiary",
+      bothSchemes,
+      componentPart("Paper", rootPart, `:is(:any-link, :enabled:not(fieldset)):${state}`),
+    ),
+  ),
   ...(["primary", "blue", "red"] as const).flatMap((palette) =>
     excused(
       "text",

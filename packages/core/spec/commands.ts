@@ -4,6 +4,7 @@ type Look = {
   readonly background: string;
   readonly color: string;
   readonly opacity: string;
+  readonly transform: string;
   readonly isHovered: boolean;
 };
 
@@ -59,11 +60,12 @@ const looksOnATouchScreen: BrowserCommand<[html: string, selector: string]> = as
     const part = page.locator(selector);
     const look = () =>
       part.evaluate((element): Look => {
-        const { backgroundColor, color, opacity } = getComputedStyle(element);
+        const { backgroundColor, color, opacity, transform } = getComputedStyle(element);
         return {
           background: backgroundColor,
           color,
           opacity,
+          transform,
           isHovered: element.matches(":hover"),
         };
       });

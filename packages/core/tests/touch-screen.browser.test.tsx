@@ -7,7 +7,7 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Button, CloseButton, IconButton, Toggle } =
+const { Badge, Button, Card, CloseButton, ColorSwatch, IconButton, Toggle } =
   (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(linkLibraryStylesheets);
@@ -28,6 +28,12 @@ const buttons: readonly (readonly [name: string, view: () => JSX.Element])[] = [
   ["Toggle that is off", () => <Toggle>Bold</Toggle>],
   ["Toggle that is on", () => <Toggle defaultActive>Bold</Toggle>],
   ["subtle CloseButton", () => <CloseButton aria-label="Close" />],
+  ["Card that is a button", () => <Card component="button">Tour</Card>],
+  ["Badge that is a button", () => <Badge component="button">New</Badge>],
+  [
+    "ColorSwatch that is a button",
+    () => <ColorSwatch component="button" aria-label="Red" color="red" />,
+  ],
 ];
 
 const stylesOfThePage = () =>
@@ -75,8 +81,11 @@ test.for(buttons)(
       expect(look.getPropertyValue("-webkit-tap-highlight-color")).toBe("rgba(0, 0, 0, 0)");
     }
     expect(look.userSelect).toBe("none");
-    expect([...root.classList].map((name) => `.${name}{-webkit-user-select:none}`)).toSatisfy(
-      (rules: string[]) => rules.some((rule) => css.includes(rule)),
+    const rules = [...root.classList].flatMap((name) =>
+      ["", ":is(:any-link, :enabled:not(fieldset))"].map(
+        (when) => `.${name}${when}{-webkit-user-select:none}`,
+      ),
     );
+    expect(rules).toSatisfy((each: string[]) => each.some((rule) => css.includes(rule)));
   },
 );

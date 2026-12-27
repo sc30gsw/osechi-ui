@@ -128,8 +128,17 @@ function constantNamed(source: ts.SourceFile, name: string): ts.Expression | und
 
 function memberOf(expression: ts.PropertyAccessExpression): ts.Expression | undefined {
   if (!ts.isIdentifier(expression.expression)) return undefined;
-  const constant = constantNamed(expression.getSourceFile(), expression.expression.text);
-  const members = constant && ts.isAsExpression(constant) ? constant.expression : constant;
+  const file = importedFrom(expression.expression);
+  const constant = constantNamed(
+    file === undefined ? expression.getSourceFile() : parse(file),
+    expression.expression.text,
+  );
+  const members =
+    constant && (ts.isAsExpression(constant) || ts.isCallExpression(constant))
+      ? ts.isCallExpression(constant)
+        ? constant.arguments[0]
+        : constant.expression
+      : constant;
   return members && ts.isObjectLiteralExpression(members)
     ? members.properties
         .filter(ts.isPropertyAssignment)
@@ -252,7 +261,7 @@ function minimumFor(property: string): Minimum | undefined {
   return minimumContrast.find(([pattern]) => pattern.test(property))?.[1];
 }
 
-const simpleSelector = /\[[^\]]+\]|:not\([^)]*\)|:[\w-]+(?!\()/g;
+const simpleSelector = /\[[^\]]+\]|:(?:not|is)\((?:[^()]|\([^()]*\))*\)|:[\w-]+(?!\()/g;
 
 function selectorsOf(condition: string): string[] | undefined {
   const selectors = condition.match(simpleSelector);
@@ -422,7 +431,9 @@ function side(
     shade: shadeReferencedBy(resolved),
     token: tokenReferencedBy(resolved, property),
     transparent:
-      resolved !== undefined && ts.isStringLiteral(resolved) && resolved.text === "transparent",
+      resolved !== undefined &&
+      ts.isStringLiteral(resolved) &&
+      /^(?:[\d.]+rem solid )?transparent$/.test(resolved.text),
     written:
       written !== undefined && resolved !== written
         ? `${written.getText()}, which the root block sets to ${resolved?.getText() ?? "nothing"}`

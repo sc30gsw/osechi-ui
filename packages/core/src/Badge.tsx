@@ -15,6 +15,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
+import { pressable } from "#/src/pressable.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -23,8 +24,16 @@ import { variantColors } from "#/src/variant-colors.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    "--badge-bd": variantBorder.plain,
-    "--badge-bg": variantColors.background,
+    "--badge-bd": {
+      default: variantBorder.plain,
+      '[data-variant="default"]': "0.0625rem solid transparent",
+      '[data-variant="dot"]': "0.0625rem solid transparent",
+    },
+    "--badge-bg": {
+      default: variantColors.background,
+      '[data-variant="default"]': tokens["--osechi-color-default"],
+      '[data-variant="dot"]': tokens["--osechi-color-default"],
+    },
     "--badge-color": variantColors.color,
     "--badge-dot-color": {
       default: null,
@@ -34,9 +43,22 @@ const styles = stylex.create({
     "--badge-height": "1.5rem",
     "--badge-padding-x": "0.5rem",
     "--badge-radius": "9999px",
+    "--osechic-badge-hover": {
+      default: variantColors.hover,
+      '[data-variant="default"]': tokens["--osechi-color-gray-7"],
+      '[data-variant="dot"]': tokens["--osechi-color-gray-7"],
+    },
     WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: { default: null, [`:is(${pressable.elements})`]: "none" },
     alignItems: "center",
-    backgroundColor: "var(--badge-bg)",
+    backgroundColor: {
+      default: "var(--badge-bg)",
+      [`:is(${pressable.elements}):hover`]: {
+        default: null,
+        "@media (hover: hover)": "var(--osechic-badge-hover)",
+      },
+      [`:is(${pressable.elements}):active`]: "var(--osechic-badge-hover)",
+    },
     backgroundImage: variantColors.image,
     "border-block": "var(--badge-bd)",
     "border-inline": "var(--badge-bd)",
@@ -44,7 +66,7 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: "var(--badge-color)",
     columnGap: "0.125rem",
-    cursor: "default",
+    cursor: { default: "default", [`:is(${pressable.elements})`]: "pointer" },
     display: {
       default: "inline-grid",
       "[data-block]": "flex",
@@ -81,6 +103,17 @@ const styles = stylex.create({
       "[data-circle]": 0,
     },
     textDecoration: "none",
+    transform: { default: null, [`:is(${pressable.elements}):active`]: "scale(0.97)" },
+    transitionDuration: tokens["--osechi-duration-fast"],
+    transitionProperty: {
+      default: "none",
+      [`:is(${pressable.elements})`]: {
+        default: "transform, background-color",
+        "@media (prefers-reduced-motion: reduce)": "none",
+      },
+    },
+    transitionTimingFunction: tokens["--osechi-ease-out"],
+    userSelect: { default: null, [`:is(${pressable.elements})`]: "none" },
     width: {
       default: "fit-content",
       "[data-block]:not([data-circle])": "100%",

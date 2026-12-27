@@ -27,6 +27,19 @@ export function GridDetailsSection() {
           </Box>
         </Grid.Col>
       </Grid>
+      <Grid
+        role="group"
+        aria-label={gridDetailsNames.steps}
+        mt="md"
+        w={560}
+        gap={8}
+        columns={has("Count 24 columns") ? 24 : 12}
+      >
+        <Grid.Col bg="surface">{gridDetailsNames.whole}</Grid.Col>
+        <Grid.Col span={6} bg="surface">
+          {gridDetailsNames.six}
+        </Grid.Col>
+      </Grid>
       <SimpleGrid
         role="group"
         aria-label={gridDetailsNames.boxes}

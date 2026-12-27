@@ -60,7 +60,7 @@ export const ExitsAndEntersCallingItsHandlers: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Toggle" }));
     await waitFor(() => expect(args.onEntered).toHaveBeenCalledOnce());
     await expect(args.onEnter).toHaveBeenCalledOnce();
-    await expect(canvas.getByText(content)).toBeVisible();
+    await waitFor(() => expect(canvas.getByText(content)).toBeVisible());
   },
 };
 

@@ -14,31 +14,46 @@ import { progressShape } from "#/src/progress-shape.stylex.ts";
 import { progressSectionVariables } from "#/src/ProgressSection.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { writingDirection } from "#/src/writing-direction.stylex.ts";
 
 const slide = stylex.keyframes({
-  from: { backgroundPosition: "0 0" },
-  to: { backgroundPosition: "40px 0" },
+  from: { backgroundPosition: "-100% 0" },
+  to: { backgroundPosition: "200% 0" },
 });
 
 const climb = stylex.keyframes({
-  from: { backgroundPosition: "0 0" },
-  to: { backgroundPosition: "0 40px" },
+  from: { backgroundPosition: "0 200%" },
+  to: { backgroundPosition: "0 -100%" },
 });
-
-const light = "rgba(255, 255, 255, 0.15)";
-const stripes = `${light} 25%, transparent 25%, transparent 50%, ${light} 50%, ${light} 75%, transparent 75%, transparent`;
 
 const vertical =
   '[data-orientation="vertical"]' satisfies `[data-orientation="${ProgressOrientation}"]`;
 
+const horizontalFromTheRight = `:is(${writingDirection.rightToLeft}):not(${vertical})`;
+
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
+
+const lightAtTheTip =
+  "linear-gradient(var(--progress-light-toward), transparent 45%, var(--progress-light))";
+const lightPassing =
+  "linear-gradient(var(--progress-light-toward), transparent, var(--progress-light), transparent)";
 
 const styles = stylex.create({
   root: {
     "--progress-label-color": "var(--osechic-shade-contrast)",
+    "--progress-light": {
+      default: "rgba(255, 255, 255, 0.15)",
+      ":empty": "rgba(255, 255, 255, 0.5)",
+    },
+    "--progress-light-toward": {
+      default: "to right",
+      [horizontalFromTheRight]: "to left",
+      [vertical]: "to top",
+    },
     "--progress-section-color": "var(--osechic-shade-filled)",
     alignItems: "center",
-    animationDuration: "1s",
+    animationDirection: { default: "normal", [horizontalFromTheRight]: "reverse" },
+    animationDuration: "2.2s",
     animationIterationCount: "infinite",
     animationName: {
       default: "none",
@@ -52,12 +67,20 @@ const styles = stylex.create({
     backgroundColor: "var(--progress-section-color)",
     backgroundImage: {
       default: "none",
-      "[data-striped]": {
-        default: `linear-gradient(45deg, ${stripes})`,
-        [vertical]: `linear-gradient(135deg, ${stripes})`,
+      "[data-shine]": {
+        default: lightAtTheTip,
+        "[data-animated]": { default: lightPassing, [reducedMotion]: lightAtTheTip },
       },
     },
-    backgroundSize: "20px 20px",
+    backgroundRepeat: { default: "repeat", "[data-animated]": "no-repeat" },
+    backgroundSize: {
+      default: "auto",
+      "[data-animated]": {
+        default: "50% 100%",
+        [vertical]: { default: "100% 50%", [reducedMotion]: "auto" },
+        [reducedMotion]: "auto",
+      },
+    },
     borderEndEndRadius: {
       default: 0,
       ":last-of-type": progressShape.radius,
@@ -128,10 +151,10 @@ export function ProgressSection(rawProps: ProgressSectionProps) {
         orPrimary: true,
         autoContrast: context.autoContrast,
       },
-      keep: ["value", "color", "withAria", "striped", "animated", "children"],
+      keep: ["value", "color", "withAria", "shine", "animated", "children"],
       mod: () => ({
         orientation: context.orientation(),
-        striped: props.striped || props.animated,
+        shine: props.shine || props.animated,
         animated: props.animated,
       }),
       carried: context.carried({ root: "section" }),

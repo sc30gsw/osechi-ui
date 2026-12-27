@@ -66,6 +66,22 @@ export const Schemes: Story = {
     const backgroundOf = (label: string) =>
       getComputedStyle(canvas.getByText(label)).backgroundColor;
     await expect(backgroundOf("light mark")).not.toBe(backgroundOf("dark mark"));
+    await expect(getComputedStyle(canvas.getByText("dark mark")).color).toBe(
+      "color(srgb-linear 1 1 1)",
+    );
+  },
+};
+
+export const WrapsOverLines: Story = {
+  args: { children: "marked text that is long enough to go on over the next line" },
+  render: (args) => (
+    <Box component="p" w={220}>
+      A sentence with <Mark {...args} /> in it.
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    const marked = canvas.getByText(/^marked text/u);
+    await expect(marked.getClientRects().length).toBeGreaterThan(1);
   },
 };
 

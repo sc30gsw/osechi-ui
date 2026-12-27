@@ -2,7 +2,7 @@ import { Button, Group, Stack, TextInput } from "@osechi/core";
 import { createForm, schemaResolver, type StandardSchema } from "@osechi/form";
 import { createSignal } from "solid-js";
 import { answered } from "#/src/form-examples/lookups.ts";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 
 type Parcel = { sender: string; to: { postcode: string } };
 

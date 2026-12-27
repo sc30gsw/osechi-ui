@@ -64,8 +64,8 @@ const styles = stylex.create({
     fontWeight: 500,
     lineHeight: 1.5,
     minHeight: {
-      default: "calc(var(--time-grid-fz) * 20 / 7)",
-      "@media (min-width: 48rem)": "calc(var(--time-grid-fz) * 18 / 7)",
+      default: "calc(1em * 20 / 7)",
+      "@media (min-width: 48rem)": "calc(1em * 18 / 7)",
     },
     opacity: {
       default: null,
@@ -121,7 +121,7 @@ export type TimeGridProps = ElementProps<
     getControlProps?: (time: string) => TimeGridControlProps | undefined;
     /** Corner radius of the buttons: the theme's `defaultRadius`, and the `3xl` radius when the theme has none, unless given. */
     radius?: VariableProp<typeof timeGridVariables, "time-grid-radius">;
-    /** Font size of the buttons, `sm` unless given. Their padding grows with it. */
+    /** Font size of the buttons, `sm` unless given. Their height and padding grow with it. */
     size?: VariableProp<typeof timeGridVariables, "time-grid-fz">;
     /** Disables the times before it. */
     minTime?: string;

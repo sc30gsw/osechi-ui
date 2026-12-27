@@ -89,7 +89,7 @@ export type TabsListProps = ElementProps<
   }
 >;
 
-type ListMark = { readonly on: TabsSelectedTab | undefined; readonly sliding: boolean };
+type ListMark = Readonly<Record<"at" | "from", TabsSelectedTab | undefined>>;
 
 const defaults = defaultsOf<TabsListProps>(tabsListVariables)({});
 
@@ -107,11 +107,13 @@ export function TabsList(rawProps: TabsListProps) {
       tab.ownVariant
     );
   const [mark, setMark] = createSignal<ListMark>((before) => {
-    const tab = tabs.selectedTab();
-    const moves = before?.sliding || before?.on?.value !== tab?.value;
-    return before?.on && tab && moves && slidesTo(tab) ? before : { on: tab, sliding: false };
+    const at = tabs.selectedTab();
+    const selectedOneIsYetToJoin = at === undefined && tabs.selected() !== null;
+    if (before && selectedOneIsYetToJoin) return before;
+    if (at === undefined || !slidesTo(at)) return { at, from: undefined };
+    const left = before?.at?.value === at.value ? undefined : before?.at;
+    return { at, from: before?.from ?? left };
   });
-  const slides = () => mark().sliding || mark().on?.value !== tabs.selectedTab()?.value;
   const { root } = tabs.behaviour.bind(
     createParts(tabsListVariables, styles, props, {
       variables: { "tabs-justify": "justify" },
@@ -129,12 +131,13 @@ export function TabsList(rawProps: TabsListProps) {
   return (
     <div {...root}>
       {props.children}
-      <Show when={slides()}>
-        <TabsListMark
-          from={mark().on?.element()}
-          onStart={() => setMark(({ on }) => ({ on, sliding: true }))}
-          onRest={() => setMark({ on: tabs.selectedTab(), sliding: false })}
-        />
+      <Show when={mark().from} keyed>
+        {(from) => (
+          <TabsListMark
+            from={from.element()}
+            onRest={() => setMark(({ at }) => ({ at, from: undefined }))}
+          />
+        )}
       </Show>
     </div>
   );

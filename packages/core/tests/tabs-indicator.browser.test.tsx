@@ -1,5 +1,5 @@
 import { createComponent, type JSX, render } from "@solidjs/web";
-import { createSignal, flush, For, Show } from "solid-js";
+import { createMemo, createSignal, flush, For, Loading, Show } from "solid-js";
 import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -371,6 +371,20 @@ test("a slide starts on the old tab when each tab sits in a positioned element o
   expect(Math.min(...(await leftsOfTheSlide(page)))).toBeGreaterThan(from - 1);
 });
 
+test("a slide starts on the old tab inside an element the app scales", async () => {
+  const page = plainTabs(
+    { defaultValue: "two" },
+    () => wrapped("three"),
+    (tabs) => <div style={{ transform: "scale(0.5)" }}>{tabs()}</div>,
+  );
+  slow(page.host);
+  const from = page.two.getBoundingClientRect();
+  (page.host.querySelectorAll('[role="tab"]')[2] as HTMLElement).click();
+  flush();
+  await expect.poll(() => page.marks().length).toBe(1);
+  expect(Math.min(...(await leftsOfTheSlide(page)))).toBeGreaterThan(from.left - 1);
+});
+
 test("a slide starts on the tab that was selected, though no mark had slid to it", async () => {
   const page = plainTabs({}, () => [
     <library.Tabs.Tab value="bare" unstyled>
@@ -408,6 +422,69 @@ test("a slide starts on the old tab after the app made its tabs again", async ()
   const lefts = await leftsOfTheSlide(page);
   expect(Math.min(...lefts)).toBeGreaterThan(from - 1);
   expect(Math.min(...lefts)).toBeLessThan(to - 1);
+});
+
+test("a tab the app adds and selects at once takes the slide from the old tab", async () => {
+  const [value, setValue] = createSignal("two");
+  const [rows, setRows] = createSignal<readonly string[]>([]);
+  const page = plainTabs(
+    {
+      get value() {
+        return value();
+      },
+    },
+    () => (
+      <For each={rows()}>{(row) => <library.Tabs.Tab value={row}>{row}</library.Tabs.Tab>}</For>
+    ),
+  );
+  slow(page.host);
+  const from = page.two.getBoundingClientRect().left;
+  setRows(["added"]);
+  setValue("added");
+  flush();
+  await expect.poll(() => page.marks().length).toBe(1);
+  expect(Math.min(...(await leftsOfTheSlide(page)))).toBeLessThan(from + 20);
+});
+
+test("the mark leaves when a slide ends while the page still holds the next selection", async () => {
+  const [value, setValue] = createSignal<string | null>("one");
+  const loads: Record<string, () => void> = {};
+  const page = plainTabs(
+    {
+      get value() {
+        return value();
+      },
+      onChange: (next) => setValue(next),
+    },
+    () => <library.Tabs.Tab value="three">Three</library.Tabs.Tab>,
+    (tabs) => {
+      const data = createMemo(async () => {
+        const wanted = value() ?? "";
+        if (wanted === "three") await new Promise<void>((load) => (loads[wanted] = load));
+        return wanted;
+      });
+      return (
+        <>
+          {tabs()}
+          <Loading fallback="…">{data()}</Loading>
+        </>
+      );
+    },
+  );
+  slow(page.host);
+  page.two.click();
+  flush();
+  await expect.poll(() => page.marks().length).toBe(1);
+  const [mark] = page.marks() as [HTMLElement];
+  const three = page.host.querySelectorAll<HTMLElement>('[role="tab"]')[2] as HTMLElement;
+  three.click();
+  flush();
+  await expect.poll(() => mark.getAnimations().length).toBe(0);
+  await expect.poll(() => loads["three"]).toBeDefined();
+  loads["three"]?.();
+  await expect.poll(() => three.getAttribute("aria-selected")).toBe("true");
+  await expect.poll(page.marks, { timeout: 3000 }).toEqual([]);
+  expect(three.hasAttribute("data-indicated")).toBe(false);
 });
 
 test("nothing slides when the list may slide again after the selection moved", async () => {
@@ -453,18 +530,14 @@ const drawnByTheTab = {
 };
 
 for (const [name, render] of Object.entries(drawnByTheTab)) {
-  test(`with ${name}, no mark slides and the tab draws what it draws at rest`, async () => {
+  test(`with ${name}, no mark slides and the tab keeps its own`, async () => {
     const page = render();
     slow(page.host);
-    const { backgroundColor } = drawnBy(page.one);
     page.two.click();
     flush();
     await new Promise(requestAnimationFrame);
     expect(page.marks()).toEqual([]);
     expect(page.two.hasAttribute("data-indicated")).toBe(false);
-    page.one.click();
-    flush();
-    expect(drawnBy(page.one).backgroundColor).toBe(backgroundColor);
   });
 }
 

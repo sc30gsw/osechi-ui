@@ -132,31 +132,28 @@ export function createMarkUnstyled() {
 
 function placeOver(mark: HTMLElement, tab: HTMLElement) {
   const list = mark.offsetParent;
-  if (list === null) return;
+  const [over] = tab.getClientRects();
+  if (!(list instanceof HTMLElement) || over === undefined) return;
   const inside = list.getBoundingClientRect();
-  const over = tab.getBoundingClientRect();
+  const scaleX = inside.width / list.offsetWidth;
+  const scaleY = inside.height / list.offsetHeight;
   const place: Partial<Record<(typeof indicatorMeasures)[number], number>> = {
-    "--active-tab-left": over.left - inside.left - list.clientLeft + list.scrollLeft,
-    "--active-tab-top": over.top - inside.top - list.clientTop + list.scrollTop,
-    "--active-tab-width": over.width,
-    "--active-tab-height": over.height,
+    "--active-tab-left": (over.left - inside.left) / scaleX - list.clientLeft + list.scrollLeft,
+    "--active-tab-top": (over.top - inside.top) / scaleY - list.clientTop + list.scrollTop,
+    "--active-tab-width": over.width / scaleX,
+    "--active-tab-height": over.height / scaleY,
   };
   for (const [name, length] of Object.entries(place)) mark.style.setProperty(name, `${length}px`);
   startPendingTransitions(mark);
 }
 
-export function TabsListMark(props: {
-  from: HTMLElement | undefined;
-  onStart: () => void;
-  onRest: () => void;
-}) {
+export function TabsListMark(props: { from: HTMLElement | undefined; onRest: () => void }) {
   const tabs = useTabs("Tabs.List");
   let mark: HTMLElement | undefined;
   onSettled(() => {
     let gone = false;
     const release = tabs.drawMark({ drawnBy: "list" });
-    if (mark && props.from?.isConnected) placeOver(mark, props.from);
-    props.onStart();
+    if (mark && props.from) placeOver(mark, props.from);
     const frame = requestAnimationFrame(() =>
       onceStill(mark, () => {
         if (!gone) props.onRest();

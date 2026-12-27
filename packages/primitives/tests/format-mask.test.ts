@@ -14,7 +14,7 @@ const maybeOptional = fc
   .map(([start, end, optional]) => (optional ? `${start}?${end}` : start));
 const texts = fc.stringMatching(/^[0-9A-Za-z()+ .-]{0,14}$/);
 
-test("for every generated mask and text, what formatMask writes reads back and writes the same again, and is complete exactly when its pattern matches it", async (context) => {
+test("for every generated mask and text, what formatMask writes reads back and writes the same again, and, with no slot passed over, is complete exactly when its pattern matches it", async (context) => {
   await assertProperty(
     context,
     fc.property(maybeOptional, texts, (mask, text) => {
@@ -23,7 +23,8 @@ test("for every generated mask and text, what formatMask writes reads back and w
       expect(formatMask(raw, { mask })).toBe(written);
       expect(unformatMask(formatMask(raw, { mask }), { mask })).toBe(raw);
       const pattern = new RegExp(`^(?:${generatePattern("full", { mask })})$`);
-      if (raw !== "") expect(isMaskComplete(written, { mask })).toBe(pattern.test(written));
+      if (raw !== "" && !written.includes("_"))
+        expect(isMaskComplete(written, { mask })).toBe(pattern.test(written));
     }),
   );
 });

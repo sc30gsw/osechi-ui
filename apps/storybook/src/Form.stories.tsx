@@ -152,7 +152,7 @@ export const Values: Story = {
 export const Errors: Story = {
   render: shows("Errors"),
   play: async (context) => {
-    const { press, says, reads } = driven(context);
+    const { press, says, reads, holds } = driven(context);
     await says("Card number", "This card has expired");
     await press("Clear the card error");
     await says("Card number", "");
@@ -161,6 +161,10 @@ export const Errors: Story = {
     await press("Refuse both");
     await says("Card number", "The bank said no");
     await says("Card holder", "Not the holder");
+    await press("Fill in the holder");
+    await holds("Card holder", "Aya");
+    await says("Card holder", "");
+    await says("Card number", "The bank said no");
     await press("Clear every error");
     await reads("Fields with an error", "[]");
   },
@@ -263,6 +267,7 @@ export const NestedFields: Story = {
     await says("Lead's name", "Two letters or more");
     await press("Set the lead as a whole");
     await holds("Lead's name", "Mio");
+    await says("Lead's name", "");
     await press("Swap the first two");
     await holds("Member 1", "Ren");
     await press("Replace the first");

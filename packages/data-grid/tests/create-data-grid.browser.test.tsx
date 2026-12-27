@@ -134,6 +134,40 @@ test("records of a store that change in place change the table", () => {
   expect(texts()).toEqual(["Ada 36", "Bo 20", "Cyd 28", "Di 50"]);
 });
 
+test("a store of thousands of records changes one row for each write", () => {
+  const [store, setStore] = createStore(
+    Array.from({ length: 2500 }, (_, index) => ({ id: `${index}`, name: "Ada", age: index })),
+  );
+  const { grid } = peopleGrid({ data: store });
+  const write = (at: number, name: string) => {
+    const before = grid.table.getRowModel().rows;
+    setStore((draft) => {
+      const person = draft[at];
+      if (person) person.name = name;
+    });
+    flush();
+    return grid.table
+      .getRowModel()
+      .rows.filter((row, index) => row !== before[index])
+      .map((row) => `${row.id}:${row.getValue<string>("name")}`);
+  };
+
+  expect(write(3, "Bo")).toEqual(["3:Bo"]);
+  expect(write(2400, "Cy")).toEqual(["2400:Cy"]);
+});
+
+test("an array made from records of a store follows each record", () => {
+  const [store, setStore] = createStore({ people: people() });
+  const { texts } = drawnTable({ data: () => store.people.filter((person) => person.age > 20) });
+
+  setStore((draft) => {
+    for (const person of draft.people) if (person.id === "c") person.name = "Cyd";
+  });
+  flush();
+
+  expect(texts()).toEqual(["Ada 36", "Cyd 28"]);
+});
+
 test("rows keep their object while their record keeps its object and its place", () => {
   const { grid, setData } = peopleGrid();
   const [ada, bo, cy] = grid.table.getRowModel().rows;

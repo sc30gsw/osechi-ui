@@ -1,6 +1,7 @@
 import type { RowData } from "#/src/internal-table-core.ts";
-import { createMemo, deep, snapshot } from "solid-js";
+import { createMemo } from "solid-js";
 import { createDataGridFeatures } from "#/src/internal-features.ts";
+import { createPlainRecords } from "#/src/internal-records.ts";
 import { createLiveTable } from "#/src/internal-table.ts";
 import type { DataGridFeatures, DataGridOptions, DataGridStore } from "#/src/types.ts";
 
@@ -17,7 +18,7 @@ function read<Value extends object>(value: Value | (() => Value)): Value {
  * changes gets a new row with the same id, so give `getRowId` when records can move.
  *
  * `data` can be an array that is replaced on each change, or a Solid store that is written in place.
- * A store costs more for each write, in step with the number of records.
+ * A store of many records takes longer to show at first than an array of them.
  *
  * An event handler reads its own writes at once: two calls of `row.toggleSelected()` leave the row as
  * it was. State that `tableOptions.state` holds changes only when the app changes it.
@@ -39,7 +40,7 @@ function read<Value extends object>(value: Value | (() => Value)): Value {
 export function createDataGrid<Data extends RowData>(
   options: DataGridOptions<Data>,
 ): DataGridStore<Data> {
-  const data = createMemo(() => snapshot(deep(read(options.data))));
+  const data = createPlainRecords(() => read(options.data));
   const columns = createMemo(() => read(options.columns));
   const given = {
     get data() {

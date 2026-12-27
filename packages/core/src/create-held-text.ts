@@ -21,9 +21,9 @@ const isEvent = (given: unknown): given is Event =>
   typeof given === "object" && given !== null && "currentTarget" in given;
 
 function textControlOf({ currentTarget }: Event): TextControl | undefined {
-  const element = currentTarget as Element | null;
-  return element?.matches('input:not([type="file"]), textarea') === true
-    ? (element as TextControl)
+  const target = currentTarget as Partial<TextControl> | null;
+  return target?.matches?.('input:not([type="file"]), textarea') === true
+    ? (target as TextControl)
     : undefined;
 }
 

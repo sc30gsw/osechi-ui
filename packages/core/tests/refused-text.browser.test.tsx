@@ -241,7 +241,14 @@ test("a component that is no native control gets the app's handlers as they are,
   ));
   pick("b", { id: 1 });
   pick(null);
-  expect(heard).toEqual([["b", { id: 1 }], [null]]);
+  pick({ currentTarget: { value: "b" } });
+  pick({ currentTarget: document });
+  expect(heard).toEqual([
+    ["b", { id: 1 }],
+    [null],
+    [{ currentTarget: { value: "b" } }],
+    [{ currentTarget: document }],
+  ]);
 
   let own = 0;
   const field = mounted(() => (

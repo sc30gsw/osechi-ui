@@ -21,6 +21,7 @@ import type { Observed } from "#/scripts/skill-checks.ts";
 import {
   cleanEnvironment,
   defaultExecute,
+  drawFirstFrameIn,
   installIfNeeded,
   installBrowsersIn,
   removeWorktree,
@@ -56,6 +57,7 @@ async function runIn(tree: string, plan: RunPlan): Promise<Observed> {
   try {
     installIfNeeded(tree);
     installBrowsersIn(tree);
+    drawFirstFrameIn(tree);
     return defaultExecute(
       {
         tool: "vitest",

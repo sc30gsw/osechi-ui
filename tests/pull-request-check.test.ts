@@ -234,6 +234,59 @@ describe("the check of a pull request", () => {
   );
 
   test(
+    "a test that lists files anywhere in the repository, in its own package, through a helper or among the tracked ones is run when one is added there, and a model's setup brings the files beside it",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const charts = "tests/charts.test.ts";
+      const e2eFiles = "tests/e2e-files.test.ts";
+      const everywhere = "tests/everywhere.test.ts";
+      const ownFiles = "packages/sample/tests/own-files.test.ts";
+      const tracked = "tests/tracked.test.ts";
+      const workflows = "tests/workflows.test.ts";
+      commitOnBase("main", "origin", {
+        [charts]: `globSync("formal/**/*.chart.ts", { cwd: root });`,
+        [everywhere]: `globSync("**/*.{ts,mts}", {\n  cwd: repositoryRoot,\n});`,
+        [e2eFiles]: `globSync(e2eConfig.tests, { cwd: "." });`,
+        "tests/workflows.ts": `export const other = 1;\n\nexport const workflows = globSync(".github/workflows/*.yml", { cwd: root });\n`,
+        [workflows]: `import { workflows } from "#/tests/workflows.ts";`,
+        "tests/other.test.ts": `import { other } from "#/tests/workflows.ts";`,
+        [ownFiles]: `const sources = ["scenes/**/*.ts"];\nglobSync(sources, { cwd: directory });`,
+        [tracked]: `trackedFiles().filter((file) => file.startsWith(".vite-hooks/"));`,
+      });
+      git("merge", "--quiet", "main");
+      const start = git("rev-parse", "HEAD");
+      const readAfter = async (files: Record<string, string>) => {
+        git("reset", "--quiet", "--hard", start);
+        commit(files);
+        return await relatedFiles();
+      };
+      expect(
+        await readAfter({ "formal/hold/Hold.chart.ts": "", "formal/hold/Hold.tla": "" }),
+      ).toEqual([charts, everywhere, tracked]);
+      git("reset", "--quiet", "--hard", start);
+      commitOnBase("main", "origin", {
+        "formal/hold/Hold.chart.ts": "",
+        "formal/hold/Hold.tla": "one",
+      });
+      git("merge", "--quiet", "main");
+      commit({ "formal/hold/Hold.tla": "two" });
+      expect(await relatedFiles()).toEqual([charts, tracked]);
+      expect(await readAfter({ "packages/sample/scenes/Card.ts": "" })).toEqual([
+        ownFiles,
+        everywhere,
+        tracked,
+      ]);
+      expect(await readAfter({ ".vite-hooks/post-commit": "" })).toEqual([tracked]);
+      expect(await readAfter({ ".github/workflows/new.yml": "" })).toEqual([tracked, workflows]);
+      expect(await readAfter({ "apps/sample/tests/card.e2e.ts": "" })).toEqual([
+        e2eFiles,
+        everywhere,
+        tracked,
+      ]);
+    },
+  );
+
+  test(
     "a test does not read the library through sample code in a string, a script, a mutation list, the runner's settings or another test that it only names",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
@@ -350,7 +403,7 @@ describe("the check of a pull request", () => {
   );
 
   test(
-    "a test reads the file it names in its own package too, every file of its own folder that it walks, the checks of every skill it imports, and what the fixtures it runs import",
+    "a test reads the file it names in its own package too, every file of a folder that it lists or walks, the checks of every skill it imports and their imports, and what the fixtures it runs import",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
       const inItsPackage = "packages/sample/tests/names-a-config.test.ts";
@@ -358,6 +411,7 @@ describe("the check of a pull request", () => {
       const runsFixtures = "packages/sample/tests/runs-fixtures.test.ts";
       const importsChecks = "tests/imports-checks.test.ts";
       const checks = ".agents/skills/verify-card/checks.ts";
+      const listsAFolder = "tests/lists-a-folder.test.ts";
       commitOnBase("main", "origin", {
         "settings.json": "{}",
         "packages/sample/settings.json": "{}",
@@ -365,7 +419,10 @@ describe("the check of a pull request", () => {
         [inItsPackage]: `join(root, "settings.json");`,
         "packages/sample/gate.ts": "export const gate = 1;",
         "packages/sample/fixtures/.shown/preview.ts": `import "../../gate.ts";`,
-        [checks]: "export const checks = 1;",
+        [checks]: `import { runs } from "#/scripts/runs.ts";`,
+        "scripts/runs.ts": "export const runs = 1;",
+        "scripts/names/card.txt": "one",
+        [listsAFolder]: `readdirSync("scripts/names").map((file) => basename(file));`,
         [runsFixtures]: `run(join(directory, "fixtures"));`,
         [importsChecks]: "await importChecks(root, skill);",
         [walks]: `readdirSync(new URL("./", import.meta.url), { recursive: true });`,
@@ -380,6 +437,12 @@ describe("the check of a pull request", () => {
       git("reset", "--quiet", "--hard", start);
       commit({ "packages/sample/gate.ts": "export const gate = 2;", [checks]: "" });
       expect(await relatedFiles()).toEqual([runsFixtures, importsChecks]);
+      git("reset", "--quiet", "--hard", start);
+      commit({ "scripts/runs.ts": "export const runs = 2;" });
+      expect(await relatedFiles()).toEqual([importsChecks]);
+      git("reset", "--quiet", "--hard", start);
+      commit({ "scripts/names/card.txt": "two" });
+      expect(await relatedFiles()).toEqual([listsAFolder]);
     },
   );
 

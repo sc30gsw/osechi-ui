@@ -1,7 +1,7 @@
 import { render } from "@solidjs/web";
 import * as fc from "fast-check";
 import { createSignal, flush } from "solid-js";
-import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
@@ -187,6 +187,10 @@ test("the first day stays the day it was at first when midnight passes, and a tu
   const host = document.createElement("div");
   document.body.append(host);
   const dispose = render(() => <MiniCalendar numberOfDays={2} />, host);
+  onTestFinished(() => {
+    dispose();
+    host.remove();
+  });
   const dates = () => {
     flush();
     return [...host.querySelectorAll("button[aria-pressed]")].map((day) =>
@@ -199,8 +203,6 @@ test("the first day stays the day it was at first when midnight passes, and a tu
   expect(dates(), "after midnight").toEqual(["2026-12-31", "2027-01-01"]);
   host.querySelector<HTMLElement>('[data-direction="next"]')?.click();
   expect(dates(), "after a turn").toEqual(["2027-01-02", "2027-01-03"]);
-  dispose();
-  host.remove();
 });
 
 test("getDayProps and monthLabelFormat are asked once for each day, and an element given as an icon or a month shows once", () => {
@@ -225,6 +227,10 @@ test("getDayProps and monthLabelFormat are asked once for each day, and an eleme
     ),
     host,
   );
+  onTestFinished(() => {
+    dispose();
+    host.remove();
+  });
   flush();
   const [previous, first, second] = [...host.querySelectorAll("button")];
   expect(asked.toSorted()).toEqual([
@@ -235,6 +241,4 @@ test("getDayProps and monthLabelFormat are asked once for each day, and an eleme
   ]);
   expect(previous?.innerHTML).toBe("<i>back</i>");
   expect([first?.textContent, second?.textContent]).toEqual(["2026-01-31 31", "2026-02-01 1"]);
-  dispose();
-  host.remove();
 });

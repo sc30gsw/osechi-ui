@@ -46,6 +46,13 @@ export function MiniCalendarSection() {
         <MiniCalendar defaultDate={miniCalendarDates.first} locale="ar" />
       </div>
       <MiniCalendar role="group" aria-label={miniCalendarNames.today} />
+      <MiniCalendar
+        role="group"
+        aria-label={miniCalendarNames.past}
+        defaultDate={miniCalendarDates.first}
+        value={new Date()}
+        maxDate={new Date()}
+      />
       <div role="group" aria-label={miniCalendarNames.held}>
         <MiniCalendar
           date={held()}

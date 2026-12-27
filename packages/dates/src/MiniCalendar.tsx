@@ -21,12 +21,13 @@ import { statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import { writingDirection } from "@osechi/core/authoring/writing-direction.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { children, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
+import { children, createMemo, For, Show, untrack } from "solid-js";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { isOutOfBounds } from "#/src/internal-bounds.ts";
 import { dateLabel } from "#/src/internal-labels.ts";
 import { pagesPerTurn, type Turn } from "#/src/internal-pages.ts";
 import { addPeriods, isSamePeriod } from "#/src/internal-periods.ts";
+import { createRedrawAfterHydration } from "#/src/internal-redraw.ts";
 import { readToday } from "#/src/internal-today.ts";
 import { miniCalendarVariables } from "#/src/MiniCalendar.variables.ts";
 import { toDateString } from "#/src/to-date-string.ts";
@@ -261,20 +262,20 @@ export function MiniCalendar(rawProps: MiniCalendarProps): JSX.Element {
   const firstDay = createMemo(() => heldDate() || startingDay);
   const dayAt = (index: number) => addPeriods(firstDay(), index, "day");
   const days = createMemo(() => Array.from({ length: props.numberOfDays }, (_, at) => dayAt(at)));
+  const minDate = createMemo(() => toDateString(props.minDate));
+  const maxDate = createMemo(() => toDateString(props.maxDate));
+  const chosenDay = createMemo(() => toDateString(props.value));
   const isBeforeMinDate = (date: DateStringValue) =>
-    isOutOfBounds(date, "day", { minDate: toDateString(props.minDate) });
+    isOutOfBounds(date, "day", { minDate: minDate() });
   const isAfterMaxDate = (date: DateStringValue) =>
-    isOutOfBounds(date, "day", { maxDate: toDateString(props.maxDate) });
+    isOutOfBounds(date, "day", { maxDate: maxDate() });
   const isDisabled = (date: DateStringValue) => isBeforeMinDate(date) || isAfterMaxDate(date);
-  const isSelected = (date: DateStringValue) =>
-    !!props.value && isSamePeriod(date, toDateString(props.value), "day");
-
-  const [build, setBuild] = createSignal(1);
-  let shownDays: HTMLElement | undefined;
-  onSettled(() => {
-    const serverShowsAnotherDay = shownDays?.dataset["firstDay"] !== firstDay();
-    if (serverShowsAnotherDay) setBuild(2);
-  });
+  const isSelected = (date: DateStringValue) => {
+    const chosen = chosenDay();
+    return !!chosen && isSamePeriod(date, chosen, "day");
+  };
+  const drawnDates = () => [firstDay(), chosenDay(), minDate(), maxDate()].join(" ");
+  const { drawing, mark } = createRedrawAfterHydration(drawnDates);
 
   const previousProps = createMemo(() => props.previousControlProps);
   const nextProps = createMemo(() => props.nextControlProps);
@@ -346,7 +347,7 @@ export function MiniCalendar(rawProps: MiniCalendarProps): JSX.Element {
 
   return (
     <div {...root}>
-      <Show when={build()} keyed>
+      <Show when={drawing()} keyed>
         {turn("previous", {
           name: "Previous",
           props: previousProps,
@@ -354,11 +355,7 @@ export function MiniCalendar(rawProps: MiniCalendarProps): JSX.Element {
           isDisabled: () => isBeforeMinDate(dayAt(-1)),
           tell: () => props.onPrevious?.(),
         })}
-        <div
-          data-first-day={firstDay()}
-          ref={(element: HTMLElement) => (shownDays = element)}
-          {...part("days")}
-        >
+        <div data-drawn-dates={drawnDates()} ref={mark} {...part("days")}>
           <For each={days()}>{(date) => drawDay(date, createDay(date))}</For>
         </div>
         {turn("next", {

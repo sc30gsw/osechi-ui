@@ -15,6 +15,7 @@ export const miniCalendarNames = {
   limited: "Days within two limits",
   rightToLeft: "Days from right to left",
   today: "Days from today",
+  past: "Days up to the present moment",
   held: "Three days whose first day the app keeps",
   settings: "One row of days under each setting",
 } as const;

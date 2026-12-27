@@ -8,7 +8,7 @@ A `MiniCalendar` of `@osechi/dates` shows a few days in a row between two arrows
 - `mini-calendar-keyboard`: Tab reaches the arrows and each day, and Enter and Space press them.
 - `mini-calendar-limits`: the days past a limit are disabled, and so is the arrow that only leads further past it.
 - `mini-calendar-direction`: from right to left the arrows change sides and point the other way.
-- `mini-calendar-today`: with no date the row starts at the reader's own today once the page is hydrated.
+- `mini-calendar-today`: with no date the row starts at the reader's own today once the page is hydrated, and limits given as a `Date` follow the reader's clock too.
 - `mini-calendar-held`: the app keeps the first day, hears each turn, and can go back on its own.
 - `mini-calendar-settings`: each setting changes the row when switched on, and gives it back when switched off.
 
@@ -27,6 +27,7 @@ Preconditions:
 - **Limits and the app's own class.** Turn the second row once and read its disabled days. `apps/playground/tests/mini-calendar.e2e.ts` drives "the limits disable the arrow and the days past them, and the app's own class wins over the look of the days".
 - **Right to left.** Read where the arrows stand and point. `apps/playground/tests/mini-calendar.e2e.ts` drives "from right to left the previous arrow stands and points to the right".
 - **Today.** Open the page with a clock years ahead of the server's. `apps/playground/tests/mini-calendar.test.ts` drives "the server renders its own today as the first day, and after hydration the reader's today takes its place and turns".
+- **Limits read by the reader's clock.** Open the page with a clock and a time zone other than the server's. `apps/playground/tests/mini-calendar.test.ts` drives "a limit and a chosen day given as a Date are read by the reader's clock after hydration, where the first day is the server's".
 - **A first day the app keeps.** Turn the row of three days on and back, then press "Back to the first day". `apps/playground/tests/mini-calendar.e2e.ts` drives "the app keeps the first day, hears each turn and can go back on its own".
 - **Settings.** Switch each checkbox on and off. `apps/playground/tests/mini-calendar.e2e.ts` drives one test for each setting, such as "size xl changes a MiniCalendar when it is switched on, and gives it back when it is switched off".
 

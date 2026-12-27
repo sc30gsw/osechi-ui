@@ -219,6 +219,10 @@ function isSharedLiteral(slots: MaskSlots, position: number): boolean {
   return slot?.kind === "literal" && slotTaking(slots, 0, slot.char) < slots.length;
 }
 
+function startsRun(slots: MaskSlots, position: number): boolean {
+  return !isSharedLiteral(slots, position) || !isSharedLiteral(slots, position - 1);
+}
+
 type LiteralRun = { readonly start: number; readonly end: number };
 
 function literalRunIn(
@@ -234,7 +238,7 @@ function literalRunIn(
       slot >= from &&
       slot < before &&
       isLiteralAt(slots, slot, read.char) &&
-      (slot === from || !isSharedLiteral(slots, slot) || !isSharedLiteral(slots, slot - 1)),
+      (slot === from || startsRun(slots, slot)),
   );
   if (start === -1) return undefined;
   if (!isTakenBy(slots, read)) return { start, end: start + 1 };
@@ -285,7 +289,7 @@ function readText(
 }
 
 /**
- * `all` when the text has more characters than slots are left, and `anchored` when it brings a literal
+ * `all` when more characters of the text fit a slot than slots are left, and `anchored` when it brings a literal
  * that no slot takes.
  */
 function literalsIn(text: readonly ReadChar[], slots: MaskSlots, from: number): LiteralReading {

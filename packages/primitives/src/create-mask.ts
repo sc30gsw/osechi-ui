@@ -43,8 +43,8 @@ export type MaskReturn = {
   /**
    * Puts a raw value into the mask, as `formatMask` does, and clears the undo history. It calls
    * neither `onChangeRaw` nor `onComplete`. Call it from an event or `onSettled`, not while a
-   * component is set up. Until the next edit the whole value is kept, so a longer mask shows more of
-   * it.
+   * component is set up. Until the next edit, characters that find no slot are remembered but not in
+   * `rawValue`, so a longer mask shows them.
    */
   setValue: (rawValue: string) => void;
 };

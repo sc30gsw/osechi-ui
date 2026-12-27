@@ -1,10 +1,4 @@
-import {
-  restOf,
-  type SnapPoint,
-  swipeEnd,
-  swipeMoved,
-  swipeStart,
-} from "#/packages/core/src/drawer-states.ts";
+import { swipeEnd, swipeMoved, swipeStart } from "#/packages/core/src/drawer-states.ts";
 import type { Successor } from "#/scripts/formal/differential.ts";
 import { booleanIn, numberIn, stringIn, type Vars } from "#/scripts/formal/tla-value.ts";
 
@@ -14,11 +8,12 @@ const size = 8 * unit;
 const threshold = 0.25;
 const pressedAt = 0;
 const movedAt = 1000;
-const points: Readonly<Record<string, SnapPoint>> = { half: 0.5, full: 1 };
+const half = 0.5;
+const rests: Readonly<Record<string, number>> = { half: 4, full: 0 };
 const travels = { move_m4: -4, move_0: 0, move_1: 1, move_4: 4 } as const;
 const speeds = { release_still: 0, release_closing: 2, release_opening: -2 } as const;
 
-const nameOf = (point: SnapPoint | undefined) => (point === points.half ? "half" : "full");
+const nameOf = (point: number | string | undefined) => (point === half ? "half" : "full");
 
 export function drawerSwipeSuccessors(vars: Vars, end = swipeEnd): Successor[] {
   const snaps = booleanIn(vars.snaps, where);
@@ -27,11 +22,11 @@ export function drawerSwipeSuccessors(vars: Vars, end = swipeEnd): Successor[] {
   const snap = stringIn(vars.snap, where);
   const finger = stringIn(vars.finger, where);
   const offset = numberIn(vars.offset, where);
-  const snapPoints = snaps ? [1, 0.5] : undefined;
+  const snapPoints = snaps ? [1, half] : undefined;
   const restAt = (name: string) => {
-    const point = points[name];
-    if (point === undefined) throw new Error(`${where}: ${name} is no snap point.`);
-    return restOf(point, size) / unit;
+    const rest = rests[name];
+    if (rest === undefined) throw new Error(`${where}: ${name} is no snap point.`);
+    return rest;
   };
   const rest = restAt(snap);
   const from = finger === "dragging" ? numberIn(vars.from, where) : rest;
@@ -43,7 +38,7 @@ export function drawerSwipeSuccessors(vars: Vars, end = swipeEnd): Successor[] {
   if (!opened) return [step("open", { opened: true, snap: first, offset: restAt(first) })];
   const always = [
     step("appCloses", { opened: false, finger: "up", from: 0 }),
-    ...Object.keys(points)
+    ...Object.keys(rests)
       .filter((name) => snaps && name !== snap)
       .map((name) =>
         step(`appMovesTo_${name}`, {

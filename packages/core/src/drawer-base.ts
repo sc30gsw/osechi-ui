@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { createMemo } from "solid-js";
 import { axisOf, type Edge, opposite } from "#/src/drawer-gesture-target.ts";
-import type { SnapPoint } from "#/src/drawer-states.ts";
+import type { SnapPoint } from "#/src/drawer-snap-points.ts";
 import { type BelowWidth, createBelowWidth } from "#/src/create-below-width.ts";
 import { createDrawerSwipe } from "#/src/create-drawer-swipe.ts";
 import type { WithDefaults } from "#/src/defaults.ts";
@@ -40,7 +40,7 @@ type SharedWithModal = Omit<
 >;
 
 export type DrawerRootOwnProps = SharedWithModal & {
-  /** The side of the page that the Drawer comes from, `left` unless given. In a right-to-left page `left` is the right side and `right` the left one. */
+  /** The side of the page that the Drawer comes from, `left` unless given. Under a right-to-left `DirectionProvider` `left` is the right side and `right` the left one. */
   position?: Edge;
   /** How far the Drawer reaches into the page, `--drawer-size`: its width at `left` and `right`, its height at `top` and `bottom`. A key of the `drawer-size` scale (`md` unless given), `auto` to fit what it holds, a number of pixels or any CSS length. */
   size?: VariableProp<

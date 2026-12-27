@@ -127,7 +127,10 @@ const drawsNoBox = (name: ComponentName) => /^(?:Modal|Drawer)Root$/.test(name);
 function shownPartsFromTheInlineStart(dir: Direction, name: ComponentName) {
   const page = document.documentElement;
   page.dir = dir;
-  using _ = mounted(() => created(name));
+  using _ = mounted(() => (
+    <DirectionProvider initialDirection={dir}>{created(name)}</DirectionProvider>
+  ));
+  for (const move of document.getAnimations()) if (move instanceof CSSTransition) move.finish();
   const around = page.getBoundingClientRect();
   return [...document.querySelectorAll('[class*="osechi-"]:not(body [dir="ltr"] *)')]
     .filter((part) => part.getClientRects().length > 0)

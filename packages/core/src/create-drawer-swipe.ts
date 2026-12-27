@@ -7,15 +7,8 @@ import {
   type Edge,
   placeOf,
 } from "#/src/drawer-gesture-target.ts";
-import {
-  cssRestOf,
-  largestOf,
-  type SnapPoint,
-  type SwipeMove,
-  swipeEnd,
-  swipeMoved,
-  swipeStart,
-} from "#/src/drawer-states.ts";
+import { cssRestOf, largestOf, type SnapPoint } from "#/src/drawer-snap-points.ts";
+import { type SwipeMove, swipeEnd, swipeMoved, swipeStart } from "#/src/drawer-states.ts";
 
 export type DrawerSwipeProps = {
   readonly opened: boolean;
@@ -44,7 +37,14 @@ export type DrawerSwipe = {
   readonly style: () => JSX.CSSProperties;
 };
 
-const holdsSelectedText = () => getSelection()?.isCollapsed === false;
+function movesASelection(event: PointerEvent, element: HTMLElement): boolean {
+  const selection = getSelection();
+  return (
+    event.pointerType !== "mouse" &&
+    selection?.isCollapsed === false &&
+    element.contains(selection.anchorNode)
+  );
+}
 
 export function createDrawerSwipe({ props, edge, swipedAway }: DrawerSwipeInput): DrawerSwipe {
   const [content, setContent] = createSignal<HTMLElement | undefined>(undefined, {
@@ -164,7 +164,10 @@ export function createDrawerSwipe({ props, edge, swipedAway }: DrawerSwipeInput)
       if (event.defaultPrevented || !takesAPress(event)) return;
       if (event.target instanceof Node && handle?.contains(event.target)) {
         begin(event, element, true);
-      } else if (!holdsSelectedText() && canPullFrom(element, event.target, untrack(edge))) {
+      } else if (
+        !movesASelection(event, element) &&
+        canPullFrom(element, event.target, untrack(edge))
+      ) {
         begin(event, element, false);
       }
     };

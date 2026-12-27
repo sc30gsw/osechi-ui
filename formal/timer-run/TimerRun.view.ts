@@ -2,7 +2,7 @@ import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 
 const where = "the timer view";
 
-export const title = "A timer that counts down from 3, as time passes and its options change";
+export const title = "A timer that counts down from 3, as time passes and you press its buttons";
 
 const steps: Readonly<Record<string, string>> = {
   mount: "the page shows it",

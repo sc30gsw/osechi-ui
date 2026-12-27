@@ -64,7 +64,7 @@ export function timerRunSuccessors(vars: Vars, tick: TimerStep = ticked): Succes
       to: { ...next, since: 0, due: 0, ...after, called: called(label === "tick", completes) },
     };
   };
-  const changes = (name: string, values: Readonly<Record<string, number>>) =>
+  const changed = (name: string, values: Readonly<Record<string, number>>) =>
     Object.entries(values)
       .filter(([, value]) => value !== vars[name])
       .map(([label, value]) => taken(`${name}_${label}`, changedFrom(settings), { [name]: value }));
@@ -76,16 +76,20 @@ export function timerRunSuccessors(vars: Vars, tick: TimerStep = ticked): Succes
         : taken("mount", (_timer, _now, current) => idleTimer(current)),
     ];
   }
-  return [
+  const acts = [
     ...(now < forever ? [{ label: "wait", to: { ...vars, now: now + 1, called: "none" } }] : []),
     ...(before.phase === "running" && now >= before.due ? [taken("tick", tick)] : []),
     taken("press_start", started),
     taken("press_pause", paused),
     taken("press_reset", reset),
     taken("press_restart", restarted),
+  ];
+  if (!booleanIn(vars.changes, where)) return acts;
+  return [
+    ...acts,
     taken("countdown_flip", changedFrom(settings), { countdown: !settings.countdown }),
-    ...changes("start", { 0: 0, 3: 3 }),
-    ...changes("target", { none, 1: 1, 4: 4 }),
-    ...changes("interval", { 1: 1, 2: 2 }),
+    ...changed("start", { 0: 0, 3: 3 }),
+    ...changed("target", { none, 1: 1, 4: 4 }),
+    ...changed("interval", { 1: 1, 2: 2 }),
   ];
 }

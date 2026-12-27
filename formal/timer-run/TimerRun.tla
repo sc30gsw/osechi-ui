@@ -8,8 +8,8 @@ Starts == {0, 3}
 Targets == {None, 1, 4}
 Intervals == {1, 2}
 
-VARIABLES now, countdown, start, target, interval, auto, phase, at, shown, since, due, called
-options == <<countdown, start, target, interval, auto>>
+VARIABLES now, changes, countdown, start, target, interval, auto, phase, at, shown, since, due, called
+options == <<changes, countdown, start, target, interval, auto>>
 held == <<phase, at, shown, since, due>>
 vars == <<now, options, held, called>>
 
@@ -62,6 +62,7 @@ Calls(ticks) ==
 
 Init ==
   /\ now = 0
+  /\ changes \in BOOLEAN
   /\ countdown \in BOOLEAN
   /\ start \in Starts
   /\ target \in Targets
@@ -81,6 +82,7 @@ mount ==
   /\ UNCHANGED <<now, options>>
 
 Mounted == called # "unmounted"
+MayChange == Mounted /\ changes
 
 wait ==
   /\ Mounted
@@ -124,42 +126,42 @@ press_restart ==
   /\ UNCHANGED <<now, options>>
 
 countdown_flip ==
-  /\ Mounted
+  /\ MayChange
   /\ countdown' = ~countdown
   /\ Rest("idle", [Now EXCEPT !.countdown = ~countdown], start)
   /\ Calls(FALSE)
-  /\ UNCHANGED <<now, start, target, interval, auto>>
+  /\ UNCHANGED <<now, changes, start, target, interval, auto>>
 
 SetStart(time) ==
-  /\ Mounted
+  /\ MayChange
   /\ time # start
   /\ start' = time
   /\ Rest("idle", [Now EXCEPT !.start = time], time)
   /\ Calls(FALSE)
-  /\ UNCHANGED <<now, countdown, target, interval, auto>>
+  /\ UNCHANGED <<now, changes, countdown, target, interval, auto>>
 
 start_0 == SetStart(0) /\ TRUE
 start_3 == SetStart(3) /\ TRUE
 
 SetTarget(time) ==
-  /\ Mounted
+  /\ MayChange
   /\ time # target
   /\ target' = time
   /\ Replan([Now EXCEPT !.target = time])
   /\ Calls(FALSE)
-  /\ UNCHANGED <<now, countdown, start, interval, auto>>
+  /\ UNCHANGED <<now, changes, countdown, start, interval, auto>>
 
 target_none == SetTarget(None) /\ TRUE
 target_1 == SetTarget(1) /\ TRUE
 target_4 == SetTarget(4) /\ TRUE
 
 SetInterval(step) ==
-  /\ Mounted
+  /\ MayChange
   /\ step # interval
   /\ interval' = step
   /\ Replan([Now EXCEPT !.interval = step])
   /\ Calls(FALSE)
-  /\ UNCHANGED <<now, countdown, start, target, auto>>
+  /\ UNCHANGED <<now, changes, countdown, start, target, auto>>
 
 interval_1 == SetInterval(1) /\ TRUE
 interval_2 == SetInterval(2) /\ TRUE

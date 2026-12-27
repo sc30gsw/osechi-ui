@@ -19,7 +19,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, what createTim
 | `packages/core/src/timer-span.ts`: `endOf`, `leftAt`, `countedAt` | Where a run ends, and how much of it is counted and left. |
 | `packages/core/src/create-timer.ts`: `createTimer` | The hook that steps the kernel, sets the timer and calls the callbacks, which the browser replay drives. |
 | `formal/timer-run` | The model `TimerRun.tla` with its `.cfg`, its chart setup and its view. |
-| `tests/formal-timer-run-differential.test.ts`, `tests/support/formal-timer-run-successors.ts` | The kernel replay, and the number of states pinned, 9752. |
+| `tests/formal-timer-run-differential.test.ts`, `tests/support/formal-timer-run-successors.ts` | The kernel replay, and the number of states pinned, 12274. |
 | `packages/core/tests/timer-run-model.browser.test.tsx` | The browser replay of every step of the graph. |
 
 ## Run it

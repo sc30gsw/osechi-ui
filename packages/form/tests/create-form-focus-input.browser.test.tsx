@@ -149,6 +149,25 @@ test("focusInput focuses a custom element that hands the focus to its shadow", (
   expect(focused()).toBe("custom");
 });
 
+test("focusInput leaves it to a custom element which part of its shadow takes the focus", () => {
+  const { form, focused } = rendered((form) => (
+    <div
+      id="custom"
+      ref={(element) => {
+        const nested = document.createElement("div");
+        const init = { mode: "open", delegatesFocus: true } as const;
+        nested.attachShadow(init).append(document.createElement("input"));
+        element.attachShadow(init).append(nested);
+        refOf(form, "custom")?.(element);
+      }}
+    />
+  ));
+
+  form.focusInput("custom");
+
+  expect(focused()).toBe("custom");
+});
+
 test("focusInput focuses the input a custom element was given, when its shadow has none", () => {
   const { form, focused } = rendered((form) => (
     <div

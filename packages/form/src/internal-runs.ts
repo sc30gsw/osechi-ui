@@ -16,7 +16,7 @@ type Run = {
   readonly controller: AbortController;
   path: Scope;
   follow: Follow;
-  inserted: readonly string[];
+  unjudged: readonly string[];
 };
 
 type Validation<Result, Given> = {
@@ -25,7 +25,7 @@ type Validation<Result, Given> = {
   readonly current: (
     result: Result,
     follow: Follow,
-    inserted: readonly string[],
+    unjudged: readonly string[],
   ) => Given | Promise<Given>;
   readonly superseded: (result: Result) => Given | Promise<Given>;
 };
@@ -83,8 +83,8 @@ export function createRuns(
         dropped.push(run.controller);
         continue;
       }
-      run.inserted = [
-        ...run.inserted.flatMap((row) => errors(row) ?? []),
+      run.unjudged = [
+        ...run.unjudged.flatMap((row) => errors(row) ?? []),
         ...(unjudged === undefined ? [] : [unjudged]),
       ];
       run.path = path;
@@ -108,7 +108,7 @@ export function createRuns(
       controller: new AbortController(),
       path: scope,
       follow: unmoved,
-      inserted: [],
+      unjudged: [],
     };
     running.set(scope, added);
     advance({ kind: "start", path: scope }, true);
@@ -127,7 +127,7 @@ export function createRuns(
     const settle = (result: Parameters<typeof current>[0]) => {
       if (!advance({ kind: "settle", path: added.path, ticket })) return superseded(result);
       running.delete(added.path);
-      return current(result, added.follow, added.inserted);
+      return current(result, added.follow, added.unjudged);
     };
     if (!isThenable(outcome)) return settle(outcome);
     publish();

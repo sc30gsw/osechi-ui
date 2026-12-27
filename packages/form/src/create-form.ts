@@ -329,8 +329,8 @@ export function createForm<Values extends object, TransformedValues>(
         scope: undefined,
         start: (signal) =>
           validateValues(options.validate, values, options.resolveValidationError, signal),
-        current: (result, follow, inserted) => {
-          setErrors(landedErrors(state().errors, result.errors, follow, inserted));
+        current: (result, follow, unjudged) => {
+          setErrors(landedErrors(state().errors, result.errors, follow, unjudged));
           return { result, values };
         },
         superseded: (result) => ({ result, values }),

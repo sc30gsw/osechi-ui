@@ -71,7 +71,7 @@ const styles = stylex.create({
   },
   title: {
     fontSize: tokens["--osechi-font-size-sm"],
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     lineHeight: "1.5rem",
   },
   label: {

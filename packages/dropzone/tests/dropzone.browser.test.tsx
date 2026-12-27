@@ -36,6 +36,7 @@ function shown(given: Partial<DropzoneProps> = {}) {
           <Dropzone.Idle>
             <i>idle</i>
           </Dropzone.Idle>
+          <Dropzone.Uploading>uploading</Dropzone.Uploading>
           {given.children}
         </Dropzone>
       </OsechiProvider>
@@ -54,7 +55,7 @@ function shown(given: Partial<DropzoneProps> = {}) {
 }
 
 const states = (root: HTMLElement) =>
-  ["idle", "accept", "reject"].filter((name) => root.hasAttribute(`data-${name}`));
+  ["idle", "accept", "reject", "uploading"].filter((name) => root.hasAttribute(`data-${name}`));
 
 test("a Dropzone shows the part and the mark of what is dragged over it, and gives the drop to onDrop", async () => {
   const { root, dropped } = shown();
@@ -229,4 +230,149 @@ test("autoFocus leaves the focus where the user put it when loading ends", () =>
   flush();
   expect(root.tabIndex).toBe(0);
   expect(document.activeElement).toBe(field);
+});
+
+test("the root keeps the component's own props off the page and takes a radius", () => {
+  const { root } = shown({ autoFocus: true, variant: "filled", radius: 7 });
+  expect(["autofocus", "variant", "radius"].filter((name) => root.hasAttribute(name))).toEqual([]);
+  expect(getComputedStyle(root).borderTopLeftRadius).toBe("7px");
+});
+
+test("the input takes several files unless multiple is false", () => {
+  expect(shown().input.multiple).toBe(true);
+  expect(shown({ multiple: false }).input.multiple).toBe(false);
+});
+
+test("a state's part wraps text and a list in a span, and leaves an element as it is", () => {
+  const { root } = shown({
+    get children() {
+      return (
+        <>
+          <Dropzone.Idle>words</Dropzone.Idle>
+          <Dropzone.Idle>
+            <em>one</em>
+            <em>two</em>
+          </Dropzone.Idle>
+        </>
+      );
+    },
+  });
+  const parents = [...root.querySelectorAll("i, em")].map((mark) => mark.parentElement?.tagName);
+  expect(parents).toEqual(["DIV", "SPAN", "SPAN"]);
+  expect([...root.querySelectorAll("span")].map((span) => span.textContent)).toContain("words");
+});
+
+test("a Dropzone with no settings takes no focus, lets drags bubble and shows a refused drag in red", async () => {
+  const { parent, root } = shown();
+  expect(document.activeElement).not.toBe(root);
+  const heard: string[] = [];
+  parent.addEventListener("dragenter", (event) => heard.push(event.type));
+  drag(root, "dragenter", dataOf([pdf]));
+  const red = shown({ rejectColor: "red" }).root;
+  drag(red, "dragenter", dataOf([pdf]));
+  await settled();
+  expect(heard).toEqual(["dragenter"]);
+  const paint = (element: HTMLElement) => {
+    element.style.transition = "none";
+    return getComputedStyle(element).backgroundColor;
+  };
+  expect(paint(root)).toBe(paint(red));
+  expect(paint(root)).not.toBe(paint(shown().root));
+});
+
+test("the classes of its parts are named for the parts", () => {
+  expect(Dropzone.classes).toEqual({
+    root: "osechi-Dropzone-root",
+    inner: "osechi-Dropzone-inner",
+    progressWrapper: "osechi-Dropzone-progressWrapper",
+    progress: "osechi-Dropzone-progress",
+  });
+  expect(Dropzone.FullScreen.classes).toEqual({
+    root: "osechi-DropzoneFullScreen-root",
+    dropzone: "osechi-DropzoneFullScreen-dropzone",
+    inner: "osechi-DropzoneFullScreen-inner",
+    progressWrapper: "osechi-DropzoneFullScreen-progressWrapper",
+    progress: "osechi-DropzoneFullScreen-progress",
+  });
+});
+
+const barIn = (root: HTMLElement) => root.querySelector('[role="progressbar"]');
+
+test("progress shows the uploading part and a bar with its value, and takes no files until it is taken away", async () => {
+  const [sent, setSent] = createSignal<number | undefined>(0);
+  const { root, input, dropped } = shown({
+    get progress() {
+      return sent();
+    },
+    styles: { progressWrapper: { opacity: 0.5 } },
+  });
+  expect([states(root), root.textContent, root.ariaBusy]).toEqual([
+    ["uploading"],
+    "uploading",
+    "true",
+  ]);
+  expect([barIn(root)?.ariaValueNow, barIn(root)?.ariaLabel]).toEqual(["0", "Upload progress"]);
+  const wrapper = root.querySelector<HTMLElement>(".osechi-Dropzone-progressWrapper");
+  expect(wrapper?.style.opacity).toBe("0.5");
+  setSent(40);
+  flush();
+  expect(barIn(root)?.ariaValueNow).toBe("40");
+  pick(input, [png()]);
+  drag(root, "drop", dataOf([png()]));
+  await settled();
+  expect(dropped).toEqual([]);
+  setSent(undefined);
+  flush();
+  expect([states(root), barIn(root), root.ariaBusy]).toEqual([["idle"], null, null]);
+  pick(input, [png()]);
+  await settled();
+  expect(dropped).toEqual(["a.png"]);
+});
+
+test("progressProps name and size the bar, and what they leave out keeps its default", () => {
+  const given = shown({ progress: 5, progressProps: { "aria-label": "Photos", size: 9 } }).root;
+  const height = (root: HTMLElement) =>
+    getComputedStyle(root.querySelector(".osechi-Dropzone-progress") as HTMLElement).height;
+  expect([barIn(given)?.ariaLabel, height(given)]).toEqual(["Photos", "9px"]);
+  const unnamed = shown({ progress: 5, progressProps: { "aria-label": undefined } }).root;
+  expect([barIn(unnamed)?.ariaLabel, height(unnamed)]).toEqual(["Upload progress", "4px"]);
+});
+
+test("the root is a button with a hidden input only while a press and a key open the dialog", () => {
+  const told = (given: Partial<DropzoneProps>) => {
+    const { root, input } = shown(given);
+    return [root.role, root.ariaDisabled, input.checkVisibility()];
+  };
+  expect(told({})).toEqual(["button", null, false]);
+  expect(told({ disabled: true })).toEqual(["button", "true", false]);
+  for (const given of [
+    { loading: true },
+    { progress: 0 },
+    { activateOnClick: false },
+    { activateOnKeyboard: false },
+    { inputProps: { required: true } },
+    { disabled: true, activateOnClick: false },
+  ]) {
+    expect(told(given), JSON.stringify(given)).toEqual(["presentation", null, true]);
+  }
+  expect(told({ role: "group", disabled: true })).toEqual(["group", null, true]);
+  expect(told({ role: "button", inputProps: { required: "" } })).toEqual(["button", null, true]);
+  expect(told({ inputProps: { required: false } })).toEqual(["button", null, false]);
+});
+
+test("the root keeps the focus while it loads, and takes none when disabled or without the keyboard", () => {
+  const [covered, setCovered] = createSignal(false);
+  const { root } = shown({
+    get loading() {
+      return covered();
+    },
+  });
+  root.focus();
+  setCovered(true);
+  flush();
+  expect([document.activeElement === root, root.tabIndex]).toEqual([true, -1]);
+  for (const given of [{ disabled: true }, { activateOnKeyboard: false }, { loading: false }]) {
+    const zone = shown(given).root;
+    expect(zone.hasAttribute("tabindex"), JSON.stringify(given)).toBe("loading" in given);
+  }
 });

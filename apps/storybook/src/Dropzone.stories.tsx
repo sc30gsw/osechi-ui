@@ -1,5 +1,12 @@
-import { Stack } from "@osechi/core";
-import { Dropzone, type DropzoneProps } from "@osechi/dropzone";
+import { Image, SimpleGrid, Stack } from "@osechi/core";
+import {
+  Dropzone,
+  type DropzoneProps,
+  IMAGE_MIME_TYPE,
+  MS_WORD_MIME_TYPE,
+  PDF_MIME_TYPE,
+} from "@osechi/dropzone";
+import { createMemo, createSignal, For, onCleanup } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -66,6 +73,55 @@ export const FilledColors: Story = {
   play: async ({ canvasElement }) => {
     await afterDragging(canvasElement, [photo]);
     await expect(rootIn(canvasElement)).toHaveAttribute("data-variant", "filled");
+  },
+};
+
+export const TakesDocumentsByTheirMimeTypes: Story = {
+  args: { accept: [...PDF_MIME_TYPE, ...MS_WORD_MIME_TYPE] },
+  play: async ({ args, canvasElement }) => {
+    await dropOn(rootIn(canvasElement), [photo]);
+    await expect(args.onDrop).not.toHaveBeenCalled();
+    await dropOn(rootIn(canvasElement), [pdf]);
+    await expect(args.onDrop).toHaveBeenCalledExactlyOnceWith([pdf]);
+  },
+};
+
+const drawing = new File(
+  [
+    '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#0b5fae"/></svg>',
+  ],
+  "drawing.svg",
+  { type: "image/svg+xml" },
+);
+
+function Preview(props: { file: File }) {
+  const address = createMemo(() => {
+    const made = URL.createObjectURL(props.file);
+    onCleanup(() => URL.revokeObjectURL(made));
+    return made;
+  });
+  return <Image src={address()} alt={props.file.name} h={96} radius="md" fit="contain" />;
+}
+
+export const PreviewsOfThePictures: Story = {
+  args: { accept: IMAGE_MIME_TYPE },
+  render: (args) => {
+    const [pictures, setPictures] = createSignal<readonly File[]>([]);
+    return (
+      <Stack gap="sm">
+        <Dropzone {...args} onDrop={(files) => setPictures((shown) => [...shown, ...files])}>
+          Drag pictures here, or press to pick them
+        </Dropzone>
+        <SimpleGrid cols={4}>
+          <For each={pictures()}>{(file) => <Preview file={file} />}</For>
+        </SimpleGrid>
+      </Stack>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await dropOn(rootIn(canvasElement), [drawing]);
+    const picture = await canvas.findByRole<HTMLImageElement>("img", { name: "drawing.svg" });
+    await waitFor(() => expect(picture.naturalWidth).toBe(96));
   },
 };
 

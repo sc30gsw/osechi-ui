@@ -40,6 +40,7 @@ export function DropzoneSection() {
         variant={has("Filled colours") ? "filled" : "light"}
         loading={has("Loading")}
         progress={has("Uploading") ? 40 : undefined}
+        preventDropOnDocument={false}
         disabled={has("Disabled")}
         onDrop={() => undefined}
         onDropAny={receive}
@@ -56,6 +57,8 @@ export function DropzoneSection() {
         ref={refOf("DropzoneFullScreen")}
         id="dropzone-cover"
         active={has("Cover the page")}
+        preventDropOnDocument={false}
+        portalProps={{ reuseTargetNode: false }}
         inputProps={{ "aria-label": "Files to add anywhere" }}
         onDrop={() => undefined}
         onDropAny={receive}

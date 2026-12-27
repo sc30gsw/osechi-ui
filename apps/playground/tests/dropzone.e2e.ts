@@ -1,7 +1,7 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import type { Locator } from "playwright";
 import { caption, focusOn } from "#/tests/support/captions.ts";
+import { drag, type GivenFile } from "#/tests/support/dragging.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
@@ -9,30 +9,8 @@ import { inSection } from "#/tests/support/in-section.ts";
 
 const test = base.extend(showsOnly("../src/sections/DropzoneSection.tsx"));
 
-interface GivenFile {
-  name: string;
-  type: string;
-}
-
 const photo: GivenFile = { name: "photo.png", type: "image/png" };
 const letter: GivenFile = { name: "letter.txt", type: "text/plain" };
-
-function drag(target: Locator, steps: readonly string[], files: readonly GivenFile[]) {
-  return target.evaluate(
-    (element, given) => {
-      const dataTransfer = new DataTransfer();
-      for (const { name, type } of given.files) {
-        dataTransfer.items.add(new File(["file"], name, { type }));
-      }
-      for (const step of given.steps) {
-        element.dispatchEvent(
-          new DragEvent(step, { bubbles: true, cancelable: true, composed: true, dataTransfer }),
-        );
-      }
-    },
-    { steps, files },
-  );
-}
 
 describe("Dropzone in a freshly hydrated page", () => {
   test("files that are dragged, dropped or picked reach the page, and each setting changes the dropzone", async ({

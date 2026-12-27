@@ -21,6 +21,7 @@ test("a transition that moves the transform origin on its out side writes it apa
   );
 
   expect(style["--layer-in-transform-origin"]).toBe("top left");
+  expect(style["--layer-from-transform-origin"]).toBe("bottom right");
   expect(style["--layer-out-transform-origin"]).toBe("bottom right");
 });
 

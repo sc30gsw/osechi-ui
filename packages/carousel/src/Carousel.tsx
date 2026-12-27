@@ -77,7 +77,7 @@ const controlLook = {
   borderColor: tokens["--osechi-color-border"],
   borderRadius: controlSize,
   borderStyle: "solid",
-  borderWidth: "1px",
+  borderWidth: "0.0625rem",
   boxShadow: tokens["--osechi-shadow-md"],
   boxSizing: "border-box",
   color: tokens["--osechi-color-text"],

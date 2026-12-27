@@ -49,8 +49,8 @@ const styles = stylex.create({
     },
     borderWidth: {
       default: null,
-      '[data-variant="default"]': "1px",
-      '[data-variant="filled"]': "1px",
+      '[data-variant="default"]': "0.0625rem",
+      '[data-variant="filled"]': "0.0625rem",
       '[data-variant="unstyled"]': 0,
     },
     boxSizing: "border-box",

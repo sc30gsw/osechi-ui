@@ -89,10 +89,8 @@ function withoutStylexImports() {
 function tokenDefaults() {
   const defaults = { everyScheme: [], perScheme: [], conditional: {} };
   for (const [token, { value, conditions }] of Object.entries(tokenDefinitions())) {
-    if (Object.keys(conditions).length > 0) {
-      for (const [condition, each] of Object.entries(conditions)) {
-        (defaults.conditional[condition] ??= []).push(`${token}:${scaled(each)};`);
-      }
+    for (const [condition, each] of Object.entries(conditions)) {
+      (defaults.conditional[condition] ??= []).push(`${token}:${scaled(each)};`);
     }
     const schemes = schemeValues(value);
     if (schemes === undefined) defaults.everyScheme.push(`${token}:${scaled(value)};`);

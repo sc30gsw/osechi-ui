@@ -42,7 +42,7 @@ const styles = stylex.create({
     },
     borderRadius: corners,
     borderStyle: "dashed",
-    borderWidth: "1px",
+    borderWidth: "0.0625rem",
     boxSizing: "border-box",
     color: {
       default: tokens["--osechi-color-text"],

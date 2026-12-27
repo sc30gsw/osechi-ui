@@ -27,6 +27,7 @@ import type { OpenedProps } from "#/src/part-props.ts";
 import type { PortalProps } from "#/src/portal.tsx";
 import type { WithDefaults } from "#/src/defaults.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
+import { remOf } from "#/src/scale.ts";
 
 export const modalParts = ["overlay", "content", "header", "title", "close", "body"] as const;
 
@@ -169,7 +170,7 @@ export type ModalBase = {
 const modalOf = (trapFocus: boolean, lockScroll: boolean): boolean | "trap-focus" =>
   trapFocus ? (lockScroll ? true : "trap-focus") : false;
 
-const contentBorders = "2px";
+const contentBorders = remOf(2);
 
 const dialogContent = "[data-slot=dialog-content]";
 

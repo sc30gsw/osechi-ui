@@ -316,7 +316,7 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         fixture("Button", { size: "compact-sm" }, "Compact"),
         fixture("Badge", {}, "Badge"),
         fixture("Day", { date: "2022-02-03" }),
-        fixture("Overlay", { blur: 4 }),
+        fixture("Overlay", { blur: "4px" }),
         fixture("InputDescription", { size: "sm" }, "Description"),
         fixture("Stack", { gap: "12px" }, "Stack"),
         fixture("Paper", { withBorder: true }, "Paper"),

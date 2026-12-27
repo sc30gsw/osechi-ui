@@ -28,7 +28,7 @@ const styles = stylex.create({
       "[data-full-screen]": 0,
     },
     borderStyle: "solid",
-    borderWidth: "1px",
+    borderWidth: "0.0625rem",
     boxShadow: `var(--modal-content-shadow, var(--mb-shadow, ${tokens["--osechi-shadow-md"]}))`,
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],

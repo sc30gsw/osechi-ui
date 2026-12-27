@@ -1,4 +1,4 @@
-import { remOf } from "#/src/scale.ts";
+import { pixelsInRem, remOf } from "#/src/scale.ts";
 import type { JSX } from "@solidjs/web";
 import { createMemo } from "solid-js";
 import {
@@ -186,11 +186,6 @@ function declare(into: Declared, className: string, value: string, takesKeywords
   }
   into.classes.push(className);
   into.properties[`--${className}`] = value;
-}
-
-function pixelsInRem(word: string): string {
-  const pixels = Number(word.replace("px", ""));
-  return Number.isNaN(pixels) ? word : remOf(pixels);
 }
 
 function negatedTokenOf(written: string, theme: OsechiTheme): string | undefined {

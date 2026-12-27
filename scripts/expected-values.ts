@@ -80,7 +80,7 @@ function sentinelValues(tokens: Record<string, string>): Record<string, string> 
     ...shadows.map((name, index) => [name, `0 0 ${lengthNoEngineRounds(index)} oklch(0 0 0)`]),
     ...fonts.map((name, index) => [name, `sentinel-font-${index}, ${tokens[name]}`]),
     ...durations.map((name, index) => [name, `${index + 1}ms`]),
-    ...weights.map((name, index) => [name, `${index + 1}`]),
+    ...weights.map((name, index) => [name, `${index + 2}`]),
     ...wraps.map((name) => [name, "nowrap"]),
     ...[...cursors, ...factors].map((name) => [name, tokens[name]]),
     ...smoothings.map((name, index) => [name, `sentinel-smoothing-${index}`]),

@@ -545,6 +545,48 @@ test("a real press of Reset, with a zoom that the app takes after it flips the i
   expect(onCropChange).toHaveBeenCalledTimes(1);
 });
 
+test("a zoom set from onCropChange, on a real key, is the last one that onZoomChange is told", async () => {
+  const told: number[] = [];
+  const page = mounted(() => {
+    const controller = createImageCropper({
+      aspectRatio: 1,
+      defaultZoom: 2,
+      maxZoom: 3,
+      zoomStep: 1,
+      onZoomChange: (next) => told.push(next),
+      onCropChange: ({ pixels }) => {
+        if (pixels.width < 80) controller.setZoom(2);
+      },
+    });
+    return <ImageCropper controller={controller} src={wide} />;
+  });
+  await isMeasured(page);
+  page.viewport().focus();
+  await userEvent.keyboard("+");
+  await vi.waitFor(() => expect(told).toHaveLength(2), { interval: 5 });
+  expect(told).toEqual([3, 2]);
+  expect(shownAs(page)).toEqual([2, 0, 0, 2, 0, 0]);
+});
+
+test("a rotation set from onZoomChange, on Reset, is the last one that onRotationChange is told", async () => {
+  const told: number[] = [];
+  const page = await controlled({
+    aspectRatio: 1,
+    onZoomChange: (next) => {
+      if (next === 1) page.controller.setRotation(45);
+    },
+    onRotationChange: (next) => told.push(next),
+  });
+  page.controller.setZoom(3);
+  page.controller.setRotation(90);
+  await frame();
+  told.length = 0;
+  page.controller.reset();
+  await frame();
+  expect(told).toEqual([0, 45]);
+  expect(page.controller.getRotation()).toBe(45);
+});
+
 test("a setter called as a part that a click mounts settles changes the cropper", async () => {
   const [isOpen, setIsOpen] = createSignal(false);
   const Panel = (props: { controller: Controller }) => {

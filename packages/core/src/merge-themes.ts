@@ -12,7 +12,7 @@ import { isPaletteOf, primaryPaletteOf } from "#/src/theme-palettes.ts";
 import { writableScalesOf } from "#/src/theme-scales.ts";
 
 /**
- * One theme out of several, each over the ones before it, as a provider's theme goes over the one of the provider around it. The keys of a scale, of `colors`, `headings` and its `sizes`, `breakpoints` and `other` go one by one, and a component's entry in `components` as a whole. `undefined` and `null` add nothing, and an entry the library cannot use is left out. After `defaultTheme`, the sizes and the fonts are there to read.
+ * One theme out of several, each over the ones before it, as a provider's theme goes over the one of the provider around it. The keys of a scale, of `fontWeights`, `defaultGradient`, `colors`, `headings` and its `sizes`, `breakpoints` and `other` go one by one, and a component's entry in `components` as a whole. `undefined` and `null` add nothing, and so does an entry the library cannot use, but for one of `colors`, which hides the palette of its name. After `defaultTheme`, the sizes and the fonts are there to read.
  *
  * @public
  */
@@ -44,6 +44,10 @@ const isUsable = new Map<string, (value: unknown) => boolean>([
   ["fontFamily", isWritableValue],
   ["fontFamilyMonospace", isWritableValue],
   ["cursorType", isWritableValue],
+  ["white", isWritableValue],
+  ["black", isWritableValue],
+  ["luminanceThreshold", Number.isFinite],
+  ["focusRing", (value) => value === "auto" || value === "always" || value === "never"],
 ]);
 
 const isUsableIn = new Map<string, (value: unknown) => boolean>([
@@ -61,13 +65,13 @@ function writable(entries: object | undefined): Record<string, unknown> {
 function headingSizesOf(outer: OsechiTheme, inner: OsechiTheme): Partial<OsechiTheme> {
   const sizes = headingLevels.flatMap((heading) => {
     const { fontSize, lineHeight, ...rest } = writable(outer.headings?.sizes?.[heading]);
-    const size = {
+    const size = writable({
       ...(isGiven(inner.fontSizes?.[heading]) ? {} : { fontSize }),
       ...(isGiven(inner.lineHeights?.[heading]) ? {} : { lineHeight }),
       ...rest,
       ...writable(inner.headings?.sizes?.[heading]),
-    };
-    return Object.keys(writable(size)).length === 0 ? [] : [[heading, writable(size)]];
+    });
+    return Object.keys(size).length === 0 ? [] : [[heading, size]];
   });
   return sizes.length === 0 ? {} : { headings: { sizes: Object.fromEntries(sizes) } };
 }

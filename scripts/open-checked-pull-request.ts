@@ -70,13 +70,18 @@ function branchHere(): string {
   return branch;
 }
 
-function passedRecord(base: string, remote: string): PullRequestRecord {
+function passedRecord(base: string, branch: string, remote: string): PullRequestRecord {
   const checked = { head: git(["rev-parse", "HEAD"], { cwd }).trim(), base };
   const before = keptFor(cwd, checked);
   if (before !== undefined) {
     process.stdout.write(`${checked.head.slice(0, 9)} passed against ${base} before.\n`);
     return before;
   }
+  run(
+    `The push would fail, as the lines above say, so no check ran. If ${branch} moved on ${remote}, fetch it, merge it with git merge -m, and run this again.`,
+    "git",
+    ["push", "--dry-run", remote, `HEAD:refs/heads/${branch}`],
+  );
   const related = [
     "ci",
     "run",
@@ -135,7 +140,7 @@ function checkAndOpen({ forge, base: wanted, text }: Asked): void {
   const base = opened?.base ?? wanted ?? "main";
   if (wanted !== undefined && wanted !== base)
     throw new Refusal(`The open pull request goes into ${base}, not ${wanted}.`);
-  const record = passedRecord(base, forge.remote);
+  const record = passedRecord(base, branch, forge.remote);
   run("The push failed.", "git", ["push", forge.remote, `${record.head}:refs/heads/${branch}`]);
   if (opened === undefined && text !== undefined) {
     if (text.summary !== undefined) sendSummary(branch, text.summary);

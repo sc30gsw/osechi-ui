@@ -25,6 +25,7 @@ export function ModalPartsSection() {
             <Modal.CloseButton
               aria-label="Close profile"
               size="lg"
+              variant="subtle"
               ref={refOf("ModalCloseButton")}
             />
           </Modal.Header>

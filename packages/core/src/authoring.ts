@@ -1,4 +1,4 @@
-export { sizeMod } from "#/src/box-mod.ts";
+export { modAttributes, sizeMod } from "#/src/box-mod.ts";
 export { callHandler } from "#/src/call-handler.ts";
 export type { CarriedStyling, Carrier } from "#/src/carried-styling.ts";
 export { type Behaviour, bindSlot, carousel, createBehaviour } from "#/src/headless.ts";

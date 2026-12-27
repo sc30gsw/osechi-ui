@@ -7,16 +7,15 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
-  pickProps,
   sizeMod,
   stableClass,
   useTheme,
   withDefaults,
   withProps,
 } from "@osechi/core/authoring";
+import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { createEffect, createMemo, createRenderEffect, Match, Switch, untrack } from "solid-js";
-import { DecadeLevelGroup, type DecadeLevelGroupProps } from "#/src/DecadeLevelGroup.tsx";
+import { createEffect, createMemo, createRenderEffect, Show, untrack } from "solid-js";
 import { defaultShownDate } from "#/src/internal-bounds.ts";
 import {
   calendarAfter,
@@ -30,142 +29,112 @@ import {
   type TurnedPage,
 } from "#/src/internal-calendar-link.tsx";
 import {
+  CalendarPages,
+  calendarPagesDefaults,
+  calendarPagesSettings,
+  type CalendarPagesSettings,
+} from "#/src/internal-calendar-pages.tsx";
+import {
   type HeaderPart,
   LevelCarrierContext,
   type MonthPart,
-  type MonthsListPart,
-  type YearsListPart,
 } from "#/src/internal-carrier-contexts.tsx";
-import type { LevelGroupSettings } from "#/src/internal-level-group.tsx";
 import { clampLevel } from "#/src/internal-pages.ts";
-import {
-  type MonthSettings,
-  monthSettings,
-  type MonthsListSettings,
-  type YearsListSettings,
-} from "#/src/internal-shared-settings.ts";
 import { createFirstToday } from "#/src/internal-today.ts";
-import { MonthLevelGroup, type MonthLevelGroupProps } from "#/src/MonthLevelGroup.tsx";
 import { toDateString } from "#/src/to-date-string.ts";
 import type { CalendarLevel, DateStringValue, DateValue } from "#/src/types.ts";
-import { YearLevelGroup, type YearLevelGroupProps } from "#/src/YearLevelGroup.tsx";
 
-const styles = stylex.create({ root: {} });
-
-type CalendarAriaLabels = {
-  /** The accessible name of the label above the days, in place of its text. */
-  monthLevelControl?: string;
-  /** The accessible name of the label above the months, in place of its text. */
-  yearLevelControl?: string;
-  nextMonth?: string;
-  previousMonth?: string;
-  nextYear?: string;
-  previousYear?: string;
-  nextDecade?: string;
-  previousDecade?: string;
-};
+const styles = stylex.create({
+  root: {},
+  levelsGroup: {
+    display: { default: "flex", "[data-full-width]": "grid" },
+    gap: tokens["--osechi-spacing-md"],
+    gridAutoColumns: { default: null, "[data-full-width]": "1fr" },
+    gridAutoFlow: { default: null, "[data-full-width]": "column" },
+    width: { default: null, "[data-full-width]": "100%" },
+  },
+  monthsList: {
+    borderCollapse: "collapse",
+    borderWidth: 0,
+    width: { default: null, "[data-full-width]": "100%" },
+  },
+  monthsListRow: {},
+  monthsListCell: {
+    padding: { default: 0, "[data-with-spacing]": "0.5px" },
+  },
+  monthsListControl: {},
+  yearsList: {
+    borderCollapse: "collapse",
+    borderWidth: 0,
+    width: { default: null, "[data-full-width]": "100%" },
+  },
+  yearsListRow: {},
+  yearsListCell: {
+    padding: { default: 0, "[data-with-spacing]": "0.5px" },
+  },
+  yearsListControl: {},
+});
 
 export type CalendarProps = ElementProps<
   "div",
   typeof styles,
-  Omit<
-    LevelGroupSettings,
-    "onPrevious" | "onNext" | "previousDisabled" | "nextDisabled" | "levelControlAriaLabel"
-  > &
-    MonthSettings &
-    MonthsListSettings &
-    YearsListSettings & {
-      /** Writes the label above the days: format tokens, or a function that gets a day of the month as `YYYY-MM-DD`. */
-      monthLabelFormat?: MonthLevelGroupProps["monthLabelFormat"];
-      /** Writes the label above the months: format tokens, or a function that gets a day of the year as `YYYY-MM-DD`. */
-      yearLabelFormat?: YearLevelGroupProps["yearLabelFormat"];
-      /** Writes the label above the years: format tokens, or a function that gets the first and the last year of the decade as `YYYY-MM-DD`. */
-      decadeLabelFormat?: DecadeLevelGroupProps["decadeLabelFormat"];
-      /** What to show: the days of a month, the months of a year or the years of a decade. Giving it makes the level controlled: a press then only calls `onLevelChange`. */
-      level?: CalendarLevel;
-      /** What to show at first while `level` is not given, `month` unless given. */
-      defaultLevel?: CalendarLevel;
-      /** Called with the level to show when a label, a month or a year is pressed. */
-      onLevelChange?: (level: CalendarLevel) => void;
-      /** The lowest level a press reaches. A month picked at `year` then stays there. */
-      minLevel?: CalendarLevel;
-      /** The highest level a press reaches. Its label is no button. */
-      maxLevel?: CalendarLevel;
-      /** A day of the first page shown. Giving it makes the page controlled: a turn then only calls `onDateChange`. */
-      date?: DateValue;
-      /** A day of the page shown at first while `date` is not given: without it today, or the nearest of `minDate` and `maxDate`. */
-      defaultDate?: DateValue;
-      /** Called with a day of the page to show, as `YYYY-MM-DD`. */
-      onDateChange?: (date: DateStringValue) => void;
-      /** How many pages the arrows turn, `numberOfColumns` unless given. */
-      columnsToScroll?: number;
-      /** The accessible names of the controls of each level, over `previousLabel` and `nextLabel`. */
-      ariaLabels?: CalendarAriaLabels;
-      /** Called with the first day of the month that is pressed, as `YYYY-MM-DD`. */
-      onMonthSelect?: (date: DateStringValue) => void;
-      /** Called with the first day of the year that is pressed, as `YYYY-MM-DD`. */
-      onYearSelect?: (date: DateStringValue) => void;
-      /** Called when the pointer enters a month, with its first day. */
-      onMonthMouseEnter?: (event: MouseEvent, date: DateStringValue) => void;
-      /** Called when the pointer enters a year, with its first day. */
-      onYearMouseEnter?: (event: MouseEvent, date: DateStringValue) => void;
-      /** Called with the new date when the days turn onward. */
-      onNextMonth?: (date: DateStringValue) => void;
-      /** Called with the new date when the days turn back. */
-      onPreviousMonth?: (date: DateStringValue) => void;
-      /** Called with the new date when the months turn onward, or a key goes a year on. */
-      onNextYear?: (date: DateStringValue) => void;
-      /** Called with the new date when the months turn back, or a key goes a year back. */
-      onPreviousYear?: (date: DateStringValue) => void;
-      /** Called with the new date when the years turn onward, or a key goes ten years on. */
-      onNextDecade?: (date: DateStringValue) => void;
-      /** Called with the new date when the years turn back, or a key goes ten years back. */
-      onPreviousDecade?: (date: DateStringValue) => void;
-      /** While focus is in the calendar, Ctrl or Cmd with ArrowUp and ArrowDown goes a year back and on, with Shift too ten years, Shift with PageUp and PageDown a year from a day, and Y shows the months. */
-      enableKeyboardNavigation?: boolean;
-      /** Shows a `<select>` of the months and one of the years in place of the label. */
-      withNativeLevelSelect?: boolean;
-      /** The first and the last year to choose from. Without it they come from `minDate` and `maxDate`, or else from 100 years ago to 50 years from now. */
-      yearsSelectRange?: readonly [number, number];
-    },
-  "levelsGroup" | "calendarHeaderSelect" | HeaderPart | MonthPart | MonthsListPart | YearsListPart
+  CalendarPagesSettings & {
+    /** What to show: the days of a month, the months of a year or the years of a decade. Giving it makes the level controlled: a press then only calls `onLevelChange`. */
+    level?: CalendarLevel;
+    /** What to show at first while `level` is not given, `month` unless given. */
+    defaultLevel?: CalendarLevel;
+    /** Called with the level to show when a label, a month or a year is pressed. */
+    onLevelChange?: (level: CalendarLevel) => void;
+    /** The lowest level a press reaches. A month picked at `year` then stays there. */
+    minLevel?: CalendarLevel;
+    /** The highest level a press reaches. Its label is no button. */
+    maxLevel?: CalendarLevel;
+    /** A day of the first page shown. Giving it makes the page controlled: a turn then only calls `onDateChange`. */
+    date?: DateValue;
+    /** A day of the page shown at first while `date` is not given: without it today, or the nearest of `minDate` and `maxDate`. */
+    defaultDate?: DateValue;
+    /** Called with a day of the page to show, as `YYYY-MM-DD`. */
+    onDateChange?: (date: DateStringValue) => void;
+    /** How many pages the arrows turn, `numberOfColumns` unless given. */
+    columnsToScroll?: number;
+    /** Called with the first day of the month that is pressed, as `YYYY-MM-DD`. */
+    onMonthSelect?: (date: DateStringValue) => void;
+    /** Called with the first day of the year that is pressed, as `YYYY-MM-DD`. */
+    onYearSelect?: (date: DateStringValue) => void;
+    /** Called when the pointer enters a month, with its first day. */
+    onMonthMouseEnter?: (event: MouseEvent, date: DateStringValue) => void;
+    /** Called when the pointer enters a year, with its first day. */
+    onYearMouseEnter?: (event: MouseEvent, date: DateStringValue) => void;
+    /** Called with the new date when the days turn onward. */
+    onNextMonth?: (date: DateStringValue) => void;
+    /** Called with the new date when the days turn back. */
+    onPreviousMonth?: (date: DateStringValue) => void;
+    /** Called with the new date when the months turn onward, or a key goes a year on. */
+    onNextYear?: (date: DateStringValue) => void;
+    /** Called with the new date when the months turn back, or a key goes a year back. */
+    onPreviousYear?: (date: DateStringValue) => void;
+    /** Called with the new date when the years turn onward, or a key goes ten years on. */
+    onNextDecade?: (date: DateStringValue) => void;
+    /** Called with the new date when the years turn back, or a key goes ten years back. */
+    onPreviousDecade?: (date: DateStringValue) => void;
+    /** While focus is in the calendar, Ctrl or Cmd with ArrowUp and ArrowDown goes a year back and on, with Shift too ten years, Shift with PageUp and PageDown a year from a day, and Y shows the months. */
+    enableKeyboardNavigation?: boolean;
+    /** Shows a `<select>` of the months and one of the years in place of the label. */
+    withNativeLevelSelect?: boolean;
+    /** The first and the last year to choose from. Without it they come from `minDate` and `maxDate`, or else from 100 years ago to 50 years from now. */
+    yearsSelectRange?: readonly [number, number];
+    /** Not taken: the pages are the content. */
+    children?: never;
+  },
+  "calendarHeaderSelect" | HeaderPart | MonthPart
 >;
 
 const defaults = defaultsOf<CalendarProps>("Calendar")({
+  ...calendarPagesDefaults,
   enableKeyboardNavigation: true,
   maxLevel: "decade",
   minLevel: "month",
 });
-
-const sharedSettings = [
-  "previousIcon",
-  "nextIcon",
-  "headerControlsOrder",
-  "numberOfColumns",
-  "size",
-  "fullWidth",
-  "minDate",
-  "maxDate",
-  "locale",
-  "withCellSpacing",
-] as const satisfies readonly (keyof CalendarProps)[];
-const daysSettings = [
-  ...sharedSettings,
-  ...monthSettings,
-  "monthLabelFormat",
-] as const satisfies readonly (keyof CalendarProps)[];
-const monthsSettings = [
-  ...sharedSettings,
-  "monthsListFormat",
-  "getMonthControlProps",
-  "yearLabelFormat",
-] as const satisfies readonly (keyof CalendarProps)[];
-const yearsSettings = [
-  ...sharedSettings,
-  "yearsListFormat",
-  "getYearControlProps",
-  "decadeLabelFormat",
-] as const satisfies readonly (keyof CalendarProps)[];
 
 const turnHandlers = {
   previous: { month: "onPreviousMonth", year: "onPreviousYear", decade: "onPreviousDecade" },
@@ -200,11 +169,9 @@ function hasFocusElsewhere(calendar: HTMLElement): boolean {
 export function Calendar(rawProps: CalendarProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
-  const { root } = createParts("Calendar", styles, props, {
+  const { root, part } = createParts("Calendar", styles, props, {
     keep: [
-      ...daysSettings,
-      ...monthsSettings,
-      ...yearsSettings,
+      ...calendarPagesSettings,
       "level",
       "defaultLevel",
       "onLevelChange",
@@ -214,9 +181,6 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
       "defaultDate",
       "onDateChange",
       "columnsToScroll",
-      "ariaLabels",
-      "previousLabel",
-      "nextLabel",
       "onMonthSelect",
       "onYearSelect",
       "onMonthMouseEnter",
@@ -338,12 +302,6 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
           }
         : undefined,
   };
-  const turn = (to: "previous" | "next") => () => {
-    take({ kind: "turn", to });
-  };
-  const rise = () => {
-    take({ kind: "rise" });
-  };
   const onKeyDown = (event: KeyboardEvent) => {
     if (!props.enableKeyboardNavigation || props.static) return;
     if (event.defaultPrevented || event.altKey) return;
@@ -360,7 +318,7 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
     const asksForMonths = !isHeld && event.key.toLowerCase() === "y" && level() === "month";
     if (!asksForMonths || !hasLevelAbove(level(), props.maxLevel)) return;
     event.preventDefault();
-    rise();
+    take({ kind: "rise" });
   };
 
   return (
@@ -380,47 +338,19 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
     >
       <LevelCarrierContext value={carrierOf("Calendar", props, theme, { passesUnstyled: true })}>
         <CalendarLinkContext value={link}>
-          <Switch>
-            <Match when={level() === "month"}>
-              <MonthLevelGroup
-                {...pickProps(props, daysSettings)}
-                month={date()}
-                hasNextLevel={hasLevelAbove("month", props.maxLevel)}
-                levelControlAriaLabel={props.ariaLabels?.monthLevelControl}
-                previousLabel={props.ariaLabels?.previousMonth ?? props.previousLabel}
-                nextLabel={props.ariaLabels?.nextMonth ?? props.nextLabel}
-                onPrevious={turn("previous")}
-                onNext={turn("next")}
-                onLevelClick={rise}
-                unstyled={props.unstyled}
+          <Show when={level()} keyed>
+            {(shownLevel) => (
+              <CalendarPages
+                level={shownLevel}
+                date={date()}
+                settings={props}
+                hasNextLevel={hasLevelAbove(shownLevel, props.maxLevel)}
+                part={part}
+                onTurn={(to) => take({ kind: "turn", to })}
+                onRise={() => take({ kind: "rise" })}
               />
-            </Match>
-            <Match when={level() === "year"}>
-              <YearLevelGroup
-                {...pickProps(props, monthsSettings)}
-                year={date()}
-                hasNextLevel={hasLevelAbove("year", props.maxLevel)}
-                levelControlAriaLabel={props.ariaLabels?.yearLevelControl}
-                previousLabel={props.ariaLabels?.previousYear ?? props.previousLabel}
-                nextLabel={props.ariaLabels?.nextYear ?? props.nextLabel}
-                onPrevious={turn("previous")}
-                onNext={turn("next")}
-                onLevelClick={rise}
-                unstyled={props.unstyled}
-              />
-            </Match>
-            <Match when={level() === "decade"}>
-              <DecadeLevelGroup
-                {...pickProps(props, yearsSettings)}
-                decade={date()}
-                previousLabel={props.ariaLabels?.previousDecade ?? props.previousLabel}
-                nextLabel={props.ariaLabels?.nextDecade ?? props.nextLabel}
-                onPrevious={turn("previous")}
-                onNext={turn("next")}
-                unstyled={props.unstyled}
-              />
-            </Match>
-          </Switch>
+            )}
+          </Show>
         </CalendarLinkContext>
       </LevelCarrierContext>
     </div>

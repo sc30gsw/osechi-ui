@@ -20,9 +20,8 @@ export type MonthPart =
 
 type ListPart<List extends string> = List | `${List}${"Row" | "Cell" | "Control"}`;
 
-export type MonthsListPart = ListPart<"monthsList">;
-export type QuartersListPart = ListPart<"quartersList">;
-export type YearsListPart = ListPart<"yearsList">;
+type MonthsListPart = ListPart<"monthsList">;
+type YearsListPart = ListPart<"yearsList">;
 
 export type LevelPart =
   | "levelsGroup"
@@ -30,7 +29,6 @@ export type LevelPart =
   | HeaderPart
   | MonthPart
   | MonthsListPart
-  | QuartersListPart
   | YearsListPart;
 
 export const LevelCarrierContext = createContext<Carrier<LevelPart> | null>(null);

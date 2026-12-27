@@ -1,7 +1,8 @@
 import { expect } from "vite-plus/test";
 import { computed, fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, Reference, Rendered } from "#/spec/format.ts";
-import { levelPage, monthSettingEntries } from "#/spec/level-members.ts";
+import { listEntries } from "#/spec/calendar-lists.ts";
+import { pageEntries, shownDate } from "#/spec/calendar-pages.ts";
 import { sharedSuite, still } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
 
@@ -103,7 +104,7 @@ type Level = "month" | "year" | "decade";
 
 type Shown = Pick<Rendered, "root" | "all" | "at">;
 
-const node = (props: Props = {}) => unbuilt("Calendar", { defaultDate: levelPage, ...props });
+const node = (props: Props = {}) => unbuilt("Calendar", { defaultDate: shownDate, ...props });
 
 const calls: string[] = [];
 const told =
@@ -375,7 +376,7 @@ const dateEntries: readonly CalendarEntry[] = [
     id: "Calendar.date.controlled",
     says: "date is the page shown: a turn calls onDateChange and shows the other page only once the app gives it",
     about: "prop date",
-    fixture: node({ date: levelPage, ...toldOf("onDateChange") }),
+    fixture: node({ date: shownDate, ...toldOf("onDateChange") }),
     assert: (rendered) => {
       expect(press(rendered, turnOf(rendered, "next")), "asked").toEqual([
         "onDateChange 2022-05-11",
@@ -606,7 +607,7 @@ const keyEntries: readonly CalendarEntry[] = [
     id: "Calendar.enable-keyboard-navigation.years",
     says: "with Ctrl or Cmd, ArrowUp and ArrowDown go a year back and on, and ten years with Shift, at every level",
     about: "prop enableKeyboardNavigation",
-    fixture: node({ date: levelPage, ...toldOf(...turnHandlers, "onDateChange") }),
+    fixture: node({ date: shownDate, ...toldOf(...turnHandlers, "onDateChange") }),
     assert: (rendered) => {
       for (const level of ["month", "year", "decade"]) {
         rendered.update({ level });
@@ -799,7 +800,7 @@ const selectEntries: readonly CalendarEntry[] = [
     id: "Calendar.with-native-level-select.controlled",
     says: "a date that the app holds keeps the selects at it until the app gives another, and without onDateChange they are disabled",
     about: "prop withNativeLevelSelect",
-    fixture: node({ withNativeLevelSelect: true, date: levelPage, ...toldOf("onDateChange") }),
+    fixture: node({ withNativeLevelSelect: true, date: shownDate, ...toldOf("onDateChange") }),
     assert: (rendered) => {
       expect(chooseIn(rendered, "month", 0), "asked").toEqual(["onDateChange 2022-01-11"]);
       expect(selectOf(rendered, "month").value, "still shown").toBe("3");
@@ -834,7 +835,7 @@ const selectEntries: readonly CalendarEntry[] = [
 const lookEntries: readonly CalendarEntry[] = [
   {
     id: "Calendar.root.levels-group",
-    says: "the root is a div with data-calendar that holds the LevelsGroup of its level",
+    says: "the root is a div with data-calendar that holds the pages of its level side by side, 16 pixels apart",
     about: "part root",
     fixture: node(),
     assert: ({ root, at }) => {
@@ -1020,7 +1021,8 @@ export const calendarSpec: FunctionSpec<typeof reference> = {
     ...headerEntries,
     ...keyEntries,
     ...selectEntries,
-    ...(monthSettingEntries("Calendar") as readonly CalendarEntry[]),
+    ...(pageEntries as readonly CalendarEntry[]),
+    ...(listEntries as readonly CalendarEntry[]),
     ...lookEntries,
   ],
 };

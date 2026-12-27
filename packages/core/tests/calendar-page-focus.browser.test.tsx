@@ -1,13 +1,12 @@
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
-import { type Accessor, createMemo, createSignal, createStore, flush, Loading } from "solid-js";
+import { createMemo, createSignal, createStore, flush, Loading } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
-const { DatesProvider, DecadeLevelGroup, MonthLevelGroup, QuarterLevelGroup, YearLevelGroup } =
-  await builtLibraries<LibraryExports>();
+const { Calendar, DatesProvider } = await builtLibraries<LibraryExports>();
 
 function mounted(view: () => JSX.Element, into: Element | ShadowRoot = document.body) {
   const host = document.createElement("div");
@@ -42,37 +41,22 @@ const monthOn = (date: string, months: number) =>
   Temporal.PlainDate.from(date).add({ months }).toString();
 
 function pagedMonth(first: string, later?: (turn: () => void) => void) {
-  const [month, setMonth] = createSignal(first);
-  const turnBy = (months: number) => () => {
+  const [date, setDate] = createSignal(first);
+  const turnTo = (next: string) => {
     const turn = () => {
-      setMonth((shown) => monthOn(shown, months));
+      setDate(next);
     };
     if (later === undefined) turn();
     else later(turn);
   };
-  return () => <MonthLevelGroup month={month()} onPrevious={turnBy(-1)} onNext={turnBy(1)} />;
+  return () => <Calendar date={date()} onDateChange={turnTo} />;
 }
-
-type Turning = {
-  readonly page: Accessor<string>;
-  readonly onPrevious: () => void;
-  readonly onNext: () => void;
-};
 
 const dated = (date: string) => ({ "data-date": date });
 
-const turningGroups = [
+const turningLevels = [
   {
-    of: "MonthLevelGroup",
-    monthsPerPage: 1,
-    view: (turning: Turning) => (
-      <MonthLevelGroup
-        month={turning.page()}
-        onPrevious={turning.onPrevious}
-        onNext={turning.onNext}
-        getDayProps={dated}
-      />
-    ),
+    level: "month",
     from: "2022-03-28",
     steps: [
       ["ArrowLeft", "2022-03-27"],
@@ -81,16 +65,7 @@ const turningGroups = [
     ],
   },
   {
-    of: "YearLevelGroup",
-    monthsPerPage: 12,
-    view: (turning: Turning) => (
-      <YearLevelGroup
-        year={turning.page()}
-        onPrevious={turning.onPrevious}
-        onNext={turning.onNext}
-        getMonthControlProps={dated}
-      />
-    ),
+    level: "year",
     from: "2022-01-01",
     steps: [
       ["ArrowLeft", "2021-12-01"],
@@ -100,35 +75,7 @@ const turningGroups = [
     ],
   },
   {
-    of: "QuarterLevelGroup",
-    monthsPerPage: 12,
-    view: (turning: Turning) => (
-      <QuarterLevelGroup
-        year={turning.page()}
-        onPrevious={turning.onPrevious}
-        onNext={turning.onNext}
-        getQuarterControlProps={dated}
-      />
-    ),
-    from: "2022-01-01",
-    steps: [
-      ["ArrowLeft", "2021-10-01"],
-      ["ArrowRight", "2022-01-01"],
-      ["ArrowUp", "2021-01-01"],
-      ["ArrowDown", "2022-01-01"],
-    ],
-  },
-  {
-    of: "DecadeLevelGroup",
-    monthsPerPage: 120,
-    view: (turning: Turning) => (
-      <DecadeLevelGroup
-        decade={turning.page()}
-        onPrevious={turning.onPrevious}
-        onNext={turning.onNext}
-        getYearControlProps={dated}
-      />
-    ),
+    level: "decade",
     from: "2020-01-01",
     steps: [
       ["ArrowLeft", "2019-01-01"],
@@ -142,25 +89,26 @@ const turningGroups = [
 const focusedDate = () =>
   document.activeElement instanceof HTMLElement ? document.activeElement.dataset.date : undefined;
 
-function turnedGroup(view: (turning: Turning) => JSX.Element, monthsPerPage: number) {
-  const [page, setPage] = createSignal("2022-04-11");
-  const turnBy = (months: number) => () => {
-    setPage((date) => monthOn(date, months));
-  };
-  return mounted(() =>
-    view({ page, onPrevious: turnBy(-monthsPerPage), onNext: turnBy(monthsPerPage) }),
-  );
-}
-
-test.for(turningGroups)("$of goes on in the page the app then shows, there and back", (group) => {
-  using shown = turnedGroup(group.view, group.monthsPerPage);
-  shown.host.querySelector<HTMLElement>(`[data-date="${group.from}"]`)?.focus();
-  expect(focusedDate(), "at first").toBe(group.from);
-  for (const [key, date] of group.steps) {
-    expect(shown.press(key), `${key} is taken`).toBe(true);
-    expect(focusedDate(), key).toBe(date);
-  }
-});
+test.for(turningLevels)(
+  "an arrow key past the edge of the $level level goes on in the page before, and back",
+  ({ level, from, steps }) => {
+    using shown = mounted(() => (
+      <Calendar
+        level={level}
+        defaultDate="2022-04-11"
+        getDayProps={dated}
+        getMonthControlProps={dated}
+        getYearControlProps={dated}
+      />
+    ));
+    shown.host.querySelector<HTMLElement>(`[data-date="${from}"]`)?.focus();
+    expect(focusedDate(), "at first").toBe(from);
+    for (const [key, date] of steps) {
+      expect(shown.press(key), `${key} is taken`).toBe(true);
+      expect(focusedDate(), key).toBe(date);
+    }
+  },
+);
 
 test.for([
   {
@@ -181,19 +129,10 @@ test.for([
       ["ArrowLeft", "2022-04-30"],
     ],
   },
-] as const)("$name turn the month of a MonthLevelGroup", ({ from, hide, steps }) => {
-  using shown = turnedGroup(
-    (turning) => (
-      <MonthLevelGroup
-        month={turning.page()}
-        onPrevious={turning.onPrevious}
-        onNext={turning.onNext}
-        hideOutsideDates={hide}
-        getDayProps={dated}
-      />
-    ),
-    1,
-  );
+] as const)("$name turn the month", ({ from, hide, steps }) => {
+  using shown = mounted(() => (
+    <Calendar defaultDate="2022-04-11" hideOutsideDates={hide} getDayProps={dated} />
+  ));
   shown.host.querySelector<HTMLElement>(`[data-date="${from}"]`)?.focus();
   for (const [key, date] of steps) {
     shown.press(key);
@@ -257,7 +196,7 @@ async function turnedWhileLoading(
   using shown = mounted(() => (
     <Loading>
       <p>{events()}</p>
-      <MonthLevelGroup month={month()} onNext={() => setMonth((date) => monthOn(date, 1))} />
+      <Calendar date={month()} onNextMonth={() => setMonth((date) => monthOn(date, 1))} />
     </Loading>
   ));
   await expect.poll(() => shown.host.textContent).toContain("Events of 2022-05-01");
@@ -323,10 +262,11 @@ test("focus goes on when the turn takes the row of the focused day away", () => 
 test("focus stays when the app does not turn the page", () => {
   const asked: string[] = [];
   using shown = mounted(() => (
-    <YearLevelGroup
-      year="2022-01-01"
-      onNext={() => asked.push("next")}
-      onPrevious={() => asked.push("previous")}
+    <Calendar
+      level="year"
+      date="2022-01-01"
+      onNextYear={() => asked.push("next")}
+      onPreviousYear={() => asked.push("previous")}
     />
   ));
   const [first] = shown.host.querySelectorAll<HTMLElement>("td button");
@@ -349,7 +289,7 @@ test.for([
 
 test("a turn that the app refused does not move the focus at a later turn, once another key was pressed", () => {
   const [month, setMonth] = createSignal("2022-04-01");
-  using shown = mounted(() => <MonthLevelGroup month={month()} onNext={() => {}} />);
+  using shown = mounted(() => <Calendar date={month()} />);
   const day = shown.day("1 May 2022");
   day.focus();
   shown.press("ArrowRight");
@@ -365,8 +305,8 @@ test("a turn that the app refused does not move the focus at a later turn, once 
 test("the app's onKeyDown of a day runs first, and stopping the event does not stop the arrow", () => {
   const heard: string[] = [];
   using shown = mounted(() => (
-    <MonthLevelGroup
-      month="2022-04-01"
+    <Calendar
+      date="2022-04-01"
       getDayProps={(date) => ({
         onKeyDown: (event) => {
           event.stopPropagation();
@@ -385,9 +325,9 @@ test("a key whose default the app's onKeyDown prevents moves no focus and turns 
   const asked: string[] = [];
   const prevented = { onKeyDown: (event: KeyboardEvent) => event.preventDefault() };
   using month = mounted(() => (
-    <MonthLevelGroup
-      month="2022-04-01"
-      onNext={() => asked.push("next month")}
+    <Calendar
+      date="2022-04-01"
+      onNextMonth={() => asked.push("next month")}
       getDayProps={() => prevented}
     />
   ));
@@ -398,7 +338,7 @@ test("a key whose default the app's onKeyDown prevents moves no focus and turns 
   month.press("ArrowRight");
 
   using year = mounted(() => (
-    <YearLevelGroup year="2022-01-01" getMonthControlProps={() => prevented} />
+    <Calendar level="year" date="2022-01-01" getMonthControlProps={() => prevented} />
   ));
   year.host.querySelector<HTMLElement>("td button")?.focus();
   year.press("ArrowRight");
@@ -411,7 +351,7 @@ test("the keys follow a change of the columns, the week numbers and the provider
   const [firstDayOfWeek, setFirstDayOfWeek] = createSignal<0 | 1>(1);
   using shown = mounted(() => (
     <DatesProvider settings={{ firstDayOfWeek: firstDayOfWeek() }}>
-      <MonthLevelGroup month="2022-04-01" numberOfColumns={columns()} withWeekNumbers />
+      <Calendar date="2022-04-01" numberOfColumns={columns()} withWeekNumbers />
     </DatesProvider>
   ));
   shown.day("15 April 2022").focus();
@@ -428,10 +368,10 @@ test("the keys follow a change of the columns, the week numbers and the provider
   expect(shown.focused(), "the second page").toBe("10 May 2022");
 });
 
-test("a static group leaves the keys to what the app draws in a day", () => {
+test("a static calendar leaves the keys to what the app draws in a day", () => {
   using shown = mounted(() => (
-    <MonthLevelGroup
-      month="2022-04-01"
+    <Calendar
+      date="2022-04-01"
       static
       renderDay={(date) =>
         date === "2022-04-15" ? <input aria-label="Note" value="abc" /> : undefined
@@ -457,9 +397,9 @@ test("the keys and a turn work in a shadow root", () => {
   outer.remove();
 });
 
-test("a prop that the app gives for the first time redraws no level, so the focus stays", () => {
+test("a prop that the app gives for the first time redraws no page, so the focus stays", () => {
   const [given, give] = createStore<{ title?: string }>({});
-  using shown = mounted(() => <MonthLevelGroup month="2022-04-01" {...given} />);
+  using shown = mounted(() => <Calendar date="2022-04-01" {...given} />);
   const day = shown.day("12 April 2022");
   day.focus();
   give((draft) => {

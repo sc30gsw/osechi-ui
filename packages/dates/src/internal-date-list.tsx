@@ -14,57 +14,31 @@ import { PickerControl, type PickerControlProps } from "#/src/PickerControl.tsx"
 import { toDateString } from "#/src/to-date-string.ts";
 import type { DateLabelFormat, DateStringValue, DateValue } from "#/src/types.ts";
 
-export type DateListLevelSettings = {
-  /** Disables each control that ends before this date. */
-  minDate?: DateValue;
-  /** Disables each control that starts after this date. */
-  maxDate?: DateValue;
-  /** The language of the labels, in place of that of the `DatesProvider`: a BCP 47 language tag, such as `en` or `pt-BR`. */
-  locale?: string;
-  /** Leaves half a pixel around each control. */
-  withCellSpacing?: boolean;
-};
-
-export type DateListSettings = DateListLevelSettings & {
-  /** Fills the width of the parent, which the controls share. */
-  fullWidth?: boolean;
-  /** Size of every control: `xs` to `xl`, a number of pixels or any CSS length. */
-  size?: PickerControlProps["size"];
-  /** Not taken: the list makes its own content. */
-  children?: never;
-};
-
-export const groupListSettings = [
-  "minDate",
-  "maxDate",
-  "locale",
-  "withCellSpacing",
-] as const satisfies readonly (keyof DateListLevelSettings)[];
-
-export const dateListSettings = [
-  ...groupListSettings,
-  "fullWidth",
-  "size",
-  "children",
-] as const satisfies readonly (keyof DateListSettings)[];
-
 export type DateListControlProps = PickerControlProps & {
   readonly [attribute: `data-${string}`]: string | number | boolean | undefined;
 };
 
 export type GetDateListControlProps = (date: DateStringValue) => DateListControlProps | undefined;
 
-type DateListPart = (
-  name: "row" | "cell" | "control",
-) => Pick<PickerControlProps, "class"> & { readonly style: JSX.CSSProperties | string | undefined };
+export type StyledPart = Pick<PickerControlProps, "class"> & {
+  readonly style: JSX.CSSProperties | string | undefined;
+};
 
 type DateListBodyProps = {
   period: ListedPeriod;
   page: DateStringValue;
   format: DateLabelFormat<JSX.Element>;
   controlProps: GetDateListControlProps | undefined;
-  settings: DateListSettings & { readonly unstyled?: boolean };
-  part: DateListPart;
+  settings: {
+    readonly minDate?: DateValue;
+    readonly maxDate?: DateValue;
+    readonly locale?: string;
+    readonly withCellSpacing?: boolean;
+    readonly fullWidth?: boolean;
+    readonly size?: PickerControlProps["size"];
+    readonly unstyled?: boolean;
+  };
+  part: (name: "row" | "cell" | "control") => StyledPart;
 };
 
 export function DateListBody(props: DateListBodyProps): JSX.Element {

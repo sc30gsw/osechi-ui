@@ -42,7 +42,7 @@ node scripts/run-skill-checks.ts verify-formal-calendar
 ## What this does not check
 
 - When an arrow is disabled, which the replay restates. `packages/dates/tests/internal-pages.test.ts` holds it.
-- The arrow keys, Home, End, Page Up and Page Down among the controls of a page, which `packages/dates/tests` and `packages/core/tests/level-group-focus.browser.test.tsx` hold.
+- The arrow keys, Home, End, Page Up and Page Down among the controls of a page, which `packages/dates/tests` and `packages/core/tests/calendar-page-focus.browser.test.tsx` hold.
 - An app that gives another date without being asked, and one that holds only the level or only the date.
 - `static`, the native selects and the callbacks' order, which the entries of `packages/core/spec/Calendar.ts` hold.
 - The component on a page beyond the walks of `apps/playground/tests/calendar.e2e.ts` and of the spec.

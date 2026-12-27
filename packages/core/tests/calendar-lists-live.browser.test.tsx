@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
-const { MonthsList, QuartersList, YearsList } = await builtLibraries<LibraryExports>();
+const { Calendar } = await builtLibraries<LibraryExports>();
 
 function clockAt(start: string) {
   let now = Temporal.ZonedDateTime.from(`${start}[Asia/Tokyo]`);
@@ -24,7 +24,7 @@ function mounted(list: () => JSX.Element) {
   document.body.append(host);
   const dispose = render(list, host);
   flush();
-  const buttons = () => [...host.querySelectorAll("button")];
+  const buttons = () => [...host.querySelectorAll<HTMLButtonElement>("td button")];
   return {
     buttons,
     tabStops: () => {
@@ -50,9 +50,8 @@ afterEach(() => {
 });
 
 test.for([
-  ["month", "2026-01-31", () => <MonthsList year="2026-07-01" />, "Jan", "Feb"],
-  ["quarter", "2026-03-31", () => <QuartersList year="2026-07-01" />, "Q1", "Q2"],
-  ["year", "2026-12-31", () => <YearsList decade="2020-07-01" />, "2026", "2027"],
+  ["month", "2026-01-31", () => <Calendar level="year" date="2026-07-01" />, "Jan", "Feb"],
+  ["year", "2026-12-31", () => <Calendar level="decade" date="2020-07-01" />, "2026", "2027"],
 ] as const)(
   "the tab stop moves to the new %s when the local day changes",
   ([, lastDay, list, before, after]) => {
@@ -69,8 +68,9 @@ test("a selection an app keeps in a signal moves the mark and the tab stop, and 
   clockAt("2026-05-15T12:00:00");
   const [chosen, setChosen] = createSignal("2026-03-01");
   using shown = mounted(() => (
-    <MonthsList
-      year="2026-01-01"
+    <Calendar
+      level="year"
+      date="2026-01-01"
       getMonthControlProps={(date) => ({
         selected: date === chosen(),
         onClick: () => setChosen(date),
@@ -87,13 +87,14 @@ test("a selection an app keeps in a signal moves the mark and the tab stop, and 
   expect(shown.buttons().filter(({ ariaPressed }) => ariaPressed === "true")).toEqual([august]);
 });
 
-test("a list calls the function of its controls once for each control, and an element it gives shows once", () => {
+test("the calendar calls the function of the years once for each control, and an element it gives shows once", () => {
   clockAt("2026-05-15T12:00:00");
   const asked: string[] = [];
   using shown = mounted(() => (
-    <QuartersList
-      year="2026-01-01"
-      getQuarterControlProps={(date) => {
+    <Calendar
+      level="decade"
+      date="2020-01-01"
+      getYearControlProps={(date) => {
         asked.push(date);
         return { children: <b>{date}</b> };
       }}
@@ -101,7 +102,7 @@ test("a list calls the function of its controls once for each control, and an el
   ));
   shown.tabStops();
 
-  expect(asked).toEqual(["2026-01-01", "2026-04-01", "2026-07-01", "2026-10-01"]);
+  expect(asked).toEqual(Array.from({ length: 10 }, (_, year) => `202${year}-01-01`));
   expect(shown.buttons().map((button) => button.innerHTML)).toEqual(
     asked.map((date) => `<b>${date}</b>`),
   );

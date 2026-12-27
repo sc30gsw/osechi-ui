@@ -1,23 +1,13 @@
 import { expect } from "vite-plus/test";
 import { computed, fixture, unbuilt } from "#/spec/fixtures.ts";
-import type {
-  FunctionEntry,
-  FunctionSpec,
-  Node,
-  Props,
-  Reference,
-  Rendered,
-} from "#/spec/format.ts";
-import { sharedSuite, still } from "#/spec/shared.ts";
-import { rootPromises } from "#/spec/system-props.ts";
+import type { FunctionEntry, Props, Rendered } from "#/spec/format.ts";
+import { still } from "#/spec/shared.ts";
 
-type DateListName = "MonthsList" | "QuartersList" | "YearsList";
-
-type DateList = {
-  readonly component: DateListName;
-  readonly page: "year" | "decade";
-  readonly format: string;
-  readonly controlProps: string;
+type List = {
+  readonly level: "year" | "decade";
+  readonly part: "monthsList" | "yearsList";
+  readonly format: "monthsListFormat" | "yearsListFormat";
+  readonly controlProps: "getMonthControlProps" | "getYearControlProps";
   readonly columns: readonly number[];
   readonly starts: readonly string[];
   readonly labels: readonly string[];
@@ -29,7 +19,7 @@ const later = "2031-08-20";
 
 type Look = Pick<Rendered, "root">;
 
-const controlsOf = ({ root }: Look) => [...root.querySelectorAll("button")];
+const controlsOf = ({ root }: Look) => [...root.querySelectorAll<HTMLButtonElement>("td button")];
 const labelsOf = (list: Look) => controlsOf(list).map(({ textContent }) => textContent);
 const indexesOf = (list: Look, holds: (control: HTMLButtonElement) => boolean) =>
   controlsOf(list).flatMap((control, at) => (holds(control) ? [at] : []));
@@ -41,39 +31,21 @@ const indexes = (from: number, to: number) =>
 
 const clicks = { count: 0 };
 
-export function dateListSpec(list: DateList): FunctionSpec {
-  const { component, page, format, controlProps, columns, starts, labels, inside } = list;
+const kebab = { monthsList: "months-list", yearsList: "years-list" } as const;
+
+const listEntriesOf = (list: List): readonly FunctionEntry[] => {
+  const { level, part, format, controlProps, columns, starts, labels, inside } = list;
+  const id = `Calendar.${kebab[part]}` as const;
   const last = starts.length;
-  const reference = {
-    props: [
-      page,
-      format,
-      controlProps,
-      "minDate",
-      "maxDate",
-      "locale",
-      "withCellSpacing",
-      "fullWidth",
-      "size",
-      "children",
-    ],
-    parts: ["root", "row", "cell", "control"],
-    variables: [],
-    exports: [],
-    polymorphic: false,
-  } as const satisfies Reference;
-  const node = (props: Props = {}): Node<DateListName> =>
-    unbuilt(component, { [page]: shown, ...props });
-  const narrow = (props: Props) => node({ size: 8, ...props });
+  const node = (props: Props = {}) => unbuilt("Calendar", { level, date: shown, ...props });
   const about = `prop ${controlProps}` as const;
-  const entries: readonly FunctionEntry[] = [
+  return [
     {
-      id: `${component}.root.table`,
-      says: `the root is a table of rows of ${columns.join(", ")} buttons, each in a cell, labelled ${labels.join(", ")}`,
-      about: `prop ${page}`,
+      id: `${id}.root.table`,
+      says: `the ${level} level is a table of rows of ${columns.join(", ")} buttons, each in a cell, labelled ${labels.join(", ")}`,
+      about: "prop date",
       fixture: node(),
       assert: ({ root }) => {
-        expect(root.localName, "root tag").toBe("table");
         const rows = [...root.querySelectorAll("tbody > tr")];
         expect(
           rows.map((row) => row.querySelectorAll("td > button").length),
@@ -84,29 +56,29 @@ export function dateListSpec(list: DateList): FunctionSpec {
       status: "holds",
     },
     {
-      id: `${component}.${page}.turns`,
-      says: `another ${page} writes its labels on the same buttons, and a day of the same ${page} changes nothing`,
-      about: `prop ${page}`,
+      id: `${id}.date.turns`,
+      says: `a date of another ${level} writes its labels on the same buttons, and a day of the same ${level} changes nothing`,
+      about: "prop date",
       fixture: node({ [format]: "MMM YYYY" }),
       assert: ({ root, update }) => {
         const before = controlsOf({ root });
         const written = labelsOf({ root });
-        expect(written[0], "the first label").toBe(page === "year" ? "Jan 2022" : "Jan 2020");
-        update({ [page]: shown.replace("04-11", "12-31") });
+        expect(written[0], "the first label").toBe(level === "year" ? "Jan 2022" : "Jan 2020");
+        update({ date: shown.replace("04-11", "12-31") });
         expect(labelsOf({ root }), "labels of the last day").toEqual(written);
-        update({ [page]: later });
+        update({ date: later });
         expect(labelsOf({ root })[0], "the first label of the later one").toBe(
-          page === "year" ? "Jan 2031" : "Jan 2030",
+          level === "year" ? "Jan 2031" : "Jan 2030",
         );
         expect(controlsOf({ root }), "the buttons").toEqual(before);
       },
       status: "holds",
     },
     {
-      id: `${component}.${page}.unreadable`,
-      says: `a ${page} that is no date labels each button Invalid Date, calls no ${format} and puts none in the tab order`,
-      about: `prop ${page}`,
-      fixture: node({ [page]: "no date" }),
+      id: `${id}.date.unreadable`,
+      says: `a date that is none labels each button Invalid Date, calls no ${format} and puts none in the tab order`,
+      about: "prop date",
+      fixture: node({ date: "no date" }),
       assert: ({ root, update }) => {
         expect(labelsOf({ root }), "labels").toEqual(labels.map(() => "Invalid Date"));
         expect(tabStopsIn({ root }), "tab stops").toEqual([]);
@@ -118,7 +90,7 @@ export function dateListSpec(list: DateList): FunctionSpec {
       status: "holds",
     },
     {
-      id: `${component}.format.tokens`,
+      id: `${id}.format.tokens`,
       says: `${format} writes each label from its tokens`,
       about: `prop ${format}`,
       fixture: node({ [format]: "YYYY/MM/DD" }),
@@ -128,7 +100,7 @@ export function dateListSpec(list: DateList): FunctionSpec {
       status: "holds",
     },
     {
-      id: `${component}.format.function`,
+      id: `${id}.format.function`,
       says: `${format} given a function calls it with the first day each button stands for, and shows what it gives`,
       about: `prop ${format}`,
       fixture: node({ [format]: (date: string) => `#${date}` }),
@@ -138,8 +110,8 @@ export function dateListSpec(list: DateList): FunctionSpec {
       status: "holds",
     },
     {
-      id: `${component}.locale.provider`,
-      says: "the names in the labels are in the locale of the DatesProvider, and follow it when it changes",
+      id: `${id}.locale.provider`,
+      says: `at the ${level} level the names in the labels are in the locale of the DatesProvider, and follow it when it changes`,
       about: "prop locale",
       fixture: fixture("DatesProvider", { settings: { locale: "ja" } }, [
         node({ [format]: "MMMM" }),
@@ -152,20 +124,8 @@ export function dateListSpec(list: DateList): FunctionSpec {
       status: "holds",
     },
     {
-      id: `${component}.locale.own`,
-      says: "locale wins over that of the DatesProvider",
-      about: "prop locale",
-      fixture: fixture("DatesProvider", { settings: { locale: "ja" } }, [
-        node({ [format]: "MMMM", locale: "ru" }),
-      ]),
-      assert: ({ root }) => {
-        expect(labelsOf({ root })[0]).toBe("январь");
-      },
-      status: "holds",
-    },
-    {
-      id: `${component}.locale.unreadable`,
-      says: "a locale that is no language tag, as one half typed, writes English names",
+      id: `${id}.locale.unreadable`,
+      says: `at the ${level} level a locale that is no language tag, as one half typed, writes English names`,
       about: "prop locale",
       fixture: node({ [format]: "MMMM", locale: "e" }),
       assert: ({ root }) => {
@@ -174,8 +134,8 @@ export function dateListSpec(list: DateList): FunctionSpec {
       status: "holds",
     },
     {
-      id: `${component}.bounds.min`,
-      says: "minDate disables each button that ends before it, given as text or as a Date",
+      id: `${id}.bounds.min`,
+      says: `at the ${level} level minDate disables each button that ends before it, given as text or as a Date`,
       about: "prop minDate",
       fixture: node(),
       assert: ({ root, update }) => {
@@ -190,8 +150,8 @@ export function dateListSpec(list: DateList): FunctionSpec {
       status: "holds",
     },
     {
-      id: `${component}.bounds.max`,
-      says: "maxDate disables each button that starts after it, given as text or as a Date",
+      id: `${id}.bounds.max`,
+      says: `at the ${level} level maxDate disables each button that starts after it, given as text or as a Date`,
       about: "prop maxDate",
       fixture: node(),
       assert: ({ root, update }) => {
@@ -203,12 +163,12 @@ export function dateListSpec(list: DateList): FunctionSpec {
       status: "holds",
     },
     {
-      id: `${component}.control-props.given`,
+      id: `${id}.control-props.given`,
       says: `${controlProps} gives each button its props from the first day it stands for: its mark, attributes, content and handler, and a class or a style in place of what the list gives that button`,
       about,
       fixture: node({
-        classes: { control: "listed" },
-        styles: { control: { "word-spacing": "2px" } },
+        classes: { [`${part}Control`]: "listed" },
+        styles: { [`${part}Control`]: { "word-spacing": "2px" } },
         [controlProps]: (date: string) =>
           date === starts[1]
             ? {
@@ -230,11 +190,11 @@ export function dateListSpec(list: DateList): FunctionSpec {
         const [other] = controlsOf({ root });
         expect(chosen?.dataset.start, "the date").toBe(starts[1]);
         expect(chosen?.ariaPressed, "aria-pressed").toBe("true");
-        const listed = `.listed.osechi-${component}-control`;
+        const listed = `.listed.osechi-Calendar-${part}Control`;
         expect(other?.matches(listed), "class of the list").toBe(true);
         expect(other && computed(other, "word-spacing"), "style of the list").toBe("2px");
         expect(chosen?.matches(".given.osechi-PickerControl-root"), "class").toBe(true);
-        expect(chosen?.matches(`.listed, .osechi-${component}-control`), "class replaced").toBe(
+        expect(chosen?.matches(`.listed, .osechi-Calendar-${part}Control`), "class replaced").toBe(
           false,
         );
         expect(chosen && computed(chosen, "letter-spacing"), "style").toBe("3px");
@@ -247,7 +207,7 @@ export function dateListSpec(list: DateList): FunctionSpec {
       status: "holds",
     },
     {
-      id: `${component}.control-props.disabled`,
+      id: `${id}.control-props.disabled`,
       says: `disabled from ${controlProps} wins over the bounds both ways, undefined enables too, and the tab order follows it`,
       about,
       fixture: node({
@@ -265,10 +225,10 @@ export function dateListSpec(list: DateList): FunctionSpec {
       status: "holds",
     },
     {
-      id: `${component}.tab-order.first`,
-      says: "with nothing selected and the current day elsewhere, the first enabled button alone is in the tab order",
-      about: `prop ${page}`,
-      fixture: node({ [page]: "1990-01-01" }),
+      id: `${id}.tab-order.first`,
+      says: `at the ${level} level with nothing selected and the current day elsewhere, the first enabled button alone is in the tab order`,
+      about: "prop date",
+      fixture: node({ date: "1990-01-01" }),
       assert: ({ root, update }) => {
         expect(tabStopsIn({ root }), "nothing disabled").toEqual([0]);
         update({ [controlProps]: (date: string) => ({ disabled: date === "1990-01-01" }) });
@@ -277,11 +237,11 @@ export function dateListSpec(list: DateList): FunctionSpec {
       status: "holds",
     },
     {
-      id: `${component}.tab-order.current`,
-      says: `the button that holds the current day is in the tab order, a selected one takes its place, and when all are disabled ${component === "QuartersList" ? "none is" : "it keeps its tab index"}`,
+      id: `${id}.tab-order.current`,
+      says: `at the ${level} level the button that holds the current day is in the tab order, a selected one takes its place, and when all are disabled it keeps its tab index`,
       about,
-      fixture: unbuilt(component, {
-        get [page]() {
+      fixture: node({
+        get date() {
           return Temporal.Now.plainDateISO().toString();
         },
         [format]: "YYYY-MM-DD",
@@ -289,86 +249,42 @@ export function dateListSpec(list: DateList): FunctionSpec {
       assert: ({ root, update }) => {
         const { month, year } = Temporal.Now.plainDateISO();
         const current = {
-          MonthsList: month - 1,
-          QuartersList: Math.floor((month - 1) / 3),
-          YearsList: year % 10,
-        }[component];
+          monthsList: month - 1,
+          yearsList: year % 10,
+        }[part];
         expect(tabStopsIn({ root }), "the current one").toEqual([current]);
         const other = (current + 1) % last;
         const chosen = labelsOf({ root })[other];
         update({ [controlProps]: (date: string) => ({ selected: date === chosen }) });
         expect(tabStopsIn({ root }), "the selected one").toEqual([other]);
         update({ [controlProps]: () => ({ disabled: true }) });
-        expect(tabStopsIn({ root }), "all are disabled").toEqual(
-          component === "QuartersList" ? [] : [current],
-        );
+        expect(tabStopsIn({ root }), "all are disabled").toEqual([current]);
       },
       status: "holds",
     },
     {
-      id: `${component}.size.controls`,
-      says: "size is the size of every button, by name or as a length",
-      about: "prop size",
-      fixture: node(),
-      assert: ({ root, update }) => {
-        const heights = () => [
-          ...new Set(controlsOf({ root }).map((control) => computed(control, "height"))),
-        ];
-        expect(heights(), "no size").toEqual(["36px"]);
-        update({ size: "lg" });
-        expect(heights(), "lg").toEqual(["48px"]);
-        expect(root.getAttribute("data-size"), "data-size").toBe("lg");
-        update({ size: 40 });
-        expect(heights(), "a number").toEqual(["40px"]);
-      },
-      status: "holds",
-    },
-    {
-      id: `${component}.full-width.box`,
-      says: "fullWidth writes data-full-width and fills the parent, each button its cell, and false takes both back",
+      id: `${id}.full-width.box`,
+      says: `at the ${level} level fullWidth writes data-full-width and fills the parent, each button its cell, and false takes both back`,
       about: "prop fullWidth",
       fixture: node({ fullWidth: true }),
-      assert: ({ root, container, update }) => {
+      assert: ({ root, at, container, update }) => {
+        const table = at({ part });
         container.style.width = "700px";
-        expect(root.hasAttribute("data-full-width"), "data-full-width").toBe(true);
-        expect(computed(root, "width"), "width").toBe("700px");
+        expect(table.hasAttribute("data-full-width"), "data-full-width").toBe(true);
+        expect(computed(table, "width"), "width").toBe("700px");
         for (const control of controlsOf({ root })) {
           const cell = control.parentElement?.getBoundingClientRect().width ?? 0;
           expect(control.getBoundingClientRect().width, "a button").toBeCloseTo(cell - 1, 1);
         }
         update({ fullWidth: false });
-        expect(root.hasAttribute("data-full-width"), "taken back").toBe(false);
-        expect(root.getBoundingClientRect().width, "its own width").toBeLessThan(300);
+        expect(table.hasAttribute("data-full-width"), "taken back").toBe(false);
+        expect(table.getBoundingClientRect().width, "its own width").toBeLessThan(300);
       },
       status: "holds",
     },
     {
-      id: `${component}.with-cell-spacing.data`,
-      says: "each cell has data-with-spacing, and withCellSpacing={false} takes it off",
-      about: "prop withCellSpacing",
-      fixture: node(),
-      assert: ({ root, update }) => {
-        const spaced = () => root.querySelectorAll("td[data-with-spacing='']").length;
-        expect(spaced(), "unset").toBe(last);
-        update({ withCellSpacing: false });
-        expect(spaced(), "false").toBe(0);
-      },
-      status: "holds",
-    },
-    {
-      id: `${component}.children.own`,
-      says: "the list makes its own content, whatever children it is given",
-      about: "prop children",
-      fixture: node({ children: "Not taken" }),
-      assert: ({ root }) => {
-        expect(labelsOf({ root }), "labels").toEqual(labels);
-        expect(root.textContent, "text").not.toContain("Not taken");
-      },
-      status: "holds",
-    },
-    {
-      id: `${component}.unstyled.controls`,
-      says: "unstyled drops the look of the buttons too, and keeps their type and marks",
+      id: `${id}.unstyled.controls`,
+      says: `at the ${level} level unstyled drops the look of the buttons too, and keeps their type and marks`,
       about: "every part",
       fixture: node({ unstyled: true, [controlProps]: () => ({ selected: true }) }),
       assert: ({ root }) => {
@@ -380,8 +296,8 @@ export function dateListSpec(list: DateList): FunctionSpec {
       status: "holds",
     },
     {
-      id: `${component}.accessibility.axe`,
-      says: "a list with a selected and a disabled button has no accessibility violation",
+      id: `${id}.accessibility.axe`,
+      says: `at the ${level} level a list with a selected and a disabled button has no accessibility violation`,
       about: "every part",
       fixture: node({
         maxDate: starts[2],
@@ -393,36 +309,53 @@ export function dateListSpec(list: DateList): FunctionSpec {
       status: "holds",
     },
   ];
-  return {
-    reference,
-    entries: [
-      ...sharedSuite<Reference>({
-        component,
-        reference,
-        fixture: node,
-        statuses: {
-          parts: "holds",
-          mod: "holds",
-          "mod over the component's data attributes": "holds",
-          variant: "holds",
-          size: "holds",
-          vars: "holds",
-          attributes: "holds",
-          "classes as a function": "holds",
-          "styles as a function": "holds",
-          "style as a list": "holds",
-          "style as a function": "holds",
-          renderRoot: "holds",
-          "static classes": "holds",
-          "static varsResolver": "holds",
-          "extend and withProps": "holds",
-          "theme defaults": "holds",
-          "theme classes": "holds",
-          "theme styles": "holds",
-        },
-      }),
-      ...rootPromises<Reference>(component, narrow),
-      ...entries,
+};
+
+const lists = [
+  {
+    level: "year",
+    part: "monthsList",
+    format: "monthsListFormat",
+    controlProps: "getMonthControlProps",
+    columns: [3, 3, 3, 3],
+    starts: [
+      "2022-01-01",
+      "2022-02-01",
+      "2022-03-01",
+      "2022-04-01",
+      "2022-05-01",
+      "2022-06-01",
+      "2022-07-01",
+      "2022-08-01",
+      "2022-09-01",
+      "2022-10-01",
+      "2022-11-01",
+      "2022-12-01",
     ],
-  };
-}
+    labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    inside: { date: "2022-05-11", at: 4 },
+  },
+  {
+    level: "decade",
+    part: "yearsList",
+    format: "yearsListFormat",
+    controlProps: "getYearControlProps",
+    columns: [3, 3, 3, 1],
+    starts: [
+      "2020-01-01",
+      "2021-01-01",
+      "2022-01-01",
+      "2023-01-01",
+      "2024-01-01",
+      "2025-01-01",
+      "2026-01-01",
+      "2027-01-01",
+      "2028-01-01",
+      "2029-01-01",
+    ],
+    labels: ["2020", "2021", "2022", "2023", "2024", "2025", "2026", "2027", "2028", "2029"],
+    inside: { date: "2023-05-11", at: 3 },
+  },
+] as const satisfies readonly List[];
+
+export const listEntries = lists.flatMap(listEntriesOf);

@@ -1,10 +1,9 @@
 import { Calendar, type CalendarProps } from "@osechi/dates";
 import { argTypesOf } from "virtual:story-controls";
 import { createSignal, For } from "solid-js";
-import { expect, fn } from "storybook/test";
+import { expect, fn, type within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { expectPlainLevel, focusedElement, noCellSpacing } from "#/date-level-plays.ts";
 import { headerNames } from "#/header-names.ts";
 
 const meta = {
@@ -14,6 +13,28 @@ const meta = {
 } satisfies ComponentMeta<typeof Calendar>;
 
 export default meta;
+
+type Played = { canvas: ReturnType<typeof within> };
+
+async function expectPlainLevel({ canvas }: Played): Promise<void> {
+  await expect(canvas.getByRole("button", { name: "Previous" })).toBeEnabled();
+  await expect(canvas.getByRole("button", { name: "Next" })).toBeEnabled();
+  await expect(canvas.getByRole("table").getBoundingClientRect().width).toBeLessThan(300);
+  await expect(canvas.getAllByRole("cell")[0]).toHaveStyle({ padding: "0.5px" });
+}
+
+function focusedElement(): HTMLElement {
+  const { activeElement } = document;
+  if (!(activeElement instanceof HTMLElement)) throw new Error("Nothing has the focus.");
+  return activeElement;
+}
+
+const noCellSpacing = {
+  args: { withCellSpacing: false },
+  play: async ({ canvas }: Played) => {
+    await expect(canvas.getAllByRole("cell")[0]).toHaveStyle({ padding: "0px" });
+  },
+};
 
 type Story = ComponentStory<typeof meta>;
 

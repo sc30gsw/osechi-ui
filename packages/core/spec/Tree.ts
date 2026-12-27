@@ -114,7 +114,7 @@ const entries: readonly Entry[] = [
     about: "variable --tree-level-offset",
     fixture: tree({ levelOffset: 10 }),
     assert: ({ root }) => {
-      expect(root.style.getPropertyValue("--tree-level-offset")).toBe("0.625rem");
+      expect(computed(root, "--tree-level-offset")).toBe("0.625rem");
     },
     status: "holds",
   },

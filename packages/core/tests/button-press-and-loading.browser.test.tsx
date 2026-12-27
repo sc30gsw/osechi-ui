@@ -121,14 +121,15 @@ type JoinedProps = {
   variant: "default" | "subtle";
   disabled?: boolean;
 };
-const families = {
-  Button: { Group: Button.Group, Member: (props: JoinedProps) => <Button {...props} /> },
-  IconButton: {
+const joinedFamilies = [
+  { name: "Button", Group: Button.Group, Member: (props: JoinedProps) => <Button {...props} /> },
+  {
+    name: "IconButton",
     Group: IconButton.Group,
     Member: (props: JoinedProps) => <IconButton aria-label="Star" {...props} />,
   },
-};
-const joinedWays = Object.entries(families).flatMap(([name, family]) =>
+];
+const joinedWays = joinedFamilies.flatMap((family) =>
   Object.entries(besideARaisedOne).flatMap(([neighbour, props]) =>
     (
       [
@@ -136,13 +137,13 @@ const joinedWays = Object.entries(families).flatMap(([name, family]) =>
         ["rtl", "horizontal"],
         ["ltr", "vertical"],
       ] as const
-    ).map(([dir, orientation]) => ({ name, family, neighbour, props, dir, orientation })),
+    ).map(([dir, orientation]) => ({ ...family, neighbour, props, dir, orientation })),
   ),
 );
 
 test.for(joinedWays)(
   "the shadow of a default $name in a $orientation $dir group stays off a $neighbour one before it, after it and at both sides",
-  async ({ family: { Group, Member }, props, dir, orientation }) => {
+  async ({ Group, Member, props, dir, orientation }) => {
     const side = 60.4;
     const size = { w: side, h: side };
     const raised = { variant: "default" } as const;
@@ -176,7 +177,7 @@ test.for(joinedWays)(
   },
 );
 
-const unbrokenWays = Object.entries(families).flatMap(([name, family]) =>
+const unbrokenWays = joinedFamilies.flatMap((family) =>
   [
     { side: 60, borderWidth: 1 },
     { side: 60, borderWidth: 2 },
@@ -191,13 +192,13 @@ const unbrokenWays = Object.entries(families).flatMap(([name, family]) =>
         ["rtl", "horizontal"],
         ["ltr", "vertical"],
       ] as const
-    ).map(([dir, orientation]) => ({ name, family, ...sizes, dir, orientation })),
+    ).map(([dir, orientation]) => ({ ...family, ...sizes, dir, orientation })),
   ),
 );
 
 test.for(unbrokenWays)(
   "the shadow of a $orientation $dir group of default $name parts runs on unbroken where they join, each $side px long with borderWidth $borderWidth",
-  async ({ family: { Group, Member }, side, borderWidth, dir, orientation }) => {
+  async ({ Group, Member, side, borderWidth, dir, orientation }) => {
     const size = orientation === "horizontal" ? { w: side, h: 60 } : { w: 60, h: side };
     const card = onWhite(dir, () => (
       <Group orientation={orientation} borderWidth={borderWidth}>

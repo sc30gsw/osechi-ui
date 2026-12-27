@@ -169,6 +169,7 @@ export {
   type DirectionProviderProps,
 } from "#/src/direction.tsx";
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
+export { FileSize, type FileSizeProps } from "#/src/file-size.tsx";
 export { type FloatingArrowPosition } from "#/src/floating-arrow.ts";
 export {
   type FloatingFlip,
@@ -185,6 +186,7 @@ export {
   type FocusTrapInitialFocusProps,
   type FocusTrapProps,
 } from "#/src/focus-trap.tsx";
+export { formatBytes, type FormatBytesOptions } from "#/src/format-bytes.ts";
 export { osechiHtmlProps } from "#/src/html-props.ts";
 export {
   type BuiltInLoader,

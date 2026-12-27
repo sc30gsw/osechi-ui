@@ -41,7 +41,12 @@ import {
 } from "#/scripts/syntax.ts";
 import { layoutMembers } from "#/tests/support/primitive-rules/layout-reads.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
-import { componentLibraries, repositoryRoot, scriptFiles } from "#/tests/support/workspace.ts";
+import {
+  componentLibraries,
+  libraryPackages,
+  repositoryRoot,
+  scriptFiles,
+} from "#/tests/support/workspace.ts";
 import {
   authoringEntry,
   componentFile,
@@ -134,8 +139,8 @@ function loadsOutsideTheSeam(file: string, source: ts.SourceFile): string[] {
 }
 
 function packageDirectoryOf(library: string, dependency: string): string {
-  const owner = libraries.find(({ name }) => name === library);
-  if (!owner) throw new Error(`${library}: no component library of this repository has this name.`);
+  const owner = libraryPackages.find(({ manifest }) => manifest.name === library);
+  if (!owner) throw new Error(`${library}: no library of this repository has this name.`);
   return realpathSync(join(owner.directory, "node_modules", dependency));
 }
 
@@ -558,7 +563,7 @@ test(
   },
 );
 
-test("every public token is named --osechi-*, is used by a component or the scale of a style prop, a variable or a theme key, and is defined once", () => {
+test("every public token is named --osechi-*, is used by the library's source or the scale of a style prop, a variable or a theme key, and is defined once", () => {
   const scalesOfStyleProps = [
     ...[...Object.values(stylePropTable), ...variableRows.map(({ row }) => row)].flatMap((row) =>
       "scale" in row && row.scale !== undefined ? [row.scale] : [],
@@ -573,7 +578,7 @@ test("every public token is named --osechi-*, is used by a component or the scal
     ...usedByStyleProps,
     ...themeModule.themeTokens.map(({ token }) => token),
     ...fontSmoothing.map(({ token }) => token),
-    ...components.flatMap(({ file }) =>
+    ...librarySourceFiles.flatMap((file) =>
       [...readFileSync(file, "utf8").matchAll(/tokens\["([^"]+)"\]/g)].map(([, name]) => name),
     ),
   ];
@@ -584,7 +589,7 @@ test("every public token is named --osechi-*, is used by a component or the scal
   ).toEqual([]);
   expect(
     defined.filter((name) => !used.includes(name)),
-    `tokens in ${tokensFile} that no component uses and no scale of a style prop, a variable or a theme key covers`,
+    `tokens in ${tokensFile} that no file of a library uses and no scale of a style prop, a variable or a theme key covers`,
   ).toEqual([]);
   expect(
     used.filter((name) => !defined.includes(name)),
@@ -907,11 +912,15 @@ test.each([
   expect(otherOutlinesIn(source)).toHaveLength(problems);
 });
 
+const themeRingFile = "packages/core/src/interaction-classes.ts";
+
 test(
-  "every outline of a component is the one focus ring",
+  "every outline of the library, but for the theme's changes to it, is the one focus ring",
   { tags: ["rule:focus-ring-values-once"] },
   () => {
-    const styled = components.map(({ file }) => parse(file));
+    const styled = librarySourceFiles
+      .filter((file) => relativePath(file) !== themeRingFile)
+      .map((file) => parse(file));
 
     expect(styled.some((source) => source.text.includes("focusRing.color"))).toBe(true);
     expect(styled.flatMap((source) => otherOutlinesIn(source))).toEqual([]);

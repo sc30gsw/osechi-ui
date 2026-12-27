@@ -280,12 +280,17 @@ export const dividerSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Divider.label.vertical",
-      says: "a vertical divider with a label still shows the label, and draws no vertical line",
+      says: "a vertical divider shows no label and takes no name from it, and draws its line",
       about: "prop label",
       fixture: labelled({ orientation: "vertical" }),
-      assert: ({ root, at }) => {
-        expect(at({ part: "label" }).textContent, "the label").toBe(text);
-        expect(computed(root, "border-left-style"), "the vertical line").toBe("none");
+      assert: ({ root, parts, update }) => {
+        expect(parts(), "vertical").toEqual(["root"]);
+        expect(root.hasAttribute("data-with-label"), "data-with-label").toBe(false);
+        expect(root.hasAttribute("aria-labelledby"), "aria-labelledby").toBe(false);
+        expect(computed(root, "border-left-style"), "the vertical line").toBe("solid");
+        update({ orientation: "horizontal" });
+        expect(parts(), "horizontal").toEqual(["label", "root"]);
+        expect(nameOf(root), "its name").toBe(text);
       },
       status: "holds",
     },
@@ -384,7 +389,7 @@ export const dividerSpec: FunctionSpec<typeof reference> = {
         expect(root.getAttribute("role"), "role").toBe("presentation");
         expect(root.hasAttribute("aria-orientation"), "aria-orientation").toBe(false);
         expect(computed(root, "border-left-width"), "the line").toBe("1px");
-        update({ label: text });
+        update({ orientation: "horizontal", label: text });
         expect(root.hasAttribute("aria-labelledby"), "aria-labelledby").toBe(false);
         expect(await axe(), "accessibility").toEqual([]);
         update({ role: undefined, label: undefined });

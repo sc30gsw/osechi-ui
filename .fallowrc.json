@@ -21,11 +21,13 @@
     "scripts/check-push-fast-forward.mjs",
     "scripts/check-pushed-fixes.ts",
     "scripts/check-push-merged-branch.ts",
-    "scripts/check-pushed-rows.ts",
     "scripts/check-pushed-records.ts",
+    "scripts/build-mutated-package.ts",
+    "scripts/stylex-ignorer.mjs",
     "scripts/open-checked-pull-request.ts",
     "scripts/check-pull-request.ts",
     "scripts/upload-summary.ts",
+    "scripts/write-pull-request-body.ts",
     "scripts/pre-commit.ts",
     "scripts/require-agent-budget.mjs",
     "scripts/copy-kit-skills.ts",
@@ -39,14 +41,18 @@
     "scripts/measure-skill-checks.ts",
     "scripts/skill-checks-ci.ts",
     "scripts/app-server.ts",
+    "scripts/record-review.ts",
     "scripts/review-checkout.ts",
     "scripts/run-core-node-if-shared.ts",
     "scripts/lint/osechi.ts",
+    "scripts/lint/{rules,settings}/*.ts",
     "formal/**/*.{chart,view}.ts",
     "tests/support/git-free-environment.ts",
     "tests/support/build-packages.ts",
     "tests/support/global-setup.ts",
     "tests/support/ui-sdk-strict.ts",
+    "tests/support/pointer-away.ts",
+    "tests/support/fullscreen-refused.ts",
     "tests/support/solid-diagnostics-check.ts",
     "apps/playground/tests/support/console-check.ts",
     "apps/*/tests/**/*.e2e.ts",
@@ -63,7 +69,6 @@
   "ignoreDependencies": ["@tanstack-source/ci"],
   "ignoreDependencyOverrides": [
     { "package": "@solidjs/start" },
-    { "package": "eslint-plugin-solid" },
     { "package": "next" },
     { "package": "solid-app-router" },
     { "package": "solid-start" },
@@ -72,12 +77,27 @@
   ],
   "circularDependencies": {
     "allow": [
-      ["packages/dropzone/src/Dropzone.tsx", "packages/dropzone/src/DropzoneFullScreen.tsx"]
+      ["packages/dropzone/src/Dropzone.tsx", "packages/dropzone/src/DropzoneFullScreen.tsx"],
+      ["packages/core/src/ScrollArea.tsx", "packages/core/src/ScrollAreaAutosize.tsx"]
     ]
   },
   "ignoreExports": [
     { "file": "apps/storybook/story-records.ts", "exports": ["instrumented"] },
     { "file": "apps/storybook/every-value.tsx", "exports": ["ClosedPropsOf"] }
   ],
+  "rules": {
+    "duplicate-export": "error",
+    "dynamic-segment-name-conflict": "error",
+    "high-cognitive-complexity": "error",
+    "high-crap-score": "error",
+    "high-cyclomatic-complexity": "error",
+    "long-file": "error",
+    "misconfigured-dependency-override": "error",
+    "route-collision": "error",
+    "unresolved-catalog-reference": "error",
+    "unresolved-import": "error",
+    "unused-class-member": "error",
+    "unused-enum-member": "error"
+  },
   "health": { "maxCrap": 0 }
 }

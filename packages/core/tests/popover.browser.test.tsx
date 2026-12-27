@@ -1,7 +1,8 @@
 import { createMemo, createSignal, createStore, Errored, flush, Loading } from "solid-js";
-import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { PopoverProps, TransitionName } from "#/src/index.ts";
+import { framesDrawn } from "#/tests/moments.ts";
 import { basic, library, listeners, logged, shown } from "#/tests/popover-pages.tsx";
 import {
   openSolidDiagnosticsGate,
@@ -10,8 +11,10 @@ import {
 
 const { Modal, Popover } = library;
 
-const frames = async (count: number) => {
-  for (let frame = 0; frame < count; frame += 1) await new Promise(requestAnimationFrame);
+const atRest = async (element: HTMLElement) => {
+  await expect.poll(() => element.hasAttribute("data-starting-style")).toBe(false);
+  await Promise.all(element.getAnimations().map(({ finished }) => finished));
+  return element.getBoundingClientRect();
 };
 
 let gate: SolidDiagnosticsGate;
@@ -34,7 +37,7 @@ test("a press on the target opens the dropdown under it and the next one closes 
   await userEvent.click(page.get("target"));
   await page.opens();
   const target = page.get("target").getBoundingClientRect();
-  const dropdown = page.get("dropdown").getBoundingClientRect();
+  const dropdown = await atRest(page.get("dropdown"));
   expect(dropdown.top - target.bottom).toBeCloseTo(8, 0);
   expect(dropdown.left + dropdown.width / 2).toBeCloseTo(target.left + target.width / 2, 0);
   expect(page.get("dropdown").dataset.position).toBe("bottom");
@@ -303,11 +306,11 @@ test("the dropdown keeps the side it opened on, chooses again at the next openin
     await page.opens();
     await expect.poll(() => page.get("dropdown").dataset.position).toBe("top");
     expect(seen).toEqual(["top"]);
-    await frames(4);
+    await framesDrawn(4);
     const box = page.get("target").parentElement as HTMLElement;
     box.style.top = "10px";
     if (kept) {
-      await frames(6);
+      await framesDrawn(6);
       expect(page.get("dropdown").dataset.position).toBe("top");
       await userEvent.click(page.get("target"));
       await page.closes();
@@ -321,7 +324,7 @@ test("the dropdown keeps the side it opened on, chooses again at the next openin
 test("flip and shift are switched apart, and shift stops 5 pixels from the edge", async () => {
   using shifted = basic({ defaultOpened: true }, { left: 2, top: 200 });
   await shifted.opens();
-  expect(shifted.get("dropdown").getBoundingClientRect().left).toBeCloseTo(5, 0);
+  expect((await atRest(shifted.get("dropdown"))).left).toBeCloseTo(5, 0);
   shifted.setProps({ middlewares: { shift: false } });
   await expect.poll(() => shifted.get("dropdown").getBoundingClientRect().left).toBeLessThan(0);
 });
@@ -376,10 +379,8 @@ test("keepMounted keeps the content, hidden, and keepMountedMode display-none hi
   await userEvent.click(page.get("target"));
   await page.opens();
   expect(page.get("dropdown").checkVisibility()).toBe(true);
-  expect(
-    page.get("dropdown").getBoundingClientRect().top -
-      page.get("target").getBoundingClientRect().bottom,
-  ).toBeCloseTo(8, 0);
+  const { top } = await atRest(page.get("dropdown"));
+  expect(top - page.get("target").getBoundingClientRect().bottom).toBeCloseTo(8, 0);
 });
 
 test("each transition end calls the callback of transitionProps, then the prop, once", async () => {
@@ -421,7 +422,7 @@ test("a callback that throws does not stop the ones after it", async () => {
 test("a disabled Popover shows no dropdown and its target does nothing", async () => {
   const log = logged();
   using page = basic({ disabled: true, defaultOpened: true, ...listeners(log) });
-  await frames(3);
+  await framesDrawn(3);
   expect(page.find("dropdown")).toBe(null);
   await userEvent.click(page.get("target"));
   expect(log.said).toEqual([]);
@@ -471,7 +472,7 @@ for (const [when, wait] of Object.entries(reloads)) {
       await wait();
       setUser(2);
       await expect.poll(isOpen).toBe(true);
-      await frames(3);
+      await framesDrawn(3);
       setOpened(false);
       await expect.poll(isOpen).toBe(false);
     });
@@ -506,6 +507,8 @@ test("a Popover whose option is loading waits for it under Loading, then works",
 });
 
 test("a Popover that leaves the page while it moves calls nothing and reads no option after", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["setTimeout", "clearTimeout"] });
+  onTestFinished(() => void vi.useRealTimers());
   const log = logged();
   let gone = false;
   const readLate: string[] = [];
@@ -528,7 +531,7 @@ test("a Popover that leaves the page while it moves calls nothing and reads no o
   target.click();
   outside();
   await userEvent.keyboard("{Escape}");
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  await vi.advanceTimersByTimeAsync(300);
   expect(log.said).toEqual(before);
   expect(readLate).toEqual([]);
 });
@@ -606,7 +609,7 @@ test("a closing that cuts the enter transition short calls nothing for it, in a 
     );
     setOpened(true);
     await expect.poll(() => page.find("layer")?.checkVisibility()).toBe(true);
-    await frames(6);
+    await framesDrawn(6);
     setOpened(false);
     await expect.poll(() => page.find("layer")).toBe(null);
     await expect
@@ -620,6 +623,20 @@ const scaledDown = {
   out: { opacity: "0", transform: "scale(0.1)" },
   transitionProperty: "opacity, transform",
 } as const;
+const longerThanTheTest = 60_000;
+const movedPropertyCount = scaledDown.transitionProperty.split(",").length;
+const rounding = 0.01;
+
+const holdAt = (animations: readonly Animation[], part: number) => {
+  for (const animation of animations) {
+    animation.pause();
+    animation.currentTime = part * Number(animation.effect?.getComputedTiming().endTime);
+  }
+};
+
+const finish = (animations: readonly Animation[]) => {
+  for (const animation of animations) animation.finish();
+};
 
 for (const layer of ["Popover", "kept Popover", "Popover kept in place", "Modal"] as const) {
   test(`a ${layer} opened again while it leaves goes on from where it is, and the next opening starts from the beginning`, async () => {
@@ -627,7 +644,7 @@ for (const layer of ["Popover", "kept Popover", "Popover kept in place", "Modal"
     const [updates, setUpdates] = createSignal(0);
     const transitionProps = {
       transition: scaledDown,
-      duration: 1000,
+      duration: longerThanTheTest,
       timingFunction: "linear",
     } as const;
     using page = shown(() =>
@@ -662,28 +679,48 @@ for (const layer of ["Popover", "kept Popover", "Popover kept in place", "Modal"
       return [Number(opacity), new DOMMatrix(transform).a] as const;
     };
     const isShown = () => page.find("layer")?.checkVisibility() === true;
+    const moves = async () => {
+      await expect.poll(() => page.get("layer").getAnimations().length).toBe(movedPropertyCount);
+      return page.get("layer").getAnimations();
+    };
     for (const round of [1, 2]) {
       setOpened(true);
       await expect.poll(isShown).toBe(true);
-      expect(now()[0], `the start of opening ${round}`).toBeLessThan(0.4);
-      await expect.poll(() => now()[0], { timeout: 5000 }).toBe(1);
+      const entering = await moves();
+      holdAt(entering, 0);
+      expect(now()[0], `the start of opening ${round}`).toBe(0);
+      finish(entering);
+      await expect.poll(() => now()[0]).toBe(1);
       setOpened(false);
-      await expect.poll(() => now()[0]).toBeLessThan(0.7);
+      holdAt(await moves(), 0.35);
       setUpdates(round);
       flush();
       const before = now();
+      expect(before[0], "the opacity it leaves with").toBeCloseTo(0.65);
       setOpened(true);
       flush();
       let last = before;
-      do {
+      const goesOn = () => {
         const next = now();
-        expect(next[0], "the opacity falls no further").toBeGreaterThan(last[0] - 0.2);
-        expect(next[1], "the scale falls no further").toBeGreaterThan(last[1] - 0.2);
+        expect(next[0], "the opacity falls no further").toBeGreaterThan(last[0] - rounding);
+        expect(next[1], "the scale falls no further").toBeGreaterThan(last[1] - rounding);
         last = next;
-        await frames(1);
-      } while (last[0] < 1);
+      };
+      for (let frame = 0; frame < 10; frame += 1) {
+        goesOn();
+        await framesDrawn(1);
+      }
+      await expect.poll(() => page.get("layer").hasAttribute("data-starting-style")).toBe(false);
+      const returning = await moves();
+      for (let step = 0; step <= 10; step += 1) {
+        holdAt(returning, step / 10);
+        goesOn();
+      }
+      finish(returning);
+      await expect.poll(() => now()[0]).toBe(1);
       setOpened(false);
-      await expect.poll(isShown, { timeout: 5000 }).toBe(false);
+      finish(await moves());
+      await expect.poll(isShown).toBe(false);
     }
   });
 }
@@ -718,7 +755,7 @@ test("a Popover closed again while it comes back leaves smoothly in every transi
     transitionNames.map((transition) => (
       <Popover
         opened={opened()}
-        transitionProps={{ transition, duration: 1000, timingFunction: "linear" }}
+        transitionProps={{ transition, duration: longerThanTheTest, timingFunction: "linear" }}
       >
         <Popover.Target>
           <button type="button">{transition}</button>
@@ -733,31 +770,39 @@ test("a Popover closed again while it comes back leaves smoothly in every transi
     return [Number(opacity), a, b, c, d, e / 100, f / 100];
   };
   const looks = () => new Map(transitionNames.map((name) => [name, look(name)]));
-  const opacity = () => (page.find("pop") === null ? 0 : (look("pop")[0] ?? 0));
+  const moves = () => transitionNames.map((name) => page.get(name).getAnimations());
+  const allMove = async () => {
+    await expect.poll(() => moves().every((animations) => animations.length > 0)).toBe(true);
+    return moves().flat();
+  };
   setOpened(true);
-  await expect.poll(opacity, { timeout: 5000 }).toBe(1);
+  await expect.poll(() => page.find("pop")).not.toBe(null);
+  finish(await allMove());
   setOpened(false);
-  await expect.poll(opacity).toBeLessThan(0.8);
+  holdAt(await allMove(), 0.35);
   setOpened(true);
-  await frames(15);
+  await expect
+    .poll(() => transitionNames.some((name) => page.get(name).hasAttribute("data-ending-style")))
+    .toBe(false);
+  await expect
+    .poll(() => transitionNames.some((name) => page.get(name).hasAttribute("data-starting-style")))
+    .toBe(false);
+  holdAt(await allMove(), 0.5);
   let last = looks();
-  let lastAt = performance.now();
   setOpened(false);
   flush();
-  for (let frame = 0; frame < 10; frame += 1) {
+  for (let step = 0; step <= 10; step += 1) {
+    holdAt(moves().flat(), step / 10);
     const next = looks();
-    const at = performance.now();
-    const allowed = 0.2 + (at - lastAt) / 1000;
     for (const [name, values] of next) {
-      const step = Math.max(
+      const moved = Math.max(
         ...values.map((value, part) => Math.abs(value - Number(last.get(name)?.[part]))),
       );
-      expect(step, `the step of ${name} at frame ${frame}`).toBeLessThan(allowed);
+      expect(moved, `how far ${name} moves in step ${step}`).toBeLessThan(0.2);
     }
     last = next;
-    lastAt = at;
-    await frames(1);
   }
+  expect(last.get("pop")?.[0], "the opacity at the end").toBeCloseTo(0);
 });
 
 test("with a duration of 0 each transition end is told before onOpen and onClose", async () => {
@@ -770,11 +815,11 @@ test("with a duration of 0 each transition end is told before onOpen and onClose
   });
   await userEvent.click(page.get("target"));
   await page.opens();
-  await frames(6);
+  await framesDrawn(6);
   expect(log.said).toEqual(["change:true", "enter end", "open"]);
   await userEvent.click(page.get("target"));
   await page.closes();
-  await frames(6);
+  await framesDrawn(6);
   expect(log.said.slice(3)).toEqual(["change:false", "exit end", "close"]);
 });
 
@@ -824,7 +869,7 @@ test.for(Object.entries(escapeHeard))(
   },
 );
 
-test("the overlay of a Popover inside a Modal covers the Modal under the dropdown, and a press on it closes the Popover alone", async () => {
+test("the overlay of a Popover inside a Modal covers the Modal under the dropdown with no border, and a press on it closes the Popover alone", async () => {
   const log = logged();
   using page = shown(() => (
     <Modal label="Modal" opened onClose={log.say("modal")}>
@@ -853,6 +898,7 @@ test("the overlay of a Popover inside a Modal covers the Modal under the dropdow
     document.documentElement.clientWidth,
     window.innerHeight,
   ]);
+  expect(getComputedStyle(overlay).borderWidth).toBe("0px");
   expect(document.elementFromPoint(5, 5)).toBe(overlay);
   const field = page.get("input").getBoundingClientRect();
   expect(document.elementFromPoint(field.x + 5, field.y + 5)).toBe(page.get("input"));

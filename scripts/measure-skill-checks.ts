@@ -26,10 +26,14 @@ export function secondsOfLogs(logs: readonly string[]): Seconds {
 }
 
 export function overlaySeconds(base: Seconds, found: Seconds): Seconds {
-  return { ...base, ...found };
+  const overlaid = Object.entries(found).map(([skill, seconds]) => [
+    skill,
+    { ...base[skill], ...seconds },
+  ]);
+  return { ...base, ...Object.fromEntries(overlaid) };
 }
 
-export function renderSeconds(seconds: Seconds): string {
+export function renderSeconds(name: string, seconds: Seconds): string {
   const skills = Object.keys(seconds).sort();
   const body = skills
     .map((skill) => {
@@ -41,7 +45,7 @@ export function renderSeconds(seconds: Seconds): string {
         .join("\n")}\n  },`;
     })
     .join("\n");
-  return `export const checkSeconds: Readonly<Record<string, Readonly<Record<string, number>>>> = {\n${body}\n};\n`;
+  return `export const ${name}: Readonly<Record<string, Readonly<Record<string, number>>>> = {\n${body}\n};\n`;
 }
 
 export function measure(runId: string): Seconds {
@@ -67,6 +71,6 @@ if (isEntrypoint) {
   }
   writeFileSync(
     join(repositoryRoot, "scripts/skill-check-seconds.ts"),
-    renderSeconds(overlaySeconds(checkSeconds, measure(runId))),
+    renderSeconds("checkSeconds", overlaySeconds(checkSeconds, measure(runId))),
   );
 }

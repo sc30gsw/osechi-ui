@@ -16,9 +16,10 @@ export type Check = { readonly id: CheckId; readonly files: readonly string[] };
 export type Facts = {
   readonly changed: readonly string[];
   readonly readByEveryTest: readonly string[];
+  readonly readByEveryStory: readonly string[];
   readonly vitest: ReadonlyMap<string, ReadonlySet<string>>;
   readonly e2e: readonly string[];
-  readonly e2eReached: readonly string[];
+  readonly reachedByBuild: readonly string[];
   readonly parts: ReadonlyMap<string, ReadonlySet<string>>;
 };
 
@@ -30,11 +31,11 @@ type Shared = {
 const partsThatMakeAFileShared = 1 / 10;
 const rulesTest = /^tests\/rules\//;
 const structureTest = /^tests\/(?:repository-conventions|migration|roadmap)\.test\.ts$/;
-const storybook = /^apps\/storybook\/(?!tests\/)/;
+const drawsEveryStory = /^apps\/(?:storybook\/(?!tests\/)|configurator\/scenes\/)/;
 const isStory = (file: string) => file.endsWith(".stories.tsx");
 const libraryBrowserTest = /^packages\/.*\.browser\.test\.tsx?$/;
 
-export const repeatedOnSource: ReadonlySet<CheckId> = new Set([
+const repeatedOnSource: ReadonlySet<CheckId> = new Set([
   "static",
   "structure",
   "changed tests",
@@ -43,6 +44,10 @@ export const repeatedOnSource: ReadonlySet<CheckId> = new Set([
 ]);
 
 export const onlyOnSource: CheckId = "shared code";
+
+export function repeatsOnSource({ id }: Check, changed: readonly string[]): boolean {
+  return repeatedOnSource.has(id) || (id === "story spec" && changed.includes(storySpec));
+}
 
 export const narrowed: ReadonlySet<string> = new Set<CheckId>([
   "changed tests",
@@ -70,18 +75,31 @@ export function sharedIn({ changed, readByEveryTest, parts }: Facts): Shared[] {
   });
 }
 
-function readsAChangeOf({ changed, readByEveryTest, vitest }: Facts) {
+function readsAChangeOf({ changed, reachedByBuild, readByEveryTest, vitest }: Facts) {
   return (file: string) =>
+    reachedByBuild.includes(file) ||
     changed.some((path) => readByEveryTest.includes(path) || vitest.get(file)?.has(path));
 }
 
+function reachesEveryStory({ changed, readByEveryStory }: Facts): boolean {
+  return changed.some(
+    (file) => readByEveryStory.includes(file) || (drawsEveryStory.test(file) && !isStory(file)),
+  );
+}
+
 export function filesReached(facts: Facts): ReadonlySet<string> {
-  const reached = [...facts.changed, ...[...facts.vitest.keys()].filter(readsAChangeOf(facts))];
+  const { changed, vitest } = facts;
+  const tests = [...vitest.keys()];
+  const reached = [
+    ...changed,
+    ...tests.filter(readsAChangeOf(facts)),
+    ...(reachesEveryStory(facts) ? tests.filter(isStory) : []),
+  ];
   return new Set([
     ...reached,
     ...(reached.some(isStory) ? [storySpec] : []),
-    ...facts.e2eReached,
-    ...checksFor(facts).flatMap(({ files }) => files),
+    ...facts.reachedByBuild,
+    ...checksFor(facts).flatMap(({ id, files }) => (id === "story spec" ? [] : files)),
   ]);
 }
 
@@ -96,15 +114,13 @@ export function checksFor(facts: Facts): readonly Check[] {
     reachedByPackage.some((parts) => parts.every((part) => vitest.get(file)?.has(part)));
   const playsEveryStory =
     tests.includes(storySpec) &&
-    (isChanged(storySpec) ||
-      readsAChange(storySpec) ||
-      changed.some((file) => storybook.test(file) && !isStory(file)));
+    (isChanged(storySpec) || readsAChange(storySpec) || reachesEveryStory(facts));
   const withFiles: readonly Check[] = [
     { id: "rules", files: tests.filter((file) => rulesTest.test(file)) },
     { id: "structure", files: tests.filter((file) => structureTest.test(file)) },
     {
       id: "changed tests",
-      files: tests.filter((file) => isChanged(file) && !readsEveryFile(file)),
+      files: tests.filter((file) => isChanged(file) && !readsEveryFile(file) && file !== storySpec),
     },
     { id: "changed e2e", files: e2e.filter(isChanged).toSorted() },
     {
@@ -118,7 +134,7 @@ export function checksFor(facts: Facts): readonly Check[] {
           readsAChange(file),
       ),
     },
-    { id: "story spec", files: playsEveryStory ? [storySpec] : [] },
+    { id: "story spec", files: playsEveryStory ? [...tests.filter(isStory), storySpec] : [] },
     {
       id: "shared code",
       files: tests.filter(

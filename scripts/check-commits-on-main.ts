@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { lastJudgedHead } from "#/scripts/commits-on-main.ts";
+import { earlierRuns, hasJudged } from "#/scripts/commits-on-main.ts";
 import { git } from "#/scripts/git.ts";
 import { ghApiJson } from "#/scripts/github-api.ts";
 
@@ -16,13 +16,19 @@ if (!repository || !workflow || !branch || !run || !script || leftOver.length > 
   );
   process.exit(2);
 }
+const runs = earlierRuns(
+  ghApiJson(
+    `repos/${repository}/actions/workflows/${workflow}/runs?branch=${branch}&status=completed&per_page=100`,
+  ),
+  Number(run),
+);
+const last = runs.find(({ id }) =>
+  hasJudged(ghApiJson(`repos/${repository}/actions/runs/${id}/jobs?per_page=100`), script),
+);
 const base =
-  lastJudgedHead(
-    ghApiJson(
-      `repos/${repository}/actions/workflows/${workflow}/runs?branch=${branch}&status=completed&per_page=100`,
-    ),
-    Number(run),
-  ) ?? git(["rev-list", "-1", "--first-parent", "--before=24.hours", "HEAD"]).trim();
-console.log(`${script}: the commits of ${base}..HEAD, those since the last run that judged.`);
+  last?.head ?? git(["rev-list", "-1", "--first-parent", "--before=24.hours", "HEAD"]).trim();
+console.log(
+  `${script}: the commits of ${base}..HEAD, ${last ? `those since run ${last.id}, the last that judged` : "those of the last day, since no earlier run judged"}.`,
+);
 const { status } = spawnSync(process.execPath, [script, base, "HEAD"], { stdio: "inherit" });
 process.exit(status ?? 1);

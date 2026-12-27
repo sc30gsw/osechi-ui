@@ -1,5 +1,5 @@
 import { skillChecks } from "#/scripts/skill-checks.ts";
-import { storyFiles } from "#/scripts/story-files.ts";
+import { everyStoryRuns } from "#/scripts/story-files.ts";
 
 const quickFiles = [
   "packages/core/tests/token-contrast.test.ts",
@@ -14,14 +14,15 @@ const quickFiles = [
 export default skillChecks({
   run: [
     { tool: "vitest", files: quickFiles, seed: 1 },
-    { tool: "vitest", files: storyFiles, projects: ["stories*"], timeoutMs: 1_200_000 },
     {
       tool: "e2e",
       files: [
         "apps/playground/tests/color-scheme.e2e.ts",
         "apps/playground/tests/color-scheme-manager.e2e.ts",
+        "apps/playground/tests/color-scheme-hidden.e2e.ts",
       ],
     },
+    ...everyStoryRuns,
   ],
   breaks: [
     {
@@ -36,13 +37,13 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: quickFiles, seed: 1 },
+          run: { tool: "vitest", files: ["packages/core/tests/token-contrast.test.ts"] },
           expect: { fail: [{ file: "packages/core/tests/token-contrast.test.ts", test: "text and borders meet their contrast against the background" }] },
         },
         {
           run: {
             tool: "vitest",
-            files: storyFiles,
+            files: ["apps/storybook/src/Button.stories.tsx"],
             projects: ["stories in the dark scheme*"],
             timeoutMs: 1_200_000,
           },

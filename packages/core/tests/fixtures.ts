@@ -49,6 +49,7 @@ type Fixture<Component> = {
   polymorphic: Polymorphic<Component>;
   elementProps: Record<ElementValued<PropsOf<Component>>, true | "flag" | "state">;
   props: PropsOf<Component>;
+  rendersWith?: readonly (keyof PropsOf<Component>)[];
   drawings?: readonly PropsOf<Component>[];
   hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
   standalone?: true;
@@ -57,12 +58,17 @@ type Fixture<Component> = {
   carrierProps?: Readonly<Record<string, unknown>>;
   controlPart?: string;
   rootTakesNoId?: true;
+  namesAPart?: true;
   controlOwner?: ComponentName;
   wraps?: string;
   containerInsideRoot?: true;
   partsMissingFromServerMarkup?: readonly string[];
   drawnBy?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: ComponentName };
   keptStyle?: Readonly<Record<string, string>>;
+  behaviourWrites?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: readonly string[] };
+  behaviourWritesUnstyled?: {
+    readonly [Part in OtherPartOf<PropsOf<Component>> | "root"]?: readonly string[];
+  };
   keptPartStyles?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 };
 
@@ -106,8 +112,8 @@ function componentsWhere(
 }
 
 export const inputComponents = componentsWhere(
-  'controlPart "input"',
-  ({ controlPart }) => controlPart === "input",
+  'controlPart "input" and sections',
+  ({ controlPart, elementProps }) => controlPart === "input" && "leftSection" in elementProps,
 );
 
 export const loadingButtonComponents = components
@@ -115,6 +121,7 @@ export const loadingButtonComponents = components
   .map(([name]) => name);
 
 export const labelledInputComponents = componentsWhere(
-  'controlPart "input" and a label',
-  ({ controlPart, elementProps }) => controlPart === "input" && "label" in elementProps,
+  'controlPart "input", sections and a label',
+  ({ controlPart, elementProps }) =>
+    controlPart === "input" && "leftSection" in elementProps && "label" in elementProps,
 );

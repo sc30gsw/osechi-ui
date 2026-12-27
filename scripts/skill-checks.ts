@@ -21,6 +21,7 @@ type VitestRun = {
   readonly projects?: readonly string[];
   readonly testNamePattern?: string;
   readonly passWithNoTests?: true;
+  readonly stopsAtTheFirstFailure?: true;
   readonly seed?: number;
   readonly timeoutMs?: number;
 };
@@ -258,6 +259,12 @@ function validateFailureEntries(
     tool !== "vitest" && expectation.othersPass
       ? [`${prefix}: othersPass is only supported for Vitest runs.`]
       : [];
+  const lawFiles = new Set(expectation.fail.map(({ file }) => file));
+  if (expectation.othersPass && runFiles !== undefined && runFiles.isSubsetOf(lawFiles)) {
+    problems.push(
+      `${prefix}: othersPass judges the run's files that no failure names, and each file has one. Drop it, so the run takes only its laws.`,
+    );
+  }
   for (const entry of expectation.fail) {
     problems.push(
       ...validateFailureEntry(prefix, entry, runFiles, tool === "vitest" || tool === "e2e"),
@@ -353,6 +360,20 @@ export function validateChecks(
     problems.push(...validateBreak(skill, entry, seenNames, tree));
   }
   return { checks, problems };
+}
+
+export function runOfItsLaws({ run, expect }: Step): Run {
+  if ((run.tool !== "vitest" && run.tool !== "e2e") || !("fail" in expect)) return run;
+  const narrowedAlready = run.tool === "e2e" ? run.grep : run.testNamePattern;
+  const lawFiles = new Set(expect.fail.map(({ file }) => file));
+  const runsAnotherFile = run.files.some((file) => !lawFiles.has(file));
+  const laws = expect.fail.flatMap(({ test }) => (test === undefined ? [] : [RegExp.escape(test)]));
+  if (narrowedAlready !== undefined || runsAnotherFile || laws.length < expect.fail.length) {
+    return run;
+  }
+  const pattern = laws.join("|");
+  if (run.tool === "e2e") return { ...run, grep: pattern };
+  return { ...run, testNamePattern: pattern.replaceAll("\\x20", "(?: > | )") };
 }
 
 function failsAs(test: ObservedTest, failure: Failure): boolean {
@@ -500,8 +521,21 @@ function neverHolds(failure: string): string[] {
 export function verdictOf(expectation: Expect, observed: Observed): string[] {
   const { end } = observed;
   if (end.kind !== "exited") return neverHolds(runFailures[end.kind]);
-  if (observed.tests.some((test) => test.collectionError)) {
-    return neverHolds("failed in its collection");
+  const unloaded = observed.tests.filter((test) => test.collectionError);
+  if (unloaded.length > 0) {
+    const causes = unloaded.flatMap(({ file, messages }) =>
+      messages.flatMap((message) =>
+        `${file}: ${message}`
+          .split("\n")
+          .filter((line) => !/^\s+at /.test(line))
+          .slice(0, outputLinesShown),
+      ),
+    );
+    return neverHolds("failed in its collection").map((line) =>
+      causes.length === 0
+        ? withOutputTail(line, observed)
+        : withSection(line, "What its files threw:", causes),
+    );
   }
   return "fail" in expectation
     ? judgeFailureExpect(expectation, observed, end.code)

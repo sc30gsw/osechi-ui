@@ -14,7 +14,9 @@ const formTests = [
   "packages/form/tests/create-form-list-validation.browser.test.ts",
   "packages/form/tests/create-form-lists.browser.test.ts",
   "packages/form/tests/create-form-model.browser.test.ts",
+  "packages/form/tests/create-form-native-submit.browser.test.tsx",
   "packages/form/tests/create-form-native.browser.test.tsx",
+  "packages/form/tests/create-form-readers.browser.test.ts",
   "packages/form/tests/create-form-rows.browser.test.tsx",
   "packages/form/tests/create-form-submit.browser.test.tsx",
   "packages/form/tests/create-form-timing.browser.test.tsx",
@@ -71,7 +73,7 @@ export default skillChecks({
       edits: [
         {
           file: "packages/form/src/internal-runs.ts",
-          replace: 'if (!advance({ kind: "settle", path: added.path, ticket })) return superseded();',
+          replace: 'if (!advance({ kind: "settle", path: added.path, ticket })) return superseded(result);',
           with: 'advance({ kind: "settle", path: added.path, ticket });',
         },
       ],

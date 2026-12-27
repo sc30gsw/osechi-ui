@@ -34,9 +34,20 @@ import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 const theColor = `var(${colorProperty})`;
 const schemeRoots = `:root,[${colorSchemeAttribute}]`;
 
-export function contrastingText(colour: string): string {
+const encodingPower = 2.4;
+const encodedBlack = 0.052;
+
+function drawnOver(page: string, channel: string): string {
+  const encoded = `max(pow(max(${channel}, 0), ${1 / encodingPower}), ${encodedBlack})`;
+  return `pow(alpha * ${encoded} + (1 - alpha) * (${page}), ${encodingPower})`;
+}
+
+export function contrastingText(colour: string, page?: string): string {
   const { r, g, b } = luminanceWeights;
-  const channel = `clamp(0, (var(${luminanceThresholdProperty}, ${contrastLuminance}) - (${r} * r + ${g} * g + ${b} * b)) * 1000000, 1)`;
+  const [red, green, blue] = ["r", "g", "b"].map((channel) =>
+    page === undefined ? channel : drawnOver(page, channel),
+  );
+  const channel = `clamp(0, (var(${luminanceThresholdProperty}, ${contrastLuminance}) - (${r} * ${red} + ${g} * ${green} + ${b} * ${blue})) * 1000000, 1)`;
   return `color(from ${colour} srgb-linear ${channel} ${channel} ${channel} / 1)`;
 }
 

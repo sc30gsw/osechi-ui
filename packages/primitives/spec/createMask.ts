@@ -13,7 +13,7 @@ import {
   Show,
 } from "solid-js";
 import { expect } from "vite-plus/test";
-import { placed, shadowIn } from "#/spec/focus-page.ts";
+import { placed, shadowIn, withNoEvent } from "#/spec/focus-page.ts";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
 import { pasteInto } from "#/spec/paste.ts";
 import { lateWindowEventsPass } from "#/spec/scroll.ts";
@@ -498,6 +498,52 @@ export const createMaskSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createMask.focus.removed-with-no-blur",
+      says: "hides the empty slots when the focused field, or the shadow host around it, leaves the page in an engine that sends no blur for it, and shows them on the next focus",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const page = placed("div");
+        const outer = shadowIn(page);
+        const nested = shadowIn(outer.root);
+        for (const [parent, removed] of [
+          [page, undefined],
+          [outer.root, outer.host],
+          [nested.root, outer.host],
+        ] as const) {
+          const { input, focus, seen, calls } = masked(env, { mask: "99-99" }, { parent });
+          await focus();
+          await env.keyboard("12");
+          calls.length = 0;
+          const leaving = removed ?? input;
+          withNoEvent("blur", () => leaving.remove());
+          await lateWindowEventsPass();
+          page.append(leaving);
+          expect([seen(), calls]).toEqual([{ shown: "12-", raw: "12", complete: false }, []]);
+          await focus();
+          expect(seen().shown).toBe("12-__");
+        }
+      },
+    },
+    {
+      id: "createMask.focus.auto-clear-moved",
+      says: "clears an unfinished value with autoClear once when the focused field moves in the page and loses focus with no blur",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, calls } = masked(env, { mask: "99-99", autoClear: true });
+        await focus();
+        await env.keyboard("12");
+        calls.length = 0;
+        withNoEvent("blur", () => {
+          input.remove();
+          placed("div").append(input);
+        });
+        await lateWindowEventsPass();
+        expect([seen(), calls]).toEqual([{ shown: "", raw: "", complete: false }, ["change  | "]]);
+      },
+    },
+    {
       id: "createMask.focus.text-changed-by-a-script",
       says: "reads on blur the text that a script wrote into the field without an event, and calls onChangeRaw for it",
       status: "holds",
@@ -818,6 +864,74 @@ export const createMaskSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createMask.text.fill-in-over-slots",
+      says: "reads every character of a fill-in that writes over a focused field, the first ones too when they are equal to its empty slots, and no empty slot when an input method or an `insertText` event writes, when text comes after the slots, or when an event comes with no change",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const zeros = (mask: string) => masked(env, { mask, slotChar: "0" });
+        const filled = async (mask: string, text: string, inputType?: string) => {
+          const field = zeros(mask);
+          await field.focus();
+          browserWrites(field.input, text, text.length, { inputType });
+          return [field.seen().shown, field.seen().raw];
+        };
+        expect([
+          await filled("9999", "0123"),
+          await filled("9999", "0123", "insertReplacementText"),
+          await filled("99/99/9999", "01/02/2026"),
+          await filled("9999", "05"),
+        ]).toEqual([
+          ["0123", "0123"],
+          ["0123", "0123"],
+          ["01/02/2026", "01022026"],
+          ["0500", "05"],
+        ]);
+        const { input, focus, seen, calls } = zeros("9999");
+        await focus();
+        await env.keyboard("12");
+        browserWrites(input, "1203", 4);
+        const refilled = seen().raw;
+        await env.keyboard("{Backspace}{Backspace}");
+        calls.length = 0;
+        browserWrites(input, "1200", 4);
+        browserWrites(input, "12005", 5);
+        expect([refilled, seen().raw, calls]).toEqual(["1203", "125", ["change 125 | 1250"]]);
+        const typed = await filled("9999", "05", "insertText");
+        const composed = zeros("9999");
+        await composed.focus();
+        composed.input.dispatchEvent(new CompositionEvent("compositionstart"));
+        browserWrites(composed.input, "05", 2, { isComposing: true });
+        composed.input.dispatchEvent(new CompositionEvent("compositionend"));
+        expect([typed, composed.seen().raw]).toEqual([["5000", "5"], "5"]);
+      },
+    },
+    {
+      id: "createMask.text.fill-in-over-value",
+      says: "reads the digits that belong to the mask as literals in a fill-in that keeps the text a field holds before them",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const refilled = async (mask: string, typed: string, text: string, inputType?: string) => {
+          const field = masked(env, { mask });
+          await field.focus();
+          await env.keyboard(typed);
+          browserWrites(field.input, text, text.length, { inputType });
+          return field.seen();
+        };
+        const month = { shown: "12/2027", raw: "1227", complete: true };
+        const day = { shown: "01/02/2027", raw: "010227", complete: true };
+        for (const inputType of [undefined, "insertReplacementText"]) {
+          expect([
+            await refilled("99/2099", "12", "12/2027", inputType),
+            await refilled("99/2099", "1225", "12/2027", inputType),
+            await refilled("99/99/2099", "0102", "01/02/2027", inputType),
+            await refilled("99/99/2099", "010226", "01/02/2027", inputType),
+          ]).toEqual([month, month, day, day]);
+        }
+      },
+    },
+    {
       id: "createMask.text.cut",
       says: "puts the caret where a cut took text away, in a full value and in one with empty slots, and at its start when it took literals only",
       status: "holds",
@@ -1016,6 +1130,38 @@ export const createMaskSpec: PrimitiveSpec = {
         input.setSelectionRange(2, 7);
         await env.keyboard("{Control>}z{/Control}");
         expect([erased, back, undone, caret()]).toEqual(["13", ["123", [3, 3]], "", [2, 7]]);
+      },
+    },
+    {
+      id: "createMask.history.undo-fill-in",
+      says: "puts the caret back in the first slot when Ctrl and Z undoes a fill-in over an empty field",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, caret } = masked(env, { mask: "+1 (999) 999-9999" });
+        await focus();
+        const empty = caret();
+        const text = "+1 (555) 123-4567";
+        browserWrites(input, text, text.length);
+        const filled = seen().raw;
+        await env.keyboard("{Control>}z{/Control}");
+        expect([empty, filled, seen().raw, caret()]).toEqual([[4, 4], "5551234567", "", [4, 4]]);
+      },
+    },
+    {
+      id: "createMask.history.undo-before-the-value",
+      says: "puts the caret back among the characters before the first slot when Ctrl and Z undoes text an input method put there in a field that holds a value",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, caret } = masked(env, { mask: phone });
+        await focus();
+        await env.keyboard("123");
+        const { shown } = seen();
+        browserWrites(input, `9${shown}`, 1, { inputType: "insertCompositionText" });
+        const typed = seen().raw;
+        await env.keyboard("{Control>}z{/Control}");
+        expect([typed, seen().raw, caret()]).toEqual(["9123", "123", [0, 0]]);
       },
     },
     {

@@ -24,12 +24,16 @@ export function stopsFocusEvents(element: Element): void {
   }
 }
 
-export function withNoFocusout(run: () => void): void {
+export function withNoEvent(type: "blur" | "focusout", run: () => void): void {
   const silence = (event: Event) => event.stopImmediatePropagation();
-  window.addEventListener("focusout", silence, true);
+  window.addEventListener(type, silence, true);
   try {
     run();
   } finally {
-    window.removeEventListener("focusout", silence, true);
+    window.removeEventListener(type, silence, true);
   }
+}
+
+export function withNoFocusout(run: () => void): void {
+  withNoEvent("focusout", run);
 }

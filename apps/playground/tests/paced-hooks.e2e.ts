@@ -14,11 +14,13 @@ const beforeTheWaitEnds = 500;
 type Hydrated = Parameters<typeof playwrightPage>[0];
 
 async function shown(hydrated: Hydrated, name: string) {
-  const section = inSection(playwrightPage(hydrated), sectionId);
+  const page = playwrightPage(hydrated);
+  const section = inSection(page, sectionId);
   const group = section.getByRole("group", { name, exact: true });
   await group.scrollIntoViewIfNeeded();
   return {
     group,
+    wait: (milliseconds: number) => page.waitForTimeout(milliseconds),
     press: (button: string) => group.getByRole("button", { name: button, exact: true }).click(),
     type: async (field: string, text: string) => {
       const input = group.getByLabel(field, { exact: true });
@@ -37,7 +39,7 @@ describe("the debounced and throttled hooks on a freshly hydrated page", () => {
   }) => {
     const name = "createDebouncedCallback";
     await focusOn(browser, sectionId, name);
-    const { press, type, says } = await shown(hydrated, name);
+    const { press, type, says, wait } = await shown(hydrated, name);
 
     await caption(browser, name, "Before: nothing is typed, and nothing is saved.");
     await type("Draft", "abc");
@@ -59,7 +61,8 @@ describe("the debounced and throttled hooks on a freshly hydrated page", () => {
     await type("Draft", "e");
     await press("Drop the change");
     await says("pending", "no");
-    await caption(browser, name, "After typing e and dropping the change: nothing waits.", 2_500);
+    await caption(browser, name, "After typing e and dropping the change: nothing waits.", 0);
+    await wait(2_500);
     await says("saved", "abc, abcd");
     await caption(browser, name, "Two seconds later: abcde was never saved.");
   });
@@ -70,7 +73,7 @@ describe("the debounced and throttled hooks on a freshly hydrated page", () => {
   }) => {
     const name = "createDebouncedCallback";
     await focusOn(browser, sectionId, name);
-    const { group, type, says } = await shown(hydrated, name);
+    const { group, type, says, wait } = await shown(hydrated, name);
 
     await group.getByLabel("leading", { exact: true }).check();
     await caption(browser, name, "Before: leading is on, and nothing is saved.");
@@ -80,8 +83,9 @@ describe("the debounced and throttled hooks on a freshly hydrated page", () => {
       browser,
       name,
       "Right after typing ab: a is saved at once, and b waits to be dropped.",
-      2_500,
+      0,
     );
+    await wait(2_500);
     await says("pending", "no");
     await says("saved", "a");
     await caption(browser, name, "Two seconds later: b was dropped.");
@@ -96,8 +100,9 @@ describe("the debounced and throttled hooks on a freshly hydrated page", () => {
         browser,
         name,
         "A key every half second, so typing never stops for two seconds.",
-        500,
+        0,
       );
+      await wait(500);
     }
     await expect
       .poll(() => group.getByTestId("paced-saved").textContent())

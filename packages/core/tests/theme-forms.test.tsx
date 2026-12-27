@@ -156,21 +156,33 @@ test("an own __proto__ key of a nested theme is data, not a prototype", () => {
   expect(seen[0].fontFamily).toBe("serif");
 });
 
-test("a nested theme key given undefined or null leaves the outer value, at both levels", () => {
+test("a nested theme key given undefined or null leaves the outer value, at both levels, but a null in other replaces it", () => {
   const seen: OsechiTheme[] = [];
   const reading = box({ style: (theme: OsechiTheme) => (seen.push(theme), undefined) });
   rendered(
-    within({ fontFamily: "serif", spacing: { md: "20px" } }, () =>
-      createComponent(library.OsechiProvider, {
-        theme: { fontFamily: undefined, spacing: { md: null, lg: "30px" } },
-        get children() {
-          return reading();
-        },
-      }),
+    within(
+      { fontFamily: "serif", spacing: { md: "20px" }, other: { banner: "New", hero: "8rem" } },
+      () =>
+        createComponent(library.OsechiProvider, {
+          theme: {
+            fontFamily: undefined,
+            spacing: { md: null, lg: "30px" },
+            other: { banner: null, hero: undefined },
+          },
+          get children() {
+            return reading();
+          },
+        }),
     ),
   );
 
-  expect(seen).toEqual([{ fontFamily: "serif", spacing: { md: "20px", lg: "30px" } }]);
+  expect(seen).toEqual([
+    {
+      fontFamily: "serif",
+      spacing: { md: "20px", lg: "30px" },
+      other: { banner: null, hero: "8rem" },
+    },
+  ]);
 });
 
 test("a Box whose component is a function gives it no classes or styles when none is given", () => {

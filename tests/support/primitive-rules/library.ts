@@ -1,5 +1,6 @@
 import { existsSync, readdirSync } from "node:fs";
 import { basename, join, relative } from "node:path";
+import { functionsFile } from "#/scripts/core-barrel.ts";
 import {
   type Alias,
   contextualAliases,
@@ -75,12 +76,17 @@ function entriesOf(directory: string): string[] {
   return existsSync(directory) ? readdirSync(directory).sort() : [];
 }
 
+function isGeneratedEntry(entry: string, { kind }: LibraryRegistration): boolean {
+  return kind === "extension" && entry === basename(functionsFile);
+}
+
 export function loadLibrary(directory: string, registration: LibraryRegistration): Library {
   const source = join(directory, "src");
   const testDirectory = join(directory, "tests");
   const entries = entriesOf(source);
   const paths = entries
     .filter((entry) => libraryKinds[registration.kind].modules.test(entry))
+    .filter((entry) => !isGeneratedEntry(entry, registration))
     .map((entry) => join(source, entry));
   const compiled = openProgram(paths, libraryKinds[registration.kind].project);
   const testFiles = entriesOf(testDirectory).filter((entry) => /\.tsx?$/.test(entry));

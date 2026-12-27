@@ -2,6 +2,7 @@ import { IconButton, IconButtonGroup, IconButtonGroupSection } from "@osechi/cor
 import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
+import { eachVariantNamed, plainVariants } from "#/variant-plays.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -101,3 +102,8 @@ export const WhiteText: Story = {
     await expect(getComputedStyle(canvas.getByText("42")).color).toBe(white);
   },
 };
+
+const namedVariants = eachVariantNamed(plainVariants, (variant) => (
+  <IconButtonGroupSection variant={variant}>{variant}</IconButtonGroupSection>
+));
+export const EachVariantIsNamedOnTheRoot: Story = { ...namedVariants, play: namedVariants.play };

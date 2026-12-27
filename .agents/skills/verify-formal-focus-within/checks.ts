@@ -57,9 +57,8 @@ export default skillChecks({
       edits: [
         {
           file: primitive,
-          replace:
-            '          observe("MutationObserver", root, { childList: true, subtree: true }, settleAfterLeaving),',
-          with: '          observe("MutationObserver", root, { childList: true, subtree: true }, () => root),',
+          replace: "watchTreesAround(element, settleAfterLeaving)",
+          with: "watchTreesAround(element, () => undefined)",
         },
       ],
       steps: [pageRun],

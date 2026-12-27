@@ -1,6 +1,6 @@
 import { Button, Group, Stack, TextInput } from "@osechi/core";
 import { createForm } from "@osechi/form";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 
 export function ErrorsExample() {
   const form = createForm({

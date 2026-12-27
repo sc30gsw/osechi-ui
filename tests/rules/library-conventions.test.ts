@@ -13,7 +13,9 @@ import {
   openLibraryProgram,
   sharedDefaults,
 } from "#/scripts/component-props.ts";
+import { withSharedLook } from "#/packages/core/src/shared-look.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
+import { sharedLookCall } from "#/tests/support/shared-look-call.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import {
   calledDeclaration,
@@ -30,6 +32,7 @@ import {
   memberDeclarations,
   memberRead,
   openProgram,
+  parseText,
   staticPropertyName,
   type Program,
   symbolOf,
@@ -48,6 +51,7 @@ import {
   librarySources,
   libraryStyleModule,
   lineOf,
+  mayName,
   partsHelper,
   partsHelperFile,
   partsModule,
@@ -100,7 +104,7 @@ function behaviourBindings(node: ts.Node): ts.CallExpression[] {
 
 function referencesToTheBinder(node: ts.Node): ts.Node[] {
   return descendants(node).filter((found) =>
-    memberDeclarations(librarySources, found).some(isTheBinder),
+    memberDeclarations(librarySources, found, mayName([behaviourBinder])).some(isTheBinder),
   );
 }
 
@@ -236,16 +240,85 @@ function rootWithSpanShorthand(element: string): string {
   return `${dynamicRootSource} ?? (props.${spanShorthand} ? "${spanShorthand}" : "${element}")`;
 }
 
+function dynamicChoice(initializer: ts.Expression | undefined): ts.Node | undefined {
+  if (!initializer || !ts.isCallExpression(initializer)) return undefined;
+  const [factory, ...others] = initializer.arguments;
+  if (initializer.expression.getText() !== "dynamic" || !factory || others.length > 0) {
+    return undefined;
+  }
+  return ts.isArrowFunction(factory) && factory.parameters.length === 0 ? factory.body : undefined;
+}
+
 function isDynamicRoot(
   initializer: ts.Expression | undefined,
   source: string = dynamicRootSource,
 ): boolean {
-  if (!initializer || !ts.isCallExpression(initializer)) return false;
-  const [factory, ...others] = initializer.arguments;
-  if (initializer.expression.getText() !== "dynamic" || !factory || others.length > 0) return false;
-  if (!ts.isArrowFunction(factory) || factory.parameters.length > 0) return false;
-  return factory.body.getText() === source;
+  return dynamicChoice(initializer)?.getText() === source;
 }
+
+function rendersByAFlag(
+  initializer: ts.Expression | undefined,
+  element: string | undefined,
+): boolean {
+  const body = dynamicChoice(initializer);
+  if (body === undefined || !ts.isExpression(body)) return false;
+  const chosen = unwrapped(body);
+  return (
+    ts.isConditionalExpression(chosen) &&
+    /^props\.\w+$/.test(chosen.condition.getText()) &&
+    ts.isStringLiteral(chosen.whenTrue) &&
+    ts.isStringLiteral(chosen.whenFalse) &&
+    chosen.whenFalse.text === element
+  );
+}
+
+const flaggedRoot = 'dynamic(() => (props.static ? "div" : "button"))';
+const componentRoot = `dynamic(() => ${dynamicRootSource})`;
+
+test.each([
+  ["another element behind a flag", flaggedRoot, true, false],
+  ["the element the consumer names", componentRoot, false, true],
+  [
+    "the named element behind the flag",
+    'dynamic(() => (props.static ? "button" : "div"))',
+    false,
+    false,
+  ],
+  ["a flag that is no prop", flaggedRoot.replace("props.static", "isStatic()"), false, false],
+  ["a component behind a flag", flaggedRoot.replace('"div"', "Box"), false, false],
+  ["a block body", 'dynamic(() => { return props.static ? "div" : "button"; })', false, false],
+  ["a flagged choice from a parameter", flaggedRoot.replace("()", "(props)"), false, false],
+  ["a consumer's element from a parameter", componentRoot.replace("()", "(props)"), false, false],
+  ["a flagged choice with a second argument", flaggedRoot.replace(/\)$/, ", 1)"), false, false],
+  [
+    "a consumer's element with a second argument",
+    componentRoot.replace(/\)$/, ", 1)"),
+    false,
+    false,
+  ],
+  [
+    "a flagged choice through another function",
+    flaggedRoot.replace("dynamic", "lazy"),
+    false,
+    false,
+  ],
+  [
+    "a consumer's element through another function",
+    componentRoot.replace("dynamic", "lazy"),
+    false,
+    false,
+  ],
+  ["no call", '"button"', false, false],
+])(
+  "a root that renders %s is judged as the root rule says",
+  (_, written, byAFlag, byTheConsumer) => {
+    const root = variableNamed(parseText(`const Root = ${written};`, ".tsx"), "Root")?.initializer;
+
+    expect(root).toBeDefined();
+    expect(rendersByAFlag(root, "button")).toBe(byAFlag);
+    expect(isDynamicRoot(root)).toBe(byTheConsumer);
+  },
+);
 
 type PropsShape = {
   kind: string;
@@ -613,14 +686,19 @@ function polymorphicRootProblems(
       ];
 }
 
-function returnedTagProblems(name: string, element: string | undefined, tag: string): string[] {
+function returnedTagProblems(
+  name: string,
+  element: string | undefined,
+  tag: string,
+  chosen?: ts.Expression,
+): string[] {
   const rootComponent = rootComponents.get(name);
   const expected = rootComponent ?? element;
   const reason =
     rootComponent === undefined
       ? `the element ${elementPropsType} names`
       : `the component that draws the root of ${name}`;
-  return tag === expected
+  return tag === expected || rendersByAFlag(chosen, expected)
     ? []
     : [`return <${expected ?? "element"}> as the root, not <${tag}>: ${reason}.`];
 }
@@ -645,7 +723,7 @@ function targetProblems(
         ];
   }
   if (shape.kind === polymorphicPropsType) return polymorphicRootProblems(fn, shape.ownProps, tag);
-  return returnedTagProblems(name, shape.element, tag);
+  return returnedTagProblems(name, shape.element, tag, variableNamed(fn, tag)?.initializer);
 }
 
 type Placement = { readonly spread?: ts.JsxSpreadAttribute; readonly problem?: string };
@@ -823,6 +901,14 @@ function parameterProblems(name: string, fn: ts.FunctionDeclaration): string[] {
   ];
 }
 
+const makesStyles = (node: ts.Expression | undefined): boolean =>
+  node !== undefined && ts.isCallExpression(node) && node.expression.getText() === stylesFactory;
+
+function sharesALook(source: ts.SourceFile, node: ts.Expression | undefined): boolean {
+  const own = sharedLookCall(node)?.own.getText();
+  return own !== undefined && makesStyles(variableNamed(source, own)?.initializer);
+}
+
 function stylesProblems(source: ts.SourceFile, shape: PropsShape): string[] {
   const initializer = variableNamed(source, stylesVariable)?.initializer;
   return [
@@ -831,12 +917,10 @@ function stylesProblems(source: ts.SourceFile, shape: PropsShape): string[] {
       : [
           `pass ${stylesApiTypeArgument} as the second type argument of ${shape.kind}, so classes and styles name exactly the parts of ${stylesVariable}.`,
         ]),
-    ...(initializer !== undefined &&
-    ts.isCallExpression(initializer) &&
-    initializer.expression.getText() === stylesFactory
+    ...(makesStyles(initializer) || sharesALook(source, initializer)
       ? []
       : [
-          `declare the styles once, as \`const ${stylesVariable} = ${stylesFactory}({ ... })\`, keyed by part.`,
+          `declare the styles once, as \`const ${stylesVariable} = ${stylesFactory}({ ... })\`, keyed by part, or as \`const ${stylesVariable} = ${withSharedLook.name}(look, own)\` where two components draw the same look, with \`const own = ${stylesFactory}({ ... })\`.`,
         ]),
   ];
 }
@@ -975,6 +1059,11 @@ const bindsWithoutParts: readonly { file: string; reason: string }[] = [
     reason:
       "it renders no element of its own: it puts the behaviour's props on the element the app gives, which keeps its own look",
   },
+  {
+    file: "packages/core/src/scroll-area-bar.tsx",
+    reason:
+      "ScrollArea draws a scrollbar for each axis and takes one away while it lives, so each binds its parts as it is drawn, and the behaviour lets go of them with it",
+  },
 ];
 
 const styledOutsideAComponent: readonly { file: string; reason: string }[] = [
@@ -993,7 +1082,7 @@ test("the library has components to check", () => {
 });
 
 test(
-  "every component is written the one way: one function, and its root and every other part from one createParts call, which a behaviour binds only as the first argument of its bind, and every reference to that bind is the callee of a component's one binding",
+  "every component is written the one way: one function, and its root and every other part from one createParts call, which a behaviour binds only as the first argument of its bind, and every reference to that bind is the callee of a component's one binding, but in a module that draws one of several elements of a part",
   {
     tags: [
       "rule:component-one-shape-function",
@@ -1003,17 +1092,17 @@ test(
   },
   () => {
     const componentFiles = components.map(({ file }) => file);
+    const exempt = [...seams, ...filesOf(bindsWithoutParts)];
     const boundElsewhere = librarySourceFiles
-      .filter((file) => !componentFiles.includes(file) && !seams.includes(relativePath(file)))
-      .filter((file) => !filesOf(bindsWithoutParts).includes(relativePath(file)))
+      .filter((file) => !componentFiles.includes(file) && !exempt.includes(relativePath(file)))
       .flatMap((file) =>
         referencesToTheBinder(typedSource(file)).map(
           (reference) =>
-            `${relativePath(file)}:${lineOf(reference)}: ${reference.parent.getText().split("\n")[0]} refers to ${behaviourBinder} outside a component. Only a component binds a behaviour, to its own ${partsHelper} call.`,
+            `${relativePath(file)}:${lineOf(reference)}: ${reference.parent.getText().split("\n")[0]} refers to ${behaviourBinder} outside a component. Only a component binds a behaviour, to its own ${partsHelper} call. A module that draws one of several elements of a part binds what that component gives it: name it in bindsWithoutParts with the reason.`,
         ),
       );
 
-    expect(components.filter(({ source }) => behaviourBindings(source).length > 0)).not.toEqual([]);
+    expect(components.some(({ source }) => behaviourBindings(source).length > 0)).toBe(true);
     expect([...components.flatMap(problemsWith), ...boundElsewhere]).toEqual([]);
     for (const { file, reason } of bindsWithoutParts) {
       const source = typedSource(join(repositoryRoot, file));
@@ -1116,6 +1205,17 @@ test.for([
   { tags: ["rule:component-one-shape-function"] },
   ({ name, element, tag, problems }) => {
     expect(returnedTagProblems(name, element, tag)).toEqual(problems);
+  },
+);
+
+test(
+  "a component whose root another component draws may not choose its element behind a flag",
+  { tags: ["rule:component-one-shape-function"] },
+  () => {
+    const chosen = variableNamed(parseText(`const Root = ${flaggedRoot};`, ".tsx"), "Root");
+
+    expect(returnedTagProblems("Center", "button", "Root", chosen?.initializer)).toEqual([]);
+    expect(returnedTagProblems("Title", "button", "Root", chosen?.initializer)).toHaveLength(1);
   },
 );
 

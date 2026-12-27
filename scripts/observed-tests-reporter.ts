@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { relative } from "node:path";
+import { inspect } from "node:util";
 import type { Reporter, TestCase, TestModule, Vitest } from "vite-plus/test/node";
 import type { ObservedTest } from "#/scripts/skill-checks.ts";
 
@@ -12,6 +13,7 @@ type ThrownError = {
   readonly cause?: unknown;
 };
 
+const storybookLink = /^\n[^\n]*Click to debug the error directly in Storybook: [^\n]*\n\n/;
 const errorsTheEngineThrows = new Set([
   "EvalError",
   "RangeError",
@@ -27,6 +29,10 @@ function isThrownError(value: unknown): value is ThrownError {
   );
 }
 
+function reasonOf({ message }: ThrownError): string {
+  return message.replace(storybookLink, "");
+}
+
 function causesOf(error: ThrownError, seen: readonly ThrownError[] = []): ThrownError[] {
   const chain = [...seen, error];
   return isThrownError(error.cause) && !chain.includes(error.cause)
@@ -39,15 +45,20 @@ export function threwOf(errors: readonly ThrownError[]): string | undefined {
   if (first === undefined) return undefined;
   const cause = causesOf(first).at(-1) ?? first;
   if (cause.name === undefined || !errorsTheEngineThrows.has(cause.name)) return undefined;
-  const [line = ""] = cause.message.split("\n");
+  const [line = ""] = reasonOf(cause).split("\n");
   return `${cause.name}: ${line}`;
 }
 
-function messagesOf(errors: readonly ThrownError[]): string[] {
+function described(error: ThrownError): string {
+  const { name = "Error", stack } = error;
+  const message = reasonOf(error);
+  if (!stack) return message;
+  return stack.includes(`${name}: ${message}`) ? stack : `${name}: ${message}\n${stack}`;
+}
+
+export function messagesOf(errors: readonly unknown[]): string[] {
   return errors.map((error) =>
-    causesOf(error)
-      .map(({ stack, message }) => stack || message)
-      .join("\nCaused by: "),
+    isThrownError(error) ? causesOf(error).map(described).join("\nCaused by: ") : inspect(error),
   );
 }
 
@@ -75,8 +86,8 @@ function observedOf(testCase: TestCase, file: string): ObservedTest {
   };
 }
 
-function hasErrorOutsideTests(testModule: TestModule): boolean {
-  return [testModule, ...testModule.children.allSuites()].some((each) => each.errors().length > 0);
+function errorsOutsideTests(testModule: TestModule): ThrownError[] {
+  return [testModule, ...testModule.children.allSuites()].flatMap((each) => each.errors());
 }
 
 function observedIn(
@@ -88,18 +99,19 @@ function observedIn(
   const tests = [...testModule.children.allTests()];
   const state = testModule.state();
   if (tests.length === 0 && state !== "passed" && state !== "skipped") {
+    const own = testModule.errors();
     return [
       {
         file,
         name: "the file's collection",
         state: "failed",
-        messages: messagesOf(testModule.errors()),
+        messages: messagesOf(own.length > 0 ? own : unhandledErrors.filter(isThrownError)),
         ms: 0,
         collectionError: true,
       },
     ];
   }
-  const besideAnError = unhandledErrors.length > 0 || hasErrorOutsideTests(testModule);
+  const besideAnError = unhandledErrors.length > 0 || errorsOutsideTests(testModule).length > 0;
   return tests.map((testCase) => ({
     ...observedOf(testCase, file),
     ...(besideAnError ? { besideAnError } : {}),
@@ -152,5 +164,9 @@ export default class ObservedTestsReporter implements Reporter {
         testModules.flatMap((testModule) => observedIn(this.root, testModule, unhandledErrors)),
       ),
     );
+    const outsideTests = [...unhandledErrors, ...testModules.flatMap(errorsOutsideTests)];
+    for (const message of messagesOf(outsideTests)) {
+      process.stderr.write(`An error outside every test: ${message}\n`);
+    }
   }
 }

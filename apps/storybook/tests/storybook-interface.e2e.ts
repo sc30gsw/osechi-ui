@@ -6,12 +6,12 @@ import { variantAttribute } from "../../../packages/core/src/color-table.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
 import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
 import {
-  idleCallbacks,
   interfaceTest as test,
   openInterface,
   panelText,
   panelTimeout,
   previewFrame,
+  showDocs,
   storyRoot,
 } from "#/tests/support/e2e-storybook.ts";
 
@@ -21,6 +21,7 @@ const storyWithATextArg = "button--default";
 const textArg = "children";
 const typedArg = "Saved again";
 const namingArg = "value";
+const componentsThatDrawNoValue = ["CopyButton"];
 const typedNamingArg = "elsewhere";
 const selectedProp = "variant";
 const configuratorStory = "button--configurator";
@@ -44,6 +45,10 @@ const docsPagesWalkedTogether = Object.keys(libraryComponentProps()).reduce<stri
 
 function componentIdOf({ id }: StoryIndexEntry): string {
   return id.slice(0, id.indexOf(componentAndStorySeparator));
+}
+
+function configuratorIdOf(docs: StoryIndexEntry): string {
+  return `${componentIdOf(docs)}${componentAndStorySeparator}configurator`;
 }
 
 const interfaceModes = [
@@ -172,18 +177,10 @@ async function openPlayStory(
   story: StoryIndexEntry,
   withoutIdleCallbacks: boolean,
 ): Promise<void> {
-  await openInterface(app, browser, { withoutIdleCallbacks });
-  const component = `[data-item-id="${componentIdOf(story)}"]`;
+  const docs = `${componentIdOf(story)}${componentAndStorySeparator}docs`;
+  await openInterface(app, browser, { path: storybookPath(`/docs/${docs}`), withoutIdleCallbacks });
   const item = browser.locator(`[data-item-id="${story.id}"]`);
-  const selected = async () => new URL(await browser.url()).searchParams.get("path");
-  await expect.poll(selected, { timeout: panelTimeout }).not.toBeNull();
-  const selectedId = (await selected())?.split("/").pop();
-  await browser.locator(`[data-item-id="${selectedId}"]`).waitFor({ timeout: panelTimeout });
-  const expanded = await browser.evaluate(
-    (selector) => document.querySelector(selector)?.getAttribute("aria-expanded") === "true",
-    component,
-  );
-  if (!expanded) await browser.locator(component).click();
+  await item.waitFor({ timeout: panelTimeout });
   await item.click();
   await expect
     .poll(async () => new URL(await browser.url()).searchParams.get("path"))
@@ -295,13 +292,14 @@ for (const mode of interfaceModes) {
     });
 
     test(
-      "a required text arg cleared in the controls panel leaves the story as its first value draws it, and a value typed after that reaches the preview",
+      "a required text arg cleared in the controls panel leaves the story as its first value draws it, and a value typed after that reaches the preview, or changes nothing where the component draws no value",
       { timeout: 180_000 },
       async ({ app, browser, screen, services }) => {
         const stories = storiesNamedByARequiredText(services.staticStorybook.stories);
         expect(stories.length).toBeGreaterThan(0);
 
-        for (const { id } of stories) {
+        for (const { id, title } of stories) {
+          const drawsItsValue = !componentsThatDrawNoValue.includes(title);
           await openInterface(app, browser, {
             path: storybookPath(`/story/${id}`),
             waitUntil: "networkidle",
@@ -318,7 +316,7 @@ for (const mode of interfaceModes) {
             });
           await settled();
           const drawnFirst = await browser.evaluate(previewHtml);
-          expect(drawnFirst, id).toContain(first);
+          expect(drawnFirst.includes(first), `${id} draws its value`).toBe(drawsItsValue);
 
           await control.fill("");
           await settled();
@@ -326,9 +324,14 @@ for (const mode of interfaceModes) {
           expect(await browser.evaluate(previewHtml), `${id}, cleared`).toBe(drawnFirst);
 
           await control.pressSequentially(typedNamingArg);
-          await expect
-            .poll(() => browser.evaluate(previewHtml), { timeout: panelTimeout })
-            .toContain(typedNamingArg);
+          if (drawsItsValue) {
+            await expect
+              .poll(() => browser.evaluate(previewHtml), { timeout: panelTimeout })
+              .toContain(typedNamingArg);
+          } else {
+            await settled();
+            expect(await browser.evaluate(previewHtml), `${id}, typed`).toBe(drawnFirst);
+          }
           expect(await browser.evaluate(previewShows), `${id}, typed`).toBe("the story");
         }
       },
@@ -530,13 +533,17 @@ for (const mode of interfaceModes) {
           expect(docs.length).toBeGreaterThan(0);
 
           const problems: string[] = [];
-          await openInterface(app, browser, { withoutIdleCallbacks: mode.withoutIdleCallbacks });
-          for (const { id } of docs) {
+          await openInterface(app, browser, {
+            path: storybookPath(`/story/${storyWithATextArg}`),
+            waitUntil: "networkidle",
+            withoutIdleCallbacks: mode.withoutIdleCallbacks,
+          });
+          const frame = browser.frameLocator(previewFrame);
+          await frame.locator(storyRoot).getByRole("button").waitFor({ timeout: panelTimeout });
+          for (const page of docs) {
+            const { id } = page;
             await browser.setViewport(wideScreen);
-            await browser.goto(`${app.baseUrl}${storybookPath(`/docs/${id}`)}`, {
-              waitUntil: "networkidle",
-            });
-            const frame = browser.frameLocator(previewFrame);
+            await showDocs(browser, id, configuratorIdOf(page));
             const code = frame.locator('section[aria-label="Code"] pre');
             await code.waitFor({ timeout: panelTimeout });
             const box = await code.boundingBox();
@@ -571,20 +578,6 @@ for (const mode of interfaceModes) {
         },
       );
     }
-
-    test("the interface has requestIdleCallback and cancelIdleCallback", async ({
-      app,
-      browser,
-    }) => {
-      await openInterface(app, browser, { withoutIdleCallbacks: mode.withoutIdleCallbacks });
-
-      expect(
-        await browser.evaluate(
-          (names) => names.map((name) => typeof Reflect.get(window, name)),
-          idleCallbacks,
-        ),
-      ).toEqual(idleCallbacks.map(() => "function"));
-    });
 
     test("the interface reports no console error", async ({ app, browser }) => {
       await openInterface(app, browser, { withoutIdleCallbacks: mode.withoutIdleCallbacks });

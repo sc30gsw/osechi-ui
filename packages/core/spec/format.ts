@@ -20,7 +20,13 @@ export const linkRoot = Symbol("osechi.spec.linkRoot");
 
 export const styledChild = Symbol("osechi.spec.styledChild");
 
+export const copyControl = Symbol("osechi.spec.copyControl");
+
+export const copyInEffect = Symbol("osechi.spec.copyInEffect");
+
 export const directionReader = Symbol("osechi.spec.directionReader");
+
+export const stillLoading = Symbol("osechi.spec.stillLoading");
 
 /** A prop whose expression gives `value` again at every update of its component, as one does that also reads a signal another prop reads. */
 export class Reread {
@@ -59,7 +65,13 @@ export type Node<C extends ComponentPath> = Given<PropsOf<C>> & {
 
 export type AnyNode<C extends ComponentPath = ComponentPath> = C extends unknown ? Node<C> : never;
 
-export type Children = string | readonly AnyNode[] | typeof styledChild | typeof directionReader;
+export type Children =
+  | string
+  | readonly AnyNode[]
+  | typeof styledChild
+  | typeof copyControl
+  | typeof copyInEffect
+  | typeof directionReader;
 
 type ProviderProps = Omit<PropsOf<"OsechiProvider">, "getRootElement">;
 
@@ -70,6 +82,7 @@ type SchemeFree<P> = P & { readonly [K in SchemeKey]?: never };
 export type Fixture<C extends ComponentPath = ComponentPath> = AnyNode<C> & {
   readonly provider?: Given<ProviderProps>;
   readonly withProps?: Props;
+  readonly givenThroughShow?: string;
   readonly pageDir?: string;
 };
 
@@ -154,16 +167,21 @@ export const lookProperties = {
   "animation-timing-function": "text",
   "background-color": "colour",
   "background-image": "text",
+  "background-size": "text",
   "border-bottom-color": "colour",
   "border-bottom-width": "text",
   "border-end-end-radius": "text",
+  "border-end-start-radius": "text",
   "border-left-color": "colour",
   "border-left-width": "text",
   "border-right-width": "text",
+  "border-start-end-radius": "text",
+  "border-start-start-radius": "text",
   "border-top-color": "colour",
+  "border-top-style": "text",
   "border-top-width": "text",
   "border-top-left-radius": "text",
-  "box-shadow": "text",
+  "box-shadow": "shadow",
   color: "colour",
   "column-gap": "text",
   cursor: "text",
@@ -179,21 +197,25 @@ export const lookProperties = {
   "outline-offset": "text",
   "outline-style": "text",
   "outline-width": "text",
+  overflow: "text",
   "padding-bottom": "text",
   "padding-inline-start": "text",
   "padding-top": "text",
   "pointer-events": "text",
   stroke: "colour",
+  "text-align": "text",
   "text-decoration-color": "colour",
   "text-decoration-line": "text",
   "text-decoration-thickness": "text",
+  "text-overflow": "text",
   "text-underline-offset": "text",
   transform: "text",
   "transition-duration": "text",
   "transition-property": "text",
   "transition-timing-function": "text",
+  "white-space": "text",
   width: "text",
-} as const satisfies Readonly<Record<string, "colour" | "text">>;
+} as const satisfies Readonly<Record<string, "colour" | "shadow" | "text">>;
 
 export type LookProperty = keyof typeof lookProperties;
 

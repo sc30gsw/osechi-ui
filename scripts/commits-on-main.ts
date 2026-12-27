@@ -1,14 +1,33 @@
 import { field, numberOf, textOf } from "#/scripts/github-api.ts";
 
-const judged: readonly unknown[] = ["success", "failure"];
+type EarlierRun = { readonly id: number; readonly head: string };
 
-export function lastJudgedHead(runs: unknown, ownRun: number): string | undefined {
-  const entries = field(runs, "workflow_runs");
-  if (!Array.isArray(entries)) throw new Error("GitHub's answer holds no list of runs.");
-  const [last] = entries
-    .filter((run) => field(run, "id") !== ownRun && judged.includes(field(run, "conclusion")))
-    .sort(
-      (a, b) => numberOf(field(b, "id"), "a run's id") - numberOf(field(a, "id"), "a run's id"),
-    );
-  return last === undefined ? undefined : textOf(field(last, "head_sha"), "a run's head");
+function listIn(answer: unknown, name: string): readonly unknown[] {
+  const list = field(answer, name);
+  if (!Array.isArray(list)) throw new Error(`GitHub's answer holds no list of ${name}.`);
+  return list;
+}
+
+export function earlierRuns(answer: unknown, ownRun: number): EarlierRun[] {
+  return listIn(answer, "workflow_runs")
+    .map((run) => ({
+      id: numberOf(field(run, "id"), "a run's id"),
+      head: textOf(field(run, "head_sha"), "a run's head"),
+    }))
+    .filter(({ id }) => id < ownRun)
+    .sort((a, b) => b.id - a.id);
+}
+
+export function hasJudged(answer: unknown, check: string): boolean {
+  return listIn(answer, "jobs").some((job) =>
+    listIn(job, "steps").some((step) => {
+      const conclusion = field(step, "conclusion");
+      return (
+        textOf(field(step, "name"), "a step's name").endsWith(
+          `check-commits-on-main.ts ${check}`,
+        ) &&
+        (conclusion === "success" || conclusion === "failure")
+      );
+    }),
+  );
 }

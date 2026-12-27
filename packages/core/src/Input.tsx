@@ -3,6 +3,7 @@ import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
+import { createHeldText } from "#/src/create-held-text.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import {
   type ControlAttribute,
@@ -17,7 +18,7 @@ import {
 } from "#/src/input-field-props.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { inputLook, unheldInputWiring } from "#/src/input-states.ts";
-import { useInputWrapper } from "#/src/input-wrapper-context.ts";
+import { useInputStyling, useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { inputVariables } from "#/src/Input.variables.ts";
 import { InputClearButton } from "#/src/InputClearButton.tsx";
 import { madeInInput } from "#/src/input-context.ts";
@@ -46,6 +47,13 @@ import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { wrappedRoot } from "#/src/wrapped-root.ts";
 
+const focusedDatetime =
+  ':focus:where([type="date"], [type="datetime-local"], [type="month"], [type="time"])';
+
+const withoutStatus = ":not(:user-invalid, [data-error], [data-success])";
+
+const focusedValidDatetime = `${focusedDatetime}${withoutStatus}`;
+
 const styles = stylex.create({
   root: {
     "--input-bottom-section-height": {
@@ -64,11 +72,11 @@ const styles = stylex.create({
       ":has([data-resizable])": "16px",
     },
     minWidth: {
-      default: null,
+      default: "var(--input-min-width, auto)",
       "[data-multiline]": 0,
     },
     position: "relative",
-    width: "100%",
+    width: "var(--input-width, 100%)",
   },
   input: {
     "--input-border-width": {
@@ -94,13 +102,18 @@ const styles = stylex.create({
     },
     borderColor: {
       default: tokens["--osechi-color-border"],
-      '[data-variant="filled"]': "transparent",
-      '[data-variant="unstyled"]': "transparent",
+      [focusedValidDatetime]: primaryColors["6"],
       ":focus-visible": primaryColors["6"],
+      ":user-invalid": tokens["--osechi-color-error"],
+      '[data-variant="unstyled"]': "transparent",
+      '[data-variant="filled"]': {
+        default: "transparent",
+        [focusedValidDatetime]: primaryColors["6"],
+        [`:focus-visible${withoutStatus}`]: primaryColors["6"],
+        ":user-invalid": tokens["--osechi-color-error"],
+      },
       "[data-error]": tokens["--osechi-color-error"],
       "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
-      ":user-invalid": tokens["--osechi-color-error"],
-      '[data-variant="filled"]:user-invalid': tokens["--osechi-color-error"],
     },
     borderRadius: {
       default: "var(--input-radius)",
@@ -115,20 +128,22 @@ const styles = stylex.create({
     color: tokens["--osechi-color-text"],
     cursor: {
       default: "text",
-      "[data-pointer]": "pointer",
+      "[data-pointer]:not(:disabled, [data-disabled])": tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
       "[data-disabled]": "not-allowed",
     },
     display: "block",
     fontFamily: tokens["--osechi-font-family"],
-    fontSize: "var(--input-fz)",
+    fontSize: "var(--input-text-size, var(--input-fz))",
+    fontWeight: "var(--input-fw, revert-layer)",
     height: {
-      default: "var(--input-height)",
+      default: "var(--input-box-height, var(--input-height))",
       "[data-multiline]": "auto",
       "[data-multiline]:placeholder-shown": "var(--input-placeholder-height, auto)",
     },
+    letterSpacing: "var(--input-letter-spacing, revert-layer)",
     lineHeight: 1.5,
-    minHeight: "var(--input-height)",
+    minHeight: "var(--input-box-height, var(--input-height))",
     opacity: {
       default: 1,
       ":disabled": statuses.disabledOpacity,
@@ -138,6 +153,7 @@ const styles = stylex.create({
     outlineOffset: focusRing.flush,
     outlineStyle: {
       default: "none",
+      [focusedDatetime]: "solid",
       ":focus-visible": "solid",
     },
     outlineWidth: focusRing.width,
@@ -148,21 +164,17 @@ const styles = stylex.create({
     paddingBlockEnd: "calc(var(--input-padding-y) + var(--input-bottom-section-height))",
     paddingBlockStart: "var(--input-padding-y)",
     paddingInlineEnd: {
-      default: "0.75rem",
-      "[data-with-right-section]": "var(--input-right-section-width)",
+      default: "var(--input-padding-x, 0.75rem)",
       '[data-variant="unstyled"]': 0,
+      "[data-with-right-section]": "var(--input-right-section-width)",
     },
     paddingInlineStart: {
-      default: "0.75rem",
-      "[data-with-left-section]": "var(--input-left-section-width)",
+      default: "var(--input-padding-x, 0.75rem)",
       '[data-variant="unstyled"]': 0,
-    },
-    pointerEvents: {
-      default: null,
-      ":disabled": "none",
+      "[data-with-left-section]": "var(--input-left-section-width)",
     },
     resize: "var(--input-resize, none)",
-    textAlign: "start",
+    textAlign: "var(--input-text-align, start)",
     width: "100%",
   },
   section: {
@@ -279,6 +291,7 @@ export function Input(rawProps: InputProps) {
     labelable: () => isLabelable(componentOf(props)),
   });
   const field = () => (claim?.held() ? claim : undefined);
+  const styling = useInputStyling();
   const carried = wrapper?.field({
     root: "wrapper",
     input: "input",
@@ -315,6 +328,7 @@ export function Input(rawProps: InputProps) {
   const takes = (attribute: ControlAttribute) => controlTakes(attribute, componentOf(props));
   const { root, part } = createParts(inputVariables, styles, props, {
     control: "input",
+    ring: "kept",
     fallback: {
       "aria-describedby": aria(() => field()?.describedBy()),
       "aria-disabled": aria(() =>
@@ -336,7 +350,7 @@ export function Input(rawProps: InputProps) {
       "input-right-section-width": "rightSectionWidth",
     },
     get carried() {
-      return claim?.held() === true ? carried : undefined;
+      return styling ?? (claim?.held() === true ? carried : undefined);
     },
     mod: () => [
       sizeMod(props.size),
@@ -361,6 +375,7 @@ export function Input(rawProps: InputProps) {
     }
     callHandler(props.onClick, event);
   };
+  const heldText = createHeldText(props);
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
   const Control = dynamic(() => props.renderRoot ?? props.component);
   return (
@@ -375,6 +390,7 @@ export function Input(rawProps: InputProps) {
       <Control
         {...part("input")}
         {...givenDir()}
+        {...heldText()}
         onClick={handleClick}
         id={field()?.id() ?? props.id}
         size={takes("size") ? props.inputSize : undefined}

@@ -24,6 +24,13 @@ const two = [button({}, "First"), button({}, "Second")];
 const trapped = (props: TrapProps = {}, children: Node<"Button">[] = two) =>
   fixture("FocusTrap", props, [fixture("Box", {}, children)]);
 
+const secondFocusedByAnEffect = [
+  button({}, "First"),
+  fixture("FocusTrap", { active: false, innerRef: (element: HTMLElement) => element.focus() }, [
+    button({}, "Second"),
+  ]),
+];
+
 const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 const focused = () => document.activeElement?.textContent;
@@ -233,6 +240,34 @@ export const focusTrapSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
       decision: "Q444",
+    },
+    {
+      id: "FocusTrap.initial.moved-by-its-child",
+      says: "a FocusTrap leaves focus on the element inside that an effect of its child focused at mount",
+      about: "prop children",
+      fixture: fixture("FocusTrap", {}, [fixture("Box", {}, secondFocusedByAnEffect)]),
+      assert: async () => {
+        await nextTask();
+        expect(focused(), "the focused button").toBe("Second");
+      },
+      status: "holds",
+    },
+    {
+      id: "FocusTrap.initial.moved-by-a-new-child",
+      says: "a FocusTrap leaves focus on the element inside that an effect of the child that replaced the last one focused",
+      about: "prop children",
+      fixture: fixture("Box", {}, [
+        fixture("FocusTrap", {}, [fixture("Box", {}, secondFocusedByAnEffect)]),
+      ]),
+      assert: async ({ update, root }) => {
+        const before = root.firstElementChild;
+        await nextTask();
+        update({ component: "section" }, 2);
+        await nextTask();
+        expect(root.firstElementChild, "the new child").not.toBe(before);
+        expect(focused(), "the focused button").toBe("Second");
+      },
+      status: "holds",
     },
     {
       id: "FocusTrap.initial.hidden-element",

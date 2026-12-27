@@ -3,8 +3,10 @@ import { expect, test } from "vite-plus/test";
 import {
   changeListAt,
   followRows,
+  insertedRow,
   type ListOperation,
   moveListKeys,
+  slotsAfter,
 } from "#/src/internal-lists.ts";
 import { getPath } from "#/src/internal-paths.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
@@ -106,14 +108,43 @@ test("a replace puts the item at its index, and changes nothing where the path h
   });
 });
 
-test("an operation with an index that is not a whole number from 0 changes neither the list nor its keys", () => {
+test("a remove, a replace and the start of a reorder at an index that names no item change neither the list nor its keys", () => {
   const values = { list: [1, 2, 3] };
   const keyed = { "list.0": "a", "list.1.name": "b", "list.2": "c" };
 
-  for (const operation of [removeAt(-1), replaceAt(-1, 9), reorder(0, -1), insertAt(1.5)]) {
+  for (const operation of [
+    removeAt(-1),
+    removeAt(1.5),
+    replaceAt(-1, 9),
+    reorder(-1, 0),
+    reorder(3, 0),
+    reorder(1.5, 0),
+  ]) {
     expect(changeListAt("list", operation, values)).toBe(values);
-    expect(moveListKeys("list", operation, keyed, 50)).toStrictEqual(keyed);
+    expect(moveListKeys("list", operation, keyed, 3)).toStrictEqual(keyed);
   }
+});
+
+test.for([
+  [insertAt(-1), ["a", "b", null, "c"]],
+  [insertAt(-9), [null, "a", "b", "c"]],
+  [insertAt(1.5), ["a", null, "b", "c"]],
+  [insertAt(Number.NaN), [null, "a", "b", "c"]],
+  [insertAt(9), ["a", "b", "c", null]],
+  [reorder(0, -1), ["b", "a", "c"]],
+  [reorder(2, -9), ["c", "a", "b"]],
+  [reorder(0, 1.5), ["b", "a", "c"]],
+  [reorder(2, Number.NaN), ["c", "a", "b"]],
+  [reorder(0, 9), ["b", "c", "a"]],
+] as const)("%o goes where splice puts it, and each key follows its item", ([operation, moved]) => {
+  const keyed = { "list.0.n": "a", "list.1.n": "b", "list.2.n": "c" };
+
+  expect(changeListAt("list", operation, { list: ["a", "b", "c"] })).toStrictEqual({ list: moved });
+  expect(moveListKeys("list", operation, keyed, 3)).toStrictEqual(
+    Object.fromEntries(
+      moved.flatMap((item, index) => (item === null ? [] : [[`list.${index}.n`, item]])),
+    ),
+  );
 });
 
 test("an insert moves every key of an item at or after its index one index up", () => {
@@ -493,4 +524,25 @@ test("each list operation in range moves the keys of each item where the operati
       );
     }),
   );
+});
+
+test("a remove and a replace at the end of a list, where no item is, give the values they were given", () => {
+  const values = { items: ["a", "b"] };
+
+  expect(changeListAt("items", removeAt(2), values)).toBe(values);
+  expect(changeListAt("items", replaceAt(2, "c"), values)).toBe(values);
+});
+
+test("slotsAfter names where each item of the changed list came from, and nothing for a new one", () => {
+  expect(slotsAfter(insertAt(1), 2)).toStrictEqual([0, undefined, 1]);
+  expect(slotsAfter(removeAt(0), 2)).toStrictEqual([1]);
+  expect(slotsAfter(reorder(0, 1), 2)).toStrictEqual([1, 0]);
+  expect(slotsAfter(replaceAt(1, "c"), 2)).toStrictEqual([0, 1]);
+  expect(slotsAfter(removeAt(2), 2)).toStrictEqual([0, 1]);
+});
+
+test("insertedRow gives the path of an inserted row, and none for an operation that inserts no row", () => {
+  expect(insertedRow("items", insertAt(), 2)).toBe("items.2");
+  expect(insertedRow("items", removeAt(0), 2)).toBeUndefined();
+  expect(insertedRow("items", removeAt(2), 2)).toBeUndefined();
 });

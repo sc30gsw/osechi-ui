@@ -1,5 +1,6 @@
 import { createElementSize, createMutationObserverTarget } from "@osechi/primitives";
 import { createEffect, createMemo, createSignal, onSettled, untrack } from "solid-js";
+import { textPutBack } from "#/src/create-held-text.ts";
 
 const hiddenCopy = {
   display: "block",
@@ -94,6 +95,7 @@ export function createTextFit(
     const listening = new AbortController();
     const { signal } = listening;
     current.addEventListener("input", fit, { signal });
+    current.addEventListener(textPutBack, fit, { signal });
     document.addEventListener(
       "reset",
       ({ target }) => {

@@ -4,6 +4,8 @@ import { staticStorybookDirectory } from "#/apps/storybook/tests/support/test-se
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import { commitSteps, hookCommand } from "#/scripts/pre-commit.ts";
 import { rootManifest } from "#/scripts/repository.ts";
+import { mostStoryFilesInOneWebkit, partsOf, storyFiles } from "#/scripts/story-files.ts";
+import { playgroundWorkers } from "#/scripts/worktree-run.ts";
 import {
   events,
   onEveryPullRequest,
@@ -27,6 +29,8 @@ export const pieceNames = [
   "static",
   "test",
   "stories",
+  "stories-firefox",
+  "stories-webkit",
   "e2e",
   otherEnginesJob,
   "storybook",
@@ -39,8 +43,9 @@ const browserSessionDiagnostics = {
   DEBUG: "vitest:browser:pool,vitest:browser:playwright,vitest:browser:api",
   VITEST_PW_DEBUG: "1",
 };
-const storiesElsewhere = {
+const testShardEnv = {
   ...privateTermsEnv,
+  OSECHI_PROPERTY_RUNS: "1000",
   OSECHI_STORIES_ELSEWHERE: "1",
   ...browserSessionDiagnostics,
 };
@@ -57,7 +62,9 @@ const storySpecDecision = {
   command: "node scripts/story-spec-affected.ts",
   env: { OSECHI_CHANGED_SINCE: changedSince },
 };
-const installEngines = `vp exec playwright install --with-deps ${engineNames.join(" ")}`;
+const installOf = (engines: readonly string[]): string =>
+  `vp exec playwright install --with-deps ${engines.join(" ")}`;
+const installEngines = installOf(engineNames);
 const installEnginesOfTheEntry = `vp exec playwright install --with-deps ${enginesOfTheEntry}`;
 const storybookBuild = "vp run -F @osechi/storybook build-storybook";
 const enginesOfTheE2eJob = ["chromium"];
@@ -67,6 +74,23 @@ const e2eJobs = [
     name: otherEnginesJob,
     engines: engineNames.filter((engine) => !enginesOfTheE2eJob.includes(engine)),
   },
+] as const;
+const storySpec = "story spec";
+export const storiesJobs = [
+  {
+    name: "stories",
+    engines: ["chromium"],
+    projects: ["stories*", storySpec],
+    skippedBy: storySpecDecision,
+    leastShards: undefined,
+  },
+  ...(["firefox", "webkit"] as const).map((engine) => ({
+    name: `stories-${engine}` as const,
+    engines: [engine],
+    projects: ["stories*"],
+    skippedBy: undefined,
+    leastShards: engine === "webkit" ? partsOf(storyFiles).length : undefined,
+  })),
 ] as const;
 type E2eJob = (typeof e2eJobs)[number];
 
@@ -89,7 +113,6 @@ export function verifyChain(): string[] {
 type Chain = {
   lockfile: string;
   check: string;
-  lint: string;
   privateTerms: string;
   fallow: string;
   build: string;
@@ -98,8 +121,8 @@ type Chain = {
 };
 
 function chainOf(): Chain {
-  const [lockfile, check, lint, privateTerms, fallow, build, vitest, ...e2e] = verifyChain();
-  return { lockfile, check, lint, privateTerms, fallow, build, vitest, e2e };
+  const [lockfile, check, , privateTerms, fallow, build, vitest, ...e2e] = verifyChain();
+  return { lockfile, check, privateTerms, fallow, build, vitest, e2e };
 }
 
 function projectsSelected(filters: readonly string[], name: string): boolean {
@@ -124,33 +147,39 @@ function runOf(job: Job | undefined, marker: string): string {
   return (job?.steps ?? []).find((step) => step.run?.includes(marker))?.run?.trim() ?? "";
 }
 
-function shardsOf(workflow: Workflow): number[] {
-  const matrix: unknown = (workflow.jobs?.test?.strategy as { matrix?: unknown } | undefined)
+export function shardsOf(workflow: Workflow, job: PieceName): number[] {
+  const matrix: unknown = (workflow.jobs?.[job]?.strategy as { matrix?: unknown } | undefined)
     ?.matrix;
   const shards: unknown =
     typeof matrix === "object" && matrix !== null ? Reflect.get(matrix, "shard") : undefined;
   return Array.isArray(shards) ? shards.map(Number) : [];
 }
 
-function shardProblems(matrix: unknown): string[] {
-  if (typeof matrix !== "object" || matrix === null) return ["the test job has no matrix."];
+function shardProblems(job: PieceName, matrix: unknown): string[] {
+  if (typeof matrix !== "object" || matrix === null) return [`the ${job} job has no matrix.`];
   const beyond = Object.keys(matrix).filter((key) => key !== "shard");
   const shards: unknown = Reflect.get(matrix, "shard");
   const wanted = Array.isArray(shards) ? shards.map((_, index) => index + 1) : [];
   return [
     ...beyond.map(
       (key) =>
-        `the matrix of the test job sets ${key}, which can leave a shard out; it sets only shard.`,
+        `the matrix of the ${job} job sets ${key}, which can leave a shard out; it sets only shard.`,
     ),
     ...(Array.isArray(shards) && shards.length > 0 && isDeepStrictEqual(shards, wanted)
       ? []
-      : [`the shards of the test job are ${JSON.stringify(shards)}, not 1 to a count.`]),
+      : [`the shards of the ${job} job are ${JSON.stringify(shards)}, not 1 to a count.`]),
   ];
 }
 
-const argumentsOfARun = /^(?:--target (\S+))?(?: ?--shard (\d+)\/(\d+))?(?: ?--workers (\d+))?$/;
+function tooFewShardsProblems(job: PieceName, shards: number, least: number): string[] {
+  return shards >= least
+    ? []
+    : [
+        `the ${job} job has ${shards} shards for ${storyFiles.length} story files; give it ${least}, here and in .source/workflows/ci.ts, so one WebKit runs at most ${mostStoryFilesInOneWebkit} files in each scheme.`,
+      ];
+}
 
-const playgroundWorkers = 2;
+const argumentsOfARun = /^(?:--target (\S+))?(?: ?--shard (\d+)\/(\d+))?(?: ?--workers (\d+))?$/;
 
 type Slice = {
   target: string | undefined;
@@ -308,6 +337,28 @@ function uploadProblems(job: Job | undefined): string[] {
       ];
 }
 
+const traceUpload = {
+  if: "${{ failure() }}",
+  uses: uploadAction,
+  with: {
+    name: "${{ github.job }}-${{ strategy.job-index }}",
+    path: ".e2e/results",
+    "include-hidden-files": true,
+    "if-no-files-found": "ignore",
+    "retention-days": 14,
+  },
+};
+
+function traceUploadProblems(name: PieceName, job: Job | undefined): string[] {
+  const last = job?.steps?.at(-1);
+  const found = last === undefined ? undefined : { ...last, uses: actionOf(last) };
+  return isDeepStrictEqual(found, traceUpload)
+    ? []
+    : [
+        `the ${name} job's last step must keep the trace of a failed run with ${JSON.stringify(traceUpload)}; it is ${JSON.stringify(found)}.`,
+      ];
+}
+
 function gateStepsProblems(steps: Step[]): string[] {
   const [checkout, setUp, step, ...rest] = steps;
   return [
@@ -408,14 +459,19 @@ function chainProblems(workflow: Workflow): string[] {
 }
 
 function projectProblems(workflow: Workflow, names: readonly string[]): string[] {
-  const filters = projectFiltersOf(runOf(workflow.jobs?.stories, chainOf().vitest));
-  const storyProjects = names.filter((name) => name.startsWith("stories") || name === "story spec");
-  const selected = names.filter((name) => projectsSelected(filters, name));
-  return isDeepStrictEqual(selected, storyProjects)
-    ? []
-    : [
-        `the stories job runs the projects ${JSON.stringify(selected)}, not every stories project and the story spec, ${JSON.stringify(storyProjects)}, which reads the records of the stories projects of its own run.`,
-      ];
+  return storiesJobs.flatMap(({ name: job, projects }) => {
+    const filters = projectFiltersOf(runOf(workflow.jobs?.[job], chainOf().vitest));
+    const readsRecords = projects.some((project) => project === storySpec);
+    const wanted = names.filter(
+      (name) => name.startsWith("stories") || (readsRecords && name === storySpec),
+    );
+    const selected = names.filter((name) => projectsSelected(filters, name));
+    return isDeepStrictEqual(selected, wanted)
+      ? []
+      : [
+          `the ${job} job runs the projects ${JSON.stringify(selected)}, not ${JSON.stringify(wanted)}. The story spec reads the records of the stories Chromium ran in its own run, so it runs only there.`,
+        ];
+  });
 }
 
 export function verifyJobsProblems(
@@ -424,7 +480,7 @@ export function verifyJobsProblems(
 ): string[] {
   const ci = workflows[ciWorkflow] ?? {};
   const chain = chainOf();
-  const shards = shardsOf(ci).length;
+  const shards = shardsOf(ci, "test").length;
   const jobNames = Object.keys(ci.jobs ?? {});
   const e2eScripts = chain.e2e.map((command) => command.replace(/^vp run /, ""));
   const decoys = Object.entries(workflows).flatMap(([file, { jobs = {} }]) =>
@@ -456,28 +512,53 @@ export function verifyJobsProblems(
     ...dailyRunProblems(ci.on),
     ...piece("static", chain.privateTerms, {
       env: privateTermsEnv,
-      runsBeforeTheGate: [chain.lockfile, hookCommand, chain.lint, chain.fallow],
+      runsBeforeTheGate: [chain.lockfile, hookCommand, chain.fallow],
     }),
     ...piece("test", `${chain.vitest} --shard=\${{ matrix.shard }}/${shards}`, {
       setsUpJava: true,
-      env: storiesElsewhere,
+      env: testShardEnv,
       runsBeforeTheGate: [installEngines, chain.build],
-      matrixProblems: shardProblems,
+      matrixProblems: (matrix) => shardProblems("test", matrix),
       onlyIf: onlyDailyOrByHand,
     }),
-    ...piece("stories", `${chain.vitest} --project 'stories*' --project 'story spec'`, {
-      setsUpJava: true,
-      env: { ...privateTermsEnv, ...browserSessionDiagnostics },
-      runsBeforeTheGate: [installEngines, chain.build],
-      skippedBy: storySpecDecision,
-      onlyIf: onlyDailyOrByHand,
-    }),
+    ...storiesJobs.flatMap(({ name, engines, projects, skippedBy, leastShards }) =>
+      piece(
+        name,
+        [
+          chain.vitest,
+          ...projects.map((project) => `--project '${project}'`),
+          ...(leastShards === undefined
+            ? []
+            : [`--shard=\${{ matrix.shard }}/${shardsOf(ci, name).length}`]),
+        ].join(" "),
+        {
+          setsUpJava: true,
+          env: {
+            ...privateTermsEnv,
+            OSECHI_ENGINES: engines.join(" "),
+            ...browserSessionDiagnostics,
+          },
+          runsBeforeTheGate: [installOf(engines), chain.build],
+          onlyIf: onlyDailyOrByHand,
+          ...(skippedBy === undefined ? {} : { skippedBy }),
+          ...(leastShards === undefined
+            ? {}
+            : {
+                matrixProblems: (matrix: unknown) => [
+                  ...shardProblems(name, matrix),
+                  ...tooFewShardsProblems(name, shardsOf(ci, name).length, leastShards),
+                ],
+              }),
+        },
+      ),
+    ),
     ...e2eJobs.flatMap(({ name, engines }) =>
       piece(name, "vp run ${{ matrix.script }} ${{ matrix.arguments }}", {
         setsUpJava: true,
         env: e2eEnv,
         runsBeforeTheGate: [installEnginesOfTheEntry, chain.build],
         matrixProblems: matrixOfE2eProblems(name, e2eScripts, engines),
+        stepsAfterTheGate: 1,
         onlyIf: onlyDailyOrByHand,
       }),
     ),
@@ -487,6 +568,7 @@ export function verifyJobsProblems(
       onlyIf: onlyDailyOrByHand,
     }),
     ...uploadProblems(ci.jobs?.storybook),
+    ...e2eJobs.flatMap(({ name }) => traceUploadProblems(name, ci.jobs?.[name])),
     ...gateProblems(ci),
     ...chainProblems(ci),
     ...projectProblems(ci, projectNames),
@@ -544,12 +626,17 @@ function e2eEngineProblems(
 
 function engineInstallProblems(workflow: Workflow): string[] {
   const jobs = workflow.jobs ?? {};
-  const named = (["test", "stories"] as const).flatMap((name) => {
-    const install = runStepsOf(jobs[name]).find((step) => step.run?.includes("playwright install"));
-    return install?.run?.trim() === installEngines
-      ? []
-      : [`the ${name} job does not install every engine with ${installEngines}.`];
-  });
+  const named = [{ name: "test", engines: engineNames }, ...storiesJobs].flatMap(
+    ({ name, engines }) => {
+      const wanted = installOf(engines);
+      const install = runStepsOf(jobs[name]).find((step) =>
+        step.run?.includes("playwright install"),
+      );
+      return install?.run?.trim() === wanted
+        ? []
+        : [`the ${name} job does not install its engines with ${wanted}.`];
+    },
+  );
   return [...named, ...e2eJobs.flatMap((job) => e2eEngineProblems(jobs, job))].map(prefixed);
 }
 

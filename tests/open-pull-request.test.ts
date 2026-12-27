@@ -6,7 +6,7 @@ import { modelFilePatterns } from "#/scripts/formal-verification.ts";
 import { formalSkillPrefix, skillDocuments } from "#/scripts/verification-skills.ts";
 import { failureLines } from "#/scripts/newest-releases.ts";
 import { kitSkills, outsideSkills } from "#/scripts/package-skills.ts";
-import { lineLimit } from "#/scripts/pull-request-text.ts";
+import { lineLimit } from "#/scripts/pull-request-writing.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const openPullRequest = ".agents/skills/open-pull-request/SKILL.md";
@@ -32,8 +32,7 @@ const pointers = [
   "`receiptLine` in `scripts/skill-receipt.ts`",
   "`modelFilePatterns` in `scripts/formal-verification.ts`",
   "`verificationSkillKind` in `scripts/verification-skills.ts`",
-  "`reviewLines` in `scripts/pull-request-text.ts`",
-  "`reviewedHeadNote` in `scripts/pull-request-text.ts`",
+  "`node scripts/record-review.ts`",
   "`pstack/skills/poteto-mode/playbooks/opening-a-pr.md`",
 ];
 
@@ -84,7 +83,7 @@ const skillsOfThePlaybooks = [
       "in a commit of its own",
       "pstack `no-prose` in every pull request",
       "`outsideSkills` and `kitSkills` name in `scripts/package-skills.ts`",
-      "every row of the `AGENTS.md` table and any skill text a test pins",
+      "any skill text a test pins",
       "report an empty scope",
     ],
   },
@@ -125,7 +124,7 @@ test("open-pull-request commits skill corrections before it asks for their recei
     text.indexOf("## 4. No comments"),
   );
   const corrections = step.indexOf("Commit each skill's corrections");
-  const receipt = step.indexOf("Put it in `## Verification`");
+  const receipt = step.indexOf("Put its line in");
 
   expect(corrections).not.toBe(-1);
   expect(receipt).not.toBe(-1);
@@ -180,24 +179,17 @@ const ownersRules = [
   },
   {
     part: "3. Verification skills",
-    names: [
-      "Before you run a skill's check, run the text check of step 7 on a stub body",
-      "Keep an earlier receipt whose digest equals the owed one, and run the check only for the others",
-      "Take each receipt from CI, never from your own machine",
-    ],
+    names: ["Take each receipt from CI, never from your own machine"],
   },
   {
     part: "5. Review",
     names: [
-      "From round 3, a finding below Medium is a follow-up or dismissed, unless it is a missing or false `AGENTS.md` statement",
-      "Fix those statements in one commit that changes only `AGENTS.md` and `.agents/rules` and whose parent is the head the round reviewed. Name that commit in both review lines, with the reviewed head beside it",
-      "That commit starts no next round",
-      "It only rewords the Rule cell of rows already in the table. A new row, or a changed level or Enforced by cell, goes through the next round as any other fix does, since what holds a row lives outside `AGENTS.md`, such as the tagged test the rules project asks of a `test` row",
+      "From round 3, a finding below Medium is a follow-up or dismissed",
       "A small pull request gets one round, on the whole pull request, plus a round on the fix delta of any Medium it finds, and judges the findings below Medium of its rounds as from round 3",
-      "at most 100 changed lines, added plus deleted, with lockfiles and generated files left out, and at most 5 files, no file under `formal/`, no new or changed public prop, part or export, and no change to the level of a rule or to an owner's decision",
+      "at most 100 changed lines, added plus deleted, with lockfiles and generated files left out, and at most 5 files, no file under `formal/`, no new or changed public prop, part or export, and no change to an owner's decision",
       "A pull request that grows past any of these limits is not small",
       "Split a pull request that would grow past them into stacked pull requests",
-      "change nothing but the one commit of `AGENTS.md` statements above",
+      "After that commit the pull request's own commits change nothing",
     ],
   },
   {
@@ -374,26 +366,6 @@ test(
 );
 
 test(
-  "open-pull-request asks in step 7 for the Specification section after What changed, which pstack's playbook does not name",
-  { tags: ["rule:pull-request-text-one-minute"] },
-  () => {
-    expect(partsOf(read(openPullRequest)).get("7. Open it")).toContain(
-      "The body also has a `## Specification` section after `## What changed`, which the playbook does not name.",
-    );
-  },
-);
-
-test(
-  "open-pull-request names in step 7 the list of hard words the text check asks the body to explain",
-  { tags: ["rule:pull-request-jargon-glossed"] },
-  () => {
-    expect(partsOf(read(openPullRequest)).get("7. Open it")).toContain(
-      "names each word of `jargon` in `scripts/pull-request-jargon.ts` that the body uses with no plain explanation",
-    );
-  },
-);
-
-test(
   "open-pull-request says in step 7 that the text check refuses a body that links a video it does not show, or holds one, without the marker line",
   { tags: ["rule:pull-request-text-one-minute"] },
   () => {
@@ -404,12 +376,12 @@ test(
 );
 
 test(
-  "open-pull-request names in step 7 the markers and the line the text check takes for the images of a changed part",
+  "open-pull-request names in step 7 the part and the line the text check takes for the images of a changed part",
   { tags: ["rule:pull-request-body-shows-images"] },
   () => {
     const step = partsOf(read(openPullRequest)).get("7. Open it");
 
-    for (const name of ["imagesStart", "imagesEnd", "noImagesLine"]) {
+    for (const name of ["images.md", "noImagesLine"]) {
       expect(step).toContain(`\`${name}\``);
     }
   },

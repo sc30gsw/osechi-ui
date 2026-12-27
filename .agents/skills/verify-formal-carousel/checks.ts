@@ -8,6 +8,7 @@ const autoplaySource = "packages/carousel/src/internal-carousel-autoplay.ts";
 const component = "packages/carousel/src/Carousel.tsx";
 const differential = "tests/formal-carousel-differential.test.ts";
 const page = "packages/carousel/tests/carousel-model.browser.test.tsx";
+const mergedSteps = "packages/carousel/tests/steps-after-reset.browser.test.ts";
 const moving = "packages/carousel/tests/carousel.browser.test.tsx";
 const autoplayPage = "packages/carousel/tests/autoplay-model.browser.test.tsx";
 const replay =
@@ -29,7 +30,7 @@ export default skillChecks({
     { tool: "tlc", model },
     { tool: "tlc", model: autoplay },
     { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
-    { tool: "vitest", files: [page, autoplayPage, moving] },
+    { tool: "vitest", files: [page, mergedSteps, autoplayPage, moving] },
   ],
   breaks: [
     {

@@ -11,6 +11,7 @@ import {
 import {
   type ClaimingInput,
   type InputCarriers,
+  InputMessagesContext,
   InputWrapperContext,
 } from "#/src/input-wrapper-context.ts";
 import type { InputWrapperOwnProps } from "#/src/input-field-props.ts";
@@ -64,9 +65,11 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
     alive = step.alive;
     if (!isServer && step.holderChanged) setClaims((count) => count + 1);
   };
-  const inputId = () => props.id ?? claimant()?.id() ?? props.generatedId;
+  const inputId = (nextInputId = props.generatedId) => props.id ?? claimant()?.id() ?? nextInputId;
+  const labelId = (nextInputId?: string) =>
+    textId(props.wrapper.labelProps?.id) ?? `${inputId(nextInputId)}-label`;
   const ids: PartIds = {
-    label: () => textId(props.wrapper.labelProps?.id) ?? `${inputId()}-label`,
+    label: () => labelId(),
     description: () => textId(props.wrapper.descriptionProps?.id) ?? `${inputId()}-description`,
     error: () => textId(props.wrapper.errorProps?.id) ?? `${inputId()}-error`,
     success: () => textId(props.wrapper.successProps?.id) ?? `${inputId()}-success`,
@@ -77,6 +80,7 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
   const order = () => props.wrapper.inputWrapperOrder ?? defaultOrder;
   const placed = (item: InputWrapperOrderItem) => order().includes(item);
   const message = () => wrapperMessage({ error: props.error, success: props.success });
+  const labelShown = () => rendersSomething(props.label) && placed("label");
   const wiring = () =>
     inputWiring({
       required: claimant()?.required() ?? false,
@@ -86,7 +90,7 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
       labelIsDiv: labelIsDiv() || claimant()?.labelable() === false,
       message: placed("error") ? message() : undefined,
       shown: {
-        label: rendersSomething(props.label) && placed("label"),
+        label: labelShown(),
         description: rendersSomething(props.description) && placed("description"),
       },
     });
@@ -111,14 +115,22 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
     };
   };
   return (
-    <InputWrapperContext value={{ ...props.carriers, claim }}>
-      <InputWrapperLayout
-        content={props}
-        inputId={inputId}
-        ids={ids}
-        asterisk={() => wiring().asterisk}
-        message={message}
-      />
+    <InputWrapperContext
+      value={{
+        field: props.carriers.field,
+        claim,
+        labelIdOf: (nextInputId) => (labelShown() ? labelId(nextInputId) : undefined),
+      }}
+    >
+      <InputMessagesContext value={props.carriers.messages}>
+        <InputWrapperLayout
+          content={props}
+          inputId={inputId}
+          ids={ids}
+          asterisk={() => wiring().asterisk}
+          message={message}
+        />
+      </InputMessagesContext>
     </InputWrapperContext>
   );
 }

@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import {
   commitFindingOf,
   holdsAFailedTest,
@@ -8,6 +8,7 @@ import {
   parentFindingOf,
   planOf,
   specPlanOf,
+  specsReading,
   testNamePatternOf,
   withSpecFinding,
   withoutInheritedReds,
@@ -15,11 +16,12 @@ import {
   type RunPlan,
 } from "#/scripts/fails-first.ts";
 import { nonMergeFixesBetween } from "#/scripts/fixes-carry-tests.ts";
-import { type Commit, git, pathsIn } from "#/scripts/git.ts";
+import { type Commit, git, pathsIn, sharedGitFolder } from "#/scripts/git.ts";
 import type { Observed } from "#/scripts/skill-checks.ts";
 import {
   cleanEnvironment,
   defaultExecute,
+  drawFirstFrameIn,
   installIfNeeded,
   installBrowsersIn,
   removeWorktree,
@@ -50,20 +52,26 @@ function removeTreesOfEndedChecks(): void {
   }
 }
 
-async function runIn(tree: string, plan: RunPlan): Promise<Observed> {
+type Reach = "every engine" | "the first failure in Chromium";
+
+async function runIn(tree: string, plan: RunPlan, reach: Reach): Promise<Observed> {
   const testNamePattern = testNamePatternOf(plan);
   try {
     installIfNeeded(tree);
     installBrowsersIn(tree);
+    drawFirstFrameIn(tree);
+    const env = withTheTreesOwnBin(cleanEnvironment(), tree);
+    const searching = reach === "the first failure in Chromium";
     return defaultExecute(
       {
         tool: "vitest",
         files: plan.tests,
         passWithNoTests: true,
         ...(testNamePattern === undefined ? {} : { testNamePattern }),
+        ...(searching ? { stopsAtTheFirstFailure: true } : {}),
       },
       tree,
-      withTheTreesOwnBin(cleanEnvironment(), tree),
+      searching ? { ...env, OSECHI_ENGINES: "chromium" } : env,
     );
   } catch (error) {
     return { end: { kind: "infrastructureFailed" }, output: String(error), tests: [] };
@@ -79,10 +87,10 @@ type Judged = { readonly finding: Finding; readonly settled: boolean };
 
 async function runAtCommit(tree: string, sha: string, plan: RunPlan): Promise<Observed> {
   checkOut(tree, sha);
-  const atCommit = await runIn(tree, plan);
+  const atCommit = await runIn(tree, plan, "every engine");
   if (!holdsAFailedTest(atCommit)) return atCommit;
   checkOut(tree, `${sha}^`);
-  return withoutInheritedReds(atCommit, await runIn(tree, plan));
+  return withoutInheritedReds(atCommit, await runIn(tree, plan, "every engine"));
 }
 
 async function judge(tree: string, sha: string, named: string, plan: RunPlan): Promise<Judged> {
@@ -100,11 +108,14 @@ async function judge(tree: string, sha: string, named: string, plan: RunPlan): P
     "--",
     ...plan.verification,
   ]);
-  const finding = parentFindingOf(named, plan, atCommit, await runIn(tree, plan));
+  const findingWithin = async (reach: Reach) =>
+    parentFindingOf(named, plan, atCommit, await runIn(tree, plan, reach));
+  const quick = await findingWithin("the first failure in Chromium");
+  const finding = quick.kind === "held" ? quick : await findingWithin("every engine");
   return { finding, settled: finding.kind === "held" };
 }
 
-function pathsOf(sha: string, filter: "D" | "M"): string[] {
+function pathsOf(sha: string, filter: "A" | "D" | "M"): string[] {
   return pathsIn(
     git([
       "diff-tree",
@@ -132,7 +143,9 @@ async function findingFor(tree: string, commit: Commit): Promise<Finding> {
         }
       : await judge(tree, sha, named, plan);
   if (settled || (plan.kind === "skip" && holdsATestOutOfReach(commit, deleted))) return finding;
-  const specPlan = specPlanOf(commit, pathsOf(sha, "M"));
+  checkOut(tree, sha);
+  const readers = specsReading(tree, { modified: pathsOf(sha, "M"), added: pathsOf(sha, "A") });
+  const specPlan = specPlanOf(commit, readers);
   if (specPlan === undefined) return finding;
   return withSpecFinding(finding, (await judge(tree, sha, named, specPlan)).finding);
 }
@@ -143,7 +156,7 @@ if (base === undefined || head === undefined || leftOut.length > 1) {
   process.exit(2);
 }
 removeTreesOfEndedChecks();
-const proofs = join(resolve(git(["rev-parse", "--git-common-dir"]).trim()), "fix-proofs");
+const proofs = join(sharedGitFolder(process.cwd()), "fix-proofs");
 const tree = realpathSync(mkdtempSync(join(tmpdir(), `${treePrefix}${process.pid}-`)));
 let problems = 0;
 try {

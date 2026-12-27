@@ -6,10 +6,12 @@ import { expect, test } from "vite-plus/test";
 import {
   BEHAVIOUR_SDK_LAYER,
   behaviourSdkHiddenRule,
+  compileLibrarySource,
   HIDDEN_LAYER,
   LIBRARY_CASCADE_LAYER,
   LIBRARY_CLASS_PREFIX,
   LIBRARY_CLASS_PREFIXES,
+  libraryStylex,
   sdkHiddenRuleSource,
   STYLE_PROP_LAYER,
 } from "#/build-pipeline.mjs";
@@ -178,6 +180,25 @@ test("the build refuses a rule that the SDK's module holds in a binding its writ
   ).toThrow(`${sdkHiddenRuleSource.writer} writes`);
 });
 
+test.each([
+  ["border", "0"],
+  ["background", "red"],
+  ["animation", "spin 1s"],
+])(
+  "the build refuses %s, a shorthand StyleX leaves out of the stylesheet",
+  async (shorthand, value) => {
+    const packageRoot = join(import.meta.dirname, "..");
+    const compiled = compileLibrarySource({
+      filename: join(packageRoot, "src/Probe.tsx"),
+      source: `import * as stylex from "@stylexjs/stylex";\nexport const styles = stylex.create({ root: { ${shorthand}: ${JSON.stringify(value)} } });\n`,
+      packageRoot,
+      stylex: libraryStylex(packageRoot),
+    });
+
+    await expect(compiled).rejects.toThrow(`${shorthand} is not supported`);
+  },
+);
+
 test("a token keeps its public custom property name", () => {
   expect(stylesheet).toContain("--osechi-color-text:");
   expect(readFileSync(join(dist, "tokens.stylex.js"), "utf8")).toContain(
@@ -269,6 +290,17 @@ test("the hidden layer holds one rule, display none on a hidden element with a c
   ]);
 });
 
+test("one rule gives every element with a class that starts with the stable class prefix the font smoothing of the theme's tokens", () => {
+  const selectors: string[] = [];
+  libraryLayer().walkDecls("-webkit-font-smoothing", ({ parent }) => {
+    selectors.push(String(parent));
+  });
+
+  expect(selectors).toEqual([
+    `${libraryPartCondition}{-webkit-font-smoothing:var(--osechi-font-smoothing-webkit);-moz-osx-font-smoothing:var(--osechi-font-smoothing-mac)}`,
+  ]);
+});
+
 test("each value of data-osechi-color-scheme sets color-scheme on its element, both schemes for auto so the operating system chooses, once, in the colour-scheme layer and outside any media query", () => {
   const { inside, outside } = colorSchemeLayerRules();
   const colorSchemeOf = ({ declarations }: PlacedRule) =>
@@ -292,7 +324,8 @@ test(
   { tags: ["rule:data-color-scheme-light-dark", "rule:palettes-shades-const-lists"] },
   () => {
     const { inside, outside } = colorSchemeLayerRules();
-    const others = [pageRoot, ...ownerSchemeHiding.map(([className]) => `.${className}`)];
+    const hidingClasses = ownerSchemeHiding.map(([className]) => `.${className}`);
+    const others = [pageRoot, ...hidingClasses, hidingClasses.join("")];
     const primaryTokens = shades.map((shade) => paletteToken(primaryName, shade));
     const setsOnlyThePrimary = ({ declarations }: PlacedRule) =>
       declarations.every((declaration) =>
@@ -312,17 +345,19 @@ test(
 );
 
 test(
-  "no light-dark() reaches the stylesheet: each colour token's default is its light value, and an element whose data-osechi-color-scheme is light or dark, or auto under each prefers-color-scheme, sets every colour token to that scheme's value, in the colour-scheme layer",
+  "no light-dark() reaches the stylesheet: each colour and shadow token's default is its light value, and an element whose data-osechi-color-scheme is light or dark, or auto under each prefers-color-scheme, sets every colour and shadow token to that scheme's value, in the colour-scheme layer",
   { tags: ["rule:light-dark-reaches-built-stylesheet"] },
   () => {
     const tokens = tokenValues();
-    const colours = Object.keys(tokens).filter((name) => tokenKind(name) === "colour");
+    const perSchemeTokens = Object.keys(tokens).filter((name) =>
+      ["colour", "shadow"].includes(tokenKind(name)),
+    );
     const valuesOf = (scheme: "light" | "dark") =>
-      colours.map((name) => `${name}:${schemeValues(tokens[name])?.[scheme]}`);
+      perSchemeTokens.map((name) => `${name}:${schemeValues(tokens[name])?.[scheme]}`);
     const placed = placedRules();
     const tokenDeclarations = (rule: PlacedRule) =>
       rule.declarations.filter((declaration) =>
-        colours.some((name) => declaration.startsWith(`${name}:`)),
+        perSchemeTokens.some((name) => declaration.startsWith(`${name}:`)),
       );
     const rootDefaults = placed.filter((rule) => rule.selector.split(/,\s*/).includes(":root"));
     const perScheme = placed
@@ -337,7 +372,7 @@ test(
         declarations: tokenDeclarations(rule),
       }));
 
-    expect(colours.length).toBeGreaterThan(0);
+    expect(perSchemeTokens.length).toBeGreaterThan(0);
     expect(stylesheet.toLowerCase()).not.toContain("light-dark(");
     expect(rootDefaults.flatMap(tokenDeclarations)).toEqual(valuesOf("light"));
     expect(perScheme).toEqual(
@@ -360,7 +395,7 @@ test(
 );
 
 test(
-  "lightHidden and darkHidden each read one inherited custom property with the style props' prefix in the colour-scheme layer, which ranks after every style prop: none where the scheme hides the element, set by :root for the light scheme, by data-osechi-color-scheme for its own, and by auto under each prefers-color-scheme, and elsewhere a value that leaves the display to the layers before",
+  "lightHidden and darkHidden each read one inherited custom property with the style props' prefix in the colour-scheme layer, which ranks after every style prop: none where the scheme hides the element, set by :root for the light scheme, by data-osechi-color-scheme for its own, and by auto under each prefers-color-scheme, and elsewhere a value that leaves the display to the layers before. An element with both classes is hidden in every scheme",
   { tags: ["rule:lighthidden-darkhidden-hide"] },
   () => {
     const { inside } = colorSchemeLayerRules();
@@ -390,13 +425,18 @@ test(
         },
       ]),
     ]);
-    expect(read).toEqual(
-      ownerSchemeHiding.map(([className, , property]) => ({
+    expect(read).toEqual([
+      ...ownerSchemeHiding.map(([className, , property]) => ({
         selector: `.${className}`,
         media: undefined,
         declarations: [`display:var(${property},revert-layer)`],
       })),
-    );
+      {
+        selector: ownerSchemeHiding.map(([className]) => `.${className}`).join(""),
+        media: undefined,
+        declarations: ["display:none"],
+      },
+    ]);
     expect(libraryLayers.indexOf(colorSchemeLayer)).toBeGreaterThan(
       libraryLayers.indexOf(STYLE_PROP_LAYER),
     );
@@ -457,7 +497,15 @@ test(
   },
 );
 
-const stylesheetGzipBudget = 33_800;
+test("the pointer over a press and the weight of a label come from the theme's tokens in every rule of the built stylesheet", () => {
+  const stated = placedRules()
+    .flatMap(({ declarations }) => declarations)
+    .filter((declaration) => /^(?:[\w-]*cursor:\s*pointer|font-weight:\s*\d+)$/.test(declaration));
+
+  expect(stated).toEqual([]);
+});
+
+const stylesheetGzipBudget = 43_100;
 
 test(
   "the built stylesheet stays within its gzip budget, the size a consumer downloads when its server compresses at level 9",

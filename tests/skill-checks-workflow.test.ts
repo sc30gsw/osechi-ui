@@ -1,11 +1,13 @@
+import { isDeepStrictEqual } from "node:util";
 import { expect, test } from "vite-plus/test";
-import { repositoryRoot } from "#/scripts/repository.ts";
-import { shardLoads } from "#/scripts/skill-check-costs.ts";
-import { legsOf, mergedReceiptLine } from "#/scripts/skill-checks-ci.ts";
+import { repositoryRoot, rootManifest } from "#/scripts/repository.ts";
+import { costedTasks, plansOf, repeatsATest, shardLoads } from "#/scripts/skill-check-costs.ts";
+import { legsOf, mergedReceipts } from "#/scripts/skill-checks-ci.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 import { catalogVitePlus, workflowAt } from "#/tests/support/workflows.ts";
 import { firesEveryDay } from "#/tests/support/daily-workflow.ts";
+import { verifyChain } from "#/tests/support/verify-jobs.ts";
 
 const file = ".github/workflows/skill-checks.yml";
 
@@ -59,6 +61,9 @@ test(
       "cancel-in-progress": "${{ github.event_name == 'push' }}",
     });
     expect(workflow.permissions).toEqual({ contents: "read" });
+    expect(workflow.env).toEqual({
+      BESIDE_TESTS: "${{ github.event_name == 'schedule' && '--beside-tests' || '' }}",
+    });
   },
 );
 
@@ -89,10 +94,13 @@ test(
       "${{ github.event_name != 'push' || contains(github.event.head_commit.message, 'Skill-Checks: run') }}",
     );
     expect(plan?.["timeout-minutes"]).toBe(10);
+    expect(plan?.permissions).toEqual({ contents: "read", actions: "read" });
     expect(plan?.outputs).toEqual({
       matrix: "${{ steps.plan.outputs.matrix }}",
       count: "${{ steps.plan.outputs.count }}",
+      planned: "${{ steps.plan.outputs.planned }}",
       sha: "${{ steps.sha.outputs.sha }}",
+      attempt: "${{ github.run_attempt }}",
     });
     expect(plan?.steps).toEqual([
       checkout,
@@ -101,10 +109,13 @@ test(
       { id: "sha", run: 'echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"' },
       {
         id: "plan",
-        run: 'node scripts/skill-checks-ci.ts plan "$SKILLS" "$BASE" >> "$GITHUB_OUTPUT"',
+        run: 'node scripts/skill-checks-ci.ts plan "$SKILLS" "$BASE" "$BRANCH" $BESIDE_TESTS >> "$GITHUB_OUTPUT"',
         env: {
           SKILLS: "${{ inputs.skills }}",
           BASE: "${{ github.event_name == 'push' && 'origin/main' || '' }}",
+          BRANCH: "${{ github.ref_name }}",
+          GH_TOKEN: "${{ github.token }}",
+          GH_REPO: "${{ github.repository }}",
         },
       },
     ]);
@@ -123,8 +134,20 @@ test(
       "fail-fast": false,
       matrix: "${{ fromJSON(needs.plan.outputs.matrix) }}",
     });
-    const [firstCheckout, firstSetUp, java, install, browsers, run, receipt, upload, ...rest] =
-      checks?.steps ?? [];
+    const [
+      firstCheckout,
+      firstSetUp,
+      java,
+      install,
+      keptPackages,
+      aptReadsThem,
+      browsers,
+      packagesKept,
+      run,
+      receipt,
+      upload,
+      ...rest
+    ] = checks?.steps ?? [];
     expect(firstCheckout).toEqual({
       uses: "actions/checkout@v7",
       with: { "fetch-depth": 0, ref: "${{ needs.plan.outputs.sha }}" },
@@ -132,10 +155,30 @@ test(
     expect(firstSetUp).toEqual(setUp());
     expect(java?.uses).toMatch(/^actions\/setup-java@/);
     expect(install?.run).toBe("vp install");
+    const packages = {
+      path: "/tmp/browser-packages/*.deb",
+      key: "browser-packages-${{ runner.arch }}-${{ github.run_id }}",
+    };
+    expect(keptPackages).toEqual({
+      id: "packages",
+      if: "${{ !(github.ref_name == 'main' && strategy.job-index == 0) }}",
+      uses: "actions/cache/restore@v6",
+      with: { ...packages, "restore-keys": "browser-packages-${{ runner.arch }}-" },
+    });
+    expect(aptReadsThem?.run).toContain('Dir::Cache::Archives "/tmp/browser-packages"');
     expect(browsers?.run).toBe("vp exec playwright install --with-deps chromium firefox webkit");
+    expect(packagesKept).toEqual({
+      if: "${{ strategy.job-index == 0 && !steps.packages.outputs.cache-matched-key }}",
+      uses: "actions/cache/save@v6",
+      with: packages,
+    });
     expect(run).toEqual({
       shell: "bash",
-      run: "node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 | tee skill-checks.log",
+      run: "node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 $PLANNED $BESIDE_TESTS | tee skill-checks.log",
+      env: {
+        PLANNED:
+          "${{ needs.plan.outputs.planned && format('--planned {0}', needs.plan.outputs.planned) || '' }}",
+      },
     });
     expect(receipt?.run).toBe(
       "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt",
@@ -143,7 +186,7 @@ test(
     expect(upload).toEqual({
       uses: "actions/upload-artifact@v7",
       with: {
-        name: "receipt-${{ matrix.skill }}-${{ matrix.shard }}",
+        name: "receipt-${{ needs.plan.outputs.attempt }}-${{ matrix.skill }}-${{ matrix.shard }}",
         path: "receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt",
         "if-no-files-found": "error",
         "retention-days": 14,
@@ -154,19 +197,23 @@ test(
 );
 
 test(
-  "the receipts job runs only after every leg passed and merges their lines",
+  "the receipts job runs once every leg has ended, a failed one among them, and merges the lines of the legs of its own plan that passed",
   { tags: ["rule:job-daily-skill-checks"] },
   () => {
     const receipts = workflow.jobs?.receipts;
-    expect(receipts?.needs).toBe("checks");
-    expect(receipts).not.toHaveProperty("if");
+    expect(receipts?.needs).toEqual(["plan", "checks"]);
+    expect(receipts?.if).toBe("${{ !cancelled() && needs.checks.result != 'skipped' }}");
     expect(receipts?.["timeout-minutes"]).toBe(5);
     expect(receipts?.steps).toEqual([
       checkout,
       setUp(),
       {
         uses: "actions/download-artifact@v8",
-        with: { pattern: "receipt-*", path: "receipts", "merge-multiple": true },
+        with: {
+          pattern: "receipt-${{ needs.plan.outputs.attempt }}-*",
+          path: "receipts",
+          "merge-multiple": true,
+        },
       },
       {
         shell: "bash",
@@ -175,6 +222,15 @@ test(
     ]);
   },
 );
+
+function everySkill() {
+  return Promise.all(
+    checkSkillNames(repositoryRoot).map(async (skill) => ({
+      skill,
+      checks: await importChecks(repositoryRoot, skill),
+    })),
+  );
+}
 
 function skillsOf(legs: { skill: string }[]): string[] {
   return [...new Set(legs.map(({ skill }) => skill))];
@@ -191,8 +247,7 @@ test(
     expect(skillsOf(await legsOf(repositoryRoot, " , "))).toEqual(skillsOf(legs));
     const tabs = legs.filter(({ skill }) => skill === "verify-formal-tabs");
     const loads = shardLoads(
-      "verify-formal-tabs",
-      await importChecks(repositoryRoot, "verify-formal-tabs"),
+      costedTasks("verify-formal-tabs", await importChecks(repositoryRoot, "verify-formal-tabs")),
     );
     expect(tabs.map(({ shard }) => shard).sort((a, b) => a - b)).toEqual(
       loads.map((_, index) => index + 1),
@@ -219,6 +274,21 @@ test(
 );
 
 test(
+  "the plan leaves out each skill that passed at its digest already, unless the dispatch names it",
+  { tags: ["rule:job-daily-skill-checks"] },
+  async () => {
+    const passed = ["verify-modal-protocol"];
+    const legs = await legsOf(repositoryRoot, "", "", passed);
+    expect(skillsOf(legs).sort()).toEqual(
+      checkSkillNames(repositoryRoot).filter((skill) => !passed.includes(skill)),
+    );
+    expect(skillsOf(await legsOf(repositoryRoot, "verify-modal-protocol", "", passed))).toEqual(
+      passed,
+    );
+  },
+);
+
+test(
   "the plan refuses a skill that is not a check skill, naming it and the ones that are",
   { tags: ["rule:job-daily-skill-checks"] },
   async () => {
@@ -231,40 +301,42 @@ test(
 );
 
 test(
-  "the receipts job writes one line only when every shard of a skill passed, sorted by skill",
+  "the receipts job writes one line of the skills whose every shard passed, sorted by skill, names each skill of which only some shards passed, and fails when no skill passed whole",
   { tags: ["rule:job-daily-skill-checks"] },
   () => {
     const line = (skill: string, shard: number, shards: number, digest: string) =>
       `- Skill checks shard ${shard}/${shards}: ${skill} ${digest}\n`;
     expect(
-      mergedReceiptLine([
+      mergedReceipts([
         line("verify-primitives", 1, 2, "0123456789ab"),
         line("verify-formal-tabs", 2, 2, "fedcba987654"),
         line("verify-primitives", 2, 2, "0123456789ab"),
         line("verify-formal-tabs", 1, 2, "fedcba987654"),
         line("verify-color-scheme", 1, 1, "111111111111"),
+        line("verify-headless-seam", 2, 3, "222222222222"),
       ]),
-    ).toBe(
-      "- Skill checks: verify-color-scheme 111111111111, verify-formal-tabs fedcba987654, verify-primitives 0123456789ab",
-    );
-    expect(() => mergedReceiptLine([])).toThrow("No receipt to merge.");
-    expect(() => mergedReceiptLine(["- Skill checks: verify-primitives 0123456789ab"])).toThrow(
+    ).toEqual({
+      line: "- Skill checks: verify-color-scheme 111111111111, verify-formal-tabs fedcba987654, verify-primitives 0123456789ab",
+      leftOut: ["verify-headless-seam (1 of 3 shards passed)"],
+    });
+    expect(() => mergedReceipts([])).toThrow("No receipt to merge.");
+    expect(() => mergedReceipts(["- Skill checks: verify-primitives 0123456789ab"])).toThrow(
       "Not a shard receipt line",
     );
     expect(() =>
-      mergedReceiptLine([
+      mergedReceipts([
         line("verify-primitives", 1, 3, "0123456789ab"),
         line("verify-primitives", 3, 3, "0123456789ab"),
       ]),
-    ).toThrow("Shards are missing for verify-primitives (2 of 3)");
+    ).toThrow("No skill passed whole: verify-primitives (2 of 3 shards passed).");
     expect(() =>
-      mergedReceiptLine([
+      mergedReceipts([
         line("verify-primitives", 1, 2, "0123456789ab"),
         line("verify-primitives", 2, 2, "0123456789ac"),
       ]),
     ).toThrow("verify-primitives has shard receipts of different runs");
     expect(() =>
-      mergedReceiptLine([
+      mergedReceipts([
         line("verify-primitives", 1, 2, "0123456789ab"),
         line("verify-primitives", 1, 2, "0123456789ab"),
       ]),
@@ -273,16 +345,96 @@ test(
 );
 
 test(
+  "a skill that shares a run gets no receipt until every shard of the skill that holds the run has passed too",
+  { tags: ["rule:job-daily-skill-checks"] },
+  () => {
+    const holder = [1, 2].map(
+      (shard) => `- Skill checks shard ${shard}/2: verify-a 0123456789ab\n`,
+    );
+    const sharing = "- Skill checks shard 1/1: verify-b fedcba987654 + verify-a\n";
+    const both = "verify-b (it shares a run with verify-a, which did not pass whole)";
+    expect(mergedReceipts([...holder, sharing]).line).toBe(
+      "- Skill checks: verify-a 0123456789ab, verify-b fedcba987654",
+    );
+    expect(() => mergedReceipts([sharing])).toThrow(`No skill passed whole: ${both}.`);
+    expect(
+      mergedReceipts([
+        sharing,
+        ...holder.slice(1),
+        "- Skill checks shard 1/1: verify-c 111111111111\n",
+      ]),
+    ).toEqual({
+      line: "- Skill checks: verify-c 111111111111",
+      leftOut: [both, "verify-a (1 of 2 shards passed)"],
+    });
+  },
+);
+
+test(
+  "in this repository the skills planned together run each check once, and the two that need every story share those runs",
+  { tags: ["rule:job-daily-skill-checks"] },
+  async () => {
+    const skills = await everySkill();
+    const plans = plansOf(skills, false);
+    const ran = skills.flatMap(({ skill, checks }) => {
+      const orders = plans.find((plan) => plan.skill === skill)?.tasks.map(({ order }) => order);
+      const breaks = checks.breaks.map((_, index) => checks.run.length + index);
+      expect(orders).toEqual(expect.arrayContaining(breaks));
+      return checks.run.filter((_, order) => orders?.includes(order));
+    });
+    for (const { checks } of skills) {
+      for (const run of checks.run) {
+        expect(ran.filter((other) => isDeepStrictEqual(other, run))).toHaveLength(1);
+      }
+    }
+    expect(plans.find(({ skill }) => skill === "verify-story-contract")?.needs).toEqual([
+      "verify-color-scheme",
+    ]);
+  },
+);
+
+test(
   "the plan lists the legs that run longest first, so the last to start is not a long one",
   { tags: ["rule:job-daily-skill-checks"] },
   async () => {
     const legs = await legsOf(repositoryRoot, "");
-    const seconds = await Promise.all(
-      legs.map(
-        async ({ skill, shard }) =>
-          shardLoads(skill, await importChecks(repositoryRoot, skill))[shard - 1],
-      ),
+    const plans = plansOf(await everySkill(), false);
+    const seconds = legs.map(
+      ({ skill, shard }) =>
+        shardLoads(plans.find((plan) => plan.skill === skill)?.tasks ?? [])[shard - 1],
     );
     expect(seconds).toEqual([...seconds].sort((a, b) => (b ?? 0) - (a ?? 0)));
+  },
+);
+
+function e2eConfigsOfTheDailyTests(): string[] {
+  const scripts = rootManifest().scripts ?? {};
+  return verifyChain()
+    .filter((command) => command.startsWith("vp run e2e:"))
+    .map((command) => {
+      const script = scripts[command.slice("vp run ".length)] ?? "";
+      return /--config (\S+)/.exec(script)?.[1] ?? "e2e.config.ts";
+    });
+}
+
+test(
+  "the daily run starts when the daily tests do, and each e2e run it leaves out uses a config of those tests",
+  { tags: ["rule:job-daily-skill-checks"] },
+  async () => {
+    const crons = (path: string) =>
+      workflowAt<SkillChecksTrigger>(path).on?.schedule?.map(({ cron }) => cron);
+    expect(crons(file)).toEqual(crons(".github/workflows/ci.yml"));
+    const daily = e2eConfigsOfTheDailyTests();
+    expect(daily).toContain("e2e.config.ts");
+    expect(daily).toContain("e2e.agents.config.ts");
+    const checks = await Promise.all(
+      checkSkillNames(repositoryRoot).map((skill) => importChecks(repositoryRoot, skill)),
+    );
+    const leftOut = checks.flatMap(({ run }) => run).filter(repeatsATest);
+    const configs = leftOut.flatMap((run) =>
+      run.tool === "e2e" ? [run.config ?? "e2e.config.ts"] : [],
+    );
+    expect(configs.length).toBeGreaterThan(0);
+    expect(configs.filter((config) => !daily.includes(config))).toEqual([]);
   },
 );

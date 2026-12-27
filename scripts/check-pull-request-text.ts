@@ -4,21 +4,18 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { tmpdir } from "node:os";
 import { sharedSkills } from "#/scripts/agent-kit.ts";
-import { commitsBetween, gitRun, pathsIn } from "#/scripts/git.ts";
+import { gitRun } from "#/scripts/git.ts";
+import { mainRef } from "#/scripts/pull-request-check/base.ts";
+import { ownChangesBetween } from "#/scripts/pull-request-check/own-changes.ts";
 import {
   featureMapIndex,
   pathsReachingTheMap,
   verificationSkillKind,
 } from "#/scripts/verification-skills.ts";
-import { coverageOf, type TreeRead, withTrees } from "#/scripts/skill-coverage.ts";
-import { parseMarkdown } from "#/scripts/markdown.ts";
-import { chartSyntaxProblems } from "#/scripts/mermaid-syntax.ts";
 import {
   type AppSkill,
   type PullRequestChanges,
-  type PullRequestText,
-  type SkillCoverage,
-  problemsOf,
+  evidenceProblems,
 } from "#/scripts/pull-request-text.ts";
 
 const privateTermsCheck = join(import.meta.dirname, "check-private-terms.mjs");
@@ -26,7 +23,12 @@ const privateTermsVariable = "OSECHI_PRIVATE_TERMS";
 const usage =
   "usage: check-pull-request-text.ts --file <title on line 1, a blank line 2, the body from line 3> --base <base branch>";
 
-type PullRequest = PullRequestText & { baseBranch: string; head: string | undefined };
+type PullRequest = {
+  title: string;
+  body: string;
+  baseBranch: string;
+  head: string | undefined;
+};
 type Reading = { pullRequest: PullRequest; problems: string[] };
 
 function commitOf(revision: string): string | undefined {
@@ -51,26 +53,15 @@ function readFile(file: string, baseBranch: string): Reading {
   };
 }
 
-function appSkillsIn({ directory }: TreeRead): AppSkill[] {
-  const skills = join(directory, sharedSkills);
-  if (!existsSync(skills)) return [];
-  return readdirSync(skills)
-    .filter((skill) => verificationSkillKind(join(skills, skill)) === "app")
+function appSkills(): AppSkill[] {
+  if (!existsSync(sharedSkills)) return [];
+  return readdirSync(sharedSkills)
+    .filter((skill) => verificationSkillKind(join(sharedSkills, skill)) === "app")
     .sort()
     .map((skill) => ({
       skill,
-      paths: pathsReachingTheMap(readFileSync(join(skills, skill, featureMapIndex), "utf8")),
+      paths: pathsReachingTheMap(readFileSync(join(sharedSkills, skill, featureMapIndex), "utf8")),
     }));
-}
-
-function skillsOf(
-  base: string,
-  head: string,
-): { coverage: SkillCoverage[]; appSkills: AppSkill[] } {
-  return withTrees(base, head, (baseTree, headTree) => ({
-    coverage: coverageOf({ commit: base, tree: baseTree }, { commit: head, tree: headTree }),
-    appSkills: appSkillsIn(headTree),
-  }));
 }
 
 type ChangesReading = { changes: PullRequestChanges } | { cannotRead: string };
@@ -91,19 +82,11 @@ function changesOf({ baseBranch, head }: PullRequest): ChangesReading {
       "Fetch it, or check out the whole history with fetch-depth: 0.",
     );
   }
-  const diff = gitRun(["diff", "--name-only", "--no-renames", "-z", `${base}...${head}`]);
-  if (diff.status !== 0) return cannotRead(`git cannot compare ${remote} with ${head}`);
-  const mergeBase = gitRun(["merge-base", base, head]);
-  if (mergeBase.status !== 0 || mergeBase.stdout.trim() === "") {
-    return cannotRead(`git cannot find the merge-base of ${remote} and ${head}`);
-  }
-  return {
-    changes: {
-      files: pathsIn(diff.stdout),
-      commits: commitsBetween(base, head),
-      ...skillsOf(mergeBase.stdout.trim(), head),
-    },
-  };
+  if (commitOf(mainRef) === undefined)
+    return cannotRead(`This clone has no ${mainRef}`, "Fetch it.");
+  const own = ownChangesBetween(base, head);
+  if (own === undefined) return cannotRead(`git cannot compare ${remote} with ${head}`);
+  return { changes: { ...own, appSkills: appSkills() } };
 }
 
 function privateTermProblems({ title, body }: PullRequest): string[] {
@@ -156,8 +139,7 @@ const read = changesOf(pullRequest);
 const problems = [
   ...reading.problems,
   ...("cannotRead" in read ? [read.cannotRead] : []),
-  ...problemsOf(pullRequest, "changes" in read ? read.changes : undefined),
-  ...(await chartSyntaxProblems(parseMarkdown(pullRequest.body.trimEnd()))),
+  ...evidenceProblems(pullRequest.body, "changes" in read ? read.changes : undefined),
   ...privateTermProblems(pullRequest),
 ];
 for (const problem of problems) console.error(problem);

@@ -1,0 +1,125 @@
+import * as stylex from "@stylexjs/stylex";
+import { sizeMod } from "#/src/box-mod.ts";
+import { useCheckboxCard } from "#/src/checkbox-context.ts";
+import { CheckboxIcon } from "#/src/checkbox-icon.tsx";
+import { checkboxLengths } from "#/src/checkbox-shape.stylex.ts";
+import { indicatorLook } from "#/src/indicator-look.ts";
+import { inlineControlLengths, inlineControlSizes } from "#/src/inline-control.stylex.ts";
+import { isNamedSize } from "#/src/named-size.ts";
+import {
+  type CheckboxIconComponent,
+  type CheckboxSize,
+  type CheckboxVariant,
+  checkboxVariants,
+} from "#/src/checkbox-types.ts";
+import { checkboxIndicatorVariables } from "#/src/CheckboxIndicator.variables.ts";
+import type { ColorOption, ColorProps, OsechiColor } from "#/src/colors.ts";
+import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { isGiven } from "#/src/is-given.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
+import { stableClass } from "#/src/stable-class.ts";
+import type { VariableProp } from "#/src/style-props.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
+import { variantColors } from "#/src/variant-colors.stylex.ts";
+
+const checked = "[data-checked]";
+
+const own = stylex.create({
+  root: {
+    "--checkbox-indicator-icon-color": variantColors.color,
+    "--checkbox-indicator-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-md"]})`,
+    "--checkbox-indicator-size": {
+      default: inlineControlSizes.sm,
+      '[data-size="xs"]': inlineControlSizes.xs,
+      '[data-size="md"]': inlineControlSizes.md,
+      '[data-size="lg"]': inlineControlSizes.lg,
+      '[data-size="xl"]': inlineControlSizes.xl,
+    },
+    "--checkbox-indicator-icon-opacity": { default: 0, [checked]: 1 },
+    "--checkbox-indicator-icon-transform": { default: "scale(0.7)", [checked]: "none" },
+    borderRadius: "var(--checkbox-indicator-radius)",
+    height: "var(--checkbox-indicator-size)",
+    width: "var(--checkbox-indicator-size)",
+  },
+  icon: {
+    color: "var(--checkbox-indicator-icon-color)",
+    inset: `calc(${checkboxLengths.iconInset} - ${inlineControlLengths.border})`,
+    opacity: "var(--checkbox-indicator-icon-opacity)",
+    transform: "var(--checkbox-indicator-icon-transform)",
+  },
+});
+
+const styles = withSharedLook(indicatorLook, own);
+
+export type CheckboxIndicatorProps = ElementProps<
+  "div",
+  typeof styles,
+  ColorProps<CheckboxVariant> & {
+    /** The side of the box, from `xs` to `xl`, a number of pixels or any CSS length; `sm` unless given. */
+    size?: VariableProp<typeof checkboxIndicatorVariables, "checkbox-indicator-size", CheckboxSize>;
+    /** The theme's `defaultRadius` unless given, or the `md` radius when the theme has none. */
+    radius?: VariableProp<typeof checkboxIndicatorVariables, "checkbox-indicator-radius">;
+    /** The colour of the icon, over the one of the variant and of `autoContrast`. */
+    iconColor?: VariableProp<
+      typeof checkboxIndicatorVariables,
+      "checkbox-indicator-icon-color",
+      OsechiColor
+    >;
+    /** The component that draws the icon, in place of the tick and the dash. */
+    icon?: CheckboxIconComponent;
+    /** Whether it shows as ticked. In a `Checkbox.Card`, as the card unless this or `indeterminate` is given. */
+    checked?: boolean;
+    /** Whether it shows the dash. In a `Checkbox.Card`, as the card unless given. */
+    indeterminate?: boolean;
+    disabled?: boolean;
+    children?: never;
+  }
+>;
+
+const unlistedVariant = "filled";
+const defaults = defaultsOf<CheckboxIndicatorProps>(checkboxIndicatorVariables)({
+  variant: unlistedVariant,
+});
+
+/** The box of a `Checkbox` with no input: it only shows a state, and assistive technology hears nothing of it. */
+export function CheckboxIndicator(rawProps: CheckboxIndicatorProps) {
+  const props = withDefaults(defaults, rawProps);
+  const card = useCheckboxCard();
+  const indeterminate = () => props.indeterminate ?? card?.indeterminate();
+  const isChecked = () =>
+    isGiven(props.checked) || isGiven(props.indeterminate)
+      ? props.checked === true || props.indeterminate === true
+      : card?.checked() === true || card?.indeterminate() === true;
+  const { root, part } = createParts(checkboxIndicatorVariables, styles, props, {
+    keep: ["checked", "children", "disabled", "icon", "indeterminate", "size"],
+    variables: {
+      "checkbox-indicator-icon-color": "iconColor",
+      "checkbox-indicator-radius": "radius",
+      "checkbox-indicator-size": () => (isNamedSize(props.size) ? undefined : props.size),
+    },
+    mod: () => [sizeMod(props.size), { checked: isChecked(), disabled: props.disabled }],
+    color: { variants: checkboxVariants, default: unlistedVariant } satisfies ColorOption,
+  });
+  return (
+    <div {...root}>
+      <span {...part("icon")}>
+        <CheckboxIcon icon={props.icon} indeterminate={indeterminate()} />
+      </span>
+    </div>
+  );
+}
+
+CheckboxIndicator.classes = {
+  root: stableClass("CheckboxIndicator", "root"),
+  icon: stableClass("CheckboxIndicator", "icon"),
+};
+CheckboxIndicator.extend = extend<CheckboxIndicatorProps>;
+CheckboxIndicator.withProps = withProps(CheckboxIndicator);

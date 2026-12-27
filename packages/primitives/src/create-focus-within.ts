@@ -1,9 +1,9 @@
 import { getOwner, isDisposed } from "solid-js";
 import { createElementValue } from "#/src/internal-browser-value.ts";
-import { observe } from "#/src/internal-dom-observer.ts";
+import { watchTreesAround } from "#/src/internal-dom-observer.ts";
 import { type FocusWithinSignal, insideAfter } from "#/src/internal-focus-within-decisions.ts";
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
-import { isNode, isShadowRoot } from "#/src/internal-node.ts";
+import { isNode } from "#/src/internal-node.ts";
 import { inOwnRoot } from "#/src/internal-owner.ts";
 import type { BrowserValue, RefSetter } from "#/src/types.ts";
 
@@ -24,11 +24,6 @@ export type FocusWithinReturn<E extends Element> = {
 
 function holdsFocus(element: Element): boolean {
   return element.isConnected && element.matches(":focus-within");
-}
-
-function removalRoots(element: Element): Node[] {
-  const root = element.getRootNode();
-  return isShadowRoot(root) ? [element.ownerDocument, root] : [element.ownerDocument];
 }
 
 /**
@@ -90,12 +85,7 @@ function createFocusWithinInItsRoot<E extends Element>(
     const settleAfterLeaving = () => {
       if (state.attached) leaveAfter(holdsFocus(element) ? "foundInside" : "foundOutside");
     };
-    const watchRemovals = () =>
-      disposeAll(
-        removalRoots(element).map((root) =>
-          observe("MutationObserver", root, { childList: true, subtree: true }, settleAfterLeaving),
-        ),
-      );
+    const watchRemovals = () => watchTreesAround(element, settleAfterLeaving);
     if (state.inside) state.stopWatching = watchRemovals();
     return disposeAll([
       watchEvents<Element, "focusin">(element, ["focusin"], (event) => {

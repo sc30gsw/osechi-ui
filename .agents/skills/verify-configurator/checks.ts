@@ -1,12 +1,9 @@
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const allTests = [
-  "apps/configurator/tests/configurator.browser.test.tsx",
+const nodeFiles = [
   "apps/configurator/tests/imports.test.ts",
   "apps/configurator/tests/normalised.test.ts",
-  "apps/configurator/tests/pending-edits.browser.test.tsx",
   "apps/configurator/tests/print-element.test.ts",
-  "apps/configurator/tests/round-trip.browser.test.tsx",
   "apps/configurator/tests/round-trip.test.tsx",
   "apps/configurator/tests/scenes.test.ts",
   "apps/configurator/tests/server-render.test.tsx",
@@ -14,15 +11,26 @@ const allTests = [
 ];
 const printFiles = ["apps/configurator/tests/round-trip.test.tsx", "apps/configurator/tests/print-element.test.ts"];
 const browserFile = "apps/configurator/tests/configurator.browser.test.tsx";
+const browserFiles = [
+  browserFile,
+  "apps/configurator/tests/pending-edits.browser.test.tsx",
+  "apps/configurator/tests/preview-room.browser.test.tsx",
+  "apps/configurator/tests/round-trip.browser.test.tsx",
+];
 
 export default skillChecks({
-  run: [{ tool: "vitest", files: allTests, seed: 1, timeoutMs: 600_000 }],
+  run: [
+    { tool: "vitest", files: nodeFiles, seed: 1, timeoutMs: 600_000 },
+    { tool: "vitest", files: browserFiles, projects: ["configurator (chromium)"], seed: 1, timeoutMs: 600_000 },
+    { tool: "vitest", files: browserFiles, projects: ["configurator (firefox)"], seed: 1, timeoutMs: 600_000 },
+    { tool: "vitest", files: browserFiles, projects: ["configurator (webkit)"], seed: 1, timeoutMs: 600_000 },
+  ],
   breaks: [
     {
       name: "text printing accepts collapsible JSX text",
       why: "The printer must escape or reject text whose whitespace JSX collapses, or the printed code renders different text.",
       edits: [{ file: "apps/configurator/src/print-element.ts", replace: 'const safeText = /^[^\\s{}<>&]+(?: [^\\s{}<>&]+)*$/;', with: 'const safeText = /^[^\\r\\n]*$/;' }],
-      steps: [{ run: { tool: "vitest", files: printFiles, seed: 1 }, expect: { fail: [{ file: "apps/configurator/tests/print-element.test.ts", test: "text that JSX would not keep as written, repeated spaces or a tab among them, is printed as a string in braces" }] } }],
+      steps: [{ run: { tool: "vitest", files: ["apps/configurator/tests/print-element.test.ts"], seed: 1 }, expect: { fail: [{ file: "apps/configurator/tests/print-element.test.ts", test: "text that JSX would not keep as written, repeated spaces or a tab among them, is printed as a string in braces" }] } }],
     },
     {
       name: "object keys print in sorted order",

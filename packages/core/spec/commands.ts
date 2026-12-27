@@ -1,11 +1,25 @@
 import type { BrowserCommand } from "vite-plus/test/node";
 
+type Look = {
+  readonly background: string;
+  readonly color: string;
+  readonly opacity: string;
+  readonly isHovered: boolean;
+};
+
+type TouchLooks = {
+  readonly atRest: Look;
+  readonly hovered: Look;
+  readonly pressed: Look;
+};
+
 declare module "vite-plus/test/browser" {
   interface BrowserCommands {
     pressOn: (selector: string) => Promise<void>;
     releasePress: () => Promise<void>;
     emulateReducedMotion: (reduce: boolean) => Promise<void>;
     emulateColorScheme: (scheme: "light" | "dark" | null) => Promise<void>;
+    looksOnATouchScreen: (html: string, drawn: string, pressable: string) => Promise<TouchLooks>;
   }
 }
 
@@ -29,4 +43,39 @@ const emulateColorScheme: BrowserCommand<[scheme: "light" | "dark" | null]> = as
   await page.emulateMedia({ colorScheme: scheme });
 };
 
-export const specCommands = { pressOn, releasePress, emulateReducedMotion, emulateColorScheme };
+const looksOnATouchScreen: BrowserCommand<
+  [html: string, drawn: string, pressable: string]
+> = async ({ context }, html, drawn, pressable): Promise<TouchLooks> => {
+  const touchScreen = await context.browser()?.newContext({
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  if (touchScreen === undefined) throw new Error("The browser of this test is gone.");
+  try {
+    const page = await touchScreen.newPage();
+    await page.setContent(html);
+    const target = page.locator(pressable);
+    const look = async (): Promise<Look> => ({
+      ...(await page.locator(drawn).evaluate((element) => {
+        const { backgroundColor, color, opacity } = getComputedStyle(element);
+        return { background: backgroundColor, color, opacity };
+      })),
+      isHovered: await target.evaluate((element) => element.matches(":hover")),
+    });
+    const atRest = await look();
+    await target.hover();
+    const hovered = await look();
+    await page.mouse.down();
+    return { atRest, hovered, pressed: await look() };
+  } finally {
+    await touchScreen.close();
+  }
+};
+
+export const specCommands = {
+  pressOn,
+  releasePress,
+  emulateReducedMotion,
+  emulateColorScheme,
+  looksOnATouchScreen,
+};

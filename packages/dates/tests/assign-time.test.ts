@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, onTestFinished, test, vi } from "vite-plus/test";
-import { assignTime } from "#/src/index.ts";
+import { assignTime } from "#/src/functions.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 import { onEveryTemporal } from "#/tests/support/temporals.ts";
 import { wholeTimes } from "#/tests/support/times.ts";
@@ -41,6 +41,20 @@ onEveryTemporal(() => {
     const after = now();
 
     expect([before, after].map((each) => `${each.slice(0, 10)} 12:34:56`)).toContain(noon);
+    expect([before, written, after].toSorted()).toEqual([before, written, after]);
+  });
+
+  test("reads now in UTC where the machine names no time zone", () => {
+    vi.stubEnv("TZ", "");
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
+    const now = () => new Date().toISOString().slice(0, 19).replace("T", " ");
+    const before = now();
+    const written = assignTime(null, "");
+    const after = now();
+
+    expect(Temporal.Now.timeZoneId()).toBe("Etc/Unknown");
     expect([before, written, after].toSorted()).toEqual([before, written, after]);
   });
 

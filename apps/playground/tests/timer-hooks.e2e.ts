@@ -42,7 +42,8 @@ describe("the timer hooks on a freshly hydrated page", () => {
   }) => {
     const name = "createInterval";
     await focusOn(browser, sectionId, name);
-    const section = inSection(playwrightPage(hydrated), sectionId);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, sectionId);
     const ticks = section.getByTestId("timer-hooks-ticks");
     const count = async () => Number(await ticks.textContent());
 
@@ -58,6 +59,7 @@ describe("the timer hooks on a freshly hydrated page", () => {
     await section.getByRole("button", { name: "Run", exact: true }).waitFor();
     const paused = await count();
     await caption(browser, name, "After Pause: the count stays.");
+    await page.waitForTimeout(1_000);
     expect(await count()).toBe(paused);
   });
 

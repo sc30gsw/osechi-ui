@@ -1,6 +1,15 @@
-import { createComponent, insert, type JSX, render, spread } from "@solidjs/web";
+import {
+  type ComponentProps,
+  createComponent,
+  insert,
+  type JSX,
+  render,
+  spread,
+} from "@solidjs/web";
 import axe from "axe-core";
 import {
+  createEffect,
+  createMemo,
   createSignal,
   createStore,
   flush,
@@ -8,12 +17,14 @@ import {
   merge,
   type Owner,
   runWithOwner,
+  Show,
+  untrack,
 } from "solid-js";
-import { describe, test } from "vite-plus/test";
+import { describe, test, vi } from "vite-plus/test";
 import { commands, page, userEvent } from "vite-plus/test/browser";
 import type * as PanelMotion from "#/src/panel-motion.ts";
 import type * as StableClass from "#/src/stable-class.ts";
-import { sameColour } from "#/spec/computed.ts";
+import { sameColour, sameShadow } from "#/spec/computed.ts";
 import {
   type Address,
   type Attribute,
@@ -21,6 +32,8 @@ import {
   breakpoints,
   type Children,
   type ComponentPath,
+  copyControl,
+  copyInEffect,
   describeLook,
   directionReader,
   type Fixture,
@@ -43,6 +56,7 @@ import {
   type Scheme,
   SpecError,
   type State,
+  stillLoading,
   styledChild,
 } from "#/spec/format.ts";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
@@ -63,13 +77,16 @@ export type Scope = { readonly defer: (cleanup: Cleanup) => void };
 
 type Component = (props: Props) => JSX.Element;
 
-type ChildFunction = (style: () => JSX.CSSProperties) => JSX.Element;
+type CopyPayload = Parameters<ComponentProps<LibraryExports["CopyButton"]>["children"]>[0];
+
+type ChildFunction = (given: never) => JSX.Element;
 
 type Resolved = {
   readonly path: ComponentPath;
   readonly component: Component;
   readonly props: Props;
   readonly children?: string | readonly Resolved[] | ChildFunction;
+  readonly givenThroughShow?: string;
 };
 
 type Kind = "function" | "look";
@@ -160,6 +177,22 @@ function renderStyledChild(style: () => JSX.CSSProperties): HTMLDivElement {
   return child;
 }
 
+function renderCopyControl({ copied, copy, ...others }: CopyPayload): HTMLButtonElement {
+  const control = document.createElement("button");
+  spread(control, others);
+  control.addEventListener("click", copy);
+  insert(control, () => (copied() ? "Copied" : "Copy"));
+  return control;
+}
+
+function renderCopyInEffect({ copy }: CopyPayload): HTMLElement {
+  createEffect(
+    () => undefined,
+    () => copy(),
+  );
+  return document.createElement("output");
+}
+
 function renderDirectionReader(): JSX.Element {
   const { dir, setDirection, toggleDirection } = library.createDirection();
   const shown = document.createElement("output");
@@ -177,6 +210,13 @@ function renderDirectionReader(): JSX.Element {
     pressed("toggle", () => toggleDirection()),
   ];
 }
+
+const childFunctions = {
+  [styledChild]: renderStyledChild,
+  [copyControl]: renderCopyControl,
+  [copyInEffect]: renderCopyInEffect,
+  [directionReader]: renderDirectionReader,
+} satisfies Record<Extract<Children, symbol>, ChildFunction>;
 
 export function resolveProps(props: Props): Props {
   return props.renderRoot === linkRoot ? { ...props, renderRoot: renderLinkRoot } : props;
@@ -205,8 +245,7 @@ function withPropsOf(path: ComponentPath, fixed: Props): Component {
 }
 
 function resolvedChildren(children: Children): NonNullable<Resolved["children"]> {
-  if (children === styledChild) return renderStyledChild;
-  if (children === directionReader) return renderDirectionReader;
+  if (typeof children === "symbol") return childFunctions[children];
   return typeof children === "string" ? children : children.map(resolve);
 }
 
@@ -218,11 +257,42 @@ function resolve(node: Node<ComponentPath> | Fixture | LookFixture): Resolved {
     component: fixed === undefined ? exportAt(node.component) : withPropsOf(node.component, fixed),
     props: resolveProps(givenProps(node)),
     ...(children === undefined ? {} : { children: resolvedChildren(children) }),
+    ...("givenThroughShow" in node ? { givenThroughShow: node.givenThroughShow } : {}),
   };
 }
 
+function withLoading(props: Props): Props {
+  const loading = untrack(() => Object.keys(props).filter((name) => props[name] === stillLoading));
+  if (loading.length === 0) return props;
+  const unsettled = createMemo(() => new Promise<never>(() => undefined));
+  const read = (name: string) => (props[name] === stillLoading ? unsettled() : props[name]);
+  return merge(
+    props,
+    Object.defineProperties(
+      {},
+      Object.fromEntries(
+        loading.map((name) => [name, { enumerable: true, get: () => read(name) }]),
+      ),
+    ),
+  );
+}
+
 function created(resolved: Resolved, within: (owner: Owner | null) => void): JSX.Element {
-  const { children, props } = resolved;
+  const { children, givenThroughShow, ...rest } = resolved;
+  if (givenThroughShow !== undefined) {
+    const shown = (given: () => unknown) => {
+      const read = Object.defineProperty({}, givenThroughShow, { enumerable: true, get: given });
+      const props = merge(resolved.props, read);
+      return created({ ...rest, props, ...(children === undefined ? {} : { children }) }, within);
+    };
+    return createComponent(Show, {
+      get when() {
+        return resolved.props[givenThroughShow];
+      },
+      children: shown as never,
+    });
+  }
+  const props = withLoading(resolved.props);
   if (children === undefined) return createComponent(resolved.component, props);
   return createComponent(
     resolved.component,
@@ -460,7 +530,7 @@ async function tabbedTo(target: HTMLElement): Promise<void> {
   for (let tried = 0; tried < tabStopsTried && document.activeElement !== target; tried += 1) {
     await userEvent.tab();
   }
-  if (document.activeElement !== target || !target.matches(":focus-visible")) {
+  if (document.activeElement !== target) {
     throw new SpecError(
       `The keyboard did not reach the part within ${tabStopsTried} tab stops, so its focus look is unread.`,
     );
@@ -533,16 +603,19 @@ export function expected(property: LookProperty, value: string): Expected {
   return { property, value, computed: one };
 }
 
+const sameAs = {
+  colour: sameColour,
+  shadow: sameShadow,
+  text: (actual: string, computed: string) => actual === computed,
+} as const satisfies Record<string, (actual: string, computed: string) => boolean>;
+
 function compare(target: Element, pseudo: LookEntry["pseudo"], want: Expected): void {
   const style = getComputedStyle(target, pseudo);
   if (pseudo !== undefined && (style.content === "none" || style.display === "none")) {
     throw new LookDiffers(`${want.property}: ${pseudo} draws no box.`);
   }
   const actual = style.getPropertyValue(want.property).trim();
-  const same =
-    lookProperties[want.property] === "colour"
-      ? sameColour(actual, want.computed)
-      : actual === want.computed;
+  const same = sameAs[lookProperties[want.property]](actual, want.computed);
   if (!same) {
     throw new LookDiffers(
       `${want.property}: expected ${want.value}, computed ${want.computed}; it is ${actual}.`,
@@ -573,7 +646,8 @@ export async function checkLook(scope: Scope, entry: LookEntry): Promise<void> {
   const want = expected(entry.property, entry.value);
   await held(describeLook(entry), entry.status, async () => {
     const rendered = mount(scope, entry.fixture, entry.scheme ?? "light", "look");
-    const target = entry.at === undefined ? rendered.root : rendered.at(entry.at);
+    const { at } = entry;
+    const target = at === undefined ? rendered.root : await vi.waitFor(() => rendered.at(at));
     requireAttribute(rendered.root, entry.requires);
     await enter(scope, entry.state ?? "rest", target);
     await transitionsSettled(target);

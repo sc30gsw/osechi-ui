@@ -1,6 +1,7 @@
 import { isRecord } from "#/src/box-mod.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isGiven } from "#/src/is-given.ts";
+import { givenAttributes, nothingRefused } from "#/src/part-attributes.ts";
 
 export type ThemeEntry = {
   readonly defaultProps: Readonly<Record<string, unknown>>;
@@ -27,4 +28,15 @@ export function themeEntryOf(theme: OsechiTheme, component: string): ThemeEntry 
     styles: entry.styles,
     vars: entry.vars,
   };
+}
+
+export function isLabel(label: unknown): label is string {
+  return typeof label === "string" && label.trim() !== "";
+}
+
+export function labelFromTheme(theme: OsechiTheme, component: string): string | undefined {
+  const { defaultProps } = themeEntryOf(theme, component);
+  return [defaultProps, givenAttributes(defaultProps, "root", nothingRefused)]
+    .map((given) => given["aria-label"])
+    .find(isLabel);
 }

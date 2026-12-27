@@ -42,7 +42,8 @@ describe("the core hooks on a freshly hydrated page", () => {
   }) => {
     const name = "createDelayedHover";
     await focusOn(browser, sectionId, name);
-    const section = inSection(playwrightPage(hydrated), sectionId);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, sectionId);
     const target = section.getByRole("button", { name: "Opening hours", exact: true });
     const heading = section.getByRole("heading", { name: "Core hooks", exact: true });
     const hours = section.getByTestId("core-hooks-hours");
@@ -56,6 +57,7 @@ describe("the core hooks on a freshly hydrated page", () => {
     await heading.hover();
     await target.hover();
     await caption(browser, name, "The pointer left and came back within 1000 ms: still open.");
+    await page.waitForTimeout(1_200);
     expect(await hours.count()).toBe(1);
     await heading.hover();
     expect(await hours.count()).toBe(1);

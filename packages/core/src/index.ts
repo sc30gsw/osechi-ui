@@ -3,6 +3,8 @@ export { AccordionChevron, type AccordionChevronProps } from "#/src/AccordionChe
 export { AccordionControl, type AccordionControlProps } from "#/src/AccordionControl.tsx";
 export { AccordionItem, type AccordionItemProps } from "#/src/AccordionItem.tsx";
 export { AccordionPanel, type AccordionPanelProps } from "#/src/AccordionPanel.tsx";
+export { Affix, type AffixProps } from "#/src/Affix.tsx";
+export { Alert, type AlertProps } from "#/src/Alert.tsx";
 export { BackgroundImage, type BackgroundImageProps } from "#/src/BackgroundImage.tsx";
 export { Badge, type BadgeProps } from "#/src/Badge.tsx";
 export { Box, type BoxProps } from "#/src/Box.tsx";
@@ -12,9 +14,14 @@ export { ButtonGroupSection, type ButtonGroupSectionProps } from "#/src/ButtonGr
 export { Card, type CardProps } from "#/src/Card.tsx";
 export { CardSection, type CardSectionProps } from "#/src/CardSection.tsx";
 export { Center, type CenterProps } from "#/src/Center.tsx";
+export { Checkbox, type CheckboxProps } from "#/src/Checkbox.tsx";
+export { CheckboxCard, type CheckboxCardProps } from "#/src/CheckboxCard.tsx";
+export { CheckboxGroup, type CheckboxGroupProps } from "#/src/CheckboxGroup.tsx";
+export { CheckboxIndicator, type CheckboxIndicatorProps } from "#/src/CheckboxIndicator.tsx";
 export { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
 export { Code, type CodeProps } from "#/src/Code.tsx";
 export { Collapse, type CollapseProps } from "#/src/Collapse.tsx";
+export { ColorSwatch, type ColorSwatchProps } from "#/src/ColorSwatch.tsx";
 export { Container, type ContainerProps } from "#/src/Container.tsx";
 export { Divider, type DividerProps } from "#/src/Divider.tsx";
 export { Fieldset, type FieldsetProps } from "#/src/Fieldset.tsx";
@@ -43,6 +50,7 @@ export { List, type ListProps } from "#/src/List.tsx";
 export { ListItem, type ListItemProps } from "#/src/ListItem.tsx";
 export { Loader, type LoaderProps } from "#/src/Loader.tsx";
 export { LoadingOverlay, type LoadingOverlayProps } from "#/src/LoadingOverlay.tsx";
+export { Mark, type MarkProps } from "#/src/Mark.tsx";
 export { Modal, type ModalProps } from "#/src/Modal.tsx";
 export { ModalBody, type ModalBodyProps } from "#/src/ModalBody.tsx";
 export { ModalCloseButton, type ModalCloseButtonProps } from "#/src/ModalCloseButton.tsx";
@@ -54,12 +62,27 @@ export { ModalTitle, type ModalTitleProps } from "#/src/ModalTitle.tsx";
 export { NativeSelect, type NativeSelectProps } from "#/src/NativeSelect.tsx";
 export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { Paper, type PaperProps } from "#/src/Paper.tsx";
+export { Pill, type PillProps } from "#/src/Pill.tsx";
+export { PillGroup, type PillGroupProps } from "#/src/PillGroup.tsx";
+export { PinInput, type PinInputProps } from "#/src/PinInput.tsx";
 export { PopoverDropdown, type PopoverDropdownProps } from "#/src/PopoverDropdown.tsx";
+export { Progress, type ProgressProps } from "#/src/Progress.tsx";
+export { ProgressLabel, type ProgressLabelProps } from "#/src/ProgressLabel.tsx";
+export { ProgressRoot, type ProgressRootProps } from "#/src/ProgressRoot.tsx";
+export { ProgressSection, type ProgressSectionProps } from "#/src/ProgressSection.tsx";
+export { Radio, type RadioProps } from "#/src/Radio.tsx";
+export { RadioCard, type RadioCardProps } from "#/src/RadioCard.tsx";
+export { RadioGroup, type RadioGroupProps } from "#/src/RadioGroup.tsx";
+export { RadioIndicator, type RadioIndicatorProps } from "#/src/RadioIndicator.tsx";
+export { ScrollArea, type ScrollAreaProps } from "#/src/ScrollArea.tsx";
+export { ScrollAreaAutosize, type ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
 export { SemiCircleProgress, type SemiCircleProgressProps } from "#/src/SemiCircleProgress.tsx";
 export { SimpleGrid, type SimpleGridProps } from "#/src/SimpleGrid.tsx";
 export { Skeleton, type SkeletonProps } from "#/src/Skeleton.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";
 export { Stack, type StackProps } from "#/src/Stack.tsx";
+export { Switch, type SwitchProps } from "#/src/Switch.tsx";
+export { SwitchGroup, type SwitchGroupProps } from "#/src/SwitchGroup.tsx";
 export { Tabs, type TabsProps } from "#/src/Tabs.tsx";
 export { TabsIndicator, type TabsIndicatorProps } from "#/src/TabsIndicator.tsx";
 export { TabsList, type TabsListProps } from "#/src/TabsList.tsx";
@@ -69,6 +92,7 @@ export { Text, type TextProps } from "#/src/Text.tsx";
 export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
 export { Textarea, type TextareaProps } from "#/src/Textarea.tsx";
 export { Title, type TitleProps } from "#/src/Title.tsx";
+export { Toggle, type ToggleProps } from "#/src/Toggle.tsx";
 export { UnstyledButton, type UnstyledButtonProps } from "#/src/UnstyledButton.tsx";
 export { VisuallyHidden, type VisuallyHiddenProps } from "#/src/VisuallyHidden.tsx";
 export {
@@ -76,6 +100,14 @@ export {
   type AccordionHeadingOrder,
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
+export { CheckIcon, type CheckIconProps } from "#/src/check-icon.tsx";
+export {
+  type CheckboxIconComponent,
+  type CheckboxIconProps,
+  type CheckboxSize,
+  type CheckboxValue,
+  type CheckboxVariant,
+} from "#/src/checkbox-types.ts";
 export { CloseIcon, type CloseIconProps } from "#/src/close-icon.tsx";
 export {
   alpha,
@@ -111,6 +143,7 @@ export {
 export { type ColorVariant, type OsechiPalettes } from "#/src/color-table.ts";
 export { type ColorProps, type OsechiColor, type OsechiGradient } from "#/src/colors.ts";
 export { type OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
+export { CopyButton, type CopyButtonProps } from "#/src/copy-button.tsx";
 export {
   createDelayedHover,
   type DelayedHoverHandlers,
@@ -119,7 +152,12 @@ export {
 export { createHovered, type HoveredHandlers } from "#/src/create-hovered.ts";
 export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
-export { createTheme, type OsechiTheme, type OsechiThemedComponents } from "#/src/create-theme.ts";
+export {
+  createTheme,
+  type OsechiTheme,
+  type OsechiThemedComponents,
+  type OsechiThemeOther,
+} from "#/src/create-theme.ts";
 export {
   type OsechiCssVariables,
   type OsechiCssVariablesResolver,
@@ -159,6 +197,7 @@ export { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
 export { ModalStack, type ModalStackProps } from "#/src/modal-stack-provider.tsx";
 export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.tsx";
 export { OsechiProvider, type OsechiProviderProps } from "#/src/osechi-provider.tsx";
+export { type PillSize } from "#/src/pill-sizes.ts";
 export { Popover, type PopoverProps } from "#/src/popover.tsx";
 export { type PopoverTransitionProps } from "#/src/popover-base.ts";
 export {
@@ -167,6 +206,16 @@ export {
   type PopoverTargetProps,
 } from "#/src/popover-target.tsx";
 export { Portal, type PortalProps } from "#/src/portal.tsx";
+export { RadioIcon, type RadioIconProps } from "#/src/radio-icon.tsx";
+export {
+  type RadioIconComponent,
+  type RadioIconComponentProps,
+  type RadioSize,
+  type RadioValue,
+  type RadioVariant,
+} from "#/src/radio-types.ts";
+export { type ScrollAreaAxis, type ScrollAreaPosition } from "#/src/scroll-area-props.ts";
+export { type SwitchSize, type SwitchValue, type SwitchVariant } from "#/src/switch-types.ts";
 export { type TabsChangeDetails, type TabsChangeReason } from "#/src/tabs-change.ts";
 export {
   isVirtualColor,

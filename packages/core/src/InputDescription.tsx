@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { sizeMod } from "#/src/box-mod.ts";
-import { useInputWrapper } from "#/src/input-wrapper-context.ts";
+import { useInputMessages } from "#/src/input-wrapper-context.ts";
 import { inputDescriptionVariables } from "#/src/InputDescription.variables.ts";
 import { messageSize } from "#/src/message-size.ts";
 import {
@@ -54,7 +54,7 @@ export function InputDescription(rawProps: InputDescriptionProps) {
     keep: ["children", "size"],
     variables: { "input-description-size": ({ size }) => messageSize(size) },
     mod: () => sizeMod(props.size),
-    carried: useInputWrapper()?.messages({ root: "description" }),
+    carried: useInputMessages()?.({ root: "description" }),
   });
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return <Root {...root}>{props.children}</Root>;

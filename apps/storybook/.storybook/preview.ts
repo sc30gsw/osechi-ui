@@ -9,10 +9,12 @@ import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts
 import {
   globalSwitchesThatSkipTheAccessibilityScan,
   selectorsTheAccessibilityAddonLeavesUnscanned,
+  withoutTheScan,
 } from "#/accessibility-scan.ts";
-import { playReturned, storyMounted, storyStarted } from "#/story-run.ts";
+import { playReturned, runIsScanned, storyMounted, storyStarted } from "#/story-run.ts";
 import { keepRequiredArgs } from "#/required-args.ts";
 import { docsOfEachComponent } from "#/.storybook/docs-page.ts";
+import "temporal-polyfill/global";
 import "#/.storybook/preview.css";
 
 import.meta.glob("../../../packages/*/dist/styles.css", { eager: true });
@@ -113,6 +115,7 @@ const afterEachStory: AfterEach<SolidRenderer> = (context) => {
   if (raised.length > 0) {
     throw new Error(`The story raised a Solid development diagnostic:\n${raised.join("\n")}`);
   }
+  if (!runIsScanned()) context.globals = withoutTheScan(context.globals);
 };
 
 const preview: Preview = {

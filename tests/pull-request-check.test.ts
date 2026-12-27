@@ -1,4 +1,5 @@
 import {
+  appendFileSync,
   chmodSync,
   existsSync,
   mkdirSync,
@@ -16,15 +17,21 @@ import { checkRelated, repeatOnSource } from "#/scripts/check-pull-request.ts";
 import { baseNamed } from "#/scripts/pull-request-check/base.ts";
 import type { Execute, FailedOnBase } from "#/scripts/pull-request-check/execute.ts";
 import { storySpec } from "#/scripts/fails-first.ts";
-import { keptFor } from "#/scripts/pull-request-check/kept.ts";
+import { keptFor, storyRecordsOf } from "#/scripts/pull-request-check/kept.ts";
 import type { CheckId } from "#/scripts/pull-request-check/plan.ts";
 import type { PullRequestRecord } from "#/scripts/pull-request-check/record.ts";
+import { reviewLines } from "#/scripts/pull-request-text.ts";
 import { summaryParts } from "#/scripts/upload-summary.ts";
+import { recordsOfStoryFile } from "#/scripts/repository.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const cardTest = "packages/core/tests/card.browser.test.tsx";
 const otherTest = "packages/core/tests/other.browser.test.tsx";
+const storybook = "apps/storybook";
+const cardStory = "apps/storybook/src/Card.stories.tsx";
+const otherStory = "apps/storybook/src/Other.stories.tsx";
+const everyStory = [cardStory, otherStory, storySpec];
 const everyPartTest = "packages/core/tests/spec.browser.test.ts";
 const parts = Array.from({ length: 20 }, (_, at) => `P${at}`);
 
@@ -55,6 +62,9 @@ const sources: Record<string, string> = {
   "formal/card/Card.tla": "",
   "formal/card/Card.cfg": "one",
   "notes.json": "{}",
+  "tests/support/listed/one.ts": "export const one = 1;",
+  "tests/support/listed.ts": `const folder = join(import.meta.dirname, "listed");\nmodulesIn(folder);`,
+  "tests/listed.test.ts": `import "#/tests/support/listed.ts";`,
   "tests/names.test.ts": `const named = ["formal/card/Card.tla", "notes.json", ".vite-hooks/pre-push"];`,
 };
 const changedCard = {
@@ -108,10 +118,16 @@ afterEach(() => {
   rmSync(scratch, { recursive: true, force: true });
 });
 
+function recordsHereOf(file: string): string {
+  return recordsOfStoryFile(storyRecordsOf(cwd, git("rev-parse", "HEAD")), file);
+}
+
 function executing(failing: readonly string[] = [], testsInAFile = 3) {
   const ran: CheckId[] = [];
   const execute: Execute = (check) => {
     ran.push(check.id);
+    if (check.id === "story spec")
+      for (const file of check.files) mkdirSync(recordsHereOf(file), { recursive: true });
     const tests = check.files
       .filter((file) => existsSync(join(cwd, file)))
       .flatMap((file) =>
@@ -189,6 +205,28 @@ describe("the check of a pull request", () => {
       const { ran, execute } = executing();
       expect(await repeated(recordHere(), execute)).toEqual([]);
       expect(ran).toEqual(["static", "structure", "changed tests"]);
+    },
+  );
+
+  test(
+    "a test that lists the source folders of the packages, a glob or the built stylesheets reads the files it finds there",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const lists = {
+        "packages/core/tests/folders.test.ts": `readdirSync(join(directory, "src"));`,
+        "packages/core/tests/sheets.test.ts": `exports?.["./styles.css"];`,
+        "tests/glob.test.ts": `globSync(["packages/*/src/C*.ts"], { cwd: root });`,
+        "tests/other-glob.test.ts": `globSync("apps/*/src/**/*.css", { cwd: root });`,
+      };
+      commitOnBase("main", "origin", lists);
+      git("merge", "--quiet", "main");
+      commit({ "packages/core/src/Card.ts": "export const Card = 2;" });
+      const read = await relatedFiles();
+      expect(Object.keys(lists).filter((file) => read.includes(file))).toEqual([
+        "packages/core/tests/folders.test.ts",
+        "packages/core/tests/sheets.test.ts",
+        "tests/glob.test.ts",
+      ]);
     },
   );
 
@@ -327,6 +365,80 @@ describe("the check of a pull request", () => {
   );
 
   test(
+    "a test that opens a built page, or reads the stories of an app, runs when anything that the build is made of changes",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const tests = "apps/playground/tests";
+      const [whole, started, ofOneSection, unbuilt] = [
+        `${tests}/whole.test.ts`,
+        `${tests}/started.test.ts`,
+        `${tests}/one-section.test.ts`,
+        `${tests}/unbuilt.test.ts`,
+      ];
+      const [playsBroken, readsTheIndex, buildsIt, readsNoStory] = [
+        `${storybook}/tests/broken.test.ts`,
+        `${storybook}/tests/index.test.ts`,
+        `${storybook}/tests/static.test.ts`,
+        `${storybook}/tests/judge.test.ts`,
+      ];
+      const spawned = "tests/spawned.test.ts";
+      const hover = "apps/playground/src/examples/Hover.tsx";
+      const [first, second] = ["First", "Second"].map(
+        (name) => `apps/playground/src/sections/${name}Section.tsx`,
+      );
+      commitOnBase("main", "origin", {
+        [whole]: `const url = inject("playgroundUrl");`,
+        [started]: `await startServer({ directory: join(import.meta.dirname, "..") });`,
+        [spawned]: `spawn(vp, ["dev"], { cwd: "apps/playground" });`,
+        [ofOneSection]: `const url = urlOfSections(\n  inject("playgroundUrl"),\n  "../src/sections/FirstSection.tsx",\n);`,
+        [unbuilt]: `import { shown } from "./support/shown";\nvoid shown;`,
+        [`${tests}/support/shown.ts`]: "export const shown = 1;",
+        [`${tests}/support/shown/part.ts`]: "",
+        [playsBroken]: "const stories = await storyIndex(brokenDirectory);",
+        [readsTheIndex]: "const stories = await indexedStoryFiles();",
+        [buildsIt]: `const staticBuildScript = "build-storybook";`,
+        [readsNoStory]: "",
+        [hover]: "export const Hover = 1;",
+        [first]: `import { Card } from "@scratch/core";\nvoid Card;`,
+        [second]: `import { Hover } from "#/src/examples/Hover.tsx";\nvoid Hover;`,
+        [`${storybook}/package.json`]: `{ "name": "storybook", "dependencies": { "@scratch/core": "workspace:*" } }`,
+        "e2e.storybook.config.ts": "",
+        [cardStory]: "",
+      });
+      git("merge", "--quiet", "--no-edit", "main");
+      const start = git("rev-parse", "HEAD");
+      const relatedTo = async (files: Record<string, string>) => {
+        git("reset", "--quiet", "--hard", start);
+        commit(files);
+        const { files: ran, execute } = running();
+        await related("main", execute);
+        return ran["related tests"]?.filter((file) => file.startsWith("apps/") || file === spawned);
+      };
+      const everyPage = [ofOneSection, started, whole, spawned];
+      expect(await relatedTo({ [hover]: "export const Hover = 2;" })).toEqual(everyPage);
+      expect(await relatedTo({ [first]: "" })).toEqual(everyPage);
+      expect(await relatedTo({ [second]: "" })).toEqual([started, whole, spawned]);
+      expect(await relatedTo({ [`${tests}/support/shown.ts`]: "export const shown = 2;" })).toEqual(
+        [unbuilt],
+      );
+      expect(await relatedTo({ "packages/core/src/Card.ts": "export const Card = 2;" })).toEqual([
+        ofOneSection,
+        started,
+        whole,
+        playsBroken,
+        readsTheIndex,
+        buildsIt,
+        spawned,
+      ]);
+      expect(await relatedTo({ [cardStory]: "export default {};" })).toEqual([
+        playsBroken,
+        readsTheIndex,
+        buildsIt,
+      ]);
+    },
+  );
+
+  test(
     "a base that adds an export after the checks ran keeps the record good",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
@@ -405,6 +517,11 @@ describe("the check of a pull request", () => {
     ],
     ["a setup that every test runs first", { "tests/support/first.ts": "void 0;" }, [cardTest]],
     [
+      "a module that another one loads by listing its folder",
+      { "tests/support/listed/one.ts": "export const one = 2;" },
+      ["tests/listed.test.ts"],
+    ],
+    [
       "the settings beside a model that a test names",
       { "formal/card/Card.cfg": "two" },
       ["tests/names.test.ts"],
@@ -427,6 +544,12 @@ describe("the check of a pull request", () => {
       expect(await relatedFiles()).toEqual(["tests/names.test.ts"]);
     },
   );
+
+  test("a deleted module that another one loaded by listing its folder reaches the test", async () => {
+    git("rm", "--quiet", "tests/support/listed/one.ts");
+    commit({});
+    expect(await relatedFiles()).toEqual(["tests/listed.test.ts"]);
+  });
 
   test(
     "a test that fails in more engines than on the base is not excused",
@@ -577,30 +700,117 @@ describe("the check of a pull request", () => {
   );
 
   test(
-    "a story spec that passed is run again when a story reads the change or is deleted",
+    "a story spec that passed is run again with only the stories that read the change, or alone when a story is deleted",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
       git("switch", "--quiet", "main");
       commit({
         [storySpec]: "",
         "packages/core/drawn-until.ts": "export const drawn = 1;",
-        "apps/storybook/src/Card.stories.tsx": `import { drawn } from "../../../packages/core/drawn-until.ts";\nvoid drawn;`,
+        [cardStory]: `import { drawn } from "../../../packages/core/drawn-until.ts";\nvoid drawn;`,
+        [otherStory]: "",
       });
       git("push", "--quiet", "source", "main");
       git("switch", "--quiet", "work");
       git("merge", "--quiet", "--no-edit", "main");
       commit({ "apps/storybook/.storybook/preview.ts": "" });
-      expect(await related()).toEqual([]);
+      const first = running();
+      expect(await related("main", first.execute)).toEqual([]);
+      expect(first.files["story spec"]).toEqual([cardStory, otherStory, storySpec]);
       commit({ "packages/core/drawn-until.ts": "export const drawn = 2;" });
       const again = running();
       expect(await related("main", again.execute)).toEqual([]);
-      expect(again.files["story spec"]).toEqual([storySpec]);
+      expect(again.files["story spec"]).toEqual([cardStory, storySpec]);
 
-      rmSync(join(cwd, "apps/storybook/src/Card.stories.tsx"));
+      expect(existsSync(recordsHereOf(cardStory))).toBe(true);
+      rmSync(join(cwd, cardStory));
       commit({});
       const deleted = running();
       expect(await related("main", deleted.execute)).toEqual([]);
       expect(deleted.files["story spec"]).toEqual([storySpec]);
+      expect(existsSync(recordsHereOf(otherStory))).toBe(true);
+      expect(existsSync(recordsHereOf(cardStory))).toBe(false);
+
+      rmSync(storyRecordsOf(cwd, git("rev-parse", "HEAD")), { recursive: true });
+      commit({ "README.md": "nothing a story reads" });
+      const withoutRecords = running();
+      expect(await related("main", withoutRecords.execute)).toEqual([]);
+      expect(withoutRecords.files["story spec"]).toEqual([otherStory, storySpec]);
+    },
+  );
+
+  test.for([
+    ["a library source", "packages/core/src/Card.ts", [cardStory, storySpec]],
+    ["a type that a component imports", "packages/core/src/card-size.ts", [cardStory, storySpec]],
+    ["what a scene shows", "packages/core/src/P2.ts", [cardStory, storySpec]],
+    ["what the preview imports", "tests/support/gate.ts", everyStory],
+    ["an app that the preview imports", "apps/shown/src/index.ts", everyStory],
+    ["a deleted scene", "apps/configurator/scenes/Gone.tsx", everyStory],
+    [
+      "where the entry takes Card from",
+      (entry: string) =>
+        entry.replace(`{ Card } from "#/src/Card.ts"`, `{ P3 as Card } from "#/src/P3.ts"`),
+      [cardStory, storySpec],
+    ],
+    [
+      "what the entry exports besides",
+      (entry: string) => `${entry}\nexport { P3 as Added } from "#/src/P3.ts";`,
+      [storySpec],
+    ],
+  ] as const)(
+    "a change of %s plays again the stories that read it, without their old records",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async ([, changed, played]) => {
+      git("switch", "--quiet", "main");
+      commit({
+        [storySpec]: `globSync("packages/core/src/**/*.ts", { cwd: root });`,
+        "packages/core/src/card-size.ts": `import type * as Library from "#/src/index.ts";\nexport type Size = Library.Size;`,
+        "packages/core/src/Card.ts": `import type { Size } from "#/src/card-size.ts";\nexport const Card: Size = 1;`,
+        "tests/support/gate.ts": "export const gate = 1;",
+        "apps/storybook/.storybook/preview.ts": `import { gate } from "../../../tests/support/gate.ts";\nvoid gate;\nimport "@scratch/shown";`,
+        "apps/shown/package.json": `{ "name": "@scratch/shown" }`,
+        "apps/shown/src/index.ts": "export const shown = 1;",
+        "apps/configurator/scenes/Card.tsx": `import { P2 } from "@scratch/core";\nvoid P2;`,
+        "apps/configurator/scenes/Gone.tsx": "export const gone = 1;",
+        [cardStory]: `import { Card } from "@scratch/core";\nvoid Card;`,
+        [otherStory]: `import { P1 } from "@scratch/core";\nvoid P1;`,
+      });
+      git("push", "--quiet", "source", "main");
+      git("switch", "--quiet", "work");
+      git("merge", "--quiet", "--no-edit", "main");
+      commit({ "packages/core/src/P1.ts": `${sources["packages/core/src/P1.ts"]}\n` });
+      expect(await related()).toEqual([]);
+      writeFileSync(join(recordsHereOf(cardStory), "old.json"), "");
+      writeFileSync(join(recordsHereOf(otherStory), "old.json"), "");
+
+      const entry = join(cwd, "packages/core/src/index.ts");
+      if (typeof changed === "function") writeFileSync(entry, changed(readFileSync(entry, "utf8")));
+      else if (changed.endsWith("Gone.tsx")) rmSync(join(cwd, changed));
+      else appendFileSync(join(cwd, changed), "\n");
+      commit({});
+      const again = running();
+      expect(await related("main", again.execute)).toEqual([]);
+      expect(again.files["story spec"]).toEqual(played);
+      for (const story of [cardStory, otherStory])
+        expect(existsSync(join(recordsHereOf(story), "old.json"))).toBe(
+          !(played as readonly string[]).includes(story),
+        );
+    },
+  );
+
+  test(
+    "a changed story spec runs only with the stories whose records it reads, here and again on Source",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      commit({ [storySpec]: "" });
+      const { files, execute } = running();
+      expect(await related("main", execute)).toEqual([]);
+      expect(files["changed tests"]).toBeUndefined();
+      expect(files["story spec"]).toEqual([storySpec]);
+
+      const onSource = running();
+      expect(await repeated(recordHere(), onSource.execute)).toEqual([]);
+      expect(onSource.files["story spec"]).toEqual([storySpec]);
     },
   );
 
@@ -661,7 +871,15 @@ esac
     return { status: run.status, said: `${run.stdout}${run.stderr}` };
   }
 
-  const titled = ["--title", "one", "--body-file", "package.json"];
+  function titled(parts: Readonly<Record<string, string>> = {}): readonly string[] {
+    const folder = join(scratch, "body");
+    rmSync(folder, { recursive: true, force: true });
+    mkdirSync(folder);
+    const body = { "specification.md": "Text.", "scope.md": "Text.", "verification.md": "Text." };
+    for (const [file, text] of Object.entries({ ...body, ...parts }))
+      writeFileSync(join(folder, file), text);
+    return ["--title", "ci: open one", "--body", folder];
+  }
   function summaryOf(parts: readonly string[]): string {
     const file = join(scratch, "summary.md");
     writeFileSync(file, parts.map((part) => `## ${part}\n\nNone.\n`).join("\n"));
@@ -669,7 +887,7 @@ esac
   }
 
   const open = () =>
-    script("open-checked-pull-request.ts", [...titled, "--summary", summaryOf(summaryParts)]);
+    script("open-checked-pull-request.ts", [...titled(), "--summary", summaryOf(summaryParts)]);
 
   test(
     "a failed check pushes and opens nothing",
@@ -682,6 +900,70 @@ esac
       expect(run.said).toContain("nothing was pushed or opened");
       expect(log()).toBe("pr list -R\nci run pull-request\n");
       expect(git("ls-remote", join(scratch, "source"))).toBe("");
+    },
+  );
+
+  const recordReview = (name: "comment-sicko" | "Thermos") => {
+    const read = git("rev-parse", "HEAD");
+    write({ [`.git/reviews/${read}/${name}.md`]: `${reviewLines[name]}${read}` });
+  };
+
+  test(
+    "a change after the last recorded review stops it before any check, and a review of that change lets it through",
+    { tags: ["rule:pull-request-opens-checked"] },
+    () => {
+      commit(changedCard);
+      recordReview("comment-sicko");
+      recordReview("Thermos");
+      const reviewed = git("rev-parse", "HEAD");
+      commit({ "notes.md": "later" });
+      recordReview("comment-sicko");
+      standInForSrc([{ number: 7, base: "main" }], "pass");
+      const run = script("open-checked-pull-request.ts", []);
+      expect(run.status).toBe(1);
+      expect(run.said).toContain(`The Thermos line names ${reviewed.slice(0, 9)}`);
+      expect(run.said).toContain("change notes.md");
+      expect(run.said).not.toContain("The comment-sicko line");
+      expect(log()).toBe("pr list -R\n");
+      recordReview("Thermos");
+      expect(script("open-checked-pull-request.ts", [])).toMatchObject({ status: 0 });
+      expect(log()).toContain("ci run pull-request");
+    },
+  );
+
+  test(
+    "a merge of main into a stacked branch leaves its review current, though the parent lacks that merge",
+    { tags: ["rule:pull-request-opens-checked"] },
+    () => {
+      commit(changedCard);
+      git("branch", "parent");
+      git("push", "--quiet", "source", "parent");
+      commit({ "notes.md": "own" });
+      recordReview("Thermos");
+      commitOnBase("main", "origin", { "main.md": "main" });
+      git("merge", "--quiet", "--message", "merge", "main");
+      standInForSrc([{ number: 7, base: "parent" }], "pass");
+      git("config", `url.${join(scratch, "source")}.insteadOf`, "https://source.example/@o/r.git");
+      const run = script("open-checked-pull-request.ts", []);
+      expect(run.said).not.toContain("Thermos line");
+      expect(log()).toContain("ci run pull-request");
+    },
+  );
+
+  test(
+    "a remote branch with a commit this clone lacks stops it before any check",
+    { tags: ["rule:pull-request-opens-checked"] },
+    () => {
+      commit(changedCard);
+      standInForSrc([{ number: 7, base: "main" }], "pass");
+      const remote = join(scratch, "source");
+      const theirs = git("commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "sync");
+      git("push", "--quiet", remote, `${theirs}:refs/heads/work`);
+      const run = script("open-checked-pull-request.ts", []);
+      expect(run.status).toBe(1);
+      expect(run.said).toContain("If work moved on source, fetch it, merge it with git merge -m");
+      expect(log()).toBe("pr list -R\n");
+      expect(git("ls-remote", remote)).toContain(theirs);
     },
   );
 
@@ -710,10 +992,33 @@ esac
       commit(changedCard);
       standInForSrc([], "pass");
       const name = "open-checked-pull-request.ts";
-      expect(script(name, titled)).toMatchObject({ status: 1 });
-      const lacking = script(name, [...titled, "--summary", summaryOf(["Intent"])]);
+      expect(script(name, titled())).toMatchObject({ status: 1 });
+      const lacking = script(name, [...titled(), "--summary", summaryOf(["Intent"])]);
       expect(lacking).toMatchObject({ status: 1 });
       expect(lacking.said).toContain("Reasons");
+      expect(log()).toBe("");
+    },
+  );
+
+  test(
+    "a body with a part missing or unknown, or with a word left unexplained, checks and opens nothing",
+    { tags: ["rule:pull-request-opens-checked"] },
+    () => {
+      commit(changedCard);
+      standInForSrc([], "pass");
+      for (const [parts, said] of [
+        [{ "scope.md": "" }, "Every body needs scope.md."],
+        [{ "notes.md": "Text." }, "notes.md is no part of a body."],
+        [{ "why.md": "It reads the store." }, 'The body uses "store"'],
+      ] as const) {
+        const run = script("open-checked-pull-request.ts", [
+          ...titled(parts),
+          "--summary",
+          summaryOf(summaryParts),
+        ]);
+        expect(run.status).toBe(1);
+        expect(run.said).toContain(said);
+      }
       expect(log()).toBe("");
     },
   );

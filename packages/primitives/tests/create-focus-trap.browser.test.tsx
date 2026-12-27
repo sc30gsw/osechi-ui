@@ -772,7 +772,7 @@ function nextStopIn(holder: string, place: string): string {
 }
 
 test(
-  "every step the tab hold model takes: focus goes where a click, a script or a trap that turns on puts it and stays there, Tab moves it to the next stop of the trap the model names, and where the model names the browser no trap prevents Tab",
+  "every step the tab hold model takes: focus goes where a click, a script or a trap that turns on puts it and stays there, also when it moved inside that trap before the next task, Tab moves it to the next stop of the trap the model names, and where the model names the browser no trap prevents Tab",
   { tags: ["rule:restated-model-tied"] },
   async () => {
     button("outside");
@@ -818,10 +818,11 @@ test(
         putFocus(place);
         return { expected: holder === "browser" ? holder : nextStopIn(holder, place), seen };
       }
-      const [verb, name] = edge.label.split("_");
+      const [verb, name, movedTo] = edge.label.split("_");
       if (verb === "turnOn" || verb === "turnOff") {
         switches.get(name)?.(verb === "turnOn");
         flush();
+        if (movedTo !== undefined) putFocus(movedTo);
       } else {
         putFocus(place);
       }

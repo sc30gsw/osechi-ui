@@ -8,10 +8,11 @@ import { rootManifest } from "#/tests/support/workspace.ts";
 
 const gateScript = "check:fallow";
 const gateCommands = [
-  "vp exec fallow dead-code --fail-on-issues",
-  "vp exec fallow health --fail-on-issues",
+  "vp exec fallow dead-code --fail-on-findings",
+  "vp exec fallow architecture --fail-on-findings",
+  "vp exec fallow health --fail-on-findings",
 ];
-const failOnIssues = "--fail-on-issues";
+const failOnFindings = "--fail-on-findings";
 const project = {
   "package.json": '{ "name": "scratch", "private": true, "type": "module", "main": "index.ts" }\n',
   "index.ts": 'import { used } from "./used.ts";\n\nconsole.log(used);\n',
@@ -26,7 +27,7 @@ const tangledBranches = Array.from(
 const tangled = `export function tangle(n: number): number {\n  let total = 0;\n${tangledBranches}  return total;\n}\n`;
 
 function fallowStatus(root: string, command: string): number | null {
-  return spawnSync(installedFallow, [command, failOnIssues], {
+  return spawnSync(installedFallow, [command, failOnFindings], {
     cwd: root,
     encoding: "utf8",
     env: fallowEnv(),
@@ -35,7 +36,7 @@ function fallowStatus(root: string, command: string): number | null {
 
 describe("the whole-repository fallow gate of vp run verify", () => {
   test(
-    "vp run verify runs a script that fails on any dead-code or health finding, with no baseline, and not on duplicate code",
+    "vp run verify runs a script that fails on any dead-code, architecture or health finding, with no baseline, and not on duplicate code",
     { tags: ["rule:fallow-whole-repo-in-verify"] },
     () => {
       const scripts = rootManifest().scripts ?? {};
@@ -54,6 +55,21 @@ describe("the whole-repository fallow gate of vp run verify", () => {
         expect(fallowStatus(root, "dead-code")).toBe(1);
         writeFileSync(join(root, "used.ts"), project["used.ts"]);
         expect(fallowStatus(root, "dead-code")).toBe(0);
+      });
+    },
+  );
+
+  test(
+    "fallow architecture exits 1 on two files that import each other and 0 once they do not",
+    { tags: ["rule:fallow-whole-repo-in-verify"] },
+    async () => {
+      const usedOf = 'import { base } from "./index.ts";\n\nexport const used = () => base;\n';
+      const index =
+        'import { used } from "./used.ts";\n\nexport const base = 1;\nconsole.log(used());\n';
+      await inTemporaryTree({ ...project, "index.ts": index, "used.ts": usedOf }, (root) => {
+        expect(fallowStatus(root, "architecture")).toBe(1);
+        writeFileSync(join(root, "used.ts"), "export const used = () => 1;\n");
+        expect(fallowStatus(root, "architecture")).toBe(0);
       });
     },
   );

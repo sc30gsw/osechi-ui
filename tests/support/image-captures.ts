@@ -46,14 +46,11 @@ function optionName(program: Program, node: ts.Node): string[] {
 }
 
 function readOfAMember(program: Program, node: ts.Node): MemberRead | undefined {
-  if (ts.isPropertyAccessExpression(node)) {
-    return { owner: node.expression, names: [node.name.text] };
+  if (ts.isCallExpression(node)) {
+    const [, name] = node.arguments;
+    if (name && ts.isStringLiteral(name) && !captures.includes(name.text)) return undefined;
   }
-  return ts.isElementAccessExpression(node) ||
-    ts.isBindingElement(node) ||
-    (ts.isCallExpression(node) && node.arguments.length > 1)
-    ? memberRead(program, node)
-    : undefined;
+  return memberRead(program, node);
 }
 
 function writesACaptureOption(program: Program, node: ts.Node): boolean {
@@ -115,7 +112,7 @@ export function capturesIn(program: Program, file: string): string[] {
     }
     const read = readOfAMember(program, node);
     if (!read?.names.some((name) => captures.includes(name))) return [];
-    if (memberDeclarations(program, node).some(isACapture)) {
+    if (memberDeclarations(program, node, (name) => captures.includes(name)).some(isACapture)) {
       return found(
         `this reaches a Playwright member that captures an image or a recording. ${readValuesInstead}`,
       );
@@ -127,6 +124,10 @@ export function capturesIn(program: Program, file: string): string[] {
 }
 
 export const refusedCaptureSpellings: Record<string, [text: string, extension: string]> = {
+  "a page's screenshot read by a JavaScript function that a JSDoc type types": [
+    '/** @type {typeof Reflect.get} */\nfunction read(owner, key) {\n  return owner[key];\n}\n/** @param {import("playwright").Page} page */\nexport const shot = (page) => read(page, "screenshot");\n',
+    ".mjs",
+  ],
   "a page's screenshot": [
     'import type { Page } from "playwright";\nexport const shot = (page: Page) => page.screenshot();\n',
     ".ts",
@@ -177,6 +178,14 @@ export const refusedCaptureSpellings: Record<string, [text: string, extension: s
   ],
   "a screencast through the DevTools protocol, by a constant": [
     'import type { CDPSession } from "playwright";\nconst command = "Page.startScreencast";\nexport const frames = (session: CDPSession) => session.send(command);\n',
+    ".ts",
+  ],
+  "a screenshot read through a function by a literal name": [
+    'import type { Page } from "playwright";\nexport const shot = (page: Page) => Reflect.get(page, "screenshot");\n',
+    ".ts",
+  ],
+  "a screenshot read through a function by a constant": [
+    'import type { Page } from "playwright";\nconst member = "screenshot";\nconst read = <T, K extends keyof T>(owner: T, key: K): T[K] => owner[key];\nexport const shot = (page: Page) => read(page, member);\n',
     ".ts",
   ],
   "a screenshot read from a value typed any": [

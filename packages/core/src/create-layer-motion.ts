@@ -5,23 +5,31 @@ import { layerMotion } from "#/src/layer-motion.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { createTransitionTiming } from "#/src/transition-timing.ts";
 
-type LayerTransition = {
-  readonly transition: unknown;
+type LayerTiming = {
   readonly duration: number;
   readonly exitDuration?: number;
   readonly enterDelay?: number;
   readonly exitDelay?: number;
+};
+
+type LayerTransition = LayerTiming & {
+  readonly transition: unknown;
   readonly timingFunction?: string;
 };
 
 const givenOf = (transition: object | undefined) =>
   Object.fromEntries(Object.entries(transition ?? {}).filter(([, value]) => isGiven(value)));
 
+type LayerTransitionOf<Defaults, Given> = Given &
+  Omit<Defaults, "exitDuration"> & { readonly exitDuration?: number };
+
 export function layerTransitionWith<Defaults extends object, Given extends object>(
   defaults: Defaults,
   ...given: readonly (Given | undefined)[]
-): Given & Defaults {
-  return Object.assign({}, defaults, ...given.map(givenOf)) as Given & Defaults;
+): LayerTransitionOf<Defaults, Given> {
+  const named: Given = Object.assign({}, ...given.map(givenOf));
+  const exitsWithDuration = "duration" in named ? { exitDuration: undefined } : {};
+  return { ...defaults, ...exitsWithDuration, ...named } as LayerTransitionOf<Defaults, Given>;
 }
 
 export function whenSettled(
@@ -35,7 +43,7 @@ export function whenSettled(
 }
 
 export function createLayerTiming(
-  transition: () => LayerTransition,
+  transition: () => LayerTiming,
 ): ReturnType<typeof createTransitionTiming> {
   return createTransitionTiming({
     get duration() {

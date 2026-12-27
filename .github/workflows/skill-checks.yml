@@ -22,6 +22,9 @@ on:
 permissions:
   contents: read
 
+env:
+  BESIDE_TESTS: ${{ github.event_name == 'schedule' && '--beside-tests' || '' }}
+
 concurrency:
   group: "skill-checks-${{ github.event_name == 'push' && contains(github.event.head_commit.message, 'Skill-Checks: run') && github.ref || github.run_id }}"
   cancel-in-progress: ${{ github.event_name == 'push' }}
@@ -31,10 +34,15 @@ jobs:
     if: "${{ github.event_name != 'push' || contains(github.event.head_commit.message, 'Skill-Checks: run') }}"
     timeout-minutes: 10
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       count: ${{ steps.plan.outputs.count }}
+      planned: ${{ steps.plan.outputs.planned }}
       sha: ${{ steps.sha.outputs.sha }}
+      attempt: ${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -42,17 +50,20 @@ jobs:
           ref: ${{ inputs.ref }}
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
-          version: "1.11.1"
+          version: "1.12.0"
           node-version-file: package.json
           cache: true
       - run: vp install
       - id: sha
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - id: plan
-        run: node scripts/skill-checks-ci.ts plan "$SKILLS" "$BASE" >> "$GITHUB_OUTPUT"
+        run: node scripts/skill-checks-ci.ts plan "$SKILLS" "$BASE" "$BRANCH" $BESIDE_TESTS >> "$GITHUB_OUTPUT"
         env:
           SKILLS: ${{ inputs.skills }}
           BASE: ${{ github.event_name == 'push' && 'origin/main' || '' }}
+          BRANCH: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
   checks:
     needs: plan
     if: ${{ needs.plan.outputs.count != '0' }}
@@ -68,7 +79,7 @@ jobs:
           ref: ${{ needs.plan.outputs.sha }}
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
-          version: "1.11.1"
+          version: "1.12.0"
           node-version-file: package.json
           cache: true
       - uses: actions/setup-java@v6
@@ -76,18 +87,36 @@ jobs:
           distribution: temurin
           java-version: "25"
       - run: vp install
+      - id: packages
+        if: ${{ !(github.ref_name == 'main' && strategy.job-index == 0) }}
+        uses: actions/cache/restore@v6
+        with:
+          path: /tmp/browser-packages/*.deb
+          key: browser-packages-${{ runner.arch }}-${{ github.run_id }}
+          restore-keys: browser-packages-${{ runner.arch }}-
+      - run: |
+          mkdir -p /tmp/browser-packages
+          echo 'Dir::Cache::Archives "/tmp/browser-packages";' | sudo tee /etc/apt/apt.conf.d/99-browser-packages
       - run: vp exec playwright install --with-deps chromium firefox webkit
+      - if: ${{ strategy.job-index == 0 && !steps.packages.outputs.cache-matched-key }}
+        uses: actions/cache/save@v6
+        with:
+          path: /tmp/browser-packages/*.deb
+          key: browser-packages-${{ runner.arch }}-${{ github.run_id }}
       - shell: bash
-        run: node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 | tee skill-checks.log
+        run: node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 $PLANNED $BESIDE_TESTS | tee skill-checks.log
+        env:
+          PLANNED: ${{ needs.plan.outputs.planned && format('--planned {0}', needs.plan.outputs.planned) || '' }}
       - run: "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt"
       - uses: actions/upload-artifact@v7
         with:
-          name: receipt-${{ matrix.skill }}-${{ matrix.shard }}
+          name: receipt-${{ needs.plan.outputs.attempt }}-${{ matrix.skill }}-${{ matrix.shard }}
           path: receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt
           if-no-files-found: error
           retention-days: 14
   receipts:
-    needs: checks
+    needs: [plan, checks]
+    if: ${{ !cancelled() && needs.checks.result != 'skipped' }}
     timeout-minutes: 5
     runs-on: ubuntu-latest
     steps:
@@ -97,19 +126,19 @@ jobs:
           ref: ${{ inputs.ref }}
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
-          version: "1.11.1"
+          version: "1.12.0"
           node-version-file: package.json
           cache: true
       - uses: actions/download-artifact@v8
         with:
-          pattern: receipt-*
+          pattern: receipt-${{ needs.plan.outputs.attempt }}-*
           path: receipts
           merge-multiple: true
       - shell: bash
         run: node scripts/skill-checks-ci.ts merge receipts | tee -a "$GITHUB_STEP_SUMMARY"
   rerun-receipts-fresh:
     needs: receipts
-    if: ${{ github.event_name != 'schedule' }}
+    if: ${{ !cancelled() && needs.receipts.result == 'success' && github.event_name != 'schedule' }}
     timeout-minutes: 5
     runs-on: ubuntu-latest
     permissions:
@@ -123,7 +152,7 @@ jobs:
           persist-credentials: false
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
-          version: "1.11.1"
+          version: "1.12.0"
           node-version-file: package.json
           cache: true
       - run: node scripts/rerun-receipts-fresh.ts "$BRANCH"

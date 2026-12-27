@@ -129,6 +129,17 @@ const fontTheme = fc.record(
   },
   { requiredKeys: [] },
 );
+const weightTheme = fc.record(
+  {
+    fontWeights: fc.oneof(
+      fc.record({ regular: value, medium: value, bold: value, h1: value }, { requiredKeys: [] }),
+      value,
+    ),
+    cursorType: value,
+    fontSmoothing: fc.constantFrom(true, false, null, "antialiased"),
+  },
+  { requiredKeys: [] },
+);
 const radiusTheme = fc.record(
   {
     defaultRadius: fc.oneof(
@@ -150,10 +161,11 @@ const thresholdTheme = fc.record(
   { requiredKeys: [] },
 );
 const theme = fc
-  .tuple(scaleTheme, fontTheme, radiusTheme, thresholdTheme)
-  .map(([scales, fonts, radius, threshold]): Record<string, unknown> => ({
+  .tuple(scaleTheme, fontTheme, weightTheme, radiusTheme, thresholdTheme)
+  .map(([scales, fonts, weights, radius, threshold]): Record<string, unknown> => ({
     ...scales,
     ...fonts,
+    ...weights,
     ...radius,
     ...threshold,
   }));
@@ -195,6 +207,21 @@ function tokenDeclarations(given: Record<string, unknown>): string[] {
   });
 }
 
+const shadowToken = "--osechi-shadow-";
+
+function expectedRules(drawn: Pick<Drawn, "theme" | "selector">): WrittenRule[] {
+  const [perScheme, everyScheme] = [true, false].map((ofShadows) =>
+    expectedDeclarations(drawn).filter(
+      (declaration) => declaration.startsWith(shadowToken) === ofShadows,
+    ),
+  );
+  const rules: WrittenRule[] = [
+    ["", `:where(${drawn.selector})`, everyScheme],
+    [`@scope (${drawn.selector})`, `:where(:scope,[${colorSchemeAttribute}])`, perScheme],
+  ];
+  return rules.filter(([, , declarations]) => declarations.length > 0);
+}
+
 function expectedDeclarations({ theme: given }: Pick<Drawn, "theme">): string[] {
   const scales = Object.entries(given).flatMap(([key, written]) =>
     isThemeKey(key) && typeof written === "object" && written !== null
@@ -207,9 +234,17 @@ function expectedDeclarations({ theme: given }: Pick<Drawn, "theme">): string[] 
   return [
     ...scales,
     ...tokenDeclarations(given),
+    ...smoothingDeclarations(given.fontSmoothing),
     ...defaultRadiusDeclarations(given.defaultRadius),
     ...thresholdDeclarations(given.luminanceThreshold),
   ];
+}
+
+function smoothingDeclarations(given: unknown): string[] {
+  if (typeof given !== "boolean") return [];
+  return given
+    ? ["--osechi-font-smoothing-webkit:antialiased", "--osechi-font-smoothing-mac:grayscale"]
+    : ["--osechi-font-smoothing-webkit:auto", "--osechi-font-smoothing-mac:auto"];
 }
 
 function thresholdDeclarations(given: unknown): string[] {
@@ -278,17 +313,7 @@ test("on the server, the provider writes its theme as one marked style with the 
         const [style] = styles;
         expect(valuesOf(style, "nonce")).toEqual(drawn.nonce === undefined ? [] : [drawn.nonce]);
         expect(valuesOf(style, libraryStyleMark)).toHaveLength(1);
-        const rules = postcss.parse(styleOf(html) ?? "").nodes;
-        const [rule] = rules;
-
-        expect(rules.map((found) => (found.type === "rule" ? found.selector : found.type))).toEqual(
-          [`:where(${drawn.selector})`],
-        );
-        expect(
-          rule?.type === "rule"
-            ? rule.nodes.map((node) => (node.type === "decl" ? `${node.prop}:${node.value}` : ""))
-            : [],
-        ).toEqual(declarations);
+        expect(writtenRules(styleOf(html))).toEqual(expectedRules(drawn));
       },
     ),
     { numRuns: generatedRuns },
@@ -311,7 +336,7 @@ test(
           rules.push(rule);
         });
 
-        expect(rules).toHaveLength(expectedDeclarations({ theme: given }).length > 0 ? 1 : 0);
+        expect(rules).toHaveLength(expectedRules({ theme: given, selector: ":root" }).length);
         expect(rulesThatStyleThePage(written)).toEqual([]);
       }),
       { numRuns: generatedRuns },

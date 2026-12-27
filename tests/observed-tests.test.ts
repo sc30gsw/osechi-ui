@@ -2,9 +2,9 @@ import { symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { observedTestsOfE2eReport } from "#/scripts/e2e-report.ts";
-import { parseObservedTests, threwOf } from "#/scripts/observed-tests-reporter.ts";
+import { messagesOf, parseObservedTests, threwOf } from "#/scripts/observed-tests-reporter.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
-import { verdictOf, type ObservedTest } from "#/scripts/skill-checks.ts";
+import { runOfItsLaws, verdictOf, type ObservedTest } from "#/scripts/skill-checks.ts";
 import { defaultExecute } from "#/scripts/worktree-run.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { withoutTestRunnerVariables } from "#/tests/support/test-runner-environment.ts";
@@ -127,6 +127,37 @@ test(
 );
 
 test(
+  "a break whose law begins in the title of a describe and ends in the title of a test runs that test and no other",
+  { tags: ["rule:skill-break-runs-its-laws"] },
+  async () => {
+    const files = {
+      "package.json": fixturePackage,
+      "tests/a.test.ts": `import { describe, expect, test } from "vite-plus/test";
+describe("one run of every story (all)", () => {
+  test("fails Broken for its own reason", () => expect(1).toBe(2));
+  test("fails Other for its own reason", () => expect(1).toBe(2));
+});
+`,
+    };
+    await inTemporaryTree(files, async (directory) => {
+      symlinkSync(join(repositoryRoot, "node_modules"), join(directory, "node_modules"));
+      const law = "one run of every story (all) fails Broken for its own reason";
+      const expectation = { fail: [{ file: "tests/a.test.ts", test: law }] };
+      const observed = await defaultExecute(
+        runOfItsLaws({ run: { tool: "vitest", files: ["tests/a.test.ts"] }, expect: expectation }),
+        directory,
+        withoutTestRunnerVariables(),
+      );
+
+      expect(verdictOf(expectation, observed)).toEqual([]);
+      expect(
+        observed.tests.filter(({ state }) => state !== "skipped").map(({ name }) => name),
+      ).toEqual([law]);
+    });
+  },
+);
+
+test(
   "a Vitest file that fails before its tests run is reported as its collection, which never holds",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
@@ -154,7 +185,9 @@ test(
       ]);
       expect(
         verdictOf({ fail: [{ file: "tests/b.test.ts", test: "anything" }] }, observed),
-      ).toEqual(["The run failed in its collection, which never counts as a holding result."]);
+      ).toEqual([
+        "The run failed in its collection, which never counts as a holding result.\nWhat its files threw:\n  tests/b.test.ts: Error: the file cannot load",
+      ]);
     });
   },
 );
@@ -182,7 +215,7 @@ test.for([
   ],
   ["that nothing handles", `void Promise.reject(new Error("late"));`],
 ])(
-  "a passed test is reported beside an error %s",
+  "a passed test is reported beside an error %s, and the output names that error",
   { tags: ["rule:pull-request-record-repeated"] },
   async ([, error]) => {
     const files = {
@@ -191,14 +224,37 @@ test.for([
     };
     await inTemporaryTree(files, async (directory) => {
       symlinkSync(join(repositoryRoot, "node_modules"), join(directory, "node_modules"));
-      const { end, tests } = await defaultExecute(
+      const { end, output, tests } = await defaultExecute(
         { tool: "vitest", files: ["tests/b.test.ts"] },
         directory,
         withoutTestRunnerVariables(),
       );
       expect(end).toEqual({ kind: "exited", code: 1 });
       expect(tests).toMatchObject([{ name: "passes", state: "passed", besideAnError: true }]);
+      expect(output).toContain("An error outside every test: Error: late");
     });
+  },
+);
+
+test(
+  "an error is named by its message where the engine leaves that out of the stack, and a thrown value that is no error is shown as it is",
+  { tags: ["rule:skill-checks-data-runner"] },
+  () => {
+    const inFirefox = {
+      name: "TypeError",
+      message: "x is undefined",
+      stack: "at@http://a.ts:1:29",
+    };
+    expect(messagesOf([inFirefox])).toEqual(["TypeError: x is undefined\nat@http://a.ts:1:29"]);
+    const inChromium = { ...inFirefox, stack: "TypeError: x is undefined\n    at a.ts:1:29" };
+    expect(messagesOf([inChromium])).toEqual([inChromium.stack]);
+    const inStorybook = {
+      ...inFirefox,
+      message: `\n\u001B[34mClick to debug the error directly in Storybook: http://a/?path=/story/b\u001B[39m\n\n${inFirefox.message}`,
+    };
+    expect(messagesOf([inStorybook])).toEqual(messagesOf([inFirefox]));
+    expect(threwOf([inStorybook])).toBe("TypeError: x is undefined");
+    expect(messagesOf([{ code: 1 }])).toEqual(["{ code: 1 }"]);
   },
 );
 
@@ -378,5 +434,35 @@ test(
     ]);
     expect(observedTestsOfE2eReport("{truncated", "")).toEqual([]);
     expect(observedTestsOfE2eReport(report, "")[0]?.file).toBe("tests/a.e2e.ts");
+  },
+);
+
+test(
+  "a file whose tests never ran names the error that the run had outside its files",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const files = {
+      "package.json": fixturePackage,
+      "vite.config.ts": `import { defineConfig } from "vite-plus";
+export default defineConfig({ test: { pool: "forks" } });
+`,
+      "tests/c.test.ts": `process.kill(process.pid, "SIGKILL");
+await new Promise(() => {});
+`,
+    };
+    await inTemporaryTree(files, async (directory) => {
+      symlinkSync(join(repositoryRoot, "node_modules"), join(directory, "node_modules"));
+      const observed = await defaultExecute(
+        { tool: "vitest", files: ["tests/c.test.ts"] },
+        directory,
+        withoutTestRunnerVariables(),
+      );
+
+      expect(
+        verdictOf({ fail: [{ file: "tests/c.test.ts", test: "anything" }] }, observed),
+      ).toEqual([
+        expect.stringMatching(/What its files threw:\n {2}tests\/c\.test\.ts: [^]*SIGKILL/),
+      ]);
+    });
   },
 );

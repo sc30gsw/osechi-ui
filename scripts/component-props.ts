@@ -295,12 +295,12 @@ export function defaultsGivenIn(
   return descendants(fn.body).flatMap((node) => {
     if (!ts.isCallExpression(node)) return [];
     const [given, props] = node.arguments;
-    if (isWithDefaults(program, node)) {
-      return isParameter(program, props, first) ? [defaultsAt(program, node)] : [];
-    }
+    const readsOwnProps = isParameter(program, props, first);
+    const passesOwnProps = follow && isParameter(program, given, first);
+    if (!readsOwnProps && !passesOwnProps) return [];
+    if (isWithDefaults(program, node)) return readsOwnProps ? [defaultsAt(program, node)] : [];
     const called = calledDeclaration(program, node);
-    return follow &&
-      isParameter(program, given, first) &&
+    return passesOwnProps &&
       called !== undefined &&
       ts.isFunctionDeclaration(called) &&
       !isPackageFile(called.getSourceFile().fileName)

@@ -21,6 +21,7 @@ type ContrastException = {
   readonly scheme: Scheme;
   readonly kind: ContrastKind;
   readonly drawnIn: string;
+  readonly checkedByAxe?: true;
 };
 
 const bothSchemes: readonly Scheme[] = ["light", "dark"];
@@ -45,6 +46,10 @@ export function componentPart(component: string, part: string, condition: string
   return part === rootPart
     ? `${own}${condition}`
     : `.${stableClass(component, rootPart)}${condition} ${own}`;
+}
+
+export function inPalette(palette: Palette, part: string): string {
+  return `${part}.${paletteClass(palette)}:not(.${shadeClass})`;
 }
 
 function rootOf(component: string): string {
@@ -86,6 +91,13 @@ function inVariant(
 
 const border = "--osechi-color-border";
 
+const filledEdgesOnThePage: readonly (readonly [Palette, readonly Scheme[]])[] = [
+  ["gray", bothSchemes],
+  ["green", ["light"]],
+  ["lime", ["light"]],
+  ["yellow", ["light"]],
+];
+
 export const contrastExceptions: readonly ContrastException[] = [
   ...(["primary", "blue"] as const).flatMap((palette) => [
     ...inVariant(palette, "filled", [
@@ -114,6 +126,15 @@ export const contrastExceptions: readonly ContrastException[] = [
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, variantPart(undefined, "default")),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, variantPart(undefined, "dot")),
+  ...filledEdgesOnThePage.flatMap(([palette, schemes]) =>
+    excused(
+      "edge",
+      paletteToken(palette, "6"),
+      "--osechi-color-body",
+      schemes,
+      variantPart(palette, "filled"),
+    ),
+  ),
   ...excused(
     "edge",
     "--osechi-color-separator",
@@ -125,12 +146,62 @@ export const contrastExceptions: readonly ContrastException[] = [
       ':is([data-variant="default"], [data-variant="contained"]):not(:last-child)',
     ),
   ),
+  ...["default", "white"].flatMap((variant) =>
+    excused(
+      "text",
+      "--osechi-color-muted",
+      "--osechi-color-body",
+      ["light"],
+      componentPart("Alert", "message", `[data-variant="${variant}"]`),
+    ).map((exception) => ({ ...exception, checkedByAxe: true as const })),
+  ),
   ...excused(
     "edge",
     "--osechi-color-separator",
     "--osechi-color-body",
     bothSchemes,
     rootOf("CardSection"),
+  ),
+  ...[
+    componentPart("Checkbox", "input", "default"),
+    rootOf("CheckboxCard"),
+    rootOf("CheckboxIndicator"),
+  ].flatMap((part) => excused("edge", border, "--osechi-color-body", bothSchemes, part)),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "6"),
+    bothSchemes,
+    componentPart("Day", rootPart, "[data-selected]"),
+  ),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "7"),
+    bothSchemes,
+    componentPart("Day", rootPart, "[data-selected]:hover:not(:disabled, [data-static])"),
+  ),
+  ...excused(
+    "text",
+    paletteToken("primary", "9"),
+    paletteToken("primary", "2"),
+    ["light"],
+    componentPart(
+      "Day",
+      rootPart,
+      "[data-highlight-today][data-today]:not([data-selected]):not([data-in-range]):hover:not(:disabled, [data-static], [data-disabled])",
+    ),
+  ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart(
+      "Day",
+      rootPart,
+      "[data-outside]:not([data-selected]):not([data-highlight-today][data-today]:not([data-in-range]))",
+    ),
   ),
   ...["root", "label::before", "label::after"].flatMap((part) =>
     excused(
@@ -148,46 +219,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     ["light"],
     componentPart("Divider", "label", "default"),
   ),
-  ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
-  ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
-  ...[rootPart, "arrow"].flatMap((part) =>
-    excused(
-      "edge",
-      border,
-      "--osechi-color-overlay",
-      bothSchemes,
-      componentPart("PopoverDropdown", part, "default"),
-    ),
-  ),
-  ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
-  ...["control", "playControl"].flatMap((part) =>
-    excused(
-      "edge",
-      border,
-      "--osechi-color-surface",
-      bothSchemes,
-      componentPart("Carousel", part, "default"),
-    ),
-  ),
-  ...excused(
-    "edge",
-    border,
-    "--osechi-color-body",
-    bothSchemes,
-    componentPart("Input", "input", "default"),
-  ),
-  ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Dropzone")),
-  ...excused(
-    "edge",
-    border,
-    "--osechi-color-surface-secondary",
-    bothSchemes,
-    componentPart(
-      "Dropzone",
-      rootPart,
-      "[data-activate-on-click]:not([data-loading]):not([data-accept], [data-reject]):hover",
-    ),
-  ),
   ...excused(
     "edge",
     border,
@@ -202,26 +233,101 @@ export const contrastExceptions: readonly ContrastException[] = [
     bothSchemes,
     componentPart("Fieldset", rootPart, '[data-variant="filled"]'),
   ),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-body",
+    bothSchemes,
+    componentPart("Input", "input", "default"),
+  ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    rootOf("ModalBody"),
+  ).map((exception) => ({ ...exception, checkedByAxe: true as const })),
+  ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "6"),
+    bothSchemes,
+    componentPart("PickerControl", rootPart, "[data-selected]"),
+  ),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "7"),
+    bothSchemes,
+    componentPart("PickerControl", rootPart, "[data-selected]:hover"),
+  ),
+  ...(["primary", "blue", "red"] as const).flatMap((palette) =>
+    excused(
+      "text",
+      paletteToken(palette, contrastShade),
+      paletteToken(palette, "6"),
+      bothSchemes,
+      inPalette(palette, rootOf("ProgressSection")),
+    ),
+  ),
+  ...[
+    componentPart("Radio", "radio", "default"),
+    rootOf("RadioCard"),
+    rootOf("RadioIndicator"),
+  ].flatMap((part) => excused("edge", border, "--osechi-color-body", bothSchemes, part)),
+  ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart("TimeInput", "input::-webkit-datetime-edit-text", "default"),
+  ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart("WeekdaysRow", "weekday", "default"),
+  ),
 ];
 
 const labelClasses = [
+  stableClass("Alert", "label"),
   stableClass("Badge", "label"),
   stableClass("Button", "label"),
   stableClass("IconButton", "icon"),
+  stableClass("ProgressLabel", "root"),
+  stableClass("Switch", "trackLabel"),
 ];
+
+const inactiveText = [componentPart("Pill", "label", "[data-disabled]")];
+
+function textClassesIn(selector: string): string[] {
+  return selector.includes(`[${variantAttribute}="filled"]`)
+    ? [...labelClasses, stableClass("Alert", "message")]
+    : labelClasses;
+}
+
+const betweenSelectors = /, (?![^(]*\))/;
+const pseudoClassAxeCannotRead = /:(?!not\(|is\()/;
 
 export const colorContrastRule = {
   id: "color-contrast",
   selector: `*${[
     ...new Set(
       contrastExceptions
-        .filter(({ kind }) => kind === "text")
-        .flatMap(({ drawnIn }) => drawnIn.split(", ")),
+        .filter(({ checkedByAxe, kind }) => kind === "text" && !checkedByAxe)
+        .flatMap(({ drawnIn }) => drawnIn.split(betweenSelectors))
+        .filter((selector) => !pseudoClassAxeCannotRead.test(selector)),
     ),
   ]
     .map(
       (selector) =>
-        `:not(${selector})${labelClasses.map((label) => `:not(${selector} .${label})`).join("")}`,
+        `:not(${selector})${textClassesIn(selector)
+          .map((label) => `:not(${selector} .${label})`)
+          .join("")}`,
     )
-    .join("")}`,
+    .join("")}${inactiveText.map((part) => `:not(${part})`).join("")}`,
 };

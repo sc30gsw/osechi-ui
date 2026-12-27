@@ -1,7 +1,16 @@
-import { Button, IconButton, type IconButtonProps, Input } from "@osechi/core";
+import {
+  Button,
+  createTheme,
+  Group,
+  IconButton,
+  type IconButtonProps,
+  Input,
+  OsechiProvider,
+} from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, spyOn, userEvent } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
+import { eachVariantNamed, plainVariants, ownLookAndSizePlay } from "#/variant-plays.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -68,9 +77,9 @@ export const GivenColors: Story = {
 export const GivenGradient: Story = {
   args: { variant: "gradient", gradient: { from: "grape", to: "orange", deg: 135 } },
   play: async ({ canvas }) => {
-    await expect(
-      getComputedStyle(canvas.getByRole("button", { name: "Favorite" })).backgroundImage,
-    ).toMatch(/^linear-gradient\(135deg, /);
+    const button = canvas.getByRole("button", { name: "Favorite" });
+    await expect(button).toHaveAttribute("data-variant", "gradient");
+    await expect(getComputedStyle(button).backgroundImage).toMatch(/^linear-gradient\(135deg, /);
   },
 };
 
@@ -195,4 +204,72 @@ export const AsHighAsInputsAndButtons: Story = {
       }
     }
   },
+};
+
+const namedVariants = eachVariantNamed(plainVariants, (variant) => (
+  <IconButton variant={variant}>{variant}</IconButton>
+));
+export const EachVariantIsNamedOnTheRoot: Story = { ...namedVariants, play: namedVariants.play };
+
+const lightColour = "oklch(0.92 0.1 95)";
+const white = "rgb(255, 255, 255)";
+
+export const ContrastingText: Story = {
+  args: { color: lightColour, autoContrast: true },
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByRole("button", { name: "Favorite" })).color).not.toBe(
+      white,
+    );
+  },
+};
+
+export const WhiteText: Story = {
+  args: { color: givenColour, autoContrast: false },
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByRole("button", { name: "Favorite" })).color).toBe(
+      white,
+    );
+  },
+};
+
+const ownLooks = createTheme({
+  components: {
+    IconButton: IconButton.extend({
+      vars: (_theme, { mod, size }) => ({
+        root: {
+          ...(mod === "danger" && {
+            "--ai-bg": "rgb(140, 30, 30)",
+            "--ai-hover": "rgb(160, 40, 40)",
+            "--ai-color": "rgb(255, 240, 240)",
+          }),
+          ...(size === "xxl" && {
+            "--ai-size": "4rem",
+          }),
+        },
+      }),
+    }),
+  },
+});
+
+export const OwnLookAndSizeFromTheTheme: Story = {
+  render: (args) => (
+    <OsechiProvider
+      theme={ownLooks}
+      withCssVariables={false}
+      getRootElement={() => document.getElementById("own-looks") ?? undefined}
+    >
+      <Group id="own-looks">
+        <IconButton {...args} aria-label="Keep">
+          ✕
+        </IconButton>
+        <IconButton {...args} mod="danger" aria-label="Delete">
+          ✕
+        </IconButton>
+        <IconButton {...args} size="xxl" aria-label="Large">
+          ✕
+        </IconButton>
+      </Group>
+    </OsechiProvider>
+  ),
+  play: ownLookAndSizePlay,
 };

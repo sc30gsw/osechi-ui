@@ -59,10 +59,17 @@ const styles = stylex.create({
       "[data-has-variant]": variantColors.color,
     },
     "--button-padding-x": tokens["--osechi-control-padding-sm"],
+    WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
     alignItems: "center",
     backgroundColor: {
       default: "var(--button-bg, var(--osechic-variant-background))",
-      ":hover": "var(--button-hover, var(--osechic-variant-hover))",
+      ":hover:not(:disabled, [data-disabled])": {
+        default: null,
+        "@media (hover: hover)": "var(--button-hover, var(--osechic-variant-hover))",
+      },
+      ":active:not(:disabled, [data-disabled])":
+        "var(--button-hover, var(--osechic-variant-hover))",
     },
     backgroundImage: variantColors.image,
     "border-block": `var(--button-bd, ${variantBorder.whole})`,
@@ -71,10 +78,16 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: {
       default: "var(--button-color, var(--osechic-variant-color))",
-      ":hover": "var(--button-hover-color, var(--button-color, var(--osechic-variant-color)))",
+      ":hover:not(:disabled, [data-disabled])": {
+        default: null,
+        "@media (hover: hover)":
+          "var(--button-hover-color, var(--button-color, var(--osechic-variant-color)))",
+      },
+      ":active:not(:disabled, [data-disabled])":
+        "var(--button-hover-color, var(--button-color, var(--osechic-variant-color)))",
     },
     cursor: {
-      default: "pointer",
+      default: tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
       "[data-disabled]": "not-allowed",
     },
@@ -84,7 +97,7 @@ const styles = stylex.create({
     },
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--button-fz)",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     height: "var(--button-height)",
     justifyContent: "center",
     minHeight: {
@@ -100,7 +113,11 @@ const styles = stylex.create({
       default: null,
       ":disabled": statuses.disabledOpacity,
       "[data-disabled]": statuses.disabledOpacity,
-      '[data-variant="transparent"]:hover': "0.7",
+      '[data-variant="transparent"]:hover:not(:disabled, [data-disabled])': {
+        default: null,
+        "@media (hover: hover)": "0.7",
+      },
+      '[data-variant="transparent"]:active:not(:disabled, [data-disabled])': "0.7",
     },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,
@@ -113,16 +130,15 @@ const styles = stylex.create({
     paddingInline: "var(--button-padding-x)",
     pointerEvents: {
       default: null,
-      ":disabled": "none",
       "[data-loading]": "none",
     },
     position: "relative",
     textDecorationLine: "none",
     transform: {
       default: null,
-      ":active": "scale(0.97)",
-      '[data-size="xs"]:active': "scale(0.98)",
-      '[data-size="md"]:active': "scale(0.96)",
+      ":active:not(:disabled, [data-disabled])": "scale(0.97)",
+      '[data-size="xs"]:active:not(:disabled, [data-disabled])': "scale(0.98)",
+      '[data-size="md"]:active:not(:disabled, [data-disabled])': "scale(0.96)",
     },
     transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
     transitionProperty: {
@@ -130,6 +146,7 @@ const styles = stylex.create({
       "@media (prefers-reduced-motion: reduce)": "none",
     },
     transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}, ${tokens["--osechi-ease-out"]}`,
+    userSelect: "none",
     width: {
       default: null,
       "[data-block]": "100%",
@@ -236,6 +253,7 @@ export function Button(rawProps: ButtonProps) {
           "has-variant": isPainted(),
         },
       ],
+      isPressable: () => !disabledMark(props) && !props.loading,
       color: { variants: variantsOfButton, default: unlistedVariant } satisfies ColorOption,
     }),
     { root: rootSlot },

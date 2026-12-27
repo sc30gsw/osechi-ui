@@ -2,6 +2,10 @@ export function holdsTab<T>(own: T, trapsAroundFocus: readonly T[]): boolean {
   return trapsAroundFocus.at(-1) === own;
 }
 
+export function takesFirstFocus<T>(before: T, now: T, isInside: (at: T) => boolean): boolean {
+  return now === before || !isInside(now);
+}
+
 export function tabTargets<T>(
   order: readonly T[],
   from: T,

@@ -1,5 +1,6 @@
 import { Tabs } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
+import { createMemo, createSignal, Loading, onFlush } from "solid-js";
 import { expect, fn, userEvent } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -232,4 +233,61 @@ export const HiddenPanelsKeptInActivity: Story = {
 export const HiddenPanelsKeptByDisplayNone: Story = {
   args: { keepMounted: true, keepMountedMode: "display-none" },
   play: draftsPanelDisplay("none"),
+};
+
+const answersAfter = 2500;
+
+function createAnswer() {
+  const [asked, setAsked] = createSignal<string>();
+  const answer = createMemo(() => {
+    const folder = asked();
+    if (folder === undefined) return "Nothing asked yet";
+    return new Promise<string>((resolve) => {
+      setTimeout(resolve, answersAfter, `The server answered for ${folder}`);
+    });
+  });
+  const Answer = () => (
+    <Loading fallback="Asking the server">
+      <output>{answer()}</output>
+    </Loading>
+  );
+  return { ask: (folder: string | null) => void setAsked(folder ?? undefined), Answer };
+}
+
+export const AsksTheServerOnChange: Story = {
+  render: (args) => {
+    const { ask, Answer } = createAnswer();
+    return (
+      <>
+        {meta.render({ ...args, onChange: ask })}
+        <Answer />
+      </>
+    );
+  },
+};
+
+export const AsksTheServerOnChangeWhileTheAppHoldsTheTab: Story = {
+  args: { defaultValue: undefined },
+  render: (args) => {
+    const { ask, Answer } = createAnswer();
+    const [folder, setFolder] = createSignal<string | null>("inbox");
+    return (
+      <>
+        {meta.render({
+          ...args,
+          value: folder(),
+          onChange: (next) => {
+            setFolder(next);
+            onFlush(() => ask(next));
+          },
+        })}
+        <Answer />
+      </>
+    );
+  },
+  play: async ({ canvas }) => {
+    await pressFrom(canvas, "Drafts");
+    await selectedIs(canvas, "Drafts");
+    await expect(canvas.getByRole("status")).toHaveTextContent("Nothing asked yet");
+  },
 };

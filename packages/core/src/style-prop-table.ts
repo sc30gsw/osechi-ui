@@ -16,7 +16,8 @@ export type Scale =
   | "control-padding"
   | "divider-size"
   | "loader-size"
-  | "modal-size";
+  | "modal-size"
+  | "progress-size";
 
 type Token = Extract<keyof typeof tokens, string>;
 
@@ -238,6 +239,22 @@ export const visibilityClasses = visibilityPropNames.flatMap((name) => [
   ...visibilityClassesOf(name).values(),
 ]);
 
+const hidingAtAWidth = `${stylePropClassPrefix}-hidden`;
+
+const hidingPropertyOf = visibilityPropNames.map((name) => {
+  const row: HiddenAtAWidth | HiddenInAScheme = visibilityTable[name];
+  const property: `--${string}` =
+    "query" in row ? `--${hidingAtAWidth}` : `--${stylePropClassPrefix}-${row.className}`;
+  return { name, given: visibilityClassesOf(name), property };
+});
+
+export function hidingProperties(props: {
+  readonly [Name in VisibilityPropName]?: unknown;
+}): readonly `--${string}`[] {
+  const hiding = hidingPropertyOf.filter(({ name, given }) => given.has(props[name]));
+  return [...new Set(hiding.map(({ property }) => property))];
+}
+
 export const hiddenInAScheme = visibilityPropNames.flatMap((name) => {
   const row: HiddenAtAWidth | HiddenInAScheme = visibilityTable[name];
   const className = `${stylePropClassPrefix}-${row.className}`;
@@ -355,7 +372,7 @@ export function stylePropRules(variables: readonly Variables[]): string {
     return "query" in row
       ? breakpoints.map((breakpoint) =>
           media(row.query(breakpointWidths[breakpoint]), [
-            `.${visibilityClassesOf(name).get(breakpoint)}{display:none}`,
+            `.${visibilityClassesOf(name).get(breakpoint)}{--${hidingAtAWidth}:none;display:var(--${hidingAtAWidth})}`,
           ]),
         )
       : [];
@@ -363,6 +380,7 @@ export function stylePropRules(variables: readonly Variables[]): string {
   return [
     childRuleBlock(variables),
     ...readerRules([...variableReaderGroups(variables), ...stylePropReaderGroups()]),
+    registrationRule(hidingAtAWidth),
     ...visibility,
   ].join("\n");
 }

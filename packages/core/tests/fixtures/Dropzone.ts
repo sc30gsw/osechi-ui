@@ -9,6 +9,7 @@ export const dropzoneFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { onDrop: () => undefined, children: "Content" },
+    rendersWith: ["onDrop"],
     drawings: [{ onDrop: () => undefined, loading: true, children: "Content" }],
   },
   DropzoneFullScreen: {
@@ -18,6 +19,7 @@ export const dropzoneFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { onDrop: () => undefined, withinPortal: false, children: "Content" },
+    rendersWith: ["onDrop"],
     standalone: true,
     controlPart: "dropzone",
     keptStyle: { opacity: "0", "pointer-events": "none", visibility: "hidden" },

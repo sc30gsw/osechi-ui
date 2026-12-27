@@ -178,3 +178,21 @@ test.each(columnArrangements)(
     for (const text of arrived) expect(later).toContain(text);
   },
 );
+
+test("a FocusTrap whose child waits lets the shell and the fallback of its boundary stream first", async () => {
+  const Trapped = () => {
+    const text = createMemo(async () => {
+      await new Promise((resolve) => setTimeout(resolve, columnDelay));
+      return "Trapped";
+    });
+    return createComponent(library.FocusTrap, {
+      get children() {
+        return text();
+      },
+    });
+  };
+  const [shell = "", ...rest] = await chunksFrom(() => waiting(() => createComponent(Trapped, {})));
+
+  expect(shell).toContain(fallback);
+  expect(rest.join("")).toContain("Trapped");
+});

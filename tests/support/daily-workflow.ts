@@ -83,7 +83,7 @@ export function expectEveryJobToRunDailyAndFailTheRun(): void {
     daily
       ? []
       : [
-          `${newestReleasesWorkflow}: no schedule entry fires every day.`,
+          `${newestReleasesWorkflow}: no schedule entry fires every day: ${schedules.map(({ cron }) => cron).join(", ")}.`,
           ...schedules.flatMap(({ cron }) => cronProblems(cron)),
         ],
   ).toEqual([]);

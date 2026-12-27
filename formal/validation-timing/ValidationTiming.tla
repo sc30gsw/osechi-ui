@@ -5,8 +5,8 @@ MaxRuns == 3
 Tickets == 1..MaxRuns
 Scopes == {"form", "field"}
 
-VARIABLES debounce, issued, form, field, waiting, submits, submitting, runs, shown
-vars == <<debounce, issued, form, field, waiting, submits, submitting, runs, shown>>
+VARIABLES debounce, issued, form, field, waiting, submits, submitting, runs, shown, answers, newest, given
+vars == <<debounce, issued, form, field, waiting, submits, submitting, runs, shown, answers, newest, given>>
 
 Unissued == [scope |-> "none", submit |-> FALSE, valid |-> FALSE, phase |-> "unissued"]
 Done == [scope |-> "none", submit |-> FALSE, valid |-> FALSE, phase |-> "done"]
@@ -14,7 +14,13 @@ Done == [scope |-> "none", submit |-> FALSE, valid |-> FALSE, phase |-> "done"]
 Ticket == issued + 1
 
 Supersede(run, scope) ==
-  IF run.phase = "current" /\ run.scope = scope THEN [run EXCEPT !.phase = "stale"] ELSE run
+  IF run.phase = "current" /\ run.scope = scope
+  THEN [run EXCEPT !.phase = "stale", !.submit = FALSE, !.valid = FALSE]
+  ELSE run
+
+Dropped(run) ==
+  LET stale == Supersede(Supersede(run, "form"), "field") IN
+  IF run.submit THEN [stale EXCEPT !.submit = FALSE, !.valid = FALSE] ELSE stale
 
 Begin(scope, isSubmit, isValid) ==
   [t \in Tickets |->
@@ -31,15 +37,26 @@ Init ==
   /\ submits = 0
   /\ submitting = FALSE
   /\ runs = [t \in Tickets |-> Unissued]
+  /\ answers = [t \in Tickets |-> 0]
+  /\ newest = 0
+  /\ given = [t \in Tickets |-> 0]
   /\ shown = [scope \in Scopes |-> 0]
+
+ASubmitWaits == form # 0 /\ runs[form].submit
+
+WaitForTheNewest(t) == IF form # 0 /\ answers[t] = form THEN Ticket ELSE answers[t]
 
 StartForm(isSubmit) ==
   /\ issued < MaxRuns
   /\ issued' = Ticket
   /\ form' = Ticket
-  /\ \E isValid \in IF isSubmit THEN BOOLEAN ELSE {FALSE} :
-       runs' = Begin("form", isSubmit, isValid)
-  /\ UNCHANGED <<field, waiting>>
+  /\ LET decides == isSubmit \/ ASubmitWaits IN
+     \E isValid \in IF decides THEN BOOLEAN ELSE {FALSE} :
+       runs' = Begin("form", decides, isValid)
+  /\ answers' =
+       [t \in Tickets |-> IF t = Ticket /\ ~isSubmit THEN Ticket ELSE WaitForTheNewest(t)]
+  /\ newest' = Ticket
+  /\ UNCHANGED <<field, waiting, given>>
 
 StartField ==
   /\ issued < MaxRuns
@@ -47,14 +64,14 @@ StartField ==
   /\ field' = Ticket
   /\ waiting' = FALSE
   /\ runs' = Begin("field", FALSE, FALSE)
-  /\ UNCHANGED form
+  /\ UNCHANGED <<form, answers, newest, given>>
 
 Quiet == UNCHANGED <<debounce, submits, submitting, shown>>
 
 Change ==
   IF debounce
   THEN /\ waiting' = TRUE
-       /\ UNCHANGED <<issued, form, field, runs>>
+       /\ UNCHANGED <<issued, form, field, runs, answers, newest, given>>
   ELSE StartField
 
 Submitted ==
@@ -62,6 +79,8 @@ Submitted ==
   /\ submitting' = (submits > 1)
 
 IsCurrent(t) == IF runs[t].scope = "form" THEN form = t ELSE field = t
+
+ANewerFormRuns(t) == form \notin {0, t}
 
 Settle(t) ==
   LET run == runs[t] IN
@@ -74,13 +93,20 @@ Settle(t) ==
           /\ UNCHANGED <<submits, submitting>>
      ELSE /\ runs' = [runs EXCEPT ![t] = Done]
           /\ IF run.submit THEN Submitted ELSE UNCHANGED <<submits, submitting>>
-  /\ UNCHANGED <<debounce, issued, waiting>>
+  /\ answers' =
+       [each \in Tickets |->
+          IF answers[each] # t THEN answers[each] ELSE IF ANewerFormRuns(t) THEN form ELSE 0]
+  /\ given' =
+       [each \in Tickets |->
+          IF answers[each] # t \/ ANewerFormRuns(t) THEN given[each]
+          ELSE IF newest = 0 THEN t ELSE newest]
+  /\ UNCHANGED <<debounce, issued, waiting, newest>>
 
 Handled(t) ==
   /\ runs[t].phase = "handling"
   /\ runs' = [runs EXCEPT ![t] = Done]
-  /\ Submitted
-  /\ UNCHANGED <<debounce, issued, form, field, waiting, shown>>
+  /\ IF runs[t].submit THEN Submitted ELSE UNCHANGED <<submits, submitting>>
+  /\ UNCHANGED <<debounce, issued, form, field, waiting, shown, answers, newest, given>>
 
 validate == StartForm(FALSE) /\ Quiet
 
@@ -88,7 +114,7 @@ validateField == StartField /\ Quiet
 
 submit ==
   /\ StartForm(TRUE)
-  /\ submits' = submits + 1
+  /\ submits' = IF ASubmitWaits THEN submits ELSE submits + 1
   /\ submitting' = TRUE
   /\ UNCHANGED <<debounce, shown>>
 
@@ -110,9 +136,12 @@ reset ==
   /\ form' = 0
   /\ field' = 0
   /\ waiting' = FALSE
-  /\ runs' = [t \in Tickets |-> Supersede(Supersede(runs[t], "form"), "field")]
+  /\ submits' = 0
+  /\ submitting' = FALSE
+  /\ runs' = [t \in Tickets |-> Dropped(runs[t])]
   /\ shown' = [scope \in Scopes |-> 0]
-  /\ UNCHANGED <<debounce, issued, submits, submitting>>
+  /\ newest' = 0
+  /\ UNCHANGED <<debounce, issued, answers, given>>
 
 arrive == arrive_1 \/ arrive_2 \/ arrive_3
 
@@ -138,6 +167,39 @@ theSubmitsInFlightAreCounted ==
 
 aDebounceWaitsOnlyWhenOneIsSet == waiting => debounce
 
+anAnswerComesFromAFormValidationInFlight ==
+  \A t \in Tickets :
+    answers[t] # 0 =>
+      /\ answers[t] >= t
+      /\ runs[answers[t]].scope = "form"
+      /\ runs[answers[t]].phase \in {"current", "stale"}
+
+aSupersededValidationIsAnsweredByTheNewest ==
+  [][form # 0 /\ form' > form
+       => \A t \in Tickets : answers[t] = form => answers'[t] = form']_vars
+
+onlyANewerValidationMovesAnAnswer ==
+  [][\A t \in Tickets :
+       (answers[t] # 0 /\ answers'[t] \notin {0, answers[t]})
+         => /\ answers'[t] = form'
+            /\ answers'[t] > answers[t]
+            /\ answers[t] = form \/ runs'[answers[t]] = Done]_vars
+
+theNewestIsTheFormValidationInFlight == form # 0 => newest = form
+
+anAnswerIsTheNewestResultElseItsOwn ==
+  [][\A t \in Tickets :
+       (answers[t] # 0 /\ answers'[t] = 0)
+         => /\ given'[t] = IF newest = 0 THEN answers[t] ELSE newest
+            /\ runs'[given'[t]].phase \in {"done", "handling"}]_vars
+
+anAnswerLandsOnlyOnceTheRunItWaitsForHasSettled ==
+  [][\A t \in Tickets :
+       (answers[t] # 0 /\ answers'[t] = 0)
+         => runs'[answers[t]].phase \in {"done", "handling"}]_vars
+
+everyValidationIsAnswered == \A t \in Tickets : answers[t] # 0 ~> answers[t] = 0
+
 aStaleResultNeverWrites ==
   [][\A scope \in Scopes :
        (shown'[scope] # shown[scope] /\ shown'[scope] # 0)
@@ -149,6 +211,15 @@ aSubmitSucceedsOnlyWhenItsValidationIsValidAndCurrent ==
          => /\ runs[t].phase = "current"
             /\ runs[t].submit
             /\ runs[t].valid]_vars
+
+aSubmitEndsOnlyOnceItIsDecidedOrReset ==
+  [][submits' < submits
+       => \/ reset
+          \/ \E t \in Tickets :
+               /\ runs[t].submit
+               /\ runs'[t] = Done
+               /\ \/ runs[t].phase = "handling"
+                  \/ runs[t].phase = "current" /\ ~runs[t].valid]_vars
 
 submittingReturnsToFalse == submitting ~> ~submitting
 ====

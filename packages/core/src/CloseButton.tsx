@@ -12,6 +12,7 @@ import {
 import { CloseGlyph } from "#/src/close-icon.tsx";
 import { closeButtonVariables } from "#/src/CloseButton.variables.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
+import { isNamedSize } from "#/src/named-size.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import {
   createParts,
@@ -27,11 +28,6 @@ import { statuses } from "#/src/statuses.stylex.ts";
 import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
-
-const namedCloseButtonSizes = new Set(["xs", "sm", "md", "lg", "xl"]);
-
-const isNamedCloseButtonSize = (value: unknown): boolean =>
-  typeof value === "string" && namedCloseButtonSizes.has(value);
 
 const sharesOfTheButton = (iconSize: string | number | null | undefined) =>
   typeof iconSize === "string" && iconSize.includes("%")
@@ -50,11 +46,17 @@ const styles = stylex.create({
       '[data-size="xl"]': "2.75rem",
     },
     WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
     alignItems: "center",
     appearance: "none",
     backgroundColor: {
       default: "transparent",
-      '[data-variant="subtle"]:hover': tokens["--osechi-color-surface"],
+      '[data-variant="subtle"]:hover:not(:disabled, [data-disabled])': {
+        default: null,
+        "@media (hover: hover)": tokens["--osechi-color-surface"],
+      },
+      '[data-variant="subtle"]:active:not(:disabled, [data-disabled])':
+        tokens["--osechi-color-surface"],
     },
     borderStyle: "none",
     borderWidth: 0,
@@ -62,7 +64,7 @@ const styles = stylex.create({
     borderRadius: `var(--cb-radius, var(${defaultRadius.property}, 9999px))`,
     color: tokens["--osechi-color-text"],
     cursor: {
-      default: "pointer",
+      default: tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
       "[data-disabled]": "not-allowed",
     },
@@ -87,10 +89,6 @@ const styles = stylex.create({
     },
     outlineWidth: focusRing.width,
     padding: 0,
-    pointerEvents: {
-      default: null,
-      ":disabled": "none",
-    },
     position: "relative",
     textDecoration: "none",
     touchAction: "manipulation",
@@ -104,7 +102,7 @@ const styles = stylex.create({
     width: "var(--cb-size)",
     transform: {
       default: null,
-      ":active": "scale(0.95)",
+      ":active:not(:disabled, [data-disabled])": "scale(0.95)",
     },
     "::after": {
       content: '""',
@@ -159,7 +157,7 @@ export function CloseButton(rawProps: CloseButtonProps) {
       variables: {
         "cb-icon-size": () => sharesOfTheButton(props.iconSize),
         "cb-radius": "radius",
-        "cb-size": () => (isNamedCloseButtonSize(props.size) ? undefined : props.size),
+        "cb-size": () => (isNamedSize(props.size) ? undefined : props.size),
       },
       mod: () => [
         sizeMod(props.size),
@@ -168,6 +166,7 @@ export function CloseButton(rawProps: CloseButtonProps) {
           disabled: disabledMark(props),
         },
       ],
+      isPressable: () => !disabledMark(props),
     }),
     { root: rootSlot },
   );

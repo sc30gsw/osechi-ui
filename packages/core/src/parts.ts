@@ -1,3 +1,4 @@
+import type { Interaction } from "#/src/interaction-classes.ts";
 import { createMemo, merge, omit } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { type BoxMod, boxAttributes, isRecord } from "#/src/box-mod.ts";
@@ -9,7 +10,7 @@ import {
   type FilledColorOption,
 } from "#/src/colors.ts";
 import type { CarriedStyling } from "#/src/carried-styling.ts";
-import { stableClass } from "#/src/stable-class.ts";
+import { staticClassesOf, useStaticClasses } from "#/src/static-classes.ts";
 import { type Variables } from "#/src/variables.ts";
 import { withoutImportantOn } from "#/src/css-syntax.ts";
 import { isGiven } from "#/src/is-given.ts";
@@ -21,6 +22,7 @@ import {
   isWritten,
   nothingRefused,
 } from "#/src/part-attributes.ts";
+import { focusOnceAdded } from "#/src/focus-once-added.ts";
 import { ownershipOf } from "#/src/part-ownership.ts";
 import { type MovingPanel, panelMotionClass } from "#/src/panel-motion.ts";
 import {
@@ -28,6 +30,7 @@ import {
   consumerClasses,
   consumerStyle,
   givenPartStyles,
+  libraryClass,
   partClass,
   partStyle,
   type PartStyling,
@@ -53,6 +56,7 @@ import {
 import { useTheme } from "#/src/theme-context.ts";
 import type { ContainerQueries, Used } from "#/src/query-container.ts";
 import {
+  hiddenOverDisplay,
   type VariableSource,
   type Resolver,
   type StyleProps,
@@ -88,7 +92,7 @@ type Part = {
   readonly style: Style | undefined;
 };
 
-type GivenToPart = () => GivenLook | undefined;
+export type GivenToPart = () => GivenLook | undefined;
 
 type Compiled = Record<typeof rootPart, CompiledPart> & Readonly<Record<string, CompiledPart>>;
 
@@ -127,6 +131,8 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly report?: (used: () => readonly Used[]) => void;
   readonly carried?: CarriedStyling;
   readonly hiddenByStyle?: () => boolean;
+  readonly isPressable?: () => boolean;
+  readonly ring?: Interaction["ring"];
   readonly hiddenByAttribute?: () => boolean;
   readonly keptStyle?: () => JSX.CSSProperties;
   readonly winningStyle?: () => JSX.CSSProperties;
@@ -137,7 +143,9 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly control?: OtherPart<Styles>;
   readonly forwards?: CarriedPartOf<Props, Styles>;
   readonly fallback?: {
-    readonly [Name in Extract<OwnKey<Props>, Lowercase<`aria-${string}`>>]?: () => Props[Name];
+    readonly [
+      Name in Extract<OwnKey<Props>, Lowercase<`aria-${string}`> | "type">
+    ]?: () => Props[Name];
   };
   readonly wraps?: readonly string[];
   readonly handsOnStylesApi?: true;
@@ -275,6 +283,8 @@ export function createParts(
     props,
     theme,
     carried: () => options?.carried,
+    staticClasses: useStaticClasses(),
+    ring: options?.ring,
   };
   const own = [
     options?.color === undefined ? undefined : colorResolver(options.color, props, theme),
@@ -309,7 +319,11 @@ export function createParts(
             return Object.fromEntries(
               wrappedParts().map((name) => [
                 name,
-                [stableClass(component, name), consumerClasses(styling, name)],
+                [
+                  libraryClass(styling, name),
+                  staticClassesOf(styling.staticClasses(), [[component, name]]),
+                  consumerClasses(styling, name),
+                ],
               ]),
             );
           },
@@ -359,8 +373,11 @@ export function createParts(
   const control = options?.control;
   const forwards = options?.forwards;
   const fallback = Object.entries(options?.fallback ?? {});
-  const fallenBackOn = (name: string, given: Part): Part =>
-    name === (control ?? rootPart) ? withFallback(given, fallback) : given;
+  const fallenBackOn = (name: string, given: Part): Part => {
+    if (name !== (control ?? rootPart)) return given;
+    const holder = withFallback(given, fallback);
+    return wraps === undefined && forwards === undefined ? focusOnceAdded(rest, holder) : holder;
+  };
   const rootData =
     wraps === undefined
       ? [
@@ -378,13 +395,13 @@ export function createParts(
       get class() {
         return [
           options?.motion === undefined ? undefined : panelMotionClass(options.motion),
-          partClass(styling, rootPart),
+          partClass(styling, rootPart, options?.isPressable),
           resolvers.flatMap(({ resolved }) => resolved().classes),
           props.class,
         ];
       },
       get style() {
-        const given = withConsumerStyle(
+        const styled = withConsumerStyle(
           inOrder([
             options?.keptStyle?.() ?? {},
             ...resolvers.map(({ resolved }) => resolved().properties),
@@ -393,6 +410,7 @@ export function createParts(
           styleOf(props.style, theme()),
           options?.winningStyle?.(),
         );
+        const given = hiddenOverDisplay(styled, rest);
         const hiddenByStyle = options?.hiddenByStyle?.() === true;
         if (!hiddenByStyle && !options?.hiddenByAttribute?.()) return given;
         const yielding = typeof given === "string" ? withoutImportantOn("display", given) : given;

@@ -40,8 +40,12 @@ export type ElementKey =
   | "label"
   | "leftSection"
   | "legend"
+  | "offLabel"
+  | "onLabel"
   | "rightSection"
-  | "success";
+  | "success"
+  | "thumbIcon"
+  | "title";
 
 const unfilled = {
   value: true,
@@ -55,18 +59,25 @@ const unfilled = {
   label: true,
   leftSection: true,
   legend: true,
+  offLabel: true,
+  onLabel: true,
   rightSection: true,
   chevron: true,
   success: true,
+  thumbIcon: true,
+  title: true,
 } satisfies Record<ControlledKey | ElementKey, true>;
 
-const fillable = (key: string, fillChevron: boolean) =>
-  key !== "__proto__" && (!Object.hasOwn(unfilled, key) || (fillChevron && key === "chevron"));
+const isPlainTitle = (key: string, value: unknown) =>
+  key === "title" && (typeof value === "string" || value === false);
+
+const fillable = (key: string, value: unknown, fillChevron: boolean) =>
+  key !== "__proto__" &&
+  (!Object.hasOwn(unfilled, key) || (fillChevron && key === "chevron") || isPlainTitle(key, value));
 
 const fillsChevronMark = Symbol("fillsChevron");
 
-const fillsChevron = (component: object) =>
-  fillsChevronMark in component && Reflect.get(component, fillsChevronMark) === true;
+const fillsChevron = (component: object) => Reflect.get(component, fillsChevronMark) === true;
 
 export function markChevronFill(component: object) {
   Object.assign(component, { [fillsChevronMark]: true });
@@ -80,9 +91,14 @@ type TextChevron<P> = "chevron" extends keyof P
       : { readonly chevron?: P["chevron"] }
   : unknown;
 
+type PlainTitle<P> = "title" extends keyof P
+  ? { readonly title?: Extract<P["title"], string | false | undefined> }
+  : unknown;
+
 export type Fixed<P> = {
   readonly [K in Exclude<keyof P, ControlledKey | ElementKey>]?: P[K];
-} & TextChevron<P>;
+} & TextChevron<P> &
+  PlainTitle<P>;
 
 type DefaultsFor<P, D> = {
   readonly [K in keyof D]: K extends ControlledKey
@@ -125,7 +141,7 @@ type Layer = Readonly<Record<string, unknown>>;
 const givenKeys = (layer: Layer, fillChevron: boolean) =>
   new Set(
     Object.entries(layer).flatMap(([key, value]) =>
-      fillable(key, fillChevron) && isGiven(value) ? [key] : [],
+      fillable(key, value, fillChevron) && isGiven(value) ? [key] : [],
     ),
   );
 
@@ -199,7 +215,7 @@ export type FixedComponent<P> = ((props: P) => JSX.Element) & {
   withProps: (fixed: Fixed<P>) => FixedComponent<P>;
 };
 
-/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. */
+/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `title` only as text or `false`. */
 export function withProps<P extends object>(
   component: (props: P) => JSX.Element,
 ): (fixed: Fixed<P>) => FixedComponent<P> {

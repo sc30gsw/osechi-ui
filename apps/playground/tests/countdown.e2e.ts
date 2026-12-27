@@ -46,7 +46,8 @@ describe("the countdown on a freshly hydrated page", () => {
     hydrated,
   }) => {
     await focusOn(browser, sectionId, name);
-    const section = inSection(playwrightPage(hydrated), sectionId);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, sectionId);
     const left = section.getByTestId("countdown-left");
     const running = section.getByTestId("countdown-running");
 
@@ -59,6 +60,7 @@ describe("the countdown on a freshly hydrated page", () => {
     await expect.poll(() => running.textContent()).toBe("no");
     const kept = await left.textContent();
     await caption(browser, name, `After Stop: ${kept} seconds stay.`);
+    await page.waitForTimeout(500);
     expect(await left.textContent()).toBe(kept);
     expect(kept).not.toBe("5.0");
     await section.getByRole("button", { name: "Reset", exact: true }).click();

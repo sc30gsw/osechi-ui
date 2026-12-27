@@ -1,16 +1,19 @@
 export type Receipt = { readonly skill: string; readonly digest: string };
 
-type ShardReceipt = Receipt & { readonly shard: number; readonly shards: number };
+type ShardReceipt = Receipt & {
+  readonly shard: number;
+  readonly shards: number;
+  readonly needs: readonly string[];
+};
 
-type ReceiptEntry = Receipt | { readonly malformed: string };
-
-export const receiptLine = "- Skill checks: ";
+const receiptLine = "- Skill checks: ";
 
 const shardPrefix = (shard: number, shards: number) => `- Skill checks shard ${shard}/${shards}: `;
 
 const entryPattern = /^(\S+) ([0-9a-f]{12})$/;
 
-const shardPattern = /^- Skill checks shard (\d+)\/(\d+): ([a-z0-9-]+) ([0-9a-f]{12})$/;
+const shardPattern =
+  /^- Skill checks shard (\d+)\/(\d+): ([a-z0-9-]+) ([0-9a-f]{12})((?: \+ [a-z0-9-]+)*)$/;
 
 const ciTimestamp = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z /;
 
@@ -23,8 +26,10 @@ export function receiptLineOf(receipts: readonly Receipt[]): string {
 export function shardReceiptLineOf(
   shard: { readonly index: number; readonly count: number },
   receipts: readonly Receipt[],
+  needs: readonly string[] = [],
 ): string {
-  return `${shardPrefix(shard.index, shard.count)}${receipts.map(entryText).join(", ")}`;
+  const needed = needs.map((skill) => ` + ${skill}`).join("");
+  return `${shardPrefix(shard.index, shard.count)}${receipts.map(entryText).join(", ")}${needed}`;
 }
 
 function receiptLineBody(line: string): string | undefined {
@@ -32,27 +37,11 @@ function receiptLineBody(line: string): string | undefined {
   return text.startsWith(receiptLine) ? text.slice(receiptLine.length) : undefined;
 }
 
-export function entriesOfReceiptLine(line: string): ReceiptEntry[] {
-  const body = receiptLineBody(line);
-  if (body === undefined) return [];
-  return body
-    .split(",")
-    .map((text) => text.trim())
-    .filter((text) => text.length > 0)
-    .map((text) => {
-      const match = entryPattern.exec(text);
-      return match === null
-        ? { malformed: text }
-        : { skill: match[1] ?? "", digest: match[2] ?? "" };
-    });
-}
-
-export function validReceipts(entries: readonly ReceiptEntry[]): Receipt[] {
-  return entries.filter((entry): entry is Receipt => "skill" in entry);
-}
-
 export function receiptsOfReceiptLine(line: string): Receipt[] {
-  return validReceipts(entriesOfReceiptLine(line));
+  return (receiptLineBody(line) ?? "").split(",").flatMap((text) => {
+    const [, skill, digest] = entryPattern.exec(text.trim()) ?? [];
+    return skill === undefined || digest === undefined ? [] : [{ skill, digest }];
+  });
 }
 
 export function shardReceiptOf(line: string): ShardReceipt | undefined {
@@ -64,5 +53,6 @@ export function shardReceiptOf(line: string): ShardReceipt | undefined {
         shards: Number(match[2]),
         skill: match[3] ?? "",
         digest: match[4] ?? "",
+        needs: (match[5] ?? "").split(" + ").slice(1),
       };
 }

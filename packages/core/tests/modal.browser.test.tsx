@@ -4,6 +4,7 @@ import { expect, test } from "vite-plus/test";
 import { page as browserPage, commands, userEvent } from "vite-plus/test/browser";
 import { drawnUntil } from "#/spec/fixtures.ts";
 import type * as Library from "#/src/index.ts";
+import { atRest } from "#/tests/moments.ts";
 import { portalHost } from "#/tests/portal-host.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;
@@ -255,7 +256,7 @@ test("closeOnEscape false keeps the Modal open on Escape and calls no onClose", 
   using page = mounted(true, { closeOnEscape: false });
   await shown(page.host).toBe(true);
   await userEvent.keyboard("{Escape}");
-  await new Promise((resolve) => setTimeout(resolve, 150));
+  await atRest();
   expect(page.opened()).toBe(true);
   expect(page.closed).toEqual([]);
   expect(content(page.host)?.matches(":popover-open")).toBe(true);
@@ -267,7 +268,7 @@ test("closeOnClickOutside false keeps the Modal open on a press on the overlay",
   await browserPage
     .elementLocator(overlayOf(page.host) as HTMLElement)
     .click({ position: { x: 2, y: 2 } });
-  await new Promise((resolve) => setTimeout(resolve, 150));
+  await atRest();
   expect(page.opened()).toBe(true);
   expect(page.closed).toEqual([]);
 });
@@ -309,7 +310,7 @@ test.each([
       await expect.poll(() => page.host.contains(document.activeElement)).toBe(true);
       await userEvent.click(page.host.querySelector("button") as HTMLElement);
       await expect.poll(() => page.opened()).toBe(false);
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await atRest();
       expect(document.activeElement === opener).toBe(returns);
     } finally {
       opener.remove();
@@ -331,7 +332,7 @@ test.each([
       page.setOpened(true);
       flush();
       await shown(page.host).toBe(true);
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      await atRest();
       behind.focus();
       expect(document.activeElement === behind).toBe(can);
     } finally {
@@ -351,7 +352,7 @@ test.each([
     page.setOpened(true);
     flush();
     await shown(page.host).toBe(true);
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await atRest();
     const during = [document.documentElement, document.body].map(
       (node) => getComputedStyle(node).overflow,
     );
@@ -454,7 +455,7 @@ test.each([{ lockScroll: false }, { trapFocus: false }])(
       using page = mounted(true, { closeOnClickOutside: false, ...given });
       await shown(page.host).toBe(true);
       await pressBehind();
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await atRest();
       expect(page.opened()).toBe(true);
     }
     using page = mounted(true, given);
@@ -468,13 +469,13 @@ test.each([{ lockScroll: false }, { trapFocus: false }])(
 test.each([{ lockScroll: false }, { trapFocus: false }])(
   "with %o and no overlay a press on the page behind reaches it, and closes the Modal only while closeOnClickOutside is on",
   async (given) => {
-    using behind = buttonBehind("position:fixed;left:0;bottom:0;width:6rem;height:3rem");
+    using behind = buttonBehind("position:fixed;left:0;top:0;width:6rem;height:3rem");
     {
       using page = mounted(true, { closeOnClickOutside: false, withOverlay: false, ...given });
       await shown(page.host).toBe(true);
       await userEvent.click(behind.button);
       expect(behind.pressed()).toBe(1);
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await atRest();
       expect(page.opened()).toBe(true);
     }
     using page = mounted(true, { withOverlay: false, ...given });
@@ -491,7 +492,7 @@ test("with trapFocus false, Escape closes the Modal only while focus is inside i
   await shown(page.host).toBe(true);
   behind.button.focus();
   await userEvent.keyboard("{Escape}");
-  await new Promise((resolve) => setTimeout(resolve, 150));
+  await atRest();
   expect(page.opened()).toBe(true);
   (page.host.querySelector("button") as HTMLElement).focus();
   await userEvent.keyboard("{Escape}");
@@ -845,3 +846,27 @@ for (const { modal, keepMounted, loadReadBeside } of openings) {
     expect(page.host.querySelector("output")?.textContent).toBe("Bea");
   });
 }
+
+test("a theme's spacing, sizes and weights reach the padding and the text of a Modal", async () => {
+  const themed = {
+    "--osechi-spacing-md": "2rem",
+    "--osechi-font-size-sm": "1.25rem",
+    "--osechi-font-size-md": "1.5rem",
+    "--osechi-font-weight-medium": "600",
+  };
+  const page = document.documentElement;
+  for (const [name, value] of Object.entries(themed)) page.style.setProperty(name, value);
+  try {
+    using modal = mounted(true);
+    await expect.poll(() => content(modal.host)?.matches(":popover-open")).toBe(true);
+    const styleOf = (part: string) =>
+      getComputedStyle(modal.host.querySelector(`.osechi-Modal-${part}`) as HTMLElement);
+    expect(styleOf("header").paddingLeft).toBe("48px");
+    expect(styleOf("body").paddingLeft).toBe("48px");
+    expect(styleOf("body").fontSize).toBe("20px");
+    expect(styleOf("title").fontSize).toBe("24px");
+    expect(styleOf("title").fontWeight).toBe("600");
+  } finally {
+    for (const name of Object.keys(themed)) page.style.removeProperty(name);
+  }
+});

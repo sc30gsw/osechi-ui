@@ -2,6 +2,7 @@ import { type Accessor, untrack } from "solid-js";
 import { access } from "#/src/internal-access.ts";
 import { activeElementOf } from "#/src/internal-active.ts";
 import { createElementAttachment, createElementAttachmentWhen } from "#/src/internal-attachment.ts";
+import { watchTreesAround } from "#/src/internal-dom-observer.ts";
 import { isComposing } from "#/src/internal-hotkey.ts";
 import { createLeaving } from "#/src/internal-leaving.ts";
 import { disposeAll, handleEvent, watchEvents } from "#/src/internal-listener.ts";
@@ -22,6 +23,7 @@ import {
   type MaskStep,
   type MaskView,
   redoneField,
+  textBefore,
   type Selection,
   typedKey,
   undoneField,
@@ -109,6 +111,7 @@ function watchField(
   const view = viewOf(input);
   const frame = { pending: 0 };
   const leaving: { settle?: () => void; detached: boolean } = { detached: false };
+  const removals = { stop: () => {} };
   const take = (step: MaskStep | undefined) => {
     if (!step) return;
     const before = field.shown();
@@ -146,14 +149,16 @@ function watchField(
       show(page, input, now);
       return;
     }
-    const { inserted, ...range } = changeBetween(
-      current.display,
-      input.value,
-      selectionOf(input).start,
-    );
+    const { value } = input;
+    const caret = selectionOf(input).start;
+    const before = textBefore(current, value, caret, inputType);
+    const { inserted, ...range } = changeBetween(before, value, caret);
     const text = field.incoming(inserted);
     const next = changedText(current, { ...range, inserted: text }, inputType, field.rules());
-    edit(current.display === now.display ? next : { ...next, caret: undefined }, range.end);
+    edit(
+      current.display === now.display ? next : { ...next, caret: undefined },
+      current.raw ? range.end : caretLimit(current),
+    );
   };
   const editOf = (event: KeyboardEvent, selection: Selection) => {
     const { key } = event;
@@ -183,10 +188,26 @@ function watchField(
     edit(edited?.edit);
   };
 
+  const watchRemovals = () => {
+    removals.stop();
+    removals.stop = watchTreesAround(input, () => {
+      if (isLeaving() || hasFocus(input)) return;
+      const { before, clears } = endFocus();
+      leave(before, clears && input.isConnected);
+    });
+  };
+  const endFocus = () => {
+    removals.stop();
+    page.composing = false;
+    const before = field.shown();
+    adoptText();
+    return { before, clears: field.rules().autoClear && isEditable(input) };
+  };
   const enter = () => {
     if (isLeaving()) return;
     leaving.settle?.();
     if (leaving.detached || isLeaving()) return;
+    watchRemovals();
     field.change((staged) => ({ ...staged, focused: true, editedSinceFocus: false }));
     const { alwaysShowMask, showMaskOnFocus } = field.rules();
     if (alwaysShowMask || showMaskOnFocus) show(page, input, field.shown());
@@ -214,7 +235,10 @@ function watchField(
   if (input.value !== "") adoptText();
   field.change((staged) => ({ ...staged, focused: hasFocus(input), editedSinceFocus: false }));
   show(page, input, field.shown());
-  if (hasFocus(input)) clampSoon(intoValue);
+  if (hasFocus(input)) {
+    watchRemovals();
+    clampSoon(intoValue);
+  }
 
   return disposeAll([
     watchEvents<HTMLInputElement, "input">(input, ["input"], (event) => {
@@ -226,15 +250,12 @@ function watchField(
     }),
     watchEvents(input, ["compositionend"], () => {
       page.composing = false;
-      readChange("");
+      readChange("insertCompositionText");
     }),
     watchEvents(input, ["focus"], enter),
     watchEvents<HTMLInputElement, "blur">(input, ["blur"], ({ relatedTarget }) => {
       if (isLeaving()) return;
-      page.composing = false;
-      const before = field.shown();
-      adoptText();
-      const clears = field.rules().autoClear && isEditable(input);
+      const { before, clears } = endFocus();
       if (clears && relatedTarget === null) leaveUnlessBeingRemoved(before);
       else leave(before, clears);
     }),
@@ -251,6 +272,7 @@ function watchField(
     }),
     () => {
       view?.cancelAnimationFrame(frame.pending);
+      removals.stop();
       leaving.settle = undefined;
       leaving.detached = true;
       page.composing = false;

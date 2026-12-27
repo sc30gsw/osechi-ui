@@ -193,6 +193,29 @@ function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
 
+function keptStyleOfTheComponentOn(element: Element): [string, string][] {
+  const classes = classesOf(element);
+  const drawn = Object.keys(compiled).find((name) =>
+    classes.includes(builtStableClass(name, builtRootPart)),
+  );
+  return drawn === undefined ? [] : keptStyleOf(drawn);
+}
+
+function behaviourWrites(name: string, element: Element, unstyled: boolean): readonly string[] {
+  const fixture = fixtures[name as keyof typeof fixtures];
+  const written: Readonly<Record<string, readonly string[]>> = fixture?.behaviourWrites ?? {};
+  const alsoWritten: Readonly<Record<string, readonly string[]>> =
+    (unstyled ? fixture?.behaviourWritesUnstyled : undefined) ?? {};
+  const wrapped = wrappedBy(name);
+  return [
+    ...partsOn(name, element).flatMap((part) => [
+      ...(written[part] ?? []),
+      ...(alsoWritten[part] ?? []),
+    ]),
+    ...(wrapped === undefined ? [] : behaviourWrites(wrapped, element, unstyled)),
+  ];
+}
+
 function keepsMotionUnstyled(name: string): name is MovingPanel {
   return fixtures[name as keyof typeof fixtures]?.keepsMotionUnstyled === true;
 }
@@ -205,7 +228,10 @@ function motionClassesOf(name: string, part: string): string[] {
 
 function libraryClassesOf(name: string, part: string): string[] {
   const wrapped = wrappedBy(name);
+  const owner = controlOwnerOf(name);
+  const ofTheOwner = owner !== name && part === controlPartOf(name);
   return [
+    ...(ofTheOwner ? libraryClassesOf(owner, part) : []),
     ...(wrapped === undefined ? [] : libraryClassesOf(wrapped, part)),
     ...motionClassesOf(name, part),
     ...(compiled[name][part] ?? []),
@@ -224,7 +250,8 @@ function expectCompiledClassesFirst(name: string, part: string, element: Element
   const ofTheDrawer = drawer === undefined ? [] : libraryClassesOf(drawer, builtRootPart);
   const library = [...ofTheDrawer, ...libraryClassesOf(name, part)];
   const classes = classesOf(element).filter(
-    (found) => drawer === undefined || !writesItsVariable(drawer, found),
+    (found) =>
+      drawer === undefined || !(writesItsVariable(drawer, found) || stylePropClasses.has(found)),
   );
   expect(
     classes.slice(0, library.length),
@@ -263,7 +290,7 @@ function controlOf(name: string, html: string): Element {
 }
 
 test.for(components)(
-  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it, but the id of an Input.Wrapper, which its root leaves out",
+  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it, but the id of an Input.Wrapper, which its root leaves out, the aria-label of a Progress, which names its section, and one the component takes as an element, such as the title of an Alert",
   async ([name, component], context) => {
     const rootClasses = builtComponents.map((other) => builtStableClass(other, builtRootPart));
     await assertProperty(
@@ -291,7 +318,11 @@ test.for(components)(
           expect(classes.includes(token), `class "${token}"`).toBe(applied);
         }
         for (const [attribute, value] of Object.entries(attributes)) {
-          const written = attribute === "id" && component.rootTakesNoId ? [] : [value];
+          const isLeftOut =
+            (attribute === "id" && component.rootTakesNoId) ||
+            (attribute.toLowerCase() === "aria-label" && component.namesAPart) ||
+            attribute in component.elementProps;
+          const written = isLeftOut ? [] : [value];
           expect(valuesOf(control, attribute.toLowerCase()), attribute).toEqual(written);
           expect(valuesInAnyCase(control, attribute), `${attribute} in no other case`).toEqual(
             written,
@@ -521,7 +552,9 @@ test.for(builtComponents)(
           for (const element of elementsOf(html)) {
             const [part] = partsOn(name, element);
             const wanted = [
-              ...(part === undefined ? [] : keptStyleOf(name, part)),
+              ...(part === undefined
+                ? keptStyleOfTheComponentOn(element)
+                : keptStyleOf(name, part)),
               ...presentDeclarations((part === undefined ? undefined : byPart[part]) ?? []),
               ...(part === builtRootPart ? declaredBy(consumerStyle) : []),
             ];
@@ -529,15 +562,20 @@ test.for(builtComponents)(
               .filter((found) => found.startsWith(`${LIBRARY_CLASS_PREFIX}-`))
               .filter((found) => !stylePropClasses.has(found))
               .map((found) => `--${found}`);
+            const named = wanted.map(([property]) => property);
+            const ofTheBehaviour = behaviourWrites(name, element, unstyled).filter(
+              (property) => !named.includes(property),
+            );
             expect(valuesOf(element, "style").length).toBeLessThanOrEqual(1);
             expect(
               Object.fromEntries(
                 declarationsIn(valuesOf(element, "style")[0]).filter(
-                  ([property]) => !ownVariables.includes(property),
+                  ([property]) =>
+                    !ownVariables.includes(property) && !ofTheBehaviour.includes(property),
                 ),
               ),
               part === undefined
-                ? `<${element.tag}>, which is no part, has no style`
+                ? `<${element.tag}>, which is no part, has no style but what the component it is the root of keeps`
                 : `the ${part} part's style holds styles.${part} without its undefined and null values${part === builtRootPart ? ", and then the consumer's style without its undefined and null values, which wins" : ""}`,
             ).toEqual(Object.fromEntries(wanted));
           }
@@ -550,7 +588,15 @@ test.for(builtComponents)(
 
 function compiledClassesFor(name: string, element: Element, every: string[]): string[] {
   const parts = partsOn(name, element);
-  if (parts.length > 0) return parts.flatMap((part) => compiled[name][part]);
+  if (parts.length > 0) {
+    return parts.flatMap((part) => {
+      const drawer = drawerOf(name, part);
+      return [
+        ...compiled[name][part],
+        ...(drawer === undefined ? [] : compiled[drawer][builtRootPart]),
+      ];
+    });
+  }
   const classes = classesOf(element);
   const ofAMember = builtComponents.some(
     (other) =>
@@ -681,6 +727,7 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
     ...keptStyleOf(name).map(([property]) => property),
     ...consumerNames,
     ...stylesRootGave.map(([property]) => property),
+    ...behaviourWrites(name, root, generated.unstyled),
   ];
   const keptPairs = new Map(
     styleProps
@@ -714,7 +761,7 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
   expect(styleText, "no value that holds a brace reaches style").not.toMatch(/[{}]/);
   expect(
     readByAClass.length,
-    "one class and one custom property for each kept value of a style prop at a breakpoint that is not a CSS-wide keyword, and none for null, an empty or blank string or a value that holds ;, { or }",
+    "one class and one custom property for each kept value of a style prop at a breakpoint that is not a CSS-wide keyword, and none for null, an empty or blank string or a value that holds ;, { or } outside a string or a URL that it closes",
   ).toBe(keptPairs.size - keywordClasses.length);
   expect(
     givenKeywords.toSorted(),
@@ -754,7 +801,7 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
 }
 
 test.for(components)(
-  "%s gives every kept style-prop value it takes one class and the one custom property that class reads, drops null, an empty or blank string and every value that holds ;, { or }, keeps the consumer's class and style on top, renders the element component names, and renders the same markup twice",
+  "%s gives every kept style-prop value it takes one class and the one custom property that class reads, drops null, an empty or blank string and every value that holds ;, { or } outside a string or a URL that it closes, keeps the consumer's class and style on top, renders the element component names, and renders the same markup twice",
   async ([name, { tag, polymorphic }], context) => {
     await assertProperty(
       context,
@@ -1293,7 +1340,7 @@ test.each(builtComponents)(
   },
 );
 
-test("every variable drops null, an empty or blank string and a value that holds ;, { or }, writes each value it keeps as one class and the custom property that class reads, and, when its row names the property it feeds, writes a CSS-wide keyword as that keyword's class alone", async (context) => {
+test("every variable drops null, an empty or blank string and a value that holds ;, { or } outside a string or a URL that it closes, writes each value it keeps as one class and the custom property that class reads, and, when its row names the property it feeds, writes a CSS-wide keyword as that keyword's class alone", async (context) => {
   await assertProperty(
     context,
     fc.property(
@@ -1505,5 +1552,62 @@ test.for(builtComponents)(
       ),
       { numRuns: 50 },
     );
+  },
+);
+
+const classesOfRule = (rule: RegExp): ReadonlySet<string> =>
+  new Set(
+    libraryOutputs.flatMap(({ stylesheet }) =>
+      [...stylesheet.matchAll(rule)].map(([, className]) => className),
+    ),
+  );
+
+const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-style:solid\}/g);
+const alwaysSolid = classesOfRule(/\.([\w-]+)\{outline-style:solid\}/g);
+const wideOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-width:0\.125rem\}/g);
+
+const passesTheFocusOn = classesOfRule(
+  /\.([\w-]+):has\(> \* > :focus-visible\)\{--switch-outline:solid\}/g,
+);
+const takesTheFocus = classesOfRule(/\.([\w-]+)\{outline-style:var\(--switch-outline\)\}/g);
+
+const carries = (element: Element, rule: ReadonlySet<string>) =>
+  classesOf(element).some((found) => rule.has(found));
+
+const drawsTheRing = (element: Element) =>
+  carries(element, ringOnFocus) || (carries(element, alwaysSolid) && carries(element, wideOnFocus));
+
+const drawsTheRingOfItsInput = (elements: readonly Element[]) =>
+  [passesTheFocusOn, takesTheFocus].every((rule) =>
+    elements.some((element) => carries(element, rule)),
+  );
+
+function tabReaches(element: Element): boolean {
+  const has = (name: string) => valuesOf(element, name).length > 0;
+  const [tabIndex] = valuesOf(element, "tabindex");
+  if (has("disabled") || valuesOf(element, "type").includes("hidden") || tabIndex === "-1") {
+    return false;
+  }
+  return (
+    tabIndex !== undefined ||
+    ["button", "input", "select", "textarea"].includes(element.tag) ||
+    (element.tag === "a" && has("href"))
+  );
+}
+
+test.each(components)(
+  "%s draws the focus ring on each element that Tab reaches in the server's markup",
+  (name) => {
+    const elements = elementsOf(render(name));
+    const ringed = drawsTheRingOfItsInput(elements);
+    const withoutARing = elements
+      .filter(tabReaches)
+      .filter((element) => !(drawsTheRing(element) || (ringed && element.tag === "input")))
+      .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
+
+    expect(
+      withoutARing,
+      "Write the four outline lines of packages/core/src/focus-ring.stylex.ts in the part's styles.",
+    ).toEqual([]);
   },
 );

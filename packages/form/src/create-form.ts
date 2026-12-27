@@ -11,11 +11,21 @@ import {
   moveListKeys,
   slotsAfter,
 } from "#/src/internal-lists.ts";
-import { childOf, getPath, hasPath, setPath, splitPath } from "#/src/internal-paths.ts";
+import { childOf, getPath, hasPath, setPath } from "#/src/internal-paths.ts";
 import { createStaged } from "#/src/internal-staged.ts";
-import { filterErrors, getStatus, isError, updatedDirty } from "#/src/internal-status.ts";
+import {
+  changedDirty,
+  type DirtyState,
+  filterErrors,
+  getStatus,
+  givenDirty,
+  isError,
+  refreshedDirty,
+  updatedDirty,
+} from "#/src/internal-status.ts";
 import { isThenable, thenOrNow } from "#/src/internal-outcome.ts";
 import { createRuns } from "#/src/internal-runs.ts";
+import { createAnswers, createSubmissions } from "#/src/internal-submissions.ts";
 import {
   createResumes,
   focusFirstOf,
@@ -54,7 +64,7 @@ type FormState<Values> = {
   snapshot: Values;
   errors: FormErrors;
   touched: FormStatus;
-  dirty: FormStatus;
+  dirty: DirtyState;
   initialized: boolean;
   formKey: number;
   timing: Timing;
@@ -89,12 +99,6 @@ function viewOf<Values>(state: FormState<Values>): FormView<Values> {
   };
 }
 
-const supersededForm: FormValidationResult = Object.freeze({
-  hasErrors: false,
-  errors: {},
-  superseded: true,
-});
-
 const supersededField: FormFieldValidationResult = Object.freeze({
   hasError: false,
   error: null,
@@ -127,7 +131,9 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  *
  * `isDirty(path)` answers with the flag set for exactly that path, dotted paths included, by a
  * write, `setDirty` or `initialDirty`. With no such flag it compares the value with the initial
- * one. `isDirty()` is true when any flag is, and compares all values when there is none.
+ * one. `setInitialValues` and the first `initialize` set the flags again, but for one the app set
+ * by `setDirty` or `initialDirty`, which stays until its field, a parent or a child is written.
+ * `isDirty()` is true when any flag is, and compares all values when there is none.
  *
  * `insertListItem`, `removeListItem`, `reorderListItem` and `replaceListItem` move a validation in
  * flight, or one waiting on `validateDebounce`, with its rows: each error lands on the row it
@@ -135,21 +141,27 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * `validateField` resolves with `superseded: true`. A replaced row is the same row, so its
  * validation still lands on it, and a row inserted after `validate()` started keeps its errors. The
  * errors `validate()` resolves with and `onSubmit` hands `handleFailure` keep the paths they were
- * judged at. `setValues` and `setFieldValue` move nothing.
+ * judged at. `setValues` and `setFieldValue` move nothing. The index of an insert and the `to` of a
+ * reorder count as `splice` counts its start, so a negative one counts from the end.
  *
  * A validation that a newer one of the same scope (the form, or one path) or a reset supersedes
- * writes nothing and resolves with `superseded: true`. `onSubmit` then calls neither handler.
- * `onSubmit` hands `handleSubmit` the transformed values it validated. When validation is
- * asynchronous, it prevents the event's default at once. On success it then resumes the submit
- * with the form's `requestSubmit` and the submit button that was pressed, so the browser checks
- * its constraints and the button's `formaction` and value reach the submit. It resumes only when
- * the event would have submitted the form, `onSubmitPreventDefault` is not `"always"`, its
- * default, and the values are still the ones it validated. It resumes in a task of its own once
- * the event's dispatch has ended, and a reset, a newer submit or disposal drops it. The resumed
- * `submit` event skips this form's `onSubmit` once, and a browser without `requestSubmit` gets
- * `submit()`. On failure, `onSubmit` focuses the first element under the event's form whose
- * `data-path` has an error, unless `focusFirstErrorOnSubmit` is `false`. Disposing the form's
- * owner clears its debounce timers and aborts its validations.
+ * writes nothing. An older `validate()` resolves with the newest result, and an older
+ * `validateField()` with `superseded: true`. A `validate()` from before a reset first waits for its
+ * own rule, and resolves with its own result when no validation started since. When `validate()`
+ * supersedes the validation of a submit, the submit waits for the newest result. A reset drops the
+ * submit, which then calls neither handler, and so does a newer submit unless that one's validation
+ * throws at once. `onSubmit`
+ * hands `handleSubmit` the transformed values that were validated. When validation is asynchronous,
+ * it prevents the event's default at once. On success it then resumes the submit with the form's
+ * `requestSubmit` and the submit button that was pressed, so the browser checks its constraints and
+ * the button's `formaction` and value reach the submit. It resumes only when the event would have
+ * submitted the form, `onSubmitPreventDefault` is not `"always"`, its default, and the values are
+ * still the ones it validated. It resumes in a task of its own once the event's dispatch has ended,
+ * and a reset, a newer submit or disposal drops it. The resumed `submit` event skips this form's
+ * `onSubmit` once, and a browser without `requestSubmit` gets `submit()`. On failure, `onSubmit`
+ * focuses the first element under the event's form whose `data-path` has an error, unless
+ * `focusFirstErrorOnSubmit` is `false`. Disposing the form's owner clears its debounce timers and
+ * aborts its validations.
  *
  * ```tsx
  * const form = createForm({ initialValues: { email: "" }, validate: { email: isEmail("Invalid email") } });
@@ -179,16 +191,16 @@ export function createForm<
   options?: CreateFormInput<Values, TransformedValues, SyncFormRulesRecord<Values>>,
 ): CreateFormReturn<Values, TransformedValues, SyncFormRulesRecord<Values>>;
 export function createForm<Values extends object, TransformedValues>(
-  options?: CreateFormOptions<Values, Values | TransformedValues, FormValidateInput<Values>>,
+  options: CreateFormOptions<Values, Values | TransformedValues, FormValidateInput<Values>> = {},
 ): FormMembers<Values, Values | TransformedValues, boolean> {
   type FormReturn = FormMembers<Values, Values | TransformedValues, boolean>;
   const staged = createStaged<FormState<Values>, FormView<Values>>(
     {
-      values: options?.initialValues ?? ({} as Values),
-      snapshot: options?.initialValues ?? ({} as Values),
-      errors: filterErrors(options?.initialErrors),
-      touched: options?.initialTouched ?? {},
-      dirty: options?.initialDirty ?? {},
+      values: options.initialValues ?? ({} as Values),
+      snapshot: options.initialValues ?? ({} as Values),
+      errors: filterErrors(options.initialErrors),
+      touched: options.initialTouched ?? {},
+      dirty: givenDirty(options.initialDirty ?? {}),
       initialized: false,
       formKey: 0,
       timing: idleTiming(),
@@ -196,16 +208,18 @@ export function createForm<Values extends object, TransformedValues>(
     viewOf,
   );
   const state = staged.read;
-  const clearsErrorOnChange = () => options?.clearInputErrorOnChange ?? true;
+  const clearsErrorOnChange = () => options.clearInputErrorOnChange ?? true;
   const runs = createRuns(staged, seesSame);
   const { advance } = runs;
   type Timer = { path: string; handle: ReturnType<typeof setTimeout> };
   const timers = new Map<string, Timer>();
   const resumes = createResumes();
+  type Verdict = { result: FormValidationResult; values: Values };
+  const answers = createAnswers<Verdict>();
+  const submissions = createSubmissions(runs);
 
   const clearTimer = (path: string) => {
     clearTimeout(timers.get(path)?.handle);
-    timers.delete(path);
   };
 
   const moveTimers = (follow: Follow) => {
@@ -224,7 +238,7 @@ export function createForm<Values extends object, TransformedValues>(
 
   const stopAll = () => {
     runs.stop();
-    for (const path of Array.from(timers.keys())) clearTimer(path);
+    for (const { handle } of timers.values()) clearTimeout(handle);
     resumes.drop();
   };
 
@@ -233,7 +247,8 @@ export function createForm<Values extends object, TransformedValues>(
 
   const isTouched = (path?: string) => getStatus(state().touched, path);
   const isDirty = (path?: string) => {
-    const { values, snapshot, dirty } = state();
+    const { values, snapshot } = state();
+    const dirty = state().dirty.flags;
     if (path === undefined) {
       return Object.keys(dirty).length > 0 ? getStatus(dirty) : !isDeepEqual(values, snapshot);
     }
@@ -243,11 +258,11 @@ export function createForm<Values extends object, TransformedValues>(
   };
   const watchers = createWatchers(
     { touched: (path) => isTouched(path), dirty: (path) => isDirty(path) },
-    () => options?.cascadeUpdates === true,
+    () => options.cascadeUpdates === true,
   );
 
   const valuesChanged = (previous: Values) => {
-    options?.onValuesChange?.(state().values, previous);
+    options.onValuesChange?.(state().values, previous);
   };
 
   const setFieldError = (path: string, error: RuleResult) => {
@@ -281,43 +296,57 @@ export function createForm<Values extends object, TransformedValues>(
     return true;
   };
 
-  const validate = () =>
-    runs.run(
-      undefined,
-      (signal) =>
-        validateValues(options?.validate, state().values, options?.resolveValidationError, signal),
-      (result: FormValidationResult, follow, inserted) => {
-        setErrors(landedErrors(state().errors, result.errors, follow, inserted));
-        return result;
-      },
-      () => ({ ...supersededForm }),
-    );
-
-  const validateField = (path: string) => {
-    clearTimer(path);
-    return runs.run(
-      path,
-      (signal) =>
-        validateFieldValue(
-          path,
-          options?.validate,
-          state().values,
-          options?.resolveValidationError,
-          signal,
-        ),
-      (result: FormFieldValidationResult, follow) => {
-        const at = follow(path);
-        if (at !== undefined) setFieldError(at, result.error);
-        return result;
-      },
-      () => ({ ...supersededField }),
+  const judge = () => {
+    const { values } = state();
+    return answers.ask(() =>
+      runs.run<FormValidationResult, Verdict>({
+        scope: undefined,
+        start: (signal) =>
+          validateValues(options.validate, values, options.resolveValidationError, signal),
+        current: (result, follow, inserted) => {
+          setErrors(landedErrors(state().errors, result.errors, follow, inserted));
+          return { result, values };
+        },
+        superseded: (result) => ({ result, values }),
+      }),
     );
   };
+
+  const validate = () => judge().onNewest(({ result }) => result);
+
+  const afterForm = (
+    result: FormFieldValidationResult,
+  ): FormFieldValidationResult | Promise<FormFieldValidationResult> => {
+    if (typeof options.validate !== "function" || runs.disposed() || state().timing.form !== 0) {
+      return result;
+    }
+    const told = () => result;
+    return answers.pending()?.then(told, told) ?? result;
+  };
+
+  const validateField = (path: string) =>
+    runs.run<FormFieldValidationResult, FormFieldValidationResult>({
+      scope: path,
+      start: (signal) =>
+        validateFieldValue(
+          path,
+          options.validate,
+          state().values,
+          options.resolveValidationError,
+          signal,
+        ),
+      current: (result, follow) => {
+        const at = follow(path);
+        if (at !== undefined) setFieldError(at, result.error);
+        return afterForm(result);
+      },
+      superseded: () => afterForm({ ...supersededField }),
+    });
 
   const scheduleField = (path: string) => {
     if (runs.disposed()) return;
     clearTimer(path);
-    const delay = options?.validateDebounce ?? 0;
+    const delay = options.validateDebounce ?? 0;
     if (delay <= 0) {
       void validateField(path);
       return;
@@ -326,7 +355,6 @@ export function createForm<Values extends object, TransformedValues>(
     const timer: Timer = {
       path,
       handle: setTimeout(() => {
-        timers.delete(timer.path);
         if (advance({ kind: "fire", path: timer.path })) void validateField(timer.path);
       }, delay),
     };
@@ -334,8 +362,8 @@ export function createForm<Values extends object, TransformedValues>(
   };
 
   const setFieldValue = (path: string, value: unknown) => {
-    const validates = shouldValidateOnChange(path, options?.validateInputOnChange ?? false);
-    if ((options?.touchTrigger ?? "change") === "change") setFieldTouched(path, true);
+    const validates = shouldValidateOnChange(path, options.validateInputOnChange ?? false);
+    if ((options.touchTrigger ?? "change") === "change") setFieldTouched(path, true);
     if (!validates && clearsErrorOnChange()) setFieldError(path, null);
     if (writeField(path, value, false) && validates) scheduleField(path);
   };
@@ -361,10 +389,12 @@ export function createForm<Values extends object, TransformedValues>(
   const initialize = (values: Values) => {
     const previous = state().values;
     if (!state().initialized) {
+      const initialized = { ...previous, ...values };
       staged.write({
         initialized: true,
-        values: { ...previous, ...values },
+        values: initialized,
         snapshot: values,
+        dirty: refreshedDirty(state().dirty, initialized, values),
         formKey: state().formKey + 1,
       });
       valuesChanged(previous);
@@ -376,10 +406,12 @@ export function createForm<Values extends object, TransformedValues>(
     const previous = state().values;
     const { snapshot } = state();
     stopAll();
+    answers.forget();
+    submissions.clear();
     staged.write({
       values: snapshot,
       errors: {},
-      dirty: {},
+      dirty: givenDirty({}),
       touched: {},
       formKey: state().formKey + 1,
       timing: timingAfter(state().timing, { kind: "reset" }).timing,
@@ -418,7 +450,7 @@ export function createForm<Values extends object, TransformedValues>(
         touched: moveListKeys(path, operation, touched, length),
         dirty: updatedDirty(dirty, path, values, snapshot),
       },
-      { at: ["values", ...(splitPath(path) ?? [])], slots: slotsAfter(operation, length) },
+      { at: ["values", ...path.split(".")], slots: slotsAfter(operation, length) },
     );
     const follow = followRows(path, operation, length);
     moveTimers(follow);
@@ -431,44 +463,34 @@ export function createForm<Values extends object, TransformedValues>(
     staged.track();
     return path === undefined
       ? thenOrNow(
-          validateValues(options?.validate, state().values, options?.resolveValidationError),
+          validateValues(options.validate, state().values, options.resolveValidationError),
           (result) => !result.hasErrors,
         )
       : thenOrNow(
           validateFieldValue(
             path,
-            options?.validate,
+            options.validate,
             state().values,
-            options?.resolveValidationError,
+            options.resolveValidationError,
           ),
           (result) => !result.hasError,
         );
   };
 
-  const dataPathOf = (path: string) => {
-    const name = options?.name;
-    return name === undefined || name === "" ? path : `${name}-${path}`;
-  };
-
-  const submittedOnce = () => {
-    advance({ kind: "submitted" });
-  };
+  const dataPathOf = (path: string) => (options.name ? `${options.name}-${path}` : path);
 
   const onSubmit: FormReturn["onSubmit"] = (handleSubmit, handleFailure) => (event) => {
     const root = formOf(event);
     if (event?.type === "submit" && resumes.skips(root)) return;
     resumes.drop();
-    const prevents = options?.onSubmitPreventDefault ?? "always";
+    const prevents = options.onSubmitPreventDefault ?? "always";
     const submits = wouldSubmit(event);
-    const submitter = submitterOf(event, root);
+    const submitter = submitterOf(event);
     if (prevents === "always") event?.preventDefault();
-    advance({ kind: "submit" });
-    const values = state().values;
-    const decide = (result: FormValidationResult, waited: boolean): unknown => {
-      if (result.superseded === true) return undefined;
+    const handle = ({ result, values }: Verdict, waited: boolean) => {
       if (result.hasErrors) {
         if (prevents === "validation-failed" && !waited) event?.preventDefault();
-        if (options?.focusFirstErrorOnSubmit ?? true) {
+        if (options.focusFirstErrorOnSubmit ?? true) {
           focusFirstOf(root, new Set(Object.keys(state().errors).map(dataPathOf)));
         }
         handleFailure?.(result.errors, values, event);
@@ -479,16 +501,22 @@ export function createForm<Values extends object, TransformedValues>(
         resumes.later(root, submitter, () => isDeepEqual(values, state().values));
       return handled;
     };
-    const pending: { outcome: unknown } = { outcome: undefined };
-    try {
-      const validation = validate();
-      const waited = isThenable(validation);
-      if (waited) event?.preventDefault();
-      pending.outcome = thenOrNow(validation, (result) => decide(result, waited));
-    } finally {
-      if (!isThenable(pending.outcome)) submittedOnce();
+    const { submission, judged } = submissions.begin(judge);
+    const { own, answer, onNewest } = judged;
+    if (!isThenable(answer)) {
+      submissions.decide(submission, () => handle(answer, false));
+      return;
     }
-    if (isThenable(pending.outcome)) void Promise.resolve(pending.outcome).finally(submittedOnce);
+    event?.preventDefault();
+    submissions.surfaceWhileUndecided(submission, own);
+    void onNewest(
+      (verdict) => {
+        submissions.decide(submission, () => handle(verdict, true));
+      },
+      () => {
+        submissions.end(submission);
+      },
+    );
   };
 
   const valueAt = (path: string) => getPath(path, staged.view().values);
@@ -510,7 +538,7 @@ export function createForm<Values extends object, TransformedValues>(
           setFieldTouched(path, true);
         },
         blur: () => {
-          if (shouldValidateOnChange(path, options?.validateInputOnBlur ?? false)) {
+          if (shouldValidateOnChange(path, options.validateInputOnBlur ?? false)) {
             scheduleField(path);
           }
         },
@@ -523,7 +551,7 @@ export function createForm<Values extends object, TransformedValues>(
     });
     return mergedProps(
       props,
-      options?.enhanceGetInputProps?.({
+      options.enhanceGetInputProps?.({
         inputProps: props,
         field: path,
         options: { ...inputOptions, type, withError, withFocus },
@@ -551,7 +579,11 @@ export function createForm<Values extends object, TransformedValues>(
     getValues: () => state().values,
     getInitialValues: () => state().snapshot,
     setInitialValues: (values) => {
-      staged.write({ snapshot: values });
+      const current = state();
+      staged.write({
+        snapshot: values,
+        dirty: refreshedDirty(current.dirty, current.values, values),
+      });
     },
     setValues,
     setFieldValue: (path, value) => {
@@ -562,7 +594,7 @@ export function createForm<Values extends object, TransformedValues>(
     resetField,
     getTransformedValues: (values) => {
       const input = values ?? state().values;
-      return options?.transformValues ? options.transformValues(input) : input;
+      return options.transformValues ? options.transformValues(input) : input;
     },
     setErrors,
     setFieldError,
@@ -586,17 +618,25 @@ export function createForm<Values extends object, TransformedValues>(
     },
     setDirty: (update) => {
       const current = state().dirty;
-      staged.write({ dirty: typeof update === "function" ? update(current) : update });
+      staged.write({
+        dirty:
+          typeof update === "function"
+            ? changedDirty(current, update(current.flags))
+            : givenDirty(update),
+      });
     },
     resetTouched: () => {
       staged.write({ touched: {} });
     },
     resetDirty: (values) => {
       const current = state().values;
-      staged.write({ snapshot: values ? { ...current, ...values } : current, dirty: {} });
+      staged.write({
+        snapshot: values ? { ...current, ...values } : current,
+        dirty: givenDirty({}),
+      });
     },
     getTouched: () => state().touched,
-    getDirty: () => state().dirty,
+    getDirty: () => state().dirty.flags,
     insertListItem: (path, item, index) => {
       changeList(path, { kind: "insert", item, index });
     },
@@ -636,7 +676,7 @@ export function createForm<Values extends object, TransformedValues>(
     },
     watchValue: (path) => () => valueAt(path) as never,
   };
-  if (options?.name !== undefined && options.name !== "") {
+  if (options.name) {
     checkFormName(options.name);
     if (owner !== null) {
       createEffect(

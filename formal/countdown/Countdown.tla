@@ -22,6 +22,10 @@ RoundedUp(left, step) == ((left + step - 1) \div step) * step
 NextLine(from0, step) == now + ((from0 - now - 1) % step) + 1
 NearestLine(from0, step) == from0 + ((2 * (now - from0) + step) \div (2 * step)) * step
 
+AfterALateTick(step) ==
+  LET left == end - NearestLine(origin, step)
+  IN IF left > 0 THEN left ELSE left + step
+
 Hold(c, f) ==
   /\ count' = c
   /\ completed' = f
@@ -96,7 +100,7 @@ tick ==
   /\ Mounted
   /\ running
   /\ now >= due
-  /\ LET left == IF now >= end THEN 0 ELSE Max(0, end - NearestLine(origin, interval))
+  /\ LET left == IF now >= end THEN 0 ELSE AfterALateTick(interval)
      IN IF left = 0
         THEN Finish(end)
         ELSE Run(left, end, origin, Min(end, end - left + interval))
@@ -202,9 +206,13 @@ anInvalidStartNeverCompletes ==
 
 itCompletesAgainOnlyOnceItHasRun == [][completed /\ ~completed' => running']_vars
 
-aTickIsTheTimeLeftToTheNearestInterval ==
-  [][Ticks => /\ 2 * (count' - Max(0, end - now)) <= interval
-              /\ 2 * (Max(0, end - now) - count') <= interval]_vars
+aTickIsTheTimeLeftToTheNearestIntervalAboveZero ==
+  [][Ticks => /\ 2 * (Max(0, end - now) - count') <= interval
+              /\ \/ 2 * (count' - Max(0, end - now)) <= interval
+                 \/ count' <= interval /\ running']_vars
+
+aTickBeforeTheEndNeverFinishesIt ==
+  [][Ticks /\ now < end => running' /\ count' > 0]_vars
 
 aTickThatRunsOnPlansALaterOne == [][Ticks /\ running' => due' > now]_vars
 

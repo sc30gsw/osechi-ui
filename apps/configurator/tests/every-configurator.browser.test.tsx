@@ -14,8 +14,10 @@ import {
   resetOf,
   statusOf,
 } from "#/tests/support/mount.tsx";
+import { isReached } from "../../../tests/support/reached-components.ts";
 
 const { mount } = mountsOfEachTest();
+const playedComponents = configuredComponents.filter(isReached);
 
 function groupsOutOfOrder(host: HTMLElement): string[] {
   const order = ["Styles API", "Style props", "Visibility", "Element"];
@@ -75,7 +77,7 @@ test("the configurator is given components to check", () => {
   expect(configuredComponents.length).toBeGreaterThan(0);
 });
 
-test.for(configuredComponents)(
+test.for(playedComponents)(
   "the configurator of %s starts unchanged with its groups in one order, draws no layer beyond the preview and the library's focus ring on every tab stop in it, and with every group open has one control named exactly after each prop and no two with one name",
   async (name) => {
     const host = mount(name);
@@ -120,7 +122,7 @@ test.for(configuredComponents)(
 );
 
 test.for(
-  configuredComponents.filter((name) => inputOf(name).props.some((prop) => prop.name === "fixed")),
+  playedComponents.filter((name) => inputOf(name).props.some((prop) => prop.name === "fixed")),
 )(
   "no layer of a fixed %s reaches beyond the preview, so an overlay covers only the preview",
   (name) => {

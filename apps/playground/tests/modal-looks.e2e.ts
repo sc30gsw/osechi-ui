@@ -47,14 +47,14 @@ describe("the looks of a Modal in a freshly hydrated page", () => {
         return {
           top: Math.round(node.getBoundingClientRect().top),
           shadow: getComputedStyle(node).boxShadow,
-          padding: getComputedStyle(body).paddingInlineStart,
+          padding: Number.parseFloat(getComputedStyle(body).paddingInlineStart),
           corners: getComputedStyle(button).borderRadius,
         };
       });
 
     const before = await look();
     await caption(browser, component, "Before: in the middle, with its own padding and shadow.");
-    expect(before.padding).toBe("24px");
+    expect(before.padding).toBe(24);
     await close(label);
 
     const names = ["Below the top", "Wide padding", "Small shadow", "Round Close button"];
@@ -62,7 +62,7 @@ describe("the looks of a Modal in a freshly hydrated page", () => {
     const after = await look();
     await caption(browser, component, `${names.join(", ")}: after (on).`);
     expect(after.top).toBe(40);
-    expect(after.padding).toBe("40px");
+    expect(after.padding).toBe(40);
     expect(after.shadow).not.toBe(before.shadow);
     expect(after.corners).not.toBe(before.corners);
     await close(label);

@@ -57,7 +57,7 @@ function writable<Value>(initial: Value, options?: TableAtomOptions<Value>) {
   };
 }
 
-export const solidReactivity: TableReactivityBindings = {
+export const solidReactivity = {
   createOptionsStore: false,
   wrapExternalAtoms: false,
   addSubscription: () => undefined,
@@ -67,4 +67,4 @@ export const solidReactivity: TableReactivityBindings = {
   createReadonlyAtom: (compute, options) =>
     readable(createMemo(compute, { equals: options?.compare, lazy: true }), () => latest(compute)),
   createWritableAtom: writable,
-};
+} as const satisfies TableReactivityBindings;

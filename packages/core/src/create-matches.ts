@@ -10,15 +10,11 @@ import {
 
 type Width = number | `${number}${"px" | "em" | "rem"}`;
 
-type NamedValues<T> = {
+/** @public */
+export type MatchesValues<T> = {
   /** The value below the narrowest breakpoint listed, and on the server. */
   readonly base?: T;
-} & { readonly [Name in Breakpoint]?: T };
-
-/** @public */
-export type MatchesValues<T> =
-  | NamedValues<T>
-  | (NamedValues<T> & { readonly [Own in Width]: T | undefined });
+} & { readonly [Name in Breakpoint]?: T } & { readonly [Own in Width]: T | undefined };
 
 function emOf(key: string): number {
   const width = isBreakpoint(key) ? breakpointWidths[key] : key;
@@ -58,6 +54,10 @@ export function createMatches<T, Name extends Breakpoint | Width | "base">(
 ): Accessor<T>;
 /** @public */
 export function createMatches<T>(values: MaybeAccessor<MatchesValues<T>>): Accessor<T | undefined>;
+/** @public */
+export function createMatches<T, Name extends Breakpoint | Width | "base">(
+  values: MaybeAccessor<Readonly<Partial<Record<Name, T>>>>,
+): Accessor<T | undefined>;
 export function createMatches<T>(values: MaybeAccessor<MatchesValues<T>>): Accessor<T | undefined> {
   const followed = mapArray(
     () => breakpointsIn(access(values)),

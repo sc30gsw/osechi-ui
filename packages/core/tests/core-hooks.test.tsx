@@ -30,6 +30,19 @@ test("createMatches is typed with undefined without a base, and where a breakpoi
     createMatches({ base: 1, 1200: 2, "80em": 3, "90px": 4, "9rem": 5 })(),
   ).returns.toEqualTypeOf<number>();
   expectTypeOf(() => createMatches({ 1200: 2 })()).returns.toEqualTypeOf<number | undefined>();
+  type Size = "sm" | "lg";
+  expectTypeOf(() => createMatches(() => ({ md: 1, 1200: "auto" }))()).returns.toEqualTypeOf<
+    number | string | undefined
+  >();
+  interface Mixed {
+    md?: number;
+    1200?: string;
+  }
+  expectTypeOf((values: Mixed) => createMatches(values)()).returns.toEqualTypeOf<
+    number | string | undefined
+  >();
+  const narrowed = (): Accessor<Size | undefined> => createMatches({ md: "sm", 1200: "lg" });
+  expectTypeOf(narrowed).returns.returns.toEqualTypeOf<Size | undefined>();
   interface Named {
     base?: number;
     md?: number;
@@ -50,7 +63,6 @@ test("createMatches is typed with undefined without a base, and where a breakpoi
     createMatches(values)(),
   ).returns.toEqualTypeOf<number | undefined>();
   expectTypeOf(() => createMatches({ md: 2 })()).returns.toEqualTypeOf<number | undefined>();
-  type Size = "sm" | "lg";
   expectTypeOf(() => createMatches<Size>({ base: "sm", md: "lg" })()).returns.toEqualTypeOf<
     Size | undefined
   >();

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { addedTo, type MutationReport, survivorsIn } from "#/scripts/surviving-mutants.ts";
+import mutationTests from "#/stryker.config.mjs";
 
 const name = process.env.OSECHI_MUTATED_PACKAGE ?? "form";
 const { values } = parseArgs({ options: { write: { type: "boolean", default: false } } });
@@ -17,6 +18,11 @@ const added = addedTo(known, found);
 const gone = addedTo(found, known);
 
 console.log(`${name}: ${found.length} changes survive the tests, ${known.length} are listed.`);
+for (const files of mutationTests.mutate.filter((pattern) => pattern.startsWith("!"))) {
+  console.log(
+    `Not measured: ${files.slice(1)}. Only the browser tests of packages/core see these files, and this job does not run them yet.`,
+  );
+}
 if (gone.length > 0) {
   console.log(`\nThe tests now catch these, so take them off the list:\n${gone.join("\n")}`);
 }

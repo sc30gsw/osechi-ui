@@ -5,7 +5,7 @@ packages/form/src/create-field.ts: run.asked += 1; | run.asked += 1 => run.asked
 packages/form/src/create-form.ts: () => options.name ?? "", | "" => "Stryker was here!"
 packages/form/src/create-form.ts: if (at !== undefined) setFieldError(at, result.error); | at !== undefined => true
 packages/form/src/create-form.ts: if (event?.type === "submit" && resumes.skips(root)) return; | event?.type === "submit" => true
-packages/form/src/internal-input.ts: (nodes.get(path) ?? []).flatMap((bound) => bound.deref() ?? []); | [] => ["Stryker was here"]
+packages/form/src/internal-input.ts: (nodes.get(path) ?? []).flatMap((bound) => bound.deref() ?? []); | [] => ["Stryker was here"] (2)
 packages/form/src/internal-input.ts: return isContainer(value) && Reflect.get(value, "nodeType") === elementNode; | Reflect.get(value, "nodeType") === elementNode => true
 packages/form/src/internal-lists.ts: const [segment, ...rest] = splitPath(key.slice(path.length + 1)) ?? [""]; | "" => "Stryker was here!"
 packages/form/src/internal-lists.ts: const [segment, ...rest] = splitPath(key.slice(path.length + 1)) ?? [""]; | [""] => []
@@ -34,8 +34,8 @@ packages/form/src/internal-submit.ts: .find((node) => dataPaths.has(node.getAttr
 packages/form/src/internal-submit.ts: return node?.localName === formName; | node?.localName => node.localName
 packages/form/src/internal-timing.ts: const waiting = Array.from(timing.waiting).flatMap((path) => follow(path) ?? []); | [] => ["Stryker was here"]
 packages/form/src/internal-timing.ts: current: true, | true => false
-packages/form/src/internal-timing.ts: current: true, | true => false
-packages/form/src/internal-timing.ts: current: true, | true => false
+packages/form/src/internal-timing.ts: current: true, | true => false (3)
+packages/form/src/internal-timing.ts: current: true, | true => false (4)
 packages/form/src/internal-timing.ts: return { timing: moved(timing, event.follow), current: true }; | true => false
 packages/form/src/internal-timing.ts: return { timing: submitted(timing), current: true }; | true => false
 packages/form/src/internal-timing.ts: return { timing: timingWith(timing, { submitting: event.submitting }), current: true }; | true => false

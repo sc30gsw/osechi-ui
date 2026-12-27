@@ -30,21 +30,24 @@ export function survivorsIn({ files }: MutationReport): string[] {
   return Object.entries(files)
     .flatMap(([file, { source, mutants }]) => {
       const lines = source.split("\n");
-      return mutants
-        .filter(({ status }) => missedByTheTests.has(status))
-        .map(({ location, replacement }) => {
+      const named = Map.groupBy(
+        mutants.toSorted(({ location: { start: a } }, { location: { start: b } }) =>
+          a.line === b.line ? a.column - b.column : a.line - b.line,
+        ),
+        ({ location, replacement }) => {
           const line = (lines[location.start.line - 1] ?? "").trim();
           return `${file}: ${line} | ${original(lines, location)} => ${firstLine(replacement)}`;
-        });
+        },
+      );
+      return [...named].flatMap(([name, alike]) =>
+        alike.flatMap(({ status }, at) =>
+          missedByTheTests.has(status) ? [at === 0 ? name : `${name} (${at + 1})`] : [],
+        ),
+      );
     })
     .toSorted();
 }
 
 export function addedTo(known: readonly string[], found: readonly string[]): string[] {
-  const left = [...known];
-  return found.filter((survivor) => {
-    const at = left.indexOf(survivor);
-    if (at !== -1) left.splice(at, 1);
-    return at === -1;
-  });
+  return found.filter((survivor) => !known.includes(survivor));
 }

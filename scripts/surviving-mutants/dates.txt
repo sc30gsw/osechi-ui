@@ -164,7 +164,7 @@ packages/dates/src/TimeInput.tsx: input.dispatchEvent(new Event("change", { bubb
 packages/dates/src/TimeInput.tsx: input.dispatchEvent(new Event("change", { bubbles: true })); | { bubbles: true } => {}
 packages/dates/src/TimeInput.tsx: input.dispatchEvent(new Event("input", { bubbles: true, composed: true })); | "input" => ""
 packages/dates/src/TimeInput.tsx: input.dispatchEvent(new Event("input", { bubbles: true, composed: true })); | true => false
-packages/dates/src/TimeInput.tsx: input.dispatchEvent(new Event("input", { bubbles: true, composed: true })); | true => false
+packages/dates/src/TimeInput.tsx: input.dispatchEvent(new Event("input", { bubbles: true, composed: true })); | true => false (2)
 packages/dates/src/TimeInput.tsx: input.dispatchEvent(new Event("input", { bubbles: true, composed: true })); | { bubbles: true, composed: true } => {}
 packages/dates/src/TimeInput.tsx: keep: ["withSeconds", "minTime", "maxTime", "type", "children"], | "children" => ""
 packages/dates/src/TimeInput.tsx: keep: ["withSeconds", "minTime", "maxTime", "type", "children"], | "maxTime" => ""
@@ -377,6 +377,6 @@ packages/dates/src/internal-today.ts: return { | { … => {}
 packages/dates/src/internal-today.ts: setToday(clock.today); | setToday(clock.today); => ;
 packages/dates/src/internal-today.ts: untilNextDay: nextDay.epochMilliseconds - now.epochMilliseconds, | nextDay.epochMilliseconds - now.epochMilliseconds => nextDay.epochMilliseconds + now.epochMilliseconds
 packages/dates/src/internal-values.ts: const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] = | "0" => ""
-packages/dates/src/internal-values.ts: const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] = | "0" => ""
-packages/dates/src/internal-values.ts: const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] = | "0" => ""
+packages/dates/src/internal-values.ts: const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] = | "0" => "" (2)
+packages/dates/src/internal-values.ts: const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] = | "0" => "" (3)
 packages/dates/src/internal-values.ts: const cycles = Math.floor((Number(year) - 2000) / yearsOfACycle); | Number(year) - 2000 => Number(year) + 2000

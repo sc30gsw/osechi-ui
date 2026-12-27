@@ -24,16 +24,32 @@ const report: MutationReport = {
   },
 };
 
-test("a change no test caught is named by its file and what it changes, not by its line", () => {
+test("a change no test caught is named by its file and what it changes, not by its line number", () => {
   expect(survivorsIn(report)).toEqual([
     "src/a.ts: const on = true; | true => false",
     "src/a.ts: if (on) { | { … => {}",
   ]);
 });
 
-test("a survivor is new when the list holds fewer like it", () => {
-  expect(addedTo(["a", "b"], ["b", "a"])).toEqual([]);
-  expect(addedTo(["a"], ["a", "a", "c"])).toEqual(["a", "c"]);
+test("a change that is no longer caught is new, though one like it on an equal line is now caught", () => {
+  const twice = (first: string, second: string): MutationReport => ({
+    files: {
+      "src/a.ts": {
+        source: "return true;\nreturn true;\n",
+        mutants: [second, first].map((status, at0) => ({
+          status,
+          replacement: "false",
+          location: { start: at(2 - at0, 8), end: at(2 - at0, 12) },
+        })),
+      },
+    },
+  });
+  const known = survivorsIn(twice("Survived", "Killed"));
+
+  expect(addedTo(known, survivorsIn(twice("Survived", "Killed")))).toEqual([]);
+  expect(addedTo(known, survivorsIn(twice("Killed", "Survived")))).toEqual([
+    "src/a.ts: return true; | true => false (2)",
+  ]);
 });
 
 test("the daily job breaks each package that has a list of survivors, and no other", () => {

@@ -41,10 +41,10 @@ packages/dropzone/src/internal-dropzone.ts: .flatMap((item) => (isFile(item) ? i
 packages/dropzone/src/internal-dropzone.ts: const read = { source: event }; | { source: event } => {}
 packages/dropzone/src/internal-dropzone.ts: document.removeEventListener("drop", leaveDrag); | "drop" => ""
 packages/dropzone/src/internal-dropzone.ts: held.dragTargets = []; | [] => ["Stryker was here"]
-packages/dropzone/src/internal-dropzone.ts: held.dragTargets = []; | [] => ["Stryker was here"]
-packages/dropzone/src/internal-dropzone.ts: held.input.click(); | held.input.click(); => ;
+packages/dropzone/src/internal-dropzone.ts: held.dragTargets = []; | [] => ["Stryker was here"] (2)
+packages/dropzone/src/internal-dropzone.ts: held.input.click(); | held.input.click(); => ; (2)
 packages/dropzone/src/internal-dropzone.ts: if (!held.live) return; | !held.live => false
-packages/dropzone/src/internal-dropzone.ts: if (!held.live) return; | !held.live => false
+packages/dropzone/src/internal-dropzone.ts: if (!held.live) return; | !held.live => false (3)
 packages/dropzone/src/internal-dropzone.ts: if (!takes() || held.input === undefined) return; | held.input === undefined => false
 packages/dropzone/src/internal-dropzone.ts: if (accepted.length > 0) options.onDrop?.(accepted); | options.onDrop?.(accepted) => options.onDrop(accepted)
 packages/dropzone/src/internal-dropzone.ts: if (event.dataTransfer !== null) event.dataTransfer.dropEffect = "copy"; | event.dataTransfer !== null => true
@@ -69,4 +69,4 @@ packages/dropzone/src/internal-read-files.ts: return event.dataTransfer === null
 packages/dropzone/src/internal-read-files.ts: return handle.kind === "file"; | handle.kind === "file" => true
 packages/dropzone/src/internal-read-files.ts: return { value, writable: false, configurable: true, enumerable: true }; | false => true
 packages/dropzone/src/internal-read-files.ts: return { value, writable: false, configurable: true, enumerable: true }; | true => false
-packages/dropzone/src/internal-read-files.ts: return { value, writable: false, configurable: true, enumerable: true }; | true => false
+packages/dropzone/src/internal-read-files.ts: return { value, writable: false, configurable: true, enumerable: true }; | true => false (2)

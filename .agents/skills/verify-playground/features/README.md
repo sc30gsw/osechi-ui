@@ -104,6 +104,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [NativeSelect](./native-select.md)
 - [Open and focus hooks](./open-focus-hooks.md)
 - [Overlay](./overlay.md)
+- [Page and input hooks](./page-input-hooks.md)
 - [Page load](./page-load.md)
 - [Paper](./paper.md)
 - [PickerControl](./picker-control.md)

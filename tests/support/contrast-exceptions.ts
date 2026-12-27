@@ -335,22 +335,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     componentPart("Fieldset", rootPart, '[data-variant="filled"]'),
   ),
   ...excused(
-    "edge",
-    border,
-    "--osechi-color-surface",
-    bothSchemes,
-    componentPart("TimeGrid", "control", "default"),
-  ),
-  ...[":hover", ":active"].flatMap((pointed) =>
-    excused(
-      "edge",
-      border,
-      "--osechi-color-body",
-      bothSchemes,
-      componentPart("TimeGrid", "control", `${pointed}:not(:disabled, [data-disabled])`),
-    ),
-  ),
-  ...excused(
     "text",
     paletteToken("primary", contrastShade),
     paletteToken("primary", "6"),

@@ -8,6 +8,7 @@ export type CheckId =
   | "changed tests"
   | "changed e2e"
   | "related tests"
+  | "related e2e"
   | "story spec"
   | "shared code";
 
@@ -40,6 +41,7 @@ const partsThatMakeAFileShared = 1 / 10;
 const rulesTest = /^tests\/rules\//;
 const structureTest = /^tests\/(?:repository-conventions|migration|roadmap)\.test\.ts$/;
 const drawsEveryStory = /^apps\/storybook\/(?!tests\/)/;
+const partOfStorybook = /^(?:apps\/storybook\/|e2e\.storybook\.config\.ts$)/;
 const librarySource = /^packages\/[^/]+\/src\//;
 const isStory = (file: string) => file.endsWith(".stories.tsx");
 const libraryBrowserTest = /^packages\/.*\.browser\.test\.tsx?$/;
@@ -62,6 +64,7 @@ export const narrowed: ReadonlySet<string> = new Set<CheckId>([
   "changed tests",
   "changed e2e",
   "related tests",
+  "related e2e",
   "story spec",
 ]);
 
@@ -126,6 +129,17 @@ function storySpecOf(facts: Facts): Check {
   };
 }
 
+function relatedE2e({ changed, e2e, reachedByBuild }: Facts) {
+  const reached = e2e.filter((file) => reachedByBuild.includes(file) && !changed.includes(file));
+  const editsStorybook = changed.some((file) => partOfStorybook.test(file) && !isStory(file));
+  const { here = [], daily = [] } = Object.groupBy(reached.toSorted(), (file) =>
+    partOfStorybook.test(file) && !editsStorybook ? "daily" : "here",
+  );
+  return { here, daily };
+}
+
+export const e2eLeftToTheDailyRun = (facts: Facts): readonly string[] => relatedE2e(facts).daily;
+
 export function filesReached(facts: Facts): ReadonlySet<string> {
   const { changed, vitest } = facts;
   const tests = [...vitest.keys()];
@@ -171,6 +185,7 @@ export function checksFor(facts: Facts): readonly Check[] {
           readsAChange(file),
       ),
     },
+    { id: "related e2e", files: relatedE2e(facts).here },
     stories,
     {
       id: "shared code",

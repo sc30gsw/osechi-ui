@@ -30,6 +30,7 @@ export type FailedOnBase = (
   failed: readonly string[],
 ) => Promise<readonly KnownRed[]>;
 
+const playgroundConfig = "e2e.config.ts";
 const minute = 60_000;
 const longest = 60 * minute;
 type Command = readonly [string, ...string[]];
@@ -51,6 +52,7 @@ const commandsAgainst = (base: string): Partial<Record<CheckId, readonly Command
 
 const engines: Partial<Record<CheckId, string>> = {
   "related tests": "chromium",
+  "related e2e": "chromium",
   "story spec": "chromium",
   "shared code": "webkit",
 };
@@ -73,7 +75,13 @@ function runsOf({ id, files }: Check, storyRecords: string | undefined): Run[] {
   return [
     ...(vitest.length > 0 ? [{ tool: "vitest", files: vitest, timeoutMs: longest } as const] : []),
     ...[...e2e].map(
-      ([config, own]) => ({ tool: "e2e", config, files: own, timeoutMs: longest }) as const,
+      ([config, own]) =>
+        ({
+          tool: "e2e",
+          ...(config === playgroundConfig ? {} : { config }),
+          files: own,
+          timeoutMs: longest,
+        }) as const,
     ),
   ];
 }

@@ -733,6 +733,47 @@ describe("the check of a pull request", () => {
   );
 
   test(
+    "an e2e test that a change reaches runs without being edited, and one of Storybook only when Storybook itself changes",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const [whole, ofFirst, ofStorybook] = [
+        "apps/playground/tests/whole.e2e.ts",
+        "apps/playground/tests/first.e2e.ts",
+        `${storybook}/tests/interface.e2e.ts`,
+      ];
+      const [first, second] = ["First", "Second"].map(
+        (name) => `apps/playground/src/sections/${name}Section.tsx`,
+      );
+      commitOnBase("main", "origin", {
+        [whole]: `test("the page", () => {});`,
+        [ofFirst]: `const test = base.extend(showsOnly("../src/sections/FirstSection.tsx"));`,
+        [ofStorybook]: `test("the sidebar", () => {});`,
+        [first]: `import { Card } from "@scratch/core";\nvoid Card;`,
+        [second]: "",
+        [`${storybook}/main.ts`]: "",
+        [`${storybook}/package.json`]: `{ "name": "storybook", "dependencies": { "@scratch/core": "workspace:*" } }`,
+        "e2e.storybook.config.ts": "",
+      });
+      git("merge", "--quiet", "--no-edit", "main");
+      const start = git("rev-parse", "HEAD");
+      const e2eRunFor = async (files: Record<string, string>) => {
+        git("reset", "--quiet", "--hard", start);
+        commit(files);
+        const { files: ran, execute } = running();
+        await related("main", execute);
+        return ran["related e2e"];
+      };
+      expect(await e2eRunFor({ "packages/sample/src/Card.ts": "export const Card = 2;" })).toEqual([
+        ofFirst,
+        whole,
+      ]);
+      expect(await e2eRunFor({ [second]: "void 0;" })).toEqual([whole]);
+      expect(await e2eRunFor({ [`${storybook}/main.ts`]: "void 0;" })).toEqual([ofStorybook]);
+      expect(await e2eRunFor({ [whole]: "void 0;" })).toBeUndefined();
+    },
+  );
+
+  test(
     "a base that adds an export after the checks ran keeps the record good",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {

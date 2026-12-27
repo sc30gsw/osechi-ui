@@ -43,7 +43,15 @@ export function createMaskField(options: MaskOptions): MaskFieldState {
   const field = createValue(emptyField);
   const view = createMemo(() => viewOfField(field.get(), liveRules()));
   const staged = () => field.update((current) => current).value;
-  const rules = () => untrack(liveRules);
+  const rules = () => {
+    const live = untrack(liveRules);
+    const { transform } = live;
+    return {
+      ...live,
+      layoutOf: (raw: string) => untrack(() => live.layoutOf(raw)),
+      transform: transform && ((char: string) => untrack(() => transform(char))),
+    };
+  };
   return {
     display: createMemo(() => view().display),
     raw: createMemo(() => view().raw),

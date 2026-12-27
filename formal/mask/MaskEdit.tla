@@ -102,9 +102,7 @@ cut == start < end /\ EraseSelection
 phoneBackspace ==
   /\ start = end
   /\ start > 0
-  /\ IF TokensTo(From) = {}
-     THEN start' = start - 1 /\ UNCHANGED <<raw, end>>
-     ELSE EraseBefore
+  /\ EraseBefore
 
 Go(caret) == start' = caret /\ end' = caret /\ UNCHANGED raw
 

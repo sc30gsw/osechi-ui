@@ -1160,6 +1160,46 @@ export const createMaskSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createMask.paste.digit-of-a-literal",
+      says: "keeps a first character equal to one of the mask's literals in a fill-in and a paste that bring other literals, and reads it as the literal where one stands beside it in the text or the text has more characters than slots",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, reset } = masked(env, { mask: "+7 (999) 999-99-99" });
+        await focus();
+        const whole = "+7 (701) 123-45-67";
+        browserWrites(input, whole, whole.length);
+        const read = [seen().shown];
+        for (const text of [
+          whole,
+          "701 123-45-67",
+          "+77011234567",
+          "7 701 123-45-67",
+          "77011234567",
+        ]) {
+          reset();
+          pasteInto(input, text);
+          read.push(seen().shown);
+        }
+        expect(read).toEqual([whole, whole, whole, whole, whole, whole]);
+      },
+    },
+    {
+      id: "createMask.text.fill-in-of-the-same-value",
+      says: "changes nothing when a fill-in writes the value that the field holds, with or without the literal behind it",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, calls } = masked(env, { mask: "99/99" });
+        await focus();
+        await env.keyboard("12");
+        calls.length = 0;
+        browserWrites(input, "12/", 3);
+        browserWrites(input, "12", 2);
+        expect([seen().shown, calls]).toEqual(["12/__", []]);
+      },
+    },
+    {
       id: "createMask.history.undo",
       says: "undoes the last change with Ctrl or Cmd and Z and puts the caret back, one change at a time, and leaves the field and its selection as they are when none is left",
       status: "holds",
@@ -1307,6 +1347,76 @@ export const createMaskSpec: PrimitiveSpec = {
         ]);
         setValue("");
         expect(seen().shown).toBe("__-__");
+      },
+    },
+    {
+      id: "createMask.set-value.in-a-blur",
+      says: "setValue and reset in a blur listener come after the clearing of autoClear, which is told once, and setValue stays",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const left = async (
+          act: (mask: { setValue: (raw: string) => void; reset: () => void }) => void,
+        ) => {
+          const field = masked(env, { mask: "99/99", autoClear: true });
+          field.input.addEventListener("blur", () => act(field));
+          await field.focus();
+          await env.keyboard("1");
+          field.calls.length = 0;
+          field.input.blur();
+          await Promise.resolve();
+          return [field.seen().raw, field.calls];
+        };
+        expect([
+          await left((mask) => mask.setValue("34")),
+          await left((mask) => mask.setValue("1234")),
+          await left((mask) => mask.reset()),
+        ]).toEqual([
+          ["34", ["change  | "]],
+          ["1234", ["change  | "]],
+          ["", ["change  | "]],
+        ]);
+      },
+    },
+    {
+      id: "createMask.set-value.with-a-new-mask",
+      says: "setValue loses no character when the same handler gives the mask that the value needs",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [mask, setMask] = env.createSignal("999");
+        const { setValue, seen } = masked(env, { mask });
+        setMask("99-99-9");
+        setValue("12345");
+        expect(seen()).toEqual({ shown: "12-34-5", raw: "12345", complete: true });
+      },
+    },
+    {
+      id: "createMask.options.modify-reads-a-signal",
+      says: "a modify and a transform may read a signal, with text in the field when it takes the ref and in setValue",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [mask, setMask] = env.createSignal("99-99");
+        const { setValue, seen } = masked(
+          env,
+          {
+            mask: "9999",
+            modify: () => ({ mask: mask() }),
+            transform: (char) => (mask() === "" ? "" : char),
+          },
+          { text: "1234" },
+        );
+        const read = seen().shown;
+        setMask("9.999");
+        const live = seen().shown;
+        env.mount(() =>
+          createEffect(
+            () => undefined,
+            () => setValue("567"),
+          ),
+        );
+        expect([read, live, seen().shown]).toEqual(["12-34", "1.234", "5.67"]);
       },
     },
     {

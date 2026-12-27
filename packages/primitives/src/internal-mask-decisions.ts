@@ -64,8 +64,8 @@ export const emptyField: MaskField = Object.freeze({
 
 export function viewOfField(field: MaskField, rules: MaskRules): MaskView {
   const value = maskedValue(field.raw, rules.layoutOf);
-  const all = withSlotsShown(value.cells, value);
-  const resting = rules.alwaysShowMask ? all : withSlotsHidden(value.cells, value);
+  const all = withSlotsShown(value);
+  const resting = rules.alwaysShowMask ? all : withSlotsHidden(value);
   const showsAll = field.focused && (rules.showMaskOnFocus || value.raw !== "");
   return {
     ...value,

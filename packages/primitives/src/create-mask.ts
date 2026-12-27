@@ -25,7 +25,7 @@ import {
   undoneField,
   viewOfField,
 } from "#/src/internal-mask-decisions.ts";
-import { maskedValue, rawTransformed } from "#/src/internal-mask.ts";
+import { rawTransformed } from "#/src/internal-mask.ts";
 import { createMaskField, type MaskFieldState } from "#/src/internal-mask-field.ts";
 import { viewOf } from "#/src/internal-node.ts";
 import type { MaskOptions, RefSetter } from "#/src/types.ts";
@@ -42,7 +42,8 @@ export type MaskReturn = {
   reset: () => void;
   /**
    * Puts a raw value into the mask, as `formatMask` does, and clears the undo history. It calls
-   * neither `onChangeRaw` nor `onComplete`.
+   * neither `onChangeRaw` nor `onComplete`. Call it from an event or `onSettled`, not while a
+   * component is set up.
    */
   setValue: (rawValue: string) => void;
 };
@@ -68,6 +69,8 @@ type Page = {
   /** The view whose text each field got last. */
   readonly written: WeakMap<HTMLInputElement, MaskView>;
   composing: boolean;
+  /** Ends a blur whose clearing waits to see whether the field is being removed. */
+  settleBlur?: () => void;
 };
 
 function show(page: Page, input: HTMLInputElement, view: MaskView): void {
@@ -109,7 +112,7 @@ function watchField(
 ): () => void {
   const view = viewOf(input);
   const frame = { pending: 0 };
-  const leaving: { settle?: () => void; detached: boolean } = { detached: false };
+  const attachment = { ended: false };
   const removals = { stop: () => {} };
   const take = (step: MaskStep | undefined) => {
     if (!step) return;
@@ -153,10 +156,14 @@ function watchField(
     const { value } = input;
     const caret = selectionOf(input).start;
     const change = changeBetween(textBefore(current, value, caret, inputType), value, caret);
+    if (change.start === change.end && change.inserted === "") {
+      show(page, input, now);
+      return;
+    }
     const next = editOfChange(change, inputType);
     if (edit(next, current.raw ? change.end : caretLimit(current), current)) return;
     show(page, input, now);
-    if (hasFocus(input)) input.setSelectionRange(change.start, change.end);
+    if (hasFocus(input)) input.setSelectionRange(next.start, next.end);
   };
   const editOf = (event: KeyboardEvent): MaskEdit["asks"] | undefined => {
     if (event.key === "Backspace") return withCommand(event) ? "toStart" : "backward";
@@ -198,8 +205,8 @@ function watchField(
   };
   const enter = () => {
     if (isLeaving()) return;
-    leaving.settle?.();
-    if (leaving.detached || isLeaving()) return;
+    page.settleBlur?.();
+    if (attachment.ended || isLeaving()) return;
     watchRemovals();
     field.change((staged) => ({ ...staged, focused: true }));
     show(page, input, field.shown());
@@ -216,11 +223,11 @@ function watchField(
   const leaveUnlessBeingRemoved = (before: MaskView) => {
     show(page, input, viewOfField(leftBy(true), field.rules()));
     const settle = () => {
-      if (leaving.settle !== settle) return;
-      leaving.settle = undefined;
+      if (page.settleBlur !== settle) return;
+      page.settleBlur = undefined;
       if (!isLeaving()) leave(before, input.isConnected);
     };
-    leaving.settle = settle;
+    page.settleBlur = settle;
     queueMicrotask(settle);
   };
 
@@ -264,8 +271,8 @@ function watchField(
     () => {
       view?.cancelAnimationFrame(frame.pending);
       removals.stop();
-      leaving.settle = undefined;
-      leaving.detached = true;
+      page.settleBlur = undefined;
+      attachment.ended = true;
       page.composing = false;
       field.change((staged) => ({ ...staged, focused: false }));
     },
@@ -278,13 +285,15 @@ function watchField(
  * value without the mask.
  *
  * A key goes into the next slot that takes it, and the slots it passes over stay empty. One that no
- * slot takes changes nothing. Pasted text may bring the literals of the mask or leave them out.
- * Literals come by themselves, and Backspace, Delete and the arrow keys step over them. Ctrl or Cmd
- * with Backspace erases from the caret to the start. Ctrl or Cmd with Z undoes, and with Shift and Z, or Y, redoes, up to 100 changes back. A
- * click or a focus past the value puts the caret at its end. Text from an input method, such as a
- * Japanese one, is read when its composition ends, and so is what a phone's keyboard, a fill-in or a
- * drop writes. A field that is `readOnly` or `disabled` changes nothing, and `autoClear` leaves it as
- * it is. After a form's reset, call `reset`: the form changes the text and sends the field no event.
+ * slot from the caret on takes changes nothing. The characters behind the caret move one slot on, and
+ * one that its next slot refuses is dropped. Pasted text may bring the literals of the mask or leave
+ * them out. Literals come by themselves, and Backspace, Delete and the arrow keys step over them.
+ * Ctrl or Cmd with Backspace erases from the caret to the start. Ctrl or Cmd with Z undoes, and with
+ * Shift and Z, or with Y, it redoes, up to 100 changes back. A click or a focus past the value puts
+ * the caret at its end. Text from an input method, such as a Japanese one, is read when its
+ * composition ends, and so is what a phone's keyboard, a fill-in or a drop writes. A field that is
+ * `readOnly` or `disabled` changes nothing, and `autoClear` leaves it as it is. After a form's reset,
+ * call `reset`: the form changes the text and sends the field no event.
  *
  * Text the field holds when the ref receives it, as in markup from the server, is read as the value,
  * and calls nothing. The mask, its options and the callbacks are live. The primitive writes the
@@ -354,15 +363,16 @@ export function createMask(options: MaskOptions): MaskReturn {
     rawValue: field.raw,
     isComplete: field.complete,
     reset: () => {
+      page.settleBlur?.();
       if (isLeaving()) return;
       const before = field.shown();
       put("");
       report(before, field.shown());
     },
     setValue: (rawValue) => {
+      page.settleBlur?.();
       if (isLeaving()) return;
-      const rules = field.rules();
-      put(maskedValue(rawTransformed(rawValue, rules), rules.layoutOf).raw);
+      put(rawTransformed(rawValue, field.rules()));
     },
   };
 }

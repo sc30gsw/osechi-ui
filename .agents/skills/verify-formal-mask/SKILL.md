@@ -7,7 +7,7 @@ description: Model-checks with TLC, on hand-written TLA+ models, what a typed ch
 
 ## The promise
 
-An edit in a masked field changes the characters it was meant to change and no others, and leaves one caret, inside the value. Backspace never sticks on a literal, with a key or without one. `onChangeRaw` runs exactly when the raw value changes, on a reset too, and `onComplete` exactly when the last slot fills. Undo and redo are each other's inverse, and a new edit forgets what was undone. With `autoClear`, an unfinished value never outlives the focus.
+An erasing in a masked field takes the characters it was meant to take and no others, a typed character stands in a slot that takes it, and an edit leaves one caret, inside the value. Backspace never sticks on a literal, with a key or without one. `onChangeRaw` runs exactly when the raw value changes, on a reset too, and `onComplete` exactly when the last slot fills. Undo and redo are each other's inverse, and a new edit forgets what was undone. With `autoClear`, an unfinished value never outlives the focus.
 
 `formal/mask/MaskEdit.tla` and `formal/mask/MaskHistory.tla` are the hand-written TLA+ specifications of that behaviour. TLC checks every rule of their `.cfg` files. The models restate the kernel in `packages/primitives/src/internal-mask-decisions.ts`, through which `createMask` decides each step. `tests/formal-mask-differential.test.ts` ties the two: from every state TLC reaches, the kernel gives the step the model takes. `packages/primitives/tests/create-mask.browser.test.ts` ties the models to the primitive in a real field.
 
@@ -30,7 +30,7 @@ node scripts/run-skill-checks.ts verify-formal-mask
 
 ## What holds
 
-- A selection loses only its own characters, and a caret loses one at most.
+- An erased selection loses only its own characters, and a caret loses one at most.
 - A typed character stands right before the caret, and one that no slot from the caret on takes changes nothing.
 - Backspace over a literal takes the character before it.
 - An arrow steps over the literals between two slots.

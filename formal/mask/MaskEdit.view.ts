@@ -1,4 +1,5 @@
-import { numberIn, numbersIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { numberIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { charactersIn } from "#/formal/mask/characters.ts";
 
 const where = "the mask edit view";
 
@@ -27,7 +28,7 @@ function placeOf(caret: number): string {
 }
 
 export function state({ raw, start }: Vars): string {
-  const chars = numbersIn(raw, where).join("");
+  const chars = charactersIn(raw, where);
   const value = { "": "Empty", "1": "First slot filled", "2": "Only the second slot filled" }[
     chars
   ];

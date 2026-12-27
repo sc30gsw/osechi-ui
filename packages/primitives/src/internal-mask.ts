@@ -67,7 +67,7 @@ function takes(slot: TokenSlot, char: string): boolean {
   return char.search(slot.pattern) !== -1;
 }
 
-/** The slot at or after `from` that takes `char`, past those that do not. */
+/** The first slot from `from` on that takes `char`, or the number of slots when none does. */
 function slotTaking(slots: MaskSlots, from: number, char: string): number {
   const found = slots.findIndex(
     (slot, index) => index >= from && slot.kind === "token" && takes(slot, char),
@@ -85,7 +85,7 @@ export function lastToken(slots: MaskSlots, from: number): number {
 }
 
 /** The value in its mask, up to the first slot after it. `""` is a slot that the value passed over. */
-export type MaskCells = readonly string[];
+type MaskCells = readonly string[];
 
 type PlacedChar = { readonly char: string; readonly slot: number };
 
@@ -118,7 +118,6 @@ function takesAt(slots: MaskSlots, position: number, char: string): boolean {
   return slot?.kind === "token" && char !== "" && takes(slot, char);
 }
 
-/** The characters that stand in a slot which takes them. */
 export function charsIn(cells: MaskCells, slots: MaskSlots): readonly PlacedChar[] {
   return cells
     .map((char, slot) => ({ char, slot }))
@@ -129,7 +128,10 @@ export function textFrom(placed: readonly PlacedChar[]): string {
   return placed.map(({ char }) => char).join("");
 }
 
-/** What is left behind an edit goes on to the next slot, or stays where it was if it can. */
+/**
+ * Where the characters behind an edit go. One that the edit pushed on goes to the next slot, or is
+ * dropped when that slot refuses it. Any other goes to the first slot from `from` on that takes it.
+ */
 export function movedBehind(
   slots: MaskSlots,
   behind: readonly PlacedChar[],
@@ -159,28 +161,25 @@ function passedSlotAt(position: number, slotChar: string): string {
   return emptySlotAt(position, slotChar) || " ";
 }
 
-/** The text of the cells. A slot passed over shows as an empty one, or as a space without one. */
 export function textOf(cells: MaskCells, slotChar: string): string {
   return cells.map((char, index) => char || passedSlotAt(index, slotChar)).join("");
 }
 
-export function withSlotsShown(cells: MaskCells, layout: MaskLayout): string {
-  const rest = layout.slots
-    .map((slot, index) =>
-      slot.kind === "literal" ? slot.char : emptySlotAt(index, layout.slotChar),
-    )
+type MaskCellsInLayout = MaskLayout & { readonly cells: MaskCells };
+
+export function withSlotsShown({ cells, slots, slotChar }: MaskCellsInLayout): string {
+  const rest = slots
+    .map((slot, index) => (slot.kind === "literal" ? slot.char : emptySlotAt(index, slotChar)))
     .slice(cells.length);
   const hidden = rest.indexOf("");
-  return (
-    textOf(cells, layout.slotChar) + rest.slice(0, hidden === -1 ? undefined : hidden).join("")
-  );
+  return textOf(cells, slotChar) + rest.slice(0, hidden === -1 ? undefined : hidden).join("");
 }
 
-export function withSlotsHidden(cells: MaskCells, layout: MaskLayout): string {
-  const last = charsIn(cells, layout.slots).at(-1);
+export function withSlotsHidden({ cells, slots, slotChar }: MaskCellsInLayout): string {
+  const last = charsIn(cells, slots).at(-1);
   if (last === undefined) return "";
-  const optional = layout.slots.findIndex((slot) => slot.optional);
-  return textOf(last.slot < optional ? cells.slice(0, optional) : cells, layout.slotChar);
+  const optional = slots.findIndex((slot) => slot.optional);
+  return textOf(last.slot < optional ? cells.slice(0, optional) : cells, slotChar);
 }
 
 /** A character of a text, and what `transform` makes of it. */
@@ -199,20 +198,45 @@ export function charsRead(
 /** What a text brings: the characters for the slots, and those that found no slot left. */
 type MaskReading = { readonly placed: string; readonly unplaced: string };
 
+/**
+ * Which characters of a text are literals of the mask: `none`, `all` that match one, or, `aligned`,
+ * all but those that a slot takes too and that stand alone in the text, with no literal beside them.
+ */
+type LiteralReading = "none" | "aligned" | "all";
+
+function isLiteralAt(slots: MaskSlots, position: number, char: string | undefined): boolean {
+  const slot = slots[position];
+  return slot?.kind === "literal" && slot.char === char;
+}
+
+function isTakenBy(slots: MaskSlots, read: ReadChar): boolean {
+  return read.taken.some((char) => slotTaking(slots, 0, char) < slots.length);
+}
+
 function readText(
   text: readonly ReadChar[],
   { slots, slotChar }: MaskLayout,
   from: number,
-  literals: boolean,
+  literals: LiteralReading,
 ): MaskReading {
-  const reading = { placed: "", unplaced: "", at: from };
-  for (const read of text) {
+  const reading = { placed: "", unplaced: "", at: from, afterLiteral: false };
+  const literalFor = (read: ReadChar, index: number, before: number) => {
+    if (literals === "none") return undefined;
+    const found = slots.findIndex(
+      (_slot, slot) => slot >= reading.at && slot < before && isLiteralAt(slots, slot, read.char),
+    );
+    if (found === -1) return undefined;
+    const isAligned =
+      (reading.afterLiteral && found === reading.at) ||
+      isLiteralAt(slots, found + 1, text[index + 1]?.char);
+    return literals === "all" || isAligned || !isTakenBy(slots, read) ? found : undefined;
+  };
+  for (const [index, read] of text.entries()) {
     const empty = firstToken(slots, reading.at);
-    const literal = slots
-      .slice(reading.at, literals ? empty : reading.at)
-      .findIndex((slot) => slot.kind === "literal" && slot.char === read.char);
-    if (literal !== -1) {
-      reading.at += literal + 1;
+    const literal = literalFor(read, index, empty);
+    reading.afterLiteral = literal !== undefined;
+    if (literal !== undefined) {
+      reading.at = literal + 1;
       continue;
     }
     reading.at = empty;
@@ -232,17 +256,15 @@ function readText(
   return reading;
 }
 
-/** Whether a text brings literals of the mask, or more characters than there are slots left. */
-function isMaskedText(text: readonly ReadChar[], slots: MaskSlots, from: number): boolean {
-  const taken = text.filter((read) =>
-    read.taken.some((char) => slotTaking(slots, 0, char) < slots.length),
+/** A text is masked when it brings a literal, or more characters than there are slots left. */
+function literalsIn(text: readonly ReadChar[], slots: MaskSlots, from: number): LiteralReading {
+  const slotsLeft = slots.filter((slot, index) => index >= from && slot.kind === "token").length;
+  if (text.filter((read) => isTakenBy(slots, read)).length > slotsLeft) return "all";
+  const bringsLiteral = text.some(
+    (read) =>
+      !isTakenBy(slots, read) && slots.some((_slot, slot) => isLiteralAt(slots, slot, read.char)),
   );
-  const isLiteral = (char: string) =>
-    slots.some((slot) => slot.kind === "literal" && slot.char === char);
-  return (
-    text.some((read) => !taken.includes(read) && isLiteral(read.char)) ||
-    taken.length > slots.filter((slot, index) => index >= from && slot.kind === "token").length
-  );
+  return bringsLiteral ? "aligned" : "none";
 }
 
 /** Reads what a user puts in at a slot, typed or pasted, with the literals of the mask or without. */
@@ -251,8 +273,9 @@ export function readInserted(
   layout: MaskLayout,
   from: number,
 ): MaskReading {
-  const literals = isMaskedText(text, layout.slots, from);
-  return readText(text, layout, literals ? lastToken(layout.slots, from - 1) + 1 : from, literals);
+  const literals = literalsIn(text, layout.slots, from);
+  const start = literals === "none" ? from : lastToken(layout.slots, from - 1) + 1;
+  return readText(text, layout, start, literals);
 }
 
 const layoutPasses = 4;
@@ -268,16 +291,19 @@ function sameSlots(slots: MaskSlots, others: MaskSlots): boolean {
 }
 
 /**
- * What `read` gives by the mask of the value it gives, read again while that value has another mask.
+ * What `read` gives by the mask of the value it gives, read again, up to four times in all, while that
+ * value has another mask.
  * `wanted`, the value with what found no slot, picks the mask after the first reading, so a longer
  * mask gets the characters that the first one had no slot for.
  */
-export function readSettled<T extends { readonly raw: string; readonly wanted: string }>(
+export function readSettled<
+  T extends { readonly raw: string; readonly wanted: string } | undefined,
+>(
   layoutOf: (raw: string) => MaskLayout,
   slots: MaskSlots,
-  read: (slots: MaskSlots) => T | undefined,
+  read: (slots: MaskSlots) => T,
   pass = 1,
-): T | undefined {
+): T {
   const result = read(slots);
   if (result === undefined || pass === layoutPasses) return result;
   const wanted = pass === 1 ? layoutOf(result.wanted).slots : slots;
@@ -285,25 +311,25 @@ export function readSettled<T extends { readonly raw: string; readonly wanted: s
   return sameSlots(next, slots) ? result : readSettled(layoutOf, next, read, pass + 1);
 }
 
-export type MaskedValue = MaskLayout & { readonly raw: string; readonly cells: MaskCells };
+export type MaskedValue = MaskCellsInLayout & { readonly raw: string };
 
 export function maskedValue(raw: string, layoutOf: (raw: string) => MaskLayout): MaskedValue {
-  const first = layoutOf(raw);
-  const read = (slots: MaskSlots) => {
+  const value = readSettled(layoutOf, layoutOf(raw).slots, (slots: MaskSlots) => {
     const cells = cellsOf(raw, slots);
     const fitting = textFrom(charsIn(cells, slots));
     return { raw: fitting, wanted: fitting, slots, cells };
-  };
-  const value = readSettled(layoutOf, first.slots, read) ?? read(first.slots);
+  });
   return { ...value, slotChar: layoutOf(value.raw).slotChar };
 }
 
 export function rawTransformed(raw: string, options: Pick<MaskFormatOptions, "transform">): string {
-  return options.transform ? raw.split("").map(options.transform).join("") : raw;
+  return charsRead(raw, options)
+    .flatMap(({ taken }) => taken)
+    .join("");
 }
 
 export function layoutReading(options: MaskFormatOptions, masked: string): MaskLayout {
-  const reading = readText(charsRead(masked, options), layoutFor(options, ""), 0, true);
+  const reading = readText(charsRead(masked, options), layoutFor(options, ""), 0, "all");
   return layoutFor(options, reading.placed + reading.unplaced);
 }
 

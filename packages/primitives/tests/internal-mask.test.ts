@@ -67,6 +67,15 @@ test("text put in is read as masked text when it brings a literal or more charac
   });
 });
 
+test("a text of 300,000 characters is read before the test's time runs out", () => {
+  const { placed } = readInserted(
+    charsRead("1".repeat(300_000), {}),
+    layoutFor({ mask: "999" }, ""),
+    0,
+  );
+  expect(placed).toBe("111");
+});
+
 test("what is behind an insertion moves one slot on or is dropped, and what is behind an erasing moves to the next slot that takes it", () => {
   const { slots } = layoutFor({ mask: "9a9a" }, "");
   const behind = [
@@ -103,7 +112,7 @@ test("an empty slot shows its character, one that was passed over shows a space 
   const { slots } = layoutFor({ mask: "a-9-9" }, "");
   const shown = (raw: string) =>
     ["_", "abcde", "ab", ""].map((slotChar) =>
-      withSlotsShown(cellsOf(raw, slots), { slots, slotChar }),
+      withSlotsShown({ cells: cellsOf(raw, slots), slots, slotChar }),
     );
   expect([shown("x"), shown("1")]).toEqual([
     ["x-_-_", "x-c-e", "x-_-_", "x-"],
@@ -127,7 +136,7 @@ test("a pattern keeps an alternation inside its slot and escapes literals", () =
 
 test("a value without its empty slots ends before the optional part while that holds no character", () => {
   const layout = layoutFor({ mask: "9-?-(9)" }, "");
-  expect(["1", "12", ""].map((raw) => withSlotsHidden(cellsOf(raw, layout.slots), layout))).toEqual(
-    ["1-", "1--(2)", ""],
-  );
+  expect(
+    ["1", "12", ""].map((raw) => withSlotsHidden({ ...layout, cells: cellsOf(raw, layout.slots) })),
+  ).toEqual(["1-", "1--(2)", ""]);
 });

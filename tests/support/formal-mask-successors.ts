@@ -63,9 +63,9 @@ export function maskEditSuccessors(vars: Vars, kernel = maskEditKernel): Success
     label,
     to: { ...vars, start: caret, end: caret },
   });
-  const after = (label: string, edit: MaskEdit, refused: Vars = vars): Successor => {
+  const after = (label: string, edit: MaskEdit): Successor => {
     const step = kernel.editedField(field, edit, start, rules);
-    if (step === undefined) return { label, to: refused };
+    if (step === undefined) return { label, to: vars };
     const { caret } = step;
     return { label, to: { raw: charsOf(step.field.raw), start: caret, end: caret } };
   };
@@ -73,8 +73,7 @@ export function maskEditSuccessors(vars: Vars, kernel = maskEditKernel): Success
   const browserErases = (label: string, from: number, inputType: string): Successor => {
     const text = view.display.slice(0, from) + view.display.slice(end);
     const change = changeBetween(textBefore(view, text, from, inputType), text, from);
-    const refused = { ...vars, start: change.start, end: change.end };
-    return after(label, editOfChange(change, inputType), refused);
+    return after(label, editOfChange(change, inputType));
   };
   const arrow = (label: string, forward: boolean): Successor => {
     const native = Math.min(Math.max(start + (forward ? 1 : -1), 0), view.display.length);

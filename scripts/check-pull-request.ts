@@ -13,7 +13,9 @@ import {
   keep,
   keepPassed,
   lastPassed,
+  moveStoryRecords,
   type PassedFiles,
+  storyRecordsOf,
 } from "#/scripts/pull-request-check/kept.ts";
 import {
   type Check,
@@ -66,14 +68,16 @@ function planFrom(cwd: string, branchedAt: string) {
   return { changed, plan: checksFor(facts) };
 }
 
-function stillPassed(cwd: string): PassedFiles {
+function stillPassed(cwd: string, head: string): PassedFiles {
   const earlier = lastPassed(cwd);
   if (earlier === undefined) return {};
   const reached = filesReached(factsOf(cwd, earlier.head, changedSince(earlier.head, cwd)));
+  const recorded = moveStoryRecords(cwd, earlier.head, head);
+  const isKept = (id: string) => narrowed.has(id) && (id !== "story spec" || recorded);
   return Object.fromEntries(
     Object.entries(earlier.passed).map(([id, files]) => [
       id,
-      narrowed.has(id) ? files.filter((file) => !reached.has(file)) : [],
+      isKept(id) ? files.filter((file) => !reached.has(file)) : [],
     ]),
   );
 }
@@ -84,7 +88,7 @@ function reusing(execute: Execute, cwd: string): Execute {
     const now = checkoutAt(cwd);
     return now.head === head && now.dirty.length === 0;
   };
-  const before = stillPassed(cwd);
+  const before = stillPassed(cwd, head);
   let passed = before;
   keepPassed(cwd, head, passed);
   return async (check) => {
@@ -194,7 +198,8 @@ export async function repeatOnSource(
 }
 
 function machineIn(cwd: string, { ref }: Base): Machine {
-  return { execute: executeIn(cwd, ref), failedOnBase: failedOnBaseIn(cwd, ref) };
+  const records = storyRecordsOf(cwd, checkoutAt(cwd).head);
+  return { execute: executeIn(cwd, ref, records), failedOnBase: failedOnBaseIn(cwd, ref) };
 }
 
 async function run(args: string[]): Promise<Problems> {

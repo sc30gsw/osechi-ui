@@ -44,11 +44,8 @@ const repeatedOnSource: ReadonlySet<CheckId> = new Set([
 
 export const onlyOnSource: CheckId = "shared code";
 
-export function repeatsOnSource({ id, files }: Check, changed: readonly string[]): boolean {
-  return (
-    repeatedOnSource.has(id) ||
-    (id === "story spec" && files.some((file) => changed.includes(file)))
-  );
+export function repeatsOnSource({ id }: Check, changed: readonly string[]): boolean {
+  return repeatedOnSource.has(id) || (id === "story spec" && changed.includes(storySpec));
 }
 
 export const narrowed: ReadonlySet<string> = new Set<CheckId>([
@@ -125,7 +122,7 @@ export function checksFor(facts: Facts): readonly Check[] {
           readsAChange(file),
       ),
     },
-    { id: "story spec", files: playsEveryStory ? [storySpec] : [] },
+    { id: "story spec", files: playsEveryStory ? [...tests.filter(isStory), storySpec] : [] },
     {
       id: "shared code",
       files: tests.filter(

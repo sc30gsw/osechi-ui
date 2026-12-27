@@ -34,7 +34,15 @@ export const recordStory: BrowserCommand<[storyId: string, record: StoryRecord]>
   writeFileSync(file, JSON.stringify(recordedStory));
 };
 
+export const keptStoryRecords = "OSECHI_STORY_RECORDS";
+
 export function setup(project: TestProject): () => void {
+  const kept = process.env[keptStoryRecords];
+  if (kept !== undefined) {
+    mkdirSync(kept, { recursive: true });
+    project.vitest.provide("storyRecords", kept);
+    return () => {};
+  }
   const directory = mkdtempSync(join(tmpdir(), "osechi-story-records-"));
   project.vitest.provide("storyRecords", directory);
   return () => rmSync(directory, { recursive: true, force: true });

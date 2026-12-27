@@ -16,7 +16,7 @@ import { checkRelated, repeatOnSource } from "#/scripts/check-pull-request.ts";
 import { baseNamed } from "#/scripts/pull-request-check/base.ts";
 import type { Execute, FailedOnBase } from "#/scripts/pull-request-check/execute.ts";
 import { storySpec } from "#/scripts/fails-first.ts";
-import { keptFor } from "#/scripts/pull-request-check/kept.ts";
+import { keptFor, storyRecordsOf } from "#/scripts/pull-request-check/kept.ts";
 import type { CheckId } from "#/scripts/pull-request-check/plan.ts";
 import type { PullRequestRecord } from "#/scripts/pull-request-check/record.ts";
 import { summaryParts } from "#/scripts/upload-summary.ts";
@@ -25,6 +25,8 @@ import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const cardTest = "packages/core/tests/card.browser.test.tsx";
 const otherTest = "packages/core/tests/other.browser.test.tsx";
+const cardStory = "apps/storybook/src/Card.stories.tsx";
+const otherStory = "apps/storybook/src/Other.stories.tsx";
 const everyPartTest = "packages/core/tests/spec.browser.test.ts";
 const parts = Array.from({ length: 20 }, (_, at) => `P${at}`);
 
@@ -112,6 +114,8 @@ function executing(failing: readonly string[] = [], testsInAFile = 3) {
   const ran: CheckId[] = [];
   const execute: Execute = (check) => {
     ran.push(check.id);
+    if (check.id === "story spec")
+      mkdirSync(storyRecordsOf(cwd, git("rev-parse", "HEAD")), { recursive: true });
     const tests = check.files
       .filter((file) => existsSync(join(cwd, file)))
       .flatMap((file) =>
@@ -599,30 +603,39 @@ describe("the check of a pull request", () => {
   );
 
   test(
-    "a story spec that passed is run again when a story reads the change or is deleted",
+    "a story spec that passed is run again with only the stories that read the change, or alone when a story is deleted",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
       git("switch", "--quiet", "main");
       commit({
         [storySpec]: "",
         "packages/core/drawn-until.ts": "export const drawn = 1;",
-        "apps/storybook/src/Card.stories.tsx": `import { drawn } from "../../../packages/core/drawn-until.ts";\nvoid drawn;`,
+        [cardStory]: `import { drawn } from "../../../packages/core/drawn-until.ts";\nvoid drawn;`,
+        [otherStory]: "",
       });
       git("push", "--quiet", "source", "main");
       git("switch", "--quiet", "work");
       git("merge", "--quiet", "--no-edit", "main");
       commit({ "apps/storybook/.storybook/preview.ts": "" });
-      expect(await related()).toEqual([]);
+      const first = running();
+      expect(await related("main", first.execute)).toEqual([]);
+      expect(first.files["story spec"]).toEqual([cardStory, otherStory, storySpec]);
       commit({ "packages/core/drawn-until.ts": "export const drawn = 2;" });
       const again = running();
       expect(await related("main", again.execute)).toEqual([]);
-      expect(again.files["story spec"]).toEqual([storySpec]);
+      expect(again.files["story spec"]).toEqual([cardStory, storySpec]);
 
-      rmSync(join(cwd, "apps/storybook/src/Card.stories.tsx"));
+      rmSync(join(cwd, cardStory));
       commit({});
       const deleted = running();
       expect(await related("main", deleted.execute)).toEqual([]);
       expect(deleted.files["story spec"]).toEqual([storySpec]);
+
+      rmSync(storyRecordsOf(cwd, git("rev-parse", "HEAD")), { recursive: true });
+      commit({ "README.md": "nothing a story reads" });
+      const withoutRecords = running();
+      expect(await related("main", withoutRecords.execute)).toEqual([]);
+      expect(withoutRecords.files["story spec"]).toEqual([otherStory, storySpec]);
     },
   );
 

@@ -44,4 +44,5 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 - A real scroll: the browser replay moves the headings by script. The drive `apps/playground/tests/table-of-contents.e2e.ts` scrolls the page.
 - The end of a page that is too short to bring its last headings to the top.
 - The server's markup and hydration, which `packages/core/tests/table-of-contents-server.test.tsx` and the drive check.
+- The focus on a control that a reading moves to another place in the list, where the engine has no `moveBefore`, as WebKit: Solid takes the element out and puts it back, and the focus is lost.
 - Headings with no id or the same id, which the `TableOfContents` entries of `verify-component-spec` check.

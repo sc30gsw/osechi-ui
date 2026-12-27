@@ -262,7 +262,7 @@ const headingEntries: TableOfContentsEntry[] = [
   },
   {
     id: "TableOfContents.headings.reinitialize",
-    says: "reinitializeRef is given a function that reads the page again: new headings get a control, removed ones lose theirs, and one that stays keeps its element and focus",
+    says: "reinitializeRef is given a function that reads the page again: new headings get a control, removed ones lose theirs, and one that stays keeps its element, and its focus where it keeps its place",
     about: "prop reinitializeRef",
     fixture: unread(),
     assert: ({ container, beside }) => {
@@ -283,15 +283,24 @@ const headingEntries: TableOfContentsEntry[] = [
       const stays = own()[1];
       stays.focus();
       placed(container, [
-        { tag: "h1", text: "Preface", top: 0, id: "preface" },
-        { tag: "h2", text: "Install it", top: 300, id: "install" },
+        guide[0],
+        { ...guide[1], text: "Install it" },
+        { tag: "h2", text: "Use", top: 600, id: "use" },
       ]);
       expect(textsOf(own()), "before").toEqual(["Guide", "Install", "From npm"]);
       reinitialize();
       shown.update({});
-      expect(textsOf(own()), "after").toEqual(["Preface", "Install it"]);
+      expect(textsOf(own()), "after").toEqual(["Guide", "Install it", "Use"]);
       expect(own()[1], "the control that stays").toBe(stays);
       expect(document.activeElement, "the focus").toBe(stays);
+      placed(container, [
+        { tag: "h1", text: "Preface", top: 0, id: "preface" },
+        { ...guide[1], top: 300 },
+      ]);
+      reinitialize();
+      shown.update({});
+      expect(textsOf(own()), "a new first one").toEqual(["Preface", "Install"]);
+      expect(own()[1], "the control in another place").toBe(stays);
     },
     status: "holds",
   },

@@ -123,10 +123,10 @@ export default skillChecks({
       "Action property aPressMakesTheHeadingAtTheTopActive is violated",
     ),
     modelBreak(
-      "the model's list follows the page by itself",
-      "The model's rule that only a reading changes the list must fail when a new heading shows at once.",
+      "the model marks another control as a heading comes",
+      "The model's rule on the page alone must fail when a new heading moves the mark with no scroll and no reading.",
       "\\cup {heading})\n  /\\ UNCHANGED <<initial, read, shown, top, active, focus>>",
-      "\\cup {heading})\n  /\\ shown' = IF read THEN page' ELSE shown\n  /\\ UNCHANGED <<initial, read, top, active, focus>>",
+      "\\cup {heading})\n  /\\ active' = IF read THEN NearestIn(shown, page', top) ELSE active\n  /\\ UNCHANGED <<initial, read, shown, top, focus>>",
       "Action property thePageAloneChangesNothingShown is violated",
     ),
   ],

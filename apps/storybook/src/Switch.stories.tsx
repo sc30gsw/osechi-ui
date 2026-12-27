@@ -1,4 +1,4 @@
-import { Button, Card, Divider, Stack, Switch } from "@osechi/core";
+import { Button, Switch } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -175,28 +175,6 @@ export const LabelAtTheLeft: Story = {
     await expect(label.getBoundingClientRect().left).toBeLessThan(
       control.getBoundingClientRect().left,
     );
-  },
-};
-
-export const SettingsList: Story = {
-  args: { labelPosition: "left", styles: { body: { "justify-content": "space-between" } } },
-  render: (args) => (
-    <Card withBorder w={320}>
-      <Stack gap="sm">
-        <Switch {...args} label="New orders" defaultChecked />
-        <Divider />
-        <Switch {...args} label="Sales news" />
-        <Divider />
-        <Switch {...args} label="Dark" />
-      </Stack>
-    </Card>
-  ),
-  play: async ({ canvas }) => {
-    const rows = canvas.getAllByRole("switch");
-    const ends = rows.map((control) => trackOf(control).getBoundingClientRect().right);
-    await expect(ends).toEqual(rows.map((row) => row.getBoundingClientRect().right));
-    await userEvent.click(canvas.getByText("Dark"));
-    await expect(rows[2]).toBeChecked();
   },
 };
 

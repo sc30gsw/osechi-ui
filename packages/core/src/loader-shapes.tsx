@@ -3,7 +3,6 @@ import * as stylex from "@stylexjs/stylex";
 import { createContext, dynamicComponent, useContext } from "solid-js";
 import type { BuiltInLoader, LoaderComponent, LoaderRootProps } from "#/src/loader-types.ts";
 import { type CompiledPart, compiledClass } from "#/src/part-sources.ts";
-import { stableClass } from "#/src/stable-class.ts";
 
 const turn = stylex.keyframes({
   from: { transform: "rotate(0deg)" },
@@ -106,6 +105,7 @@ type LoaderDrawingSize = string | number | null | undefined;
 export type LoaderDrawing = {
   readonly unstyled?: boolean | undefined;
   readonly size?: LoaderDrawingSize;
+  readonly rootClass?: string;
 };
 
 export const LoaderDrawingContext = createContext<() => LoaderDrawing>(() => ({}));
@@ -114,11 +114,9 @@ function shareOfContainer(size: LoaderDrawingSize): string | undefined {
   return typeof size === "string" && size.includes("%") ? size : undefined;
 }
 
-const rootMark = stableClass("Loader", "root");
-
-function carriesTheRootMark(given: JSX.ClassValue): boolean {
-  if (Array.isArray(given)) return given.some(carriesTheRootMark);
-  return typeof given === "string" && given.split(/\s+/).includes(rootMark);
+function carriesTheRootClass(given: JSX.ClassValue, rootClass: string): boolean {
+  if (Array.isArray(given)) return given.some((each) => carriesTheRootClass(each, rootClass));
+  return typeof given === "string" && given.includes(rootClass);
 }
 
 type LoaderShapeProps = {
@@ -128,7 +126,10 @@ type LoaderShapeProps = {
 
 export function LoaderShape(props: LoaderShapeProps) {
   const drawing = useContext(LoaderDrawingContext);
-  const sizedByRoot = () => !drawing().unstyled && carriesTheRootMark(props.root.class);
+  const sizedByRoot = () => {
+    const { unstyled, rootClass } = drawing();
+    return !unstyled && rootClass !== undefined && carriesTheRootClass(props.root.class, rootClass);
+  };
   const shape = () => shapes[props.shape];
   const lookClass = (look: CompiledPart | undefined) =>
     drawing().unstyled || look === undefined ? undefined : compiledClass(look);

@@ -161,18 +161,8 @@ export const breadcrumbsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      id: "Breadcrumbs.items.no-current",
-      says: "no child gets aria-current of the component's own",
-      about: "part breadcrumb",
-      fixture: breadcrumbs(),
-      assert: ({ root }) => {
-        expect(root.querySelectorAll("[aria-current]").length, "marked").toBe(0);
-      },
-      status: "holds",
-    },
-    {
       id: "Breadcrumbs.items.current",
-      says: "a child that has aria-current keeps it, and its breadcrumb part has none",
+      says: "only a child that the app gives aria-current has it, and its breadcrumb part has none",
       about: "part breadcrumb",
       fixture: breadcrumbs({}, [
         link("Home"),
@@ -226,14 +216,18 @@ export const breadcrumbsSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Breadcrumbs.items.one-line",
-      says: "the text of a breadcrumb stays on one line",
+      says: "a text and a plain link stay on one line in a path that is narrower than they are",
       about: "part breadcrumb",
-      fixture: breadcrumbs(),
-      assert: ({ all }) => {
+      fixture: unbuilt("Breadcrumbs", { w: 40, children: ["Design system"] }),
+      assert: ({ all, update }) => {
+        const plain = document.createElement("a");
+        plain.href = "#design";
+        plain.textContent = "Design system";
+        update({ children: ["Design system", plain] });
         expect(
-          all({ part: "breadcrumb" }).map((item) => computed(item, "white-space")),
-          "white-space",
-        ).toEqual(["nowrap", "nowrap", "nowrap"]);
+          all({ part: "breadcrumb" }).map((item) => item.getBoundingClientRect().height),
+          "height of one line",
+        ).toEqual([20, 20]);
       },
       status: "holds",
     },

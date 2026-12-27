@@ -2,6 +2,7 @@ import type { JSX } from "@solidjs/web";
 import type { Scale } from "#/src/style-prop-table.ts";
 
 type ChildRule = {
+  readonly media?: string;
   readonly when?: string;
   readonly path: readonly [string, ...string[]];
   readonly set: (own: string) => Readonly<Record<string, string>>;

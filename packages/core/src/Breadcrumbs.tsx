@@ -17,11 +17,9 @@ import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const lineHeight = "calc(10 / 7)";
-const touch = "@media (pointer: coarse)";
 
 const styles = stylex.create({
   root: {
-    "--bc-touch-height": { default: "0px", [touch]: "2.75rem" },
     alignItems: "center",
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
@@ -81,7 +79,7 @@ export function Breadcrumbs(rawProps: BreadcrumbsProps) {
   const { root, part } = createParts(breadcrumbsVariables, styles, props, {
     variables: {
       "bc-separator-margin": "separatorMargin",
-      "bc-target": () => "var(--bc-touch-height)",
+      "bc-target": () => "2.75rem",
     },
     keep: ["children", "separator"],
     fallback: { "aria-label": () => "Breadcrumbs" },

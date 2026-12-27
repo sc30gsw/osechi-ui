@@ -73,6 +73,9 @@ const stylesOfThePage = () =>
     .map((rule) => rule.cssText)
     .join("\n");
 
+const pageOf = (host: HTMLElement) =>
+  `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`;
+
 function mounted(view: () => JSX.Element) {
   const host = document.createElement("div");
   document.body.append(host);
@@ -87,9 +90,8 @@ function mounted(view: () => JSX.Element) {
 test.for(pressables)(
   "on a touch screen, a %s that keeps :hover after a tap looks as at rest, and it changes while it is pressed",
   async ([, view, drawn, pressable]) => {
-    const host = mounted(view);
     const { atRest, hovered, pressed } = await commands.looksOnATouchScreen(
-      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
+      pageOf(mounted(view)),
       drawn,
       pressable,
     );
@@ -110,10 +112,7 @@ test("on a touch screen, each link of a wrapped path is at least 44 pixels high 
       </Breadcrumbs>
     </div>
   ));
-  const targets = await commands.targetsOnATouchScreen(
-    `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
-    "a",
-  );
+  const targets = await commands.targetsOnATouchScreen(pageOf(host), "a");
 
   expect(targets.map(({ isReached }) => isReached)).toEqual(folders.map(() => true));
   expect(Math.min(...targets.map(({ height }) => height))).toBeGreaterThanOrEqual(44);
@@ -127,10 +126,7 @@ test("on a touch screen, a drawn button in a path keeps the size it has elsewher
     </IconButton>
   );
   const sizeOf = async (view: () => JSX.Element) => {
-    const [target] = await commands.targetsOnATouchScreen(
-      `<!doctype html><style>${stylesOfThePage()}</style>${mounted(view).innerHTML}`,
-      "a",
-    );
+    const [target] = await commands.targetsOnATouchScreen(pageOf(mounted(view)), "a");
     return [target.width, target.height];
   };
 

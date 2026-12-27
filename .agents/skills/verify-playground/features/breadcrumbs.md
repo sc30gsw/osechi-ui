@@ -6,7 +6,7 @@ A `Breadcrumbs` shows the path to the current page, with a separator between eac
 
 - `breadcrumbs-path`: a folder that opens joins the path behind a separator, and a click on an earlier folder takes the later ones away with theirs.
 - `breadcrumbs-separators`: each switch, `Slashes`, `Dots` and `Wide margins`, changes the separators.
-- `breadcrumbs-loaded`: paths whose folders are loaded, with the boundary around the path and inside it, show each folder once, and a folder that goes is cleaned up.
+- `breadcrumbs-loaded`: paths whose folders are loaded, with the boundary around the path and inside it, show each folder once, also beside a boundary that settles to nothing or to several texts, and a folder that goes is cleaned up.
 
 ## How to get to it (user POV)
 
@@ -19,7 +19,7 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 
 - **Open a folder, go back, then each setting off and on.** `apps/playground/tests/breadcrumbs.e2e.ts` drives "a folder opened joins the path behind a separator, a link goes back to its folder, and each setting changes the separators": it hides the rest of the page, captions the state before and after each step, and reads the parts of the path and the separators' text, icon and margins.
-- **Loaded folders.** The same file drives "a path of loaded folders shows each of them once with a separator between each two, and a folder that comes and goes is cleaned up". The development page of `apps/playground/tests/dev/dev-diagnostics.e2e.ts` hydrates after the folders have arrived, and fails on a hydration key miss.
+- **Loaded folders.** The same file drives "a path of loaded folders shows each of them once with a separator between each two, and a folder that comes and goes is cleaned up". The development page of `apps/playground/tests/dev/dev-diagnostics.e2e.ts` hydrates after the folders have arrived, and fails on the hydration key miss that a misplaced element gives. A misplaced text gives none, so `apps/playground/tests/dev/breadcrumbs.e2e.ts` reads the same paths on the development page in "each path of loaded folders shows every folder once, and the page reports nothing while it hydrates".
 
 ## Gotchas
 

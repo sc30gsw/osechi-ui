@@ -1,5 +1,6 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
+import { expectLoadedPaths, loadedPathIn } from "#/tests/support/breadcrumbs.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
@@ -89,18 +90,11 @@ describe("Breadcrumbs in a freshly hydrated page", () => {
     await focusOn(browser, "breadcrumbs-loaded", component);
     const page = playwrightPage(hydrated);
     const section = inSection(page, "breadcrumbs-loaded");
-    const drawnIn = (name: string) =>
-      section
-        .getByRole("navigation", { name, exact: true })
-        .evaluate((root) =>
-          [...root.children].map((part) => (part.ariaHidden === "true" ? ">" : part.textContent)),
-        );
+    const drawnIn = (name: string) => loadedPathIn(hydrated, name);
     const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
-    const loaded = ["Home", ">", "Library", ">", "Data"];
 
-    await caption(browser, component, "The folders, the page and the year are loaded");
-    await expect.poll(() => drawnIn("Loaded whole")).toEqual(loaded);
-    await expect.poll(() => drawnIn("Loaded inside")).toEqual([...loaded, ">", "2026"]);
+    await caption(browser, component, "The folders, the page and the years are loaded");
+    await expectLoadedPaths(hydrated);
 
     await press("Toggle the pinned folder");
     await caption(browser, component, "The pinned folders are gone");

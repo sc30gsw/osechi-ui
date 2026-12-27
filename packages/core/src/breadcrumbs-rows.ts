@@ -15,11 +15,20 @@ export function rowsInTheMarkup(
     (_, index) => index % separatorAndBreadcrumb === 0,
   );
   if (drawn.length === 0) return crumbs;
+  const content = drawn.flatMap((part, row) => [...part.childNodes].map((node) => ({ node, row })));
   const rows: JSX.Element[][] = drawn.map(() => []);
-  let row = -1;
+  let row = 0;
+  let next = 0;
   for (const crumb of crumbs) {
-    const own = crumb instanceof Node ? drawn.findIndex((part) => part.contains(crumb)) : -1;
-    row = own === -1 ? Math.min(row + 1, drawn.length - 1) : own;
+    const own = content.findIndex(
+      ({ node }, index) =>
+        index >= next &&
+        (crumb instanceof Node ? node === crumb : node instanceof Text && isCrumb(node.data)),
+    );
+    if (own !== -1) {
+      row = content[own].row;
+      next = own + 1;
+    }
     rows[row].push(crumb);
   }
   return rows.map((held) => (held.length === 1 ? held[0] : held));

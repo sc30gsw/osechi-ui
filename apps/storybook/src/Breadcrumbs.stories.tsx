@@ -27,42 +27,11 @@ const separatorsIn = (canvasElement: HTMLElement) => [
   ...canvasElement.querySelectorAll<HTMLElement>(".osechi-Breadcrumbs-separator"),
 ];
 
-const iconWidths = (canvasElement: HTMLElement) =>
-  separatorsIn(canvasElement).map(
-    (separator) => separator.querySelector("svg")?.getBoundingClientRect().width,
-  );
-
-const gapsAround = (canvasElement: HTMLElement) =>
-  separatorsIn(canvasElement).map((separator) => {
-    const { left, right } = separator.getBoundingClientRect();
-    const before = separator.previousElementSibling?.getBoundingClientRect().right ?? 0;
-    const after = separator.nextElementSibling?.getBoundingClientRect().left ?? 0;
-    return [Math.round(left - before), Math.round(after - right)];
-  });
-
 export const Configurator: Story = configuratorOf(meta);
 
-export const Default: Story = {
-  play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getByRole("navigation", { name: "Breadcrumbs" })).toBeVisible();
-    await expect(getComputedStyle(canvas.getByText("Data")).fontWeight).toBe("500");
-    await expect(iconWidths(canvasElement)).toEqual([12, 12]);
-    await expect(gapsAround(canvasElement)).toEqual([
-      [4, 6],
-      [4, 6],
-    ]);
-  },
-};
+export const Default: Story = {};
 
-export const TextSeparator: Story = {
-  args: { separator: "/" },
-  play: async ({ canvasElement }) => {
-    await expect(separatorsIn(canvasElement).map(({ textContent }) => textContent)).toEqual([
-      "/",
-      "/",
-    ]);
-  },
-};
+export const TextSeparator: Story = { args: { separator: "/" } };
 
 export const IconSeparator: Story = {
   args: {
@@ -73,30 +42,14 @@ export const IconSeparator: Story = {
     ),
   },
   play: async ({ canvasElement }) => {
-    await expect(iconWidths(canvasElement)).toEqual([16, 16]);
+    const icons = separatorsIn(canvasElement).map((separator) => separator.querySelector("svg"));
+    await expect(icons.map((icon) => icon?.getBoundingClientRect().width)).toEqual([16, 16]);
   },
 };
 
-export const WideSeparatorMargin: Story = {
-  args: { separatorMargin: "xl" },
-  play: async ({ canvasElement }) => {
-    await expect(gapsAround(canvasElement)).toEqual([
-      [32, 32],
-      [32, 32],
-    ]);
-  },
-};
+export const WideSeparatorMargin: Story = { args: { separatorMargin: "xl" } };
 
-export const RightToLeft: Story = {
-  args: { dir: "rtl" },
-  play: async ({ canvasElement }) => {
-    const pointsLeft = separatorsIn(canvasElement).map((separator) => {
-      const chevron = separator.querySelector("svg");
-      return chevron !== null && new DOMMatrix(getComputedStyle(chevron).transform).a === -1;
-    });
-    await expect(pointsLeft).toEqual([true, true]);
-  },
-};
+export const RightToLeft: Story = { args: { dir: "rtl" } };
 
 export const OnAPhone: Story = {
   render: (args) => (

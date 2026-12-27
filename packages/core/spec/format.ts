@@ -145,12 +145,20 @@ export type Rendered = {
 
 export type ContractId = `${Section}.${string}.${string}`;
 
+export const breakpoints = { narrow: 414, md: 768, wide: 1024 } as const;
+
+export type Media = {
+  readonly width?: keyof typeof breakpoints;
+  readonly reducedMotion?: true;
+  readonly forcedColors?: true;
+};
+
 export type FunctionEntry<R extends Reference = Reference> = {
   readonly id?: ContractId;
   readonly says: string;
   readonly about: About<R>;
   readonly fixture: Fixture;
-  readonly media?: { readonly reducedMotion: true } | { readonly forcedColors: true };
+  readonly media?: Pick<Media, "reducedMotion" | "forcedColors">;
   readonly assert: (rendered: Rendered) => void | Promise<void>;
   readonly status: FunctionStatus;
   readonly decision?: `Q${number}`;
@@ -219,10 +227,6 @@ export const lookProperties = {
 
 export type LookProperty = keyof typeof lookProperties;
 
-export const breakpoints = { narrow: 414, md: 768, wide: 1024 } as const;
-
-type Breakpoint = keyof typeof breakpoints;
-
 export type LookEntry = {
   readonly fixture: LookFixture;
   readonly at?: Address;
@@ -230,7 +234,7 @@ export type LookEntry = {
   readonly requires?: Attribute;
   readonly state?: State;
   readonly scheme?: Scheme;
-  readonly media?: { readonly width?: Breakpoint; readonly reducedMotion?: true };
+  readonly media?: Pick<Media, "width" | "reducedMotion">;
   readonly property: LookProperty;
   readonly value: string;
   readonly status: LookStatus;

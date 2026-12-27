@@ -43,6 +43,21 @@ function LoadedText() {
   return <>{text()}</>;
 }
 
+function LoadedTexts() {
+  const texts = loaded(["2025", "2026"]);
+  return <>{texts()}</>;
+}
+
+function LoadedLinkAndText() {
+  const text = loaded("2026");
+  return (
+    <>
+      <Link href="#breadcrumbs-loaded">Library</Link>
+      {text()}
+    </>
+  );
+}
+
 function Pinned(props: { readonly onGone: () => void }) {
   onCleanup(() => props.onGone());
   return <span>Pinned</span>;
@@ -75,6 +90,31 @@ export function BreadcrumbsLoadedSection() {
         <Loading fallback="Loading the year">
           <LoadedText />
         </Loading>
+      </Breadcrumbs>
+      <Breadcrumbs aria-label="Nothing before a text">
+        <Loading>
+          <LoadedNotice />
+        </Loading>
+        Home
+      </Breadcrumbs>
+      <Breadcrumbs aria-label="Nothing between a link and a text">
+        <Link href="#breadcrumbs-loaded">Home</Link>
+        <Loading>
+          <LoadedNotice />
+        </Loading>
+        Data
+      </Breadcrumbs>
+      <Breadcrumbs aria-label="Texts before a button">
+        <Loading>
+          <LoadedTexts />
+        </Loading>
+        <button type="button">More</button>
+      </Breadcrumbs>
+      <Breadcrumbs aria-label="A link and a text before a button">
+        <Loading>
+          <LoadedLinkAndText />
+        </Loading>
+        <button type="button">More</button>
       </Breadcrumbs>
       <Breadcrumbs aria-label="Toggled">
         <Show when={isPinned()}>

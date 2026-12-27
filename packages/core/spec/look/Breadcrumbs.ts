@@ -13,8 +13,8 @@ const breadcrumb = { at: { part: "breadcrumb" } } as const;
 const separator = { at: { part: "separator" } } as const;
 const link = { at: { of: "Link", part: "root" } } as const;
 
-const pressable = (state: State, opacity: string): LookEntry =>
-  looks(links, "opacity", opacity, undefined, { ...link, state });
+const unfaded = (state: State): LookEntry =>
+  looks(links, "opacity", "1", undefined, { ...link, state });
 
 export const breadcrumbsLook: LookSpec = [
   looks(texts, "font-size", breadcrumbsReference.fontSize),
@@ -24,9 +24,9 @@ export const breadcrumbsLook: LookSpec = [
   looks(links, "font-size", breadcrumbsReference.fontSize, undefined, link),
   looks(links, "font-weight", breadcrumbsReference.fontWeight, undefined, link),
   looks(links, "line-height", breadcrumbsReference.lineHeight, undefined, link),
-  pressable("rest", "1"),
-  pressable("hover", "1"),
-  pressable("pressed", statuses.hoveredOpacity),
+  unfaded("rest"),
+  unfaded("hover"),
+  unfaded("pressed"),
   looks(links, "outline-width", statuses.focusRingWidth, undefined, {
     ...link,
     state: "focus-visible",

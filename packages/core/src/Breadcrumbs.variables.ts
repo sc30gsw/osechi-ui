@@ -7,6 +7,7 @@ export const breadcrumbsVariables = defineVariables("Breadcrumbs", {
     responsive: false,
     children: [
       {
+        media: "(pointer: coarse)",
         path: [
           "[data-breadcrumb]",
           ":is(:any-link, :enabled):is(:not([data-variant]), [data-underline])",
@@ -14,11 +15,12 @@ export const breadcrumbsVariables = defineVariables("Breadcrumbs", {
         set: (own) => ({
           "align-content": "center",
           "min-height": own,
-          "min-width": `min(${own}, 1.5rem)`,
+          "min-width": "1.5rem",
           "text-align": "center",
         }),
       },
       {
+        media: "(pointer: coarse)",
         path: [
           "[data-breadcrumb]",
           ":is(:any-link, :enabled):is(:not([data-variant]), [data-underline]):active",

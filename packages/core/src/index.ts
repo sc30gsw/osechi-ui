@@ -29,6 +29,7 @@ export { Flex, type FlexProps } from "#/src/Flex.tsx";
 export { Grid, type GridProps } from "#/src/Grid.tsx";
 export { GridCol, type GridColProps } from "#/src/GridCol.tsx";
 export { Group, type GroupProps } from "#/src/Group.tsx";
+export { Highlight, type HighlightProps } from "#/src/Highlight.tsx";
 export { IconButton, type IconButtonProps } from "#/src/IconButton.tsx";
 export { IconButtonGroup, type IconButtonGroupProps } from "#/src/IconButtonGroup.tsx";
 export {
@@ -178,6 +179,7 @@ export {
   type FocusTrapInitialFocusProps,
   type FocusTrapProps,
 } from "#/src/focus-trap.tsx";
+export { type HighlightTerm } from "#/src/highlight-pieces.ts";
 export { osechiHtmlProps } from "#/src/html-props.ts";
 export {
   type BuiltInLoader,

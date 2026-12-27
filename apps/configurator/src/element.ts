@@ -71,7 +71,10 @@ export function elementOf(input: ConfiguratorInput, values: Values): Element {
       return isValue(value) && value !== spec.defaultValue ? [[spec.name, value]] : [];
     },
   );
-  const content = input.scene === undefined ? values[contentProp] : undefined;
+  const declared = input.props.find(({ name }) => name === contentProp);
+  const given =
+    declared === undefined ? values[contentProp] : givenOf(declared, input.initial, values);
+  const content = input.scene === undefined ? given : undefined;
   return {
     name: input.name,
     from: input.from,

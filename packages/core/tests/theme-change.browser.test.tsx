@@ -54,12 +54,15 @@ const neededToRender = (name: string): Record<string, unknown> => {
 
 const takesAFunction = (name: string) => name === "CopyButton" || name === "Transition";
 
+const takesText = (name: string) => name === "Highlight";
+
 const required = (name: string) => ({
   value: "first",
   label: "Label",
   ...(name === "CheckboxGroup" ? { value: ["first"] } : {}),
   ...(name === "Transition" ? { mounted: true } : {}),
   ...(takesAFunction(name) ? { children: () => null } : {}),
+  ...(takesText(name) ? { children: "" } : {}),
   ...neededToRender(name),
 });
 
@@ -106,7 +109,8 @@ function mount(
     createComponent(component, {
       ...props,
       get children() {
-        return takesAFunction(name) ? child : child();
+        if (takesAFunction(name)) return child;
+        return takesText(name) ? child().textContent : child();
       },
     });
   const created = () =>

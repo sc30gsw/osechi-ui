@@ -275,6 +275,18 @@ test(
     ]);
     expect(
       verdictOf(
+        { pass: [] },
+        {
+          end: { kind: "exited", code: 1 },
+          output: "An error outside every test: the browser went away",
+          tests: [{ ...collection, messages: [] }],
+        },
+      ),
+    ).toEqual([
+      "The run failed in its collection, which never counts as a holding result.\nThe end of its output:\n  An error outside every test: the browser went away",
+    ]);
+    expect(
+      verdictOf(
         { fail: [{ file: "packages/core/tests/a.test.ts", test: "checks a" }], othersPass: true },
         {
           end: { kind: "exited", code: 1 },

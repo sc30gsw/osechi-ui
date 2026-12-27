@@ -416,6 +416,25 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Loader.type.oval-tail",
+      says: "the oval is one rounded stroke whose tail fades out, with no ring behind it, and unstyled leaves the stroke whole",
+      about: "prop type",
+      fixture: fixture("Loader", {}),
+      assert: ({ root, update }) => {
+        const strokes = () => [...drawing(root).children].map((each) => each.localName);
+        expect(strokes(), "the strokes").toEqual(["path"]);
+        expect(drawing(root).firstElementChild?.getAttribute("stroke-linecap"), "ends").toBe(
+          "round",
+        );
+        expect(computed(drawing(root), "mask-image"), "the tail").toMatch(/^conic-gradient\(/u);
+        update({ unstyled: true });
+        expect(strokes(), "the strokes, unstyled").toEqual(["path"]);
+        expect(computed(drawing(root), "mask-image"), "the tail, unstyled").toBe("none");
+      },
+      status: "holds",
+      decision: "Q586",
+    },
+    {
       id: "Loader.type.motion",
       says: "the oval turns as a whole and the bars and the dots each move, while the root stands still",
       about: "prop type",

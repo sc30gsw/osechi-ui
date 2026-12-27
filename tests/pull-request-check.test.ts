@@ -19,6 +19,7 @@ import { storySpec } from "#/scripts/fails-first.ts";
 import { keptFor } from "#/scripts/pull-request-check/kept.ts";
 import type { CheckId } from "#/scripts/pull-request-check/plan.ts";
 import type { PullRequestRecord } from "#/scripts/pull-request-check/record.ts";
+import { reviewLines } from "#/scripts/pull-request-text.ts";
 import { summaryParts } from "#/scripts/upload-summary.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -706,6 +707,33 @@ esac
       expect(run.said).toContain("nothing was pushed or opened");
       expect(log()).toBe("pr list -R\nci run pull-request\n");
       expect(git("ls-remote", join(scratch, "source"))).toBe("");
+    },
+  );
+
+  test(
+    "a change after the last recorded review stops it before any check, and a review of that change lets it through",
+    { tags: ["rule:pull-request-opens-checked"] },
+    () => {
+      commit(changedCard);
+      const review = (name: "comment-sicko" | "Thermos") => {
+        const commitRead = git("rev-parse", "HEAD");
+        write({ [`.git/reviews/${commitRead}/${name}.md`]: `${reviewLines[name]}${commitRead}` });
+      };
+      review("comment-sicko");
+      review("Thermos");
+      const reviewed = git("rev-parse", "HEAD");
+      commit({ "notes.md": "later" });
+      review("comment-sicko");
+      standInForSrc([{ number: 7, base: "main" }], "pass");
+      const run = script("open-checked-pull-request.ts", []);
+      expect(run.status).toBe(1);
+      expect(run.said).toContain(`The Thermos line names ${reviewed}`);
+      expect(run.said).toContain("change notes.md");
+      expect(run.said).not.toContain("The comment-sicko line");
+      expect(log()).toBe("pr list -R\n");
+      review("Thermos");
+      expect(script("open-checked-pull-request.ts", [])).toMatchObject({ status: 0 });
+      expect(log()).toContain("ci run pull-request");
     },
   );
 

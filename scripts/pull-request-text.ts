@@ -11,11 +11,8 @@ import {
 } from "#/scripts/markdown.ts";
 
 export type AppSkill = { skill: string; paths: readonly string[] };
-export type PullRequestChanges = {
-  files: readonly string[];
-  commits: readonly Commit[];
-  appSkills: readonly AppSkill[];
-};
+export type OwnChanges = { files: readonly string[]; commits: readonly Commit[] };
+export type PullRequestChanges = OwnChanges & { appSkills: readonly AppSkill[] };
 
 export const reviewLines = {
   "comment-sicko": "- comment-sicko: clean at ",
@@ -124,7 +121,7 @@ function commitNamed(subject: string, written: string, commits: readonly Commit[
   return matches.length === 0 ? { kind: "outside" } : { kind: "commit", commit: matches[0] };
 }
 
-function changedAfter(sha: string, { files, commits }: PullRequestChanges): string[] {
+function changedAfter(sha: string, { files, commits }: OwnChanges): string[] {
   const before = reachableFrom(sha, commits);
   return changedBy(
     commits.filter((commit) => !before.has(commit.sha)),
@@ -135,6 +132,32 @@ function changedAfter(sha: string, { files, commits }: PullRequestChanges): stri
 function changedBy(commits: readonly Commit[], files: readonly string[]): string[] {
   const changed = commits.flatMap(({ files }) => files).filter((file) => files.includes(file));
   return [...new Set(changed)];
+}
+
+function unreviewedProblems(
+  review: string,
+  written: string,
+  { sha }: Commit,
+  changes: OwnChanges,
+): string[] {
+  const after = changedAfter(sha, changes);
+  return after.length === 0
+    ? []
+    : [
+        `The ${review} line names ${written}, but the pull request's own commits after it change ${after.join(", ")}. Those commits were not reviewed, so a newer hash here would be false. Run ${review} again on them, run scripts/record-review.ts in the checkout it read, and write the body again.`,
+      ];
+}
+
+export function staleReviewProblems(lines: readonly string[], changes: OwnChanges): string[] {
+  return Object.entries(reviewLines).flatMap(([review, prefix]) => {
+    const line = lines.find((each) => each.startsWith(prefix)) ?? "";
+    const written = writtenCommit.exec(line.slice(prefix.length))?.[2];
+    if (written === undefined) return [];
+    const named = commitNamed(`The ${review} line names`, written, changes.commits);
+    return named.kind === "commit"
+      ? unreviewedProblems(review, written, named.commit, changes)
+      : [];
+  });
 }
 
 function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {
@@ -162,13 +185,7 @@ function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefi
         `The ${review} line names ${written}, which is not a commit of this pull request. Once ${review} passes, run scripts/record-review.ts in the checkout it read, and write the body again.`,
       ];
     }
-    const after = changedAfter(named.commit.sha, changes);
-    if (after.length > 0) {
-      return [
-        `The ${review} line names ${written}, but the pull request's own commits after it change ${after.join(", ")}. Those commits were not reviewed, so a newer hash here would be false. Run ${review} again on them, run scripts/record-review.ts in the checkout it read, and write the body again.`,
-      ];
-    }
-    return [];
+    return unreviewedProblems(review, written, named.commit, changes);
   });
 }
 

@@ -3,9 +3,11 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { git } from "#/scripts/git.ts";
+import { commitsBetween, git, pathsIn } from "#/scripts/git.ts";
+import { baseNamed, fetchBase } from "#/scripts/pull-request-check/base.ts";
 import { type Forge, github, runOnSource, source } from "#/scripts/pull-request-check/forge.ts";
 import { composeBody } from "#/scripts/pull-request-body.ts";
+import { staleReviewProblems } from "#/scripts/pull-request-text.ts";
 import { recordedReviewLines } from "#/scripts/review-record.ts";
 import { keptFor } from "#/scripts/pull-request-check/kept.ts";
 import type { PullRequestRecord } from "#/scripts/pull-request-check/record.ts";
@@ -69,6 +71,18 @@ function branchHere(): string {
   const branch = git(["branch", "--show-current"], { cwd }).trim();
   if (branch === "") throw new Refusal("Check out the branch of the pull request first.");
   return branch;
+}
+
+function refuseStaleReviews(name: string, remote: string): void {
+  const base = baseNamed(name, remote);
+  fetchBase(cwd, base);
+  const files = git(["diff", "--name-only", "--no-renames", "-z", `${base.ref}...HEAD`], { cwd });
+  const stale = staleReviewProblems(recordedReviewLines(cwd), {
+    files: pathsIn(files),
+    commits: commitsBetween(base.ref, "HEAD"),
+  });
+  if (stale.length > 0)
+    throw new Refusal(`No check ran, and nothing was pushed or opened.\n${stale.join("\n")}`);
 }
 
 function passedRecord(base: string, branch: string, remote: string): PullRequestRecord {
@@ -141,6 +155,7 @@ function checkAndOpen({ forge, base: wanted, text }: Asked): void {
   const base = opened?.base ?? wanted ?? "main";
   if (wanted !== undefined && wanted !== base)
     throw new Refusal(`The open pull request goes into ${base}, not ${wanted}.`);
+  refuseStaleReviews(base, forge.remote);
   const record = passedRecord(base, branch, forge.remote);
   run("The push failed.", "git", ["push", forge.remote, `${record.head}:refs/heads/${branch}`]);
   if (opened === undefined && text !== undefined) {

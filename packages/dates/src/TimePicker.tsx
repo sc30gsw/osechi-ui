@@ -46,33 +46,51 @@ import type {
 } from "#/src/types.ts";
 import type { TimePickerPresets } from "#/src/time-value.tsx";
 
+const controlFontSize = `var(--control-font-size, ${tokens["--osechi-font-size-sm"]})`;
+
 const control = {
   WebkitTapHighlightColor: "transparent",
+  WebkitUserSelect: "none",
+  alignItems: "center",
   appearance: "none",
   backgroundColor: {
     default: "transparent",
-    ":hover": { default: null, "@media (hover: hover)": tokens["--osechi-color-body"] },
-    ":active": tokens["--osechi-color-body"],
+    ":hover": { default: null, "@media (hover: hover)": tokens["--osechi-color-default"] },
+    ":active": tokens["--osechi-color-default"],
     "[data-active]": {
       default: primaryColors["6"],
       ":hover": { default: null, "@media (hover: hover)": primaryColors["7"] },
       ":active": primaryColors["7"],
     },
   },
-  borderRadius: tokens["--osechi-radius-lg"],
+  borderRadius: tokens["--osechi-radius-2xl"],
   borderWidth: 0,
+  boxSizing: "border-box",
   color: { default: tokens["--osechi-color-text"], "[data-active]": primaryColors.contrast },
   cursor: "pointer",
+  display: "flex",
   flexShrink: 0,
   fontFamily: tokens["--osechi-font-family"],
-  fontSize: `var(--control-font-size, ${tokens["--osechi-font-size-sm"]})`,
-  height: "2em",
+  fontSize: controlFontSize,
+  justifyContent: "center",
+  lineHeight: 1.43,
+  minHeight: "calc(1em * 18 / 7)",
   outlineColor: focusRing.color,
   outlineOffset: focusRing.outside,
   outlineStyle: { default: "none", ":focus-visible": "solid" },
   outlineWidth: focusRing.width,
+  paddingBlock: "0.375rem",
+  paddingInline: "0.5rem",
   textAlign: "center",
   touchAction: "manipulation",
+  transform: { default: null, ":active": "scale(0.98)" },
+  transitionDuration: "250ms",
+  transitionProperty: {
+    default: "transform",
+    "@media (prefers-reduced-motion: reduce)": "none",
+  },
+  transitionTimingFunction: tokens["--osechi-ease-out"],
+  userSelect: "none",
 } as const;
 
 const styles = stylex.create({
@@ -107,14 +125,14 @@ const styles = stylex.create({
   dropdown: { padding: 4 },
   controlsListGroup: { display: "flex", gap: 4 },
   controlsList: { display: "flex", flexDirection: "column" },
-  control: { ...control, minWidth: "2.5em", width: "max-content" },
+  control: { ...control, minWidth: "3em", width: "max-content" },
   presetsRoot: { display: "flex", flexDirection: "column", rowGap: tokens["--osechi-spacing-sm"] },
   presetsGroup: {},
   presetsGroupLabel: {
     alignItems: "center",
     color: tokens["--osechi-color-muted"],
     display: "flex",
-    fontSize: `calc(var(--control-font-size, ${tokens["--osechi-font-size-sm"]}) - 2px)`,
+    fontSize: `calc(${controlFontSize} - 2px)`,
     fontWeight: 500,
     marginBottom: 4,
     paddingInlineStart: 7,
@@ -126,7 +144,7 @@ const styles = stylex.create({
       marginInlineStart: tokens["--osechi-spacing-xs"],
     },
   },
-  presetControl: { ...control, paddingInline: "0.5em" },
+  presetControl: { ...control },
   scrollarea: {},
 });
 

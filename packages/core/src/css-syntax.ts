@@ -360,16 +360,24 @@ export function declarationsIn(text: string): (readonly [property: string, value
   });
 }
 
-export function withoutImportantOn(property: string, text: string): string {
+export function rewrittenOn(
+  property: string,
+  text: string,
+  write: (value: string) => string,
+): string {
   let written = "";
   let at = 0;
   for (const group of groupsOf(scan(text))) {
-    const [name, value] = declarationOf(text, group) ?? [];
-    if (name?.toLowerCase() !== property) continue;
-    written += `${text.slice(at, group[0]?.start)}${property}:${value}`;
+    const declaration = declarationOf(text, group);
+    if (declaration?.[0].toLowerCase() !== property) continue;
+    written += `${text.slice(at, group[0]?.start)}${property}:${write(declaration[1])}`;
     at = group.at(-1)?.end ?? at;
   }
   return written + text.slice(at);
+}
+
+export function withoutImportantOn(property: string, text: string): string {
+  return rewrittenOn(property, text, (value) => value);
 }
 
 export function isWritable(text: string): boolean {

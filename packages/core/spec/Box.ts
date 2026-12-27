@@ -376,6 +376,44 @@ export const boxSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds" as const,
     })),
+    ...(["light", "dark"] as const).map((scheme) => ({
+      id: `Box.visibility.over-style.${scheme}` as const,
+      says: `in the ${scheme} scheme hiddenFrom, visibleFrom, lightHidden and darkHidden hide a root whose style, an object or a string, gives it a display, and the display is back where they show it`,
+      about: "prop hiddenFrom" as const,
+      fixture: {
+        ...fixture("Box", {}, content),
+        provider: { props: { defaultColorScheme: scheme } },
+      },
+      assert: async ({ root, update, atWidth }: Rendered) => {
+        const display = () => computed(root, "display");
+        const { md } = breakpointPixels;
+        const [own, other] =
+          scheme === "light" ? ["lightHidden", "darkHidden"] : ["darkHidden", "lightHidden"];
+        const none = {
+          hiddenFrom: undefined,
+          visibleFrom: undefined,
+          lightHidden: undefined,
+          darkHidden: undefined,
+        };
+        for (const style of [{ display: "flex" }, "color: red; display: flex"]) {
+          update({ ...none, style, hiddenFrom: "md" });
+          await atWidth(md, () => expect(display(), "hiddenFrom").toBe("none"));
+          await atWidth(md - 1, () => expect(display(), "below hiddenFrom").toBe("flex"));
+          update({ ...none, style, visibleFrom: "md" });
+          await atWidth(md, () => expect(display(), "visibleFrom").toBe("flex"));
+          await atWidth(md - 1, () => expect(display(), "below visibleFrom").toBe("none"));
+          update({ ...none, style, [own]: true });
+          expect(display(), own).toBe("none");
+          update({ ...none, style, [other]: true });
+          expect(display(), other).toBe("flex");
+          update({ ...none, style, [other]: true, hiddenFrom: "md" });
+          await atWidth(md, () => expect(display(), `${other} and hiddenFrom`).toBe("none"));
+          update({ ...none, style, lightHidden: true, darkHidden: true });
+          expect(display(), "both schemes").toBe("none");
+        }
+      },
+      status: "holds" as const,
+    })),
     ...stylePropEntries<typeof reference>("Box", fixture("Box", {}, content)),
     {
       id: "Box.style-props.font-family-keywords",

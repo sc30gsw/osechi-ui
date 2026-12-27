@@ -61,12 +61,9 @@ test.each([
   [5, 5],
   [null, undefined],
   [undefined, undefined],
-])(
-  "declarable takes %j and gives %j, as it drops a blank and what may end its declaration",
-  (value, kept) => {
-    expect(declarable(value)).toBe(kept);
-  },
-);
+])("declarable turns %j into %j", (value, kept) => {
+  expect(declarable(value)).toBe(kept);
+});
 
 test("a boolean attribute is on for true and for an empty string", () => {
   expect(
@@ -108,7 +105,7 @@ test.each([
   ["a:#\\75rl(b'", "a:#\\75rl(b'')"],
   ["a:#(url(b'", "a:#(url(b'))"],
   ["a:@url(b'", "a:@url(b'')"],
-])("%j is written as %j, with what is still open at its end closed", (text, written) => {
+])("%j is written as %j, so that nothing at its end stays unfinished", (text, written) => {
   expect(writtenStyle(text)).toBe(written);
 });
 

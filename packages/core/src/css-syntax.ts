@@ -82,7 +82,7 @@ function afterWhitespace(text: string, at: number): number {
   return end;
 }
 
-function afterLineBreakOrSpace(text: string, at: number): number {
+function afterOneWhitespace(text: string, at: number): number {
   if (text[at] === "\r" && text[at + 1] === "\n") return at + 2;
   if (whitespace.includes(text.charAt(at))) return at + 1;
   return at;
@@ -98,7 +98,7 @@ function afterEscape(text: string, at: number): { readonly end: number; readonly
   const hex = hexDigits.exec(text.slice(next, next + 6))?.[0];
   if (hex === undefined) return { end: next + 1, decoded: text[next] ?? replacement };
   return {
-    end: afterLineBreakOrSpace(text, next + hex.length),
+    end: afterOneWhitespace(text, next + hex.length),
     decoded: characterOf(Number.parseInt(hex, 16)),
   };
 }
@@ -134,7 +134,7 @@ function token(kind: TokenKind, text: string, start: number, end: number, unclos
 
 function afterStringEscape(text: string, at: number): number {
   return lineBreaks.includes(text.charAt(at + 1))
-    ? afterLineBreakOrSpace(text, at + 1)
+    ? afterOneWhitespace(text, at + 1)
     : afterEscape(text, at).end;
 }
 
@@ -187,9 +187,9 @@ function scanIdentOrUrl(text: string, at: number): Token {
 }
 
 function scanNumber(text: string, at: number): Token | undefined {
-  const begun = startOfNumber.exec(text.slice(at))?.[0];
-  if (begun === undefined) return undefined;
-  const end = at + begun.length;
+  const numberStart = startOfNumber.exec(text.slice(at))?.[0];
+  if (numberStart === undefined) return undefined;
+  const end = at + numberStart.length;
   return token("other", text, at, startsIdent(text, end) ? afterName(text, end).end : end);
 }
 
@@ -272,7 +272,7 @@ export function urlOf(address: string): string {
   return `url("${escaped}")`;
 }
 
-function closerOfOpen({ kind, text, unclosed }: Token): string {
+function closerOfUnclosed({ kind, text, unclosed }: Token): string {
   if (!unclosed || kind === "bad-string") return "";
   if (kind === "comment") return "*/";
   return kind === "string" ? text.slice(0, 1) : ")";
@@ -283,7 +283,7 @@ export function writtenStyle(text: string): string {
   const tokens = scan(kept);
   const open: string[] = [];
   for (const each of tokens) trackBracket(open, each);
-  return kept + tokens.map(closerOfOpen).join("") + open.toReversed().join("");
+  return kept + tokens.map(closerOfUnclosed).join("") + open.toReversed().join("");
 }
 
 function trimmed(text: string): string {

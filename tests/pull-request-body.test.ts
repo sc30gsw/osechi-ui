@@ -5,6 +5,7 @@ import { expect, test } from "vite-plus/test";
 import { composeBody } from "#/scripts/pull-request-body.ts";
 import { imagesEnd, imagesStart } from "#/scripts/pull-request-text.ts";
 import { title } from "#/tests/pull-request-text-cases.ts";
+import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
@@ -133,6 +134,9 @@ test("write-pull-request-body.ts writes the body for an edit, and writes nothing
     Object.fromEntries(Object.entries(needed).map(([file, text]) => [`body/${file}`, text])),
     (root) => {
       const to = join(root, "body.md");
+      gitInScratchRepository(root, ["init", "--quiet", "--initial-branch=change"]);
+      gitInScratchRepository(root, ["commit", "--quiet", "--allow-empty", "--message=base"]);
+      gitInScratchRepository(root, ["update-ref", "refs/remotes/origin/main", "HEAD"]);
       const madeUpTerm = "zorblatt";
       const write = (subject: string) =>
         spawnSync(
@@ -147,7 +151,7 @@ test("write-pull-request-body.ts writes the body for an edit, and writes nothing
             to,
           ],
           {
-            cwd: repositoryRoot,
+            cwd: root,
             encoding: "utf8",
             env: { ...process.env, OSECHI_PRIVATE_TERMS: madeUpTerm },
           },

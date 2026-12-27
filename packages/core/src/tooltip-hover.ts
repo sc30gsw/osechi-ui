@@ -36,6 +36,10 @@ export function createTooltipHover({
 
   const isIgnored = () => touches && !untrack(heedsTouch);
 
+  const noticePointer = ({ pointerType }: PointerEvent) => {
+    touches = pointerType === "touch";
+  };
+
   const heardBy = (tell: (touch: boolean, event: MouseEvent) => void) => (event: MouseEvent) => {
     stopFollowing();
     if (isIgnored()) return;
@@ -79,9 +83,6 @@ export function createTooltipHover({
     if (target === undefined) return;
     const heard = new AbortController();
     const { signal } = heard;
-    const noticePointer = ({ pointerType }: PointerEvent) => {
-      touches = pointerType === "touch";
-    };
     target.addEventListener("pointerenter", noticePointer, { signal });
     target.addEventListener("pointerdown", noticePointer, { signal });
     target.addEventListener("mouseenter", heardBy(entered), { signal });
@@ -107,10 +108,13 @@ export function createTooltipHover({
       entered(touches);
       followFrom(event);
     };
+    const leavesItToTheFocus = () =>
+      isIgnored() || untrack(floating.target)?.matches(":focus-within") === true;
+    panel.addEventListener("pointerenter", noticePointer, { signal });
     panel.addEventListener(
       "mouseenter",
       (event) => {
-        if (closesSoon()) holdFrom(event);
+        if (closesSoon() || (untrack(shown) && !leavesItToTheFocus())) holdFrom(event);
       },
       { signal },
     );

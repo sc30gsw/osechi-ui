@@ -289,6 +289,25 @@ test("a tooltip that starts shown is at its full look before the page draws a fr
   await expect.poll(() => look().moves).toBeGreaterThan(0);
 });
 
+test("a tooltip that starts shown closes as a mouse that came onto it leaves", async () => {
+  using page = tooltipPage({ defaultOpened: true });
+  await page.opens();
+  await pointerRestsOn(page.get("tooltip"));
+  expect(page.isOpen()).toBe(true);
+  await pointerRestsAway();
+  await page.closes();
+});
+
+test("a tooltip that the focus shows stays as a mouse passes over it", async () => {
+  using page = tooltipPage();
+  page.get("target").focus({ focusVisible: true });
+  await page.opens();
+  await pointerRestsOn(page.get("tooltip"));
+  await pointerRestsAway();
+  await atRest();
+  expect(page.isOpen()).toBe(true);
+});
+
 test("a tooltip that starts shown closes as a mouse that was there before leaves its target", async () => {
   using page = tooltipPage({ defaultOpened: true });
   await page.opens();

@@ -97,6 +97,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [LoadingOverlay](./loading-overlay.md)
 - [Mark](./mark.md)
 - [Modal that loads](./modal-loading.md)
+- [Modal looks](./modal-looks.md)
 - [Modal built from parts](./modal-parts.md)
 - [Modal stack](./modal-stack.md)
 - [Modal](./modal.md)

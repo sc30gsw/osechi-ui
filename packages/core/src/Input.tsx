@@ -15,6 +15,7 @@ import {
   inputFieldKeys,
   type InputFieldProps,
 } from "#/src/input-field-props.ts";
+import { fieldGround } from "#/src/field-ground.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { inputLook, unheldInputWiring } from "#/src/input-states.ts";
 import { useInputStyling, useInputWrapper } from "#/src/input-wrapper-context.ts";
@@ -136,7 +137,7 @@ const styles = stylex.create({
     },
     borderWidth: "var(--input-border-width)",
     boxShadow: {
-      default: `var(--osechi-field-shadow, ${tokens["--osechi-shadow-xs"]})`,
+      default: fieldGround.shadow,
       [filled]: "none",
       [unstyled]: "none",
     },

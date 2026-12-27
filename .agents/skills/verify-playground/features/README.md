@@ -134,6 +134,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Looks and sizes of the app's own](./theme-extend.md)
 - [TimeGrid](./time-grid.md)
 - [TimeInput](./time-input.md)
+- [TimeValue](./time-value.md)
 - [Title](./title.md)
 - [Toggle](./toggle.md)
 - [Value and state hooks](./value-hooks.md)

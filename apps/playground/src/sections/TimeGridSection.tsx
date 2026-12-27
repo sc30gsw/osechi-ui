@@ -76,7 +76,7 @@ export function TimeGridSection() {
               </label>
             )}
           </For>
-          <TimeGrid data={data} {...settings()} />
+          <TimeGrid data={data} defaultValue={timeGridTimes.second} {...settings()} />
         </div>
       </div>
     </section>

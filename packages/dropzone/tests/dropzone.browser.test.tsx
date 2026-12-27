@@ -104,7 +104,7 @@ test("the colour of a drag stays under a pointer that rests on the root", async 
   await userEvent.unhover(root);
 });
 
-test("a drag that passes draws a line in the accept colour on the light variant alone", async () => {
+test("a drag turns the dashed line off, and one that passes on the light variant draws a solid line in the accept colour", async () => {
   const lines = [];
   for (const variant of ["light", "filled"] as const) {
     for (const file of [png(), pdf]) {
@@ -113,14 +113,14 @@ test("a drag that passes draws a line in the accept colour on the light variant 
       drag(root, "dragenter", [file]);
       await settled();
       const { borderTopColor, borderTopStyle, color } = getComputedStyle(root);
-      lines.push([variant, file.name, borderTopStyle, borderTopColor === color]);
+      lines.push([variant, file.name, borderTopStyle, borderTopColor === color || borderTopColor]);
     }
   }
   expect(lines).toEqual([
     ["light", "a.png", "solid", true],
-    ["light", "a.pdf", "solid", false],
-    ["filled", "a.png", "solid", false],
-    ["filled", "a.pdf", "solid", false],
+    ["light", "a.pdf", "solid", "rgba(0, 0, 0, 0)"],
+    ["filled", "a.png", "solid", "rgba(0, 0, 0, 0)"],
+    ["filled", "a.pdf", "solid", "rgba(0, 0, 0, 0)"],
   ]);
 });
 

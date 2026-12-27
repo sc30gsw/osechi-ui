@@ -26,7 +26,7 @@ export const dropzoneLook: LookSpec = [
   looks(loading, "opacity", "0", undefined, content),
   looks(disabled, "cursor", "not-allowed"),
   looks(disabled, "box-shadow", "none"),
-  looks(resting, "border-top-color", "transparent"),
+  looks(resting, "border-top-style", "dashed"),
   looks(resting, "transition-property", "background-color, border-color"),
   looks(resting, "transition-duration", motion.colour),
   looks(resting, "transition-timing-function", motion.smooth),
@@ -45,6 +45,8 @@ export const dropzoneLook: LookSpec = [
     const tokens = visualReference[scheme];
     return [
       looks(resting, "background-color", tokens.surface, undefined, { scheme }),
+      looks(resting, "border-top-color", tokens.muted, undefined, { scheme }),
+      looks(disabled, "border-top-color", tokens.muted, undefined, { scheme }),
       looks(resting, "box-shadow", tokens.surfaceShadow, undefined, { scheme }),
       looks(disabled, "background-color", tokens.surface, undefined, { scheme, state: "hover" }),
       looks(disabled, "color", tokens.muted, undefined, { scheme }),

@@ -290,7 +290,7 @@ export const createHoldRepeatHandlersSpec: PrimitiveSpec = {
     },
     {
       id: "createHoldRepeatHandlers.keyboard.meta-ends",
-      says: "Meta going up ends a hold, for macOS tells no page that a key went up while Command is down",
+      says: "Meta going up ends a hold that a key started, and no other one, for macOS tells no page that a key went up while Command is down",
       status: "holds",
       env: "browser",
       check: (env) => {
@@ -302,6 +302,12 @@ export const createHoldRepeatHandlersSpec: PrimitiveSpec = {
             expect(waiting()).toBe(0);
           });
         }
+        const both = { ...repeats, events: ["pointer", "keyboard"], keys: ["Enter"] } as const;
+        holdable(env, both, ({ element, waiting }) => {
+          pointerAt(element, "pointerdown");
+          key(element, "keyup", "Meta");
+          expect(waiting()).toBe(1);
+        });
       },
     },
     {

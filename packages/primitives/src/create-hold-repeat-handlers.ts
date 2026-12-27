@@ -138,7 +138,7 @@ export function createHoldRepeatHandlers<E extends Element = Element>(
             }),
             watchEvents(element, ["keyup"], (event) => {
               const ends = down.key ? physicalKey(event) === down.key : isKeyOfHold(event);
-              if (ends || event.key === "Meta") release();
+              if (ends || (down.key && event.key === "Meta")) release();
             }),
             watchEvents(element, ["focusout"], ({ relatedTarget }) => {
               if (!isNode(relatedTarget) || !element.contains(relatedTarget)) release();

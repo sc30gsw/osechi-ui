@@ -70,18 +70,26 @@ export function movedTo(
   return keptInRoom(alongTheAxis, room);
 }
 
-const arrows: ReadonlyMap<string, FloatingWindowPosition> = new Map([
-  ["ArrowLeft", { x: -1, y: 0 }],
-  ["ArrowRight", { x: 1, y: 0 }],
-  ["ArrowUp", { x: 0, y: -1 }],
-  ["ArrowDown", { x: 0, y: 1 }],
-]);
+function arrowOf(key: string): FloatingWindowPosition | undefined {
+  switch (key) {
+    case "ArrowLeft":
+      return { x: -1, y: 0 };
+    case "ArrowRight":
+      return { x: 1, y: 0 };
+    case "ArrowUp":
+      return { x: 0, y: -1 };
+    case "ArrowDown":
+      return { x: 0, y: 1 };
+    default:
+      return undefined;
+  }
+}
 
 export function askedByKey(
   from: FloatingWindowPosition,
-  { key, shiftKey }: Pick<KeyboardEvent, "key" | "shiftKey">,
+  event: Pick<KeyboardEvent, "key" | "shiftKey">,
 ): FloatingWindowPosition | undefined {
-  const arrow = arrows.get(key);
-  const step = shiftKey ? 50 : 10;
+  const arrow = arrowOf(event.key);
+  const step = event.shiftKey ? 50 : 10;
   return arrow && { x: from.x + arrow.x * step, y: from.y + arrow.y * step };
 }

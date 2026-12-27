@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { flush, untrack } from "solid-js";
 import { access, optionIfLoaded, undoneIfItThrows } from "#/src/internal-access.ts";
-import { createAttachment } from "#/src/internal-attachment.ts";
+import { type Attach, createAttachment } from "#/src/internal-attachment.ts";
 import {
   type BrowserCallback,
   branded,
@@ -90,13 +90,19 @@ function pixels(length: string | undefined): number {
   return length?.endsWith("px") ? Number.parseFloat(length) : 0;
 }
 
-function roomOf(element: Element, bounds: Bounds): FloatingWindowRoom {
-  const root = element.ownerDocument.documentElement;
+function viewportOf(root: Element): FloatingWindowRoom["viewport"] {
   return {
-    viewport: {
-      width: root.clientWidth || (viewOf(element)?.innerWidth ?? 0),
-      height: root.clientHeight || (viewOf(element)?.innerHeight ?? 0),
-    },
+    width: root.clientWidth || (viewOf(root)?.innerWidth ?? 0),
+    height: root.clientHeight || (viewOf(root)?.innerHeight ?? 0),
+  };
+}
+
+const watchViewport: Attach<[element: Element, resized: () => void]> = (element, resized) =>
+  watchEvents<Window, "resize">(viewOf(element) ?? window, ["resize"], resized);
+
+function roomOf(element: Element, bounds: Bounds): FloatingWindowRoom {
+  return {
+    viewport: viewportOf(element.ownerDocument.documentElement),
     size: element.getBoundingClientRect(),
     constrained: bounds.constrained,
     offset: bounds.offset,
@@ -338,7 +344,7 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
         whileOwned(() => step(event)),
       ),
       observe("ResizeObserver", element, undefined, keep),
-      watchEvents<Window, "resize">(viewOf(element) ?? window, ["resize"], keep),
+      watchViewport(element, keep),
       () => {
         placement.window = undefined;
         if (placement.given === element) placement.given = undefined;

@@ -18,14 +18,11 @@ export function nearestTo(offset: number, tops: readonly number[]): number {
   );
 }
 
-export function isAtTheEnd({
-  scrollTop,
-  clientHeight,
-  scrollHeight,
-}: Readonly<Record<"scrollTop" | "clientHeight" | "scrollHeight", number>>): boolean {
-  return (
-    scrollTop > 0 && scrollHeight > clientHeight && scrollTop + clientHeight >= scrollHeight - 1
-  );
+export function isAtTheEnd(
+  area: Readonly<Record<"scrollTop" | "clientHeight" | "scrollHeight", number>>,
+): boolean {
+  const hidden = area.scrollHeight - area.clientHeight;
+  return area.scrollTop > 0 && hidden > 0 && area.scrollTop >= hidden - 1;
 }
 
 export type ScrollAxis = "x" | "y";

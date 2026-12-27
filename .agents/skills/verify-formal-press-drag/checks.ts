@@ -163,8 +163,7 @@ export default skillChecks({
       edits: [
         {
           file: `${sources}/create-floating-window.ts`,
-          replace:
-            '      watchEvents<Window, "resize">(viewOf(element) ?? window, ["resize"], keep),\n',
+          replace: '      watchViewport(element, keep),\n',
           with: "",
         },
       ],

@@ -1,3 +1,4 @@
+import type { Interaction } from "#/src/interaction-classes.ts";
 import { createMemo, merge, omit } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { type BoxMod, boxAttributes, isRecord } from "#/src/box-mod.ts";
@@ -55,6 +56,7 @@ import {
 import { useTheme } from "#/src/theme-context.ts";
 import type { ContainerQueries, Used } from "#/src/query-container.ts";
 import {
+  hiddenOverDisplay,
   type VariableSource,
   type Resolver,
   type StyleProps,
@@ -130,6 +132,8 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly report?: (used: () => readonly Used[]) => void;
   readonly carried?: CarriedStyling;
   readonly hiddenByStyle?: () => boolean;
+  readonly isPressable?: () => boolean;
+  readonly ring?: Interaction["ring"];
   readonly hiddenByAttribute?: () => boolean;
   readonly keptStyle?: () => JSX.CSSProperties;
   readonly winningStyle?: () => JSX.CSSProperties;
@@ -281,6 +285,7 @@ export function createParts(
     theme,
     carried: () => options?.carried,
     staticClasses: useStaticClasses(),
+    ring: options?.ring,
   };
   const own = [
     options?.color === undefined ? undefined : colorResolver(options.color, props, theme),
@@ -393,13 +398,13 @@ export function createParts(
       get class() {
         return [
           options?.motion === undefined ? undefined : panelMotionClass(options.motion),
-          partClass(styling, rootPart),
+          partClass(styling, rootPart, options?.isPressable),
           resolvers.flatMap(({ resolved }) => resolved().classes),
           props.class,
         ];
       },
       get style() {
-        const given = withConsumerStyle(
+        const styled = withConsumerStyle(
           inOrder([
             options?.keptStyle?.() ?? {},
             ...resolvers.map(({ resolved }) => resolved().properties),
@@ -409,6 +414,7 @@ export function createParts(
           styleOf(props.style, theme()),
           options?.winningStyle?.(),
         );
+        const given = hiddenOverDisplay(styled, rest);
         const hiddenByStyle = options?.hiddenByStyle?.() === true;
         if (!hiddenByStyle && !options?.hiddenByAttribute?.()) return given;
         const yielding = typeof given === "string" ? withoutImportantOn("display", given) : given;

@@ -50,23 +50,20 @@ function hasALetter(name: string): boolean {
 type MonthNaming = { locale: string; width: NameWidth; besideDay: boolean };
 
 export function monthNames(naming: MonthNaming): readonly string[] {
-  return cached(
-    `month ${naming.width} ${naming.besideDay ? "beside a day" : "alone"} ${naming.locale}`,
-    () => {
-      const { locale, width, besideDay } = naming;
-      const beside = partsIn(locale, { ...inGregorianUtc, month: width, day: "numeric" });
-      const alone = partsIn(locale, { ...inGregorianUtc, month: width });
-      const long = partsIn(locale, { ...inGregorianUtc, month: "long" });
-      return Array.from({ length: 12 }, (_, month) => {
-        const instant = instantOf(month + 1, 1);
-        const names = [
-          ...(besideDay ? [partNamed(beside(instant), "month")] : []),
-          textOf(alone(instant)),
-        ];
-        return names.find(hasALetter) ?? textOf(long(instant));
-      });
-    },
-  );
+  return cached(`month ${naming.width} ${naming.besideDay} ${naming.locale}`, () => {
+    const { locale, width, besideDay } = naming;
+    const beside = partsIn(locale, { ...inGregorianUtc, month: width, day: "numeric" });
+    const alone = partsIn(locale, { ...inGregorianUtc, month: width });
+    const long = partsIn(locale, { ...inGregorianUtc, month: "long" });
+    return Array.from({ length: 12 }, (_, month) => {
+      const instant = instantOf(month + 1, 1);
+      const names = [
+        ...(besideDay ? [partNamed(beside(instant), "month")] : []),
+        textOf(alone(instant)),
+      ];
+      return names.find(hasALetter) ?? textOf(long(instant));
+    });
+  });
 }
 
 function weekdaysIn(locale: string, width: NameWidth | "narrow"): readonly string[] {

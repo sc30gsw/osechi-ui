@@ -224,6 +224,10 @@ function hasPart(name: string, part: string): boolean {
   return part in compiled[name] || (wrapped !== undefined && hasPart(wrapped, part));
 }
 
+function isItsOwnersControl(name: string, part: string): boolean {
+  return controlOwnerOf(name) !== name && part === controlPartOf(name);
+}
+
 function libraryClassesOf(name: string, part: string): string[] {
   const wrapped = wrappedBy(name);
   const owner = controlOwnerOf(name);
@@ -231,6 +235,9 @@ function libraryClassesOf(name: string, part: string): string[] {
   return [
     ...(ofTheOwner ? libraryClassesOf(owner, part) : []),
     ...(wrapped !== undefined && hasPart(wrapped, part) ? libraryClassesOf(wrapped, part) : []),
+    ...(wrapped !== undefined && !hasPart(wrapped, part) && isItsOwnersControl(wrapped, part)
+      ? libraryClassesOf(wrapped, part)
+      : []),
     ...motionClassesOf(name, part),
     ...(compiled[name][part] ?? []),
     builtStableClass(name, part),

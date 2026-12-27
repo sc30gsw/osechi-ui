@@ -1,1 +1,1 @@
-export const NavLink = { label: "Reports", children: "Nested links" };
+export const NavLink = { label: "Reports" };

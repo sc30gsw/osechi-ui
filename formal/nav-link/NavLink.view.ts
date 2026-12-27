@@ -17,14 +17,14 @@ export function state(vars: NavLinkVars): Record<string, string> {
 }
 
 const steps: Readonly<Record<string, string>> = {
-  click: "the user clicks the link",
-  preventedClick: "the user clicks, and onClick prevents the default",
-  space: "the user presses Space",
-  preventedSpace: "the user presses Space, and onKeyDown prevents the default",
-  take: "the app takes what it was asked for",
-  refuse: "the app keeps its own state",
-  write: "the app turns opened by itself",
-  switchDisabled: "disabled is switched",
+  click: "The user presses the link.",
+  preventedClick: "The user presses the link, and onClick prevents the default.",
+  space: "The user presses Space.",
+  preventedSpace: "The user presses Space, and onKeyDown prevents the default.",
+  take: "The app opens or closes them as asked.",
+  refuse: "The app keeps its own state.",
+  write: "The app turns opened by itself.",
+  switchDisabled: "Disabled is switched.",
 };
 
 export function step(action: string): string {

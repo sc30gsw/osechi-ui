@@ -71,6 +71,8 @@ const sizeEntries = (
 export const navLinkLook: LookSpec = [
   ...colourEntries,
   ...sizeEntries,
+  looks(row, "font-weight", "500", undefined, { at: { part: "label" } }),
+  looks(described, "font-weight", "400", undefined, { at: description }),
   looks(row, "height", "2.25rem"),
   looks(row, "border-top-left-radius", "1rem"),
   looks(rail, "border-top-left-radius", "0px"),

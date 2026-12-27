@@ -196,7 +196,7 @@ const styles = stylex.create({
       "[data-no-wrap]": "nowrap",
     },
   },
-  label: {},
+  label: { fontWeight: tokens["--osechi-font-weight-medium"] },
   description: {
     display: "block",
     fontSize: "var(--nl-description-fz)",
@@ -205,6 +205,7 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
   },
   chevron: {
+    "--accordion-chevron-icon-size": "var(--nl-chevron-size)",
     transform: {
       default: "rotate(-90deg)",
       [rightToLeft]: "rotate(90deg)",
@@ -358,6 +359,7 @@ export function NavLink(rawProps: NavLinkProps) {
       "nl-radius": "radius",
       "nl-section-gap": () => lengthOf(props.size),
     },
+    isPressable: () => !props.disabled,
     color: { variants: variantsOfNavLink, default: defaultVariant } satisfies ColorOption,
     own: {
       get "aria-controls"() {
@@ -438,11 +440,7 @@ export function NavLink(rawProps: NavLinkProps) {
             data-rotate={opened() && !props.disableRightSectionRotation ? "" : undefined}
           >
             <Show when={hasChevron()} fallback={right()}>
-              <AccordionChevron
-                {...part("chevron")}
-                size="var(--nl-chevron-size)"
-                unstyled={props.unstyled}
-              />
+              <AccordionChevron {...part("chevron")} unstyled={props.unstyled} />
             </Show>
           </span>
         </Show>

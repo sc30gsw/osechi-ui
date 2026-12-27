@@ -413,7 +413,7 @@ const indicatorEntries: CarouselEntry[] = [
   },
   {
     id: "Carousel.indicators.role",
-    says: "the indicators are buttons of a group named Slides, each a tab stop, and no tabs, in a vertical carousel too",
+    says: "the indicators are buttons of a group named Slides, each a tab stop, and no tabs, and a vertical carousel gives the group no orientation, which axe refuses on it",
     about: "part indicators",
     fixture: carousel({ withIndicators: true, orientation: "vertical", height: 200 }),
     assert: async ({ all, axe }) => {
@@ -448,6 +448,24 @@ const indicatorEntries: CarouselEntry[] = [
       rendered.update({ orientation: "horizontal" });
       press("ArrowRight");
       await shows(rendered, 3);
+    },
+    status: "holds",
+  },
+  {
+    id: "Carousel.indicators.app-role",
+    says: "a role that takes arrow keys, given to the group of indicators, leaves an indicator its arrow keys",
+    about: "part indicators",
+    fixture: carousel({ withIndicators: true, attributes: { indicators: { role: "toolbar" } } }),
+    media: instant,
+    assert: async (rendered) => {
+      await shows(rendered, 1);
+      expect(rendered.all({ part: "indicators" })[0]?.role).toBe("toolbar");
+      rendered
+        .all({ part: "indicator" })[0]
+        ?.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
+        );
+      await shows(rendered, 2);
     },
     status: "holds",
   },

@@ -5,6 +5,9 @@ import { modalLooks } from "#/src/sections/modal-look-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { createToggles, namesOf, propsOf, ToggleButtons } from "#/src/toggles.tsx";
 
+const portalId = "modal-looks-portal";
+const inThisSection = { target: `#${portalId}` };
+
 function LooksModal() {
   const [opened, { open, close }] = createDisclosure(false);
   const { has, flip } = createToggles<keyof typeof modalLooks>([]);
@@ -18,7 +21,7 @@ function LooksModal() {
         label="Preferences"
         zIndex={400}
         {...propsOf(modalLooks, has)}
-        withinPortal={false}
+        portalProps={inThisSection}
       >
         Choose how the app looks.
       </Modal>
@@ -37,7 +40,7 @@ function GrowingModal() {
         onClose={close}
         size="auto"
         label="As wide as its content"
-        withinPortal={false}
+        portalProps={inThisSection}
       >
         <div style={{ display: "flex", gap: "0.5rem", "margin-bottom": "1rem" }}>
           <Repeat count={columns()}>
@@ -61,7 +64,7 @@ function PhoneModal() {
         onClose={close}
         label="Fills a phone"
         fullScreen={isPhone()}
-        withinPortal={false}
+        portalProps={inThisSection}
       >
         It covers the page on a narrow screen only.
       </Modal>
@@ -79,7 +82,7 @@ function ScrollingModal() {
         onClose={close}
         label="Terms"
         scrollAreaComponent={ScrollArea.Autosize}
-        withinPortal={false}
+        portalProps={inThisSection}
       >
         <Repeat count={40}>{(index) => <p>Term {index + 1}</p>}</Repeat>
       </Modal>
@@ -99,7 +102,7 @@ function NamedStack() {
           opened={draft()}
           onClose={drafts.close}
           label="Draft"
-          withinPortal={false}
+          portalProps={inThisSection}
         >
           <Button onClick={questions.open}>Throw it away</Button>
         </Modal>
@@ -108,7 +111,7 @@ function NamedStack() {
           opened={question()}
           onClose={questions.close}
           label="Throw the draft away?"
-          withinPortal={false}
+          portalProps={inThisSection}
         >
           <Button onClick={questions.close}>Keep the draft</Button>
         </Modal>
@@ -126,6 +129,7 @@ export function ModalLooksSection() {
       <PhoneModal />
       <ScrollingModal />
       <NamedStack />
+      <div id={portalId} />
     </Box>
   );
 }

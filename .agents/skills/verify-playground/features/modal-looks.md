@@ -26,6 +26,6 @@ Preconditions:
 
 ## Gotchas
 
-- The modals are in place, inside the section. `Modal` has the switches of the behaviour, and its portal.
+- A portal puts the modals inside the section in the browser, and the server's page holds none of them. `Modal` has the switches of the behaviour, and its portal.
 - The drive does not press `Close to the edges` and `Slow slide`. `Close to the edges` changes nothing on a wide page: it sets the space beside and below the modal on a narrow one.
 - The scrollbar shows only while the pointer is over the modal.

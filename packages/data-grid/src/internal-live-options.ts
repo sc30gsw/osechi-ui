@@ -1,15 +1,17 @@
+function firstGiven(key: PropertyKey, sources: readonly (() => object | undefined)[]): unknown {
+  for (const source of sources) {
+    const value: unknown = Reflect.get(source() ?? {}, key);
+    if (value !== undefined) return value;
+  }
+  return undefined;
+}
+
 export function liveOptions<Options extends object>(
   defaults: Options,
   given: object,
   passed: () => object | undefined,
 ): Options {
   return new Proxy(defaults, {
-    get: (target, key) => {
-      for (const options of [given, passed() ?? {}]) {
-        const value: unknown = Reflect.get(options, key);
-        if (value !== undefined) return value;
-      }
-      return Reflect.get(target, key);
-    },
+    get: (_target, key) => firstGiven(key, [() => given, passed, () => defaults]),
   });
 }

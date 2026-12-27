@@ -134,9 +134,9 @@ function branchOf(root: Branch, keys: readonly object[]): Branch {
 }
 
 /**
- * The row model of the records, which reuses the rows of the one before. A model is kept for as long
- * as the app or a change that waits holds its records and columns, so a handler finds the rows on
- * the page whatever changes wait.
+ * The row model of the records, which reuses the rows of the one before. A model is kept at least
+ * while its records, columns, `getRowId` and `getSubRows` are all held, so a handler finds the rows
+ * on the page whatever changes wait.
  */
 export function createReusingRowModel(table: AnyTable): () => AnyRowModel {
   const none = {};

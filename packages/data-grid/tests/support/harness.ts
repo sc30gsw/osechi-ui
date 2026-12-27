@@ -18,7 +18,7 @@ export function mount<T>(create: () => T): T {
   return created;
 }
 
-export async function settleMicrotasks(): Promise<void> {
+export async function settleTasks(): Promise<void> {
   await new Promise((settled) => setTimeout(settled));
 }
 

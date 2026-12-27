@@ -19,7 +19,7 @@ import {
   type DataGridRow,
   type DataGridStore,
 } from "#/src/index.ts";
-import { mount, settleMicrotasks } from "#/tests/support/harness.ts";
+import { mount, settleTasks } from "#/tests/support/harness.ts";
 
 type Person = { id: string; name: string; age: number };
 
@@ -377,7 +377,7 @@ test.each([1, 3])(
       );
       return store;
     });
-    await settleMicrotasks();
+    await settleTasks();
     flush();
     const names = () => [...container.querySelectorAll("b")].map((name) => name.textContent);
     expect(names()).toEqual(["Ada", "Bo", "Cy"]);
@@ -398,16 +398,51 @@ test.each([1, 3])(
     grid.table.setCellSelection([
       { anchorRowId: "b", anchorColumnId: "name", focusRowId: "b", focusColumnId: "name" },
     ]);
-    await settleMicrotasks();
+    await settleTasks();
     expect(grid.table.atoms.cellSelection.get()).toHaveLength(1);
 
     for (const load of loads.splice(0)) load();
-    await settleMicrotasks();
+    await settleTasks();
     flush();
     expect(names()).toEqual(["Ann", "Bo", "Cy"]);
     expect(grid.table.getRow("a")).toBe(grid.table.getRowModel().rows[0]);
   },
 );
+
+test("a change of the selection that the app holds reads no value of another row again", () => {
+  const [selected, setSelected] = createSignal<Record<string, true>>({});
+  const reads = vi.fn();
+  const container = page();
+  mount(() => {
+    const { table } = createDataGrid({
+      data: people(),
+      columns,
+      getRowId: idOf,
+      get tableOptions() {
+        return { state: { rowSelection: selected() } };
+      },
+    });
+    const valueOf = (row: DataGridRow<Person>) => {
+      reads(row.id);
+      return row.getValue<string>("name");
+    };
+    render(
+      () => (
+        <For each={table.getRowModel().rows} keyed={(row) => row.id}>
+          {(row) => <b>{valueOf(row())}</b>}
+        </For>
+      ),
+      container,
+    );
+  });
+  flush();
+  reads.mockClear();
+
+  setSelected({ a: true });
+  flush();
+
+  expect(reads.mock.calls.flat().filter((id) => id !== "a")).toEqual([]);
+});
 
 test("options given as getters that read signals raise no diagnostic when the records change", () => {
   const [selected, setSelected] = createSignal<Record<string, true>>({ a: true });
@@ -471,7 +506,7 @@ test.each([
       setData((all) => all.slice(1));
       flush();
       table.getRowModel();
-      await settleMicrotasks();
+      await settleTasks();
       flush();
       return table.atoms[part.name].get();
     };

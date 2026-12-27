@@ -18,7 +18,8 @@ function read<Value extends object>(value: Value | (() => Value)): Value {
  * row's id is its index, after the id of its parent if it has one, unless `getRowId` gives another,
  * so give one when records can move.
  *
- * `data` can be an array that is replaced on each change, or a Solid store that is written in place.
+ * `data` can be an array that is replaced on each change and never changed itself, or a Solid store
+ * that is written in place.
  * A store of many records takes longer to show at first than an array of them.
  *
  * An event handler reads its own writes at once: two calls of `row.toggleSelected()` leave the row as

@@ -115,4 +115,4 @@ The options may be getters, and the table follows what they read.
 
 `tableOptions.state` takes over each part of the state that it holds. Leave a part out to give it back to the table.
 
-The table holds which rows are selected. It does not yet sort, filter, group or page the records: `table.getRowModel()` has every record in the order given.
+The table holds which rows are selected, which columns are hidden or pinned, and how wide each column is. It does not yet sort, filter, group or page the records: `table.getRowModel()` has every record in the order given.

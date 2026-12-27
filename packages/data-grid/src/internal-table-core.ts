@@ -5,7 +5,6 @@ export {
   constructRow,
   constructTable,
   createColumnHelper,
-  metaHelper,
   rowSelectionFeature,
   tableFeatures,
 } from "@tanstack/table-core";

@@ -89,8 +89,12 @@ function seesSame(shown: Timing, next: Timing): boolean {
   return (
     validatingAt(shown) === validatingAt(next) &&
     shown.submitting === next.submitting &&
-    [...shown.fields.keys(), ...shown.waiting].every((path) => validatingAt(next, path)) &&
-    [...next.fields.keys(), ...next.waiting].every((path) => validatingAt(shown, path))
+    Array.from(shown.fields.keys())
+      .concat(Array.from(shown.waiting))
+      .every((path) => validatingAt(next, path)) &&
+    Array.from(next.fields.keys())
+      .concat(Array.from(next.waiting))
+      .every((path) => validatingAt(shown, path))
   );
 }
 

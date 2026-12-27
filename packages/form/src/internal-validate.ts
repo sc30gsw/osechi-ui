@@ -150,9 +150,9 @@ export function ruleForPath(path: string, rules: unknown, values: unknown): AnyR
 }
 
 function fieldResultOf(path: string, result: FormValidationResult): FormFieldValidationResult {
-  const key = Object.hasOwn(result.errors, path)
-    ? path
-    : Object.keys(result.errors).find((errorKey) => isAtOrUnder(errorKey, path));
+  const key = [path, ...Object.keys(result.errors)].find(
+    (errorKey) => isAtOrUnder(errorKey, path) && Object.hasOwn(result.errors, errorKey),
+  );
   if (key === undefined) return { hasError: false, error: null };
   return { hasError: true, error: result.errors[key] };
 }

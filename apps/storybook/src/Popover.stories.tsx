@@ -1,6 +1,7 @@
 import {
   Button,
   type FloatingPosition,
+  Modal,
   Popover,
   type PopoverProps,
   Text,
@@ -525,5 +526,31 @@ export const WithoutRoles: Story = {
   play: async () => {
     await expect(await shown()).not.toHaveAttribute("role");
     await expect(target()).not.toHaveAttribute("aria-expanded");
+  },
+};
+
+export const InAModalThatStaysOpen: Story = {
+  args: { onDismiss: fn() },
+  render: (args) => (
+    <Modal label="Settings" opened closeOnClickOutside={false} centered>
+      <Popover {...args}>
+        <Popover.Target>
+          <Button>{opener}</Button>
+        </Popover.Target>
+        <Popover.Dropdown data-testid="dropdown">
+          <TextInput label="Name" />
+        </Popover.Dropdown>
+      </Popover>
+    </Modal>
+  ),
+  play: async ({ args }) => {
+    await waitFor(() => expect(target()).toBeVisible(), settling);
+    await pressesTheTarget();
+    const overlay = document.querySelector<HTMLElement>(".osechi-Modal-overlay");
+    if (overlay === null) throw new Error("The Modal has no overlay.");
+    await userEvent.click(overlay);
+    await isClosed();
+    await expect(args.onDismiss).toHaveBeenCalledOnce();
+    await expect(target()).toBeVisible();
   },
 };

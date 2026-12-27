@@ -3,7 +3,7 @@ import { createMemo, createSignal, flush, For, Loading, Show } from "solid-js";
 import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
-import { ended, endsByHand, heldPartway } from "#/tests/moments.ts";
+import { ended, endsByHand, framesDrawn, heldPartway } from "#/tests/moments.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 beforeAll(linkLibraryStylesheets);
@@ -259,6 +259,7 @@ for (const variant of ["default", "outline", "pills"] as const) {
     await expect.poll(() => page.marks().length).toBe(1);
     const [mark] = page.marks() as [HTMLElement];
     await heldPartway(mark, 0.25);
+    await framesDrawn();
     const { left } = mark.getBoundingClientRect();
     expect(left).toBeGreaterThan(from + 1);
     expect(left).toBeLessThan(to - 1);
@@ -279,6 +280,7 @@ test("a press during a slide turns the same mark round, and it rests on the last
   await expect.poll(() => page.marks().length).toBe(1);
   const [mark] = page.marks() as [HTMLElement];
   await heldPartway(mark);
+  await framesDrawn();
   page.one.click();
   flush();
   expect(page.marks()).toEqual([mark]);
@@ -360,6 +362,7 @@ async function leftsOfTheSlide(page: ReturnType<typeof plainTabs>) {
   const lefts: number[] = [];
   for (const part of [0, 0.25, 0.5, 0.75]) {
     await heldPartway(mark, part);
+    await framesDrawn();
     lefts.push(mark.getBoundingClientRect().left);
   }
   await ended(mark);
@@ -605,7 +608,6 @@ for (const moment of ["with the selection", "while the mark slides"] as const) {
     setShown(true);
     flush();
     expect(page.marks().map((mark) => mark.hasAttribute("data-probe"))).toEqual([true]);
-    for (const mark of page.marks()) if (mark.getAnimations().length > 0) await ended(mark);
     await expect.poll(() => page.liesOver(page.two)).toBe(true);
     expect(page.marks().map((mark) => mark.style.borderColor)).toEqual(["rgb(1, 2, 3)"]);
   });

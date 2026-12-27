@@ -194,7 +194,7 @@ function NewBasket() {
   const [made, setMade] = createSignal("");
   const combobox = createCombobox();
   return (
-    <div data-testid="combobox-basket" style={{ padding: "1rem 1rem 9rem" }}>
+    <div data-testid="combobox-basket" style={{ padding: "1rem" }}>
       <Combobox
         store={combobox}
         withinPortal={false}
@@ -241,8 +241,10 @@ function NewBasket() {
           </Combobox.Options>
         </Combobox.Dropdown>
       </Combobox>
-      <output data-testid="combobox-basket-made">{made()}</output>
-      <ToggleButtons names={fieldToggles} has={has} flip={flip} />
+      <div style={{ "margin-top": "8rem" }}>
+        <output data-testid="combobox-basket-made">{made()}</output>
+        <ToggleButtons names={fieldToggles} has={has} flip={flip} />
+      </div>
     </div>
   );
 }

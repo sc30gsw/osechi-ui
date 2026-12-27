@@ -8,7 +8,7 @@
 - `form-field`: one field with no form, checked on change, on blur and through a server, and a checkbox.
 - `form-values`: `setValues`, `setFieldValue`, `setInitialValues`, `initialize`, `reset`, `transformValues`, `onValuesChange`, `watch`, `watchValue` and `cascadeUpdates`.
 - `form-errors`: `initialErrors`, `setErrors`, `setFieldError` with markup, `clearFieldError` and `clearErrors`.
-- `form-validation`: rules, `formRootRule`, a rule that reads another field, one function, `validateInputOnChange`, `validateInputOnBlur`, `FORM_INDEX`, `clearInputErrorOnChange`, `isValid`, an asynchronous rule with `validateDebounce`, and focus on the first invalid field.
+- `form-validation`: rules, `formRootRule`, a rule that reads another field, one function, `validateInputOnChange`, `validateInputOnBlur` on a text input, a group of checkboxes and a `PinInput`, `FORM_INDEX`, `clearInputErrorOnChange`, `isValid`, an asynchronous rule with `validateDebounce`, and focus on the first invalid field.
 - `form-schema`: `schemaResolver` over a Standard Schema that answers at once and one that answers later.
 - `form-validators`: each ready-made validator, and one with no message.
 - `form-nested`: an object and a list, with each list command.

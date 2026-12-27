@@ -238,6 +238,23 @@ describe("the Form section in a freshly hydrated page", () => {
       "@osechi/form",
       "Validation: one field spoke on the change, the other on leaving it.",
     );
+    await timing.reads("Days touched", "false");
+    await timing.reads("Code touched", "false");
+    await timing.field("Saturday").focus();
+    await timing.reads("Days touched", "true");
+    await timing.silent("Choose a day");
+    await timing.field("On leaving").focus();
+    await timing.says("Choose a day");
+    await timing.field("PinInput").first().focus();
+    await timing.reads("Code touched", "true");
+    await timing.silent("Four characters");
+    await timing.field("On leaving").focus();
+    await timing.says("Four characters");
+    await caption(
+      browser,
+      "@osechi/form",
+      "Validation: a group of checkboxes and a code spoke once the focus left them.",
+    );
 
     const asking = form("Asks a server");
     await asking.type("Shop name", takenName);

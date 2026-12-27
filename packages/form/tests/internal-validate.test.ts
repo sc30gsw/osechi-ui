@@ -279,6 +279,18 @@ test("validateValues answers at once when every rule does, and with a promise wh
   expect(isThenable(validateValues(async () => ({}), { a: 0 }))).toBe(true);
 });
 
+test("the errors of rules that answer at once come before those of asynchronous rules, each in the order of the rules", async () => {
+  const rules = {
+    a: async () => "later",
+    b: () => "now",
+    c: async () => "later",
+    d: { e: () => "now" },
+  };
+  const { errors } = await validateValues(rules, { a: 0, b: 0, c: 0, d: { e: 0 } });
+
+  expect(Object.keys(errors)).toStrictEqual(["b", "d.e", "a", "c"]);
+});
+
 test(
   "a rule that throws or rejects gives the error resolveValidationError makes of it, the message of an Error by default",
   { tags: ["rule:nothing-packages-form-src"] },

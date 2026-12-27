@@ -591,3 +591,38 @@ test("shouldValidateOnChange takes an index only as a whole segment, a leading o
   expect(shouldValidateOnChange("0.name", [`${FORM_INDEX}.name`])).toBe(true);
   expect(shouldValidateOnChange("a.01", [`a.${FORM_INDEX}`])).toBe(false);
 });
+
+test("messageOf gives a thrown function its tag, not its source, and a fixed text for what it cannot read", () => {
+  expect(messageOf(() => "secret")).toBe("[object Function]");
+  expect(unreadableError).toBe("Unknown error");
+});
+
+test("the rules under a parent whose value is no object run nothing, its root rule included", () => {
+  const rule = vi.fn(() => "ran");
+  const rules = { a: { [formRootRule]: rule, b: rule } };
+
+  for (const parent of [undefined, null, 1, "text"]) {
+    const values: unknown = { a: parent };
+    expect(validateValues(rules as FormValidateInput<unknown>, values)).toStrictEqual({
+      hasErrors: false,
+      errors: {},
+    });
+  }
+  expect(rule).not.toHaveBeenCalled();
+});
+
+test("validateFieldValue of an unsafe path runs no rule for it", () => {
+  const rules = { a: () => "ran" };
+
+  expect(validateFieldValue("__proto__.a", rules, { a: 1 })).toStrictEqual({
+    hasError: false,
+    error: null,
+  });
+});
+
+test("shouldValidateOnChange names no unsafe path, and tells an index from an empty name", () => {
+  expect(shouldValidateOnChange("__proto__.a", ["__proto__.a"])).toBe(false);
+  expect(shouldValidateOnChange("a", ["__proto__.a"])).toBe(false);
+  expect(shouldValidateOnChange("a.0", ["a."])).toBe(false);
+  expect(shouldValidateOnChange("a.", [`a.${FORM_INDEX}`])).toBe(false);
+});

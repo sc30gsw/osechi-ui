@@ -621,3 +621,51 @@ describe("readers", () => {
     expect([field.getValue(), field.isDirty()]).toStrictEqual(["b", true]);
   });
 });
+
+describe("validate at the edges", () => {
+  test("gives no error with no rule, and clears the one there", async () => {
+    const field = mountField({ initialValue: "a", initialError: "wrong" });
+
+    expect(await field.validate()).toBeNull();
+    flush();
+    expect(field.error).toBeNull();
+  });
+
+  test("runs no rule once the owner is disposed, and gives the error the field has", async () => {
+    const rule = vi.fn(() => "ran");
+    const field = mountField({ initialValue: "a", initialError: "kept", validate: rule });
+
+    unmount();
+
+    expect(await field.validate()).toBe("kept");
+    expect(rule).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ["resets the field", (field: CreateFieldReturn<string>) => field.reset(), null],
+    ["changes the value", (field: CreateFieldReturn<string>) => field.setValue("b"), null],
+  ] as const)("writes nothing when its rule %s while it runs", async (_name, change, expected) => {
+    const field: CreateFieldReturn<string> = mountField({
+      initialValue: "a",
+      validate: () => {
+        change(field);
+        return "stale";
+      },
+    });
+
+    expect(await field.validate()).toBe(expected);
+    flush();
+    expect(field.error).toBeNull();
+  });
+
+  test("a radio with no value of its own is checked while the field has none", () => {
+    const field = mountField<string | undefined, "radio">({
+      initialValue: undefined,
+      type: "radio",
+    });
+
+    const props = field.getInputProps();
+
+    expect([props.value, props.checked]).toStrictEqual([undefined, true]);
+  });
+});

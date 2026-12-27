@@ -404,3 +404,68 @@ test("isDeepEqual agrees with Node's strict comparison on generated records, lis
     },
   );
 });
+
+class Tagged {
+  id: number;
+  readonly #tag: number;
+  constructor(id: number, tag: number) {
+    this.id = id;
+    this.#tag = tag;
+  }
+  valueOf(): number {
+    return this.#tag;
+  }
+}
+
+test.for([
+  ["NaN and a number", Number.NaN, 1],
+  ["a number and NaN", 1, Number.NaN],
+  ["a record and null", {}, null],
+  ["null and a record", null, {}],
+  ["a list and a primitive", [], ""],
+  ["an instance and a plain object with the same fields", new Size(1), { width: 1 }],
+  ["an empty list and one with a gap", [], Array.from({ length: 1 })],
+  ["records that differ only in a key of the right one", { a: undefined }, { b: undefined }],
+  ["sets whose members differ in one key", new Set([{ a: 1 }]), new Set([{ a: 1, b: 1 }])],
+] as const)("isDeepEqual tells %s apart", ([_name, left, right]) => {
+  expect(isDeepEqual(left, right)).toBe(false);
+  expect(isDeepEqual(right, left)).toBe(false);
+});
+
+test.for([
+  [
+    "objects with their keys in another order",
+    () => new Set([{ a: 1, b: 2 }]),
+    () => new Set([{ b: 2, a: 1 }]),
+  ],
+  [
+    "objects with no prototype",
+    () => new Set([Object.assign(Object.create(null), { a: 1 })]),
+    () => new Set([Object.assign(Object.create(null), { a: 1 })]),
+  ],
+  [
+    "instances that valueOf alone decides, whatever their own fields hold",
+    () => new Set([new Tagged(1, 5), new Tagged(2, 6)]),
+    () => new Set([new Tagged(3, 6), new Tagged(4, 5)]),
+  ],
+  ["a record that holds null", () => new Set([{ a: null }]), () => new Set([{ a: null }])],
+] as const)("isDeepEqual finds the match of a Set's %s", ([_name, left, right]) => {
+  expect(isDeepEqual(left(), right())).toBe(true);
+});
+
+test("isDeepEqual drops a match that held only while a later part, found different, was taken as equal", () => {
+  const ring = (n: number) => {
+    const back: { back?: object } = {};
+    const node = { k: back, n: { v: n } };
+    back.back = node;
+    return { back, node };
+  };
+  const [one, two] = [ring(1), ring(2)];
+
+  expect(
+    isDeepEqual(
+      new Set([one.node, ring(3).node, one.back]),
+      new Set([two.node, ring(3).node, two.back]),
+    ),
+  ).toBe(false);
+});

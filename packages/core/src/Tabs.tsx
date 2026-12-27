@@ -138,11 +138,11 @@ export function Tabs(rawProps: TabsProps) {
         return;
       }
       const request = ++requests;
-      const details = changeDetailsOf(sdk);
-      props.onChange?.(
-        selected,
-        keyReason ? { ...details, reason: keyReason, source: "keyboard" } : details,
-      );
+      const asked = changeDetailsOf(sdk);
+      const details = keyReason
+        ? { ...asked, reason: keyReason, source: "keyboard" as const }
+        : asked;
+      props.onChange?.(selected, details);
       if (props.value === undefined) landUserPress();
       if (!sdk.canceled && request === requests) setValue(selected);
     },

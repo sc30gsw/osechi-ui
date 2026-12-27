@@ -1,4 +1,5 @@
 import { isRTL } from "#/src/headless.ts";
+import { holdsAModifier } from "#/src/modifier-keys.ts";
 import { stepPastDisabled } from "#/src/roving-step.ts";
 
 const tabsDisabled = ':disabled, [aria-disabled="true"]';
@@ -36,15 +37,8 @@ export function stepOverDisabled<Value>(options: {
 }): SteppedList<Value> {
   const valueOf = new WeakMap<Element, () => Value>();
   const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }) => {
-    if (
-      ((options.leavePrevented ?? true) && event.defaultPrevented) ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey
-    ) {
-      return;
-    }
+    if ((options.leavePrevented ?? true) && event.defaultPrevented) return;
+    if (holdsAModifier(event)) return;
     const container = event.currentTarget;
     const items = options.itemsOf
       ? options.itemsOf(container)

@@ -10,9 +10,16 @@ const library = (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(linkLibraryStylesheets);
 
-beforeEach(() => {
-  history.replaceState(null, "", location.pathname + location.search);
-});
+async function goTo(hash: string): Promise<void> {
+  if (location.hash === hash) return;
+  const changed = new Promise((resolve) =>
+    window.addEventListener("hashchange", resolve, { once: true }),
+  );
+  location.hash = hash;
+  await changed;
+}
+
+beforeEach(() => goTo(""));
 
 type Heard = Pick<Library.TabsChangeDetails, "reason" | "source"> & { value: string | null };
 
@@ -37,7 +44,6 @@ function shownTabs(props: Partial<Library.TabsProps>, tabs: () => JSX.Element) {
   onTestFinished(() => {
     dispose();
     host.remove();
-    history.replaceState(null, "", location.pathname + location.search);
   });
   const [one, two] = host.querySelectorAll<HTMLElement>('[role="tab"]') as unknown as [
     HTMLElement,
@@ -300,7 +306,7 @@ test("a link that goes nowhere takes no focus back from what the user presses ne
   content.innerHTML = '<a href="#content">Go</a><div id="content">Content</div>';
   document.body.append(content);
   onTestFinished(() => content.remove());
-  history.replaceState(null, "", "#start");
+  await goTo("#start");
   const { one, two } = linkTabs({}, { href: "javascript:void 0" });
   one.focus();
   await userEvent.keyboard("{ArrowRight}");

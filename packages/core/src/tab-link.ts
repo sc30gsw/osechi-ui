@@ -1,8 +1,5 @@
 import { flush } from "solid-js";
-
-function modified(event: KeyboardEvent | MouseEvent): boolean {
-  return event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
-}
+import { holdsAModifier } from "#/src/modifier-keys.ts";
 
 export function isLink(tab: Element): boolean {
   return tab.matches("a[href]");
@@ -15,7 +12,7 @@ export function leavesTheWindow(tab: Element): boolean {
 
 export function opensElsewhere(event: MouseEvent & { currentTarget: Element }): boolean {
   if (!isLink(event.currentTarget)) return false;
-  return modified(event) || leavesTheWindow(event.currentTarget);
+  return holdsAModifier(event) || leavesTheWindow(event.currentTarget);
 }
 
 function returnFocusOnceTheHashChanges(giveBack: () => void): void {
@@ -58,6 +55,6 @@ export function followLink(tab: HTMLElement): void {
 
 export function pressesALink(event: KeyboardEvent & { currentTarget: HTMLElement }): boolean {
   const { key, target, currentTarget, defaultPrevented } = event;
-  const presses = (key === " " || key === "Enter") && !modified(event) && !defaultPrevented;
+  const presses = (key === " " || key === "Enter") && !holdsAModifier(event) && !defaultPrevented;
   return presses && target === currentTarget && isLink(currentTarget);
 }

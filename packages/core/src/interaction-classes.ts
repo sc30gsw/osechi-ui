@@ -6,6 +6,7 @@ import type { CompiledPart } from "#/src/part-sources.ts";
 const styles = stylex.create({
   width: { outlineWidth: focusRing.width },
   noRing: { outlineColor: null, outlineOffset: null, outlineStyle: null, outlineWidth: null },
+  ringOfAField: { outlineOffset: focusRing.flush },
   noMovement: { transform: null },
 });
 
@@ -16,10 +17,15 @@ const rings = stylex.create({
 
 export type FocusRing = "auto" | keyof typeof rings;
 
-const ringKeys = Object.keys(styles.width).filter((key) => key !== "$$css");
+function classesOf(part: CompiledPart): readonly [key: string, className: unknown][] {
+  return Object.entries(part).filter(([key]) => key !== "$$css");
+}
+
+const ringKeys = classesOf(styles.width).map(([key]) => key);
 
 function hasRing(part: CompiledPart): boolean {
-  return ringKeys.every((key) => typeof part[key] === "string");
+  const isAField = classesOf(styles.ringOfAField).every(([key, name]) => part[key] === name);
+  return !isAField && ringKeys.every((key) => typeof part[key] === "string");
 }
 
 function ringOf({ focusRing: given, focusClassName }: OsechiTheme): CompiledPart {

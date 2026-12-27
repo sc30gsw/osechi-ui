@@ -1,14 +1,14 @@
-import { createSignal, untrack } from "solid-js";
+import { createSignal } from "solid-js";
 import { access } from "#/src/internal-access.ts";
 import {
   branded,
   createBrowserSignal,
   createBrowserValue,
-  mapBrowserValue,
+  createSettledBrowserValue,
 } from "#/src/internal-browser-value.ts";
 import { lookUp } from "#/src/internal-browser-api.ts";
 import { createBrowserCommand } from "#/src/internal-command.ts";
-import { watchEvents } from "#/src/internal-listener.ts";
+import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
 import type { BrowserValue, MaybeAccessor } from "#/src/types.ts";
 
 export type BroadcastChannelReturn<T> = {
@@ -26,11 +26,6 @@ export type BroadcastChannelReturn<T> = {
   /** Sends a message to every other context on the channel. Does nothing while none is open. */
   readonly post: (message: T) => void;
   /** Closes the channel. It opens again only when `name` changes. */
-  readonly close: () => void;
-};
-
-type Opened = {
-  readonly channel: BrowserValue<BroadcastChannel | null>;
   readonly close: () => void;
 };
 
@@ -64,43 +59,44 @@ export function createBroadcastChannel<T = unknown>(
   );
   const [arrived, setArrived] = createSignal<{ message: T } | undefined>(undefined);
   const [error, setError] = createBrowserSignal<MessageEvent | null>(null);
-  const opened = createBrowserValue<Opened | undefined, string>(
-    (deliver, onStop, current) => {
+  const live: { open: { instance: BroadcastChannel; close: () => void } | undefined } = {
+    open: undefined,
+  };
+  const channel = createSettledBrowserValue<BroadcastChannel | null, string>(
+    null,
+    (deliver, current) => {
       const Channel = lookUp(window, "BroadcastChannel");
-      if (!Channel) return;
+      if (!Channel) return () => undefined;
       const instance = new Channel(current);
-      const [channel, show] = createBrowserSignal<BroadcastChannel | null>(instance);
-      onStop(() => instance.close());
-      onStop(
+      const closeInstance = () => {
+        live.open = undefined;
+        instance.close();
+      };
+      live.open = {
+        instance,
+        close: () => {
+          closeInstance();
+          deliver(null);
+        },
+      };
+      deliver(instance);
+      return disposeAll([
         watchEvents(instance, ["message"], (event) => {
           setArrived({ message: (event as MessageEvent<T>).data });
         }),
-      );
-      onStop(watchEvents(instance, ["messageerror"], (event) => setError(event as MessageEvent)));
-      deliver({
-        channel,
-        close: () => {
-          instance.close();
-          show(null);
-        },
-      });
+        watchEvents(instance, ["messageerror"], (event) => setError(event as MessageEvent)),
+        closeInstance,
+      ]);
     },
-    { loadingValue: undefined, config: () => access(name) },
+    () => access(name),
   );
   const post = createBrowserCommand(
-    (message: T) => untrack(() => opened()?.channel())?.postMessage(message),
+    (message: T) => live.open?.instance.postMessage(message),
     () => undefined,
   );
   const close = createBrowserCommand(
-    () => untrack(opened)?.close(),
+    () => live.open?.close(),
     () => undefined,
   );
-  return {
-    supported,
-    channel: mapBrowserValue(opened, (current) => current?.channel() ?? null),
-    data: branded(() => arrived()?.message),
-    error,
-    post,
-    close,
-  };
+  return { supported, channel, data: branded(() => arrived()?.message), error, post, close };
 }

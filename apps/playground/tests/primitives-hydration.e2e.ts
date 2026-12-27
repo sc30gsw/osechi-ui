@@ -197,7 +197,7 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
     return { expected: '"body"', restore: async () => undefined };
   },
   createBroadcastChannel: async () => ({
-    expected: "[true,null,null,null]",
+    expected: '[true,null,"undefined",null]',
     restore: async () => undefined,
   }),
   createBrowserLanguage: async (page) => {

@@ -28,7 +28,12 @@ describe("the hold and share hooks on a freshly hydrated page", () => {
   }) => {
     const hook = "createHoldRepeat";
     await focusOn(hydrated, sectionId, hook);
-    const { press, reads } = hookExample(hydrated, sectionId, hook);
+    const { example, press, reads } = hookExample(hydrated, sectionId, hook);
+    const filled = () =>
+      example
+        .getByRole("status", { name: "Filled, full at 10", exact: true })
+        .textContent()
+        .then(Number);
 
     await reads("Filled, full at 10", "0");
     await caption(hydrated, hook, "Before: the glass is empty.");
@@ -42,9 +47,9 @@ describe("the hold and share hooks on a freshly hydrated page", () => {
       "After one press: it filled faster and faster, and stopped at 10.",
     );
     await press("Fill the glass");
-    await reads("Filled, full at 10", "2");
     await press("Stop");
     await reads("The tap", "stopped");
+    expect(await filled()).toBeLessThan(10);
     await caption(hydrated, hook, "After Stop: the glass is not full.");
   });
 

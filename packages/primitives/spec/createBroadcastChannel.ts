@@ -95,6 +95,25 @@ export const createBroadcastChannelSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createBroadcastChannel.post.first-effect",
+      says: "post reaches the others from the first run of an effect created after the channel",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const name = freshName();
+        const peer = elsewhere(name);
+        env.mount(() => {
+          const { post } = env.library.createBroadcastChannel(name);
+          createEffect(
+            () => undefined,
+            () => post("here"),
+          );
+        });
+        await env.witnessed(peer.heard, (seen) => seen.length > 0, "the first message");
+        expect(peer.heard.map(({ data }) => data)).toEqual(["here"]);
+      },
+    },
+    {
       id: "createBroadcastChannel.post.not-cloneable",
       says: "post throws the browser's error for a message it cannot copy",
       status: "holds",

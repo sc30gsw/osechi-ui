@@ -36,7 +36,7 @@ node scripts/run-skill-checks.ts verify-formal-clipboard
 ## Assumptions
 
 - TLC and Java as `scripts/formal/tlc.ts` pins them.
-- `writeText` and `write` settle each copy at most once, as a promise does. One that throws at once is a refusal right after the ask.
+- `writeText` and `write` settle each copy at most once, as a promise does. A `write` that throws at once is a refusal right after the ask.
 
 ## What this does not check
 

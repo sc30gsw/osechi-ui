@@ -32,8 +32,8 @@ export type ClipboardOptions = {
 
 export type ClipboardReturn = {
   /**
-   * Writes `value` to the clipboard. A string, a number and a boolean are written as text, and a
-   * `Blob`, a `ClipboardItem` and a list of them as they are.
+   * Writes `value` to the clipboard. A string, a number and a boolean are written as text, a `Blob`
+   * as one item of its type, and a `ClipboardItem` or a list of `ClipboardItem`s as it is.
    */
   copy: (value: ClipboardCopyValue) => void;
   /** Clears `copied` and `error`, and ignores a copy that has not landed yet. */
@@ -42,7 +42,7 @@ export type ClipboardReturn = {
   copied: Accessor<boolean>;
   /** Why the last copy that settled failed, or `null`. */
   error: Accessor<Error | null>;
-  /** Whether the browser can copy a `Blob` or a `ClipboardItem`. Text needs less. */
+  /** Whether the browser can copy a `Blob` or a `ClipboardItem`. */
   supported: BrowserValue<boolean>;
 };
 
@@ -98,7 +98,7 @@ function writeOf(view: Window, value: ClipboardCopyValue): (() => Promise<void>)
  * ```tsx
  * const { copy, supported } = createClipboard();
  * const copyImage = () => {
- *   const image = fetch(props.src).then((response) => response.blob());
+ *   const image = fetch(props.pngSrc).then((response) => response.blob());
  *   copy(new ClipboardItem({ "image/png": image }));
  * };
  * return <button disabled={!supported()} onClick={copyImage}>Copy image</button>;
@@ -139,7 +139,7 @@ export function createClipboard(options: ClipboardOptions = {}): ClipboardReturn
       if (write) {
         write().then(() => take({ kind: "written", copy: latest }), refuse);
       } else {
-        const api = `navigator.clipboard${typeof value === "object" ? ".write" : ""}`;
+        const api = `navigator.clipboard${typeof value === "object" ? ".write of a ClipboardItem" : ""}`;
         refuse(new Error(`createClipboard: ${api} is not supported`));
       }
     },

@@ -66,7 +66,7 @@ export const createClipboardSpec: PrimitiveSpec = {
       },
     },
     {
-      id: "createClipboard.copy.any-value",
+      id: "createClipboard.copy.number-and-boolean",
       says: "writes a number and a boolean as String gives them",
       status: "holds",
       env: "browser",
@@ -196,7 +196,27 @@ export const createClipboardSpec: PrimitiveSpec = {
         env.flush();
         expect([copied(), error()?.message]).toEqual([
           false,
-          "createClipboard: navigator.clipboard.write is not supported",
+          "createClipboard: navigator.clipboard.write of a ClipboardItem is not supported",
+        ]);
+      },
+    },
+    {
+      id: "createClipboard.supported.no-item",
+      says: "is false, and copying a Blob gives an error, in a browser with clipboard.write and no ClipboardItem",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const found = Object.getOwnPropertyDescriptor(window, "ClipboardItem");
+        if (found === undefined) throw new Error("the browser has no ClipboardItem to take away.");
+        Reflect.deleteProperty(window, "ClipboardItem");
+        onTestFinished(() => void Object.defineProperty(window, "ClipboardItem", found));
+        const { writes, copy, shown, supported } = clipboard(env);
+        expect(supported()).toBe(false);
+        copy(new Blob(["pixels"], { type: "image/png" }));
+        expect([shown().copied, shown().error?.message, writes]).toEqual([
+          false,
+          "createClipboard: navigator.clipboard.write of a ClipboardItem is not supported",
+          [],
         ]);
       },
     },

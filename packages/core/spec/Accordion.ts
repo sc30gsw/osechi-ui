@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { accordion, computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { accordion, atRest, computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type {
   Fixture,
   FunctionEntry,
@@ -540,7 +540,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       assert: async ({ all }) => {
         onChange.mockClear();
         all(control)[0].click();
-        await new Promise((settled) => setTimeout(settled, 50));
+        await atRest();
         expect(expanded(all(control)), "aria-expanded").toEqual(["true", "false", "false"]);
         expect(onChange, "onChange").not.toHaveBeenCalled();
       },
@@ -614,7 +614,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
         expect(first.disabled, "disabled").toBe(true);
         expect(first.hasAttribute("data-disabled"), "data-disabled").toBe(true);
         first.click();
-        await new Promise((settled) => setTimeout(settled, 50));
+        await atRest();
         expect(expanded(all(control)), "aria-expanded").toEqual(["false", "false", "false"]);
       },
       status: "holds",
@@ -1105,7 +1105,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
         );
         expect(onClick, "onClick").toHaveBeenCalledTimes(1);
         all(control)[1].click();
-        await new Promise((settled) => setTimeout(settled, 50));
+        await atRest();
         expect(expanded(all(control)), "after a prevented click").toEqual(["true", "false"]);
       },
       status: "holds",

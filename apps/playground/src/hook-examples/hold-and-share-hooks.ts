@@ -9,6 +9,6 @@ export const holdAndShareHooks = {
   createHoldRepeat: HoldRepeatExample,
   createHoldRepeatHandlers: HoldRepeatHandlersExample,
   createBroadcastChannel: BroadcastChannelExample,
-  "writeLocalStorageValue and removeLocalStorageValue": LocalStorageValueExample,
-  "writeSessionStorageValue and removeSessionStorageValue": SessionStorageValueExample,
+  writeLocalStorageValue: LocalStorageValueExample,
+  writeSessionStorageValue: SessionStorageValueExample,
 } satisfies HookExampleSet;

@@ -54,7 +54,7 @@ function MovePad() {
           checked={locked()}
           onChange={(event) => setLocked(event.currentTarget.checked)}
         />
-        locked
+        refuse presses
       </label>
       <Show when={shown()} fallback={<p>The pad is gone.</p>}>
         <div ref={ref} class="move-pad" data-testid="move-pad" data-active={active() || undefined}>
@@ -153,7 +153,7 @@ function RemovableDial() {
           checked={locked()}
           onChange={(event) => setLocked(event.currentTarget.checked)}
         />
-        locked
+        refuse presses
       </label>
       <Show when={shown()} fallback={<p>The dial is gone.</p>}>
         <Dial

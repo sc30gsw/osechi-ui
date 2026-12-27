@@ -88,17 +88,21 @@ describe("the move and mouse hooks on a freshly hydrated page", () => {
 
     await section
       .getByRole("group", { name, exact: true })
-      .getByLabel("locked", { exact: true })
+      .getByLabel("refuse presses", { exact: true })
       .check();
     await moveTo(page, at(0.25, 0.75));
     await page.mouse.down();
     await moveTo(page, at(0.5, 0.75));
     await page.mouse.up();
     await shows("100, 50", "off, started 2, ended 2");
-    await caption(browser, name, "Locked: shouldStart returns false, so a drag changes nothing.");
+    await caption(
+      browser,
+      name,
+      "Presses refused: shouldStart returns false, so a drag changes nothing.",
+    );
     await section
       .getByRole("group", { name, exact: true })
-      .getByLabel("locked", { exact: true })
+      .getByLabel("refuse presses", { exact: true })
       .uncheck();
 
     await moveTo(page, at(0.5, 0.5));
@@ -151,16 +155,20 @@ describe("the move and mouse hooks on a freshly hydrated page", () => {
 
     await section
       .getByRole("group", { name, exact: true })
-      .getByLabel("locked", { exact: true })
+      .getByLabel("refuse presses", { exact: true })
       .check();
     await moveTo(page, at(0.95, 0.5));
     await page.mouse.down();
     await page.mouse.up();
     await shows("196", "196");
-    await caption(browser, name, "Locked: shouldStart returns false, so a press changes nothing.");
+    await caption(
+      browser,
+      name,
+      "Presses refused: shouldStart returns false, so a press changes nothing.",
+    );
     await section
       .getByRole("group", { name, exact: true })
-      .getByLabel("locked", { exact: true })
+      .getByLabel("refuse presses", { exact: true })
       .uncheck();
 
     await section.getByLabel("step 15", { exact: true }).check();

@@ -2,7 +2,7 @@ import { createComponent, renderToString } from "@solidjs/web";
 import type { Accessor } from "solid-js";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 import { createDelayedHover, createHovered, createMatches } from "#/dist/index.js";
-import type { DelayedHoverHandlers } from "#/src/index.ts";
+import type { DelayedHoverHandlers, MatchesValues } from "#/src/index.ts";
 
 const shownOnTheServer = (read: () => string) =>
   renderToString(() => createComponent(() => read(), {}));
@@ -56,8 +56,8 @@ test("createMatches is typed with undefined without a base, and where a breakpoi
   expectTypeOf((values: Named) => createMatches(() => values)()).returns.toEqualTypeOf<
     number | undefined
   >();
-  // @ts-expect-error
-  expectTypeOf(() => createMatches<number>({ base: 1, "80vw": 2 })());
+  expectTypeOf<"80em">().toExtend<keyof MatchesValues<number>>();
+  expectTypeOf<"80vw">().not.toExtend<keyof MatchesValues<number>>();
   expectTypeOf(() => createMatches(() => ({ base: 1, md: 2 }))()).returns.toEqualTypeOf<number>();
   expectTypeOf(() => createMatches({ base: 1, sm: 2, md: undefined })()).returns.toEqualTypeOf<
     number | undefined

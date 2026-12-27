@@ -738,7 +738,7 @@ function isTheLineOfAField(outlines: ReadonlyMap<string, ts.Expression>): boolea
 
 function areWidthsOfAField(
   written: ts.Expression | undefined,
-  focus: ":focus-visible" | ":focus" | undefined,
+  focus: ":focus" | undefined,
 ): boolean {
   const { default: resting, ...given } = valuesByCondition(written);
   const others = Object.entries(given).filter(([when]) => when !== focus);

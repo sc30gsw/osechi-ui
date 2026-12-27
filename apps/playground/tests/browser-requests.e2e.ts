@@ -2,7 +2,7 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test as base } from "#/tests/support/e2e-playground.ts";
+import { openHydrated, test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 
@@ -118,6 +118,7 @@ describe("the hooks that ask the browser for something, on a freshly hydrated pa
   });
 
   test("createClipboard turns the picture's button off in a browser that copies only text", async ({
+    app,
     browser,
     hydrated,
   }) => {
@@ -131,8 +132,7 @@ describe("the hooks that ask the browser for something, on a freshly hydrated pa
     });
     const address = page.url();
     await page.goto("about:blank");
-    await page.goto(address);
-    await page.locator("html[data-hydrated]").waitFor();
+    await openHydrated(app, browser, address);
     await focusOn(browser, sectionId, name);
     const section = inSection(page, sectionId);
     const readout = section.getByRole("status", { name: "Copies pictures", exact: true });

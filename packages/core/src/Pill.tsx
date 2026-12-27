@@ -175,8 +175,8 @@ export function Pill(rawProps: PillProps) {
           variant="transparent"
           radius={props.radius}
           iconSize="100%"
-          c="inherit"
-          fz="inherit"
+          c={{ base: "inherit" }}
+          fz={{ base: "inherit" }}
           tabindex={-1}
           aria-hidden="true"
           unstyled={props.unstyled}

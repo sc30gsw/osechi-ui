@@ -32,6 +32,8 @@ import { type VariableRow, type Variables } from "#/src/variables.ts";
 import { isTextColour, parseColor, textColours } from "#/src/color-table.ts";
 import { getThemeColor } from "#/src/color-functions.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
+import { ownValueOf } from "#/src/own-value.ts";
+import { covers, overlaps } from "#/src/property-overlap.ts";
 import { isPaletteOf } from "#/src/theme-palettes.ts";
 import { declarable, mapWords } from "#/src/css-syntax.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -204,10 +206,6 @@ function negatedTokenOf(written: string): string | undefined {
   return token === undefined ? undefined : `calc(var(${token}) * -1)`;
 }
 
-function ownValueOf(record: Readonly<Record<string, string>> | undefined, key: string) {
-  return record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;
-}
-
 function colourOf(written: string, theme: OsechiTheme): string {
   const token = tokenOf(colorScale, written);
   if (token !== undefined) return `var(${token})`;
@@ -295,6 +293,34 @@ export function resolveStyleProps(props: StyleProps, theme: OsechiTheme): Resolv
     if (className !== undefined) declared.classes.push(className);
   }
   return { ...declared, mod: {} };
+}
+
+export function themedUnder(
+  givenProps: () => readonly StyleProps[],
+  themed: JSX.CSSProperties,
+  theme: OsechiTheme,
+): JSX.CSSProperties {
+  const names = Object.keys(themed);
+  if (names.length === 0) return themed;
+  const kept = new Set(names);
+  const over: JSX.CSSProperties = {};
+  for (const props of givenProps()) {
+    for (const name of stylePropNames) {
+      const row = stylePropTable[canonicalOf(name)];
+      const written = declarable<unknown>(props[name]);
+      if (typeof written !== "string" && typeof written !== "number") continue;
+      for (const covered of names.filter((under) => covers(row.property, under))) {
+        kept.delete(covered);
+      }
+      if ([...kept, ...Object.keys(over)].some((under) => overlaps(row.property, under))) {
+        Reflect.set(over, row.property, stylePropValue(row, written, theme));
+      }
+    }
+  }
+  return {
+    ...Object.fromEntries(Object.entries(themed).filter(([name]) => kept.has(name))),
+    ...over,
+  };
 }
 
 export function stylePropResolver(props: StyleProps, theme: () => OsechiTheme): Resolver {

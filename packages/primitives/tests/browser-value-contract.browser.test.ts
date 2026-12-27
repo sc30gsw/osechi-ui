@@ -18,6 +18,13 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
     create: (raw) => primitives.createActiveElement({ deep: () => Math.round(raw()) < 1 }),
     live: true,
   }),
+  createBroadcastChannel: () => ({
+    create: (raw) => {
+      const { channel } = primitives.createBroadcastChannel(() => `contract-${Math.round(raw())}`);
+      return () => channel()?.name;
+    },
+    live: true,
+  }),
   createBrowserLanguage: () => ({ create: () => primitives.createBrowserLanguage() }),
   createDocumentVisibility: () => ({ create: () => primitives.createDocumentVisibility() }),
   createEyeDropper: () => ({ create: () => primitives.createEyeDropper().supported }),
@@ -119,6 +126,7 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
 
 const missingApis: { [K in PageValuePrimitive]: () => () => void } = {
   createActiveElement: () => replaced(document, "activeElement", undefined),
+  createBroadcastChannel: () => replaced(window, "BroadcastChannel", undefined),
   createBrowserLanguage: () => replaced(navigator, "language", undefined),
   createDocumentVisibility: () => replaced(document, "visibilityState", undefined),
   createEyeDropper: () => replaced(window, "EyeDropper", undefined),

@@ -259,6 +259,18 @@ const contracts: { [K in ElementPrimitive]: Contract<K> } = {
       return true;
     },
   },
+  createHoldRepeatHandlers: {
+    make: () => {
+      const runs: number[] = [];
+      return (tick) => ({
+        ref: primitives.createHoldRepeatHandlers<HTMLElement>(() => runs.push(tick())).ref,
+        actsOn: (element) => {
+          runs.length = 0;
+          return pressesDuring(element, byPointer, () => runs.length === 1);
+        },
+      });
+    },
+  },
   createHover: {
     make: () => () => {
       const hover = primitives.createHover<HTMLElement>();

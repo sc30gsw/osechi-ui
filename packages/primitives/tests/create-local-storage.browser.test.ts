@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { formalModels } from "../../../scripts/formal-models.ts";
 import { booleanIn, keyOf, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
-import { createLocalStorage, type StorageReturn } from "#/src/index.ts";
+import {
+  createLocalStorage,
+  removeLocalStorageValue,
+  type StorageReturn,
+  writeLocalStorageValue,
+} from "#/src/index.ts";
 import { flush, mount, unmount, watch } from "#/tests/support/browser-harness.ts";
 import { attached, reported } from "#/tests/support/dom.ts";
 import { modelGraph, varsOf } from "#/tests/support/model-graph.ts";
@@ -97,7 +102,11 @@ function pageOf(start: Vars, theirs: Storage, heard: readonly Event[]) {
     take: async (from: Vars, { labels, to }: Move) => {
       const [action, name] = labels[0].split("_");
       const after = varsOf(model, to);
-      if (name === "here") {
+      if (action === "write") {
+        writeLocalStorageValue({ key, value: "x" });
+      } else if (action === "drop") {
+        removeLocalStorageValue({ key });
+      } else if (name === "here") {
         await reported(() => heard.length === sent.count, "each change the other page made");
       } else if (name === "elsewhere") {
         if (after.stored === from.stored) return;

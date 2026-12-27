@@ -153,6 +153,25 @@ for (const [kind, drawn] of fields) {
     expect(probe.host.querySelector(kind)?.value).toBe("again");
   });
 
+  test(`an agent sees and clears a first text of a ${kind} that comes late, and a later one still shows`, async () => {
+    const [first, setFirst] = createSignal("");
+    const probe = await mount(() =>
+      drawn({
+        get defaultValue() {
+          return first();
+        },
+      }),
+    );
+    for (const text of ["Ann", "Bo", "", "Cy"]) {
+      setFirst(text);
+      flush();
+      await expect.poll(() => probe.seen()?.value).toBe(text);
+      expect(probe.control.value).toBe(text);
+    }
+    expect((await probe.act("clear")).ok).toBe(true);
+    expect(probe.control.value).toBe("");
+  });
+
   test(`an agent sees what a user types in a ${kind}, what code writes and what a reset brings back`, async () => {
     const probe = await mount(field({ defaultValue: "start" }));
     probe.control.value = "by code";

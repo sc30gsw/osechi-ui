@@ -1,3 +1,4 @@
+import { createMutationObserverTarget } from "@osechi/primitives";
 import { isServer, type JSX } from "@solidjs/web";
 import { flush } from "solid-js";
 import { createBehaviour, input, textarea } from "#/src/headless.ts";
@@ -6,10 +7,12 @@ const primitives = { input, textarea };
 
 type Kind = keyof typeof primitives;
 
-function letTheSdkReadWhatIsShown(element: HTMLInputElement | HTMLTextAreaElement): void {
-  const shown = element.value;
-  element.value = shown;
-}
+const whereAFirstTextIs = {
+  attributeFilter: ["type", "value"],
+  characterData: true,
+  childList: true,
+  subtree: true,
+};
 
 export function createAgentText<Drawn extends Kind>(
   kind: Drawn,
@@ -22,7 +25,7 @@ export function createAgentText<Drawn extends Kind>(
     if (!element.isConnected) return;
     element.dispatchEvent(new Event("change", { bubbles: true }));
     onFilled(element);
-    letTheSdkReadWhatIsShown(element);
+    tellWhatIsShown();
   };
   const options = {
     onValueChange: (_text: string, { reason }: { readonly reason: string }) => {
@@ -30,7 +33,12 @@ export function createAgentText<Drawn extends Kind>(
     },
   };
   const primitive: (typeof primitives)[Kind] = primitives[kind];
-  const tellTheSdk = createBehaviour(primitive, () => options).refOf("root");
+  const behaviour = createBehaviour(primitive, () => options);
+  const tellWhatIsShown = () => {
+    behaviour.api.setValue(element.value, { reason: "reset" });
+  };
+  const tellTheSdk = behaviour.refOf("root");
   if (!isServer) tellTheSdk(element);
+  createMutationObserverTarget(tellWhatIsShown, whereAFirstTextIs, () => element);
   return control;
 }

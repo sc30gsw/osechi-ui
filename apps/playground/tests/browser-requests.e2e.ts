@@ -1,5 +1,6 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
+import { opened } from "#/tests/support/opening.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { openHydrated, test as base } from "#/tests/support/e2e-playground.ts";
@@ -131,7 +132,7 @@ describe("the hooks that ask the browser for something, on a freshly hydrated pa
       });
     });
     const address = page.url();
-    await page.goto("about:blank");
+    await opened(page, "about:blank", "load");
     await openHydrated(app, browser, address);
     await focusOn(browser, sectionId, name);
     const section = inSection(page, sectionId);

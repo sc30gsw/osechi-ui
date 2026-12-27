@@ -8,6 +8,7 @@ import {
   dateListSettings,
   type DateListSettings,
   dateListsSectionId,
+  longLabels,
   shownPage,
 } from "#/src/sections/date-lists-setups.ts";
 
@@ -30,6 +31,7 @@ export function DateListsSection() {
   const year = createChoice();
   const [page, setPage] = createSignal(shownPage);
   const [locale, setLocale] = createSignal("en");
+  const [isLong, setIsLong] = createSignal(false);
   const [given, setGiven] = createSignal<readonly string[]>([]);
   const settings = () =>
     settingsOffered
@@ -65,6 +67,14 @@ export function DateListsSection() {
           />
           {dateListNames.japanese}
         </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={isLong()}
+            onChange={(event) => setIsLong(event.currentTarget.checked)}
+          />
+          {dateListNames.longLabels}
+        </label>
         <button
           type="button"
           onClick={() =>
@@ -80,6 +90,7 @@ export function DateListsSection() {
             ref={refOf("MonthsList")}
             aria-label={dateListNames.MonthsList}
             year={page()}
+            monthsListFormat={isLong() ? longLabels.MonthsList.format : undefined}
             getMonthControlProps={month.controlProps}
             {...settings()}
           />
@@ -88,6 +99,7 @@ export function DateListsSection() {
             ref={refOf("QuartersList")}
             aria-label={dateListNames.QuartersList}
             year={page()}
+            quartersListFormat={isLong() ? longLabels.QuartersList.format : undefined}
             getQuarterControlProps={quarter.controlProps}
             {...settings()}
           />
@@ -96,6 +108,7 @@ export function DateListsSection() {
             ref={refOf("YearsList")}
             aria-label={dateListNames.YearsList}
             decade={page()}
+            yearsListFormat={isLong() ? longLabels.YearsList.format : undefined}
             getYearControlProps={year.controlProps}
             {...settings()}
           />

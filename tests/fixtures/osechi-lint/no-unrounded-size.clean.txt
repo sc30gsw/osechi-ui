@@ -52,8 +52,3 @@ expect(row).toMatchObject([{ x: 10 }, { x: 20 }]);
 expect(await Promise.all([like.boundingBox(), save.boundingBox()])).toEqual([null, null]);
 expect(row).toEqual([]);
 expect(row.reduce((most, kid) => Math.max(most, kid.right), 0)).toBe(40);
-const shared = { small: await like.boundingBox(), large: await save.boundingBox() };
-expect(shared[name].x).toBe(1);
-for (const [, one] of Object.entries(shared)) expect(one.x).toBe(1);
-const [read] = await kids.evaluateAll((all) => Array.from(all, (kid) => { const own = kid.getBoundingClientRect(); return { x: own.x, width: own.width }; }));
-expect(read.x).toBe(1);

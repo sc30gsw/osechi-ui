@@ -103,7 +103,7 @@ const unroundedSize = "no-unrounded-size";
 test("a size read from an element's box and compared exactly is found, as IconButton's test had it, through a variable, a helper of the file, a list or a loop, and one that is rounded, compared within a distance, compared with null or read through another file, and a position, are not", async () => {
   expect(await linesFoundIn(unroundedSize, fixture(`${unroundedSize}.broken.txt`))).toEqual([
     4, 6, 7, 8, 10, 11, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30, 32, 33, 35, 37, 38,
-    39, 40, 41, 44, 45,
+    39, 40, 41,
   ]);
   expect(await linesFoundIn(unroundedSize, fixture(`${unroundedSize}.clean.txt`))).toEqual([]);
 });

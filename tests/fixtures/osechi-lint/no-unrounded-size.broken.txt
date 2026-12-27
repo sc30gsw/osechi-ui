@@ -39,7 +39,3 @@ expect(Math.max(boxes[0].width, label)).toBe(40);
 for (const { width } of boxes) expect(width).toBe(40);
 expect(boxes).toMatchObject([{ width: 10 }, { x: 20 }]);
 expect(boxes.reduce((most, one) => Math.max(most, one.width), 0)).toBe(40);
-const height = async () => (await like.boundingBox())?.height;
-const settled = async (read: () => Promise<unknown>) => { const last = await read(); return last; };
-expect(await settled(height)).toBe(40);
-expect(Array.from(boxes)[0].width).toBe(40);

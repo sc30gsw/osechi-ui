@@ -40,14 +40,14 @@ export function EditableSection() {
       >
         <Editable.Area ref={refOf("EditableArea")}>
           <Editable.Preview ref={refOf("EditablePreview")} />
-          <Editable.Input ref={refOf("EditableInput")} />
+          <Editable.Input />
         </Editable.Area>
         <Editable.Control ref={refOf("EditableControl")}>
-          <Editable.EditTrigger ref={refOf("EditableEditTrigger")}>Edit</Editable.EditTrigger>
-          <Editable.SubmitTrigger ref={refOf("EditableSubmitTrigger")}>Save</Editable.SubmitTrigger>
-          <Editable.CancelTrigger ref={refOf("EditableCancelTrigger")}>
-            Cancel
-          </Editable.CancelTrigger>
+          <Editable.EditTrigger ref={refOf("EditableEditTrigger")}>
+            {editableNames.start}
+          </Editable.EditTrigger>
+          <Editable.SubmitTrigger>Save</Editable.SubmitTrigger>
+          <Editable.CancelTrigger>Cancel</Editable.CancelTrigger>
         </Editable.Control>
       </Editable>
       <div>
@@ -78,7 +78,7 @@ export function EditableSection() {
         style={{ width: "20rem" }}
       >
         <Editable.Preview />
-        <Editable.Textarea ref={refOf("EditableTextarea")} />
+        <Editable.Textarea />
       </Editable>
       <form onSubmit={(event) => event.preventDefault()}>
         <Editable
@@ -111,6 +111,33 @@ export function EditableSection() {
           {editableNames.soldOut}
         </label>
       </form>
+      <Editable
+        defaultEditing
+        disabled
+        defaultValue="Sencha, first flush"
+        aria-label={editableNames.printedName}
+      >
+        <Editable.Area>
+          <Editable.Input ref={refOf("EditableInput")} />
+        </Editable.Area>
+        <Editable.Control>
+          <Editable.SubmitTrigger ref={refOf("EditableSubmitTrigger")}>
+            Print it
+          </Editable.SubmitTrigger>
+          <Editable.CancelTrigger ref={refOf("EditableCancelTrigger")}>
+            Leave it
+          </Editable.CancelTrigger>
+        </Editable.Control>
+      </Editable>
+      <Editable
+        multiline
+        defaultEditing
+        disabled
+        defaultValue="Served with a sweet"
+        aria-label={editableNames.printedNote}
+      >
+        <Editable.Textarea ref={refOf("EditableTextarea")} />
+      </Editable>
       <div role="group" aria-label={editableNames.settings}>
         <For each={switches}>
           {(name) => (

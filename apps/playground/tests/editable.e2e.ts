@@ -83,15 +83,15 @@ describe("the editable on a freshly hydrated page", () => {
 
     await caption(browser, component, "Before: only Edit shows.");
     expect(await button("Save").count()).toBe(0);
-    await button("Edit").click();
+    await button(editableNames.start).click();
     await field.waitFor();
-    expect(await button("Edit").count()).toBe(0);
+    expect(await button(editableNames.start).count()).toBe(0);
     await caption(browser, component, "After Edit: Save and Cancel show.");
     await keys.type("Water");
     await button("Cancel").click();
     await expect.poll(told).toBe(`Cancelled: ${firstDrink}`);
     await caption(browser, component, "After Cancel: the text is back.");
-    await button("Edit").click();
+    await button(editableNames.start).click();
     await field.waitFor();
     await keys.type("Water");
     await button("Save").click();
@@ -157,7 +157,7 @@ describe("the editable on a freshly hydrated page", () => {
     await setting(editableNames.keepsOnBlur).uncheck();
 
     await setting(editableNames.locked).check();
-    await expect.poll(() => button("Edit").isDisabled()).toBe(true);
+    await expect.poll(() => button(editableNames.start).isDisabled()).toBe(true);
     await text(firstDrink).click();
     expect(await field.count()).toBe(0);
     await caption(browser, component, "Read-only: neither the text nor Edit starts an edit.");

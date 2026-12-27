@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process";
+import { join } from "node:path";
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { highlightPieces, type HighlightMatching } from "#/src/highlight-pieces.ts";
@@ -101,4 +103,23 @@ test("a symbol with a combining mark beside a word does not join it, and a vowel
   const wholeWord = { wholeWord: true, caseInsensitive: true, accentInsensitive: true };
   expect(highlightPieces("❤️hello", [{ text: "hello" }], wholeWord).at(-1)?.term).toBeDefined();
   expect(highlightPieces("किताब", [{ text: "ताब" }], wholeWord)).toEqual([{ text: "किताब" }]);
+});
+
+test("a term that is a part of a character outside the basic plane marks nothing as a whole word, and the search ends", () => {
+  const vowelSign = "\u{1112E}";
+  const part = "\u{11127}";
+  expect(vowelSign.normalize("NFD")).toContain(part);
+  const wholeWord = { wholeWord: true, caseInsensitive: true, accentInsensitive: true };
+  const search = `
+    import { highlightPieces } from "#/src/highlight-pieces.ts";
+    const pieces = highlightPieces(${JSON.stringify(vowelSign)}, [{ text: ${JSON.stringify(part)} }], ${JSON.stringify(wholeWord)});
+    console.log(JSON.stringify(pieces));
+  `;
+  const { signal, stdout } = spawnSync(
+    process.execPath,
+    ["--input-type=module", "--eval", search],
+    { cwd: join(import.meta.dirname, ".."), encoding: "utf8", timeout: 3000 },
+  );
+  expect(signal, "stopped before the search ended").toBeNull();
+  expect(JSON.parse(stdout)).toEqual([{ text: vowelSign }]);
 });

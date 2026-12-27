@@ -96,6 +96,7 @@ export function highlightPieces(
       : undefined;
     if (match === undefined) {
       anyTerm.lastIndex = index + 1;
+      while (!startsCharacter(anyTerm.lastIndex)) anyTerm.lastIndex += 1;
       continue;
     }
     anyTerm.lastIndex = match.at.lastIndex;

@@ -27,7 +27,7 @@ export type HighlightProps<T extends ValidComponent = "p"> = PolymorphicProps<
   {
     /** The text to search. It is a string, so join its parts in one template literal. */
     children: string;
-    /** What to mark in the text: a string, a list of strings, or a list of terms that each may have a `color`. The longest one wins where several match. A blank one marks nothing. */
+    /** What to mark in the text: a string, a list of strings, or a list of terms that each may have a `color`. The longest one wins where several match from the same place. A blank one marks nothing. */
     highlight: string | readonly string[] | readonly HighlightTerm[];
     /** The colour behind each match whose term has none: a palette, a palette's shade or any CSS colour, as on `Mark`. */
     color?: OsechiColor;

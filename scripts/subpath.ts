@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 export const subpathPrefix = "#/";
@@ -37,10 +37,14 @@ export function subpathTarget(importer: string, specifier: string): string | und
     : undefined;
 }
 
+function isFile(path: string): boolean {
+  return statSync(path, { throwIfNoEntry: false })?.isFile() === true;
+}
+
 export function fileNamedBy(importer: string, specifier: string): string | undefined {
-  return isRelative(specifier)
-    ? resolve(dirname(importer), specifier)
-    : subpathTarget(importer, specifier);
+  if (!isRelative(specifier)) return subpathTarget(importer, specifier);
+  const file = resolve(dirname(importer), specifier);
+  return [file, `${file}.ts`, `${file}.tsx`].find(isFile) ?? file;
 }
 
 export function subpathSpecifierOf(importer: string, file: string): string | undefined {

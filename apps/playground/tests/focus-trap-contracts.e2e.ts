@@ -3,7 +3,10 @@ import { expect } from "e2e";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { inSection } from "#/tests/support/in-section.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
+
+const test = base.extend(showsOnly("../src/sections/PortalSection.tsx"));
 
 describe("the focus trap of the Portal section in a freshly hydrated page", () => {
   test("Tab stays in the box while Hold focus is on, a press on a button outside takes focus out of it, and with Hold focus off Tab leaves the box", async ({

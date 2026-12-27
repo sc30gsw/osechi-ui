@@ -248,7 +248,7 @@ export const markSpec: FunctionSpec<typeof reference> = {
     }),
     {
       id: "Mark.layout.room",
-      says: "the background reaches a little past the text at both ends, and the text keeps its place on each line it wraps to",
+      says: "the background reaches a little past the text where it starts and where it ends, stops at the text where a line breaks, and the text keeps its place on each line it wraps to",
       about: "every part",
       fixture: unbuilt("Box", { w: 60 }, [
         unbuilt("Box", {}, [mark()]),
@@ -269,6 +269,9 @@ export const markSpec: FunctionSpec<typeof reference> = {
           new Set([Math.round(root.getBoundingClientRect().left)]),
         );
         expect(lines.length, "lines").toBeGreaterThan(1);
+        const [line, words] = [wrapped.getClientRects()[0], text.getClientRects()[0]];
+        if (line === undefined || words === undefined) throw new Error("the first line is missing");
+        expect(line.right, "the background where the line breaks").toBeCloseTo(words.right, 1);
       },
       status: "holds",
       decision: "Q586",

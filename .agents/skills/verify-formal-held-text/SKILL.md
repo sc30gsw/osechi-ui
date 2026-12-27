@@ -47,3 +47,5 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 - A value the app drops, where Solid empties the field, and a `component` of the app that calls its handlers with something other than the control's own event, which `Input` hands on as they are.
 
 Measured with two breaks at once.
+
+Measured twice.

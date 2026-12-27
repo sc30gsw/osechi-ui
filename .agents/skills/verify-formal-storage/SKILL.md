@@ -51,3 +51,5 @@ node scripts/run-skill-checks.ts verify-formal-storage
 - Two real tabs in two processes. The replay and `apps/playground/tests/storage-hooks.e2e.ts` use a frame of the page, which hears of a change through the same `storage` event.
 
 Measured with two breaks at once.
+
+Measured twice.

@@ -45,3 +45,5 @@ node scripts/run-skill-checks.ts verify-formal-click-outside
 - Real pointer input: the replay sends pointer events. The other tests of the same file press with a real pointer.
 
 Measured with two breaks at once.
+
+Measured twice.

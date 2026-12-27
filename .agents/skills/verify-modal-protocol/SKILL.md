@@ -81,3 +81,5 @@ No model checker runs on a Solid component, so this is not a proof. The test use
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-modal-protocol --breaks`. Each break and why it must fail is in `checks.ts` beside this file.
 
 Measured with two breaks at once.
+
+Measured twice.

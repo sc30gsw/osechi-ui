@@ -47,3 +47,5 @@ node scripts/run-skill-checks.ts verify-formal-carousel
 - A key pressed while the slides still move. `packages/carousel/tests/carousel.browser.test.tsx` holds where focus goes then.
 
 Measured with two breaks at once.
+
+Measured twice.

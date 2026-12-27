@@ -44,3 +44,5 @@ node scripts/run-skill-checks.ts verify-formal-timers
 - The browser's own clock, a callback that throws, the arguments of `start`, commands of one tick, `autoInvoke` read again, and which events count as activity. The contracts and tests of `verify-primitives` hold those.
 
 Measured with two breaks at once.
+
+Measured twice.

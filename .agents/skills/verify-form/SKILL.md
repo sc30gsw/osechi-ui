@@ -79,3 +79,5 @@ No model checker runs on a Solid store, so the agreement with a model is checked
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-form --breaks`. Each break and why it must fail is in `checks.ts` beside this file.
 
 Measured with two breaks at once.
+
+Measured twice.

@@ -49,3 +49,5 @@ node scripts/run-skill-checks.ts verify-formal-transition
 - `Modal`, which `verify-formal-modal` models with its own exit.
 
 Measured with two breaks at once.
+
+Measured twice.

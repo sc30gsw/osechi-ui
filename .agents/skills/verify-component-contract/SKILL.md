@@ -126,3 +126,5 @@ No verifier runs on Solid components, so this is not a proof. The test uses fast
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-component-contract --breaks`. Each break and why it must fail is in `checks.ts` beside this file.
 
 Measured with two breaks at once.
+
+Measured twice.

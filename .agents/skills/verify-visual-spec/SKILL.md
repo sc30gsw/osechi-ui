@@ -90,3 +90,5 @@ No tool proves what a browser paints, so this is not a proof. Each entry reads t
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-visual-spec --breaks`. Each break and why it must fail is in `checks.ts` beside this file.
 
 Measured with two breaks at once.
+
+Measured twice.

@@ -49,3 +49,5 @@ node scripts/run-skill-checks.ts verify-formal-color-scheme
 - The manager in local storage telling another page, which the colour-scheme browser tests check.
 
 Measured with two breaks at once.
+
+Measured twice.

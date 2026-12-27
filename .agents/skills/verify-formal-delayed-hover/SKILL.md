@@ -48,3 +48,5 @@ node scripts/run-skill-checks.ts verify-formal-delayed-hover
 - A delay that is negative or no number, which the browser's timer reads as 0.
 
 Measured with two breaks at once.
+
+Measured twice.

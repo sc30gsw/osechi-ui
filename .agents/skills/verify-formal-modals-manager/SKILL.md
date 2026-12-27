@@ -47,3 +47,5 @@ node scripts/run-skill-checks.ts verify-formal-modals-manager
 - The page. `apps/playground/tests/modals-manager.e2e.ts` drives cases of it, not every step of the model.
 
 Measured with two breaks at once.
+
+Measured twice.

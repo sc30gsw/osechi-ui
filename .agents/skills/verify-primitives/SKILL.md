@@ -154,3 +154,5 @@ No verifier runs on Solid's reactive runtime, so this is not a proof. The model 
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-primitives --breaks`. Each break and why it must fail is in `checks.ts` beside this file.
 
 Measured with two breaks at once.
+
+Measured twice.

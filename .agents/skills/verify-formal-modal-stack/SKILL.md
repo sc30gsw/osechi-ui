@@ -49,3 +49,5 @@ node scripts/run-skill-checks.ts verify-formal-modal-stack
 - Modals that open and close while their exit transition runs.
 
 Measured with two breaks at once.
+
+Measured twice.

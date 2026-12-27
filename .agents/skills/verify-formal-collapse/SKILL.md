@@ -48,3 +48,5 @@ node scripts/run-skill-checks.ts verify-formal-collapse
 - `packages/core/src/AccordionPanel.tsx`, the second caller of the kernel. It feeds the kernel what the behaviour says is open and not the accordion's value, because Solid can hold that value for a fetch while the panel already moves, and writes `data-moving` straight to the element for the same reason. It keeps its item beside the motion, so another item value is no movement, and hears a change made during a fetch, and every end, one microtask late. `packages/core/tests/accordion.browser.test.tsx` drives it.
 
 Measured with two breaks at once.
+
+Measured twice.

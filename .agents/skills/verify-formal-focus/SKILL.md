@@ -59,3 +59,5 @@ It runs TLC on the three models, the kernel replay, and the browser replays in e
 - Firefox and WebKit on a machine where only Chromium is installed. CI runs every engine.
 
 Measured with two breaks at once.
+
+Measured twice.

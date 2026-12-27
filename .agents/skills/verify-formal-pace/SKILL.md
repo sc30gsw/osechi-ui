@@ -52,3 +52,5 @@ node scripts/run-skill-checks.ts verify-formal-pace
 - An option that is still loading, and a flush, a cancel or a call made while the owner is being disposed, which `packages/primitives/tests/internal-pace.browser.test.ts` and the contracts of `verify-component-spec` hold.
 
 Measured with two breaks at once.
+
+Measured twice.

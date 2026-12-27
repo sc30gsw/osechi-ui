@@ -52,3 +52,5 @@ node scripts/run-skill-checks.ts verify-formal-dropzone
 - A drag that moves between elements inside the dropzone, and a dropzone that leaves the page, which `internal-dropzone.browser.test.tsx` holds.
 
 Measured with two breaks at once.
+
+Measured twice.

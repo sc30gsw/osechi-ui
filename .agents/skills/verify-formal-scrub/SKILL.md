@@ -49,3 +49,5 @@ node scripts/run-skill-checks.ts verify-formal-scrub
 - A drag by two fingers or by a finger and the mouse at once. The model has one pointer.
 
 Measured with two breaks at once.
+
+Measured twice.

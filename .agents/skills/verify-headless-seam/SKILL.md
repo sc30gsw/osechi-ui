@@ -99,3 +99,5 @@ No model checker or verifier runs on a Solid component or on the SDK, so this is
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-headless-seam --breaks`. Each break and why it must fail is in `checks.ts` beside this file.
 
 Measured with two breaks at once.
+
+Measured twice.

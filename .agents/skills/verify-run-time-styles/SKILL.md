@@ -93,3 +93,5 @@ No verifier runs on a Solid component or on a browser's policy, so this is not a
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-run-time-styles --breaks`. Each break and why it must fail is in `checks.ts` beside this file.
 
 Measured with two breaks at once.
+
+Measured twice.

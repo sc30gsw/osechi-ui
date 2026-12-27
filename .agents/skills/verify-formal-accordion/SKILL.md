@@ -55,3 +55,5 @@ node scripts/run-skill-checks.ts verify-formal-accordion
 - The panel's transition, `keepMounted` and the look, which `verify-component-spec` and `verify-visual-spec` check.
 
 Measured with two breaks at once.
+
+Measured twice.

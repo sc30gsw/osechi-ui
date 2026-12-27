@@ -53,3 +53,5 @@ node scripts/run-skill-checks.ts verify-formal-scroll-to
 - A click that a script sends in the middle of a drag, which the browser does not send.
 
 Measured with two breaks at once.
+
+Measured twice.

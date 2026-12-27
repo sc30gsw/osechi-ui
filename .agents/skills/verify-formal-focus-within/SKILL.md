@@ -47,3 +47,5 @@ node scripts/run-skill-checks.ts verify-formal-focus-within
 - An event that a widget inside stops, a move in the page of a frame, a region in a shadow root and a ref that moves, which the contracts and tests of `verify-component-spec` and `verify-primitives` hold.
 
 Measured with two breaks at once.
+
+Measured twice.

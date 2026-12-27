@@ -48,3 +48,5 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 - An app that starts or stops holding the code while the `PinInput` is on the page.
 
 Measured with two breaks at once.
+
+Measured twice.

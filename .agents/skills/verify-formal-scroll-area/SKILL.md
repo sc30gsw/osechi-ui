@@ -48,3 +48,5 @@ node scripts/run-skill-checks.ts verify-formal-scroll-area
 - When a scrollbar shows, the thumb and the track, which are the UI SDK's. `apps/playground/tests/scroll-area.e2e.ts` drives them.
 
 Measured with two breaks at once.
+
+Measured twice.

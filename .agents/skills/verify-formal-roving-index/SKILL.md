@@ -48,3 +48,5 @@ node scripts/run-skill-checks.ts verify-formal-roving-index
 - An item that leaves with its element while focus is on it, beyond the engine that drops focus to the body.
 
 Measured with two breaks at once.
+
+Measured twice.

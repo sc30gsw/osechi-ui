@@ -54,3 +54,5 @@ node scripts/run-skill-checks.ts verify-formal-splitter
 - Another number of panes, an option that is still loading and a size set in another unit, which the function spec holds.
 
 Measured with two breaks at once.
+
+Measured twice.

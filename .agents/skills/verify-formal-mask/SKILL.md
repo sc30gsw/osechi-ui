@@ -48,3 +48,5 @@ node scripts/run-skill-checks.ts verify-formal-mask
 - Composition from a real input method on each system. The playground's test composes through the browser's own protocol in Chromium only.
 
 Measured with two breaks at once.
+
+Measured twice.

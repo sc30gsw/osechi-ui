@@ -54,3 +54,5 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 - A form reset, radios in no group, values of a number, and values that arrive late, which the `Radio` entries of `verify-component-spec` and the same browser test check.
 
 Measured with two breaks at once.
+
+Measured twice.

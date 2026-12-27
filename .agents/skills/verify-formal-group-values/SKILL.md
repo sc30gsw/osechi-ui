@@ -51,3 +51,5 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 - A limit and `readOnly` or `disabled` at once.
 
 Measured with two breaks at once.
+
+Measured twice.

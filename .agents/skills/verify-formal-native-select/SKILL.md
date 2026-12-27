@@ -50,3 +50,5 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 - A value or options that arrive late from an async source.
 
 Measured with two breaks at once.
+
+Measured twice.

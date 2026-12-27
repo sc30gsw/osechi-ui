@@ -26,6 +26,7 @@ type BehaviourGap = {
     | "verify-formal-accordion"
     | "verify-formal-button-states"
     | "verify-formal-direction"
+    | "verify-formal-held-text"
     | "verify-formal-modal"
     | "verify-formal-native-select"
     | "verify-formal-pin-input"

@@ -94,11 +94,12 @@ test("variant writes data-variant, and size writes data-size unless it reads as 
     "50%",
     "1px 2px",
     "calc(1px + 2px)",
+    "calc(1px*2)",
     "var(--size)",
   ]) {
     expect(boxAttributes({ size }, []), `size ${JSON.stringify(size)}`).toStrictEqual({});
   }
-  for (const size of ["__test-size", "compact-sm", "5xl", "."]) {
+  for (const size of ["__test-size", "compact-sm", "5xl", "x5px", "."]) {
     expect(boxAttributes({ size }, []), `size ${size}`).toStrictEqual({ "data-size": size });
   }
 });

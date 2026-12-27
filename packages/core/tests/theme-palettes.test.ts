@@ -10,9 +10,9 @@ import {
 
 const ten = (colour: string) => Array.from({ length: 10 }, () => colour);
 
-const palettesOf = (colors: unknown) => [
-  ...themePalettesOf({ colors } as unknown as OsechiTheme).keys(),
-];
+const colorsOf = (colors: unknown) => ({ colors }) as unknown as OsechiTheme;
+
+const palettesOf = (colors: unknown) => [...themePalettesOf(colorsOf(colors)).keys()];
 
 const virtual = (name: string, light: string, dark: string) =>
   virtualColor({ name, light, dark } as Parameters<typeof virtualColor>[0]);
@@ -70,6 +70,14 @@ test.each([
 ])("a virtual colour %s is taken: %j", (_, given, isTaken) => {
   const colors = { own: ten("#111"), short: ["#111"], salmon: ten("#111"), brand: given };
   expect(palettesOf(colors)).toEqual(isTaken ? ["own", "brand"] : ["own"]);
+});
+
+test("a virtual colour is read with the palette it shows in each scheme, and a list of colours with its shades", () => {
+  const colors = { brand: virtual("brand", "red", "blue"), own: ten("#111") };
+  expect(Object.fromEntries(themePalettesOf(colorsOf(colors)))).toEqual({
+    brand: { kind: "virtual", light: "red", dark: "blue" },
+    own: { kind: "shades", shades: colors.own },
+  });
 });
 
 test("a theme whose colors is no record has no palette", () => {

@@ -1,6 +1,7 @@
 import { expect, expectTypeOf, test } from "vite-plus/test";
 import type { OsechiColor, OsechiTheme } from "#/src/index.ts";
 import { brandShades as brand } from "#/spec/fixtures.ts";
+import { gradientOf } from "#/src/color-functions.ts";
 import { library } from "#/tests/built-library.ts";
 
 const {
@@ -344,4 +345,13 @@ test("getGradient takes each stop from the gradient, then the theme, then the li
   expect(getGradient({ from: "nope", to: "dimmed", deg: Number.NaN } as never, theme)).toBe(
     "linear-gradient(10deg, var(--osechi-color-blue-6) 0%, var(--osechi-color-muted) 100%)",
   );
+});
+
+test("gradientOf gives a property for each stop that names a colour or an angle, and none for the others", () => {
+  expect(gradientOf({ from: "blue", to: "nope", deg: 10 }, {})).toStrictEqual({
+    "--osechic-gradient-from": "var(--osechi-color-blue-6)",
+    "--osechic-gradient-deg": "10deg",
+  });
+  expect(gradientOf({ to: "#fff" }, {})).toStrictEqual({ "--osechic-gradient-to": "#fff" });
+  expect(gradientOf("blue", {})).toStrictEqual({});
 });

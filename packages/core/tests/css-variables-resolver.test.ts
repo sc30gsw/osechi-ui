@@ -20,8 +20,10 @@ test("a variable is written once when both schemes give it the same value, and p
 test("a name that is no custom property or is the library's own, and a value that cannot be written, are left out", () => {
   const variables = {
     color: "red",
+    "x--a": "1",
     "--a b": "1",
     "--osechic-in-dark": "1",
+    "--sx-light-hidden": "1",
     "--number": 5,
     "--open": "a;b",
     "--kept": "1",

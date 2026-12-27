@@ -18,6 +18,8 @@ test.each([
   ["2.5rem", true],
   [".05px", true],
   ["0px", true],
+  ["1.0001px", true],
+  ["1.00001px", false],
   ["40", false],
   ["040px", false],
   ["-1px", false],

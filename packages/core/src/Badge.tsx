@@ -22,6 +22,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
+const neutral = ':is([data-variant="default"], [data-variant="dot"])';
 const canPress = `:is(${pressable.selectors})`;
 const hovered = `${canPress}:hover`;
 const pressed = `${canPress}:active`;
@@ -30,13 +31,11 @@ const styles = stylex.create({
   root: {
     "--badge-bd": {
       default: variantBorder.plain,
-      '[data-variant="default"]': "0.0625rem solid transparent",
-      '[data-variant="dot"]': "0.0625rem solid transparent",
+      [neutral]: "0.0625rem solid transparent",
     },
     "--badge-bg": {
       default: variantColors.background,
-      '[data-variant="default"]': tokens["--osechi-color-default"],
-      '[data-variant="dot"]': tokens["--osechi-color-default"],
+      [neutral]: tokens["--osechi-color-default"],
       [hovered]: { default: null, "@media (hover: hover)": "var(--osechic-badge-hover)" },
       [pressed]: "var(--osechic-badge-hover)",
     },
@@ -51,8 +50,7 @@ const styles = stylex.create({
     "--badge-radius": "9999px",
     "--osechic-badge-hover": {
       default: variantColors.hover,
-      '[data-variant="default"]': tokens["--osechi-color-gray-7"],
-      '[data-variant="dot"]': tokens["--osechi-color-gray-7"],
+      [neutral]: tokens["--osechi-color-gray-7"],
     },
     WebkitTapHighlightColor: "transparent",
     WebkitUserSelect: { default: null, [canPress]: "none" },

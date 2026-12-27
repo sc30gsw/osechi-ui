@@ -70,13 +70,17 @@ const focused = schemes.flatMap((scheme) =>
   ),
 );
 
-const neutralLink = unbuilt("Badge", { component: "a", href: "#badge", variant: "default" }, "New");
+const neutralLinks = (["default", "dot"] as const).map((variant) =>
+  unbuilt("Badge", { component: "a", href: "#badge", variant }, "New"),
+);
 
 const pressed = schemes.flatMap((scheme) => {
   const { neutral, neutralForeground } = visualReference[scheme];
   const neutralHover = mix(neutral, 96, neutralForeground, 4);
-  return (["hover", "pressed"] as const).map((state) =>
-    looks(neutralLink, "background-color", neutralHover, undefined, { scheme, state }),
+  return neutralLinks.flatMap((neutralLink) =>
+    (["hover", "pressed"] as const).map((state) =>
+      looks(neutralLink, "background-color", neutralHover, undefined, { scheme, state }),
+    ),
   );
 });
 

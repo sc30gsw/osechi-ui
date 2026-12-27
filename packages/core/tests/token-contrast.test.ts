@@ -519,7 +519,11 @@ function isTransparent({ transparent }: Side): boolean {
   return transparent === true;
 }
 
-const variantNamed = new RegExp(`\\[${variantAttribute}="([\\w-]+)"\\]`);
+const variantName = new RegExp(`\\[${variantAttribute}="([\\w-]+)"\\]`, "g");
+
+function variantsNamedIn(condition: string): string[] {
+  return [...condition.matchAll(variantName)].flatMap(([, variant]) => variant ?? []);
+}
 
 function variantsTakenIn(source: ts.SourceFile): readonly string[] {
   const list = descendants(source)
@@ -553,15 +557,15 @@ function variantsUnder(
   conditions: ReadonlySet<string>,
   taken: readonly string[],
 ): readonly string[] {
-  const named = variantNamed.exec(condition)?.[1];
-  if (named !== undefined) return [named];
+  const named = variantsNamedIn(condition);
+  if (named.length > 0) return named;
   const own = condition === "default" ? [] : selectorsOf(condition);
   if (own === undefined) return taken;
   const namedBeside = [...conditions].flatMap((each) => {
-    const variant = variantNamed.exec(each)?.[1];
-    const others = selectorsOf(each)?.filter((selector) => !variantNamed.test(selector)) ?? [];
-    return variant !== undefined && new Set(own).symmetricDifference(new Set(others)).size === 0
-      ? [variant]
+    const others =
+      selectorsOf(each)?.filter((selector) => variantsNamedIn(selector).length === 0) ?? [];
+    return new Set(own).symmetricDifference(new Set(others)).size === 0
+      ? variantsNamedIn(each)
       : [];
   });
   return taken.filter((variant) => !namedBeside.includes(variant));

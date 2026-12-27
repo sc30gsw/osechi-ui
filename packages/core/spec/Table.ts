@@ -593,6 +593,25 @@ const entries: readonly TableEntry[] = [
     status: "holds",
   },
   {
+    id: "Table.sticky-header.corners",
+    says: "the corners of a header that stays show no row under it once the rows scroll, and keep inside the round corners of the tray before that",
+    about: "prop stickyHeader",
+    fixture: unbuilt("Box", { h: 80, w: 300, style: { overflow: "auto" } }, [
+      table({ stickyHeader: true }, [head(row([heading("Crop")])), body(...cropRows, ...cropRows)]),
+    ]),
+    assert: ({ root }) => {
+      const thead = root.querySelector("thead") as HTMLElement;
+      const atTheCorner = () => {
+        const { left, top } = thead.getBoundingClientRect();
+        return document.elementFromPoint(left + 1, top + 1);
+      };
+      expect(atTheCorner(), "before").toBe(root);
+      root.scrollTop = 60;
+      expect(thead.contains(atTheCorner()), "scrolled").toBe(true);
+    },
+    status: "holds",
+  },
+  {
     id: "Table.sticky-header.offset",
     says: "stickyHeaderOffset is a number of pixels, written in rem, or a CSS length, and sets nothing without stickyHeader",
     about: "prop stickyHeaderOffset",

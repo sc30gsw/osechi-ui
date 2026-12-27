@@ -35,6 +35,8 @@ import { tokens } from "#/src/tokens.stylex.ts";
 const transparent = '[data-variant="transparent"]';
 const onATray = `:not(${transparent})`;
 const bordered = "[data-with-table-border]";
+const underACaption = `${onATray}:has(> [data-side="top"])`;
+const cutAtTheTop = `inset(0 round min(2rem, calc(${tokens["--osechi-radius-lg"]} * 2.5)) min(2rem, calc(${tokens["--osechi-radius-lg"]} * 2.5)) 0 0)`;
 
 const styles = stylex.create({
   root: {
@@ -84,8 +86,8 @@ const styles = stylex.create({
       [transparent]: "transparent",
     },
     "--table-sticky-head-clip": {
-      default: `inset(0 round min(2rem, ${tokens["--osechi-radius-2xl"]}) min(2rem, ${tokens["--osechi-radius-2xl"]}) 0 0)`,
-      [transparent]: "none",
+      default: "none",
+      [underACaption]: `inset(0 round min(2rem, ${tokens["--osechi-radius-2xl"]}) min(2rem, ${tokens["--osechi-radius-2xl"]}) 0 0)`,
     },
     "--table-sticky-header-offset": "0px",
     "--table-striped-color": tokens["--osechi-color-fill"],
@@ -105,6 +107,10 @@ const styles = stylex.create({
     borderWidth: "1px",
     boxSizing: "border-box",
     captionSide: "var(--table-caption-side)",
+    clipPath: {
+      default: null,
+      [`${onATray}:has(> thead[data-sticky])`]: { default: cutAtTheTop, [underACaption]: null },
+    },
     color: { default: tokens["--osechi-color-text"], [transparent]: "inherit" },
     fontSize: tokens["--osechi-font-size-sm"],
     fontVariantNumeric: { default: null, "[data-tabular-nums]": "tabular-nums" },

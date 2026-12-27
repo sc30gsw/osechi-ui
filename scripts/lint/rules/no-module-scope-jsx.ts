@@ -10,7 +10,7 @@ function hasJsxAncestor(node: ESTree.Node): boolean {
 
 const message = "Return JSX from a function instead of writing it at module scope.";
 
-export const noModuleScopeJsx = defineRule({
+export const rule = defineRule({
   create(context) {
     const check = (node: ESTree.JSXElement | ESTree.JSXFragment) => {
       if (hasJsxAncestor(node)) return;

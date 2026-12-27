@@ -105,7 +105,7 @@ const controlLook = {
   boxShadow: tokens["--osechi-shadow-sm"],
   boxSizing: "border-box",
   color: tokens["--osechi-color-text"],
-  cursor: { default: "pointer", [inactive]: "not-allowed" },
+  cursor: { default: tokens["--osechi-cursor-type"], [inactive]: "not-allowed" },
   display: "flex",
   justifyContent: "center",
   minHeight: controlSize,
@@ -218,7 +218,7 @@ const styles = stylex.create({
     borderWidth: 0,
     boxShadow: tokens["--osechi-shadow-sm"],
     boxSizing: "border-box",
-    cursor: "pointer",
+    cursor: tokens["--osechi-cursor-type"],
     height: { default: dotSize, [`${vertical}[data-active]`]: shownDotSize },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,
@@ -596,7 +596,9 @@ export function Carousel(rawProps: CarouselProps) {
       indicators: () => ({
         slot: "indicator-group",
         unheard: ["onKeyDown"],
+        ours: ["role"],
         own: {
+          role: "group",
           "aria-label": "Slides",
           ref: (element: HTMLElement) => {
             indicatorsElement = element;
@@ -609,17 +611,17 @@ export function Carousel(rawProps: CarouselProps) {
       indicator: (index: number) => ({
         slot: "indicator",
         props: () => ({ page: index + 1, id: String(index) }),
-        ours: ["tabindex"],
+        ours: ["role", "aria-selected", "tabindex"],
         own: {
           "aria-label": `Go to slide ${index + 1}`,
+          get "aria-current"() {
+            return position().index === index ? "true" : undefined;
+          },
           get "data-active"() {
             return position().index === index ? "" : undefined;
           },
           get "data-orientation"() {
             return props.orientation;
-          },
-          get tabindex() {
-            return position().index === index ? 0 : -1;
           },
           onClick: (event: Event) => {
             go({ to: index }, { reason: "item-press", event });

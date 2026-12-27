@@ -1,6 +1,6 @@
 # Storybook interface verification map
 
-This directory is the maintained source for verifying the Storybook interface that people read. Read the index before you drive, then use the matching feature file as the recipe.
+This directory is the maintained source for verifying the Storybook interface that people read. Read this map before you drive, then use the matching feature file as the recipe.
 
 ## Baseline preconditions
 
@@ -46,7 +46,4 @@ Each feature file starts with an H1 title and one paragraph that describes what 
 
 ## Features
 
-- [Browse stories](./browse-stories.md) covers the sidebar, a story picked in it, the idle callbacks and the console.
-- [Controls](./controls.md) covers a text arg and a select typed or picked in the Controls panel.
-- [Addon panels](./addon-panels.md) covers the Interactions and Accessibility panels for a story.
-- [Configurator and docs pages](./configurator.md) covers the configurator story, its one state with the Controls panel, and each component's docs page.
+Each other file in this folder is one feature, and this map keeps no list of them. `grep -m1 --exclude=README.md '^# ' .agents/skills/verify-storybook/features/*.md` prints the title of each.

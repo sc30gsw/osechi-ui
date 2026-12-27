@@ -331,7 +331,6 @@ export type FormMembers<Values, TransformedValues, Async extends boolean> = {
     options?: GetInputPropsOptions<Type>,
   ) => InputProps<FormPathValue<Values, Field>, Type>;
   getInputNode: (path: LooseKeys<Values>) => HTMLElement | null;
-  key: (path: LooseKeys<Values>) => string;
   watch: <Field extends LooseKeys<Values>>(
     path: Field,
     subscriber: FormFieldSubscriber<FormPathValue<Values, Field>>,
@@ -417,7 +416,6 @@ export type FieldInputProps<Value, Type extends GetInputPropsType = "input"> = {
 export type CreateFieldReturn<Value, Type extends GetInputPropsType = "input"> = {
   readonly error: FormError | null;
   readonly isValidating: boolean;
-  readonly key: number;
   getInputProps: (options?: FieldInputPropsOptions) => FieldInputProps<Value, Type>;
   getValue: () => Value;
   setValue: (value: Value) => void;

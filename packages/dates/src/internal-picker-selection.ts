@@ -79,7 +79,8 @@ export function createPickerSelection(
     if (before === undefined) return undefined;
     let isCurrent = true;
     onFlush(() => {
-      if (isCurrent && !untrack(held.controlled)) held.ask(untrack(first));
+      const isOfThisType = held.latest().type === props.type;
+      if (isCurrent && !isOfThisType && !held.controlled()) held.ask(first());
     });
     return () => {
       isCurrent = false;

@@ -296,6 +296,28 @@ test("onChange may flush when a change of type starts the dates again, and Solid
   expect(page.one("output").textContent).toBe('["2022-04-12",null]');
 });
 
+test("a press whose handler changes the type picks the first date of the new type", async () => {
+  const onChange = vi.fn();
+  const [type, setType] = createSignal<"default" | "range">("default");
+  using page = mounted(() => (
+    <DatePicker
+      {...april}
+      type={type()}
+      onChange={onChange}
+      getDayProps={() => ({
+        onClick: () => {
+          setType("range");
+          flush();
+        },
+      })}
+    />
+  ));
+  await page.press("2022-04-12");
+  await Promise.resolve();
+  expect(page.marked("selected")).toEqual(["12"]);
+  expect(onChange.mock.calls).toEqual([[["2022-04-12", null]]]);
+});
+
 test("a picker that goes away as its type changes asks for nothing", async () => {
   const onChange = vi.fn();
   const [type, setType] = createSignal<"default" | "range">("default");

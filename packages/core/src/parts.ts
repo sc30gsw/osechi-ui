@@ -129,6 +129,7 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly carried?: CarriedStyling;
   readonly hiddenByStyle?: () => boolean;
   readonly isPressable?: () => boolean;
+  readonly keepsRing?: boolean;
   readonly hiddenByAttribute?: () => boolean;
   readonly keptStyle?: () => JSX.CSSProperties;
   readonly winningStyle?: () => JSX.CSSProperties;
@@ -280,6 +281,7 @@ export function createParts(
     theme,
     carried: () => options?.carried,
     staticClasses: useStaticClasses(),
+    keepsRing: options?.keepsRing,
   };
   const own = [
     options?.color === undefined ? undefined : colorResolver(options.color, props, theme),

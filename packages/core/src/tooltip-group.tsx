@@ -25,6 +25,7 @@ type TooltipGroupValue = {
   readonly openDelay: () => number;
   readonly closeDelay: () => number;
   readonly isWarm: () => boolean;
+  readonly isFirstToHear: (move: MouseEvent) => boolean;
   readonly waits: (member: TooltipGroupMember) => void;
   readonly opened: (member: TooltipGroupMember, afterItsDelay: boolean) => void;
   readonly closed: (member: TooltipGroupMember) => void;
@@ -46,12 +47,18 @@ export function TooltipGroup(rawProps: TooltipGroupProps): JSX.Element {
     waiting: [],
     warm: false,
   };
+  let heard: MouseEvent | undefined;
   let resting: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(resting));
   const value: TooltipGroupValue = {
     openDelay: () => untrack(() => props.openDelay),
     closeDelay: () => untrack(() => props.closeDelay),
     isWarm: () => group.warm,
+    isFirstToHear: (move) => {
+      const isFirst = heard !== move;
+      heard = move;
+      return isFirst;
+    },
     waits: (member) => {
       group = groupAfterWait(group, member);
     },

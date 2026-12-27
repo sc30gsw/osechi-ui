@@ -28,7 +28,9 @@ export function groupAfterClose<Member>(
   group: TooltipGroupState<Member>,
   closed: Member,
 ): TooltipGroupState<Member> {
-  return group.current === closed ? { ...group, current: undefined, warm: true } : group;
+  const waiting = group.waiting.filter((member) => member !== closed);
+  if (group.current === closed) return { current: undefined, waiting, warm: true };
+  return waiting.length === group.waiting.length ? group : { ...group, waiting };
 }
 
 export function groupAfterRest<Member>(

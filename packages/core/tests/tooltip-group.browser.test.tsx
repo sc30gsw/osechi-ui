@@ -105,9 +105,9 @@ test("a tooltip that still waits as another of its group opens does not take its
   expect(page.bold.isOpen()).toBe(false);
 });
 
-function nestedTargets() {
+function nestedTargets(openDelay = 500) {
   const page = shown(() => (
-    <Tooltip.Group openDelay={500}>
+    <Tooltip.Group openDelay={openDelay}>
       <Tooltip label="Third" data-testid="third-tooltip">
         {target("third", 400)}
       </Tooltip>
@@ -134,14 +134,21 @@ function nestedTargets() {
   };
 }
 
-test("of two targets of a group inside each other, the inner one shows its tooltip", async () => {
-  using page = nestedTargets();
-  await pointerRestsOn(page.get("button"));
-  passes(500);
-  await page.button.opens();
-  await atRest();
-  expect(page.card.isOpen()).toBe(false);
-});
+test.for([0, 500])(
+  "of two targets of a group inside each other, the inner one shows its tooltip and keeps it as the pointer moves, with an openDelay of %s",
+  async (openDelay) => {
+    using page = nestedTargets(openDelay);
+    await pointerRestsOn(page.get("button"));
+    passes(openDelay);
+    await page.button.opens();
+    page.get("button").dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
+    await atRest();
+    expect(page.button.isOpen()).toBe(true);
+    expect(page.card.isOpen()).toBe(false);
+    page.get("card").dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
+    await page.card.opens();
+  },
+);
 
 test("a focus on another target ends the wait of both targets under the pointer", async () => {
   using page = nestedTargets();

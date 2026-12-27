@@ -319,7 +319,12 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
     heedsTouch: () => props.events?.touch ?? false,
     closesSoon: () => now.waits === "close",
     entered: (touch) => ask("pointer-enters", touch),
-    moved: (touch) => ask("pointer-moves", touch),
+    moved: (touch, event) => {
+      const hears = untrack(
+        () => !controlled() && !isOff() && tooltipEvents(props.events ?? {}).opensOnHover,
+      );
+      if (hears && group?.isFirstToHear(event) !== false) ask("pointer-moves", touch);
+    },
     left: (touch) => ask("pointer-leaves", touch),
   });
   createTooltipFocus({

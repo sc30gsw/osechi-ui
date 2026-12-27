@@ -63,6 +63,7 @@ export function TableScrollContainer(rawProps: TableScrollContainerProps) {
       scrollAreaProps={props.scrollAreaProps}
       unstyled={props.unstyled}
       root={root}
+      styleProps={props}
     >
       <div {...part("inner")}>{props.children}</div>
     </TableScroller>

@@ -1,7 +1,7 @@
 import { createComponent, type JSX, renderToString } from "@solidjs/web";
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
-import type { ButtonProps, LinkProps, OsechiTheme, TabsProps } from "#/src/index.ts";
+import type { ButtonProps, OsechiTheme, TabsProps } from "#/src/index.ts";
 import { builtNamed, library } from "#/tests/built-library.ts";
 import { labelledInputComponents } from "#/tests/fixtures.ts";
 import {
@@ -13,7 +13,7 @@ import {
 } from "#/tests/markup.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
-const { Button, Card, Link, OsechiProvider, Pill, TextInput } = library;
+const { Button, Card, Link, OsechiProvider, Pill, Table, TextInput } = library;
 
 function under(themes: readonly unknown[], children: () => JSX.Element): string {
   return renderToString(() =>
@@ -596,6 +596,13 @@ test.each<[string, string, () => JSX.Element, string, string[]]>([
     "osechi-TextInput-root",
     ["margin-top"],
   ],
+  [
+    "Table.ScrollContainer",
+    "ScrollArea",
+    () => createComponent(Table.ScrollContainer, { minWidth: 100, p: "2rem" }),
+    "osechi-TableScrollContainer-root",
+    ["padding"],
+  ],
 ])(
   "a style prop on a %s wins over the theme's styles for the %s it is made of",
   (_, inner, render, root, properties) => {
@@ -608,17 +615,33 @@ test.each<[string, string, () => JSX.Element, string, string[]]>([
   },
 );
 
-test.each<[string, LinkProps, string]>([
-  ["hiddenFrom", { hiddenFrom: "md" }, "var(--sx-hidden,flex)"],
-  ["lightHidden", { lightHidden: true }, "var(--sx-light-hidden,flex)"],
-])("%s on a Link hides it over a display the theme's styles give Text", (_, props, display) => {
-  const html = under([themeOf("Text", { styles: { root: { display: "flex" } } })], () =>
-    createComponent(Link, props),
-  );
-  expect(declarationsIn(valuesOf(elementCarrying(html, "osechi-Link-root"), "style")[0])).toEqual([
-    ["display", display],
-  ]);
-});
+const hidden = [
+  [{ hiddenFrom: "md" }, "var(--sx-hidden,flex)"],
+  [{ lightHidden: true }, "var(--sx-light-hidden,flex)"],
+] as const;
+
+test.each<[string, string, string, (props: (typeof hidden)[number][0]) => JSX.Element]>([
+  ["Link", "Text", "osechi-Link-root", (props) => createComponent(Link, props)],
+  [
+    "Table.ScrollContainer",
+    "ScrollArea",
+    "osechi-TableScrollContainer-root",
+    (props) => createComponent(Table.ScrollContainer, { minWidth: 100, ...props }),
+  ],
+])(
+  "hiddenFrom and lightHidden on a %s hide it over a display the theme's styles give %s",
+  (_, inner, root, render) => {
+    for (const [props, display] of hidden) {
+      const html = under([themeOf(inner, { styles: { root: { display: "flex" } } })], () =>
+        render(props),
+      );
+      expect(declarationsIn(valuesOf(elementCarrying(html, root), "style")[0])).toContainEqual([
+        "display",
+        display,
+      ]);
+    }
+  },
+);
 
 test("the theme's styles for CloseButton reach the one that removes a Pill", () => {
   const html = under(

@@ -42,9 +42,11 @@ import {
 import { isDeepEqual } from "#/src/internal-values.ts";
 import { createWatchers } from "#/src/internal-watch.ts";
 import {
+  type CreateFieldReturn,
   type CreateFormInput,
   type CreateFormOptions,
   type CreateFormReturn,
+  type FieldInputPropsOptions,
   type FormErrors,
   type FormFieldSubscriber,
   type FormFieldValidationResult,
@@ -53,7 +55,9 @@ import {
   type FormRulesResult,
   type FormValidationResult,
   type FormStatus,
+  type GetFieldOptions,
   type GetInputPropsOptions,
+  type GetInputPropsType,
   type InputProps,
   type RuleResult,
   type SyncFormRulesRecord,
@@ -132,6 +136,13 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * validation that follows a changed value replaces the error of exactly that field, not those
  * inside it. Call `clearErrors()` to drop every error.
  *
+ * `resetField` restores the value of its field, clears its errors and those inside it, and drops
+ * the validations in flight of the field, of what is inside it and of what holds it. `getField`
+ * gives one field of the form with the members of `createField`, for a component that takes
+ * either; its `reset()` also clears the touched state. `focusInput` focuses the input bound to a
+ * path, or, in a bound element, the first control that can take the focus, one marked
+ * `data-form-focus` before the others.
+ *
  * `isDirty(path)` answers with the flag set for exactly that path, dotted paths included, by a
  * write, `setDirty` or `initialDirty`. With no such flag it compares the value with the initial
  * one. `setInitialValues` and the first `initialize` set the flags again, but for one the app set
@@ -197,6 +208,9 @@ export function createForm<Values extends object, TransformedValues>(
   options: CreateFormOptions<Values, Values | TransformedValues, FormValidateInput<Values>> = {},
 ): FormMembers<Values, Values | TransformedValues, boolean> {
   type FormReturn = FormMembers<Values, Values | TransformedValues, boolean>;
+  type FormField = Omit<CreateFieldReturn<unknown>, "getInputProps"> & {
+    getInputProps: (options?: FieldInputPropsOptions) => InputProps;
+  };
   const staged = createStaged<FormState<Values>, FormView<Values>>(
     {
       values: options.initialValues ?? ({} as Values),
@@ -427,6 +441,11 @@ export function createForm<Values extends object, TransformedValues>(
   };
 
   const resetField = (path: string) => {
+    const follow: Follow = (key) =>
+      isAtOrUnder(key, path) || isAtOrUnder(path, key) ? undefined : key;
+    moveTimers(follow);
+    runs.move(follow, undefined);
+    clearErrorsOf([path]);
     const { values, snapshot, dirty } = state();
     if (!hasPath(path, snapshot)) {
       staged.write({ dirty: updatedDirty(dirty, path, values, snapshot, true) });
@@ -566,6 +585,48 @@ export function createForm<Values extends object, TransformedValues>(
     );
   };
 
+  const resetTouchedOf = (path: string) => {
+    const { touched } = state();
+    staged.write({
+      touched: Object.fromEntries(
+        Object.entries(touched).filter(([key]) => !isAtOrUnder(key, path)),
+      ),
+    });
+  };
+
+  const getField = (
+    path: string,
+    fieldOptions?: GetFieldOptions<GetInputPropsType>,
+  ): FormField => ({
+    get error() {
+      return form.errors[path] ?? null;
+    },
+    get isValidating() {
+      return form.isValidating(path);
+    },
+    getInputProps: (inputOptions) => getInputProps(path, { ...fieldOptions, ...inputOptions }),
+    getValue: () => {
+      staged.track();
+      return getPath(path, state().values);
+    },
+    setValue: (value) => {
+      setFieldValue(path, value);
+    },
+    reset: () => {
+      resetField(path);
+      resetTouchedOf(path);
+    },
+    validate: async () => (await validateField(path)).error,
+    setError: (error) => {
+      setFieldError(path, error);
+    },
+    isTouched: () => form.isTouched(path),
+    isDirty: () => form.isDirty(path),
+    resetTouched: () => {
+      resetTouchedOf(path);
+    },
+  });
+
   const form: FormReturn = {
     get values() {
       return staged.view().values;
@@ -676,6 +737,8 @@ export function createForm<Values extends object, TransformedValues>(
     },
     getInputProps: getInputProps as FormReturn["getInputProps"],
     getInputNode: nodes.first,
+    focusInput: nodes.focus,
+    getField: getField as unknown as FormReturn["getField"],
     watch: (path, subscriber) => {
       watchers.add(path, subscriber as FormFieldSubscriber<unknown>);
     },

@@ -38,9 +38,12 @@ function placesOf(path: string, values: unknown): number[] {
 }
 
 function comparePlaces(left: readonly number[], right: readonly number[]): number {
-  const at = left.findIndex((place, depth) => place !== right[depth]);
-  if (at === -1) return left.length - right.length;
-  return (left[at] ?? 0) - (right[at] ?? -1);
+  for (const [depth, place] of left.entries()) {
+    const other = right[depth];
+    if (other === undefined) return 1;
+    if (place !== other) return place - other;
+  }
+  return left.length - right.length;
 }
 
 function errorsOf(result: StandardSchemaResult, values: unknown): FormErrors {
@@ -56,7 +59,7 @@ function errorsOf(result: StandardSchemaResult, values: unknown): FormErrors {
   );
 }
 
-/** Turns a Standard Schema into a validate function, which gives each issue's message under its path joined with dots, the first issue with a message winning for a path. The errors come in the order of the fields in the values, a field before what is inside it, and a path the values do not hold comes last. The function returns a promise unless `options.sync` is `true` and the schema validates synchronously, so with `sync` its type is `FormErrors | Promise<FormErrors>`. */
+/** Turns a Standard Schema into a validate function, which gives each issue's message under its path joined with dots, the first issue with a message winning for a path. The errors come in the order of the fields in the values, a field before what is inside it. A path the values do not hold comes after the fields beside it. The function returns a promise unless `options.sync` is `true` and the schema validates synchronously, so with `sync` its type is `FormErrors | Promise<FormErrors>`. */
 export function schemaResolver(
   schema: StandardSchema,
   options?: { sync?: false },

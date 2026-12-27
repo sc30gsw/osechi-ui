@@ -133,6 +133,20 @@ describe("values", () => {
     expect({ ...keeping.errors }).toStrictEqual(initialErrors);
   });
 
+  test("setFieldValue leaves the errors inside a field that validates on change", () => {
+    const form = mountForm({
+      initialValues: { address: { city: "" } },
+      initialErrors: { address: "Incomplete", "address.city": "Required" },
+      validateInputOnChange: ["address"],
+      validate: () => ({}),
+    });
+
+    form.setFieldValue("address", { city: "Lyon" });
+    flush();
+
+    expect({ ...form.errors }).toStrictEqual({ "address.city": "Required" });
+  });
+
   test("setValues merges a partial into the values", () => {
     const form = mountForm({ initialValues: { a: 1, b: 2 } });
 

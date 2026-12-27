@@ -127,9 +127,10 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * `getInputProps` always gets a live `value` or `checked`.
  *
  * `setValues` and `setFieldValue` clear the errors of each field they set and of the fields inside
- * it, and keep every other error, unless `clearInputErrorOnChange` is `false`. `setFieldValue`
- * leaves them to the validation when `validateInputOnChange` names the field. Call
- * `clearErrors()` to drop them all.
+ * it, and keep every other error, unless `clearInputErrorOnChange` is `false`. When
+ * `validateInputOnChange` names the field, `setFieldValue` clears none, and the validation that
+ * follows a changed value replaces the error of exactly that field, not those inside it. Call
+ * `clearErrors()` to drop every error.
  *
  * `isDirty(path)` answers with the flag set for exactly that path, dotted paths included, by a
  * write, `setDirty` or `initialDirty`. With no such flag it compares the value with the initial

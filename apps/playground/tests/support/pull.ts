@@ -4,7 +4,6 @@ const toward = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] } as
 
 const restsFor = 200;
 
-/** Pulls `dialog` toward `side` with the mouse from its middle, and holds still before it lets go, so that the pull is no flick. */
 export async function pullTo(
   page: Page,
   dialog: Locator,

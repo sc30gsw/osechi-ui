@@ -1,4 +1,4 @@
-import type { JSX } from "@solidjs/web";
+import type { JSX, ValidComponent } from "@solidjs/web";
 import { createMemo } from "solid-js";
 import { axisOf, type Edge, opposite } from "#/src/drawer-gesture-target.ts";
 import type { SnapPoint } from "#/src/drawer-snap-points.ts";
@@ -8,6 +8,7 @@ import type { WithDefaults } from "#/src/defaults.ts";
 import { createDirection } from "#/src/direction.tsx";
 import type { drawerRootVariables } from "#/src/DrawerRoot.variables.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
+import type { DrawerTransitionProps } from "#/src/drawer-motion.ts";
 import { createModalBase, modalRootDefaults, type ModalRootOwnProps } from "#/src/modal-base.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
 
@@ -27,6 +28,10 @@ export type DrawerPart = (typeof drawerParts)[number];
 
 type SharedWithModal = Omit<
   ModalRootOwnProps,
+  | "onClose"
+  | "closeOnEscape"
+  | "scrollAreaComponent"
+  | "transitionProps"
   | "stackId"
   | "centered"
   | "yOffset"
@@ -40,6 +45,14 @@ type SharedWithModal = Omit<
 >;
 
 export type DrawerRootOwnProps = SharedWithModal & {
+  /** Called when the user closes the Drawer: by Escape, a press outside it, its close button or a pull to its side. A change the app makes to `opened` does not call it. */
+  onClose?: () => void;
+  /** On unless `false`: Escape asks to close the Drawer. With `trapFocus` false it does so only while focus is inside the Drawer. An Escape pressed on an element with `data-osechi-stop-propagation="true"` never does. */
+  closeOnEscape?: boolean;
+  /** A component around what the content holds, such as a scroll area. It is given the children and a `style`: the `height` of the Drawer, or with `size="auto"` the `max-height` it can show, so it scrolls in place of the content. */
+  scrollAreaComponent?: ValidComponent;
+  /** How the content and the overlay enter and leave: the content takes the transition, and the overlay fades with its timing. Unless given, the content slides from its side in 250 milliseconds and back in 200, and the overlay fades with it. The dialog stays on the page until its exit transition has run. */
+  transitionProps?: DrawerTransitionProps;
   /** The side of the page that the Drawer comes from, `left` unless given. Under a right-to-left `DirectionProvider` `left` is the right side and `right` the left one. */
   position?: Edge;
   /** How far the Drawer reaches into the page, `--drawer-size`: its width at `left` and `right`, its height at `top` and `bottom`. A key of the `drawer-size` scale (`md` unless given), `auto` to fit what it holds, a number of pixels or any CSS length. */
@@ -78,7 +91,7 @@ export type DrawerRootOwnProps = SharedWithModal & {
   withHandle?: boolean;
   /** Where the bar of `withHandle` is, `outside` the Drawer unless given. */
   dragHandlePosition?: "inside" | "outside";
-  /** The sizes at which the Drawer can rest: each a part of the page up to `1`, a number of pixels above `1`, or a string such as `"50%"` or `"320px"`. Pulling it moves it from one to another, and past the smallest it closes. `size` then does nothing. */
+  /** The sizes at which the Drawer can rest: each a part of the page up to `1`, a number of pixels above `1`, or a percentage or pixels as a string, such as `"50%"` or `"320px"`; no other unit is taken. An open on-screen keyboard makes the page of a Drawer at the bottom shorter. Pulling it moves it from one to another, and past the smallest it closes. `size` then does nothing. */
   snapPoints?: readonly SnapPoint[];
   /** The snap point that the Drawer rests at. Giving it makes it controlled: the Drawer goes back to it until the app changes it. */
   activeSnapPoint?: SnapPoint;
@@ -149,6 +162,14 @@ const slidesFrom = {
   left: "slide-right",
 } as const satisfies Record<Edge, string>;
 
+const isATabStop = (element: Element) =>
+  element instanceof HTMLElement &&
+  element.tabIndex >= 0 &&
+  !element.matches(":disabled, [inert] *") &&
+  element.checkVisibility({ visibilityProperty: true });
+
+const holdsATabStop = (area: Element) => [...area.querySelectorAll("*")].some(isATabStop);
+
 type DrawerBaseInput = Readonly<
   WithDefaults<DrawerRootOwnProps, typeof drawerRootDefaults> & { id?: unknown }
 >;
@@ -162,6 +183,7 @@ export function createDrawerBase(props: DrawerBaseInput) {
   );
   const below = createBelowWidth(() => props.fullScreenBelow);
   const swipe = createDrawerSwipe({ props, edge, swipedAway: () => base.swipedAway() });
+  let viewport: HTMLElement | undefined;
   const fullScreen = () => !swipe.snaps() && (props.fullScreen === true || below());
   const layoutMod = () => ({
     position: edge(),
@@ -178,6 +200,14 @@ export function createDrawerBase(props: DrawerBaseInput) {
   });
   return {
     ...base,
+    setViewport: (element: HTMLElement) => {
+      viewport = element;
+    },
+    initialFocus: () => {
+      const marked = base.initialFocus();
+      if (marked !== "auto" || viewport === undefined || holdsATabStop(viewport)) return marked;
+      return viewport;
+    },
     swipe,
     edge,
     placement: (): JSX.CSSProperties => {

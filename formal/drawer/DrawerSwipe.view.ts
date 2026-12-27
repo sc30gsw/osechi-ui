@@ -1,9 +1,9 @@
-import { numberIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 
 const where = "the drawer swipe view";
 
 export const title =
-  "One Drawer as a finger swipes it, with one place to rest or two, and an app that may keep it open";
+  "One Drawer with two places to rest, as a finger pulls it, in an app that lets it close";
 
 type Vars = {
   opened: TlaValue;
@@ -24,12 +24,8 @@ const fingers: Readonly<Record<string, string>> = {
 export function state(vars: Vars): string[] {
   const finger = fingers[stringIn(vars.finger, where)];
   if (finger === undefined) throw new Error(`${where}: no such finger.`);
-  if (vars.opened !== true) return ["It is closed"];
-  return [
-    vars.snaps === true ? `It rests at the ${stringIn(vars.snap, where)} point` : "It is open",
-    finger,
-    `It is moved by ${numberIn(vars.offset, where)} of 8`,
-  ];
+  if (vars.opened !== true) return ["Closed"];
+  return [`Open, at the ${stringIn(vars.snap, where)} point`, finger];
 }
 
 const steps: Readonly<Record<string, string>> = {
@@ -40,14 +36,14 @@ const steps: Readonly<Record<string, string>> = {
   press: "a finger goes down on it",
   pressHandle: "a finger goes down on its handle",
   pressOnAGestureOfItsOwn: "a finger goes down on a part that keeps the press",
-  move_m4: "the finger moves half the size toward opening",
+  move_m4: "the finger moves toward opening",
   move_0: "the finger moves back to where it went down",
-  move_1: "the finger moves a little toward closing",
-  move_4: "the finger moves half the size toward closing",
+  move_1: "the finger moves toward closing",
+  move_4: "the finger moves toward closing",
   moveAcross: "the finger moves along the other axis",
-  release_still: "the finger lets go after a rest",
-  release_closing: "the finger lets go with a flick toward closing",
-  release_opening: "the finger lets go with a flick toward opening",
+  release_still: "the finger lets go",
+  release_closing: "the finger flicks toward closing",
+  release_opening: "the finger flicks toward opening",
   browserTakesThePointer: "the browser takes the finger",
   swipeIsTurnedOff: "the app turns the swipe off",
 };

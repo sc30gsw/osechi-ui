@@ -224,7 +224,7 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
   },
   Drawer: {
     "pulled to its next snap point": {
-      view: holding<number | string>(0.5, ({ given, changed }) => (
+      view: holding<Library.DrawerSnapPoint>(0.5, ({ given, changed }) => (
         <Drawer
           opened
           position="bottom"
@@ -242,7 +242,7 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
   },
   DrawerRoot: {
     "pulled to its next snap point": {
-      view: holding<number | string>(0.5, ({ given, changed }) => (
+      view: holding<Library.DrawerSnapPoint>(0.5, ({ given, changed }) => (
         <Drawer.Root
           opened
           position="bottom"

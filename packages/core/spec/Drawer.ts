@@ -209,7 +209,7 @@ const layout: readonly DrawerEntry[] = [
   },
   {
     id: "Drawer.shadow.value",
-    says: "shadow sets --mb-shadow on the root, the content's shadow",
+    says: "shadow is the content's shadow",
     about: "prop shadow",
     fixture: drawer({ shadow: "0 0 0 3px rgb(250, 128, 114)" }),
     assert: ({ at }) =>
@@ -525,6 +525,7 @@ const pieces: readonly DrawerEntry[] = [
       update({ withHandle: true });
       const handle = at({ part: "handle" });
       expect(handle.getAttribute("aria-hidden"), "aria-hidden").toBe("true");
+      expect(box(handle).left, "at the inner edge").toBeGreaterThan(195);
       expect(box(handle).top + box(handle).height / 2, "halfway along it").toBeCloseTo(
         window.innerHeight / 2,
         0,
@@ -538,20 +539,24 @@ const pieces: readonly DrawerEntry[] = [
     about: "prop dragHandlePosition",
     fixture: drawer({ size: 200, withHandle: true }),
     assert: ({ at, update }) => {
-      const within = () => {
+      const middleIsWithin = () => {
         const [bar, content] = [box(at({ part: "handle" })), box(at({ part: "content" }))];
-        return (
-          bar.left >= content.left &&
-          bar.right <= content.right &&
-          bar.top >= content.top &&
-          bar.bottom <= content.bottom
-        );
+        const x = bar.left + bar.width / 2;
+        const y = bar.top + bar.height / 2;
+        const isWithin =
+          x > content.left && x < content.right && y > content.top && y < content.bottom;
+        const straddles =
+          bar.left < content.right &&
+          bar.right > content.left &&
+          bar.top < content.bottom &&
+          bar.bottom > content.top;
+        return isWithin === straddles ? isWithin : "astride the edge";
       };
       for (const position of ["left", "right", "top", "bottom"]) {
         update({ position, dragHandlePosition: "outside" });
-        expect(within(), `outside at the ${position}`).toBe(false);
+        expect(middleIsWithin(), `outside at the ${position}`).toBe(false);
         update({ dragHandlePosition: "inside" });
-        expect(within(), `inside at the ${position}`).toBe(true);
+        expect(middleIsWithin(), `inside at the ${position}`).toBe(true);
       }
     },
     status: "holds",

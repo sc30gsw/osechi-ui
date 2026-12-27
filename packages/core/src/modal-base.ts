@@ -255,8 +255,11 @@ function createNamer(firstId: () => string): Namer {
   };
 }
 
+export const openedIn = (props: Pick<OpenedProps, "opened">): boolean =>
+  latest(() => props.opened) && props.opened;
+
 export function createModalBase(props: ModalBaseInput, look: ModalLook): ModalBase {
-  const opened = () => latest(() => props.opened) && props.opened;
+  const opened = () => openedIn(props);
   const modal = () => modalOf(props.trapFocus, props.lockScroll);
   const stack = useContext(ModalStackContext);
   const stacked = () => (stack === null ? undefined : props.stackId);

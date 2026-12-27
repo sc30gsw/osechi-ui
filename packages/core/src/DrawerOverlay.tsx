@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { useDrawer } from "#/src/drawer-context.ts";
-import type { ModalPartTransitionProps } from "#/src/modal-motion.ts";
+import type { DrawerPartTransitionProps } from "#/src/drawer-motion.ts";
 import { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 import {
   createParts,
@@ -57,7 +57,7 @@ export type DrawerOverlayProps = ElementProps<
     zIndex?: OverlayProps["zIndex"];
     children?: OverlayProps["children"];
     /** Each value given here takes the place of the same one in the `transitionProps` of `Drawer.Root`, for the overlay alone. The overlay always fades. */
-    transitionProps?: Omit<ModalPartTransitionProps, "transition">;
+    transitionProps?: Omit<DrawerPartTransitionProps, "transition">;
   }
 >;
 

@@ -23,7 +23,6 @@ export const drawerOfParts = (given: Parts = {}): Fixture =>
 
 const longerThanASpeedLasts = 1000;
 
-/** Each step takes the milliseconds since the step before, a second unless given, after which the finger is at rest. */
 export type Pull = {
   readonly to: (x: number, y: number, after?: number) => void;
   readonly letGo: (after?: number) => void;

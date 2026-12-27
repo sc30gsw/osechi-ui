@@ -1,6 +1,7 @@
 import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { type Pull, pullOn } from "#/spec/drawer-actions.ts";
+import type * as Library from "#/src/index.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 import { modelGraph, pathBetween, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import { formalModels } from "../../../scripts/formal-models.ts";
@@ -43,7 +44,7 @@ const flicks = { closing: -1, opening: 1 } as const;
 function modelledDrawer(start: Vars) {
   const snaps = is(start, "snaps");
   const [opened, setOpened] = createSignal(false);
-  const [snap, setSnap] = createSignal<number | string>(heights.half);
+  const [snap, setSnap] = createSignal<Library.DrawerSnapPoint>(heights.half);
   const [swipes, setSwipes] = createSignal(true);
   let said = "nothing";
   const page = shown(() => (

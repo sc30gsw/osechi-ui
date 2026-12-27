@@ -33,6 +33,7 @@ export { DrawerHeader, type DrawerHeaderProps } from "#/src/DrawerHeader.tsx";
 export { DrawerOverlay, type DrawerOverlayProps } from "#/src/DrawerOverlay.tsx";
 export { DrawerRoot, type DrawerRootProps } from "#/src/DrawerRoot.tsx";
 export { DrawerTitle, type DrawerTitleProps } from "#/src/DrawerTitle.tsx";
+export { type SnapPoint as DrawerSnapPoint } from "#/src/drawer-snap-points.ts";
 export { Fieldset, type FieldsetProps } from "#/src/Fieldset.tsx";
 export { Flex, type FlexProps } from "#/src/Flex.tsx";
 export { Grid, type GridProps } from "#/src/Grid.tsx";

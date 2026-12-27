@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { children, Show, untrack } from "solid-js";
 import { useDrawer } from "#/src/drawer-context.ts";
-import type { ModalPartTransitionProps } from "#/src/modal-motion.ts";
+import type { DrawerPartTransitionProps } from "#/src/drawer-motion.ts";
 import { ModalScrollArea } from "#/src/modal-scroll-area.tsx";
 import { drawerContentVariables } from "#/src/DrawerContent.variables.ts";
 import {
@@ -22,7 +22,10 @@ const styles = stylex.create({
       default: "var(--drawer-offset, 0px)",
       "[data-full-screen]": "0px",
     },
-    "--drawer-extent": "(100% - 2 * var(--drawer-gap))",
+    "--drawer-extent": {
+      default: "(100% - 2 * var(--drawer-gap))",
+      '[data-position="bottom"]': "(100% - 2 * var(--drawer-gap) - var(--keyboard-inset, 0px))",
+    },
     "--drawer-shape": {
       default: "0px",
       ':is([data-position="top"], [data-position="bottom"])': `min(2rem, ${tokens["--osechi-radius-2xl"]})`,
@@ -88,10 +91,22 @@ const styles = stylex.create({
       "[data-ending-style]": "var(--layer-out-opacity, 1)",
     },
     overflow: "visible",
-    paddingTop: { default: "env(safe-area-inset-top)", '[data-position="bottom"]': 0 },
-    paddingRight: { default: "env(safe-area-inset-right)", '[data-position="left"]': 0 },
-    paddingBottom: { default: "env(safe-area-inset-bottom)", '[data-position="top"]': 0 },
-    paddingLeft: { default: "env(safe-area-inset-left)", '[data-position="right"]': 0 },
+    paddingTop: {
+      default: "env(safe-area-inset-top)",
+      '[data-position="bottom"]:not([data-full-screen])': 0,
+    },
+    paddingRight: {
+      default: "env(safe-area-inset-right)",
+      '[data-position="left"]:not([data-full-screen])': 0,
+    },
+    paddingBottom: {
+      default: "env(safe-area-inset-bottom)",
+      '[data-position="top"]:not([data-full-screen])': 0,
+    },
+    paddingLeft: {
+      default: "env(safe-area-inset-left)",
+      '[data-position="right"]:not([data-full-screen])': 0,
+    },
     transform: {
       default: "var(--layer-in-transform, none)",
       "[data-starting-style]": "var(--layer-from-transform, none)",
@@ -135,6 +150,7 @@ const styles = stylex.create({
     flexDirection: "column",
     height: "var(--drawer-viewport-height)",
     maxHeight: "var(--drawer-most)",
+    outline: "none",
     overflow: { default: "auto", "[data-scroll-area]": "hidden" },
     overscrollBehavior: "contain",
   },
@@ -199,7 +215,7 @@ export type DrawerContentProps = ElementProps<
       ScaleKey<"shadow"> | (string & {})
     >;
     /** Each value given here takes the place of the same one in the `transitionProps` of `Drawer.Root`, for the content alone. */
-    transitionProps?: ModalPartTransitionProps;
+    transitionProps?: DrawerPartTransitionProps;
   }
 >;
 
@@ -258,7 +274,7 @@ export function DrawerContent(rawProps: DrawerContentProps) {
       <Show when={drawer.handle()}>
         <div {...handle} ref={drawer.swipe.setHandle} />
       </Show>
-      <div {...part("viewport")}>
+      <div {...part("viewport")} ref={drawer.setViewport} tabindex="-1">
         <ModalScrollArea component={drawer.scrollArea()} sizing={drawer.scrollAreaStyle()}>
           {body()}
         </ModalScrollArea>

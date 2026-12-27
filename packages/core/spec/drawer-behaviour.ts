@@ -152,6 +152,54 @@ const closings: readonly DrawerEntry[] = [
     },
   }),
   closing({
+    id: "Drawer.swipe.no-click",
+    says: "a pull that is let go on a label does not click it",
+    about: "prop withSwipe",
+    children: [unbuilt("Checkbox", { label: "Remember me" })],
+    calls: 0,
+    act: ({ at }) => {
+      const label = at({ part: "body" }).querySelector("label");
+      if (label === null) throw new Error("the Checkbox has no label");
+      const checkbox = label.control;
+      const pull = pullOn(label);
+      pull.to(-30, 0);
+      pull.letGo();
+      label.click();
+      expect(checkbox, "the box of the label").toHaveProperty("checked", false);
+    },
+  }),
+  closing({
+    id: "Drawer.swipe.no-threshold",
+    says: "with swipeThreshold={0} a press on the bar that does not move calls nothing",
+    about: "prop swipeThreshold",
+    given: { swipeThreshold: 0, withHandle: true },
+    calls: 0,
+    act: pulledOn("handle", 0, 0),
+  }),
+  closing({
+    id: "Drawer.swipe.above-the-keyboard",
+    says: "with the on-screen keyboard open a press on the bar of a Drawer at a snap point calls nothing",
+    about: "prop snapPoints",
+    given: {
+      position: "bottom",
+      snapPoints: [0.5, 1],
+      defaultActiveSnapPoint: 0.5,
+      withHandle: true,
+    },
+    calls: 0,
+    act: async (rendered) => {
+      const content = rendered.at({ part: "content" });
+      content.style.setProperty("--keyboard-inset", `${window.innerHeight * 0.4}px`);
+      await vi.waitFor(() =>
+        expect(box(content).height, "half of what the keyboard leaves").toBeCloseTo(
+          window.innerHeight * 0.3,
+          0,
+        ),
+      );
+      pulledOn("handle", 0, 0)(rendered);
+    },
+  }),
+  closing({
     id: "Drawer.handle.pulls",
     says: "the bar of withHandle pulls the Drawer from the first move",
     about: "part handle",
@@ -210,6 +258,35 @@ const swipes: readonly DrawerEntry[] = [
         expect(content.hasAttribute("data-dragging"), "at the top").toBe(true),
       );
       atItsEnd.cancel();
+    },
+    status: "holds",
+  },
+  {
+    id: "Drawer.swipe.scrolls-all-first",
+    says: "a pull inside a list at its top does not pull the Drawer while the content around the list is scrolled down",
+    about: "part viewport",
+    fixture: drawer({ size: 200, position: "bottom" }, [
+      unbuilt("Box", { "data-list": "", h: 100, style: { overflow: "auto" } }, [
+        unbuilt("Box", { h: 400 }, "List"),
+      ]),
+      unbuilt("Box", { h: 400 }, "More"),
+    ]),
+    assert: async ({ at }) => {
+      const content = at({ part: "content" });
+      const viewport = at({ part: "viewport" });
+      const list = viewport.querySelector("[data-list]");
+      if (list === null) throw new Error("the content holds no list");
+      for (const [scrolled, pulls] of [
+        [20, false],
+        [0, true],
+      ] as const) {
+        viewport.scrollTop = scrolled;
+        const pull = pullOn(list);
+        pull.to(0, 30);
+        await atRest();
+        expect(content.hasAttribute("data-dragging"), `scrolled by ${scrolled}`).toBe(pulls);
+        pull.cancel();
+      }
     },
     status: "holds",
   },
@@ -302,9 +379,36 @@ const snapPoints: readonly DrawerEntry[] = [
     },
     status: "holds",
   },
+  {
+    id: "Drawer.snap.same-place",
+    says: "a pull to another snap point that rests at the same place changes nothing",
+    about: "prop onSnapPointChange",
+    fixture: drawer({ position: "bottom", snapPoints: [5000, 1], onSnapPointChange: snapped }),
+    assert: async ({ at }) => {
+      snapped.mockClear();
+      const content = at({ part: "content" });
+      await vi.waitFor(() => expect(box(content).top, "at the whole page").toBeCloseTo(0, 0));
+      const pull = pullOn(at({ part: "header" }));
+      pull.to(0, 20);
+      pull.letGo();
+      expect(snapped, "calls").not.toHaveBeenCalled();
+    },
+    status: "holds",
+  },
 ];
 
 const dialog: readonly DrawerEntry[] = [
+  {
+    id: "Drawer.focus.scrolls",
+    says: "a Drawer that holds no tab stop focuses the area that scrolls, so that the keyboard scrolls it",
+    about: "part viewport",
+    fixture: drawer({ opened: false, withCloseButton: false }),
+    assert: async ({ at, update }) => {
+      update({ opened: true });
+      await vi.waitFor(() => expect(focused(), "focused").toBe(at({ part: "viewport" })));
+    },
+    status: "holds",
+  },
   {
     id: "Drawer.opened.shows",
     says: "opened shows the content and the overlay, and without it neither is shown",

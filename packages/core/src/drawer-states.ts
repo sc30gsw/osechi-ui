@@ -51,7 +51,7 @@ export function swipeEnd(
   const speed = releasedAt - last.at > speedLastsFor ? 0 : last.speed;
   const flicked = speed >= flickSpeed;
   if (snapPoints === undefined || snapPoints.length === 0) {
-    const closes = size > 0 && (flicked || last.offset / size >= threshold);
+    const closes = last.offset > 0 && (flicked || last.offset >= threshold * size);
     return closes ? { closes } : { closes, rest: 0, snapPoint: undefined };
   }
   const projected = last.offset + speed * flickCarriesFor;

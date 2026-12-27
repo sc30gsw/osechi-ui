@@ -7,7 +7,8 @@ import {
   type Edge,
   placeOf,
 } from "#/src/drawer-gesture-target.ts";
-import { cssRestOf, largestOf, type SnapPoint } from "#/src/drawer-snap-points.ts";
+import { cssRestOf, largestOf, restOf, type SnapPoint } from "#/src/drawer-snap-points.ts";
+import { openedIn } from "#/src/modal-base.ts";
 import { type SwipeMove, swipeEnd, swipeMoved, swipeStart } from "#/src/drawer-states.ts";
 
 export type DrawerSwipeProps = {
@@ -46,11 +47,21 @@ function movesASelection(event: PointerEvent, element: HTMLElement): boolean {
   );
 }
 
+function swallowTheNextClick() {
+  const swallowed = new AbortController();
+  const swallow = (click: MouseEvent) => {
+    click.preventDefault();
+    click.stopImmediatePropagation();
+  };
+  window.addEventListener("click", swallow, { capture: true, signal: swallowed.signal });
+  setTimeout(() => swallowed.abort());
+}
+
 export function createDrawerSwipe({ props, edge, swipedAway }: DrawerSwipeInput): DrawerSwipe {
   const [content, setContent] = createSignal<HTMLElement | undefined>(undefined, {
     ownedWrite: true,
   });
-  const opened = createMemo(() => props.opened);
+  const opened = createMemo(() => openedIn(props));
   const [pulled, setPulled] = createSignal<Pulled | undefined>((last) =>
     opened() ? undefined : last,
   );
@@ -97,6 +108,7 @@ export function createDrawerSwipe({ props, edge, swipedAway }: DrawerSwipeInput)
     };
     const moved = (move: PointerEvent) => {
       if (move.pointerId !== event.pointerId) return;
+      if (move.pointerType === "mouse" && move.buttons === 0) return cancelled(move);
       const { toward, across } = travelled(move);
       if (last === undefined) {
         place = placed();
@@ -118,12 +130,14 @@ export function createDrawerSwipe({ props, edge, swipedAway }: DrawerSwipeInput)
       if (release.pointerId !== event.pointerId) return;
       letGo();
       if (last === undefined) return;
+      swallowTheNextClick();
       const { size } = place;
       const threshold = untrack(() => props.swipeThreshold);
       const snapPoints = from.snaps ? from.points : undefined;
       const end = swipeEnd(last, release.timeStamp, { size, threshold, snapPoints });
       if (end.closes) {
         show(last, false);
+        flush();
         swipedAway();
         flush();
         if (untrack(opened)) setPulled(undefined);
@@ -132,7 +146,8 @@ export function createDrawerSwipe({ props, edge, swipedAway }: DrawerSwipeInput)
       setPulled(undefined);
       const { snapPoint } = end;
       const before = untrack(active) ?? largestOf(from.points, size);
-      if (snapPoint === undefined || snapPoint === before) return;
+      if (snapPoint === undefined || before === undefined) return;
+      if (restOf(snapPoint, size) === restOf(before, size)) return;
       setChosen(() => snapPoint);
       if (untrack(() => props.activeSnapPoint) === undefined) flush();
       untrack(() => props.onSnapPointChange)?.(snapPoint);
@@ -194,7 +209,7 @@ export function createDrawerSwipe({ props, edge, swipedAway }: DrawerSwipeInput)
       handle = element;
     },
     snaps,
-    dragging: () => pulled()?.dragging === true,
+    dragging: () => opened() && pulled()?.dragging === true,
     progress: () => pulled()?.progress ?? 0,
     style: () => {
       const offset = pulled()?.offset;

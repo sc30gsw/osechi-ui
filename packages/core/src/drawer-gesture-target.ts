@@ -85,7 +85,7 @@ function isAtItsEdge(element: Element, edge: Edge): boolean {
     getComputedStyle(element).direction === "rtl"
       ? hidden + element.scrollLeft
       : element.scrollLeft;
-  return edge === "right" ? passed <= 0 : hidden - passed < 1;
+  return edge === "right" ? passed < 1 : hidden - passed < 1;
 }
 
 export function canPullFrom(boundary: Element, target: EventTarget | null, edge: Edge): boolean {
@@ -94,6 +94,7 @@ export function canPullFrom(boundary: Element, target: EventTarget | null, edge:
   if (between.some((element) => element.matches(keepsItsPress) || claimsTheAxis(element, axis))) {
     return false;
   }
-  const scroller = between.find((element) => scrollsAlong(element, axis));
-  return scroller === undefined || isAtItsEdge(scroller, edge);
+  return between
+    .filter((element) => scrollsAlong(element, axis))
+    .every((element) => isAtItsEdge(element, edge));
 }

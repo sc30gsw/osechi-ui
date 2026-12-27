@@ -1,5 +1,5 @@
 import { createSignal, For } from "solid-js";
-import { Box, Button, CloseIcon, Drawer } from "@osechi/core";
+import { Box, Button, CloseIcon, Drawer, type DrawerSnapPoint } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 
@@ -10,7 +10,7 @@ const whole = 0.92;
 
 export function DrawerPartsSection() {
   const [opened, setOpened] = createSignal(false);
-  const [height, setHeight] = createSignal<number | string>(half);
+  const [height, setHeight] = createSignal<DrawerSnapPoint>(half);
   const open = () => {
     setHeight(half);
     setOpened(true);

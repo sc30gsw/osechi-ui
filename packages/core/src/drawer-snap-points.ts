@@ -1,4 +1,4 @@
-export type SnapPoint = number | string;
+export type SnapPoint = number | `${number}%` | `${number}px`;
 
 const fraction = (value: number) => Math.min(1, Math.max(0, value));
 

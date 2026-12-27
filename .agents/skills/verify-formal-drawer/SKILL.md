@@ -46,5 +46,5 @@ node scripts/run-skill-checks.ts verify-formal-drawer
 ## What this does not check
 
 - A real finger, whose moves the browser may take for a scroll.
-- The other three sides, which `packages/core/spec/drawer-behaviour.ts` and `apps/playground/tests/drawer.e2e.ts` hold.
-- The transitions.
+- The other three sides, which `apps/playground/tests/drawer.e2e.ts` holds.
+- The transitions. `packages/core/tests/drawer-leaves.browser.test.tsx` holds that a pulled Drawer slides out from where it was let go.

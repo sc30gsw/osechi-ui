@@ -37,7 +37,7 @@ function returnFocusOnceTheHashChanges(giveBack: () => void): void {
 export function followLink(tab: HTMLElement): void {
   let followed = false;
   const showThePanel = (event: MouseEvent) => {
-    followed = !event.defaultPrevented;
+    followed = !event.defaultPrevented && !leavesTheWindow(tab);
     flush();
   };
   window.addEventListener("click", showThePanel);

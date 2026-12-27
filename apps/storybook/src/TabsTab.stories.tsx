@@ -44,15 +44,14 @@ export const Disabled: Story = {
   args: { disabled: true },
 };
 
-/** A press, and an arrow key that selects the tab, follow the link. */
 export const AsALink: Story = {
   render: () => (
     <Tabs defaultValue="profile">
       <Tabs.List aria-label="Account">
-        <Tabs.Tab value="profile" component="a" href="#profile">
+        <Tabs.Tab value="profile" component="a" href="#profile" target="_self">
           Profile
         </Tabs.Tab>
-        <Tabs.Tab value="security" component="a" href="#security">
+        <Tabs.Tab value="security" component="a" href="#security" target="_self">
           Security
         </Tabs.Tab>
       </Tabs.List>

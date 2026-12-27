@@ -1,4 +1,4 @@
-import { render } from "@solidjs/web";
+import { render, type JSX } from "@solidjs/web";
 import { flush } from "solid-js";
 import { beforeAll, beforeEach, expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
@@ -16,11 +16,9 @@ beforeEach(() => {
 
 type Heard = Pick<Library.TabsChangeDetails, "reason" | "source"> & { value: string | null };
 
-function linkTabs(
-  props: Partial<Library.TabsProps> = {},
-  second: Partial<Library.TabsTabProps<"a">> = {},
-  first: Partial<Library.TabsTabProps<"a">> = {},
-) {
+type LinkTab = Partial<Library.TabsTabProps<"a">>;
+
+function shownTabs(props: Partial<Library.TabsProps>, tabs: () => JSX.Element) {
   const heard: Heard[] = [];
   const host = document.createElement("div");
   document.body.append(host);
@@ -31,14 +29,7 @@ function linkTabs(
         onChange={(value, { reason, source }) => heard.push({ value, reason, source })}
         {...props}
       >
-        <library.Tabs.List aria-label="Pages">
-          <library.Tabs.Tab value="one" component="a" href="#one" {...first}>
-            One
-          </library.Tabs.Tab>
-          <library.Tabs.Tab value="two" component="a" href="#two" {...second}>
-            Two
-          </library.Tabs.Tab>
-        </library.Tabs.List>
+        <library.Tabs.List aria-label="Pages">{tabs()}</library.Tabs.List>
       </library.Tabs>
     ),
     host,
@@ -55,6 +46,32 @@ function linkTabs(
   const selected = () => host.querySelector('[aria-selected="true"]')?.textContent;
   return { heard, one, two, selected };
 }
+
+const linkTabs = (
+  props: Partial<Library.TabsProps> = {},
+  second: LinkTab = {},
+  first: LinkTab = {},
+) =>
+  shownTabs(props, () => (
+    <>
+      <library.Tabs.Tab value="one" component="a" href="#one" {...first}>
+        One
+      </library.Tabs.Tab>
+      <library.Tabs.Tab value="two" component="a" href="#two" {...second}>
+        Two
+      </library.Tabs.Tab>
+    </>
+  ));
+
+const buttonTabs = (disabled: boolean) =>
+  shownTabs({}, () => (
+    <>
+      <library.Tabs.Tab value="one">One</library.Tabs.Tab>
+      <library.Tabs.Tab value="two" disabled={disabled}>
+        Two
+      </library.Tabs.Tab>
+    </>
+  ));
 
 const pressed = (tab: HTMLElement, how: MouseEventInit) => {
   let followed = false;
@@ -146,7 +163,7 @@ test("a link tab looks like a button tab, at rest, selected and disabled", () =>
   };
   for (const disabled of [false, true]) {
     const links = linkTabs({}, { disabled });
-    const buttons = linkTabs({}, { disabled, component: "button" } as object);
+    const buttons = buttonTabs(disabled);
     expect(buttons.two.tagName).toBe("BUTTON");
     expect(look(links.two)).toEqual(look(buttons.two));
     expect(look(links.two).textDecorationLine).toBe("none");

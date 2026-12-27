@@ -35,9 +35,9 @@ describe("the Tabs looks section in a freshly hydrated page", () => {
     expect(await panel(first).count()).toBe(1);
   });
 
-  for (const [how, choose] of [
-    ["a press", (tab: Locator) => tab.click()],
-    ["the End key", (tab: Locator) => tab.press("End")],
+  for (const [how, from, choose] of [
+    ["a press", third, (tab: Locator) => tab.click()],
+    ["the End key", second, (tab: Locator) => tab.press("End")],
   ] as const) {
     test(`${how} on a tab that is a link selects it and follows its address`, async ({
       hydrated,
@@ -47,7 +47,7 @@ describe("the Tabs looks section in a freshly hydrated page", () => {
       const tabs = section.getByRole("tablist", { name: linkTabList, exact: true });
       const link = tabs.getByRole("tab", { name: third, exact: true });
 
-      await choose(how === "a press" ? link : tabs.getByRole("tab", { name: second, exact: true }));
+      await choose(tabs.getByRole("tab", { name: from, exact: true }));
 
       await expect.poll(() => link.getAttribute("aria-selected")).toBe("true");
       await expect.poll(() => new URL(page.url()).hash).toBe("#tabs-link");

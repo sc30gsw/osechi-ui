@@ -14,7 +14,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import type { VariableProp } from "#/src/style-props.ts";
-import type { TabsChangeDetails } from "#/src/tabs-change.ts";
+import type { TabsChangeDetails, TabsChangeReason } from "#/src/tabs-change.ts";
 import { stepOverDisabled } from "#/src/step-over-disabled.ts";
 import { followLink, isLink, leavesTheWindow } from "#/src/tab-link.ts";
 import { reachesTheApp, requestOfAKeyThatStays } from "#/src/tabs-request.ts";
@@ -100,6 +100,8 @@ function createMembers<Member>() {
   return [members, join] as const;
 }
 
+type KeyReason = Extract<TabsChangeReason, "list-navigation" | "item-press">;
+
 export function Tabs(rawProps: TabsProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
@@ -109,8 +111,8 @@ export function Tabs(rawProps: TabsProps) {
     finalValue: null,
   });
   let requests = 0;
-  let keyReason: "list-navigation" | "item-press" | undefined;
-  const followByKey = (tab: HTMLElement, reason: "list-navigation" | "item-press") => {
+  let keyReason: KeyReason | undefined;
+  const followByKey = (tab: HTMLElement, reason: KeyReason) => {
     keyReason = reason;
     try {
       followLink(tab);

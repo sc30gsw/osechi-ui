@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { useModal } from "#/src/modal-context.ts";
 import {
   createParts,
@@ -12,6 +13,8 @@ import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const clippedEdge = "2rem";
+const spaceBelow = "calc(var(--mb-padding, 1.5rem) / 2)";
+const roomForFocusRing = `min(${focusRing.width} + ${focusRing.outside}, ${spaceBelow})`;
 
 const styles = stylex.create({
   root: {
@@ -24,8 +27,9 @@ const styles = stylex.create({
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
     justifyContent: "space-between",
+    marginBlockEnd: roomForFocusRing,
     padding: "var(--mb-padding, 1.5rem)",
-    paddingBlockEnd: "calc(var(--mb-padding, 1.5rem) / 2)",
+    paddingBlockEnd: `calc(${spaceBelow} - ${roomForFocusRing})`,
     position: "sticky",
     top: 0,
     zIndex: 1000,

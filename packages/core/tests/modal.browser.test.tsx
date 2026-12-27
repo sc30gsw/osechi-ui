@@ -416,6 +416,50 @@ function buttonBehind(style = "") {
   };
 }
 
+test.each([
+  { padding: undefined, between: 12, ring: 4 },
+  { padding: "xl", between: 16, ring: 4 },
+  { padding: 4, between: 2, ring: 2 },
+  { padding: 0, between: 0, ring: 0 },
+])(
+  "with padding $padding, the header is $between pixels above the first field and leaves the $ring next to it to the field's focus ring",
+  async ({ padding, between, ring }) => {
+    using page = mounted(true, {
+      padding,
+      title: "Settings",
+      get children() {
+        return createComponent(library.TextInput, { "aria-label": "Name" });
+      },
+    });
+    await atRest();
+    const header = page.host.querySelector("header") as HTMLElement;
+    const close = header.querySelector("button") as HTMLElement;
+    const field = page.host.querySelector("input") as HTMLElement;
+    const top = field.getBoundingClientRect().top;
+    expect(top - close.getBoundingClientRect().bottom, "between").toBeCloseTo(between, 1);
+    expect(top - header.getBoundingClientRect().bottom, "for the ring").toBeCloseTo(ring, 1);
+  },
+);
+
+test("the margin of a Modal's first paragraph adds to the space under the header", async () => {
+  using page = mounted(true, {
+    title: "Settings",
+    get children() {
+      const paragraph = document.createElement("p");
+      paragraph.style.margin = "16px 0 0";
+      paragraph.textContent = "Body";
+      return paragraph;
+    },
+  });
+  await atRest();
+  const close = page.host.querySelector("header button") as HTMLElement;
+  const paragraph = page.host.querySelector("p") as HTMLElement;
+  expect(paragraph.getBoundingClientRect().top - close.getBoundingClientRect().bottom).toBeCloseTo(
+    12 + 16,
+    1,
+  );
+});
+
 test("a short Modal is as tall as its content, and one taller than the window stays inside it and scrolls to its end", async () => {
   {
     using page = mounted(true);

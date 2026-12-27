@@ -16,6 +16,7 @@ const padding = "var(--mb-padding, 1.5rem)";
 const styles = stylex.create({
   root: {
     color: tokens["--osechi-color-muted"],
+    display: "flow-root",
     fontSize: "0.875rem",
     lineHeight: 1.43,
     padding,

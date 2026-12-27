@@ -76,11 +76,8 @@ export type ImageCropperControllerOptions = {
   flip?: MaybeAccessor<ImageCropperFlip | undefined>;
   /** The first flip, and the one `reset` goes back to. */
   defaultFlip?: ImageCropperFlip;
-  /** Called when another zoom is asked for. */
   onZoomChange?: (zoom: number) => void;
-  /** Called when another rotation is asked for. */
   onRotationChange?: (rotation: number) => void;
-  /** Called when another flip is asked for. */
   onFlipChange?: (flip: ResolvedImageCropperFlip) => void;
   /** Called with the cropped rectangle each time it changes, while the user drags too. */
   onCropChange?: (data: ImageCropperCropData) => void;
@@ -195,16 +192,19 @@ export function createImageCropper(
     flip: wholeFlip(options.defaultFlip),
   }));
 
-  let calls: (() => void)[] = [];
-  const [zoom, writeZoom] = createUncontrolled<number>({
+  let calls: { readonly isHeld: boolean; readonly call: () => void }[] = [];
+  const tell = (isHeld: Accessor<boolean>, call: () => void) => {
+    calls.push({ isHeld: untrack(isHeld), call });
+  };
+  const [zoom, writeZoom, zoomIsHeld] = createUncontrolled<number>({
     value: () => access(options.zoom),
     finalValue: first.zoom,
-    onChange: (next) => calls.push(() => options.onZoomChange?.(next)),
+    onChange: (next) => tell(zoomIsHeld, () => options.onZoomChange?.(next)),
   });
-  const [rotation, writeRotation] = createUncontrolled<number>({
+  const [rotation, writeRotation, rotationIsHeld] = createUncontrolled<number>({
     value: () => access(options.rotation),
     finalValue: first.rotation,
-    onChange: (next) => calls.push(() => options.onRotationChange?.(next)),
+    onChange: (next) => tell(rotationIsHeld, () => options.onRotationChange?.(next)),
   });
   const givenFlip = createMemo(
     () => {
@@ -213,10 +213,10 @@ export function createImageCropper(
     },
     { equals: (a, b) => a === b || (a !== undefined && b !== undefined && isSameFlip(a, b)) },
   );
-  const [flip, writeFlip] = createUncontrolled<ResolvedImageCropperFlip>({
+  const [flip, writeFlip, flipIsHeld] = createUncontrolled<ResolvedImageCropperFlip>({
     value: givenFlip,
     finalValue: first.flip,
-    onChange: (next) => calls.push(() => options.onFlipChange?.(next)),
+    onChange: (next) => tell(flipIsHeld, () => options.onFlipChange?.(next)),
   });
 
   const [place, setPlace] = createSignal<CropPlace>(firstPlace, { ownedWrite: true });
@@ -296,15 +296,15 @@ export function createImageCropper(
     offsets.ask(offset);
     setPlace(next);
   };
-  let isPress = false;
+  let isUserEvent = false;
   const tellAll = () => {
     const due = calls;
     calls = [];
-    if (due.length > 0 && isPress) {
-      isPress = false;
+    if (isUserEvent && due.length > 0 && !due.some(({ isHeld }) => isHeld)) {
+      isUserEvent = false;
       flush();
     }
-    for (const call of due) call();
+    for (const { call } of due) call();
   };
   const sceneNow = (offset = getOffset()): CropScene | undefined => {
     const natural = now(image);
@@ -404,11 +404,11 @@ export function createImageCropper(
   wirings.set(controller, {
     layout: () => shown()?.layout,
     handles: (event, act) => {
-      isPress = event.isTrusted;
+      isUserEvent = event.isTrusted;
       try {
         return act();
       } finally {
-        isPress = false;
+        isUserEvent = false;
       }
     },
     measures: (size) => setMeasured({ size }),

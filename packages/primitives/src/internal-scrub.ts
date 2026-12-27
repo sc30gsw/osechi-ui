@@ -15,9 +15,9 @@ export type ScrubReturn<E extends Element> = {
 export type ShouldStart = {
   /**
    * Called with the press, before anything else. Return `false` to leave the press alone: no drag
-   * starts, the browser does what it does with it, and a touch scrolls the page. After a refused tap the
-   * browser sends a `mousedown`, which asks again. A value that still loads throws, and no drag
-   * starts.
+   * starts, the browser does what it does with it, and a touch scrolls the page. After a refused
+   * tap the browser sends a `mousedown`, which asks again. A value that still loads throws, and no
+   * drag starts.
    */
   shouldStart?: (event: MouseEvent | TouchEvent) => boolean;
 };

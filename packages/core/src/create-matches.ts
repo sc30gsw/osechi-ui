@@ -56,7 +56,7 @@ export function createMatches<T, Name extends Breakpoint | Width | "base">(
 export function createMatches<T>(values: MaybeAccessor<MatchesValues<T>>): Accessor<T | undefined>;
 /** @public */
 export function createMatches<T, Name extends Breakpoint | Width | "base">(
-  values: MaybeAccessor<Readonly<Partial<Record<Name, T>>>>,
+  values: MaybeAccessor<{ readonly [Key in Name]?: T }>,
 ): Accessor<T | undefined>;
 export function createMatches<T>(values: MaybeAccessor<MatchesValues<T>>): Accessor<T | undefined> {
   const followed = mapArray(

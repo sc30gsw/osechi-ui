@@ -41,6 +41,9 @@ test("createMatches is typed with undefined without a base, and where a breakpoi
   expectTypeOf((values: Mixed) => createMatches(values)()).returns.toEqualTypeOf<
     number | string | undefined
   >();
+  const passedOn = <T,>(values: { base?: T; md?: T }): Accessor<T | undefined> =>
+    createMatches(values);
+  expectTypeOf(passedOn<number>).returns.returns.toEqualTypeOf<number | undefined>();
   const narrowed = (): Accessor<Size | undefined> => createMatches({ md: "sm", 1200: "lg" });
   expectTypeOf(narrowed).returns.returns.toEqualTypeOf<Size | undefined>();
   interface Named {

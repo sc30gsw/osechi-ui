@@ -11,7 +11,7 @@ import { tokensPerScheme } from "../../scripts/tokens-per-scheme.ts";
 import { schemeValues, tokenDefinitions } from "../../scripts/tokens.ts";
 import { colorClassPrefix, perScheme } from "#/src/color-table.ts";
 import { colorSchemeRules, defaultColorScheme } from "#/src/color-schemes.ts";
-import { stableClassPrefix } from "#/src/stable-class.ts";
+import { hiddenPartRule, libraryPartCondition } from "#/src/stable-class.ts";
 
 import { stylePropClassPrefix, variableRules } from "#/src/style-prop-table.ts";
 import { scaled, scaleToken } from "#/src/scale.ts";
@@ -38,9 +38,7 @@ export const LIBRARY_CLASS_PREFIXES = [stylePropClassPrefix, colorClassPrefix];
 export const STYLE_PROP_LAYER = stylePropLayer;
 export const HIDDEN_LAYER = hiddenLayer;
 export const BEHAVIOUR_SDK_LAYER = behaviourSdkLayer;
-const LIBRARY_PART_CONDITION = `:where([class^="${stableClassPrefix}"], [class*=" ${stableClassPrefix}"])`;
-const HIDDEN_PART_SELECTOR = `[hidden]${LIBRARY_PART_CONDITION}:not([hidden="until-found"])`;
-const FONT_SMOOTHING_RULE = `${LIBRARY_PART_CONDITION}{${fontSmoothing.map(({ property, token }) => `${property}:var(${token})`).join(";")}}`;
+const FONT_SMOOTHING_RULE = `${libraryPartCondition}{${fontSmoothing.map(({ property, token }) => `${property}:var(${token})`).join(";")}}`;
 
 export const sdkHiddenRuleSource = {
   dependency: "@ui-sdk/core",
@@ -305,7 +303,7 @@ export function behaviourSdkHiddenRule(packageRoot) {
 function scopedToLibraryParts(css) {
   const parsed = postcss.parse(css);
   parsed.walkRules((rule) => {
-    rule.selectors = rule.selectors.map((selector) => `${selector}${LIBRARY_PART_CONDITION}`);
+    rule.selectors = rule.selectors.map((selector) => `${selector}${libraryPartCondition}`);
   });
   return parsed.toString();
 }
@@ -334,7 +332,7 @@ export function libraryStylesheet(rules, rulesByLayer, behaviourSdkRules) {
     ...rulesByLayer,
     [componentLayer]: `${FONT_SMOOTHING_RULE}\n${css}`,
     [colorSchemeLayer]: colorSchemeRules(tokens),
-    [HIDDEN_LAYER]: `${HIDDEN_PART_SELECTOR}{display:none}`,
+    [HIDDEN_LAYER]: hiddenPartRule,
   };
   return scaledStylesheet(
     [

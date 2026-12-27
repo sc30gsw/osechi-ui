@@ -2,6 +2,10 @@ export const defaultStablePrefix = "osechi";
 
 export const stableClassPrefix = `${defaultStablePrefix}-`;
 
+export const libraryPartCondition = `:where([class^="${stableClassPrefix}"], [class*=" ${stableClassPrefix}"])`;
+
+export const hiddenPartRule = `[hidden]${libraryPartCondition}:not([hidden="until-found"]){display:none}`;
+
 export function stableClass(component: string, part: string, prefix = defaultStablePrefix): string {
   return `${prefix}-${component}-${part}`;
 }

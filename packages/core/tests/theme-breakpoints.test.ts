@@ -3,6 +3,7 @@ import { expect, test } from "vite-plus/test";
 import { responsiveCoreVariables } from "#/src/core-variables.ts";
 import type * as StylePropTable from "#/src/style-prop-table.ts";
 import { builtVariables } from "#/tests/built-library.ts";
+import type { OsechiTheme } from "#/src/create-theme.ts";
 import type * as ThemeBreakpoints from "#/src/theme-breakpoints.ts";
 
 const dist = join(import.meta.dirname, "../dist");
@@ -15,7 +16,7 @@ const { breakpointRules, libraryBreakpoints, stylePropRules } = (await import(
 
 const mediaRule = /@media [^{]+\{\n[^@]*\n\}/g;
 
-function widthsOf(breakpoints: Readonly<Record<string, string | null>>) {
+function widthsOf(breakpoints: NonNullable<OsechiTheme["breakpoints"]>) {
   return breakpointsOf({ breakpoints }).widths;
 }
 
@@ -46,12 +47,12 @@ test("a theme's breakpoints are ordered by their widths, and an entry that is no
     lg: null,
     xl: "10em){}",
   };
-  expect(breakpointsOf({ breakpoints: refused })).toBe(libraryBreakpoints);
+  expect(breakpointsOf({ breakpoints: refused } as object)).toBe(libraryBreakpoints);
   expect(breakpointsOf({ breakpoints: { md: "62em" } })).toBe(libraryBreakpoints);
 });
 
 test("two themes with the same breakpoints share their classes, and one with another width does not", () => {
-  const [first, same, other] = ["50em", "50em", "51em"].map(
+  const [first, same, other] = (["50em", "50em", "51em"] as const).map(
     (md) => breakpointsOf({ breakpoints: { md } }).id,
   );
 

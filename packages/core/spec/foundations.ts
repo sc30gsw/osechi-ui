@@ -45,7 +45,7 @@ function radiusOf(element: HTMLElement): string {
   return getComputedStyle(element).borderTopLeftRadius;
 }
 
-const ownBreakpoints = { md: "500px", tablet: "35em" };
+const ownBreakpoints = { md: "500px", tablet: "35em" } as const;
 
 type Theme = { readonly primaryColor?: string };
 

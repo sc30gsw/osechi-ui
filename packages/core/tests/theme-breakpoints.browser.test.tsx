@@ -1,0 +1,145 @@
+import { createComponent, render } from "@solidjs/web";
+import { createSignal, flush } from "solid-js";
+import { afterAll, beforeAll, expect, test } from "vite-plus/test";
+import type * as Library from "#/src/index.ts";
+
+const library = (await import("#/dist/index.js")) as typeof Library;
+
+const stylesheet = document.createElement("style");
+const importedIntoALayer = `@layer theme, base, components, utilities;@import "${new URL("../dist/styles.css", import.meta.url).href}" layer(components);`;
+
+beforeAll(async () => {
+  stylesheet.textContent = importedIntoALayer;
+  const loaded = new Promise((resolve, reject) => {
+    stylesheet.addEventListener("load", resolve);
+    stylesheet.addEventListener("error", reject);
+  });
+  document.head.append(stylesheet);
+  await loaded;
+});
+
+afterAll(() => stylesheet.remove());
+
+type ProviderProps = Parameters<typeof Library.OsechiProvider>[0];
+
+const wide = { md: "0em" } as const;
+
+function mounted(props: () => ProviderProps) {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(() => createComponent(library.OsechiProvider, props()), host);
+  return {
+    host,
+    stylesOfBreakpoints: () =>
+      host.querySelectorAll('style[data-osechi-rules="breakpoints"]').length,
+    paddingOf: (name: string) => {
+      const box = host.querySelector(`[data-name="${name}"]`);
+      return box === null ? undefined : getComputedStyle(box).paddingTop;
+    },
+    displayOf: (name: string) => {
+      const box = host.querySelector(`[data-name="${name}"]`);
+      return box === null ? undefined : getComputedStyle(box).display;
+    },
+    [Symbol.dispose]() {
+      dispose();
+      host.remove();
+    },
+  };
+}
+
+function box(name: string, props: Record<string, unknown>, children?: () => unknown) {
+  return createComponent(library.Box, {
+    "data-name": name,
+    ...props,
+    get children() {
+      return children?.();
+    },
+  } as Parameters<typeof Library.Box>[0]);
+}
+
+test("under a theme's breakpoints a style prop's value stays off the elements inside it", () => {
+  using live = mounted(() => ({
+    theme: { breakpoints: wide },
+    get children() {
+      return box("outer", { p: { base: 1, md: "20px" } }, () => [
+        box("unset", { p: { base: 1, md: "unset" } }),
+        box("malformed", { p: { md: "8px)" } }),
+      ]);
+    },
+  }));
+
+  expect([live.paddingOf("outer"), live.paddingOf("unset"), live.paddingOf("malformed")]).toEqual([
+    "20px",
+    "0px",
+    "0px",
+  ]);
+});
+
+test("a hidden element, lightHidden and darkHidden beat a display under a theme's breakpoints, with the stylesheet in a layer of the app", () => {
+  using live = mounted(() => ({
+    theme: { breakpoints: wide },
+    get children() {
+      return [
+        box("shown", { display: "flex" }),
+        box("hidden", { display: "flex", hidden: true }),
+        box("lightHidden", { display: "flex", lightHidden: true }),
+        box("darkHidden", { display: "flex", darkHidden: true }),
+      ];
+    },
+  }));
+
+  expect(["shown", "hidden", "lightHidden", "darkHidden"].map(live.displayOf)).toEqual([
+    "flex",
+    "none",
+    "none",
+    "flex",
+  ]);
+});
+
+test("the rules of the breakpoints are written once for the providers that share them, and with withCssVariables={false} too", () => {
+  using live = mounted(() => ({
+    theme: { breakpoints: wide },
+    withCssVariables: false,
+    get children() {
+      return createComponent(library.OsechiProvider, {
+        theme: { spacing: { md: "7px" } },
+        get children() {
+          return box("inner", { p: { base: 1, md: 2 } });
+        },
+      });
+    },
+  }));
+
+  expect(live.stylesOfBreakpoints()).toBe(1);
+  expect(live.paddingOf("inner")).toBe("2px");
+});
+
+test("a theme that changes its breakpoints keeps the children, and createMatches follows it", () => {
+  const [breakpoints, setBreakpoints] = createSignal<Library.OsechiTheme["breakpoints"]>(
+    {},
+    { ownedWrite: true },
+  );
+  let matched: () => string = () => "";
+  const Probe = () => {
+    matched = library.createMatches({ base: "base", md: "md" });
+    return box("probe", { p: { base: 1, md: 2 } });
+  };
+  using live = mounted(() => ({
+    get theme() {
+      return { breakpoints: breakpoints() };
+    },
+    get children() {
+      return createComponent(Probe, {});
+    },
+  }));
+  const first = live.host.querySelector("[data-name]");
+  const look = () => [live.stylesOfBreakpoints(), live.paddingOf("probe"), matched()];
+
+  setBreakpoints({ md: "9999em" });
+  flush();
+  expect(look()).toEqual([1, "1px", "base"]);
+  setBreakpoints(wide);
+  flush();
+  expect(look()).toEqual([1, "2px", "md"]);
+  expect(live.host.querySelector("[data-name]")).toBe(first);
+});

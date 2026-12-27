@@ -357,18 +357,15 @@ function childRules(variables: readonly Variables[]): string[] {
   );
 }
 
-function readerRules(groups: Reader[][]): string[] {
+function readerRules(groups: Reader[][], set: BreakpointSet): string[] {
   const registrations = groups
     .flat()
-    .flatMap((reader) =>
-      (reader.responsive ? responsiveKeys : [baseKey]).map((key) =>
-        registrationRule(variableClass(reader.name, key)),
+    .flatMap(({ name, responsive }) =>
+      (responsive ? keysOf(set) : [baseKey]).map((key) =>
+        registrationRule(responsiveClass(name, key, set)),
       ),
     );
-  return [
-    ...registrations,
-    ...groups.flatMap((group) => readersAtEveryBreakpoint(group, libraryBreakpoints)),
-  ];
+  return [...registrations, ...groups.flatMap((group) => readersAtEveryBreakpoint(group, set))];
 }
 
 function childRuleBlock(variables: readonly Variables[]): string {
@@ -376,7 +373,10 @@ function childRuleBlock(variables: readonly Variables[]): string {
 }
 
 export function variableRules(variables: readonly Variables[]): string {
-  return [childRuleBlock(variables), ...readerRules(variableReaderGroups(variables))].join("\n");
+  return [
+    childRuleBlock(variables),
+    ...readerRules(variableReaderGroups(variables), libraryBreakpoints),
+  ].join("\n");
 }
 
 function visibilityRules(set: BreakpointSet): string[] {
@@ -393,21 +393,19 @@ function visibilityRules(set: BreakpointSet): string[] {
 }
 
 export function breakpointRules(variables: readonly Variables[], set: BreakpointSet): string {
-  return [
-    ...[...variableReaderGroups(variables), ...stylePropReaderGroups()].flatMap((group) =>
-      readersAtEveryBreakpoint(
-        group.filter(({ responsive }) => responsive),
-        set,
-      ),
-    ),
-    ...visibilityRules(set),
-  ].join("\n");
+  const groups = [...variableReaderGroups(variables), ...stylePropReaderGroups()].map((group) =>
+    group.filter(({ responsive }) => responsive),
+  );
+  return [...readerRules(groups, set), ...visibilityRules(set)].join("\n");
 }
 
 export function stylePropRules(variables: readonly Variables[]): string {
   return [
     childRuleBlock(variables),
-    ...readerRules([...variableReaderGroups(variables), ...stylePropReaderGroups()]),
+    ...readerRules(
+      [...variableReaderGroups(variables), ...stylePropReaderGroups()],
+      libraryBreakpoints,
+    ),
     ...visibilityRules(libraryBreakpoints),
   ].join("\n");
 }

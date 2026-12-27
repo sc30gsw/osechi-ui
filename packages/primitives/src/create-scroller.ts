@@ -26,7 +26,7 @@ export type ScrollerOptions = {
   draggable?: MaybeAccessor<boolean | undefined>;
   /**
    * Called with both when an element's sides differ from the ones last told, which start as `false`.
-   * An element that goes away calls it for neither.
+   * It is not called when the element goes away.
    */
   onScrollStateChange?: (state: ScrollerState) => void;
 };

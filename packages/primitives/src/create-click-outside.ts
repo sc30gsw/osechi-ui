@@ -144,10 +144,11 @@ function listenToFrames(current: Listening, handler: (event: Event) => void): ()
  * as outside the component.
  *
  * Inside is decided on an event's `composedPath()`, and for a frame on the tree around it, so
- * content in an open shadow root counts as inside its host. A closed shadow root hides its content from that path, so there a listener on each inside
- * node tells a press that starts inside, and the rest of the press, or a listed event, is decided
- * on the path the page sees. An event whose target has left the page, removed by the same press,
- * is never outside, and neither is any event while the document has no body.
+ * content in an open shadow root counts as inside its host. A closed shadow root hides its content
+ * from that path, so there a listener on each inside node tells a press that starts inside, and the
+ * rest of the press, or a listed event, is decided on the path the page sees. An event whose target
+ * has left the page, removed by the same press, is never outside, and neither is any event while the
+ * document has no body.
  *
  * `events`, `nodes`, `enabled` (default `true`) and `capture` (default `false`) are live, and the
  * lists are compared by value. `capture` puts the listener that ends a press, or the listed events'

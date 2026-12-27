@@ -12,6 +12,7 @@
 - `input-element`: an `InputBase` that is a button, an `Input` that is a textarea and an `InputBase` that is a select, with a checkbox that locks all three.
 - `input-part-props`: a `TextInput` whose label, description, left section and root take props of their own while a checkbox is checked, and an `Input.Wrapper` whose `id` names its `Input`.
 - `input-members`: `Input.Label` as a `div` with the asterisk, and `Input.Placeholder` marking its error.
+- `input-parts`: a section of its own, below, with a field whose switches change its sections, loader, colours, order and label, fields that take their look from a theme, tags in a field, and a select that starts at its default.
 
 ## How to get to it (user POV)
 
@@ -29,6 +30,8 @@ Preconditions:
 - **Another element.** Click "Favourite tea", type two lines into "Delivery notes", pick a "Parcel size", and check and uncheck "Lock these three fields" after each. `apps/playground/tests/input-element.e2e.ts` drives "InputBase with component button is a trigger that a click fills in, its label names and a lock disables", "Input with component textarea takes several lines, keeps the wrapper's label and required, and a lock disables it" and "InputBase with component select offers its options, describes the choice and a lock disables it".
 - **Props of the parts.** Check and uncheck "Give the parts props of their own", then press the label "Postcode". `apps/playground/tests/input-part-props.e2e.ts` drives "a TextInput's label becomes a larger heading that still names the field, its description, section and root take their props, and each goes back when they are taken away" and "the id of an Input.Wrapper is its input's, and a press on the label focuses it".
 - **Loading and placeholder.** `apps/playground/tests/input.e2e.ts` drives "a loading Input shows its loader in the right section, and a placeholder marks its error".
+- **Sections, loader, colours, order and label.** `apps/playground/tests/input-parts.e2e.ts` drives "each setting changes the sections, the loader, the colours, the order and the label of the field".
+- **Theme, tags and select.** `apps/playground/tests/input-parts.e2e.ts` drives "a theme gives every field its look, a prop of a field wins, tags are added and removed inside a field, and a select starts at its default".
 
 ## Gotchas
 

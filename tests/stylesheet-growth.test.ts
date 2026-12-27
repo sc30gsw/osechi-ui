@@ -1,8 +1,15 @@
+import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { chmodSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
+import { repositoryRoot } from "#/scripts/repository.ts";
 import { allowedGrowth, growthProblem, growthReport } from "#/scripts/stylesheet-growth.ts";
+import { gitInScratchRepository } from "#/tests/support/git.ts";
+import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 
-const before = { "@osechi/core": 43_244, "@osechi/dates": 2_563 };
-const grownBy = (bytes: number) => ({ ...before, "@osechi/core": 43_244 + bytes });
+const before = { core: 43_244, dates: 2_563 };
+const grownBy = (bytes: number) => ({ ...before, core: 43_244 + bytes });
 const cssWideKeywords = 6_852;
 
 test(
@@ -23,14 +30,14 @@ test(
   "the growth counts the stylesheet of every package, a new one included, and what one loses pays for what another gains",
   { tags: ["rule:stylesheet-growth"] },
   () => {
-    const after = { "@osechi/core": 42_244, "@osechi/dates": 2_563, "@osechi/charts": 3_100 };
+    const after = { core: 42_244, dates: 2_563, charts: 3_100 };
 
     expect(growthProblem({ before, after, messages: "" })).toContain("adds 2100 bytes");
     expect(
-      growthProblem({ before, after: { ...after, "@osechi/core": 42_000 }, messages: "" }),
+      growthProblem({ before, after: { ...after, core: 42_000 }, messages: "" }),
     ).toBeUndefined();
     expect(growthReport({ before, after })).toBe(
-      "stylesheets, gzip: 45807 to 47907 bytes (+2100)\n  @osechi/charts 0 to 3100 (+3100)\n  @osechi/core 43244 to 42244 (-1000)",
+      "stylesheets, gzip: 45807 to 47907 bytes (+2100)\n  charts 0 to 3100 (+3100)\n  core 43244 to 42244 (-1000)",
     );
   },
 );
@@ -50,5 +57,83 @@ test(
     expect(saying("Stylesheet-Growth: 6851 bytes, a class for each keyword")).toBeDefined();
     expect(saying("Stylesheet-Growth: 6852 bytes")).toBeDefined();
     expect(saying("The stylesheet grows by 6852 bytes, a class for each keyword")).toBeDefined();
+  },
+);
+
+const buildCopyingTheSources = `#!/bin/sh
+for package in packages/*; do
+  if [ -e "$package/broken" ]; then exit 1; fi
+  mkdir -p "$package/dist" && cp "$package/styles.css" "$package/dist/styles.css"
+done
+`;
+const rules = (bytes: number) =>
+  randomBytes(bytes / 2)
+    .toString("base64url")
+    .slice(0, bytes);
+
+test(
+  "the command compares the last commit with the one it branched from, in any folder, follows a package that moves, and passes a change that repairs a build",
+  { tags: ["rule:stylesheet-growth"] },
+  async () => {
+    const core = rules(4_000);
+    await inTemporaryTree(
+      {
+        ".gitignore": "dist\n",
+        "node_modules/.bin/vp": buildCopyingTheSources,
+        "packages/core/package.json": '{ "scripts": { "build": "build" } }',
+        "packages/core/styles.css": core,
+      },
+      (root) => {
+        const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+        const commit = (message = "feat(core): change the styles") => {
+          git("add", "--all");
+          git("commit", "--quiet", `--message=${message}`);
+          return git("rev-parse", "HEAD");
+        };
+        const write = (path: string, text: string) => writeFileSync(join(root, path), text);
+        const checked = (base: string, folder = "") => {
+          const { status, stdout, stderr } = spawnSync(
+            process.execPath,
+            [join(repositoryRoot, "scripts/check-stylesheet-growth.ts"), base],
+            { cwd: join(root, folder), encoding: "utf8" },
+          );
+          return { status, said: `${stdout}${stderr}` };
+        };
+        chmodSync(join(root, "node_modules/.bin/vp"), 0o755);
+        git("init", "--quiet", "--initial-branch=main");
+        const start = commit();
+
+        write("packages/core/styles.css", core + rules(6_000));
+        expect(checked(start)).toMatchObject({
+          status: 1,
+          said: expect.stringContaining("Commit"),
+        });
+        const grown = commit();
+        expect(checked(start).said).toContain("One pull request may add 2000");
+        expect(checked(start, "packages/core").status).toBe(1);
+
+        renameSync(join(root, "packages/core"), join(root, "packages/base"));
+        commit();
+        expect(checked(grown)).toMatchObject({ status: 0, said: expect.stringContaining("(0)") });
+
+        write("packages/base/broken", "");
+        const broken = commit();
+        expect(checked(grown)).toMatchObject({
+          status: 1,
+          said: expect.stringContaining("did not build"),
+        });
+        git("rm", "--quiet", "packages/base/broken");
+        commit("fix(core): build again");
+        expect(checked(broken)).toMatchObject({
+          status: 0,
+          said: expect.stringContaining("does not build"),
+        });
+
+        const repaired = git("rev-parse", "HEAD");
+        write("notes.md", "words");
+        commit("docs: add a note");
+        expect(checked(repaired).said).toContain("the change reaches none");
+      },
+    );
   },
 );

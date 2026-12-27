@@ -37,6 +37,7 @@ const commandsAgainst = (base: string): Partial<Record<CheckId, readonly Command
     ["vp", "run", "check:fallow"],
     ["node", "scripts/check-fixes-carry-tests.ts", base, "HEAD", mainRef],
     ["node", "scripts/check-fallow-audit.ts", base],
+    ["node", "scripts/check-stylesheet-growth.ts", base],
   ],
   "fix proofs": [
     ["node", "scripts/check-raised-timeouts.ts", base, "HEAD", mainRef],

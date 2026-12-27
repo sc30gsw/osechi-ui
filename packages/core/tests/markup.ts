@@ -78,6 +78,21 @@ export function topLevelTags(html: string): string[] {
   return found;
 }
 
+export function ancestorsByElement(html: string): Map<Element, readonly Element[]> {
+  const found = new Map<Element, readonly Element[]>();
+  let open: readonly Element[] = [];
+  for (const [text, closing, name, selfClosing] of html.matchAll(tag)) {
+    if (closing) {
+      open = open.slice(0, -1);
+      continue;
+    }
+    const [element] = elementsOf(text);
+    found.set(element, open);
+    if (!selfClosing && !voidElements.has(name)) open = [...open, element];
+  }
+  return found;
+}
+
 function topLevelMarkup(html: string): string[] {
   let depth = 0;
   let from = 0;

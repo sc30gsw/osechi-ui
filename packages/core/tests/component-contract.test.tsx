@@ -84,6 +84,7 @@ import {
 } from "#/tests/fixtures.ts";
 import {
   classesOf,
+  ancestorsByElement,
   declarationsIn,
   type Element,
   elementsOf,
@@ -1544,13 +1545,18 @@ test.for(builtComponents)(
   },
 );
 
-const ringClasses = new Set(
-  libraryOutputs.flatMap(({ stylesheet }) =>
-    [...stylesheet.matchAll(/\.([\w-]+):focus-visible\{outline-style:solid\}/g)].map(
-      ([, className]) => className,
+const classesThatRing = (when: RegExp) =>
+  new Set(
+    libraryOutputs.flatMap(({ stylesheet }) =>
+      [
+        ...stylesheet.matchAll(
+          new RegExp(`\\.([\\w-]+)${when.source}\\{outline-style:solid\\}`, "g"),
+        ),
+      ].map(([, className]) => className),
     ),
-  ),
-);
+  );
+const ringClasses = classesThatRing(/:focus-visible/);
+const frameRingClasses = classesThatRing(/:has\(:focus\)/);
 
 function tabReaches(element: Element): boolean {
   const has = (name: string) => valuesOf(element, name).length > 0;
@@ -1566,12 +1572,17 @@ function tabReaches(element: Element): boolean {
 }
 
 test.each(components)(
-  "%s draws the focus ring on each element that Tab reaches in the server's markup",
+  "%s draws the focus ring on each element that Tab reaches in the server's markup, or on a frame around it",
   (name) => {
-    const withoutARing = elementsOf(render(name))
-      .filter(tabReaches)
-      .filter((element) => !classesOf(element).some((found) => ringClasses.has(found)))
-      .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
+    const rings = (element: Element, classes: ReadonlySet<string>) =>
+      classesOf(element).some((found) => classes.has(found));
+    const withoutARing = [...ancestorsByElement(render(name))]
+      .filter(([element]) => tabReaches(element))
+      .filter(
+        ([element, ancestors]) =>
+          !rings(element, ringClasses) && !ancestors.some((each) => rings(each, frameRingClasses)),
+      )
+      .map(([element]) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
 
     expect(
       withoutARing,

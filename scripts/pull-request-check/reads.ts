@@ -43,6 +43,8 @@ const listsTrackedFiles = /\btrackedFiles\(\)/;
 const matchesSources = /\/\^packages\\\/\S*src\\\//;
 const walksItsFolder = /\breaddirSync\([^]*\brecursive: true/;
 const itsFolder = /new URL\("\.\/", import\.meta\.url\)/;
+const runsFixtures = /,\s*"fixtures"\)/;
+const importsEveryCheck = /\bimportChecks\(/;
 const packageFolder = /^(?:apps|packages)\/[^/]+/;
 const listedFiles = /["'`]((?:apps|packages)\/[^"'`\s]*\*[^"'`\s]*)["'`]/g;
 const builtModule = /^(packages\/[^/]+)\/dist\/(.+?)\.jsx?$/;
@@ -189,9 +191,18 @@ function importGraphOf(
         )
       : [];
   const filesWalkedBy = (entry: string, text: string) =>
-    walksItsFolder.test(text) && itsFolder.test(text)
-      ? filesMatching([`${posixPath.dirname(entry)}/**/*.*`])
+    filesMatching([
+      ...(walksItsFolder.test(text) && itsFolder.test(text)
+        ? [`${posixPath.dirname(entry)}/**/*.*`]
+        : []),
+      ...(importsEveryCheck.test(text) ? [".agents/skills/*/checks.ts"] : []),
+    ]);
+  const fixturesRunBy = (entry: string, text: string) => {
+    const [ownPackage] = packageFolder.exec(entry) ?? [];
+    return ownPackage !== undefined && runsFixtures.test(text)
+      ? filesMatching([`${ownPackage}/fixtures/{,.*/}**/*.{ts,tsx}`])
       : [];
+  };
   const library = new Set(globSync("packages/*/src/**/*.{ts,tsx}", { cwd: root }).map(posix));
   const packages = [...workspaceAt(root)].flatMap(([directory, { name }]) =>
     name === undefined ? [] : [{ name, directory: posix(directory) }],
@@ -334,6 +345,7 @@ function importGraphOf(
       const reached = new Set([
         entry,
         ...ownScene,
+        ...fixturesRunBy(entry, text),
         ...listed.filter((file) => !test.test(file)),
         ...(listsEverySource(text) ? library : []),
       ]);

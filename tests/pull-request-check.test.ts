@@ -347,16 +347,24 @@ describe("the check of a pull request", () => {
   );
 
   test(
-    "a test reads the file it names in its own package too, and every file of its own folder that it walks",
+    "a test reads the file it names in its own package too, every file of its own folder that it walks, the checks of every skill it imports, and what the fixtures it runs import",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
       const inItsPackage = "packages/sample/tests/names-a-config.test.ts";
       const walks = "packages/sample/tests/walks.test.ts";
+      const runsFixtures = "packages/sample/tests/runs-fixtures.test.ts";
+      const importsChecks = "tests/imports-checks.test.ts";
+      const checks = ".agents/skills/verify-card/checks.ts";
       commitOnBase("main", "origin", {
         "settings.json": "{}",
         "packages/sample/settings.json": "{}",
         "packages/sample/tests/support/press.ts": "export const press = 1;",
         [inItsPackage]: `join(root, "settings.json");`,
+        "packages/sample/gate.ts": "export const gate = 1;",
+        "packages/sample/fixtures/.shown/preview.ts": `import "../../gate.ts";`,
+        [checks]: "export const checks = 1;",
+        [runsFixtures]: `run(join(directory, "fixtures"));`,
+        [importsChecks]: "await importChecks(root, skill);",
         [walks]: `readdirSync(new URL("./", import.meta.url), { recursive: true });`,
       });
       git("merge", "--quiet", "main");
@@ -366,6 +374,9 @@ describe("the check of a pull request", () => {
       git("reset", "--quiet", "--hard", start);
       commit({ "packages/sample/tests/support/press.ts": "export const press = 2;" });
       expect(await relatedFiles()).toEqual([walks]);
+      git("reset", "--quiet", "--hard", start);
+      commit({ "packages/sample/gate.ts": "export const gate = 2;", [checks]: "" });
+      expect(await relatedFiles()).toEqual([runsFixtures, importsChecks]);
     },
   );
 

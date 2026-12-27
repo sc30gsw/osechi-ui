@@ -1,6 +1,6 @@
 import { expect, vi } from "vite-plus/test";
 import { carouselSlideEntries } from "#/spec/carousel-slide.ts";
-import { computed, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, unbuilt, pixelsInRem } from "#/spec/fixtures.ts";
 import type {
   FunctionEntry,
   FunctionSpec,
@@ -322,7 +322,7 @@ const controlEntries: CarouselEntry[] = [
         const { width, height } = controlsOf(rendered).next.getBoundingClientRect();
         return [width, height];
       };
-      expect(computed(rendered.root, "--carousel-control-size")).toBe("1.625rem");
+      expect(computed(rendered.root, "--carousel-control-size")).toBe(pixelsInRem(26));
       expect(sizes()).toEqual([26, 26]);
       rendered.update({ controlSize: 40 });
       expect(sizes()).toEqual([40, 40]);
@@ -357,7 +357,7 @@ const controlEntries: CarouselEntry[] = [
     about: "variable --carousel-controls-offset",
     fixture: carousel({ controlsOffset: 24 }),
     assert: ({ root }) => {
-      expect(computed(root, "--carousel-controls-offset")).toBe("1.5rem");
+      expect(computed(root, "--carousel-controls-offset")).toBe(pixelsInRem(24));
     },
     status: "holds",
   },
@@ -367,7 +367,7 @@ const controlEntries: CarouselEntry[] = [
     about: "variable --carousel-control-size",
     fixture: carousel({ controlSize: 40 }),
     assert: ({ root }) => {
-      expect(computed(root, "--carousel-control-size")).toBe("2.5rem");
+      expect(computed(root, "--carousel-control-size")).toBe(pixelsInRem(40));
     },
     status: "holds",
   },
@@ -678,7 +678,7 @@ const slideEntries: CarouselEntry[] = [
     about: "variable --carousel-height",
     fixture: carousel({ height: 200 }),
     assert: ({ root }) => {
-      expect(computed(root, "--carousel-height")).toBe("12.5rem");
+      expect(computed(root, "--carousel-height")).toBe(pixelsInRem(200));
     },
     status: "holds",
   },

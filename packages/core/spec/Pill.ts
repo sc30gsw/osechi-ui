@@ -1,5 +1,13 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, hidden, radiusLengths, testColours, unbuilt } from "#/spec/fixtures.ts";
+import {
+  computed,
+  fixture,
+  hidden,
+  radiusLengths,
+  testColours,
+  unbuilt,
+  pixelsInRem,
+} from "#/spec/fixtures.ts";
 import type {
   Fixture,
   FunctionEntry,
@@ -634,7 +642,7 @@ const groupEntries: Entry[] = [
     about: "prop gap",
     fixture: groupOf({ gap: 20, size: "xl" }),
     assert: ({ root, update }) => {
-      expect([computed(root, "--pg-gap"), gapOf(root)], "20").toEqual(["1.25rem", "20px"]);
+      expect([computed(root, "--pg-gap"), gapOf(root)], "20").toEqual([pixelsInRem(20), "20px"]);
       update({ gap: 0 });
       expect(gapOf(root), "0").toBe("0px");
       update({ gap: "3em", size: undefined });

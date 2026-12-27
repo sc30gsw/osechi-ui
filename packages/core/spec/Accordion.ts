@@ -1,5 +1,12 @@
 import { expect, vi } from "vite-plus/test";
-import { accordion, computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import {
+  accordion,
+  computed,
+  fixture,
+  testColours,
+  unbuilt,
+  pixelsInRem,
+} from "#/spec/fixtures.ts";
 import type {
   Fixture,
   FunctionEntry,
@@ -726,7 +733,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       about: "prop chevronSize",
       fixture: accordion({ root: { chevronSize: 24 } }),
       assert: ({ root, all }) => {
-        expect(computed(root, "--accordion-chevron-size"), "the variable").toBe("1.5rem");
+        expect(computed(root, "--accordion-chevron-size"), "the variable").toBe(pixelsInRem(24));
         expect(computed(all(chevron)[0], "width"), "the chevron's width").toBe("24px");
       },
       status: "holds",
@@ -859,7 +866,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       about: "prop radius",
       fixture: accordion({ root: { radius: 8 } }),
       assert: ({ root }) => {
-        expect(computed(root, "--accordion-radius"), "the variable").toBe("0.5rem");
+        expect(computed(root, "--accordion-radius"), "the variable").toBe(pixelsInRem(8));
       },
       status: "holds",
     },

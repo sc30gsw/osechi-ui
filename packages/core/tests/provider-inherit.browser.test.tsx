@@ -293,7 +293,7 @@ test(
       [spacing, text, added].map((token) => valueOf(getComputedStyle(element), token));
 
     expect(read(mounted.host)).toEqual(["9px", "red", "1px"]);
-    expect(read(mounted.wrapper)).toEqual(["1rem", "oklch(0.2103 0.0059 285.89)", "1px"]);
+    expect(read(mounted.wrapper)).toEqual(["calc(1rem * 1)", "oklch(0.2103 0.0059 285.89)", "1px"]);
     expect(read(mounted.island)).toEqual(["9px", "oklch(0.9911 0 0)", "1px"]);
   },
 );

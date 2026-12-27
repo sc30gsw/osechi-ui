@@ -15,7 +15,7 @@ import {
   type OsechiTheme,
   Text,
 } from "@osechi/core";
-import { createEffect, createSignal, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, spyOn, userEvent, waitFor } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
@@ -319,15 +319,17 @@ function themeWithShade(primaryShade: unknown): OsechiTheme {
 export const PrimaryShadeFallsBack: Story = {
   render: () => (
     <>
-      {notShades.map((primaryShade) => (
-        <OnItsOwnElement
-          label={`Shade ${JSON.stringify(primaryShade)}`}
-          theme={themeWithShade(primaryShade)}
-          cssVariablesSelector=".unused"
-        >
-          <p>{`Shade ${JSON.stringify(primaryShade)}`}</p>
-        </OnItsOwnElement>
-      ))}
+      <For each={notShades}>
+        {(primaryShade) => (
+          <OnItsOwnElement
+            label={`Shade ${JSON.stringify(primaryShade)}`}
+            theme={themeWithShade(primaryShade)}
+            cssVariablesSelector=".unused"
+          >
+            <p>{`Shade ${JSON.stringify(primaryShade)}`}</p>
+          </OnItsOwnElement>
+        )}
+      </For>
     </>
   ),
   beforeEach: PrimaryColorFallsBack.beforeEach,

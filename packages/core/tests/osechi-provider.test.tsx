@@ -206,9 +206,9 @@ function valueAtPath(given: Record<string, unknown>, path: string): unknown {
 
 function tokenDeclarations(given: Record<string, unknown>): string[] {
   return themeTokens.flatMap(({ path, token }) => {
+    const own = valueAtPath(given, path);
     const declared =
-      valueAtPath(given, path) ??
-      (path === "headings.fontFamily" ? valueAtPath(given, "fontFamily") : undefined);
+      path === "headings.fontFamily" && !isWritten(own) ? valueAtPath(given, "fontFamily") : own;
     return isWritten(declared) ? [`${token}:${declared}`] : [];
   });
 }

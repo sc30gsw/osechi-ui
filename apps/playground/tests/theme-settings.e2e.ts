@@ -158,7 +158,7 @@ async function whilePressed(page: Page): Promise<Look> {
 }
 
 async function atTheKeyboard(page: Page): Promise<Look> {
-  await buttonOf(page, themeSettingsNames.read).focus();
+  await buttonOf(page, themeSettingsNames.shade).focus();
   await page.keyboard.press("Shift+Tab");
   await expect
     .poll(() =>

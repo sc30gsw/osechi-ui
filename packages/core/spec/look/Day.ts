@@ -13,7 +13,13 @@ const day = (props: Partial<PropsOf<"Day">> = {}) =>
   fixture("Day", { date: "2022-02-03", ...props });
 
 const today = (props: Partial<PropsOf<"Day">> = {}) =>
-  day({ date: Temporal.Now.plainDateISO().toString(), highlightToday: true, ...props });
+  fixture("Day", {
+    get date() {
+      return Temporal.Now.plainDateISO().toString();
+    },
+    highlightToday: true,
+    ...props,
+  });
 
 const corners = [
   "border-start-start-radius",

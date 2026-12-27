@@ -287,6 +287,7 @@ test("the mark stays on the selected tab when justify moves the tabs", async () 
 
 test("the mark stays on the selected tab when what stands beside the tabs grows or comes and goes", async () => {
   const [news, setNews] = createSignal<string>();
+  const [noted, setNoted] = createSignal(false);
   const host = document.createElement("div");
   document.body.append(host);
   const dispose = render(
@@ -296,6 +297,7 @@ test("the mark stays on the selected tab when what stands beside the tabs grows 
           <Show when={news()}>
             <strong>{news()}</strong>
           </Show>
+          <em hidden={!noted()}>Noted</em>
           <library.Tabs.Tab value="one">One</library.Tabs.Tab>
         </library.Tabs.List>
       </library.Tabs>
@@ -311,13 +313,36 @@ test("the mark stays on the selected tab when what stands beside the tabs grows 
     Math.round((left('[role="presentation"]') ?? -1000) - (left('[role="tab"]') ?? 0));
   await expect.poll(apart).toBe(0);
   let place = left('[role="tab"]');
-  for (const next of ["3 new", "1200 new messages", undefined]) {
-    setNews(next);
+  for (const change of [
+    () => setNews("3 new"),
+    () => setNews("1200 new messages"),
+    () => setNoted(true),
+    () => setNews(undefined),
+  ]) {
+    change();
     flush();
     expect(left('[role="tab"]')).not.toBe(place);
     place = left('[role="tab"]');
     await expect.poll(apart).toBe(0);
   }
+});
+
+test("the mark slides to a tab whose own content grows once it is selected", async () => {
+  const [selected, setSelected] = createSignal<string | null>("one");
+  const page = plainTabs({ onChange: (value) => setSelected(value) }, () => (
+    <library.Tabs.Tab value="three" rightSection={selected() === "three" ? "Open now" : undefined}>
+      Three
+    </library.Tabs.Tab>
+  ));
+  const three = page.host.querySelectorAll<HTMLElement>('[role="tab"]')[2] as HTMLElement;
+  await expect.poll(() => page.liesOver(page.one)).toBe(true);
+  const [mark] = page.marks();
+  await userEvent.click(three);
+  await expect.poll(() => page.liesOver(three)).toBe(true);
+  expect(page.marks()).toEqual([mark]);
+  await userEvent.click(page.one);
+  await expect.poll(() => page.liesOver(page.one)).toBe(true);
+  expect(page.marks()).toEqual([mark]);
 });
 
 test("a theme that unstyles TabsIndicator leaves each selected tab to draw its own pill", async () => {

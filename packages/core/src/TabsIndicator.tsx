@@ -102,10 +102,10 @@ const indicatorMeasures = [
   "--active-tab-height",
 ] as const;
 
-export const tabsIndicatorDefaults = defaultsOf<TabsIndicatorProps>("TabsIndicator")({});
+const defaults = defaultsOf<TabsIndicatorProps>("TabsIndicator")({});
 
 function TabsMark(rawProps: TabsIndicatorProps) {
-  const props = withDefaults(tabsIndicatorDefaults, rawProps);
+  const props = withDefaults(defaults, rawProps);
   const tabs = useTabs("Tabs.Indicator");
   tabs.behaviour.use(tabsIndicator);
   const { root } = tabs.behaviour.bind(
@@ -121,6 +121,12 @@ function TabsMark(rawProps: TabsIndicatorProps) {
     { root: { slot: "indicator", measures: indicatorMeasures } },
   );
   return <span {...root}>{props.children}</span>;
+}
+
+export function createMarkUnstyled() {
+  const given: TabsIndicatorProps = {};
+  const props = withDefaults(defaults, given);
+  return () => props.unstyled;
 }
 
 export function TabsListMark() {

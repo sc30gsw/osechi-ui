@@ -440,6 +440,14 @@ test("a short Modal is as tall as its content, and one taller than the window st
   expect(reached.bottom).toBeLessThanOrEqual(box.bottom);
 });
 
+const barOf = (area: HTMLElement) =>
+  area.querySelector(":scope > [class*=scrollbar][data-orientation=vertical]") as HTMLElement;
+
+function isDrawnAt(bar: HTMLElement, y: number): boolean {
+  const { left, width } = bar.getBoundingClientRect();
+  return bar.contains(document.elementFromPoint(left + width / 2, y));
+}
+
 test("the scrollbar of a Modal's own scroll area is over its header, and one of a scroll area in its body goes under it", async () => {
   const always = library.ScrollArea.Autosize.withProps({ type: "always" });
   const lines = (height: number) => {
@@ -468,17 +476,9 @@ test("the scrollbar of a Modal's own scroll area is over its header, and one of 
   const dialog = content(page.host) as HTMLElement;
   const header = dialog.querySelector("header") as HTMLElement;
   const inner = dialog.querySelector("[data-testid=inner]") as HTMLElement;
-  const barOf = (area: HTMLElement) =>
-    area.querySelector<HTMLElement>(
-      ":scope > [class*=scrollbar][data-orientation=vertical]",
-    ) as HTMLElement;
   const outerBar = barOf(
     header.closest<HTMLElement>("[class*=ScrollArea][class*=root]") as HTMLElement,
   );
-  const isDrawnAt = (bar: HTMLElement, y: number) => {
-    const { left, width } = bar.getBoundingClientRect();
-    return bar.contains(document.elementFromPoint(left + width / 2, y));
-  };
   const underTheHeader = header.getBoundingClientRect().bottom - 10;
   await expect.poll(() => isDrawnAt(outerBar, underTheHeader)).toBe(true);
 
@@ -554,20 +554,14 @@ test.each([
   await atRest();
   const dialog = content(page.host) as HTMLElement;
   const header = dialog.querySelector("header") as HTMLElement;
-  const bar = dialog.querySelector(
-    "[data-testid=inner] > [class*=scrollbar][data-orientation=vertical]",
-  ) as HTMLElement;
-  const isDrawnAt = (y: number) => {
-    const { left, width } = bar.getBoundingClientRect();
-    return bar.contains(document.elementFromPoint(left + width / 2, y));
-  };
-  await expect.poll(() => isDrawnAt(bar.getBoundingClientRect().top + 20)).toBe(true);
+  const bar = barOf(dialog.querySelector("[data-testid=inner]") as HTMLElement);
+  await expect.poll(() => isDrawnAt(bar, bar.getBoundingClientRect().top + 20)).toBe(true);
   const scroller = header.closest<HTMLElement>("[class*=viewport]") ?? dialog;
   scroller.scrollTop = 60;
   await atRest();
   const underTheHeader = header.getBoundingClientRect().bottom - 10;
   expect(bar.getBoundingClientRect().top).toBeLessThan(underTheHeader);
-  expect(isDrawnAt(underTheHeader)).toBe(false);
+  expect(isDrawnAt(bar, underTheHeader)).toBe(false);
 });
 
 test.each([{ lockScroll: false }, { trapFocus: false }])(

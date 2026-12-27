@@ -8,7 +8,7 @@ export const popoverLooks = {
   "Changes side while open": { preventPositionChangeWhenVisible: false },
   "Stays when out of view": { hideDetached: false },
   "Large shadow": { shadow: "xl" },
-  "Large corners": { radius: "xl" },
+  "Small corners": { radius: "sm" },
   "As wide as its target": { width: "target" },
   "Large round arrow": { withArrow: true, arrowSize: 20, arrowRadius: 6 },
   "Arrow near the corner": { position: "bottom-start", withArrow: true, arrowOffset: 40 },

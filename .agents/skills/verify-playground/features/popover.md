@@ -21,7 +21,7 @@ Preconditions:
 
 - **Open, dismiss and each setting.** `apps/playground/tests/popover.e2e.ts` drives "the target opens and closes its dropdown, Escape and a press outside dismiss it, and each setting changes it": it reads the ARIA attributes, where focus goes, where the dropdown is, the callbacks in order, the arrow, the overlay, and the text a kept dropdown holds.
 - **A function child.** The same file drives "a function child has the target's ARIA attributes in the server's HTML, and the app holds the state".
-- **Looks and answers.** The same file drives "looks, and answers to a press or a key, change the Popover that has them". It leaves `Changes side while open`, `Stays when out of view`, `Slow pop`, `Red blurred overlay`, `Large corners`, `As wide as its target`, `Holds focus`, `Gives focus back` and `Waits for the release outside` to the eye: `verify-component-spec` holds their props.
+- **Looks and answers.** The same file drives "looks, and answers to a press or a key, change the Popover that has them". It leaves `Changes side while open`, `Stays when out of view`, `Slow pop`, `Red blurred overlay`, `Small corners`, `As wide as its target`, `Holds focus`, `Gives focus back` and `Waits for the release outside` to the eye: `verify-component-spec` holds their props.
 - **A text over two lines.** The same file drives "a word that wraps has its dropdown beside one of its lines only while the app asks".
 
 ## Gotchas

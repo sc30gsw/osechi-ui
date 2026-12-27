@@ -42,10 +42,7 @@ export function variantPart(palette: Palette | undefined, variant: string): stri
 
 export function componentPart(component: string, part: string, condition: string): string {
   const own = `.${stableClass(component, part)}`;
-  if (condition === "default") return own;
-  return part === rootPart
-    ? `${own}${condition}`
-    : `.${stableClass(component, rootPart)}${condition} ${own}`;
+  return condition === "default" ? own : `${own}${condition}`;
 }
 
 export function inPalette(palette: Palette, part: string): string {
@@ -252,6 +249,26 @@ export const contrastExceptions: readonly ContrastException[] = [
     bothSchemes,
     componentPart("Input", "input", "default"),
   ),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "6"),
+    bothSchemes,
+    componentPart("MiniCalendar", "day", "[data-selected]"),
+  ),
+  ...[":hover", ":active"].flatMap((pointed) =>
+    excused(
+      "text",
+      paletteToken("primary", contrastShade),
+      paletteToken("primary", "7"),
+      bothSchemes,
+      componentPart(
+        "MiniCalendar",
+        "day",
+        `[data-selected]${pointed}:not(:disabled, [data-disabled])`,
+      ),
+    ),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
   ...excused(
     "text",
@@ -321,9 +338,13 @@ const labelClasses = [
   stableClass("Button", "label"),
   stableClass("IconButton", "icon"),
   stableClass("ProgressLabel", "root"),
+  stableClass("MiniCalendar", "dayMonth"),
+  stableClass("MiniCalendar", "dayNumber"),
 ];
 
-const inactiveText = [componentPart("Pill", "label", "[data-disabled]")];
+const inactiveText = [
+  `${componentPart("Pill", rootPart, "[data-disabled]")} ${componentPart("Pill", "label", "default")}`,
+];
 
 function textClassesIn(selector: string): string[] {
   return selector.includes(`[${variantAttribute}="filled"]`)

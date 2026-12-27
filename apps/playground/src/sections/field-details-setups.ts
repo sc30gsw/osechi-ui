@@ -1,4 +1,4 @@
-export const fieldDetailsSectionId = "field-details";
+export const fieldDetailsSectionId = "details-of-a-field";
 
 export const fieldNames = {
   price: "Price",

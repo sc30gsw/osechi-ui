@@ -47,6 +47,7 @@ function PriceField() {
         rightSectionWidth={sideWidth()}
         rightSectionProps={{ title: fieldNames.unit }}
         inputSize={has("Make it ten characters wide") ? "10" : undefined}
+        styles={{ input: { width: has("Make it ten characters wide") ? "auto" : undefined } }}
         loading={loading()}
         loadingPosition={has("Load at the left") ? "left" : "right"}
         loaderProps={{ type: has("Load with dots") ? "dots" : "oval" }}
@@ -70,7 +71,11 @@ function PriceField() {
           bottomSectionProps={{ title: fieldNames.note }}
         />
       </Input.Wrapper>
-      <Input.Wrapper label={fieldNames.bareHint}>
+      <Input.Wrapper
+        label={fieldNames.bareHint}
+        labelElement="div"
+        description="A search field with a name of its own"
+      >
         <Input withAria={false} aria-label={fieldNames.bare} />
       </Input.Wrapper>
       <ToggleButtons names={fieldSettings} has={has} flip={flip} />

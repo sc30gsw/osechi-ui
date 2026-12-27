@@ -12,11 +12,10 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
+import { styleOf } from "#/tests/support/style-of.ts";
 
 const test = base.extend(showsOnly("../src/sections/FieldDetailsSection.tsx"));
 
-const styleOf = (part: Locator, property: string) =>
-  part.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
 const pixels = async (part: Locator, property: string) =>
   Number.parseFloat(await styleOf(part, property));
 
@@ -46,12 +45,14 @@ describe("the details of a field of the playground", () => {
     await focusOn(browser, fieldDetailsSectionId, component);
     const page = playwrightPage(hydrated);
     const { section, price, text, flip } = partsOf(page);
-    const priceLabel = section.locator("label, div").filter({ hasText: /^Price\s*\*?$/ });
+    const priceLabel = section
+      .locator("label, div")
+      .filter({ hasText: new RegExp(`^${fieldNames.price}\\s*\\*?$`) });
     const asterisk = () => priceLabel.first().textContent();
     const isRequired = () => price.evaluate((node: HTMLInputElement) => node.required);
 
     expect(await isRequired()).toBe(false);
-    expect(await asterisk()).toBe("Price");
+    expect(await asterisk()).toBe(fieldNames.price);
     await caption(browser, component, "Required: before. The label has no asterisk.");
     await flip("Require it");
     await expect.poll(isRequired).toBe(true);
@@ -151,9 +152,12 @@ describe("the details of a field of the playground", () => {
     await expect.poll(presses).toBe("1");
     await caption(browser, component, "Press: the sign takes it now.");
 
-    expect(await price.getAttribute("size")).toBeNull();
+    const whole = await pixels(price, "width");
     await flip("Make it ten characters wide");
-    await expect.poll(() => price.getAttribute("size")).toBe("10");
+    await expect.poll(() => pixels(price, "width")).toBeLessThan(whole);
+    expect(await price.getAttribute("size")).toBe("10");
+    await caption(browser, component, "Width: the field holds ten characters.");
+    await flip("Make it ten characters wide");
 
     expect(await sign.textContent()).toBe("¥");
     await flip("Load at the left");
@@ -216,6 +220,7 @@ describe("the details of a field of the playground", () => {
     const bare = section.getByRole("textbox", { name: fieldNames.bare, exact: true });
     expect(await bare.count()).toBe(1);
     expect(await bare.getAttribute("aria-labelledby")).toBeNull();
+    expect(await bare.getAttribute("aria-describedby")).toBeNull();
 
     const highest = section.getByRole("textbox", { name: "Highest price", exact: true });
     const clear = button(fieldNames.clear);
@@ -232,9 +237,15 @@ describe("the details of a field of the playground", () => {
     await press("Enlarge the clear button");
     await expect.poll(width).toBeGreaterThan(small);
     await caption(browser, component, "Size: it is larger.");
-    expect(await clear.getAttribute("data-variant")).toBe("subtle");
+    const surface = () => styleOf(clear, "background-color");
+    const bareSurface = await surface();
+    await clear.hover();
+    await expect.poll(surface).not.toBe(bareSurface);
+    await caption(browser, component, "Look: the pointer brings a surface behind it.");
     await press("Give the clear button no surface");
     await expect.poll(() => clear.getAttribute("data-variant")).toBe("transparent");
+    await clear.hover();
+    await expect.poll(surface).toBe(bareSurface);
     await clear.click();
     await expect.poll(() => highest.inputValue()).toBe("");
     await caption(browser, component, "On: a press on it cleared the field.");

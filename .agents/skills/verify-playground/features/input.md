@@ -12,7 +12,7 @@
 - `input-element`: an `InputBase` that is a button, an `Input` that is a textarea and an `InputBase` that is a select, with a checkbox that locks all three.
 - `input-part-props`: a `TextInput` whose label, description, left section and root take props of their own while a checkbox is checked, and an `Input.Wrapper` whose `id` names its `Input`.
 - `input-members`: `Input.Label` as a `div` with the asterisk, and `Input.Placeholder` marking its error.
-- `input-details`: a price whose label, messages, frame, corners, sides, width and loader change with a button each, a discount in a wrapper that enlarges its texts, and a field that takes no name from its wrapper.
+- `input-details`: a price whose label, messages, frame, corners, sides, width and loader change with a button each, a discount in a wrapper that enlarges its texts, and a field that takes neither the name nor the description of its wrapper.
 - `input-clear-button-settings`: a clear button that buttons disable, enlarge and draw without a surface.
 
 ## How to get to it (user POV)

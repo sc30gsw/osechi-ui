@@ -1,4 +1,4 @@
-export const pinDetailsSectionId = "pin-input-details";
+export const pinDetailsSectionId = "details-of-a-pin-input";
 
 export const pinDetailsNames = {
   ask: "Ask for the code",
@@ -7,7 +7,8 @@ export const pinDetailsNames = {
   first: "Go to the first cell",
   form: "code-form",
   hidden: "code-value",
-  send: "Send the code",
+  send: "Check the code",
+  offered: "one-time-code",
 } as const;
 
 export const pinDetailsSettings = [

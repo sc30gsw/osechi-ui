@@ -1,4 +1,4 @@
-export const checkboxLooksSectionId = "checkbox-looks";
+export const checkboxLooksSectionId = "looks-of-checkboxes";
 
 export const checkboxLooksNames = {
   wrap: "Wrap it as a gift",

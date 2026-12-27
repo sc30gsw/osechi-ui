@@ -8,7 +8,7 @@ A `Checkbox` is the browser's own checkbox with a label and messages. `Checkbox.
 - `checkbox-own`: a box with `defaultChecked` and a box whose app never changes `checked`, in a form with a reset button.
 - `checkbox-group`: three cities whose values the app holds, with a limit of two behind a switch, and a `CheckIcon` beside what is chosen.
 - `checkbox-cards`: two cards with an indicator, in a group that holds its own values.
-- `checkbox-looks`: a box, an indicator alone, a card for every topping above the toppings and a card of its own. Buttons change the icon, colour, corners, size and error of the box and the look of the rest. The card shows a dash until every topping is ticked.
+- `checkbox-looks`: a box, an indicator alone, a card for every topping above the toppings and a card of its own. Buttons change the icon, colour, corners, size and error of the box and the look of the rest. The card shows a dash while some of the toppings are ticked and not all.
 - `checkbox-group-settings`: a group in a form that shows what it sent, with buttons that lock, disable and enlarge the group and change what stands between its values.
 
 ## How to get to it (user POV)

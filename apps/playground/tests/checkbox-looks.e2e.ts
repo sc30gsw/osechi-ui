@@ -13,11 +13,9 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
+import { styleOf } from "#/tests/support/style-of.ts";
 
 const test = base.extend(showsOnly("../src/sections/CheckboxLooksSection.tsx"));
-
-const styleOf = (part: Locator, property: string) =>
-  part.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
 
 function partsOf(page: Page) {
   const section = inSection(page, checkboxLooksSectionId);
@@ -109,9 +107,10 @@ describe("the looks of the checkboxes of the playground", () => {
     expect(await message("We are out of paper").isVisible()).toBe(true);
     await caption(browser, component, "Error: the message stays, and the box is calm again.");
 
-    expect(await mark.getAttribute("data-disabled")).toBeNull();
+    const strength = () => styleOf(mark, "opacity");
+    expect(await strength()).toBe("1");
     await flip("Turn the mark off");
-    await expect.poll(() => mark.getAttribute("data-disabled")).not.toBeNull();
+    await expect.poll(async () => Number(await strength())).toBeLessThan(1);
     expect(await mark.getAttribute("data-checked")).not.toBeNull();
     await flip("Clear the mark");
     await expect.poll(() => mark.getAttribute("data-checked")).toBeNull();
@@ -133,10 +132,13 @@ describe("the looks of the checkboxes of the playground", () => {
 
     expect(await ticked(checkboxToppings)).toEqual(["Basil"]);
     expect(await state()).toBe("mixed");
+    const drawn = () => every.locator("svg path").first().getAttribute("d");
+    const dash = await drawn();
     await caption(browser, component, "One topping is ticked, so the card shows a dash.");
     await every.click();
     await expect.poll(() => ticked(checkboxToppings)).toEqual([...checkboxToppings]);
     expect(await state()).toBe("true");
+    expect(await drawn()).not.toBe(dash);
     await caption(browser, component, "A press on the card ticked all three.");
     await box("Olives").click();
     await expect.poll(state).toBe("mixed");

@@ -69,7 +69,7 @@ describe("the details of a pin input of the playground", () => {
 
     expect(await each("autocomplete")).toEqual(["off"]);
     await flip("Offer the code of a message");
-    await expect.poll(() => each("autocomplete")).toEqual(["one-time-code"]);
+    await expect.poll(() => each("autocomplete")).toEqual([pinDetailsNames.offered]);
     expect(await each("inputmode")).toEqual(["text"]);
     await flip("Show the telephone keys");
     await expect.poll(() => each("inputmode")).toEqual(["tel"]);

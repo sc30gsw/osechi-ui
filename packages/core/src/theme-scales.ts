@@ -17,6 +17,10 @@ export type ThemeKey = keyof typeof scaleOfThemeKey;
 
 const sizeName = /^[\w-]+$/;
 
+export function isSizeName(name: string): boolean {
+  return sizeName.test(name);
+}
+
 function isThemeKey(key: string): key is ThemeKey {
   return Object.hasOwn(scaleOfThemeKey, key);
 }
@@ -43,7 +47,7 @@ export function writableScalesOf(theme: OsechiTheme): Pick<OsechiTheme, ThemeKey
 }
 
 function isWritableSize([size, value]: readonly [string, unknown]): boolean {
-  return sizeName.test(size) && isWritableValue(value);
+  return isSizeName(size) && isWritableValue(value);
 }
 
 function placeOf(scale: Scale): "everyScheme" | "perScheme" {

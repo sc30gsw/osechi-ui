@@ -13,6 +13,7 @@ export const themeSettingsPrefix = "menu-of-ours";
 
 export const themeSettingsSwitches = {
   scale: "Everything half as large again",
+  breakpoints: "Three columns on wide screens only",
   fontWeights: "Heavier medium, lighter regular",
   cursorType: "Default cursor",
   fontSmoothing: "Font smoothing",
@@ -32,6 +33,7 @@ export const themeSettingsNames = {
   text: "Eight guests on New Year's Day",
   hero: "Hero",
   heading: "Dishes for the first three days",
+  dishes: "Dishes",
   shade: "The twelfth shade of our palette",
   read: "Read the part names of the button above",
   partNames: "Part names",
@@ -45,6 +47,10 @@ export const themeSettingsClasses = {
 } as const;
 
 export const themeSettingsOwnSize = { name: "banquet", spacing: "50px", fontSize: "40px" } as const;
+
+export const themeSettingsBreakpoints = { banquet: "30em", md: "120em" } as const;
+
+export const themeSettingsDishes = ["Black beans", "Rolled omelette", "Herring roe"] as const;
 
 export const themeSettingsScale = 1.5;
 

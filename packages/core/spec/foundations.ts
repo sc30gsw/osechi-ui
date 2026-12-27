@@ -2,6 +2,7 @@ import { expect } from "vite-plus/test";
 import {
   backgroundOf,
   brandShades,
+  breakpointPixels,
   computed,
   fixture,
   testColours,
@@ -26,6 +27,7 @@ const reference = {
     "theme.luminanceThreshold",
     "theme.spacing",
     "theme.scale",
+    "theme.breakpoints",
     "theme.fontWeights",
     "theme.fontSmoothing",
     "theme.cursorType",
@@ -42,6 +44,8 @@ const reference = {
 function radiusOf(element: HTMLElement): string {
   return getComputedStyle(element).borderTopLeftRadius;
 }
+
+const ownBreakpoints = { md: "500px", tablet: "35em" };
 
 type Theme = { readonly primaryColor?: string };
 
@@ -352,6 +356,96 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         expect(plain.scaled.every((size) => size > 0)).toBe(true);
         expect(large.scaled).toEqual(plain.scaled.map((size) => size * 2));
         expect(large.width, "a width written as a string").toBe(plain.width);
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's breakpoints give the library's names other widths and add names of the app's own, in a style prop, a component's responsive prop, a grid that follows its container, hiddenFrom and visibleFrom, in the order of the widths",
+      about: "prop theme.breakpoints",
+      fixture: fixture("OsechiProvider", { theme: { breakpoints: ownBreakpoints } }, [
+        unbuilt("Box", { p: { base: 1, tablet: 3, md: 2, lg: "inherit" }, pt: 5 }, "Box"),
+        unbuilt("Flex", { direction: { tablet: "column" }, gap: { md: 4 } }, "Flex"),
+        unbuilt("SimpleGrid", { cols: { base: 1, md: 2, tablet: 3 } }, "Grid"),
+        unbuilt("Box", { hiddenFrom: "tablet" }, "Hidden from"),
+        unbuilt("Box", { visibleFrom: "md" }, "Visible from"),
+        unbuilt("Box", { w: 600 }, [
+          unbuilt("SimpleGrid", { type: "container", cols: { base: 1, md: 2, tablet: 3 } }, "Grid"),
+        ]),
+      ]),
+      assert: async ({ container, atWidth }) => {
+        const look = () => {
+          const [box, flex, grid, hidden, visible, inBox] = [
+            ...container.querySelectorAll<HTMLElement>(":scope > :not(style)"),
+          ];
+          const read = (element: Element | null | undefined, property: string) =>
+            element ? getComputedStyle(element).getPropertyValue(property) : undefined;
+          const columns = (element: Element | null | undefined) =>
+            read(element, "grid-template-columns")?.split(" ").length;
+          return {
+            padding: [read(box, "padding-bottom"), read(box, "padding-top")],
+            flex: [read(flex, "flex-direction"), read(flex, "row-gap")],
+            columns: columns(grid),
+            shown: [read(hidden, "display"), read(visible, "display")],
+            columnsOfTheContainer: columns(inBox?.querySelector(".osechi-SimpleGrid-root")),
+          };
+        };
+        const columnsOfTheContainer = 3;
+        const seen: unknown[] = [];
+        for (const width of [499, 500, 559, 560]) {
+          await atWidth(width, () => void seen.push(look()));
+        }
+        const below = {
+          padding: ["1px", "5px"],
+          flex: ["row", "normal"],
+          columns: 1,
+          shown: ["block", "none"],
+          columnsOfTheContainer,
+        };
+        const atMd = {
+          padding: ["2px", "5px"],
+          flex: ["row", "4px"],
+          columns: 2,
+          shown: ["block", "block"],
+          columnsOfTheContainer,
+        };
+        const atTablet = {
+          padding: ["3px", "5px"],
+          flex: ["column", "4px"],
+          columns: 3,
+          shown: ["none", "block"],
+          columnsOfTheContainer,
+        };
+        expect(seen).toEqual([below, atMd, atMd, atTablet]);
+      },
+      status: "holds",
+    },
+    {
+      says: "an inner theme's breakpoints move the widths inside it alone, one it does not give keeps the outer width, and inherit false gives the library's back",
+      about: "prop theme.breakpoints",
+      fixture: fixture("OsechiProvider", { theme: { breakpoints: ownBreakpoints } }, [
+        unbuilt("Box", { p: { base: 1, md: 2, tablet: 3 } }, "Outer"),
+        fixture("OsechiProvider", { theme: { breakpoints: { md: "600px", tablet: "junk" } } }, [
+          unbuilt("Box", { p: { base: 1, md: 2, tablet: 3 } }, "Inner"),
+        ]),
+        fixture("OsechiProvider", { inherit: false }, [
+          unbuilt("Box", { p: { base: 1, md: 2, tablet: 3 } }, "Library"),
+        ]),
+      ]),
+      assert: async ({ container, atWidth }) => {
+        const paddings = () =>
+          [...container.querySelectorAll(":scope > :not(style)")].map((element) =>
+            computed(element, "padding-top"),
+          );
+        const seen: unknown[] = [];
+        for (const width of [500, 560, 600, breakpointPixels.md]) {
+          await atWidth(width, () => void seen.push(paddings()));
+        }
+        expect(seen).toEqual([
+          ["2px", "1px", "1px"],
+          ["3px", "3px", "1px"],
+          ["3px", "2px", "1px"],
+          ["3px", "2px", "2px"],
+        ]);
       },
       status: "holds",
     },

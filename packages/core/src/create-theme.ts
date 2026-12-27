@@ -32,6 +32,8 @@ import { type HeadingLevel, headingLevels } from "#/src/headings.ts";
 import type { FocusRing } from "#/src/interaction-classes.ts";
 import { fontSmoothing, fontSmoothingOfTheBrowser } from "#/src/font-smoothing.ts";
 import { isScale, scaleToken } from "#/src/scale.ts";
+import type { Breakpoint } from "#/src/style-prop-table.ts";
+import { writableBreakpointsOf } from "#/src/theme-breakpoints.ts";
 import {
   scaleDeclarationsOf,
   scaleOfThemeKey,
@@ -207,6 +209,10 @@ export type OsechiTheme = {
     [Size in ScaleKey<(typeof scaleOfThemeKey)[Key]>]?: string | null;
   } & Readonly<Record<string, string | null | undefined>>;
 } & {
+  /** The width of the page each breakpoint starts at: `xs` 36em, `sm` 48em, `md` 62em, `lg` 75em and `xl` 88em unless given. A width is a number and `em`, `rem` or `px`, with no space. A name of the app's own, of letters, digits, `_` and `-`, adds a breakpoint: `breakpoints: { tablet: "56em" }` gives `p={{ tablet: "lg" }}`; `OsechiBreakpoints` types it. The style props, `hiddenFrom`, `visibleFrom`, the responsive props of the layout components and of a `Carousel` and `createMatches` read them, and so do the values keyed by the width of a container. A value keyed by a breakpoint applies in the order of the widths, not of the names. An entry that is no such width changes nothing. */
+  breakpoints?: { [Name in Breakpoint]?: string | null } & Readonly<
+    Record<string, string | null | undefined>
+  >;
   fontFamily?: string | null;
   fontFamilyMonospace?: string | null;
   /** `regular`, 400, is the weight of text, and `medium`, 500, the one of labels, buttons and the title of an `Alert`. `bold`, 700, is for an app's own styles, as `var(--osechi-font-weight-bold)`: no component reads it. The headings take theirs from `headings`. */
@@ -616,6 +622,7 @@ function settled(theme: OsechiTheme): OsechiTheme {
   return {
     ...rest,
     ...writableScalesOf(theme),
+    ...writableBreakpointsOf(theme),
     ...(isWritableValue(radius) || Number.isFinite(radius) ? { defaultRadius: radius } : {}),
     ...(shadePairOf(primaryShade) === undefined ? {} : { primaryShade }),
     ...(isGiven(ofTheHeadings) ? { headings: { ...headings, fontFamily: ofTheHeadings } } : {}),

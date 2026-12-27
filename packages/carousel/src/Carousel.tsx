@@ -3,6 +3,7 @@ import {
   carousel,
   carrierOf,
   containerKeysOf,
+  themeWidthsOf,
   type ContainerProp,
   createBehaviour,
   createParts,
@@ -433,8 +434,12 @@ export function Carousel(rawProps: CarouselProps) {
   };
 
   const queryContainer = createQueryContainer(createUniqueId(), () => {
-    if (props.type !== "container") return undefined;
-    return [...new Map([...containerKeysOf(props.slideGap), ...containerKeysOf(props.slideSize)])];
+    if (props.type !== "container") return themeWidthsOf(theme());
+    const keyed = new Map([
+      ...containerKeysOf(props.slideGap, theme()),
+      ...containerKeysOf(props.slideSize, theme()),
+    ]);
+    return { query: "container", widths: [...keyed] };
   });
   const track = variablesResolver(
     carouselVariables,

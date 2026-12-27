@@ -18,8 +18,8 @@ import type { createParts, PartsOptions } from "#/src/parts.ts";
 import type { spaceVariables } from "#/src/Space.variables.ts";
 import type { VariableRow, Variables } from "#/src/variables.ts";
 import { breakpointWidths } from "#/src/style-prop-table.ts";
-import type { ContainerWidth } from "#/src/query-container.ts";
-import { builtQueryContainer, library } from "#/tests/built-library.ts";
+import type { QueryWidth } from "#/src/query-width.ts";
+import { builtQueryWidth, library } from "#/tests/built-library.ts";
 import { expectingSolidDiagnostic } from "../../../tests/support/solid-diagnostics.ts";
 import { render } from "#/tests/fixture-markup.ts";
 import { inRem } from "#/tests/in-rem.ts";
@@ -961,14 +961,12 @@ const widthCases = [
 type WidthCase = (typeof widthCases)[number];
 type Written = WidthCase[0];
 type AcceptedByTheType = {
-  [Width in Written]: Width extends ContainerWidth ? Width : never;
+  [Width in Written]: Width extends QueryWidth ? Width : never;
 }[Written];
 type AcceptedByTheTable = Extract<WidthCase, readonly [string, true]>[0];
 
 test("a container width is a non-negative decimal length with a unit and no space, and the type and the run time take the same ones", () => {
-  const acceptedAtRunTime = widthCases.filter(([written]) =>
-    builtQueryContainer.isContainerWidth(written),
-  );
+  const acceptedAtRunTime = widthCases.filter(([written]) => builtQueryWidth.isQueryWidth(written));
 
   expectTypeOf<AcceptedByTheType>().toEqualTypeOf<AcceptedByTheTable>();
   expect(acceptedAtRunTime).toEqual(widthCases.filter(([, accepted]) => accepted));

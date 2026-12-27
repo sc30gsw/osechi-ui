@@ -1,7 +1,9 @@
 import { createMediaQuery } from "@osechi/primitives";
 import { type Accessor, createMemo } from "solid-js";
 import { access, type MaybeAccessor } from "#/src/access.ts";
-import { type Breakpoint, breakpoints, breakpointWidths } from "#/src/style-prop-table.ts";
+import { baseKey, type Breakpoint } from "#/src/style-prop-table.ts";
+import { breakpointsOf } from "#/src/theme-breakpoints.ts";
+import { useTheme } from "#/src/theme-context.ts";
 
 /** @public */
 export type MatchesValues<T> = {
@@ -9,25 +11,19 @@ export type MatchesValues<T> = {
   readonly base?: T;
 } & { readonly [Name in Breakpoint]?: T };
 
-const queries = breakpoints.map((name) => ({
-  name,
-  query: `(min-width: ${breakpointWidths[name]})`,
-}));
-
-function widestNow(): Breakpoint | undefined {
-  return queries.findLast(({ query }) => window.matchMedia(query).matches)?.name;
+function minWidth(width: string): string {
+  return `(min-width: ${width})`;
 }
 
-function valueAt<T>(values: MatchesValues<T>, widest: Breakpoint | undefined): T | undefined {
-  const reached = widest === undefined ? [] : breakpoints.slice(0, breakpoints.indexOf(widest) + 1);
-  return values[reached.findLast((name) => name in values) ?? "base"];
+function valueAt<T>(values: Readonly<Record<string, T>>, reached: readonly string[]) {
+  return values[reached.findLast((name) => name in values) ?? baseKey];
 }
 
 /**
  * The value listed for the widest breakpoint that the viewport has reached: `base` below the
  * narrowest one listed, and `undefined` there without a `base`. It follows the viewport, and
- * `values` when that is an accessor. The breakpoints are the library's, the ones the style props
- * use.
+ * `values` when that is an accessor. The breakpoints are the theme's, the ones the style props
+ * use, so call it below the provider.
  *
  * A breakpoint listed with `undefined` gives `undefined`, where a style prop skips it. So the value
  * is typed without `undefined` only when there is a `base` and no value listed may be `undefined`.
@@ -48,9 +44,20 @@ export function createMatches<T, Name extends Breakpoint | "base">(
 /** @public */
 export function createMatches<T>(values: MaybeAccessor<MatchesValues<T>>): Accessor<T | undefined>;
 export function createMatches<T>(values: MaybeAccessor<MatchesValues<T>>): Accessor<T | undefined> {
-  const followed = queries.map(({ query }) => createMediaQuery(query));
-  const widest = createMemo(() =>
-    followed.filter((matches) => matches()).length === 0 ? undefined : widestNow(),
-  );
-  return createMemo(() => valueAt(access(values), widest()));
+  const theme = useTheme();
+  const breakpoints = createMemo(() => breakpointsOf(theme()), {
+    equals: (before, after) => before.id === after.id,
+  });
+  const reached = createMemo(() => {
+    const { widths } = breakpoints();
+    const followed = widths.map(([, width]) => createMediaQuery(minWidth(width)));
+    return createMemo(() =>
+      followed.filter((matches) => matches()).length === 0
+        ? []
+        : widths
+            .filter(([, width]) => window.matchMedia(minWidth(width)).matches)
+            .map(([name]) => name),
+    );
+  });
+  return createMemo(() => valueAt(access(values), reached()()));
 }

@@ -18,6 +18,7 @@ import {
 } from "#/build-pipeline.mjs";
 import {
   colorLayer,
+  breakpointLayer,
   colorSchemeLayer,
   componentLayer,
   extensionLayer,
@@ -262,7 +263,7 @@ test("input validity compiles to the platform's own selector", () => {
 });
 
 test(
-  "the library layer ranks its colours, then its components, then the component libraries built on it, then its style props, then the colour-scheme rules, and the hidden layer last",
+  "the library layer ranks its colours, then its components, then the component libraries built on it, then its style props, then the ones of a theme's breakpoints, then the colour-scheme rules, and the hidden layer last",
   { tags: ["rule:stylesheet-starts-one-order"] },
   () => {
     expect(libraryLayers).toEqual([
@@ -270,6 +271,7 @@ test(
       componentLayer,
       extensionLayer,
       STYLE_PROP_LAYER,
+      breakpointLayer,
       colorSchemeLayer,
       HIDDEN_LAYER,
     ]);

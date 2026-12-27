@@ -51,6 +51,23 @@ export const createMatchesSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "createMatches.value.theme-breakpoints",
+      says: "createMatches takes the widths and the names of the theme's breakpoints",
+      about: "export createMatches",
+      fixture: {
+        ...content,
+        provider: { props: { theme: { breakpoints: { md: "500px", tablet: "35em" } } } },
+      },
+      assert: async (rendered) => {
+        const values = { base: "base", tablet: "tablet", md: "md" };
+        const value = rendered.inside(() => libraryOf(rendered).createMatches(values));
+        await expectAt(rendered, 499, value, "base");
+        await expectAt(rendered, 500, value, "md");
+        await expectAt(rendered, 560, value, "tablet");
+      },
+      status: "holds",
+    },
+    {
       id: "createMatches.value.nearest-below",
       says: "a breakpoint with no value of its own takes the nearest narrower one that has one, down to base",
       about: "export createMatches",

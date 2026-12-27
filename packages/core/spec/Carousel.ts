@@ -568,6 +568,25 @@ const slideEntries: CarouselEntry[] = [
     status: "holds",
   },
   {
+    id: "Carousel.slide-gap.theme-breakpoints",
+    says: "slideGap by breakpoint takes the widths and the names of the theme's breakpoints",
+    about: "prop slideGap",
+    fixture: {
+      ...unbuilt(
+        "Carousel",
+        { ...still, slideSize: "50%", slideGap: { base: 10, md: 20, tablet: 30 } },
+        slidesOf(3),
+      ),
+      provider: { props: { theme: { breakpoints: { md: "500px", tablet: "35em" } } } },
+    },
+    assert: async (rendered) => {
+      await rendered.atWidth(499, () => expect(gapOf(rendered)).toBeCloseTo(10, 1));
+      await rendered.atWidth(500, () => expect(gapOf(rendered)).toBeCloseTo(20, 1));
+      await rendered.atWidth(560, () => expect(gapOf(rendered)).toBeCloseTo(30, 1));
+    },
+    status: "holds",
+  },
+  {
     id: "Carousel.type.container",
     says: 'type="container" reads slideSize and slideGap by the width of the carousel, whatever the width of the page, with its breakpoints in any order',
     about: "prop type",

@@ -295,6 +295,18 @@ test("a scale inside a provider sizes the library's shadows, on the element it s
   expect(island).toContain("rem * 2");
 });
 
+test("a scale inside a provider keeps the outer theme's sizes, and leaves the page's own font alone", () => {
+  using live = nested({
+    outer: { spacing: { md: "5px" }, fontFamily: "serif" },
+    inner: { scale: 2 },
+  });
+  live.host.style.setProperty("--osechi-font-family", "monospace");
+  const read = getComputedStyle(live.wrapper);
+
+  expect(read.getPropertyValue("--osechi-spacing-md")).toBe("5px");
+  expect(read.getPropertyValue("--osechi-font-family")).toBe("monospace");
+});
+
 test(
   "inherit follows its signal both ways and keeps the children, and undefined inherits as true does",
   { tags: ["rule:provider-inherit-starts-from-defaults"] },

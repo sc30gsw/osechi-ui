@@ -27,6 +27,7 @@ function mounted(view: () => JSX.Element): HTMLElement {
 async function hoveredLook(root: HTMLElement) {
   root.style.transition = "none";
   await userEvent.hover(root, { force: true });
+  expect(root.matches(":hover")).toBe(true);
   onTestFinished(() => userEvent.unhover(root));
   const { backgroundColor, cursor, transform } = getComputedStyle(root);
   return { backgroundColor, cursor, transform };
@@ -35,6 +36,12 @@ async function hoveredLook(root: HTMLElement) {
 test.for<readonly [name: string, view: () => JSX.Element]>([
   ["plain Card", () => <Card>Tour</Card>],
   ["Card whose button is disabled", () => <Card component="button" disabled />],
+  [
+    "Card that is a link marked as disabled",
+    () => <Card component="a" href={address} aria-disabled="true" h={40} />,
+  ],
+  ["Badge that is a button with data-disabled", () => <Badge component="button" data-disabled />],
+  ["Paper that is a text field", () => <Paper component="textarea" />],
   ["Paper that is a fieldset", () => <Paper component="fieldset" h={40} />],
   ["plain Badge", () => <Badge>New</Badge>],
   ["plain ColorSwatch", () => <ColorSwatch color="red" />],
@@ -44,7 +51,7 @@ test.for<readonly [name: string, view: () => JSX.Element]>([
   const atRest = { backgroundColor, cursor, transform };
 
   expect(await hoveredLook(root)).toEqual(atRest);
-  expect(cursor).not.toBe("pointer");
+  if (!root.matches(":any-link")) expect(cursor).not.toBe("pointer");
 });
 
 test.for<readonly [name: string, view: () => JSX.Element]>([
@@ -57,6 +64,10 @@ test.for<readonly [name: string, view: () => JSX.Element]>([
         New
       </Badge>
     ),
+  ],
+  [
+    "Badge whose --badge-bg is set",
+    () => <Badge component="a" href={address} vars={() => ({ root: { "--badge-bg": olive } })} />,
   ],
 ])("a %s keeps the background its author gave while hovered", async ([, view]) => {
   expect((await hoveredLook(mounted(view))).backgroundColor).toBe(olive);

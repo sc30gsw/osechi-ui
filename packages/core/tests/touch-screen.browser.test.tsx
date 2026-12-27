@@ -7,7 +7,7 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Badge, Button, Card, CloseButton, ColorSwatch, IconButton, Toggle } =
+const { BackgroundImage, Badge, Button, Card, CloseButton, ColorSwatch, IconButton, Toggle } =
   (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(linkLibraryStylesheets);
@@ -33,6 +33,14 @@ const buttons: readonly (readonly [name: string, view: () => JSX.Element])[] = [
   [
     "ColorSwatch that is a button",
     () => <ColorSwatch component="button" aria-label="Red" color="red" />,
+  ],
+  [
+    "BackgroundImage that is a button",
+    () => (
+      <BackgroundImage component="button" src="">
+        Tour
+      </BackgroundImage>
+    ),
   ],
 ];
 
@@ -81,11 +89,9 @@ test.for(buttons)(
       expect(look.getPropertyValue("-webkit-tap-highlight-color")).toBe("rgba(0, 0, 0, 0)");
     }
     expect(look.userSelect).toBe("none");
-    const rules = [...root.classList].flatMap((name) =>
-      ["", ":is(:any-link, :enabled:not(fieldset))"].map(
-        (when) => `.${name}${when}{-webkit-user-select:none}`,
-      ),
+    const rule = new RegExp(
+      `\\.(?:${[...root.classList].join("|")})(?::is\\([^{}]*\\))?\\{-webkit-user-select:none\\}`,
     );
-    expect(rules).toSatisfy((each: string[]) => each.some((rule) => css.includes(rule)));
+    expect(css).toMatch(rule);
   },
 );

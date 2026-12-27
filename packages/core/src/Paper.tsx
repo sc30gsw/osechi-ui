@@ -18,19 +18,23 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const nativeControl = ":is(:enabled, :disabled)";
 
+const canPress = `:is(${pressable.selectors})`;
+const hovered = `${canPress}:hover`;
+const pressed = `${canPress}:active`;
+
 const styles = stylex.create({
   root: {
     "--paper-radius": "initial",
     "--paper-shadow": "initial",
     WebkitTapHighlightColor: "transparent",
-    WebkitUserSelect: { default: null, [`:is(${pressable.elements})`]: "none" },
+    WebkitUserSelect: { default: null, [canPress]: "none" },
     backgroundColor: {
       default: tokens["--osechi-color-surface"],
-      [`:is(${pressable.elements}):hover`]: {
+      [hovered]: {
         default: null,
         "@media (hover: hover)": tokens["--osechi-color-surface-tertiary"],
       },
-      [`:is(${pressable.elements}):active`]: tokens["--osechi-color-surface-tertiary"],
+      [pressed]: tokens["--osechi-color-surface-tertiary"],
     },
     borderColor: tokens["--osechi-color-border"],
     borderRadius: `var(--paper-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]})))`,
@@ -42,7 +46,7 @@ const styles = stylex.create({
     boxShadow: "var(--paper-shadow, none)",
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
-    cursor: { default: null, [`:is(${pressable.elements})`]: "pointer" },
+    cursor: { default: null, [canPress]: "pointer" },
     display: "block",
     font: {
       default: null,
@@ -57,17 +61,17 @@ const styles = stylex.create({
     outlineWidth: focusRing.width,
     textDecoration: "none",
     touchAction: "manipulation",
-    transform: { default: null, [`:is(${pressable.elements}):active`]: "scale(0.985)" },
+    transform: { default: null, [pressed]: "scale(0.985)" },
     transitionDuration: "300ms, 150ms",
     transitionProperty: {
       default: "none",
-      [`:is(${pressable.elements})`]: {
+      [canPress]: {
         default: "transform, background-color",
         "@media (prefers-reduced-motion: reduce)": "none",
       },
     },
     transitionTimingFunction: tokens["--osechi-ease-out"],
-    userSelect: { default: null, [`:is(${pressable.elements})`]: "none" },
+    userSelect: { default: null, [canPress]: "none" },
   },
 });
 

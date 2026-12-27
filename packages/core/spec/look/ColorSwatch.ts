@@ -22,6 +22,7 @@ export const colorSwatchLook: LookSpec = [
   looks(swatch(), "transform", "none", undefined, { state: "hover" }),
   looks(swatchButton, "transform", "scale(1.1)", undefined, { state: "hover" }),
   looks(swatchButton, "transform", statuses.pressedScale, undefined, { state: "pressed" }),
+  looks(swatchButton, "transition-property", "none", undefined, { media: { reducedMotion: true } }),
   looks(swatchButton, "cursor", "pointer"),
   ...schemes.flatMap((scheme) => [
     looks(swatchButton, "outline-width", statuses.focusRingWidth, undefined, {

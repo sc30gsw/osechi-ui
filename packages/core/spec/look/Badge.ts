@@ -86,6 +86,7 @@ export const badgeLook: LookSpec = [
   ...pressed,
   looks(link, "outline-style", "none"),
   looks(link, "transform", statuses.pressedScale, undefined, { state: "pressed" }),
+  looks(link, "transition-property", "none", undefined, { media: { reducedMotion: true } }),
   looks(link, "cursor", "pointer"),
   looks(badge(), "height", "1.5rem"),
   looks(badge({ size: "xs" }), "height", "1rem"),

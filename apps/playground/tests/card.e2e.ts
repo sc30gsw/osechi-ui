@@ -12,7 +12,7 @@ const test = base.extend(showsOnly("../src/sections/CardSection.tsx"));
 const component = "Card";
 
 describe("Card in a freshly hydrated page", () => {
-  test("sections reach the card's edges as they come and go, draw lines, take the card's padding, turn into a row and show the focus ring, and the card gains a shadow and a border", async ({
+  test("sections reach the card's edges as they come and go, draw lines, take the card's padding, turn into a row and show the focus ring, and the card's thin edge gives way to a shadow and a border", async ({
     browser,
     hydrated,
   }) => {
@@ -98,11 +98,12 @@ describe("Card in a freshly hydrated page", () => {
     expect(await reached("card-footer")).toEqual(["top", "right", "bottom"]);
     await toggle("Row");
 
-    await caption(browser, component, "Shadow: before (off). The card lies flat on the page.");
-    expect(await styleOf("card-live", "box-shadow")).toBe("none");
+    await caption(browser, component, "Shadow: before (off). The card has a thin edge of its own.");
+    const edge = await styleOf("card-live", "box-shadow");
+    expect(edge).not.toBe("none");
     await toggle("Shadow");
-    await caption(browser, component, "Shadow: after (on). A shadow lifts the card.");
-    expect(await styleOf("card-live", "box-shadow")).not.toBe("none");
+    await caption(browser, component, "Shadow: after (on). A wider shadow lifts the card.");
+    expect(await styleOf("card-live", "box-shadow")).not.toBe(edge);
 
     await caption(browser, component, "Border: before (off). No line around the card.");
     await toggle("Border");

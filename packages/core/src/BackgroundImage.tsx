@@ -20,18 +20,22 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const nativeControl = ":is(:enabled, :disabled)";
 
+const canPress = `:is(${pressable.selectors})`;
+const pressed = `${canPress}:active`;
+
 const styles = stylex.create({
   root: {
     "--background-image-radius": "initial",
     WebkitTapHighlightColor: "transparent",
-    WebkitUserSelect: { default: null, [`:is(${pressable.elements})`]: "none" },
+    WebkitUserSelect: { default: null, [canPress]: "none" },
+    backgroundColor: "transparent",
     backgroundPosition: "center",
     backgroundSize: "cover",
     borderRadius: "var(--background-image-radius, 0)",
     borderStyle: "none",
     boxSizing: "border-box",
     color: "inherit",
-    cursor: { default: null, [`:is(${pressable.elements})`]: "pointer" },
+    cursor: { default: null, [canPress]: "pointer" },
     display: "block",
     font: {
       default: null,
@@ -45,17 +49,17 @@ const styles = stylex.create({
     },
     outlineWidth: focusRing.width,
     textDecoration: "none",
-    transform: { default: null, [`:is(${pressable.elements}):active`]: "scale(0.985)" },
+    transform: { default: null, [pressed]: "scale(0.985)" },
     transitionDuration: "300ms",
     transitionProperty: {
       default: "none",
-      [`:is(${pressable.elements})`]: {
+      [canPress]: {
         default: "transform",
         "@media (prefers-reduced-motion: reduce)": "none",
       },
     },
     transitionTimingFunction: tokens["--osechi-ease-out"],
-    userSelect: { default: null, [`:is(${pressable.elements})`]: "none" },
+    userSelect: { default: null, [canPress]: "none" },
     width: "100%",
   },
 });

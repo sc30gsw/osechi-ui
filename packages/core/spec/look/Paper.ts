@@ -17,6 +17,7 @@ export const paperLook: LookSpec = [
   looks(paper({ withBorder: true }), "border-top-width", "1px"),
   looks(paper(), "transform", "none", undefined, { state: "pressed" }),
   looks(focusable, "transform", "scale(0.985)", undefined, { state: "pressed" }),
+  looks(focusable, "transition-property", "none", undefined, { media: { reducedMotion: true } }),
   looks(focusable, "cursor", "pointer"),
   ...schemes.flatMap((scheme) => [
     looks(paper(), "background-color", visualReference[scheme].surface, undefined, {

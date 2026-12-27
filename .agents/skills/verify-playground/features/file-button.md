@@ -21,7 +21,7 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Pick, remove, pick again.** `apps/playground/tests/file-button.e2e.ts` drives "a click opens the browser's file dialog, the names of the photos picked show, the form sends them, and Remove lets the same photo count again": it hides the rest of the page, answers each dialog with files it makes, and captions the state before and after each step, with each switch off and on.
+- **Pick, remove, pick again.** `apps/playground/tests/file-button.e2e.ts` drives "a click opens the browser's file dialog, the names of the photos picked show, the form sends them, and Remove lets the same photo count again": it hides the rest of the page, answers each dialog with files it makes, and captions the state before and after each step, with `More than one photo` and `Uploads closed` off and on. It leaves `Straight from the camera` alone, because a computer opens the same dialog.
 
 ## Gotchas
 

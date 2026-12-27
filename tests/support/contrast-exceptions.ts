@@ -245,6 +245,15 @@ export const contrastExceptions: readonly ContrastException[] = [
     bothSchemes,
     componentPart("Fieldset", rootPart, '[data-variant="filled"]'),
   ),
+  ...["line", "root::before"].flatMap((part) =>
+    excused(
+      "edge",
+      border,
+      "--osechi-color-body",
+      bothSchemes,
+      componentPart("FlatTreeNode", part, "default"),
+    ),
+  ),
   ...excused(
     "edge",
     border,
@@ -298,6 +307,15 @@ export const contrastExceptions: readonly ContrastException[] = [
     "--osechi-color-body",
     ["light"],
     componentPart("TimeInput", "input::-webkit-datetime-edit-text", "default"),
+  ),
+  ...["node::before", "node::after"].flatMap((part) =>
+    excused(
+      "edge",
+      border,
+      "--osechi-color-body",
+      bothSchemes,
+      componentPart("Tree", part, "default"),
+    ),
   ),
   ...excused(
     "text",

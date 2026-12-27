@@ -1553,12 +1553,20 @@ const classesOfRule = (rule: RegExp): ReadonlySet<string> =>
   );
 
 const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-style:solid\}/g);
+const ringOnItsRow = classesOfRule(
+  /\.([\w-]+):is\(\[role="treeitem"\]:focus-visible > \*\)\{outline-style:solid\}/g,
+);
 const alwaysSolid = classesOfRule(/\.([\w-]+)\{outline-style:solid\}/g);
 const wideOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-width:0\.125rem\}/g);
 
-function drawsTheRing(element: Element): boolean {
-  const has = (rule: ReadonlySet<string>) => classesOf(element).some((found) => rule.has(found));
-  return has(ringOnFocus) || (has(alwaysSolid) && has(wideOnFocus));
+function drawsTheRing(element: Element, next: Element | undefined): boolean {
+  const has = (rule: ReadonlySet<string>, on: Element | undefined = element) =>
+    on !== undefined && classesOf(on).some((found) => rule.has(found));
+  return (
+    has(ringOnFocus) ||
+    (has(alwaysSolid) && has(wideOnFocus)) ||
+    (valuesOf(element, "role").includes("treeitem") && has(ringOnItsRow, next))
+  );
 }
 
 function tabReaches(element: Element): boolean {
@@ -1577,9 +1585,9 @@ function tabReaches(element: Element): boolean {
 test.each(components)(
   "%s draws the focus ring on each element that Tab reaches in the server's markup",
   (name) => {
-    const withoutARing = elementsOf(render(name))
-      .filter(tabReaches)
-      .filter((element) => !drawsTheRing(element))
+    const elements = elementsOf(render(name));
+    const withoutARing = elements
+      .filter((element, at) => tabReaches(element) && !drawsTheRing(element, elements[at + 1]))
       .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
 
     expect(

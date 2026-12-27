@@ -25,6 +25,7 @@ export { ColorSwatch, type ColorSwatchProps } from "#/src/ColorSwatch.tsx";
 export { Container, type ContainerProps } from "#/src/Container.tsx";
 export { Divider, type DividerProps } from "#/src/Divider.tsx";
 export { Fieldset, type FieldsetProps } from "#/src/Fieldset.tsx";
+export { FlatTreeNode, type FlatTreeNodeProps } from "#/src/FlatTreeNode.tsx";
 export { Flex, type FlexProps } from "#/src/Flex.tsx";
 export { Grid, type GridProps } from "#/src/Grid.tsx";
 export { GridCol, type GridColProps } from "#/src/GridCol.tsx";
@@ -91,6 +92,7 @@ export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
 export { Textarea, type TextareaProps } from "#/src/Textarea.tsx";
 export { Title, type TitleProps } from "#/src/Title.tsx";
 export { Toggle, type ToggleProps } from "#/src/Toggle.tsx";
+export { Tree, type TreeAllowDrop, type TreeProps } from "#/src/Tree.tsx";
 export { UnstyledButton, type UnstyledButtonProps } from "#/src/UnstyledButton.tsx";
 export { VisuallyHidden, type VisuallyHiddenProps } from "#/src/VisuallyHidden.tsx";
 export {
@@ -151,6 +153,7 @@ export { createHovered, type HoveredHandlers } from "#/src/create-hovered.ts";
 export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
 export { createTheme, type OsechiTheme, type OsechiThemedComponents } from "#/src/create-theme.ts";
+export { createTree } from "#/src/create-tree.ts";
 export {
   type OsechiCssVariables,
   type OsechiCssVariablesResolver,
@@ -217,3 +220,30 @@ export {
 } from "#/src/theme-palettes.ts";
 export { Transition, type TransitionProps } from "#/src/transition.tsx";
 export { type TransitionName, type TransitionStyles } from "#/src/transitions.ts";
+export {
+  type CheckedNodeStatus,
+  defaultTreeNodeFilter,
+  filterTreeData,
+  type FlattenedTreeNodeData,
+  flattenTreeData,
+  type FlatTreeLineState,
+  getTreeExpandedState,
+  mergeAsyncChildren,
+  moveTreeNode,
+  type TreeDragDropPayload,
+  type TreeDragDropPosition,
+  type TreeExpandedState,
+  type TreeNodeData,
+  type TreeNodeFilter,
+} from "#/src/tree-data.ts";
+export { type TreeDragDropAnnouncementPayload, type TreeLabels } from "#/src/tree-labels.ts";
+export {
+  type RenderTreeNode,
+  type RenderTreeNodePayload,
+  type TreeDragHandleProps,
+} from "#/src/tree-node-payload.ts";
+export {
+  type TreeScrollToOptions,
+  type TreeStore,
+  type TreeStoreOptions,
+} from "#/src/tree-store.ts";

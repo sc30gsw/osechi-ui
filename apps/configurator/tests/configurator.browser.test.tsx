@@ -17,7 +17,7 @@ import {
   openEveryGroup,
 } from "#/tests/support/mount.tsx";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
-import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
+import { accessibilityRules } from "../../../tests/support/accessibility-rules.ts";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
@@ -398,7 +398,7 @@ test("the preview's scheme switch sets the scheme on the preview alone, never on
 for (const scheme of ["light", "dark"] as const) {
   for (const name of configuredComponents) {
     test(`axe finds no violation of WCAG 2 A or AA in the configurator of ${name}, every group open, in the ${scheme} scheme`, async () => {
-      axe.configure({ rules: [colorContrastRule] });
+      axe.configure({ rules: accessibilityRules });
       try {
         const host = mount(name, scheme);
         openEveryGroup(host);

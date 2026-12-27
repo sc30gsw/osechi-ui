@@ -349,7 +349,7 @@ const namesOfTheParts = (args: OsechiProviderProps) =>
   }) satisfies Story;
 
 export const ClassNamesPrefix: Story = {
-  ...namesOfTheParts({ classNamesPrefix: "app" }),
+  ...namesOfTheParts({ classNamesPrefix: "app", withStaticClasses: true }),
   play: async ({ canvas }) => {
     const button = canvas.getByRole("button", { name: "Named" });
     await expect(button).toHaveClass("app-Button-root");

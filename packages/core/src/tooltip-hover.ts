@@ -81,7 +81,14 @@ export function createTooltipHover({
     target.addEventListener("pointerdown", noticePointer, { signal });
     target.addEventListener("mouseenter", heardBy(entered), { signal });
     target.addEventListener("mousemove", heardBy(moved), { signal });
-    target.addEventListener("mouseleave", followFrom, { signal });
+    target.addEventListener("pointerleave", noticePointer, { signal });
+    target.addEventListener(
+      "mouseleave",
+      (event) => {
+        if (!isIgnored()) followFrom(event);
+      },
+      { signal },
+    );
     return () => heard.abort();
   });
 

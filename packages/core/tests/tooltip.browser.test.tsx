@@ -249,6 +249,31 @@ test("a mouse that leaves the target after a touch on it closes the tooltip", as
   await page.closes();
 });
 
+test("a mouse that leaves the target after a touch on it still waits for closeDelay", async () => {
+  using page = tooltipPage({ interactive: false, closeDelay: 600_000 });
+  const target = page.get("target");
+  await pointerRestsOn(target);
+  await page.opens();
+  target.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch" }));
+  await pointerRestsAway();
+  await atRest();
+  expect(page.isOpen()).toBe(true);
+});
+
+test("a tooltip that starts shown stays as a tap comes and goes, when presses outside do not close it", async () => {
+  using page = tooltipPage({ defaultOpened: true, closeOnClickOutside: false });
+  const target = page.get("target");
+  await page.opens();
+  for (const name of ["pointerenter", "pointerdown", "pointerleave"]) {
+    target.dispatchEvent(new PointerEvent(name, { pointerType: "touch" }));
+  }
+  for (const name of ["mouseenter", "mousemove", "mouseleave"]) {
+    target.dispatchEvent(new MouseEvent(name));
+  }
+  await atRest();
+  expect(page.isOpen()).toBe(true);
+});
+
 test("a tooltip the mouse rests on stays as a touch lands on its target", async () => {
   using page = tooltipPage({});
   const target = page.get("target");

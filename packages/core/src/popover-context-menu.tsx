@@ -5,17 +5,45 @@ import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
 import { usePopover } from "#/src/popover-context.ts";
 import { renderSole } from "#/src/sole-element.ts";
 
+const rolesThatExpand = [
+  "application",
+  "button",
+  "checkbox",
+  "columnheader",
+  "combobox",
+  "gridcell",
+  "link",
+  "listbox",
+  "menuitem",
+  "menuitemcheckbox",
+  "menuitemradio",
+  "row",
+  "rowheader",
+  "switch",
+  "tab",
+  "treeitem",
+];
+
+const takesExpanded = [
+  ":is(button, a[href], tr):not([role])",
+  ...rolesThatExpand.map((role) => `[role="${role}"]`),
+].join();
+
 /** @public */
 export type PopoverContextMenuChildProps = {
+  readonly id: string | undefined;
   readonly class: JSX.ClassValue;
   readonly ref: ((element: HTMLElement) => void)[];
   readonly "data-expanded": "true" | undefined;
+  readonly "aria-haspopup": "dialog" | undefined;
+  readonly "aria-expanded": "true" | "false" | undefined;
+  readonly "aria-controls": string | undefined;
 };
 
 /** @public */
 export type PopoverContextMenuProps = Omit<
   JSX.HTMLAttributes<HTMLElement>,
-  "children" | "class" | "style" | "ref"
+  "children" | "class" | "style" | "id" | "ref"
 > & {
   /** The element whose right click opens the Popover at the pointer, or a function that is given its props and spreads them on the element it returns. A handler of the element that prevents the default of `contextmenu` keeps the Popover closed. */
   children: JSX.Element | ((props: PopoverContextMenuChildProps) => JSX.Element);
@@ -138,12 +166,30 @@ export function PopoverContextMenu(rawProps: PopoverContextMenuProps): JSX.Eleme
     },
   );
 
-  const bound = merge(omit(props, "children", "disabled", "longPressDelay"), {
-    ref: [setArea, popover.floating.setArea, holds],
-    get "data-expanded"() {
-      return popover.opened() ? "true" : undefined;
+  const namesTheDropdown = () => {
+    const target = popover.floating.target();
+    return target === undefined && popover.floating.area() === area();
+  };
+  const tellsItIsExpanded = () => area()?.matches(takesExpanded) === true;
+  const roles = () =>
+    popover.look.withRoles
+      ? {
+          id: namesTheDropdown() ? popover.targetId() : undefined,
+          "aria-haspopup": "dialog",
+          "aria-expanded": tellsItIsExpanded() ? String(popover.opened()) : undefined,
+          "aria-controls": popover.opened() ? popover.dropdownId() : undefined,
+        }
+      : {};
+  const bound = merge(
+    omit(props, "children", "disabled", "longPressDelay"),
+    {
+      ref: [setArea, popover.floating.setArea, holds],
+      get "data-expanded"() {
+        return popover.opened() ? "true" : undefined;
+      },
     },
-  }) as unknown as PopoverContextMenuChildProps;
+    roles,
+  ) as unknown as PopoverContextMenuChildProps;
   return renderSole(() => props.children, bound, refusal);
 }
 

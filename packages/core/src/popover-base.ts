@@ -463,10 +463,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     },
     nameOf: (label) => () => {
       const given = label();
-      const target = floating.target();
-      const area = floating.area();
-      const hasNoTarget = target === undefined && area !== undefined;
-      return given === undefined && !hasNoTarget ? targetId() : undefined;
+      return given === undefined ? targetId() : undefined;
     },
     look: props,
     dropdownStyle: () => {

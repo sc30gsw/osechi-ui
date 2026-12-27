@@ -9,10 +9,15 @@ const area: Props = {
   style: { position: "fixed", left: "100px", top: "100px", width: "200px", height: "200px" },
 };
 
-const menu = (props: Props = {}, ofPopover: Props = {}, ofArea: Props = {}): Fixture =>
+const menu = (
+  props: Props = {},
+  ofPopover: Props = {},
+  ofArea: Props = {},
+  ofDropdown: Props = { "aria-label": "Actions" },
+): Fixture =>
   unbuilt("Popover", { withinPortal: false, transitionProps: { duration: 0 }, ...ofPopover }, [
     unbuilt("PopoverContextMenu", props, [unbuilt("Box", { ...area, ...ofArea }, "Area")]),
-    unbuilt("PopoverDropdown", { "aria-label": "Actions" }, [
+    unbuilt("PopoverDropdown", ofDropdown, [
       unbuilt("Box", { style: { width: "80px", height: "40px" } }, "Content"),
     ]),
   ]);
@@ -47,12 +52,11 @@ export const popoverContextMenus: readonly PopoverEntry[] = [
   },
   {
     id: "Popover.context-menu.expanded",
-    says: "the element has data-expanded while the Popover is open, and no ARIA attribute",
+    says: "the element has data-expanded while the Popover is open",
     about,
     fixture: menu({}, { opened: true }),
     assert: ({ root, update }) => {
       expect(root.dataset.expanded).toBe("true");
-      expect(root.getAttributeNames().filter((name) => name.startsWith("aria-"))).toEqual([]);
       update({ opened: false });
       expect("expanded" in root.dataset).toBe(false);
     },
@@ -117,13 +121,42 @@ export const popoverContextMenus: readonly PopoverEntry[] = [
     status: "holds",
   },
   {
-    id: "Popover.context-menu.unnamed",
-    says: "the dropdown is not named by an element that is no target",
+    id: "Popover.context-menu.roles",
+    says: "the element tells of its dialog, points at the dropdown while it is open, and names it",
     about,
-    fixture: menu({}, { opened: true }),
+    fixture: menu({}, { opened: true }, {}, {}),
     assert: (rendered) => {
-      expect(dropdownOf(rendered).hasAttribute("aria-labelledby")).toBe(false);
-      expect(dropdownOf(rendered).getAttribute("aria-label")).toBe("Actions");
+      const { root, update } = rendered;
+      const dropdown = dropdownOf(rendered);
+      expect(root.getAttribute("aria-haspopup")).toBe("dialog");
+      expect(root.hasAttribute("aria-expanded")).toBe(false);
+      expect(root.getAttribute("aria-controls")).toBe(dropdown.id);
+      expect(root.id).not.toBe("");
+      expect(dropdown.getAttribute("aria-labelledby")).toBe(root.id);
+      update({ opened: false });
+      expect(root.hasAttribute("aria-controls")).toBe(false);
+    },
+    status: "holds",
+  },
+  {
+    id: "Popover.context-menu.expanded-role",
+    says: "an element whose role can expand has aria-expanded too, with whether the Popover is open",
+    about,
+    fixture: menu({}, { opened: true }, { role: "button", tabindex: "0" }),
+    assert: ({ root, update }) => {
+      expect(root.getAttribute("aria-expanded")).toBe("true");
+      update({ opened: false });
+      expect(root.getAttribute("aria-expanded")).toBe("false");
+    },
+    status: "holds",
+  },
+  {
+    id: "Popover.context-menu.without-roles",
+    says: "with withRoles off on the Popover the element has no ARIA attribute and no id",
+    about,
+    fixture: menu({}, { withRoles: false }),
+    assert: ({ root }) => {
+      expect(root.getAttributeNames().filter((name) => /^(aria-|id$)/.test(name))).toEqual([]);
     },
     status: "holds",
   },

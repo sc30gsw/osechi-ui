@@ -348,6 +348,26 @@ test("a browser that sends contextmenu during a long press opens the Popover onc
   expect(log.said).toEqual(["change:true", "open"]);
 });
 
+test("a finger that came down while the menu was disabled does not open it once it is not", async () => {
+  const [off, setOff] = createSignal(true);
+  using clock = holdingTheClock();
+  using page = menuOf({
+    menu: {
+      get disabled() {
+        return off();
+      },
+    },
+  });
+  finger(page.get("area"), "touchstart", [90, 110]);
+  clock.passes(100);
+  setOff(false);
+  flush();
+  clock.passes(600);
+  vi.useRealTimers();
+  await atRest();
+  expect(page.isOpen()).toBe(false);
+});
+
 test("disabled stops a long press and leaves the text selectable", async () => {
   const [off, setOff] = createSignal(true);
   using clock = holdingTheClock();
@@ -394,6 +414,49 @@ test("a Popover with a target too opens beside it after it was open at the point
   page.get("target").click();
   await page.opens();
   await page.isAt(350, 60);
+});
+
+test("beside a Popover.Target, the target names the dropdown and no two elements share an id", async () => {
+  using page = shown(() => (
+    <Popover defaultOpened>
+      <Popover.Target>
+        <button data-testid="target" type="button">
+          Actions
+        </button>
+      </Popover.Target>
+      <Popover.ContextMenu>
+        <div data-testid="first">First</div>
+      </Popover.ContextMenu>
+      <Popover.ContextMenu>
+        <div data-testid="second">Second</div>
+      </Popover.ContextMenu>
+      <Popover.Dropdown data-testid="dropdown">Rename</Popover.Dropdown>
+    </Popover>
+  ));
+  await expect.poll(() => page.find("dropdown")).not.toBe(null);
+  const { id } = page.get("target");
+  expect(page.get("dropdown").getAttribute("aria-labelledby")).toBe(id);
+  expect(page.get("first").id).toBe("");
+  expect(page.get("second").id).toBe("");
+  expect(page.get("second").getAttribute("aria-controls")).toBe(page.get("dropdown").id);
+});
+
+test("of two areas without a Popover.Target, one names the dropdown", async () => {
+  using page = shown(() => (
+    <Popover defaultOpened>
+      <Popover.ContextMenu>
+        <div data-testid="first">First</div>
+      </Popover.ContextMenu>
+      <Popover.ContextMenu>
+        <div data-testid="second">Second</div>
+      </Popover.ContextMenu>
+      <Popover.Dropdown data-testid="dropdown">Rename</Popover.Dropdown>
+    </Popover>
+  ));
+  await expect.poll(() => page.find("dropdown")).not.toBe(null);
+  const named = page.get("dropdown").getAttribute("aria-labelledby");
+  const ids = [page.get("first").id, page.get("second").id].filter((id) => id !== "");
+  expect(ids).toEqual([named]);
 });
 
 test("a function child is given what to spread", async () => {

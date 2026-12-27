@@ -45,3 +45,5 @@ node scripts/run-skill-checks.ts verify-formal-carousel
 - Autoplay while a finger or a drag holds the slides, on a hidden page and out of view, which the UI SDK handles.
 - A drag, a swipe or a scroll by the user, `slidesToScroll`, `align` and `dragFree`, which the UI SDK handles. `verify-component-spec` holds the props that set them.
 - A key pressed while the slides still move. `packages/carousel/tests/carousel.browser.test.tsx` holds where focus goes then.
+
+Measured with two breaks at once.

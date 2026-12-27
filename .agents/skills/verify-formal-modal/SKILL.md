@@ -66,3 +66,5 @@ It runs TLC, the differential replay, and the page replay, which builds the libr
 ## When the change is intended
 
 Change the model, its successors in `tests/support/formal-successors.ts`, the page replay and the pinned counts together, then rerun `node scripts/run-skill-checks.ts verify-formal-modal`.
+
+Measured with two breaks at once.

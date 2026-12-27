@@ -51,3 +51,5 @@ node scripts/run-skill-checks.ts verify-formal-input-states
 
 - That the page agrees with the model in each engine. `packages/core/tests/input-claim.browser.test.tsx` and `apps/playground/tests/input.e2e.ts` drive the page.
 - Visual styling and layout, which `verify-visual-spec` and `verify-component-spec` check.
+
+Measured with two breaks at once.

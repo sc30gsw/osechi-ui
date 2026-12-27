@@ -51,3 +51,5 @@ node scripts/run-skill-checks.ts verify-formal-dates-selection
 - A pick from a value with a time, which no test holds.
 - The marks of a control, how a date with a time is written, the forms a given date may have, a value that is no date and the order of several dates, which `packages/dates/tests/internal-selection-marks.test.ts` and `packages/dates/tests/internal-selected-dates.test.ts` hold.
 - A disabled date, which the component must not pick.
+
+Measured with two breaks at once.

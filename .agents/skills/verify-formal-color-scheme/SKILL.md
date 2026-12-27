@@ -47,3 +47,5 @@ node scripts/run-skill-checks.ts verify-formal-color-scheme
 - That a rendered provider writes nothing before it has read its manager. The rendered replay starts after the read.
 - Token contrast, `light-dark()`, and the cascade, which `verify-color-scheme` checks.
 - The manager in local storage telling another page, which the colour-scheme browser tests check.
+
+Measured with two breaks at once.

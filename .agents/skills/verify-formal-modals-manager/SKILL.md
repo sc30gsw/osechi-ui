@@ -45,3 +45,5 @@ node scripts/run-skill-checks.ts verify-formal-modals-manager
 
 - The dialog itself, its focus and its transition, which `verify-formal-modal` and `verify-modal-protocol` check.
 - The page. `apps/playground/tests/modals-manager.e2e.ts` drives cases of it, not every step of the model.
+
+Measured with two breaks at once.

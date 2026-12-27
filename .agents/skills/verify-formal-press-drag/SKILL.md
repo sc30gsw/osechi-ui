@@ -51,3 +51,5 @@ node scripts/run-skill-checks.ts verify-formal-press-drag
 - The fields of a drag's report other than `movement` and its flags, and the position `onPositionChange` gets, which the entries of the specs hold.
 - A threshold for each axis, `axisThreshold` and `tapThreshold` of other sizes, the handle selectors, and a window larger than the viewport, which the entries of the specs hold.
 - A ref that moves and an element that leaves the page in the middle of a press, but for a floating window whose element another replaces, and a widget that stops an event, which the contracts and tests of `verify-primitives` hold.
+
+Measured with two breaks at once.

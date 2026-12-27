@@ -49,3 +49,5 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 - A form reset, a `Checkbox` in no group, values of a number or a boolean, `defaultValue` that changes and values that arrive late, which the `Checkbox` entries of `verify-component-spec` and the same browser test check.
 - A press while the app's update loads, and two presses before the page updates. The app of the model answers at once, and the browser replay updates the page after every step. The same browser test does both.
 - A limit and `readOnly` or `disabled` at once.
+
+Measured with two breaks at once.

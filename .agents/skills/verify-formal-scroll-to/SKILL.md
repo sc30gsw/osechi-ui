@@ -51,3 +51,5 @@ node scripts/run-skill-checks.ts verify-formal-scroll-to
 - Where a scroll ends for each alignment, axis and offset, and which sides can scroll. The specs of the two primitives and `packages/primitives/tests/internal-scroll-geometry.test.ts` hold those.
 - `createScrollSpy`, which has no state over time beyond its last answer. `packages/primitives/tests/create-scroll-spy.browser.test.ts` compares it with a plain search for generated headings.
 - A click that a script sends in the middle of a drag, which the browser does not send.
+
+Measured with two breaks at once.

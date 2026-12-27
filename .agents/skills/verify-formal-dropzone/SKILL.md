@@ -50,3 +50,5 @@ node scripts/run-skill-checks.ts verify-formal-dropzone
 
 - Which files pass, which `packages/dropzone/tests/internal-file-rules.test.ts` and `internal-accept.test.ts` hold, and how folders are read, which `internal-read-files.browser.test.ts` holds.
 - A drag that moves between elements inside the dropzone, and a dropzone that leaves the page, which `internal-dropzone.browser.test.tsx` holds.
+
+Measured with two breaks at once.

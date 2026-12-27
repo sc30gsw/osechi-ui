@@ -45,3 +45,5 @@ node scripts/run-skill-checks.ts verify-formal-transition-stop
 
 - That the scheme itself is stored, followed or written to the right element, which `verify-color-scheme` checks.
 - The nonce on the style, which `verify-run-time-styles` checks.
+
+Measured with two breaks at once.

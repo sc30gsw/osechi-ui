@@ -117,3 +117,5 @@ No model checker runs on a rendered component, so this is not a proof. Each entr
 - A component gets its spec: write `packages/core/spec/<Component>.ts` with its `reference` and `entries`, give it `sharedSuite` with its fixture and its `statuses`, and set its row, with a row for each member its spec covers, in `packages/core/spec/registry/<Component>.ts`.
 - A behaviour lands in a TLA+ model: delete its item from its section's module in `packages/core/spec/gaps`.
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-component-spec --breaks`. Each break and why it must fail is in `checks.ts` beside this file.
+
+Measured with two breaks at once.

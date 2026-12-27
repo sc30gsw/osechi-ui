@@ -171,3 +171,5 @@ Storybook's Vitest addon turns each story into a Vitest browser test, so the sto
 - A new script in the Storybook package: run it under the collector in the interface test and add it to the scripts that test runs.
 - Upgrading Storybook, its addons or its framework: run the check, then read the interface e2e test's output in each engine CI runs.
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-story-contract --breaks`. Each break and why it must fail is in `checks.ts` beside this file.
+
+Measured with two breaks at once.

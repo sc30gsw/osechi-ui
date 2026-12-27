@@ -48,3 +48,5 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 - An option that is switched on in a select that shows nothing, where the browser may choose it by itself. The same browser test checks it for a held value.
 - A choice while the app's update loads. The app of the model answers at once, but Solid holds a write until what it loads has arrived, and the select then looks at the newest value, or at the one the page still holds while no option has the newest or it has not loaded. The same browser test takes, refuses, repeats and drops a choice there.
 - A value or options that arrive late from an async source.
+
+Measured with two breaks at once.

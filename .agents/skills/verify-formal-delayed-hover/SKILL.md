@@ -46,3 +46,5 @@ node scripts/run-skill-checks.ts verify-formal-delayed-hover
 
 - An `open` or `close` that asks again while it runs.
 - A delay that is negative or no number, which the browser's timer reads as 0.
+
+Measured with two breaks at once.

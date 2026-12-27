@@ -46,3 +46,5 @@ node scripts/run-skill-checks.ts verify-formal-scroll-area
 - Content that shrinks and still overflows, where the browser moves the area to its new end, content that grows while the area is at its start or between its ends, and a change of the viewport's own size.
 - The horizontal axis at its edges on a page and the fades, which the entries of `verify-component-spec` hold, with the pixel within which each edge is reached.
 - When a scrollbar shows, the thumb and the track, which are the UI SDK's. `apps/playground/tests/scroll-area.e2e.ts` drives them.
+
+Measured with two breaks at once.

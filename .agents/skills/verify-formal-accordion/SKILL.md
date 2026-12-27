@@ -53,3 +53,5 @@ node scripts/run-skill-checks.ts verify-formal-accordion
 - The page at setups other than the playground's modelled accordion (single, collapsible, `loop`, the third control disabled) and its kept accordion (single, `disableCollapse`, `loop`, the third control disabled); the differential covers the rest against the code. The browser test of `accordion-agent.browser.test.tsx` also drives the cancelled request, on one accordion of its own.
 - An agent's request for more than one item without `multiple`, which the SDK cuts to its first item, and the SDK's `setValue(null)`, which throws in the SDK.
 - The panel's transition, `keepMounted` and the look, which `verify-component-spec` and `verify-visual-spec` check.
+
+Measured with two breaks at once.

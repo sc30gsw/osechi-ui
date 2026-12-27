@@ -79,3 +79,5 @@ No model checker runs on a Solid component, so this is not a proof. The test use
 - A new element in the dialog that takes focus: keep the focus assertion as it is. It only forbids focus on the page behind.
 - Upgrading Solid, Playwright or fast-check: change the versions in the catalog in `pnpm-workspace.yaml`, then run the check.
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-modal-protocol --breaks`. Each break and why it must fail is in `checks.ts` beside this file.
+
+Measured with two breaks at once.

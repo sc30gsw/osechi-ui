@@ -46,3 +46,5 @@ node scripts/run-skill-checks.ts verify-formal-roving-index
 
 - `setFocusedIndex`, an index below the first item, an update that waits for data, `orientation`, `dir`, `activateOnFocus`, `initialIndex`, a controlled index and the item's own handlers, which `packages/primitives/tests/create-roving-index.browser.test.tsx`, `packages/primitives/tests/internal-roving-decisions.test.ts` and the spec entries of `createRovingIndex` hold.
 - An item that leaves with its element while focus is on it, beyond the engine that drops focus to the body.
+
+Measured with two breaks at once.

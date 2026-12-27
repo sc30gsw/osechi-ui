@@ -45,3 +45,5 @@ node scripts/run-skill-checks.ts verify-formal-scroll
 - A live change of `fixedAt` or `scrollDistance`, and a negative `scrollDistance`, which `verify-primitives` checks.
 - Real scrolls: the browser replay sets the window's position and sends the event. `verify-primitives` scrolls the window for real.
 - How the page hydrates, which `verify-primitives` checks.
+
+Measured with two breaks at once.

@@ -98,3 +98,5 @@ No verifier runs on a JavaScript build script, so this is not a proof. `styleshe
 - Upgrading the SDK: if the build fails in `behaviourSdkHiddenRule`, find where the new version writes its hidden rule, point `sdkHiddenRuleSource` at it, and run the check. `behaviour-seam.e2e.ts` fails if the run-time rule differs from the one the build read.
 - Using a StyleX feature listed under "does not cover": add it to the generator first.
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-library-stylesheet --breaks`. Each break and why it must fail is in `checks.ts` beside this file.
+
+Measured with two breaks at once.

@@ -82,3 +82,5 @@ Contrast is arithmetic on the token values, so a node test computes it from the 
 - A new colour token: write it `light-dark(<light>, <dark>)`; the contrast test measures both, and the build writes both.
 - A new scheme-dependent prop: add its row to the visibility table; `colorSchemeRules` writes its custom property and class.
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-color-scheme --breaks`. Each break and why it must fail is in `checks.ts` beside this file.
+
+Measured with two breaks at once.

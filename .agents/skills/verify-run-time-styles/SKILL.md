@@ -91,3 +91,5 @@ No verifier runs on a Solid component or on a browser's policy, so this is not a
 - A new run-time style in the library: render it with `LibraryStyle`, and add what it styles to the playground so the browser test sees it. Read it there through `inSection(browser, id)` from `apps/playground/tests/support/in-section.ts`. `tests/rules/playground-locator-ratchet.test.ts` fails an e2e file whose page-wide reads rise above its baseline in `tests/rules/fixtures/playground-locator-ratchet.ts`.
 - Upgrading the SDK: read how `writeStyle` finds its nonce in the new version, and change `createBehaviour` with it before you rerun.
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-run-time-styles --breaks`. Each break and why it must fail is in `checks.ts` beside this file.
+
+Measured with two breaks at once.

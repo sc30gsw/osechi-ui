@@ -43,3 +43,5 @@ node scripts/run-skill-checks.ts verify-formal-click-outside
 
 - A list of `events`, `capture`, and `enabled` or `nodes` that change in the middle of a press, which the tests and contracts of `verify-primitives` and `verify-component-spec` hold in part.
 - Real pointer input: the replay sends pointer events. The other tests of the same file press with a real pointer.
+
+Measured with two breaks at once.

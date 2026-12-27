@@ -44,3 +44,5 @@ node scripts/run-skill-checks.ts verify-formal-countdown
 ## What this does not check
 
 - A command called from `onTick` or `onComplete`, a clock set back, the split into days and hours, and what the server renders, which the contracts and tests of `verify-primitives` hold.
+
+Measured with two breaks at once.

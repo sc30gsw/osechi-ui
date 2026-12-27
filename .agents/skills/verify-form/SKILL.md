@@ -77,3 +77,5 @@ No model checker runs on a Solid store, so the agreement with a model is checked
 - A deliberate difference from the reference: record it in `packages/form/README.md` beside the behaviour.
 - Upgrading Solid, Vitest, Playwright or fast-check: run the command above.
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-form --breaks`. Each break and why it must fail is in `checks.ts` beside this file.
+
+Measured with two breaks at once.

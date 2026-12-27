@@ -46,3 +46,5 @@ node scripts/run-skill-checks.ts verify-formal-popover
 - A back gesture in a browser. The kernel replay alone holds it.
 - Two nested Popovers, a Popover in a Modal, a Modal in a Popover, `returnFocus` and the transitions, which `packages/core/tests/popover.browser.test.tsx` holds.
 - Where the dropdown goes.
+
+Measured with two breaks at once.

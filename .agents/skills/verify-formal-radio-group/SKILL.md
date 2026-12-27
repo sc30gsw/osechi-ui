@@ -52,3 +52,5 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 - Left and Right, right to left, a key with a modifier, cards that come and go, cards that change places, cards with a name of their own and cards that are hidden, inert or in a disabled `<fieldset>`, which the same browser test checks.
 - The arrow keys between `Radio`s. The browser moves between radios of one name itself.
 - A form reset, radios in no group, values of a number, and values that arrive late, which the `Radio` entries of `verify-component-spec` and the same browser test check.
+
+Measured with two breaks at once.

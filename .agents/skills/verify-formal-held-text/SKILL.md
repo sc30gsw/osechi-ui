@@ -45,3 +45,5 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 - Real keys, the caret, a number field and an unfinished number, an app that takes text while its update loads, a field with both `onInput` and `onChange`, a field with neither, a handler that stops the event, and a form that takes the text from `onInput` or from `onChange`. `packages/core/tests/refused-text.browser.test.tsx` checks them on each field.
 - A real input method. Both browser tests send the composition events from a script, in the orders that the engines send them.
 - A value the app drops, where Solid empties the field, and a `component` of the app that calls its handlers with something other than the control's own event, which `Input` hands on as they are.
+
+Measured with two breaks at once.

@@ -42,3 +42,5 @@ node scripts/run-skill-checks.ts verify-formal-timers
 
 - In the model and its replays, an owner disposed before its effects ran, and a length or `autoInvoke` that is still loading. The other tests of `packages/primitives/tests/internal-timer.browser.test.ts` hold those.
 - The browser's own clock, a callback that throws, the arguments of `start`, commands of one tick, `autoInvoke` read again, and which events count as activity. The contracts and tests of `verify-primitives` hold those.
+
+Measured with two breaks at once.

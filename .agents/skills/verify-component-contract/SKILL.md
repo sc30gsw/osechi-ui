@@ -124,3 +124,5 @@ No verifier runs on Solid components, so this is not a proof. The test uses fast
 - A component's root tag or boolean attribute changes: change its entry in `fixtures`.
 - Upgrading Solid or the Solid plugin: change the versions in the catalog in `pnpm-workspace.yaml`, then run the check.
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-component-contract --breaks`. Each break and why it must fail is in `checks.ts` beside this file.
+
+Measured with two breaks at once.

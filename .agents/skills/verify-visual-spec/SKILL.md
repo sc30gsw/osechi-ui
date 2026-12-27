@@ -88,3 +88,5 @@ No tool proves what a browser paints, so this is not a proof. Each entry reads t
 - A look lands: run the check, and mark each entry that fails with `now holds` as `"holds"`, or delete its row of `waiting`.
 - The reference changes a value: change it in `packages/core/spec/look/reference.ts` before you change the component.
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-visual-spec --breaks`. Each break and why it must fail is in `checks.ts` beside this file.
+
+Measured with two breaks at once.

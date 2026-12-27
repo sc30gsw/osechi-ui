@@ -47,3 +47,5 @@ node scripts/run-skill-checks.ts verify-formal-transition
 - The styles of each named transition, which the `Transition` entries of `verify-component-spec` check.
 - Reduced motion and `env="test"`, which the same entries and `packages/core/tests/env.browser.test.tsx` check.
 - `Modal`, which `verify-formal-modal` models with its own exit.
+
+Measured with two breaks at once.

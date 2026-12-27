@@ -45,3 +45,5 @@ node scripts/run-skill-checks.ts verify-formal-direction
 - Hydration, which the playground's direction drive in `verify-playground` covers.
 - Two providers on one page, a reader outside a provider and the server's markup, which `packages/core/tests/direction.browser.test.tsx`, `packages/core/tests/direction.test.tsx` and the entries of `verify-component-spec` hold.
 - How the components mirror, which `packages/core/tests/direction-mirror.browser.test.tsx` holds.
+
+Measured with two breaks at once.

@@ -139,3 +139,5 @@ The drive holds back the browser's own scroll of a key. A key the list leaves to
 - A new model: write `<Name>.tla` and `<Name>.cfg` under `formal`, name each step of a parameterised action for its parameter as the others do, give it a view and the setup its chart draws, pin the number of states it reaches in `tests/formal-differential.test.ts`, and where code beside the page does what it restates, add that code's replay to `tests/support/formal-successors.ts` with its test, run it here, and read its result with pstack's `/statechart` skill.
 - Upgrading TLC, the SDK, Solid, Playwright or fast-check: for TLC, change `tlcRelease` in `scripts/formal/tlc.ts` to the newest release the one-day rule allows with the SHA-256 of its `tla2tools.jar`, and run the commands above. For the SDK, read its roving step against `SdkMoveIndex` in `formal/tabs/StepOver.tla` again.
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-formal-tabs --breaks`. Each break and why it must fail is in `checks.ts` beside this file.
+
+Measured with two breaks at once.

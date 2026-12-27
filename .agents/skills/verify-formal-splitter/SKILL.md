@@ -52,3 +52,5 @@ node scripts/run-skill-checks.ts verify-formal-splitter
 - `equal`, a function as `redistribute`, a reset and sizes in pixels, which the property and the fixed cases of `internal-splitter-decisions.test.ts` and `internal-splitter-sizes.test.ts` hold.
 - The pointer capture and the selection of text, which `internal-splitter.browser.test.tsx` holds with a real mouse, and the click of a button inside a handle, which `createSplitter.drag.child-click` holds.
 - Another number of panes, an option that is still loading and a size set in another unit, which the function spec holds.
+
+Measured with two breaks at once.

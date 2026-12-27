@@ -50,3 +50,5 @@ node scripts/run-skill-checks.ts verify-formal-pace
 - A call that throws in `createDebouncedValue`, which takes no callback.
 - The two state primitives, which use the same kernel and are compared with models of their own in their browser tests, and `createThrottledValue`, whose browser test holds fixed cases.
 - An option that is still loading, and a flush, a cancel or a call made while the owner is being disposed, which `packages/primitives/tests/internal-pace.browser.test.ts` and the contracts of `verify-component-spec` hold.
+
+Measured with two breaks at once.

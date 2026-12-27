@@ -152,3 +152,5 @@ No verifier runs on Solid's reactive runtime, so this is not a proof. The model 
 - A primitive that registers a listener, timer or observer: no change to the harness. A new kind of browser resource: add it to `browser-resources.ts`. A new observer class goes in `observerNames`.
 - Upgrading Solid, the Solid plugin, Vitest, Playwright, fast-check or axe-core: change the versions in the catalog in `pnpm-workspace.yaml`, then run the check.
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-primitives --breaks`. Each break and why it must fail is in `checks.ts` beside this file.
+
+Measured with two breaks at once.

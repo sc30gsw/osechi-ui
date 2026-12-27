@@ -47,3 +47,5 @@ node scripts/run-skill-checks.ts verify-formal-modal-stack
 
 - The Modal's own look, focus and light dismiss, which `verify-modal-protocol`, `verify-visual-spec` and `verify-component-spec` check.
 - Modals that open and close while their exit transition runs.
+
+Measured with two breaks at once.

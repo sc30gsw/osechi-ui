@@ -57,3 +57,5 @@ node scripts/run-skill-checks.ts verify-formal-validation-timing
 - Which callers `createAnswers` in `packages/form/src/internal-submissions.ts` moves to a newer validation. The replay restates that step, and the kernel holds no callers. `packages/form/tests/create-form-async.browser.test.ts` checks it for older validations and across a reset, and `packages/form/tests/create-form-submit.browser.test.tsx` for a submit, a handler that throws or validates again, a rule that validates and a rule that throws at once.
 - How `createForm` and `createRuns` compose several list changes and stop the run of a removed row, which `packages/form/tests/create-form-list-validation.browser.test.ts` checks.
 - A list inside a list, and a list changed by `setValues` or `setFieldValue`.
+
+Measured with two breaks at once.

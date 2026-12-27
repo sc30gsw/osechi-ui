@@ -89,3 +89,5 @@ No model checker runs on a Solid component, so this is not a proof. The printer'
 - A new component: add `apps/configurator/scenes/<Name>.tsx` exporting `Demo` when it is a part, a compound or a component that needs children or state to show, as the layouts and providers do, and `apps/configurator/tests/support/initials/<Name>.ts` exporting `const <Name>` when its `Configurator` story has args.
 - A new control kind: add it to `kindOf`, `ControlOf` and the generated values in `apps/configurator/tests/support/values.ts`.
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-configurator --breaks`. Each break and why it must fail is in `checks.ts` beside this file.
+
+Measured with two breaks at once.

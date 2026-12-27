@@ -25,7 +25,6 @@ afterEach(() => {
 });
 
 const minimum = 4.5;
-const oneColour = /(?:rgba?|oklab|oklch|color)\([^()]*\)/g;
 
 function painted(layers: readonly string[]): readonly number[] {
   const context = Object.assign(document.createElement("canvas"), {
@@ -54,8 +53,9 @@ function contrast(one: readonly number[], other: readonly number[]): number {
 
 const cases = (["light", "dark"] as const).flatMap((scheme) =>
   [
-    { behind: "black", over: "transparent", variant: "default" as const },
-    { behind: "white", over: "transparent", variant: "default" as const },
+    ...(["default", "filled"] as const).flatMap((variant) =>
+      ["black", "white"].map((behind) => ({ behind, over: "transparent", variant })),
+    ),
     ...["body", "surface"].flatMap((behind) =>
       ["transparent", "var(--osechi-color-fill)"].map((over) => ({
         behind: `var(--osechi-color-${behind})`,
@@ -91,13 +91,7 @@ test.for(cases)(
     field.style.transition = "none";
     const optional = host.querySelector("span") as HTMLElement;
     const layers = () => {
-      const { backgroundColor, backgroundImage } = getComputedStyle(field);
-      return [
-        getComputedStyle(host).backgroundColor,
-        getComputedStyle(ground).backgroundColor,
-        backgroundColor,
-        ...(backgroundImage.match(oneColour)?.slice(0, 1) ?? []),
-      ];
+      return [host, ground, field].map((each) => getComputedStyle(each).backgroundColor);
     };
     const readable = (state: string) => {
       const under = layers();
@@ -123,3 +117,17 @@ test.for(cases)(
     host.remove();
   },
 );
+
+test("a field at rest has the background that the surface token gives, in the token's own notation", () => {
+  const host = document.createElement("div");
+  host.style.backgroundColor = "var(--osechi-color-surface)";
+  document.body.append(host);
+  const dispose = render(() => createComponent(library.Input, { "aria-label": "Email" }), host);
+  flush();
+  const field = host.querySelector("input") as HTMLInputElement;
+
+  expect(getComputedStyle(field).backgroundColor).toBe(getComputedStyle(host).backgroundColor);
+
+  dispose();
+  host.remove();
+});

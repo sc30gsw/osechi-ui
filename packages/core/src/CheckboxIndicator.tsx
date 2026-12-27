@@ -4,6 +4,7 @@ import { useCheckboxCard } from "#/src/checkbox-context.ts";
 import { CheckboxIcon } from "#/src/checkbox-icon.tsx";
 import { checkboxLengths } from "#/src/checkbox-shape.stylex.ts";
 import { fieldGround } from "#/src/field-ground.stylex.ts";
+import { indicatorLook } from "#/src/inline-control-look.ts";
 import {
   inlineControlLengths,
   inlineControlMotion,
@@ -28,21 +29,17 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
-const checked = {
-  any: "[data-checked]",
-  light: '[data-checked][data-variant="light"]',
-  outline: '[data-checked][data-variant="outline"]',
-} as const;
+const checked = "[data-checked]";
 
 const drawn = "[data-drawn]";
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
     "--checkbox-indicator-icon-color": variantColors.color,
     "--checkbox-indicator-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-md"]})`,
@@ -53,61 +50,32 @@ const styles = stylex.create({
       '[data-size="lg"]': inlineControlSizes.lg,
       '[data-size="xl"]': inlineControlSizes.xl,
     },
-    "--checkbox-indicator-icon-undrawn": { default: "15.4", [checked.any]: "0" },
-    "--checkbox-indicator-icon-opacity": { default: 0, [checked.any]: 1 },
-    "--checkbox-indicator-icon-transform": { default: "scale(0.7)", [checked.any]: "none" },
-    backgroundColor: {
-      default: tokens["--osechi-color-surface"],
-      [checked.any]: variantColors.background,
-    },
-    backgroundImage: {
-      default: fieldGround.grey,
-      [checked.any]: "none",
-    },
-    borderColor: {
-      default: "transparent",
-      [checked.any]: variantColors.background,
-      [checked.light]: "transparent",
-      [checked.outline]: variantColors.border,
-    },
+    "--checkbox-indicator-icon-undrawn": { default: checkboxLengths.undrawn, [checked]: "0" },
+    "--checkbox-indicator-icon-opacity": { default: 0, [checked]: 1 },
+    "--checkbox-indicator-icon-transform": { default: "scale(0.7)", [checked]: "none" },
     borderRadius: "var(--checkbox-indicator-radius)",
-    borderStyle: "solid",
-    borderWidth: inlineControlLengths.border,
-    boxShadow: fieldGround.shadow,
-    boxSizing: "border-box",
-    flexShrink: 0,
     height: "var(--checkbox-indicator-size)",
-    opacity: {
-      default: null,
-      "[data-disabled]": statuses.disabledOpacity,
-    },
-    position: "relative",
     transitionDuration: {
       default: inlineControlMotion.duration,
-      [checked.any]: "0s",
+      [checked]: "0s",
     },
-    transitionProperty: {
-      default: "background-color, border-color",
-      "@media (prefers-reduced-motion: reduce)": "none",
-    },
-    transitionTimingFunction: tokens["--osechi-ease-out"],
     width: "var(--checkbox-indicator-size)",
     "::before": {
       borderRadius: "inherit",
       boxShadow: {
-        default: `inset 0 0 0 calc(var(--checkbox-indicator-size) / 2) ${tokens["--osechi-color-surface"]}`,
-        [checked.any]: `inset 0 0 0 0 ${tokens["--osechi-color-surface"]}`,
+        default: `inset 0 0 0 calc(var(--checkbox-indicator-size) / 2) ${fieldGround.color}`,
+        [checked]: `inset 0 0 0 0 ${fieldGround.color}`,
       },
       content: '""',
       inset: `calc(-1 * ${inlineControlLengths.border})`,
       opacity: {
         default: 0,
-        [checked.any]: 1,
+        [checked]: 1,
       },
       position: "absolute",
       transitionDuration: {
         default: "0s",
-        [checked.any]: inlineControlMotion.duration,
+        [checked]: inlineControlMotion.duration,
       },
       transitionProperty: {
         default: "box-shadow",
@@ -117,18 +85,9 @@ const styles = stylex.create({
     },
   },
   icon: {
-    alignItems: "center",
     color: "var(--checkbox-indicator-icon-color)",
-    display: "flex",
     inset: `calc(${checkboxLengths.iconInset} - ${inlineControlLengths.border})`,
-    justifyContent: "center",
     opacity: "var(--checkbox-indicator-icon-opacity)",
-    pointerEvents: "none",
-    position: "absolute",
-    strokeDasharray: {
-      default: null,
-      [drawn]: "14 28",
-    },
     strokeDashoffset: {
       default: null,
       [drawn]: "var(--checkbox-indicator-icon-undrawn)",
@@ -137,21 +96,10 @@ const styles = stylex.create({
       default: "var(--checkbox-indicator-icon-transform)",
       [drawn]: "none",
     },
-    transitionDuration: {
-      default: inlineControlMotion.iconDuration,
-      [drawn]: `${inlineControlMotion.iconDuration}, ${inlineControlMotion.lineDuration}`,
-    },
-    transitionProperty: {
-      default: "opacity, transform",
-      [drawn]: {
-        default: "opacity, stroke-dashoffset",
-        "@media (prefers-reduced-motion: reduce)": "none",
-      },
-      "@media (prefers-reduced-motion: reduce)": "none",
-    },
-    transitionTimingFunction: tokens["--osechi-ease-out"],
   },
 });
+
+const styles = withSharedLook(indicatorLook, own);
 
 export type CheckboxIndicatorProps = ElementProps<
   "div",

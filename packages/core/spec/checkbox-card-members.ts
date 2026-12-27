@@ -151,7 +151,7 @@ const ownEntries: readonly MemberEntry[] = [
     },
   }),
   entry("border-with", {
-    says: "withBorder, on unless false is given, writes data-with-border and keeps a border of one pixel, coloured while the card is checked",
+    says: "withBorder, on unless false is given, writes data-with-border and keeps a border of one pixel",
     fixture: card(),
     assert: ({ root, update }) => {
       const line = () => [

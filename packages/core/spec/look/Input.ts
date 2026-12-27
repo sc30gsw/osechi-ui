@@ -31,7 +31,7 @@ const at = { part: "input" };
 const mouse = { at, state: "hover" } as const;
 
 const surfaces = schemes.flatMap((scheme) => {
-  const { danger, fill, fillHover, foreground, muted, softDanger, surface, surfaceShadow } = {
+  const { danger, foreground, muted, neutral, softDanger, surface, surfaceShadow } = {
     ...visualReference[scheme],
     ...fieldReference[scheme],
   };
@@ -43,11 +43,11 @@ const surfaces = schemes.flatMap((scheme) => {
       ...mouse,
       scheme,
     }),
-    looks(input(filled), "background-color", mix(foreground, fill, "transparent"), undefined, {
+    looks(input(filled), "background-color", neutral, undefined, {
       at,
       scheme,
     }),
-    looks(input(filled), "background-color", mix(foreground, fillHover, "transparent"), undefined, {
+    looks(input(filled), "background-color", mix(neutral, 96, foreground, 4), undefined, {
       ...mouse,
       scheme,
     }),

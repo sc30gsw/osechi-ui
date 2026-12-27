@@ -1,11 +1,7 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 
-import {
-  inputPartsNames,
-  inputPartsSectionId,
-  type inputPartsToggles,
-} from "#/src/sections/input-parts-setups.ts";
+import { inputPartsNames, inputPartsSectionId } from "#/src/sections/input-parts-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
@@ -17,101 +13,34 @@ const test = base.extend(showsOnly("../src/sections/InputPartsSection.tsx"));
 const component = "Input parts";
 
 describe("the input parts of the playground", () => {
-  test("each setting changes the sections, the loader, the colours, the order and the label of the field", async ({
+  test("the sections beside a field stay level with it above a note, and a link in a label leaves its box alone", async ({
     browser,
     hydrated,
   }) => {
     await focusOn(browser, inputPartsSectionId, component);
     const section = inSection(playwrightPage(hydrated), inputPartsSectionId);
-    const field = section.getByRole("textbox", { name: inputPartsNames.live, exact: true });
-    const flip = async (name: (typeof inputPartsToggles)[number]) => {
-      await section.getByRole("button", { name, exact: true }).click();
-      await field.evaluate((element) => element.scrollIntoView({ block: "center" }));
-    };
-    const read = (property: string) =>
-      field.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
-    const loaders = (side: "left" | "right") =>
-      section.locator(`[data-position="${side}"] .osechi-Loader-root`).count();
-    const hint = section.getByText(inputPartsNames.hint, { exact: true });
-    const isAboveTheHint = async () => {
-      const [upper, lower] = await Promise.all([field.boundingBox(), hint.boundingBox()]);
-      return upper !== null && lower !== null && upper.y < lower.y;
-    };
-
-    await caption(browser, component, "Before: a field with a section at each side.");
-    const narrow = Number.parseFloat(await read("padding-left"));
-    await flip("Widen the left section");
-    await expect.poll(async () => Number.parseFloat(await read("padding-left"))).toBe(narrow + 48);
-    await caption(browser, component, "Left section, after: twice as wide.");
-
-    await flip("Tint the right section");
-    expect(await section.getByTitle("Ask about prices", { exact: true }).isVisible()).toBe(true);
-    await caption(browser, component, "Right section, after: red, with a hint of its own.");
-
-    await flip("Put a note in the field's foot");
-    await expect
-      .poll(() => section.getByText(inputPartsNames.note, { exact: true }).isVisible())
-      .toBe(true);
-    const box = async (locator: typeof field) => {
+    const boxOf = async (locator: ReturnType<typeof section.getByText>) => {
       const { y, height } = (await locator.boundingBox()) ?? {};
       return { y, height };
     };
-    expect(await box(section.getByTitle("Ask about prices", { exact: true }))).toEqual(
-      await box(field),
-    );
-    await caption(browser, component, "Bottom section, after: a note under the field.");
-    await flip("Put a note in the field's foot");
+    const field = section.getByRole("textbox", { name: inputPartsNames.price, exact: true });
 
-    await flip("Load at the left");
-    await expect.poll(() => loaders("left")).toBe(1);
-    await caption(browser, component, "Loader, after: in place of the left section.");
-    await flip("Load at the left");
-    await flip("Load at the right");
-    await expect.poll(() => loaders("right")).toBe(1);
-    expect(await loaders("left")).toBe(0);
-    expect(await section.locator(".osechi-Loader-root[data-type=dots]").count()).toBe(0);
-    await flip("Change the loader");
-    await expect.poll(() => section.locator(".osechi-Loader-root[data-type=dots]").count()).toBe(1);
-    await caption(browser, component, "Loader, after: at the right, as grape dots.");
-    await flip("Load at the right");
+    await caption(browser, component, "Before: a field with a sign, a unit and a note under it.");
+    const beside = section.locator(".osechi-Input-section").filter({
+      hasText: new RegExp(`^${inputPartsNames.sign}$`),
+    });
+    expect(await boxOf(beside)).toEqual(await boxOf(field));
+    expect(await section.getByText(inputPartsNames.note, { exact: true }).isVisible()).toBe(true);
 
-    const plain = await read("outline-color");
-    await flip("Show the error");
-    await expect.poll(() => read("outline-color")).not.toBe(plain);
-    await caption(browser, component, "Error, after: a red line and a message.");
-    await flip("Hide the error's colours");
-    await expect.poll(() => read("outline-color")).toBe(plain);
-    expect(await section.getByText(inputPartsNames.wrong, { exact: true }).isVisible()).toBe(true);
-    await caption(browser, component, "Error with no colours, after: the message alone.");
-    await flip("Show the error");
-
-    await flip("Show the success");
-    await expect.poll(() => read("outline-color")).not.toBe(plain);
-    await flip("Hide the success's colours");
-    await expect.poll(() => read("outline-color")).toBe(plain);
-    await flip("Show the success");
-
-    expect(await isAboveTheHint()).toBe(false);
-    await flip("Put the hint last");
-    await expect.poll(isAboveTheHint).toBe(true);
-    await flip("Wrap the field");
-    const around = section.getByRole("group", { name: inputPartsNames.container, exact: true });
-    await expect.poll(() => around.getByRole("textbox").count()).toBe(1);
+    const terms = section.getByRole("checkbox", { name: inputPartsNames.terms, exact: true });
+    await section.getByRole("link", { name: inputPartsNames.link, exact: true }).click();
+    expect(await terms.isChecked()).toBe(false);
+    await section.getByText(/^I accept the/).click({ position: { x: 5, y: 5 } });
+    await expect.poll(() => terms.isChecked()).toBe(true);
     await caption(
       browser,
       component,
-      'Order, after: the hint is below the field, and "each" stands beside it.',
-    );
-
-    await flip("Mark it with an asterisk");
-    await expect.poll(() => section.locator(".osechi-InputLabel-required").count()).toBe(1);
-    expect(await field.getAttribute("required")).toBeNull();
-    await flip("Name it with a div");
-    await expect.poll(() => field.getAttribute("aria-labelledby")).not.toBeNull();
-    await caption(
-      browser,
-      component,
-      "Label, after: an asterisk, and a div that still names the field.",
+      "Label, after: its text ticks the box, and its link does not.",
     );
   });
 

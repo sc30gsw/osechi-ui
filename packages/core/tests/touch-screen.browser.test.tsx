@@ -1,14 +1,15 @@
 import { type JSX, render } from "@solidjs/web";
 import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
 import { commands } from "vite-plus/test/browser";
-import type * as Library from "#/src/index.ts";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import {
+  builtLibraries,
   libraryStylesheets,
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Button, CloseButton, IconButton, Toggle } =
-  (await import("#/dist/index.js")) as typeof Library;
+const { Button, CloseButton, IconButton, PickerControl, Switch, Toggle } =
+  await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
 
@@ -30,6 +31,22 @@ const buttons: readonly (readonly [name: string, view: () => JSX.Element])[] = [
   ["subtle CloseButton", () => <CloseButton aria-label="Close" />],
 ];
 
+const pressables: readonly (readonly [
+  name: string,
+  view: () => JSX.Element,
+  drawn: string,
+  pressable: string,
+])[] = [
+  ...buttons.map(([name, view]) => [name, view, "button", "button"] as const),
+  ["Switch that is off", () => <Switch label="Wi-Fi" />, ".osechi-Switch-track", "input"],
+  [
+    "Switch that is on",
+    () => <Switch label="Wi-Fi" defaultChecked />,
+    ".osechi-Switch-track",
+    "input",
+  ],
+];
+
 const stylesOfThePage = () =>
   [...document.styleSheets]
     .flatMap((sheet) => [...sheet.cssRules])
@@ -47,13 +64,14 @@ function mounted(view: () => JSX.Element) {
   return host;
 }
 
-test.for(buttons)(
+test.for(pressables)(
   "on a touch screen, a %s that keeps :hover after a tap looks as at rest, and it changes while it is pressed",
-  async ([, view]) => {
+  async ([, view, drawn, pressable]) => {
     const host = mounted(view);
     const { atRest, hovered, pressed } = await commands.looksOnATouchScreen(
       `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
-      "button",
+      drawn,
+      pressable,
     );
 
     expect(hovered).toEqual({ ...atRest, isHovered: true });
@@ -61,15 +79,18 @@ test.for(buttons)(
   },
 );
 
-test.for(buttons)(
+test.for([
+  ...buttons,
+  ["month in a PickerControl", () => <PickerControl>January</PickerControl>],
+] satisfies typeof buttons)(
   "a %s has no tap highlight, and its text is not selected, by the prefixed property that Safari reads too",
   async ([, view]) => {
     const root = mounted(view).querySelector("button") as HTMLButtonElement;
     const look = getComputedStyle(root);
-    const [core] = Object.entries(libraryStylesheets).flatMap(([dist, url]) =>
-      dist.includes("/core/") ? [url] : [],
+    const sheets = Object.values(libraryStylesheets).map(async (url) =>
+      (await fetch(url, { headers: { Accept: "text/css" } })).text(),
     );
-    const css = await (await fetch(core, { headers: { Accept: "text/css" } })).text();
+    const css = (await Promise.all(sheets)).join("\n");
 
     if (CSS.supports("-webkit-tap-highlight-color", "transparent")) {
       expect(look.getPropertyValue("-webkit-tap-highlight-color")).toBe("rgba(0, 0, 0, 0)");

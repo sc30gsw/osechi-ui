@@ -1,8 +1,9 @@
 import {
+  Checkbox,
   createTheme,
-  Group,
   Input,
   InputBase,
+  Link,
   OsechiProvider,
   Pill,
   Stack,
@@ -15,9 +16,7 @@ import {
   firstTags,
   inputPartsNames,
   inputPartsSectionId,
-  inputPartsToggles,
 } from "#/src/sections/input-parts-setups.ts";
-import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
 const fieldsTheme = createTheme({
   components: {
@@ -75,48 +74,18 @@ function Tags() {
 }
 
 export function InputPartsSection() {
-  const { has, flip } = createToggles<(typeof inputPartsToggles)[number]>([]);
   return (
     <section id={inputPartsSectionId} aria-label="Input parts">
       <h2>Input parts</h2>
       <Stack>
         <TextInput
-          label={inputPartsNames.live}
-          description={inputPartsNames.hint}
-          leftSection="JPY"
-          rightSection="?"
-          leftSectionWidth={has("Widen the left section") ? 96 : 48}
-          rightSectionProps={
-            has("Tint the right section")
-              ? { title: "Ask about prices", style: { color: "var(--osechi-color-red-9)" } }
-              : undefined
-          }
-          rightSectionPointerEvents="auto"
-          bottomSection={has("Put a note in the field's foot") ? inputPartsNames.note : undefined}
-          loading={has("Load at the left") || has("Load at the right")}
-          loadingPosition={has("Load at the left") ? "left" : "right"}
-          loaderProps={has("Change the loader") ? { type: "dots", color: "grape" } : undefined}
-          error={has("Show the error") ? inputPartsNames.wrong : undefined}
-          success={has("Show the success") ? inputPartsNames.right : undefined}
-          withErrorStyles={!has("Hide the error's colours")}
-          withSuccessStyles={!has("Hide the success's colours")}
-          inputWrapperOrder={
-            has("Put the hint last") ? ["label", "input", "error", "description"] : undefined
-          }
-          inputContainer={
-            has("Wrap the field")
-              ? (field) => (
-                  <Group aria-label={inputPartsNames.container} role="group" wrap="nowrap">
-                    {field}
-                    <span>each</span>
-                  </Group>
-                )
-              : undefined
-          }
-          withAsterisk={has("Mark it with an asterisk")}
-          labelElement={has("Name it with a div") ? "div" : "label"}
+          label={inputPartsNames.price}
+          leftSection={inputPartsNames.sign}
+          leftSectionWidth={48}
+          rightSection="each"
+          rightSectionWidth={48}
+          bottomSection={inputPartsNames.note}
         />
-        <ToggleButtons names={inputPartsToggles} has={has} flip={flip} />
         <OsechiProvider theme={fieldsTheme}>
           <TextInput label={inputPartsNames.themed} description="From the theme" />
           <TextInput label={inputPartsNames.own} description="Over the theme" size="xs" />
@@ -135,6 +104,13 @@ export function InputPartsSection() {
           </Input>
           <Input.Description>The label and this line follow the wrapper's size.</Input.Description>
         </Input.Wrapper>
+        <Checkbox
+          label={
+            <>
+              I accept the <Link href={`#${inputPartsSectionId}`}>{inputPartsNames.link}</Link>
+            </>
+          }
+        />
       </Stack>
     </section>
   );

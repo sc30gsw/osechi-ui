@@ -1,5 +1,5 @@
 import { skillChecks } from "#/scripts/skill-checks.ts";
-import { storyFiles, webkitStoryRuns } from "#/scripts/story-files.ts";
+import { everyStoryRuns } from "#/scripts/story-files.ts";
 
 const quickFiles = [
   "apps/storybook/tests/accessibility-scan.test.ts",
@@ -15,7 +15,6 @@ const quickFiles = [
   "packages/core/tests/component-exports.test.ts",
   "tests/rules/workspace-rules.test.ts",
 ];
-const storyRunFiles = [...storyFiles, "apps/storybook/tests/story-spec.test.ts"];
 const brokenFile = "apps/storybook/tests/broken-stories.test.ts";
 const scanFile = "apps/storybook/tests/dependency-scan.test.ts";
 const controlsFile = "apps/storybook/tests/story-controls.test.ts";
@@ -26,14 +25,12 @@ const interfaceE2eFile = "apps/storybook/tests/storybook-interface.e2e.ts";
 const sourceDigestFile = "tests/source-digest.test.ts";
 const buttonStories = "apps/storybook/src/Button.stories.tsx";
 const previewFile = "apps/storybook/.storybook/preview.ts";
+const [specStoryRun] = everyStoryRuns;
 
 export default skillChecks({
   run: [
     { tool: "vitest", files: quickFiles, seed: 1, timeoutMs: 600_000 },
-    { tool: "vitest", files: storyRunFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
-    { tool: "vitest", files: storyFiles, projects: ["stories in*(chromium)"], timeoutMs: 1_200_000 },
-    { tool: "vitest", files: storyFiles, projects: ["stories*(firefox)"], timeoutMs: 1_200_000 },
-    ...webkitStoryRuns,
+    ...everyStoryRuns,
   ],
   breaks: [
     {
@@ -293,7 +290,8 @@ export default skillChecks({
           replace: '      <Box tt="uppercase">tt</Box>\n',
           with: "",
         },
-        { file: "apps/storybook/every-value.tsx", replace: "<For each={valuesOf(meta, prop)}>", with: '<For each={valuesOf(meta, prop).filter((value) => prop !== "strategy" || value !== "grid")}>' },
+        { file: "packages/core/src/Container.tsx", replace: 'strategy?: "block" | "grid";', with: 'strategy?: "block" | "grid" | "in no story";' },
+        { file: "apps/storybook/every-value.tsx", replace: "<For each={valuesOf(meta, prop)}>", with: '<For each={valuesOf(meta, prop).filter((value) => value !== "in no story")}>' },
         {
           file: "apps/storybook/src/Tabs.stories.tsx",
           replace: `  play: async ({ args, canvas }) => {
@@ -321,12 +319,12 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: storyRunFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
+          run: specStoryRun,
           expect: {
             fail: [
               { file: "apps/storybook/tests/story-spec.test.ts", saying: "Flex's prop rowGap", test: "every own prop of every component was received by that component, mounted in the canvas of an indexed story" },
               { file: "apps/storybook/tests/story-spec.test.ts", saying: "the shared prop tt", test: "every own prop of every component was received by that component, mounted in the canvas of an indexed story" },
-              { file: "apps/storybook/tests/story-spec.test.ts", saying: "Container's prop strategy as grid", test: "every value of every prop whose type is a closed union of literals was received by a component mounted in its story's canvas" },
+              { file: "apps/storybook/tests/story-spec.test.ts", saying: "Container's prop strategy as in no story", test: "every value of every prop whose type is a closed union of literals was received by a component mounted in its story's canvas" },
               { file: "apps/storybook/tests/story-spec.test.ts", saying: "Tabs's prop onChange", test: "every prop with behaviour, which its type tells, played" },
               { file: "apps/storybook/tests/story-spec.test.ts", saying: "OsechiProvider's prop getStyleNonce", test: "every prop with behaviour, which its type tells, played" },
               { file: "apps/storybook/tests/story-spec.test.ts", saying: "accordion--heading-level-2", test: "every indexed story whose module gives it a play function carries the play-fn tag in Storybook's index" },

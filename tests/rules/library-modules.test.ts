@@ -3,6 +3,7 @@ import { basename, dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { VARIABLES_MODULE } from "#/packages/core/build-pipeline.mjs";
 import { STYLEX_MODULE } from "#/packages/core/stylex-module.mjs";
+import { fontSmoothing } from "#/packages/core/src/font-smoothing.ts";
 import { stylePropKeys, stylePropTable } from "#/packages/core/src/style-prop-table.ts";
 import { themeModule, variableRows } from "#/packages/core/tests/built-library.ts";
 import { loads } from "#/scripts/runtime-dependencies.ts";
@@ -553,7 +554,7 @@ test(
   },
 );
 
-test("every public token is named --osechi-*, is used by a component or the scale of a style prop, a variable or a theme key, and is defined once", () => {
+test("every public token is named --osechi-*, is used by the library's source or the scale of a style prop, a variable or a theme key, and is defined once", () => {
   const scalesOfStyleProps = [
     ...[...Object.values(stylePropTable), ...variableRows.map(({ row }) => row)].flatMap((row) =>
       "scale" in row && row.scale !== undefined ? [row.scale] : [],
@@ -567,7 +568,8 @@ test("every public token is named --osechi-*, is used by a component or the scal
   const used = [
     ...usedByStyleProps,
     ...themeModule.themeTokens.map(({ token }) => token),
-    ...components.flatMap(({ file }) =>
+    ...fontSmoothing.map(({ token }) => token),
+    ...librarySourceFiles.flatMap((file) =>
       [...readFileSync(file, "utf8").matchAll(/tokens\["([^"]+)"\]/g)].map(([, name]) => name),
     ),
   ];
@@ -578,7 +580,7 @@ test("every public token is named --osechi-*, is used by a component or the scal
   ).toEqual([]);
   expect(
     defined.filter((name) => !used.includes(name)),
-    `tokens in ${tokensFile} that no component uses and no scale of a style prop, a variable or a theme key covers`,
+    `tokens in ${tokensFile} that no file of a library uses and no scale of a style prop, a variable or a theme key covers`,
   ).toEqual([]);
   expect(
     used.filter((name) => !defined.includes(name)),
@@ -677,6 +679,7 @@ const focusesOfAField = {
   "[focusedDatetime]": `[\`\${focusedDatetime}${withNoError}`,
 } as const;
 const statesOfAField = [":user-invalid", "[data-error]", "[data-success]"];
+const errorStates = [":user-invalid", "[data-error]"];
 const thinLines = ['"1px"', "inlineControlLengths.border"];
 const offsetsOnTheBox = ["focusRing.flush", "focusRing.overTheLine"];
 
@@ -733,6 +736,35 @@ function isTheLineOfAField(outlines: ReadonlyMap<string, ts.Expression>): boolea
   );
 }
 
+function areWidthsOfAField(
+  written: ts.Expression | undefined,
+  focus: ":focus" | undefined,
+): boolean {
+  const { default: resting, ...given } = valuesByCondition(written);
+  const others = Object.entries(given).filter(([when]) => when !== focus);
+  const lines =
+    focus === undefined
+      ? thinLines
+      : thinLines.map((thin) => `{default:${thin},"${focus}":focusRing.width}`);
+  return (
+    resting === '"0px"' &&
+    (focus === undefined || given[focus] === "focusRing.width") &&
+    others.length > 0 &&
+    others.every(
+      ([when, value]) =>
+        errorStates.includes(when) && lines.includes(value.replace(/\s+/g, "").replace(",}", "}")),
+    )
+  );
+}
+
+function isTheLineUnderAFocusSetting(outlines: ReadonlyMap<string, ts.Expression>): boolean {
+  const widths = outlines.get("outlineWidth");
+  return (
+    outlines.size === 1 &&
+    ([":focus", undefined] as const).some((focus) => areWidthsOfAField(widths, focus))
+  );
+}
+
 type OtherOutline = {
   readonly file: string;
   readonly property: string;
@@ -764,6 +796,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     alone: false,
     reason: "the root draws the ring while its viewport holds the keyboard's focus",
   },
+  {
+    file: "packages/core/src/Switch.tsx",
+    property: "outlineStyle",
+    value: '"var(--switch-outline)"',
+    alone: false,
+    reason:
+      "its input lies unseen over the track, so the track takes the ring while the input has the focus of the keyboard",
+  },
 ];
 
 function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] {
@@ -780,6 +820,7 @@ function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] 
       }),
     );
     if (written.size === 0 || isTheLineOfAField(written)) return [];
+    if (isTheLineUnderAFocusSetting(written)) return [];
     const outlines = new Map(
       [...written].map(([name, value]) => [
         name,
@@ -917,6 +958,28 @@ test.each([
     theDateFieldLine.replace(":is([data-error], [data-success])", "[data-error]"),
     1,
   ],
+  [
+    "the widths of a field's line for a ring at every focus",
+    `outlineWidth: { default: "0px", ":focus": focusRing.width,
+      "[data-error]": { default: "1px", ":focus": focusRing.width } }`,
+    0,
+  ],
+  [
+    "the widths of a field's line for no ring",
+    'outlineWidth: { default: "0px", "[data-error]": "1px" }',
+    0,
+  ],
+  [
+    "a ring of its own width at every focus",
+    'outlineWidth: { default: "0px", ":focus": "3px", "[data-error]": "1px" }',
+    1,
+  ],
+  ["a thin ring at every focus", 'outlineWidth: { default: "0px", ":focus": "1px" }', 1],
+  [
+    "a thin ring at the keyboard's focus",
+    'outlineWidth: { default: "0px", ":focus-visible": inlineControlLengths.border }',
+    1,
+  ],
   ["the whole ring", theRing, 0],
   [
     "a ring around a focused child, in a file that is not listed",
@@ -939,11 +1002,15 @@ test.each([
   expect(otherOutlinesIn(source)).toHaveLength(problems);
 });
 
+const themeRingFile = "packages/core/src/interaction-classes.ts";
+
 test(
-  "every outline of a component is the one focus ring",
+  "every outline of the library, but for the theme's changes to it, is the one focus ring",
   { tags: ["rule:focus-ring-values-once"] },
   () => {
-    const styled = components.map(({ file }) => parse(file));
+    const styled = librarySourceFiles
+      .filter((file) => relativePath(file) !== themeRingFile)
+      .map((file) => parse(file));
 
     expect(styled.some((source) => source.text.includes("focusRing.color"))).toBe(true);
     expect(styled.flatMap((source) => otherOutlinesIn(source))).toEqual([]);

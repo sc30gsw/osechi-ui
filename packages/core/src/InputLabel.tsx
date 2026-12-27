@@ -26,7 +26,7 @@ const styles = stylex.create({
     display: "inline-block",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: `var(--input-label-size, ${tokens["--osechi-font-size-sm"]})`,
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     overflowWrap: "break-word",
   },
   required: {

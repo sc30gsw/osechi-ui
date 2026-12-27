@@ -60,13 +60,11 @@ export function readDateTime(value: PresentDate): Temporal.PlainDateTime | null 
 }
 
 export function dateStringOf(dateTime: Temporal.PlainDateTime): string {
-  return dateTime.toPlainDate().toString({ calendarName: "never" });
+  return dateTime.toPlainDate().toString();
 }
 
 export function dateTimeStringOf(dateTime: Temporal.PlainDateTime): string {
-  return dateTime
-    .toString({ calendarName: "never", smallestUnit: "second", roundingMode: "trunc" })
-    .replace("T", " ");
+  return dateTime.toString({ smallestUnit: "second", roundingMode: "trunc" }).replace("T", " ");
 }
 
 export function writeDate<Value extends PresentDate | null | undefined>(
@@ -80,4 +78,11 @@ export function writeDate(
   if (value === null || value === undefined || value === "") return value;
   const dateTime = readDateTime(value);
   return dateTime === null ? invalidDate : write(dateTime);
+}
+
+export function compareDates(one: PresentDate, other: PresentDate): number {
+  const first = readDateTime(one);
+  const second = readDateTime(other);
+  if (first === null || second === null) return Number.NaN;
+  return platformTemporal().PlainDateTime.compare(first, second);
 }

@@ -2,8 +2,13 @@ import { describe } from "@e2e-dev/web";
 import { expect, type Screen } from "e2e";
 import { paletteToken, primaryPalette } from "../../../packages/core/src/color-table.ts";
 import type { Expected } from "../../../scripts/expected-values.ts";
-import { committed, located, type StyleOf, test } from "#/tests/support/e2e-playground.ts";
+import { committed, located, type StyleOf, test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import type { Target } from "#/tests/support/targets.ts";
+
+const test = base.extend(
+  showsOnly("../src/sections/TextInputSection.tsx", "../src/sections/ButtonSection.tsx"),
+);
 
 const email: Target = { role: "textbox", name: "Email" };
 const overridden: Target = { role: "textbox", name: "Overridden input" };

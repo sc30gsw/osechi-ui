@@ -1,7 +1,7 @@
 import { createComponent, type JSX, renderToString } from "@solidjs/web";
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
-import type { ButtonProps, OsechiTheme, TabsProps } from "#/src/index.ts";
+import type { ButtonProps, LinkProps, OsechiTheme, TabsProps } from "#/src/index.ts";
 import { builtNamed, library } from "#/tests/built-library.ts";
 import { labelledInputComponents } from "#/tests/fixtures.ts";
 import {
@@ -13,7 +13,7 @@ import {
 } from "#/tests/markup.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
-const { Button, OsechiProvider } = library;
+const { Button, Card, Link, OsechiProvider, Pill, TextInput } = library;
 
 function under(themes: readonly unknown[], children: () => JSX.Element): string {
   return renderToString(() =>
@@ -498,3 +498,137 @@ test.each(labelledInputComponents)(
     expect(attributesUnder({ title: "own" }, { dir: "ltr" })).toEqual([["ltr"], ["own"], ["1"]]);
   },
 );
+
+function rootStyle(styles: Record<string, string>, props: ButtonProps): [string, string][] {
+  const html = under([themeOf("Button", { styles: { root: styles } })], () =>
+    createComponent(Button, props),
+  );
+  return declarationsIn(valuesOf(elementCarrying(html, "osechi-Button-root"), "style")[0]).filter(
+    ([property]) => !property.startsWith("--"),
+  );
+}
+
+test.each<[string, Record<string, string>, ButtonProps, [string, string][]]>([
+  ["the same property", { color: "red" }, { c: "#00f" }, []],
+  [
+    "a side of the property the theme gives",
+    { padding: "1px" },
+    { pt: "2rem" },
+    [
+      ["padding", "1px"],
+      ["padding-top", "2rem"],
+    ],
+  ],
+  [
+    "the property of the side the theme gives",
+    { "padding-top": "1px" },
+    { p: "2rem", pl: "3rem" },
+    [],
+  ],
+  ["inset over top", { top: "1px" }, { inset: 0 }, []],
+  [
+    "the padding and a side of it for each width",
+    { "padding-left": "1px" },
+    { p: 32, pt: { base: 48 } },
+    [],
+  ],
+  [
+    "a side named by the direction of the text",
+    { "margin-inline-start": "1px" },
+    { ml: "2rem" },
+    [
+      ["margin-inline-start", "1px"],
+      ["margin-left", "2rem"],
+    ],
+  ],
+  [
+    "a side in each way of naming it, in the order without a theme",
+    { "margin-inline-start": "1px" },
+    { ml: "1rem", ms: "2rem" },
+    [
+      ["margin-left", "1rem"],
+      ["margin-inline-start", "2rem"],
+    ],
+  ],
+  ["a width by its other name", { "inline-size": "1px" }, { w: "2rem" }, []],
+  [
+    "a border leaves the radius",
+    { "border-color": "red", "border-top-left-radius": "1px" },
+    { bd: "1px solid blue" },
+    [["border-top-left-radius", "1px"]],
+  ],
+  ["another property stays a class", { color: "red" }, { p: "2rem" }, [["color", "red"]]],
+  [
+    "a value for each width leaves the theme's",
+    { color: "red" },
+    { c: { base: "blue" } },
+    [["color", "red"]],
+  ],
+  [
+    "styles of the component itself",
+    { color: "red" },
+    { c: "blue", styles: { root: { color: "green" } } },
+    [["color", "green"]],
+  ],
+  [
+    "style of the component itself",
+    { color: "red" },
+    { c: "blue", style: { color: "green" } },
+    [["color", "green"]],
+  ],
+])("a style prop against the theme's styles: %s", (_, styles, props, declared) => {
+  expect(rootStyle(styles, props)).toEqual(declared);
+});
+
+test.each<[string, string, () => JSX.Element, string, string[]]>([
+  ["Link", "Text", () => createComponent(Link, { c: "blue" }), "osechi-Link-root", ["color"]],
+  [
+    "Card",
+    "Paper",
+    () => createComponent(Card, { bg: "blue" }),
+    "osechi-Card-root",
+    ["background"],
+  ],
+  [
+    "TextInput",
+    "InputBase",
+    () => createComponent(TextInput, { mt: "2rem" }),
+    "osechi-TextInput-root",
+    ["margin-top"],
+  ],
+])(
+  "a style prop on a %s wins over the theme's styles for the %s it is made of",
+  (_, inner, render, root, properties) => {
+    const styled = (theme: OsechiTheme) =>
+      declarationsIn(valuesOf(elementCarrying(under([theme], render), root), "style")[0])
+        .map(([property]) => property)
+        .filter((property) => properties.includes(property));
+    const styles = Object.fromEntries(properties.map((property) => [property, "red"]));
+    expect(styled(themeOf(inner, { styles: { root: styles } }))).toEqual([]);
+  },
+);
+
+test.each<[string, LinkProps, string]>([
+  ["hiddenFrom", { hiddenFrom: "md" }, "var(--sx-hidden,flex)"],
+  ["lightHidden", { lightHidden: true }, "var(--sx-light-hidden,flex)"],
+])("%s on a Link hides it over a display the theme's styles give Text", (_, props, display) => {
+  const html = under([themeOf("Text", { styles: { root: { display: "flex" } } })], () =>
+    createComponent(Link, props),
+  );
+  expect(declarationsIn(valuesOf(elementCarrying(html, "osechi-Link-root"), "style")[0])).toEqual([
+    ["display", display],
+  ]);
+});
+
+test("the theme's styles for CloseButton reach the one that removes a Pill", () => {
+  const html = under(
+    [themeOf("CloseButton", { styles: { root: { color: "red", "font-size": "9px" } } })],
+    () => createComponent(Pill, { withRemoveButton: true }),
+  );
+  expect(declarationsIn(valuesOf(elementCarrying(html, "osechi-Pill-remove"), "style")[0])).toEqual(
+    expect.arrayContaining([
+      ["color", "red"],
+      ["font-size", "9px"],
+    ]),
+  );
+});

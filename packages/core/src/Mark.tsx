@@ -20,7 +20,6 @@ const styles = stylex.create({
       "var(--osechic-in-dark, var(--mark-bg-light)) var(--osechic-in-light, var(--mark-bg-dark))",
     backgroundColor: "var(--mark-bg)",
     borderRadius: tokens["--osechi-radius-sm"],
-    boxDecorationBreak: "clone",
     color: "var(--mark-text)",
     marginInline: "-0.15em",
     paddingInline: "0.15em",

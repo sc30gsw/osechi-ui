@@ -1,17 +1,17 @@
 import {
-  createClipboard,
   createEyeDropper,
   createFileDialog,
   createFullscreenDocument,
   createFullscreenElement,
 } from "@osechi/primitives";
 import { createSignal } from "solid-js";
+import { browserRequestHooks } from "#/src/hook-examples/browser-request-hooks.ts";
+import { HookExamples } from "#/src/hook-examples/HookExamples.tsx";
 import { placeOnPage } from "#/src/section-order.ts";
 
 export function BrowserRequestsSection() {
   const [multiple, setMultiple] = createSignal(true);
   const [picked, setPicked] = createSignal("none");
-  const { copy, reset: clearCopy, copied, error } = createClipboard({ timeout: 4000 });
   const { supported, open: pickColor } = createEyeDropper();
   const { files, open: openFiles, reset: clearFiles } = createFileDialog({ multiple });
   const page = createFullscreenDocument();
@@ -25,17 +25,7 @@ export function BrowserRequestsSection() {
   return (
     <section id="browser-requests" aria-labelledby="browser-requests-heading">
       <h2 id="browser-requests-heading">Browser requests</h2>
-      <div role="group" aria-label="createClipboard">
-        <button type="button" onClick={() => copy("https://example.com/shared")}>
-          {copied() ? "Copied" : "Copy the link"}
-        </button>
-        <button type="button" onClick={clearCopy}>
-          Clear the copy
-        </button>
-        <p>
-          Copy error: <output data-testid="copy-error">{error()?.message ?? "none"}</output>
-        </p>
-      </div>
+      <HookExamples of={browserRequestHooks} />
       <div role="group" aria-label="createEyeDropper">
         <button type="button" onClick={pick} disabled={!supported()}>
           Pick a colour

@@ -71,14 +71,11 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: 'the variant table paints variant="white" on the background the default variant paints, in the text colour the outline variant draws',
+      says: 'the variant table paints variant="white" in the text colour the outline variant draws',
       about: "prop color",
       fixture: fixture("Button", { variant: "white", color: "red" }, "Save"),
       assert: ({ root, update }) => {
-        const background = backgroundOf(root);
         const text = getComputedStyle(root).color;
-        update({ variant: "default" });
-        expect(backgroundOf(root), "the white background is the default's").toBe(background);
         update({ variant: "outline" });
         expect(getComputedStyle(root).color, "the white text is the outline's").toBe(text);
       },

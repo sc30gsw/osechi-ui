@@ -181,12 +181,16 @@ export function Month(rawProps: MonthProps): JSX.Element {
       new Map(
         [...limited()].map(([date, disabled]) => [
           date,
-          { disabled, ...props.getDayProps?.(date) },
+          {
+            disabled,
+            hidden: props.hideOutsideDates && isOutside(date),
+            ...props.getDayProps?.(date),
+          },
         ]),
       ),
   );
   const tabStop = createTabStop({
-    dates: () => [...days().keys()].filter((date) => !(props.hideOutsideDates && isOutside(date))),
+    dates: () => [...days()].flatMap(([date, { hidden }]) => (hidden ? [] : [date])),
     controls: days,
     today: createToday(() => props.month),
     period: () => "day",
@@ -236,7 +240,6 @@ export function Month(rawProps: MonthProps): JSX.Element {
                         static={props.static}
                         weekend={isWeekend(date(), dates.getWeekendDays(props.weekendDays))}
                         outside={isOutside(date())}
-                        hidden={props.hideOutsideDates && isOutside(date())}
                         highlightToday={props.highlightToday}
                         renderDay={props.renderDay}
                         fullWidth={props.fullWidth}

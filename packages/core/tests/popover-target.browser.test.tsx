@@ -9,7 +9,7 @@ import {
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const { Popover } = library;
+const { Button, Popover } = library;
 
 let gate: SolidDiagnosticsGate;
 
@@ -140,6 +140,35 @@ test("a handler that leaves the props of Popover.Target is not called, and one t
   window.removeEventListener("error", hear);
   expect(thrown).toEqual([]);
   expect(log.said).toEqual(["focus", "blur"]);
+});
+
+test("a component of a function that joins its own ref with the target's stays, with its focus, as the dropdown opens", async () => {
+  const [opened, setOpened] = createSignal(false);
+  const received: HTMLElement[] = [];
+  using page = shown(() => (
+    <Popover opened={opened()}>
+      <Popover.Target>
+        {(props) => (
+          <Button
+            {...props}
+            data-testid="target"
+            ref={[props.ref, (element: HTMLButtonElement) => received.push(element)]}
+          >
+            Target
+          </Button>
+        )}
+      </Popover.Target>
+      <Popover.Dropdown>Content</Popover.Dropdown>
+    </Popover>
+  ));
+  const target = page.get("target");
+  target.focus();
+  setOpened(true);
+  flush();
+  await atRest();
+  expect(target.getAttribute("aria-expanded")).toBe("true");
+  expect(document.activeElement).toBe(target);
+  expect(received).toEqual([target]);
 });
 
 test("a disabled Popover that is opened says that it is expanded", async () => {

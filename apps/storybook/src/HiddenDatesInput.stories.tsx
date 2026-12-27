@@ -1,3 +1,4 @@
+import { Button } from "@osechi/core";
 import { HiddenDatesInput } from "@osechi/dates";
 import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
@@ -20,7 +21,7 @@ const meta = {
         }}
       >
         <HiddenDatesInput {...args} />
-        <button type="submit">Send the form</button>
+        <Button type="submit">Send the form</Button>
         <p>
           Sent: <output>{sent()}</output>
         </p>

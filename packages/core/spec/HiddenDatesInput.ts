@@ -98,14 +98,14 @@ export const hiddenDatesInputSpec: FunctionSpec<typeof reference> = {
     }),
     sends({
       id: "HiddenDatesInput.type.multiple",
-      says: "several dates are parted by a comma and a space, in the order given, and an empty one is left out",
+      says: "several dates are separated by a comma and a space, in the order given, and an empty one is left out",
       about: "prop type",
       given: { type: "multiple", value: ["2022-05-11", null, noon] },
       sent: "2022-05-11, 2022-04-11",
     }),
     sends({
       id: "HiddenDatesInput.type.range",
-      says: "the two dates of a range are parted by a dash",
+      says: "the two dates of a range are separated by a dash",
       about: "prop type",
       given: { type: "range", value: [noon, "2022-05-11"] },
       sent: "2022-04-11 – 2022-05-11",

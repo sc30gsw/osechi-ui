@@ -9,7 +9,7 @@ type ElementContext = { readonly canvasElement: HTMLElement };
 
 type PointerEvents = NonNullable<InputProps["leftSectionPointerEvents"]>;
 
-type FieldRole = "textbox" | "combobox" | "group" | null;
+type FieldRole = "textbox" | "combobox" | "group" | "radiogroup" | null;
 
 type FieldWords = { readonly label: string; readonly error: string };
 

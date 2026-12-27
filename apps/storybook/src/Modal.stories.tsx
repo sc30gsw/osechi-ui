@@ -1,4 +1,12 @@
-import { Button, Group, Modal, ScrollArea, Text, TextInput } from "@osechi/core";
+import {
+  Button,
+  Group,
+  Modal,
+  ScrollArea,
+  type ScrollAreaProps,
+  Text,
+  TextInput,
+} from "@osechi/core";
 import { createMediaQuery } from "@osechi/primitives";
 import { createSignal, For } from "solid-js";
 import { ScrollArea as AppScrollArea } from "#/modal-scene.tsx";
@@ -123,8 +131,12 @@ export const WithAScrollAreaOfItsOwn: Story = {
   play: modalPlays.scrollsInItsScrollArea,
 };
 
+function AlwaysWithABar(props: ScrollAreaProps) {
+  return <ScrollArea.Autosize {...props} type="always" />;
+}
+
 export const WithTheScrollAreaOfTheLibrary: Story = {
-  args: { scrollAreaComponent: ScrollArea.Autosize.withProps({ type: "always" }) },
+  args: { scrollAreaComponent: AlwaysWithABar },
   render: (args) => {
     const [opened, setOpened] = createSignal(args.opened);
     return (

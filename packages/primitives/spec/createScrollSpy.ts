@@ -178,7 +178,7 @@ export const createScrollSpySpec: PrimitiveSpec = {
     },
     {
       id: "createScrollSpy.active.last-at-the-end",
-      says: "is the last heading while the window or scrollHost is scrolled to its end, to within a pixel, though another is nearer to the offset, at first and after a scroll",
+      says: "is the last heading while the window or scrollHost is scrolled to its end, to within a pixel, and the last one inside scrollHost, though another is nearer to the offset, at first and after a scroll",
       status: "holds",
       env: "browser",
       check: async ({ library, mount, flush, engineWait }) => {
@@ -188,7 +188,9 @@ export const createScrollSpySpec: PrimitiveSpec = {
           return parts;
         };
         const element = host();
-        section(element);
+        const [, , , last] = section(element);
+        const after = document.createElement("h2");
+        document.body.append(after);
         const inHost = mount(() => library.createScrollSpy({ scrollHost: element }));
         flush();
         expect(inHost.active()).toBe(0);
@@ -200,7 +202,9 @@ export const createScrollSpySpec: PrimitiveSpec = {
         expect(inHost.active()).toBe(3);
         element.scrollTop -= 100;
         await expect.poll(inHost.active, engineWait).not.toBe(3);
+        expect(inHost.data()[3]?.getNode()).toBe(last);
         element.remove();
+        after.remove();
         section(document.body);
         jump(document.documentElement.scrollHeight);
         const inWindow = mount(() => library.createScrollSpy());

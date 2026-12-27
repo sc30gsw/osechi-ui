@@ -41,8 +41,8 @@ export type ScrollSpyOptions = {
 
 export type ScrollSpyReturn = {
   /**
-   * The index in `data` of the heading nearest to `offset`, or of the last one while the page or
-   * `scrollHost` is scrolled to its end. `-1` while there is none.
+   * The index in `data` of the heading nearest to `offset`, or of the last one while the page is
+   * scrolled to its end, and of the last one in `scrollHost` while that is. `-1` while there is none.
    */
   active: BrowserValue<number>;
   data: BrowserValue<readonly ScrollSpyHeading[]>;
@@ -68,17 +68,26 @@ function onThePage(heading: HTMLElement, selector: string, index: number): HTMLE
   return named ?? headingsMatching(selector)[index] ?? heading;
 }
 
+function lastScrolledTo(
+  headings: readonly ScrollSpyHeading[],
+  scrollHost: HTMLElement | undefined,
+): number {
+  if (scrollHost === undefined) {
+    const room = document.documentElement.scrollHeight - window.innerHeight;
+    return isAtTheEnd(window.scrollY, room) ? headings.length - 1 : -1;
+  }
+  return isAtTheEnd(scrollHost.scrollTop, scrollHost.scrollHeight - scrollHost.clientHeight)
+    ? headings.findLastIndex((heading) => scrollHost.contains(heading.getNode()))
+    : -1;
+}
+
 function activeAmong(
   headings: readonly ScrollSpyHeading[],
   offset: number,
   scrollHost: HTMLElement | undefined,
 ): number {
-  const page = {
-    scrollTop: window.scrollY,
-    clientHeight: window.innerHeight,
-    scrollHeight: document.documentElement.scrollHeight,
-  };
-  if (isAtTheEnd(scrollHost ?? page)) return headings.length - 1;
+  const last = lastScrolledTo(headings, scrollHost);
+  if (last !== -1) return last;
   return nearestTo(
     offset,
     headings.map((heading) => heading.getNode().getBoundingClientRect().y),
@@ -90,9 +99,10 @@ function activeAmong(
  * headings that `selector` matches in the whole document once the owner's effects run, and again
  * when `selector`, `offset` or `scrollHost` changes or `reinitialize` is called. `active` is the
  * index of the heading whose top is nearest to `offset`, the later one of two as near. Once the
- * window or `scrollHost` is scrolled to its end, it is the last heading, which may never get near
- * `offset`. It is read again at each scroll of the window or of `scrollHost`. A change of the layout
- * that scrolls nothing is not followed, so call `reinitialize` after one.
+ * window is scrolled to its end, it is the last heading, which may never get near `offset`. Once
+ * `scrollHost` is, it is the last heading inside it. It is read again at each scroll of the window or
+ * of `scrollHost`. A change of the layout that scrolls nothing is not followed, so call
+ * `reinitialize` after one.
  *
  * On the server, and until the headings are read, `active` is `-1`, `data` is empty and
  * `initialized` is `false`, and `reinitialize` does nothing. Once the owner is disposed nothing

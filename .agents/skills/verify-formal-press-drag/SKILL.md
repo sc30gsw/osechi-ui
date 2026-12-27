@@ -38,7 +38,7 @@ node scripts/run-skill-checks.ts verify-formal-press-drag
 - A constrained window is always inside the viewport, its offset from each edge, or that offset from the left and top edges when it is larger.
 - Every step that changes its place is told, and a change of its size, its viewport or its constraint is told only then.
 - A press during a drag of a window changes nothing. The drag ends once: when the pointer goes up, when `enabled` turns false, or when another element takes the window's place.
-- A pointer moves a window only in a drag. An arrow key moves it at any time, and leaves the axis that `axis` holds.
+- A pointer moves a window only in a drag. An arrow key moves it in or out of a drag, while `enabled` is not `false`, and along `axis` alone.
 
 ## Assumptions
 

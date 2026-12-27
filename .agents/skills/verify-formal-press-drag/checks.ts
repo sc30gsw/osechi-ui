@@ -163,7 +163,7 @@ export default skillChecks({
       edits: [
         {
           file: `${sources}/create-floating-window.ts`,
-          replace: '      watchViewport(element, keep),\n',
+          replace: '      watchViewport(element, keepWhileOwned),\n',
           with: "",
         },
       ],

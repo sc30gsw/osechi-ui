@@ -236,7 +236,7 @@ export const createCountdownSpec: PrimitiveSpec = {
     },
     {
       id: "createCountdown.complete.new-target-in-the-last-tick",
-      says: "an onTick that gives it another targetDate in the last tick goes on to that date, with onComplete called there alone, and another interval changes nothing of that",
+      says: "an onTick that gives it another targetDate in the last tick goes on to that date, with onComplete called there alone, while a date in the past or another interval completes it at once",
       status: "holds",
       env: "browser",
       check: (env) =>
@@ -245,21 +245,24 @@ export const createCountdownSpec: PrimitiveSpec = {
           const [interval, setInterval] = env.createSignal(1000);
           const moved = counted({
             targetDate: date,
-            onTick: () => {
-              setDate(newYear + 3000);
-              env.flush();
-            },
+            onTick: () => setDate(newYear + 3000),
+          });
+          const [past, setPast] = env.createSignal(newYear + 1000);
+          const movedBack = counted({
+            targetDate: past,
+            onTick: () => setPast(newYear - 1000),
           });
           const retimed = counted({
             countStart: 1000,
             autoStart: true,
             interval,
-            onTick: () => {
-              setInterval(500);
-              env.flush();
-            },
+            onTick: () => setInterval(500),
           });
           passes(1000);
+          expect([movedBack.read(), movedBack.calls]).toEqual([
+            [0, false],
+            ["0", "complete"],
+          ]);
           expect([moved.read(), moved.calls]).toEqual([[2000, true], ["0"]]);
           expect(retimed.calls).toEqual(["0", "complete"]);
           passes(2000);
@@ -290,7 +293,7 @@ export const createCountdownSpec: PrimitiveSpec = {
     },
     {
       id: "createCountdown.interval.long",
-      says: "waits a whole interval that is longer than one timer can hold, 2147483647 ms, and on when the clock was set back in it",
+      says: "waits a whole interval that is longer than one timer can hold, 2147483647 ms, and waits longer when the clock is set back meanwhile",
       status: "holds",
       env: "browser",
       check: (env) =>

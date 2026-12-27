@@ -9,7 +9,7 @@ const sections = [
 
 export function ScrollSpyExample() {
   const [recipe, setRecipe] = createSignal<HTMLElement>();
-  const spy = createScrollSpy({ selector: "h4", scrollHost: recipe });
+  const spy = createScrollSpy({ selector: "[data-recipe] h4", scrollHost: recipe });
 
   return (
     <div style={{ display: "flex", gap: "24px" }}>
@@ -34,6 +34,7 @@ export function ScrollSpyExample() {
       </nav>
       <div
         ref={setRecipe}
+        data-recipe
         class="region"
         role="region"
         aria-label="The recipe"

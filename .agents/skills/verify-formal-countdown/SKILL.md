@@ -31,7 +31,7 @@ node scripts/run-skill-checks.ts verify-formal-countdown
 
 - `onComplete` runs when a run ends at 0 or a step finds no time left to run, and never twice with no run between.
 - A running countdown has time left and one tick to come, no later than its end.
-- A tick is at most half an interval from the time left, but for one before the end, which gives one interval more instead of 0. The tick it plans comes later.
+- A tick is at most half an interval from the time left, but for one before the end whose nearest line is the end. That one gives a whole interval instead of 0. The tick it plans comes later.
 - A tick before the end never finishes the countdown.
 - A tick at the end or after it stops the countdown at 0.
 - With a `targetDate` a running countdown ends at that date.

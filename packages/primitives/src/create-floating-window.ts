@@ -33,7 +33,7 @@ import type {
 /**
  * Each callback is read when it is called, and each option but `initialPosition` when it is used.
  * While one loads, the window has no place if it is `initialPosition` and no constraint if it is
- * one of the two constraint options. A press takes the default of any other.
+ * one of the two constraint options. A press or an arrow key takes the default of any other.
  */
 export type FloatingWindowOptions = {
   /** Where the window starts. The place its own styles give it when left out. */
@@ -92,13 +92,16 @@ function pixels(length: string | undefined): number {
 
 function viewportOf(root: Element): FloatingWindowRoom["viewport"] {
   return {
-    width: root.clientWidth || (viewOf(root)?.innerWidth ?? 0),
-    height: root.clientHeight || (viewOf(root)?.innerHeight ?? 0),
+    width: root.clientWidth,
+    height: root.clientHeight,
   };
 }
 
 const watchViewport: Attach<[element: Element, resized: () => void]> = (element, resized) =>
-  watchEvents<Window, "resize">(viewOf(element) ?? window, ["resize"], resized);
+  disposeAll([
+    watchEvents<Window, "resize">(viewOf(element) ?? window, ["resize"], resized),
+    observe("ResizeObserver", element.ownerDocument.documentElement, undefined, resized),
+  ]);
 
 function roomOf(element: Element, bounds: Bounds): FloatingWindowRoom {
   return {
@@ -155,7 +158,8 @@ function styleOf(placed: Placed): JSX.CSSProperties {
 /**
  * Lets the user move the element its ref is on around the viewport, with the mouse, a finger or the
  * keyboard. Put `style` on the element after its own styles, and give it `position: fixed`. While the
- * element itself has the focus, an arrow key moves it by 10 pixels, and by 50 with Shift. Give it
+ * element itself has the focus, an arrow key moves it by 10 pixels, and by 50 with Shift. With Alt,
+ * Ctrl or Meta it is left to the browser. Give it
  * `tabindex="0"`, a role and a name, so that the keyboard reaches it (WCAG 2.1.1). `setPosition`
  * moves it from code, as buttons do for a user who cannot drag (WCAG 2.5.7).
  *
@@ -196,6 +200,7 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
     borrowsPlace: boolean;
     window?: {
       element: E;
+      tellPlace: () => void;
       keep: () => void;
       move: (edges: FloatingWindowEdges) => void;
       endLater: () => void;
@@ -329,8 +334,10 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
         ),
       );
     };
-    placement.window = { element, keep, move, endLater };
-    const letGo = disposeAll([
+    const tellPlace = () => moveTo(state.position);
+    const keepWhileOwned = () => whileOwned(keep);
+    placement.window = { element, tellPlace, keep, move, endLater };
+    return disposeAll([
       watchEvents<Element, "mousedown">(element, ["mousedown"], (event) => {
         if (event.button === 0) whileOwned(() => start(event));
       }),
@@ -343,18 +350,17 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
       watchEvents<Element, "keydown">(element, ["keydown"], (event) =>
         whileOwned(() => step(event)),
       ),
-      observe("ResizeObserver", element, undefined, keep),
-      watchViewport(element, keep),
+      observe("ResizeObserver", element, undefined, keepWhileOwned),
+      watchViewport(element, keepWhileOwned),
       () => {
         placement.window = undefined;
         if (placement.given === element) placement.given = undefined;
         endLater();
       },
     ]);
-    undoneIfItThrows(() => moveTo(state.position), letGo);
-    return letGo;
   };
-  const moveAsAsked = () => {
+  const tellAndMoveAsAsked = () => {
+    placement.window?.tellPlace();
     for (const asked of placement.asked.splice(0)) placement.window?.move(asked);
   };
   const [attach, placed] = createElementValue<E, Placed, FloatingWindowEdges>(
@@ -363,14 +369,19 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
     (element, deliver, edges) => {
       if (!placement.borrowsPlace || placesBothAxes(edges)) {
         const letGo = place(element, deliver, edges);
-        undoneIfItThrows(moveAsAsked, letGo);
+        undoneIfItThrows(tellAndMoveAsAsked, letGo);
+        const owner = { live: false };
+        whileOwned(() => {
+          owner.live = true;
+        });
+        if (!owner.live) letGo();
         return letGo;
       }
       const late: { letGo?: () => void; gone: boolean } = { gone: false };
       queueMicrotask(() => {
         if (late.gone) return;
         late.letGo = place(element, deliver, edges);
-        moveAsAsked();
+        tellAndMoveAsAsked();
       });
       return () => {
         late.gone = true;

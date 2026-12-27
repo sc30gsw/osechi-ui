@@ -87,8 +87,9 @@ function arrowOf(key: string): FloatingWindowPosition | undefined {
 
 export function askedByKey(
   from: FloatingWindowPosition,
-  event: Pick<KeyboardEvent, "key" | "shiftKey">,
+  event: Pick<KeyboardEvent, "altKey" | "ctrlKey" | "key" | "metaKey" | "shiftKey">,
 ): FloatingWindowPosition | undefined {
+  if (event.altKey || event.ctrlKey || event.metaKey) return undefined;
   const arrow = arrowOf(event.key);
   const step = event.shiftKey ? 50 : 10;
   return arrow && { x: from.x + arrow.x * step, y: from.y + arrow.y * step };

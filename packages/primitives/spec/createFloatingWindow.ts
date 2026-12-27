@@ -28,10 +28,10 @@ type Point = readonly [number, number];
 
 const viewport = () => document.documentElement;
 
-function press(target: Element, key: string, shiftKey = false): KeyboardEvent {
+function press(target: Element, key: string, held: KeyboardEventInit = {}): KeyboardEvent {
   const event = new KeyboardEvent("keydown", {
     key,
-    shiftKey,
+    ...held,
     bubbles: true,
     cancelable: true,
     composed: true,
@@ -583,10 +583,10 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
     },
     {
       id: "createFloatingWindow.constrain.scrollbar",
-      says: "leaves the page's scrollbar out of the viewport, for a constraint and for right and bottom",
+      says: "leaves the page's scrollbar out of the viewport, for a constraint and for right and bottom, also when it appears with no resize of the browser's window",
       status: "holds",
       env: "browser",
-      check: (env) => {
+      check: async (env) => {
         const { calls, setPosition } = floating(env, { ...corner, constrainToViewport: true });
         const inside = viewport().clientWidth - 15;
         const restore = env.replaced(viewport(), "clientWidth", inside);
@@ -594,29 +594,41 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
         setPosition({ right: 9 });
         restore();
         expect(calls).toEqual([`${inside - 100},30`, `${inside - 109},30`]);
+
+        setPosition({ right: 0 });
+        calls.length = 0;
+        const appear = env.replaced(viewport(), "clientWidth", inside);
+        const content = document.createElement("div");
+        content.style.height = "5000px";
+        document.body.append(content);
+        await expect.poll(() => calls, env.engineWait).toEqual([`${inside - 100},30`]);
+        appear();
       },
     },
     {
       id: "createFloatingWindow.keyboard.arrows",
-      says: "moves by 10 pixels at an arrow key and by 50 with Shift, tells each move, and leaves other keys to the browser",
+      says: "moves by 10 pixels at an arrow key and by 50 with Shift, tells each move, and leaves other keys, and an arrow with Alt, Ctrl or Meta, to the browser",
       status: "holds",
       env: "browser",
       check: (env) => {
         const { element, calls } = floating(env, corner);
         const prevented = [
           press(element, "ArrowRight"),
-          press(element, "ArrowDown", true),
-          press(element, "ArrowLeft", true),
+          press(element, "ArrowDown", { shiftKey: true }),
+          press(element, "ArrowLeft", { shiftKey: true }),
           press(element, "ArrowUp"),
           press(element, "Enter"),
+          press(element, "ArrowLeft", { altKey: true }),
+          press(element, "ArrowLeft", { ctrlKey: true }),
+          press(element, "ArrowLeft", { metaKey: true }),
         ].map((event) => event.defaultPrevented);
-        expect(prevented).toEqual([true, true, true, true, false]);
+        expect(prevented).toEqual([true, true, true, true, false, false, false, false]);
         expect(calls).toEqual(["30,30", "30,80", "-20,80", "-20,70"]);
       },
     },
     {
       id: "createFloatingWindow.keyboard.inside",
-      says: "leaves an arrow key pressed in a part of the window, also in its own shadow root, to that part",
+      says: "leaves an arrow key pressed in a part of the window, also in its own open shadow root, to that part",
       status: "holds",
       env: "browser",
       check: (env) => {
@@ -643,7 +655,7 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
           constrainToViewport: true,
           enabled,
         });
-        press(element, "ArrowLeft", true);
+        press(element, "ArrowLeft", { shiftKey: true });
         press(element, "ArrowDown");
         expect(calls).toEqual(["0,30", "0,30"]);
         setEnabled(false);
@@ -906,7 +918,57 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
       },
     },
     {
-      id: "createFloatingWindow.set-position.first-callback-throws",
+      id: "createFloatingWindow.first-place.callback-closes",
+      says: "lets go of a window that onPositionChange disposes, or takes off the page, as it is placed",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { library, mount, unmount, flush } = env;
+        const calls: string[] = [];
+        const late = placed({ position: "fixed", left: "100px", top: "120px" });
+        const disposed = mount(() =>
+          library.createFloatingWindow({
+            onPositionChange: ({ x, y }) => {
+              calls.push(`${x},${y}`);
+              unmount();
+            },
+          }),
+        );
+        flush();
+        disposed.ref(late);
+        flush();
+        press(late, "ArrowRight");
+        window.dispatchEvent(new Event("resize"));
+        expect(calls).toEqual(["100,120"]);
+
+        const closing: { leave?: () => void } = {};
+        const closed = mount(() =>
+          library.createFloatingWindow({
+            constrainToViewport: true,
+            onPositionChange: ({ x, y }) => {
+              calls.push(`${x},${y}`);
+              closing.leave?.();
+              flush();
+            },
+          }),
+        );
+        flush();
+        branch(() => closed.ref(late));
+        flush();
+        const next = placed({ position: "fixed", left: "300px", top: "120px" });
+        closing.leave = branch(() => closed.ref(next));
+        flush();
+        await expect.poll(() => calls.length, env.engineWait).toBe(3);
+        closed.setPosition({ left: 5 });
+        const restore = env.replaced(viewport(), "clientWidth", 60);
+        window.dispatchEvent(new Event("resize"));
+        restore();
+        press(next, "ArrowRight");
+        expect(calls).toEqual(["100,120", "100,120", "300,120"]);
+      },
+    },
+    {
+      id: "createFloatingWindow.first-place.callback-throws",
       says: "leaves a first element alone when onPositionChange throws as the window is placed",
       status: "holds",
       env: "browser",

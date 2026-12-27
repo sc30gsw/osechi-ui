@@ -55,7 +55,8 @@ test("movedTo brings the axis that does not move inside too, when the room shran
 
 test("askedByKey asks for 10 pixels along an arrow, 50 with Shift, and nothing for another key", () => {
   const from = { x: 100, y: 200 };
-  const asked = (key: string, shiftKey = false) => askedByKey(from, { key, shiftKey });
+  const alone = { altKey: false, ctrlKey: false, metaKey: false };
+  const asked = (key: string, shiftKey = false) => askedByKey(from, { ...alone, key, shiftKey });
 
   expect(asked("ArrowLeft")).toEqual({ x: 90, y: 200 });
   expect(asked("ArrowRight", true)).toEqual({ x: 150, y: 200 });

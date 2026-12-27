@@ -207,7 +207,13 @@ export function floatingWindowSuccessors(vars: Vars, keep = keptInRoom): Success
     };
   };
   const arrow = (direction: string): Successor[] => {
-    const pixels = askedByKey(inPixels(position), { key: `Arrow${direction}`, shiftKey: false });
+    const pixels = askedByKey(inPixels(position), {
+      key: `Arrow${direction}`,
+      altKey: false,
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: false,
+    });
     if (pixels === undefined) throw new Error(`${where}: no arrow key points ${direction}.`);
     const asked = { x: pixels.x / pixelsPerStep, y: pixels.y / pixelsPerStep };
     if (!reaches(asked.x) || !reaches(asked.y)) return [];

@@ -1,4 +1,4 @@
-import { type Accessor, createEffect, createMemo, onCleanup, untrack } from "solid-js";
+import { type Accessor, createEffect, createMemo, flush, onCleanup, untrack } from "solid-js";
 import { access } from "#/src/internal-access.ts";
 import type { BrowserCallback } from "#/src/internal-browser-value.ts";
 import { createBrowserCommand, createStateCommand } from "#/src/internal-command.ts";
@@ -60,7 +60,7 @@ export type CountdownOptions = {
   /**
    * Called when a run ends at 0, after `onTick`, and when a start or a new `targetDate` finds no time
    * left, unless it has been called since the last run. A `stop` or `reset` that leaves 0 does not
-   * call it, nor does a run whose last `onTick` gave it another `targetDate`.
+   * call it, nor does a run whose last `onTick` gave it another `targetDate` that is still to come.
    */
   onComplete?: () => void;
   /** Called on each tick with the milliseconds left. */
@@ -88,11 +88,11 @@ const longestTimeout = 2_147_483_647;
 
 function settingsOf(options: CountdownOptions): CountdownSettings {
   const date = access(options.targetDate) ?? undefined;
-  const interval = Math.max(1, access(options.interval) ?? 1000);
+  const interval = access(options.interval) ?? 1000;
   return {
     target: date === undefined ? undefined : new Date(date).getTime(),
     from: Math.max(0, access(options.countStart) ?? 0),
-    interval: Number.isFinite(interval) ? interval : 1000,
+    interval: Number.isFinite(interval) ? Math.max(1, interval) : 1000,
     autoStart: access(options.autoStart) ?? date !== undefined,
   };
 }
@@ -160,6 +160,11 @@ export function createCountdown(options: CountdownOptions = {}): CountdownReturn
     () => undefined,
   );
 
+  const goesOnToAnotherDate = (ended: CountdownSettings) => {
+    if (Object.is(held.settings?.target, ended.target)) return false;
+    return (countdown.update((latest) => latest).value?.count ?? 0) > 0;
+  };
+
   const take: BrowserCallback<[step: CountdownStep, current: CountdownSettings], void> = (
     step,
     current,
@@ -176,8 +181,11 @@ export function createCountdown(options: CountdownOptions = {}): CountdownReturn
       held.cancelTick?.();
       if (value.run !== undefined) held.cancelTick = callAt(value.run.due, () => act(ticked));
     }
-    if (step === ticked && before.run !== undefined) tell(() => options.onTick?.(value.count));
-    if (value.completed && !before.completed && Object.is(held.settings?.target, current.target)) {
+    if (step === ticked && before.run !== undefined) {
+      tell(() => options.onTick?.(value.count));
+      flush();
+    }
+    if (value.completed && !before.completed && !goesOnToAnotherDate(current)) {
       tell(() => options.onComplete?.());
     }
   };

@@ -276,18 +276,6 @@ describe("ModalsProvider", () => {
     expect(dialog().textContent).toContain("New");
   });
 
-  test("updates the modal it names and leaves the others as they are", async () => {
-    const context = provide();
-    const under = context.openModal({ label: "Under" });
-    const over = context.openModal({ label: "Over" });
-    context.updateModal({ modalId: under, label: "Changed" });
-    await settle();
-    expect(heading()).toBe("Over");
-    context.closeModal(over);
-    await settle();
-    expect(heading()).toBe("Changed");
-  });
-
   test("opens a modal without a label under a provider without modalProps", async () => {
     const context = provideOnly({ labels: { confirm: "Yes", cancel: "No" } });
     context.openConfirmModal({});

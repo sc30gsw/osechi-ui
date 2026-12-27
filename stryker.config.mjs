@@ -23,8 +23,9 @@ export default {
     symlinkNodeModules: false,
     buildCommand: `node scripts/build-mutated-package.ts ${mutated}`,
   }),
-  incremental: true,
-  incrementalFile: `reports/mutation/${name}.json`,
+  reporters: ["clear-text", "progress", "html", "json"],
+  incrementalFile: `reports/mutation/${name}.incremental.json`,
+  jsonReporter: { fileName: `reports/mutation/${name}.json` },
   htmlReporter: { fileName: `reports/mutation/${name}.html` },
   clearTextReporter: { logTests: false, reportTests: false },
 };

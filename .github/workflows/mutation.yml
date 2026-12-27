@@ -31,3 +31,4 @@ jobs:
           cache: true
       - run: vp exec playwright install --with-deps chromium
       - run: vp run test:mutation
+      - run: node scripts/check-surviving-mutants.ts

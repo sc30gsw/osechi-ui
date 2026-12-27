@@ -28,6 +28,7 @@ export const commitSteps: readonly Step[] = [
     command: installedVp,
     args: ["check", "--deny-warnings"],
   },
+  { name: "vp run lint:solid", command: installedVp, args: ["run", "lint:solid"] },
   {
     name: "rules tests",
     command: process.execPath,

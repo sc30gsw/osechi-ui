@@ -1,5 +1,5 @@
 import { deep, snapshot } from "solid-js";
-import { isCopyable } from "#/src/internal-values.ts";
+import { isContainer, isCopyable } from "#/src/internal-values.ts";
 import { type GetInputPropsType } from "#/src/types.ts";
 
 const elementNode = 1;
@@ -8,17 +8,14 @@ type RadioOption = { value: unknown };
 
 function isEvent(value: unknown): value is Event {
   return (
-    typeof value === "object" &&
-    value !== null &&
+    isContainer(value) &&
     typeof Reflect.get(value, "preventDefault") === "function" &&
     typeof Reflect.get(value, "eventPhase") === "number"
   );
 }
 
 export function isElement(value: unknown): value is Element {
-  return (
-    typeof value === "object" && value !== null && Reflect.get(value, "nodeType") === elementNode
-  );
+  return isContainer(value) && Reflect.get(value, "nodeType") === elementNode;
 }
 
 function selectedValues(control: Element): string[] {
@@ -30,13 +27,13 @@ function selectedValues(control: Element): string[] {
 const controlNames: readonly string[] = ["input", "textarea", "select"] as const;
 
 function isMultipleSelect(control: Element): boolean {
-  return control.localName === "select" && Reflect.get(control, "type") === "select-multiple";
+  return Reflect.get(control, "type") === "select-multiple";
 }
 
 function valueOfControl(control: Element, option: RadioOption | undefined): unknown {
   const type = Reflect.get(control, "type");
-  if (control.localName === "input" && type === "checkbox") return Reflect.get(control, "checked");
-  if (control.localName === "input" && type === "radio" && option) return option.value;
+  if (type === "checkbox") return Reflect.get(control, "checked");
+  if (type === "radio" && option) return option.value;
   if (isMultipleSelect(control)) return selectedValues(control);
   return Reflect.get(control, "value");
 }

@@ -21,6 +21,7 @@ export default skillChecks({
       files: [
         "apps/playground/tests/color-scheme.e2e.ts",
         "apps/playground/tests/color-scheme-manager.e2e.ts",
+        "apps/playground/tests/color-scheme-hidden.e2e.ts",
       ],
     },
     ...webkitStoryRuns,

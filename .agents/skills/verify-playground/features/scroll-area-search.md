@@ -4,7 +4,7 @@ A search field narrows a list in a `ScrollArea.Autosize`, and the arrow keys mov
 
 ## Sub-features
 
-- `scroll-area-search-keys`: the up and down arrows move the active option and scroll it into view through `viewportRef`, and Enter chooses it.
+- `scroll-area-search-keys`: the up and down arrows move the active option and scroll it into view through `viewportRef`, and Enter chooses it. A click chooses an option and makes it active, and leaves the focus where it was.
 - `scroll-area-search-height`: the area is at most 150 px high and gets smaller with fewer results.
 
 ## How to get to it (user POV)

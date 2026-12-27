@@ -179,7 +179,7 @@ export const OneInsideAnother: Story = {
     await press("Order details");
     await waitFor(() => expect(canvas.getByText("Two boxes, sent on Monday")).toBeVisible());
     await expect(address).not.toBeVisible();
-    await waitFor(() => expect(outer.getAnimations({ subtree: true })).toEqual([]));
+    await waitFor(() => expect(outer).not.toHaveAttribute("data-moving"));
     const before = outer.offsetHeight;
     await press("Ship to");
     await waitFor(() => expect(address).toBeVisible());

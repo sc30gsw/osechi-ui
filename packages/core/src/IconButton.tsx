@@ -202,6 +202,7 @@ export function IconButton(rawProps: IconButtonProps) {
           "has-variant": isPainted(),
         },
       ],
+      isPressable: () => !disabledMark(props) && !props.loading,
       color: { variants: variantsOfButton, default: unlistedVariant } satisfies ColorOption,
     }),
     { root: rootSlot },

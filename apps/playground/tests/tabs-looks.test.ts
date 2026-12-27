@@ -8,8 +8,9 @@ import {
   tabsLooksValues,
 } from "#/src/sections/tabs-looks-setups.ts";
 import { computed, inEveryEngine, openPage, scriptModes } from "#/tests/support/playground.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = inject("playgroundUrl");
+const url = urlOfSections(inject("playgroundUrl"), "../src/sections/TabsLooksSection.tsx");
 const white = "rgb(255, 255, 255)";
 
 function list(page: Page, name: string): Locator {

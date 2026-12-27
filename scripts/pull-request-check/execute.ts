@@ -2,7 +2,9 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { engineNames } from "#/scripts/browser-engines.mjs";
+import { storySpec } from "#/scripts/fails-first.ts";
 import { git } from "#/scripts/git.ts";
+import { keptStoryRecords } from "#/scripts/repository.ts";
 import type { Run } from "#/scripts/skill-checks.ts";
 import {
   cleanEnvironment,
@@ -48,9 +50,16 @@ const engines: Partial<Record<CheckId, string>> = {
   "shared code": "webkit",
 };
 
-function runsOf({ id, files }: Check): Run[] {
+function runsOf({ id, files }: Check, storyRecords: string | undefined): Run[] {
   if (id === "story spec")
-    return [{ tool: "vitest", files: [], projects: ["stories", "story spec"], timeoutMs: longest }];
+    return [
+      {
+        tool: "vitest",
+        files: storyRecords === undefined ? [] : [...new Set([...files, storySpec])],
+        projects: ["stories", "story spec"],
+        timeoutMs: longest,
+      },
+    ];
   const e2e = Map.groupBy(
     files.filter((file) => file.endsWith(".e2e.ts")),
     configOf,
@@ -64,7 +73,7 @@ function runsOf({ id, files }: Check): Run[] {
   ];
 }
 
-export function executeIn(root: string, base: string): Execute {
+export function executeIn(root: string, base: string, storyRecords?: string): Execute {
   const commands = commandsAgainst(base);
   return async (check) => {
     const env = withTheTreesOwnBin(
@@ -72,6 +81,9 @@ export function executeIn(root: string, base: string): Execute {
         ...cleanEnvironment(),
         CI: "1",
         OSECHI_ENGINES: engines[check.id] ?? engineNames.join(" "),
+        ...(storyRecords === undefined || check.id !== "story spec"
+          ? {}
+          : { [keptStoryRecords]: storyRecords }),
       },
       root,
     );
@@ -80,7 +92,7 @@ export function executeIn(root: string, base: string): Execute {
         ...(await runCommand(command, args, root, env, longest)),
         tests: [],
       })),
-      ...runsOf(check).map((run) => () => defaultExecute(run, root, env)),
+      ...runsOf(check, storyRecords).map((run) => () => defaultExecute(run, root, env)),
     ];
     const seen: Seen["tests"][number][] = [];
     let exit: number | undefined = 0;

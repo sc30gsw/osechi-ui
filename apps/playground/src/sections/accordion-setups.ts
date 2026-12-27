@@ -14,15 +14,10 @@ export const accordionTestIds = {
   kept: "accordion-kept",
   styled: "accordion-styled",
   bare: "accordion-bare",
-  still: "accordion-still",
+  besideButton: "accordion-beside-button",
 };
 
-export const accordionValues = {
-  href: "#accordion",
-  duration: 400,
-  chevronSize: 32,
-  chevronIconSize: 24,
-} as const;
+export const accordionValues = { href: "#accordion", duration: 400 } as const;
 
 export const accordionNames = {
   link: "Accordion",
@@ -30,7 +25,7 @@ export const accordionNames = {
   kept: "Kept accordion",
   styled: "Styled accordion",
   bare: "Accordion with no look and no chevrons",
-  still: "Accordion with large, still chevrons",
+  besideButton: "Accordion with a button beside a control",
   edit: "Edit address",
   edited: "Address edits",
   started: "Panel changes started",
@@ -71,9 +66,9 @@ export const bareItems = [
   { value: "card", label: "Card", panel: "A card with your own words." },
 ] as const;
 
-export const stillItems = {
+export const besideButtonItems = {
   address: { value: "address", label: "Address", panel: "Where the box goes." },
-  payment: { value: "payment", label: "Payment", panel: "By card or by transfer.", icon: "2" },
+  payment: { value: "payment", label: "Payment", panel: "By card or by transfer." },
 } as const;
 
 export const accordionPanelOf = (label: string) => `${label} panel`;

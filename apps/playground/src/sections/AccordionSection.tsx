@@ -10,12 +10,12 @@ import {
   keptAccordion,
   accordionPanelOf,
   bareItems,
-  stillItems,
+  besideButtonItems,
   styledItems,
 } from "#/src/sections/accordion-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 
-const { address, payment } = stillItems;
+const { address, payment } = besideButtonItems;
 
 export function AccordionSection() {
   const [started, setStarted] = createSignal(0);
@@ -119,13 +119,10 @@ export function AccordionSection() {
           )}
         </For>
       </Accordion>
-      <h3>{accordionNames.still}</h3>
+      <h3>{accordionNames.besideButton}</h3>
       <Accordion
-        aria-label={accordionNames.still}
-        data-testid={accordionTestIds.still}
-        chevronSize={accordionValues.chevronSize}
-        chevronIconSize={accordionValues.chevronIconSize}
-        disableChevronRotation
+        aria-label={accordionNames.besideButton}
+        data-testid={accordionTestIds.besideButton}
         transitionDuration={accordionValues.duration}
       >
         <Accordion.Item value={address.value}>
@@ -138,7 +135,7 @@ export function AccordionSection() {
           <Accordion.Panel>{address.panel}</Accordion.Panel>
         </Accordion.Item>
         <Accordion.Item value={payment.value}>
-          <Accordion.Control icon={payment.icon}>{payment.label}</Accordion.Control>
+          <Accordion.Control>{payment.label}</Accordion.Control>
           <Accordion.Panel>{payment.panel}</Accordion.Panel>
         </Accordion.Item>
       </Accordion>

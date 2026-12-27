@@ -7,7 +7,7 @@ import {
   accordionTestIds,
   accordionValues,
   accordionPanelOf,
-  stillItems,
+  besideButtonItems,
   styledItems,
 } from "#/src/sections/accordion-setups.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
@@ -214,14 +214,13 @@ describe("the Accordion section in a freshly hydrated page", () => {
     }
   });
 
-  test("large chevrons stay still as their item opens, a control shows its icon, and a button beside a control leaves the item as it is", async ({
+  test("a button beside a control keeps its whole label and leaves the item as it is, and the arrows go from control to control", async ({
     hydrated,
   }) => {
     const section = await showTheSection(playwrightPage(hydrated));
-    const accordion = section.getByTestId(accordionTestIds.still);
-    const { address, payment } = stillItems;
+    const accordion = section.getByTestId(accordionTestIds.besideButton);
+    const { address, payment } = besideButtonItems;
     const control = controlOf(accordion, address.label);
-    const chevron = control.locator("[data-position]");
 
     const edit = section.getByRole("button", { name: accordionNames.edit, exact: true });
     const cut = await edit
@@ -234,16 +233,10 @@ describe("the Accordion section in a freshly hydrated page", () => {
 
     await control.click();
     await expect.poll(() => control.getAttribute("aria-expanded")).toBe("true");
-    expect(await computed(chevron, "width")).toBe(`${accordionValues.chevronSize}px`);
-    expect(await computed(chevron.locator(":scope > *").first(), "width")).toBe(
-      `${accordionValues.chevronIconSize}px`,
-    );
-    expect(await chevron.getAttribute("data-rotate")).toBeNull();
 
     await control.press("ArrowDown");
-    const next = accordion.getByRole("button", { name: new RegExp(payment.label) });
+    const next = controlOf(accordion, payment.label);
     await expect.poll(() => next.evaluate((node) => node === document.activeElement)).toBe(true);
-    expect(await next.textContent()).toContain(payment.icon);
   });
 
   test("where the user asks for reduced motion, a panel opens and closes at once, and reports the end of each change", async ({

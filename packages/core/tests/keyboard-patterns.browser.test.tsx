@@ -176,7 +176,7 @@ const sources = Object.entries(
   }),
 ).map(([path, source]) => ({
   path,
-  name: path.replace("../../", "").replace("/src/", "/"),
+  name: path.replace("../../", "").replace("../src/", "core/").replace("/src/", "/"),
   source,
 }));
 

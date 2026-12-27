@@ -138,6 +138,9 @@ export function PickerRoot(props: PickerRootProps): JSX.Element {
       {...given}
       {...pickProps(props.settings, calendarSettings)}
       controller={controller()}
+      enableKeyboardNavigation={
+        period === "quarter" ? false : props.settings.enableKeyboardNavigation
+      }
       minLevel={period === "day" ? props.settings.minLevel : lowestLevel}
       hideOutsideDates={
         props.settings.hideOutsideDates ??

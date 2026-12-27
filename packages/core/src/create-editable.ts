@@ -69,7 +69,7 @@ export type EditableController = {
  * @public
  */
 export function createEditable(options: EditableOptions = {}): EditableController {
-  const [value, askForValue] = createShownValue<string>({
+  const [value, askForValue, valueIsGiven] = createShownValue<string>({
     value: () => access(options.value),
     defaultValue: () => options.defaultValue,
     finalValue: "",
@@ -111,7 +111,9 @@ export function createEditable(options: EditableOptions = {}): EditableControlle
       landEarlierAsks();
       const ask = step(now(), disabled() || readOnly());
       if (ask === undefined) return;
-      if (ask.editing) valueAtStart = heldValue.waits() ? undefined : heldValue.now();
+      if (ask.editing) {
+        valueAtStart = heldValue.waits() && valueIsGiven() ? undefined : heldValue.now();
+      }
       heldEditing.ask(ask.editing);
       if ("commits" in ask) options.onValueCommit?.(ask.commits);
       if ("reverts" in ask) {

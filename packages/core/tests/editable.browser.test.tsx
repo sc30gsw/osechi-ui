@@ -172,27 +172,34 @@ test("an autosize field follows its text in an engine without field-sizing, each
   }
 });
 
-test("a cancel gives back the text the edit started with, though an effect calls all of it at once", async () => {
-  const [asked, setAsked] = createSignal(false);
-  const reverted: string[] = [];
-  const Page = () => {
-    const controller = createEditable({
-      defaultValue: "Tea",
-      onValueRevert: (value) => reverted.push(value),
-    });
-    createEffect(asked, (now) => {
-      if (!now) return;
-      controller.edit();
-      controller.setValue("Milk");
-      controller.cancel();
-    });
-    return <p data-testid="target">{controller.value()}</p>;
-  };
-  using page = shown(() => <Page />);
-  setAsked(true);
-  await expect.poll(() => reverted).toEqual(["Tea"]);
-  await expect.poll(() => page.get("target").textContent).toBe("Tea");
-});
+test.for([
+  [undefined, "Tea"],
+  ["Water", "Water"],
+])(
+  "a cancel gives back the text the edit started with, though an effect calls all of it at once, %s set first",
+  async ([first, start]) => {
+    const [asked, setAsked] = createSignal(false);
+    const reverted: string[] = [];
+    const Page = () => {
+      const controller = createEditable({
+        defaultValue: "Tea",
+        onValueRevert: (value) => reverted.push(value),
+      });
+      createEffect(asked, (now) => {
+        if (!now) return;
+        if (first !== undefined) controller.setValue(first);
+        controller.edit();
+        controller.setValue("Milk");
+        controller.cancel();
+      });
+      return <p data-testid="target">{controller.value()}</p>;
+    };
+    using page = shown(() => <Page />);
+    setAsked(true);
+    await expect.poll(() => reverted).toEqual([start]);
+    await expect.poll(() => page.get("target").textContent).toBe(start);
+  },
+);
 
 test("a controller made where it is given is made once, and its edit starts", async () => {
   let made = 0;
@@ -208,7 +215,7 @@ test("a controller made where it is given is made once, and its edit starts", as
   expect(made).toBe(1);
 });
 
-test("a cancel never gives back a text the app refused, though an effect asked for it and then edited", async () => {
+test("once the app has refused a text, a cancel does not give it back, though an effect asked for it and then edited", async () => {
   const [asked, setAsked] = createSignal(false);
   const reverted: string[] = [];
   const made: Library.EditableController[] = [];

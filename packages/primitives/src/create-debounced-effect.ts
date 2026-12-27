@@ -22,8 +22,9 @@ export type DebouncedEffectOptions = {
 /**
  * Solid's `createEffect`, whose `effect` runs once `source` has kept its value for `delay`
  * milliseconds, with that value. The first value counts as a change, so without `leading` the
- * effect waits at first too. A read that returns the value `source` already held is no change.
- * `options` is that delay, or an object with it, `leading` and `maxWait`.
+ * effect waits at first too. A read that returns the value `source` already held is no change,
+ * so a `source` that follows every part of a store gives `deep(store)`. `options`
+ * is that delay, or an object with it, `leading` and `maxWait`.
  *
  * `effect` may return a function that cleans up. It is called before the next run and when the
  * owner is disposed. A run that waits is dropped when the owner is disposed. A change of an option

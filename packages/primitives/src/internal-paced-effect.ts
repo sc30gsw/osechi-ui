@@ -8,7 +8,9 @@ export function createPacedEffect<T>(
   effect: PacedEffect<T>,
   startsOverWith: Accessor<unknown> = () => undefined,
 ): void {
-  const value = createMemo(source);
+  const held = createMemo(() => ({ value: source() }), {
+    equals: (left, right) => Object.is(left.value, right.value),
+  });
   const last: { cleanUp: (() => void) | undefined } = { cleanUp: undefined };
   const cleanUp = () => {
     const { cleanUp: owed } = last;
@@ -16,12 +18,12 @@ export function createPacedEffect<T>(
     owed?.();
   };
   createEffect(
-    () => ({ value: value(), options: startsOverWith(), settings: pace.settings() }),
+    () => ({ held: held(), options: startsOverWith(), settings: pace.settings() }),
     (change, before) => {
       if (before !== undefined && before.options !== change.options) pace.cancel();
       pace.call(() => {
         cleanUp();
-        const returned = effect(change.value);
+        const returned = effect(change.held.value);
         if (typeof returned === "function") last.cleanUp = returned;
       }, change.settings);
     },

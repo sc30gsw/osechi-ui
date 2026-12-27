@@ -72,7 +72,7 @@ export function pacedEffectEntries(name: Name): Entries {
     },
     {
       id: `${name}.cleanup.not-a-function`,
-      says: "an effect whose callback gives something else, such as a promise or a length, has nothing to clean up",
+      says: "an effect whose callback gives something else, such as a length, has nothing to clean up",
       status: "holds",
       env: "browser",
       check: (env) =>
@@ -140,7 +140,7 @@ export function pacedEffectEntries(name: Name): Entries {
     },
     {
       id: `${name}.cleanup.writes-a-signal`,
-      says: "the function the effect returned may write a signal, before the next run and when the component goes, as in Solid's createEffect",
+      says: "the function the effect returned may write a signal when the component goes, as in Solid's createEffect",
       status: "holds",
       env: "browser",
       check: (env) =>
@@ -193,6 +193,35 @@ export function pacedEffectEntries(name: Name): Entries {
           env.flush();
           pass(200);
           expect([ran, running()]).toEqual([["a"], 0]);
+        }),
+    },
+    {
+      id: `${name}.source.handed-as-it-is`,
+      says: "hands the effect a promise that the source gives, as its type says, and takes NaN after NaN for no change",
+      status: "holds",
+      env: "browser",
+      check: (env) =>
+        onAClock(env, ({ pass }) => {
+          const promise = Promise.resolve("loaded");
+          const [text, setText] = env.createSignal("a");
+          const ran: unknown[] = [];
+          env.mount(() => {
+            env.library[name](
+              () => promise,
+              (given) => void ran.push(given === promise),
+              100,
+            );
+            env.library[name](
+              () => Number(text()),
+              (given) => void ran.push(given),
+              100,
+            );
+          });
+          pass(200);
+          expect(ran).toEqual([true, Number.NaN]);
+          setText("b");
+          pass(200);
+          expect(ran).toEqual([true, Number.NaN]);
         }),
     },
     {

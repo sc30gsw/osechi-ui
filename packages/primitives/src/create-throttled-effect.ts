@@ -7,7 +7,7 @@ import type { MaybeAccessor, PacedEffect } from "#/src/types.ts";
  * Solid's `createEffect`, whose `effect` runs at most once every `wait` milliseconds. It runs at
  * once for the first value. Of the changes of `source` that come during the wait after a run, the
  * last one runs when it ends, and another wait starts. A read that returns the value `source`
- * already held is no change.
+ * already held is no change, so a `source` that follows every part of a store gives `deep(store)`.
  *
  * `effect` may return a function that cleans up. It is called before the next run and when the
  * owner is disposed. A run that waits is dropped when the owner is disposed. Each wait has the

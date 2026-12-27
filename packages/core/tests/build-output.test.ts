@@ -510,7 +510,7 @@ test("the pointer over a press and the weight of a label come from the theme's t
   expect(stated).toEqual([]);
 });
 
-const stylesheetGzipBudget = 43_471;
+const stylesheetGzipBudget = 43_468;
 
 test(
   "the built stylesheet stays within its gzip budget, the size a consumer downloads when its server compresses at level 9",

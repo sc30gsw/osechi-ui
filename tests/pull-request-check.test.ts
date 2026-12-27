@@ -350,7 +350,7 @@ describe("the check of a pull request", () => {
   );
 
   test(
-    "a test reads the file it names in its own package too, every file of its own folder that it walks, the checks of every skill it imports, and what the fixtures it runs import",
+    "a test reads the file it names in its own package too, every file of a folder that it lists or walks, the checks of every skill it imports and their imports, and what the fixtures it runs import",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
       const inItsPackage = "packages/sample/tests/names-a-config.test.ts";
@@ -358,6 +358,7 @@ describe("the check of a pull request", () => {
       const runsFixtures = "packages/sample/tests/runs-fixtures.test.ts";
       const importsChecks = "tests/imports-checks.test.ts";
       const checks = ".agents/skills/verify-card/checks.ts";
+      const listsAFolder = "tests/lists-a-folder.test.ts";
       commitOnBase("main", "origin", {
         "settings.json": "{}",
         "packages/sample/settings.json": "{}",
@@ -365,7 +366,10 @@ describe("the check of a pull request", () => {
         [inItsPackage]: `join(root, "settings.json");`,
         "packages/sample/gate.ts": "export const gate = 1;",
         "packages/sample/fixtures/.shown/preview.ts": `import "../../gate.ts";`,
-        [checks]: "export const checks = 1;",
+        [checks]: `import { runs } from "#/scripts/runs.ts";`,
+        "scripts/runs.ts": "export const runs = 1;",
+        "scripts/names/card.txt": "one",
+        [listsAFolder]: `readdirSync("scripts/names").map((file) => basename(file));`,
         [runsFixtures]: `run(join(directory, "fixtures"));`,
         [importsChecks]: "await importChecks(root, skill);",
         [walks]: `readdirSync(new URL("./", import.meta.url), { recursive: true });`,
@@ -380,6 +384,12 @@ describe("the check of a pull request", () => {
       git("reset", "--quiet", "--hard", start);
       commit({ "packages/sample/gate.ts": "export const gate = 2;", [checks]: "" });
       expect(await relatedFiles()).toEqual([runsFixtures, importsChecks]);
+      git("reset", "--quiet", "--hard", start);
+      commit({ "scripts/runs.ts": "export const runs = 2;" });
+      expect(await relatedFiles()).toEqual([importsChecks]);
+      git("reset", "--quiet", "--hard", start);
+      commit({ "scripts/names/card.txt": "two" });
+      expect(await relatedFiles()).toEqual([listsAFolder]);
     },
   );
 

@@ -1,6 +1,6 @@
 import { createRoot, flush } from "solid-js";
 import { render } from "@solidjs/web";
-import { afterEach, describe, expect, test, vi } from "vite-plus/test";
+import { describe, expect, onTestFinished, test, vi } from "vite-plus/test";
 import {
   createForm,
   type CreateFormReturn,
@@ -9,10 +9,6 @@ import {
 } from "#/src/index.ts";
 import { disposeOnUnmount, mountForm, settleMicrotasks, unmount } from "#/tests/support/harness.ts";
 import { at, deferred, nextTask, submitEvent } from "#/tests/support/submits.ts";
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 const fruits = {
   banana: (value: string) => (value !== "test-banana" ? "invalid banana" : null),
@@ -35,7 +31,7 @@ function rejections(): unknown[] {
     seen.push(event.reason);
   };
   window.addEventListener("unhandledrejection", listener, { capture: true });
-  disposeOnUnmount(() => {
+  onTestFinished(() => {
     window.removeEventListener("unhandledrejection", listener, { capture: true });
   });
   return seen;

@@ -404,7 +404,7 @@ describe("onSubmit", () => {
     expect(form.submitting).toBe(false);
   });
 
-  test("a reset right after a newer validate() has answered drops the submit that waits for it, also after a validate() that threw", async () => {
+  test("a reset right after a newer validate() has answered drops the submit that waits for it, past a validate() that threw", async () => {
     const own = Promise.withResolvers<Checked>();
     const newer = Promise.withResolvers<Checked>();
     const outcomes = [

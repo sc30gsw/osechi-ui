@@ -248,7 +248,7 @@ export const markSpec: FunctionSpec<typeof reference> = {
     }),
     {
       id: "Mark.layout.room",
-      says: "the background reaches a little past the text where it starts and where it ends, stops at the text where a line breaks, and the text keeps its place on each line it wraps to",
+      says: "the background reaches a little past the text at its start and its end but not where a line breaks, and the text keeps its place on each line",
       about: "every part",
       fixture: unbuilt("Box", { w: 60 }, [
         unbuilt("Box", {}, [mark()]),

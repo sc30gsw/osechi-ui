@@ -94,7 +94,7 @@ export type PinInputProps = ElementProps<
     /** The accessible name of every cell. To tell them apart, name each through `getInputProps`. `aria-label` names the group, which the label of an `Input.Wrapper` names otherwise. */
     ariaLabel?: string;
     variant?: InputFieldProps["variant"];
-    /** A step, a number of pixels or any CSS length: the height of the cells, which are 2px less wide. Sets `--pin-input-size` on the root. */
+    /** A step, a number of pixels or any CSS length: the height of the cells, which are a little less wide. Sets `--pin-input-size` on the root. */
     size?: VariableProp<
       typeof pinInputVariables,
       "pin-input-size",

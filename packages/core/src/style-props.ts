@@ -64,7 +64,8 @@ export type Spacing = ScaleValue<"spacing">;
 
 /**
  * A value for every width, or values keyed by the container width each applies from: a length
- * such as `"40em"`, or a breakpoint, which stands for the theme's width for it, in rem.
+ * such as `"40em"`, or a breakpoint, which stands for the theme's width for it, its `em` taken
+ * as `rem`.
  */
 export type ContainerProp<V> =
   | V

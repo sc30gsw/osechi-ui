@@ -487,3 +487,19 @@ test.for(schemes)(
     ]);
   },
 );
+
+test("a NativeSelect shows a pointer, and the cursor of a control that takes no press while it or its fieldset is disabled", () => {
+  const { host } = mounted(() => (
+    <>
+      <NativeSelect data={cities} />
+      <NativeSelect data={cities} disabled />
+      <fieldset disabled>
+        <NativeSelect data={cities} />
+      </fieldset>
+    </>
+  ));
+
+  expect(
+    [...host.querySelectorAll("select")].map((select) => getComputedStyle(select).cursor),
+  ).toEqual(["pointer", "not-allowed", "not-allowed"]);
+});

@@ -1,6 +1,6 @@
 import { type Accessor, createMemo, untrack } from "solid-js";
 import { access } from "#/src/internal-access.ts";
-import { layoutFor, layoutReading, rawReadFrom, transformed } from "#/src/internal-mask.ts";
+import { layoutFor } from "#/src/internal-mask.ts";
 import {
   emptyField,
   type MaskField,
@@ -20,8 +20,6 @@ export type MaskFieldState = {
   readonly rules: () => MaskRules;
   readonly staged: () => MaskField;
   readonly change: (decide: (staged: MaskField) => MaskField) => void;
-  readonly incoming: (text: string) => string;
-  readonly rawIn: (text: string) => string;
 };
 
 export function createMaskField(options: MaskOptions): MaskFieldState {
@@ -36,6 +34,7 @@ export function createMaskField(options: MaskOptions): MaskFieldState {
     const loaded = format();
     return {
       layoutOf: (raw) => layoutFor(loaded, raw),
+      transform: loaded.transform,
       alwaysShowMask: access(options.alwaysShowMask) ?? false,
       showMaskOnFocus: access(options.showMaskOnFocus) ?? true,
       autoClear: access(options.autoClear) ?? false,
@@ -45,7 +44,6 @@ export function createMaskField(options: MaskOptions): MaskFieldState {
   const view = createMemo(() => viewOfField(field.get(), liveRules()));
   const staged = () => field.update((current) => current).value;
   const rules = () => untrack(liveRules);
-  const incoming = (text: string) => transformed(text, untrack(format).transform);
   return {
     display: createMemo(() => view().display),
     raw: createMemo(() => view().raw),
@@ -55,11 +53,6 @@ export function createMaskField(options: MaskOptions): MaskFieldState {
     staged,
     change: (decide) => {
       field.update(decide);
-    },
-    incoming,
-    rawIn: (text) => {
-      const changed = incoming(text);
-      return untrack(() => rawReadFrom(changed, layoutReading(format(), changed).slots));
     },
   };
 }

@@ -22,10 +22,15 @@ const observedTestsReporter = join(import.meta.dirname, "observed-tests-reporter
 export const playgroundWorkers = 2;
 const e2eOutput = join(".e2e", "skill-check");
 
+const variablesOfTheCaller: ReadonlySet<string> = new Set([
+  "OSECHI_PACKAGES_BUILT",
+  "OSECHI_PROPERTY_RUNS",
+  "OSECHI_PROPERTY_SEED",
+]);
+
 export function cleanEnvironment(seed?: number): NodeJS.ProcessEnv {
   const entries = Object.entries(process.env).filter(
-    ([key]) =>
-      !key.startsWith("GIT_") && key !== "OSECHI_PACKAGES_BUILT" && key !== "OSECHI_PROPERTY_SEED",
+    ([key]) => !key.startsWith("GIT_") && !variablesOfTheCaller.has(key),
   );
   const env: NodeJS.ProcessEnv = { ...Object.fromEntries(entries), [cachedBuildVariable]: "1" };
   if (seed !== undefined) {

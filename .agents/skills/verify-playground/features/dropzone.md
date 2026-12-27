@@ -29,4 +29,5 @@ Preconditions:
 - The drags are events that the test dispatches with a `DataTransfer` of its own. No engine lets a test drag a file from the desktop.
 - `verify-component-spec` holds the full prop, part and variable contract, and `verify-formal-dropzone` the order of drags, drops and reads.
 - No drive presses `File system dialog`: `verify-component-spec` and a story hold its prop.
+- With `Renamed by the app` on, a dropped folder is refused with its name. The reader of the page replaces the one of the library, which is the one that opens folders.
 - `Keeps the page on a drop beside it` belongs to one dropzone. The others on the page leave the drop alone, so that the switch shows its effect.

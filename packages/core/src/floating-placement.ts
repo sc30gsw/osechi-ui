@@ -180,9 +180,13 @@ const totalOverflow = ({ overflows }: Tried) =>
 const isBeside = (one: FloatingPosition, other: FloatingPosition) =>
   isVertical(sideOf(one)) !== isVertical(sideOf(other));
 
-function mayTry(tried: readonly Tried[], next: FloatingPosition, wanted: Wanted): boolean {
-  const { flip, position } = wanted;
-  if (flip?.crossAxis !== "alignment" || !isBeside(next, position)) return true;
+function mayTry(
+  tried: readonly Tried[],
+  next: FloatingPosition,
+  position: FloatingPosition,
+  flip: Flipping,
+): boolean {
+  if (flip.crossAxis !== "alignment" || !isBeside(next, position)) return true;
   return tried.every((one) => isBeside(one.position, position) || one.overflows[0] > 0);
 }
 
@@ -201,7 +205,7 @@ function positionWithRoom(wanted: Wanted): FloatingPosition {
   if (flip === undefined) return position;
   const tried: Tried[] = [];
   for (const candidate of candidatesOf(wanted, flip)) {
-    if (!mayTry(tried, candidate, wanted)) break;
+    if (!mayTry(tried, candidate, position, flip)) break;
     const overflows = overflowsAt(wanted, candidate, flip);
     if (overflows.every((each) => each <= 0)) return candidate;
     tried.push({ position: candidate, overflows });
@@ -262,7 +266,7 @@ function reachedByTheArrow(wanted: Wanted, position: FloatingPosition, point: Po
   const padding = Math.min(arrow.padding, inner[length] / 2 - arrow.size / 2 - 1);
   const pointing = inner[length] / 2 - arrow.size / 2 + toTheMiddle;
   const held = clamped(padding, pointing, inner[length] - arrow.size - padding);
-  const reaches = pointing === held || anchor[length] / 2 - padding - arrow.size / 2 >= 0;
+  const reaches = anchor[length] / 2 - padding - arrow.size / 2 >= 0;
   return reaches ? point : moved(point, axis, pointing - held);
 }
 
@@ -312,13 +316,11 @@ function around(rects: readonly Rect[]): Rect {
 
 function linesOf(rects: readonly Rect[]): readonly Rect[] {
   const lines: Rect[][] = [];
-  let before: Rect | undefined;
   for (const rect of rects.toSorted((one, other) => one.y - other.y)) {
     const line = lines.at(-1);
-    if (line === undefined || before === undefined || rect.y - before.y > before.height / 2) {
-      lines.push([rect]);
-    } else line.push(rect);
-    before = rect;
+    const before = line?.at(-1);
+    if (before !== undefined && rect.y - before.y <= before.height / 2) line?.push(rect);
+    else lines.push([rect]);
   }
   return lines.map(around);
 }
@@ -327,7 +329,6 @@ function anchoredAt(wanted: Wanted, position: FloatingPosition): Wanted {
   const lines = linesOf(wanted.lines ?? []);
   const [first, last] = [lines.at(0), lines.at(-1)];
   if (first === undefined || last === undefined) return wanted;
-  if (first === last) return { ...wanted, anchor: first };
   const side = sideOf(position);
   const box = around(lines);
   if (isVertical(side)) {
@@ -344,13 +345,10 @@ function anchoredAt(wanted: Wanted, position: FloatingPosition): Wanted {
 export function placementOf(wanted: Wanted): Placement {
   const position = positionWithRoom(wanted);
   const seen = anchoredAt(wanted, position);
-  const beside = shiftedIntoView(
-    seen,
-    position,
-    offsetBy(seen, position, besideTheAnchor(seen, position)),
-  );
-  const reached = reachedByTheArrow(seen, position, beside);
-  const point = reached === beside ? beside : shiftedIntoView(seen, position, reached);
+  const beside = offsetBy(seen, position, besideTheAnchor(seen, position));
+  const shifted = shiftedIntoView(seen, position, beside);
+  const reached = reachedByTheArrow(seen, position, shifted);
+  const point = shiftedIntoView(seen, position, reached);
   return { ...point, position, room: roomAt(seen, position, point) };
 }
 

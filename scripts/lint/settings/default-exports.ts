@@ -23,6 +23,7 @@ export const settings: LintSettings = {
         "apps/storybook/**/*.stories.tsx",
         "apps/storybook/tests/support/story-reporter.ts",
         "scripts/lint/osechi.ts",
+        "stryker.config.mjs",
         "scripts/observed-tests-reporter.ts",
       ],
       rules: { "import/no-default-export": "off" },

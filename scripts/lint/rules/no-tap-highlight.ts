@@ -3,8 +3,13 @@ import { propertiesOf, propertyNamed, writtenText } from "#/scripts/lint/written
 
 export const rule = defineRule({
   create(context) {
+    const isTheCursorToken = (value: ESTree.Node): boolean =>
+      value.type === "MemberExpression" &&
+      value.computed &&
+      writtenText(context, value.property) === "--osechi-cursor-type";
     const isEverAPointer = (value: ESTree.Node): boolean =>
       writtenText(context, value) === "pointer" ||
+      isTheCursorToken(value) ||
       propertiesOf(context, value).some((property) => isEverAPointer(property.value));
     return {
       ObjectExpression(node) {

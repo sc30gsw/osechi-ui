@@ -1,24 +1,17 @@
 import { Tree, type TreeNodeData, type TreeProps } from "@osechi/core";
 
 export function Demo(props: Omit<TreeProps, "data">) {
-  const files: TreeNodeData[] = [
+  const data: TreeNodeData[] = [
     {
-      value: "src",
-      label: "src",
+      value: "docs",
+      label: "Documents",
       children: [
-        {
-          value: "src/components",
-          label: "components",
-          children: [
-            { value: "src/components/Button.tsx", label: "Button.tsx" },
-            { value: "src/components/Card.tsx", label: "Card.tsx" },
-          ],
-        },
-        { value: "src/index.ts", label: "index.ts" },
+        { value: "docs/plan", label: "Plan" },
+        { value: "docs/notes", label: "Notes" },
       ],
     },
-    { value: "package.json", label: "package.json" },
-    { value: "readme.md", label: "readme.md" },
+    { value: "photos", label: "Photos", children: [{ value: "photos/sea", label: "Sea" }] },
+    { value: "readme", label: "Read me" },
   ];
-  return <Tree {...props} data={files} />;
+  return <Tree {...props} data={data} />;
 }

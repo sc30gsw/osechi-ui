@@ -18,8 +18,11 @@ const dragReplay =
 const moveReplay =
   "the TreeMove model takes, from each state it reaches, the steps that the kernel in packages/core/src/tree-move-states.ts gives for each key and for the focus that leaves";
 
-const keysOnThePage = (selects: string) =>
-  `Tree with ${selects} selected at most takes every step of its model of presses, keys and calls from the app`;
+const oneNodeOnThePage =
+  "Tree with one node selected at most takes every step of its model of presses, keys and calls from the app";
+const severalNodesOnThePage = (steps: string) =>
+  `Tree with several nodes selected at most takes every ${steps} of its model`;
+const withShift = "click, press with Shift and call from the app";
 const flatOnThePage =
   "a list of FlatTreeNode takes every step that the model of Tree takes with one node selected at most";
 const loadOnThePage =
@@ -55,7 +58,7 @@ export default skillChecks({
       edits: [{ file: keys, replace: '"collapse" : parentIndex(rows, at);', with: '"collapse" : at - 1;' }],
       steps: [
         kernelRun(keysReplay),
-        pageRun("takes every step", keysOnThePage("one node"), keysOnThePage("several nodes"), flatOnThePage),
+        pageRun("takes every step", oneNodeOnThePage, flatOnThePage),
       ],
     },
     {
@@ -68,7 +71,7 @@ export default skillChecks({
           with: "return { selected: between(event.order, anchor, event.value), anchor: event.value };",
         },
       ],
-      steps: [kernelRun(keysReplay), pageRun("several nodes", keysOnThePage("several nodes"))],
+      steps: [kernelRun(keysReplay), pageRun("press with Shift", severalNodesOnThePage(withShift))],
     },
     {
       name: "a load that was asked for again counts as loaded",

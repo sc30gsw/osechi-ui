@@ -242,7 +242,7 @@ const moveRows = [
   { value: "4", level: 1, hasChildren: true },
 ];
 
-export const refusedBy: Readonly<Record<string, TreeDragDropPayload["position"] | undefined>> = {
+const refusedBy: Readonly<Record<string, TreeDragDropPayload["position"] | undefined>> = {
   everything: undefined,
   nothingInside: "inside",
   nothingAfter: "after",

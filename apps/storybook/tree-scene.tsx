@@ -21,7 +21,7 @@ export const projectFiles: TreeNodeData[] = [
   { value: "readme.md", label: "readme.md" },
 ];
 
-export function Chevron(props: { open: boolean }) {
+function Chevron(props: { open: boolean }) {
   return (
     <svg
       aria-hidden="true"
@@ -38,7 +38,7 @@ export function Chevron(props: { open: boolean }) {
   );
 }
 
-export function FileIcon(props: { folder: boolean; open: boolean }) {
+function FileIcon(props: { folder: boolean; open: boolean }) {
   const outline = () => {
     if (!props.folder) return "M4 2h5l3 3v9H4zM9 2v3h3";
     return props.open ? "M2 13V3h4l2 2h6v2M2 13l2-6h11l-2 6z" : "M2 3h4l2 2h6v8H2z";

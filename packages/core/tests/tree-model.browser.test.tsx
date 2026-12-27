@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { flatPage, treePage } from "#/tests/tree-pages.tsx";
 import { modelGraph, takeEveryStep, varsOf } from "../../primitives/tests/support/model-graph.ts";
+import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { formalModels } from "../../../scripts/formal-models.ts";
 import {
   booleanIn,
@@ -36,14 +37,19 @@ type Modelled = Disposable & {
   readonly told: (vars: Vars) => Vars;
 };
 
-async function replay(model: string, isPlayed: (vars: Vars) => boolean, open: () => Modelled) {
+async function replay(
+  model: string,
+  isPlayed: (vars: Vars) => boolean,
+  open: () => Modelled,
+  isAsked?: (label: string) => boolean,
+) {
   const graph = await modelGraph(model);
   const starts = graph.initial.filter(({ vars }) => isPlayed(vars));
   expect(starts).toHaveLength(1);
   const [start] = starts;
   using page = open();
   const trail: string[] = [];
-  await takeEveryStep(graph, start, async ({ label, to }) => {
+  const take = async ({ label, to }: GraphEdge) => {
     trail.push(label);
     const [action, ...on] = label.split("_");
     await page.take(action, on.join("_"));
@@ -52,7 +58,8 @@ async function replay(model: string, isPlayed: (vars: Vars) => boolean, open: ()
     if (JSON.stringify(seen) !== JSON.stringify(told)) {
       expect(seen, trail.slice(-12).join(", ")).toEqual(told);
     }
-  });
+  };
+  await takeEveryStep(graph, start, take, isAsked && (({ label }) => isAsked(label)));
 }
 
 const node = (value: number, more: Partial<Library.TreeNodeData> = {}) => ({
@@ -128,15 +135,32 @@ const keysPages = {
   "a list of FlatTreeNode": () => flatPage({ data: keysData, node: { selectOnClick: true } }),
 };
 
-for (const multiple of [true, false]) {
+test(
+  "Tree with one node selected at most takes every step of its model of presses, keys and calls from the app",
+  { tags, timeout: 120_000 },
+  () =>
+    replay(
+      formalModels.treeKeys,
+      (vars) => !booleanIn(vars.multiple, where),
+      () => keysPage(keysPages.Tree(false)),
+    ),
+);
+
+const isPress = (label: string) => label.startsWith("press_");
+
+for (const [steps, isAsked] of [
+  ["press of a key without Shift", isPress],
+  ["click, press with Shift and call from the app", (label: string) => !isPress(label)],
+] as const) {
   test(
-    `Tree with ${multiple ? "several nodes" : "one node"} selected at most takes every step of its model of presses, keys and calls from the app`,
+    `Tree with several nodes selected at most takes every ${steps} of its model`,
     { tags, timeout: 120_000 },
     () =>
       replay(
         formalModels.treeKeys,
-        (vars) => booleanIn(vars.multiple, where) === multiple,
-        () => keysPage(keysPages.Tree(multiple)),
+        (vars) => booleanIn(vars.multiple, where),
+        () => keysPage(keysPages.Tree(true)),
+        isAsked,
       ),
   );
 }

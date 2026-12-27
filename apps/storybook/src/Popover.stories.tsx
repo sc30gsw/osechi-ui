@@ -469,16 +469,20 @@ function besideItsWrappedText(inline: boolean): Story {
     ),
     play: async () => {
       const found = await shown();
-      const lines = [...screen.getByText(wrappedText).getClientRects()];
+      const text = screen.getByText(wrappedText);
+      const lines = [...text.getClientRects()];
       const middleOf = ({ left, width }: DOMRect) => left + width / 2;
       await expect(lines.length).toBeGreaterThan(1);
-      await waitFor(async () => {
-        const last = lines.at(-1);
-        if (last === undefined) throw new Error("The text has no line.");
-        const away = Math.abs(middleOf(found.getBoundingClientRect()) - middleOf(last));
-        if (inline) await expect(away).toBeLessThan(2);
-        else await expect(away).toBeGreaterThan(2);
-      });
+      const last = lines.at(-1);
+      if (last === undefined) throw new Error("The text has no line.");
+      const all = text.getBoundingClientRect();
+      await expect(Math.abs(middleOf(all) - middleOf(last))).toBeGreaterThan(4);
+      const beside = inline ? last : all;
+      await waitFor(() =>
+        expect(Math.abs(middleOf(found.getBoundingClientRect()) - middleOf(beside))).toBeLessThan(
+          2,
+        ),
+      );
     },
   };
 }

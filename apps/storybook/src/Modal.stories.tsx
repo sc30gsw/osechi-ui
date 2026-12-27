@@ -8,7 +8,7 @@ import {
   TextInput,
 } from "@osechi/core";
 import { createMediaQuery } from "@osechi/primitives";
-import { createSignal, For } from "solid-js";
+import { createSignal, Repeat } from "solid-js";
 import { ScrollArea as AppScrollArea } from "#/modal-scene.tsx";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -143,9 +143,7 @@ export const WithTheScrollAreaOfTheLibrary: Story = {
       <>
         <Button onClick={() => setOpened(true)}>{opener}</Button>
         <Modal {...args} opened={opened()} onClose={() => setOpened(false)}>
-          <For each={Array.from({ length: 40 }, (_, index) => index + 1)}>
-            {(line) => <p>Line {line}</p>}
-          </For>
+          <Repeat count={40}>{(index) => <p>Line {index + 1}</p>}</Repeat>
         </Modal>
       </>
     );
@@ -273,9 +271,9 @@ export const SizedToContentThatGrows: Story = {
         <Button onClick={() => setOpened(true)}>{opener}</Button>
         <Modal {...args} opened={opened()} onClose={() => setOpened(false)}>
           <Group wrap="nowrap" mb="md">
-            <For each={Array.from({ length: columns() }, (_, index) => index + 1)}>
-              {(column) => <Text style={{ "white-space": "nowrap" }}>Column {column}</Text>}
-            </For>
+            <Repeat count={columns()}>
+              {(index) => <Text style={{ "white-space": "nowrap" }}>Column {index + 1}</Text>}
+            </Repeat>
           </Group>
           <Button onClick={() => setColumns((count) => count + 1)}>Add a column</Button>
         </Modal>
@@ -293,6 +291,7 @@ export const SizedToContentThatGrows: Story = {
 const phone = "(max-width: 50em)";
 
 export const FullScreenOnAPhone: Story = {
+  globals: { viewport: { value: "mobile1" } },
   render: (args) => {
     const [opened, setOpened] = createSignal(args.opened);
     const isPhone = createMediaQuery(phone);
@@ -306,8 +305,8 @@ export const FullScreenOnAPhone: Story = {
     );
   },
   play: afterOpening(async (dialog) => {
-    const fills = dialog.offsetWidth === document.documentElement.clientWidth;
-    await expect(fills).toBe(matchMedia(phone).matches);
+    await expect(matchMedia(phone).matches).toBe(true);
+    await expect(dialog.offsetWidth).toBe(document.documentElement.clientWidth);
   }),
 };
 

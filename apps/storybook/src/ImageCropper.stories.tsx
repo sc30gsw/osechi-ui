@@ -166,6 +166,16 @@ export const LimitsOfTheZoom: Story = {
   },
 };
 
+export const Enabled: Story = {
+  args: { disabled: false, withControls: true },
+  play: async ({ canvas, canvasElement }) => {
+    await windowShown(canvasElement);
+    await expect(canvas.getByRole("slider")).toBeEnabled();
+    await userEvent.click(canvas.getByRole("button", { name: "Rotate" }));
+    await waitFor(() => expect(shapeOf(canvasElement)).toEqual([0, -1, 1, 0]));
+  },
+};
+
 export const Disabled: Story = {
   args: { disabled: true, withControls: true },
   play: async ({ canvas, canvasElement }) => {

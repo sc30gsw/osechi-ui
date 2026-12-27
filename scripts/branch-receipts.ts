@@ -1,5 +1,5 @@
 import { gitRun } from "#/scripts/git.ts";
-import { ghApiJson, ghApiText } from "#/scripts/github-api.ts";
+import { ghApiJson, ghApiLog } from "#/scripts/github-api.ts";
 import {
   mayHoldReceipts,
   owedOf,
@@ -24,14 +24,7 @@ function receiptsOfRun(run: number): Reading {
     });
     const job = receiptsJobIdOf(jobs);
     return {
-      receipts:
-        job === undefined
-          ? []
-          : receiptsInLog(
-              ghApiText(`repos/{owner}/{repo}/actions/jobs/${job}/logs`, {
-                flags: ["--allow-escape-sequences"],
-              }),
-            ),
+      receipts: job === undefined ? [] : receiptsInLog(ghApiLog(job)),
     };
   } catch (error) {
     return {

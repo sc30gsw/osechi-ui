@@ -97,15 +97,20 @@ function ciWith(
 }
 
 test(
-  "the static job runs vp check --deny-warnings of verify only inside the pre-commit hook's script, so without that step no job runs it",
+  "the static job runs vp check --deny-warnings and vp run lint:solid of verify only inside the pre-commit hook's script, so without that step no job runs them",
   { tags: ["rule:pull-request-push-main"] },
   () => {
     const withoutTheHook = ciWith((_, job) => {
       job.steps = (job.steps ?? []).filter((step) => step.run?.trim() !== hookCommand);
     });
 
-    expect(problemsOf(withoutTheHook)).toContain(
-      `${ciWorkflow}: no job of ${ciWorkflow} runs vp check --deny-warnings, a command of verify.`,
+    expect(problemsOf(withoutTheHook)).toEqual(
+      expect.arrayContaining(
+        ["vp check --deny-warnings", "vp run lint:solid"].map(
+          (command) =>
+            `${ciWorkflow}: no job of ${ciWorkflow} runs ${command}, a command of verify.`,
+        ),
+      ),
     );
   },
 );
@@ -556,6 +561,74 @@ test("a job of another engine's stories that runs the story spec, or names no en
   expect(problemsOf(everyEngine)).toEqual([
     expect.stringMatching(/stories-webkit job has env .*, not .*"OSECHI_ENGINES":"webkit"/),
   ]);
+});
+
+const webkitShardsBroken: [string, Change, RegExp][] = [
+  [
+    "fewer shards than its story files need",
+    (_, job) => {
+      job.strategy = { "fail-fast": false, matrix: { shard: [1, 2] } };
+      const gate = job.steps?.at(-1);
+      if (gate) gate.run = gate.run?.replace(/\/\d+$/, "/2");
+    },
+    /stories-webkit job has 2 shards for \d+ story files/,
+  ],
+  [
+    "a shard left out",
+    (_, job) => {
+      const { matrix } = job.strategy as { matrix: { shard: number[] } };
+      matrix.shard = [...matrix.shard.slice(0, -1), matrix.shard.length + 1];
+    },
+    /shards of the stories-webkit job are \[.*\], not 1 to a count/,
+  ],
+  [
+    "a run that ignores its shard",
+    (_, job) => {
+      const gate = job.steps?.at(-1);
+      if (gate) gate.run = gate.run?.replace(/ --shard=.*$/, "");
+    },
+    /of the stories-webkit job/,
+  ],
+];
+
+test.for(webkitShardsBroken)(
+  "the verify jobs rule refuses a WebKit stories job with %s",
+  ([, change, problem]) => {
+    expect(problemsOf(ciWith(change, "stories-webkit"))).toEqual([expect.stringMatching(problem)]);
+  },
+);
+
+const traceBroken: [string, Change][] = [
+  [
+    "keeps no trace",
+    (_, job) => {
+      job.steps?.pop();
+    },
+  ],
+  [
+    "leaves out the hidden folder that e2e writes",
+    (_, job) => {
+      Reflect.deleteProperty(job.steps?.at(-1)?.with ?? {}, "include-hidden-files");
+    },
+  ],
+  [
+    "uploads the logs of the servers too",
+    (_, job) => {
+      Object.assign(job.steps?.at(-1)?.with ?? {}, { path: ".e2e" });
+    },
+  ],
+  [
+    "gives the traces of two entries one name",
+    (_, job) => {
+      Object.assign(job.steps?.at(-1)?.with ?? {}, { name: "traces" });
+    },
+  ],
+];
+
+test.for(traceBroken)("the verify jobs rule refuses an e2e job that %s", ([, change]) => {
+  expect(problemsOf(ciWith(change, "e2e"))).toContainEqual(
+    expect.stringContaining("the e2e job's last step must keep the trace of a failed run"),
+  );
 });
 
 const decisionBroken: [string, Change][] = [

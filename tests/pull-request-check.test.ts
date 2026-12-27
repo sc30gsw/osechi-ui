@@ -19,6 +19,7 @@ import { storySpec } from "#/scripts/fails-first.ts";
 import { keptFor } from "#/scripts/pull-request-check/kept.ts";
 import type { CheckId } from "#/scripts/pull-request-check/plan.ts";
 import type { PullRequestRecord } from "#/scripts/pull-request-check/record.ts";
+import { reviewLines } from "#/scripts/pull-request-text.ts";
 import { summaryParts } from "#/scripts/upload-summary.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -706,6 +707,70 @@ esac
       expect(run.said).toContain("nothing was pushed or opened");
       expect(log()).toBe("pr list -R\nci run pull-request\n");
       expect(git("ls-remote", join(scratch, "source"))).toBe("");
+    },
+  );
+
+  const recordReview = (name: "comment-sicko" | "Thermos") => {
+    const read = git("rev-parse", "HEAD");
+    write({ [`.git/reviews/${read}/${name}.md`]: `${reviewLines[name]}${read}` });
+  };
+
+  test(
+    "a change after the last recorded review stops it before any check, and a review of that change lets it through",
+    { tags: ["rule:pull-request-opens-checked"] },
+    () => {
+      commit(changedCard);
+      recordReview("comment-sicko");
+      recordReview("Thermos");
+      const reviewed = git("rev-parse", "HEAD");
+      commit({ "notes.md": "later" });
+      recordReview("comment-sicko");
+      standInForSrc([{ number: 7, base: "main" }], "pass");
+      const run = script("open-checked-pull-request.ts", []);
+      expect(run.status).toBe(1);
+      expect(run.said).toContain(`The Thermos line names ${reviewed.slice(0, 9)}`);
+      expect(run.said).toContain("change notes.md");
+      expect(run.said).not.toContain("The comment-sicko line");
+      expect(log()).toBe("pr list -R\n");
+      recordReview("Thermos");
+      expect(script("open-checked-pull-request.ts", [])).toMatchObject({ status: 0 });
+      expect(log()).toContain("ci run pull-request");
+    },
+  );
+
+  test(
+    "a merge of main into a stacked branch leaves its review current, though the parent lacks that merge",
+    { tags: ["rule:pull-request-opens-checked"] },
+    () => {
+      commit(changedCard);
+      git("branch", "parent");
+      git("push", "--quiet", "source", "parent");
+      commit({ "notes.md": "own" });
+      recordReview("Thermos");
+      commitOnBase("main", "origin", { "main.md": "main" });
+      git("merge", "--quiet", "--message", "merge", "main");
+      standInForSrc([{ number: 7, base: "parent" }], "pass");
+      git("config", `url.${join(scratch, "source")}.insteadOf`, "https://source.example/@o/r.git");
+      const run = script("open-checked-pull-request.ts", []);
+      expect(run.said).not.toContain("Thermos line");
+      expect(log()).toContain("ci run pull-request");
+    },
+  );
+
+  test(
+    "a remote branch with a commit this clone lacks stops it before any check",
+    { tags: ["rule:pull-request-opens-checked"] },
+    () => {
+      commit(changedCard);
+      standInForSrc([{ number: 7, base: "main" }], "pass");
+      const remote = join(scratch, "source");
+      const theirs = git("commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "sync");
+      git("push", "--quiet", remote, `${theirs}:refs/heads/work`);
+      const run = script("open-checked-pull-request.ts", []);
+      expect(run.status).toBe(1);
+      expect(run.said).toContain("If work moved on source, fetch it, merge it with git merge -m");
+      expect(log()).toBe("pr list -R\n");
+      expect(git("ls-remote", remote)).toContain(theirs);
     },
   );
 

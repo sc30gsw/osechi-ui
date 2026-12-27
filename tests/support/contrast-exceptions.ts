@@ -126,6 +126,15 @@ export const contrastExceptions: readonly ContrastException[] = [
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, variantPart(undefined, "default")),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, variantPart(undefined, "dot")),
+  ...filledEdgesOnThePage.flatMap(([palette, schemes]) =>
+    excused(
+      "edge",
+      paletteToken(palette, "6"),
+      "--osechi-color-body",
+      schemes,
+      variantPart(palette, "filled"),
+    ),
+  ),
   ...excused(
     "edge",
     "--osechi-color-separator",
@@ -137,6 +146,27 @@ export const contrastExceptions: readonly ContrastException[] = [
       ':is([data-variant="default"], [data-variant="contained"]):not(:last-child)',
     ),
   ),
+  ...["default", "white"].flatMap((variant) =>
+    excused(
+      "text",
+      "--osechi-color-muted",
+      "--osechi-color-body",
+      ["light"],
+      componentPart("Alert", "message", `[data-variant="${variant}"]`),
+    ).map((exception) => ({ ...exception, checkedByAxe: true as const })),
+  ),
+  ...excused(
+    "edge",
+    "--osechi-color-separator",
+    "--osechi-color-body",
+    bothSchemes,
+    rootOf("CardSection"),
+  ),
+  ...[
+    componentPart("Checkbox", "input", "default"),
+    rootOf("CheckboxCard"),
+    rootOf("CheckboxIndicator"),
+  ].flatMap((part) => excused("edge", border, "--osechi-color-body", bothSchemes, part)),
   ...excused(
     "text",
     paletteToken("primary", contrastShade),
@@ -150,20 +180,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     paletteToken("primary", "7"),
     bothSchemes,
     componentPart("Day", rootPart, "[data-selected]:hover:not(:disabled, [data-static])"),
-  ),
-  ...excused(
-    "text",
-    paletteToken("primary", contrastShade),
-    paletteToken("primary", "6"),
-    bothSchemes,
-    componentPart("PickerControl", rootPart, "[data-selected]"),
-  ),
-  ...excused(
-    "text",
-    paletteToken("primary", contrastShade),
-    paletteToken("primary", "7"),
-    bothSchemes,
-    componentPart("PickerControl", rootPart, "[data-selected]:hover"),
   ),
   ...excused(
     "text",
@@ -187,13 +203,6 @@ export const contrastExceptions: readonly ContrastException[] = [
       "[data-outside]:not([data-selected]):not([data-highlight-today][data-today]:not([data-in-range]))",
     ),
   ),
-  ...excused(
-    "edge",
-    "--osechi-color-separator",
-    "--osechi-color-body",
-    bothSchemes,
-    rootOf("CardSection"),
-  ),
   ...["root", "label::before", "label::after"].flatMap((part) =>
     excused(
       "edge",
@@ -210,39 +219,28 @@ export const contrastExceptions: readonly ContrastException[] = [
     ["light"],
     componentPart("Divider", "label", "default"),
   ),
-  ...["default", "white"].flatMap((variant) =>
-    excused(
-      "text",
-      "--osechi-color-muted",
-      "--osechi-color-body",
-      ["light"],
-      componentPart("Alert", "message", `[data-variant="${variant}"]`),
-    ).map((exception) => ({ ...exception, checkedByAxe: true as const })),
-  ),
-  ...excused(
-    "text",
-    "--osechi-color-muted",
-    "--osechi-color-body",
-    ["light"],
-    componentPart("WeekdaysRow", "weekday", "default"),
-  ),
-  ...excused(
-    "text",
-    "--osechi-color-muted",
-    "--osechi-color-body",
-    ["light"],
-    componentPart("TimeInput", "input::-webkit-datetime-edit-text", "default"),
+  ...[
+    componentPart("Input", "input::placeholder", "default"),
+    rootOf("InputDescription"),
+    rootOf("InputPlaceholder"),
+  ].flatMap((part) =>
+    excused("text", "--osechi-color-muted", "--osechi-color-body", ["light"], part),
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
-  ...(["primary", "blue", "red"] as const).flatMap((palette) =>
-    excused(
-      "text",
-      paletteToken(palette, contrastShade),
-      paletteToken(palette, "6"),
-      bothSchemes,
-      inPalette(palette, rootOf("ProgressSection")),
-    ),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "6"),
+    bothSchemes,
+    componentPart("PickerControl", rootPart, "[data-selected]"),
+  ),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "7"),
+    bothSchemes,
+    componentPart("PickerControl", rootPart, "[data-selected]:hover"),
   ),
   ...[rootPart, "arrow"].flatMap((part) =>
     excused(
@@ -253,42 +251,34 @@ export const contrastExceptions: readonly ContrastException[] = [
       componentPart("PopoverDropdown", part, "default"),
     ),
   ),
-  ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
-  ...[
-    componentPart("Input", "input::placeholder", "default"),
-    rootOf("InputDescription"),
-    rootOf("InputPlaceholder"),
-  ].flatMap((part) =>
-    excused("text", "--osechi-color-muted", "--osechi-color-body", ["light"], part),
+  ...(["primary", "blue", "red"] as const).flatMap((palette) =>
+    excused(
+      "text",
+      paletteToken(palette, contrastShade),
+      paletteToken(palette, "6"),
+      bothSchemes,
+      inPalette(palette, rootOf("ProgressSection")),
+    ),
   ),
   ...[
-    componentPart("Checkbox", "input", "default"),
-    rootOf("CheckboxCard"),
-    rootOf("CheckboxIndicator"),
     componentPart("Radio", "radio", "default"),
     rootOf("RadioCard"),
     rootOf("RadioIndicator"),
   ].flatMap((part) => excused("edge", border, "--osechi-color-body", bothSchemes, part)),
-  ...filledEdgesOnThePage.flatMap(([palette, schemes]) =>
-    excused(
-      "edge",
-      paletteToken(palette, "6"),
-      "--osechi-color-body",
-      schemes,
-      variantPart(palette, "filled"),
-    ),
-  ),
-  ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Dropzone")),
+  ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
   ...excused(
-    "edge",
-    border,
-    "--osechi-color-surface-secondary",
-    bothSchemes,
-    componentPart(
-      "Dropzone",
-      rootPart,
-      "[data-activate-on-click]:not([data-loading]):not([data-accept], [data-reject]):hover",
-    ),
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart("TimeInput", "input::-webkit-datetime-edit-text", "default"),
+  ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart("WeekdaysRow", "weekday", "default"),
   ),
 ];
 

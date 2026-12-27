@@ -16,7 +16,7 @@ import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createEmptyMark } from "#/src/internal-empty-mark.ts";
-import { nativeTimeLimits, passedTimeLimit } from "#/src/internal-time-limits.ts";
+import { hasOddSeconds, nativeTimeLimits, passedTimeLimit } from "#/src/internal-time-limits.ts";
 
 const segment = {
   borderRadius: tokens["--osechi-radius-md"],
@@ -63,7 +63,7 @@ export type TimeInputProps = ElementProps<
   "input",
   typeof styles,
   InputBaseOwnProps & {
-    /** Asks for the seconds too: `step` is then 1 where none is given, and 60 without it. */
+    /** Asks for the seconds too: `step` is then 1 where none is given. Without it `step` is 60, or 1 for a time that has seconds. */
     withSeconds?: boolean;
     /** The earliest time, written `HH:mm`, or `HH:mm:ss` with `withSeconds`. An earlier one turns into it when the input loses focus, and `onInput` and `onChange` hear of it. */
     minTime?: string;
@@ -85,7 +85,11 @@ export function TimeInput(rawProps: TimeInputProps): JSX.Element {
     wraps: Object.keys(InputBase.classes),
   });
   const { startsEmpty, watch } = createEmptyMark(props);
-  const nativeLimits = () => nativeTimeLimits(props, props.value ?? props.defaultValue);
+  const countsSeconds = () => {
+    const held = props.value ?? props.defaultValue;
+    return props.withSeconds === true || (typeof held === "string" && hasOddSeconds(held));
+  };
+  const nativeLimits = () => nativeTimeLimits(props, countsSeconds());
   const keepToTheLimits = (input: HTMLInputElement) => {
     const limit = passedTimeLimit(input.value, props);
     if (limit === undefined) return;
@@ -99,7 +103,7 @@ export function TimeInput(rawProps: TimeInputProps): JSX.Element {
       {...root}
       type="time"
       defaultValue={props.value ?? props.defaultValue}
-      step={props.step ?? (props.withSeconds ? 1 : 60)}
+      step={props.step ?? (countsSeconds() ? 1 : 60)}
       min={props.min ?? nativeLimits().min}
       max={props.max ?? nativeLimits().max}
       renderRoot={(control) => (

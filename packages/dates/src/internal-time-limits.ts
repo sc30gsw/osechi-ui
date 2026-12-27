@@ -55,20 +55,27 @@ function areCrossed(limits: TimeInputLimits): boolean {
   return isEarlier(limits.maxTime, limits.minTime, limits.withSeconds);
 }
 
-function lastSecondOf(time: string): string {
-  return hasSeconds(time) ? time : `${time}:59`;
+export function hasOddSeconds(time: string): boolean {
+  return hasSeconds(time) && secondsOfTime(time) % 60 !== 0;
+}
+
+function minuteWritten(time: string): string {
+  return time.split(":").slice(0, 2).join(":");
+}
+
+function lastAccepted(max: string, limits: TimeInputLimits): string {
+  return limits.withSeconds && hasSeconds(max) ? max : `${minuteWritten(max)}:59`;
 }
 
 export function nativeTimeLimits(
   limits: TimeInputLimits,
-  started: unknown,
+  countsSeconds: boolean,
 ): { min?: string; max?: string } {
   if (areCrossed(limits)) return {};
-  if (!limits.withSeconds && typeof started === "string" && hasSeconds(started)) return {};
   const max = limits.maxTime || undefined;
   return {
-    min: limits.minTime || undefined,
-    max: max && limits.withSeconds ? lastSecondOf(max) : max,
+    min: limits.minTime ? minuteWritten(limits.minTime) : undefined,
+    max: max && countsSeconds ? lastAccepted(max, limits) : max,
   };
 }
 

@@ -114,7 +114,7 @@ const entries: readonly Entry[] = [
   },
   {
     id: "TimeInput.seconds.held",
-    says: "the browser counts steps from the time the app holds or starts with, so one with seconds is valid without withSeconds, and the time the app holds is the one a form resets to",
+    says: "a time with seconds that the app holds is valid without withSeconds, and the time the app holds is the one a form resets to",
     about: "prop withSeconds",
     fixture: field({ value: "12:30:15" }),
     assert: ({ root, update }) => {
@@ -232,7 +232,7 @@ const entries: readonly Entry[] = [
   },
   {
     id: "TimeInput.limits.valid",
-    says: "a time that the component leaves as it is keeps the form valid, with a limit written without seconds and with a time that starts with them",
+    says: "a time that the component leaves as it is keeps the form valid, in the last minute of a limit written without seconds",
     about: "prop maxTime",
     fixture: field({ withSeconds: true, maxTime: "17:00" }),
     assert: ({ root }) => {
@@ -246,11 +246,28 @@ const entries: readonly Entry[] = [
   },
   {
     id: "TimeInput.limits.valid-started",
-    says: "a time that starts with seconds stays valid with a minTime and without withSeconds",
+    says: "a time that starts with seconds is valid without withSeconds, and so is the limit that a later one turns into",
     about: "prop minTime",
-    fixture: field({ minTime: "10:00", defaultValue: "12:30:15" }),
+    fixture: field({ minTime: "10:00", maxTime: "18:00", defaultValue: "12:30:15" }),
     assert: ({ root }) => {
-      expect(inputIn(root).validity.valid).toBe(true);
+      const { validity } = inputIn(root);
+      expect(validity.valid, "at first").toBe(true);
+      expect(leftWith(root, "19:30"), "past the limit").toBe("18:00");
+      expect(validity.valid, "the limit").toBe(true);
+    },
+    status: "holds",
+  },
+  {
+    id: "TimeInput.limits.whole-minutes",
+    says: "a time that starts as whole minutes, written with seconds or not, keeps the native limits and the step of a minute",
+    about: "prop maxTime",
+    fixture: field({ minTime: "10:00", maxTime: "18:00", defaultValue: "12:30:00" }),
+    assert: ({ root }) => {
+      const input = inputIn(root);
+      expect(input.getAttribute("step"), "step").toBe("60");
+      expect(input.validity.valid, "at first").toBe(true);
+      input.value = "19:30";
+      expect(input.validity.rangeOverflow, "past the limit").toBe(true);
     },
     status: "holds",
   },

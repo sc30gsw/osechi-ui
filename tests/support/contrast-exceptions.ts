@@ -158,7 +158,7 @@ export const contrastExceptions: readonly ContrastException[] = [
     "--osechi-color-muted",
     "--osechi-color-body",
     ["light"],
-    componentPart("AccordionPanel", "content", "default"),
+    rootOf("AccordionPanel"),
   ),
   ...["default", "white"].flatMap((variant) =>
     excused(

@@ -1,4 +1,4 @@
-import { accordion, looks } from "#/spec/fixtures.ts";
+import { accordion, looks, testColours } from "#/spec/fixtures.ts";
 import type { LookEntry, LookFixture, LookProperty, LookSpec, Scheme } from "#/spec/format.ts";
 import {
   accordionReference as reference,
@@ -44,6 +44,10 @@ const disabled = accordion({ firstControl: { disabled: true } });
 const contained = accordion({ root: { variant: "contained" } });
 const separated = accordion({ root: { variant: "separated" } });
 const filled = accordion({ root: { variant: "filled", defaultValue: "a" } });
+const colouredPanel = accordion({
+  root: { defaultValue: "a" },
+  firstPanel: { c: testColours.salmon },
+});
 const reducedMotion = { media: { reducedMotion: true } } as const;
 
 const trigger = [
@@ -62,6 +66,7 @@ const trigger = [
   at(content, open, "padding-bottom", reference.padding),
   at(content, open, "padding-top", "0px"),
   at(content, open, "font-size", reference.fontSize),
+  at(content, colouredPanel, "color", testColours.salmon),
   at(root, contained, "border-top-left-radius", reference.surfaceRadius),
   at(item, separated, "border-top-left-radius", reference.surfaceRadius),
   at(item, closed, "border-bottom-width", "1px"),

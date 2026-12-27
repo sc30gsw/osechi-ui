@@ -128,25 +128,37 @@ function givesFunction(context: Context, node: ESTree.Node): boolean {
   return isFunction(origin.type === "VariableDeclarator" ? (origin.init ?? origin) : origin);
 }
 
-function originOf(context: Context, { node, path }: Step): Step[] {
-  if (node.type !== "Identifier") return [];
-  const definition = bindingOf(context, node, node.name)?.defs[0];
-  const origin = definition?.node;
-  const taken = [...placesTakenBy(definition?.name), ...path];
-  if (origin?.type === "VariableDeclarator") {
-    if (origin.init) return [{ node: origin.init, path: taken }];
-    const loop = origin.parent.parent;
-    return loop?.type === "ForOfStatement" ? [{ node: loop.right, path: [anyItem, ...taken] }] : [];
-  }
-  if (!origin || !isFunction(origin)) return [];
-  if (definition?.type !== "Parameter") return [{ node: origin, path }];
-  const call = origin.parent;
+function originOfVariable(origin: ESTree.VariableDeclarator, path: readonly string[]): Step[] {
+  if (origin.init) return [{ node: origin.init, path }];
+  const loop = origin.parent.parent;
+  return loop?.type === "ForOfStatement" ? [{ node: loop.right, path: [anyItem, ...path] }] : [];
+}
+
+function originOfParameter(owner: Func, taken: ESTree.Node, path: readonly string[]): Step[] {
+  const call = owner.parent;
   if (call?.type !== "CallExpression" || call.callee.type !== "MemberExpression") return [];
   const name = memberName(call.callee) ?? "";
-  const item = origin.params[name === "reduce" ? 1 : 0];
-  if (!item || !holds(item, definition.name)) return [];
-  const ofEach = handsOverEachItem.has(name);
-  return [{ node: call.callee.object, path: ofEach ? [anyItem, ...taken] : taken }];
+  const item = owner.params[name === "reduce" ? 1 : 0];
+  if (!item || !holds(item, taken)) return [];
+  return [
+    { node: call.callee.object, path: handsOverEachItem.has(name) ? [anyItem, ...path] : path },
+  ];
+}
+
+function originOf(
+  context: Context,
+  node: Extract<ESTree.Node, { type: "Identifier" }>,
+  path: Step["path"],
+): Step[] {
+  const definition = bindingOf(context, node, node.name)?.defs[0];
+  if (!definition) return [];
+  const origin = definition.node;
+  const taken = [...placesTakenBy(definition.name), ...path];
+  if (origin.type === "VariableDeclarator") return originOfVariable(origin, taken);
+  if (!isFunction(origin)) return [];
+  return definition.type === "Parameter"
+    ? originOfParameter(origin, definition.name, taken)
+    : [{ node: origin, path }];
 }
 
 function stepsFromCall(context: Context, node: ESTree.CallExpression, step: Step): Step[] {
@@ -176,44 +188,51 @@ function stepsFromCall(context: Context, node: ESTree.CallExpression, step: Step
   return half === "0" ? [] : all(from, [anyItem, ...rest]);
 }
 
+function stepsFromArray(
+  context: Context,
+  node: ESTree.ArrayExpression,
+  path: Step["path"],
+): Step[] {
+  const [wanted, ...rest] = path;
+  if (!isItem(wanted)) return childrenOf(context, node).map((item) => ({ node: item, path }));
+  const spread = node.elements.some((element) => element?.type === "SpreadElement");
+  const items =
+    wanted === anyItem || spread
+      ? childrenOf(context, node)
+      : [node.elements[Number(wanted)] ?? []].flat();
+  return items.map((item) => ({ node: item, path: item.type === "SpreadElement" ? path : rest }));
+}
+
+function stepsFromObject({ properties }: ESTree.ObjectExpression, path: Step["path"]): Step[] {
+  const [wanted, ...rest] = path;
+  if (wanted === undefined || isItem(wanted)) {
+    return properties.map((property) => ({ node: property, path: [] }));
+  }
+  const own = properties.filter((property) => keyName(property) === wanted);
+  return own.length === 0
+    ? properties.map((property) => ({ node: property, path }))
+    : own.flatMap((property) =>
+        property.type === "Property" ? [{ node: property.value, path: rest }] : [],
+      );
+}
+
 function stepsFrom(context: Context, step: Step): Step[] {
   const { node, path } = step;
   const all = (nodes: readonly ESTree.Node[]) => nodes.map((next) => ({ node: next, path }));
   if (isFunction(node)) return all(resultsOf(context, node));
   switch (node.type) {
     case "Identifier":
-      return originOf(context, step);
+      return originOf(context, node, path);
     case "MemberExpression":
       return memberName(node) === "length"
         ? []
         : [{ node: node.object, path: [placeRead(node), ...path] }];
     case "CallExpression":
       return stepsFromCall(context, node, step);
-    case "ArrayExpression": {
-      const [wanted, ...rest] = path;
-      if (!isItem(wanted)) return all(childrenOf(context, node));
-      const spread = node.elements.some((element) => element?.type === "SpreadElement");
-      const items =
-        wanted === anyItem || spread
-          ? childrenOf(context, node)
-          : [node.elements[Number(wanted)] ?? []].flat();
-      return items.map((item) => ({
-        node: item,
-        path: item.type === "SpreadElement" ? path : rest,
-      }));
-    }
-    case "ObjectExpression": {
-      const [wanted, ...rest] = path;
-      if (wanted === undefined || isItem(wanted)) {
-        return node.properties.map((property) => ({ node: property, path: [] }));
-      }
-      const own = node.properties.filter((property) => keyName(property) === wanted);
-      return own.length === 0
-        ? all(node.properties)
-        : own.flatMap((property) =>
-            property.type === "Property" ? [{ node: property.value, path: rest }] : [],
-          );
-    }
+    case "ArrayExpression":
+      return stepsFromArray(context, node, path);
+    case "ObjectExpression":
+      return stepsFromObject(node, path);
     case "Property":
       return path.length === 0 ? all([node.value]) : [];
     case "BinaryExpression":

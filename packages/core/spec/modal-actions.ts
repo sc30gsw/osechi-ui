@@ -6,8 +6,6 @@ export const plain = (props: Props = {}, children: Children = "Body"): Fixture =
 
 export const isOpen = (element: Element | undefined) => element?.matches(":popover-open") === true;
 
-export const pause = (duration = 150) => new Promise((done) => setTimeout(done, duration));
-
 export function escape(
   target: EventTarget = document.activeElement ?? document.body,
   init = {},

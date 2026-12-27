@@ -359,7 +359,7 @@ describe("the text check", () => {
       const moved = git("rev-parse", "HEAD");
 
       expect(check({ title, body: bodyWith(minimal, undefined, head) }, moved).stderr).toMatch(
-        /own commits after it change \.agents\/skills\/verify-tabs\/SKILL\.md, src\/a\.ts\. Run comment-sicko again/,
+        /own commits after it change \.agents\/skills\/verify-tabs\/SKILL\.md, src\/a\.ts\. Those commits were not reviewed/,
       );
     });
   });

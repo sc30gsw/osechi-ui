@@ -42,6 +42,18 @@ const buttons: readonly (readonly [name: string, view: () => JSX.Element])[] = [
       />
     ),
   ],
+  [
+    "chosen preset in the dropdown of a TimePicker",
+    () => (
+      <TimePicker
+        label="Start"
+        defaultValue="10:00"
+        withDropdown
+        popoverProps={{ opened: true, withinPortal: false }}
+        presets={["10:00"]}
+      />
+    ),
+  ],
 ];
 
 const stylesOfThePage = () =>

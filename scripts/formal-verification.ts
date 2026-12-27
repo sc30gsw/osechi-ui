@@ -30,6 +30,7 @@ export const kernelModules = [
   "packages/core/src/native-select-states.ts",
   "packages/core/src/pin-input-states.ts",
   "packages/core/src/popover-states.ts",
+  "packages/core/src/radio-group-states.ts",
   "packages/core/src/roving-step.ts",
   "packages/core/src/scroll-area-states.ts",
   "packages/core/src/seam-states.ts",

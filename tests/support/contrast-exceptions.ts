@@ -295,6 +295,11 @@ export const contrastExceptions: readonly ContrastException[] = [
       inPalette(palette, rootOf("ProgressSection")),
     ),
   ),
+  ...[
+    componentPart("Radio", "radio", "default"),
+    rootOf("RadioCard"),
+    rootOf("RadioIndicator"),
+  ].flatMap((part) => excused("edge", border, "--osechi-color-body", bothSchemes, part)),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
   ...excused(
     "text",

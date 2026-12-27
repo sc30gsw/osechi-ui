@@ -21,8 +21,8 @@ export type ProgressFillProps = {
   value: number;
   /** A palette, at the theme's `primaryShade`, a palette's shade or any CSS colour. The primary palette unless given. */
   color?: OsechiColor;
-  /** Draws diagonal stripes on the section. */
-  striped?: boolean;
-  /** Draws the stripes and moves them. Under `prefers-reduced-motion: reduce` they stay still. */
+  /** Lights the leading end of the section, less where it holds text. */
+  shine?: boolean;
+  /** Passes one light along the section, over and over. Under `prefers-reduced-motion: reduce` it rests at the leading end, as with `shine`. */
   animated?: boolean;
 };

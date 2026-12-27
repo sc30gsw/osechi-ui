@@ -3,6 +3,8 @@ import { computed, radiusLengths } from "#/spec/fixtures.ts";
 import type { ComponentName, Rendered } from "#/spec/format.ts";
 import type { MemberEntry } from "#/spec/system-props.ts";
 
+export const sizes = { xs: "14px", sm: "16px", md: "20px", lg: "24px", xl: "30px" } as const;
+
 export const inTheNextTask = () => new Promise((resolve) => setTimeout(resolve));
 
 export async function press(element: HTMLElement) {

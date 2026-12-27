@@ -180,7 +180,7 @@ export const lookProperties = {
   "border-top-color": "colour",
   "border-top-width": "text",
   "border-top-left-radius": "text",
-  "box-shadow": "text",
+  "box-shadow": "shadow",
   color: "colour",
   "column-gap": "text",
   cursor: "text",
@@ -214,7 +214,7 @@ export const lookProperties = {
   "transition-timing-function": "text",
   "white-space": "text",
   width: "text",
-} as const satisfies Readonly<Record<string, "colour" | "text">>;
+} as const satisfies Readonly<Record<string, "colour" | "shadow" | "text">>;
 
 export type LookProperty = keyof typeof lookProperties;
 

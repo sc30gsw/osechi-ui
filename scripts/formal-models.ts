@@ -32,6 +32,8 @@ export const formalModels = {
   pace: "formal/pace/Pace.tla",
   pinInput: "formal/pin-input/PinInput.tla",
   popover: "formal/popover/Popover.tla",
+  radioCards: "formal/radio-group/RadioCards.tla",
+  radioGroup: "formal/radio-group/RadioGroup.tla",
   rovingIndex: "formal/roving-index/RovingIndex.tla",
   rovingList: "formal/tabs/RovingList.tla",
   rovingSpec: "formal/tabs/RovingSpec.tla",

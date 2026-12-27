@@ -65,10 +65,11 @@ describe("the Carousel settings in a freshly hydrated page", () => {
     const firstTwo = () =>
       slides.evaluateAll((all) =>
         all.slice(0, 2).map((slide) => {
-          const { left, right, top, bottom, width } = slide.getBoundingClientRect();
-          return { left, right, top, bottom, width };
+          const { top, bottom, width, height } = slide.getBoundingClientRect();
+          return { top, bottom, width, height };
         }),
       );
+    const heightOfTheFirst = async () => Math.round((await firstTwo())[0]?.height ?? Number.NaN);
     const widthOfTheFirst = async () => Math.round((await firstTwo())[0]?.width ?? Number.NaN);
 
     await expect.poll(shown).toBe("Slide 1 of 6");
@@ -113,6 +114,10 @@ describe("the Carousel settings in a freshly hydrated page", () => {
       })
       .toBe(true);
     await caption(browser, component, "From top to bottom: the second slide is below.");
+    await expect.poll(heightOfTheFirst).toBe(112);
+    await toggle("Gap added to the slide size");
+    await expect.poll(heightOfTheFirst).toBe(120);
+    await toggle("Gap added to the slide size");
 
     await toggle("Moves by itself");
     await button("Pause").click();

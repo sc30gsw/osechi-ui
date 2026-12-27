@@ -56,11 +56,11 @@ function PicturesDropzone() {
         onDragLeave={() => setMessage("The files left")}
         onFileDialogOpen={() => setMessage("The dialog is open")}
         onFileDialogCancel={() => setMessage("The dialog closed with no file")}
-        onDrop={(files) => {
-          setPictures((shown) => [...shown, ...files]);
-          setMessage(`Added ${files.length}`);
-        }}
-        onReject={(rejections) => setMessage(`Refused: ${reasonsOf(rejections)}`)}
+        onDrop={(files) => setPictures((shown) => [...shown, ...files])}
+        onDropAny={(files) => setMessage(`Added ${files.length}`)}
+        onReject={(rejections) =>
+          setMessage((added) => `${added}. Refused: ${reasonsOf(rejections)}`)
+        }
       >
         <Dropzone.Accept>Drop to see the pictures</Dropzone.Accept>
         <Dropzone.Reject>Only pictures can be shown</Dropzone.Reject>
@@ -133,6 +133,10 @@ function SettingsDropzone() {
   const [heard, setHeard] = createSignal(0);
   const [held, setHeld] = createSignal(false);
   const add = (files: File[]) => setAdded(files.map(({ name }) => name).join(", "));
+  const tell = (_: File[], rejections: FileRejection[]) => {
+    setHeld(false);
+    setRefused(reasonsOf(rejections) || "none");
+  };
   return (
     <Stack gap="sm">
       <NativeSelect
@@ -170,10 +174,7 @@ function SettingsDropzone() {
               onDragOver={() => setHeld(true)}
               onDragLeave={() => setHeld(false)}
               onDrop={add}
-              onDropAny={(_, rejections) => {
-                setHeld(false);
-                setRefused(reasonsOf(rejections) || "none");
-              }}
+              onDropAny={tell}
             >
               <Group>
                 {kind()} go here
@@ -197,8 +198,13 @@ function SettingsDropzone() {
           preventDropOnDocument={false}
           zIndex={1}
           style={{ position: "absolute" }}
+          accept={fileKinds[kind()]}
+          multiple={has("Several files at once")}
+          validator={has("Refuses empty files") ? refuseEmpty : undefined}
+          getFilesFromEvent={has("Renamed by the app") ? renamed : undefined}
           inputProps={{ "aria-label": "Files to add to the box" }}
           onDrop={add}
+          onDropAny={tell}
         >
           Drop the files in this box
         </Dropzone.FullScreen>

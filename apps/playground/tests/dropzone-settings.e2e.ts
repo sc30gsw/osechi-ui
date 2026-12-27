@@ -18,13 +18,16 @@ const report: GivenFile = { name: "report.pdf", type: "application/pdf" };
 
 const over = ["dragenter", "dragover"];
 
+const drawing = (colour: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="${colour}"/></svg>`;
+
 const square = (name: string, colour: string) => ({
   name,
   mimeType: "image/svg+xml",
-  buffer: Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="${colour}"/></svg>`,
-  ),
+  buffer: Buffer.from(drawing(colour)),
 });
+
+const red: GivenFile = { name: "red.svg", type: "image/svg+xml", content: drawing("#b3261e") };
 
 describe("the Dropzone settings in a freshly hydrated page", () => {
   test("pictures that are picked show under the dropzone, and other files are refused with a reason", async ({
@@ -69,9 +72,14 @@ describe("the Dropzone settings in a freshly hydrated page", () => {
     await zone.getByText("Only pictures can be shown", { exact: true }).waitFor();
     await caption(browser, "Dropzone", "A PDF file is over it: orange, and a text that says no.");
     await drag(zone, ["drop"], [report]);
-    await expect.poll(message).toMatch(/^Refused: report\.pdf \(/);
+    await expect.poll(message).toMatch(/^Added 0\. Refused: report\.pdf \(/);
 
     expect(await pictures.count()).toBe(2);
+
+    await drag(zone, ["drop"], [red, report]);
+    await expect.poll(message).toMatch(/^Added 1\. Refused: report\.pdf \(/);
+    await expect.poll(() => pictures.count()).toBe(3);
+    await caption(browser, "Dropzone", "Both at once: the picture is added, the PDF file refused.");
 
     await section.getByRole("button", { name: "Remove the pictures", exact: true }).click();
     await expect.poll(() => pictures.count()).toBe(0);
@@ -203,6 +211,10 @@ describe("the Dropzone settings in a freshly hydrated page", () => {
     expect(places[0]).toEqual(places[1]);
     await caption(browser, "Dropzone.FullScreen", "Files are over the page: it covers the box.");
     await drag(cover, ["drop"], [photo]);
-    await reads(/^Added: photo\.png\./);
+    await reads(/^Added: photo\.png\. Refused: none\./);
+    await drag(section, over, [report]);
+    await expect.poll(() => cover.isVisible()).toBe(true);
+    await drag(cover, ["drop"], [report]);
+    await reads(/^Added: photo\.png\. Refused: report\.pdf \(/);
   });
 });

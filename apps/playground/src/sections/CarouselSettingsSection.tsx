@@ -14,7 +14,6 @@ const photo = {
   display: "grid",
   "place-items": "center",
   height: "100%",
-  "min-height": "120px",
   "background-color": "#0f6b4f",
   color: "#fff",
 } satisfies JSX.CSSProperties;

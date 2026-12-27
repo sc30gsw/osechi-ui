@@ -389,20 +389,20 @@ const ranOutOfTime = new RegExp(
     String.raw`(?:\w*Error: )?Property interrupted after \d+ tests`,
     "TEST_TIMEOUT: ",
     "ACTION_FAILED: operation timed out",
-    "ACTION_FAILED: .* timed out before the page answered",
+    "ACTION_FAILED: .* timed out (?:before the page answered|after its input was dispatched)",
   ]
     .map((opening) => `^${opening}`)
     .join("|"),
 );
 
-type Uncounted = "threw" | "ranOutOfTime";
-
-const whyUncounted: Record<Uncounted, string> = {
+const whyUncounted = {
   threw:
     "Production threw where no assertion judged it, so these failures do not count. Catch the error in the test and assert on it:",
   ranOutOfTime:
     "These tests only ran out of time, which a busy machine does too, so they do not count. Where the break itself makes the test wait for ever, name the timeout in `saying`:",
 };
+
+type Uncounted = keyof typeof whyUncounted;
 
 function uncountedBecause(
   { threw, messages }: ObservedTest,
@@ -462,14 +462,16 @@ function unexpectedFailureProblems(
 
 function withUncounted(text: string, failure: Failure, tests: readonly ObservedTest[]): string {
   const failed = tests.filter((test) => failsAs(test, failure));
-  return (["threw", "ranOutOfTime"] as const).reduce(
-    (told, reason) =>
+  return Object.entries(whyUncounted).reduce(
+    (told, [reason, why]) =>
       withSection(
         told,
-        whyUncounted[reason],
+        why,
         failed
           .filter((test) => uncountedBecause(test, failure) === reason)
-          .map((test) => [testNameOf(test), test.threw ?? []].flat().join(": ")),
+          .map((test) =>
+            test.threw === undefined ? testNameOf(test) : `${testNameOf(test)}: ${test.threw}`,
+          ),
       ),
     text,
   );

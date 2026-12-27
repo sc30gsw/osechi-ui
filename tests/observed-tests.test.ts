@@ -143,14 +143,17 @@ test("cleans up for ever", () => {
 test("a property nothing breaks", () =>
   fc.assert(fc.asyncProperty(fc.integer(), () => wait(20)), within(100)));
 
-test("a property broken before its time ends", () =>
-  fc.assert(
+test("a property broken before its time ends", () => {
+  let runs = 0;
+  return fc.assert(
     fc.asyncProperty(fc.integer({ min: 1000 }), async () => {
-      await wait(20);
+      runs += 1;
+      if (runs > 1) await wait(2_000);
       expect(1).toBe(2);
     }),
-    within(50),
-  ));
+    within(500),
+  );
+});
 
 test("is judged", () => expect(1).toBe(2));
 `;
@@ -193,6 +196,7 @@ test.for([
     "ACTION_FAILED: click timed out before the page answered; its input may have been dispatched",
     1,
   ],
+  ["ACTION_FAILED: click timed out after its input was dispatched: locator.click: Timeout", 1],
   ["ASSERTION_FAILED: expect.poll(...).toContain(...) timed out after 5000 ms", 0],
   ["ACTION_FAILED: the button is covered by another element", 0],
 ] as const)(

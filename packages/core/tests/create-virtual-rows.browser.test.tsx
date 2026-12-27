@@ -299,8 +299,9 @@ test("rows whose keys come later show the fallback of Loading, and then scroll",
     cleanups.push(dispose);
     return createMemo(() => later);
   });
-  const { host, scroller, drawn } = plainList(keys, () => 45);
+  const { host, scroller, drawn, virtual } = plainList(keys, () => 45);
   await nextFrames();
+  virtual.showRow("5");
   expect(host.textContent).toBe("Loading");
   come(numbers);
   await expect.poll(() => drawn().map(keyOf)).toContain("5");

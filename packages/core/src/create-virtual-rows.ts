@@ -45,7 +45,7 @@ export type VirtualRows = {
   readonly entries: Accessor<readonly (VirtualRow | VirtualSpace)[]>;
   /** Give it to the element that scrolls, such as `viewportRef` of a ScrollArea. */
   readonly scrollerRef: (element: HTMLElement) => void;
-  /** Scrolls so that the row of a key shows. `auto` scrolls only as far as it takes. */
+  /** Scrolls so that the row of a key shows. `auto` scrolls only as far as it takes. It does nothing for a key the rows have not, and before the keys and the scroller are there. */
   readonly showRow: (key: string, align?: "auto" | "start" | "center" | "end") => void;
 };
 
@@ -60,7 +60,9 @@ function withoutScrollAnchoring({ style }: HTMLElement) {
  * space that holds the place of the rows left out: draw a space as an empty `<tr>` of its height,
  * one for each, so that `striped` stays with its rows. Until the page has hydrated it gives the
  * first few rows, on the server too. A row that scrolls far out of view leaves the page, and focus
- * inside it is lost. Rows added above the view push it down.
+ * inside it is lost. Rows added above the view push it down. For
+ * thousands of rows in a store, keep the keys in an array of their own, so that a change of one row
+ * does not read them all again.
  *
  * ```tsx
  * const rows = createVirtualRows({ keys: () => plants().map(({ id }) => id), estimateHeight: 45 });
@@ -94,7 +96,6 @@ export function createVirtualRows(options: VirtualRowsOptions): VirtualRows {
   const [scroller, setScroller] = createSignal<HTMLElement>();
   const [changes, setChanges] = createSignal(0);
   const keys = createMemo(options.keys);
-  const keysHaveCome = createMemo(() => keys().length >= 0);
   const indexes = createMemo(() => new Map(keys().map((key, index) => [key, index])));
   const virtualizer = createVirtualizer({
     count: () => untrack(keys).length,
@@ -121,18 +122,22 @@ export function createVirtualRows(options: VirtualRowsOptions): VirtualRows {
       changed();
     },
   );
-  createEffect(
-    () => (keysHaveCome() ? scroller() : undefined),
-    (element) => {
-      if (element === undefined) return;
-      const anchoring = withoutScrollAnchoring(element);
-      const disconnect = virtualizer.connect(element);
-      return () => {
-        disconnect();
-        anchoring.restore();
-      };
-    },
-  );
+  const scrollerOnceKeysCame = createMemo(() => {
+    keys();
+    return scroller();
+  });
+  const view = { connected: false };
+  createEffect(scrollerOnceKeysCame, (element) => {
+    if (element === undefined) return;
+    const anchoring = withoutScrollAnchoring(element);
+    const disconnect = virtualizer.connect(element);
+    view.connected = true;
+    return () => {
+      view.connected = false;
+      disconnect();
+      anchoring.restore();
+    };
+  });
 
   const entries = mapArray(
     shown,
@@ -171,6 +176,7 @@ export function createVirtualRows(options: VirtualRowsOptions): VirtualRows {
     entries,
     scrollerRef: setScroller,
     showRow: (key, align) => {
+      if (!view.connected) return;
       const index = untrack(indexes).get(key);
       if (index !== undefined) virtualizer.scrollToIndex(index, { align });
     },

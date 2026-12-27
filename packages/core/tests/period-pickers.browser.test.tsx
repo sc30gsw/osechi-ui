@@ -222,3 +222,17 @@ test("the quarters tell the app of a press and of the pointer, and turn the year
   expect(page.label()).toBe("2021");
   expect(page.marked("selected")).toEqual([]);
 });
+
+test("QuarterPicker leaves Ctrl and Command with an arrow to the page", async () => {
+  const onDateChange = vi.fn();
+  using page = mounted(() => (
+    <QuarterPicker defaultDate="2022-04-11" onDateChange={onDateChange} />
+  ));
+  page.named("Q2").focus();
+  await userEvent.keyboard("{Control>}{ArrowDown}{/Control}{Meta>}{ArrowDown}{/Meta}");
+  await userEvent.keyboard("{Control>}{Shift>}{ArrowDown}{/Shift}{/Control}");
+  expect(page.label()).toBe("2022");
+  expect(onDateChange).not.toHaveBeenCalled();
+  await userEvent.keyboard("{ArrowRight}");
+  expect(document.activeElement).toBe(page.named("Q3"));
+});

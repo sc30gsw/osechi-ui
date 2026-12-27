@@ -234,11 +234,11 @@ test("a change of type empties the value the picker holds, or starts again from 
   setGiven({ type: "multiple" } as unknown as PickerProps);
   flush();
   expect(page.marked("selected")).toEqual([]);
-  expect(onChange).toHaveBeenLastCalledWith([]);
+  await expect.poll(() => onChange.mock.lastCall).toEqual([[]]);
   setGiven({ type: "range", defaultValue: ["2022-04-01", "2022-04-02"] } as unknown as PickerProps);
   flush();
   expect(page.marked("selected")).toEqual(["1", "2"]);
-  expect(onChange).toHaveBeenLastCalledWith(["2022-04-01", "2022-04-02"]);
+  await expect.poll(() => onChange.mock.lastCall).toEqual([["2022-04-01", "2022-04-02"]]);
   expect(onChange).toHaveBeenCalledTimes(3);
 });
 
@@ -270,6 +270,42 @@ test("a press that changes the type starts the dates again, with one call and no
   flush();
   expect(onChange.mock.calls).toEqual([[[null, null]]]);
   expect(warnings).not.toHaveBeenCalled();
+});
+
+test("onChange may flush when a change of type starts the dates again, and Solid goes on after it", async () => {
+  const [type, setType] = createSignal<"default" | "range">("default");
+  const [told, setTold] = createSignal<unknown>("nothing");
+  using page = mounted(() => (
+    <>
+      <DatePicker
+        {...april}
+        type={type()}
+        defaultValue="2022-04-11"
+        onChange={(value) => {
+          setTold(value);
+          flush();
+        }}
+      />
+      <output>{JSON.stringify(told())}</output>
+    </>
+  ));
+  setType("range");
+  flush();
+  await expect.poll(() => page.one("output").textContent).toBe("[null,null]");
+  await page.press("2022-04-12");
+  expect(page.one("output").textContent).toBe('["2022-04-12",null]');
+});
+
+test("a picker that goes away as its type changes asks for nothing", async () => {
+  const onChange = vi.fn();
+  const [type, setType] = createSignal<"default" | "range">("default");
+  {
+    using _page = mounted(() => <DatePicker {...april} type={type()} onChange={onChange} />);
+    setType("range");
+    flush();
+  }
+  await Promise.resolve();
+  expect(onChange).not.toHaveBeenCalled();
 });
 
 test("the pointer over the days asks for no props again while no range has its start", async () => {

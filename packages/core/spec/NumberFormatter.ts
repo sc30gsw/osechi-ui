@@ -62,7 +62,7 @@ export const numberFormatterSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "NumberFormatter.value.forms",
-      says: "value is a number or its text, shown in a span with no exponent, and a value that is no number shows nothing in it",
+      says: "value is a number or its text, shown in a span with no exponent; text around the digits is left out, and NaN, an infinity or an empty text shows nothing",
       about: "prop value",
       fixture: given({}),
       assert: (rendered) => {
@@ -94,7 +94,7 @@ export const numberFormatterSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "NumberFormatter.allow-negative.off",
-      says: "allowNegative={false} drops the minus sign, and so does a prefix that starts with one",
+      says: "allowNegative={false} drops the minus sign, and a prefix that starts with one gets no second one",
       about: "prop allowNegative",
       fixture: given({ value: -5 }),
       assert: (rendered) => {
@@ -108,7 +108,7 @@ export const numberFormatterSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "NumberFormatter.decimal-scale.rounds",
-      says: "decimalScale rounds to that many decimals, whole numbers of any length included, and adds none",
+      says: "decimalScale rounds to that many decimals, however long the whole part is, and adds none",
       about: "prop decimalScale",
       fixture: given({}),
       assert: (rendered) => {
@@ -167,7 +167,7 @@ export const numberFormatterSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "NumberFormatter.thousand-separator.given",
-      says: "thousandSeparator groups the digits before the decimals, true writes a comma, and false, an empty text or none groups nothing",
+      says: "thousandSeparator groups the digits before the decimals: true writes a comma, and false, an empty text or no thousandSeparator leaves them ungrouped",
       about: "prop thousandSeparator",
       fixture: given({ value: 1234567.891 }),
       assert: (rendered) => {

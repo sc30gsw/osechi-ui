@@ -22,9 +22,9 @@ export type NumberFormatterProps = ElementProps<
     value?: number | string;
     /** Shows the minus sign of a negative number. */
     allowNegative?: boolean;
-    /** The most digits after the decimal separator. A longer number is rounded to it. */
+    /** The most digits after the decimal separator. Longer decimals are rounded to it, a half away from zero. */
     decimalScale?: number;
-    /** The text between the whole part and the decimals. It cannot be the same as `thousandSeparator`. */
+    /** The text between the whole part and the decimals. */
     decimalSeparator?: string;
     /** Fills the decimals with zeros up to `decimalScale`. */
     fixedDecimalScale?: boolean;
@@ -32,11 +32,11 @@ export type NumberFormatterProps = ElementProps<
     prefix?: string;
     /** The text after the number. */
     suffix?: string;
-    /** How many digits `thousandSeparator` parts: 3 in `thousand`, 3 and then 2 in `lakh`, 4 in `wan`, and none in `none`. */
+    /** The size of the groups, counted from the decimals: 3 in `thousand`, 3 and then 2 in `lakh`, 4 in `wan`. `none` makes no groups. */
     thousandsGroupStyle?: ThousandsGroupStyle;
-    /** The text between groups of digits, and `,` when it is `true`. Digits are not grouped unless it is given. */
+    /** The text between groups of digits. `true` writes `,`. `false`, an empty text or the same text as `decimalSeparator` makes no groups. */
     thousandSeparator?: string | boolean;
-    /** Takes none: the text is `value`. */
+    /** Not accepted: the text comes from `value`. */
     children?: never;
   }
 >;

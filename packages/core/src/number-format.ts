@@ -29,7 +29,9 @@ function movedPoint(integer: string, fraction: string, places: number): Omit<Dec
   const digits = integer + fraction;
   const point = integer.length + places;
   if (point <= 0) return { integer: "0", fraction: "0".repeat(-point) + digits };
-  if (point >= digits.length) return { integer: digits.padEnd(point, "0"), fraction: undefined };
+  if (point >= digits.length) {
+    return { integer: digits.padEnd(point, "0").replace(/^0+(?=\d)/, ""), fraction: undefined };
+  }
   return { integer: digits.slice(0, point), fraction: digits.slice(point) };
 }
 
@@ -46,10 +48,13 @@ function rounded(decimal: Decimal, scale: number): Decimal {
   const { fraction = "" } = decimal;
   if (fraction.length <= scale) return decimal;
   const integer = decimal.integer || "0";
-  const [carry, kept] = Number(`0.${fraction}`).toFixed(scale).split(".");
-  const raised =
-    carry === "1" ? String(BigInt(integer) + 1n).padStart(integer.length, "0") : integer;
-  return { ...decimal, integer: raised, fraction: kept };
+  const step = fraction.charAt(scale) >= "5" ? 1n : 0n;
+  const digits = String(BigInt(integer + fraction.slice(0, scale)) + step).padStart(
+    integer.length + scale,
+    "0",
+  );
+  const point = digits.length - scale;
+  return { ...decimal, integer: digits.slice(0, point), fraction: digits.slice(point) };
 }
 
 function readFrom(text: string, { decimalSeparator, prefix, suffix }: NumberLayout): Decimal {
@@ -59,9 +64,10 @@ function readFrom(text: string, { decimalSeparator, prefix, suffix }: NumberLayo
   const end = suffix !== "" && unsigned.endsWith(suffix) ? -suffix.length : undefined;
   const body = unsigned.slice(start, end);
   const [integer = "", ...rest] = body.split(decimalSeparator);
+  const minuses = (negative ? "-" : "") + body.replaceAll(/[^-]/g, "");
   const digitsOf = (part: string) => part.replaceAll(/\D/g, "");
   return {
-    negative: negative !== (body.split("-").length === 2),
+    negative: minuses === "-",
     integer: digitsOf(integer),
     fraction: rest.length === 0 ? undefined : digitsOf(rest.join("")),
   };
@@ -69,44 +75,35 @@ function readFrom(text: string, { decimalSeparator, prefix, suffix }: NumberLayo
 
 function decimalOf(value: number | string, layout: NumberLayout): Decimal | undefined {
   if (typeof value === "number" && !Number.isFinite(value)) return undefined;
-  const isNumeric = typeof value === "number" || !/\d/.test(layout.prefix + layout.suffix);
-  const parsed = isNumeric ? parsedDecimal(String(value)) : undefined;
-  if (parsed === undefined) return readFrom(String(value), layout);
-  return layout.decimalScale === undefined ? parsed : rounded(parsed, layout.decimalScale);
-}
-
-function fractionShown(
-  fraction: string | undefined,
-  { decimalScale, fixedDecimalScale }: NumberLayout,
-): string | undefined {
-  if (decimalScale === undefined) return fraction;
-  if (decimalScale <= 0) return undefined;
-  if (fixedDecimalScale) return (fraction ?? "").slice(0, decimalScale).padEnd(decimalScale, "0");
-  return fraction?.slice(0, decimalScale);
+  const text = String(value);
+  const read = parsedDecimal(text) ?? readFrom(text, layout);
+  if (layout.decimalScale === undefined || (read.integer === "" && read.fraction === undefined)) {
+    return read;
+  }
+  const scale = Math.max(0, layout.decimalScale);
+  const { fraction, ...decimal } = rounded(read, scale);
+  if (scale === 0) return { ...decimal, fraction: undefined };
+  const isFilled = layout.fixedDecimalScale;
+  return { ...decimal, fraction: isFilled ? (fraction ?? "").padEnd(scale, "0") : fraction };
 }
 
 function grouped(
   integer: string,
-  { thousandsGroupStyle, thousandSeparator }: NumberLayout,
+  { decimalSeparator, thousandsGroupStyle, thousandSeparator }: NumberLayout,
 ): string {
-  if (thousandSeparator === "" || thousandsGroupStyle === "none") return integer;
+  if (thousandsGroupStyle === "none") return integer;
+  if (thousandSeparator === "" || thousandSeparator === decimalSeparator) return integer;
   const significant = integer.replace(/^0+/, "");
   const zeros = integer.slice(0, integer.length - significant.length);
   return zeros + significant.replace(groupEnds[thousandsGroupStyle], `$&${thousandSeparator}`);
 }
 
 export function formatNumber(value: number | string, layout: NumberLayout): string {
-  const { allowNegative, decimalSeparator, prefix, suffix, thousandSeparator } = layout;
-  if (thousandSeparator === decimalSeparator) {
-    throw new Error(
-      `thousandSeparator and decimalSeparator are both "${decimalSeparator}", so a reader cannot tell them apart. Give one of them another character.`,
-    );
-  }
+  const { allowNegative, decimalSeparator, prefix, suffix } = layout;
   const decimal = decimalOf(value, layout);
   if (decimal === undefined) return "";
   const { negative, integer, fraction } = decimal;
   const sign = negative && allowNegative && !prefix.startsWith("-") ? "-" : "";
-  const point = fractionShown(fraction, layout);
   if (integer === "" && fraction === undefined) return sign;
-  return `${sign}${prefix}${grouped(integer, layout)}${point === undefined ? "" : decimalSeparator + point}${suffix}`;
+  return `${sign}${prefix}${grouped(integer, layout)}${fraction === undefined ? "" : decimalSeparator + fraction}${suffix}`;
 }

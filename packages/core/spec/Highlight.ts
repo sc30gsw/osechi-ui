@@ -22,7 +22,6 @@ const reference = {
     "inherit",
     "inline",
     "lineClamp",
-    "mod",
     "renderRoot",
     "size",
     "span",

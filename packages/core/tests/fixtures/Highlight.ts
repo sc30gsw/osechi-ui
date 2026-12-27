@@ -8,7 +8,7 @@ export const highlightFixtures = {
     takesDisplay: true,
     polymorphic: true,
     elementProps: { children: true },
-    props: { children: "Content", highlight: "ten" },
+    props: { children: "Content", highlight: "Content" },
     rendersWith: ["highlight"],
     wraps: "Text",
   },

@@ -2,6 +2,7 @@ import {
   groupAfterClose,
   groupAfterOpen,
   groupAfterRest,
+  groupAfterWait,
   type TooltipGroupState,
 } from "#/packages/core/src/tooltip-group-states.ts";
 import {
@@ -103,11 +104,13 @@ export function tooltipGroupSuccessors(vars: Vars, afterOpen = groupAfterOpen): 
   const waits = recordIn(vars.waits, where);
   const over = stringIn(vars.over, where);
   const current = stringIn(vars.current, where);
-  const group: TooltipGroupState<string> = {
-    current: current === none ? undefined : current,
-    waiting: groupMembers.filter((member) => waits[member] === "open"),
-    warm: booleanIn(vars.warm, where),
-  };
+  const group = groupMembers
+    .filter((member) => waits[member] === "open")
+    .reduce<TooltipGroupState<string>>(groupAfterWait, {
+      current: current === none ? undefined : current,
+      waiting: [],
+      warm: booleanIn(vars.warm, where),
+    });
   const settings: TooltipSettings = {
     controlled: false,
     disabled: false,

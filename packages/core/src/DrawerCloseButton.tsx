@@ -32,7 +32,9 @@ export type DrawerCloseButtonProps = ElementProps<
   }
 >;
 
-const defaults = defaultsOf<DrawerCloseButtonProps>("DrawerCloseButton")({});
+const defaults = defaultsOf<DrawerCloseButtonProps>("DrawerCloseButton")({
+  variant: "transparent",
+});
 
 export function DrawerCloseButton(rawProps: DrawerCloseButtonProps) {
   const props = withDefaults(defaults, rawProps);

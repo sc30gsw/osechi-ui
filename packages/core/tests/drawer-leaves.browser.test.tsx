@@ -1,5 +1,5 @@
 import { createMemo, createSignal, flush, Loading } from "solid-js";
-import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { pullOn } from "#/spec/drawer-actions.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 import {
@@ -104,4 +104,35 @@ test("a Drawer that the app closes while it is pulled slides out from there", as
   flush();
   await slidesOutFrom(-30);
   pull.letGo();
+});
+
+const overlayOpacity = () => {
+  const overlay = document.querySelector(".osechi-Drawer-overlay");
+  return overlay === null ? "no overlay" : getComputedStyle(overlay).opacity;
+};
+
+const moving = () =>
+  [...document.querySelectorAll<HTMLElement>(".osechi-Drawer-content, .osechi-Drawer-overlay")].map(
+    (part) => part.getAnimations().length > 0,
+  );
+
+test("a Drawer that mounts open is at its place before the page draws a frame, and slides when it opens again", async () => {
+  const drawsNoFrame = vi.spyOn(window, "requestAnimationFrame").mockReturnValue(0);
+  onTestFinished(() => drawsNoFrame.mockRestore());
+  const [opened, setOpened] = createSignal(true);
+  using _page = shown(() => (
+    <Drawer label="Drawer" size={200} opened={opened()} onClose={() => {}} withinPortal={false}>
+      Body
+    </Drawer>
+  ));
+  await expect.poll(moving).toEqual([false, false]);
+  expect(left(), "is at its place").toBe(0);
+  expect(overlayOpacity(), "covers the page").toBe("1");
+  drawsNoFrame.mockRestore();
+  setOpened(false);
+  await expect
+    .poll(() => document.querySelector("[role=dialog]")?.checkVisibility() ?? false)
+    .toBe(false);
+  setOpened(true);
+  await expect.poll(moving, { interval: 5 }).toEqual([true, true]);
 });

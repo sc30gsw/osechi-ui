@@ -26,6 +26,8 @@ export const drawerLook: LookSpec = [
       inScheme("header", "background-color", overlay),
       inScheme("title", "color", foreground),
       inScheme("body", "color", muted),
+      inScheme("close", "background-color", "transparent"),
+      inScheme("close", "box-shadow", "none"),
     ];
   }),
   atPart("content", "border-top-left-radius", "0px"),

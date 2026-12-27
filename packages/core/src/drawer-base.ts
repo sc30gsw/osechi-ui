@@ -194,7 +194,7 @@ export function createDrawerBase(props: DrawerBaseInput) {
   });
   const base = createModalBase(props, {
     content: () => ({ ...motion, transition: slidesFrom[edge()] }),
-    overlay: { ...motion, transition: "fade" },
+    overlay: motion,
     layoutMod,
     scrollAreaStyle: () =>
       layoutMod().autoSize ? { "max-height": "var(--drawer-most)" } : { height: "100%" },

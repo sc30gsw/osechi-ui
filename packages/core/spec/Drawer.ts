@@ -422,13 +422,23 @@ const pieces: readonly DrawerEntry[] = [
     id: "Drawer.close.close-button",
     says: "Drawer.CloseButton is a CloseButton named Close, which takes CloseButton's size and variant",
     about: "export DrawerCloseButton",
-    fixture: drawerOfParts({ close: { size: "lg", variant: "transparent" } }),
+    fixture: drawerOfParts({ close: { size: "lg", variant: "subtle" } }),
     assert: ({ at }) => {
       const close = at(member.close);
       expect(close.classList, "its classes").toContain("osechi-CloseButton-root");
       expect(close.getAttribute("aria-label"), "its name").toBe("Close");
       expect(close.dataset.size, "its size").toBe("lg");
-      expect(close.dataset.variant, "its variant").toBe("transparent");
+      expect(close.dataset.variant, "its variant").toBe("subtle");
+    },
+    status: "holds",
+  },
+  {
+    id: "Drawer.close.variant-default",
+    says: "the variant of Drawer.CloseButton is transparent by default",
+    about: "export DrawerCloseButton",
+    fixture: drawerOfParts({}),
+    assert: ({ at }) => {
+      expect(at(member.close).dataset.variant, "its variant").toBe("transparent");
     },
     status: "holds",
   },

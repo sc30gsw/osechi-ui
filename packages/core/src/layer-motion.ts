@@ -72,18 +72,27 @@ function written(declarations: Readonly<Record<`--${string}`, unknown>>): JSX.CS
 const isDefault = (styles: object | undefined): styles is DefaultLayerTransition =>
   styles !== undefined && enterFrom in styles;
 
-export function layerMotion(transition: unknown, timing: LayerMotionTiming): JSX.CSSProperties {
+export function layerMotion(
+  transition: unknown,
+  timing: LayerMotionTiming,
+  openSinceMount: boolean,
+): JSX.CSSProperties {
   const styles = transitionOf(transition);
   const shown: JSX.CSSProperties = { ...styles?.common, ...styles?.in };
   const hidden: JSX.CSSProperties = { ...styles?.common, ...styles?.out };
   const entersAtOnce = timing.enter === 0 && timing.enterDelay === undefined;
   const start = isDefault(styles) ? styles[enterFrom] : hidden.transform;
+  const from = openSinceMount
+    ? shown
+    : { ...hidden, transform: entersAtOnce ? shown.transform : start };
   return written({
     "--layer-transition-property": styles?.transitionProperty,
     "--layer-in-opacity": shown.opacity,
+    "--layer-from-opacity": from.opacity,
     "--layer-out-opacity": hidden.opacity,
     "--layer-in-transform": shown.transform,
-    "--layer-from-transform": entersAtOnce ? shown.transform : start,
+    "--layer-from-transform": from.transform,
+    "--layer-from-transform-origin": from["transform-origin"],
     "--layer-out-transform": hidden.transform,
     "--layer-in-transform-origin": shown["transform-origin"],
     "--layer-out-transform-origin": hidden["transform-origin"],

@@ -20,6 +20,7 @@ export const drawerDefaults = {
     withSwipe: "true",
     withinPortal: "true",
   },
+  DrawerCloseButton: { variant: '"transparent"' },
   DrawerRoot: {
     closeOnClickOutside: "true",
     closeOnEscape: "true",

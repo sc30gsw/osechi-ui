@@ -13,7 +13,12 @@ import type { BoxMod } from "#/src/box-mod.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
-import { createLayerMotion, layerTransitionWith, whenSettled } from "#/src/create-layer-motion.ts";
+import {
+  createLayerMotion,
+  createOpenSinceMount,
+  layerTransitionWith,
+  whenSettled,
+} from "#/src/create-layer-motion.ts";
 import type { ModalPartTransitionProps, ModalTransitionProps } from "#/src/modal-motion.ts";
 import { addOpenModal, escapeOpenModals } from "#/src/modal-escape.ts";
 import { ModalStackContext } from "#/src/modal-stack-context.ts";
@@ -92,7 +97,6 @@ const contentTransition = {
 } as const;
 
 const overlayTransition = {
-  transition: "fade",
   duration: 150,
   exitDuration,
   timingFunction: tokens["--osechi-ease-out"],
@@ -169,7 +173,7 @@ type Layout = Readonly<Record<string, string | boolean | undefined>>;
 
 type ModalLook = {
   readonly content: () => LayerTransitionDefaults;
-  readonly overlay: LayerTransitionDefaults;
+  readonly overlay: Omit<LayerTransitionDefaults, "transition">;
   readonly layoutMod: () => Layout;
   readonly scrollAreaStyle: () => JSX.CSSProperties;
 };
@@ -288,6 +292,7 @@ export function createModalBase(props: ModalBaseInput, look: ModalLook): ModalBa
       escaped: () => closeAsked("escape-key"),
     });
   });
+  const openSinceMount = createOpenSinceMount(opened);
   const contentTransitionWith = (part?: ModalPartTransitionProps) =>
     layerTransitionWith(look.content(), props.transitionProps, part);
   const behaviour = createBehaviour(dialog, () => ({
@@ -340,9 +345,9 @@ export function createModalBase(props: ModalBaseInput, look: ModalLook): ModalBa
       scrollArea: props.scrollAreaComponent !== undefined,
       ...look.layoutMod(),
     }),
-    motion: createLayerMotion(contentTransitionWith),
+    motion: createLayerMotion(contentTransitionWith, openSinceMount),
     createContentMotion: (given) => {
-      const motion = createLayerMotion(() => contentTransitionWith(given()));
+      const motion = createLayerMotion(() => contentTransitionWith(given()), openSinceMount);
       return () => {
         const own = given();
         return own === undefined ? {} : motion();
@@ -351,11 +356,14 @@ export function createModalBase(props: ModalBaseInput, look: ModalLook): ModalBa
     createOverlayMotion: (given) =>
       createLayerMotion(() => {
         const stackId = stacked();
-        return layerTransitionWith(
-          look.overlay,
-          props.transitionProps,
-          given() ?? (stackId === undefined ? undefined : atOnce),
-        );
-      }),
+        return {
+          ...layerTransitionWith(
+            look.overlay,
+            props.transitionProps,
+            given() ?? (stackId === undefined ? undefined : atOnce),
+          ),
+          transition: "fade",
+        };
+      }, openSinceMount),
   };
 }

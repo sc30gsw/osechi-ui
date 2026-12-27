@@ -19,8 +19,8 @@ const own = stylex.create({
   root: {
     opacity: {
       default: 1,
-      "[data-starting-style]": 0,
       "[data-ending-style]": 0,
+      "[data-starting-style]": "var(--layer-from-opacity, 0)",
     },
     transitionProperty: "opacity",
     visibility: {

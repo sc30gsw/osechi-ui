@@ -60,7 +60,7 @@ export function DrawerPartsSection() {
             <Drawer.CloseButton
               aria-label="Close the route"
               size="lg"
-              variant="transparent"
+              variant="subtle"
               radius="xl"
               icon={<CloseIcon />}
               iconSize={18}

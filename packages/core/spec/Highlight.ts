@@ -328,6 +328,31 @@ export const highlightSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Highlight.children.none",
+      says: "a Highlight whose text is undefined or null renders its element with no text, and one whose text is the number 0 renders 0",
+      about: "every part",
+      fixture: unbuilt("Highlight", { highlight: "ten", children: undefined }),
+      assert: ({ root, update }) => {
+        expect([root.localName, root.textContent], "undefined").toEqual(["p", ""]);
+        update({ children: null });
+        expect(root.textContent, "null").toBe("");
+        update({ children: 0 });
+        expect(root.textContent, "0").toBe("0");
+      },
+      status: "holds",
+    },
+    {
+      id: "Highlight.marks.no-style",
+      says: "the style of a mark holds only the custom properties of Mark, until highlightStyles gives one",
+      about: "prop highlightStyles",
+      fixture: highlight({ highlight: "text" }, "Some text"),
+      assert: ({ root }) => {
+        const own = [...markIn(root).style].filter((name) => !name.startsWith("--"));
+        expect(own).toEqual([]);
+      },
+      status: "holds",
+    },
+    {
       id: "Highlight.gradient.readable",
       says: "variant gradient paints the letters around the marks, and the text of a mark keeps its own colour",
       about: "prop variant",

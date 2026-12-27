@@ -63,6 +63,10 @@ function termsOf(highlight: HighlightProps["highlight"]): readonly HighlightTerm
   return given.map((term) => (typeof term === "string" ? { text: term } : term));
 }
 
+function textOf(children: unknown): string {
+  return typeof children === "number" || typeof children === "string" ? String(children) : "";
+}
+
 export function Highlight<T extends ValidComponent = "p">(props: HighlightProps<T>): JSX.Element;
 export function Highlight(props: HighlightProps): JSX.Element;
 export function Highlight(rawProps: HighlightProps) {
@@ -80,7 +84,7 @@ export function Highlight(rawProps: HighlightProps) {
     wraps: Object.keys(Text.classes),
   });
   const pieces = createMemo(() =>
-    highlightPieces(props.children, termsOf(props.highlight), {
+    highlightPieces(textOf(props.children), termsOf(props.highlight), {
       accentInsensitive: props.accentInsensitive,
       caseInsensitive: props.caseInsensitive,
       wholeWord: props.wholeWord,

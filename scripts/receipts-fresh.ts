@@ -1,5 +1,5 @@
 import { field } from "#/scripts/github-api.ts";
-import type { SkillCoverage } from "#/scripts/pull-request-text.ts";
+import type { SkillCoverage } from "#/scripts/skill-coverage.ts";
 import { receiptsOfReceiptLine, type Receipt } from "#/scripts/skill-receipt.ts";
 
 export const skillChecksWorkflow = "skill-checks.yml";

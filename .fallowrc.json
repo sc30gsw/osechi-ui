@@ -25,6 +25,7 @@
     "scripts/open-checked-pull-request.ts",
     "scripts/check-pull-request.ts",
     "scripts/upload-summary.ts",
+    "scripts/write-pull-request-body.ts",
     "scripts/pre-commit.ts",
     "scripts/require-agent-budget.mjs",
     "scripts/copy-kit-skills.ts",

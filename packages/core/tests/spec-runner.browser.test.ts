@@ -21,6 +21,7 @@ import {
   specTest,
 } from "#/spec/runner.ts";
 import { sharedSuite } from "#/spec/shared.ts";
+import { atRest } from "#/tests/moments.ts";
 import { libraryStylesheets, linkedStylesheet } from "../../../tests/support/built-libraries.ts";
 import {
   expectingSolidDiagnostic,
@@ -450,7 +451,7 @@ specTest(
       const second = scoped();
       try {
         const next = mount(second.scope, fixture("Button", {}, "Save"), "light", "look");
-        await new Promise((settled) => setTimeout(settled, 300));
+        await atRest();
 
         expect(next.root.matches(":hover"), `after ${state}`).toBe(false);
         expect(next.root.matches(":active"), `after ${state}`).toBe(false);

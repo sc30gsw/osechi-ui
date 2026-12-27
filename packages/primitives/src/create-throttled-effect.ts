@@ -6,11 +6,14 @@ import type { MaybeAccessor, PacedEffect } from "#/src/types.ts";
 /**
  * Solid's `createEffect`, whose `effect` runs at most once every `wait` milliseconds. It runs at
  * once for the first value. Of the changes of `source` that come during the wait after a run, the
- * last one runs when it ends, and another wait starts.
+ * last one runs when it ends, and another wait starts. A read that returns the value `source`
+ * already held is no change.
  *
  * `effect` may return a function that cleans up. It is called before the next run and when the
- * owner is disposed. A run that waits is dropped when the owner is disposed. `wait` is read each
- * time a wait starts. Nothing runs on the server.
+ * owner is disposed. A run that waits is dropped when the owner is disposed. Each wait has the
+ * length that `wait` gives when it starts. While `source` or `wait` is still loading, the change
+ * waits for it. An error of a run that waited is the browser's to report, so no `<Errored>` shows
+ * it. On the server `source` and `wait` are read, and `effect` does not run.
  *
  * ```tsx
  * createThrottledEffect(

@@ -1,4 +1,4 @@
-import { type Accessor, createEffect, onCleanup } from "solid-js";
+import { type Accessor, createEffect, createMemo } from "solid-js";
 import type { createPace } from "#/src/internal-pace.ts";
 import type { PacedEffect } from "#/src/types.ts";
 
@@ -8,6 +8,7 @@ export function createPacedEffect<T>(
   effect: PacedEffect<T>,
   startsOverWith: Accessor<unknown> = () => undefined,
 ): void {
+  const value = createMemo(source);
   const last: { cleanUp: (() => void) | undefined } = { cleanUp: undefined };
   const cleanUp = () => {
     const { cleanUp: owed } = last;
@@ -15,14 +16,18 @@ export function createPacedEffect<T>(
     owed?.();
   };
   createEffect(
-    () => ({ value: source(), options: startsOverWith(), settings: pace.settings() }),
+    () => ({ value: value(), options: startsOverWith(), settings: pace.settings() }),
     (change, before) => {
       if (before !== undefined && before.options !== change.options) pace.cancel();
       pace.call(() => {
         cleanUp();
-        last.cleanUp = effect(change.value) ?? undefined;
+        const returned = effect(change.value);
+        if (typeof returned === "function") last.cleanUp = returned;
       }, change.settings);
     },
   );
-  onCleanup(cleanUp);
+  createEffect(
+    () => undefined,
+    () => cleanUp,
+  );
 }

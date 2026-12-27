@@ -71,6 +71,24 @@ export function pacedEffectEntries(name: Name): Entries {
         }),
     },
     {
+      id: `${name}.cleanup.not-a-function`,
+      says: "an effect whose callback gives something else, such as a promise or a length, has nothing to clean up",
+      status: "holds",
+      env: "browser",
+      check: (env) =>
+        onAClock(env, ({ pass }) => {
+          const ran: number[] = [];
+          const report: (now: number) => void = (now) => ran.push(now);
+          const [value, setValue] = env.createSignal(1);
+          env.mount(() => env.library[name](value, (now) => report(now), 100));
+          pass(200);
+          setValue(2);
+          pass(200);
+          env.unmount();
+          expect(ran).toEqual([1, 2]);
+        }),
+    },
+    {
       id: `${name}.cleanup.once-when-the-next-run-throws`,
       says: "an effect that throws leaves no function to call, and the one before it was called once",
       status: "holds",
@@ -121,6 +139,63 @@ export function pacedEffectEntries(name: Name): Entries {
         }),
     },
     {
+      id: `${name}.cleanup.writes-a-signal`,
+      says: "the function the effect returned may write a signal, before the next run and when the component goes, as in Solid's createEffect",
+      status: "holds",
+      env: "browser",
+      check: (env) =>
+        onAClock(env, ({ pass }) => {
+          const [value, setValue] = env.createSignal(1);
+          const [open, setOpen] = env.createSignal(0);
+          env.mount(() =>
+            env.library[name](
+              value,
+              (now) => {
+                setOpen(now);
+                return () => setOpen(-now);
+              },
+              100,
+            ),
+          );
+          pass(200);
+          expect(open()).toBe(1);
+          setValue(2);
+          pass(200);
+          expect(open()).toBe(2);
+          env.unmount();
+          env.flush();
+          expect(open()).toBe(-2);
+        }),
+    },
+    {
+      id: `${name}.source.equal-value`,
+      says: "a source that gives the value it held is no change, so the wait goes on and nothing runs again",
+      status: "holds",
+      env: "browser",
+      check: (env) =>
+        onAClock(env, ({ pass, running }) => {
+          const [item, setItem] = env.createSignal({ text: "a" });
+          const ran: string[] = [];
+          env.mount(() =>
+            env.library[name](
+              () => item().text,
+              (text) => void ran.push(text),
+              100,
+            ),
+          );
+          env.flush();
+          pass(75);
+          setItem({ text: "a" });
+          pass(25);
+          expect(ran).toEqual(["a"]);
+          pass(200);
+          setItem({ text: "a" });
+          env.flush();
+          pass(200);
+          expect([ran, running()]).toEqual([["a"], 0]);
+        }),
+    },
+    {
       id: `${name}.source.loading`,
       says: "while the source or the wait is still loading nothing runs, and the effect runs with the value once both have loaded",
       status: "holds",
@@ -162,7 +237,7 @@ export function pacedEffectEntries(name: Name): Entries {
     },
     {
       id: `${name}.server.does-nothing`,
-      says: "on the server nothing runs and no browser global is read",
+      says: "on the server the effect does not run and no browser global is read",
       status: "holds",
       env: "server",
       check: (env) => {

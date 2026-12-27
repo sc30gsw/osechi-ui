@@ -20,16 +20,17 @@ export type DebouncedEffectOptions = {
 };
 
 /**
- * Solid's `createEffect`, whose `effect` runs once `source` has stopped changing for `delay`
- * milliseconds, with the last value. The first value counts as a change, so the effect first runs
- * `delay` after the component appears. `options` is that delay, or an object with it, `leading` and
- * `maxWait`.
+ * Solid's `createEffect`, whose `effect` runs once `source` has kept its value for `delay`
+ * milliseconds, with that value. The first value counts as a change, so without `leading` the
+ * effect waits at first too. A read that returns the value `source` already held is no change.
+ * `options` is that delay, or an object with it, `leading` and `maxWait`.
  *
  * `effect` may return a function that cleans up. It is called before the next run and when the
  * owner is disposed. A run that waits is dropped when the owner is disposed. A change of an option
  * starts over: the wait begins again with the new options, or with `leading` the effect runs at
- * once. While `source` or an option is still loading, the change waits for it. Nothing runs on the
- * server.
+ * once. While `source` or an option is still loading, the change waits for it. An error of a run
+ * that waited is the browser's to report, so no `<Errored>` shows it. On the server `source` and
+ * the options are read, and `effect` does not run.
  *
  * ```tsx
  * createDebouncedEffect(

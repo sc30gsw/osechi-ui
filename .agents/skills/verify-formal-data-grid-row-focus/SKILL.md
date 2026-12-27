@@ -37,7 +37,7 @@ node scripts/run-skill-checks.ts verify-formal-data-grid-row-focus
 ## Assumptions
 
 - TLC and Java as `scripts/formal/tlc.ts` pins them.
-- The grid has up to four rows, in one order.
+- The grid has up to four rows, in one order. `packages/data-grid/tests/row-focus.browser.test.tsx` changes the order.
 - UI SDK moves the tab stop in a task of its own after rows come or go. The replay reads the page once that task has run.
 
 ## What this does not check

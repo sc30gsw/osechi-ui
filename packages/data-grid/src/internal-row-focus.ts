@@ -1,9 +1,9 @@
 import { callHandler, createRovingItems } from "@osechi/core/authoring";
-import type { GridParts } from "#/src/internal-grid.ts";
+import type { Grid, GridParts } from "#/src/internal-grid.ts";
 import type { RowData } from "#/src/internal-table-core.ts";
 
-export function createRowFocus<Data extends RowData>(): GridParts<Data> {
-  const rovingRow = createRovingItems();
+export function createRowFocus<Data extends RowData>(grid: Grid<Data>): GridParts<Data> {
+  const rovingRow = createRovingItems(() => grid.rows().map(({ id }) => id));
   return {
     row: (row) => {
       const roving = rovingRow(() => row().id);
@@ -13,8 +13,9 @@ export function createRowFocus<Data extends RowData>(): GridParts<Data> {
           return roving.tabindex;
         },
         onKeyDown: (event) => {
+          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
           if (event.key === "Escape") event.currentTarget.blur();
-          if (!event.shiftKey) callHandler(roving.onKeyDown, event);
+          else callHandler(roving.onKeyDown, event);
         },
       };
     },

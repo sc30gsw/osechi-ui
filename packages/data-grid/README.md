@@ -56,7 +56,7 @@ Tab enters the rows at one of them: the row that had focus last, or the first. A
 | Enter     | Calls `onRowClick`                |
 | Escape    | Takes focus away from the row     |
 
-Give a row more keys through `getRowProps`. Its `onKeyDown` runs before the grid's own, and also hears the keys pressed in a control of the row, so ask which one has focus.
+Give a row more keys through `getRowProps`. Its `onKeyDown` runs before the grid's own, which do nothing after `preventDefault()`. It also hears the keys pressed in a control of the row, so ask which one has focus.
 
 ```tsx
 <DataGrid<Part>

@@ -98,6 +98,19 @@ test("one row is the tab stop, also when the row with focus goes and when it com
   expect(tabStops()).toEqual(["c"]);
 });
 
+test("the first row is the tab stop after a reorder, until a row had focus", async () => {
+  const { row, show, tabStops } = drawn();
+  await focusSettled();
+  show("d", "c", "b", "a");
+  await focusSettled();
+  expect(tabStops()).toEqual(["d"]);
+  row("c").focus();
+  await focusSettled();
+  show("a", "b", "c", "d");
+  await focusSettled();
+  expect(tabStops()).toEqual(["c"]);
+});
+
 test("a key pressed in a control of a cell is the control's own", async () => {
   const onRowClick = vi.fn();
   const { row } = drawn({ onRowClick });
@@ -112,9 +125,13 @@ test("a key pressed in a control of a cell is the control's own", async () => {
 test("a shortcut of the browser on a row stays the browser's", () => {
   const { row } = drawn();
   row("b").focus();
-  const taken = ["altKey", "ctrlKey", "metaKey", "shiftKey"].map((held) => {
+  const shortcuts = ["altKey", "ctrlKey", "metaKey", "shiftKey"].flatMap((held) => [
+    { held, key: "Home" },
+    { held, key: "Escape" },
+  ]);
+  const taken = shortcuts.map(({ held, key }) => {
     const event = new KeyboardEvent("keydown", {
-      key: "Home",
+      key,
       [held]: true,
       bubbles: true,
       cancelable: true,
@@ -122,7 +139,7 @@ test("a shortcut of the browser on a row stays the browser's", () => {
     row("b").dispatchEvent(event);
     return event.defaultPrevented;
   });
-  expect(taken).toEqual([false, false, false, false]);
+  expect(taken).not.toContain(true);
   expect(focused()).toBe("b");
 });
 
@@ -137,6 +154,18 @@ test("Enter calls onRowClick with the row, after the onKeyDown that getRowProps 
   await pressed("{ArrowDown}");
   expect(calls).toEqual(["own b Enter", "grid b keydown", "own b ArrowDown"]);
   expect(focused()).toBe("c");
+});
+
+test("a key that onKeyDown of getRowProps prevents does nothing in the grid", async () => {
+  const onRowClick = vi.fn();
+  const { row } = drawn({
+    getRowProps: () => ({ onKeyDown: (event) => event.preventDefault() }),
+    onRowClick,
+  });
+  row("b").focus();
+  await pressed("{ArrowDown}{Enter}{Escape}");
+  expect(focused()).toBe("b");
+  expect(onRowClick).not.toHaveBeenCalled();
 });
 
 test("the keys of a grid inside a cell stay in that grid", async () => {

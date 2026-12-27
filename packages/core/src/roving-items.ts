@@ -1,5 +1,5 @@
 import type { ComponentProps } from "@solidjs/web";
-import type { Accessor } from "solid-js";
+import { createEffect, type Accessor } from "solid-js";
 import { createRovingFocus, definePrimitive, selects, usePrimitive } from "#/src/headless.ts";
 
 type RovingState = { focused: string | null };
@@ -30,9 +30,13 @@ type RovingItemAttributes = Pick<ComponentProps<"tr">, "onKeyDown" | "ref" | "ta
 
 /**
  * One tab stop for a list of elements. The up and down arrows, Home and End move focus over them.
- * Call the result once for each element, with the key that the element keeps.
+ * Give it the keys in the order the page shows them, and call the result once for each element,
+ * with the key that the element keeps.
  */
-export function createRovingItems(): (key: Accessor<string>) => RovingItemAttributes {
+export function createRovingItems(
+  keys: Accessor<readonly string[]>,
+): (key: Accessor<string>) => RovingItemAttributes {
   const list = usePrimitive(rovingItems, () => ({}));
+  createEffect(keys, () => list.api.roving.check());
   return (key) => list.slot("item", () => ({ value: key() }));
 }

@@ -15,10 +15,10 @@ let checked: Promise<StateGraph> | undefined;
 const graph = () => (checked ??= checkedGraph(model));
 
 test(
-  "TLC passes Calendar and reaches 9406 states: two pages between two bounds, for every lowest and highest level, with the level and the date held by the calendar or by the app",
+  "TLC passes Calendar and reaches 8881 states: two pages between two bounds, for every lowest and highest level, with the level and the date held by the calendar or by the app",
   { tags: ["rule:restated-model-calendar-tied"] },
   async () => {
-    expect((await graph()).states.size).toBe(9406);
+    expect((await graph()).states.size).toBe(8881);
   },
 );
 

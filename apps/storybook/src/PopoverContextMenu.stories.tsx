@@ -53,13 +53,37 @@ async function opensAt(element: HTMLElement, across: number, down: number): Prom
 }
 
 export const AtThePointer: Story = {
+  args: { class: "actions", disabled: false },
   play: async ({ canvas }) => {
     const element = canvas.getByText(area);
+    await expect(element).toHaveClass("actions");
     await opensAt(element, 40, 20);
     await expect(element).toHaveAttribute("data-expanded", "true");
     await opensAt(element, 120, 50);
     await userEvent.click(element);
     await waitFor(() => expect(menu()).toBeNull(), settling);
+  },
+};
+
+async function touch(element: HTMLElement, type: "touchstart" | "touchend"): Promise<void> {
+  const box = element.getBoundingClientRect();
+  const finger = { clientX: box.left + 40, clientY: box.top + 20 };
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.assign(event, {
+    touches: type === "touchend" ? [] : [finger],
+    changedTouches: [finger],
+  });
+  await fireEvent(element, event);
+}
+
+export const HeldByAFinger: Story = {
+  args: { longPressDelay: 100 },
+  play: async ({ canvas }) => {
+    const element = canvas.getByText(area);
+    await touch(element, "touchstart");
+    await waitFor(() => expect(menu()).toBeVisible(), settling);
+    await touch(element, "touchend");
+    await waitFor(() => expect(menu()).toBeVisible(), settling);
   },
 };
 

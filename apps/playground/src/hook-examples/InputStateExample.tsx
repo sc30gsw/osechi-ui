@@ -3,16 +3,16 @@ import { createInputState } from "@osechi/primitives";
 import { Readout } from "#/src/Readout.tsx";
 
 export function InputStateExample() {
-  const [name, setName] = createInputState("");
-  const [subscribed, setSubscribed] = createInputState(false);
+  const [name, onNameInput] = createInputState("");
+  const [subscribed, onSubscribedChange] = createInputState(false);
 
   return (
     <Stack gap="sm">
-      <TextInput label="Name" value={name()} onInput={setName} />
-      <Checkbox label="Send me the news" checked={subscribed()} onChange={setSubscribed} />
+      <TextInput label="Name" value={name()} onInput={onNameInput} />
+      <Checkbox label="Send me the news" checked={subscribed()} onChange={onSubscribedChange} />
       <Group>
-        <Button onClick={() => setName("Aya")}>Write Aya</Button>
-        <Button onClick={() => setName((current) => current.toUpperCase())}>
+        <Button onClick={() => onNameInput("Aya")}>Write Aya</Button>
+        <Button onClick={() => onNameInput((current) => current.toUpperCase())}>
           Make it upper case
         </Button>
       </Group>

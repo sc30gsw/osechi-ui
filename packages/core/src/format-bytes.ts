@@ -2,15 +2,13 @@ import { isGiven } from "#/src/is-given.ts";
 
 /** @public */
 export type FormatBytesOptions = {
-  /** What `value` counts. */
   unit?: "byte" | "bit";
-  /** `decimal` divides by 1000 and writes `kB`, `MB` and `GB`. `binary` divides by 1024 and writes `KiB`, `MiB` and `GiB`. */
+  /** `decimal` divides by 1000, as in `kB`. `binary` divides by 1024, as in `KiB`. */
   unitSystem?: "decimal" | "binary";
-  /** `short` writes `1.45 kB`, `long` writes `1.45 kilobytes` and `narrow` writes the shortest form of the language, `1.45kB` in English. */
+  /** In English, `short` writes `1.45 kB`, `long` writes `1.45 kilobytes` and `narrow` writes `1.45kB`. */
   unitDisplay?: "short" | "long" | "narrow";
-  /** The language of the number, such as `de-DE`. The machine's own without it, which can differ between the server and the browser. A `binary` unit is written in English in every language. */
+  /** Such as `de-DE`. Without it the machine's own language is used, which can differ between the server and the browser. A `binary` unit is always in English. */
   locale?: string;
-  /** The most digits after the decimal point. */
   maximumFractionDigits?: number;
 };
 

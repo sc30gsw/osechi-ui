@@ -4,7 +4,7 @@ import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
 
 /** @public */
 export type FileSizeProps = FormatBytesOptions & {
-  /** The number of bytes, or of bits with `unit="bit"`. Nothing is written without it, or when it is not finite. */
+  /** Bytes, or bits with `unit="bit"`. Without it, or when it is not finite, nothing is written. */
   value?: number;
 };
 

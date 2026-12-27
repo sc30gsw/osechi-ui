@@ -38,7 +38,7 @@ The work comes in this order. Each step has a status: not started, in progress o
     - Hooks: `createModals`.
 19. **Carousel** (merged): Carousel.
 20. **Dropzone** (merged): Dropzone.
-21. **Data grid** (not started): DataGrid.
+21. **Data grid** (in progress): DataGrid.
     - Hooks: `createDataGrid`, `createDataGridColumnFilter` and `createDataGridState`.
 22. **The remaining functions** (not started).
 23. **Agent skills and text files for agents** (not started).

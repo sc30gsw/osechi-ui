@@ -768,6 +768,7 @@ test("a Popover closed again while it comes back leaves smoothly in every transi
     return [Number(opacity), a, b, c, d, e / 100, f / 100];
   };
   const looks = () => new Map(transitionNames.map((name) => [name, look(name)]));
+  const drawnAt = () => Number(document.timeline.currentTime);
   const opacity = () => (page.find("pop") === null ? 0 : (look("pop")[0] ?? 0));
   setOpened(true);
   await expect.poll(opacity, { timeout: 5000 }).toBe(1);
@@ -776,12 +777,12 @@ test("a Popover closed again while it comes back leaves smoothly in every transi
   setOpened(true);
   await framesDrawn(15);
   let last = looks();
-  let lastAt = performance.now();
+  let lastAt = drawnAt();
   setOpened(false);
   flush();
   for (let frame = 0; frame < 10; frame += 1) {
     const next = looks();
-    const at = performance.now();
+    const at = drawnAt();
     const allowed = 0.2 + (at - lastAt) / 1000;
     for (const [name, values] of next) {
       const step = Math.max(

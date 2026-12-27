@@ -9,7 +9,7 @@ const styles = stylex.create({
   noMovement: { transform: null },
 });
 
-const rings = stylex.create({
+export const themeRings = stylex.create({
   always: { outlineStyle: { default: "none", ":focus": "solid" } },
   never: { outlineStyle: "none" },
 });
@@ -29,7 +29,9 @@ function ringOf(
   own: RingStyles | undefined,
 ): CompiledPart {
   if (focusClassName) return own?.never ?? styles.noRing;
-  return given === undefined || given === null || given === "auto" ? {} : (own ?? rings)[given];
+  return given === undefined || given === null || given === "auto"
+    ? {}
+    : (own ?? themeRings)[given];
 }
 
 export type Interaction = {

@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { createMemo } from "solid-js";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
-import { inlineCardLook } from "#/src/inline-control-look.ts";
+import { inlineCardLook, inlineCardRings } from "#/src/inline-control-look.ts";
 import {
   createParts,
   defaultsOf,
@@ -56,6 +56,7 @@ export function RadioCard(rawProps: RadioCardProps) {
   const place = group?.join();
   const { root } = createParts(radioCardVariables, styles, props, {
     keep: ["checked", "children", "name", "type", "value", "withBorder"],
+    ring: inlineCardRings,
     variables: { "card-radius": "radius" },
     mod: () => ({
       checked: checked(),

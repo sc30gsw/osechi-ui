@@ -1,8 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
+import { checkboxLengths } from "#/src/checkbox-shape.stylex.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { fieldGround } from "#/src/field-ground.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { inlineControlLengths, inlineControlMotion } from "#/src/inline-control.stylex.ts";
+import { type RingStyles, themeRings } from "#/src/interaction-classes.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -13,6 +15,7 @@ const checked = {
   light: '[data-checked][data-variant="light"]',
   outline: '[data-checked][data-variant="outline"]',
 } as const;
+const drawn = "[data-drawn]";
 
 const iconInTheBox = {
   alignItems: "center",
@@ -20,6 +23,22 @@ const iconInTheBox = {
   justifyContent: "center",
   pointerEvents: "none",
   position: "absolute",
+  strokeDasharray: {
+    default: null,
+    [drawn]: checkboxLengths.tickDashes,
+  },
+  transitionDuration: {
+    default: inlineControlMotion.iconDuration,
+    [drawn]: `${inlineControlMotion.iconDuration}, ${inlineControlMotion.lineDuration}`,
+  },
+  transitionProperty: {
+    default: "opacity, transform",
+    [drawn]: {
+      default: "opacity, stroke-dashoffset",
+      "@media (prefers-reduced-motion: reduce)": "none",
+    },
+    "@media (prefers-reduced-motion: reduce)": "none",
+  },
   transitionTimingFunction: tokens["--osechi-ease-out"],
 } as const;
 
@@ -126,7 +145,10 @@ export const inlineCardLook = stylex.create({
     touchAction: "manipulation",
     transform: {
       default: null,
-      ":active:not(:disabled)": "scale(0.985)",
+      ":active:not(:disabled)": {
+        default: "scale(0.985)",
+        "@media (prefers-reduced-motion: reduce)": "none",
+      },
     },
     transitionDuration: `${inlineControlMotion.duration}, ${inlineControlMotion.duration}, ${inlineControlMotion.pressDuration}`,
     transitionProperty: {
@@ -139,3 +161,23 @@ export const inlineCardLook = stylex.create({
     width: "100%",
   },
 });
+
+const chosenLine = stylex.create({
+  always: {
+    borderColor: {
+      default: "transparent",
+      [`${chosen}:not(:focus)`]: primaryColors["6"],
+    },
+  },
+  never: {
+    borderColor: {
+      default: "transparent",
+      [chosen]: primaryColors["6"],
+    },
+  },
+});
+
+export const inlineCardRings: RingStyles = {
+  always: { ...themeRings.always, ...chosenLine.always },
+  never: { ...themeRings.never, ...chosenLine.never },
+};

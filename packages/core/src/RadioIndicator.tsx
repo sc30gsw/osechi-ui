@@ -57,11 +57,6 @@ const own = stylex.create({
     inset: `calc((var(--radio-indicator-size) - var(--radio-indicator-icon-size)) / 2 - ${inlineControlLengths.border})`,
     opacity: "var(--radio-indicator-icon-opacity)",
     transform: "var(--radio-indicator-icon-transform)",
-    transitionDuration: inlineControlMotion.iconDuration,
-    transitionProperty: {
-      default: "opacity, transform",
-      "@media (prefers-reduced-motion: reduce)": "none",
-    },
   },
 });
 

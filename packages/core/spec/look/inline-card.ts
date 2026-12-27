@@ -29,6 +29,10 @@ export function inlineCardLooks(family: "Checkbox" | "Radio"): LookSpec {
     }),
     looks(card, "border-top-left-radius", "1.5rem"),
     looks(card, "transform", "scale(0.985)", undefined, { state: "pressed" }),
+    looks(card, "transform", "none", undefined, {
+      state: "pressed",
+      media: { reducedMotion: true },
+    }),
     looks(card, "transition-property", "none", undefined, { media: { reducedMotion: true } }),
   ];
 }

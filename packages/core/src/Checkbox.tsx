@@ -130,7 +130,7 @@ const own = stylex.create({
       ":has(> [data-indeterminate])": "none",
     },
     "--checkbox-icon-undrawn": {
-      default: "15.4",
+      default: checkboxLengths.undrawn,
       ":has(> :checked)": "0",
       ":has(> [data-indeterminate])": "0",
     },
@@ -250,10 +250,6 @@ const own = stylex.create({
     color: "var(--checkbox-icon-color)",
     inset: checkboxLengths.iconInset,
     opacity: "var(--checkbox-icon-opacity)",
-    strokeDasharray: {
-      default: null,
-      [drawn]: "14 28",
-    },
     strokeDashoffset: {
       default: null,
       [drawn]: "var(--checkbox-icon-undrawn)",
@@ -261,18 +257,6 @@ const own = stylex.create({
     transform: {
       default: "var(--checkbox-icon-transform)",
       [drawn]: "none",
-    },
-    transitionDuration: {
-      default: inlineControlMotion.iconDuration,
-      [drawn]: `${inlineControlMotion.iconDuration}, ${inlineControlMotion.lineDuration}`,
-    },
-    transitionProperty: {
-      default: "opacity, transform",
-      [drawn]: {
-        default: "opacity, stroke-dashoffset",
-        "@media (prefers-reduced-motion: reduce)": "none",
-      },
-      "@media (prefers-reduced-motion: reduce)": "none",
     },
   },
   labelWrapper: {

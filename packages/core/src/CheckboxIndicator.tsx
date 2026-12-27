@@ -50,7 +50,7 @@ const own = stylex.create({
       '[data-size="lg"]': inlineControlSizes.lg,
       '[data-size="xl"]': inlineControlSizes.xl,
     },
-    "--checkbox-indicator-icon-undrawn": { default: "15.4", [checked]: "0" },
+    "--checkbox-indicator-icon-undrawn": { default: checkboxLengths.undrawn, [checked]: "0" },
     "--checkbox-indicator-icon-opacity": { default: 0, [checked]: 1 },
     "--checkbox-indicator-icon-transform": { default: "scale(0.7)", [checked]: "none" },
     borderRadius: "var(--checkbox-indicator-radius)",
@@ -88,10 +88,6 @@ const own = stylex.create({
     color: "var(--checkbox-indicator-icon-color)",
     inset: `calc(${checkboxLengths.iconInset} - ${inlineControlLengths.border})`,
     opacity: "var(--checkbox-indicator-icon-opacity)",
-    strokeDasharray: {
-      default: null,
-      [drawn]: "14 28",
-    },
     strokeDashoffset: {
       default: null,
       [drawn]: "var(--checkbox-indicator-icon-undrawn)",
@@ -99,18 +95,6 @@ const own = stylex.create({
     transform: {
       default: "var(--checkbox-indicator-icon-transform)",
       [drawn]: "none",
-    },
-    transitionDuration: {
-      default: inlineControlMotion.iconDuration,
-      [drawn]: `${inlineControlMotion.iconDuration}, ${inlineControlMotion.lineDuration}`,
-    },
-    transitionProperty: {
-      default: "opacity, transform",
-      [drawn]: {
-        default: "opacity, stroke-dashoffset",
-        "@media (prefers-reduced-motion: reduce)": "none",
-      },
-      "@media (prefers-reduced-motion: reduce)": "none",
     },
   },
 });

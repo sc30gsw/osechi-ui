@@ -74,6 +74,12 @@ export const radioLook: LookSpec = [
     at,
     state: "focus-visible",
   }),
+  looks(radio(), "transition-duration", "100ms", undefined, { at: icon }),
+  looks(radio(), "transition-property", "opacity, transform", undefined, { at: icon }),
+  looks(radio(), "transition-property", "none", undefined, {
+    at: icon,
+    media: { reducedMotion: true },
+  }),
   looks(radio(), "transition-property", "none", undefined, {
     at,
     media: { reducedMotion: true },

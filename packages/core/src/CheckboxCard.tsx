@@ -3,7 +3,7 @@ import { createShownValue } from "#/src/shown-value.ts";
 import { createAskedValue } from "#/src/asked-value.ts";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
-import { inlineCardLook } from "#/src/inline-control-look.ts";
+import { inlineCardLook, inlineCardRings } from "#/src/inline-control-look.ts";
 import { CheckboxCardContext, useCheckboxGroup } from "#/src/checkbox-context.ts";
 import type { CheckboxValue } from "#/src/checkbox-types.ts";
 import { checkboxCardVariables } from "#/src/CheckboxCard.variables.ts";
@@ -72,6 +72,7 @@ export function CheckboxCard(rawProps: CheckboxCardProps) {
       "value",
       "withBorder",
     ],
+    ring: inlineCardRings,
     variables: { "card-radius": "radius" },
     mod: () => ({
       checked: checked(),

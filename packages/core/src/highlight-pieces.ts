@@ -10,7 +10,6 @@ export type HighlightTerm = {
 
 export type HighlightPiece = {
   readonly text: string;
-  /** The term this piece matches, and none for the text between two matches. */
   readonly term?: HighlightTerm;
 };
 
@@ -62,20 +61,17 @@ function needlesOf(terms: readonly HighlightTerm[], accentInsensitive: boolean):
     }));
 }
 
-/** Splits `text` into the pieces that match a term and the ones between them. The longest term wins where several match, and a match never ends inside a character. */
 export function highlightPieces(
   text: string,
   terms: readonly HighlightTerm[],
   { wholeWord, caseInsensitive, accentInsensitive }: HighlightMatching,
 ): HighlightPiece[] {
   const needles = needlesOf(terms, accentInsensitive);
-  if (needles.length === 0) return text === "" ? [] : [{ text }];
+  if (needles.length === 0) return [{ text }];
   const flags = `${caseInsensitive ? "i" : ""}${wholeWord ? "u" : ""}`;
   const matcher = (pattern: string, mode: "g" | "y") =>
     new RegExp(
-      wholeWord
-        ? `(?<![\\p{L}\\p{N}_]\\p{M}*)(?:${pattern})(?![\\p{L}\\p{M}\\p{N}_])`
-        : `(?:${pattern})`,
+      wholeWord ? `(?<![\\p{L}\\p{N}_]\\p{M}*)(?:${pattern})(?![\\p{L}\\p{M}\\p{N}_])` : pattern,
       `${mode}${flags}`,
     );
   const anyTerm = matcher(needles.map(({ pattern }) => pattern).join("|"), "g");
@@ -83,30 +79,29 @@ export function highlightPieces(
   const searched = folded(text, accentInsensitive);
   const startsCharacter = (index: number) =>
     searched.offsets[index] !== searched.offsets[index - 1];
-  const matchAt = (index: number) =>
-    startsCharacter(index)
+  const pieces: HighlightPiece[] = [];
+  let shownTo = 0;
+  const showTo = (index: number, term?: HighlightTerm) => {
+    const end = searched.offsets[index] ?? text.length;
+    if (end > shownTo) pieces.push({ text: text.slice(shownTo, end), term });
+    shownTo = end;
+  };
+  for (let found = anyTerm.exec(searched.text); found; found = anyTerm.exec(searched.text)) {
+    const { index } = found;
+    const match = startsCharacter(index)
       ? eachTerm.find(({ at }) => {
           at.lastIndex = index;
           return at.test(searched.text) && startsCharacter(at.lastIndex);
         })
       : undefined;
-  const pieces: HighlightPiece[] = [];
-  let shownTo = 0;
-  const showTo = (end: number, term?: HighlightTerm) => {
-    if (end > shownTo) pieces.push({ text: text.slice(shownTo, end), term });
-    shownTo = end;
-  };
-  for (let found = anyTerm.exec(searched.text); found; found = anyTerm.exec(searched.text)) {
-    const match = matchAt(found.index);
     if (match === undefined) {
-      anyTerm.lastIndex = found.index + 1;
-      while (!startsCharacter(anyTerm.lastIndex)) anyTerm.lastIndex += 1;
+      anyTerm.lastIndex = index + 1;
       continue;
     }
     anyTerm.lastIndex = match.at.lastIndex;
-    showTo(searched.offsets[found.index] ?? 0);
-    showTo(searched.offsets[anyTerm.lastIndex] ?? text.length, match.term);
+    showTo(index);
+    showTo(anyTerm.lastIndex, match.term);
   }
-  showTo(text.length);
+  showTo(searched.text.length);
   return pieces;
 }

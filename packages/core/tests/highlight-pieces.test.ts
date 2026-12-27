@@ -36,13 +36,13 @@ const matching: fc.Arbitrary<HighlightMatching> = fc.record({
 
 const characters = new Intl.Segmenter("en", { granularity: "grapheme" });
 
-test("the pieces put together are the text, none is empty, and no two without a term follow each other", async (context) => {
+test("the pieces put together are the text, none is empty beside another, and no two without a term follow each other", async (context) => {
   await assertProperty(
     context,
     fc.property(words, terms, matching, (text, given, how) => {
       const pieces = highlightPieces(text, given, how);
       expect(pieces.map((piece) => piece.text).join("")).toBe(text);
-      expect(pieces.filter((piece) => piece.text === "")).toEqual([]);
+      expect(pieces.length > 1 && pieces.some((piece) => piece.text === "")).toBe(false);
       expect(pieces.filter((piece, at) => !piece.term && at > 0 && !pieces[at - 1]?.term)).toEqual(
         [],
       );

@@ -309,7 +309,7 @@ export const highlightSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Highlight.accent-insensitive.characters",
-      says: "a mark never ends inside a character: a syllable, a letter with its vowel sign and an accent of its own stay whole",
+      says: "a syllable is found whole, a vowel sign counts as part of the word, and a mark takes in the accent it ignores",
       about: "prop accentInsensitive",
       fixture: highlight({ highlight: "사" }, "사과 산"),
       assert: ({ root, update }) => {

@@ -37,6 +37,7 @@ const builtModule = /^(packages\/[^/]+)\/dist\/(.+?)\.jsx?$/;
 const librarySource = /^(packages\/[^/]+)\/src\//;
 const storyFile = /^apps\/storybook\/src\/(\w+)\.stories\.tsx$/;
 const scenes = "apps/configurator/scenes";
+const globImport = /\bimport\.meta\.glob(?:<[^(]*>)?\(\s*["']([^"']+)["']/g;
 const libraryEntry = /^packages\/[^/]+\/src\/index\.ts$/;
 const namedFile = /["'`]([^"'`\s${}\\]+\.[A-Za-z][A-Za-z0-9]*)["'`]/g;
 const setupLists = /\b(?:globalSetup|setupFiles):\s*\[([^\]]*)\]/g;
@@ -211,6 +212,13 @@ function importGraphOf(
     ...foundByWholeName.filter((path) => textOf(file).includes(path)),
   ]);
 
+  const globbedBy = memoized((file): readonly string[] =>
+    [...textOf(file).matchAll(globImport)]
+      .map(([, pattern = ""]) => posixPath.join(posixPath.dirname(file), pattern))
+      .filter((pattern) => !pattern.includes("/dist/"))
+      .flatMap((pattern) => globSync(pattern, { cwd: root }).map(posix)),
+  );
+
   const readBy = memoized((file): readonly string[] => {
     const [, directory] = librarySource.exec(file) ?? [];
     if (directory !== undefined) {
@@ -221,6 +229,7 @@ function importGraphOf(
     }
     return [
       ...importsOf(file),
+      ...globbedBy(file),
       ...(listsMutations.test(file) ? [] : namedBy(file).filter((path) => !test.test(path))),
       ...(!namesFoldersAsData.test(file) && everyBuild.test(codeOf(file)) ? library : []),
     ];

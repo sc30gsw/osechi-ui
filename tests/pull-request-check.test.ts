@@ -278,6 +278,21 @@ describe("the check of a pull request", () => {
   );
 
   test(
+    "a test that imports every file of a folder with import.meta.glob reads each of them",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      commitOnBase("main", "origin", {
+        "tests/rows.ts": `export const rows = import.meta.glob<Rows>("./rows/*.ts", { eager: true });`,
+        "tests/rows/card.ts": "export const card = 1;",
+        "tests/every-row.test.ts": `import { rows } from "#/tests/rows.ts";`,
+      });
+      git("merge", "--quiet", "main");
+      commit({ "tests/rows/card.ts": "export const card = 2;" });
+      expect(await relatedFiles()).toEqual(["tests/every-row.test.ts"]);
+    },
+  );
+
+  test(
     "Source also runs the tests that read every module a shared file is in",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {

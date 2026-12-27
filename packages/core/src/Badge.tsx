@@ -63,7 +63,7 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: "var(--badge-color)",
     columnGap: "0.125rem",
-    cursor: { default: "default", [canPress]: "pointer" },
+    cursor: { default: "default", [canPress]: tokens["--osechi-cursor-type"] },
     display: {
       default: "inline-grid",
       "[data-block]": "flex",
@@ -75,7 +75,7 @@ const styles = stylex.create({
     },
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--badge-fz)",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     gridAutoFlow: "column",
     gridTemplateColumns: {
       default: "1fr",

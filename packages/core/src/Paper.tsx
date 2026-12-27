@@ -54,7 +54,7 @@ const styles = stylex.create({
     boxShadow: "var(--paper-shadow, none)",
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
-    cursor: { default: null, [canPress]: "pointer" },
+    cursor: { default: null, [canPress]: tokens["--osechi-cursor-type"] },
     display: "block",
     font: {
       default: null,

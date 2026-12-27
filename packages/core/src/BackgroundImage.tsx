@@ -35,7 +35,7 @@ const styles = stylex.create({
     borderStyle: "none",
     boxSizing: "border-box",
     color: "inherit",
-    cursor: { default: null, [canPress]: "pointer" },
+    cursor: { default: null, [canPress]: tokens["--osechi-cursor-type"] },
     display: "block",
     font: {
       default: null,

@@ -202,6 +202,7 @@ export function Burger(rawProps: BurgerProps) {
         "data-opened": props.opened,
       }),
     },
+    isPressable: () => !props.disabled,
     own: {
       get "aria-expanded"() {
         const given = givenUnder(props.attributes?.root, "aria-expanded");

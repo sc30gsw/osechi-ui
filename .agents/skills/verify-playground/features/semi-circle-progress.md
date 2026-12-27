@@ -4,7 +4,7 @@ A `SemiCircleProgress` draws how much of something is done or used as a half cir
 
 ## Sub-features
 
-- `semi-circle-progress-live`: one half circle at 40%. Each switch, `Fill 80%`, `Empty at 0`, `Hang down`, `Fill from the right`, `Label in the middle`, `Thick stroke`, `Larger`, `Own colours` and `Animate changes`, changes one prop of it.
+- `semi-circle-progress-live`: one half circle at 40%. Each switch, `Fill 80%`, `Empty at 0`, `Hang down`, `Fill from the right`, `Label in the middle`, `Thick stroke`, `Larger`, `Own colours` and `Move for 800 ms`, changes one prop of it.
 
 ## How to get to it (user POV)
 

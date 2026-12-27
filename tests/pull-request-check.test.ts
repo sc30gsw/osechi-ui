@@ -255,6 +255,29 @@ describe("the check of a pull request", () => {
   );
 
   test(
+    "a test that holds the whole library reads only the parts it takes from it, and all of them once it passes the library on",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const held = `const library = (await import("#/dist/index.js")) as typeof Library;`;
+      const holding = {
+        "packages/sample/tests/exports-it.test.ts": `export ${held}\nvoid library.P1;`,
+        "packages/sample/tests/other-part.test.ts": `${held}\nvoid library.P1;`,
+        "packages/sample/tests/passes-it-on.test.ts": `${held}\nvoid library.P1;\nshow(library);`,
+        "packages/sample/tests/this-part.test.ts": `${held}\nvoid library.Card;`,
+      };
+      commitOnBase("main", "origin", holding);
+      git("merge", "--quiet", "main");
+      commit({ "packages/sample/src/Card.ts": "export const Card = 2;" });
+      const read = await relatedFiles();
+      expect(Object.keys(holding).filter((file) => read.includes(file))).toEqual([
+        "packages/sample/tests/exports-it.test.ts",
+        "packages/sample/tests/passes-it-on.test.ts",
+        "packages/sample/tests/this-part.test.ts",
+      ]);
+    },
+  );
+
+  test(
     "Source also runs the tests that read every module a shared file is in",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {

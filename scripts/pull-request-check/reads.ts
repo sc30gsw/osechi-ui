@@ -13,7 +13,7 @@ type Target = { readonly file: string; readonly names: readonly string[] | "all"
 const statement = /\b(?:import|export)\s+([\w*{][^"';]*?)\s+from\s*["']([^"']+)["']/g;
 const typesOfAWholeModule = /^import\s+type\s+\*[^;]*;/gm;
 const bareOrCalled =
-  /(?:const\s+(\{[^}]*\})\s*=\s*\(?\s*await\s+)?\bimport\s*\(?\s*["']([^"']+)["']/g;
+  /(?:(?<!export\s+)const\s+(\w+|\{[^}]*\})\s*=\s*\(?\s*await\s+)?\bimport\s*\(?\s*["']([^"']+)["']/g;
 const reexport = /\bexport\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g;
 const everyBuild = /["'`][^"'`\s]*(?:packages\/\*\/dist\/|\/dist(?:["'`]|\/\$\{))/;
 const anyQuote = /["'`]/;
@@ -64,6 +64,14 @@ function namesIn(clause: string): readonly string[] | "all" {
         )
         .filter(Boolean)
     : "all";
+}
+
+function namesTakenIn(text: string, clause: string): readonly string[] | "all" {
+  const held = /^(?:\*\s+as\s+)?(\w+)$/.exec(clause.trim())?.[1];
+  if (held === undefined) return namesIn(clause);
+  const uses = [...text.matchAll(new RegExp(`(?<![\\w$])${held}\\b(?:\\??\\.(\\w+))?`, "g"))];
+  const taken = uses.slice(1).map(([, name]) => name);
+  return taken.every((name) => name !== undefined) ? taken : "all";
 }
 
 function memoized<T>(compute: (file: string) => T): (file: string) => T {
@@ -183,7 +191,7 @@ function importGraphOf(
     const targets = [...text.matchAll(statement), ...text.matchAll(bareOrCalled)].flatMap(
       ([, clause = "", specifier = ""]): Target[] => {
         const target = fileOf(file, specifier);
-        return target === undefined ? [] : [{ file: target, names: namesIn(clause) }];
+        return target === undefined ? [] : [{ file: target, names: namesTakenIn(text, clause) }];
       },
     );
     return targets.flatMap(({ file: target, names }) => {

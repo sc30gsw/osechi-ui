@@ -9,7 +9,7 @@ A `Tooltip` shows a short label next to its target while the pointer or the keyb
 - `tooltip-controlled`: a Tooltip that a checkbox shows on words in a line of text, with the side it is on written next to it, and one that starts shown.
 - `tooltip-group`: three buttons in one `Tooltip.Group` with delays.
 - `tooltip-press`: a Tooltip that a press shows and hides, on an element that a selector names.
-- `tooltip-function`: a Tooltip shown from the start on a button that a function finds, and a `Tooltip.Floating` with an element as its label on the same button.
+- `tooltip-function`: a Tooltip shown from the start on a button that a function finds, and a `Tooltip.Floating`, shown from the start with an element as its label, on the same button.
 - `tooltip-floating-card`: a `Tooltip.Floating` on an area, with switches for its place, colour, width and `disabled`.
 
 ## How to get to it (user POV)

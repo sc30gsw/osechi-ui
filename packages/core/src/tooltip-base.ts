@@ -97,7 +97,7 @@ export type TooltipOwnProps = {
   offset?: number | FloatingOffsets;
   /** Called with the position the tooltip is at, each time it is another one: when it flips, when it flips back and when `position` changes while it is shown. */
   onPositionChange?: (position: FloatingPosition) => void;
-  /** Which corrections of its place the tooltip takes: `flip` and `shift` unless given. */
+  /** Which corrections of its place the tooltip takes: `flip` and `shift` unless given. The padding of `shift` is 8 unless given. */
   middlewares?: TooltipMiddlewares;
   /** Off unless `true`: on a target whose text wraps, the tooltip is placed beside one line of it instead of beside the box around all of them. */
   inline?: boolean;
@@ -125,7 +125,7 @@ export type TooltipOwnProps = {
   withinPortal?: boolean;
   /** The props of that `Portal`. */
   portalProps?: Omit<PortalProps, "children">;
-  /** How the tooltip enters and leaves. */
+  /** How the tooltip enters and leaves. Unless given, it grows out of its target in 150 milliseconds and leaves in 100. */
   transitionProps?: TooltipTransitionProps;
 };
 
@@ -238,8 +238,9 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
       shift: shiftWithRoom(props.middlewares?.shift),
       inline: props.middlewares?.inline ?? props.inline,
     }),
-    arrow: () =>
+    arrow: createMemo(() =>
       props.withArrow ? { size: props.arrowSize, offset: props.arrowOffset } : undefined,
+    ),
     asWideAsTarget: () => false,
     keepsSide: () => false,
     hidesDetached: () => props.hideDetached,

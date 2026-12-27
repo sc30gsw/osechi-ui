@@ -11,7 +11,7 @@ import {
 
 /** @public */
 export type TooltipGroupProps = {
-  /** Milliseconds from the pointer entering a target to its tooltip opening, 0 unless given, in place of each `Tooltip`'s own `openDelay`. There is no wait while another tooltip of the group is shown or has just closed. */
+  /** Milliseconds from the pointer entering a target to its tooltip opening, 0 unless given, in place of each `Tooltip`'s own `openDelay`. There is no wait while another tooltip of the group that has no `opened` prop is shown, or as one closes. Give `closeDelay` to cross a gap between two targets without a wait. */
   openDelay?: number;
   /** Milliseconds from the pointer leaving to a tooltip closing, 0 unless given, in place of each `Tooltip`'s own `closeDelay`. */
   closeDelay?: number;

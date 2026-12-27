@@ -159,6 +159,7 @@ function FoundByAFunction() {
             Beside the <strong>pointer</strong>
           </span>
         }
+        defaultOpened
         portalProps={{ id: "tooltip-beside-portal", reuseTargetNode: false }}
       >
         <Button id="tooltip-function-target" variant="default">

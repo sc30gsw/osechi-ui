@@ -142,7 +142,7 @@ export function TooltipFloating(rawProps: TooltipFloatingProps): JSX.Element {
       position: props.position,
       offset: props.offset,
       rightToLeft: direction() === "rtl",
-      says: shown() ? [label(), props.multiline] : undefined,
+      says: shown() && panel() ? [label(), props.multiline] : undefined,
     }),
     ({ element, at, position, offset, rightToLeft }) => {
       if (element === undefined || at === undefined) return;

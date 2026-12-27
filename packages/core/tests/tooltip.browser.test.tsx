@@ -415,7 +415,18 @@ test("a function finds an element whose ref comes after the tooltip", async () =
 });
 
 test("a tooltip whose props come from a Show leaves with it, shown or not", async () => {
-  const [user, setUser] = createSignal<{ readonly delay: number; readonly off: boolean }>();
+  const thrown: string[] = [];
+  const hear = (event: ErrorEvent) => {
+    event.preventDefault();
+    thrown.push(event.message);
+  };
+  window.addEventListener("error", hear);
+  onTestFinished(() => window.removeEventListener("error", hear));
+  const [user, setUser] = createSignal<{
+    readonly delay: number;
+    readonly off: boolean;
+    readonly arrow: boolean;
+  }>();
   using page = shown(() => (
     <Show when={user()}>
       {(given) => (
@@ -425,6 +436,7 @@ test("a tooltip whose props come from a Show leaves with it, shown or not", asyn
             defaultOpened
             openDelay={given().delay}
             disabled={given().off}
+            withArrow={given().arrow}
             withinPortal={false}
           >
             <button data-testid="shown-for-user">Save</button>
@@ -441,7 +453,7 @@ test("a tooltip whose props come from a Show leaves with it, shown or not", asyn
       )}
     </Show>
   ));
-  setUser({ delay: 10, off: false });
+  setUser({ delay: 10, off: false, arrow: true });
   flush();
   await atRest();
   expect(page.find("shown-for-user")).not.toBeNull();
@@ -449,6 +461,7 @@ test("a tooltip whose props come from a Show leaves with it, shown or not", asyn
   flush();
   await atRest();
   expect(page.find("shown-for-user")).toBeNull();
+  expect(thrown).toEqual([]);
 });
 
 test("a shown tooltip hides when the app puts another element in place of its target", async () => {

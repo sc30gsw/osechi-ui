@@ -132,9 +132,16 @@ describe("Tooltip in a freshly hydrated page", () => {
     expect(await target.getAttribute("aria-describedby")).toBe(await tooltip.getAttribute("id"));
     await caption(browser, name, "target is a function: the tooltip is shown from the start.");
     await target.hover();
-    await inSection(page, "tooltip-beside-portal")
-      .getByText("Beside the pointer", { exact: true })
-      .waitFor();
+    const floating = inSection(page, "tooltip-beside-portal").getByText("Beside the pointer", {
+      exact: true,
+    });
+    const middle = async () => {
+      const box = await target.boundingBox();
+      return box === null ? Number.NaN : box.x + box.width / 2;
+    };
+    const left = async () => (await floating.boundingBox())?.x ?? 0;
+    expect(await middle()).toBeGreaterThan(0);
+    await expect.poll(left).toBeGreaterThan(await middle());
     await caption(browser, name, "Tooltip.Floating on the same button shows beside the pointer.");
   });
 

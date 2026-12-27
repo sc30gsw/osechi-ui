@@ -124,6 +124,7 @@ test(
     );
     const names = storied.flat().map((name) => name.charAt(0).toLowerCase() + name.slice(1));
 
+    expect(records.length).toBeGreaterThan(0);
     expect(
       records.filter((_, at) => examples[at]?.length === 0),
       "Export the record of each of these under a name that ends in Hooks.",

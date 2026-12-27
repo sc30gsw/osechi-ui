@@ -337,4 +337,43 @@ describe("Popover in a freshly hydrated page", () => {
     await share.click();
     await dropdown.waitFor({ state: "hidden" });
   });
+
+  test("a right click opens the Popover of a file at the pointer, a second one moves it, and the browser's menu comes back while the app asks", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "popover", name, ["[data-osechi-shared-portal-node]"]);
+    const page = playwrightPage(hydrated);
+    const card = inSection(page, "popover").getByTestId("popover-file");
+    const file = card.getByText(/^report\.pdf/);
+    const dropdown = card.getByTestId("popover-file-dropdown");
+    await file.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    const rightClick = async (x: number, y: number) => {
+      await file.click({ button: "right", position: { x, y } });
+      await dropdown.waitFor();
+      await settled(page);
+      const [on, panel] = await Promise.all([file.boundingBox(), dropdown.boundingBox()]);
+      if (on === null || panel === null) throw new Error("The file or the dropdown has no box.");
+      return Math.max(
+        Math.abs(panel.x + panel.width / 2 - on.x - x),
+        Math.abs(panel.y - on.y - y - 8),
+      );
+    };
+
+    expect(await file.evaluate((node) => node.classList.contains("outlined"))).toBe(true);
+    expect(await rightClick(120, 60)).toBeLessThanOrEqual(1);
+    await caption(browser, name, "Right click: after. The dropdown is under the pointer.");
+    expect(await rightClick(250, 20)).toBeLessThanOrEqual(1);
+    await caption(browser, name, "A second right click: after. The dropdown moved.");
+    await dropdown.getByRole("button", { name: "Copy", exact: true }).click();
+    await dropdown.waitFor({ state: "hidden" });
+    expect(await card.getByTestId("popover-file-choice").textContent()).toBe("copy");
+
+    await card.getByRole("button", { name: "Browser's menu", exact: true }).click();
+    const isLeftToTheBrowser = await file.evaluate((element) =>
+      element.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })),
+    );
+    expect(isLeftToTheBrowser).toBe(true);
+    expect(await dropdown.count()).toBe(0);
+  });
 });

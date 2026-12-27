@@ -25,11 +25,7 @@ function drawnIn(root: HTMLElement | SVGElement) {
   const box = root.getBoundingClientRect();
   const label = partOf("label").getBoundingClientRect();
   return {
-    share:
-      Math.round(
-        (100 * Number.parseFloat(style.strokeDashoffset)) /
-          (Math.PI * Number(filled.getAttribute("r"))),
-      ) / 100,
+    share: Number.parseFloat(style.strokeDashoffset) / 100,
     opacity: style.strokeOpacity,
     stroke: style.stroke,
     empty: getComputedStyle(partOf("emptySegment")).stroke,

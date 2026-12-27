@@ -45,8 +45,6 @@ const label = { part: "label" } as const;
 const attributes = (element: Element, ...names: string[]) =>
   Object.fromEntries(names.map((name) => [name, element.getAttribute(name)]));
 
-const halfCircle = Math.PI * 88;
-
 const offsetOf = (element: Element) => Number.parseFloat(computed(element, "stroke-dashoffset"));
 
 const turns = [
@@ -77,17 +75,14 @@ export const semiCircleProgressSpec: FunctionSpec<typeof reference> = {
     }),
     {
       id: "SemiCircleProgress.value.fill",
-      says: "value fills that percentage of the half circle: the filled segment is offset by it, and the empty segment by the whole half circle",
+      says: "value fills that percentage of the half circle: the filled segment is offset by it on a circle of 200, and the empty segment by the half circle",
       about: "prop value",
       fixture: still({ value: 40 }),
       assert: ({ at, update }) => {
-        expect(offsetOf(at(emptySegment)), "empty segment").toBeCloseTo(halfCircle, 2);
+        expect(offsetOf(at(emptySegment)), "empty segment").toBe(100);
         for (const value of [0, 25, 40, 100]) {
           update({ value });
-          expect(offsetOf(at(filledSegment)), `value ${value}`).toBeCloseTo(
-            (halfCircle * value) / 100,
-            2,
-          );
+          expect(offsetOf(at(filledSegment)), `value ${value}`).toBe(value);
         }
       },
       status: "holds",
@@ -134,7 +129,7 @@ export const semiCircleProgressSpec: FunctionSpec<typeof reference> = {
         expect(offsetOf(at(filledSegment)), "-10").toBe(0);
         expect(computed(at(filledSegment), "stroke-opacity"), "-10").toBe("0");
         update({ value: 150 });
-        expect(offsetOf(at(filledSegment)), "150").toBeCloseTo(halfCircle, 2);
+        expect(offsetOf(at(filledSegment)), "150").toBe(100);
       },
       status: "holds",
     },
@@ -172,6 +167,22 @@ export const semiCircleProgressSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
       decision: "Q586",
+    },
+    {
+      id: "SemiCircleProgress.size.change",
+      says: "a new size or thickness draws at once with the same share filled, and moves nothing",
+      about: "prop size",
+      fixture: progress({ value: 40 }),
+      assert: ({ at, update }) => {
+        const filled = at(filledSegment);
+        for (const props of [{ size: 280 }, { thickness: 28 }]) {
+          update(props);
+          computed(filled, "stroke-dashoffset");
+          expect(filled.getAnimations(), JSON.stringify(props)).toEqual([]);
+        }
+      },
+      status: "holds",
+      decision: "Q589",
     },
     {
       id: "SemiCircleProgress.size.given-box",
@@ -448,7 +459,7 @@ export const semiCircleProgressSpec: FunctionSpec<typeof reference> = {
         expect(computed(root, "position"), "the root").toBe("static");
         expect(computed(at(label), "position"), "the label").toBe("static");
         expect(at(svg).getAttribute("width"), "width").toBe("200");
-        expect(offsetOf(at(filledSegment)), "filled").toBeCloseTo(halfCircle / 2, 2);
+        expect(offsetOf(at(filledSegment)), "filled").toBe(50);
         expect(computed(at(filledSegment), "stroke"), "stroke").toBe(salmon);
       },
       status: "holds",

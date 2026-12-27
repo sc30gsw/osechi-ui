@@ -113,17 +113,19 @@ const rotations = {
   down: { "left-to-right": "rotate(180deg)", "right-to-left": "rotate(180deg) rotateY(180deg)" },
 } as const satisfies Record<Orientation, Record<FillDirection, string | undefined>>;
 
+const halfCircle = 100;
+
 export function SemiCircleProgress(rawProps: SemiCircleProgressProps) {
   const props = withDefaults(defaults, rawProps);
   const label = children(() => props.label);
   const center = () => props.size / 2;
   const radius = () => center() - props.thickness;
-  const halfCircle = () => Math.PI * radius();
-  const filled = () => (Math.min(Math.max(props.value, 0), 100) / 100) * halfCircle();
+  const filled = () => Math.min(Math.max(props.value, 0), 100);
   const circle = () => ({
     cx: center(),
     cy: center() - props.thickness / 2,
     r: radius(),
+    pathLength: 2 * halfCircle,
     fill: "none",
     "stroke-width": props.thickness,
     "stroke-linecap": "round" as const,
@@ -171,14 +173,14 @@ export function SemiCircleProgress(rawProps: SemiCircleProgressProps) {
         <circle
           {...circle()}
           stroke="var(--scp-empty-segment-color)"
-          stroke-dasharray={String(halfCircle())}
-          stroke-dashoffset={halfCircle()}
+          stroke-dasharray={String(halfCircle)}
+          stroke-dashoffset={halfCircle}
           {...emptySegment}
         />
         <circle
           {...circle()}
           stroke="var(--scp-filled-segment-color)"
-          stroke-dasharray={`0 ${2 * halfCircle()} ${filled()} 0`}
+          stroke-dasharray={`0 ${2 * halfCircle} ${filled()} 0`}
           stroke-dashoffset={filled()}
           stroke-opacity={filled() === 0 ? 0 : undefined}
           {...filledSegment}

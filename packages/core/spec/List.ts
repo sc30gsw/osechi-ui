@@ -544,6 +544,21 @@ export const listSpec: FunctionSpec<typeof reference> = {
       decision: "Q586",
     },
     {
+      id: "List.spacing.in-another-item",
+      says: "a list in an item of a list that is not a List has no space above it",
+      about: "prop spacing",
+      fixture: unbuilt("Box", { component: "ul" }, [
+        unbuilt("Box", { component: "li" }, [listOf({ spacing: 10 }, [itemOf(), itemOf()])]),
+      ]),
+      assert: ({ root }) => {
+        const inner = root.querySelector("li > ul");
+        if (inner === null) throw new Error("the list is missing");
+        expect(marginsOf([inner, ...inner.children])).toEqual(["0px", "0px", "10px"]);
+      },
+      status: "holds",
+      decision: "Q586",
+    },
+    {
       id: "List.size.scale",
       says: "size takes each step's font size and line height, and with none those of md",
       about: "prop size",

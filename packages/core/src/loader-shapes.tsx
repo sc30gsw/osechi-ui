@@ -20,7 +20,7 @@ const shrink = stylex.keyframes({
   "50%": { opacity: 0.5, transform: "scale(0.6)" },
 });
 
-const motions = stylex.create({
+const looks = stylex.create({
   oval: {
     animationDuration: "0.75s",
     animationIterationCount: "infinite",
@@ -88,9 +88,9 @@ const shapes: Readonly<
     }
   >
 > = {
-  oval: { viewBox: "0 0 24 24", outlined: true, Pieces: Oval, whole: motions.oval },
-  bars: { viewBox: "0 0 30 30", outlined: false, Pieces: Bars, piece: motions.bar },
-  dots: { viewBox: "0 0 30 30", outlined: false, Pieces: Dots, piece: motions.dot },
+  oval: { viewBox: "0 0 24 24", outlined: true, Pieces: Oval, whole: looks.oval },
+  bars: { viewBox: "0 0 30 30", outlined: false, Pieces: Bars, piece: looks.bar },
+  dots: { viewBox: "0 0 30 30", outlined: false, Pieces: Dots, piece: looks.dot },
 };
 
 export function isBuiltInLoader(type: string): type is BuiltInLoader {
@@ -130,8 +130,8 @@ export function LoaderShape(props: LoaderShapeProps) {
   const drawing = useContext(LoaderDrawingContext);
   const sizedByRoot = () => !drawing().unstyled && carriesTheRootMark(props.root.class);
   const shape = () => shapes[props.shape];
-  const motionClass = (motion: CompiledPart | undefined) =>
-    drawing().unstyled || motion === undefined ? undefined : compiledClass(motion);
+  const lookClass = (look: CompiledPart | undefined) =>
+    drawing().unstyled || look === undefined ? undefined : compiledClass(look);
   const extent = () =>
     sizedByRoot() ? wholeRoot : (shareOfContainer(drawing().size) ?? oneFontSize);
   const Pieces = dynamicComponent(() => shape().Pieces);
@@ -139,7 +139,7 @@ export function LoaderShape(props: LoaderShapeProps) {
     <span data-builtin={props.shape} {...props.root}>
       <svg
         aria-hidden="true"
-        class={motionClass(shape().whole)}
+        class={lookClass(shape().whole)}
         viewBox={shape().viewBox}
         font-size={sizedByRoot() ? undefined : loaderSizeAsFontSize}
         width={extent()}
@@ -148,7 +148,7 @@ export function LoaderShape(props: LoaderShapeProps) {
         stroke={shape().outlined && !sizedByRoot() ? color : undefined}
         pointer-events="none"
       >
-        <Pieces class={motionClass(shape().piece)} />
+        <Pieces class={lookClass(shape().piece)} />
       </svg>
     </span>
   );

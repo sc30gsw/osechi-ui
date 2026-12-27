@@ -432,6 +432,10 @@ test.for([
   expect(isDeepEqual(right, left)).toBe(false);
 });
 
+test("isDeepEqual compares a field named length by what it holds", () => {
+  expect(isDeepEqual({ length: { cm: 1 } }, { length: { cm: 1 } })).toBe(true);
+});
+
 test.for([
   [
     "objects with their keys in another order",
@@ -461,11 +465,12 @@ test("isDeepEqual drops a match that held only while a later part, found differe
     return { back, node };
   };
   const [one, two] = [ring(1), ring(2)];
+  const copyOf = ({ node }: typeof one) => ({ k: node.k, n: { v: node.n.v } });
 
   expect(
     isDeepEqual(
-      new Set([one.node, ring(3).node, one.back]),
-      new Set([two.node, ring(3).node, two.back]),
+      new Set([one.node, copyOf(two), one.back]),
+      new Set([two.node, copyOf(one), two.back]),
     ),
   ).toBe(false);
 });

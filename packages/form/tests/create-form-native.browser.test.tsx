@@ -604,6 +604,17 @@ describe("one input that loses the focus", () => {
     ).toBe(2);
   });
 
+  test("is not touched by its focus when the app gives it an onFocus in place of the form's", () => {
+    const form = mountForm({ initialValues: { name: "" } });
+    const host = renderInto(() => (
+      <input {...form.getInputProps("name")} onFocus={() => undefined} />
+    ));
+
+    elementOf<HTMLInputElement>(host, "input").focus();
+
+    expect(form.isTouched("name")).toBe(false);
+  });
+
   test("is not validated when the app gives it an onBlur in place of the form's", () => {
     expect(checksOnBlur((props) => <input {...props} onBlur={() => undefined} />)).toBe(0);
   });

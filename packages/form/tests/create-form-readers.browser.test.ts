@@ -150,3 +150,41 @@ test("a file in a list gets no key of the form's own", () => {
   expect(form.values.files[0]).toBe(file);
   expect(Object.getOwnPropertySymbols(file)).toStrictEqual([]);
 });
+
+test("a validation that answers at once reruns no reader while another field still validates", () => {
+  const form = mountForm<Record<string, string>>({
+    initialValues: { a: "", b: "" },
+    validate: { a: (() => new Promise(() => undefined)) as never, b: () => null },
+  });
+  void form.validateField("a");
+  flush();
+  const seen = readings(() => form.isValidating("a"));
+
+  void form.validateField("b");
+  flush();
+
+  expect(seen).toStrictEqual([true]);
+});
+
+test("a write to one field of a class instance reruns no reader of another", () => {
+  class Item {
+    name = "a";
+    size = 1;
+  }
+  const form = mountForm({ initialValues: { item: new Item() } });
+  const seen = readings(() => form.values.item.name);
+
+  form.setFieldValue("item.size", 2);
+  flush();
+
+  expect(seen).toStrictEqual(["a"]);
+});
+
+test("a write to the empty object the app gave as an initial value does not show in the form", () => {
+  const initialValues: { meta: Record<string, string> } = { meta: {} };
+  const form = mountForm({ initialValues });
+
+  initialValues.meta.a = "written outside";
+
+  expect(form.values).toStrictEqual({ meta: {} });
+});

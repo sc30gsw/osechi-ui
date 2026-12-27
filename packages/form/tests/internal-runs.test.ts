@@ -83,7 +83,7 @@ test("a validation of a row that was removed is aborted, and no later list chang
   expect([...state.timing.waiting]).toStrictEqual([]);
 });
 
-test("a form's validation follows a row through two list changes, and names the rows inserted since it began", async () => {
+test("a form's validation follows a row through each list change, and names the rows inserted since it began", async () => {
   const { cell } = host();
   const runs = createRuns(cell, () => true);
   const answer = Promise.withResolvers<string>();
@@ -98,8 +98,10 @@ test("a form's validation follows a row through two list changes, and names the 
     superseded: () => "dropped",
   });
 
+  runs.move(followRows("items", { kind: "remove", index: 0 }, 2), undefined);
+  runs.move(followRows("items", { kind: "insert", item: null, index: 0 }, 1), "items.0");
   runs.move(followRows("items", { kind: "insert", item: null, index: 0 }, 2), "items.0");
-  runs.move(followRows("items", { kind: "remove", index: 1 }, 3), undefined);
+  runs.move(followRows("items", { kind: "remove", index: 0 }, 3), undefined);
   answer.resolve("answer");
 
   expect(await settled).toBe("written");
@@ -124,4 +126,22 @@ test("a validation that answered is not aborted by the next one of its path", ()
   expect([validate(), validate()]).toStrictEqual([["now"], ["now"]]);
   runs.stop();
   expect(signals.map((signal) => signal.aborted)).toStrictEqual([false, false]);
+});
+
+test("a validation whose rule disposes the owner writes nothing", () => {
+  const { cell, state } = host();
+
+  createRoot((dispose) => {
+    void createRuns(cell, () => false).run<null, null>({
+      scope: undefined,
+      start: () => {
+        dispose();
+        return Promise.resolve(null);
+      },
+      current: () => null,
+      superseded: () => null,
+    });
+  });
+
+  expect(state.written).toHaveLength(0);
 });

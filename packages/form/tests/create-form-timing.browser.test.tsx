@@ -300,6 +300,25 @@ describe("validateDebounce", () => {
     expect(form.validating).toBe(false);
   });
 
+  test("an error set while a field waits goes when its asynchronous validation starts", () => {
+    vi.useFakeTimers();
+    const form = mountForm({
+      initialValues: { name: "" },
+      validateInputOnChange: true,
+      validateDebounce: 100,
+      validate: { name: () => new Promise<string>(() => {}) },
+    });
+
+    form.setFieldValue("name", "a");
+    form.setFieldError("name", "set meanwhile");
+    flush();
+    expect(form.errors).toStrictEqual({ name: "set meanwhile" });
+
+    vi.advanceTimersByTime(100);
+    flush();
+    expect(form.errors).toStrictEqual({});
+  });
+
   test("a change that waits aborts the validation in flight of its field, whose late result writes nothing", async () => {
     vi.useFakeTimers();
     const gates: { signal: AbortSignal; open: (error: string) => void }[] = [];

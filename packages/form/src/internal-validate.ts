@@ -80,7 +80,6 @@ function outcomesOf(
     const rule: unknown = Reflect.get(rules, key);
     const rulePath = joinPath(path, key);
     const inScope = scope === undefined || isAtOrUnder(rulePath, scope);
-    if (!inScope && !isAtOrUnder(scope, rulePath)) return [];
     if (isRule(rule)) return inScope ? [[rulePath, runRule(rule, rulePath, validation)]] : [];
     const value = getPath(rulePath, validation.values);
     const nested = Array.isArray(value)

@@ -52,7 +52,8 @@ const neededToRender = (name: string): Record<string, unknown> => {
   return Object.fromEntries(rendersWith.map((prop) => [prop, Reflect.get(props, prop)]));
 };
 
-const takesAFunction = (name: string) => name === "CopyButton" || name === "Transition";
+const takesAFunction = (name: string) =>
+  name === "CopyButton" || name === "FileButton" || name === "Transition";
 
 const takesText = (name: string) => name === "Highlight";
 const holdsAList = (name: string) => name === "CheckboxGroup" || name === "SwitchGroup";
@@ -218,6 +219,11 @@ type WithoutParts = {
 
 const followed: { readonly [Name in WithoutParts]: Followed } = {
   CopyButton: {
+    prop: "data-given",
+    unset: false,
+    shows: (child) => child?.hasAttribute("data-given") === true,
+  },
+  FileButton: {
     prop: "data-given",
     unset: false,
     shows: (child) => child?.hasAttribute("data-given") === true,

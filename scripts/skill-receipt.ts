@@ -25,11 +25,11 @@ export function receiptLineOf(receipts: readonly Receipt[]): string {
 
 export function shardReceiptLineOf(
   shard: { readonly index: number; readonly count: number },
-  receipts: readonly Receipt[],
+  receipt: Receipt,
   needs: readonly string[] = [],
 ): string {
   const needed = needs.map((skill) => ` + ${skill}`).join("");
-  return `${shardPrefix(shard.index, shard.count)}${receipts.map(entryText).join(", ")}${needed}`;
+  return `${shardPrefix(shard.index, shard.count)}${entryText(receipt)}${needed}`;
 }
 
 function receiptLineBody(line: string): string | undefined {

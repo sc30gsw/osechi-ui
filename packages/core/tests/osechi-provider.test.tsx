@@ -18,11 +18,12 @@ import {
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import type * as CreateTheme from "#/src/create-theme.ts";
 import { libraryStyleMark } from "#/src/style-prop-table.ts";
-import { dist, library, scaleOfThemeKey } from "#/tests/built-library.ts";
+import { dist, library, themeScalesModule } from "#/tests/built-library.ts";
 import { elementsOf, valuesOf } from "#/tests/markup.ts";
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
+const { scaleOfThemeKey } = themeScalesModule;
 const { themeTokens } = (await import(join(dist, "create-theme.js"))) as typeof CreateTheme;
 
 const generatedRuns = 300;

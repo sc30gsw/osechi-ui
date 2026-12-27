@@ -93,7 +93,7 @@ const primaryShades = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
 export type PrimaryShade = (typeof primaryShades)[number];
 
-export function isPrimaryShade(value: unknown): value is PrimaryShade {
+function isPrimaryShade(value: unknown): value is PrimaryShade {
   return primaryShades.some((shade) => shade === value);
 }
 

@@ -95,7 +95,7 @@ export const defaultColorClasses: ReadonlySet<string> = new Set(
 );
 
 export const themeModule = (await import(join(dist, "create-theme.js"))) as typeof CreateTheme;
-export const { scaleOfThemeKey } = (await import(
+export const themeScalesModule = (await import(
   join(dist, "theme-scales.js")
 )) as typeof ThemeScales;
 

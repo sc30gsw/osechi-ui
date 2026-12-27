@@ -166,7 +166,8 @@ export type GetInputPropsOptions<Type extends GetInputPropsType = GetInputPropsT
 
 type FocusProps = {
   onFocus?: () => void;
-  onBlur?: () => void;
+  /** Give it the event when a component calls it for an input inside, so one loss of focus counts once. */
+  onBlur?: (event?: Event) => void;
   /** Hears the focus reach an element inside the one that takes these props, which `onFocus` does not. */
   onFocusIn?: (event: Event) => void;
   /** Hears the focus leave an element inside the one that takes these props, which `onBlur` does not. */

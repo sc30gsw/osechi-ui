@@ -541,7 +541,10 @@ describe("the inputs of a group whose root takes getInputProps", () => {
 });
 
 describe("one input that loses the focus", () => {
-  function blurredOnce(view: (props: InputProps<string, "input">) => JSX.Element) {
+  function checksOnBlur(
+    view: (props: InputProps<string, "input">) => JSX.Element,
+    whileFocused?: () => void,
+  ) {
     const rule = vi.fn(() => null);
     const form = mountForm({
       initialValues: { name: "" },
@@ -553,27 +556,46 @@ describe("one input that loses the focus", () => {
       "input",
     );
     input.focus();
+    whileFocused?.();
     input.blur();
     flush();
     return rule.mock.calls.length;
   }
 
   test("is validated once", () => {
-    expect(blurredOnce((props) => <input {...props} />)).toBe(1);
+    expect(checksOnBlur((props) => <input {...props} />)).toBe(1);
   });
 
   test("is validated once when a component gives onBlur to its input and the other props to its root", () => {
     function Split(props: InputProps<string, "input">) {
       return (
         <div {...omit(props, "onBlur", "onFocus")}>
-          <input onBlur={() => props.onBlur?.()} onFocus={() => props.onFocus?.()} />
+          <input onBlur={props.onBlur} onFocus={props.onFocus} />
         </div>
       );
     }
-    expect(blurredOnce((props) => <Split {...props} />)).toBe(1);
+    expect(checksOnBlur((props) => <Split {...props} />)).toBe(1);
+  });
+
+  test("is validated when it leaves after its component called onBlur while it kept the focus", () => {
+    let close = () => {};
+    function Combobox(props: InputProps<string, "input">) {
+      close = () => props.onBlur?.();
+      return (
+        <div {...omit(props, "onBlur", "onFocus")}>
+          <input />
+        </div>
+      );
+    }
+    expect(
+      checksOnBlur(
+        (props) => <Combobox {...props} />,
+        () => close(),
+      ),
+    ).toBe(2);
   });
 
   test("is not validated when the app gives it an onBlur in place of the form's", () => {
-    expect(blurredOnce((props) => <input {...props} onBlur={() => undefined} />)).toBe(0);
+    expect(checksOnBlur((props) => <input {...props} onBlur={() => undefined} />)).toBe(0);
   });
 });

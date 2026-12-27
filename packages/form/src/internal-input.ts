@@ -108,18 +108,18 @@ export function boundInput(binding: Binding, bound: Bound) {
     ),
   );
   if (bound.withFocus) {
-    let isBlurHeard = false;
+    let heard: EventTarget | null | undefined;
     props.onFocus = binding.focus;
     props.onFocusIn = (event: Event) => {
       if (fromInside(event)) binding.focus();
     };
-    props.onBlur = () => {
-      isBlurHeard = true;
+    props.onBlur = (event?: Event) => {
+      heard = event?.target;
       binding.blur();
     };
     props.onFocusOut = (event: Event) => {
-      if (fromInside(event) && !isBlurHeard) binding.blur();
-      isBlurHeard = false;
+      if (fromInside(event) && event.target !== heard) binding.blur();
+      heard = undefined;
     };
   }
   return props;

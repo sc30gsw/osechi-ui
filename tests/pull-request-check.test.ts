@@ -447,6 +447,39 @@ describe("the check of a pull request", () => {
   );
 
   test(
+    "a test of the tools that names a page's source, an app's build or a server only as text runs when that file changes, and not when a component it draws does",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const ofTheTools = "tests/names-samples.test.ts";
+      const ofTheApp = `${storybook}/tests/reads-its-build.test.ts`;
+      const scene = "apps/sample/scenes/Card.tsx";
+      const everyScene = "apps/sample/src/scenes.ts";
+      const built = `${storybook}/tests/support/built.ts`;
+      commitOnBase("main", "origin", {
+        [scene]: `import { Card } from "@scratch/core";\nvoid Card;`,
+        [everyScene]: `import.meta.glob("../scenes/*.tsx", { eager: true });`,
+        [built]: `export const built = join(import.meta.dirname, "../../dist");`,
+        [ofTheApp]: `import { built } from "./support/built.ts";\nvoid built;`,
+        [ofTheTools]: `import { built } from "#/${built}";\nvoid built;\nselects("${scene}", "${everyScene}", \`spawn(vp, { cwd: "apps/playground" });\`);`,
+      });
+      git("merge", "--quiet", "--no-edit", "main");
+      const start = git("rev-parse", "HEAD");
+      const runWith = async (files: Record<string, string>) => {
+        git("reset", "--quiet", "--hard", start);
+        commit(files);
+        const ran = await relatedFiles();
+        return [ofTheApp, ofTheTools].filter((file) => ran?.includes(file));
+      };
+      expect(await runWith({ "packages/sample/src/Card.ts": "export const Card = 2;" })).toEqual([
+        ofTheApp,
+      ]);
+      expect(await runWith({ [scene]: "" })).toEqual([ofTheTools]);
+      expect(await runWith({ [everyScene]: "" })).toEqual([ofTheTools]);
+      expect(await runWith({ [built]: "" })).toEqual([ofTheApp, ofTheTools]);
+    },
+  );
+
+  test(
     "a test that imports every file of a folder with import.meta.glob reads each of them, and one that is deleted",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {

@@ -34,6 +34,8 @@ const holdsText: readonly ((node: ts.Node) => boolean)[] = [
   ts.isTemplateTail,
   ts.isRegularExpressionLiteral,
 ];
+const testOfTheTools = /^tests\/[^/]+\.test\.ts$/;
+const buildOfItsApp = /["'`](?:\.\.\/)+dist["'`]/;
 const namesFoldersAsData = /^(?:scripts|\.source)\//;
 const listsMutations = /^\.agents\/skills\/[^/]+\/checks\.ts$/;
 const test = /\.(?:test|e2e)\.tsx?$/;
@@ -349,6 +351,14 @@ function importGraphOf(
       : [];
   };
 
+  const onlyViteRuns = memoized(
+    (file) => extname(file) === ".tsx" || textOf(file).search(globImport) !== -1,
+  );
+  const runsWhatItNames = (file: string, named: string) =>
+    !test.test(named) && !(testOfTheTools.test(file) && onlyViteRuns(named));
+  const namesItsAppsBuild = (file: string) =>
+    file.startsWith("apps/") && buildOfItsApp.test(codeOf(file));
+
   const readBy = memoized((file): readonly string[] => {
     const [, directory] = librarySource.exec(file) ?? [];
     if (directory !== undefined) {
@@ -359,9 +369,15 @@ function importGraphOf(
     }
     return [
       ...importsOf(file),
-      ...(listsMutations.test(file) ? [] : namedBy(file).filter((path) => !test.test(path))),
+      ...(listsMutations.test(file)
+        ? []
+        : namedBy(file).filter((path) => runsWhatItNames(file, path))),
       ...listedBy(file),
-      ...(!namesFoldersAsData.test(file) && everyBuild.test(codeOf(file)) ? library : []),
+      ...(!namesFoldersAsData.test(file) &&
+      everyBuild.test(codeOf(file)) &&
+      !namesItsAppsBuild(file)
+        ? library
+        : []),
     ];
   });
 
@@ -396,6 +412,7 @@ function importGraphOf(
         storyFile.test(entry) && posixPath.dirname(file) === scenes && !ownScene.includes(file);
       const followedFrom = (file: string) => [
         ...readBy(file),
+        ...(namesItsAppsBuild(file) && !testOfTheTools.test(entry) ? library : []),
         ...globbedBy(file).filter((next) => !isAnotherScene(next)),
       ];
       const reached = new Set([
@@ -474,7 +491,7 @@ function readsABuild(root: string, file: string): boolean {
   if (file.startsWith("apps/storybook/tests/")) return readsTheStories.test(text);
   return file.startsWith("apps/playground/tests/")
     ? opensThePage(text)
-    : runsThePlayground.test(text);
+    : runsThePlayground.test(text) && runsThePlayground.test(withoutQuotedCode(file, text));
 }
 
 function reachedByBuild(

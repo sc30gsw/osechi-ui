@@ -158,7 +158,10 @@ export function instrumented(
       );
     }
     const wrapper = wrapperOf.get(real) ?? recordingOf(name, real);
-    Object.assign(wrapper, { classes: Reflect.get(real, "classes") });
+    Object.assign(wrapper, {
+      classes: Reflect.get(real, "classes"),
+      extend: Reflect.get(real, "extend"),
+    });
     wrapperOf.set(real, wrapper);
     wrappers[name] = wrapper;
   }

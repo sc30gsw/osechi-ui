@@ -56,8 +56,8 @@ describe("Affix in a freshly hydrated page", () => {
     expect(await scrolled()).toBe(400);
     expect(await gaps()).toMatchObject({ bottom: 20, right: 20 });
     await back.click();
+    await expect.poll(scrolled).toBe(0);
     await caption(browser, component, "Back to top is pressed. The page is at its top again.");
-    expect(await scrolled()).toBe(0);
 
     await caption(
       browser,
@@ -110,5 +110,35 @@ describe("Affix in a freshly hydrated page", () => {
     await section.getByRole("button", { name: "Across the card", exact: true }).click();
     await caption(browser, component, "Across the card: after (on). Ask us fills the bottom edge.");
     expect(await gaps()).toEqual({ left: 0, bottom: 0, right: 0 });
+  });
+
+  test("a button that waits for the scroll slides in once the page is scrolled and leaves at its top", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "affix", component);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, "affix");
+    const back = inSection(page, "affix-portal").getByRole("button", {
+      name: "Back to top",
+      exact: true,
+    });
+    const toggle = (name: string) => section.getByRole("button", { name, exact: true }).click();
+
+    await toggle("Pin to the window");
+    await page.evaluate(() => window.scrollTo({ top: 0 }));
+    await caption(browser, component, "Only once scrolled: before (off). The button is there.");
+    expect(await back.count()).toBe(1);
+    await toggle("Only once scrolled");
+    await page.evaluate(() => window.scrollTo({ top: 0 }));
+    await expect.poll(() => back.count()).toBe(0);
+    await caption(browser, component, "Only once scrolled: after (on). No button at the top.");
+    await page.evaluate(() => window.scrollTo({ top: 300 }));
+    await expect.poll(() => back.count()).toBe(1);
+    await caption(browser, component, "The page is scrolled down. The button slides in.");
+    await back.click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expect.poll(() => back.count()).toBe(0);
+    await caption(browser, component, "The button is pressed. The page is at its top without it.");
   });
 });

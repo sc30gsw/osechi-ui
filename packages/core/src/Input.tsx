@@ -3,6 +3,7 @@ import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
+import { createHeldText } from "#/src/create-held-text.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import {
   type ControlAttribute,
@@ -49,7 +50,9 @@ import { wrappedRoot } from "#/src/wrapped-root.ts";
 const focusedDatetime =
   ':focus:where([type="date"], [type="datetime-local"], [type="month"], [type="time"])';
 
-const focusedValidDatetime = `${focusedDatetime}:not(:user-invalid)`;
+const withoutStatus = ":not(:user-invalid, [data-error], [data-success])";
+
+const focusedValidDatetime = `${focusedDatetime}${withoutStatus}`;
 
 const styles = stylex.create({
   root: {
@@ -99,15 +102,20 @@ const styles = stylex.create({
     },
     borderColor: {
       default: tokens["--osechi-color-border"],
-      '[data-variant="filled"]': "transparent",
-      '[data-variant="unstyled"]': "transparent",
       [focusedValidDatetime]: primaryColors["6"],
       ":focus-visible": primaryColors["6"],
       ":has(:focus)": primaryColors["6"],
+      ":user-invalid": tokens["--osechi-color-error"],
+      '[data-variant="unstyled"]': "transparent",
+      '[data-variant="filled"]': {
+        default: "transparent",
+        [focusedValidDatetime]: primaryColors["6"],
+        [`:focus-visible${withoutStatus}`]: primaryColors["6"],
+        [`:has(:focus)${withoutStatus}`]: primaryColors["6"],
+        ":user-invalid": tokens["--osechi-color-error"],
+      },
       "[data-error]": tokens["--osechi-color-error"],
       "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
-      ":user-invalid": tokens["--osechi-color-error"],
-      '[data-variant="filled"]:user-invalid': tokens["--osechi-color-error"],
     },
     borderRadius: {
       default: "var(--input-radius)",
@@ -122,7 +130,7 @@ const styles = stylex.create({
     color: tokens["--osechi-color-text"],
     cursor: {
       default: "text",
-      "[data-pointer]": "pointer",
+      "[data-pointer]:not(:disabled, [data-disabled])": "pointer",
       ":disabled": "not-allowed",
       "[data-disabled]": "not-allowed",
     },
@@ -160,17 +168,13 @@ const styles = stylex.create({
     paddingBlockStart: "var(--input-padding-y)",
     paddingInlineEnd: {
       default: "var(--input-padding-x, 0.75rem)",
-      "[data-with-right-section]": "var(--input-right-section-width)",
       '[data-variant="unstyled"]': 0,
+      "[data-with-right-section]": "var(--input-right-section-width)",
     },
     paddingInlineStart: {
       default: "var(--input-padding-x, 0.75rem)",
-      "[data-with-left-section]": "var(--input-left-section-width)",
       '[data-variant="unstyled"]': 0,
-    },
-    pointerEvents: {
-      default: null,
-      ":disabled": "none",
+      "[data-with-left-section]": "var(--input-left-section-width)",
     },
     resize: "var(--input-resize, none)",
     textAlign: "var(--input-text-align, start)",
@@ -373,6 +377,7 @@ export function Input(rawProps: InputProps) {
     }
     callHandler(props.onClick, event);
   };
+  const heldText = createHeldText(props);
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
   const Control = dynamic(() => props.renderRoot ?? props.component);
   return (
@@ -387,6 +392,7 @@ export function Input(rawProps: InputProps) {
       <Control
         {...part("input")}
         {...givenDir()}
+        {...heldText()}
         onClick={handleClick}
         id={field()?.id() ?? props.id}
         size={takes("size") ? props.inputSize : undefined}

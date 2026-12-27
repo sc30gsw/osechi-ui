@@ -255,8 +255,9 @@ function withTheSharedLook(source: ts.SourceFile, own: Block[]): Block[] {
   const look = sharedLookCall(constantNamed(source, "styles"))?.look;
   if (look === undefined) return own;
   const file = ts.isIdentifier(look) ? importedFrom(look) : undefined;
-  const written = file === undefined ? undefined : constantNamed(parse(file), look.getText());
-  if (written === undefined) throw new Error(`${look.getText()} is imported from no file.`);
+  if (file === undefined) throw new Error(`${look.getText()} is imported from no file.`);
+  const written = constantNamed(parse(file), look.getText());
+  if (written === undefined) throw new Error(`${file} has no constant named ${look.getText()}.`);
   const partOf = ({ name }: Block) => name.split("::", 1)[0];
   const drawn = new Set(own.map(partOf));
   const blocks = new Map(

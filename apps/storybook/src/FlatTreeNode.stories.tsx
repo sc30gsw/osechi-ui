@@ -89,14 +89,14 @@ export const Configurator: Story = configuratorOf(meta);
 export const OneRowClosed: Story = {
   args: { hasChildren: true, expanded: false },
   play: async ({ canvasElement }) => {
-    await expect(expanded(canvasElement, "src")).toBe("false");
+    await expect(expanded(canvasElement, "src/pages")).toBe("false");
   },
 };
 
 export const OneRowOpen: Story = {
   args: { hasChildren: true, expanded: true },
   play: async ({ canvasElement }) => {
-    await expect(expanded(canvasElement, "src")).toBe("true");
+    await expect(expanded(canvasElement, "src/pages")).toBe("true");
   },
 };
 

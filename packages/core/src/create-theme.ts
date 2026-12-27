@@ -522,10 +522,24 @@ function dependents(declarations: readonly string[], on: string): readonly strin
   for (let next = declarations.filter(isNew); next.length > 0; next = declarations.filter(isNew)) {
     for (const declaration of next) {
       found.add(declaration);
-      read.add(declaration.slice(0, declaration.indexOf(":")));
+      read.add(propertyOf(declaration));
     }
   }
   return declarations.filter((declaration) => found.has(declaration));
+}
+
+const propertyOf = (declaration: string) => declaration.slice(0, declaration.indexOf(":"));
+
+function rescaledDeclarationsOf(
+  scheme: "everyScheme" | "perScheme",
+  given: readonly string[],
+): readonly string[] {
+  const rescaled = dependents([...tokenDefaults[scheme], ...given], scaleToken);
+  const properties = new Set(rescaled.map(propertyOf));
+  return [
+    ...rescaled.filter((declaration) => !given.includes(declaration)),
+    ...given.filter((declaration) => properties.has(propertyOf(declaration))),
+  ];
 }
 
 type ThemeStyleSheetOptions = {
@@ -550,7 +564,6 @@ export function themeStyleSheet(
   const resets = resetsOuterTheme && !isPage;
   const defaults = resets ? defaultDeclarations : noDeclarations;
   const rescales = isScale(theme.scale) && !isPage;
-  const sized = rescales ? merged : theme;
   const isPaletteName = isPaletteOf(merged);
   const own = ownPalettesOf(theme, merged);
   const redeclared = redeclaredPalettesOf(theme, own, merged);
@@ -559,11 +572,16 @@ export function themeStyleSheet(
       (block) => `:where(${selector})${block}`,
       [
         ...defaults.everyScheme,
-        ...(rescales ? dependents(tokenDefaults.everyScheme, scaleToken) : []),
-        ...scaleDeclarationsOf(sized, "everyScheme"),
-        ...tokenDeclarationsOf(sized),
+        ...(rescales
+          ? rescaledDeclarationsOf("everyScheme", [
+              ...scaleDeclarationsOf(merged, "everyScheme"),
+              ...tokenDeclarationsOf(merged),
+            ])
+          : []),
+        ...scaleDeclarationsOf(theme, "everyScheme"),
+        ...tokenDeclarationsOf(theme),
         ...fontSmoothingDeclarationsOf(theme.fontSmoothing),
-        ...defaultRadiusDeclarationsOf(sized, merged),
+        ...defaultRadiusDeclarationsOf(rescales ? merged : theme, merged),
         ...luminanceThresholdDeclarationsOf(theme),
       ],
     ],
@@ -577,8 +595,10 @@ export function themeStyleSheet(
       (block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`,
       [
         ...defaults.perScheme,
-        ...(rescales ? dependents(tokenDefaults.perScheme, scaleToken) : []),
-        ...scaleDeclarationsOf(sized, "perScheme"),
+        ...(rescales
+          ? rescaledDeclarationsOf("perScheme", scaleDeclarationsOf(merged, "perScheme"))
+          : []),
+        ...scaleDeclarationsOf(theme, "perScheme"),
         ...primaryDeclarationsOf(
           theme,
           merged,

@@ -29,7 +29,7 @@ export type PaginationReturn = {
   /** The page numbers to show, in order, with `"dots"` for each run left out. */
   readonly range: Accessor<PaginationItem[]>;
   readonly active: Accessor<number>;
-  /** The `total` option as it is given, which may be a fraction or lie below `startValue`. */
+  /** The `total` option as it is given, which may be `NaN`, a fraction or below `startValue`. */
   readonly total: Accessor<number>;
   /** The first page: the `startValue` option cut to a whole number of at least `1`. */
   readonly startValue: Accessor<number>;

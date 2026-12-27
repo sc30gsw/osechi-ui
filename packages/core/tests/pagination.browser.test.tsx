@@ -1,8 +1,9 @@
 import { createPagination, type PaginationReturn } from "@osechi/primitives";
 import { render } from "@solidjs/web";
-import { createSignal, flush, untrack } from "solid-js";
+import { createMemo, createSignal, flush, Loading, untrack } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
+import { atRest } from "#/tests/moments.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
 const { Pagination } = library;
@@ -273,4 +274,76 @@ test("inside a shadow root a refused press is forgotten once focus moves to a fi
   expect(inside.activeElement).toBe(null);
   dispose();
   host.remove();
+});
+
+test.each([
+  {
+    says: "takes no focus that the user moved away",
+    first: 5,
+    given: 6,
+    leaves: "5",
+    moves: (from: HTMLElement) => from.blur(),
+    ends: undefined,
+  },
+  {
+    says: "keeps the focus that the user moved to a page that goes",
+    first: 1,
+    given: 10,
+    leaves: "1",
+    moves: (_: HTMLElement, pageOf: (name: string) => HTMLElement) => pageOf("3").focus(),
+    ends: "10",
+  },
+])("a page change that waits for its rows $says", async ({ first, given, leaves, moves, ends }) => {
+  const [active, setActive] = createSignal(first);
+  const { promise, resolve } = Promise.withResolvers<string>();
+  const Rows = () => {
+    const rows = createMemo(() => (active() === first ? "First rows" : promise));
+    return <p>{rows()}</p>;
+  };
+  using page = shown(() => (
+    <>
+      <Pagination data-testid="root" total={20} value={active()} />
+      <Loading fallback={<p>Loading</p>}>
+        <Rows />
+      </Loading>
+    </>
+  ));
+  const pageOf = (name: string) => {
+    const found = [...page.get("root").querySelectorAll("button")].find(
+      (each) => each.textContent === name,
+    );
+    if (found === undefined) throw new Error(`the pagination shows no page ${name}.`);
+    return found;
+  };
+  pageOf(leaves).focus();
+  setActive(given);
+  flush();
+  moves(pageOf(leaves), pageOf);
+  resolve("More rows");
+  await expect
+    .poll(() => page.get("root").querySelector("[data-active]")?.textContent)
+    .toBe(String(given));
+  await atRest();
+  const focused = document.activeElement;
+  expect(focused === document.body ? undefined : focused?.textContent).toBe(ends);
+});
+
+test("inside a shadow root of another document a control that ends, and a page that goes, give their focus to the last page", () => {
+  const frame = document.body.appendChild(document.createElement("iframe"));
+  const other = frame.contentDocument;
+  if (other === null) throw new Error("the frame has no document.");
+  const inside = other.body.appendChild(other.createElement("div")).attachShadow({ mode: "open" });
+  const [active, setActive] = createSignal(4);
+  const [total, setTotal] = createSignal(5);
+  const dispose = render(() => <Pagination total={total()} value={active()} />, inside);
+  flush();
+  inside.querySelector<HTMLElement>('[aria-label="Next page"]')?.focus();
+  setActive(5);
+  flush();
+  expect(inside.activeElement?.textContent, "a control that ends").toBe("5");
+  setTotal(3);
+  flush();
+  expect(inside.activeElement?.textContent, "a page that goes").toBe("3");
+  dispose();
+  frame.remove();
 });

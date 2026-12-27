@@ -4,6 +4,7 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 const model = formalModels.pagination;
 const kernel = "packages/core/src/pagination-states.ts";
 const edge = "packages/core/src/create-pagination-edge.ts";
+const focus = "packages/core/src/pagination-focus.ts";
 const pressed = "packages/core/src/pagination-pressed.ts";
 const differential = "tests/formal-pagination-differential.test.ts";
 const page = "packages/core/tests/pagination-model.browser.test.tsx";
@@ -90,6 +91,13 @@ export default skillChecks({
       "The active page takes the focus of an edge control that ends.",
       edge,
       "        focusActivePage(edge, root);\n",
+      { file: page, test: pageReplay },
+    ),
+    pageBreak(
+      "a page that goes loses its focus",
+      "The page in its place, or the last one, takes the focus of a page that goes.",
+      focus,
+      "    next?.focus({ preventScroll: true });\n",
       { file: page, test: pageReplay },
     ),
     modelBreak(

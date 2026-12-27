@@ -221,11 +221,10 @@ function motionClassesOf(name: string, part: string): string[] {
 
 function hasPart(name: string, part: string): boolean {
   const wrapped = wrappedBy(name);
-  return part in compiled[name] || (wrapped !== undefined && hasPart(wrapped, part));
-}
-
-function isItsOwnersControl(name: string, part: string): boolean {
-  return controlOwnerOf(name) !== name && part === controlPartOf(name);
+  const drawnByItsOwner = controlOwnerOf(name) !== name && part === controlPartOf(name);
+  return (
+    part in compiled[name] || drawnByItsOwner || (wrapped !== undefined && hasPart(wrapped, part))
+  );
 }
 
 function libraryClassesOf(name: string, part: string): string[] {
@@ -235,9 +234,6 @@ function libraryClassesOf(name: string, part: string): string[] {
   return [
     ...(ofTheOwner ? libraryClassesOf(owner, part) : []),
     ...(wrapped !== undefined && hasPart(wrapped, part) ? libraryClassesOf(wrapped, part) : []),
-    ...(wrapped !== undefined && !hasPart(wrapped, part) && isItsOwnersControl(wrapped, part)
-      ? libraryClassesOf(wrapped, part)
-      : []),
     ...motionClassesOf(name, part),
     ...(compiled[name][part] ?? []),
     builtStableClass(name, part),
@@ -1344,10 +1340,9 @@ test.each(builtComponents)(
       "the elements after the root",
     ).toEqual(followedBy === undefined ? [] : [[followedBy]]);
     if (followedBy !== undefined) {
-      expect(
-        followers.map((follower) => valuesOf(follower, "id")),
-        "the id of the element after the root",
-      ).toEqual([valuesOf(first, "aria-controls")]);
+      const ids = followers.flatMap((follower) => valuesOf(follower, "id"));
+      expect(ids, "the ids of the element after the root").toHaveLength(1);
+      expect(valuesOf(first, "aria-controls"), "the root's aria-controls").toEqual(ids);
     }
     expect(classesOf(first)).toContain(
       builtStableClass(name, wrapped ? containerPart : builtRootPart),

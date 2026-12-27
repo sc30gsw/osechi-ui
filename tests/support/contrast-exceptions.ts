@@ -301,12 +301,14 @@ const labelClasses = [
   stableClass("Badge", "label"),
   stableClass("Button", "label"),
   stableClass("IconButton", "icon"),
-  stableClass("NavLink", "description"),
-  stableClass("NavLink", "label"),
-  stableClass("NavLink", "section"),
   stableClass("ProgressLabel", "root"),
   stableClass("Switch", "trackLabel"),
 ];
+
+const currentLink = ':is([data-active], [aria-current="page"])';
+const currentLinkClasses = ["description", "label", "section"].map((part) =>
+  stableClass("NavLink", part),
+);
 
 const inactiveText = [componentPart("Pill", "label", "[data-disabled]")];
 
@@ -333,6 +335,8 @@ export const colorContrastRule = {
       (selector) =>
         `:not(${selector})${textClassesIn(selector)
           .map((label) => `:not(${selector} .${label})`)
+          .join("")}${currentLinkClasses
+          .map((label) => `:not(${selector}${currentLink} .${label})`)
           .join("")}`,
     )
     .join("")}${inactiveText.map((part) => `:not(${part})`).join("")}`,

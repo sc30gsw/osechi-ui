@@ -4,6 +4,7 @@ import { children } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { burgerVariables } from "#/src/Burger.variables.ts";
 import type { OsechiColor } from "#/src/colors.ts";
+import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { isNamedSize } from "#/src/named-size.ts";
 import { givenUnder } from "#/src/part-attributes.ts";
 import {
@@ -15,6 +16,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
+import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -61,12 +63,42 @@ const styles = stylex.create({
       '[data-size="lg"]': "2.125rem",
       '[data-size="xl"]': "2.625rem",
     },
+    WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
     alignItems: "center",
+    backgroundColor: {
+      default: "transparent",
+      ":hover:not(:disabled)": {
+        default: null,
+        "@media (hover: hover)": tokens["--osechi-color-default"],
+      },
+      ":active:not(:disabled)": tokens["--osechi-color-default"],
+    },
+    borderRadius: `var(${defaultRadius.property}, 9999px)`,
+    cursor: {
+      default: tokens["--osechi-cursor-type"],
+      ":disabled": "not-allowed",
+    },
     height: side,
     justifyContent: "center",
+    opacity: {
+      default: null,
+      ":disabled": statuses.disabledOpacity,
+    },
     paddingBlock: `calc(${tokens["--osechi-spacing-xs"]} / 2)`,
     paddingInline: `calc(${tokens["--osechi-spacing-xs"]} / 2)`,
     position: "relative",
+    transform: {
+      default: null,
+      ":active:not(:disabled)": "scale(0.95)",
+    },
+    transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}`,
+    transitionProperty: {
+      default: "transform, background-color",
+      "@media (prefers-reduced-motion: reduce)": "none",
+    },
+    transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}`,
+    userSelect: "none",
     width: side,
     "::after": {
       content: '""',

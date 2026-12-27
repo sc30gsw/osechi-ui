@@ -63,17 +63,27 @@ export async function openInterface(
   await browser.goto(`${app.baseUrl}${path}`, { waitUntil });
 }
 
-function shownDocs([docsId, storyInDocs]: readonly [string, string]): Promise<null> {
+function shownDocs([docsId, storyInDocs, timeout]: readonly [
+  string,
+  string,
+  number,
+]): Promise<null> {
   const frame = document.querySelector("#storybook-preview-iframe");
   if (!(frame instanceof HTMLIFrameElement) || frame.contentWindow === null) {
     throw new Error("Storybook has no preview frame.");
   }
   const channel = Reflect.get(frame.contentWindow, "__STORYBOOK_ADDONS_CHANNEL__") as Channel;
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const awaited = new Set([docsId, storyInDocs]);
+    const late = setTimeout(
+      () => reject(new Error(`${docsId}: ${[...awaited].join(" and ")} did not render.`)),
+      timeout,
+    );
     const rendered = (id: string) => {
       awaited.delete(id);
-      if (awaited.size === 0) resolve(null);
+      if (awaited.size > 0) return;
+      clearTimeout(late);
+      resolve(null);
     };
     channel.on("docsRendered", rendered);
     channel.on("storyRendered", rendered);
@@ -86,7 +96,7 @@ export async function showDocs(
   docsId: string,
   storyInDocs: string,
 ): Promise<void> {
-  await browser.evaluate(shownDocs, [docsId, storyInDocs]);
+  await browser.evaluate(shownDocs, [docsId, storyInDocs, panelTimeout]);
 }
 
 export async function panelText(browser: Browser): Promise<string> {

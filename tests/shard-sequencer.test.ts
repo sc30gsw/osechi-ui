@@ -80,6 +80,14 @@ test(
   },
 );
 
+test(
+  "no story file has measured seconds, so the shards of the stories hold the same number of files",
+  { tags: ["rule:pull-request-push-main"] },
+  () => {
+    expect(Object.keys(testSeconds).filter((project) => project.startsWith("stories"))).toEqual([]);
+  },
+);
+
 test.for([
   ["leaves out the stories projects and the story spec, and nothing else", "1", false],
   ["keeps them", "", true],

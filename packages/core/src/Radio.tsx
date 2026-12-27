@@ -281,7 +281,7 @@ export function Radio(rawProps: RadioProps) {
   const groupValue = () => valueInAForm(props.value);
   const disabled = () => props.disabled === true || group?.disabled() === true;
   const held = () => group?.has(groupValue()) ?? props.checked ?? undefined;
-  const { ref, showAfterTheEvent } = createHeldChecked(held);
+  const { ref, showAfterTheEvent } = createHeldChecked(held, () => props.readOnly);
   const { root, part } = createParts(radioVariables, styles, props, {
     control: "radio",
     ring: inlineControlRings,

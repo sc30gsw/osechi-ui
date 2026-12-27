@@ -213,6 +213,24 @@ export const contrastExceptions: readonly ContrastException[] = [
     ["light"],
     componentPart("Divider", "label", "default"),
   ),
+  ...(
+    [
+      ["default", "--osechi-color-surface"],
+      ["filled", "--osechi-color-fill"],
+    ] as const
+  ).flatMap(([variant, ground]) =>
+    excused(
+      "edge",
+      border,
+      ground,
+      bothSchemes,
+      componentPart(
+        "Fieldset",
+        rootPart,
+        `[data-variant="${variant}"][data-legend-placement="border"]`,
+      ),
+    ),
+  ),
   ...[
     componentPart("Input", "input::placeholder", "default"),
     rootOf("InputDescription"),

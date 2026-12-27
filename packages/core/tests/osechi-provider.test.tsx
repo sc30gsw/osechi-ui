@@ -129,6 +129,17 @@ const fontTheme = fc.record(
   },
   { requiredKeys: [] },
 );
+const weightTheme = fc.record(
+  {
+    fontWeights: fc.oneof(
+      fc.record({ regular: value, medium: value, bold: value, h1: value }, { requiredKeys: [] }),
+      value,
+    ),
+    cursorType: value,
+    fontSmoothing: fc.constantFrom(true, false, null, "antialiased"),
+  },
+  { requiredKeys: [] },
+);
 const radiusTheme = fc.record(
   {
     defaultRadius: fc.oneof(
@@ -150,10 +161,11 @@ const thresholdTheme = fc.record(
   { requiredKeys: [] },
 );
 const theme = fc
-  .tuple(scaleTheme, fontTheme, radiusTheme, thresholdTheme)
-  .map(([scales, fonts, radius, threshold]): Record<string, unknown> => ({
+  .tuple(scaleTheme, fontTheme, weightTheme, radiusTheme, thresholdTheme)
+  .map(([scales, fonts, weights, radius, threshold]): Record<string, unknown> => ({
     ...scales,
     ...fonts,
+    ...weights,
     ...radius,
     ...threshold,
   }));
@@ -222,9 +234,17 @@ function expectedDeclarations({ theme: given }: Pick<Drawn, "theme">): string[] 
   return [
     ...scales,
     ...tokenDeclarations(given),
+    ...smoothingDeclarations(given.fontSmoothing),
     ...defaultRadiusDeclarations(given.defaultRadius),
     ...thresholdDeclarations(given.luminanceThreshold),
   ];
+}
+
+function smoothingDeclarations(given: unknown): string[] {
+  if (typeof given !== "boolean") return [];
+  return given
+    ? ["--osechi-font-smoothing-webkit:antialiased", "--osechi-font-smoothing-mac:grayscale"]
+    : ["--osechi-font-smoothing-webkit:auto", "--osechi-font-smoothing-mac:auto"];
 }
 
 function thresholdDeclarations(given: unknown): string[] {

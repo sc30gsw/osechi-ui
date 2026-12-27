@@ -1,7 +1,10 @@
 import { describe } from "@e2e-dev/web";
 import { breakpointWidths } from "../../../packages/core/src/style-prop-table.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { expectTheBoxCascade } from "#/tests/support/box-cascade-e2e.ts";
+
+const test = base.extend(showsOnly("../src/sections/BoxSection.tsx"));
 
 const pixelsPerMediaQueryEm = 16;
 const mdBreakpointInPixels = Number.parseFloat(breakpointWidths.md) * pixelsPerMediaQueryEm;

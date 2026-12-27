@@ -236,6 +236,30 @@ describe("watch", () => {
   });
 });
 
+test("a watcher whose owner is disposed leaves the others of its path, and one with no owner stays", () => {
+  const form = mountForm({ initialValues: { a: 1 } });
+  const heard: string[] = [];
+  const disposeFirst = createRoot((dispose) => {
+    form.watch("a", () => {
+      heard.push("first");
+    });
+    return dispose;
+  });
+  mount(() => {
+    form.watch("a", () => {
+      heard.push("second");
+    });
+  });
+  form.watch("a", () => {
+    heard.push("ownerless");
+  });
+
+  disposeFirst();
+  form.setFieldValue("a", 2);
+
+  expect(heard).toStrictEqual(["second", "ownerless"]);
+});
+
 describe("watchValue", () => {
   test("gives the value at a path and follows each command that changes it", () => {
     const form = mountForm<{ name: string; area?: string }>({

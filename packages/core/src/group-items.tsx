@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 
-type GroupItemsProps = {
+export type GroupItemsProps = {
   readonly id: string | undefined;
   readonly children: JSX.Element;
   readonly role?: "group" | "radiogroup";

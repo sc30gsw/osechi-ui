@@ -215,6 +215,9 @@ test("a real press in a frame outside runs the handler with the window's blur, a
     (parent ?? document.body).append(element);
     return element;
   };
+  const elsewhere = button("takes focus");
+  await userEvent.click(elsewhere);
+  await expect.poll(() => document.hasFocus()).toBe(true);
   const { inside, calls } = region("menu");
   const inner = frame("inside", inside);
   const outer = frame("outside");
@@ -223,7 +226,7 @@ test("a real press in a frame outside runs the handler with the window's blur, a
   await userEvent.click(inner);
   await expect.poll(() => document.activeElement).toBe(inner);
   await press(inside);
-  button("takes focus").focus();
+  elsewhere.focus();
   await userEvent.click(outer);
   await expect.poll(() => calls).toEqual(["menu: blur"]);
   await witnessed(blurs, (seen) => seen.some(({ target }) => target === window), "a lost focus");

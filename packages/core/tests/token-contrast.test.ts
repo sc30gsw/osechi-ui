@@ -394,16 +394,18 @@ function constantReadBy(value: ts.Expression, file: string): string | undefined 
   return readProperty.exec(constantValue(value, file) ?? "")?.[1];
 }
 
+function tokenForAWord(word: string, property: string | undefined): string | undefined {
+  if (property === "backgroundColor" && word === "transparent") return pageBackground;
+  if (property === "color" && word === "inherit") return "--osechi-color-text";
+  return Object.hasOwn(namedColours, word) ? word : undefined;
+}
+
 function tokenReferencedBy(
   value: ts.Expression | undefined,
   property?: string,
 ): string | undefined {
   if (value === undefined) return undefined;
-  if (ts.isStringLiteral(value)) {
-    if (property === "backgroundColor" && value.text === "transparent") return pageBackground;
-    if (property === "color" && value.text === "inherit") return "--osechi-color-text";
-    if (Object.hasOwn(namedColours, value.text)) return value.text;
-  }
+  if (ts.isStringLiteral(value)) return tokenForAWord(value.text, property);
   const read = [primaryColorsFile, focusRingFile, tabsColorsFile]
     .map((file) => constantReadBy(value, file))
     .find((name) => name !== undefined);

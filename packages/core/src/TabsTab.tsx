@@ -127,40 +127,28 @@ const styles = stylex.create({
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-end"]}`]: tabsLengths.line,
-      [forcedColors]: {
-        default: tabsLengths.edge,
-        [`${variant.default}${lineAt["block-end"]}`]: tabsLengths.line,
-      },
+      [forcedColors]: tabsLengths.edge,
     },
     borderBlockStartWidth: {
       default: 0,
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-start"]}`]: tabsLengths.line,
-      [forcedColors]: {
-        default: tabsLengths.edge,
-        [`${variant.default}${lineAt["block-start"]}`]: tabsLengths.line,
-      },
+      [forcedColors]: tabsLengths.edge,
     },
     borderInlineEndWidth: {
       default: 0,
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-end"]}`]: tabsLengths.line,
-      [forcedColors]: {
-        default: tabsLengths.edge,
-        [`${variant.default}${lineAt["inline-end"]}`]: tabsLengths.line,
-      },
+      [forcedColors]: tabsLengths.edge,
     },
     borderInlineStartWidth: {
       default: 0,
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-start"]}`]: tabsLengths.line,
-      [forcedColors]: {
-        default: tabsLengths.edge,
-        [`${variant.default}${lineAt["inline-start"]}`]: tabsLengths.line,
-      },
+      [forcedColors]: tabsLengths.edge,
     },
     boxShadow: {
       default: null,

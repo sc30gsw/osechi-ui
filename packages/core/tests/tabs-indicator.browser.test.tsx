@@ -3,6 +3,7 @@ import { createMemo, createSignal, flush, For, Loading, Show } from "solid-js";
 import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { ended, endsByHand, heldPartway } from "#/tests/moments.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 beforeAll(linkLibraryStylesheets);
@@ -241,7 +242,8 @@ const drawnBy = (element: HTMLElement) => {
   return { backgroundColor, borderBottomColor, borderBottomWidth, boxShadow, borderRadius };
 };
 
-const slow = (host: HTMLElement) => host.style.setProperty("--osechi-duration-normal", "600ms");
+const slow = (host: HTMLElement) =>
+  host.style.setProperty("--osechi-duration-normal", `${endsByHand}ms`);
 
 for (const variant of ["default", "outline", "pills"] as const) {
   test(`in a ${variant} list, one mark slides from the old tab to the new one, draws what the tab draws, and leaves the drawing to the tab`, async () => {
@@ -256,14 +258,13 @@ for (const variant of ["default", "outline", "pills"] as const) {
 
     await expect.poll(() => page.marks().length).toBe(1);
     const [mark] = page.marks() as [HTMLElement];
-    await expect
-      .poll(() => {
-        const { left } = mark.getBoundingClientRect();
-        return left > from + 1 && left < to - 1;
-      })
-      .toBe(true);
+    await heldPartway(mark, 0.25);
+    const { left } = mark.getBoundingClientRect();
+    expect(left).toBeGreaterThan(from + 1);
+    expect(left).toBeLessThan(to - 1);
     const whileItSlides = drawnBy(mark);
     expect(page.two.hasAttribute("data-indicated")).toBe(true);
+    await ended(mark);
     await expect.poll(page.marks).toEqual([]);
     expect(drawnBy(page.two)).toEqual(whileItSlides);
     expect(page.two.hasAttribute("data-indicated")).toBe(false);
@@ -276,10 +277,12 @@ test("a press during a slide turns the same mark round, and it rests on the last
   page.two.click();
   flush();
   await expect.poll(() => page.marks().length).toBe(1);
-  const [mark] = page.marks();
+  const [mark] = page.marks() as [HTMLElement];
+  await heldPartway(mark);
   page.one.click();
   flush();
   expect(page.marks()).toEqual([mark]);
+  await ended(mark);
   await expect.poll(page.marks).toEqual([]);
   expect(drawnBy(page.one).boxShadow).not.toBe("none");
   expect(drawnBy(page.two).boxShadow).toBe("none");
@@ -334,8 +337,8 @@ test("the mark slides to a tab whose own content grows once it is selected", asy
   await expect.poll(() => page.marks().length).toBe(1);
   expect(page.liesOver(three)).toBe(false);
   const [mark] = page.marks() as [HTMLElement];
-  await expect.poll(() => mark.getAnimations().length).toBe(0);
-  expect(page.marks()).toEqual([]);
+  await ended(mark);
+  await expect.poll(page.marks).toEqual([]);
 });
 
 test("where the page cannot tell its animations, as in a test's own DOM, a press still selects and the tab draws its mark", async () => {
@@ -353,11 +356,14 @@ test("where the page cannot tell its animations, as in a test's own DOM, a press
 });
 
 async function leftsOfTheSlide(page: ReturnType<typeof plainTabs>) {
+  const [mark] = page.marks() as [HTMLElement];
   const lefts: number[] = [];
-  while (page.marks().length > 0) {
-    lefts.push((page.marks()[0] as HTMLElement).getBoundingClientRect().left);
-    await new Promise(requestAnimationFrame);
+  for (const part of [0, 0.25, 0.5, 0.75]) {
+    await heldPartway(mark, part);
+    lefts.push(mark.getBoundingClientRect().left);
   }
+  await ended(mark);
+  await expect.poll(page.marks).toEqual([]);
   return lefts;
 }
 
@@ -486,11 +492,13 @@ test("the mark leaves when a slide ends while the page still holds the next sele
   const three = page.host.querySelectorAll<HTMLElement>('[role="tab"]')[2] as HTMLElement;
   three.click();
   flush();
-  await expect.poll(() => mark.getAnimations().length).toBe(0);
+  await ended(mark);
   await expect.poll(() => loads["three"]).toBeDefined();
   loads["three"]?.();
   await expect.poll(() => three.getAttribute("aria-selected")).toBe("true");
-  await expect.poll(page.marks, { timeout: 3000 }).toEqual([]);
+  await expect.poll(() => page.marks().length).toBe(1);
+  await ended(page.marks()[0] as HTMLElement);
+  await expect.poll(page.marks).toEqual([]);
   expect(three.hasAttribute("data-indicated")).toBe(false);
 });
 
@@ -597,6 +605,7 @@ for (const moment of ["with the selection", "while the mark slides"] as const) {
     setShown(true);
     flush();
     expect(page.marks().map((mark) => mark.hasAttribute("data-probe"))).toEqual([true]);
+    for (const mark of page.marks()) if (mark.getAnimations().length > 0) await ended(mark);
     await expect.poll(() => page.liesOver(page.two)).toBe(true);
     expect(page.marks().map((mark) => mark.style.borderColor)).toEqual(["rgb(1, 2, 3)"]);
   });

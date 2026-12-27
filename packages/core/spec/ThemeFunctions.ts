@@ -122,6 +122,7 @@ export const themeFunctionsSpec: FunctionSpec<typeof reference> = {
       assert: (rendered) => {
         const { mergeThemes } = libraryOf(rendered);
         const first = {
+          components: { Button: { defaultProps: { size: "lg" } } },
           scale: 2,
           spacing: { md: "5px" },
           fontFamily: "Arial",
@@ -142,9 +143,10 @@ export const themeFunctionsSpec: FunctionSpec<typeof reference> = {
           focusRing: "bogus",
           fontSmoothing: "bogus",
           autoContrast: "bogus",
-          defaultGradient: { from: "bogus", to: 5, deg: Number.NaN },
+          defaultGradient: { from: "a;b", to: 5, deg: Number.NaN },
         };
         const third = {
+          components: { Button: 5 },
           spacing: 5,
           fontWeights: "bold",
           focusClassName: 5,
@@ -155,6 +157,17 @@ export const themeFunctionsSpec: FunctionSpec<typeof reference> = {
           ...first,
           headings: { fontFamily: "Arial" },
         });
+      },
+    }),
+    functionEntry({
+      id: "ThemeFunctions.mergeThemes.gradientOfALaterPalette",
+      says: "mergeThemes keeps a gradient's stop that names a palette a later theme gives",
+      about: "export mergeThemes",
+      assert: (rendered) => {
+        const { mergeThemes } = libraryOf(rendered);
+        const defaultGradient = { from: "brand", to: "lime", deg: 90 };
+        const colors = { brand: Array.from({ length: 10 }, () => "#fa8072") };
+        expect(mergeThemes({ defaultGradient }, { colors })).toEqual({ defaultGradient, colors });
       },
     }),
     {

@@ -1,5 +1,4 @@
 import { isRecord } from "#/src/box-mod.ts";
-import { usableGradientOf } from "#/src/color-functions.ts";
 import { shadePairOf } from "#/src/color-table.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isWritableValue } from "#/src/css-syntax.ts";
@@ -14,7 +13,7 @@ import { isPaletteOf, primaryPaletteOf } from "#/src/theme-palettes.ts";
 import { scaleOfThemeKey, writableScalesOf } from "#/src/theme-scales.ts";
 
 /**
- * One theme out of several, each over the ones before it. The keys of a scale, of `fontWeights`, `defaultGradient`, `colors`, `headings` and its `sizes`, `breakpoints` and `other` go one by one, and a component's entry in `components` as a whole. `undefined` adds nothing, nor does a `null` outside `other`, nor a value that the library cannot use. An entry of `colors` that is no palette hides the one of its name.
+ * One theme out of several, each over the ones before it. The keys of a scale, of `fontWeights`, `defaultGradient`, `colors`, `headings` and its `sizes`, `breakpoints` and `other` go one by one, and a component's entry in `components` as a whole. `undefined` adds nothing, nor does a `null` outside `other`, nor a value of a wrong type, nor text that would end its CSS declaration. An entry of `colors` that is no palette hides the one of its name.
  *
  * @public
  */
@@ -72,7 +71,9 @@ const isUsable = new Map<string, (value: unknown) => boolean>([
   ].map((key) => [key, isRecord] as const),
 ]);
 
-const isUsableIn = new Map<string, (value: unknown) => boolean>([
+const isUsableIn = new Map<string, (value: unknown, name: string) => boolean>([
+  ["components", isRecord],
+  ["defaultGradient", (value, name) => (name === "deg" ? Number.isFinite : isWritableValue)(value)],
   ["fontWeights", isWritableValue],
   ["headings", isWritableValue],
   ["other", (value) => value !== undefined],
@@ -109,7 +110,9 @@ export function mergeTheme(outer: OsechiTheme, given: OsechiTheme | undefined): 
     const before = Object.hasOwn(outer, key) ? Reflect.get(outer, key) : undefined;
     const kept = isRecord(value)
       ? Object.fromEntries(
-          Object.entries(value).filter(([, each]) => (isUsableIn.get(key) ?? isGiven)(each)),
+          Object.entries(value).filter(([name, each]) =>
+            (isUsableIn.get(key) ?? isGiven)(each, name),
+          ),
         )
       : value;
     Reflect.defineProperty(merged, key, {
@@ -123,20 +126,9 @@ export function mergeTheme(outer: OsechiTheme, given: OsechiTheme | undefined): 
   const ofTheHeadings = { ...headings, ...headingSizesOf(outer, inner).headings };
   const whole =
     Object.keys(ofTheHeadings).length === 0 ? merged : { ...merged, headings: ofTheHeadings };
-  return {
-    ...whole,
-    ...(isGiven(inner.primaryColor) && !namesPrimary(whole)
-      ? { primaryColor: outer.primaryColor }
-      : {}),
-    ...(isRecord(inner.defaultGradient)
-      ? {
-          defaultGradient: {
-            ...outer.defaultGradient,
-            ...usableGradientOf(inner.defaultGradient, whole),
-          },
-        }
-      : {}),
-  };
+  return isGiven(inner.primaryColor) && !namesPrimary(whole)
+    ? { ...whole, primaryColor: outer.primaryColor }
+    : whole;
 }
 
 function namesPrimary(theme: OsechiTheme): boolean {

@@ -41,92 +41,76 @@ const black: OsechiRgba = { r: 0, g: 0, b: 0, a: 1 };
 const hexBody = "([0-9A-F]{3,4}|[0-9A-F]{6}|[0-9A-F]{8})";
 const hexColor = new RegExp(`^#?${hexBody}$`, "i");
 const hexWithoutHash = new RegExp(`^${hexBody}$`, "i");
-const hslCommas =
-  /^hsla?\(\s*([-+]?(?:\d*\.)?\d+)(?:deg)?\s*,\s*((?:\d*\.)?\d+%)\s*,\s*((?:\d*\.)?\d+%)\s*(?:,\s*((?:\d*\.)?\d+%?)\s*)?\)$/i;
-const hslSpaces =
-  /^hsla?\(\s*([-+]?(?:\d*\.)?\d+)(?:deg)?\s+((?:\d*\.)?\d+%)\s+((?:\d*\.)?\d+%)\s*(?:\/\s*((?:\d*\.)?\d+%?)\s*)?\)$/i;
+const unsignedPattern = String.raw`(?:\d*\.)?\d+`;
+const numberPattern = `[-+]?${unsignedPattern}`;
+const channelPattern = `(${numberPattern}%?)`;
+const rgbColor = new RegExp(
+  String.raw`^rgba?\(\s*${channelPattern}(?:\s*,\s*|\s+)${channelPattern}(?:\s*,\s*|\s+)${channelPattern}(?:(?:\s*[,/]\s*|\s+)${channelPattern})?\s*\)$`,
+  "i",
+);
+const percentagePattern = `(${unsignedPattern}%)`;
+
+function hslPattern(separator: string, beforeAlpha: string): RegExp {
+  return new RegExp(
+    String.raw`^hsla?\(\s*(${numberPattern})(?:deg)?${separator}${percentagePattern}${separator}${percentagePattern}\s*(?:${beforeAlpha}\s*(${unsignedPattern}%?)\s*)?\)$`,
+    "i",
+  );
+}
+
+const hslCommas = hslPattern(String.raw`\s*,\s*`, ",");
+const hslSpaces = hslPattern(String.raw`\s+`, "/");
 const hslFunction = /^hsla?\(/i;
 const varFunction = /^var\(/i;
 const oklchFunction = /^oklch\(/i;
+const oklchLightness = new RegExp(String.raw`^oklch\(\s*${channelPattern}`, "i");
 export const defaultPrimaryShade = 6;
 
 function hexToRgba(color: string): OsechiRgba {
   const digits = color.replace("#", "");
-  const full =
-    digits.length === 3 || digits.length === 4
-      ? digits
-          .split("")
-          .map((digit) => digit + digit)
-          .join("")
-      : digits;
-  if (full.length === 8) {
-    return {
-      r: Number.parseInt(full.slice(0, 2), 16),
-      g: Number.parseInt(full.slice(2, 4), 16),
-      b: Number.parseInt(full.slice(4, 6), 16),
-      a: Number.parseInt(full.slice(6, 8), 16) / 255,
-    };
-  }
-  const parsed = Number.parseInt(full, 16);
-  return { r: (parsed >> 16) & 255, g: (parsed >> 8) & 255, b: parsed & 255, a: 1 };
+  const pairs = digits.length < 6 ? digits.replace(/./g, "$&$&") : digits;
+  const read = Number.parseInt(pairs.padEnd(8, "f"), 16);
+  return {
+    r: (read >> 24) & 255,
+    g: (read >> 16) & 255,
+    b: (read >> 8) & 255,
+    a: (read & 255) / 255,
+  };
 }
-
-const channel = String.raw`([-+]?(?:\d*\.)?\d+%?)`;
-const rgbColor = new RegExp(
-  String.raw`^rgba?\(\s*${channel}(?:\s*,\s*|\s+)${channel}(?:\s*,\s*|\s+)${channel}(?:(?:\s*[,/]\s*|\s+)${channel})?\s*\)$`,
-  "i",
-);
 
 function between(value: number, low: number, high: number): number {
   return Math.min(high, Math.max(low, value));
 }
 
+function clampedChannel(written: string, whole: number): number {
+  const read = Number.parseFloat(written);
+  return between(written.endsWith("%") ? (read / 100) * whole : read, 0, whole);
+}
+
 function rgbToRgba(color: string): OsechiRgba | undefined {
   const matches = rgbColor.exec(color);
   if (matches === null) return undefined;
-  const [, ...tokens] = matches;
-  const [r, g, b, a] = tokens.map((token, index) =>
-    token?.endsWith("%")
-      ? (Number.parseFloat(token) / 100) * (index === 3 ? 1 : 255)
-      : Number(token),
-  );
+  const [, r = "", g = "", b = "", a = "1"] = matches;
   return {
-    r: between(r ?? 0, 0, 255),
-    g: between(g ?? 0, 0, 255),
-    b: between(b ?? 0, 0, 255),
-    a: a === undefined || Number.isNaN(a) ? 1 : between(a, 0, 1),
+    r: clampedChannel(r, 255),
+    g: clampedChannel(g, 255),
+    b: clampedChannel(b, 255),
+    a: clampedChannel(a, 1),
   };
 }
 
 function hslToRgba(color: string): OsechiRgba | undefined {
   const matches = hslCommas.exec(color) ?? hslSpaces.exec(color);
   if (matches === null) return undefined;
-  const [, hue = "", saturation = "", lightness = "", alpha] = matches;
-  const h = ((Number.parseFloat(hue) % 360) + 360) % 360;
-  const s = between(Number.parseFloat(saturation) / 100, 0, 1);
-  const l = between(Number.parseFloat(lightness) / 100, 0, 1);
-  const a =
-    alpha === undefined || alpha === ""
-      ? 1
-      : Number.parseFloat(alpha) / (alpha.endsWith("%") ? 100 : 1);
-  const chroma = (1 - Math.abs(2 * l - 1)) * s;
-  const sector = h / 60;
+  const [, hue = "", saturation = "", lightness = "", alpha = "1"] = matches;
+  const sector = (((Number.parseFloat(hue) % 360) + 360) % 360) / 60;
+  const l = clampedChannel(lightness, 1);
+  const chroma = (1 - Math.abs(2 * l - 1)) * clampedChannel(saturation, 1);
   const x = chroma * (1 - Math.abs((sector % 2) - 1));
   const m = l - chroma / 2;
-  const [r, g, b] = [
-    [chroma, x, 0],
-    [x, chroma, 0],
-    [0, chroma, x],
-    [0, x, chroma],
-    [x, 0, chroma],
-    [chroma, 0, x],
-  ][Math.min(Math.floor(sector), 5)] ?? [0, 0, 0];
-  return {
-    r: between(((r ?? 0) + m) * 255, 0, 255),
-    g: between(((g ?? 0) + m) * 255, 0, 255),
-    b: between(((b ?? 0) + m) * 255, 0, 255),
-    a: between(a, 0, 1),
-  };
+  const wheel = [chroma, x, 0, 0, x, chroma];
+  const channelAt = (turn: number) =>
+    between(((wheel[(Math.floor(sector) + turn) % 6] ?? 0) + m) * 255, 0, 255);
+  return { r: channelAt(0), g: channelAt(4), b: channelAt(2), a: clampedChannel(alpha, 1) };
 }
 
 /**
@@ -142,7 +126,7 @@ export function toRgba(color: string): OsechiRgba {
 function readRgba(color: string): OsechiRgba | undefined {
   const trimmed = color.trim();
   if (hexColor.test(trimmed)) return hexToRgba(trimmed);
-  return hslFunction.test(trimmed) ? hslToRgba(trimmed) : rgbToRgba(trimmed);
+  return hslToRgba(trimmed) ?? rgbToRgba(trimmed);
 }
 
 const commentOrPunctuation = /\/\*.*?\*\/|[()/]/gs;
@@ -227,10 +211,7 @@ function linear(channel: number): number {
 export function luminance(color: string): number {
   const written = color.trim();
   if (oklchFunction.test(written)) {
-    const matches = /^oklch\(\s*([-+]?(?:\d*\.)?\d+)(%?)/i.exec(written);
-    if (matches === null) return 0;
-    const lightness = Number.parseFloat(matches[1] ?? "0");
-    return between(matches[2] === "%" ? lightness / 100 : lightness, 0, 1);
+    return clampedChannel(oklchLightness.exec(written)?.[1] ?? "0", 1);
   }
   return luminanceOf(readRgba(written) ?? black);
 }
@@ -295,12 +276,11 @@ type ThemeColorInput = {
 };
 
 type ThemeColor =
-  | { readonly kind: "library palette"; readonly palette: string; readonly shade?: AnyShade }
   | {
-      readonly kind: "theme palette";
+      readonly kind: "palette";
       readonly palette: string;
-      readonly entry: ThemePalette;
-      readonly shade?: AnyShade;
+      readonly entry: ThemePalette | undefined;
+      readonly shade: AnyShade | undefined;
     }
   | { readonly kind: "black or white"; readonly name: keyof typeof blackAndWhite }
   | { readonly kind: "text colour"; readonly name: TextColour }
@@ -327,17 +307,17 @@ function themeColorOf(color: unknown, theme: OsechiTheme): ThemeColor {
     case "black or white":
       return { kind: "black or white", name: parsed.name };
     case "palette":
-    case "shade": {
-      const entry = palettes.get(parsed.palette);
-      const shade = parsed.kind === "shade" ? { shade: parsed.shade } : {};
-      return entry === undefined
-        ? { kind: "library palette", palette: parsed.palette, ...shade }
-        : { kind: "theme palette", palette: parsed.palette, entry, ...shade };
-    }
+    case "shade":
+      return {
+        kind: "palette",
+        palette: parsed.palette,
+        entry: palettes.get(parsed.palette),
+        shade: parsed.kind === "shade" ? parsed.shade : undefined,
+      };
   }
 }
 
-type PaletteColor = Extract<ThemeColor, { palette: string }>;
+type PaletteColor = Extract<ThemeColor, { kind: "palette" }>;
 
 function shadeAt(
   color: PaletteColor,
@@ -348,10 +328,7 @@ function shadeAt(
 }
 
 function paletteValueOf(color: PaletteColor, shade: AnyShade): string {
-  const literal =
-    color.kind === "theme palette" && color.entry.kind === "shades" && shade !== contrastShade
-      ? color.entry.shades[Number(shade)]
-      : undefined;
+  const literal = color.entry?.kind === "shades" ? color.entry.shades[Number(shade)] : undefined;
   return literal ?? `var(${paletteToken(color.palette, shade)})`;
 }
 
@@ -371,6 +348,43 @@ function shadeNumberOf(shade: AnyShade | undefined): OsechiThemeColor["shade"] {
   return shade === undefined || shade === contrastShade ? shade : Number(shade);
 }
 
+function describedIn(
+  theme: OsechiTheme,
+  read: ThemeColor,
+  colorScheme: OsechiColorScheme,
+): Pick<OsechiThemeColor, "color" | "value" | "variable"> & Partial<OsechiThemeColor> {
+  switch (read.kind) {
+    case "literal":
+      return { color: read.value, value: read.value, variable: undefined };
+    case "black or white":
+      return {
+        color: read.name,
+        value: blackOrWhiteOf(read.name, theme),
+        variable: blackAndWhite[read.name].token,
+      };
+    case "text colour": {
+      if (read.name === "dimmed") {
+        return { color: read.name, value: textColours.dimmed, variable: mutedToken };
+      }
+      const name = colorScheme === "dark" ? "white" : "black";
+      return {
+        ...describedIn(theme, { kind: "black or white", name }, colorScheme),
+        color: read.name,
+      };
+    }
+    case "palette": {
+      const shade = shadeAt(read, theme, colorScheme);
+      return {
+        color: read.palette,
+        value: paletteValueOf(read, shade),
+        variable: paletteToken(read.palette, shade),
+        shade: shadeNumberOf(read.shade),
+        isThemeColor: true,
+      };
+    }
+  }
+}
+
 /**
  * Reads a colour as a component given it as `color` does, and `dimmed` and `bright`, where the theme gives no palette of that name, as the style props do: `white` and `black` as the theme's, a palette of the library or of the theme's `colors` with or without a shade after a dot, `contrast` among them, a CSS colour as it is, and any other text as the theme's primary colour. Throws when the colour is no string.
  * @public
@@ -381,57 +395,13 @@ export function parseThemeColor({ color, theme, colorScheme }: ThemeColorInput):
       `parseThemeColor reads a colour written as a string, not a ${typeof color}.`,
     );
   }
-  const threshold = luminanceThresholdOf(theme);
-  const read = themeColorOf(color, theme);
-  switch (read.kind) {
-    case "literal":
-      return {
-        color,
-        value: color,
-        shade: undefined,
-        isThemeColor: false,
-        isLight: isLightColor(color, threshold),
-        variable: undefined,
-      };
-    case "black or white": {
-      const value = blackOrWhiteOf(read.name, theme);
-      return {
-        color: read.name,
-        value,
-        shade: undefined,
-        isThemeColor: false,
-        isLight: isLightColor(value, threshold),
-        variable: blackAndWhite[read.name].token,
-      };
-    }
-    case "text colour": {
-      const name = colorScheme === "dark" ? "white" : "black";
-      const [value, variable] =
-        read.name === "bright"
-          ? ([blackOrWhiteOf(name, theme), blackAndWhite[name].token] as const)
-          : ([textColours.dimmed, mutedToken] as const);
-      return {
-        color: read.name,
-        value,
-        shade: undefined,
-        isThemeColor: false,
-        isLight: isLightColor(value, threshold),
-        variable,
-      };
-    }
-    default: {
-      const shade = shadeAt(read, theme, colorScheme ?? "light");
-      const value = paletteValueOf(read, shade);
-      return {
-        color: read.palette,
-        value,
-        shade: shadeNumberOf(read.shade),
-        isThemeColor: true,
-        isLight: isLightColor(value, threshold),
-        variable: paletteToken(read.palette, shade),
-      };
-    }
-  }
+  const described = describedIn(theme, themeColorOf(color, theme), colorScheme ?? "light");
+  return {
+    shade: undefined,
+    isThemeColor: false,
+    ...described,
+    isLight: isLightColor(described.value, luminanceThresholdOf(theme)),
+  };
 }
 
 const whiteText = blackOrWhiteText("white");
@@ -481,7 +451,6 @@ export function getVirtualColorContrast(
   return getContrastColor({
     color: colorScheme === "dark" ? value.dark : value.light,
     theme,
-    colorScheme,
     autoContrast: true,
   });
 }
@@ -500,7 +469,6 @@ export function getThemeColor(color: string | null | undefined, theme: OsechiThe
     case "text colour":
       return textColours[read.name];
     default: {
-      if (read.shade !== undefined) return `var(${paletteToken(read.palette, read.shade)})`;
       const [light, dark] = (["light", "dark"] as const).map(
         (scheme) => `var(${paletteToken(read.palette, shadeAt(read, theme, scheme))})`,
       );

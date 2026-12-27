@@ -202,7 +202,6 @@ const commands = [
       model.nameDirty = name !== model.snapshot.name;
       model.nameDirtyGiven = false;
       model.nameError = undefined;
-      model.tagErrors = model.tagErrors.map(() => undefined);
       nameChanged(model, previous);
     }),
   ),

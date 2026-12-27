@@ -116,8 +116,8 @@ describe("LoadingOverlay in a freshly hydrated page", () => {
 
     await cancel.click();
     await caption(browser, "LoadingOverlay", "Cancel is pressed: the overlay leaves the card.");
-    expect(await cancel.count()).toBe(0);
-    expect(await note.count()).toBe(0);
+    await expect.poll(() => cancel.count()).toBe(0);
+    await expect.poll(() => note.count()).toBe(0);
 
     await card.getByRole("button", { name: "Open the profile", exact: true }).click();
     await caption(
@@ -127,6 +127,6 @@ describe("LoadingOverlay in a freshly hydrated page", () => {
     );
     expect(await created()).toEqual(["2", "2"]);
     await cancel.click();
-    expect(await cancel.count()).toBe(0);
+    await expect.poll(() => cancel.count()).toBe(0);
   });
 });

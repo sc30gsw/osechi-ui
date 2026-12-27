@@ -40,7 +40,7 @@ const inEachScheme = schemes.flatMap((scheme) => {
     inVariant("outline", "border-top-color", tokens.accent, "Button 22"),
     inVariant("white", "background-color", tokens.surface),
     inVariant("white", "color", tokens.accent, "Button 22"),
-    inVariant("default", "background-color", tokens.neutral, "Button 22"),
+    inVariant("default", "background-color", tokens.neutral),
     inVariant("default", "color", tokens.neutralForeground),
     inVariant("dot", "background-color", tokens.surface),
     inVariant("dot", "color", tokens.foreground),

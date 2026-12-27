@@ -5,7 +5,7 @@ import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
 
 const reference = {
-  props: ["legend", "radius", "variant", "disabled"],
+  props: ["legend", "legendPlacement", "radius", "variant", "disabled"],
   parts: ["root", "legend"],
   variables: ["--fieldset-radius"],
   exports: [],
@@ -214,6 +214,93 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
             }
           }
         }
+      },
+      status: "holds",
+    },
+    {
+      id: "Fieldset.legendPlacement.default",
+      says: "legendPlacement is inside unless it is given",
+      about: "prop legendPlacement",
+      fixture: fieldset(),
+      assert: ({ root, at, update }) => {
+        const top = () =>
+          at(legendPart).getBoundingClientRect().top - root.getBoundingClientRect().top;
+        const byDefault = top();
+        update({ legendPlacement: "border" });
+        expect(top(), "border").toBeLessThan(byDefault);
+        update({ legendPlacement: "inside" });
+        expect(top(), "inside").toBe(byDefault);
+      },
+      status: "holds",
+    },
+    {
+      id: "Fieldset.legendPlacement.border",
+      says: "border puts the legend on the top line of the card, out of its padding and in line with the fields, and the line shows on every side",
+      about: "prop legendPlacement",
+      fixture: fieldset({ legendPlacement: "border", radius: 0 }),
+      assert: ({ root, at, update }) => {
+        root.style.inlineSize = "600px";
+        for (const variant of ["default", "filled"] as const) {
+          update({ variant });
+          for (const direction of ["ltr", "rtl"] as const) {
+            root.dir = direction;
+            const where = `${variant}, ${direction}`;
+            const start = direction === "ltr" ? "left" : "right";
+            const { input } = controlsOf(root);
+            const legend = at(legendPart).getBoundingClientRect();
+            const box = root.getBoundingClientRect();
+            expect(legend.top, `${where}, the top of the legend`).toBe(box.top);
+            expect(
+              root.children[1].getBoundingClientRect().top - legend.bottom,
+              `${where}, the padding under the legend`,
+            ).toBe(24);
+            expect(legend[start], `${where}, the start`).toBe(input.getBoundingClientRect()[start]);
+          }
+          for (const edge of edges) {
+            expect(computed(root, `border-${edge}-color`), `${variant}, ${edge}`).not.toBe(
+              "rgba(0, 0, 0, 0)",
+            );
+          }
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Fieldset.legendPlacement.layout",
+      says: "a legend on the border takes no place in a flex row or a grid of the root, which does not wrap for it",
+      about: "prop legendPlacement",
+      fixture: fieldset({ legendPlacement: "border" }),
+      assert: ({ root, at }) => {
+        const { input, button } = controlsOf(root);
+        root.style.inlineSize = "601px";
+        for (const display of ["flex", "grid"]) {
+          Object.assign(root.style, { display, gridTemplateColumns: "1fr 1fr" });
+          expect(computed(root, "flex-wrap"), display).toBe("nowrap");
+          const field = input.getBoundingClientRect();
+          expect(field.top, `${display}: the field`).toBeGreaterThan(
+            at(legendPart).getBoundingClientRect().bottom,
+          );
+          expect(button.getBoundingClientRect().top, `${display}: the button`).toBeLessThan(
+            field.bottom,
+          );
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Fieldset.legendPlacement.unstyled",
+      says: "the unstyled variant has no line, so its legend stands inside with either value",
+      about: "prop legendPlacement",
+      fixture: fieldset({ variant: "unstyled" }),
+      assert: ({ root, at, update }) => {
+        const places = () =>
+          [at(legendPart), controlsOf(root).input].map((element) => {
+            const { left, top, width } = element.getBoundingClientRect();
+            return { left, top, width };
+          });
+        const inside = places();
+        update({ legendPlacement: "border" });
+        expect(places()).toEqual(inside);
       },
       status: "holds",
     },

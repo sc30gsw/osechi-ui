@@ -118,8 +118,10 @@ export function changedFrom(before: CountdownSettings): CountdownStep {
 }
 
 function countAt(run: Run, now: number, interval: number): number {
+  if (now >= run.end) return 0;
   const nearestLine = run.origin + Math.round((now - run.origin) / interval) * interval;
-  return now >= run.end ? 0 : Math.max(0, run.end - nearestLine);
+  const left = run.end - nearestLine;
+  return left > 0 ? left : left + interval;
 }
 
 export const ticked: CountdownStep = (countdown, now, settings) => {

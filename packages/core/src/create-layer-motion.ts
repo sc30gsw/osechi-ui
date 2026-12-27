@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createEffect, untrack } from "solid-js";
+import { createEffect, createMemo, untrack } from "solid-js";
 import { isGiven } from "#/src/is-given.ts";
 import { layerMotion } from "#/src/layer-motion.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -61,18 +61,27 @@ export function createLayerTiming(
   });
 }
 
+export function createOpenSinceMount(shown: () => boolean): () => boolean {
+  return createMemo<boolean>((wasOpen = true) => wasOpen && shown());
+}
+
 export function createLayerMotion(
   transition: () => LayerTransition,
+  openSinceMount: () => boolean,
   timing = createLayerTiming(transition),
 ): () => JSX.CSSProperties {
   return () =>
-    layerMotion(transition().transition, {
-      enter: timing.durationOf(true),
-      exit: timing.durationOf(false),
-      enterDelay: timing.delayOf(true),
-      exitDelay: timing.delayOf(false),
-      timingFunction: transition().timingFunction ?? tokens["--osechi-ease-smooth"],
-    });
+    layerMotion(
+      transition().transition,
+      {
+        enter: timing.durationOf(true),
+        exit: timing.durationOf(false),
+        enterDelay: timing.delayOf(true),
+        exitDelay: timing.delayOf(false),
+        timingFunction: transition().timingFunction ?? tokens["--osechi-ease-smooth"],
+      },
+      openSinceMount(),
+    );
 }
 
 const startOf = {

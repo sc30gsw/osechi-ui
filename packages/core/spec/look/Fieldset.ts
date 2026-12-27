@@ -57,6 +57,15 @@ export const fieldsetLook: LookSpec = [
       undefined,
       { scheme },
     ),
+    ...(["default", "filled"] as const).map((variant) =>
+      looks(
+        fieldset({ variant, legendPlacement: "border" }),
+        "border-top-color",
+        visualReference[scheme].border,
+        undefined,
+        { scheme },
+      ),
+    ),
     looks(fieldset(), "color", visualReference[scheme].foreground, undefined, {
       ...legend,
       scheme,

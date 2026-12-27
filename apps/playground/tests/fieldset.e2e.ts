@@ -47,6 +47,28 @@ describe("Fieldset in a freshly hydrated page", () => {
     await press("Disabled");
     await expect.poll(() => street.isEnabled()).toBe(true);
 
+    const legendOverTheCard = () =>
+      group.evaluate((fieldset) => {
+        const legend = fieldset.querySelector("legend > *");
+        if (legend === null) throw new Error("The group has no legend.");
+        return legend.getBoundingClientRect().top - fieldset.getBoundingClientRect().top;
+      });
+    await caption(
+      browser,
+      "Fieldset",
+      "Legend on the border: before (off). The legend is inside the card.",
+    );
+    expect(await legendOverTheCard()).toBe(25);
+    await press("Legend on the border");
+    await expect.poll(legendOverTheCard).toBe(0);
+    await caption(
+      browser,
+      "Fieldset",
+      "Legend on the border: after (on). The legend is on the top line of the card.",
+    );
+    await press("Legend on the border");
+    await expect.poll(legendOverTheCard).toBe(25);
+
     await caption(
       browser,
       "Fieldset",

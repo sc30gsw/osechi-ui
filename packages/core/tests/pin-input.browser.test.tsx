@@ -248,7 +248,6 @@ function whileItsUpdateLoads(taken: (code: string) => SignIn | undefined | "refu
           {(held) => (
             <PinInput
               name="code"
-              placeholder="○"
               value={held().code}
               onChange={(code) => {
                 heard.push(code);

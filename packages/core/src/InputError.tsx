@@ -47,7 +47,7 @@ export function InputError(rawProps: InputErrorProps) {
   const { root } = createParts(inputErrorVariables, styles, props, {
     keep: ["children", "size"],
     own: { "aria-live": "polite", "aria-atomic": "true" },
-    variables: { "input-error-size": ({ size }) => messageSize(size) },
+    variables: { "input-error-size": ({ size }, theme) => messageSize(size, theme) },
     mod: () => sizeMod(props.size),
     carried: useInputMessages()?.({ root: "error" }),
   });

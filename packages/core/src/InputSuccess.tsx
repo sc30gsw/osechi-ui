@@ -52,7 +52,7 @@ export function InputSuccess(rawProps: InputSuccessProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(inputSuccessVariables, styles, props, {
     keep: ["children", "size"],
-    variables: { "input-success-size": ({ size }) => messageSize(size) },
+    variables: { "input-success-size": ({ size }, theme) => messageSize(size, theme) },
     mod: () => sizeMod(props.size),
     carried: useInputMessages()?.({ root: "success" }),
   });

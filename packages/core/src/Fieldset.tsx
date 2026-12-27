@@ -21,11 +21,13 @@ const padding = "1.5rem";
 const onTheCard = '[data-variant="default"]';
 const filled = '[data-variant="filled"]';
 const unstyled = '[data-variant="unstyled"]';
+const legendOnTheBorder = '[data-legend-placement="border"]';
 
 const styles = stylex.create({
   root: {
     "--fieldset-legend-space": {
       default: padding,
+      [legendOnTheBorder]: 0,
       [unstyled]: tokens["--osechi-spacing-sm"],
     },
     "--fieldset-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})`,
@@ -46,8 +48,14 @@ const styles = stylex.create({
     },
     borderColor: {
       default: null,
-      [onTheCard]: "transparent",
-      [filled]: "transparent",
+      [onTheCard]: {
+        default: "transparent",
+        [legendOnTheBorder]: tokens["--osechi-color-border"],
+      },
+      [filled]: {
+        default: "transparent",
+        [legendOnTheBorder]: tokens["--osechi-color-border"],
+      },
     },
     borderRadius: {
       default: "var(--fieldset-radius)",
@@ -72,7 +80,7 @@ const styles = stylex.create({
     boxSizing: "border-box",
     flexWrap: {
       default: null,
-      ":has(> legend)": "wrap",
+      [`:not(${legendOnTheBorder}):has(> legend)`]: "wrap",
     },
     minInlineSize: "auto",
     padding: {
@@ -95,6 +103,7 @@ const styles = stylex.create({
 });
 
 type FieldsetVariant = "default" | "filled" | "unstyled";
+type FieldsetLegendPlacement = "inside" | "border";
 
 export type FieldsetProps = ElementProps<
   "fieldset",
@@ -102,6 +111,8 @@ export type FieldsetProps = ElementProps<
   {
     /** Names the group. It renders in a native `legend` before the children, and is left out when it renders nothing. It takes a full line in a flex or grid layout of the root, and a flex root wraps while it has one. Put the children in a `Group`, a `Stack` or a `SimpleGrid` to lay them out without it. A control in it stays enabled while the fieldset is `disabled`. */
     legend?: JSX.Element;
+    /** Where the legend stands. `inside` is over the children, within the padding. `border` is on the top line of the card, which then shows, and the legend takes no place in a flex or grid layout of the root. The `unstyled` variant has no line, so its legend is always `inside`. */
+    legendPlacement?: FieldsetLegendPlacement;
     /** Sets `--fieldset-radius` on the root; a number is pixels. Unless given, the theme's `defaultRadius`, and the `3xl` radius when the theme has none, inside another Fieldset too. The `unstyled` variant has square corners. */
     radius?: VariableProp<typeof fieldsetVariables, "fieldset-radius">;
     /** `default` is a card on the surface colour, in which each `Input` of the variant `default` takes the grey of `filled`. `filled` is a grey area with no shadow. `unstyled` has no padding or background. */
@@ -110,20 +121,26 @@ export type FieldsetProps = ElementProps<
   }
 >;
 
-const defaults = defaultsOf<FieldsetProps>(fieldsetVariables)({ variant: "default" });
+const defaults = defaultsOf<FieldsetProps>(fieldsetVariables)({
+  legendPlacement: "inside",
+  variant: "default",
+});
 
 export function Fieldset(rawProps: FieldsetProps) {
   const props = withDefaults(defaults, rawProps);
   const legend = children(() => props.legend);
   const { root, part } = createParts(fieldsetVariables, styles, props, {
-    keep: ["children", "legend", "variant"],
+    keep: ["children", "legend", "legendPlacement", "variant"],
     variables: { "fieldset-radius": "radius" },
-    mod: () => ({ variant: props.variant }),
+    mod: () => ({ "legend-placement": props.legendPlacement, variant: props.variant }),
   });
   return (
     <fieldset {...root}>
       <Show when={rendersSomething(legend())}>
-        <FieldsetLegend unstyled={props.unstyled}>
+        <FieldsetLegend
+          placement={props.variant === "unstyled" ? "inside" : props.legendPlacement}
+          unstyled={props.unstyled}
+        >
           <span {...part("legend")}>{legend()}</span>
         </FieldsetLegend>
       </Show>

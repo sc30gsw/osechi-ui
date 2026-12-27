@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { expect } from "e2e";
@@ -16,6 +16,7 @@ import { upstreamExceptions } from "../../../../tests/support/upstream-diagnosti
 import { diagnosticProbeMessage, diagnosticProbeParameter } from "#/src/diagnostic-probe.tsx";
 import { modalValues } from "#/src/sections/modal-setups.ts";
 import { modelledAccordion, accordionPanelOf } from "#/src/sections/accordion-setups.ts";
+import { sectionFileName, sectionParameter } from "#/src/section-order.ts";
 import {
   consoleProblems,
   diagnosticsInConsole,
@@ -25,11 +26,26 @@ import {
   unexpectedConsoleProblems,
   unexpectedInConsole,
 } from "#/tests/support/e2e-playground.ts";
-import { withParameter } from "#/tests/support/shows-only.ts";
+import { wholePage, withParameter } from "#/tests/support/shows-only.ts";
 import { account, optional, panelOf, tabNames } from "#/tests/support/tabs.ts";
 
 const configuredTest = baseTest.extend<{}, {}, typeof config>({});
+function pathShowing(sections: readonly string[]): string {
+  return `${wholePage}?${new URLSearchParams(sections.map((name) => [sectionParameter, name]))}`;
+}
+
+const sectionsAtOnce = 28;
+const everySection = readdirSync(join(repositoryRoot, "apps/playground/src/sections"))
+  .filter((file) => file.endsWith("Section.tsx"))
+  .map(sectionFileName);
+const wholePageInParts = Array.from(
+  { length: Math.ceil(everySection.length / sectionsAtOnce) },
+  (_, part) => pathShowing(everySection.slice(part * sectionsAtOnce, (part + 1) * sectionsAtOnce)),
+);
 const test = configuredTest.extend({
+  pagePath: async ({ app: _app }, use) => {
+    await use(pathShowing(["ModalSection"]));
+  },
   hydrated: [
     async ({ app, browser, pagePath, reportsToTheConsole, services }, use) => {
       await services.developmentDiagnostics.serverProbe(app.baseUrl, diagnosticProbeParameter);
@@ -116,6 +132,7 @@ async function serverProblems(baseUrl: string): Promise<ServerProblems> {
 }
 
 test("the page reports no console error or warning, nor a diagnostic of Solid's development build from our own code", async ({
+  app,
   browser,
   hydrated,
   screen,
@@ -126,6 +143,23 @@ test("the page reports no console error or warning, nor a diagnostic of Solid's 
       .getByRole("tablist", list)
       .getByRole("tab")
       .filter({ has: screen.getByText(name) });
+  const reported: string[] = [];
+  for (const part of wholePageInParts) {
+    await openHydrated(app, browser, part);
+    reported.push(...(await consoleProblems(hydrated)));
+  }
+
+  await openHydrated(
+    app,
+    browser,
+    pathShowing([
+      "AccordionSection",
+      "ModalSection",
+      "TextInputSection",
+      "PrimitivesSection",
+      "TabsSection",
+    ]),
+  );
   const [shipping] = modelledAccordion.items;
   const control = screen.getByRole("button", shipping.label);
   const content = screen.getByText(accordionPanelOf(shipping.label));
@@ -148,7 +182,7 @@ test("the page reports no console error or warning, nor a diagnostic of Solid's 
   await tabIn(optional, notes).click();
   await screen.getByText(panelOf(notes)).waitFor({ state: "visible" });
 
-  const reported = await consoleProblems(hydrated);
+  reported.push(...(await consoleProblems(hydrated)));
   await services.developmentDiagnostics.reportBrowser(
     browser.name,
     reported.flatMap(diagnosticsInConsole),

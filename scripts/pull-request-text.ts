@@ -1,6 +1,7 @@
 import { isFormalVerificationFile, isModelFile } from "#/scripts/formal-verification.ts";
 import { coversPath } from "#/scripts/verification-skills.ts";
 import { type Commit } from "#/scripts/git.ts";
+import type { OwnChanges } from "#/scripts/pull-request-check/own-changes.ts";
 import {
   type FencedBlock,
   type Markdown,
@@ -11,7 +12,6 @@ import {
 } from "#/scripts/markdown.ts";
 
 export type AppSkill = { skill: string; paths: readonly string[] };
-export type OwnChanges = { files: readonly string[]; commits: readonly Commit[] };
 export type PullRequestChanges = OwnChanges & { appSkills: readonly AppSkill[] };
 
 export const reviewLines = {
@@ -134,13 +134,19 @@ function changedBy(commits: readonly Commit[], files: readonly string[]): string
   return [...new Set(changed)];
 }
 
+export type RecordedReview = {
+  readonly review: ReviewName;
+  readonly commit: string;
+  readonly line: string;
+};
+
 function unreviewedProblems(
   review: string,
   written: string,
-  { sha }: Commit,
+  commit: string,
   changes: OwnChanges,
 ): string[] {
-  const after = changedAfter(sha, changes);
+  const after = changedAfter(commit, changes);
   return after.length === 0
     ? []
     : [
@@ -148,16 +154,16 @@ function unreviewedProblems(
       ];
 }
 
-export function staleReviewProblems(lines: readonly string[], changes: OwnChanges): string[] {
-  return Object.entries(reviewLines).flatMap(([review, prefix]) => {
-    const line = lines.find((each) => each.startsWith(prefix)) ?? "";
-    const written = writtenCommit.exec(line.slice(prefix.length))?.[2];
-    if (written === undefined) return [];
-    const named = commitNamed(`The ${review} line names`, written, changes.commits);
-    return named.kind === "commit"
-      ? unreviewedProblems(review, written, named.commit, changes)
-      : [];
-  });
+export function staleReviewProblems(
+  records: readonly RecordedReview[],
+  changes: OwnChanges,
+): string[] {
+  const own = new Set(changes.commits.map(({ sha }) => sha));
+  return records
+    .filter(({ commit }) => own.has(commit))
+    .flatMap(({ review, commit }) =>
+      unreviewedProblems(review, commit.slice(0, 9), commit, changes),
+    );
 }
 
 function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {
@@ -185,7 +191,7 @@ function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefi
         `The ${review} line names ${written}, which is not a commit of this pull request. Once ${review} passes, run scripts/record-review.ts in the checkout it read, and write the body again.`,
       ];
     }
-    return unreviewedProblems(review, written, named.commit, changes);
+    return unreviewedProblems(review, written, named.commit.sha, changes);
   });
 }
 

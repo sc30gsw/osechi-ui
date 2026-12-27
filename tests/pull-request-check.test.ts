@@ -710,29 +710,49 @@ esac
     },
   );
 
+  const recordReview = (name: "comment-sicko" | "Thermos") => {
+    const read = git("rev-parse", "HEAD");
+    write({ [`.git/reviews/${read}/${name}.md`]: `${reviewLines[name]}${read}` });
+  };
+
   test(
     "a change after the last recorded review stops it before any check, and a review of that change lets it through",
     { tags: ["rule:pull-request-opens-checked"] },
     () => {
       commit(changedCard);
-      const review = (name: "comment-sicko" | "Thermos") => {
-        const commitRead = git("rev-parse", "HEAD");
-        write({ [`.git/reviews/${commitRead}/${name}.md`]: `${reviewLines[name]}${commitRead}` });
-      };
-      review("comment-sicko");
-      review("Thermos");
+      recordReview("comment-sicko");
+      recordReview("Thermos");
       const reviewed = git("rev-parse", "HEAD");
       commit({ "notes.md": "later" });
-      review("comment-sicko");
+      recordReview("comment-sicko");
       standInForSrc([{ number: 7, base: "main" }], "pass");
       const run = script("open-checked-pull-request.ts", []);
       expect(run.status).toBe(1);
-      expect(run.said).toContain(`The Thermos line names ${reviewed}`);
+      expect(run.said).toContain(`The Thermos line names ${reviewed.slice(0, 9)}`);
       expect(run.said).toContain("change notes.md");
       expect(run.said).not.toContain("The comment-sicko line");
       expect(log()).toBe("pr list -R\n");
-      review("Thermos");
+      recordReview("Thermos");
       expect(script("open-checked-pull-request.ts", [])).toMatchObject({ status: 0 });
+      expect(log()).toContain("ci run pull-request");
+    },
+  );
+
+  test(
+    "a merge of main into a stacked branch leaves its review current, though the parent lacks that merge",
+    { tags: ["rule:pull-request-opens-checked"] },
+    () => {
+      commit(changedCard);
+      git("branch", "parent");
+      git("push", "--quiet", "source", "parent");
+      commit({ "notes.md": "own" });
+      recordReview("Thermos");
+      commitOnBase("main", "origin", { "main.md": "main" });
+      git("merge", "--quiet", "--message", "merge", "main");
+      standInForSrc([{ number: 7, base: "parent" }], "pass");
+      git("config", `url.${join(scratch, "source")}.insteadOf`, "https://source.example/@o/r.git");
+      const run = script("open-checked-pull-request.ts", []);
+      expect(run.said).not.toContain("Thermos line");
       expect(log()).toContain("ci run pull-request");
     },
   );

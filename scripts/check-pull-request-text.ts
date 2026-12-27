@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { tmpdir } from "node:os";
 import { sharedSkills } from "#/scripts/agent-kit.ts";
-import { commitsBetween, gitRun, pathsIn } from "#/scripts/git.ts";
+import { gitRun } from "#/scripts/git.ts";
+import { ownChangesBetween } from "#/scripts/pull-request-check/own-changes.ts";
 import {
   featureMapIndex,
   pathsReachingTheMap,
@@ -80,15 +81,9 @@ function changesOf({ baseBranch, head }: PullRequest): ChangesReading {
       "Fetch it, or check out the whole history with fetch-depth: 0.",
     );
   }
-  const diff = gitRun(["diff", "--name-only", "--no-renames", "-z", `${base}...${head}`]);
-  if (diff.status !== 0) return cannotRead(`git cannot compare ${remote} with ${head}`);
-  return {
-    changes: {
-      files: pathsIn(diff.stdout),
-      commits: commitsBetween(base, head),
-      appSkills: appSkills(),
-    },
-  };
+  const own = ownChangesBetween(base, head);
+  if (own === undefined) return cannotRead(`git cannot compare ${remote} with ${head}`);
+  return { changes: { ...own, appSkills: appSkills() } };
 }
 
 function privateTermProblems({ title, body }: PullRequest): string[] {

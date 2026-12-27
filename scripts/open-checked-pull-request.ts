@@ -3,12 +3,13 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { commitsBetween, git, pathsIn } from "#/scripts/git.ts";
+import { git } from "#/scripts/git.ts";
 import { baseNamed, fetchBase } from "#/scripts/pull-request-check/base.ts";
 import { type Forge, github, runOnSource, source } from "#/scripts/pull-request-check/forge.ts";
 import { composeBody } from "#/scripts/pull-request-body.ts";
 import { staleReviewProblems } from "#/scripts/pull-request-text.ts";
-import { recordedReviewLines } from "#/scripts/review-record.ts";
+import { recordedReviewLines, recordedReviews } from "#/scripts/review-record.ts";
+import { ownChangesBetween } from "#/scripts/pull-request-check/own-changes.ts";
 import { keptFor } from "#/scripts/pull-request-check/kept.ts";
 import type { PullRequestRecord } from "#/scripts/pull-request-check/record.ts";
 import { summaryProblems, uploadSummary } from "#/scripts/upload-summary.ts";
@@ -76,11 +77,9 @@ function branchHere(): string {
 function refuseStaleReviews(name: string, remote: string): void {
   const base = baseNamed(name, remote);
   fetchBase(cwd, base);
-  const files = git(["diff", "--name-only", "--no-renames", "-z", `${base.ref}...HEAD`], { cwd });
-  const stale = staleReviewProblems(recordedReviewLines(cwd), {
-    files: pathsIn(files),
-    commits: commitsBetween(base.ref, "HEAD"),
-  });
+  const changes = ownChangesBetween(base.ref, "HEAD");
+  if (changes === undefined) throw new Refusal(`git cannot compare ${base.ref} with this branch.`);
+  const stale = staleReviewProblems(recordedReviews(cwd), changes);
   if (stale.length > 0)
     throw new Refusal(`No check ran, and nothing was pushed or opened.\n${stale.join("\n")}`);
 }

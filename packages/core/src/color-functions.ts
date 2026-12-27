@@ -126,7 +126,7 @@ export function toRgba(color: string): OsechiRgba {
 function readRgba(color: string): OsechiRgba | undefined {
   const trimmed = color.trim();
   if (hexColor.test(trimmed)) return hexToRgba(trimmed);
-  return hslFunction.test(trimmed) ? hslToRgba(trimmed) : rgbToRgba(trimmed);
+  return hslToRgba(trimmed) ?? rgbToRgba(trimmed);
 }
 
 const commentOrPunctuation = /\/\*.*?\*\/|[()/]/gs;
@@ -449,7 +449,6 @@ export function getVirtualColorContrast(
   return getContrastColor({
     color: colorScheme === "dark" ? value.dark : value.light,
     theme,
-    colorScheme,
     autoContrast: true,
   });
 }

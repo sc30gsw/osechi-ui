@@ -54,7 +54,7 @@ function widthOf(written: string): { amount: number; unit: ContainerWidthUnit } 
 }
 
 export function isContainerWidth(written: string): written is ContainerWidth {
-  return widthOf(written) !== undefined;
+  return containerWidthPattern.test(written);
 }
 
 export function containerWidthOf(breakpoint: Breakpoint): string {
@@ -90,36 +90,10 @@ function rulesFor(queries: ContainerQueries, used: readonly Used[]): string | un
   return [...registrations, ...readers].join("");
 }
 
-function sameWritten(before: unknown, after: unknown): boolean {
-  return JSON.stringify(before) === JSON.stringify(after);
-}
-
 function uniqueUsed(used: readonly Used[]): Used[] {
   const seen = new Map(used.map((pair) => [pair.join(" "), pair]));
   return [...seen.values()].sort(([before, beforeSlot], [after, afterSlot]) =>
     beforeSlot === afterSlot ? before.localeCompare(after) : beforeSlot - afterSlot,
-  );
-}
-
-function queriesOf(
-  scope: string,
-  widths: () => readonly (readonly [key: string, width: string])[] | undefined,
-): () => ContainerQueries | undefined {
-  return createMemo(
-    (): ContainerQueries | undefined => {
-      const given = widths();
-      if (given === undefined) return undefined;
-      return {
-        scope,
-        widths: given
-          .flatMap(([key, width]): [string, string][] => {
-            const parsed = widthOf(width);
-            return parsed ? [[key, `${parsed.amount}${parsed.unit}`]] : [];
-          })
-          .toSorted(([, narrower], [, wider]) => pixelsOf(narrower) - pixelsOf(wider)),
-      };
-    },
-    { equals: sameWritten },
   );
 }
 
@@ -135,15 +109,30 @@ function everyPairOf(
 
 export function createQueryContainer(
   scope: string,
-  widths: () => readonly (readonly [key: string, width: string])[] | undefined,
+  widths: () => ContainerQueries["widths"] | undefined,
   descendants?: Variables,
 ): QueryContainer {
-  const queries = queriesOf(scope.replace(characterOutsideAClassName, "_"), widths);
+  const queries = createMemo(
+    (): ContainerQueries | undefined => {
+      const given = widths();
+      if (given === undefined) return undefined;
+      return {
+        scope: scope.replace(characterOutsideAClassName, "_"),
+        widths: given
+          .flatMap(([key, width]): [string, string][] => {
+            const parsed = widthOf(width);
+            return parsed ? [[key, `${parsed.amount}${parsed.unit}`]] : [];
+          })
+          .toSorted(([, narrower], [, wider]) => pixelsOf(narrower) - pixelsOf(wider)),
+      };
+    },
+    { equals: (before, after) => JSON.stringify(before) === JSON.stringify(after) },
+  );
   let placed: () => readonly Used[] = () => [];
   return {
     queries,
     report(used) {
-      placed = createMemo(() => uniqueUsed(used()), { equals: sameWritten });
+      placed = createMemo(() => uniqueUsed(used()));
     },
     rules() {
       const current = queries();

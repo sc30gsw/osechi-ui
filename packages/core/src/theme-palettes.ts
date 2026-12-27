@@ -84,7 +84,6 @@ function isColorsTuple(value: unknown): value is OsechiColorsTuple {
 
 type PaletteRegistry = ReadonlyMap<string, ThemePalette>;
 
-const noPalettes: PaletteRegistry = new Map();
 const warnedNames = new WeakMap<object, Set<string>>();
 
 function isPaletteName(name: string): boolean {
@@ -138,7 +137,7 @@ function parsePalettes(colors: Readonly<Record<string, unknown>>): PaletteRegist
 
 export function themePalettesOf(theme: OsechiTheme): PaletteRegistry {
   const colors: unknown = theme.colors;
-  return isRecord(colors) ? parsePalettes(colors) : noPalettes;
+  return parsePalettes(isRecord(colors) ? colors : {});
 }
 
 export function warnOnceAboutRefused(colors: object, name: string): void {

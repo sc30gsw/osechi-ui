@@ -1,9 +1,14 @@
 import { expect, test } from "vite-plus/test";
-import { containerKeysOf, createQueryContainer, isContainerWidth } from "#/src/query-container.ts";
+import {
+  containerKeysOf,
+  type ContainerQueries,
+  createQueryContainer,
+  isContainerWidth,
+} from "#/src/query-container.ts";
 import { containerVariableClass } from "#/src/style-prop-table.ts";
 import type { Variables } from "#/src/variables.ts";
 
-type Widths = readonly (readonly [key: string, width: string])[];
+type Widths = ContainerQueries["widths"];
 
 const reader = (name: string, slot: number, scope = "a") =>
   containerVariableClass(name, scope, slot);

@@ -247,8 +247,19 @@ type Parsed = ReturnType<typeof parseThemeColor>;
 
 test.each<[color: string, theme: unknown, scheme: Scheme, parsed: Partial<Parsed>]>([
   ["red", {}, "light", { value: "var(--osechi-color-red-6)", isThemeColor: true, isLight: false }],
-  ["#fff", {}, "light", { color: "#fff", value: "#fff", isThemeColor: false, isLight: true }],
-  ["#fff", {}, "light", { variable: undefined, shade: undefined }],
+  [
+    "#fff",
+    {},
+    "light",
+    {
+      color: "#fff",
+      value: "#fff",
+      isThemeColor: false,
+      isLight: true,
+      variable: undefined,
+      shade: undefined,
+    },
+  ],
   ["white", { white: "#eee" }, "light", { value: "#eee", variable: "--osechi-color-white" }],
   ["black", {}, "light", { color: "black", value: "#000", variable: "--osechi-color-black" }],
   ["dimmed", {}, "light", { color: "dimmed", variable: "--osechi-color-muted" }],

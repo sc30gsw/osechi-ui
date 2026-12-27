@@ -5,6 +5,7 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { sizeOf } from "#/tests/support/size-of.ts";
 
 const test = base.extend(showsOnly("../src/sections/PaperSection.tsx"));
 
@@ -70,11 +71,12 @@ describe("Paper in a freshly hydrated page", () => {
     await focusOn(browser, "paper", component);
     const page = playwrightPage(hydrated);
     const section = inSection(page, "paper");
-    const read = (id: string) =>
-      section.getByTestId(id).evaluate((element) => ({
-        color: getComputedStyle(element).backgroundColor,
-        width: element.getBoundingClientRect().width,
-      }));
+    const read = async (id: string) => ({
+      color: await section
+        .getByTestId(id)
+        .evaluate((element) => getComputedStyle(element).backgroundColor),
+      width: (await sizeOf(section.getByTestId(id))).width,
+    });
     const [link, around] = [await read("paper-link"), await read("paper-live")];
 
     await caption(browser, component, "Hover: before. The link has the colour of the surface.");

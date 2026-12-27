@@ -1080,7 +1080,7 @@ describe("the check of a pull request", () => {
       ).toEqual({
         id: "story spec",
         files: [storySpec],
-        unreachedComponents: ["Card", ...parts].toSorted(),
+        unreachedComponents: parts.concat("Card").toSorted(),
         playedStories: [],
       });
       const gains = { [otherStory]: `${loadsP1}\n${large}\nexport const Small = {};` };

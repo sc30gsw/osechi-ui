@@ -24,7 +24,7 @@ function hasRing(part: CompiledPart): boolean {
 
 function ringOf({ focusRing: given, focusClassName }: OsechiTheme): CompiledPart {
   if (focusClassName) return styles.noRing;
-  return given === "always" || given === "never" ? rings[given] : {};
+  return given === undefined || given === null || given === "auto" ? {} : rings[given];
 }
 
 export type Interaction = {

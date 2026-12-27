@@ -28,7 +28,7 @@ const buttons: readonly (readonly [name: string, view: () => JSX.Element])[] = [
   ],
   ["Toggle that is off", () => <Toggle>Bold</Toggle>],
   ["Toggle that is on", () => <Toggle defaultActive>Bold</Toggle>],
-  ["Burger", () => <Burger aria-label="Menu" />],
+  ["closed Burger", () => <Burger aria-label="Menu" />],
   ["subtle CloseButton", () => <CloseButton aria-label="Close" />],
 ];
 

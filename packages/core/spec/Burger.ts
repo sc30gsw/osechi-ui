@@ -48,6 +48,15 @@ const ofEveryLine = (element: HTMLElement, property: string) => [
 const pixels = (style: CSSStyleDeclaration, property: string) =>
   Number.parseFloat(style.getPropertyValue(property));
 
+const systemColor = (name: string) => {
+  const probe = document.createElement("i");
+  probe.style.color = name;
+  document.body.append(probe);
+  const { color } = getComputedStyle(probe);
+  probe.remove();
+  return color;
+};
+
 const isPainted = (style: CSSStyleDeclaration) => style.backgroundColor !== "rgba(0, 0, 0, 0)";
 
 const arrowOf = (element: HTMLElement) =>
@@ -448,18 +457,20 @@ export const burgerSpec: FunctionSpec<typeof reference> = {
     ),
     {
       id: "Burger.lines.forced-colors",
-      says: "each line has a transparent outline of one pixel, which forced colours paint where they drop the background, but for the middle line of a cross",
+      says: "with forced colours the lines take the system's colour for the text of a button, but for the middle line of a cross, which stays hidden",
       about: "part burger",
-      fixture: burger(),
+      fixture: burger({ color: salmon, transitionDuration: 0 }),
+      media: { forcedColors: true },
       assert: ({ at, update }) => {
-        expect(ofEveryLine(at(middle), "outline-style"), "style").toEqual(["solid"]);
-        expect(ofEveryLine(at(middle), "outline-width"), "width").toEqual(["1px"]);
-        expect(ofEveryLine(at(middle), "outline-color"), "colour").toEqual(["rgba(0, 0, 0, 0)"]);
-        const outlined = () => linesOf(at(middle)).map((line) => line.outlineStyle);
+        const text = systemColor("ButtonText");
+        const painted = () => linesOf(at(middle)).map((line) => line.backgroundColor);
+        expect(painted(), "closed").toEqual([text, text, text]);
         update({ opened: true });
-        expect(outlined(), "a cross").toEqual(["none", "solid", "solid"]);
+        const [hidden, ...shown] = painted();
+        expect(hidden, "the middle line of a cross").toMatch(/^rgba\(.*, 0\)$/);
+        expect(shown, "a cross").toEqual([text, text]);
         update({ closedState: "leftArrow" });
-        expect(outlined(), "an arrow").toEqual(["solid", "solid", "solid"]);
+        expect(painted(), "an arrow").toEqual([text, text, text]);
       },
       status: "holds",
     },

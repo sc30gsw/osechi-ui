@@ -220,7 +220,10 @@ function motionClassesOf(name: string, part: string): string[] {
 
 function hasPart(name: string, part: string): boolean {
   const wrapped = wrappedBy(name);
-  return part in compiled[name] || (wrapped !== undefined && hasPart(wrapped, part));
+  const drawnByItsOwner = controlOwnerOf(name) !== name && part === controlPartOf(name);
+  return (
+    part in compiled[name] || drawnByItsOwner || (wrapped !== undefined && hasPart(wrapped, part))
+  );
 }
 
 function libraryClassesOf(name: string, part: string): string[] {

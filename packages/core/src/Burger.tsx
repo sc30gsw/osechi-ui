@@ -29,12 +29,11 @@ const side = `calc(var(--burger-size) + ${tokens["--osechi-spacing-xs"]})`;
 const toArrowEnd = "calc(var(--burger-line-size) / 2)";
 const toMiddle = "calc(var(--burger-size) / 3 + var(--burger-line-size) / 2)";
 
+const forcedColors = "@media (forced-colors: active)";
+
 const line = {
   display: "block",
   height: "var(--burger-line-size)",
-  outlineColor: "transparent",
-  outlineStyle: "solid",
-  outlineWidth: 1,
   transitionDuration: `var(--burger-transition-duration, ${tokens["--osechi-duration-normal"]})`,
   transitionProperty: {
     default: "background-color, transform, transform-origin",
@@ -46,7 +45,7 @@ const line = {
 
 const outerLine = {
   ...line,
-  backgroundColor: "var(--burger-color)",
+  backgroundColor: { default: "var(--burger-color)", [forcedColors]: "ButtonText" },
   content: '""',
   insetInlineStart: 0,
   position: "absolute",
@@ -110,11 +109,11 @@ const styles = stylex.create({
     ...line,
     backgroundColor: {
       default: "var(--burger-color)",
+      [forcedColors]: {
+        default: "ButtonText",
+        '[data-opened][data-closed-state="x"]': "transparent",
+      },
       '[data-opened][data-closed-state="x"]': "transparent",
-    },
-    outlineStyle: {
-      default: "solid",
-      '[data-opened][data-closed-state="x"]': "none",
     },
     flexShrink: 0,
     position: "relative",

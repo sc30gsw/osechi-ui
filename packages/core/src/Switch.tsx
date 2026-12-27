@@ -88,7 +88,7 @@ const styles = stylex.create({
       [labelAtTheLeft]: "auto max-content",
     },
     "--switch-cursor": {
-      default: "pointer",
+      default: tokens["--osechi-cursor-type"],
       [isDisabled]: "not-allowed",
     },
     "--switch-gap-end": {
@@ -199,7 +199,7 @@ const styles = stylex.create({
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--switch-label-font-size)",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     gridColumn: "var(--switch-column-of-track)",
     gridRowStart: 1,
     height: "var(--switch-height)",
@@ -304,7 +304,7 @@ const styles = stylex.create({
   label: {
     color: tokens["--osechi-color-text"],
     cursor: "var(--switch-cursor)",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     marginInlineEnd: "calc(var(--switch-gap-end) * -1)",
     marginInlineStart: "calc(var(--switch-gap-start) * -1)",
     opacity: "var(--switch-opacity)",

@@ -223,7 +223,12 @@ describe("the Accordion section in a freshly hydrated page", () => {
     const control = controlOf(accordion, address.label);
     const chevron = control.locator("[data-position]");
 
-    await section.getByRole("button", { name: accordionNames.edit, exact: true }).click();
+    const edit = section.getByRole("button", { name: accordionNames.edit, exact: true });
+    const cut = await edit
+      .getByText(accordionNames.edit, { exact: true })
+      .evaluate((label) => label.scrollWidth - label.clientWidth);
+    expect(cut, "the part of the button's label that is cut off").toBeLessThanOrEqual(0);
+    await edit.click();
     await expect.poll(() => count(section, accordionNames.edited)).toBe("1");
     expect(await control.getAttribute("aria-expanded")).toBe("false");
 
@@ -237,7 +242,7 @@ describe("the Accordion section in a freshly hydrated page", () => {
 
     await control.press("ArrowDown");
     const next = accordion.getByRole("button", { name: new RegExp(payment.label) });
-    expect(await next.evaluate((node) => node === document.activeElement)).toBe(true);
+    await expect.poll(() => next.evaluate((node) => node === document.activeElement)).toBe(true);
     expect(await next.textContent()).toContain(payment.icon);
   });
 

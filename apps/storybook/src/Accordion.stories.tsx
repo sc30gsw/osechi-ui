@@ -202,7 +202,9 @@ export const AButtonBesideAControl: Story = {
       <Accordion.Item value="shipping">
         <Group gap="xs" wrap="nowrap">
           <Accordion.Control>Shipping</Accordion.Control>
-          <Button variant="subtle">Edit</Button>
+          <Button variant="subtle" flex="none">
+            Edit
+          </Button>
         </Group>
         <Accordion.Panel>Shipping panel</Accordion.Panel>
       </Accordion.Item>
@@ -216,6 +218,8 @@ export const AButtonBesideAControl: Story = {
     await userEvent.click(control(canvas, "Edit"));
     await expect(args.onChange).not.toHaveBeenCalled();
     await openIs(canvas, "Shipping", true);
+    const label = canvas.getByText("Edit");
+    await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
     control(canvas, "Shipping").focus();
     await userEvent.keyboard("{ArrowDown}");
     await expect(control(canvas, "Returns")).toHaveFocus();

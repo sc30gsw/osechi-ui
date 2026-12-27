@@ -131,7 +131,7 @@ export function AccordionSection() {
         <Accordion.Item value={address.value}>
           <Group gap="xs" wrap="nowrap">
             <Accordion.Control>{address.label}</Accordion.Control>
-            <Button variant="subtle" onClick={() => setEdits((count) => count + 1)}>
+            <Button variant="subtle" flex="none" onClick={() => setEdits((count) => count + 1)}>
               {accordionNames.edit}
             </Button>
           </Group>

@@ -1,4 +1,4 @@
-import { TimeValue, type TimeValueProps } from "@osechi/dates";
+import { TimeValue } from "@osechi/dates";
 import { createSignal, For } from "solid-js";
 import { placeOnPage } from "#/src/section-order.ts";
 import {
@@ -9,7 +9,8 @@ import {
 } from "#/src/sections/time-value-setups.ts";
 
 export function TimeValueSection() {
-  const [given, setGiven] = createSignal<Partial<TimeValueProps>>({});
+  const [shown, setShown] = createSignal("");
+  const given = () => timeValueSettings.find(({ name }) => name === shown())?.given;
   return (
     <section id={timeValueSectionId} aria-label="TimeValue">
       <h2>TimeValue</h2>
@@ -18,14 +19,14 @@ export function TimeValueSection() {
       </p>
       <div role="group" aria-label={timeValueNames.settings}>
         <For each={timeValueSettings}>
-          {(setting) => (
+          {({ name }) => (
             <label>
               <input
                 type="checkbox"
-                checked={given() === setting.given}
-                onChange={(event) => setGiven(event.currentTarget.checked ? setting.given : {})}
+                checked={shown() === name}
+                onChange={(event) => setShown(event.currentTarget.checked ? name : "")}
               />
-              {setting.name}
+              {name}
             </label>
           )}
         </For>

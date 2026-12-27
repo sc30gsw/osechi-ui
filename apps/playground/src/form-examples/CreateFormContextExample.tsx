@@ -1,6 +1,6 @@
 import { Button, Group, Stack, TextInput } from "@osechi/core";
 import { isNotEmpty } from "@osechi/form";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 import {
   createTripForm,
   TripFormProvider,

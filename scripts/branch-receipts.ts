@@ -1,6 +1,7 @@
-import { gitRun } from "#/scripts/git.ts";
+import { git, gitRun } from "#/scripts/git.ts";
 import { ghApiJson, ghApiLog } from "#/scripts/github-api.ts";
 import {
+  askForSkillChecks,
   mayHoldReceipts,
   owedOf,
   receiptsInLog,
@@ -92,5 +93,21 @@ export function passedOn(branch: string, base: string): string[] {
   } catch (error) {
     console.error(`Skips no skill: ${error instanceof Error ? error.message : String(error)}`);
     return [];
+  }
+}
+
+export function unaskedReceiptsNote(branch: string, base: string): string | undefined {
+  if (git(["log", "-1", "--format=%B"]).includes(askForSkillChecks)) return undefined;
+  try {
+    const { left, unreadable } = stillOwedAfterReading(owedAt(base, "HEAD"), [
+      runsOfBranch(branch),
+    ]);
+    if (left.length === 0) return undefined;
+    return [
+      ...unreadable,
+      `This commit owes skill receipts for ${left.map(({ skill }) => skill).join(", ")}, no finished run on ${branch} printed them, and its message has no ${askForSkillChecks} line. When the reviews are done and the commit is not pushed yet, end its message with that line and run this again. The checks go on.`,
+    ].join("\n");
+  } catch (error) {
+    return `Which skill receipts this commit owes is unknown: ${error instanceof Error ? error.message : String(error)}`;
   }
 }

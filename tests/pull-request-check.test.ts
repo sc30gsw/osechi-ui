@@ -710,6 +710,39 @@ esac
     },
   );
 
+  function standInForGh(answer: string): void {
+    const file = join(scratch, "bin/gh");
+    writeFileSync(file, `#!/bin/sh\n${answer}\n`);
+    chmodSync(file, 0o755);
+  }
+
+  test(
+    "a commit that owes skill receipts and does not ask for them is told so, and goes on",
+    { tags: ["rule:pull-request-opens-checked"] },
+    () => {
+      const skill = ".agents/skills/verify-card";
+      commitOnBase("main", "origin", {
+        [`${skill}/SKILL.md`]:
+          "| Covered code | Assumes |\n| --- | --- |\n| `packages/core/src/Card.ts` | One. |\n",
+        [`${skill}/checks.ts`]: "",
+      });
+      git("merge", "--quiet", "main");
+      commit(changedCard);
+      standInForSrc([{ number: 7, base: "main" }], "pass");
+      const checked = () => {
+        const run = script("open-checked-pull-request.ts", []);
+        expect(run.status).toBe(0);
+        return run.said;
+      };
+      standInForGh(`echo '{"workflow_runs":[]}'`);
+      expect(checked()).toContain("owes skill receipts for verify-card");
+      standInForGh("exit 1");
+      expect(checked()).toContain("Which skill receipts this commit owes is unknown");
+      git("commit", "--quiet", "--allow-empty", "--message", "change\n\nSkill-Checks: run");
+      expect(checked()).not.toContain("skill receipts");
+    },
+  );
+
   const recordReview = (name: "comment-sicko" | "Thermos") => {
     const read = git("rev-parse", "HEAD");
     write({ [`.git/reviews/${read}/${name}.md`]: `${reviewLines[name]}${read}` });

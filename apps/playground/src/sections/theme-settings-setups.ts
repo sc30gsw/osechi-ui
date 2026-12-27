@@ -33,7 +33,7 @@ export const themeSettingsNames = {
   text: "Eight guests on New Year's Day",
   hero: "Hero",
   heading: "Dishes for the first three days",
-  dishes: "Dishes",
+  dishes: "Dishes in columns",
   shade: "The twelfth shade of our palette",
   read: "Read the part names of the button above",
   partNames: "Part names",

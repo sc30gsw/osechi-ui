@@ -11,7 +11,7 @@ A `Dropzone` takes files that a user drags over it, pastes into it or picks in t
 
 ## How to get to it (user POV)
 
-- Open the playground root page `/` and scroll to the `Dropzone` section. The `Dropzone settings` section follows it.
+- Open the playground root page `/` and scroll to the `Dropzone` section. The `Dropzone settings` section comes after it, with one other section between them.
 
 ## Driving it with the playground's tests
 

@@ -244,17 +244,17 @@ test(
       git(["init"]);
       git(["add", "."]);
       git(["commit", "-m", "chore: init"]);
-      const jobOf = (skill: string, own: string) => ({
+      const unseeded: Run = { tool: "vitest", files: ["tests/shared.test.ts"] };
+      const seeded: Run = { ...unseeded, seed: 7 };
+      const jobOf = (skill: string, own: string, run: readonly Run[]) => ({
         skill,
-        checks: skillChecks({
-          run: [
-            { tool: "vitest", files: ["tests/shared.test.ts"] },
-            { tool: "vitest", files: ["tests/shared.test.ts"], seed: 7 },
-          ].slice(0, own === "c" ? 1 : 2) as Run[],
-          breaks: [breakOf(own)],
-        }),
+        checks: skillChecks({ run, breaks: [breakOf(own)] }),
       });
-      const jobs = [jobOf("verify-c", "c"), jobOf("verify-b", "b"), jobOf("verify-a", "a")];
+      const jobs = [
+        jobOf("verify-c", "c", [seeded]),
+        jobOf("verify-b", "b", [unseeded, seeded]),
+        jobOf("verify-a", "a", [unseeded]),
+      ];
       async function ranBy(skill: string, planned?: typeof jobs): Promise<string[]> {
         const ran: string[] = [];
         await runSkillsInWorktrees({
@@ -270,14 +270,14 @@ test(
         return ran.sort();
       }
       const shared = ["tests/shared.test.ts 7", "tests/shared.test.ts unseeded"];
-      expect(await ranBy("verify-a", jobs)).toEqual(["tests/a.test.ts unseeded", ...shared]);
-      expect(await ranBy("verify-b", jobs)).toEqual(["tests/b.test.ts unseeded"]);
+      expect(await ranBy("verify-a", jobs)).toEqual(["tests/a.test.ts unseeded", shared[1]]);
+      expect(await ranBy("verify-b", jobs)).toEqual(["tests/b.test.ts unseeded", shared[0]]);
       expect(await ranBy("verify-c", jobs)).toEqual(["tests/c.test.ts unseeded"]);
       expect(await ranBy("verify-b")).toEqual(["tests/b.test.ts unseeded", ...shared]);
       expect(plansOf(jobs, false).map(({ skill, needs }) => ({ skill, needs }))).toEqual([
         { skill: "verify-a", needs: [] },
-        { skill: "verify-b", needs: [{ skill: "verify-a", shard: 1, shards: 1 }] },
-        { skill: "verify-c", needs: [{ skill: "verify-a", shard: 1, shards: 1 }] },
+        { skill: "verify-b", needs: ["verify-a"] },
+        { skill: "verify-c", needs: ["verify-b"] },
       ]);
       await expect(
         ranBy(

@@ -5,7 +5,7 @@ import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { affectedSkills } from "#/scripts/run-skill-checks.ts";
 import { plansOf, shardLoads } from "#/scripts/skill-check-costs.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
-import { type NeededShard, receiptLineOf, shardReceiptOf } from "#/scripts/skill-receipt.ts";
+import { receiptLineOf, shardReceiptOf } from "#/scripts/skill-receipt.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 
 export type Leg = { skill: string; shard: number; shards: number };
@@ -55,7 +55,7 @@ export async function legsOf(
 
 type Found = [
   skill: string,
-  { shards: number; digest: string; needs: readonly NeededShard[]; seen: Set<number> },
+  { shards: number; digest: string; needs: readonly string[]; seen: Set<number> },
 ];
 
 export function mergedReceipts(texts: readonly string[]): { line: string; leftOut: string[] } {
@@ -74,22 +74,19 @@ export function mergedReceipts(texts: readonly string[]): { line: string; leftOu
     found.set(skill, entry);
   }
   if (found.size === 0) throw new Error("No receipt to merge.");
-  const missing = ({ needs }: Found[1]) =>
-    needs.filter(({ skill, shard, shards }) => {
-      const holder = found.get(skill);
-      return holder === undefined || holder.shards !== shards || !holder.seen.has(shard);
-    });
-  const whole = ([, entry]: Found) =>
-    entry.seen.size === entry.shards && missing(entry).length === 0;
-  const leftOut = [...found]
-    .filter((entry) => !whole(entry))
-    .map(([skill, entry]) => {
-      const { shards, seen } = entry;
-      if (seen.size < shards) return `${skill} (${seen.size} of ${shards} shards passed)`;
-      const shared = missing(entry).map((need) => `${need.skill} ${need.shard}/${need.shards}`);
-      return `${skill} (it shares a run with ${shared.join(", ")}, which did not pass)`;
-    });
-  const passed = [...found].filter(whole);
+  const everyShardPassed = (skill: string) => {
+    const entry = found.get(skill);
+    return entry !== undefined && entry.seen.size === entry.shards;
+  };
+  const lacking = ([skill, { shards, needs, seen }]: Found): string | undefined => {
+    if (seen.size < shards) return `${skill} (${seen.size} of ${shards} shards passed)`;
+    const failed = needs.filter((need) => !everyShardPassed(need));
+    return failed.length === 0
+      ? undefined
+      : `${skill} (it shares a run with ${failed.join(", ")}, which did not pass whole)`;
+  };
+  const leftOut = [...found].flatMap((entry) => lacking(entry) ?? []);
+  const passed = [...found].filter((entry) => lacking(entry) === undefined);
   if (passed.length === 0) throw new Error(`No skill passed whole: ${leftOut.join(", ")}.`);
   const entries = passed.sort(([left], [right]) => left.localeCompare(right));
   return {

@@ -1,9 +1,9 @@
+import { isDeepStrictEqual } from "node:util";
 import { expect, test } from "vite-plus/test";
 import { repositoryRoot, rootManifest } from "#/scripts/repository.ts";
 import { costedTasks, plansOf, repeatsATest, shardLoads } from "#/scripts/skill-check-costs.ts";
 import { legsOf, mergedReceipts } from "#/scripts/skill-checks-ci.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
-import { everyStoryRuns } from "#/scripts/story-files.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 import { catalogVitePlus, workflowAt } from "#/tests/support/workflows.ts";
 import { verifyChain } from "#/tests/support/verify-jobs.ts";
@@ -337,18 +337,22 @@ test(
 );
 
 test(
-  "a skill that shares a run gets no receipt until the shard that holds the run has passed too",
+  "a skill that shares a run gets no receipt until every shard of the skill that holds the run has passed too",
   { tags: ["rule:job-daily-skill-checks"] },
   () => {
-    const holder = "- Skill checks shard 2/2: verify-a 0123456789ab\n";
-    const sharing = "- Skill checks shard 1/1: verify-b fedcba987654 + verify-a 2/2\n";
-    const both = "verify-b (it shares a run with verify-a 2/2, which did not pass)";
-    expect(mergedReceipts([holder, sharing]).line).toBe("- Skill checks: verify-b fedcba987654");
+    const holder = [1, 2].map(
+      (shard) => `- Skill checks shard ${shard}/2: verify-a 0123456789ab\n`,
+    );
+    const sharing = "- Skill checks shard 1/1: verify-b fedcba987654 + verify-a\n";
+    const both = "verify-b (it shares a run with verify-a, which did not pass whole)";
+    expect(mergedReceipts([...holder, sharing]).line).toBe(
+      "- Skill checks: verify-a 0123456789ab, verify-b fedcba987654",
+    );
     expect(() => mergedReceipts([sharing])).toThrow(`No skill passed whole: ${both}.`);
     expect(
       mergedReceipts([
         sharing,
-        "- Skill checks shard 1/2: verify-a 0123456789ab\n",
+        ...holder.slice(1),
         "- Skill checks shard 1/1: verify-c 111111111111\n",
       ]),
     ).toEqual({
@@ -359,25 +363,25 @@ test(
 );
 
 test(
-  "in this repository the two skills that need every story share those runs, and each check of every skill still runs in one shard",
+  "in this repository the skills planned together run each check once, and the two that need every story share those runs",
   { tags: ["rule:job-daily-skill-checks"] },
   async () => {
     const skills = await everySkill();
     const plans = plansOf(skills, false);
-    const ran = plans.flatMap(({ skill, tasks }) =>
-      tasks.map(({ order }) => skills.find((job) => job.skill === skill)?.checks.run[order]),
-    );
+    const ran = skills.flatMap(({ skill, checks }) => {
+      const orders = plans.find((plan) => plan.skill === skill)?.tasks.map(({ order }) => order);
+      const breaks = checks.breaks.map((_, index) => checks.run.length + index);
+      expect(orders).toEqual(expect.arrayContaining(breaks));
+      return checks.run.filter((_, order) => orders?.includes(order));
+    });
     for (const { checks } of skills) {
-      for (const run of checks.run) expect(ran).toContainEqual(run);
+      for (const run of checks.run) {
+        expect(ran.filter((other) => isDeepStrictEqual(other, run))).toHaveLength(1);
+      }
     }
-    const story = plans.find(({ skill }) => skill === "verify-story-contract");
-    expect(new Set(story?.needs.map(({ skill }) => skill))).toEqual(
-      new Set(["verify-color-scheme"]),
-    );
-    const own = story?.tasks.map(
-      ({ order }) => skills.find((job) => job.skill === "verify-story-contract")?.checks.run[order],
-    );
-    for (const run of everyStoryRuns) expect(own).not.toContainEqual(run);
+    expect(plans.find(({ skill }) => skill === "verify-story-contract")?.needs).toEqual([
+      "verify-color-scheme",
+    ]);
   },
 );
 

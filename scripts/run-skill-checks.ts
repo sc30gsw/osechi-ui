@@ -30,13 +30,7 @@ import {
   type Run,
   type SkillChecks,
 } from "#/scripts/skill-checks.ts";
-import {
-  costedTasks,
-  plansOf,
-  tasksOfShard,
-  type Shard,
-  type SkillPlan,
-} from "#/scripts/skill-check-costs.ts";
+import { plansOf, tasksOfShard, type Shard, type SkillPlan } from "#/scripts/skill-check-costs.ts";
 import { type Receipt, receiptLineOf, shardReceiptLineOf } from "#/scripts/skill-receipt.ts";
 import {
   checkSkillNames,
@@ -197,9 +191,14 @@ type Task = {
   readonly run: (worktreeDirectory: string) => Promise<string[]>;
 };
 
-function tasksOf({ skill, checks }: SkillJob, job: number, execute: ExecuteCommand): Task[] {
+function tasksOf(
+  { skill, checks }: SkillJob,
+  { tasks }: SkillPlan,
+  job: number,
+  execute: ExecuteCommand,
+): Task[] {
   const quickCount = checks.run.length;
-  return costedTasks(skill, checks).map(({ key, order, cost }) => ({
+  return tasks.map(({ key, order, cost }) => ({
     job,
     skill,
     key,
@@ -239,11 +238,8 @@ export async function runSkillsInWorktrees({
   }
   const queue = skills
     .flatMap((job, index) => {
-      const kept = planOfSkill(job, planned, besideTests).tasks.map(({ order }) => order);
-      return tasksOfShard(
-        tasksOf(job, index, execute).filter(({ order }) => kept.includes(order)),
-        shard,
-      );
+      const plan = planOfSkill(job, planned, besideTests);
+      return tasksOfShard(tasksOf(job, plan, index, execute), shard);
     })
     .filter(({ quick }) => mode === "all" || (mode === "run") === quick)
     .sort((left, right) => right.cost - left.cost);

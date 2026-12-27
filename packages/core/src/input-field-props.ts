@@ -74,11 +74,13 @@ export type InputControlChildren<T extends ValidComponent> = {
 export type InputControlProps<T extends ValidComponent> = {
   children?: [T] extends ["input"] ? never : JSX.Element;
   /** The value an uncontrolled field starts at and goes back to when its form is reset. On a `select` it is the value of an option there at the start. */
-  defaultValue?: [T] extends ["select"]
-    ? NativeSelectValue
-    : ComponentProps<T> extends { defaultValue?: infer Value }
-      ? Value
-      : never;
+  defaultValue?:
+    | (NativeSelectValue & (T extends "input" | "select" | "textarea" ? unknown : never))
+    | ([T] extends ["select"]
+        ? NativeSelectValue
+        : ComponentProps<T> extends { defaultValue?: infer Value }
+          ? Value
+          : never);
 };
 
 export type InputWrapperOwnProps = {

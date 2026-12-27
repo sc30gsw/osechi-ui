@@ -23,13 +23,17 @@ export function heldTextSuccessors(
   if (!live) return writes;
   const composing = booleanIn(vars.composing, where);
   const owedLater = booleanIn(vars.owedLater, where);
-  const hearsEdits = stringIn(vars.hears, where) === "input";
+  const looksAfterEdits = stringIn(vars.hears, where) === "input";
   const looked = composing ? shows : kernel.textToShow(held === "none" ? undefined : held, shows);
   if (booleanIn(vars.owedNow, where)) {
     return [{ label: "look", to: { ...vars, shows: looked, owedNow: false } }];
   }
   const owedAfter = (heard: Hearing, stillComposing = composing) => {
-    const when = kernel.lookAfter(heard, { composing: stillComposing, hearsEdits });
+    const when = kernel.lookAfter(heard, {
+      composing: stillComposing,
+      looksAfterEdits,
+      unfinished: false,
+    });
     return { owedNow: when === "now", owedLater: owedLater || when === "later" };
   };
   const typed = texts
@@ -37,7 +41,7 @@ export function heldTextSuccessors(
     .flatMap((text) => {
       const to = { ...vars, shows: text, ...owedAfter("input") };
       const refused = { label: `refuse_${text}`, to };
-      return hearsEdits
+      return looksAfterEdits
         ? [refused, { label: `take_${text}`, to: { ...to, held: text } }]
         : [refused];
     });
@@ -45,7 +49,7 @@ export function heldTextSuccessors(
   return [
     ...typed,
     { label: "commitRefused", to: committed },
-    ...(!hearsEdits && held !== shows
+    ...(!looksAfterEdits && held !== shows
       ? [{ label: "commitTaken", to: { ...committed, held: shows } }]
       : []),
     composing

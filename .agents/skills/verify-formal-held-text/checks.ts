@@ -9,7 +9,7 @@ const page = "packages/core/tests/held-text-model.browser.test.tsx";
 const replay =
   "the held text model takes, from each state it reaches, the steps that the kernel in packages/core/src/held-text-states.ts gives for typing, leaving the field, a composition, a look, a write and leaving the page";
 const pageReplay =
-  "a TextInput takes every step of its model from every state: the text that shows, also while it is composed and once the field has left";
+  "a TextInput takes every step of its model from every state, reached from every start: the text that shows, also while it is composed and once the field has left";
 
 const modelBreak = (name: string, why: string, replace: string, by: string, rule: string) => ({
   name,
@@ -42,7 +42,7 @@ export default skillChecks({
       name: "an app that hears no edit loses the text",
       why: "An app that gives an onChange or no onInput hears of the whole text when the user leaves the field, so the field keeps it until then.",
       edits: [
-        { file: kernel, replace: "!hearsEdits || unfinished", with: "unfinished" },
+        { file: kernel, replace: "!looksAfterEdits || unfinished", with: "unfinished" },
       ],
       steps: [
         {

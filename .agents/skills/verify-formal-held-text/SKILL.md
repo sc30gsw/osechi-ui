@@ -7,11 +7,11 @@ description: Model-checks with TLC, on a hand-written TLA+ model, what a text fi
 
 ## The promise
 
-While an app holds the text of a field, the field shows that text. Text the app refuses goes as soon as the app has heard of it: after each edit, or when the user leaves the field if the field has an `onChange`, or no `onInput`. A look leaves text being composed until the composition ends; a new text from the app still replaces it. A field whose app holds no text keeps what the user types. A field that has left the page is not written.
+While an app holds the text of a field, the field shows that text. Text the app refuses goes as soon as the app has heard of it: after each edit, or when the user leaves the field if the field has an `onChange`. A field with neither handler keeps what the user types, because its app may read it on a submit or a blur. A look leaves text being composed until the composition ends; a new text from the app still replaces it. A field whose app holds no text keeps what the user types. A field that has left the page is not written.
 
 When this breaks, the page shows, and the form sends, text the app does not hold, or a composition breaks off in the middle of a word.
 
-`formal/held-text/HeldText.tla` is the hand-written TLA+ specification of that behaviour: what the app listens to, the text it holds, the text that shows, a composition, the looks at the app's text that are owed, and whether the field is on the page. TLC checks every rule of `HeldText.cfg`. `tests/formal-held-text-differential.test.ts` ties the model to the kernel: from each of the 70 states TLC reaches, the steps the kernel gives are the ones the model takes. `packages/core/tests/held-text-model.browser.test.tsx` ties the model to the page: it takes every step from every state on the built `TextInput`, and reads the text that shows before and after each look.
+`formal/held-text/HeldText.tla` is the hand-written TLA+ specification of that behaviour: what the app listens to, the text it holds, the text that shows, a composition, the looks at the app's text that are owed, and whether the field is on the page. TLC checks every rule of `HeldText.cfg`. `tests/formal-held-text-differential.test.ts` ties the model to the kernel: from each of the 70 states TLC reaches, the steps the kernel gives are the ones the model takes. `packages/core/tests/held-text-model.browser.test.tsx` ties the model to the page: it takes every step from every state on the built `TextInput`, on the shortest path from each start, and reads the text that shows after each step and once every look has come.
 
 ## Covered code
 

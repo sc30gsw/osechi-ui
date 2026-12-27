@@ -6,17 +6,17 @@ export type TextLook = "now" | "later" | "none";
 
 type FieldNow = {
   readonly composing: boolean;
-  readonly hearsEdits: boolean;
-  readonly unfinished?: boolean;
+  readonly looksAfterEdits: boolean;
+  readonly unfinished: boolean;
 };
 
 export function lookAfter(
   heard: Hearing,
-  { composing, hearsEdits, unfinished = false }: FieldNow,
+  { composing, looksAfterEdits, unfinished }: FieldNow,
 ): TextLook {
   if (composing) return "none";
   if (heard === "change") return "later";
-  if (!hearsEdits || unfinished) return "none";
+  if (!looksAfterEdits || unfinished) return "none";
   return heard === "compositionend" ? "later" : "now";
 }
 

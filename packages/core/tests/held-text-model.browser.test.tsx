@@ -71,7 +71,7 @@ function mountedIn(vars: Vars) {
       if (action.startsWith("look")) await done;
       shown.push({ page: field.isConnected ? "live" : "left", shows: field.value });
     }
-    if (!field.isConnected) await settled();
+    await settled();
     const atLast = field.value;
     dispose();
     host.remove();
@@ -80,29 +80,33 @@ function mountedIn(vars: Vars) {
 }
 
 test(
-  "a TextInput takes every step of its model from every state: the text that shows, also while it is composed and once the field has left",
+  "a TextInput takes every step of its model from every state, reached from every start: the text that shows, also while it is composed and once the field has left",
   { tags: ["rule:restated-model-held-text-tied"], timeout: 60_000 },
   async () => {
     const graph = await modelGraph(model);
-    const pathTo = (id: string) =>
+    const pathsTo = (id: string) =>
       graph.initial
         .filter((start) => reachedFrom(graph, start.id).includes(id))
-        .map((start) => ({ start, path: pathBetween(graph, start.id, id) }))
-        .reduce((best, each) => (each.path.length < best.path.length ? each : best));
-    let taken = 0;
+        .map((start) => ({ start, path: pathBetween(graph, start.id, id) }));
+    const settledIn = ({ held, shows, composing, owedNow, owedLater }: Vars) =>
+      (owedNow === true || owedLater === true) && composing === false && held !== "none"
+        ? held
+        : shows;
+    const taken = new Set<GraphEdge>();
     for (const from of graph.states.keys()) {
-      const { start, path } = pathTo(from);
-      for (const edge of graph.out.get(from) ?? []) {
-        const steps = [...path, edge];
-        const trail = `in ${server.browser}, from ${JSON.stringify(start.vars)}: ${steps.map(({ label }) => label).join(", ")}`;
-        const states = steps.map(({ to }) => varsOf(graph, to));
-        expect(await mountedIn(varsOf(graph, start.id))(steps), trail).toEqual({
-          shown: states.map(({ page, shows }) => ({ page, shows })),
-          atLast: states.at(-1)?.shows,
-        });
-        taken += 1;
+      for (const { start, path } of pathsTo(from)) {
+        for (const edge of graph.out.get(from) ?? []) {
+          const steps = [...path, edge];
+          const trail = `in ${server.browser}, from ${JSON.stringify(start.vars)}: ${steps.map(({ label }) => label).join(", ")}`;
+          const states = steps.map(({ to }) => varsOf(graph, to));
+          expect(await mountedIn(varsOf(graph, start.id))(steps), trail).toEqual({
+            shown: states.map(({ page, shows }) => ({ page, shows })),
+            atLast: settledIn(varsOf(graph, edge.to)),
+          });
+          taken.add(edge);
+        }
       }
     }
-    expect(taken).toBe([...graph.out.values()].flat().length);
+    expect(taken.size).toBe([...graph.out.values()].flat().length);
   },
 );

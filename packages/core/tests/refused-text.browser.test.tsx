@@ -95,7 +95,7 @@ test("a deletion the app refuses comes back, with the caret where it was", async
   expect([field.value, field.selectionStart], "Delete").toEqual(["Kyoto", 2]);
 });
 
-test("a field with no onInput keeps the text until the user leaves it, where a form's onChange or an onBlur can take it", async () => {
+test("a field whose app hears nothing of the text keeps it, and a form's onChange, an onBlur or a submit can take it", async () => {
   const [city, setCity] = createSignal("");
   let touched = 0;
   const take = (event: Event) => setCity((event.target as HTMLInputElement).value);
@@ -111,22 +111,67 @@ test("a field with no onInput keeps the text until the user leaves it, where a f
       </form>
     ),
     onBlur: () => <TextInput label="City" value={city()} onBlur={take} />,
+    "a submit": () => (
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          setCity(new FormData(event.currentTarget).get("city") as string);
+        }}
+      >
+        <TextInput name="city" label="City" value={city()} />
+        <button type="submit">Save</button>
+      </form>
+    ),
   };
   for (const [name, view] of Object.entries(views)) {
     setCity("");
     const field = mounted(view);
     await userEvent.type(field, "Nara");
     expect(field.value, name).toBe("Nara");
-    await userEvent.tab();
+    if (name === "a submit")
+      await userEvent.click(field.form?.querySelector("button") as Element, { delay: 80 });
+    else await userEvent.tab();
     await settled();
     expect([field.value, city()], name).toEqual(["Nara", "Nara"]);
   }
   expect(touched).toBe(1);
+});
 
-  const alone = mounted(() => <TextInput label="City" value="Kyoto" />);
-  await userEvent.type(alone, "x");
-  await userEvent.tab();
-  await expect.poll(() => alone.value).toBe("Kyoto");
+test("a file the user chose stays, and a bound handler in another window hears its event", async () => {
+  const chosen = mounted(() => (
+    <Input type="file" aria-label="File" value="" onChange={() => {}} />
+  )) as HTMLInputElement;
+  const files = new DataTransfer();
+  files.items.add(new File(["a"], "a.txt"));
+  chosen.files = files.files;
+  chosen.dispatchEvent(new Event("change", { bubbles: true }));
+  await settled();
+  expect(chosen.files.length).toBe(1);
+
+  const frame = document.body.appendChild(document.createElement("iframe"));
+  const inside = frame.contentDocument as Document;
+  const heard: string[] = [];
+  const dispose = render(
+    () => (
+      <TextInput
+        label="City"
+        value="Kyoto"
+        onChange={[(data: string) => heard.push(data), "data"] as never}
+      />
+    ),
+    inside.body,
+  );
+  cleanups.push(() => {
+    dispose();
+    frame.remove();
+  });
+  flush();
+  const field = inside.querySelector("input") as HTMLInputElement;
+  field.value = "Kyotox";
+  const FrameEvent = (frame.contentWindow as unknown as { Event: typeof Event }).Event;
+  field.dispatchEvent(new FrameEvent("change", { bubbles: true }));
+  await settled();
+  expect([heard, field.value]).toEqual([["data"], "Kyoto"]);
 });
 
 test("a field with a defaultValue, a null value or none keeps what the user types", async () => {

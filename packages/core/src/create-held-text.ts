@@ -15,15 +15,20 @@ type HandlerName = Exclude<keyof HeldTextProps, "value">;
 
 type TextControl = HTMLInputElement | HTMLTextAreaElement;
 
-function textControlOf(event: unknown): TextControl | undefined {
-  const element = event instanceof Event ? event.currentTarget : undefined;
-  return element instanceof Element && element.matches("input, textarea")
+export const textPutBack = "osechi-text-put-back";
+
+const isEvent = (given: unknown): given is Event =>
+  typeof given === "object" && given !== null && "currentTarget" in given;
+
+function textControlOf({ currentTarget }: Event): TextControl | undefined {
+  const element = currentTarget as Element | null;
+  return element?.matches('input:not([type="file"]), textarea') === true
     ? (element as TextControl)
     : undefined;
 }
 
-const erasesAhead = (event: unknown) =>
-  event instanceof InputEvent && event.inputType.endsWith("Forward");
+const erasesAhead = (event: Event) =>
+  "inputType" in event && String(event.inputType).endsWith("Forward");
 
 export function createHeldText(props: HeldTextProps) {
   let composedIn: TextControl | undefined;
@@ -38,32 +43,33 @@ export function createHeldText(props: HeldTextProps) {
     if (text === typed) return;
     const caret = control.matches(":focus") ? control.selectionEnd : null;
     control.value = text;
+    control.dispatchEvent(new Event(textPutBack));
     if (caret === null) return;
     const at = Math.max(0, erasedAhead ? caret : control.value.length - typed.length + caret);
     control.setSelectionRange(at, at);
   };
-  const lookAfterThe = (event: unknown, control: TextControl, heard: Hearing) => {
+  const lookAfterThe = (event: Event, control: TextControl, heard: Hearing) => {
     const when = lookAfter(heard, {
       composing: composedIn === control,
-      hearsEdits: isGiven(props.onInput) && !isGiven(props.onChange),
+      looksAfterEdits: isGiven(props.onInput) && !isGiven(props.onChange),
       unfinished: control.validity.badInput,
     });
     if (when === "now") queueMicrotask(() => look(control, erasesAhead(event)));
     if (when === "later") setTimeout(() => look(control));
   };
   const around =
-    (name: HandlerName, heard: (event: unknown, control: TextControl) => void) =>
+    (name: HandlerName, heard: (event: Event, control: TextControl) => void) =>
     (...given: readonly unknown[]) => {
       const [event] = given;
-      const control = textControlOf(event);
+      const control = isEvent(event) ? textControlOf(event) : undefined;
       const handler = props[name];
       if (typeof handler === "function") handler(...given);
-      else if (event instanceof Event) callHandler(handler, event);
-      if (control !== undefined) heard(event, control);
+      else if (isEvent(event)) callHandler(handler, event);
+      if (control !== undefined) heard(event as Event, control);
     };
   const onInput = around("onInput", (event, control) => lookAfterThe(event, control, "input"));
-  const afterEdits = {
-    onChange: around("onChange", (event, control) => lookAfterThe(event, control, "change")),
+  const onChange = around("onChange", (event, control) => lookAfterThe(event, control, "change"));
+  const composition = {
     onCompositionStart: around("onCompositionStart", (_event, control) => {
       composedIn = control;
     }),
@@ -72,8 +78,9 @@ export function createHeldText(props: HeldTextProps) {
       lookAfterThe(event, control, "compositionend");
     }),
   };
-  return () => {
-    if (!isGiven(props.value)) return {};
-    return isGiven(props.onInput) ? { ...afterEdits, onInput } : afterEdits;
-  };
+  return () => ({
+    ...composition,
+    ...(isGiven(props.onInput) ? { onInput } : {}),
+    ...(isGiven(props.onChange) ? { onChange } : {}),
+  });
 }

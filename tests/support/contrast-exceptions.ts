@@ -233,18 +233,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     ["light"],
     componentPart("Divider", "label", "default"),
   ),
-  ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Dropzone")),
-  ...excused(
-    "edge",
-    border,
-    "--osechi-color-surface-secondary",
-    bothSchemes,
-    componentPart(
-      "Dropzone",
-      rootPart,
-      "[data-activate-on-click]:not([data-loading]):not([data-accept], [data-reject]):hover",
-    ),
-  ),
   ...excused(
     "edge",
     border,
@@ -349,6 +337,7 @@ const labelParts = [
   componentPart("Button", "label", "default"),
   componentPart("IconButton", "icon", "default"),
   componentPart("ProgressLabel", rootPart, "default"),
+  componentPart("Switch", "trackLabel", "default"),
   componentPart("TabsTab", "label", "default"),
   `${componentPart("TabsTab", "label", "default")} *`,
   componentPart("TabsTab", "tabSection", "default"),

@@ -85,7 +85,7 @@ export type KeptPlace = {
 
 export const firstPlace: CropPlace = { at: { x: 0, y: 0 }, mediaWidth: 0 };
 
-export function rescaled({ x, y }: Point, from: number, to: number): Point {
+function rescaled({ x, y }: Point, from: number, to: number): Point {
   if (from === to || from === 0 || to === 0) return { x, y };
   return { x: (x * to) / from, y: (y * to) / from };
 }

@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { computed, givenTo, testColours, unbuilt } from "#/spec/fixtures.ts";
 import {
   type Children,
   type Fixture,
@@ -179,15 +179,7 @@ const itemEntries: readonly FunctionEntry<typeof reference>[] = [
       ],
     ),
     assert: ({ all }) => {
-      const read = all(item).map((each) => [
-        each.classList.contains("from-the-list"),
-        each.classList.contains("own"),
-        computed(each, "color"),
-        computed(each, "outline-color"),
-        computed(each, "--spec-given"),
-        each.getAttribute("data-given"),
-        each.title,
-      ]);
+      const read = all(item).map((each) => givenTo(each, "from-the-list"));
       expect(read, "what each item carries").toEqual([
         [true, false, olive, olive, "3px", "list", "Hint"],
         [true, true, salmon, olive, "3px", "own", "Hint"],

@@ -214,7 +214,7 @@ export function movedWindow(
   return windowAt(end, size.width, media);
 }
 
-export function cornerSide(corner: CropCorner): ImageCropperPoint {
+function cornerSide(corner: CropCorner): ImageCropperPoint {
   return { x: corner.endsWith("left") ? -1 : 1, y: corner.startsWith("top") ? -1 : 1 };
 }
 

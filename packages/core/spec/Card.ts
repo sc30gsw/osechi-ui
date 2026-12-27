@@ -1,5 +1,12 @@
 import { expect } from "vite-plus/test";
-import { computed, elementRoot, givesBackItsEntry, testColours, unbuilt } from "#/spec/fixtures.ts";
+import {
+  computed,
+  elementRoot,
+  givesBackItsEntry,
+  givenTo,
+  testColours,
+  unbuilt,
+} from "#/spec/fixtures.ts";
 import {
   type Fixture,
   type FunctionEntry,
@@ -289,15 +296,7 @@ const sectionEntries: readonly FunctionEntry[] = [
       ],
     ),
     assert: ({ all }) => {
-      const read = all(section).map((each) => [
-        each.classList.contains("from-the-card"),
-        each.classList.contains("own"),
-        computed(each, "color"),
-        computed(each, "outline-color"),
-        computed(each, "--spec-given"),
-        each.getAttribute("data-given"),
-        each.title,
-      ]);
+      const read = all(section).map((each) => givenTo(each, "from-the-card"));
       expect(read, "what each section carries").toEqual([
         [true, false, olive, olive, "3px", "card", "Hint"],
         [true, true, salmon, olive, "3px", "own", "Hint"],

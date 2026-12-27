@@ -24,6 +24,8 @@ const styles = stylex.create({
     transformOrigin: "center",
     userSelect: "none",
     willChange: "transform",
+    height: "100%",
+    width: "100%",
   },
 });
 

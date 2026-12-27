@@ -126,38 +126,62 @@ test(
   },
 );
 
-const slowTests = `import { expect, test } from "vite-plus/test";
+const slowTests = `import * as fc from "fast-check";
+import { expect, onTestFinished, test } from "vite-plus/test";
 
-test("waits for ever", () => new Promise(() => {}), 50);
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const within = (ms: number) => ({
+  plugins: [fc.interruptAfterTimeLimit(ms, { failOnInterrupt: true })],
+});
+
+test("waits for ever", () => wait(60_000), 50);
+
+test("cleans up for ever", () => {
+  onTestFinished(() => wait(60_000), 50);
+});
+
+test("a property nothing breaks", () =>
+  fc.assert(fc.asyncProperty(fc.integer(), () => wait(20)), within(100)));
+
+test("a property broken before its time ends", () =>
+  fc.assert(
+    fc.asyncProperty(fc.integer({ min: 1000 }), async () => {
+      await wait(20);
+      expect(1).toBe(2);
+    }),
+    within(50),
+  ));
 
 test("is judged", () => expect(1).toBe(2));
 `;
 
 test(
-  "a test that only ran out of time never counts as a break's failure, unless the break names the timeout, and the verdict names the test",
+  "a test that only ran out of time, in its body, its cleanup or its property, never counts as a break's failure, unless the break names the timeout, and the verdict names the test",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
     const files = { "package.json": fixturePackage, "tests/a.test.ts": slowTests };
     await inTemporaryTree(files, async (directory) => {
       symlinkSync(join(repositoryRoot, "node_modules"), join(directory, "node_modules"));
-      const inVitest = await defaultExecute(
+      const observed = await defaultExecute(
         { tool: "vitest", files: ["tests/a.test.ts"] },
         directory,
         withoutTestRunnerVariables(),
       );
-      const waits = { file: "tests/a.test.ts", test: "waits for ever" };
+      const problemsOf = (law: string, saying?: string) =>
+        verdictOf({ fail: [{ file: "tests/a.test.ts", test: law, saying }] }, observed);
 
-      expect(verdictOf({ fail: [waits] }, inVitest)).toEqual([
-        [
-          'No failed test matched expected failure: tests/a.test.ts test "waits for ever".',
-          "These tests only ran out of time, which a busy machine does too, so they do not count. Where the break itself makes the test wait for ever, name the timeout in `saying`:",
-          "  tests/a.test.ts > waits for ever",
-        ].join("\n"),
-      ]);
-      expect(verdictOf({ fail: [{ ...waits, saying: "timed out in 50ms" }] }, inVitest)).toEqual(
-        [],
-      );
-      expect(verdictOf({ fail: [{ ...waits, test: "is judged" }] }, inVitest)).toEqual([]);
+      for (const law of ["waits for ever", "cleans up for ever", "a property nothing breaks"]) {
+        expect(problemsOf(law)).toEqual([
+          [
+            `No failed test matched expected failure: tests/a.test.ts test "${law}".`,
+            "These tests only ran out of time, which a busy machine does too, so they do not count. Where the break itself makes the test wait for ever, name the timeout in `saying`:",
+            `  tests/a.test.ts > ${law}`,
+          ].join("\n"),
+        ]);
+      }
+      expect(problemsOf("waits for ever", "timed out in 50ms")).toEqual([]);
+      expect(problemsOf("a property broken before its time ends")).toEqual([]);
+      expect(problemsOf("is judged")).toEqual([]);
     });
   },
 );
@@ -165,10 +189,14 @@ test(
 test.for([
   ["ACTION_FAILED: operation timed out in browser.goto http://127.0.0.1:1/", 1],
   ["TEST_TIMEOUT: test timed out after 60000 ms", 1],
+  [
+    "ACTION_FAILED: click timed out before the page answered; its input may have been dispatched",
+    1,
+  ],
   ["ASSERTION_FAILED: expect.poll(...).toContain(...) timed out after 5000 ms", 0],
   ["ACTION_FAILED: the button is covered by another element", 0],
 ] as const)(
-  "an e2e test that fails with %j leaves %i problems",
+  "an e2e test that fails with %j leaves %i problems, so an assertion that waited in vain still counts, on a busy machine too",
   { tags: ["rule:skill-checks-data-runner"] },
   ([message, problems]) => {
     const failed: ObservedTest = {

@@ -383,17 +383,40 @@ function failsAs(test: ObservedTest, failure: Failure): boolean {
   return failure.test === undefined || test.name.includes(failure.test);
 }
 
-const ranOutOfTime =
-  /^(?:\w*Error: )?(?:Test|Hook) timed out in \d|^TEST_TIMEOUT: |^ACTION_FAILED: operation timed out/;
+const ranOutOfTime = new RegExp(
+  [
+    String.raw`(?:\w*Error: )?(?:Test|Hook) timed out in \d`,
+    String.raw`(?:\w*Error: )?Property interrupted after \d+ tests`,
+    "TEST_TIMEOUT: ",
+    "ACTION_FAILED: operation timed out",
+    "ACTION_FAILED: .* timed out before the page answered",
+  ]
+    .map((opening) => `^${opening}`)
+    .join("|"),
+);
 
-function onlyRanOutOfTime({ messages }: ObservedTest): boolean {
-  return messages.length > 0 && messages.every((message) => ranOutOfTime.test(message));
+type Uncounted = "threw" | "ranOutOfTime";
+
+const whyUncounted: Record<Uncounted, string> = {
+  threw:
+    "Production threw where no assertion judged it, so these failures do not count. Catch the error in the test and assert on it:",
+  ranOutOfTime:
+    "These tests only ran out of time, which a busy machine does too, so they do not count. Where the break itself makes the test wait for ever, name the timeout in `saying`:",
+};
+
+function uncountedBecause(
+  { threw, messages }: ObservedTest,
+  { saying }: Failure,
+): Uncounted | undefined {
+  if (threw !== undefined) return "threw";
+  const onlyRanOutOfTime =
+    messages.length > 0 && messages.every((message) => ranOutOfTime.test(message));
+  return saying === undefined && onlyRanOutOfTime ? "ranOutOfTime" : undefined;
 }
 
 function matchesFailure(test: ObservedTest, failure: Failure): boolean {
   if (!failsAs(test, failure)) return false;
-  if (test.threw !== undefined) return false;
-  if (failure.saying === undefined && onlyRanOutOfTime(test)) return false;
+  if (uncountedBecause(test, failure) !== undefined) return false;
   if (
     failure.saying !== undefined &&
     !test.messages.some((message) => message.includes(failure.saying ?? ""))
@@ -437,6 +460,21 @@ function unexpectedFailureProblems(
     .map((extra) => `Unexpected failure in ${testNameOf(extra)}.`);
 }
 
+function withUncounted(text: string, failure: Failure, tests: readonly ObservedTest[]): string {
+  const failed = tests.filter((test) => failsAs(test, failure));
+  return (["threw", "ranOutOfTime"] as const).reduce(
+    (told, reason) =>
+      withSection(
+        told,
+        whyUncounted[reason],
+        failed
+          .filter((test) => uncountedBecause(test, failure) === reason)
+          .map((test) => [testNameOf(test), test.threw ?? []].flat().join(": ")),
+      ),
+    text,
+  );
+}
+
 function judgeFailureExpect(expectation: FailExpect, observed: Observed, exit: number): string[] {
   const problems: string[] =
     exit === 0 ? ["Expected the run to fail (non-zero exit), but it exited 0."] : [];
@@ -446,22 +484,10 @@ function judgeFailureExpect(expectation: FailExpect, observed: Observed, exit: n
   for (const failure of expectation.fail) {
     if (!observed.tests.some((test) => matchesFailure(test, failure))) {
       problems.push(
-        withSection(
-          withSection(
-            `No failed test matched expected failure: ${formatFailureDetail(failure)}.`,
-            "Production threw where no assertion judged it, so these failures do not count. Catch the error in the test and assert on it:",
-            observed.tests.flatMap((test) =>
-              test.threw !== undefined && failsAs(test, failure)
-                ? [`${testNameOf(test)}: ${test.threw}`]
-                : [],
-            ),
-          ),
-          "These tests only ran out of time, which a busy machine does too, so they do not count. Where the break itself makes the test wait for ever, name the timeout in `saying`:",
-          failure.saying === undefined
-            ? observed.tests
-                .filter((test) => failsAs(test, failure) && onlyRanOutOfTime(test))
-                .map(testNameOf)
-            : [],
+        withUncounted(
+          `No failed test matched expected failure: ${formatFailureDetail(failure)}.`,
+          failure,
+          observed.tests,
         ),
       );
     }

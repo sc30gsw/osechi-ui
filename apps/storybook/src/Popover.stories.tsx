@@ -1,6 +1,7 @@
 import {
   Button,
   type FloatingPosition,
+  Mark,
   Modal,
   Popover,
   type PopoverProps,
@@ -429,6 +430,69 @@ export const TwentyPixelsAway: Story = {
   },
 };
 
+export const MovedAlongBothAxes: Story = {
+  args: {
+    defaultOpened: true,
+    middlewares: { flip: false, shift: false },
+    offset: { mainAxis: 24, crossAxis: 40 },
+    position: "bottom-start",
+  },
+  play: async () => {
+    const found = await shown();
+    await waitFor(async () => {
+      const [panel, on] = [found, target()].map((element) => element.getBoundingClientRect());
+      await expect(Math.round(Number(panel?.top) - Number(on?.bottom))).toBe(24);
+      await expect(Math.round(Number(panel?.left) - Number(on?.left))).toBe(40);
+    });
+  },
+};
+
+const wrappedText = "a dish that is served at the start of the year";
+
+function besideItsWrappedText(inline: boolean): Story {
+  return {
+    tags: ["play-fn"],
+    args: { defaultOpened: true, middlewares: { flip: false, inline }, position: "bottom" },
+    render: (args) => (
+      <Text style={{ width: "14rem", padding: "6rem 2rem" }}>
+        Osechi is the name for{" "}
+        <Popover {...args}>
+          <Popover.Target>
+            <Mark role="button" tabindex={0}>
+              {wrappedText}
+            </Mark>
+          </Popover.Target>
+          <Popover.Dropdown data-testid="dropdown">New year</Popover.Dropdown>
+        </Popover>
+        .
+      </Text>
+    ),
+    play: async () => {
+      const found = await shown();
+      const lines = [...screen.getByText(wrappedText).getClientRects()];
+      const middleOf = ({ left, width }: DOMRect) => left + width / 2;
+      await expect(lines.length).toBeGreaterThan(1);
+      await waitFor(async () => {
+        const last = lines.at(-1);
+        if (last === undefined) throw new Error("The text has no line.");
+        const away = Math.abs(middleOf(found.getBoundingClientRect()) - middleOf(last));
+        if (inline) await expect(away).toBeLessThan(2);
+        else await expect(away).toBeGreaterThan(2);
+      });
+    },
+  };
+}
+
+export const BesideOneLineOfItsText: Story = {
+  ...besideItsWrappedText(true),
+  play: besideItsWrappedText(true).play,
+};
+
+export const BesideAllLinesOfItsText: Story = {
+  ...besideItsWrappedText(false),
+  play: besideItsWrappedText(false).play,
+};
+
 function movesTheTargetTo(top: string): void {
   Object.assign(target().style, { position: "fixed", left: "8rem", top });
   window.dispatchEvent(new Event("resize"));
@@ -560,6 +624,7 @@ export const InAModalThatStaysOpen: Story = {
     if (overlay === null) throw new Error("The Modal has no overlay.");
     await userEvent.click(overlay);
     await isClosed();
+    await aWhile();
     await expect(args.onDismiss).toHaveBeenCalledOnce();
     await expect(target()).toBeVisible();
   },

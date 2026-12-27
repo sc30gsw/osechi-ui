@@ -65,6 +65,7 @@ describe("the open and focus hooks on a freshly hydrated page", () => {
     const hook = "createClickOutside";
     await focusOn(hydrated, sectionId, hook);
     const { page, press, reads, field, button } = hookExample(hydrated, sectionId, hook);
+    const focused = () => page.evaluate(() => document.activeElement?.textContent);
 
     await reads("Order", "closed");
     await press("Sort by");
@@ -81,12 +82,18 @@ describe("the open and focus hooks on a freshly hydrated page", () => {
     await press("Sort by");
     await field("Listen outside").check();
     await field("Close when focus leaves too").check();
-    await press("Sort by");
+    await button("Sort by").focus();
+    await page.keyboard.press("Enter");
     await reads("Order", "open");
-    await button("A button outside").focus();
+    for (const inside of ["Name", "Date"]) {
+      await page.keyboard.press("Tab");
+      await expect.poll(focused).toBe(inside);
+    }
+    await reads("Order", "open");
+    await page.keyboard.press("Tab");
     await reads("Order", "closed");
     await caption(hydrated, hook, "After focus went to a button outside: it is closed.");
-    expect(await page.evaluate(() => document.activeElement?.textContent)).toBe("A button outside");
+    expect(await focused()).toBe("A button outside");
   });
 
   test("createFocusTrap moves focus into a form, keeps Tab there and lets it go", async ({
@@ -94,7 +101,7 @@ describe("the open and focus hooks on a freshly hydrated page", () => {
   }) => {
     const hook = "createFocusTrap";
     await focusOn(hydrated, sectionId, hook);
-    const { page, press, reads, field, button } = hookExample(hydrated, sectionId, hook);
+    const { page, example, press, reads, field, button } = hookExample(hydrated, sectionId, hook);
     const hasFocus = (name: string) =>
       expect
         .poll(() => field(name).evaluate((input) => input === document.activeElement))
@@ -112,8 +119,16 @@ describe("the open and focus hooks on a freshly hydrated page", () => {
       .poll(() => button("Let Tab go").evaluate((last) => last === document.activeElement))
       .toBe(true);
     await caption(hydrated, hook, "After the press: Tab goes round inside the form.");
-    await press("Let Tab go");
+    await page.keyboard.press("Enter");
     await reads("Tab stays in the form", "false");
+    await page.keyboard.press("Tab");
+    await expect
+      .poll(() =>
+        example
+          .getByRole("group", { name: "Address", exact: true })
+          .evaluate((form) => form.contains(document.activeElement)),
+      )
+      .toBe(false);
     await field("Start at City").check();
     await press("Keep Tab in the form");
     await hasFocus("City");

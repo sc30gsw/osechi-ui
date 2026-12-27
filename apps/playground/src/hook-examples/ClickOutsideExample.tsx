@@ -32,7 +32,6 @@ export function ClickOutsideExample() {
         <Button ref={setButton} aria-expanded={opened() ? "true" : "false"} onClick={toggle}>
           Sort by
         </Button>
-        <Button variant="default">A button outside</Button>
       </Group>
       <Show when={opened()}>
         <Paper ref={setMenu} role="group" aria-label="Order" p="md" withBorder>
@@ -42,6 +41,9 @@ export function ClickOutsideExample() {
           </Group>
         </Paper>
       </Show>
+      <Group>
+        <Button variant="default">A button outside</Button>
+      </Group>
       <Readout label="Order" value={opened() ? "open" : "closed"} />
     </Stack>
   );

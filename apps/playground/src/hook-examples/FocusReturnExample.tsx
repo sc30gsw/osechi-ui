@@ -1,4 +1,4 @@
-import { Button, Checkbox, Group, Paper, Stack, TextInput } from "@osechi/core";
+import { Button, Checkbox, Group, Paper, Stack, Text, TextInput } from "@osechi/core";
 import { createDisclosure, createFocusReturn, createFocusTrap } from "@osechi/primitives";
 import { createSignal, Show } from "solid-js";
 
@@ -11,6 +11,7 @@ export function FocusReturnExample() {
 
   return (
     <Stack gap="sm">
+      <Text>Open a note with the keyboard: Safari gives a clicked button no focus.</Text>
       <Checkbox
         label="Give focus back on close"
         checked={returns()}

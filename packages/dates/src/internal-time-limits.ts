@@ -50,10 +50,14 @@ export function passedTimeLimit(time: string, limits: TimeInputLimits): string |
   return undefined;
 }
 
+function areCrossed(limits: TimeInputLimits): boolean {
+  if (!limits.minTime || !limits.maxTime) return false;
+  return isEarlier(limits.maxTime, limits.minTime, limits.withSeconds);
+}
+
 export function nativeTimeLimits(limits: TimeInputLimits): { min?: string; max?: string } {
-  const min = limits.minTime || undefined;
-  const max = limits.maxTime || undefined;
-  return min && max && isEarlier(max, min, limits.withSeconds) ? {} : { min, max };
+  if (areCrossed(limits)) return {};
+  return { min: limits.minTime || undefined, max: limits.maxTime || undefined };
 }
 
 export function timeLimitOn(

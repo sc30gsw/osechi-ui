@@ -30,7 +30,6 @@ jobs:
           cache: true
       - run: vp run check:lockfile
       - run: node scripts/pre-commit.ts
-      - run: vp run lint:solid
       - run: vp run check:fallow
       - run: vp run check:private-terms
         env:

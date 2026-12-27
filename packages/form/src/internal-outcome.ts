@@ -1,9 +1,6 @@
 export function isThenable<Value>(value: Value | PromiseLike<Value>): value is PromiseLike<Value> {
-  return (
-    (typeof value === "object" || typeof value === "function") &&
-    value !== null &&
-    typeof Reflect.get(value, "then") === "function"
-  );
+  const boxed: object = Object(value);
+  return typeof Reflect.get(boxed, "then") === "function";
 }
 
 function isNow<Value>(value: Value | PromiseLike<Value>): value is Value {

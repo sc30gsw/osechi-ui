@@ -87,7 +87,7 @@ function inTheCheckout(word: string): string {
 }
 
 test(
-  "the pre-commit hook runs vp check --deny-warnings and the commit rules and nothing else, so never the whole verify",
+  "the pre-commit hook runs vp check --deny-warnings, the Solid lint and the commit rules and nothing else, so never the whole verify",
   { tags: ["rule:pre-commit-cheap-layers", "rule:pull-request-push-main"] },
   () => {
     expect(readFileSync(join(repositoryRoot, ".vite-hooks/pre-commit"), "utf8")).toBe(
@@ -105,6 +105,11 @@ test(
         name: "vp check --deny-warnings",
         command: "node_modules/.bin/vp",
         args: ["check", "--deny-warnings"],
+      },
+      {
+        name: "vp run lint:solid",
+        command: "node_modules/.bin/vp",
+        args: ["run", "lint:solid"],
       },
       { name: "rules tests", command: "node", args: ["scripts/commit-rules.ts"] },
     ]);

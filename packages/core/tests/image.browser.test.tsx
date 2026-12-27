@@ -1,5 +1,5 @@
 import { render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { action, createMemo, createOptimistic, createSignal, flush, Loading } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import {
@@ -69,4 +69,41 @@ test("a src that onError changes is shown in place of the fallback", async () =>
     <Image alt="A tea house" src={src()} fallbackSrc={spare} onError={() => setSrc(photo)} />
   ));
   await expect.poll(page.shown).toEqual({ src: photo, fallback: false });
+});
+
+test("a guess that is taken back before it was shown leaves the fallback, and the failed photo is not loaded again", async () => {
+  const saved = Promise.withResolvers<void>();
+  const app: { guess?: (address: string) => void } = {};
+  let failures = 0;
+  using page = mounted(() => {
+    const [address, setAddress] = createOptimistic(broken);
+    app.guess = setAddress;
+    const size = createMemo(() => {
+      const read = address();
+      return read === broken ? "small" : new Promise<string>(() => undefined);
+    });
+    return (
+      <Loading fallback={null}>
+        <Image
+          alt="A tea house"
+          src={address()}
+          fallbackSrc={spare}
+          onError={() => (failures += 1)}
+        />
+        <p>{size()}</p>
+      </Loading>
+    );
+  });
+  await expect.poll(page.shown).toEqual({ src: spare, fallback: true });
+  const saving = action(function* () {
+    app.guess?.(photo);
+    yield saved.promise;
+  })();
+  flush();
+  expect(page.shown()).toEqual({ src: spare, fallback: true });
+  saved.resolve();
+  await saving;
+  flush();
+  expect(page.shown()).toEqual({ src: spare, fallback: true });
+  expect(failures).toBe(1);
 });

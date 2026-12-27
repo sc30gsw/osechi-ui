@@ -49,7 +49,7 @@ export const CollapsesAndExpandsCallingItsHandlersOnce: Story = {
     await userEvent.click(canvas.getByRole("button", { name: toggle }));
     await waitFor(() => expect(args.onTransitionEnd).toHaveBeenCalledTimes(2));
     await expect(args.onTransitionStart).toHaveBeenCalledTimes(2);
-    await expect(canvas.getByText(content)).toBeVisible();
+    await waitFor(() => expect(canvas.getByText(content)).toBeVisible());
   },
 };
 

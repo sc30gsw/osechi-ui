@@ -40,7 +40,7 @@ export type TimerProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** What `createTimer` returns. With it the timer shows and drives that one, and `startMs` to `onComplete` are not read. Without one again, the timer begins anew. */
+    /** What `createTimer` returns. With it the timer shows and drives that one, and `startMs` to `onComplete` are not read. When it is taken away, a new timer begins from `startMs`. */
     controller?: TimerController | null;
     /** The milliseconds a stopwatch counts from, or a countdown has. 0 unless given. A change stops the timer and puts it back to the new value. */
     startMs?: number;
@@ -50,7 +50,7 @@ export type TimerProps = ElementProps<
     countdown?: boolean;
     /** The milliseconds between two ticks. */
     interval?: number;
-    /** Starts the timer once the page shows it. It is read once. */
+    /** Starts the timer once the page shows it. It is read once, and again when `controller` is taken away. */
     autoStart?: boolean;
     /** Called on each tick, with the time the timer now shows. */
     onTick?: (value: TimerValue) => void;
@@ -83,9 +83,10 @@ function TimerLayout(props: { children: JSX.Element; readout: JSX.Element }) {
 export function Timer(rawProps: TimerProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
+  const given = createMemo(() => props.controller ?? undefined);
   const controller = createMemo(
     () =>
-      props.controller ??
+      given() ??
       createTimer({
         startMs: () => props.startMs,
         targetMs: () => props.targetMs,

@@ -363,8 +363,11 @@ const entries: readonly Entry[] = [
         expect(shown(), "its own startMs").toBe("07");
         rendered.update({ controller: undefined });
         expect(shown(), "its own timer").toBe("01");
-        rendered.update({ onTick: hearsTheTime });
+        rendered.update({ onTick: hearsTheTime, startMs: 4000 });
         pressing(rendered, after)("start");
+        after(2000);
+        rendered.update({ controller: null });
+        expect(shown(), "its own timer, with no controller still").toBe("06");
         rendered.update({ controller });
         heard.length = 0;
         after(2000);

@@ -160,12 +160,13 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * flight, or one waiting on `validateDebounce`, with its rows: each error lands on the row it
  * judged. A replaced row is a new row. The errors, the touched state and the waiting validation of
  * a removed or replaced row go, and its `validateField` resolves with `superseded: true`. So does
- * one in flight of the list itself or of what holds it, while one that waits still runs. A row put in after `validate()` started keeps its
- * errors. A list command also clears the error of the list, unless `clearInputErrorOnChange` is
- * `false`, or runs the rule of the list when it has one and `validateInputOnChange` names it. The
- * errors `validate()` resolves with and `onSubmit` hands `handleFailure` keep the paths they were
- * judged at. `setValues` and `setFieldValue` move nothing. The index of an insert and the `to` of a
- * reorder count as `splice` counts its start, so a negative one counts from the end.
+ * one in flight of the list itself or of what holds it, while one that waits still runs. A row put
+ * in after `validate()` started keeps its errors. A list command also clears the error of the list,
+ * unless `clearInputErrorOnChange` is `false`, or runs the rule of the list when it has one and
+ * `validateInputOnChange` names it. The errors `validate()` resolves with and `onSubmit` hands
+ * `handleFailure` keep the paths they were judged at. `setValues` and `setFieldValue` move nothing.
+ * The index of an insert and the `to` of a reorder count as `splice` counts its start, so a
+ * negative one counts from the end.
  *
  * A validation that a newer one of the same scope (the form, or one path) or a reset supersedes
  * writes nothing. An older `validate()` resolves with the newest result, and an older

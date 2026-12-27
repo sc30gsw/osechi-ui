@@ -14,6 +14,7 @@ import { colorSchemeRules, defaultColorScheme } from "#/src/color-schemes.ts";
 import { stableClassPrefix } from "#/src/stable-class.ts";
 
 import { stylePropClassPrefix, variableRules } from "#/src/style-prop-table.ts";
+import { fontSmoothing } from "#/src/font-smoothing.ts";
 import {
   behaviourSdkLayer,
   colorSchemeLayer,
@@ -38,6 +39,7 @@ export const HIDDEN_LAYER = hiddenLayer;
 export const BEHAVIOUR_SDK_LAYER = behaviourSdkLayer;
 const LIBRARY_PART_CONDITION = `:where([class^="${stableClassPrefix}"], [class*=" ${stableClassPrefix}"])`;
 const HIDDEN_PART_SELECTOR = `[hidden]${LIBRARY_PART_CONDITION}:not([hidden="until-found"])`;
+const FONT_SMOOTHING_RULE = `${LIBRARY_PART_CONDITION}{${fontSmoothing.map(({ property, token }) => `${property}:var(${token})`).join(";")}}`;
 
 export const sdkHiddenRuleSource = {
   dependency: "@ui-sdk/core",
@@ -319,7 +321,7 @@ export function libraryStylesheet(rules, rulesByLayer, behaviourSdkRules) {
   );
   const written = {
     ...rulesByLayer,
-    [componentLayer]: css,
+    [componentLayer]: `${FONT_SMOOTHING_RULE}\n${css}`,
     [colorSchemeLayer]: colorSchemeRules(tokens),
     [HIDDEN_LAYER]: `${HIDDEN_PART_SELECTOR}{display:none}`,
   };

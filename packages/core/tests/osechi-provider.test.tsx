@@ -93,7 +93,10 @@ const value = fc.oneof(
 );
 const scaleTheme = fc.dictionary(
   fc.constantFrom(...themeKeys, "colors", "other"),
-  fc.dictionary(fc.constantFrom(...sizes), value, { maxKeys: 4 }),
+  fc.oneof(
+    { weight: 6, arbitrary: fc.dictionary(fc.constantFrom(...sizes), value, { maxKeys: 4 }) },
+    fc.constantFrom(undefined, null),
+  ),
   { maxKeys: 5 },
 );
 const fontTheme = fc.record(

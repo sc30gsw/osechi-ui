@@ -33,7 +33,7 @@ export function writableScalesOf(theme: OsechiTheme): Pick<OsechiTheme, ThemeKey
               key,
               isRecord(sizes)
                 ? Object.fromEntries(Object.entries(sizes).filter(isWritableSize))
-                : undefined,
+                : {},
             ],
           ]
         : [],

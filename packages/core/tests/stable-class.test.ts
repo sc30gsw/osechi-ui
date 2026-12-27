@@ -14,8 +14,8 @@ test("a component's compiled styles name its classes, one for each part", () => 
 });
 
 test("a component is no list of parts, but its classes are", () => {
-  type Like = Parameters<typeof stableClassesLike>[1];
+  type LikeOf<Given> = Parameters<typeof stableClassesLike<keyof Given & string>>[1];
 
-  expectTypeOf<typeof Badge.classes>().toExtend<Like>();
-  expectTypeOf<typeof Badge>().not.toExtend<Like>();
+  expectTypeOf<typeof Badge.classes>().toExtend<LikeOf<typeof Badge.classes>>();
+  expectTypeOf<typeof Badge>().not.toExtend<LikeOf<typeof Badge>>();
 });

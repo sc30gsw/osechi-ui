@@ -52,7 +52,7 @@ export function MonthPicker<Type extends DatePickerType = "default">(
   const { root, part } = createParts(monthPickerVariables, styles, props, {
     keep: keptOffThePicker<MonthPickerProps<Type>>(),
     wraps: wrappedByAPicker,
-    outerPart: () => (props.presets === undefined ? undefined : "monthPickerRoot"),
+    outerPart: () => (props.presets ? "monthPickerRoot" : undefined),
     variables: { "picker-control-size": presetSizeOf },
     mod: () => sizeMod(props.size),
   });

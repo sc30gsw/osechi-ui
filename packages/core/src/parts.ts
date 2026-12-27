@@ -293,6 +293,7 @@ export function createParts(
   };
   const rootName = () => options?.outerPart?.() ?? rootPart;
   const isInside = () => rootName() !== rootPart;
+  const handsRootToWrapped = () => options?.wraps !== undefined && !isInside();
   const own = [
     options?.color === undefined ? undefined : colorResolver(options.color, props, theme),
     typeof of === "string" || options?.variables === undefined
@@ -303,10 +304,9 @@ export function createParts(
   const resolvers = [...own, stylePropResolver(rest, theme)];
   const wraps = options?.wraps;
   const rootIsGivenAFunction = () => typeof componentOf(props) === "function";
-  const wrapsAComponent = () => (wraps !== undefined && !isInside()) || rootIsGivenAFunction();
+  const wrapsAComponent = () => handsRootToWrapped() || rootIsGivenAFunction();
   const handsOnStylesApi = () =>
-    (wraps !== undefined && !isInside()) ||
-    (options?.handsOnStylesApi === true && rootIsGivenAFunction());
+    handsRootToWrapped() || (options?.handsOnStylesApi === true && rootIsGivenAFunction());
   const wrappedParts = () => (wraps ?? []).filter((name) => name !== rootPart);
   const stylesApi = merge(
     omit(rest, (key) => !isPassedToAComponentRoot(key)),
@@ -395,11 +395,7 @@ export function createParts(
     },
   ];
   const rootData =
-    wraps === undefined
-      ? ownData
-      : options?.outerPart === undefined
-        ? []
-        : ownData.map((read) => () => (isInside() ? read() : {}));
+    wraps === undefined ? ownData : ownData.map((read) => () => (isInside() ? read() : {}));
   const root = merge(
     ...(control === undefined && forwards === undefined ? heldByTheConsumer(rootData) : rootData),
     {

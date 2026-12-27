@@ -60,12 +60,18 @@ export function createPickerSelection(
         { kind: "receive", selected: selected() },
         { period },
       ).selection,
+    {
+      equals: (before, after) =>
+        before.selected === after.selected && before.hovered === after.hovered,
+    },
   );
   const type = createMemo(() => props.type);
   createEffect(
     type,
     () => {
-      if (!untrack(held.controlled)) held.ask(untrack(first));
+      untrack(() => {
+        if (!held.controlled()) held.askInEffect(first());
+      });
     },
     { defer: true },
   );

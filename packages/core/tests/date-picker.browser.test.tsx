@@ -253,6 +253,33 @@ test("another prop given together with the same type leaves the dates the picker
   expect(onChange.mock.calls).toEqual([[["2022-04-11", null]]]);
 });
 
+test("a press that changes the type starts the dates again, with one call and no complaint of Solid's", async () => {
+  const onChange = vi.fn();
+  using warnings = vi.spyOn(console, "warn");
+  const [type, setType] = createSignal<"default" | "range">("default");
+  using page = mounted(() => (
+    <>
+      <DatePicker {...april} type={type()} onChange={onChange} />
+      <button type="button" data-turn="" onClick={() => setType("range")}>
+        A range
+      </button>
+    </>
+  ));
+  await userEvent.click(page.one("[data-turn]"));
+  flush();
+  expect(onChange.mock.calls).toEqual([[[null, null]]]);
+  expect(warnings).not.toHaveBeenCalled();
+});
+
+test("the pointer over the days asks for no props again while no range has its start", async () => {
+  const getDayProps = vi.fn(() => ({}));
+  using page = mounted(() => <DatePicker {...april} getDayProps={getDayProps} />);
+  getDayProps.mockClear();
+  await userEvent.hover(page.day("2022-04-12"));
+  await userEvent.hover(page.day("2022-04-15"));
+  expect(getDayProps).not.toHaveBeenCalled();
+});
+
 test("the props of getDayProps win over the selection's, and its handlers run before the pick", async () => {
   const told: string[] = [];
   using page = mounted(() => (

@@ -16,7 +16,7 @@ export type PickerSettings<Type extends DatePickerType> = {
   value?: DatePickerValue<Type>;
   /** The value at first while `value` is not given. */
   defaultValue?: DatePickerValue<Type>;
-  /** Called with the value a press asks for, each date as `YYYY-MM-DD`. The first press of a range gives its start and `null`. */
+  /** Called with the value a press asks for, each date as `YYYY-MM-DD`, and with the empty or default value when `type` changes while `value` is not given. The first press of a range gives its start and `null`. */
   onChange?: (value: DatePickerValue<Type, DateStringValue>) => void;
   /** Lets a press on the selected date take it back. For one date only. */
   allowDeselect?: Type extends "default" ? boolean : never;

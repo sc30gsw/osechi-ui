@@ -59,7 +59,7 @@ export function DatePicker<Type extends DatePickerType = "default">(
   const { root, part } = createParts(datePickerVariables, styles, props, {
     keep: keptOffThePicker<DatePickerProps<Type>>(),
     wraps: wrappedByAPicker,
-    outerPart: () => (props.presets === undefined ? undefined : "datePickerRoot"),
+    outerPart: () => (props.presets ? "datePickerRoot" : undefined),
     variables: { "picker-control-size": presetSizeOf },
     mod: () => sizeMod(props.size),
   });

@@ -52,7 +52,7 @@ export function YearPicker<Type extends DatePickerType = "default">(
   const { root, part } = createParts(yearPickerVariables, styles, props, {
     keep: keptOffThePicker<YearPickerProps<Type>>(),
     wraps: wrappedByAPicker,
-    outerPart: () => (props.presets === undefined ? undefined : "yearPickerRoot"),
+    outerPart: () => (props.presets ? "yearPickerRoot" : undefined),
     variables: { "picker-control-size": presetSizeOf },
     mod: () => sizeMod(props.size),
   });

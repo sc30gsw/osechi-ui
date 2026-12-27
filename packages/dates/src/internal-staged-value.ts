@@ -4,8 +4,12 @@ import { untrack } from "solid-js";
 type Staged<T> = { readonly over: T; readonly value: T };
 
 export function createStagedValue<T>(options: Parameters<typeof createShownValue<T>>[0]) {
-  const [value, setValue, controlled] = createShownValue<T>(options);
+  const [value, setValue, controlled, setValueInEffect] = createShownValue<T>(options);
   let staged: Staged<T> | undefined;
+  const askThrough = (set: (next: T) => void) => (next: T) => {
+    staged = untrack(controlled) ? undefined : { over: untrack(value), value: next };
+    set(next);
+  };
   return {
     value,
     controlled,
@@ -13,9 +17,7 @@ export function createStagedValue<T>(options: Parameters<typeof createShownValue
       const shown = untrack(value);
       return staged?.over === shown && !untrack(controlled) ? staged.value : shown;
     },
-    ask: (next: T) => {
-      staged = untrack(controlled) ? undefined : { over: untrack(value), value: next };
-      setValue(next);
-    },
+    ask: askThrough(setValue),
+    askInEffect: askThrough(setValueInEffect),
   };
 }

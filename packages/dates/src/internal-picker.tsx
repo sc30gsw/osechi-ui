@@ -56,7 +56,7 @@ export const wrappedByAPicker = Object.keys(Calendar.classes);
 export const presetSizeOf = (props: {
   readonly presets?: object;
   readonly size?: CalendarSettings["size"];
-}) => (props.presets === undefined || isNamedSize(props.size) ? undefined : props.size);
+}) => (props.presets && !isNamedSize(props.size) ? props.size : undefined);
 
 export function PickerRoot(props: PickerRootProps): JSX.Element {
   const period = untrack(() => props.period);

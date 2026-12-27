@@ -1,91 +1,104 @@
 ---- MODULE Scroller ----
 
+Drags == {"none", "near", "far"}
 Clicks == {"none", "reaches", "swallowed"}
 
-VARIABLES draggable, dragging, moved, swallowing, click
-vars == <<draggable, dragging, moved, swallowing, click>>
+VARIABLES draggable, drag, swallowing, click
+vars == <<draggable, drag, swallowing, click>>
 
 Init ==
   /\ draggable \in BOOLEAN
-  /\ dragging = FALSE
-  /\ moved = FALSE
+  /\ drag = "none"
   /\ swallowing = FALSE
   /\ click = "none"
 
 press ==
-  /\ dragging' = (draggable \/ dragging)
-  /\ moved' = (~draggable /\ dragging /\ moved)
-  /\ swallowing' = FALSE
+  /\ drag' = IF draggable THEN "near" ELSE drag
   /\ click' = "none"
-  /\ UNCHANGED draggable
+  /\ UNCHANGED <<draggable, swallowing>>
+
+pressOther ==
+  /\ click' = "none"
+  /\ UNCHANGED <<draggable, drag, swallowing>>
 
 moveNear ==
   /\ click' = "none"
-  /\ UNCHANGED <<draggable, dragging, moved, swallowing>>
+  /\ UNCHANGED <<draggable, drag, swallowing>>
 
 moveFar ==
-  /\ moved' = (moved \/ dragging)
+  /\ drag' = IF drag = "none" THEN "none" ELSE "far"
   /\ click' = "none"
-  /\ UNCHANGED <<draggable, dragging, swallowing>>
+  /\ UNCHANGED <<draggable, swallowing>>
+
+leave ==
+  /\ click' = "none"
+  /\ UNCHANGED <<draggable, drag, swallowing>>
 
 release ==
-  /\ dragging' = FALSE
-  /\ moved' = FALSE
-  /\ swallowing' = (swallowing \/ moved)
+  /\ drag' = "none"
+  /\ swallowing' = (swallowing \/ drag = "far")
   /\ click' = "none"
   /\ UNCHANGED draggable
 
-leave ==
-  /\ dragging
-  /\ dragging' = FALSE
+Drop ==
+  /\ drag # "none"
+  /\ drag' = "none"
   /\ click' = "none"
-  /\ UNCHANGED <<draggable, moved, swallowing>>
+  /\ UNCHANGED <<draggable, swallowing>>
 
-noClickFollows ==
+moveWithNoButton == Drop /\ TRUE
+browserDrags == Drop /\ TRUE
+windowLosesFocus == Drop /\ TRUE
+
+releaseTaskEnds ==
   /\ swallowing
   /\ swallowing' = FALSE
   /\ click' = "none"
-  /\ UNCHANGED <<draggable, dragging, moved>>
+  /\ UNCHANGED <<draggable, drag>>
 
-clickInside ==
-  /\ swallowing' = FALSE
+clickArrives ==
   /\ click' = IF swallowing THEN "swallowed" ELSE "reaches"
-  /\ UNCHANGED <<draggable, dragging, moved>>
+  /\ UNCHANGED <<draggable, drag, swallowing>>
 
 switchDraggable ==
   /\ draggable' = ~draggable
   /\ click' = "none"
-  /\ UNCHANGED <<dragging, moved, swallowing>>
+  /\ UNCHANGED <<drag, swallowing>>
 
 Next ==
   \/ press
+  \/ pressOther
   \/ moveNear
   \/ moveFar
-  \/ release
   \/ leave
-  \/ noClickFollows
-  \/ clickInside
+  \/ release
+  \/ moveWithNoButton
+  \/ browserDrags
+  \/ windowLosesFocus
+  \/ releaseTaskEnds
+  \/ clickArrives
   \/ switchDraggable
 
 Spec == Init /\ [][Next]_vars
 
 everyStateIsKnown ==
   /\ draggable \in BOOLEAN
-  /\ dragging \in BOOLEAN
-  /\ moved \in BOOLEAN
+  /\ drag \in Drags
   /\ swallowing \in BOOLEAN
   /\ click \in Clicks
 
-onlyADragMoves == [][(~moved /\ moved') => (dragging /\ moveFar)]_vars
-
 aDragStartsAtAPressWhileDraggable ==
-  [][(~dragging /\ dragging') => (draggable /\ press)]_vars
+  [][(drag = "none" /\ drag' # "none") => (draggable /\ press)]_vars
 
-onlyTheReleaseOfADragThatMovedArmsTheSwallow ==
-  [][(~swallowing /\ swallowing') => (moved /\ release)]_vars
+aDragEndsAtTheReleaseOrADrop ==
+  [][(drag # "none" /\ drag' = "none") =>
+       (release \/ moveWithNoButton \/ browserDrags \/ windowLosesFocus)]_vars
 
-aDragSwallowsOneClickAtMost ==
-  [][click' = "swallowed" => (swallowing /\ ~swallowing')]_vars
+onlyTheReleaseOfAFarDragArmsTheSwallow ==
+  [][(~swallowing /\ swallowing') => (drag = "far" /\ release)]_vars
 
-aNewPressForgetsTheSwallow == [][press => ~swallowing']_vars
+onlyAnArmedSwallowTakesAClick == [][click' = "swallowed" => swallowing]_vars
+
+theSwallowEndsWithTheTaskOfTheRelease ==
+  [][(swallowing /\ ~swallowing') => releaseTaskEnds]_vars
 ====

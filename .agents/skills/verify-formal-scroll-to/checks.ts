@@ -52,44 +52,44 @@ export default skillChecks({
       edits: [
         {
           file: scrollerKernel,
-          replace: "swallowing: state.swallowing || state.moved };",
-          with: "swallowing: state.swallowing };",
+          replace: 'swallowing: swallowing || drag === "far" };',
+          with: "swallowing };",
         },
       ],
       steps: [scrollerKernelRun, scrollerPageRun],
     },
     {
-      name: "a drag that leaves swallows the next click",
-      why: "A drag let go of outside is ended by no click, so the swallow would take the next key's.",
+      name: "a drag that is dropped swallows the next click",
+      why: "No release and no click end a dropped drag, so the swallow would take a click of the user's.",
       edits: [
         {
           file: scrollerKernel,
-          replace: "return { dragging: false, moved: state.moved, swallowing: state.swallowing };",
-          with: 'return dragAfter(state, "released");',
+          replace: '      return { drag: "none", swallowing };',
+          with: '      return { drag: "none", swallowing: drag === "far" };',
         },
       ],
       steps: [scrollerKernelRun, scrollerPageRun],
     },
     {
       name: "the swallow outlives a release that no click follows",
-      why: "The primitive must tell the kernel that no click came, or the next key's click is lost.",
+      why: "The primitive must tell the kernel that the task of the release ended, or every later click is lost.",
       edits: [
         {
           file: "packages/primitives/src/create-scroller.ts",
-          replace: 'step(held, "expired")',
+          replace: 'step("expired")',
           with: "undefined",
         },
       ],
       steps: [scrollerPageRun],
     },
     {
-      name: "the swallow is not spent by the click",
-      why: "The primitive must tell the kernel of the click it swallowed, or every later click is lost.",
+      name: "a drag ends where the element ends",
+      why: "The primitive must hear the mouse on the whole page, or a release outside never ends the drag.",
       edits: [
         {
           file: "packages/primitives/src/create-scroller.ts",
-          replace: '          step(held, "clicked");\n',
-          with: "",
+          replace: 'watchEvents(element.ownerDocument, ["mouseup"], release)',
+          with: 'watchEvents<HTMLElement, "mouseup">(element, ["mouseup"], release)',
         },
       ],
       steps: [scrollerPageRun],
@@ -124,8 +124,8 @@ export default skillChecks({
       edits: [
         {
           file: scroller,
-          replace: "  /\\ dragging' = (draggable \\/ dragging)",
-          with: "  /\\ dragging' = TRUE",
+          replace: "  /\\ drag' = IF draggable THEN \"near\" ELSE drag",
+          with: "  /\\ drag' = \"near\"",
         },
       ],
       steps: [

@@ -1,5 +1,6 @@
 import { createSignal } from "solid-js";
 import { expect, expectTypeOf, test, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, keyOf } from "../../../scripts/formal/tla-value.ts";
@@ -87,7 +88,7 @@ test("a press whose target a handler on its path removed from the page is never 
 
 test("the handler's event follows the names listed, any event the document hears can be listed, and a name that is none is refused", () => {
   mount(() => {
-    createClickOutside((event) => expectTypeOf(event).toEqualTypeOf<PointerEvent>());
+    createClickOutside((event) => expectTypeOf(event).toEqualTypeOf<PointerEvent | FocusEvent>());
     createClickOutside(
       (event) => expectTypeOf(event).toEqualTypeOf<KeyboardEvent | FocusEvent>(),
       ["keydown", "focusin"],
@@ -207,6 +208,27 @@ test("with capture, an outside element that stops the press in its own handler d
   expect(calls).toEqual(["capture"]);
 });
 
+test("a real press in a frame outside runs the handler with the window's blur, and one in a frame inside does not", async () => {
+  const frame = (label: string, parent?: ParentNode) => {
+    const element = document.createElement("iframe");
+    element.title = label;
+    (parent ?? document.body).append(element);
+    return element;
+  };
+  const { inside, calls } = region("menu");
+  const inner = frame("inside", inside);
+  const outer = frame("outside");
+  const blurs = record(window, "blur");
+
+  await userEvent.click(inner);
+  await expect.poll(() => document.activeElement).toBe(inner);
+  await press(inside);
+  button("takes focus").focus();
+  await userEvent.click(outer);
+  await expect.poll(() => calls).toEqual(["menu: blur"]);
+  expect(blurs.filter(({ target }) => target === window).length).toBeGreaterThan(0);
+});
+
 test("a list of events tests each listed event on its own, whatever its default, and the handler gets that event", async () => {
   const inside = box("menu");
   const outside = box("page");
@@ -214,7 +236,10 @@ test("a list of events tests each listed event on its own, whatever its default,
   mountOn(
     () =>
       createClickOutside(
-        (event) => calls.push(`${event.type} at ${event.clientX > 0 ? "a point" : "no point"}`),
+        (event) =>
+          calls.push(
+            `${event.type} at ${event instanceof MouseEvent && event.clientX > 0 ? "a point" : "no point"}`,
+          ),
         ["mousedown"],
       ),
     inside,
@@ -337,10 +362,11 @@ function modelledPage() {
   stopper.addEventListener("pointerup", (event) => event.stopPropagation());
   const calls: string[] = [];
   mount(() =>
-    createClickOutside(({ pointerId }) => calls.push(`pointer ${pointerId}`), null, [
-      inside,
-      hidden,
-    ]),
+    createClickOutside(
+      (event) => calls.push(`pointer ${event instanceof PointerEvent ? event.pointerId : 0}`),
+      null,
+      [inside, hidden],
+    ),
   );
   const pressed = new Map<number, Element>();
   const take = ({ label }: GraphEdge) => {

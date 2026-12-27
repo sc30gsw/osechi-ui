@@ -4,6 +4,8 @@ import { createElementValue, mapBrowserValue } from "#/src/internal-browser-valu
 import { createBrowserCommand } from "#/src/internal-command.ts";
 import { observe } from "#/src/internal-dom-observer.ts";
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
+import { isNode } from "#/src/internal-node.ts";
+import { prefersReducedMotion } from "#/src/internal-reduced-motion.ts";
 import { isADrag, type ScrollableSides, scrollableSides } from "#/src/internal-scroll-geometry.ts";
 import {
   dragAfter,
@@ -18,22 +20,15 @@ export type ScrollerState = ScrollableSides;
 export type ScrollerOptions = {
   /** How many pixels `scrollStart` and `scrollEnd` scroll. Default `200`, also while it is loading. Read at each call. */
   scrollAmount?: MaybeAccessor<number | undefined>;
-  /** Whether a mouse can drag the content. Default `true`, also while it is loading. Read when a button goes down. */
+  /** Whether a mouse can drag the content. Default `true`, also while it is loading. Read when the primary button goes down. */
   draggable?: MaybeAccessor<boolean | undefined>;
-  /**
-   * Called with what the element can do each time it is measured: once its ref has it, at each of
-   * its scrolls, and when its size, its first child or its first child's size changes. It is called
-   * for an answer equal to the one before too.
-   */
+  /** Called with both when `canScrollStart` or `canScrollEnd` changes, and not for an element whose content all fits from the start. */
   onScrollStateChange?: (state: ScrollerState) => void;
 };
 
-/** The handlers that drag the content. Spread them on the element the ref is on. */
+/** The handler that starts a drag of the content. Spread it on the element the ref is on. */
 export type ScrollerDragHandlers = {
   onMouseDown: (event: MouseEvent) => void;
-  onMouseMove: (event: MouseEvent) => void;
-  onMouseUp: () => void;
-  onMouseLeave: () => void;
 };
 
 export type ScrollerReturn<E extends HTMLElement> = {
@@ -48,15 +43,12 @@ export type ScrollerReturn<E extends HTMLElement> = {
 
 type ScrollerView = ScrollableSides & { readonly dragging: boolean };
 
-type Held<E extends HTMLElement> = {
-  readonly element: E;
-  readonly show: (change: Partial<ScrollerView>) => void;
-  readonly draggable: () => boolean;
-  readonly letGo: () => void;
+type Held = {
+  readonly pressed: (event: MouseEvent) => void;
   readonly scrollTowards: (side: "start" | "end") => void;
-  drag: ScrollerDrag;
-  from: { pageX: number; scrollLeft: number };
 };
+
+const primaryButton = { button: 0, inButtons: 1 } as const;
 
 function isRightToLeft(element: HTMLElement): boolean {
   return getComputedStyle(element).direction === "rtl";
@@ -66,15 +58,16 @@ function isRightToLeft(element: HTMLElement): boolean {
  * Scrolls an element's content sideways by buttons and by dragging it with a mouse. `ref` goes on
  * the element that scrolls and `dragHandlers` are spread beside it. `canScrollStart` and
  * `canScrollEnd` say whether more content waits on that side, with one pixel of tolerance. They
- * follow a scroll, a resize of the element or of its first child, and children that come or go, so
- * put content of several children that change size in one wrapper. `scrollStart` and `scrollEnd`
- * scroll smoothly by `scrollAmount`. Both sides follow the element's direction.
+ * follow a scroll, a resize of the element or of any of its children, and content that comes or goes
+ * anywhere inside it. `scrollStart` and `scrollEnd` scroll by `scrollAmount`, smoothly unless the
+ * user prefers reduced motion. Both sides follow the element's direction.
  *
- * `isDragging` is `true` from the press to the release, or until the pointer leaves the element. A
- * drag selects no text, and one that moved more than five pixels swallows the click that ends it, so
- * letting go over a link does not open it. While `draggable`, the browser drags no link, image or
- * `draggable` element out of the element. The primitive writes no style, so give the element its
- * `cursor` from `isDragging`.
+ * `isDragging` is `true` from the press of the primary button to its release, wherever the pointer
+ * goes in between. A drag selects no text, and one that moved more than five pixels swallows the
+ * click that ends it, so letting go over a link does not open it. The drag also ends when the window
+ * loses focus, and when the browser starts its own drag of what was pressed: a link, an image or a
+ * `draggable` element. Give links and images `draggable="false"` to drag the content by them. The
+ * primitive writes no style, so give the element its `cursor` from `isDragging`.
  *
  * The three values are `false` on the server, and until the element is measured, right after its ref
  * has it. The commands do nothing on the server, while no element is held, or once the owner is
@@ -95,72 +88,105 @@ export function createScroller<E extends HTMLElement = HTMLElement>(
   options?: ScrollerOptions,
 ): ScrollerReturn<E> {
   const still: ScrollerView = { canScrollStart: false, canScrollEnd: false, dragging: false };
-  const current: { held?: Held<E> } = {};
-  const step = (held: Held<E>, signal: DragSignal) => {
-    held.drag = dragAfter(held.drag, signal);
-    held.show({ dragging: held.drag.dragging });
-  };
+  const current: { held?: Held } = {};
 
   const [ref, view] = createElementValue<E, ScrollerView>(
     still,
     () => still,
     (element, deliver) => {
       const shown = { view: still };
+      const show = (change: Partial<ScrollerView>) => {
+        shown.view = { ...shown.view, ...change };
+        deliver(shown.view);
+      };
+
+      const measure = () => {
+        const fromStart = isRightToLeft(element) ? -element.scrollLeft : element.scrollLeft;
+        const sides = scrollableSides(fromStart, element.scrollWidth - element.clientWidth);
+        const { canScrollStart, canScrollEnd } = shown.view;
+        if (sides.canScrollStart === canScrollStart && sides.canScrollEnd === canScrollEnd) return;
+        show(sides);
+        untrack(() => options?.onScrollStateChange?.(sides));
+      };
+      const watchSizes = () =>
+        observe("ResizeObserver", [element, ...element.children], undefined, measure);
+      const sizes = { stopWatching: watchSizes() };
+
+      const drag: { state: ScrollerDrag; stopFollowing: () => void } = {
+        state: { drag: "none", swallowing: false },
+        stopFollowing: () => undefined,
+      };
+      const step = (signal: DragSignal) => {
+        drag.state = dragAfter(drag.state, signal);
+        show({ dragging: drag.state.drag !== "none" });
+      };
+      const end = (signal: "released" | "dropped") => {
+        drag.stopFollowing();
+        step(signal);
+      };
       const swallow: { expiry: ReturnType<typeof setTimeout> | undefined } = { expiry: undefined };
-      const held: Held<E> = {
-        element,
-        show: (change) => {
-          shown.view = { ...shown.view, ...change };
-          deliver(shown.view);
-        },
-        draggable: () => optionIfLoaded(() => options?.draggable) ?? true,
-        letGo: () => {
-          step(held, "released");
-          clearTimeout(swallow.expiry);
-          swallow.expiry = setTimeout(() => step(held, "expired"), 0);
+      const release = () => {
+        end("released");
+        clearTimeout(swallow.expiry);
+        if (drag.state.swallowing) swallow.expiry = setTimeout(() => step("expired"), 0);
+      };
+      const follow = (press: MouseEvent) => {
+        const from = { x: press.clientX, scrollLeft: element.scrollLeft };
+        const pressed = press.target;
+        return disposeAll([
+          watchEvents(element.ownerDocument, ["mousemove"], (event) => {
+            if ((event.buttons & primaryButton.inButtons) === 0) {
+              end("dropped");
+              return;
+            }
+            event.preventDefault();
+            const walked = event.clientX - from.x;
+            if (isADrag(walked)) step("movedFar");
+            element.scrollLeft = from.scrollLeft - walked;
+          }),
+          watchEvents(element.ownerDocument, ["mouseup"], release),
+          watchEvents(element.ownerDocument, ["selectstart"], (event) => event.preventDefault()),
+          watchEvents<HTMLElement, "dragstart">(element, ["dragstart"], (event) => {
+            const ownDrag =
+              isNode(event.target) && isNode(pressed) && event.target.contains(pressed);
+            if (ownDrag) end("dropped");
+            else event.preventDefault();
+          }),
+          watchEvents(window, ["blur"], () => end("dropped")),
+        ]);
+      };
+
+      current.held = {
+        pressed: (event) => {
+          const draggable = optionIfLoaded(() => options?.draggable) ?? true;
+          if (!draggable || event.button !== primaryButton.button) return;
+          drag.stopFollowing();
+          drag.stopFollowing = follow(event);
+          step("pressed");
         },
         scrollTowards: (side) => {
           const amount = optionIfLoaded(() => options?.scrollAmount) ?? 200;
           const rightwards = (side === "end") !== isRightToLeft(element);
-          element.scrollBy({ left: rightwards ? amount : -amount, behavior: "smooth" });
+          element.scrollBy({
+            left: rightwards ? amount : -amount,
+            behavior: prefersReducedMotion() ? "auto" : "smooth",
+          });
         },
-        drag: { dragging: false, moved: false, swallowing: false },
-        from: { pageX: 0, scrollLeft: 0 },
       };
-      const measure = () => {
-        const fromStart = isRightToLeft(element) ? -element.scrollLeft : element.scrollLeft;
-        const sides = scrollableSides(fromStart, element.scrollWidth - element.clientWidth);
-        held.show(sides);
-        untrack(() => options?.onScrollStateChange?.(sides));
-      };
-      const watchFirstChild = () => {
-        const child = element.firstElementChild;
-        return child ? observe("ResizeObserver", child, undefined, measure) : () => undefined;
-      };
-      const content = { stopWatching: watchFirstChild() };
-      current.held = held;
       return disposeAll([
-        observe("ResizeObserver", element, undefined, measure),
-        observe("MutationObserver", element, { childList: true }, () => {
-          content.stopWatching();
-          content.stopWatching = watchFirstChild();
+        observe("MutationObserver", element, { childList: true, subtree: true }, () => {
+          sizes.stopWatching();
+          sizes.stopWatching = watchSizes();
           measure();
         }),
         watchEvents<HTMLElement, "scroll">(element, ["scroll"], measure, { passive: true }),
-        watchEvents<HTMLElement, "selectstart" | "dragstart">(
-          element,
-          ["selectstart", "dragstart"],
-          (event) => {
-            if (held.drag.dragging) event.preventDefault();
-          },
-        ),
-        watchEvents<HTMLElement, "click">(element, ["click"], (event) => {
-          if (!held.drag.swallowing) return;
+        watchEvents(window, ["click"], (event) => {
+          if (!drag.state.swallowing) return;
           event.stopPropagation();
           event.preventDefault();
-          step(held, "clicked");
         }),
-        () => content.stopWatching(),
+        () => sizes.stopWatching(),
+        () => drag.stopFollowing(),
         () => clearTimeout(swallow.expiry),
         () => {
           current.held = undefined;
@@ -181,31 +207,6 @@ export function createScroller<E extends HTMLElement = HTMLElement>(
     scrollStart: () => scrollTowards("start"),
     scrollEnd: () => scrollTowards("end"),
     isDragging: mapBrowserValue(view, ({ dragging }) => dragging),
-    dragHandlers: {
-      onMouseDown: (event) => {
-        const { held } = current;
-        if (!held) return;
-        if (!held.draggable()) {
-          step(held, "refused");
-          return;
-        }
-        held.from = { pageX: event.pageX, scrollLeft: held.element.scrollLeft };
-        step(held, "pressed");
-      },
-      onMouseMove: (event) => {
-        const { held } = current;
-        if (!held?.drag.dragging) return;
-        event.preventDefault();
-        const walked = event.pageX - held.from.pageX;
-        if (isADrag(walked)) step(held, "movedFar");
-        held.element.scrollLeft = held.from.scrollLeft - walked;
-      },
-      onMouseUp: () => {
-        current.held?.letGo();
-      },
-      onMouseLeave: () => {
-        if (current.held) step(current.held, "left");
-      },
-    },
+    dragHandlers: { onMouseDown: (event) => current.held?.pressed(event) },
   };
 }

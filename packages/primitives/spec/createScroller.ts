@@ -3,7 +3,7 @@ import { expect } from "vite-plus/test";
 import { branch } from "#/spec/branch.ts";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
 import { readOnTheServer } from "#/spec/server.ts";
-import type { ScrollerDragHandlers, ScrollerOptions, ScrollerState } from "#/src/index.ts";
+import type { ScrollerOptions, ScrollerState } from "#/src/index.ts";
 
 const viewWidth = 200;
 const contentWidth = 1000;
@@ -28,21 +28,28 @@ function strip(options: { rtl?: boolean; content?: number } = {}) {
   return { element, content, link };
 }
 
-function spread(element: HTMLElement, handlers: ScrollerDragHandlers): void {
-  element.addEventListener("mousedown", handlers.onMouseDown);
-  element.addEventListener("mousemove", handlers.onMouseMove);
-  element.addEventListener("mouseup", handlers.onMouseUp);
-  element.addEventListener("mouseleave", handlers.onMouseLeave);
-}
-
-function mouse(target: Element, type: string, x = 0): MouseEvent {
+function mouse(target: Element, type: string, x = 0, init: MouseEventInit = {}): MouseEvent {
   const event = new MouseEvent(type, {
     bubbles: type !== "mouseleave",
     cancelable: true,
     clientX: x,
+    buttons: type === "mousemove" ? 1 : 0,
+    ...init,
   });
   target.dispatchEvent(event);
   return event;
+}
+
+function startsNativeDrag(target: Element): DragEvent {
+  const event = new DragEvent("dragstart", { bubbles: true, cancelable: true });
+  target.dispatchEvent(event);
+  return event;
+}
+
+function selects(target: Element): boolean {
+  const event = new Event("selectstart", { bubbles: true, cancelable: true });
+  target.dispatchEvent(event);
+  return !event.defaultPrevented;
 }
 
 function scrollerOn(
@@ -51,7 +58,7 @@ function scrollerOn(
   options?: ScrollerOptions,
 ) {
   const scroller = mount(() => library.createScroller(options));
-  spread(element, scroller.dragHandlers);
+  element.addEventListener("mousedown", scroller.dragHandlers.onMouseDown);
   scroller.ref(element);
   flush();
   return scroller;
@@ -95,13 +102,13 @@ export const createScrollerSpec: PrimitiveSpec = {
         const scroller = scrollerOn(env, strip().element);
         expect(sidesOf(scroller)).toEqual([false, false]);
         await expect.poll(() => sidesOf(scroller), env.engineWait).toEqual([false, true]);
-        const measured: ScrollerState[] = [];
-        const fits = scrollerOn(env, strip({ content: 100 }).element, {
-          onScrollStateChange: (state) => measured.push(state),
-        });
-        await env.witnessed(measured, (seen) => seen.length > 0, "the measurement");
+        const fits = strip({ content: 100 }).element;
+        const all = scrollerOn(env, fits);
+        const scrolls = env.record(fits, "scroll");
+        fits.dispatchEvent(new Event("scroll"));
+        await env.witnessed(scrolls, (seen) => seen.length > 0, "the scroll");
         env.flush();
-        expect(sidesOf(fits)).toEqual([false, false]);
+        expect(sidesOf(all)).toEqual([false, false]);
       },
     },
     {
@@ -141,7 +148,7 @@ export const createScrollerSpec: PrimitiveSpec = {
     },
     {
       id: "createScroller.sides.follow-a-resize",
-      says: "follows a change of the element's size and of its first child's size",
+      says: "follows a change of the element's size and of the size of any of its children",
       status: "holds",
       env: "browser",
       check: async (env) => {
@@ -150,27 +157,30 @@ export const createScrollerSpec: PrimitiveSpec = {
         await expect.poll(() => sidesOf(scroller), env.engineWait).toEqual([false, true]);
         element.style.width = `${contentWidth}px`;
         await expect.poll(() => sidesOf(scroller), env.engineWait).toEqual([false, false]);
-        content.style.width = `${contentWidth * 2}px`;
+        const second = content.cloneNode() as HTMLElement;
+        second.style.width = "10px";
+        element.append(second);
+        second.style.width = `${contentWidth * 2}px`;
         await expect.poll(() => sidesOf(scroller), env.engineWait).toEqual([false, true]);
+        second.style.width = "10px";
+        await expect.poll(() => sidesOf(scroller), env.engineWait).toEqual([false, false]);
       },
     },
     {
       id: "createScroller.sides.follow-content-that-arrives",
-      says: "follows content that is added later, and the size of the first child that came with it",
+      says: "follows content that is added later, at any depth, and the size of a child that came with it",
       status: "holds",
       env: "browser",
       check: async (env) => {
         const { element, content } = strip({ content: 100 });
-        const measured: ScrollerState[] = [];
-        const scroller = scrollerOn(env, element, {
-          onScrollStateChange: (state) => measured.push(state),
-        });
-        await env.witnessed(measured, (seen) => seen.length > 0, "the measurement");
+        const scroller = scrollerOn(env, element);
         const arrived = strip().content;
         content.replaceWith(arrived);
         await expect.poll(() => sidesOf(scroller), env.engineWait).toEqual([false, true]);
         arrived.style.width = "100px";
         await expect.poll(() => sidesOf(scroller), env.engineWait).toEqual([false, false]);
+        arrived.append(strip().content);
+        await expect.poll(() => sidesOf(scroller), env.engineWait).toEqual([false, true]);
       },
     },
     {
@@ -220,10 +230,7 @@ export const createScrollerSpec: PrimitiveSpec = {
         element.remove();
         env.flush();
         expect([canScrollEnd(), isDragging()]).toEqual([false, false]);
-        const move = new MouseEvent("mousemove", { cancelable: true, clientX: 90 });
-        dragHandlers.onMouseMove(move);
-        dragHandlers.onMouseUp();
-        dragHandlers.onMouseLeave();
+        const move = mouse(document.body, "mousemove", 90);
         dragHandlers.onMouseDown(new MouseEvent("mousedown"));
         env.flush();
         expect([
@@ -234,23 +241,27 @@ export const createScrollerSpec: PrimitiveSpec = {
       },
     },
     {
-      id: "createScroller.callback.each-measurement",
-      says: "calls onScrollStateChange with both sides at each measurement, for an answer equal to the one before too",
+      id: "createScroller.callback.each-change",
+      says: "calls onScrollStateChange with both sides when one of them changes, and not for a scroll that changes neither or for content that all fits",
       status: "holds",
       env: "browser",
       check: async (env) => {
         const { element } = strip();
-        const measured: ScrollerState[] = [];
-        const scroller = scrollerOn(env, element, {
-          onScrollStateChange: (state) => measured.push(state),
-        });
+        const told: ScrollerState[] = [];
+        const onScrollStateChange = (state: ScrollerState) => told.push(state);
+        const scroller = scrollerOn(env, element, { onScrollStateChange });
         await expect.poll(() => sidesOf(scroller), env.engineWait).toEqual([false, true]);
-        const before = measured.length;
         element.dispatchEvent(new Event("scroll"));
+        element.scrollLeft = 300;
+        await expect.poll(() => sidesOf(scroller), env.engineWait).toEqual([true, true]);
+        element.scrollLeft = 310;
         element.dispatchEvent(new Event("scroll"));
-        expect(measured.slice(before)).toEqual([
+        const fits = strip({ content: 100 }).element;
+        scrollerOn(env, fits, { onScrollStateChange });
+        fits.dispatchEvent(new Event("scroll"));
+        expect(told).toEqual([
           { canScrollStart: false, canScrollEnd: true },
-          { canScrollStart: false, canScrollEnd: true },
+          { canScrollStart: true, canScrollEnd: true },
         ]);
       },
     },
@@ -284,8 +295,26 @@ export const createScrollerSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createScroller.command.reduced-motion",
+      says: "scrolls at once, unless the page's own style says otherwise, for a user who prefers reduced motion",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const { element } = strip();
+        const { scrollEnd } = scrollerOn(env, element);
+        const restore = env.replaced(window, "matchMedia", ((query: string) => ({
+          matches: query === "(prefers-reduced-motion: reduce)",
+        })) as Window["matchMedia"]);
+        try {
+          expect(scrollsAsked(env, element, scrollEnd)).toEqual([{ left: 200, behavior: "auto" }]);
+        } finally {
+          restore();
+        }
+      },
+    },
+    {
       id: "createScroller.drag.moves-the-content",
-      says: "moves the content with the mouse from the press to the release, prevents the default of each move, and is dragging in between",
+      says: "moves the content with the mouse from the press of the primary button to its release, prevents the default of each move, and is dragging in between",
       status: "holds",
       env: "browser",
       check: (env) => {
@@ -310,22 +339,30 @@ export const createScrollerSpec: PrimitiveSpec = {
     },
     {
       id: "createScroller.drag.swallows-the-click-that-ends-it",
-      says: "stops the click that ends a drag before it reaches what it is on, and lets the next one through",
+      says: "stops the click that ends a drag before it reaches what it is on, inside or outside, and lets the next one through",
       status: "holds",
       env: "browser",
-      check: (env) => {
+      check: async (env) => {
         const { element, link } = strip();
         scrollerOn(env, element);
-        const clicks = clicksOn(link);
-        mouse(link, "mousedown", 100);
-        mouse(link, "mousemove", 50);
-        mouse(link, "mouseup", 50);
-        expect(mouse(link, "click").defaultPrevented).toBe(true);
-        expect(clicks).toEqual([]);
-        mouse(link, "mousedown", 50);
-        mouse(link, "mouseup", 50);
-        expect(mouse(link, "click").defaultPrevented).toBe(false);
-        expect(clicks.length).toBe(1);
+        const outside = document.createElement("button");
+        document.body.append(outside);
+        for (const [target, end] of [
+          [link, link],
+          [outside, document.body],
+        ] as const) {
+          const clicks = clicksOn(target);
+          mouse(link, "mousedown", 100);
+          mouse(link, "mousemove", 50);
+          mouse(end, "mouseup", 50);
+          expect(mouse(target, "click").defaultPrevented).toBe(true);
+          expect(clicks).toEqual([]);
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          mouse(link, "mousedown", 50);
+          mouse(end, "mouseup", 50);
+          expect(mouse(target, "click").defaultPrevented).toBe(false);
+          expect(clicks.length).toBe(1);
+        }
       },
     },
     {
@@ -333,7 +370,7 @@ export const createScrollerSpec: PrimitiveSpec = {
       says: "lets the click through when the mouse moved by five pixels or less",
       status: "holds",
       env: "browser",
-      check: (env) => {
+      check: async (env) => {
         const { element, link } = strip();
         scrollerOn(env, element);
         const clicks = clicksOn(link);
@@ -348,51 +385,77 @@ export const createScrollerSpec: PrimitiveSpec = {
           mouse(link, "mouseup", to);
           mouse(link, "click");
           expect(clicks.length).toBe(reached);
+          await new Promise((resolve) => setTimeout(resolve, 0));
         }
       },
     },
     {
-      id: "createScroller.drag.ends-when-the-pointer-leaves",
-      says: "ends the drag when the pointer leaves the element, and lets the click of the next press through",
+      id: "createScroller.drag.goes-on-outside",
+      says: "goes on when the pointer leaves the element, moves the content from there, and ends at a release anywhere, whatever the page does with that event",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const { element } = strip();
+        const { isDragging } = scrollerOn(env, element);
+        const outside = document.createElement("div");
+        document.body.append(outside);
+        outside.addEventListener("mouseup", (event) => event.stopPropagation());
+        mouse(element, "mousedown", 100);
+        mouse(element, "mousemove", 80);
+        mouse(element, "mouseleave");
+        expect(mouse(outside, "mousemove", 0).defaultPrevented).toBe(true);
+        env.flush();
+        expect([isDragging(), element.scrollLeft]).toEqual([true, 100]);
+        mouse(outside, "mouseup", 0);
+        mouse(outside, "mousemove", -100);
+        env.flush();
+        expect([isDragging(), element.scrollLeft]).toEqual([false, 100]);
+      },
+    },
+    {
+      id: "createScroller.drag.primary-button",
+      says: "drags with the primary button alone, and leaves a drag that runs as it is when another goes down",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const { element } = strip();
+        const { isDragging } = scrollerOn(env, element);
+        mouse(element, "mousedown", 100, { button: 2 });
+        mouse(element, "mousemove", 50);
+        env.flush();
+        expect([isDragging(), element.scrollLeft]).toEqual([false, 0]);
+        mouse(element, "mousedown", 100);
+        mouse(element, "mousedown", 60, { button: 2 });
+        mouse(element, "mousemove", 50);
+        env.flush();
+        expect([isDragging(), element.scrollLeft]).toEqual([true, 50]);
+      },
+    },
+    {
+      id: "createScroller.drag.a-release-it-did-not-hear",
+      says: "ends the drag, and swallows no click, at a move with the button up and when the window loses focus",
       status: "holds",
       env: "browser",
       check: (env) => {
         const { element, link } = strip();
         const { isDragging } = scrollerOn(env, element);
         const clicks = clicksOn(link);
-        mouse(element, "mousedown", 100);
-        mouse(element, "mousemove", 50);
-        mouse(element, "mouseleave");
-        env.flush();
-        expect(isDragging()).toBe(false);
-        mouse(link, "mousedown", 50);
-        mouse(link, "mouseup", 50);
-        mouse(link, "click");
-        expect(clicks.length).toBe(1);
-        mouse(element, "mouseleave");
-        env.flush();
-        expect(isDragging()).toBe(false);
-      },
-    },
-    {
-      id: "createScroller.drag.leaves-comes-back-and-lets-go",
-      says: "still swallows the click when the pointer leaves during a drag, comes back and lets go inside",
-      status: "holds",
-      env: "browser",
-      check: (env) => {
-        const { element, link } = strip();
-        scrollerOn(env, element);
-        const clicks = clicksOn(link);
-        mouse(element, "mousedown", 100);
-        mouse(element, "mousemove", 50);
-        mouse(element, "mouseleave");
-        mouse(element, "mouseup", 50);
-        mouse(link, "click");
-        expect(clicks).toEqual([]);
-        mouse(link, "mousedown", 50);
-        mouse(link, "mouseup", 50);
-        mouse(link, "click");
-        expect(clicks.length).toBe(1);
+        const endings = [
+          () => mouse(element, "mousemove", 20, { buttons: 0 }),
+          () => window.dispatchEvent(new FocusEvent("blur")),
+        ];
+        for (const [index, ending] of endings.entries()) {
+          element.scrollLeft = 0;
+          mouse(link, "mousedown", 100);
+          mouse(link, "mousemove", 50);
+          ending();
+          env.flush();
+          expect([isDragging(), element.scrollLeft]).toEqual([false, 50]);
+          mouse(element, "mousemove", 0);
+          mouse(element, "mouseup", 0);
+          mouse(link, "click");
+          expect([element.scrollLeft, clicks.length]).toEqual([50, index + 1]);
+        }
       },
     },
     {
@@ -401,13 +464,13 @@ export const createScrollerSpec: PrimitiveSpec = {
       status: "holds",
       env: "browser",
       check: async (env) => {
-        for (const ending of ["mouseleave", "mouseup"]) {
+        for (const inside of [false, true]) {
           const { element, link } = strip();
           scrollerOn(env, element);
           const clicks = clicksOn(link);
           mouse(link, "mousedown", 100);
           mouse(link, "mousemove", 50);
-          mouse(element, ending, 50);
+          mouse(inside ? element : document.body, "mouseup", 50);
           link.focus();
           await env.keyboard("{Enter}");
           expect(clicks.length).toBe(1);
@@ -415,46 +478,27 @@ export const createScrollerSpec: PrimitiveSpec = {
       },
     },
     {
-      id: "createScroller.drag.leaves-and-a-refused-press-follows",
-      says: "lets the click of a press it refuses through, after a drag that was let go of outside",
+      id: "createScroller.drag.gives-way-to-the-browser",
+      says: "ends when the browser starts its own drag of what was pressed, and keeps it from dragging anything else while it drags",
       status: "holds",
       env: "browser",
       check: (env) => {
-        const [draggable, setDraggable] = env.createSignal(true);
         const { element, link } = strip();
-        scrollerOn(env, element, { draggable });
-        const clicks = clicksOn(link);
-        mouse(link, "mousedown", 100);
-        mouse(link, "mousemove", 50);
-        mouse(element, "mouseleave");
-        setDraggable(false);
+        const { isDragging } = scrollerOn(env, element);
+        const icon = document.createElement("span");
+        link.append(icon);
+        mouse(icon, "mousedown", 100);
+        mouse(icon, "mousemove", 96);
+        expect(startsNativeDrag(link).defaultPrevented).toBe(false);
         env.flush();
-        mouse(link, "mousedown", 50);
-        mouse(link, "mouseup", 50);
-        mouse(link, "click");
-        expect(clicks.length).toBe(1);
-      },
-    },
-    {
-      id: "createScroller.drag.keeps-the-browser-from-dragging",
-      says: "keeps the browser from dragging a link or an image away while it drags, and lets it otherwise",
-      status: "holds",
-      env: "browser",
-      check: (env) => {
-        const [draggable, setDraggable] = env.createSignal(true);
-        const { element, link } = strip();
-        scrollerOn(env, element, { draggable });
-        const drag = () => {
-          mouse(link, "mousedown", 100);
-          const event = new DragEvent("dragstart", { bubbles: true, cancelable: true });
-          link.dispatchEvent(event);
-          mouse(link, "mouseup", 100);
-          return event.defaultPrevented;
-        };
-        expect(drag()).toBe(true);
-        setDraggable(false);
+        mouse(icon, "mousemove", 40);
+        expect([isDragging(), element.scrollLeft, selects(link)]).toEqual([false, 4, true]);
+        mouse(element, "mousedown", 100);
+        expect(startsNativeDrag(link).defaultPrevented).toBe(true);
         env.flush();
-        expect(drag()).toBe(false);
+        expect(isDragging()).toBe(true);
+        mouse(element, "mouseup", 100);
+        expect(startsNativeDrag(link).defaultPrevented).toBe(false);
       },
     },
     {
@@ -487,16 +531,15 @@ export const createScrollerSpec: PrimitiveSpec = {
         const { element, link } = strip();
         const style = element.style.cssText;
         scrollerOn(env, element);
-        const select = () => {
-          const event = new Event("selectstart", { bubbles: true, cancelable: true });
-          link.dispatchEvent(event);
-          return event.defaultPrevented;
-        };
-        expect(select()).toBe(false);
+        expect(selects(link)).toBe(true);
         mouse(element, "mousedown", 100);
-        expect([select(), element.style.cssText]).toEqual([true, style]);
+        expect([selects(link), selects(document.body), element.style.cssText]).toEqual([
+          false,
+          false,
+          style,
+        ]);
         mouse(element, "mouseup", 100);
-        expect(select()).toBe(false);
+        expect(selects(link)).toBe(true);
       },
     },
     {
@@ -513,7 +556,7 @@ export const createScrollerSpec: PrimitiveSpec = {
           const draggable = createMemo(() => drags.promise);
           return env.library.createScroller({ scrollAmount, draggable });
         });
-        spread(element, scroller.dragHandlers);
+        element.addEventListener("mousedown", scroller.dragHandlers.onMouseDown);
         scroller.ref(element);
         env.flush();
         const press = () => {

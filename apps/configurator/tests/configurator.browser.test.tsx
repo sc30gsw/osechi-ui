@@ -186,6 +186,9 @@ test.for(configuredComponents)(
         element.focus({ focusVisible: true });
         if (document.activeElement !== element) return [];
         const around = element.parentElement ?? element;
+        for (const animation of around.getAnimations({ subtree: true })) {
+          if (animation instanceof CSSTransition) animation.finish();
+        }
         return [outlineOf(element), outlineOf(around, "::after")].includes("solid 2px")
           ? []
           : [

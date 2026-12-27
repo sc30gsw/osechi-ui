@@ -13,7 +13,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    fontSize: "1rem",
+    fontSize: tokens["--osechi-font-size-md"],
     fontWeight: tokens["--osechi-font-weight-medium"],
     lineHeight: 1.5,
     margin: 0,

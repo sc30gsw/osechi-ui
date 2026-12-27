@@ -3,9 +3,11 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import {
   themeSettingsClasses,
+  themeSettingsFont,
   themeSettingsHero,
   themeSettingsId,
   themeSettingsNames,
+  themeSettingsOwnSize,
   themeSettingsPrefix,
   themeSettingsSwitches,
 } from "#/src/sections/theme-settings-setups.ts";
@@ -158,7 +160,7 @@ async function whilePressed(page: Page): Promise<Look> {
 }
 
 async function atTheKeyboard(page: Page): Promise<Look> {
-  await buttonOf(page, themeSettingsNames.read).focus();
+  await buttonOf(page, themeSettingsNames.shade).focus();
   await page.keyboard.press("Shift+Tab");
   await expect
     .poll(() =>
@@ -208,5 +210,47 @@ describe("the focus and press looks of the Theme settings section", () => {
     await button.focus();
     expect((await lookOf(page)).ring).toBe("solid");
     await caption(browser, component, "Step 5. After focusRing is always: a press shows it too.");
+  });
+});
+
+describe("the names, the shades and the font of the Theme settings section", () => {
+  test("a size under the app's own name, a twelfth shade and the theme's font reach a heading and a button", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, themeSettingsId, component);
+    const page = playwrightPage(hydrated);
+    const heading = inSection(page, themeSettingsId).getByRole("heading", {
+      name: themeSettingsNames.heading,
+    });
+    const look = () =>
+      heading.evaluate((element) => {
+        const { paddingTop, fontSize, fontFamily } = getComputedStyle(element);
+        return { paddingTop, fontSize, fontFamily };
+      });
+    const before = await look();
+    expect(before.paddingTop).toBe("0px");
+    expect(
+      await buttonOf(page, themeSettingsNames.shade).evaluate(
+        (element) => getComputedStyle(element).backgroundColor,
+      ),
+      "the twelfth shade",
+    ).toBe("rgb(58, 11, 11)");
+    await caption(browser, component, "Step 1. Before: the button takes the twelfth shade.");
+
+    await press(page, "ownSizes", true);
+    expect(await look()).toEqual({
+      ...before,
+      paddingTop: themeSettingsOwnSize.spacing,
+      fontSize: themeSettingsOwnSize.fontSize,
+    });
+    await caption(browser, component, "Step 2. The heading takes sizes under the app's own name.");
+    await press(page, "ownSizes", false);
+
+    await press(page, "fontFamily", true);
+    expect((await look()).fontFamily).toBe(themeSettingsFont);
+    await caption(browser, component, "Step 3. The theme's font reaches the heading.");
+    await press(page, "fontFamily", false);
+    expect(await look()).toEqual(before);
   });
 });

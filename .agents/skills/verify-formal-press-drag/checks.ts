@@ -122,8 +122,8 @@ export default skillChecks({
       edits: [
         {
           file: `${sources}/internal-floating-window-decisions.ts`,
-          replace: '    y: axis === "x" ? grab.position.y : pointer.y - grab.hold.y,',
-          with: "    y: pointer.y - grab.hold.y,",
+          replace: '    y: axis === "x" ? from.y : asked.y,',
+          with: "    y: asked.y,",
         },
       ],
       steps: [kernelRun("floating window"), windowPage],
@@ -156,6 +156,19 @@ export default skillChecks({
           'puts the window where the model says and calls what it says, with {"axis":"free","constrained":false}',
         ),
       ],
+    },
+    {
+      name: "a viewport that shrinks leaves the window where it is",
+      why: "A window at the right edge would be out of reach once the browser's window gets smaller.",
+      edits: [
+        {
+          file: `${sources}/create-floating-window.ts`,
+          replace:
+            '      watchEvents<Window, "resize">(viewOf(element) ?? window, ["resize"], keep),\n',
+          with: "",
+        },
+      ],
+      steps: [windowPage],
     },
     {
       name: "the long press model lets a press start inside another",

@@ -10,6 +10,11 @@ const steps: Readonly<Record<string, string>> = {
   pressExcluded: "the mouse goes down on an excluded part",
   pressOtherButton: "another mouse button goes down",
   move: "the pointer moves",
+  arrowLeft: "an arrow key goes down",
+  arrowRight: "an arrow key goes down",
+  arrowUp: "an arrow key goes down",
+  arrowDown: "an arrow key goes down",
+  arrowDisabled: "an arrow key goes down while enabled is false",
   release: "the pointer goes up",
   disable: "enabled turns false",
   replaceElement: "the element leaves and another takes its place",
@@ -31,5 +36,7 @@ export function step(action: string, _: Vars, to: Vars): string {
   const told = steps[action.split("_")[0]];
   if (told === undefined) throw new Error(`${action} is no action of the floating window model.`);
   const called = stringIn(to.called, where);
-  return called === "none" ? `${told}, and nothing runs` : `${told}, and ${called} runs`;
+  return called === "none"
+    ? `${told}, and nothing runs`
+    : `${told}, and ${called.replace(" ", " then ")} runs`;
 }

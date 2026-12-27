@@ -5,8 +5,10 @@ import {
   type DragSignal,
 } from "#/packages/primitives/src/internal-drag-decisions.ts";
 import {
-  draggedTo,
+  askedByKey,
+  type FloatingWindowRoom,
   keptInRoom,
+  movedTo,
   positionAsked,
 } from "#/packages/primitives/src/internal-floating-window-decisions.ts";
 import {
@@ -168,16 +170,23 @@ export function dragSuccessors(vars: Vars, after = dragAfter): Successor[] {
 
 const windowMoves = [0, 2, 4].flatMap((x) => [0, 4].map((y) => ({ x, y })));
 const firstPlace = { x: 2, y: 2 };
+const arrowKeys = ["Left", "Right", "Up", "Down"];
+const pixelsPerStep = 10;
+const inPixels = ({ x, y }: { x: number; y: number }) => ({
+  x: x * pixelsPerStep,
+  y: y * pixelsPerStep,
+});
+const reaches = (at: number) => at >= 0 && at <= 5;
 
-export function floatingWindowSuccessors(vars: Vars, kept = keptInRoom): Successor[] {
+export function floatingWindowSuccessors(vars: Vars, keep = keptInRoom): Successor[] {
   const where = "FloatingWindow";
   const size = numberIn(vars.size, where);
   const viewport = numberIn(vars.viewport, where);
   const dragging = booleanIn(vars.dragging, where);
   const position = { x: numberIn(vars.x, where), y: numberIn(vars.y, where) };
   const constrained = booleanIn(vars.constrained, where);
-  const roomFor = (side: number, bound = constrained) => ({
-    viewport: { width: viewport, height: viewport },
+  const roomFor = (side: number, bound = constrained, view = viewport) => ({
+    viewport: { width: view, height: view },
     size: { width: side, height: side },
     constrained: bound,
     offset: 1,
@@ -186,13 +195,30 @@ export function floatingWindowSuccessors(vars: Vars, kept = keptInRoom): Success
   const to = (changed: Vars): Vars => ({ ...vars, called: "none", ...changed });
   const asked = (edges: Parameters<typeof positionAsked>[0]) =>
     to({ ...positionAsked(edges, position, roomFor(size)), called: "onPositionChange" });
-  const other = size === 1 ? 3 : 1;
+  const otherSize = size === 1 ? 5 : 1;
+  const otherViewport = viewport === 5 ? 7 : 5;
   const ended: Vars = dragging ? { dragging: false, called: "onDragEnd" } : {};
+  const kept = (label: string, changed: Vars, room: FloatingWindowRoom): Successor => {
+    const next = keep(position, room);
+    const moved = next.x !== position.x || next.y !== position.y;
+    return {
+      label,
+      to: to({ ...changed, ...next, called: moved ? "onPositionChange" : "none" }),
+    };
+  };
+  const arrow = (direction: string): Successor[] => {
+    const pixels = askedByKey(inPixels(position), { key: `Arrow${direction}`, shiftKey: false });
+    if (pixels === undefined) throw new Error(`${where}: no arrow key points ${direction}.`);
+    const asked = { x: pixels.x / pixelsPerStep, y: pixels.y / pixelsPerStep };
+    if (!reaches(asked.x) || !reaches(asked.y)) return [];
+    const next = movedTo(position, asked, axis, roomFor(size));
+    return [{ label: `arrow${direction}`, to: to({ ...next, called: "onPositionChange" }) }];
+  };
   return [
     { label: "press", to: to(dragging ? {} : { dragging: true, called: "onDragStart" }) },
     ...(dragging
       ? []
-      : ["pressDisabled", "pressExcluded", "pressOtherButton"].map((label) => ({
+      : ["pressDisabled", "pressExcluded", "pressOtherButton", "arrowDisabled"].map((label) => ({
           label,
           to: to({}),
         }))),
@@ -200,21 +226,26 @@ export function floatingWindowSuccessors(vars: Vars, kept = keptInRoom): Success
       label: `move_${pointer.x}_${pointer.y}`,
       to: dragging
         ? to({
-            ...draggedTo({ position, hold: { x: 0, y: 0 } }, pointer, axis, roomFor(size)),
+            ...movedTo(position, pointer, axis, roomFor(size)),
             called: "onPositionChange",
           })
         : to({}),
     })),
     ...["release", "disable"].map((label) => ({ label, to: to(ended) })),
-    { label: "replaceElement", to: to({ ...ended, ...kept(firstPlace, roomFor(size)) }) },
-    { label: "resizeViewport", to: to({ viewport: viewport === 5 ? 7 : 5 }) },
+    {
+      label: "replaceElement",
+      to: to({
+        ...keep(firstPlace, roomFor(size)),
+        dragging: false,
+        called: dragging ? "onPositionChange onDragEnd" : "onPositionChange",
+      }),
+    },
+    ...arrowKeys.flatMap(arrow),
     { label: "askLeft", to: asked({ left: 0 }) },
     { label: "askRight", to: asked({ right: 0 }) },
     { label: "askBottom", to: asked({ bottom: 0 }) },
-    {
-      label: "constrain",
-      to: to({ constrained: !constrained, ...kept(position, roomFor(size, !constrained)) }),
-    },
-    { label: "resize", to: to({ size: other, ...kept(position, roomFor(other)) }) },
+    kept("constrain", { constrained: !constrained }, roomFor(size, !constrained)),
+    kept("resize", { size: otherSize }, roomFor(otherSize)),
+    kept("resizeViewport", { viewport: otherViewport }, roomFor(size, constrained, otherViewport)),
   ];
 }

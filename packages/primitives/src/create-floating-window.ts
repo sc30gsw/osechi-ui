@@ -11,9 +11,10 @@ import {
 import { createOwnedRun } from "#/src/internal-command.ts";
 import { observe } from "#/src/internal-dom-observer.ts";
 import {
-  draggedTo,
+  askedByKey,
   type FloatingWindowRoom,
   keptInRoom,
+  movedTo,
   positionAsked,
 } from "#/src/internal-floating-window-decisions.ts";
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
@@ -44,15 +45,21 @@ export type FloatingWindowOptions = {
    * an axis when its styles put it at no distance from either edge. Default `0`.
    */
   constrainOffset?: MaybeAccessor<number | undefined>;
-  /** Whether a press can start a drag. One that is going on ends when it turns `false`. Default `true`. */
+  /**
+   * Whether a press can start a drag and the arrow keys move the window. A drag that is going on
+   * ends when it turns `false`. Default `true`.
+   */
   enabled?: MaybeAccessor<boolean | undefined>;
   /** A selector of the parts inside the window that drag it. The whole window when left out. */
   dragHandleSelector?: MaybeAccessor<string | undefined>;
   /** A selector of the parts that do not drag it, such as `"button"`. */
   excludeDragHandleSelector?: MaybeAccessor<string | undefined>;
-  /** The one axis a drag moves the window along. Both when left out. */
+  /** The one axis a drag and the arrow keys move the window along. Both when left out. */
   axis?: MaybeAccessor<"x" | "y" | undefined>;
-  /** Called with the new position when a drag or `setPosition` moves the window. */
+  /**
+   * Called with the position when the window is first placed, on each move of a drag, at each arrow
+   * key and `setPosition`, and when the window has to move to stay inside the viewport.
+   */
   onPositionChange?: (position: FloatingWindowPosition) => void;
   /** Called when a drag starts. */
   onDragStart?: () => void;
@@ -84,10 +91,11 @@ function pixels(length: string | undefined): number {
 }
 
 function roomOf(element: Element, bounds: Bounds): FloatingWindowRoom {
+  const root = element.ownerDocument.documentElement;
   return {
     viewport: {
-      width: viewOf(element)?.innerWidth ?? 0,
-      height: viewOf(element)?.innerHeight ?? 0,
+      width: root.clientWidth || (viewOf(element)?.innerWidth ?? 0),
+      height: root.clientHeight || (viewOf(element)?.innerHeight ?? 0),
     },
     size: element.getBoundingClientRect(),
     constrained: bounds.constrained,
@@ -139,16 +147,16 @@ function styleOf(placed: Placed): JSX.CSSProperties {
 }
 
 /**
- * Lets the user drag the element its ref is on around the viewport, with the mouse or a finger. Put
- * `style` on the element after its own styles, and give it `position: fixed`. `setPosition` moves it
- * from code, as buttons or arrow keys need, since a drag alone shuts out keyboard users (WCAG
- * 2.1.1 and 2.5.7).
+ * Lets the user move the element its ref is on around the viewport, with the mouse, a finger or the
+ * keyboard. Put `style` on the element after its own styles, and give it `position: fixed`. While the
+ * element itself has the focus, an arrow key moves it by 10 pixels, and by 50 with Shift. Give it
+ * `tabindex="0"`, a role and a name, so that the keyboard reaches it (WCAG 2.1.1). `setPosition`
+ * moves it from code, as buttons do for a user who cannot drag (WCAG 2.5.7).
  *
  * The window starts at `initialPosition`, or where its own styles put it, also when its element
- * takes the place of another in one update. With `constrainToViewport` a drag, `setPosition`, a
- * change of the window's size and a change of the two constraint options keep it inside the
- * viewport; a change of the viewport's size waits for the next of those. `onPositionChange` hears a
- * drag and `setPosition`, and nothing else that moves it.
+ * takes the place of another in one update. With `constrainToViewport` it stays inside the viewport,
+ * without the page's scrollbars, also when the viewport, the window or one of the two constraint
+ * options changes. A window larger than the viewport shows its left and top edges.
  *
  * A press with the primary mouse button, or a touch, starts a drag, on `dragHandleSelector` and
  * outside `excludeDragHandleSelector`. A finger that drags does not scroll the page, no text is
@@ -164,7 +172,11 @@ function styleOf(placed: Placed): JSX.CSSProperties {
  *
  * ```tsx
  * const { ref, style, isDragging } = createFloatingWindow({ initialPosition: { top: 20, left: 20 } });
- * return <div ref={ref} style={{ position: "fixed", ...style() }}>Drag me</div>;
+ * return (
+ *   <div ref={ref} tabindex="0" role="group" aria-label="Notes" style={{ position: "fixed", ...style() }}>
+ *     Drag me, or press an arrow key
+ *   </div>
+ * );
  * ```
  */
 export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
@@ -231,12 +243,9 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
       if (!state.drag || !point) return;
       if (event.cancelable) event.preventDefault();
       const axis = optionIfLoaded(() => options?.axis);
-      const next = draggedTo(
-        { position: state.position, hold: state.drag.hold },
-        point,
-        axis,
-        room(),
-      );
+      const { hold } = state.drag;
+      const asked = { x: point.x - hold.x, y: point.y - hold.y };
+      const next = movedTo(state.position, asked, axis, room());
       state.position = next;
       showThen(() => options?.onPositionChange?.({ ...next }));
     };
@@ -286,19 +295,36 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
       };
       showThen(tellStart);
     };
-    const keep = () => {
-      state.position = keptInRoom(state.position, room());
-      show();
-    };
-    const move = (asked: FloatingWindowEdges) => {
-      const next = positionAsked(asked, state.position, room());
+    const moveTo = (next: FloatingWindowPosition) => {
       state.position = next;
       show();
       untrack(() => options?.onPositionChange?.({ ...next }));
     };
+    const keep = () => {
+      const { x, y } = state.position;
+      const next = keptInRoom(state.position, room());
+      if (next.x !== x || next.y !== y) moveTo(next);
+    };
+    const move = (asked: FloatingWindowEdges) => {
+      moveTo(positionAsked(asked, state.position, room()));
+    };
+    const step = (event: KeyboardEvent) => {
+      const [focused] = event.composedPath();
+      const asked = askedByKey(state.position, event);
+      if (!asked || focused !== element) return;
+      if (optionIfLoaded(() => options?.enabled) === false) return;
+      event.preventDefault();
+      moveTo(
+        movedTo(
+          state.position,
+          asked,
+          optionIfLoaded(() => options?.axis),
+          room(),
+        ),
+      );
+    };
     placement.window = { element, keep, move, endLater };
-    show();
-    return disposeAll([
+    const letGo = disposeAll([
       watchEvents<Element, "mousedown">(element, ["mousedown"], (event) => {
         if (event.button === 0) whileOwned(() => start(event));
       }),
@@ -308,13 +334,19 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
         (event) => whileOwned(() => start(event)),
         { passive: false },
       ),
+      watchEvents<Element, "keydown">(element, ["keydown"], (event) =>
+        whileOwned(() => step(event)),
+      ),
       observe("ResizeObserver", element, undefined, keep),
+      watchEvents<Window, "resize">(viewOf(element) ?? window, ["resize"], keep),
       () => {
         placement.window = undefined;
         if (placement.given === element) placement.given = undefined;
         endLater();
       },
     ]);
+    undoneIfItThrows(() => moveTo(state.position), letGo);
+    return letGo;
   };
   const moveAsAsked = () => {
     for (const asked of placement.asked.splice(0)) placement.window?.move(asked);

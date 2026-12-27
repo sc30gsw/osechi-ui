@@ -58,12 +58,12 @@ const tied: readonly Tied[] = [
   {
     name: "floating window",
     model: formalModels.floatingWindow,
-    states: 2403,
+    states: 2702,
     successors: floatingWindowSuccessors,
     brokenModel: {
-      replace: "  /\\ x' = Kept(x, size')",
+      replace: "  /\\ x' = KeptIn(constrained', viewport', size', x)",
       with: "  /\\ x' = x",
-      rule: "aConstrainedWindowStaysInTheViewport",
+      rule: "aConstrainedWindowIsInsideOrShowsItsNearEdge",
     },
     brokenKernel: (vars) => floatingWindowSuccessors(vars, (position) => position),
   },

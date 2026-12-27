@@ -194,6 +194,7 @@ export const lookProperties = {
   opacity: "text",
   "outline-color": "colour",
   "outline-offset": "text",
+  "stroke-dashoffset": "text",
   "outline-style": "text",
   "outline-width": "text",
   overflow: "text",

@@ -4,7 +4,7 @@ import { createAskedValue } from "#/src/asked-value.ts";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { CheckboxCardContext, useCheckboxGroup } from "#/src/checkbox-context.ts";
-import { inlineControlLengths } from "#/src/inline-control.stylex.ts";
+import { inlineControlLengths, inlineControlMotion } from "#/src/inline-control.stylex.ts";
 import type { CheckboxValue } from "#/src/checkbox-types.ts";
 import { checkboxCardVariables } from "#/src/CheckboxCard.variables.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
@@ -17,24 +17,43 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
+const mouse = "@media (hover: hover)";
+const hovered = ":hover:not(:disabled)";
+const chosen = ":is([data-checked], [data-indeterminate])";
+
 const styles = stylex.create({
   root: {
-    "--card-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-md"]})`,
+    "--card-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})`,
+    "--osechi-field-fill": "100%",
+    "--osechi-field-shadow": "none",
     WebkitTapHighlightColor: "transparent",
     appearance: "none",
-    backgroundColor: "transparent",
-    borderColor: tokens["--osechi-color-border"],
+    backgroundColor: {
+      default: tokens["--osechi-color-surface"],
+      [`${hovered}:not(${chosen})`]: {
+        default: null,
+        [mouse]: tokens["--osechi-color-field-hover"],
+      },
+      [chosen]: primaryColors["1"],
+      [`${chosen}${hovered}`]: { default: null, [mouse]: primaryColors["2"] },
+    },
+    borderColor: {
+      default: "transparent",
+      [`${chosen}:not(:focus-visible)`]: primaryColors["6"],
+    },
     borderRadius: "var(--card-radius)",
     borderStyle: {
       default: "none",
       "[data-with-border]": "solid",
     },
     borderWidth: inlineControlLengths.border,
+    boxShadow: tokens["--osechi-shadow-xs"],
     boxSizing: "border-box",
     color: "inherit",
     cursor: {
@@ -57,6 +76,18 @@ const styles = stylex.create({
     padding: 0,
     textAlign: "start",
     touchAction: "manipulation",
+    transform: {
+      default: null,
+      ":active:not(:disabled)": "scale(0.985)",
+    },
+    transitionDuration: `${inlineControlMotion.duration}, ${inlineControlMotion.duration}, ${inlineControlMotion.pressDuration}`,
+    transitionProperty: {
+      default: "background-color, border-color, transform",
+      "@media (prefers-reduced-motion: reduce)": "none",
+    },
+    transitionTimingFunction: tokens["--osechi-ease-out"],
+    WebkitUserSelect: "none",
+    userSelect: "none",
     width: "100%",
   },
 });
@@ -73,8 +104,9 @@ export type CheckboxCardProps = ElementProps<
     onChange?: (checked: boolean) => void;
     /** Shows the card as partly checked, over `checked`. A press still asks for the opposite of `checked`. */
     indeterminate?: boolean;
+    /** Draws a line in the primary colour round a card that is checked or partly checked, on unless `false` is given. */
     withBorder?: boolean;
-    /** The theme's `defaultRadius` unless given, or the `md` radius when the theme has none. */
+    /** The theme's `defaultRadius` unless given, or the `3xl` radius when the theme has none. */
     radius?: VariableProp<typeof checkboxCardVariables, "card-radius">;
     /** What the card adds to the value of the `Checkbox.Group` around it. A card with none adds nothing. */
     value?: Exclude<CheckboxValue, boolean>;

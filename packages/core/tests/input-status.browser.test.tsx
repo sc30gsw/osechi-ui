@@ -106,6 +106,7 @@ type TakesAnError = {
 const named = { "aria-label": "Field" } as const;
 
 const fields = {
+  Checkbox: () => createComponent(library.Checkbox, { ...named, error: true }),
   Input: () => createComponent(library.Input, { ...named, error: true }),
   InputBase: () => createComponent(library.InputBase, { ...named, error: "Wrong" }),
   NativeSelect: () => createComponent(library.NativeSelect, { ...named, data: ["a"], error: true }),
@@ -117,7 +118,7 @@ const fields = {
   readonly [
     Name in keyof LibraryExports as Name extends Exclude<
       TakesAnError,
-      "Checkbox" | "CheckboxGroup" | "InputPlaceholder" | "InputWrapper"
+      "CheckboxGroup" | "InputPlaceholder" | "InputWrapper"
     >
       ? Name
       : never

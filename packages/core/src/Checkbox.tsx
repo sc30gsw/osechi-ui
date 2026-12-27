@@ -8,6 +8,7 @@ import { useCheckboxGroup } from "#/src/checkbox-context.ts";
 import { CheckboxIcon } from "#/src/checkbox-icon.tsx";
 import { checkboxLengths, checkboxSizes } from "#/src/checkbox-shape.stylex.ts";
 import { inlineControlLengths, inlineControlMotion } from "#/src/inline-control.stylex.ts";
+import { isGiven } from "#/src/is-given.ts";
 import { isNamedSize } from "#/src/named-size.ts";
 import {
   type CheckboxIconComponent,
@@ -52,6 +53,7 @@ const variant = {
   outline: '[data-variant="outline"]',
 } as const;
 const labelAtTheLeft = '[data-label-position="left"]';
+const drawn = "[data-drawn]";
 const holdsADisabledInput = ":has(> * > :disabled)";
 
 const styles = stylex.create({
@@ -116,6 +118,11 @@ const styles = stylex.create({
       ":has(> :checked)": "none",
       ":has(> [data-indeterminate])": "none",
     },
+    "--checkbox-icon-undrawn": {
+      default: "15.4",
+      ":has(> :checked)": "0",
+      ":has(> [data-indeterminate])": "0",
+    },
     flexShrink: 0,
     height: "var(--checkbox-size)",
     marginBlock: "calc((var(--checkbox-line-height) - var(--checkbox-size)) / 2)",
@@ -130,45 +137,88 @@ const styles = stylex.create({
   input: {
     appearance: "none",
     backgroundColor: {
-      default: tokens["--osechi-color-body"],
+      default: `color-mix(in oklab, ${tokens["--osechi-color-fill"]} var(--osechi-field-fill, 0%), ${tokens["--osechi-color-surface"]})`,
       ":checked": "var(--checkbox-fill)",
       "[data-indeterminate]": "var(--checkbox-fill)",
     },
     borderColor: {
-      default: tokens["--osechi-color-border"],
+      default: "transparent",
       ":checked": "var(--checkbox-border)",
       "[data-indeterminate]": "var(--checkbox-border)",
-      "[data-with-error-styles]:user-invalid": tokens["--osechi-color-error"],
-      "[data-with-error-styles][data-error]": tokens["--osechi-color-error"],
+      "[data-with-error-styles]:user-invalid": "transparent",
+      "[data-with-error-styles][data-error]": "transparent",
     },
     borderRadius: "var(--checkbox-radius)",
     borderStyle: "solid",
-    borderWidth: {
-      default: inlineControlLengths.border,
-      "[data-with-error-styles]:user-invalid": inlineControlLengths.errorBorder,
-      "[data-with-error-styles][data-error]": inlineControlLengths.errorBorder,
-    },
+    borderWidth: inlineControlLengths.border,
+    boxShadow: `var(--osechi-field-shadow, ${tokens["--osechi-shadow-xs"]})`,
     boxSizing: "border-box",
     cursor: "var(--checkbox-cursor)",
     display: "block",
     height: "var(--checkbox-size)",
     margin: 0,
-    outlineColor: focusRing.color,
-    outlineOffset: focusRing.outside,
-    outlineStyle: {
-      default: "none",
-      ":focus-visible": "solid",
+    outlineColor: {
+      default: focusRing.color,
+      "[data-with-error-styles]:user-invalid": tokens["--osechi-color-error"],
+      "[data-with-error-styles][data-error]": tokens["--osechi-color-error"],
     },
-    outlineWidth: focusRing.width,
+    outlineOffset: {
+      default: focusRing.outside,
+      "[data-with-error-styles]:user-invalid": focusRing.flush,
+      "[data-with-error-styles][data-error]": focusRing.flush,
+    },
+    outlineStyle: "solid",
+    outlineWidth: {
+      default: "0px",
+      ":focus-visible": focusRing.width,
+      "[data-with-error-styles]:user-invalid": {
+        default: inlineControlLengths.border,
+        ":focus-visible": focusRing.width,
+      },
+      "[data-with-error-styles][data-error]": {
+        default: inlineControlLengths.border,
+        ":focus-visible": focusRing.width,
+      },
+    },
     padding: 0,
     position: "relative",
-    transitionDuration: inlineControlMotion.duration,
+    transitionDuration: {
+      default: inlineControlMotion.duration,
+      ":checked": "0s",
+      "[data-indeterminate]": "0s",
+    },
     transitionProperty: {
       default: "background-color, border-color",
       "@media (prefers-reduced-motion: reduce)": "none",
     },
     transitionTimingFunction: tokens["--osechi-ease-out"],
     width: "var(--checkbox-size)",
+    "::before": {
+      borderRadius: "inherit",
+      boxShadow: {
+        default: `inset 0 0 0 calc(var(--checkbox-size) / 2) ${tokens["--osechi-color-surface"]}`,
+        ":checked": `inset 0 0 0 0 ${tokens["--osechi-color-surface"]}`,
+        "[data-indeterminate]": `inset 0 0 0 0 ${tokens["--osechi-color-surface"]}`,
+      },
+      content: '""',
+      inset: `calc(-1 * ${inlineControlLengths.border})`,
+      opacity: {
+        default: 0,
+        ":checked": 1,
+        "[data-indeterminate]": 1,
+      },
+      position: "absolute",
+      transitionDuration: {
+        default: "0s",
+        ":checked": inlineControlMotion.duration,
+        "[data-indeterminate]": inlineControlMotion.duration,
+      },
+      transitionProperty: {
+        default: "box-shadow",
+        "@media (prefers-reduced-motion: reduce)": "none",
+      },
+      transitionTimingFunction: tokens["--osechi-ease-out"],
+    },
     "::after": {
       content: '""',
       inset: `calc((${targetSize.minimum} - var(--checkbox-size)) / -2 - ${inlineControlLengths.border})`,
@@ -184,10 +234,28 @@ const styles = stylex.create({
     opacity: "var(--checkbox-icon-opacity)",
     pointerEvents: "none",
     position: "absolute",
-    transform: "var(--checkbox-icon-transform)",
-    transitionDuration: inlineControlMotion.iconDuration,
+    strokeDasharray: {
+      default: null,
+      [drawn]: "14 28",
+    },
+    strokeDashoffset: {
+      default: null,
+      [drawn]: "var(--checkbox-icon-undrawn)",
+    },
+    transform: {
+      default: "var(--checkbox-icon-transform)",
+      [drawn]: "none",
+    },
+    transitionDuration: {
+      default: inlineControlMotion.iconDuration,
+      [drawn]: `${inlineControlMotion.iconDuration}, ${inlineControlMotion.lineDuration}`,
+    },
     transitionProperty: {
       default: "opacity, transform",
+      [drawn]: {
+        default: "opacity, stroke-dashoffset",
+        "@media (prefers-reduced-motion: reduce)": "none",
+      },
       "@media (prefers-reduced-motion: reduce)": "none",
     },
     transitionTimingFunction: tokens["--osechi-ease-out"],
@@ -361,7 +429,7 @@ export function Checkbox(rawProps: CheckboxProps) {
             onClick={handleClick}
             readonly={props.readOnly}
           />
-          <span {...part("icon")}>
+          <span {...part("icon")} data-drawn={isGiven(props.icon) ? undefined : ""}>
             <CheckboxIcon icon={props.icon} indeterminate={props.indeterminate} />
           </span>
         </div>

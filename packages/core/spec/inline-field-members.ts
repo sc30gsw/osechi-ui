@@ -143,22 +143,24 @@ export function inlineFieldEntries({
     },
     {
       id: `${component}.error.styles`,
-      says: "an error gives the box a border of two pixels in the error colour, ticked or not, and with withErrorStyles={false} the box keeps its own",
+      says: "an error draws one line of a pixel round the box in the error colour and hides the box's own, ticked or not, and with withErrorStyles={false} the box keeps its own",
       about: "prop withErrorStyles",
       status: "holds",
       fixture: control(),
       assert: ({ root, update }) => {
-        const border = () =>
-          ["border-top-color", "border-top-width"].map((name) => settled(inputOf(root), name));
-        const own = border();
+        const lines = () =>
+          ["outline-color", "outline-width", "border-top-color"].map((name) =>
+            settled(inputOf(root), name),
+          );
+        const own = lines();
         update({ error: true });
-        const wrong = border();
+        const wrong = lines();
         expect(wrong[0], "the colour of an error").not.toBe(own[0]);
-        expect(wrong[1], "the width with an error").toBe("2px");
+        expect(wrong[1], "the width with an error").toBe("1px");
         update({ checked: true });
-        expect(border(), "ticked").toEqual(wrong);
+        expect(lines(), "ticked").toEqual(wrong);
         update({ checked: false, withErrorStyles: false });
-        expect(border(), "withErrorStyles={false}").toEqual(own);
+        expect(lines(), "withErrorStyles={false}").toEqual(own);
       },
     },
     {

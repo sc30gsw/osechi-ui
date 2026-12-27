@@ -94,16 +94,16 @@ describe("the date pickers section in a freshly hydrated page", () => {
   }) => {
     await focusOn(browser, datePickersSectionId, component);
     const { button, group, press, selected, inRange, tells } = pickerOf(browser, "stay");
-    await press("17 March 2026");
-    await tells(["2026-03-17", null]);
+    await press("15 March 2026");
+    await tells(["2026-03-15", null]);
     await button("19 March 2026").hover();
-    await inRange("18 March 2026", "19 March 2026");
+    await inRange("16 March 2026", "17 March 2026", "18 March 2026", "19 March 2026");
     await caption(browser, component, "The pointer is on 19 March: the range up to it is shown.");
     await group.getByRole("button", { name: "20 March 2026", exact: true }).hover({ force: true });
-    await inRange("18 March 2026", "19 March 2026");
+    await inRange("16 March 2026", "17 March 2026", "18 March 2026", "19 March 2026");
     await press("22 March 2026");
-    await selected("17 March 2026", "22 March 2026");
-    await tells(["2026-03-17", "2026-03-22"]);
+    await selected("15 March 2026", "22 March 2026");
+    await tells(["2026-03-15", "2026-03-22"]);
     await caption(browser, component, "The second press ended the range on 22 March.");
   });
 
@@ -113,16 +113,16 @@ describe("the date pickers section in a freshly hydrated page", () => {
   }) => {
     await focusOn(browser, datePickersSectionId, component);
     const { group, press, selected, tells } = pickerOf(browser, "stay");
-    await press("17 March 2026");
-    await press("17 March 2026");
+    await press("15 March 2026");
+    await press("15 March 2026");
     await tells([null, null]);
     await selected();
     await caption(browser, component, "Off: the second press took the start back.");
     await group.getByLabel(singleSetting).check();
-    await press("17 March 2026");
-    await press("17 March 2026");
-    await tells(["2026-03-17", "2026-03-17"]);
-    await selected("17 March 2026");
+    await press("15 March 2026");
+    await press("15 March 2026");
+    await tells(["2026-03-15", "2026-03-15"]);
+    await selected("15 March 2026");
     await caption(browser, component, "On: one day alone is a range.");
   });
 

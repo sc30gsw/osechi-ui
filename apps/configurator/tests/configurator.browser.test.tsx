@@ -175,6 +175,11 @@ const outlineOf = (element: Element, pseudo?: string) => {
   return `${outlineStyle} ${outlineWidth}`;
 };
 
+const framesOf = (element: Element, end: Element): Element[] => {
+  const frame = element.parentElement;
+  return frame === null || frame === end ? [] : [frame, ...framesOf(frame, end)];
+};
+
 test.for(configuredComponents)(
   "for %s, every part of the library that the preview makes a tab stop shows the library's focus ring when the keyboard focuses it",
   async (name) => {
@@ -186,10 +191,14 @@ test.for(configuredComponents)(
         element.focus({ focusVisible: true });
         if (document.activeElement !== element) return [];
         const around = element.parentElement ?? element;
-        return [outlineOf(element), outlineOf(around, "::after")].includes("solid 2px")
+        return [
+          outlineOf(element),
+          outlineOf(around, "::after"),
+          ...framesOf(element, shown).map((frame) => outlineOf(frame)),
+        ].includes("solid 2px")
           ? []
           : [
-              `${name}: ${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, or the ::after of the part around it, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
+              `${name}: ${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, a frame around it, or the ::after of the part around it, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
             ];
       });
 

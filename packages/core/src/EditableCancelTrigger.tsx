@@ -1,6 +1,6 @@
 import { Show } from "solid-js";
 import * as stylex from "@stylexjs/stylex";
-import { editableTriggerLook } from "#/src/editable-trigger-look.ts";
+import { bareButtonLook } from "#/src/bare-button-look.ts";
 import { withSharedLook } from "#/src/shared-look.ts";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
@@ -23,7 +23,7 @@ const own = stylex.create({
   },
 });
 
-const styles = withSharedLook(editableTriggerLook, own);
+const styles = withSharedLook(bareButtonLook, own);
 
 export type EditableCancelTriggerProps = ElementProps<"button", typeof styles, { type?: never }>;
 

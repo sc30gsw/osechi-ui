@@ -4,7 +4,7 @@ import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
-export const editableTriggerLook = stylex.create({
+export const bareButtonLook = stylex.create({
   root: {
     appearance: "none",
     backgroundColor: "transparent",

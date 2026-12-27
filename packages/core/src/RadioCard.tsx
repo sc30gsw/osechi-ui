@@ -2,9 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { createMemo } from "solid-js";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
-import { defaultRadius } from "#/src/default-radius.stylex.ts";
-import { focusRing } from "#/src/focus-ring.stylex.ts";
-import { inlineControlLengths } from "#/src/inline-control.stylex.ts";
+import { inlineCardLook } from "#/src/inline-control-look.ts";
 import {
   createParts,
   defaultsOf,
@@ -17,49 +15,15 @@ import { chooseByArrow } from "#/src/radio-arrows.ts";
 import { RadioCardContext, useRadioGroup } from "#/src/radio-context.ts";
 import type { RadioValue } from "#/src/radio-types.ts";
 import { radioCardVariables } from "#/src/RadioCard.variables.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
-import { tokens } from "#/src/tokens.stylex.ts";
 
-const styles = stylex.create({
-  root: {
-    "--card-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-md"]})`,
-    WebkitTapHighlightColor: "transparent",
-    appearance: "none",
-    backgroundColor: "transparent",
-    borderColor: tokens["--osechi-color-border"],
-    borderRadius: "var(--card-radius)",
-    borderStyle: {
-      default: "none",
-      "[data-with-border]": "solid",
-    },
-    borderWidth: inlineControlLengths.border,
-    boxSizing: "border-box",
-    color: "inherit",
-    cursor: {
-      default: tokens["--osechi-cursor-type"],
-      ":disabled": "not-allowed",
-    },
-    display: "block",
-    font: "inherit",
-    opacity: {
-      default: null,
-      ":disabled": statuses.disabledOpacity,
-    },
-    outlineColor: focusRing.color,
-    outlineOffset: focusRing.outside,
-    outlineStyle: {
-      default: "none",
-      ":focus-visible": "solid",
-    },
-    outlineWidth: focusRing.width,
-    padding: 0,
-    textAlign: "start",
-    touchAction: "manipulation",
-    width: "100%",
-  },
+const own = stylex.create({
+  root: {},
 });
+
+const styles = withSharedLook(inlineCardLook, own);
 
 export type RadioCardProps = ElementProps<
   "button",

@@ -26,25 +26,48 @@ function original(lines: readonly string[], { start, end }: Mutant["location"]):
     : `${line.slice(start.column - 1)} …`;
 }
 
+function inOrderOfTheFile({ location: a }: Mutant, { location: b }: Mutant): number {
+  return (
+    a.start.line - b.start.line ||
+    a.start.column - b.start.column ||
+    a.end.line - b.end.line ||
+    a.end.column - b.end.column
+  );
+}
+
 export function survivorsIn({ files }: MutationReport): string[] {
   return Object.entries(files)
     .flatMap(([file, { source, mutants }]) => {
       const lines = source.split("\n");
-      return mutants
-        .filter(({ status }) => missedByTheTests.has(status))
-        .map(({ location, replacement }) => {
-          const line = (lines[location.start.line - 1] ?? "").trim();
-          return `${file}: ${line} | ${original(lines, location)} => ${firstLine(replacement)}`;
-        });
+      const nameOf = ({ location, replacement }: Mutant) => {
+        const line = (lines[location.start.line - 1] ?? "").trim();
+        return `${file}: ${line} | ${original(lines, location)} => ${firstLine(replacement)}`;
+      };
+      return [...Map.groupBy(mutants.toSorted(inOrderOfTheFile), nameOf)].flatMap(([name, alike]) =>
+        alike
+          .map(({ status }, at) => ({
+            status,
+            name: alike.length === 1 ? name : `${name} (${at + 1} of ${alike.length})`,
+          }))
+          .filter(({ status }) => missedByTheTests.has(status))
+          .map((survivor) => survivor.name),
+      );
     })
     .toSorted();
 }
 
+const placeAmongAlike = / \(\d+ of (\d+)\)$/;
+
+const withoutPlace = (survivor: string) => survivor.replace(placeAmongAlike, "");
+const alikeInFile = (survivor: string) => placeAmongAlike.exec(survivor)?.[1] ?? "1";
+
 export function addedTo(known: readonly string[], found: readonly string[]): string[] {
-  const left = [...known];
-  return found.filter((survivor) => {
-    const at = left.indexOf(survivor);
-    if (at !== -1) left.splice(at, 1);
-    return at === -1;
+  return [...Map.groupBy(found, withoutPlace)].flatMap(([name, survivors]) => {
+    const listed = known.filter((survivor) => withoutPlace(survivor) === name);
+    const [first = ""] = survivors;
+    if (listed.some((survivor) => alikeInFile(survivor) === alikeInFile(first))) {
+      return survivors.filter((survivor) => !listed.includes(survivor));
+    }
+    return survivors.length > listed.length ? survivors : [];
   });
 }

@@ -2,7 +2,7 @@ import type * as Library from "#/packages/core/src/index.ts";
 
 export const popoverDefaults = {
   Popover: {
-    arrowOffset: "5",
+    arrowOffset: "24",
     arrowPosition: '"side"',
     arrowRadius: "0",
     arrowSize: "7",

@@ -608,14 +608,36 @@ export const loadingOverlaySpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "LoadingOverlay.transition.default",
-      says: "with no transitionProps the overlay shows and hides at once, with no transition",
+      says: "with no transitionProps a visible overlay is there at once, and a change fades it in over 150 milliseconds and out over 100",
       about: "prop transitionProps",
-      fixture: unbuilt("Box", {}, [unbuilt("LoadingOverlay", { visible: true, "data-shown": "" })]),
+      fixture: unbuilt("Box", {}, [unbuilt("LoadingOverlay", { visible: true })]),
+      assert: async ({ all, update }) => {
+        const shown = () => all({ of: "LoadingOverlay", part: "root" });
+        const lasts = () => shown()[0]?.style.transitionDuration;
+        expect(
+          shown().map((each) => computed(each, "opacity")),
+          "at first",
+        ).toEqual(["1"]);
+        update({ visible: false }, 1);
+        await vi.waitFor(() => expect(lasts(), "leaving").toBe("100ms"));
+        await vi.waitFor(() => expect(shown(), "once it left").toHaveLength(0));
+        update({ visible: true }, 1);
+        await vi.waitFor(() => expect(lasts(), "entering").toBe("150ms"));
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.look.corners",
+      says: "the overlay takes the round corners of the element it covers",
+      about: "every part",
+      fixture: unbuilt("Box", { style: { "border-radius": "20px", position: "relative" } }, [
+        unbuilt("LoadingOverlay", { visible: true, "data-shown": "" }),
+      ]),
       assert: ({ container }) => {
         const shown = container.querySelector<HTMLElement>("[data-shown]");
         if (shown === null) throw new Error("the visible overlay is not in the document");
-        expect(shown.style.opacity, "no opacity is written").toBe("");
-        expect(computed(shown, "transition-duration"), "duration").toBe("0s");
+        expect(computed(shown, "border-top-left-radius"), "the corner").toBe("20px");
+        expect(computed(shown, "overflow"), "what it holds").toBe("hidden");
       },
       status: "holds",
     },

@@ -60,10 +60,10 @@ const isCell = (member: Member) =>
 
 const limits = stylePropCases.filter(([prop]) => ["miw", "maw", "mih", "mah"].includes(prop));
 
-const rowSizes = {
-  says: "miw, maw, mih and mah each change their properties on the root, which take back their values when the prop is taken away; w and h are left out, for the columns and the cells size a row",
+const rowSizes = (member: Member): Partial<MemberEntry> => ({
+  says: `miw, maw, mih and mah each change their properties on the root of ${member}, which take back their values when the prop is taken away; w and h are left out, for the columns and the cells size a row`,
   assert: (rendered) => expectStyleProps(rendered, limits),
-} satisfies Partial<MemberEntry>;
+});
 
 const oneRow = { fixture: table({}, [body(row([cell("1")]))]) };
 
@@ -83,7 +83,7 @@ function memberEntries(member: Member): MemberEntry[] {
       statuses: plainStatuses,
     })
       .filter((entry) => member === "TableCaption" || entry.id !== id(marginArea))
-      .map(withSizes(id(sizeArea), isCell(member) ? {} : rowSizes))
+      .map(withSizes(id(sizeArea), isCell(member) ? {} : rowSizes(member)))
       .map((entry) => onMember(member, members, entry)),
     outsideItsRoot(member, `Table.${part}`, "Table", id("context.outside")),
   ];

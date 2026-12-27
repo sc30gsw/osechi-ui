@@ -1,6 +1,7 @@
 import { fixture, looks } from "#/spec/fixtures.ts";
 import type { LookSpec } from "#/spec/format.ts";
-import { mix, motion, schemes, statuses, visualReference } from "#/spec/look/reference.ts";
+import { raised } from "#/spec/look/button-family.ts";
+import { motion, schemes, statuses, visualReference } from "#/spec/look/reference.ts";
 
 const closeButton = (props: Record<string, unknown> = {}) =>
   fixture("CloseButton", { "aria-label": "Close", ...props });
@@ -29,17 +30,24 @@ export const closeButtonLook: LookSpec = [
     looks(closeButton(disabled), "transform", "none", undefined, { state: "pressed" }),
   ),
   ...schemes.flatMap((scheme) => {
-    const { neutral, neutralForeground, muted, foreground } = visualReference[scheme];
-    const darker = mix(neutral, 96, neutralForeground, 4);
+    const { muted, foreground } = visualReference[scheme];
+    const { background, hover, shadow } = raised[scheme];
     return [
-      looks(closeButton(), "background-color", neutral, undefined, { scheme }),
-      looks(closeButton(), "background-color", darker, undefined, { scheme, state: "hover" }),
-      looks(closeButton(), "background-color", darker, undefined, { scheme, state: "pressed" }),
+      looks(closeButton(), "background-color", background, undefined, { scheme }),
+      looks(closeButton(), "background-color", hover, undefined, { scheme, state: "hover" }),
+      looks(closeButton(), "background-color", hover, undefined, { scheme, state: "pressed" }),
       ...disabledWays.flatMap((disabled) =>
         (["hover", "pressed"] as const).map((state) =>
-          looks(closeButton(disabled), "background-color", neutral, undefined, { scheme, state }),
+          looks(closeButton(disabled), "background-color", background, undefined, {
+            scheme,
+            state,
+          }),
         ),
       ),
+      ...(shadow === undefined
+        ? []
+        : [looks(closeButton(), "box-shadow", shadow, undefined, { scheme })]),
+      looks(closeButton({ variant: "transparent" }), "box-shadow", "none", undefined, { scheme }),
       looks(closeButton(), "color", muted, undefined, { scheme }),
       looks(closeButton({ children: "Close" }), "color", foreground, undefined, { scheme }),
       looks(closeButton({ variant: "transparent" }), "color", foreground, undefined, { scheme }),

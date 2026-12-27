@@ -62,7 +62,7 @@ export type TimerController = {
 
 const longestTimeout = 2_147_483_647;
 
-const mostATimeoutIsEarly = 1;
+const mostATimeoutIsEarly = 4;
 
 function timeOfATimeout(due: number): number {
   const now = Date.now();

@@ -244,7 +244,7 @@ export const createTimerSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "createTimer.clock.early",
-      says: "a timeout that the browser runs a millisecond before its time is the tick it was set for, and not one more",
+      says: "a timeout that the browser runs up to 4 ms before its time is the tick it was set for, and not one more, and one that runs far too soon shows the time of the clock",
       about: "export createTimer",
       fixture: target,
       assert: (rendered) =>
@@ -252,13 +252,18 @@ export const createTimerSpec: FunctionSpec<typeof reference> = {
           const down = timing(rendered, { startMs: 3000, countdown: true, autoStart: true });
           const up = timing(rendered, { autoStart: true });
           const now = Date.now;
-          Date.now = () => now() - 1;
+          Date.now = () => now() - 4;
           after(1000);
           expect(down.calls(), "a countdown's first tick").toEqual(["tick 2000"]);
           expect(up.calls(), "a stopwatch's first tick").toEqual(["tick 1000"]);
-          after(1001);
+          after(1004);
           expect(down.calls(), "a countdown's second tick").toEqual(["tick 1000"]);
           expect(up.calls(), "a stopwatch's second tick").toEqual(["tick 2000"]);
+          Date.now = now;
+          const soon = timing(rendered, { autoStart: true });
+          Date.now = () => now() - 100;
+          after(1000);
+          expect(soon.calls(), "far too soon").toEqual(["tick 900"]);
           Date.now = now;
         }),
       status: "holds",
@@ -297,6 +302,9 @@ export const createTimerSpec: FunctionSpec<typeof reference> = {
             "tick 0",
             "complete",
           ]);
+          const up = timing(rendered, { targetMs: 1499.6, autoStart: true });
+          after(1500);
+          expect(up.calls(), "a target").toEqual(["tick 1000", "tick 1500", "complete"]);
         }),
       status: "holds",
     },

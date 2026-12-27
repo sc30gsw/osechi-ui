@@ -82,10 +82,10 @@ export default skillChecks({
     ),
     modelBreak(
       "the model's refused page moves",
-      "The model's rule that only the app moves the page it holds must fail when a refused press moves it.",
+      "The model's rule that a refused press moves nothing must fail when a refused press moves it.",
       "  /\\ Become(page, total, disabled, OwedBy(focus))",
       "  /\\ Become(AskedBy(focus), total, disabled, OwedBy(focus))",
-      "Action property onlyTheAppMovesThePageItHolds is violated",
+      "Action property aRefusedPressMovesNothing is violated",
     ),
   ],
 });

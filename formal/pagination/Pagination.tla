@@ -147,8 +147,7 @@ aFocusedPageThatStaysKeepsFocus ==
 
 focusInTheAppIsNeverTaken == [][Moved /\ focus = "elsewhere" => focus' = focus]_vars
 
-onlyTheAppMovesThePageItHolds ==
-  [][owner = "app" /\ page' # page => take \/ (\E number \in Numbers : Write(number))]_vars
+aRefusedPressMovesNothing == [][refuse => page' = page /\ focus' = focus]_vars
 
 aPressLandsOnAPage == [][press \/ take => page' \in 1..total]_vars
 ====

@@ -94,7 +94,7 @@ function tokenDefaults() {
     }
     const schemes = schemeValues(value);
     if (schemes === undefined) defaults.everyScheme.push(`${token}:${scaled(value)};`);
-    else defaults.perScheme.push(`${token}:${perScheme(schemes.light, schemes.dark)};`);
+    else defaults.perScheme.push(`${token}:${scaled(perScheme(schemes.light, schemes.dark))};`);
   }
   return defaults;
 }

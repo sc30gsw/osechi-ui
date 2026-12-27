@@ -1,3 +1,4 @@
+import { scaled } from "#/src/scale.ts";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -344,17 +345,21 @@ test(
 );
 
 test(
-  "no light-dark() reaches the stylesheet: each colour token's default is its light value, and an element whose data-osechi-color-scheme is light or dark, or auto under each prefers-color-scheme, sets every colour token to that scheme's value, in the colour-scheme layer",
+  "no light-dark() reaches the stylesheet: each colour and shadow token's default is its light value, and an element whose data-osechi-color-scheme is light or dark, or auto under each prefers-color-scheme, sets every colour and shadow token to that scheme's value, in the colour-scheme layer",
   { tags: ["rule:light-dark-reaches-built-stylesheet"] },
   () => {
     const tokens = tokenValues();
-    const colours = Object.keys(tokens).filter((name) => tokenKind(name) === "colour");
+    const perSchemeTokens = Object.keys(tokens).filter((name) =>
+      ["colour", "shadow"].includes(tokenKind(name)),
+    );
     const valuesOf = (scheme: "light" | "dark") =>
-      colours.map((name) => `${name}:${schemeValues(tokens[name])?.[scheme]}`);
+      perSchemeTokens.map(
+        (name) => `${name}:${scaled(schemeValues(tokens[name])?.[scheme] ?? "")}`,
+      );
     const placed = placedRules();
     const tokenDeclarations = (rule: PlacedRule) =>
       rule.declarations.filter((declaration) =>
-        colours.some((name) => declaration.startsWith(`${name}:`)),
+        perSchemeTokens.some((name) => declaration.startsWith(`${name}:`)),
       );
     const rootDefaults = placed.filter((rule) => rule.selector.split(/,\s*/).includes(":root"));
     const perScheme = placed
@@ -369,7 +374,7 @@ test(
         declarations: tokenDeclarations(rule),
       }));
 
-    expect(colours.length).toBeGreaterThan(0);
+    expect(perSchemeTokens.length).toBeGreaterThan(0);
     expect(stylesheet.toLowerCase()).not.toContain("light-dark(");
     expect(rootDefaults.flatMap(tokenDeclarations)).toEqual(valuesOf("light"));
     expect(perScheme).toEqual(

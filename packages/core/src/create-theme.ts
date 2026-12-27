@@ -560,7 +560,7 @@ export function themeStyleSheet(
       [
         ...defaults.everyScheme,
         ...(rescales ? dependents(tokenDefaults.everyScheme, scaleToken) : []),
-        ...scaleDeclarationsOf(sized),
+        ...scaleDeclarationsOf(sized, "everyScheme"),
         ...tokenDeclarationsOf(sized),
         ...fontSmoothingDeclarationsOf(theme.fontSmoothing),
         ...defaultRadiusDeclarationsOf(sized, merged),
@@ -577,6 +577,8 @@ export function themeStyleSheet(
       (block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`,
       [
         ...defaults.perScheme,
+        ...(rescales ? dependents(tokenDefaults.perScheme, scaleToken) : []),
+        ...scaleDeclarationsOf(sized, "perScheme"),
         ...primaryDeclarationsOf(
           theme,
           merged,

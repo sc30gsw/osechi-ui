@@ -5,8 +5,10 @@ export const checkSeconds: Readonly<Record<string, Readonly<Record<string, numbe
     "run:1": 62,
     "run:2": 384,
     "run:3": 526,
-    "run:4": 361,
-    "run:5": 268,
+    "run:4": 268,
+    "run:5": 121,
+    "run:6": 121,
+    "run:7": 121,
   },
   "verify-component-contract": {
     "break:Box drops its root props": 152,
@@ -177,7 +179,9 @@ export const checkSeconds: Readonly<Record<string, Readonly<Record<string, numbe
     "run:2": 302,
     "run:3": 354,
     "run:4": 526,
-    "run:5": 332,
+    "run:5": 111,
+    "run:6": 111,
+    "run:7": 111,
   },
   "verify-visual-spec": {
     "break:Button's default background matches the visual reference": 53,

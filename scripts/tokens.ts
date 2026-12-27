@@ -137,16 +137,31 @@ export function holdsSchemeValues(value: string): boolean {
   return found;
 }
 
-export function schemeValues(value: string): SchemeValues | undefined {
-  const [whole, ...others] = valueParser(value.trim()).nodes;
-  if (whole === undefined || others.length > 0 || !isPerSchemeFunction(whole)) return undefined;
+function schemeValuesOf(node: valueParser.Node): SchemeValues | undefined {
+  if (!isPerSchemeFunction(node)) {
+    const same = valueParser.stringify(node);
+    return holdsSchemeValues(same) ? undefined : { light: same, dark: same };
+  }
   const written: valueParser.Node[][] = [[]];
-  for (const node of whole.nodes) {
-    if (node.type === "div" && node.value === ",") written.push([]);
-    else written.at(-1)?.push(node);
+  for (const inner of node.nodes) {
+    if (inner.type === "div" && inner.value === ",") written.push([]);
+    else written.at(-1)?.push(inner);
   }
   const [light, dark, ...more] = written.map((nodes) => valueParser.stringify(nodes).trim());
-  return light && dark && more.length === 0 ? { light, dark } : undefined;
+  const isWhole =
+    more.length === 0 && ![light, dark].some((each) => !each || holdsSchemeValues(each));
+  return isWhole ? { light, dark } : undefined;
+}
+
+export function schemeValues(value: string): SchemeValues | undefined {
+  if (!holdsSchemeValues(value)) return undefined;
+  const parts = valueParser(value.trim()).nodes.map(schemeValuesOf);
+  return parts.every((part) => part !== undefined)
+    ? {
+        light: parts.map(({ light }) => light).join(""),
+        dark: parts.map(({ dark }) => dark).join(""),
+      }
+    : undefined;
 }
 
 export function tokenKind(name: string): TokenKind {

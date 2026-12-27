@@ -13,6 +13,7 @@ export type RunSettings = {
   env: Record<string, string>;
   provided: Record<string, unknown>;
   groupOrder: number;
+  maxWorkers: number;
   globalSetup: string[];
   setupFiles: string[];
   browser: { enabled: boolean; screenshotFailures: boolean };
@@ -42,6 +43,7 @@ function runSettingsOfEachProject(project: TestProject): Record<string, RunSetti
         ),
         provided: { ...config.provide },
         groupOrder: config.sequence.groupOrder,
+        maxWorkers: config.maxWorkers,
         globalSetup: [config.globalSetup].flat().map((file) => relative(repositoryRoot, file)),
         setupFiles: [config.setupFiles].flat().map((file) => relative(repositoryRoot, file)),
         browser: {

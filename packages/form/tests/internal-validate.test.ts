@@ -105,14 +105,10 @@ test("validateFieldValue runs the rule of a field in a list item", async () => {
   ).toStrictEqual({ hasError: true, error: "error-b" });
 });
 
-test("validateFieldValue answers at once when every rule it runs does, and gives no error for a path that is not a string", () => {
+test("validateFieldValue answers at once when every rule it runs does", () => {
   expect(validateFieldValue("a", { a: () => "now" }, { a: 1 })).toStrictEqual({
     hasError: true,
     error: "now",
-  });
-  expect(validateFieldValue(1, { a: () => "now" }, { a: 1 })).toStrictEqual({
-    hasError: false,
-    error: null,
   });
 });
 

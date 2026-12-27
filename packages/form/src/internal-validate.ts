@@ -64,7 +64,7 @@ function isRule(value: unknown): value is AnyRule {
   return typeof value === "function";
 }
 
-function rootRuleOf(rules: object): AnyRule | undefined {
+function rootRuleOf(rules: unknown): AnyRule | undefined {
   const rule = childOf(rules, formRootRule);
   return isRule(rule) ? rule : undefined;
 }
@@ -80,7 +80,7 @@ function outcomesOf(
     const rulePath = joinPath(path, key);
     if (isRule(rule)) return [[rulePath, runRule(rule, rulePath, validation)]];
     const value = getPath(rulePath, validation.values);
-    if (!isContainer(rule) || !isContainer(value)) return [];
+    if (!isContainer(value)) return [];
     const nested = Array.isArray(value)
       ? Array.from(value, (_item, index) =>
           outcomesOf(rule, joinPath(rulePath, String(index)), validation),
@@ -120,7 +120,6 @@ function ruleAt(
   at: string | undefined,
   walk: { values: unknown; items: number | undefined },
 ): AnyRule | undefined {
-  if (!isContainer(rules)) return undefined;
   const segment = segments.at(depth) ?? "";
   const next = joinPath(at, segment);
   const last = depth === segments.length - 1;
@@ -157,13 +156,12 @@ function fieldOutcomeOf(result: RuleResult): FormFieldValidationResult {
 }
 
 export function validateFieldValue<Values>(
-  path: unknown,
+  path: string,
   validate: FormValidateInput<Values> | undefined,
   values: Values,
   resolve: ResolveValidationError = messageOf,
   signal: AbortSignal = new AbortController().signal,
 ): FormFieldValidationResult | Promise<FormFieldValidationResult> {
-  if (typeof path !== "string") return { hasError: false, error: null };
   if (typeof validate === "function") {
     return thenOrNow(validate(values), (errors) => fieldResultOf(path, resultOf(errors)));
   }

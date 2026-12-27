@@ -27,12 +27,17 @@ function ringOf({ focusRing: given, focusClassName }: OsechiTheme): CompiledPart
   return given === "always" || given === "never" ? rings[given] : {};
 }
 
+export type Interaction = {
+  readonly isPressable?: () => boolean;
+  readonly keepsRing?: boolean;
+};
+
 export function withInteractionClasses(
   part: CompiledPart,
   theme: OsechiTheme,
-  isPressable: (() => boolean) | undefined,
+  { isPressable, keepsRing }: Interaction,
 ): { readonly look: CompiledPart; readonly classes: readonly (string | null | undefined)[] } {
-  const ringed = hasRing(part);
+  const ringed = keepsRing !== true && hasRing(part);
   const press = isPressable === undefined ? undefined : (theme.activeClassName ?? undefined);
   return {
     look: {

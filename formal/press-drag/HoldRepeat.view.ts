@@ -13,6 +13,7 @@ const waits: Readonly<Record<string, string>> = {
 const steps: Readonly<Record<string, string>> = {
   start: "start is called, and the callback runs",
   start_ending: "start is called, and the callback stops the hold as it runs",
+  start_refused: "start is called, and onStart stops the hold before the callback runs",
   due: "the wait ends, and the callback runs again",
   due_ending: "the wait ends, and the callback stops the hold as it runs",
   due_restarting: "the wait ends, and the callback starts a new hold as it runs",

@@ -151,6 +151,56 @@ export const createHoldRepeatSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createHoldRepeat.start.ended-by-on-start",
+      says: "runs the callback no more once onStart stops the hold or disposes the owner, and once when it starts another",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const ends = [
+          { by: (hold: HoldRepeatReturn) => hold.stop(), told: ["start", "stop"], left: 0 },
+          {
+            by: (hold: HoldRepeatReturn) => hold.start(),
+            told: ["start", "start", "run"],
+            left: 1,
+          },
+          { by: () => env.unmount(), told: ["start"], left: 0 },
+        ];
+        for (const { by, told, left } of ends) {
+          const made: { calls: string[]; hold?: HoldRepeatReturn } = { calls: [] };
+          const onStart = () => {
+            made.calls.push("start");
+            const { hold } = made;
+            delete made.hold;
+            if (hold) by(hold);
+          };
+          holding(env, { delay: 10, interval: 10, onStart }, (hold) => {
+            Object.assign(made, { calls: hold.calls, hold });
+            hold.start();
+            expect([hold.calls, hold.waiting()]).toEqual([told, left]);
+          });
+        }
+      },
+    },
+    {
+      id: "createHoldRepeat.interval.stops",
+      says: "waits for nothing when the function given as interval stops the hold",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const made: { stop: () => void } = { stop: () => undefined };
+        const interval = (count: number) => {
+          if (count === 2) made.stop();
+          return 10;
+        };
+        holding(env, { delay: 10, interval }, ({ start, stop, calls, passes, waiting }) => {
+          made.stop = stop;
+          start();
+          passes(10);
+          expect([calls, waiting()]).toEqual([["start", "run", "run", "stop"], 0]);
+        });
+      },
+    },
+    {
       id: "createHoldRepeat.callback.starts",
       says: "a start inside the callback leaves one hold that repeats, and not two",
       status: "holds",

@@ -36,7 +36,10 @@ function repeatsIn(id: string): number | undefined {
 
 function modelledHold(start: string, passes: (milliseconds: number) => void) {
   const calls: string[] = [];
-  const inside: { run: (() => void) | undefined } = { run: undefined };
+  const inside: { run: (() => void) | undefined; begin: (() => void) | undefined } = {
+    run: undefined,
+    begin: undefined,
+  };
   const [interval, setInterval] = createSignal(repeatsIn(start));
   const hold = mount(() =>
     createHoldRepeat(
@@ -49,7 +52,12 @@ function modelledHold(start: string, passes: (milliseconds: number) => void) {
       {
         delay: lengths.delay,
         interval,
-        onStart: () => calls.push("onStart"),
+        onStart: () => {
+          calls.push("onStart");
+          const { begin } = inside;
+          inside.begin = undefined;
+          begin?.();
+        },
         onStop: () => calls.push("onStop"),
       },
     ),
@@ -63,6 +71,10 @@ function modelledHold(start: string, passes: (milliseconds: number) => void) {
     start: hold.start,
     start_ending: () => {
       inside.run = hold.stop;
+      hold.start();
+    },
+    start_refused: () => {
+      inside.begin = hold.stop;
       hold.start();
     },
     due: ({ from }) => passed(from),

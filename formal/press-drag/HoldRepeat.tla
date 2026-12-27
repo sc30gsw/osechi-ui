@@ -29,6 +29,7 @@ Ends(calls) ==
 
 start == Goes(1, <<"onStart", "onTrigger">>) /\ TRUE
 start_ending == Ends(<<"onStart", "onTrigger", "onStop">>) /\ TRUE
+start_refused == Ends(<<"onStart", "onStop">>) /\ TRUE
 
 due == waiting # "none" /\ Goes(count + 1, <<"onTrigger">>)
 due_ending == waiting # "none" /\ Ends(<<"onTrigger", "onStop">>)
@@ -41,7 +42,7 @@ option ==
   /\ called' = <<>>
   /\ UNCHANGED <<held, count, waiting>>
 
-Next == start \/ start_ending \/ due \/ due_ending \/ due_restarting \/ stop \/ option
+Next == start \/ start_ending \/ start_refused \/ due \/ due_ending \/ due_restarting \/ stop \/ option
 
 Spec == Init /\ [][Next]_vars
 

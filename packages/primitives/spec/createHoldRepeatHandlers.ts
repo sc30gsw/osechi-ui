@@ -49,8 +49,15 @@ function key(
   type: "keydown" | "keyup",
   name: string,
   repeat = false,
+  code = name,
 ): KeyboardEvent {
-  const event = new KeyboardEvent(type, { key: name, repeat, bubbles: true, cancelable: true });
+  const event = new KeyboardEvent(type, {
+    key: name,
+    code,
+    repeat,
+    bubbles: true,
+    cancelable: true,
+  });
   target.dispatchEvent(event);
   return event;
 }
@@ -110,6 +117,24 @@ export const createHoldRepeatHandlersSpec: PrimitiveSpec = {
           key(element, "keydown", "Enter");
           expect(calls).toEqual([]);
         }),
+    },
+    {
+      id: "createHoldRepeatHandlers.events.pointer-covers",
+      says: "with pointer listed beside mouse and touch, one press starts one hold, for the pointer covers them",
+      status: "holds",
+      env: "browser",
+      check: (env) =>
+        holdable(
+          env,
+          { ...repeats, events: ["mouse", "pointer", "touch"] },
+          ({ element, calls }) => {
+            pointerAt(element, "pointerdown");
+            mouse(element, "mousedown");
+            touch(element, "touchstart");
+            pointerAt(element, "pointerup");
+            expect(calls).toEqual(["start", "run", "stop"]);
+          },
+        ),
     },
     {
       id: "createHoldRepeatHandlers.mouse.hold",
@@ -227,6 +252,55 @@ export const createHoldRepeatHandlersSpec: PrimitiveSpec = {
         }),
     },
     {
+      id: "createHoldRepeatHandlers.keyboard.same-key-ends",
+      says: "the key that started a hold ends it, also when Shift gave it another name or keys no longer lists it",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [keys, setKeys] = env.createSignal(["a"]);
+        holdable(env, { ...repeats, events: ["keyboard"], keys }, ({ element, calls, waiting }) => {
+          key(element, "keydown", "a", false, "KeyA");
+          key(element, "keyup", "A", false, "KeyA");
+          expect([calls, waiting()]).toEqual([["start", "run", "stop"], 0]);
+          key(element, "keydown", "a", false, "KeyA");
+          setKeys(["b"]);
+          env.flush();
+          key(element, "keyup", "a", false, "KeyA");
+          expect(waiting()).toBe(0);
+        });
+      },
+    },
+    {
+      id: "createHoldRepeatHandlers.keyboard.focus-leaves-a-child",
+      says: "a hold by a key pressed in a child ends when focus leaves that child",
+      status: "holds",
+      env: "browser",
+      check: (env) =>
+        holdable(env, { ...repeats, events: ["keyboard"] }, ({ element, calls, waiting }) => {
+          const child = childOf(element, "span");
+          key(child, "keydown", "Enter");
+          child.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+          expect([calls, waiting()]).toEqual([["start", "run", "stop"], 0]);
+        }),
+    },
+    {
+      id: "createHoldRepeatHandlers.disabled.holds-nothing",
+      says: "a press on a disabled button starts nothing, and a button disabled in a hold ends it at the next run",
+      status: "holds",
+      env: "browser",
+      check: (env) =>
+        holdable(env, repeats, ({ element, calls, passes, waiting }) => {
+          element.toggleAttribute("disabled", true);
+          pointerAt(element, "pointerdown");
+          expect(calls).toEqual([]);
+          element.toggleAttribute("disabled", false);
+          pointerAt(element, "pointerdown");
+          element.toggleAttribute("disabled", true);
+          passes(10);
+          expect([calls, waiting()]).toEqual([["start", "run", "stop"], 0]);
+        }),
+    },
+    {
       id: "createHoldRepeatHandlers.keyboard.tab",
       says: "without keys, Tab starts nothing and keeps its default, so focus can leave the element",
       status: "holds",
@@ -244,20 +318,16 @@ export const createHoldRepeatHandlersSpec: PrimitiveSpec = {
       env: "browser",
       check: (env) => {
         for (const preventDefault of [true, false]) {
-          holdable(
-            env,
-            { events: ["pointer", "mouse", "keyboard"], preventDefault },
-            ({ element }) => {
-              const events = [
-                pointerAt(element, "pointerdown"),
-                mouse(element, "mousedown"),
-                key(element, "keydown", "Enter"),
-              ];
-              expect(events.map(({ defaultPrevented }) => defaultPrevented)).toEqual(
-                events.map(() => preventDefault),
-              );
-            },
-          );
+          const presses = [
+            { by: "pointer", press: (on: Element) => pointerAt(on, "pointerdown") },
+            { by: "mouse", press: (on: Element) => mouse(on, "mousedown") },
+            { by: "keyboard", press: (on: Element) => key(on, "keydown", "Enter") },
+          ] as const;
+          for (const { by, press } of presses) {
+            holdable(env, { events: [by], preventDefault }, ({ element }) => {
+              expect(press(element).defaultPrevented).toBe(preventDefault);
+            });
+          }
         }
       },
     },

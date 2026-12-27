@@ -7,9 +7,9 @@ description: Model-checks with TLC, on hand-written TLA+ models, which callbacks
 
 ## The promise
 
-`createLongPress` tells one press at a time: `onStart` at its start, the handler once if it lasts, and `onFinish` or `onCancel` at its end, never both. The input that started a press always ends it. `createDrag` follows one pointer from its press to its end, tells `first` once and `last` once, stays on its axis, and says nothing of a press under the threshold unless taps are asked for. `createFloatingWindow` keeps a constrained window inside the viewport whatever moves it, moves it along its axis alone in a drag unless the other axis has to come inside, starts and ends each drag once, and tells each move that the user or the code asked for. `createHoldRepeat` runs its callback at the start of a hold, once more after `delay` and then every `interval`, waits for one run at a time, and tells each hold that `stop` ends its stop, also when the callback itself stops the hold or starts another.
+`createLongPress` tells one press at a time: `onStart` at its start, the handler once if it lasts, and `onFinish` or `onCancel` at its end, never both. The input that started a press always ends it. `createDrag` follows one pointer from its press to its end, tells `first` once and `last` once, stays on its axis, and says nothing of a press under the threshold unless taps are asked for. `createFloatingWindow` keeps a constrained window inside the viewport whatever moves it, moves it along its axis alone in a drag unless the other axis has to come inside, starts and ends each drag once, and tells each move that the user or the code asked for. `createHoldRepeat` runs its callback at the start of a hold, once more after `delay` and then every `interval`, waits for one run at a time, and tells each hold that `stop` ends its stop, also when the callback itself stops the hold or starts another, and runs nothing once `onStart` has stopped it.
 
-`formal/press-drag` holds the four hand-written TLA+ specifications of that behaviour. TLC checks every rule of each `.cfg`. The models restate the kernels, through which the primitives decide each step. `tests/formal-press-drag-differential.test.ts` ties the two: from every state TLC reaches, the state the kernel gives for each step is the one the model takes. The browser tests of the four primitives tie the models to the primitives: they take every step from every state with events on a real page, and compare the calls and the values.
+`formal/press-drag` holds the four hand-written TLA+ specifications of that behaviour. TLC checks every rule of each `.cfg`. The models restate the kernels, through which the primitives decide each step. `tests/formal-press-drag-differential.test.ts` ties the two: from every state TLC reaches, the state the kernel gives for each step is the one the model takes. The browser tests of the four primitives tie the models to the primitives: they take every step from every state, with events on a real page, or for `createHoldRepeat` with its `start` and `stop`, and compare the calls and the values.
 
 ## Covered code
 
@@ -21,7 +21,7 @@ description: Model-checks with TLC, on hand-written TLA+ models, which callbacks
 | `packages/primitives/src/internal-hold-repeat-decisions.ts`: `holdAfter`, `notHeld` | The pure kernel that decides what a hold calls and which wait comes next. |
 | `packages/primitives/src/internal-hold-repeat.ts`: `createHeldRepeat`, `packages/primitives/src/create-hold-repeat.ts`: `createHoldRepeat`, `packages/primitives/src/create-long-press.ts`: `createLongPress`, `packages/primitives/src/create-drag.ts`: `createDrag`, `packages/primitives/src/create-floating-window.ts`: `createFloatingWindow` | The primitives that step the kernels, which the browser replays drive. |
 | `formal/press-drag` | The models `LongPress.tla`, `Drag.tla`, `FloatingWindow.tla` and `HoldRepeat.tla` with their `.cfg`, chart setups and views. |
-| `tests/formal-press-drag-differential.test.ts`, `tests/support/formal-press-drag-successors.ts` | The kernel replays, and the number of states pinned, 80, 505, 2403 and 28. |
+| `tests/formal-press-drag-differential.test.ts`, `tests/support/formal-press-drag-successors.ts` | The kernel replays, and the number of states pinned, 80, 505, 2403 and 30. |
 | `packages/primitives/tests/create-long-press.browser.test.ts`, `packages/primitives/tests/create-drag.browser.test.ts`, `packages/primitives/tests/create-floating-window.browser.test.ts`, `packages/primitives/tests/create-hold-repeat.browser.test.ts`, `packages/primitives/spec/gestures.ts`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replays of every step of the graphs, from each setup. |
 
 ## Run it
@@ -45,7 +45,7 @@ node scripts/run-skill-checks.ts verify-formal-press-drag
 ## Assumptions
 
 - TLC and Java as `scripts/formal/tlc.ts` pins them.
-- The replays send events that the page makes, so their order is the model's. The first test of each browser file uses the browser's own input.
+- The replays send events that the page makes, so their order is the model's. The first test of each browser file uses the browser's own input, but for `createHoldRepeat`, whose first test uses its own timers.
 - The long press and hold repeat replays hold `setTimeout`, and the window replay gives the viewport's size and the reports of a `ResizeObserver` itself.
 
 ## What this does not check
@@ -54,4 +54,4 @@ node scripts/run-skill-checks.ts verify-formal-press-drag
 - The fields of a drag's report other than `movement` and its flags, and the position `onPositionChange` gets, which the entries of the specs hold.
 - A threshold for each axis, `axisThreshold` and `tapThreshold` of other sizes, the handle selectors, and a window larger than the viewport, which the entries of the specs hold.
 - A ref that moves and an element that leaves the page in the middle of a press, but for a floating window whose element another replaces, and a widget that stops an event, which the contracts and tests of `verify-primitives` hold.
-- Which input starts and stops a hold on an element, an `interval` that depends on the count, a callback that throws and an owner that goes, which the entries of `packages/primitives/spec/createHoldRepeat.ts` and `createHoldRepeatHandlers.ts` hold.
+- `createHoldRepeatHandlers`, so which input starts and stops a hold on an element, an `interval` that depends on the count or stops the hold, an `onStart` that starts another hold, a callback that throws and an owner that goes, which the entries of `packages/primitives/spec/createHoldRepeat.ts` and `createHoldRepeatHandlers.ts` hold.

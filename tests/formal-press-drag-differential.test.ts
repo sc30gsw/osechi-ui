@@ -72,7 +72,7 @@ const tied: readonly Tied[] = [
   {
     name: "hold repeat",
     model: formalModels.holdRepeat,
-    states: 28,
+    states: 30,
     successors: holdRepeatSuccessors,
     brokenModel: {
       replace: 'Ends(IF held THEN <<"onStop">> ELSE <<>>)',

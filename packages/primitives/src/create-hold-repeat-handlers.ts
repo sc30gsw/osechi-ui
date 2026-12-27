@@ -4,13 +4,13 @@ import { createHeldRepeat } from "#/src/internal-hold-repeat.ts";
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
 import type { HoldRepeatOptions, MaybeAccessor, RefSetter } from "#/src/types.ts";
 
-/** An input that can hold an element. `pointer` covers the mouse, a finger and a pen. */
+/** An input that can hold an element. `pointer` covers `mouse`, `touch` and a pen. */
 export type HoldRepeatEvent = "pointer" | "mouse" | "touch" | "keyboard";
 
 export type HoldRepeatHandlersOptions = HoldRepeatOptions & {
   /**
-   * The inputs that hold the element. Default `["pointer"]`. With `pointer`, leave out `mouse` and
-   * `touch`, or each press starts twice. A change ends a hold without `onStop`.
+   * The inputs that hold the element. Default `["pointer"]`. A change ends a hold without
+   * `onStop`.
    */
   events?: MaybeAccessor<readonly HoldRepeatEvent[] | undefined>;
   /**
@@ -29,23 +29,36 @@ export type HoldRepeatHandlersOptions = HoldRepeatOptions & {
 export type HoldRepeatHandlersReturn<E extends Element> = {
   /** Goes on the element that the user holds. */
   readonly ref: RefSetter<E>;
-  /** Starts a hold from code. */
   readonly start: () => void;
-  /** Stops the hold from code. */
   readonly stop: () => void;
 };
 
 const pointerAlone: readonly HoldRepeatEvent[] = Object.freeze(["pointer"] as const);
 const emulatedMouseWithin = 500;
 
+function heardOf(events: readonly HoldRepeatEvent[]): readonly HoldRepeatEvent[] {
+  return events.includes("pointer")
+    ? events.filter((event) => event !== "mouse" && event !== "touch")
+    : events;
+}
+
 function holdsWith(keys: readonly string[] | undefined, key: string): boolean {
   return keys ? keys.includes(key) : key !== "Tab";
 }
 
+function physicalKey({ code, key }: KeyboardEvent): string {
+  return code || key;
+}
+
+function isDisabled(element: Element): boolean {
+  return element.matches(":disabled");
+}
+
 /**
- * Runs `onTrigger` while the user holds the element its ref is on, as `createHoldRepeat` does: once
- * at the press, then again and again. The hold stops when the pointer goes up, leaves the element or is
- * cancelled, when the key goes up and when the element loses focus.
+ * Runs `onTrigger` as `createHoldRepeat` does while the user holds the element its ref is on. Any
+ * mouse button starts a hold, and a disabled button holds nothing. A hold stops when its input goes
+ * up or is cancelled and when the mouse leaves the element, but a finger can slide off it. With
+ * `keyboard`, it also stops when focus leaves.
  *
  * A press with a screen reader is a click, which holds nothing, and `pointer` hears no key. For a
  * button, list `keyboard` too, or give the user another way to the same value, such as a field.
@@ -67,19 +80,29 @@ export function createHoldRepeatHandlers<E extends Element = Element>(
   onTrigger: () => void,
   options?: HoldRepeatHandlersOptions,
 ): HoldRepeatHandlersReturn<E> {
-  const { start, stop, drop } = createHeldRepeat(onTrigger, options);
+  const held: { element?: Element } = {};
+  const { start, stop, drop } = createHeldRepeat(() => {
+    if (held.element && isDisabled(held.element)) stop();
+    else onTrigger();
+  }, options);
   const prevent = (event: Event) => {
     if (optionIfLoaded(() => options?.preventDefault) ?? true) event.preventDefault();
-  };
-  const startBy = (event: Event) => {
-    prevent(event);
-    start();
   };
   const touch = { lastAt: Number.NEGATIVE_INFINITY };
   const ref = createElementAttachment<E, readonly HoldRepeatEvent[]>(
     (element: Element, events) => {
       const isKeyOfHold = ({ key }: KeyboardEvent) =>
         optionIfLoaded(() => holdsWith(access(options?.keys), key)) ?? false;
+      const down: { key?: string } = {};
+      const press = () => {
+        if (isDisabled(element)) return;
+        held.element = element;
+        start();
+      };
+      const startBy = (event: Event) => {
+        if (!isDisabled(element)) prevent(event);
+        press();
+      };
       const touched = (then: () => void) => () => {
         touch.lastAt = Date.now();
         then();
@@ -99,7 +122,7 @@ export function createHoldRepeatHandlers<E extends Element = Element>(
           ]),
         touch: () =>
           disposeAll([
-            watchEvents(element, ["touchstart"], touched(start), { passive: true }),
+            watchEvents(element, ["touchstart"], touched(press), { passive: true }),
             watchEvents(element, ["touchend", "touchcancel"], touched(stop)),
           ]),
         keyboard: () =>
@@ -107,17 +130,26 @@ export function createHoldRepeatHandlers<E extends Element = Element>(
             watchEvents(element, ["keydown"], (event) => {
               if (!isKeyOfHold(event)) return;
               prevent(event);
-              if (!event.repeat) start();
+              if (event.repeat) return;
+              down.key = physicalKey(event);
+              press();
             }),
             watchEvents(element, ["keyup"], (event) => {
-              if (isKeyOfHold(event)) stop();
+              if (physicalKey(event) === down.key || isKeyOfHold(event)) stop();
             }),
-            watchEvents(element, ["blur"], stop),
+            watchEvents(element, ["focusout"], stop),
           ]),
       };
-      return disposeAll([...events.map((event) => watch[event]()), drop]);
+      return disposeAll([...heardOf(events).map((event) => watch[event]()), drop]);
     },
     () => access(options?.events) ?? pointerAlone,
   );
-  return { ref, start, stop };
+  return {
+    ref,
+    start: () => {
+      held.element = undefined;
+      start();
+    },
+    stop,
+  };
 }

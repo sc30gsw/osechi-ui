@@ -209,7 +209,6 @@ export type StorageReadOptions<T> = {
 };
 
 export type StorageWriteOptions<T> = {
-  /** The key the value is stored under. */
   key: string;
   /** The value to store. An `undefined` removes the entry. */
   value: T;
@@ -218,7 +217,6 @@ export type StorageWriteOptions<T> = {
 };
 
 export type StorageRemoveOptions = {
-  /** The key of the entry. */
   key: string;
 };
 
@@ -519,7 +517,7 @@ export type SplitterReturn<E extends Element> = {
 
 /**
  * How long to wait between two repeats, in milliseconds, or a function of how many times the hold
- * has run its callback, so that a long hold can go faster. An accessor works too.
+ * has run its callback, so that a long hold can go faster.
  */
 export type HoldRepeatInterval = number | ((count: number) => number | undefined);
 
@@ -533,8 +531,8 @@ export type HoldRepeatOptions = {
   delay?: MaybeAccessor<number | undefined>;
   /** How long to wait between the runs that follow. */
   interval?: HoldRepeatInterval;
-  /** Called when a hold starts, before the first run. */
+  /** Called when a hold starts, before the first run. A `stop` in it keeps the callback from running. */
   onStart?: () => void;
-  /** Called when a hold stops. */
+  /** Called when `stop` ends a hold, not when the owner is disposed or a new `start` replaces it. */
   onStop?: () => void;
 };

@@ -30,8 +30,8 @@ export function createHeldRepeat(onTrigger: () => void, options?: HoldRepeatOpti
   const run: BrowserCallback<[], void> = () => {
     const { hold } = state;
     untrack(onTrigger);
+    const lengths = state.hold === hold ? waitsAfter(hold.count + 1) : undefined;
     if (state.hold !== hold) return;
-    const lengths = waitsAfter(hold.count + 1);
     const { waits } = take({ kind: "triggered", repeats: lengths !== undefined });
     if (lengths && waits !== "none") {
       state.wait = lengths[waits];
@@ -49,6 +49,7 @@ export function createHeldRepeat(onTrigger: () => void, options?: HoldRepeatOpti
     for (const call of step.calls) {
       if (call === "onTrigger") run();
       else untrack(() => options?.[call]?.());
+      if (state.hold !== step.hold) break;
     }
     return step;
   };

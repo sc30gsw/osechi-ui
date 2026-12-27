@@ -92,14 +92,14 @@ export function holdRepeatSuccessors(vars: Vars, after = holdAfter): Successor[]
   const step = (
     label: string,
     signal: "start" | "due" | "stop",
-    insideTheCallback?: "start" | "stop",
+    inside: { readonly onStart?: "stop"; readonly onTrigger?: "start" | "stop" } = {},
   ): Successor => {
-    const now: { hold: Hold; waits: string; inside: typeof insideTheCallback } = {
+    const now: { hold: Hold; waits: string; inside: typeof inside } = {
       hold: booleanIn(vars.held, where)
         ? { held: true, count: numberIn(vars.count, where) }
         : notHeld,
       waits: waiting,
-      inside: insideTheCallback,
+      inside,
     };
     const called: HoldCall[] = [];
     const take = (taken: HoldSignal) => {
@@ -107,11 +107,13 @@ export function holdRepeatSuccessors(vars: Vars, after = holdAfter): Successor[]
       Object.assign(now, { hold, waits });
       for (const call of calls) {
         called.push(call);
-        if (call !== "onTrigger") continue;
-        const { inside } = now;
-        now.inside = undefined;
-        if (inside) take({ kind: inside });
-        if (now.hold === hold) take({ kind: "triggered", repeats });
+        const asked = call === "onStop" ? undefined : now.inside[call];
+        if (asked) {
+          now.inside = {};
+          take({ kind: asked });
+        }
+        if (now.hold !== hold) break;
+        if (call === "onTrigger") take({ kind: "triggered", repeats });
       }
     };
     take({ kind: signal });
@@ -128,13 +130,14 @@ export function holdRepeatSuccessors(vars: Vars, after = holdAfter): Successor[]
   };
   return [
     step("start", "start"),
-    step("start_ending", "start", "stop"),
+    step("start_ending", "start", { onTrigger: "stop" }),
+    step("start_refused", "start", { onStart: "stop" }),
     ...(waiting === "none"
       ? []
       : [
           step("due", "due"),
-          step("due_ending", "due", "stop"),
-          step("due_restarting", "due", "start"),
+          step("due_ending", "due", { onTrigger: "stop" }),
+          step("due_restarting", "due", { onTrigger: "start" }),
         ]),
     step("stop", "stop"),
     { label: "option", to: { ...vars, repeats: !repeats, called: [] } },

@@ -34,6 +34,7 @@ export type ElementKey =
   | "bottomSection"
   | "children"
   | "chevron"
+  | "cite"
   | "description"
   | "error"
   | "icon"
@@ -53,6 +54,7 @@ const unfilled = {
   onChange: true,
   bottomSection: true,
   children: true,
+  cite: true,
   description: true,
   error: true,
   icon: true,

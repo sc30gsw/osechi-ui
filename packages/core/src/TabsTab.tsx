@@ -52,8 +52,7 @@ const openAt = {
   "inline-start": '[data-open="inline-start"]',
   "inline-end": '[data-open="inline-end"]',
 } as const satisfies TabsOpenSelectors;
-const filled =
-  ':is([data-variant="pills"], [data-variant="pill-compact"], [data-variant="contained"])';
+const filled = `:is(${variant.pills}, ${variant["pill-compact"]}, ${variant.contained})`;
 const drawnInForcedColors = {
   default: "solid",
   "@media (forced-colors: active)": { default: "none", "[data-selected]": "solid" },

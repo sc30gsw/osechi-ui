@@ -41,9 +41,9 @@ import { tokens } from "#/src/tokens.stylex.ts";
 const tab = '[role="tab"]';
 
 const firstTabJoinsThePanel =
-  ':has(> [role="tablist"]:is(:not([data-justify]), [data-justify="flex-start"], [data-grow]) > :nth-child(1 of [role="tab"])[data-selected][data-open])';
+  ':has(> [role="tablist"][data-open]:is(:not([data-justify]), [data-justify="flex-start"], [data-justify="start"], [data-justify="space-between"], [data-grow], [data-orientation="vertical"]) > :nth-child(1 of [role="tab"])[data-selected][data-open])';
 const lastTabJoinsThePanel =
-  ':has(> [role="tablist"]:is([data-justify="flex-end"], [data-grow]) > :nth-last-child(1 of [role="tab"])[data-selected][data-open])';
+  ':has(> [role="tablist"][data-open]:is([data-justify="flex-end"], [data-justify="end"], [data-justify="space-between"], [data-grow], [data-orientation="vertical"]) > :nth-last-child(1 of [role="tab"])[data-selected][data-open])';
 
 const styles = stylex.create({
   root: {

@@ -179,6 +179,24 @@ const joinedPanels: readonly JoinedPanel[] = [
     square: undefined,
   },
   {
+    id: "own-list",
+    when: "the first tab is selected and the list has a look of its own",
+    given: { TabsList: { variant: "pills" } },
+    square: undefined,
+  },
+  {
+    id: "spread-first",
+    when: "the first tab of a list spread from edge to edge is selected",
+    given: { TabsList: { justify: "space-between" } },
+    square: "border-start-start-radius",
+  },
+  {
+    id: "spread-last",
+    when: "the last tab of a list spread from edge to edge is selected",
+    given: { root: { defaultValue: "c" }, TabsList: { justify: "space-between" } },
+    square: "border-start-end-radius",
+  },
+  {
     id: "end",
     when: "the last tab of a list at the end is selected",
     given: { root: { defaultValue: "c" }, TabsList: { justify: "flex-end" } },
@@ -222,8 +240,8 @@ const joinedPanels: readonly JoinedPanel[] = [
   },
   {
     id: "left-last",
-    when: "the last tab of a grown vertical list is selected",
-    given: { root: { orientation: "vertical", defaultValue: "c" }, TabsList: { grow: true } },
+    when: "the last tab of a vertical list is selected",
+    given: { root: { orientation: "vertical", defaultValue: "c" } },
     square: "border-end-start-radius",
   },
   {
@@ -234,10 +252,9 @@ const joinedPanels: readonly JoinedPanel[] = [
   },
   {
     id: "right-last",
-    when: "the last tab of a grown vertical list on the right is selected",
+    when: "the last tab of a vertical list on the right is selected",
     given: {
       root: { orientation: "vertical", placement: "right", defaultValue: "c" },
-      TabsList: { grow: true },
     },
     square: "border-end-end-radius",
   },

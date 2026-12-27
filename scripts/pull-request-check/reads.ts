@@ -35,6 +35,9 @@ const holdsText: readonly ((node: ts.Node) => boolean)[] = [
   ts.isRegularExpressionLiteral,
 ];
 const testOfTheTools = /^tests\/[^/]+\.test\.ts$/;
+const takesEveryComponent =
+  /\bimport\s*\{[^}]*\bexportedComponents\b[^}]*\}\s*from\s*["']virtual:story-controls["']/;
+const storyControls = "scripts/story-controls.ts";
 const buildOfItsApp = /["'`](?:\.\.\/)+dist["'`]/;
 const namesFoldersAsData = /^(?:scripts|\.source)\//;
 const listsMutations = /^\.agents\/skills\/[^/]+\/checks\.ts$/;
@@ -257,7 +260,8 @@ function importGraphOf(
     return listsFiles.test(text) ||
       listsTrackedFiles.test(text) ||
       text.includes("/dist") ||
-      everySheet.test(text)
+      everySheet.test(text) ||
+      takesEveryComponent.test(text)
       ? withoutQuotedCode(file, text)
       : text;
   });
@@ -373,6 +377,7 @@ function importGraphOf(
         ? []
         : namedBy(file).filter((path) => runsWhatItNames(file, path))),
       ...listedBy(file),
+      ...(takesEveryComponent.test(codeOf(file)) ? [...library, storyControls] : []),
       ...(!namesFoldersAsData.test(file) &&
       everyBuild.test(codeOf(file)) &&
       !namesItsAppsBuild(file)
@@ -400,7 +405,12 @@ function importGraphOf(
     besideTheCases(entry: string): ReadonlySet<string> {
       const reached = new Set([entry]);
       for (const file of reached)
-        for (const next of [...importsOf(file), ...globbedBy(file), ...namedBy(file)])
+        for (const next of [
+          ...importsOf(file),
+          ...globbedBy(file),
+          ...namedBy(file),
+          ...(takesEveryComponent.test(codeOf(file)) ? [storyControls] : []),
+        ])
           if (!isCase(next) && !runnerSettings.test(next)) reached.add(next);
       return reached;
     },

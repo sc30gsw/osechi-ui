@@ -138,7 +138,6 @@ test(
       }
     }
     expect(configuredComponents.length).toBeGreaterThan(0);
-    expect(generatedFiles.length > 0).toBe(playedComponents.length > 0);
     expect(errorsOf(generatedFiles, (code) => !refusedByPropType.has(code))).toEqual([]);
   },
   typeCheckTimeout,

@@ -50,6 +50,7 @@ const runsFixtures = /,\s*"fixtures"\)/;
 const importsEveryCheck = /\bimportChecks\(/;
 const packageFolder = /^(?:apps|packages)\/[^/]+/;
 const listedFiles = /["'`]((?:apps|packages)\/[^"'`\s]*\*[^"'`\s]*)["'`]/g;
+const listedFolder = /\breaddirSync\(\s*["'`]([^"'`\s$*]+)["'`]/g;
 const builtModule = /^(packages\/[^/]+)\/dist\/(.+?)\.jsx?$/;
 const librarySource = /^(packages\/[^/]+)\/src\//;
 const storyFile = /^apps\/storybook\/src\/(\w+)\.stories\.tsx$/;
@@ -192,17 +193,19 @@ function importGraphOf(
   const filesListedIn = (text: string) =>
     listsFiles.test(text)
       ? filesMatching(
-          [...text.matchAll(listedFiles)].map(([, pattern = ""]) => pattern),
+          [
+            ...[...text.matchAll(listedFiles)].map(([, pattern = ""]) => pattern),
+            ...[...text.matchAll(listedFolder)].map(([, folder = ""]) => `${folder}/*.*`),
+          ],
           notTests,
         )
       : [];
   const filesWalkedBy = (entry: string, text: string) =>
-    filesMatching([
-      ...(walksItsFolder.test(text) && itsFolder.test(text)
-        ? [`${posixPath.dirname(entry)}/**/*.*`]
-        : []),
-      ...(importsEveryCheck.test(text) ? [".agents/skills/*/checks.ts"] : []),
-    ]);
+    walksItsFolder.test(text) && itsFolder.test(text)
+      ? filesMatching([`${posixPath.dirname(entry)}/**/*.*`])
+      : [];
+  const checksImportedBy = (text: string) =>
+    importsEveryCheck.test(text) ? filesMatching([".agents/skills/*/checks.ts"]) : [];
   const fixturesRunBy = (entry: string, text: string) => {
     const [ownPackage] = packageFolder.exec(entry) ?? [];
     return ownPackage !== undefined && runsFixtures.test(text)
@@ -378,9 +381,9 @@ function importGraphOf(
         [...reached].filter((file) => runnerSettings.test(file) === isSettings),
       );
       const onlyRead = [...listed, ...filesWalkedBy(entry, text), ...others.flatMap(namedBy)];
-      const settings = new Set(settingsReached);
-      for (const file of settings) for (const next of importsOf(file)) settings.add(next);
-      return new Set([...reached, ...onlyRead, ...settings]);
+      const imported = new Set([...settingsReached, ...checksImportedBy(text)]);
+      for (const file of imported) for (const next of importsOf(file)) imported.add(next);
+      return new Set([...reached, ...onlyRead, ...imported]);
     },
     exportsUnreached(): string[] {
       const isUnreached = memoized((module) => {

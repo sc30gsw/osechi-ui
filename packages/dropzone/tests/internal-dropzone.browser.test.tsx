@@ -417,9 +417,10 @@ test.each(["NotAllowedError", "SecurityError"])(
     await withPicker(picker, async () => {
       const { input, controller, calls } = zoneWith({ useFsAccessApi: true });
       const dialogs = nativeDialogs(input);
+      const errors = errorsOfThePage();
       controller.open();
       await settled();
-      expect([calls, dialogs.opened]).toEqual([["open", "cancel"], 0]);
+      expect([calls, errors, dialogs.opened]).toEqual([["open", "cancel"], [], 0]);
       controller.open();
       await settled();
       expect(dialogs.opened).toBe(1);

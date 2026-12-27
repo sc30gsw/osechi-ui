@@ -241,3 +241,33 @@ test("a state's part wraps text and a list in a span, and leaves an element as i
   expect(parents).toEqual(["DIV", "SPAN", "SPAN"]);
   expect([...root.querySelectorAll("span")].map((span) => span.textContent)).toContain("words");
 });
+
+test("a Dropzone with no settings takes no focus, lets drags bubble and shows a refused drag in red", async () => {
+  const { parent, root } = shown();
+  expect(document.activeElement).not.toBe(root);
+  const heard: string[] = [];
+  parent.addEventListener("dragenter", (event) => heard.push(event.type));
+  drag(root, "dragenter", dataOf([pdf]));
+  const red = shown({ rejectColor: "red" }).root;
+  drag(red, "dragenter", dataOf([pdf]));
+  await settled();
+  expect(heard).toEqual(["dragenter"]);
+  const paint = (element: HTMLElement) => {
+    element.style.transition = "none";
+    return getComputedStyle(element).backgroundColor;
+  };
+  expect(paint(root)).toBe(paint(red));
+  expect(paint(root)).not.toBe(paint(shown().root));
+});
+
+test("the classes of its parts are named for the parts", () => {
+  expect(Dropzone.classes).toEqual({
+    root: "osechi-Dropzone-root",
+    inner: "osechi-Dropzone-inner",
+  });
+  expect(Dropzone.FullScreen.classes).toEqual({
+    root: "osechi-DropzoneFullScreen-root",
+    dropzone: "osechi-DropzoneFullScreen-dropzone",
+    inner: "osechi-DropzoneFullScreen-inner",
+  });
+});

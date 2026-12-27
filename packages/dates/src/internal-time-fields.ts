@@ -71,7 +71,7 @@ export function pastedTime(text: string, options: PasteOptions): string | null {
   const pasted = writeTimeFields(splitPaste(text, options), options);
   if (pasted === "") return null;
   const time = clampTime(pasted, {
-    min: options.min,
+    min: options.min || "00:00:00",
     max: options.max || (options.isDuration ? undefined : "23:59:59"),
     withSeconds: options.withSeconds,
   });

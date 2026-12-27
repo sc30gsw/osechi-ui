@@ -133,19 +133,36 @@ test("focusInput leaves the focus where it is when nothing at the path can take 
 });
 
 test("focusInput focuses a custom element that hands the focus to its shadow", () => {
-  const withShadow = (path: "custom") => (form: Form) => (
+  const { form, focused } = rendered((form) => (
     <div
       id="custom"
       ref={(element) => {
         const shadow = element.attachShadow({ mode: "open", delegatesFocus: true });
         shadow.append(document.createElement("input"));
-        refOf(form, path)?.(element);
+        refOf(form, "custom")?.(element);
       }}
     />
-  );
-  const { form, focused } = rendered(withShadow("custom"));
+  ));
 
   form.focusInput("custom");
 
   expect(focused()).toBe("custom");
+});
+
+test("focusInput focuses the input a custom element was given, when its shadow has none", () => {
+  const { form, focused } = rendered((form) => (
+    <div
+      ref={(element) => {
+        const shadow = element.attachShadow({ mode: "open", delegatesFocus: true });
+        shadow.append(document.createElement("slot"));
+        refOf(form, "custom")?.(element);
+      }}
+    >
+      <input id="given" />
+    </div>
+  ));
+
+  form.focusInput("custom");
+
+  expect(focused()).toBe("given");
 });

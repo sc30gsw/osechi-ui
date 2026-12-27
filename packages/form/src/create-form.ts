@@ -138,11 +138,12 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  *
  * `resetField` restores the value of its field, clears its errors and those inside it, and drops
  * the validations of the field, of what is inside it and of each object or list that holds it, in
- * flight or waiting on `validateDebounce`. `getField` gives one field of the form with the members
+ * flight or waiting on `validateDebounce`. A validation of the whole form goes on, and loses only
+ * the errors it finds in that field. `getField` gives one field of the form with the members
  * of `createField`, for a component that takes either; its `reset()` also clears the touched state.
  * `focusInput` focuses the element bound to a path, or else the first control inside it that can
- * take the focus, or else the next radio of its group. A control inside marked `data-form-focus`
- * comes before them all.
+ * take the focus, or else, for a native radio, the next one of its group. A control inside marked
+ * `data-form-focus` comes before them all.
  *
  * `isDirty(path)` answers with the flag set for exactly that path, dotted paths included, by a
  * write, `setDirty` or `initialDirty`. With no such flag it compares the value with the initial
@@ -442,10 +443,10 @@ export function createForm<Values extends object, TransformedValues>(
   };
 
   const resetField = (path: string) => {
-    const follow: Follow = (key) => (isAtOrUnder(key, path) ? undefined : key);
-    const followRun: Follow = (key) => (isAtOrUnder(path, key) ? undefined : follow(key));
-    moveTimers(followRun);
-    runs.move(follow, path, followRun);
+    const errors: Follow = (key) => (isAtOrUnder(key, path) ? undefined : key);
+    const scopes: Follow = (key) => (isAtOrUnder(path, key) ? undefined : errors(key));
+    moveTimers(scopes);
+    runs.move(errors, path, scopes);
     clearErrorsOf([path]);
     const { values, snapshot, dirty } = state();
     if (!hasPath(path, snapshot)) {

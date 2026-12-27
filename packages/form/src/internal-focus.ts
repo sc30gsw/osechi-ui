@@ -3,9 +3,16 @@ const preferred = "[data-form-focus]";
 const controls =
   'input:not([type="hidden"]), textarea, select, button, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"])';
 
+function handsFocusOn({ shadowRoot }: HTMLElement): boolean {
+  return (
+    shadowRoot?.delegatesFocus === true &&
+    Array.from(shadowRoot.querySelectorAll<HTMLElement>(controls)).some(takesFocus)
+  );
+}
+
 function takesFocus(element: HTMLElement): boolean {
   return (
-    (element.matches(`${controls}, [tabindex]`) || element.shadowRoot?.delegatesFocus === true) &&
+    (element.matches(`${controls}, [tabindex]`) || handsFocusOn(element)) &&
     !element.matches(":disabled") &&
     element.closest('[hidden], [inert], [aria-hidden="true"]') === null &&
     element.checkVisibility({ visibilityProperty: true })

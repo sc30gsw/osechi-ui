@@ -5,36 +5,44 @@ import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
 import { readOnTheServer } from "#/spec/server.ts";
 import type { ClipboardOptions } from "#/src/index.ts";
 
-type Write = { text: string; land: () => Promise<void>; refuse: (error: Error) => Promise<void> };
+type Write = {
+  written: string | ClipboardItem[];
+  land: () => Promise<void>;
+  refuse: (error: Error) => Promise<void>;
+};
 
 function fakeClipboard({ replaced }: Pick<PrimitiveBrowserEnv, "replaced">): Write[] {
   const writes: Write[] = [];
-  const writeText = (text: string) => {
+  const hear = (written: Write["written"]) => {
     const { promise, resolve, reject } = Promise.withResolvers<void>();
     const settled = async (settle: () => void) => {
       settle();
       await Promise.resolve();
     };
     writes.push({
-      text,
+      written,
       land: () => settled(resolve),
       refuse: (error) => settled(() => reject(error)),
     });
     return promise;
   };
-  onTestFinished(replaced(navigator, "clipboard", { writeText } as unknown as Clipboard));
+  onTestFinished(
+    replaced(navigator, "clipboard", { writeText: hear, write: hear } as unknown as Clipboard),
+  );
   return writes;
 }
 
 function clipboard(env: PrimitiveBrowserEnv, options?: () => ClipboardOptions) {
   const writes = fakeClipboard(env);
   const timers = fakeTimers(env);
-  const { copy, reset, copied, error } = env.mount(() => env.library.createClipboard(options?.()));
+  const { copy, reset, copied, error, supported } = env.mount(() =>
+    env.library.createClipboard(options?.()),
+  );
   const shown = () => {
     env.flush();
     return { copied: copied(), error: error() };
   };
-  return { writes, timers, copy, reset, shown };
+  return { writes, timers, copy, reset, supported, shown };
 }
 
 const nothing = { copied: false, error: null };
@@ -51,28 +59,63 @@ export const createClipboardSpec: PrimitiveSpec = {
         const { writes, copy, shown } = clipboard(env);
         expect(shown()).toEqual(nothing);
         copy("a link");
-        expect(writes.map(({ text }) => text)).toEqual(["a link"]);
+        expect(writes.map(({ written }) => written)).toEqual(["a link"]);
         expect(shown()).toEqual(nothing);
         await writes[0].land();
         expect(shown()).toEqual(success);
       },
     },
     {
-      id: "createClipboard.copy.any-value",
-      says: "writes a value that is no text as String gives it",
+      id: "createClipboard.copy.number-and-boolean",
+      says: "writes a number and a boolean as String gives them",
       status: "holds",
       env: "browser",
       check: (env) => {
         const { writes, copy } = clipboard(env);
-        for (const value of [7, null, undefined, true, ["a", "b"], ""]) copy(value);
-        expect(writes.map(({ text }) => text)).toEqual([
-          "7",
-          "null",
-          "undefined",
-          "true",
-          "a,b",
-          "",
-        ]);
+        for (const value of [7, true, ""]) copy(value);
+        expect(writes.map(({ written }) => written)).toEqual(["7", "true", ""]);
+      },
+    },
+    {
+      id: "createClipboard.copy.data",
+      says: "writes a Blob as one item of its type, a ClipboardItem as it is and a list of them whole, and turns copied true once the browser has",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { writes, copy, shown } = clipboard(env);
+        const image = new Blob(["pixels"], { type: "image/png" });
+        const item = new ClipboardItem({ "text/plain": new Blob(["a"], { type: "text/plain" }) });
+        copy(image);
+        const [{ written }] = writes;
+        if (typeof written === "string") throw new Error("the image was written as text.");
+        expect(written.map(({ types }) => types)).toEqual([["image/png"]]);
+        expect(await (await written[0].getType("image/png")).text()).toBe("pixels");
+        expect(shown()).toEqual(nothing);
+        await writes[0].land();
+        expect(shown()).toEqual(success);
+        copy(item);
+        copy([item]);
+        expect(writes.slice(1).map((write) => write.written)).toEqual([[item], [item]]);
+      },
+    },
+    {
+      id: "createClipboard.copy.no-item",
+      says: "gives the browser's error for a Blob it makes no ClipboardItem of, writes nothing and throws nothing",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { writes, copy, shown } = clipboard(env);
+        const refused = new TypeError("no such type");
+        class Refusing {
+          constructor() {
+            throw refused;
+          }
+        }
+        const itemClass = Refusing as unknown as typeof ClipboardItem;
+        onTestFinished(env.replaced(window as typeof globalThis, "ClipboardItem", itemClass));
+        copy(new Blob(["pixels"]));
+        await Promise.resolve();
+        expect([shown(), writes]).toEqual([{ copied: false, error: refused }, []]);
       },
     },
     {
@@ -128,6 +171,52 @@ export const createClipboardSpec: PrimitiveSpec = {
         expect([copied(), error()?.message]).toEqual([
           false,
           "createClipboard: navigator.clipboard is not supported",
+        ]);
+      },
+    },
+    {
+      id: "createClipboard.supported.data",
+      says: "says whether the browser has clipboard.write and ClipboardItem, and without them still copies text and gives an error for a Blob",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        expect(clipboard(env).supported()).toBe(true);
+        const written: string[] = [];
+        const writeText = async (text: string) => void written.push(text);
+        const textOnly = { writeText } as unknown as Clipboard;
+        onTestFinished(env.replaced(navigator, "clipboard", textOnly));
+        const { copy, copied, error, supported } = env.mount(() => env.library.createClipboard());
+        env.flush();
+        expect(supported()).toBe(false);
+        copy("a link");
+        await Promise.resolve();
+        env.flush();
+        expect([copied(), written]).toEqual([true, ["a link"]]);
+        copy(new Blob(["pixels"], { type: "image/png" }));
+        env.flush();
+        expect([copied(), error()?.message]).toEqual([
+          false,
+          "createClipboard: navigator.clipboard.write of a ClipboardItem is not supported",
+        ]);
+      },
+    },
+    {
+      id: "createClipboard.supported.no-item",
+      says: "is false, and copying a Blob gives an error, in a browser with clipboard.write and no ClipboardItem",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const found = Object.getOwnPropertyDescriptor(window, "ClipboardItem");
+        if (found === undefined) throw new Error("the browser has no ClipboardItem to take away.");
+        Reflect.deleteProperty(window, "ClipboardItem");
+        onTestFinished(() => void Object.defineProperty(window, "ClipboardItem", found));
+        const { writes, copy, shown, supported } = clipboard(env);
+        expect(supported()).toBe(false);
+        copy(new Blob(["pixels"], { type: "image/png" }));
+        expect([shown().copied, shown().error?.message, writes]).toEqual([
+          false,
+          "createClipboard: navigator.clipboard.write of a ClipboardItem is not supported",
+          [],
         ]);
       },
     },
@@ -281,17 +370,17 @@ export const createClipboardSpec: PrimitiveSpec = {
     },
     {
       id: "createClipboard.server.nothing-copied",
-      says: "shows nothing on the server, where copy and reset do nothing, and reads no browser global there",
+      says: "shows nothing and supports no data on the server, where copy and reset do nothing, and reads no browser global there",
       status: "holds",
       env: "server",
       check: (env) => {
         const { touched, seen } = readOnTheServer(env, (see) => {
-          const { copy, reset, copied, error } = env.library.createClipboard();
+          const { copy, reset, copied, error, supported } = env.library.createClipboard();
           copy("a link");
           reset();
-          see(copied(), error());
+          see(copied(), error(), supported());
         });
-        expect([touched, seen]).toEqual([[], [false, null]]);
+        expect([touched, seen]).toEqual([[], [false, null, false]]);
       },
     },
   ],

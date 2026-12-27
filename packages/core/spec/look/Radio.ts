@@ -1,5 +1,6 @@
 import { fixture, looks } from "#/spec/fixtures.ts";
 import type { LookSpec, PropsOf } from "#/spec/format.ts";
+import { inlineCardLooks } from "#/spec/look/inline-card.ts";
 import { mix, schemes, statuses, visualReference } from "#/spec/look/reference.ts";
 
 const radio = (props: PropsOf<"Radio"> = {}) => fixture("Radio", { label: "Tokyo", ...props });
@@ -9,6 +10,7 @@ const icon = { part: "icon" };
 const label = { part: "label" };
 
 export const radioLook: LookSpec = [
+  ...inlineCardLooks("Radio"),
   ...schemes.flatMap((scheme) => {
     const tokens = visualReference[scheme];
     const checked = { checked: true };

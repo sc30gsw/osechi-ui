@@ -12,10 +12,7 @@ const shareRepeated = 0.8;
 const repeatedUntilShared: readonly (readonly string[])[] = [
   ["ButtonGroupSection.root", "IconButtonGroupSection.root"],
   ["Checkbox.input", "Radio.radio"],
-  ["Checkbox.label", "Radio.label", "Switch.label"],
-  ["Checkbox.labelWrapper", "Radio.labelWrapper"],
   ["Checkbox.root", "Radio.root"],
-  ["CheckboxCard.root", "RadioCard.root"],
 ];
 
 const wordsOf = (name: string) => name.replaceAll(/(?<=[a-z])(?=[A-Z])/g, "-").toLowerCase();

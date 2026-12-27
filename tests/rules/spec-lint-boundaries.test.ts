@@ -219,9 +219,9 @@ const boundaries: readonly Boundary[] = [
       ...sourcePlants,
     ],
   },
-  {
+  ...["button-family", "inline-card"].map((module) => ({
     boundary: "spec-node-shared-look",
-    file: "packages/core/spec/look/button-family.ts",
+    file: `packages/core/spec/look/${module}.ts`,
     plants: [
       ...openProgramPlants(true),
       { name: "accent", from: "#/spec/look/reference.ts", pins: theReference, refused: false },
@@ -232,7 +232,7 @@ const boundaries: readonly Boundary[] = [
       { name: "mount", from: "../runner.ts", pins: theRunner, refused: true },
       ...sourcePlants,
     ],
-  },
+  })),
   {
     boundary: "spec-runner-module",
     file: "packages/core/spec/runner.ts",

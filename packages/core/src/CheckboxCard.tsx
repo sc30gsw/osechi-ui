@@ -3,12 +3,10 @@ import { createShownValue } from "#/src/shown-value.ts";
 import { createAskedValue } from "#/src/asked-value.ts";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
+import { inlineCardLook } from "#/src/inline-control-look.ts";
 import { CheckboxCardContext, useCheckboxGroup } from "#/src/checkbox-context.ts";
-import { inlineControlLengths, inlineControlMotion } from "#/src/inline-control.stylex.ts";
 import type { CheckboxValue } from "#/src/checkbox-types.ts";
 import { checkboxCardVariables } from "#/src/CheckboxCard.variables.ts";
-import { defaultRadius } from "#/src/default-radius.stylex.ts";
-import { focusRing } from "#/src/focus-ring.stylex.ts";
 import {
   createParts,
   defaultsOf,
@@ -17,80 +15,15 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { primaryColors } from "#/src/primary-colors.stylex.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
-import { tokens } from "#/src/tokens.stylex.ts";
 
-const mouse = "@media (hover: hover)";
-const hovered = ":hover:not(:disabled)";
-const chosen = ":is([data-checked], [data-indeterminate])";
-
-const styles = stylex.create({
-  root: {
-    "--card-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})`,
-    "--osechi-field-fill": "100%",
-    "--osechi-field-shadow": "none",
-    WebkitTapHighlightColor: "transparent",
-    appearance: "none",
-    backgroundColor: {
-      default: tokens["--osechi-color-surface"],
-      [`${hovered}:not(${chosen})`]: {
-        default: null,
-        [mouse]: tokens["--osechi-color-field-hover"],
-      },
-      [chosen]: primaryColors["1"],
-      [`${chosen}${hovered}`]: { default: null, [mouse]: primaryColors["2"] },
-    },
-    borderColor: {
-      default: "transparent",
-      [`${chosen}:not(:focus-visible)`]: primaryColors["6"],
-    },
-    borderRadius: "var(--card-radius)",
-    borderStyle: {
-      default: "none",
-      "[data-with-border]": "solid",
-    },
-    borderWidth: inlineControlLengths.border,
-    boxShadow: tokens["--osechi-shadow-xs"],
-    boxSizing: "border-box",
-    color: "inherit",
-    cursor: {
-      default: tokens["--osechi-cursor-type"],
-      ":disabled": "not-allowed",
-    },
-    display: "block",
-    font: "inherit",
-    opacity: {
-      default: null,
-      ":disabled": statuses.disabledOpacity,
-    },
-    outlineColor: focusRing.color,
-    outlineOffset: focusRing.outside,
-    outlineStyle: {
-      default: "none",
-      ":focus-visible": "solid",
-    },
-    outlineWidth: focusRing.width,
-    padding: 0,
-    textAlign: "start",
-    touchAction: "manipulation",
-    transform: {
-      default: null,
-      ":active:not(:disabled)": "scale(0.985)",
-    },
-    transitionDuration: `${inlineControlMotion.duration}, ${inlineControlMotion.duration}, ${inlineControlMotion.pressDuration}`,
-    transitionProperty: {
-      default: "background-color, border-color, transform",
-      "@media (prefers-reduced-motion: reduce)": "none",
-    },
-    transitionTimingFunction: tokens["--osechi-ease-out"],
-    WebkitUserSelect: "none",
-    userSelect: "none",
-    width: "100%",
-  },
+const own = stylex.create({
+  root: {},
 });
+
+const styles = withSharedLook(inlineCardLook, own);
 
 export type CheckboxCardProps = ElementProps<
   "button",

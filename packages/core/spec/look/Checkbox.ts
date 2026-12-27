@@ -1,5 +1,6 @@
 import { fixture, looks } from "#/spec/fixtures.ts";
 import type { LookSpec, PropsOf } from "#/spec/format.ts";
+import { inlineCardLooks } from "#/spec/look/inline-card.ts";
 import { fieldReference, mix, schemes, statuses, visualReference } from "#/spec/look/reference.ts";
 
 const checkbox = (props: PropsOf<"Checkbox"> = {}) =>
@@ -12,11 +13,11 @@ const label = { part: "label" };
 const wrong = { error: true } as const;
 
 const indicator = (props: PropsOf<"CheckboxIndicator"> = {}) => fixture("CheckboxIndicator", props);
-const card = (props: PropsOf<"CheckboxCard"> = {}) => fixture("CheckboxCard", props, "Bus");
 const inAFieldset = fixture("Fieldset", { legend: "Extras" }, [checkbox()]);
 const boxInAFieldset = { of: "Checkbox", part: "input" } as const;
 
 export const checkboxLook: LookSpec = [
+  ...inlineCardLooks("Checkbox"),
   ...schemes.flatMap((scheme) => {
     const tokens = visualReference[scheme];
     const checked = { checked: true };
@@ -37,31 +38,6 @@ export const checkboxLook: LookSpec = [
         at: boxInAFieldset,
         scheme,
       }),
-      looks(indicator(), "background-color", tokens.surface, undefined, { scheme }),
-      looks(indicator(), "box-shadow", tokens.surfaceShadow, undefined, { scheme }),
-      looks(
-        fixture("CheckboxCard", {}, [indicator()]),
-        "background-color",
-        tokens.neutral,
-        undefined,
-        { at: { of: "Checkbox.Indicator", part: "root" }, scheme },
-      ),
-      looks(card(), "background-color", tokens.surface, undefined, { scheme }),
-      looks(card(), "box-shadow", tokens.surfaceShadow, undefined, { scheme }),
-      looks(card(), "background-color", mix(tokens.surface, 90, tokens.foreground, 2), undefined, {
-        scheme,
-        state: "hover",
-      }),
-      looks(
-        card(checked),
-        "background-color",
-        mix(tokens.accent, tokens.soft, "transparent"),
-        undefined,
-        {
-          scheme,
-        },
-      ),
-      looks(card(checked), "border-top-color", tokens.accent, undefined, { scheme }),
       looks(checkbox(), "color", tokens.foreground, undefined, { at: label, scheme }),
       looks(checkbox(checked), "background-color", tokens.accent, undefined, { at, scheme }),
       looks(checkbox(checked), "color", tokens.accentForeground, undefined, { at: icon, scheme }),
@@ -106,8 +82,6 @@ export const checkboxLook: LookSpec = [
     ]);
   }),
   looks(inAFieldset, "box-shadow", "none", undefined, { at: boxInAFieldset }),
-  looks(card(), "border-top-left-radius", "1.5rem"),
-  looks(card(), "transition-property", "none", undefined, { media: { reducedMotion: true } }),
   looks(checkbox(), "transform", "scale(0.95)", undefined, { at: inner, state: "pressed" }),
   looks(checkbox({ disabled: true }), "transform", "none", undefined, {
     at: inner,

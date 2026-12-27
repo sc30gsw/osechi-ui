@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
 import type { ColorOption, ColorProps, OsechiColor } from "#/src/colors.ts";
-import { indicatorLook } from "#/src/indicator-look.ts";
+import { indicatorLook } from "#/src/inline-control-look.ts";
 import {
   inlineControlLengths,
   inlineControlMotion,
@@ -29,14 +29,9 @@ import { radioIndicatorVariables } from "#/src/RadioIndicator.variables.ts";
 import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
-import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
-const checked = {
-  any: "[data-checked]",
-  light: '[data-checked][data-variant="light"]',
-  outline: '[data-checked][data-variant="outline"]',
-} as const;
+const checked = "[data-checked]";
 
 const own = stylex.create({
   root: {
@@ -50,18 +45,8 @@ const own = stylex.create({
       '[data-size="lg"]': inlineControlSizes.lg,
       '[data-size="xl"]': inlineControlSizes.xl,
     },
-    "--radio-indicator-icon-opacity": { default: 0, [checked.any]: 1 },
-    "--radio-indicator-icon-transform": { default: radioIcon.hidden, [checked.any]: "none" },
-    backgroundColor: {
-      default: tokens["--osechi-color-body"],
-      [checked.any]: variantColors.background,
-    },
-    borderColor: {
-      default: tokens["--osechi-color-border"],
-      [checked.any]: variantColors.background,
-      [checked.light]: "transparent",
-      [checked.outline]: variantColors.border,
-    },
+    "--radio-indicator-icon-opacity": { default: 0, [checked]: 1 },
+    "--radio-indicator-icon-transform": { default: radioIcon.hidden, [checked]: "none" },
     borderRadius: "var(--radio-indicator-radius)",
     height: "var(--radio-indicator-size)",
     transitionDuration: inlineControlMotion.duration,

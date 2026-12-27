@@ -52,6 +52,7 @@ const openAt = {
   "inline-start": '[data-open="inline-start"]',
   "inline-end": '[data-open="inline-end"]',
 } as const satisfies TabsOpenSelectors;
+const filled = `:is(${variant.pills}, ${variant["pill-compact"]}, ${variant.contained})`;
 const forcedColors = "@media (forced-colors: active)";
 const drawnInForcedColors = {
   default: "solid",
@@ -124,28 +125,24 @@ const styles = stylex.create({
     borderStyle: drawnInForcedColors,
     borderBlockEndWidth: {
       default: 0,
-      [forcedColors]: tabsLengths.edge,
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-end"]}`]: tabsLengths.line,
     },
     borderBlockStartWidth: {
       default: 0,
-      [forcedColors]: tabsLengths.edge,
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-start"]}`]: tabsLengths.line,
     },
     borderInlineEndWidth: {
       default: 0,
-      [forcedColors]: tabsLengths.edge,
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-end"]}`]: tabsLengths.line,
     },
     borderInlineStartWidth: {
       default: 0,
-      [forcedColors]: tabsLengths.edge,
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-start"]}`]: tabsLengths.line,
@@ -209,7 +206,10 @@ const styles = stylex.create({
       [variant["pill-compact"]]: tokens["--osechi-spacing-sm"],
     },
     position: "relative",
-    textDecoration: "none",
+    textDecoration: {
+      default: "none",
+      [forcedColors]: { default: "none", [`[data-selected]${filled}`]: "underline" },
+    },
     transitionDuration: "150ms",
     transitionProperty: {
       default: "color, opacity",

@@ -30,7 +30,7 @@ Preconditions:
 - **keepMountedMode.** Press a tab in the hydrated page. `apps/playground/tests/tabs-looks.e2e.ts` drives "with keepMountedMode display-none a hidden panel keeps its content and is hidden by its style, and the panel a click selects is shown" and "in a list of the default keepMountedMode, a hidden panel keeps its content with no style of its own".
 - **A member's own props.** Read the lists `Grown` and `A pill tab among line tabs`, then press `Tab` from `First` in `A third tab with its own tab stop`. `apps/playground/tests/tabs-contracts.e2e.ts` drives "every tab of a grown list is as wide as the others, whatever its label", "a tab with its own variant is drawn as a pill while the other tabs keep the line" and "Tab goes from the selected tab to the tab whose own tabindex is 0".
 - **Unstyled.** Read the lists `Pills variant` and `Unstyled pills`, then press `Second` in the latter. `apps/playground/tests/tabs-contracts.e2e.ts` drives "an unstyled Tabs drops the look of its list, tabs and panels, and still selects a tab".
-- **Forced colours.** Read the first tab of a list of each variant. `apps/playground/tests/tabs-contracts.e2e.ts` drives "with forced colours the selected tab of every variant draws an edge or a line, and the others draw none".
+- **Forced colours.** Read the first tab of a list of each variant. `apps/playground/tests/tabs-contracts.e2e.ts` drives "with forced colours the selected tab of every variant draws a line, and the others draw none".
 
 ## Gotchas
 

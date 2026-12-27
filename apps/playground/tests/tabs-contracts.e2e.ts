@@ -204,30 +204,30 @@ describe("a member of Tabs with its own props", () => {
     expect(await panel(first).isVisible()).toBe(false);
   });
 
-  test("with forced colours the selected tab of every variant draws an edge or a line, and the others draw none", async ({
+  test("with forced colours the selected tab of every variant draws a line, and the others draw none", async ({
     browser,
     hydrated,
   }) => {
     await focusOn(browser, sectionId, component);
     const page = playwrightPage(hydrated);
     await page.emulateMedia({ forcedColors: "active" });
-    const edges = (list: string) =>
+    const lines = (list: string) =>
       tabsOf(page, list).evaluateAll((tabs) =>
         tabs.map((tab) => {
-          const line = getComputedStyle(tab, "::after");
-          const drawn =
-            Number.parseFloat(getComputedStyle(tab).borderTopWidth) +
-            Number.parseFloat(getComputedStyle(tab).borderLeftWidth) +
-            Number.parseFloat(getComputedStyle(tab).borderBottomWidth) +
-            (line.content === "none" ? 0 : Number.parseFloat(line.borderTopWidth));
-          return drawn > 0;
+          const { borderTopWidth, borderBottomWidth, borderLeftWidth, textDecorationLine } =
+            getComputedStyle(tab);
+          return (
+            [borderTopWidth, borderBottomWidth, borderLeftWidth].some((width) => width !== "0px") ||
+            textDecorationLine === "underline" ||
+            getComputedStyle(tab, "::after").content !== "none"
+          );
         }),
       );
 
     for (const { list } of slides) {
       await tabList(page, list).scrollIntoViewIfNeeded();
-      await caption(browser, component, `Forced colours, ${list}: only ${first} draws its edge.`);
-      expect(await edges(list)).toEqual([true, false, false]);
+      await caption(browser, component, `Forced colours, ${list}: only ${first} draws a line.`);
+      expect(await lines(list)).toEqual([true, false, false]);
     }
   });
 });

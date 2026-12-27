@@ -77,7 +77,7 @@ const styles = stylex.create({
       [`[data-weekend]${coloured}`]: tokens["--osechi-color-red-9"],
     },
     cursor: {
-      default: "pointer",
+      default: tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
       "[data-static]": "default",
       "[data-disabled]": "not-allowed",
@@ -85,7 +85,10 @@ const styles = stylex.create({
     display: "inline-flex",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "calc(var(--day-size) * 7 / 18)",
-    fontWeight: { default: 500, "[data-outside]": 400 },
+    fontWeight: {
+      default: tokens["--osechi-font-weight-medium"],
+      "[data-outside]": tokens["--osechi-font-weight-regular"],
+    },
     height: { default: "var(--day-size)", "[data-full-width]": "auto" },
     justifyContent: "center",
     lineHeight: 1,
@@ -201,6 +204,8 @@ export function Day(rawProps: DayProps): JSX.Element {
       },
     ],
     hiddenByStyle: () => Boolean(props.hidden),
+    isPressable: () =>
+      !props.disabled && !props.static && (props["data-disabled"] ?? false) === false,
     fallback: {
       type: () => (props.static ? undefined : "button"),
       "aria-current": () => (isToday() ? "date" : undefined),

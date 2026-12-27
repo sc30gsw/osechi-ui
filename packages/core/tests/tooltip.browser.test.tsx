@@ -239,6 +239,16 @@ test("events.click hears Enter and Space on a target that is no button, once for
   await state.closes();
 });
 
+test("a mouse that leaves the target after a touch on it closes the tooltip", async () => {
+  using page = tooltipPage({ interactive: false });
+  const target = page.get("target");
+  await pointerRestsOn(target);
+  await page.opens();
+  target.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch" }));
+  await pointerRestsAway();
+  await page.closes();
+});
+
 test("a touch shows nothing, and with events.touch it shows the tooltip at once", async () => {
   using page = tooltipPage({ openDelay: 600_000 });
   const tap = () => {

@@ -1,4 +1,5 @@
 import { createContext, useContext } from "solid-js";
+import type { CardsOfAGroup } from "#/src/radio-arrows.ts";
 import type { RadioSize, RadioValue } from "#/src/radio-types.ts";
 
 type RadioGroupContextValue = {
@@ -7,10 +8,9 @@ type RadioGroupContextValue = {
   readonly name: () => string;
   readonly press: (value: RadioValue) => void;
   readonly size: () => RadioSize | null | undefined;
-  readonly join: () => {
+  readonly join: () => CardsOfAGroup & {
     readonly ref: (element: HTMLButtonElement) => void;
     readonly tabindex: () => 0 | -1;
-    readonly cards: () => readonly HTMLButtonElement[];
   };
 };
 

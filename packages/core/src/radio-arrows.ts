@@ -10,14 +10,19 @@ export const takesFocus = (card: HTMLButtonElement) => !card.matches(":disabled"
 const cardsWithNoGroup = (card: HTMLButtonElement) =>
   card.name === "" ? [] : radiosNamedAlike(card, 'button[role="radio"]');
 
+export type CardsOfAGroup = {
+  readonly cards: () => readonly HTMLButtonElement[];
+  readonly pressByKey: (card: HTMLButtonElement, byTheUser: boolean) => void;
+};
+
 export function chooseByArrow(
   event: KeyboardEvent & { currentTarget: HTMLButtonElement },
-  cardsOfTheGroup: readonly HTMLButtonElement[] | undefined,
+  group: CardsOfAGroup | undefined,
 ): void {
   const { currentTarget: card, key } = event;
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   if (!arrows.has(key)) return;
-  const cards = cardsOfTheGroup ?? cardsWithNoGroup(card);
+  const cards = group?.cards() ?? cardsWithNoGroup(card);
   const step = stepPastDisabled(
     cards.map((each) => !takesFocus(each)),
     cards.indexOf(card),
@@ -31,6 +36,9 @@ export function chooseByArrow(
   );
   if (!step.handled) return;
   event.preventDefault();
-  cards[step.to]?.focus();
-  cards[step.to]?.click();
+  const reached = cards[step.to];
+  if (reached === undefined) return;
+  reached.focus();
+  if (group === undefined) reached.click();
+  else group.pressByKey(reached, event.isTrusted);
 }

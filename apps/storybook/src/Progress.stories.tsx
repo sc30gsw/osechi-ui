@@ -73,15 +73,15 @@ export const SizeRadiusAndColor: Story = {
   },
 };
 
-export const Striped: Story = {
-  args: { striped: true },
+export const Shine: Story = {
+  args: { shine: true },
   play: async ({ canvas }) => {
     await expect(lookOf(bar(canvas)).backgroundImage).not.toBe("none");
   },
 };
 
-export const WithoutStripes: Story = {
-  args: { striped: false },
+export const WithoutShine: Story = {
+  args: { shine: false },
   play: async ({ canvas }) => {
     await expect(lookOf(bar(canvas)).backgroundImage).toBe("none");
   },
@@ -136,9 +136,9 @@ export const WhiteText: Story = {
   },
 };
 
-export const EveryStriped: Story = {
-  ...everyValueOf(meta, "striped"),
-  play: everyValueOf(meta, "striped").play,
+export const EveryShine: Story = {
+  ...everyValueOf(meta, "shine"),
+  play: everyValueOf(meta, "shine").play,
 };
 
 export const EveryAnimated: Story = {

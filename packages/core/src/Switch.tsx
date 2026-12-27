@@ -57,10 +57,16 @@ const styles = stylex.create({
   root: {
     "--switch-bg": {
       default: tokens["--osechi-color-default"],
-      [isHovered]: `color-mix(in oklab, ${tokens["--osechi-color-default"]} 80%, transparent)`,
+      [isHovered]: {
+        default: null,
+        "@media (hover: hover)": `color-mix(in oklab, ${tokens["--osechi-color-default"]} 80%, transparent)`,
+      },
       [isOn]: {
         default: "var(--switch-color)",
-        [isHovered]: variantColors.hover,
+        [isHovered]: {
+          default: null,
+          "@media (hover: hover)": variantColors.hover,
+        },
       },
     },
     "--switch-color": variantColors.background,

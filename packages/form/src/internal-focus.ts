@@ -32,14 +32,18 @@ function sharesChoice(node: HTMLElement, other: HTMLElement): boolean {
   );
 }
 
+function fieldTargetOf(node: HTMLElement, bound: readonly HTMLElement[]): HTMLElement | undefined {
+  return (
+    focusTargetIn(node) ??
+    bound.find((other) => sharesChoice(node, other) && takesFocus(other)) ??
+    (isOpenToFocus(node) ? node : undefined)
+  );
+}
+
 export function focusFieldOf(
   node: HTMLElement,
   bound: readonly HTMLElement[],
   options: FocusOptions | undefined,
 ): void {
-  const target =
-    focusTargetIn(node) ??
-    bound.find((other) => sharesChoice(node, other) && takesFocus(other)) ??
-    (isOpenToFocus(node) ? node : undefined);
-  target?.focus(options);
+  fieldTargetOf(node, bound)?.focus(options);
 }

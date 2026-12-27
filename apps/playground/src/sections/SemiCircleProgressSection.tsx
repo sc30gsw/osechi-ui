@@ -28,7 +28,7 @@ export function SemiCircleProgressSection() {
         size={has("Larger") ? 280 : undefined}
         filledSegmentColor={has("Own colours") ? "rgb(192, 38, 38)" : undefined}
         emptySegmentColor={has("Own colours") ? "rgb(250, 214, 165)" : undefined}
-        transitionDuration={has("Animate changes") ? 800 : undefined}
+        transitionDuration={has("Move for 800 ms") ? 800 : undefined}
       />
       <ToggleButtons names={semiCircleProgressToggles} has={has} flip={flip} />
     </section>

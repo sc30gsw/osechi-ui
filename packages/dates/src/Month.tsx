@@ -96,7 +96,7 @@ export type MonthProps = ElementProps<
     weekendDays?: readonly DayOfWeek[];
     /** How the name of each weekday is written, `"dd"` when none is given. A function gets a date of that weekday as `YYYY-MM-DD`, never one of the current week. */
     weekdayFormat?: DateLabelFormat<JSX.Element>;
-    /** Gives the props of each day, over those the month gives it: `disabled`, even `undefined`, wins over the bounds and `excludeDate`. Tab reaches the first enabled day with `selected`. */
+    /** Gives the props of each day, over those the month gives it: `disabled`, even `undefined`, wins over the bounds and `excludeDate`, and `hidden` wins over `hideOutsideDates` in the same way. Tab reaches the first enabled day with `selected` that is not hidden. */
     getDayProps?: (date: DateStringValue) => GivenToDay | undefined;
     /** Disables each day it gives `true` for. */
     excludeDate?: (date: DateStringValue) => boolean;

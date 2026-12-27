@@ -54,7 +54,7 @@ const styles = stylex.create({
     display: "inline-flex",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--section-fz)",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     height: "var(--section-height)",
     justifyContent: "center",
     paddingInline: "var(--section-padding-x)",

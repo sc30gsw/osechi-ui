@@ -70,7 +70,7 @@ const styles = stylex.create({
       [subtleWithText]: tokens["--osechi-color-text"],
     },
     cursor: {
-      default: "pointer",
+      default: tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
       "[data-disabled]": "not-allowed",
     },
@@ -178,6 +178,7 @@ export function CloseButton(rawProps: CloseButtonProps) {
           disabled: disabledMark(props),
         },
       ],
+      isPressable: () => !disabledMark(props),
     }),
     { root: rootSlot },
   );

@@ -37,6 +37,8 @@ export function createRovingItems(
   keys: Accessor<readonly string[]>,
 ): (key: Accessor<string>) => RovingItemAttributes {
   const list = usePrimitive(rovingItems, () => ({}));
-  createEffect(keys, () => list.api.roving.check());
+  createEffect(keys, () => {
+    list.api.roving.check();
+  });
   return (key) => list.slot("item", () => ({ value: key() }));
 }

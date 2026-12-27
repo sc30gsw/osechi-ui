@@ -3,6 +3,7 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const model = formalModels.dataGridRowFocus;
 const feature = "packages/data-grid/src/internal-row-focus.ts";
+const roving = "packages/core/src/roving-items.ts";
 const attributes = "packages/data-grid/src/internal-attributes.ts";
 const modelTest = "tests/formal-data-grid-row-focus-model.test.ts";
 const page = "packages/data-grid/tests/row-focus-model.browser.test.tsx";
@@ -25,7 +26,13 @@ export default skillChecks({
     {
       name: "the keys do not reach the list",
       why: "The arrow keys, Home and End move focus over the rows.",
-      edits: [{ file: feature, replace: "if (!event.shiftKey)", with: "if (event.shiftKey)" }],
+      edits: [
+        {
+          file: feature,
+          replace: "else callHandler(roving.onKeyDown, event)",
+          with: "else if (event.shiftKey) callHandler(roving.onKeyDown, event)",
+        },
+      ],
       steps: [pageRun],
     },
     {
@@ -40,8 +47,8 @@ export default skillChecks({
       edits: [
         {
           file: attributes,
-          replace: 'event.type === "keydown" && event.target !== event.currentTarget',
-          with: 'event.type === "none"',
+          replace: "event.target !== event.currentTarget",
+          with: "false",
         },
       ],
       steps: [
@@ -49,6 +56,24 @@ export default skillChecks({
           run: { tool: "vitest", files: [keys] },
           expect: {
             fail: [{ file: keys, test: "a key pressed in a control of a cell is the control's own" }],
+          },
+        },
+      ],
+    },
+    {
+      name: "the tab stop does not hear of a sort",
+      why: "Tab goes to the first row, also after a sort, until a row had focus.",
+      edits: [{ file: roving, replace: "list.api.roving.check();", with: "" }],
+      steps: [
+        {
+          run: { tool: "vitest", files: [keys] },
+          expect: {
+            fail: [
+              {
+                file: keys,
+                test: "the first row is the tab stop after a reorder, until a row had focus",
+              },
+            ],
           },
         },
       ],

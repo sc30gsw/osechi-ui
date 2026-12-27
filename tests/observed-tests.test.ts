@@ -253,6 +253,7 @@ test(
       message: `\n\u001B[34mClick to debug the error directly in Storybook: http://a/?path=/story/b\u001B[39m\n\n${inFirefox.message}`,
     };
     expect(messagesOf([inStorybook])).toEqual(messagesOf([inFirefox]));
+    expect(threwOf([inStorybook])).toBe("TypeError: x is undefined");
     expect(messagesOf([{ code: 1 }])).toEqual(["{ code: 1 }"]);
   },
 );

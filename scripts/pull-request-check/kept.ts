@@ -7,8 +7,8 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { git, gitRun } from "#/scripts/git.ts";
+import { dirname, join } from "node:path";
+import { gitRun, sharedGitFolder } from "#/scripts/git.ts";
 import { recordsOfStoryFile } from "#/scripts/repository.ts";
 import type { CheckId } from "#/scripts/pull-request-check/plan.ts";
 import { type PullRequestRecord, recordIn } from "#/scripts/pull-request-check/record.ts";
@@ -21,8 +21,7 @@ export type Earlier = { readonly head: string; readonly passed: PassedFiles };
 const commitsLookedBack = 200;
 
 function folderOf(cwd: string): string {
-  const shared = git(["rev-parse", "--git-common-dir"], { cwd }).trim();
-  return join(resolve(cwd, shared), "pull-request-check");
+  return join(sharedGitFolder(cwd), "pull-request-check");
 }
 
 function placeOf(cwd: string, { head, base }: Checked): string {

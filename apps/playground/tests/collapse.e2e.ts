@@ -7,6 +7,7 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { openHydrated, test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { settled } from "#/tests/support/settled.ts";
 import { computed } from "#/tests/support/playground.ts";
 
 const test = base.extend(showsOnly("../src/sections/CollapseSection.tsx"));
@@ -159,5 +160,55 @@ describe("the Collapse section in a freshly hydrated page", () => {
     await toggle.click();
     await expect.poll(() => vertical.isVisible(), { timeout: 200 }).toBe(true);
     expect(await sizeOf(vertical, "height")).toBe(collapseValues.contentSize);
+  });
+
+  test("a Collapse inside another opens on its own, and the outer one grows with it", async ({
+    hydrated,
+  }) => {
+    const page = playwrightPage(hydrated);
+    await focusOn(hydrated, sectionId, collapseSection);
+    const section = inSection(page, sectionId);
+    const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
+    const outer = section.locator(`[role=group][aria-label="${collapseNames.outer}"]`);
+    const inner = section.locator(`[role=group][aria-label="${collapseNames.inner}"]`);
+
+    await caption(hydrated, collapseSection, "Before: Order details is closed.");
+    expect(await outer.isVisible()).toBe(false);
+    await press(collapseNames.outer);
+    await expect.poll(() => outer.isVisible()).toBe(true);
+    await settled(page);
+    expect(await inner.isVisible()).toBe(false);
+    const closed = await sizeOf(outer, "height");
+    await caption(hydrated, collapseSection, "Before: the one inside it is closed.");
+    await press(collapseNames.inner);
+    await expect.poll(() => inner.isVisible()).toBe(true);
+    await settled(page);
+    expect(await sizeOf(outer, "height")).toBeGreaterThan(closed);
+    await caption(
+      hydrated,
+      collapseSection,
+      "After: the inner one is open, and the outer one has grown.",
+    );
+  });
+
+  test("the fade and the pace of a Collapse each have a setting", async ({ hydrated }) => {
+    const page = playwrightPage(hydrated);
+    await focusOn(hydrated, sectionId, collapseSection);
+    const section = inSection(page, sectionId);
+    const outer = section.locator(`[role=group][aria-label="${collapseNames.outer}"]`);
+    const toggle = (name: string) => section.getByRole("button", { name, exact: true }).click();
+
+    await caption(hydrated, collapseSection, "Without the fade: before (off). It fades in.");
+    expect(await computed(outer, "opacity")).toBe("0");
+    await toggle("Without the fade");
+    await caption(hydrated, collapseSection, "Without the fade: after (on). Only the size moves.");
+    await expect.poll(() => computed(outer, "opacity")).toBe("1");
+    expect(await computed(outer, "transition-property")).not.toContain("opacity");
+
+    await caption(hydrated, collapseSection, "At an even speed: before (off). It eases.");
+    expect(await computed(outer, "transition-timing-function")).not.toContain("linear");
+    await toggle("At an even speed");
+    await caption(hydrated, collapseSection, "At an even speed: after (on). It is linear.");
+    await expect.poll(() => computed(outer, "transition-timing-function")).toContain("linear");
   });
 });

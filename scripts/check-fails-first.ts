@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import {
   commitFindingOf,
   holdsAFailedTest,
@@ -16,7 +16,7 @@ import {
   type RunPlan,
 } from "#/scripts/fails-first.ts";
 import { nonMergeFixesBetween } from "#/scripts/fixes-carry-tests.ts";
-import { type Commit, git, pathsIn } from "#/scripts/git.ts";
+import { type Commit, git, pathsIn, sharedGitFolder } from "#/scripts/git.ts";
 import type { Observed } from "#/scripts/skill-checks.ts";
 import {
   cleanEnvironment,
@@ -154,7 +154,7 @@ if (base === undefined || head === undefined || leftOut.length > 1) {
   process.exit(2);
 }
 removeTreesOfEndedChecks();
-const proofs = join(resolve(git(["rev-parse", "--git-common-dir"]).trim()), "fix-proofs");
+const proofs = join(sharedGitFolder(process.cwd()), "fix-proofs");
 const tree = realpathSync(mkdtempSync(join(tmpdir(), `${treePrefix}${process.pid}-`)));
 let problems = 0;
 try {

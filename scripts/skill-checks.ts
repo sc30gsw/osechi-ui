@@ -526,7 +526,9 @@ export function verdictOf(expectation: Expect, observed: Observed): string[] {
       ),
     );
     return neverHolds("failed in its collection").map((line) =>
-      withSection(line, "What its files threw:", causes),
+      causes.length === 0
+        ? withOutputTail(line, observed)
+        : withSection(line, "What its files threw:", causes),
     );
   }
   return "fail" in expectation

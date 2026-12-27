@@ -14,7 +14,7 @@ export function recordsOfStoryFile(directory: string, file: string): string {
 
 export const packageManagerAnswerTimeout = 30_000;
 
-const generatedOrInstalled = new Set(["node_modules", "dist", ".git"]);
+const generatedOrInstalled = new Set(["node_modules", "dist", ".git", ".stryker-tmp"]);
 
 export function outsideGeneratedOrInstalled(entry: string | Dirent): boolean {
   return (typeof entry === "string" ? entry : entry.name)

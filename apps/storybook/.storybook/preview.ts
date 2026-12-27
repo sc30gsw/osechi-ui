@@ -10,7 +10,7 @@ import {
   globalSwitchesThatSkipTheAccessibilityScan,
   selectorsTheAccessibilityAddonLeavesUnscanned,
 } from "#/accessibility-scan.ts";
-import { playReturned, storyMounted, storyStarted } from "#/story-run.ts";
+import { playReturned, runIsScanned, storyMounted, storyStarted } from "#/story-run.ts";
 import { keepRequiredArgs } from "#/required-args.ts";
 import { docsOfEachComponent } from "#/.storybook/docs-page.ts";
 import "temporal-polyfill/global";
@@ -113,6 +113,9 @@ const afterEachStory: AfterEach<SolidRenderer> = (context) => {
   refuseAnyWayOut("while it ran", [...waysOutOfTheGate(context), ...unscannedIn(context)]);
   if (raised.length > 0) {
     throw new Error(`The story raised a Solid development diagnostic:\n${raised.join("\n")}`);
+  }
+  if (!runIsScanned()) {
+    context.globals = { ...context.globals, [accessibilityKey]: { manual: true } };
   }
 };
 

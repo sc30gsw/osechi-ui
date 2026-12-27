@@ -9,7 +9,7 @@ import {
   substitutionTookPlace,
   takeRecord,
 } from "#/story-records.ts";
-import { lastStoryRun } from "#/story-run.ts";
+import { lastStoryRun, scanOfTheNextRuns } from "#/story-run.ts";
 
 const substitutingEngine = "chromium";
 const substitutingScheme = "light";
@@ -131,6 +131,7 @@ async function substituted(
 }
 
 beforeEach(() => {
+  scanOfTheNextRuns(true);
   startRecording();
 });
 
@@ -156,6 +157,7 @@ afterEach(async (context) => {
         "The story test's context carries no composed story to run again, so no value can be substituted. Read how @storybook/addon-vitest sets context.story again.",
       );
     }
+    scanOfTheNextRuns(false);
     if (!playOfEveryValue) await substituted(story, context.task.timeout, mounts);
   }
   await commands.recordStory(storyId, { substituted: substituting, mounts });

@@ -13,6 +13,15 @@ const started: StoryRun = {
 };
 
 let run = started;
+let scanned = true;
+
+export function scanOfTheNextRuns(scan: boolean): void {
+  scanned = scan;
+}
+
+export function runIsScanned(): boolean {
+  return scanned;
+}
 
 export function storyStarted(): void {
   run = started;

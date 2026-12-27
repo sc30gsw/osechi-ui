@@ -37,7 +37,7 @@ const styles = stylex.create({
     WebkitUserSelect: "none",
     backgroundColor: {
       default: tokens["--osechi-color-surface"],
-      [`${canPress}:hover`]: {
+      [`${canPress}:hover:not(:active)`]: {
         default: null,
         "@media (hover: hover)": tokens["--osechi-color-surface-secondary"],
       },

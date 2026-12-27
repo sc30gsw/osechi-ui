@@ -1,15 +1,11 @@
 import type { JSX } from "@solidjs/web";
 import { createSignal, merge, omit, onCleanup, untrack } from "solid-js";
-import { ifLoaded } from "#/src/if-loaded.ts";
+import { ifLoaded, isStillLoading } from "#/src/if-loaded.ts";
 import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
 import { saveFile } from "#/src/save-file.ts";
 
 /** @public */
-export type DownloadTriggerData =
-  | string
-  | Blob
-  | File
-  | (() => Promise<Blob | string> | Blob | string);
+export type DownloadTriggerData = string | Blob | (() => string | Blob | Promise<string | Blob>);
 
 /** @public */
 export type DownloadTriggerPayload = {
@@ -21,17 +17,17 @@ export type DownloadTriggerPayload = {
 
 /** @public */
 export type DownloadTriggerProps = {
-  /** Renders the control from `download`, `loading`, an accessor, and every prop `DownloadTrigger` does not read. It does not run again when `loading` changes, so read `loading()` in its JSX. */
+  /** Renders the control from `download`, the accessor `loading`, and every prop `DownloadTrigger` does not read. It does not run again when `loading` changes, so read `loading()` in its JSX. */
   children: (payload: DownloadTriggerPayload) => JSX.Element;
-  /** What the file holds: a text, a `Blob`, a `File`, or a function that gives one, now or later. The function runs at each download, so it can fetch or make the data only when it is asked for. */
+  /** What the file holds: a text, a `Blob`, a `File`, or a function that gives one, now or later. The function runs at each download, so it can fetch or make the data only when it is asked for. Data still loading when `download` is called saves nothing. */
   data: DownloadTriggerData;
-  /** The name the file is saved under. The name of a `File` unless given. */
+  /** The name the file is saved under. Unless given, a `File` keeps its own name and the browser names anything else. */
   fileName?: string;
   /** The type of the file made from a text, such as `text/csv`. A `Blob` keeps its own. */
   mimeType?: string;
   /** Called once the browser was handed the file, which is before it has saved it. */
   onDownloadComplete?: () => void;
-  /** Called with the error when `data` fails or the browser takes no file. Without it the error is thrown. */
+  /** Called with the error when `data` fails or the file cannot be handed to the browser. Without it the error is thrown. */
   onError?: (error: unknown) => void;
 };
 
@@ -45,8 +41,7 @@ export function DownloadTrigger(rawProps: DownloadTriggerProps): JSX.Element {
   onCleanup(() => {
     owner.live = false;
   });
-  const asked = () => ({
-    data: props.data,
+  const settings = () => ({
     fileName: props.fileName,
     mimeType: props.mimeType,
     onDownloadComplete: props.onDownloadComplete,
@@ -54,9 +49,9 @@ export function DownloadTrigger(rawProps: DownloadTriggerProps): JSX.Element {
   });
   const download = () => {
     if (!owner.live || owner.busy) return;
-    const given = ifLoaded(asked);
+    const given = ifLoaded(settings);
     if (given === undefined) return;
-    const { data, fileName, mimeType, onDownloadComplete } = given;
+    const { fileName, mimeType, onDownloadComplete } = given;
     const fail = (error: unknown) => {
       if (!given.onError) throw error;
       given.onError(error);
@@ -70,6 +65,14 @@ export function DownloadTrigger(rawProps: DownloadTriggerProps): JSX.Element {
       }
       onDownloadComplete?.();
     };
+    let data: DownloadTriggerData | undefined;
+    try {
+      data = ifLoaded(() => props.data);
+    } catch (error) {
+      fail(error);
+      return;
+    }
+    if (data === undefined) return;
     if (typeof data !== "function") {
       save(data);
       return;
@@ -78,7 +81,9 @@ export function DownloadTrigger(rawProps: DownloadTriggerProps): JSX.Element {
     setResolving(true);
     void Promise.resolve()
       .then(data)
-      .then(save, fail)
+      .then(save, (error: unknown) => {
+        if (!isStillLoading(error)) fail(error);
+      })
       .finally(() => {
         owner.busy = false;
         setResolving(false);

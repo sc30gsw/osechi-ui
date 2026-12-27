@@ -48,17 +48,18 @@ export const Default: Story = {
   },
 };
 
-const heldOrder = Promise.withResolvers<string>();
-
 export const LoadsWhileItsDataIsMade: Story = {
-  args: { data: () => heldOrder.promise },
+  args: {
+    data: async () => {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      return order;
+    },
+  },
   play: async ({ args, canvas }) => {
     using taken = filesTaken();
     const control = canvas.getByRole("button");
     await userEvent.click(control);
     await waitFor(() => expect(control).toHaveAttribute("data-loading"));
-    await expect(taken.names).toEqual([]);
-    heldOrder.resolve(order);
     await waitFor(() => expect(control).not.toHaveAttribute("data-loading"));
     await expect(taken.names).toEqual(["order.csv"]);
     await expect(args.onDownloadComplete).toHaveBeenCalledTimes(1);

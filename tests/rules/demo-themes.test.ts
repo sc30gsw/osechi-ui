@@ -57,29 +57,33 @@ function isThemeMaker(node: ts.CallExpression): boolean {
   );
 }
 
+function mayBeTheThemedKey(name: ts.PropertyName): boolean {
+  return ts.isComputedPropertyName(name) || name.text === themedKey;
+}
+
 function themesMadeIn(file: string): Chosen[] {
   const source = program.sourceFile(file);
   if (!source) throw new Error(`${relative(repositoryRoot, file)}: TypeScript could not read it.`);
   return descendants(source).flatMap((node): Chosen[] => {
-    if (ts.isCallExpression(node) && isThemeMaker(node)) {
+    if (ts.isCallExpression(node)) {
       const [theme] = node.arguments;
-      return theme === undefined || !ts.isObjectLiteralExpression(theme)
+      return (theme === undefined || !ts.isObjectLiteralExpression(theme)) && isThemeMaker(node)
         ? [{ where: lineOf(file, source, node), written: theme }]
         : [];
     }
     return ts.isPropertyAssignment(node) &&
+      mayBeTheThemedKey(node.name) &&
       declarationsOf(program, node.name).some(declaresTheThemedKey)
       ? [{ where: lineOf(file, source, node), written: node.initializer }]
       : [];
   });
 }
 
-const chosen = appSources.flatMap(themesMadeIn);
-
 test(
   "every primaryColor a demo in apps writes in a theme, given to createTheme or straight to a provider's theme, is a palette whose solid shade meets 3:1 against the page in both schemes, since the library promises contrast only for its default primary",
   { tags: ["rule:library-promises-contrast-default"] },
   () => {
+    const chosen = appSources.flatMap(themesMadeIn);
     const violations = chosen.flatMap(({ where, written }) => {
       const names = stringsIn(program, written);
       if (names.length === 0) {

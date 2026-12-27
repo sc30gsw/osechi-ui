@@ -2,6 +2,7 @@ import "#/scripts/supported-node.ts";
 import solid from "@solidjs/vite-plugin";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import type { BrowserCommand } from "vite-plus/test/node";
+import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { storiesProject } from "#/apps/storybook/stories-project.ts";
 import { storiesServers } from "#/apps/storybook/tests/support/test-servers.ts";
@@ -39,7 +40,7 @@ const configuratorTests = "apps/configurator/tests/**/*.browser.test.{ts,tsx}";
 const specRoot = join(import.meta.dirname, "packages/core");
 const specTestsInTheirRoot = "tests/**/*.browser.test.{ts,tsx}";
 const specTests = `packages/core/${specTestsInTheirRoot}`;
-const checkerRules = "tests/rules/**/*.test.ts";
+const rulesTests = ["tests/rules/**/*.test.ts", "tests/property-runner.test.ts"];
 const storybookConfigDirectory = join(import.meta.dirname, "apps/storybook/.storybook");
 const preBundledForBrowserTests = ["axe-core", "fast-check", "vite-plus/test/browser"];
 const preBundledForSpecTests = [
@@ -160,7 +161,8 @@ const projects = [
     test: {
       name: "rules",
       environment: "node",
-      include: [checkerRules],
+      maxWorkers: availableParallelism(),
+      include: rulesTests,
     },
   },
   inGroup(sequenceGroup.browser)(
@@ -196,7 +198,7 @@ const projects = [
           configuratorTests,
           specTests,
           ...ruleFixtures,
-          checkerRules,
+          ...rulesTests,
           storySpec,
         ],
         globalSetup: ["tests/support/global-setup.ts"],

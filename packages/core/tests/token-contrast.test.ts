@@ -586,28 +586,24 @@ function orThePage(background: Side): Side {
 const pickedInTheBrowser = (file: string, { written }: Side) =>
   file === "packages/core/src/Mark.tsx" && written === `"var(--mark-text)"`;
 
-const isAVariable = (property: string): boolean => property.startsWith("--");
+const partsOfAWhole: Readonly<
+  Record<string, { readonly whole: string; readonly over?: Readonly<Record<string, string>> }>
+> = {
+  TableTd: { whole: "Table" },
+  TableTh: {
+    whole: "Table",
+    over: { ":is(thead > tr > *, tfoot > tr > *)": "--osechi-color-surface-secondary" },
+  },
+};
 
-function wholeOf(file: string): { component: string; root: Block } | undefined {
-  const component = basename(file, ".tsx");
-  return readdirSync(join(repositoryRoot, sourceDirectory))
-    .filter((entry) => entry.endsWith(".tsx"))
-    .map((entry) => basename(entry, ".tsx"))
-    .filter((name) => name !== component && component.startsWith(name))
-    .flatMap((name) => {
-      const root = stylexBlocks(parse(join(repositoryRoot, sourceDirectory, `${name}.tsx`))).find(
-        (block) => block.name === "root",
-      );
-      return root === undefined ? [] : [{ component: name, root }];
-    })
-    .at(0);
-}
-
-function withVariablesOf(whole: Block, own: Block | undefined): Block {
+function withVariablesOf(whole: string, own: Block | undefined): Block {
+  const root = stylexBlocks(parse(join(repositoryRoot, sourceDirectory, `${whole}.tsx`))).find(
+    ({ name }) => name === "root",
+  );
   return {
     name: "root",
     properties: new Map([
-      ...[...whole.properties].filter(([property]) => isAVariable(property)),
+      ...[...(root?.properties ?? [])].filter(([property]) => property.startsWith("--")),
       ...(own?.properties ?? []),
     ]),
   };
@@ -621,8 +617,8 @@ function pairingsIn(
   const blocks = stylexBlocks(source);
   const taken = variantsTakenIn(source);
   const ownRoot = blocks.find(({ name }) => name === "root");
-  const whole = wholeOf(file);
-  const root = whole === undefined ? ownRoot : withVariablesOf(whole.root, ownRoot);
+  const { whole, over: behind } = partsOfAWhole[component] ?? {};
+  const root = whole === undefined ? ownRoot : withVariablesOf(whole, ownRoot);
   return blocks.flatMap(({ name, properties }) => {
     const over = graphicsOverAPart.filter(
       (graphic) => graphic.component === component && graphic.name === name,
@@ -647,8 +643,10 @@ function pairingsIn(
     const partUnder = (condition: string): string =>
       whole === undefined || ownConditions.has(condition)
         ? componentPart(component, name, condition)
-        : `${componentPart(whole.component, "root", condition)} ${componentPart(component, name, "default")}`;
+        : `${componentPart(whole, "root", condition)} ${componentPart(component, name, "default")}`;
     const offset = properties.get("outlineOffset");
+    const isThrough = (part: string, condition: string) =>
+      part === "root" && behind !== undefined && condition in behind;
     return [...conditions]
       .filter(
         (condition) =>
@@ -662,8 +660,9 @@ function pairingsIn(
             part: partUnder(condition),
             variants: variantsUnder(condition, conditions, taken),
             foreground: side(property, values, condition, root),
-            background:
-              background && !drawnOutside(property, offset && valueUnder(offset, condition))
+            background: isThrough(name, condition)
+              ? { property: "what is behind", token: behind?.[condition], written: condition }
+              : background && !drawnOutside(property, offset && valueUnder(offset, condition))
                 ? orThePage(side("backgroundColor", background, condition, root))
                 : thePage,
             minimum,

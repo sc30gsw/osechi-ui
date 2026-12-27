@@ -100,6 +100,7 @@ const specNodeModules = [
   "inline-control-readings",
   "inline-field-members",
   "modal-*",
+  "table-*",
   "carousel-slide",
   "dropzone-*",
   "fixtures",

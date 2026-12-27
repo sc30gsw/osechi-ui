@@ -61,6 +61,7 @@ export function TableScrollContainer(rawProps: TableScrollContainerProps) {
       native={props.type === "native"}
       limitsHeight={props.maxHeight !== undefined}
       scrollAreaProps={props.scrollAreaProps}
+      unstyled={props.unstyled}
       root={root}
     >
       <div {...part("inner")}>{props.children}</div>

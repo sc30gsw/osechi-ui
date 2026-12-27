@@ -13,6 +13,11 @@ import { tableLines } from "#/src/table-lines.stylex.ts";
 
 const styles = stylex.create({
   root: {
+    backgroundColor: "var(--table-head-cell-background)",
+    borderEndEndRadius: { default: 0, ":last-child": "var(--table-heading-bottom-radius, 0)" },
+    borderEndStartRadius: { default: 0, ":first-child": "var(--table-heading-bottom-radius, 0)" },
+    borderStartEndRadius: { default: 0, ":last-child": "var(--table-heading-top-radius, 0)" },
+    borderStartStartRadius: { default: 0, ":first-child": "var(--table-heading-top-radius, 0)" },
     borderTopColor: "var(--table-border-color)",
     borderTopStyle: "solid",
     borderTopWidth: "var(--table-row-border-width, 0px)",

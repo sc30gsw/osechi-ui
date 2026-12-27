@@ -77,6 +77,11 @@ const small = (testId: string) =>
     body(row([heading("Basil"), cell("60")]), row([cell("Mint"), cell("90")])),
   ]);
 
+const inAHeader = (testId: string) =>
+  table({ variant: "vertical", withRowBorders: false, "data-testid": testId }, [
+    body(row([heading("Basil"), cell("60")]), unbuilt("TableTr", { unstyled: true }, [cell("90")])),
+  ]);
+
 const entries: readonly TableEntry[] = [
   {
     id: "Table.elements.kinds",
@@ -535,7 +540,7 @@ const entries: readonly TableEntry[] = [
     says: "Table.DataRenderer renders data as the parts of the table it is in",
     about: "export Table.DataRenderer",
     fixture: table({ withColumnBorders: true }, [
-      unbuilt("TableDataRenderer" as never, { data: { body: [["Basil", "60"]] } }),
+      unbuilt("TableDataRenderer", { data: { body: [["Basil", "60"]] } }),
     ]),
     assert: ({ root }) => {
       expect(cellsOf(root).map(({ textContent }) => textContent)).toEqual(["Basil", "60"]);
@@ -563,6 +568,27 @@ const entries: readonly TableEntry[] = [
       expect(document.elementFromPoint(left + 20, top + 10), "what is on top").toBe(heads);
       update({ stickyHeaderOffset: 16 }, 1);
       expect(from(), "stickyHeaderOffset").toBe(16);
+    },
+    status: "holds",
+  },
+  {
+    id: "Table.sticky-header.fill",
+    says: "no cell of a header that stays shows the rows under it, a TableTd in it neither, in both looks",
+    about: "prop stickyHeader",
+    fixture: table({ stickyHeader: true }, [
+      head(row([cell(""), heading("Crop"), cell("Days")])),
+      body(...cropRows),
+    ]),
+    assert: ({ root, at, update }) => {
+      const seenThrough = () => {
+        const thead = at({ part: "thead" });
+        const filled = backgroundOf(thead) !== clear;
+        return cellsOf(thead).map((each) => !filled && backgroundOf(each) === clear);
+      };
+      expect(root.querySelectorAll("thead td"), "the cells that are no heading").toHaveLength(2);
+      expect(seenThrough(), "default").toEqual([false, false, false]);
+      update({ variant: "transparent" });
+      expect(seenThrough(), "transparent").toEqual([false, false, false]);
     },
     status: "holds",
   },
@@ -678,7 +704,7 @@ const entries: readonly TableEntry[] = [
   },
   {
     id: "Table.nested.own-settings",
-    says: "a table in a cell of another takes none of its settings",
+    says: "a table in a cell or in the header of another takes none of its settings, but tabularNums, which its text inherits",
     about: "every part",
     fixture: table(
       {
@@ -716,6 +742,30 @@ const entries: readonly TableEntry[] = [
       const expected = read(outside);
       other.unmount();
       expect(read(inner), "the inner table").toEqual(expected);
+    },
+    status: "holds",
+  },
+  {
+    id: "Table.nested.in-a-header",
+    says: "a table in the header of a transparent one has its own corners, lines and fills",
+    about: "every part",
+    fixture: table({ variant: "transparent" }, [
+      head(row([unbuilt("TableTh", {}, [inAHeader("inner")])])),
+      body(...cropRows),
+    ]),
+    assert: ({ root, beside }) => {
+      const read = (each: Element | null) =>
+        cellsOf(each as Element).map((one) =>
+          ["border-start-start-radius", "border-top-width", "background-color"].map((name) =>
+            computed(one, name),
+          ),
+        );
+      const other = beside(inAHeader("alone"));
+      const expected = read(document.querySelector('[data-testid="alone"]'));
+      other.unmount();
+      expect(read(root.querySelector('[data-testid="inner"]')), "the inner table").toEqual(
+        expected,
+      );
     },
     status: "holds",
   },
@@ -782,5 +832,5 @@ const entries: readonly TableEntry[] = [
 
 export const tableSpec: FunctionSpec<typeof reference> = {
   reference,
-  entries: [...entries, ...tableMembers(reference.parts)],
+  entries: [...entries, ...tableMembers(reference)],
 };

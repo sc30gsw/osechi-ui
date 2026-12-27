@@ -54,15 +54,19 @@ const styles = stylex.create({
       default: "transparent",
       [transparent]: tokens["--osechi-color-surface-secondary"],
     },
+    "--table-head-cell-background": "transparent",
     "--table-head-corner": {
       default: "0px",
       [transparent]: `min(2rem, ${tokens["--osechi-radius-2xl"]})`,
     },
+    "--table-head-radius": "0px",
     "--table-heading-background": {
       default: "transparent",
       '[data-variant="vertical"]': tokens["--osechi-color-surface-secondary"],
     },
+    "--table-heading-bottom-radius": "0px",
     "--table-heading-tick-size": "initial",
+    "--table-heading-top-radius": "0px",
     "--table-highlight-on-hover-color": "initial",
     "--table-horizontal-spacing": "1rem",
     "--table-hover": {
@@ -70,6 +74,7 @@ const styles = stylex.create({
       [transparent]: `color-mix(in oklab, ${tokens["--osechi-color-default"]} 50%, transparent)`,
     },
     "--table-layout": "auto",
+    "--table-row-border-width": "0px",
     "--table-row-hover": "initial",
     "--table-row-stripe": "initial",
     "--table-row-stripe-hover": "initial",

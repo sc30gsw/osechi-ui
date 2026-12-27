@@ -317,15 +317,21 @@ export const contrastExceptions: readonly ContrastException[] = [
   ),
   ...[
     componentPart("TableTh", rootPart, "default"),
-    componentPart("TableTh", rootPart, inTheHeadOrFoot),
     componentPart("TableTh", "root::before", "default"),
   ].flatMap((part) =>
     excused("edge", "--osechi-color-separator", "--osechi-color-body", bothSchemes, part),
   ),
   ...excused(
+    "edge",
+    "--osechi-color-separator",
+    "--osechi-color-surface-secondary",
+    bothSchemes,
+    componentPart("TableTh", rootPart, inTheHeadOrFoot),
+  ),
+  ...excused(
     "text",
     "--osechi-color-muted",
-    "--osechi-color-body",
+    "--osechi-color-surface-secondary",
     ["light"],
     componentPart("TableTh", rootPart, inTheHeadOrFoot),
   ),

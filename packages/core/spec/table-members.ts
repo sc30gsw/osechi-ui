@@ -152,6 +152,27 @@ const scrollerEntries: readonly MemberEntry[] = [
       expect(room(), "given").toBe("y");
     },
   },
+  {
+    ...holds,
+    id: "Table.scroller-type.scroll-area-look",
+    says: "TableScrollContainer: the class and the style of scrollAreaProps are on the ScrollArea with its own, its own style winning, and unstyled drops the look of the ScrollArea too",
+    fixture: scroller({
+      class: "own",
+      style: { "outline-color": "rgb(1, 2, 3)" },
+      scrollAreaProps: {
+        class: "given",
+        style: { "outline-color": "rgb(4, 5, 6)", "text-indent": "7px" },
+      },
+    }),
+    assert: ({ root, update }) => {
+      expect([...root.classList], "the classes").toEqual(expect.arrayContaining(["own", "given"]));
+      expect(computed(root, "outline-color"), "its own style").toBe("rgb(1, 2, 3)");
+      expect(computed(root, "text-indent"), "the given style").toBe("7px");
+      expect(computed(root, "overflow-y"), "the look of the ScrollArea").toBe("hidden");
+      update({ unstyled: true });
+      expect(computed(root, "overflow-y"), "unstyled").toBe("visible");
+    },
+  },
 ];
 
 const scrollerSuite = memberSuite({
@@ -168,12 +189,12 @@ const scrollerSuite = memberSuite({
   statuses,
 });
 
-export function tableMembers(parts: readonly string[]): MemberEntry[] {
+export function tableMembers({ parts, variables }: Reference): MemberEntry[] {
   return [
     ...memberSuite({
       component: "Table" satisfies ComponentName,
       id: (area) => `Table.${area}` as ContractId,
-      reference: { ...aMember, parts },
+      reference: { ...aMember, parts, variables },
       fixture: (props) =>
         table(props, [
           unbuilt("TableCaption", {}, "A"),

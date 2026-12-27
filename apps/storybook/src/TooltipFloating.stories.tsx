@@ -53,7 +53,9 @@ async function pointsAtTheArea(): Promise<HTMLElement> {
 export const Configurator: Story = configuratorOf(meta);
 
 export const FollowsThePointer: Story = {
+  args: { defaultOpened: false, disabled: false },
   play: async () => {
+    await expect(tooltip()).not.toBeVisible();
     const { x } = pointAt();
     await expect((await pointsAtTheArea()).getBoundingClientRect().left).toBe(x + 10);
     await userEvent.pointer({ target: area(), coords: { clientX: x + 30, clientY: pointAt().y } });
@@ -97,14 +99,28 @@ export const InAColour: Story = {
   },
 };
 
-export const OnSeveralLines: Story = {
-  args: {
-    label: "Drop the files here to send them to everyone who reads this page",
-    multiline: true,
-    w: 180,
-  },
+export const WithItsUsualTextOnAColour: Story = {
+  args: { autoContrast: false, color: "#767676" },
   play: async () => {
-    await expect((await pointsAtTheArea()).offsetWidth).toBe(180);
+    await expect(getComputedStyle(await pointsAtTheArea()).color).toBe("rgb(255, 255, 255)");
+  },
+};
+
+const longLabel = "Drop the files here to send them to everyone who reads this page";
+
+export const OnSeveralLines: Story = {
+  args: { label: longLabel, multiline: true, w: 180 },
+  play: async () => {
+    const { offsetHeight, offsetWidth } = await pointsAtTheArea();
+    await expect(offsetWidth).toBe(180);
+    await expect(offsetHeight).toBeGreaterThan(40);
+  },
+};
+
+export const OnOneLine: Story = {
+  args: { label: longLabel, multiline: false },
+  play: async () => {
+    await expect((await pointsAtTheArea()).offsetHeight).toBeLessThan(40);
   },
 };
 
@@ -122,19 +138,20 @@ export const InPlace: Story = {
   },
 };
 
-type Side = "top" | "right" | "bottom" | "left";
-
 function placedAt(position: FloatingPosition): Story {
-  const [side] = position.split("-") as [Side];
+  const [side, alignment = "center"] = position.split("-");
   return {
     tags: ["play-fn"],
     args: { offset: 20, position },
     play: async () => {
       const { x, y } = pointAt();
       const { left, right, top, bottom } = (await pointsAtTheArea()).getBoundingClientRect();
-      const away = { top: y - bottom, right: left - x, bottom: top - y, left: x - right };
-      await expect(Math.round(away[side])).toBeGreaterThanOrEqual(19);
-      await expect(Math.round(away[side])).toBeLessThanOrEqual(21);
+      const beside = { top: y - bottom, right: left - x, bottom: top - y, left: x - right };
+      const isAbove = side === "top" || side === "bottom";
+      const [start, end] = isAbove ? [left - x, right - x] : [top - y, bottom - y];
+      const along = { start, center: (start + end) / 2, end };
+      await expect(Math.abs(Reflect.get(beside, side ?? "") - 20)).toBeLessThan(2);
+      await expect(Math.abs(Reflect.get(along, alignment))).toBeLessThan(2);
     },
   };
 }

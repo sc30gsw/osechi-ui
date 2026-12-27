@@ -52,7 +52,9 @@ async function staysClosed(): Promise<void> {
 export const Configurator: Story = configuratorOf(meta);
 
 export const OnHover: Story = {
+  args: { defaultOpened: false, disabled: false },
   play: async () => {
+    await expect(tooltip()).toBeNull();
     await userEvent.hover(target());
     await expect(await shown()).toHaveTextContent(label);
     await expect(target()).toHaveAccessibleDescription(label);
@@ -209,6 +211,13 @@ export const WithDarkTextOnAPaleColour: Story = {
   },
 };
 
+export const WithItsUsualTextOnAColour: Story = {
+  args: { autoContrast: false, color: "#767676", defaultOpened: true },
+  play: async () => {
+    await expect(getComputedStyle(await shown()).color).toBe("rgb(255, 255, 255)");
+  },
+};
+
 const longLabel =
   "Saves the page and all of its pictures, so that you can open it again without a network";
 
@@ -222,7 +231,7 @@ export const OnSeveralLines: Story = {
 };
 
 export const OnOneLine: Story = {
-  args: { defaultOpened: true, multiline: false },
+  args: { defaultOpened: true, label: longLabel, multiline: false },
   play: async () => {
     await expect((await shown()).offsetHeight).toBeLessThan(40);
   },
@@ -381,29 +390,51 @@ export const ShownWhileItsTargetIsOutOfView: Story = {
   },
 };
 
-export const OnATargetThatWraps: Story = {
-  args: { inline: true, transitionProps: { duration: 0 } },
-  render: (args) => (
-    <p style={{ width: "10rem", margin: "6rem" }}>
-      Before you go on, read the{" "}
-      <Tooltip {...args}>
-        <button type="button" style={{ all: "unset", display: "inline", outline: "revert" }}>
-          terms of the service
-        </button>
-      </Tooltip>{" "}
-      first.
-    </p>
-  ),
+const terms = () => screen.getByRole("link");
+
+const middleOf = ({ left, width }: DOMRect) => Math.round(left + width / 2);
+
+const besideTermsThatWrap = (args: TooltipProps) => (
+  <p style={{ margin: "6rem" }}>
+    Before you go on, read the{" "}
+    <Tooltip {...args}>
+      <a href="#terms">
+        terms
+        <br />
+        of the service
+      </a>
+    </Tooltip>{" "}
+    first.
+  </p>
+);
+
+export const BesideTheFirstLineOfItsTarget: Story = {
+  args: { defaultOpened: true, inline: true, transitionProps: { duration: 0 } },
+  render: besideTermsThatWrap,
   play: async () => {
-    const terms = screen.getByRole("button", { name: "terms of the service" });
-    await userEvent.hover(terms);
     const found = await shown();
-    const [firstLine] = terms.getClientRects();
-    if (firstLine === undefined) throw new Error("The button has no line.");
-    await waitFor(() => {
-      const box = found.getBoundingClientRect();
-      return expect(box.left + box.width / 2).toBeCloseTo(firstLine.left + firstLine.width / 2, 0);
-    });
+    const [firstLine] = terms().getClientRects();
+    if (firstLine === undefined) throw new Error("The link has no line.");
+    await waitFor(() =>
+      expect(Math.abs(middleOf(found.getBoundingClientRect()) - middleOf(firstLine))).toBeLessThan(
+        2,
+      ),
+    );
+  },
+};
+
+export const BesideAllLinesOfItsTarget: Story = {
+  args: { defaultOpened: true, inline: false, transitionProps: { duration: 0 } },
+  render: besideTermsThatWrap,
+  play: async () => {
+    const found = await shown();
+    await waitFor(() =>
+      expect(
+        Math.abs(
+          middleOf(found.getBoundingClientRect()) - middleOf(terms().getBoundingClientRect()),
+        ),
+      ).toBeLessThan(2),
+    );
   },
 };
 

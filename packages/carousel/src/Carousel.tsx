@@ -596,7 +596,9 @@ export function Carousel(rawProps: CarouselProps) {
       indicators: () => ({
         slot: "indicator-group",
         unheard: ["onKeyDown"],
+        ours: ["role"],
         own: {
+          role: "group",
           "aria-label": "Slides",
           ref: (element: HTMLElement) => {
             indicatorsElement = element;
@@ -609,17 +611,17 @@ export function Carousel(rawProps: CarouselProps) {
       indicator: (index: number) => ({
         slot: "indicator",
         props: () => ({ page: index + 1, id: String(index) }),
-        ours: ["tabindex"],
+        ours: ["role", "aria-selected", "tabindex"],
         own: {
           "aria-label": `Go to slide ${index + 1}`,
+          get "aria-current"() {
+            return position().index === index ? "true" : undefined;
+          },
           get "data-active"() {
             return position().index === index ? "" : undefined;
           },
           get "data-orientation"() {
             return props.orientation;
-          },
-          get tabindex() {
-            return position().index === index ? 0 : -1;
           },
           onClick: (event: Event) => {
             go({ to: index }, { reason: "item-press", event });
@@ -691,7 +693,6 @@ export function Carousel(rawProps: CarouselProps) {
       <Show when={props.withIndicators}>
         <div
           {...part("indicators", () => ({
-            "aria-orientation": props.orientation === "vertical" ? "vertical" : undefined,
             style: { "--carousel-indicator-count": String(position().count) },
           }))}
         >

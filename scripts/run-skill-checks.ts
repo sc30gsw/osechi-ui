@@ -244,9 +244,13 @@ export async function runSkillsInWorktrees({
     })
     .filter(({ quick }) => mode === "all" || (mode === "run") === quick)
     .sort((left, right) => right.cost - left.cost);
+  const runs = queue.filter(({ quick }) => quick);
+  const breaks = queue.filter(({ quick }) => !quick);
+  const worktreeCount =
+    breaks.length > 0 ? Math.min(jobs, breaks.length) : Math.min(1, runs.length);
   const found = skills.map((): string[][] => []);
   const parentDirectory = realpathSync(mkdtempSync(join(tmpdir(), "osechi-skill-wt-")));
-  const worktreeDirectories = Array.from({ length: Math.min(jobs, queue.length) }, (_, index) =>
+  const worktreeDirectories = Array.from({ length: worktreeCount }, (_, index) =>
     join(parentDirectory, `wt-${index + 1}`),
   );
   const added: string[] = [];
@@ -258,21 +262,26 @@ export async function runSkillsInWorktrees({
       installMs = Math.max(installMs, installIfNeeded(worktreeDirectory));
       seedTaskCache(repoRoot, worktreeDirectory);
     }
-    async function worker(worktreeDirectory: string): Promise<void> {
+    async function worker(worktreeDirectory: string, tasks: Task[]): Promise<void> {
       try {
-        for (let task = queue.shift(); task !== undefined; task = queue.shift()) {
+        for (let task = tasks.shift(); task !== undefined; task = tasks.shift()) {
           resetWorktree(worktreeDirectory);
           const started = performance.now();
           found[task.job][task.order] = await task.run(worktreeDirectory);
           timed?.(task.skill, task.key, Math.round((performance.now() - started) / 1000));
         }
       } catch (error) {
-        queue.length = 0;
+        tasks.length = 0;
         throw error;
       }
     }
+    const [first, ...others] = worktreeDirectories;
+    if (runs.length > 0) {
+      await worker(first, runs);
+      for (const other of others) seedTaskCache(first, other);
+    }
     const settled = await Promise.allSettled(
-      worktreeDirectories.map((directory) => worker(directory)),
+      worktreeDirectories.map((directory) => worker(directory, breaks)),
     );
     const rejected = settled.find((result) => result.status === "rejected");
     if (rejected !== undefined && rejected.status === "rejected") throw rejected.reason;

@@ -413,10 +413,10 @@ const indicatorEntries: CarouselEntry[] = [
   },
   {
     id: "Carousel.indicators.role",
-    says: "the indicators are buttons of a group named Slides, each a tab stop, and no tabs",
+    says: "the indicators are buttons of a group named Slides, each a tab stop, and no tabs, in a vertical carousel too",
     about: "part indicators",
-    fixture: carousel({ withIndicators: true }),
-    assert: async ({ all }) => {
+    fixture: carousel({ withIndicators: true, orientation: "vertical", height: 200 }),
+    assert: async ({ all, axe }) => {
       const indicators = () => all({ part: "indicator" });
       await vi.waitFor(() => expect(indicators()).toHaveLength(3));
       const [group] = all({ part: "indicators" });
@@ -426,6 +426,7 @@ const indicatorEntries: CarouselEntry[] = [
         expect(indicator.hasAttribute("aria-selected")).toBe(false);
         expect(indicator.tabIndex).toBe(0);
       }
+      expect(await axe()).toEqual([]);
     },
     status: "holds",
   },

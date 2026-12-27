@@ -444,7 +444,7 @@ export function Carousel(rawProps: CarouselProps) {
     }
     const widget = widgetWithArrowKeys(target, root);
     const answer =
-      widget === undefined
+      widget === undefined || widget === indicatorsElement
         ? answerToKey(event.key, {
             orientation: props.orientation,
             count: position().count,
@@ -596,7 +596,7 @@ export function Carousel(rawProps: CarouselProps) {
       indicators: () => ({
         slot: "indicator-group",
         unheard: ["onKeyDown"],
-        ours: ["role", "aria-orientation"],
+        ours: ["role"],
         own: {
           role: "group",
           "aria-label": "Slides",
@@ -693,7 +693,6 @@ export function Carousel(rawProps: CarouselProps) {
       <Show when={props.withIndicators}>
         <div
           {...part("indicators", () => ({
-            "aria-orientation": props.orientation === "vertical" ? "vertical" : undefined,
             style: { "--carousel-indicator-count": String(position().count) },
           }))}
         >

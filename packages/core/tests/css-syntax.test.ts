@@ -134,6 +134,8 @@ test.each([
   { text: "a:b!/**/important/**/", declarations: [["a", "b"]] },
   { text: "a:b!i\\6dportant", declarations: [["a", "b"]] },
   { text: "a:b!importantly", declarations: [["a", "b!importantly"]] },
+  { text: "a:b!5", declarations: [["a", "b!5"]] },
+  { text: "a:!", declarations: [["a", "!"]] },
   { text: "a:b important", declarations: [["a", "b important"]] },
   { text: "a:b @important", declarations: [["a", "b @important"]] },
   { text: "--x:!important", declarations: [["--x", ""]] },

@@ -23,7 +23,7 @@ export function createAnswers<Answer>() {
             void Promise.resolve(own).then(
               (result) => {
                 asked.answer = result;
-                resolve(newer() ?? result);
+                resolve(result);
               },
               (error: unknown) => {
                 asked.supersede = undefined;

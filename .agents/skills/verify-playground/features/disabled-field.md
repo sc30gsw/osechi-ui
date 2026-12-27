@@ -1,14 +1,14 @@
-# Disabled field
+# Disabled controls
 
-A click on a disabled field does not reach the click handler of what lies behind the field.
+A click on a disabled field or button does not reach the click handler of what lies behind it, and a disabled button keeps its look under the pointer.
 
 ## Sub-features
 
-- `disabled-field-press`: a table row that opens on a press, with a disabled `TextInput` and `NativeSelect` in it.
+- `disabled-field-press`: a table row that opens on a press, with a disabled `TextInput`, `NativeSelect`, `Button`, `IconButton` and `CloseButton` in it.
 
 ## How to get to it (user POV)
 
-- Open the playground root page `/` and scroll to the `Disabled field` section below the `Checkbox` section.
+- Open the playground root page `/` and scroll to the `Disabled controls` section below the `Checkbox` section.
 
 ## Driving it with the playground's tests
 
@@ -20,4 +20,4 @@ Preconditions:
 
 ## Gotchas
 
-- Playwright's own check refuses a press on a disabled field, so the test forces it.
+- Playwright's own check refuses a press on a disabled control, so the test forces it.

@@ -181,7 +181,15 @@ function rootAfterItsRules(fragment: ts.JsxFragment): JsxTag[] {
   return root && intrinsicElement.test(root.tagName.getText()) ? [root] : [];
 }
 
-const placements = ["OptionalPortal", "Show", "TreeMoveTexts"];
+const placements = ["OptionalPortal", "Show"];
+
+const rendersBesideTheRoot: readonly { tag: string; reason: string }[] = [
+  {
+    tag: "TreeMoveTexts",
+    reason:
+      "a screen reader needs the instructions and the announcements of a move outside the tree, whose children may only be nodes",
+  },
+];
 
 function hasFallback({ attributes }: JsxTag): boolean {
   return attributes.properties.some(
@@ -191,7 +199,10 @@ function hasFallback({ attributes }: JsxTag): boolean {
 
 function inItsPlacement(returned: ts.Node): ts.Node {
   if (!ts.isJsxElement(returned)) return returned;
-  if (!placements.includes(returned.openingElement.tagName.getText())) return returned;
+  const tag = returned.openingElement.tagName.getText();
+  if (!placements.includes(tag) && !rendersBesideTheRoot.some((found) => found.tag === tag)) {
+    return returned;
+  }
   if (hasFallback(returned.openingElement)) return returned;
   const [only, ...others] = rendered(returned.children);
   return only === undefined || others.length > 0 ? returned : inItsPlacement(only);

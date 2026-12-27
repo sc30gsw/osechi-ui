@@ -1,5 +1,5 @@
 import type { JSX, ValidComponent } from "@solidjs/web";
-import { createMemo } from "solid-js";
+import { createMemo, untrack } from "solid-js";
 import { axisOf, type Edge, opposite } from "#/src/drawer-gesture-target.ts";
 import type { SnapPoint } from "#/src/drawer-snap-points.ts";
 import { type BelowWidth, createBelowWidth } from "#/src/create-below-width.ts";
@@ -91,7 +91,7 @@ export type DrawerRootOwnProps = SharedWithModal & {
   withHandle?: boolean;
   /** Where the bar of `withHandle` is, `outside` the Drawer unless given. */
   dragHandlePosition?: "inside" | "outside";
-  /** The sizes at which the Drawer can rest: each a part of the page up to `1`, a number of pixels above `1`, or a percentage or pixels as a string, such as `"50%"` or `"320px"`; no other unit is taken. An open on-screen keyboard makes the page of a Drawer at the bottom shorter. Pulling it moves it from one to another, and past the smallest it closes. `size` then does nothing. */
+  /** The sizes at which the Drawer can rest: each a part of the page up to `1`, a number of pixels above `1`, or a percentage or pixels as a string, such as `"50%"` or `"320px"`; no other unit is taken. An open on-screen keyboard makes the page shorter for a Drawer at the top or the bottom. Pulling it moves it from one to another, and past the smallest it closes. `size` then does nothing. */
   snapPoints?: readonly SnapPoint[];
   /** The snap point that the Drawer rests at. Giving it makes it controlled: the Drawer goes back to it until the app changes it. */
   activeSnapPoint?: SnapPoint;
@@ -162,14 +162,6 @@ const slidesFrom = {
   left: "slide-right",
 } as const satisfies Record<Edge, string>;
 
-const isATabStop = (element: Element) =>
-  element instanceof HTMLElement &&
-  element.tabIndex >= 0 &&
-  !element.matches(":disabled, [inert] *") &&
-  element.checkVisibility({ visibilityProperty: true });
-
-const holdsATabStop = (area: Element) => [...area.querySelectorAll("*")].some(isATabStop);
-
 type DrawerBaseInput = Readonly<
   WithDefaults<DrawerRootOwnProps, typeof drawerRootDefaults> & { id?: unknown }
 >;
@@ -203,10 +195,11 @@ export function createDrawerBase(props: DrawerBaseInput) {
     setViewport: (element: HTMLElement) => {
       viewport = element;
     },
-    initialFocus: () => {
-      const marked = base.initialFocus();
-      if (marked !== "auto" || viewport === undefined || holdsATabStop(viewport)) return marked;
-      return viewport;
+    setContent: (element: HTMLElement) => {
+      base.setContent(element);
+      element.addEventListener("focus", () => {
+        if (untrack(base.scrollArea) === undefined) viewport?.focus({ preventScroll: true });
+      });
     },
     swipe,
     edge,

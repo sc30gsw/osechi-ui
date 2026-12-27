@@ -30,6 +30,12 @@ function closing({ given = {}, children, calls, act, ...entry }: Closing): Drawe
   };
 }
 
+const pulledAway = (target: Element) => {
+  const pull = pullOn(target);
+  pull.to(-150, 0);
+  pull.letGo();
+};
+
 const pulledOn =
   (part: string, x: number, y: number) =>
   ({ at }: Rendered) => {
@@ -168,6 +174,24 @@ const closings: readonly DrawerEntry[] = [
       expect(checkbox, "the box of the label").toHaveProperty("checked", false);
     },
   }),
+  {
+    id: "Drawer.swipe.app-click",
+    says: "a click that the app makes in onClose is heard after a pull",
+    about: "prop onClose",
+    fixture: drawer({ size: 200, onClose: () => document.body.click() }),
+    assert: async ({ at }) => {
+      const heard = vi.fn();
+      document.body.addEventListener("click", heard);
+      try {
+        pulledAway(at({ part: "body" }));
+        await atRest();
+        expect(heard, "clicks").toHaveBeenCalledTimes(1);
+      } finally {
+        document.body.removeEventListener("click", heard);
+      }
+    },
+    status: "holds",
+  },
   closing({
     id: "Drawer.swipe.no-threshold",
     says: "with swipeThreshold={0} a press on the bar that does not move calls nothing",
@@ -380,6 +404,37 @@ const snapPoints: readonly DrawerEntry[] = [
     status: "holds",
   },
   {
+    id: "Drawer.snap.keyboard",
+    says: "with the on-screen keyboard open a snap point is a part of what the keyboard leaves, and a pull moves the edge from there",
+    about: "prop snapPoints",
+    fixture: drawer({ snapPoints: [0.5, 1], position: "bottom", withHandle: true }),
+    assert: async ({ at, update }) => {
+      const content = at({ part: "content" });
+      const height = () => box(content).height;
+      const left = window.innerHeight * 0.6;
+      for (const [position, toward] of [
+        ["bottom", 1],
+        ["top", -1],
+      ] as const) {
+        update({ position, activeSnapPoint: 0.5 });
+        await atRest();
+        content.style.setProperty("--keyboard-inset", `${window.innerHeight * 0.4}px`);
+        await vi.waitFor(() =>
+          expect(height(), `half at the ${position}`).toBeCloseTo(left / 2, 0),
+        );
+        update({ activeSnapPoint: 1 });
+        await vi.waitFor(() => expect(height(), `whole at the ${position}`).toBeCloseTo(left, 0));
+        const pull = pullOn(at({ part: "handle" }));
+        pull.to(0, 30 * toward);
+        await vi.waitFor(() =>
+          expect(height(), `pulled at the ${position}`).toBeCloseTo(left - 30, 0),
+        );
+        pull.cancel();
+      }
+    },
+    status: "holds",
+  },
+  {
     id: "Drawer.snap.same-place",
     says: "a pull to another snap point that rests at the same place changes nothing",
     about: "prop onSnapPointChange",
@@ -400,12 +455,16 @@ const snapPoints: readonly DrawerEntry[] = [
 const dialog: readonly DrawerEntry[] = [
   {
     id: "Drawer.focus.scrolls",
-    says: "a Drawer that holds no tab stop focuses the area that scrolls, so that the keyboard scrolls it",
+    says: "a Drawer that holds no tab stop keeps focus on the area that scrolls, where the keyboard scrolls it",
     about: "part viewport",
-    fixture: drawer({ opened: false, withCloseButton: false }),
+    fixture: drawer({ opened: false, withCloseButton: false }, [
+      unbuilt("Box", { component: "a" }, "No link"),
+    ]),
     assert: async ({ at, update }) => {
       update({ opened: true });
-      await vi.waitFor(() => expect(focused(), "focused").toBe(at({ part: "viewport" })));
+      await vi.waitFor(() => expect(focused(), "opened").toBe(at({ part: "viewport" })));
+      at({ part: "content" }).focus();
+      expect(focused(), "after focus comes back to the dialog").toBe(at({ part: "viewport" }));
     },
     status: "holds",
   },
@@ -432,6 +491,23 @@ const dialog: readonly DrawerEntry[] = [
     assert: async ({ update }) => {
       update({ opened: true });
       await vi.waitFor(() => expect(focused()?.textContent, "focused").toBe("First"));
+    },
+    status: "holds",
+  },
+  {
+    id: "Drawer.focus.shadow",
+    says: "opening moves focus to a field inside a web component",
+    about: "prop trapFocus",
+    fixture: drawer({ opened: false, keepMounted: true, withCloseButton: false }, [
+      unbuilt("Box", { "data-host": "" }),
+    ]),
+    assert: async ({ at, update }) => {
+      const host = at({ part: "body" }).querySelector("[data-host]");
+      if (host === null) throw new Error("the body holds no host");
+      const field = document.createElement("input");
+      host.attachShadow({ mode: "open" }).append(field);
+      update({ opened: true });
+      await vi.waitFor(() => expect(host.shadowRoot?.activeElement, "focused").toBe(field));
     },
     status: "holds",
   },

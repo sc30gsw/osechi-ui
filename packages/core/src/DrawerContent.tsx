@@ -24,7 +24,8 @@ const styles = stylex.create({
     },
     "--drawer-extent": {
       default: "(100% - 2 * var(--drawer-gap))",
-      '[data-position="bottom"]': "(100% - 2 * var(--drawer-gap) - var(--keyboard-inset, 0px))",
+      ':is([data-position="top"], [data-position="bottom"])':
+        "(100% - 2 * var(--drawer-gap) - var(--keyboard-inset, 0px))",
     },
     "--drawer-shape": {
       default: "0px",
@@ -83,6 +84,10 @@ const styles = stylex.create({
       ':is([data-position="left"], [data-position="right"])': "var(--drawer-length)",
     },
     margin: "var(--drawer-gap)",
+    marginBottom: {
+      default: "var(--drawer-gap)",
+      '[data-position="top"]': "calc(var(--drawer-gap) + var(--keyboard-inset, 0px))",
+    },
     maxHeight: "calc(100% - 2 * var(--drawer-gap) - var(--keyboard-inset, 0px))",
     maxWidth: "calc(100% - 2 * var(--drawer-gap))",
     opacity: {

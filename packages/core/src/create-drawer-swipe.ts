@@ -130,13 +130,16 @@ export function createDrawerSwipe({ props, edge, swipedAway }: DrawerSwipeInput)
       if (release.pointerId !== event.pointerId) return;
       letGo();
       if (last === undefined) return;
+      settled(last, release.timeStamp);
       swallowTheNextClick();
+    };
+    const settled = (move: SwipeMove, releasedAt: number) => {
       const { size } = place;
       const threshold = untrack(() => props.swipeThreshold);
       const snapPoints = from.snaps ? from.points : undefined;
-      const end = swipeEnd(last, release.timeStamp, { size, threshold, snapPoints });
+      const end = swipeEnd(move, releasedAt, { size, threshold, snapPoints });
       if (end.closes) {
-        show(last, false);
+        show(move, false);
         flush();
         swipedAway();
         flush();

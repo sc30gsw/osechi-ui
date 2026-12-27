@@ -8,10 +8,7 @@ export const title =
 type Vars = {
   opened: TlaValue;
   snap: TlaValue;
-  snaps: TlaValue;
   finger: TlaValue;
-  offset: TlaValue;
-  refuses: TlaValue;
   said: TlaValue;
 };
 

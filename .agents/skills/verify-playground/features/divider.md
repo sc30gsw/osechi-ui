@@ -23,5 +23,6 @@ Preconditions:
 ## Gotchas
 
 - A separator may hold nothing that takes the focus, so the line with a link has `role="presentation"`. Find it by its test id.
+- An `Upright` line shows no label, so `Label` changes nothing on it.
 - With no label the separator has no name, so find it by its role alone.
 - `verify-component-spec` and `verify-visual-spec` hold the full prop, part and `--divider-*` contract; this drive proves it live on the hydrated playground page.

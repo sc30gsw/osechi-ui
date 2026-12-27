@@ -26,6 +26,8 @@ export const tableFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Content", minWidth: 100 },
+    wraps: "ScrollArea",
+    standalone: true,
   },
   TableTbody: {
     tag: "tbody",

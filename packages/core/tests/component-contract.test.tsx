@@ -218,13 +218,18 @@ function motionClassesOf(name: string, part: string): string[] {
     : [];
 }
 
+function hasPart(name: string, part: string): boolean {
+  const built = library[name as keyof typeof fixtures];
+  return "classes" in built && part in built.classes;
+}
+
 function libraryClassesOf(name: string, part: string): string[] {
   const wrapped = wrappedBy(name);
   const owner = controlOwnerOf(name);
   const ofTheOwner = owner !== name && part === controlPartOf(name);
   return [
     ...(ofTheOwner ? libraryClassesOf(owner, part) : []),
-    ...(wrapped === undefined ? [] : libraryClassesOf(wrapped, part)),
+    ...(wrapped !== undefined && hasPart(wrapped, part) ? libraryClassesOf(wrapped, part) : []),
     ...motionClassesOf(name, part),
     ...(compiled[name][part] ?? []),
     builtStableClass(name, part),

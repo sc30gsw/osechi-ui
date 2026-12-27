@@ -86,6 +86,10 @@ function modelled(draggableAtFirst: boolean) {
       page.send("mouseup", pressedAt, {}, outside);
       return "none";
     },
+    releaseOther: () => {
+      page.send("mouseup", pressedAt, { button: 2 }, outside);
+      return "none";
+    },
     moveWithNoButton: () => {
       page.send("mousemove", pressedAt + 6, { buttons: 0 }, outside);
       return "none";

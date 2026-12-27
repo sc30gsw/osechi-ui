@@ -70,8 +70,8 @@ test(
     const broken = await runTlc(scroller, {
       source: replacedIn(
         scroller,
-        "UNCHANGED <<draggable, drag, swallowing>>\n\nswitchDraggable",
-        "swallowing' = FALSE\n  /\\ UNCHANGED <<draggable, drag>>\n\nswitchDraggable",
+        'ELSE "reaches"\n  /\\ UNCHANGED <<draggable, drag, swallowing>>',
+        'ELSE "reaches"\n  /\\ swallowing\' = FALSE\n  /\\ UNCHANGED <<draggable, drag>>',
       ),
     });
     const alwaysArms = (vars: Parameters<typeof scrollerSuccessors>[0]) =>

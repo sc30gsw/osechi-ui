@@ -76,7 +76,7 @@ export default skillChecks({
       edits: [
         {
           file: "packages/primitives/src/create-scroller.ts",
-          replace: 'step("expired")',
+          replace: 'take("expired")',
           with: "undefined",
         },
       ],
@@ -88,8 +88,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/primitives/src/create-scroller.ts",
-          replace: 'watchEvents(element.ownerDocument, ["mouseup"], release)',
-          with: 'watchEvents<HTMLElement, "mouseup">(element, ["mouseup"], release)',
+          replace: 'watchEvents(page, ["mouseup"]',
+          with: 'watchEvents<HTMLElement, "mouseup">(element, ["mouseup"]',
         },
       ],
       steps: [scrollerPageRun],

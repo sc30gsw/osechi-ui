@@ -13,7 +13,7 @@ import {
   listenerSettings,
   watchEvents,
 } from "#/src/internal-listener.ts";
-import { isHtmlElement, isNode } from "#/src/internal-node.ts";
+import { isHtmlElement, isNode, viewOf } from "#/src/internal-node.ts";
 import { type PressStarts, startedOutside, startsAfter } from "#/src/internal-press-decisions.ts";
 import type { MaybeAccessor, RefSetter } from "#/src/types.ts";
 
@@ -101,7 +101,7 @@ function listenToFrames(current: Listening, handler: (event: Event) => void): ()
   const page = pageOf(current);
   const look: { at: ReturnType<typeof setTimeout> | undefined } = { at: undefined };
   return disposeAll([
-    watchEvents(window, ["blur"], (event) => {
+    watchEvents(viewOf(page) ?? window, ["blur"], (event) => {
       clearTimeout(look.at);
       look.at = setTimeout(() => {
         const active = deepActiveElement(page);
@@ -134,7 +134,8 @@ function listenToFrames(current: Listening, handler: (event: Event) => void): ()
  * A press inside an `<iframe>` sends the page no event. The page's window loses focus to the frame
  * instead, so with every setting of `events` the handler also runs, in the next task, with the
  * window's `blur` when a frame outside holds focus after it. That is so for a frame that the
- * keyboard enters too. A second press in a frame that already has focus moves none and is not heard.
+ * keyboard enters too. While focus is in a frame, a press in that one or in another sends no `blur`
+ * and is not heard, and a frame in a closed shadow root is not found.
  *
  * Each region decides on its own, by containment alone: it neither reads nor prevents an event's
  * default. So a press outside two regions calls both handlers, and a press inside one and outside
@@ -142,7 +143,7 @@ function listenToFrames(current: Listening, handler: (event: Event) => void): ()
  * passes the layer's node through `nodes`, with its own, so a press inside the layer does not count
  * as outside the component.
  *
- * Inside is decided on `composedPath()`, so content in an open shadow root counts as inside its
+ * Inside is decided on an event's `composedPath()`, and for a frame on the tree around it, so content in an open shadow root counts as inside its
  * host. A closed shadow root hides its content from that path, so there a listener on each inside
  * node tells a press that starts inside, and the rest of the press, or a listed event, is decided
  * on the path the page sees. An event whose target has left the page, removed by the same press,

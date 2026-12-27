@@ -40,6 +40,10 @@ release ==
   /\ click' = "none"
   /\ UNCHANGED draggable
 
+releaseOther ==
+  /\ click' = "none"
+  /\ UNCHANGED <<draggable, drag, swallowing>>
+
 Drop ==
   /\ drag # "none"
   /\ drag' = "none"
@@ -72,6 +76,7 @@ Next ==
   \/ moveFar
   \/ leave
   \/ release
+  \/ releaseOther
   \/ moveWithNoButton
   \/ browserDrags
   \/ windowLosesFocus

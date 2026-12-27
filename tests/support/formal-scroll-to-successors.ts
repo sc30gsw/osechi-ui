@@ -32,6 +32,7 @@ export function scrollerSuccessors(vars: Vars, after = dragAfter): Successor[] {
     step("moveFar", "movedFar"),
     step("leave"),
     step("release", "released"),
+    step("releaseOther"),
     ...(drag === "none"
       ? []
       : ["moveWithNoButton", "browserDrags", "windowLosesFocus"].map((label) =>

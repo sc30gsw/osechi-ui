@@ -1,10 +1,11 @@
 # Theme settings
 
-A row of switches each gives one provider one setting, and the box, button and text under it take the setting: a larger scale, other font weights, the default cursor on a button, font smoothing, when the focus ring shows, the app's own look for a focus and for a press, a height the app keeps in the theme's `other`, and other names for the parts or none. Pressing a switch again takes its setting back.
+A row of switches each gives one provider one setting, and the box, button and text under it take the setting: a larger scale, other breakpoints, other font weights, the default cursor on a button, font smoothing, when the focus ring shows, the app's own look for a focus and for a press, a height the app keeps in the theme's `other`, and other names for the parts or none. Pressing a switch again takes its setting back.
 
 ## Sub-features
 
 - `theme-scale` draws the parts half as large again, and leaves a length of the app's own.
+- `theme-breakpoints` lays the dishes in two columns, from a width under a name of the app's own, until the page is 120em wide.
 - `theme-font-weights` draws the button's label with `fontWeights.medium` and the text with `fontWeights.regular`.
 - `theme-cursor-type` gives the button the default cursor.
 - `theme-font-smoothing` gives the text the theme's font smoothing.
@@ -30,8 +31,8 @@ Preconditions:
 - **Each setting.** Press each switch and press it again. `apps/playground/tests/theme-settings.e2e.ts` drives "each switch gives the provider one setting, the parts below it take it, and pressing it again takes it back".
 - **Focus and press.** Move to the button by the keyboard, and hold it with the mouse, under each switch. The same file drives "focusRing sets when the ring shows, and the two class names give the app's own look in its place".
 - **Names, shades and font.** Press the switches of the sizes and the font. The same file drives "a size under the app's own name, a twelfth shade and the theme's font reach a heading and a button".
-
 - **Scale.** Press `Everything half as large again`. The same file drives "scale draws the button and the text half as large again, and leaves the app's own length".
+- **Breakpoints.** Press `Three columns on wide screens only`. The same file drives "breakpoints give a name of the library's another width and add one of the app's own".
 
 ## Gotchas
 

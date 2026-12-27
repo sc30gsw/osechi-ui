@@ -940,7 +940,9 @@ test("every check in the repository runs through vp run verify, and every workfl
         verifyWithPrivateTerms,
       );
     }
-    for (const line of installs) {
+    const runsInOneEngine =
+      /vp run test:mutation/.test(workflow) && !/vp run verify/.test(workflow);
+    for (const line of runsInOneEngine ? [] : installs) {
       expect(line, `${file} installs every browser engine, as verify needs`).toContain(everyEngine);
     }
   }

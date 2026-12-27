@@ -714,7 +714,7 @@ test("Grid: gives justify, align, overflow and its gaps to their variables, and 
 
 const columnCases: [what: string, grid: GridProps, column: GridColProps, expected: Rendered][] = [
   [
-    "spans all 12 columns by default",
+    "spans every column of the grid by default",
     {},
     {},
     {
@@ -727,7 +727,7 @@ const columnCases: [what: string, grid: GridProps, column: GridColProps, expecte
     },
   ],
   [
-    "takes the share of the grid's columns its span names, at each breakpoint, with a base of 12",
+    "takes the share of the grid's columns its span names, at each breakpoint, with every column as its base",
     { columns: 24 },
     { span: { md: 6 } },
     {
@@ -740,11 +740,11 @@ const columnCases: [what: string, grid: GridProps, column: GridColProps, expecte
         "sx-col-max-width-md",
       ],
       style: {
-        "--sx-col-flex-basis": basisOf("12 / 24"),
+        "--sx-col-flex-basis": "100%",
         "--sx-col-flex-basis-md": basisOf("6 / 24"),
         "--sx-col-flex-grow": "0",
         "--sx-col-flex-grow-md": "0",
-        "--sx-col-max-width": basisOf("12 / 24"),
+        "--sx-col-max-width": "100%",
         "--sx-col-max-width-md": basisOf("6 / 24"),
       },
     },

@@ -919,7 +919,9 @@ const makesStyles = (node: ts.Expression | undefined): boolean =>
 
 function sharesALook(source: ts.SourceFile, node: ts.Expression | undefined): boolean {
   const own = sharedLookCall(node)?.own.getText();
-  return own !== undefined && makesStyles(variableNamed(source, own)?.initializer);
+  if (own === undefined) return false;
+  const drawn = variableNamed(source, own)?.initializer;
+  return makesStyles(drawn) || sharesALook(source, drawn);
 }
 
 function stylesProblems(source: ts.SourceFile, shape: PropsShape): string[] {

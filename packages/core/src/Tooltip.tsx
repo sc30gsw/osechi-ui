@@ -23,7 +23,7 @@ import { type PlacedByTheTooltip, tooltipLook, wrappedWidth } from "#/src/toolti
 import { tooltipVariables } from "#/src/Tooltip.variables.ts";
 import { TooltipFloating } from "#/src/TooltipFloating.tsx";
 
-const own = stylex.create({
+const parts = stylex.create({
   root: {
     pointerEvents: { default: "none", "[data-interactive]": "auto" },
   },
@@ -37,7 +37,8 @@ const own = stylex.create({
   },
 });
 
-const styles = withSharedLook(floatingLayerLook, withSharedLook(tooltipLook, own));
+const own = withSharedLook(tooltipLook, parts);
+const styles = withSharedLook(floatingLayerLook, own);
 
 export type TooltipProps = ElementProps<
   "div",

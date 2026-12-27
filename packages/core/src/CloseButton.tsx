@@ -22,6 +22,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { raised } from "#/src/raised.stylex.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
@@ -34,7 +35,8 @@ const sharesOfTheButton = (iconSize: string | number | null | undefined) =>
     ? `calc(${iconSize.replace(/([\d.]+)%/g, "(var(--cb-size) * $1 / 100)")})`
     : iconSize;
 
-const subtleWithText = '[data-variant="subtle"]:has(> :nth-child(2))';
+const withText = ":has(> :nth-child(2))";
+const subtleWithText = `[data-variant="subtle"]${withText}`;
 
 const styles = stylex.create({
   root: {
@@ -53,17 +55,21 @@ const styles = stylex.create({
     appearance: "none",
     backgroundColor: {
       default: "transparent",
-      '[data-variant="subtle"]': tokens["--osechi-color-default"],
+      '[data-variant="subtle"]': tokens["--osechi-color-raised"],
       '[data-variant="subtle"]:hover:not(:disabled, [data-disabled])': {
         default: null,
-        "@media (hover: hover)": tokens["--osechi-color-default-hover"],
+        "@media (hover: hover)": tokens["--osechi-color-raised-hover"],
       },
       '[data-variant="subtle"]:active:not(:disabled, [data-disabled])':
-        tokens["--osechi-color-default-hover"],
+        tokens["--osechi-color-raised-hover"],
     },
     borderStyle: "none",
     borderWidth: 0,
     boxSizing: "border-box",
+    boxShadow: {
+      default: null,
+      '[data-variant="subtle"]': raised.shadow,
+    },
     borderRadius: `var(--cb-radius, var(${defaultRadius.property}, 9999px))`,
     color: {
       default: tokens["--osechi-color-text"],
@@ -79,7 +85,7 @@ const styles = stylex.create({
     fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-md"],
     height: "var(--cb-size)",
-    flexShrink: { default: null, [subtleWithText]: 0 },
+    flexShrink: { default: null, [withText]: 0 },
     justifyContent: "center",
     lineHeight: 1,
     minHeight: "var(--cb-size)",
@@ -97,7 +103,7 @@ const styles = stylex.create({
     },
     outlineWidth: focusRing.width,
     paddingBlock: 0,
-    paddingInline: { default: 0, [subtleWithText]: "0.5em" },
+    paddingInline: { default: 0, [withText]: "0.5em" },
     position: "relative",
     textDecoration: "none",
     touchAction: "manipulation",
@@ -108,7 +114,7 @@ const styles = stylex.create({
     },
     transitionTimingFunction: `${tokens["--osechi-ease-out"]}, cubic-bezier(0.165, 0.84, 0.44, 1)`,
     userSelect: "none",
-    width: { default: "var(--cb-size)", [subtleWithText]: "auto" },
+    width: { default: "var(--cb-size)", [withText]: "auto" },
     transform: {
       default: null,
       ":active:not(:disabled, [data-disabled])": "scale(0.93)",

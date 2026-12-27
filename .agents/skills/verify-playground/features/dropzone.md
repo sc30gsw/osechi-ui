@@ -4,7 +4,7 @@ A `Dropzone` takes files that a user drags over it, pastes into it or picks in t
 
 ## Sub-features
 
-- `dropzone-live`: the dropzone, with a text for each of its three states. Each switch, `Images only`, `One file at most`, `Filled colours`, `Loading` and `Disabled`, changes one prop of it. Two lines under it name the files it added and the files it refused.
+- `dropzone-live`: the dropzone, with a text for each of its four states. Each switch, `Images only`, `One file at most`, `Filled colours`, `Loading`, `Uploading` and `Disabled`, changes one prop of it. Two lines under it name the files it added and the files it refused.
 - `dropzone-cover`: the full-screen dropzone, which `Cover the page` turns on.
 - `dropzone-pictures`: a dropzone for pictures under 5 MB that shows each one it added. A button of the page opens its dialog, and a line tells of drags, refusals and the dialog.
 - `dropzone-settings`: a dropzone that takes one kind of file, chosen from the lists of MIME types. Each switch changes one prop of it, and `Covers this box only` shows a full-screen dropzone outside a portal.

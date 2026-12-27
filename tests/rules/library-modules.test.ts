@@ -5,7 +5,11 @@ import { VARIABLES_MODULE } from "#/packages/core/build-pipeline.mjs";
 import { STYLEX_MODULE } from "#/packages/core/stylex-module.mjs";
 import { fontSmoothing } from "#/packages/core/src/font-smoothing.ts";
 import { stylePropKeys, stylePropTable } from "#/packages/core/src/style-prop-table.ts";
-import { themeModule, variableRows } from "#/packages/core/tests/built-library.ts";
+import {
+  themeModule,
+  themeScalesModule,
+  variableRows,
+} from "#/packages/core/tests/built-library.ts";
 import { loads } from "#/scripts/runtime-dependencies.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import { joinWrappedExports } from "#/scripts/barrel-statements.ts";
@@ -37,7 +41,12 @@ import {
 } from "#/scripts/syntax.ts";
 import { layoutMembers } from "#/tests/support/primitive-rules/layout-reads.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
-import { componentLibraries, repositoryRoot, scriptFiles } from "#/tests/support/workspace.ts";
+import {
+  componentLibraries,
+  libraryPackages,
+  repositoryRoot,
+  scriptFiles,
+} from "#/tests/support/workspace.ts";
 import {
   authoringEntry,
   componentFile,
@@ -130,8 +139,8 @@ function loadsOutsideTheSeam(file: string, source: ts.SourceFile): string[] {
 }
 
 function packageDirectoryOf(library: string, dependency: string): string {
-  const owner = libraries.find(({ name }) => name === library);
-  if (!owner) throw new Error(`${library}: no component library of this repository has this name.`);
+  const owner = libraryPackages.find(({ manifest }) => manifest.name === library);
+  if (!owner) throw new Error(`${library}: no library of this repository has this name.`);
   return realpathSync(join(owner.directory, "node_modules", dependency));
 }
 
@@ -569,7 +578,7 @@ test("every public token is named --osechi-*, is used by the library's source or
     ...[...Object.values(stylePropTable), ...variableRows.map(({ row }) => row)].flatMap((row) =>
       "scale" in row && row.scale !== undefined ? [row.scale] : [],
     ),
-    ...Object.values(themeModule.scaleOfThemeKey),
+    ...Object.values(themeScalesModule.scaleOfThemeKey),
   ];
   const defined = Object.keys(tokenValues());
   const usedByStyleProps = defined.filter((name) =>

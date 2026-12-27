@@ -141,9 +141,9 @@ describe("the time inputs of the playground", () => {
 
     await caption(browser, component, "Empty: before. The input holds no time.");
     expect(await isMarked()).toBe(true);
-    await closing.fill("17:30");
+    await closing.fill("22:45");
     await expect.poll(isMarked).toBe(false);
-    await caption(browser, component, "Empty: after. It holds 17:30.");
+    await caption(browser, component, "Empty: after. It holds 22:45.");
     await closing.fill("");
     await expect.poll(isMarked).toBe(true);
   });

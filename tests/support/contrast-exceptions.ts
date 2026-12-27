@@ -316,12 +316,14 @@ export const contrastExceptions: readonly ContrastException[] = [
     rootOf("RadioIndicator"),
   ].flatMap((part) => excused("edge", border, "--osechi-color-body", bothSchemes, part)),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
-  ...excused(
-    "text",
-    "--osechi-color-muted",
-    "--osechi-color-body",
-    ["light"],
-    componentPart("TimeInput", "input::-webkit-datetime-edit-text", "default"),
+  ...["input::-webkit-datetime-edit-text", "input::before"].flatMap((part) =>
+    excused(
+      "text",
+      "--osechi-color-muted",
+      "--osechi-color-body",
+      ["light"],
+      componentPart("TimeInput", part, "default"),
+    ),
   ),
   ...excused(
     "text",

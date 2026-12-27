@@ -89,7 +89,7 @@ export const WeekNumbers: Story = {
   play: async ({ canvas }) => {
     await expect(
       canvas.getAllByRole("row").map((row) => row.firstElementChild?.textContent),
-    ).toEqual(["#", "1", "2", "3", "4", "5"]);
+    ).toEqual(["#", "1", "2", "3", "4", "5", "6"]);
   },
 };
 

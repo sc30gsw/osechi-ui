@@ -8,7 +8,9 @@ import { test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 
-const test = base.extend(showsOnly("../src/sections/DropzoneSettingsSection.tsx"));
+const test = base.extend(
+  showsOnly("../src/sections/DropzoneSection.tsx", "../src/sections/DropzoneSettingsSection.tsx"),
+);
 
 const photo: GivenFile = { name: "photo.png", type: "image/png" };
 const other: GivenFile = { name: "other.png", type: "image/png" };
@@ -59,15 +61,16 @@ describe("the Dropzone settings in a freshly hydrated page", () => {
       .toEqual([true, true]);
     await caption(browser, "Dropzone", "After: both pictures show.");
 
+    await drag(zone, over, [photo]);
+    await zone.getByText("Drop to see the pictures", { exact: true }).waitFor();
+    await caption(browser, "Dropzone", "A picture is over it: teal, and a text that says yes.");
+    await drag(zone, ["dragleave"], [photo]);
     await drag(zone, over, [report]);
     await zone.getByText("Only pictures can be shown", { exact: true }).waitFor();
     await caption(browser, "Dropzone", "A PDF file is over it: orange, and a text that says no.");
     await drag(zone, ["drop"], [report]);
     await expect.poll(message).toMatch(/^Refused: report\.pdf \(/);
 
-    await pick({ ...square("empty.svg", "none"), buffer: Buffer.alloc(0) });
-    await expect.poll(message).toBe("Refused: empty.svg (The file is empty)");
-    await caption(browser, "Dropzone", "An empty file: refused by a rule of the page.");
     expect(await pictures.count()).toBe(2);
 
     await section.getByRole("button", { name: "Remove the pictures", exact: true }).click();
@@ -93,16 +96,16 @@ describe("the Dropzone settings in a freshly hydrated page", () => {
     };
 
     await drop(photo, other);
-    await reads(/^Added: photo\.png, other\.png\. Drags the page heard: 1\./);
+    await reads(/^Added: photo\.png, other\.png\. Refused: none\. Drags the page heard: 1\./);
     await caption(browser, "Dropzone", "Two images are added.");
 
     await section
       .getByRole("combobox", { name: "Files to take", exact: true })
       .selectOption("PDF files");
     await drop(photo);
-    await reads(/^Added: photo\.png, other\.png\./);
+    await reads(/^Added: photo\.png, other\.png\. Refused: photo\.png \(/);
     await drop(report);
-    await reads(/^Added: report\.pdf\. Drags the page heard: 3\./);
+    await reads(/^Added: report\.pdf\. Refused: none\. Drags the page heard: 3\./);
     await caption(browser, "Dropzone", "PDF files: the image is refused, the PDF file is added.");
     await section
       .getByRole("combobox", { name: "Files to take", exact: true })
@@ -111,18 +114,53 @@ describe("the Dropzone settings in a freshly hydrated page", () => {
     await toggle("Drags reach the page");
     await toggle("Several files at once");
     await drop(photo, other);
-    await reads(/^Added: photo\.png\. Drags the page heard: 3\./);
+    await reads(/^Added: photo\.png\. Refused: .*\. Drags the page heard: 3\./);
     await caption(browser, "Dropzone", "One file at a time, and the page hears no drag.");
 
     await toggle("Renamed by the app");
+    await drag(zone, over, [report]);
+    await expect.poll(() => zone.getAttribute("data-reject")).not.toBeNull();
+    await drag(zone, ["dragleave"], [report]);
     await drop(other);
     await reads(/^Added: my-other\.png\./);
+    await zone.evaluate((element) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.items.add(new File(["file"], "pasted.png", { type: "image/png" }));
+      const paste = new ClipboardEvent("paste", { bubbles: true, cancelable: true });
+      Object.defineProperty(paste, "clipboardData", { value: clipboardData });
+      element.dispatchEvent(paste);
+    });
+    await reads(/^Added: my-pasted\.png\./);
     await caption(browser, "Dropzone", "Renamed by the app: the page gets the new name.");
 
+    await toggle("Renamed by the app");
+
+    await toggle("Refuses empty files");
+    await zone
+      .getByLabel("Files of one kind to add", { exact: true })
+      .setInputFiles({ name: "empty.png", mimeType: "image/png", buffer: Buffer.alloc(0) });
+    await reads(/^Added: my-pasted\.png\. Refused: empty\.png \(The file is empty\)\./);
+    await caption(browser, "Dropzone", "Refuses empty files: a rule of the page gives the reason.");
+    await toggle("Refuses empty files");
+
+    const takesTheDrop = () => drag(section, ["drop"], [photo]);
+    expect(await takesTheDrop()).toBe(true);
+    await toggle("Keeps the page on a drop beside it");
+    await expect.poll(takesTheDrop).toBe(false);
+    await toggle("Keeps the page on a drop beside it");
+
     await toggle("Takes drags");
-    await drop(photo);
-    await reads(/^Added: my-other\.png\./);
+    await drag(zone, over, [photo]);
+    expect(await zone.getAttribute("data-accept")).toBeNull();
     await toggle("Takes drags");
+
+    const forget = zone.getByRole("button", { name: "Forget the files", exact: true });
+    expect(await opensADialog(() => forget.click({ force: true }))).toBe(true);
+    await toggle("Content takes presses");
+    expect(await opensADialog(() => forget.click())).toBe(false);
+    await reads(/^Added: none\./);
+    await caption(browser, "Dropzone", "Content takes presses: the button inside works.");
+    await toggle("Content takes presses");
 
     expect(await opensADialog(() => zone.click())).toBe(true);
     await toggle("Press opens the dialog");

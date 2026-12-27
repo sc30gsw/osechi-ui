@@ -12,11 +12,13 @@ export function drag(target: Locator, steps: readonly string[], files: readonly 
       for (const { name, type } of given.files) {
         dataTransfer.items.add(new File(["file"], name, { type }));
       }
-      for (const step of given.steps) {
-        element.dispatchEvent(
-          new DragEvent(step, { bubbles: true, cancelable: true, composed: true, dataTransfer }),
-        );
-      }
+      const taken = given.steps.map(
+        (step) =>
+          !element.dispatchEvent(
+            new DragEvent(step, { bubbles: true, cancelable: true, composed: true, dataTransfer }),
+          ),
+      );
+      return taken.at(-1) ?? false;
     },
     { steps, files },
   );

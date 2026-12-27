@@ -36,7 +36,7 @@ function Preview(props: { file: File }) {
 function PicturesDropzone() {
   const [pictures, setPictures] = createSignal<readonly File[]>([]);
   const [message, setMessage] = createSignal("No file yet");
-  const [open, setOpen] = createSignal<{ dialog: () => void }>();
+  let openDialog: (() => void) | undefined;
   return (
     <Stack gap="sm">
       <Dropzone
@@ -46,10 +46,12 @@ function PicturesDropzone() {
         rejectColor="orange"
         accept={IMAGE_MIME_TYPE}
         maxSize={5 * megabyte}
-        validator={refuseEmpty}
+        preventDropOnDocument={false}
         name="pictures"
         inputProps={{ "aria-label": "Pictures to add" }}
-        openRef={(dialog) => setOpen({ dialog })}
+        openRef={(open) => {
+          openDialog = open;
+        }}
         onDragEnter={() => setMessage("Files are over it")}
         onDragLeave={() => setMessage("The files left")}
         onFileDialogOpen={() => setMessage("The dialog is open")}
@@ -69,7 +71,7 @@ function PicturesDropzone() {
         <For each={pictures()}>{(file) => <Preview file={file} />}</For>
       </SimpleGrid>
       <Group>
-        <Button onClick={() => open()?.dialog()}>Choose pictures</Button>
+        <Button onClick={() => openDialog?.()}>Choose pictures</Button>
         <Button variant="default" onClick={() => setPictures([])}>
           Remove the pictures
         </Button>
@@ -87,6 +89,7 @@ const settings = [
   "Keeps the page on a drop beside it",
   "File system dialog",
   "Content takes presses",
+  "Refuses empty files",
   "Renamed by the app",
   "Loading dots",
   "Comes with focus",
@@ -95,15 +98,24 @@ const settings = [
 
 type Setting = (typeof settings)[number];
 
-async function renamed(source: Event | readonly FileSystemFileHandle[]): Promise<File[]> {
-  if (!(source instanceof Event)) return Promise.all(source.map((handle) => handle.getFile()));
+function filesIn(event: Event): FileList | null | undefined {
+  if (event instanceof DragEvent) return event.dataTransfer?.files;
+  if (event instanceof ClipboardEvent) return event.clipboardData?.files;
+  return event.target instanceof HTMLInputElement ? event.target.files : null;
+}
+
+const typesUnderway = ({ dataTransfer }: DragEvent) =>
+  Array.from(dataTransfer?.items ?? []).filter(({ kind }) => kind === "file");
+
+async function renamed(
+  source: Event | readonly FileSystemFileHandle[],
+): Promise<(File | DataTransferItem)[]> {
+  if (source instanceof DragEvent && source.type !== "drop") return typesUnderway(source);
   const files =
-    source instanceof DragEvent
-      ? source.dataTransfer?.files
-      : source.target instanceof HTMLInputElement
-        ? source.target.files
-        : undefined;
-  return Array.from(files ?? [], (file) => new File([file], `my-${file.name}`, file));
+    source instanceof Event
+      ? Array.from(filesIn(source) ?? [])
+      : await Promise.all(source.map((handle) => handle.getFile()));
+  return files.map((file) => new File([file], `my-${file.name}`, file));
 }
 
 function SettingsDropzone() {
@@ -117,6 +129,7 @@ function SettingsDropzone() {
   ]);
   const [kind, setKind] = createSignal<FileKind>("Images");
   const [added, setAdded] = createSignal("none");
+  const [refused, setRefused] = createSignal("none");
   const [heard, setHeard] = createSignal(0);
   const [held, setHeld] = createSignal(false);
   const add = (files: File[]) => setAdded(files.map(({ name }) => name).join(", "));
@@ -149,6 +162,7 @@ function SettingsDropzone() {
               preventDropOnDocument={has("Keeps the page on a drop beside it")}
               useFsAccessApi={has("File system dialog")}
               enablePointerEvents={has("Content takes presses")}
+              validator={has("Refuses empty files") ? refuseEmpty : undefined}
               getFilesFromEvent={has("Renamed by the app") ? renamed : undefined}
               loading={has("Loading dots")}
               loaderProps={{ type: "dots" }}
@@ -156,9 +170,23 @@ function SettingsDropzone() {
               onDragOver={() => setHeld(true)}
               onDragLeave={() => setHeld(false)}
               onDrop={add}
-              onDropAny={() => setHeld(false)}
+              onDropAny={(_, rejections) => {
+                setHeld(false);
+                setRefused(reasonsOf(rejections) || "none");
+              }}
             >
-              {kind()} go here
+              <Group>
+                {kind()} go here
+                <Button
+                  variant="default"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setAdded("none");
+                  }}
+                >
+                  Forget the files
+                </Button>
+              </Group>
             </Dropzone>
           )}
         </Show>
@@ -166,6 +194,7 @@ function SettingsDropzone() {
           id="kind-cover"
           active={has("Covers this box only")}
           withinPortal={false}
+          preventDropOnDocument={false}
           zIndex={1}
           style={{ position: "absolute" }}
           inputProps={{ "aria-label": "Files to add to the box" }}
@@ -175,7 +204,8 @@ function SettingsDropzone() {
         </Dropzone.FullScreen>
       </div>
       <p data-testid="kind-report">
-        Added: {added()}. Drags the page heard: {heard()}. Files over it: {held() ? "yes" : "no"}
+        Added: {added()}. Refused: {refused()}. Drags the page heard: {heard()}. Files over it:{" "}
+        {held() ? "yes" : "no"}
       </p>
       <ToggleButtons names={settings} has={has} flip={flip} />
     </Stack>

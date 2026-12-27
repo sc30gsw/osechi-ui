@@ -43,14 +43,14 @@ const settings = [
 type Setting = (typeof settings)[number];
 
 export function CarouselSettingsSection() {
-  const [api, setApi] = createSignal<CarouselApi>();
+  let api: CarouselApi | undefined;
   const [progress, setProgress] = createSignal(0);
   const [asked, setAsked] = createSignal({ next: 0, previous: 0 });
   const { has, flip } = createToggles<Setting>(["Arrows", "Arrow keys"]);
 
   const follow = (given: CarouselApi) => {
     const read = () => setProgress(Math.round(given.scrollProgress() * 100));
-    setApi(given);
+    api = given;
     read();
     given.on("scroll", read);
   };
@@ -80,7 +80,7 @@ export function CarouselSettingsSection() {
           Asked for later rooms: {asked().next}, earlier rooms: {asked().previous}
         </p>
         <Group>
-          <Button onClick={() => api()?.scrollTo(0)}>Back to the gate</Button>
+          <Button onClick={() => api?.scrollTo(0)}>Back to the gate</Button>
         </Group>
         <Carousel
           aria-label={carouselSettingsNames.settings}

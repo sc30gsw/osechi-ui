@@ -5,6 +5,7 @@ import {
   carouselSettingsNames,
 } from "#/src/sections/carousel-settings-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
+import { pressKey } from "#/tests/support/press-key.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
@@ -94,7 +95,7 @@ describe("the Carousel settings in a freshly hydrated page", () => {
     await expect.poll(shown).toBe("Slide 2 of 6");
     await toggle("Arrow keys");
     await button("Next slide").focus();
-    await page.keyboard.press("Home");
+    expect(await pressKey(page, "Home")).toBe(false);
     await caption(browser, component, "Arrow keys off: the Home key leaves the slide.");
     expect(await shown()).toBe("Slide 2 of 6");
     await toggle("Arrow keys");

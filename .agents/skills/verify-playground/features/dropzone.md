@@ -6,7 +6,7 @@ A `Dropzone` takes files that a user drags over it, pastes into it or picks in t
 
 - `dropzone-live`: the dropzone, with a text for each of its three states. Each switch, `Images only`, `One file at most`, `Filled colours`, `Loading` and `Disabled`, changes one prop of it. Two lines under it name the files it added and the files it refused.
 - `dropzone-cover`: the full-screen dropzone, which `Cover the page` turns on.
-- `dropzone-pictures`: a dropzone for pictures under 5 MB that shows each one it added. A button of the page opens its dialog, a rule of the page refuses empty files, and a line tells of drags, refusals and the dialog.
+- `dropzone-pictures`: a dropzone for pictures under 5 MB that shows each one it added. A button of the page opens its dialog, and a line tells of drags, refusals and the dialog.
 - `dropzone-settings`: a dropzone that takes one kind of file, chosen from the lists of MIME types. Each switch changes one prop of it, and `Covers this box only` shows a full-screen dropzone outside a portal.
 
 ## How to get to it (user POV)
@@ -28,4 +28,5 @@ Preconditions:
 
 - The drags are events that the test dispatches with a `DataTransfer` of its own. No engine lets a test drag a file from the desktop.
 - `verify-component-spec` holds the full prop, part and variable contract, and `verify-formal-dropzone` the order of drags, drops and reads.
-- No drive presses `Keeps the page on a drop beside it`, `File system dialog` or `Content takes presses`: `verify-component-spec` and the stories hold them.
+- No drive presses `File system dialog`: `verify-component-spec` and a story hold its prop.
+- `Keeps the page on a drop beside it` belongs to one dropzone. The others on the page leave the drop alone, so that the switch shows its effect.

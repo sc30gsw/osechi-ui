@@ -1,8 +1,11 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { themeDefaultsNames, themeDefaultsValues } from "#/src/sections/theme-defaults-setups.ts";
-import { located, test } from "#/tests/support/e2e-playground.ts";
+import { located, test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { evaluateThroughTheNumbers, type Target } from "#/tests/support/targets.ts";
+
+const test = base.extend(showsOnly("../src/sections/ThemeDefaultsSection.tsx"));
 
 const fromTheme: Target = { role: "button", name: themeDefaultsNames.fromTheme };
 const ownProps: Target = { role: "button", name: themeDefaultsNames.ownProps };

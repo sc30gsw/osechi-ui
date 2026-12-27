@@ -21,7 +21,7 @@ export function ButtonLoading(props: ButtonLoadingGiven): JSX.Element {
   return (
     <TransitionWithoutThemeDefaults
       mounted={props.loading}
-      transition="slide-down"
+      transition="fade"
       duration={150}
       onEntered={() => setPhase((current) => nextLoadingPhase(current, true, true))}
       onExited={() => setPhase((current) => nextLoadingPhase(current, false, true))}

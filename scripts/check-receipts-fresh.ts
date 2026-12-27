@@ -1,10 +1,5 @@
 import { parseArgs } from "node:util";
-import {
-  owedAt,
-  runsOfBranch,
-  runsStartedByHand,
-  stillOwedAfterReading,
-} from "#/scripts/branch-receipts.ts";
+import { owedAt, unprinted } from "#/scripts/branch-receipts.ts";
 import { problemOf } from "#/scripts/receipts-fresh.ts";
 import { receiptLineOf } from "#/scripts/skill-receipt.ts";
 
@@ -35,10 +30,7 @@ function main(): number {
       else console.log(noneOwed);
       return 0;
     }
-    const { left, unreadable } = stillOwedAfterReading(owed, [
-      runsOfBranch(branch),
-      runsStartedByHand,
-    ]);
+    const { left, unreadable } = unprinted(owed, branch);
     for (const line of unreadable) console.error(line);
     for (const receipt of left) console.error(problemOf(receipt, branch, unreadable.length));
     if (left.length > 0) return 1;

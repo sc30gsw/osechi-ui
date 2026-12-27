@@ -895,11 +895,44 @@ test("Home, End, an arrow key with a modifier and one the app prevents move noth
     </Radio.Group>
   ));
   cardsIn(host)[1].focus();
-  for (const key of ["{Home}", "{End}", "{ArrowUp}", "{Shift>}{ArrowDown}{/Shift}"]) {
+  const withModifiers = ["Shift", "Control", "Alt", "Meta"].map(
+    (modifier) => `{${modifier}>}{ArrowDown}{/${modifier}}`,
+  );
+  for (const key of ["{Home}", "{End}", "{ArrowUp}", ...withModifiers]) {
     await pressKey(key);
+    expect(chosenCardsIn(host), key).toEqual(["b"]);
+    expect(document.activeElement?.textContent, key).toBe("b");
   }
-  expect(chosenCardsIn(host)).toEqual(["b"]);
-  expect(document.activeElement?.textContent).toBe("b");
+});
+
+test("the page does not scroll for an arrow key a group of cards takes, and does for one on a card with neither group nor name", () => {
+  const pressed = vi.fn();
+  const host = mounted(() => (
+    <>
+      <Radio.Group>{cards()}</Radio.Group>
+      <Radio.Card onClick={pressed}>alone</Radio.Card>
+    </>
+  ));
+  const [first, , , alone] = cardsIn(host);
+  const scrolls = [first, alone].map((card) =>
+    card.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }),
+    ),
+  );
+  expect(scrolls).toEqual([false, true]);
+  expect(pressed).not.toHaveBeenCalled();
+});
+
+test("a group that holds its own value shows the card an arrow key chooses before its app hears of it", async () => {
+  const shown: unknown[] = [];
+  const host = mounted(() => (
+    <Radio.Group defaultValue="a" onChange={() => shown.push(chosenCardsIn(host))}>
+      {cards()}
+    </Radio.Group>
+  ));
+  cardsIn(host)[0].focus();
+  await pressKey("{ArrowDown}");
+  expect(shown).toEqual([["b"]]);
 });
 
 test("cards of one name with no group move and press by the arrow keys, and the app holds the choice", async () => {
@@ -1052,4 +1085,23 @@ test("a Radio.Card in a Card keeps its own corner and gives none back", () => {
   const [first, second] = cardsIn(host);
   expect([cornerOf(first), cornerOf(second)]).toEqual([radioCard, "7px"]);
   expect(cornerOf(first.firstElementChild)).toBe(card);
+});
+
+test("a read-only radio that starts chosen takes nothing from a later radio on a page drawn in the browser", () => {
+  const host = mounted(() => (
+    <>
+      <Radio name="day" value="morning" checked />
+      <Radio name="day" value="evening" defaultChecked readOnly />
+      <Radio name="pay" value="card" defaultChecked readOnly />
+      <Radio name="pay" value="cash" defaultChecked />
+    </>
+  ));
+  expect(chosenIn(host)).toEqual(["morning", "cash"]);
+});
+
+test("a read-only control keeps what its ref sets on a page drawn in the browser", () => {
+  const host = mounted(() => (
+    <Radio name="way" value="air" readOnly ref={(input) => (input.checked = true)} />
+  ));
+  expect(chosenIn(host)).toEqual(["air"]);
 });

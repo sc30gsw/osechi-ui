@@ -40,9 +40,9 @@ const styles = stylex.create({
       default: tokens["--osechi-color-default"],
       ":hover:not([data-disabled])": {
         default: null,
-        "@media (hover: hover)": tokens["--osechi-color-gray-7"],
+        "@media (hover: hover)": tokens["--osechi-color-default-hover"],
       },
-      ":active:not([data-disabled])": tokens["--osechi-color-gray-7"],
+      ":active:not([data-disabled])": tokens["--osechi-color-default-hover"],
       "[data-active]": "var(--toggle-active-bg)",
       "[data-active]:hover:not([data-disabled])": {
         default: null,
@@ -64,7 +64,7 @@ const styles = stylex.create({
       "[data-active]:active:not([data-disabled])": "var(--toggle-active-color)",
     },
     cursor: {
-      default: "pointer",
+      default: tokens["--osechi-cursor-type"],
       "[data-disabled]": "not-allowed",
     },
     display: "inline-flex",
@@ -75,7 +75,7 @@ const styles = stylex.create({
       '[data-size="lg"]': tokens["--osechi-font-size-lg"],
       '[data-size="xl"]': tokens["--osechi-font-size-xl"],
     },
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     gap: tokens["--osechi-spacing-xs"],
     height: "var(--toggle-size)",
     justifyContent: "center",
@@ -247,6 +247,7 @@ export function Toggle(rawProps: ToggleProps) {
           disabled: Boolean(props.disabled),
         },
       ],
+      isPressable: () => !props.disabled,
       color: { variants: variantsOfToggle, default: unlistedVariant } satisfies ColorOption,
     }),
     {

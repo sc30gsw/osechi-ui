@@ -1,13 +1,11 @@
-import {
-  border,
-  bothSchemes,
-  excused,
-  rootOf,
-  type PartContrast,
-} from "#/tests/support/contrast-parts.ts";
+import { excused, type PartContrast, rootOf } from "#/tests/support/contrast-parts.ts";
 
 export const modalContrast: PartContrast = {
-  exceptions: [
-    ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
-  ],
+  exceptions: excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    rootOf("ModalBody"),
+  ).map((exception) => ({ ...exception, checkedByAxe: true as const })),
 };

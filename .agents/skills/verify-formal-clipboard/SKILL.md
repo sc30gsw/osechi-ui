@@ -36,9 +36,10 @@ node scripts/run-skill-checks.ts verify-formal-clipboard
 ## Assumptions
 
 - TLC and Java as `scripts/formal/tlc.ts` pins them.
-- `writeText` settles each copy at most once, as a promise does.
+- `writeText` and `write` settle each copy at most once, as a promise does. A `write` that throws at once is a refusal right after the ask.
 
 ## What this does not check
 
 - That a copy that lands starts the timeout again, that `timeout` is read then, a page with no clipboard, and what happens once the owner is disposed, which the contracts of `verify-primitives` hold.
-- The browser's own clipboard. `apps/playground/tests/browser-requests.e2e.ts` writes to it by a click and pastes the text back.
+- Which data a copy takes and `supported`, which the spec of `createClipboard` holds.
+- The browser's own clipboard. `apps/playground/tests/browser-requests.e2e.ts` writes a text and a picture to it by a click and pastes each back.

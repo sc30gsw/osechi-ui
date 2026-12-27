@@ -15,6 +15,7 @@ import {
   type InlineMessagePart,
 } from "#/src/inline-field.tsx";
 import type { InputDivProps } from "#/src/input-field-props.ts";
+import { inlineControlLook } from "#/src/inline-control-look.ts";
 import { isNamedSize } from "#/src/named-size.ts";
 import {
   carrierOf,
@@ -27,6 +28,7 @@ import {
 } from "#/src/parts.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { createShownChecked } from "#/src/shown-checked.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
@@ -56,7 +58,7 @@ const slide = { duration: "300ms", easing: "cubic-bezier(0.32, 0.72, 0, 1)" } as
 
 const offHover = `color-mix(in oklab, ${tokens["--osechi-color-default"]} 80%, transparent)`;
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
     "--switch-bg": {
       default: tokens["--osechi-color-default"],
@@ -88,7 +90,7 @@ const styles = stylex.create({
       [labelAtTheLeft]: "auto max-content",
     },
     "--switch-cursor": {
-      default: "pointer",
+      default: tokens["--osechi-cursor-type"],
       [isDisabled]: "not-allowed",
     },
     "--switch-gap-end": {
@@ -199,7 +201,7 @@ const styles = stylex.create({
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--switch-label-font-size)",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     gridColumn: "var(--switch-column-of-track)",
     gridRowStart: 1,
     height: "var(--switch-height)",
@@ -283,14 +285,10 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
   },
   labelWrapper: {
-    display: "flex",
-    flexDirection: "column",
-    fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--switch-text-size)",
     gridColumn: "var(--switch-column-of-label)",
     gridRowStart: 1,
     lineHeight: "var(--switch-line-height)",
-    minWidth: 0,
     paddingInlineEnd: {
       default: "var(--switch-gap-end)",
       ":empty": 0,
@@ -299,21 +297,18 @@ const styles = stylex.create({
       default: "var(--switch-gap-start)",
       ":empty": 0,
     },
-    rowGap: "0.25rem",
   },
   label: {
-    color: tokens["--osechi-color-text"],
     cursor: "var(--switch-cursor)",
-    fontWeight: 500,
     marginInlineEnd: "calc(var(--switch-gap-end) * -1)",
     marginInlineStart: "calc(var(--switch-gap-start) * -1)",
     opacity: "var(--switch-opacity)",
-    overflowWrap: "break-word",
     paddingInlineEnd: "var(--switch-gap-end)",
     paddingInlineStart: "var(--switch-gap-start)",
-    userSelect: "none",
   },
 });
+
+const styles = withSharedLook(inlineControlLook, own);
 
 export type SwitchProps = ElementProps<
   "input",
@@ -378,7 +373,11 @@ export function Switch(rawProps: SwitchProps) {
   const value = () => valueInAForm(props.value);
   const disabled = () => props.disabled === true || group?.locks(value()) === true;
   const held = () => group?.has(value()) ?? props.checked ?? undefined;
-  const { ref, shown, showAfterTheEvent } = createShownChecked(held, () => props.defaultChecked);
+  const { ref, shown, showAfterTheEvent } = createShownChecked(
+    held,
+    () => props.defaultChecked,
+    () => props.readOnly,
+  );
   const { root, part } = createParts(switchVariables, styles, props, {
     control: "input",
     owns: isFixed,

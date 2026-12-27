@@ -11,6 +11,7 @@ import {
   panelText,
   panelTimeout,
   previewFrame,
+  showDocs,
   storyRoot,
 } from "#/tests/support/e2e-storybook.ts";
 
@@ -44,6 +45,10 @@ const docsPagesWalkedTogether = Object.keys(libraryComponentProps()).reduce<stri
 
 function componentIdOf({ id }: StoryIndexEntry): string {
   return id.slice(0, id.indexOf(componentAndStorySeparator));
+}
+
+function configuratorIdOf(docs: StoryIndexEntry): string {
+  return `${componentIdOf(docs)}${componentAndStorySeparator}configurator`;
 }
 
 const interfaceModes = [
@@ -172,20 +177,10 @@ async function openPlayStory(
   story: StoryIndexEntry,
   withoutIdleCallbacks: boolean,
 ): Promise<void> {
-  await openInterface(app, browser, { withoutIdleCallbacks });
-  const component = `[data-item-id="${componentIdOf(story)}"]`;
+  const docs = `${componentIdOf(story)}${componentAndStorySeparator}docs`;
+  await openInterface(app, browser, { path: storybookPath(`/docs/${docs}`), withoutIdleCallbacks });
   const item = browser.locator(`[data-item-id="${story.id}"]`);
-  const selectedId = async () =>
-    new URL(await browser.url()).searchParams.get("path")?.split("/").pop() ?? "";
-  await expect.poll(selectedId, { timeout: panelTimeout }).not.toBe("");
-  await browser
-    .locator(`[data-item-id="${await selectedId()}"]`)
-    .waitFor({ timeout: panelTimeout });
-  const expanded = await browser.evaluate(
-    (selector) => document.querySelector(selector)?.getAttribute("aria-expanded") === "true",
-    component,
-  );
-  if (!expanded) await browser.locator(component).click();
+  await item.waitFor({ timeout: panelTimeout });
   await item.click();
   await expect
     .poll(async () => new URL(await browser.url()).searchParams.get("path"))
@@ -538,13 +533,17 @@ for (const mode of interfaceModes) {
           expect(docs.length).toBeGreaterThan(0);
 
           const problems: string[] = [];
-          await openInterface(app, browser, { withoutIdleCallbacks: mode.withoutIdleCallbacks });
-          for (const { id } of docs) {
+          await openInterface(app, browser, {
+            path: storybookPath(`/story/${storyWithATextArg}`),
+            waitUntil: "networkidle",
+            withoutIdleCallbacks: mode.withoutIdleCallbacks,
+          });
+          const frame = browser.frameLocator(previewFrame);
+          await frame.locator(storyRoot).getByRole("button").waitFor({ timeout: panelTimeout });
+          for (const page of docs) {
+            const { id } = page;
             await browser.setViewport(wideScreen);
-            await browser.goto(`${app.baseUrl}${storybookPath(`/docs/${id}`)}`, {
-              waitUntil: "networkidle",
-            });
-            const frame = browser.frameLocator(previewFrame);
+            await showDocs(browser, id, configuratorIdOf(page));
             const code = frame.locator('section[aria-label="Code"] pre');
             await code.waitFor({ timeout: panelTimeout });
             const box = await code.boundingBox();

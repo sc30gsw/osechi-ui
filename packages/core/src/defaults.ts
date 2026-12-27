@@ -77,8 +77,7 @@ const fillable = (key: string, value: unknown, fillChevron: boolean) =>
 
 const fillsChevronMark = Symbol("fillsChevron");
 
-const fillsChevron = (component: object) =>
-  fillsChevronMark in component && Reflect.get(component, fillsChevronMark) === true;
+const fillsChevron = (component: object) => Reflect.get(component, fillsChevronMark) === true;
 
 export function markChevronFill(component: object) {
   Object.assign(component, { [fillsChevronMark]: true });

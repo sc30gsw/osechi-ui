@@ -41,20 +41,6 @@ export const palettesContrast: PartContrast = {
       border,
       "--osechi-color-surface",
       bothSchemes,
-      variantPart(undefined, "default"),
-    ),
-    ...excused(
-      "edge",
-      border,
-      "--osechi-color-body",
-      bothSchemes,
-      variantPart(undefined, "default"),
-    ),
-    ...excused(
-      "edge",
-      border,
-      "--osechi-color-surface",
-      bothSchemes,
       variantPart(undefined, "dot"),
     ),
     ...filledEdgesOnThePage.flatMap(([palette, schemes]) =>

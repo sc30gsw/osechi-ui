@@ -40,7 +40,9 @@ jobs:
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       count: ${{ steps.plan.outputs.count }}
+      planned: ${{ steps.plan.outputs.planned }}
       sha: ${{ steps.sha.outputs.sha }}
+      attempt: ${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -102,16 +104,18 @@ jobs:
           path: /tmp/browser-packages/*.deb
           key: browser-packages-${{ runner.arch }}-${{ github.run_id }}
       - shell: bash
-        run: node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 $BESIDE_TESTS | tee skill-checks.log
+        run: node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 2 $PLANNED $BESIDE_TESTS | tee skill-checks.log
+        env:
+          PLANNED: ${{ needs.plan.outputs.planned && format('--planned {0}', needs.plan.outputs.planned) || '' }}
       - run: "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt"
       - uses: actions/upload-artifact@v7
         with:
-          name: receipt-${{ matrix.skill }}-${{ matrix.shard }}
+          name: receipt-${{ needs.plan.outputs.attempt }}-${{ matrix.skill }}-${{ matrix.shard }}
           path: receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt
           if-no-files-found: error
           retention-days: 14
   receipts:
-    needs: checks
+    needs: [plan, checks]
     if: ${{ !cancelled() && needs.checks.result != 'skipped' }}
     timeout-minutes: 5
     runs-on: ubuntu-latest
@@ -127,7 +131,7 @@ jobs:
           cache: true
       - uses: actions/download-artifact@v8
         with:
-          pattern: receipt-*
+          pattern: receipt-${{ needs.plan.outputs.attempt }}-*
           path: receipts
           merge-multiple: true
       - shell: bash

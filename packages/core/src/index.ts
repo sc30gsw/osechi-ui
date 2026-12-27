@@ -152,7 +152,12 @@ export {
 export { createHovered, type HoveredHandlers } from "#/src/create-hovered.ts";
 export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
-export { createTheme, type OsechiTheme, type OsechiThemedComponents } from "#/src/create-theme.ts";
+export {
+  createTheme,
+  type OsechiTheme,
+  type OsechiThemedComponents,
+  type OsechiThemeOther,
+} from "#/src/create-theme.ts";
 export {
   type OsechiCssVariables,
   type OsechiCssVariablesResolver,
@@ -164,6 +169,7 @@ export {
   type DirectionProviderProps,
 } from "#/src/direction.tsx";
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
+export { FileSize, type FileSizeProps } from "#/src/file-size.tsx";
 export { type FloatingArrowPosition } from "#/src/floating-arrow.ts";
 export {
   type FloatingFlip,
@@ -180,6 +186,7 @@ export {
   type FocusTrapInitialFocusProps,
   type FocusTrapProps,
 } from "#/src/focus-trap.tsx";
+export { formatBytes, type FormatBytesOptions } from "#/src/format-bytes.ts";
 export { osechiHtmlProps } from "#/src/html-props.ts";
 export {
   type BuiltInLoader,

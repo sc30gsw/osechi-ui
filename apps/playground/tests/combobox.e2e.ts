@@ -324,7 +324,7 @@ describe("Combobox in a freshly hydrated page", () => {
     await dropdown.waitFor({ state: "hidden" });
   });
 
-  test("the keys, the ARIA attributes, the open state and the autocomplete of a field in a row turn off and on", async ({
+  test("the keys, the ARIA attributes, the open state, the autocomplete and the outline of a field in a row turn off and on", async ({
     browser,
     hydrated,
   }) => {
@@ -339,6 +339,13 @@ describe("Combobox in a freshly hydrated page", () => {
     await toggle("Offer my own names");
     await expect.poll(() => field.getAttribute("autocomplete")).toBe("nickname");
     await toggle("Offer my own names");
+    const outlined = card.locator('.outlined input[aria-label="Basket"]');
+    expect(await outlined.count()).toBe(0);
+    await toggle("Outline");
+    await expect.poll(() => outlined.count()).toBe(1);
+    await caption(browser, name, "Outline: after (on). The target's class is on the field.");
+    await toggle("Outline");
+    await expect.poll(() => outlined.count()).toBe(0);
     await toggle("ARIA off");
     await expect.poll(() => field.getAttribute("aria-haspopup")).toBe(null);
     await toggle("ARIA off");

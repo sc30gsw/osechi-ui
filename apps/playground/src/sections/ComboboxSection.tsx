@@ -178,7 +178,13 @@ function CompletedField() {
   );
 }
 
-const fieldToggles = ["Keys off", "ARIA off", "Open state off", "Offer my own names"] as const;
+const fieldToggles = [
+  "Keys off",
+  "ARIA off",
+  "Open state off",
+  "Offer my own names",
+  "Outline",
+] as const;
 
 type FieldToggle = (typeof fieldToggles)[number];
 
@@ -200,6 +206,7 @@ function NewBasket() {
         <Combobox.DropdownTarget>
           <div style={{ display: "flex", "align-items": "center", gap: "0.5rem", width: "20rem" }}>
             <Combobox.EventsTarget
+              class={{ outlined: has("Outline") }}
               autocomplete={has("Offer my own names") ? "nickname" : "off"}
               withAriaAttributes={!has("ARIA off")}
               withExpandedAttribute={!has("Open state off")}

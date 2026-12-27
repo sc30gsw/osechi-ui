@@ -9,6 +9,8 @@ export const pressable = stylex.defineConsts({
 const strongerMuted =
   "color-mix(in oklab, var(--osechi-color-muted) 90%, var(--osechi-color-text))";
 
+export const pressedMuted = stylex.defineConsts({ mix: strongerMuted });
+
 export const pressedColors = stylex.defineVars({
   "--osechic-muted-on-press": `light-dark(${strongerMuted}, ${strongerMuted})`,
 });

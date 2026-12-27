@@ -4,7 +4,7 @@ import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
-const { BackgroundImage, Badge, Card, ColorSwatch, Paper, Text } =
+const { BackgroundImage, Badge, Card, ColorSwatch, OsechiProvider, Paper, Text } =
   (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(linkLibraryStylesheets);
@@ -145,12 +145,44 @@ test.for(["light", "dark"] as const)(
   },
 );
 
-test("the muted colour of a theme keeps its hue in a hovered Card", async () => {
-  const { card, muted } = linkedCard("light");
-  card.parentElement?.style.setProperty("--osechi-color-muted", "rgb(150, 0, 0)");
+const redMuted = () => ({ variables: { "--osechi-color-muted": "rgb(150, 0, 0)" } });
+
+async function hoveredMutedIn(view: (card: () => JSX.Element) => JSX.Element) {
+  const root = mounted(() => (
+    <div>
+      {view(() => (
+        <Card component="a" href={address}>
+          <Text c="dimmed">Half a day</Text>
+        </Card>
+      ))}
+    </div>
+  ));
+  const card = root.querySelector("a") as HTMLElement;
   await hoveredLook(card);
-  const [red, green, blue] = channelsOf(getComputedStyle(muted).color);
+  return channelsOf(getComputedStyle(card.firstElementChild as HTMLElement).color);
+}
+
+test("the muted colour of a theme keeps its hue in a hovered Card, where the theme's element names no scheme", async () => {
+  const [red, green, blue] = await hoveredMutedIn((card) => (
+    <OsechiProvider cssVariablesSelector=".brand" cssVariablesResolver={redMuted}>
+      <div class="brand">{card()}</div>
+    </OsechiProvider>
+  ));
 
   expect(red).toBeGreaterThan(100);
   expect(Math.max(green, blue)).toBeLessThan(40);
+});
+
+test("an outer theme's muted colour does not reach a hovered Card in a provider that does not inherit", async () => {
+  const [red, green, blue] = await hoveredMutedIn((card) => (
+    <OsechiProvider cssVariablesSelector=".outer" cssVariablesResolver={redMuted}>
+      <div class="outer">
+        <OsechiProvider inherit={false} cssVariablesSelector=".inner">
+          <div class="inner">{card()}</div>
+        </OsechiProvider>
+      </div>
+    </OsechiProvider>
+  ));
+
+  expect(Math.max(red, green, blue) - Math.min(red, green, blue)).toBeLessThan(30);
 });

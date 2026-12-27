@@ -11,6 +11,7 @@ import { allowedRuntimeDependencyNames } from "#/scripts/runtime-dependencies.ts
 import { ShardSequencer } from "#/scripts/shard-sequencer.ts";
 import { storyControls } from "#/scripts/story-controls.ts";
 import {
+  fullscreenRefused,
   nodeTestFiles,
   packagesBuiltFirst,
   pointerAway,
@@ -274,13 +275,15 @@ function withUiSdkStrict<P extends { test?: object }>(project: P) {
   return withSetups(project, [uiSdkStrict]);
 }
 
-function withPointerAway<P extends { test?: object }>(project: P) {
+function withBrowserSetups<P extends { test?: object }>(project: P) {
   const browser: unknown =
     project.test !== undefined && "browser" in project.test ? project.test.browser : undefined;
   if (typeof browser !== "object" || browser === null) return withSetups(project, []);
   const own: unknown = Reflect.get(browser, "commands");
   Object.assign(browser, { commands: Object.assign({}, own, pointerCommands) });
-  return withSetups(project, [pointerAway]);
+  const sharesItsBrowser =
+    project.test === undefined || Reflect.get(project.test, "fileParallelism") !== false;
+  return withSetups(project, [pointerAway, ...(sharesItsBrowser ? [fullscreenRefused] : [])]);
 }
 
 function withoutRefresh<P extends { test: object }>(project: P) {
@@ -423,7 +426,7 @@ const projects = [
 ]
   .map(withPackagesBuiltFirst)
   .map(withUiSdkStrict)
-  .map(withPointerAway);
+  .map(withBrowserSetups);
 
 type NamedProject = { test?: { name?: unknown; browser?: unknown } };
 

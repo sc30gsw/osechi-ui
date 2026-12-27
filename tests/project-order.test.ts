@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync, statSync } from "node:fs";
+import { statSync } from "node:fs";
 import { join } from "node:path";
 import { expect, inject, test } from "vite-plus/test";
 import { packagesBuiltVariable } from "#/tests/support/build-packages.ts";
@@ -85,25 +85,6 @@ test(
     expect(sharing).toEqual([]);
   },
 );
-
-test("every test file that shows something in the browser's own fullscreen has its engine to itself, since Firefox gives fullscreen only to the page last pressed or opened", () => {
-  const settings = allProjectSettings("whether a fullscreen test shares its engine");
-  const entries = Object.entries(inject("testFilesOfEachProject")).flatMap(([project, files]) =>
-    settings[project].browser.enabled ? files.map((file) => ({ project, file })) : [],
-  );
-  const fullscreen = entries.filter(({ file }) =>
-    readFileSync(join(repositoryRoot, file), "utf8").includes("document.fullscreenElement"),
-  );
-  const sharing = fullscreen
-    .filter(({ project }) => settings[project].maxWorkers !== 1)
-    .map(
-      ({ project, file }) =>
-        `${file}: ${project} runs it beside other files in one browser. Add it to fullscreenTests in vite.config.ts.`,
-    );
-
-  expect(fullscreen.length).toBeGreaterThan(0);
-  expect(sharing).toEqual([]);
-});
 
 test(
   `the build setup skips the build when ${packagesBuiltVariable} says that vp run verify has built the packages, so verify builds them once`,

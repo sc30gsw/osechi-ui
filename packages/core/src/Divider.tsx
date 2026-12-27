@@ -21,17 +21,17 @@ import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const horizontalLine = '[data-orientation="horizontal"]:not([data-with-label])';
-const verticalLine = '[data-orientation="vertical"]:not([data-with-label])';
+const vertical = '[data-orientation="vertical"]';
 
 const styles = stylex.create({
   root: {
     "--divider-border-style": "solid",
     "--divider-color": tokens["--osechi-color-separator"],
     "--divider-size": tokens["--osechi-divider-size-xs"],
-    alignSelf: { default: null, '[data-orientation="vertical"]': "stretch" },
+    alignSelf: { default: null, [vertical]: "stretch" },
     borderInlineStartColor: "var(--divider-color)",
-    borderInlineStartStyle: { default: null, [verticalLine]: "var(--divider-border-style)" },
-    borderInlineStartWidth: { default: null, [verticalLine]: "var(--divider-size)" },
+    borderInlineStartStyle: { default: null, [vertical]: "var(--divider-border-style)" },
+    borderInlineStartWidth: { default: null, [vertical]: "var(--divider-size)" },
     borderTopColor: "var(--divider-color)",
     borderTopStyle: { default: null, [horizontalLine]: "var(--divider-border-style)" },
     borderTopWidth: { default: null, [horizontalLine]: "var(--divider-size)" },

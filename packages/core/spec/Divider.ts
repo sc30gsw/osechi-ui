@@ -389,7 +389,7 @@ export const dividerSpec: FunctionSpec<typeof reference> = {
         expect(root.getAttribute("role"), "role").toBe("presentation");
         expect(root.hasAttribute("aria-orientation"), "aria-orientation").toBe(false);
         expect(computed(root, "border-left-width"), "the line").toBe("1px");
-        update({ label: text });
+        update({ orientation: "horizontal", label: text });
         expect(root.hasAttribute("aria-labelledby"), "aria-labelledby").toBe(false);
         expect(await axe(), "accessibility").toEqual([]);
         update({ role: undefined, label: undefined });

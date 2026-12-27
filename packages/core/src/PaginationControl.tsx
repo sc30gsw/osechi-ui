@@ -46,6 +46,7 @@ const styles = stylex.create({
     },
     borderStyle: { default: null, "[data-active]": { default: null, [forcedColors]: "solid" } },
     borderWidth: { default: null, "[data-active]": { default: null, [forcedColors]: 2 } },
+    borderColor: { default: null, "[data-active]": { default: null, [forcedColors]: "Highlight" } },
     borderRadius: `var(--pagination-control-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`,
     color: {
       default: null,

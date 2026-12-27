@@ -77,19 +77,6 @@ function asIf(query: string): Disposable {
   };
 }
 
-test("in forced colours, which drop the background of the active page, a border of two pixels marks it and no other page", () => {
-  using page = shown(() => <Pagination data-testid="root" total={3} defaultValue={2} />);
-  const pages = [...page.get("root").querySelectorAll("button:not([aria-label])")];
-  const borders = () =>
-    pages.map((each) => {
-      const { borderTopStyle, borderTopWidth } = getComputedStyle(each);
-      return borderTopStyle === "none" ? "0px" : borderTopWidth;
-    });
-  expect(borders()).toEqual(["0px", "0px", "0px"]);
-  using _ = asIf("(forced-colors: active)");
-  expect(borders()).toEqual(["0px", "2px", "0px"]);
-});
-
 test("on a touch screen a control takes presses 44 pixels high and up to the next control, and is drawn as large as elsewhere", () => {
   using page = shown(() => <Pagination data-testid="root" total={3} m={20} />);
   const second = [...page.get("root").querySelectorAll("button")].find(

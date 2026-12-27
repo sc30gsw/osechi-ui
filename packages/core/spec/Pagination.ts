@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { backgroundOf, computed, testColours, textOf, unbuilt } from "#/spec/fixtures.ts";
+import { backgroundOf, computed, painted, testColours, textOf, unbuilt } from "#/spec/fixtures.ts";
 import type {
   AnyNode,
   ComponentName,
@@ -930,6 +930,26 @@ const entries: readonly PaginationEntry[] = [
         backgroundOf(active),
       );
       expect(textOf(active), "its text").toBe(textOf(other));
+    },
+    status: "holds",
+  },
+  {
+    id: "Pagination.color.forced",
+    says: "with forced colours, which drop its background, a border of two pixels in the system's highlight marks the active page and no other, with a color too",
+    about: "part control",
+    fixture: pagination({ total: 3, defaultValue: 2, withControls: false }),
+    media: { forcedColors: true },
+    assert: ({ all, root, update }) => {
+      const marked = ["none", `2px ${painted(root, "Highlight")}`, "none"];
+      const borders = () =>
+        all(control).map((each) =>
+          computed(each, "border-top-style") === "none"
+            ? "none"
+            : `${computed(each, "border-top-width")} ${computed(each, "border-top-color")}`,
+        );
+      expect(borders(), "neutral").toEqual(marked);
+      update({ color: "yellow" });
+      expect(borders(), "with a color").toEqual(marked);
     },
     status: "holds",
   },

@@ -491,6 +491,14 @@ test(
   },
 );
 
+test("the pointer over a press and the weight of a label come from the theme's tokens in every rule of the built stylesheet", () => {
+  const stated = placedRules()
+    .flatMap(({ declarations }) => declarations)
+    .filter((declaration) => /^(?:cursor:\s*pointer|font-weight:\s*\d+)$/.test(declaration));
+
+  expect(stated).toEqual([]);
+});
+
 const stylesheetGzipBudget = 41_800;
 
 test(

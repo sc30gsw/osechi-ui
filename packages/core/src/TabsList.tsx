@@ -108,7 +108,8 @@ export function TabsList(rawProps: TabsListProps) {
     );
   const [mark, setMark] = createSignal<ListMark>((before) => {
     const at = tabs.selectedTab();
-    const selectedOneIsYetToJoin = at === undefined && tabs.selected() !== null;
+    const selected = tabs.selected();
+    const selectedOneIsYetToJoin = at === undefined && selected !== null;
     if (before && selectedOneIsYetToJoin) return before;
     if (at === undefined || !slidesTo(at)) return { at, from: undefined };
     const left = before?.at?.value === at.value ? undefined : before?.at;

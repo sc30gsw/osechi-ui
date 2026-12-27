@@ -5,7 +5,8 @@ function LineIcon(props: { readonly children: JSX.Element }) {
   return (
     <InlineIcon
       viewBox="0 0 24 24"
-      size={18}
+      width="1.125rem"
+      height="1.125rem"
       stroke="currentColor"
       stroke-width="2"
       stroke-linecap="round"

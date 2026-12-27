@@ -8,7 +8,7 @@ export const imageCropperFixtures = {
     takesDisplay: true,
     polymorphic: false,
     elementProps: { children: true },
-    props: { withControls: true, withGrid: true, resizable: true },
+    props: { withControls: true, withGrid: true, resizable: true, children: "Content" },
   },
   ImageCropperControls: {
     tag: "div",
@@ -16,7 +16,7 @@ export const imageCropperFixtures = {
     takesDisplay: true,
     polymorphic: false,
     elementProps: { children: true },
-    props: {},
+    props: { children: undefined },
     within: "ImageCropper",
   },
   ImageCropperImage: {
@@ -27,6 +27,10 @@ export const imageCropperFixtures = {
     elementProps: {},
     props: {},
     within: "ImageCropper",
+    keptStyle: {
+      visibility: "hidden",
+      transform: "translate(0px, 0px) rotate(0deg) scale(1, 1)",
+    },
   },
   ImageCropperViewport: {
     tag: "div",
@@ -36,6 +40,7 @@ export const imageCropperFixtures = {
     elementProps: { children: true },
     props: { children: "Content" },
     within: "ImageCropper",
+    keptPartStyles: { overlay: { display: "none" } },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

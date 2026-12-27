@@ -17,7 +17,6 @@ export type {
   Row,
   RowData,
   RowModel,
-  StockFeatures,
   Table,
   TableOptions,
 } from "@tanstack/table-core";

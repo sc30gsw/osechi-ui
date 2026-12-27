@@ -26,10 +26,7 @@ const styles = stylex.create({
     "--popover-radius": "initial",
     "--popover-shadow": "initial",
     backgroundColor: tokens["--osechi-color-overlay"],
-    borderColor: tokens["--osechi-color-border"],
-    borderRadius: `var(--popover-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-xl"]}))`,
-    borderStyle: "solid",
-    borderWidth: "1px",
+    borderRadius: `var(--popover-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]})))`,
     boxShadow: `var(--popover-shadow, ${tokens["--osechi-shadow-md"]})`,
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
@@ -47,7 +44,7 @@ const styles = stylex.create({
     transform: {
       default: "var(--layer-in-transform, none)",
       "[data-ending-style]": "var(--layer-out-transform, none)",
-      "[data-starting-style]": "var(--layer-start-transform, var(--layer-out-transform, none))",
+      "[data-starting-style]": "var(--layer-start-transform, var(--layer-from-transform, none))",
     },
     transformOrigin: {
       default: "var(--layer-in-transform-origin, center)",
@@ -67,9 +64,6 @@ const styles = stylex.create({
   },
   arrow: {
     backgroundColor: "inherit",
-    borderColor: tokens["--osechi-color-border"],
-    borderStyle: "solid",
-    borderWidth: "1px",
     boxSizing: "border-box",
     zIndex: 1,
   },

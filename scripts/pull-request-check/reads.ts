@@ -1,5 +1,14 @@
 import { existsSync, globSync, readFileSync } from "node:fs";
-import { basename, dirname, extname, join, posix as posixPath, relative, resolve } from "node:path";
+import {
+  basename,
+  dirname,
+  extname,
+  join,
+  matchesGlob,
+  posix as posixPath,
+  relative,
+  resolve,
+} from "node:path";
 import { storySpec } from "#/scripts/fails-first.ts";
 import { everyRunReads, reachOf, workspaceAt } from "#/scripts/apps-reached.ts";
 import { importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
@@ -55,6 +64,7 @@ const componentModule = /^packages\/[^/]+\/src\/([A-Z]\w*)\.tsx$/;
 const globImport = /\bimport\.meta\.glob(?:<[^(]*>)?\(\s*["']([^"']+)["']/g;
 const libraryEntry = /^packages\/[^/]+\/src\/index\.ts$/;
 const namedFile = /["'`]([^"'`\s${}\\]+\.[A-Za-z][A-Za-z0-9]*)["'`]/g;
+const folderBeside = /\bjoin\(import\.meta\.dirname,\s*["']([^"']+)["']\)/g;
 const setupLists = /\b(?:globalSetup|setupFiles):\s*\[([^\]]*)\]/g;
 const sharedSetups = "tests/support/project-setups.ts";
 const readable = new Set([".ts", ".tsx", ".mjs", ".js"]);
@@ -297,6 +307,17 @@ function importGraphOf(
     ),
   );
 
+  const listedBy = (file: string): string[] =>
+    textOf(file).includes("modulesIn(")
+      ? [...textOf(file).matchAll(folderBeside)].flatMap(([, name = ""]) => {
+          const listed = posixPath.join(posixPath.dirname(file), name, "*.ts");
+          return [
+            ...globSync(listed, { cwd: root }).map(posix),
+            ...changed.filter((path) => matchesGlob(path, listed)),
+          ];
+        })
+      : [];
+
   const readBy = memoized((file): readonly string[] => {
     const [, directory] = librarySource.exec(file) ?? [];
     if (directory !== undefined) {
@@ -308,6 +329,7 @@ function importGraphOf(
     return [
       ...importsOf(file),
       ...(listsMutations.test(file) ? [] : namedBy(file).filter((path) => !test.test(path))),
+      ...listedBy(file),
       ...(!namesFoldersAsData.test(file) && everyBuild.test(codeOf(file)) ? library : []),
     ];
   });

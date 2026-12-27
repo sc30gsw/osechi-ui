@@ -1,7 +1,7 @@
 import { defineRule, type ESTree } from "vite-plus/lint/plugins";
 import { propertiesOf, propertyNamed, written, writtenText } from "#/scripts/lint/written-text.ts";
 
-export const noTapHighlight = defineRule({
+export const rule = defineRule({
   create(context) {
     const isTheCursorToken = (value: ESTree.Node): boolean => {
       const token = written(context, value);

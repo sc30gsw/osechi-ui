@@ -1,7 +1,6 @@
 import { expect } from "vite-plus/test";
-import { unbuilt } from "#/spec/fixtures.ts";
+import { atRest, unbuilt } from "#/spec/fixtures.ts";
 import type { Fixture, Props, Rendered } from "#/spec/format.ts";
-import { pause } from "#/spec/modal-actions.ts";
 import {
   arrowOf,
   boxOf,
@@ -354,7 +353,7 @@ const placed: readonly PopoverEntry[] = [
       await isOn(rendered, "top");
       rendered.root.style.top = "10px";
       window.dispatchEvent(new Event("resize"));
-      await pause(100);
+      await atRest();
       await isOn(rendered, "top");
       await reopen(rendered);
       await isOn(rendered, "bottom");
@@ -419,7 +418,7 @@ const placed: readonly PopoverEntry[] = [
       await shows(rendered);
       rendered.update({ hideDetached: false }, 1);
       rendered.root.scrollTop = 500;
-      await pause(100);
+      await atRest();
       await shows(rendered);
     },
   }),

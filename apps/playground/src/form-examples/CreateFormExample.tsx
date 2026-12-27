@@ -1,7 +1,7 @@
 import { Button, Group, Input, Stack, TextInput } from "@osechi/core";
 import { createForm, isEmail, isNotEmpty } from "@osechi/form";
 import { createSignal, Show } from "solid-js";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 
 const termsError = "newsletter-terms-error";
 

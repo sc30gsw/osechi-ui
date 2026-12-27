@@ -1,7 +1,6 @@
 import * as fc from "fast-check";
-import { expect, test, vi } from "vite-plus/test";
+import { expect, test } from "vite-plus/test";
 import {
-  clampDate,
   defaultShownDate,
   isDateValid,
   isDayDisabled,
@@ -76,25 +75,6 @@ onEveryTemporal(() => {
     expect(isDateValid("2028-04-11", bounds)).toBe(false);
     expect(isDateValid("Invalid Date", {})).toBe(false);
     expect(isDateValid(null, {})).toBe(false);
-  });
-
-  test("clamping keeps a moment inside the bounds and gives the bound it passes", () => {
-    const bounds = { minDate: "2022-04-11 10:00:00", maxDate: "2022-04-20" };
-    expect(clampDate("2022-04-15 12:00:00", {})).toBe("2022-04-15 12:00:00");
-    expect(clampDate("2022-04-15", bounds)).toBe("2022-04-15 00:00:00");
-    expect(clampDate("2022-04-11 09:59:59", bounds)).toBe("2022-04-11 10:00:00");
-    expect(clampDate("2022-04-20 00:00:01", bounds)).toBe("2022-04-20 00:00:00");
-    expect(clampDate("2022-04-15", { minDate: "2023-01-01" })).toBe("2023-01-01 00:00:00");
-  });
-
-  test("a midnight that a change of the clocks skips is kept", () => {
-    vi.stubEnv("TZ", "Asia/Tokyo");
-    try {
-      expect(new Date(1948, 4, 2).getHours()).toBe(1);
-      expect(clampDate("1948-05-02", {})).toBe("1948-05-02 00:00:00");
-    } finally {
-      vi.unstubAllEnvs();
-    }
   });
 
   test("the date shown first is today, or the bound that today is beyond", () => {

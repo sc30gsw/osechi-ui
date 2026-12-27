@@ -1,14 +1,5 @@
 import { existsSync, globSync, readFileSync } from "node:fs";
-import {
-  basename,
-  dirname,
-  extname,
-  join,
-  matchesGlob,
-  posix as posixPath,
-  relative,
-  resolve,
-} from "node:path";
+import { basename, dirname, extname, join, posix as posixPath, relative, resolve } from "node:path";
 import { storySpec } from "#/scripts/fails-first.ts";
 import { everyRunReads, reachOf, workspaceAt } from "#/scripts/apps-reached.ts";
 import { importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
@@ -307,16 +298,15 @@ function importGraphOf(
     ),
   );
 
-  const listedBy = (file: string): string[] =>
+  const listedBy = memoized((file): readonly string[] =>
     textOf(file).includes("modulesIn(")
-      ? [...textOf(file).matchAll(folderBeside)].flatMap(([, name = ""]) => {
-          const listed = posixPath.join(posixPath.dirname(file), name, "*.ts");
-          return [
-            ...globSync(listed, { cwd: root }).map(posix),
-            ...changed.filter((path) => matchesGlob(path, listed)),
-          ];
-        })
-      : [];
+      ? filesMatching(
+          [...textOf(file).matchAll(folderBeside)].map(([, name = ""]) =>
+            posixPath.join(posixPath.dirname(file), name, "*.ts"),
+          ),
+        )
+      : [],
+  );
 
   const readBy = memoized((file): readonly string[] => {
     const [, directory] = librarySource.exec(file) ?? [];
@@ -379,7 +369,8 @@ function importGraphOf(
       );
       const onlyRead = [...listed, ...filesWalkedBy(entry, text), ...others.flatMap(namedBy)];
       const settings = new Set(settingsReached);
-      for (const file of settings) for (const next of importsOf(file)) settings.add(next);
+      for (const file of settings)
+        for (const next of [...importsOf(file), ...listedBy(file)]) settings.add(next);
       return new Set([...reached, ...onlyRead, ...settings]);
     },
     parts: [

@@ -719,6 +719,16 @@ describe("the check of a pull request", () => {
     },
   );
 
+  test("a module that the runner's settings load by listing its folder runs the tests that read those settings", async () => {
+    commitOnBase("main", "origin", {
+      "vite.config.ts": `import "#/tests/support/listed.ts";`,
+      "tests/settings.test.ts": `resolveConfig("vite.config.ts");`,
+    });
+    git("merge", "--quiet", "--no-edit", "main");
+    commit({ "tests/support/listed/one.ts": "export const one = 2;" });
+    expect(await relatedFiles()).toContain("tests/settings.test.ts");
+  });
+
   test("a deleted module that another one loaded by listing its folder reaches the test", async () => {
     git("rm", "--quiet", "tests/support/listed/one.ts");
     commit({});

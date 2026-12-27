@@ -20,11 +20,11 @@ import {
   Show,
   untrack,
 } from "solid-js";
-import { describe, test } from "vite-plus/test";
+import { describe, test, vi } from "vite-plus/test";
 import { commands, page, userEvent } from "vite-plus/test/browser";
 import type * as PanelMotion from "#/src/panel-motion.ts";
 import type * as StableClass from "#/src/stable-class.ts";
-import { sameColour } from "#/spec/computed.ts";
+import { sameColour, sameShadow } from "#/spec/computed.ts";
 import {
   type Address,
   type Attribute,
@@ -603,16 +603,19 @@ export function expected(property: LookProperty, value: string): Expected {
   return { property, value, computed: one };
 }
 
+const sameAs = {
+  colour: sameColour,
+  shadow: sameShadow,
+  text: (actual: string, computed: string) => actual === computed,
+} as const satisfies Record<string, (actual: string, computed: string) => boolean>;
+
 function compare(target: Element, pseudo: LookEntry["pseudo"], want: Expected): void {
   const style = getComputedStyle(target, pseudo);
   if (pseudo !== undefined && (style.content === "none" || style.display === "none")) {
     throw new LookDiffers(`${want.property}: ${pseudo} draws no box.`);
   }
   const actual = style.getPropertyValue(want.property).trim();
-  const same =
-    lookProperties[want.property] === "colour"
-      ? sameColour(actual, want.computed)
-      : actual === want.computed;
+  const same = sameAs[lookProperties[want.property]](actual, want.computed);
   if (!same) {
     throw new LookDiffers(
       `${want.property}: expected ${want.value}, computed ${want.computed}; it is ${actual}.`,
@@ -643,7 +646,8 @@ export async function checkLook(scope: Scope, entry: LookEntry): Promise<void> {
   const want = expected(entry.property, entry.value);
   await held(describeLook(entry), entry.status, async () => {
     const rendered = mount(scope, entry.fixture, entry.scheme ?? "light", "look");
-    const target = entry.at === undefined ? rendered.root : rendered.at(entry.at);
+    const { at } = entry;
+    const target = at === undefined ? rendered.root : await vi.waitFor(() => rendered.at(at));
     requireAttribute(rendered.root, entry.requires);
     await enter(scope, entry.state ?? "rest", target);
     await transitionsSettled(target);

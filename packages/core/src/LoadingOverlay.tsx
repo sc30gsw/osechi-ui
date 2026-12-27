@@ -20,6 +20,7 @@ const styles = stylex.create({
   root: {
     "--lo-z-index": "400",
     alignItems: "center",
+    borderRadius: "inherit",
     boxSizing: "border-box",
     display: "flex",
     inset: 0,
@@ -51,7 +52,7 @@ export type LoadingOverlayProps = ElementProps<
     overlayProps?: OverlayProps;
     /** Takes none: give your own content as the `children` of `loaderProps`. */
     children?: never;
-    /** How the overlay enters and leaves, `{ transition: "fade", duration: 0 }` unless given. An object without a `duration` takes 250 milliseconds. */
+    /** How the overlay enters and leaves, fading in over 150 milliseconds and out over 100 unless given. An object without a `duration` takes 250 milliseconds. */
     transitionProps?: Partial<Omit<TransitionProps, "mounted" | "children" | TransitionCallbacks>>;
     /** Called as the overlay starts to enter. */
     onEnter?: () => void;
@@ -67,8 +68,9 @@ export type LoadingOverlayProps = ElementProps<
 const defaults = defaultsOf<LoadingOverlayProps>(loadingOverlayVariables)({});
 
 const defaultTransition = {
-  transition: "fade",
-  duration: 0,
+  transition: { in: {}, out: { opacity: "0" }, transitionProperty: "opacity" },
+  duration: 150,
+  exitDuration: 100,
 } as const satisfies LoadingOverlayProps["transitionProps"];
 
 export function LoadingOverlay(rawProps: LoadingOverlayProps) {

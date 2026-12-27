@@ -3,7 +3,7 @@ import { keyText } from "#/scripts/lint/written-text.ts";
 
 const mouse = "@media (hover: hover)";
 
-export const noHoverWithoutMouse = defineRule({
+export const rule = defineRule({
   create(context) {
     const isOnlyForAMouse = (value: ESTree.Node) =>
       value.type === "ObjectExpression" &&

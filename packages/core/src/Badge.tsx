@@ -59,7 +59,7 @@ const styles = stylex.create({
     },
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--badge-fz)",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     gridAutoFlow: "column",
     gridTemplateColumns: {
       default: "1fr",

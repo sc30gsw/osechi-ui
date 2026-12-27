@@ -209,18 +209,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     ["light"],
     componentPart("Divider", "label", "default"),
   ),
-  ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Dropzone")),
-  ...excused(
-    "edge",
-    border,
-    "--osechi-color-surface-secondary",
-    bothSchemes,
-    componentPart(
-      "Dropzone",
-      rootPart,
-      "[data-activate-on-click]:not([data-loading]):not([data-accept], [data-reject]):hover",
-    ),
-  ),
   ...excused(
     "edge",
     border,
@@ -304,6 +292,7 @@ const labelClasses = [
   stableClass("Button", "label"),
   stableClass("IconButton", "icon"),
   stableClass("ProgressLabel", "root"),
+  stableClass("Switch", "trackLabel"),
 ];
 
 const inactiveText = [componentPart("Pill", "label", "[data-disabled]")];

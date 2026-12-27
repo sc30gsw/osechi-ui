@@ -33,6 +33,15 @@ export const alertLook: LookSpec = [
       at: { part: "closeButton" },
     }),
   ),
+  ...(["hover", "pressed"] as const).map((state) =>
+    looks(
+      alert({ attributes: { closeButton: { disabled: true } } }),
+      "background-color",
+      "transparent",
+      undefined,
+      { at: { part: "closeButton" }, state },
+    ),
+  ),
   ...schemes.flatMap((scheme) => {
     const {
       accent,

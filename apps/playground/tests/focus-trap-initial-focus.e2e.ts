@@ -2,8 +2,13 @@ import { type Browser, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+
+const test = base.extend(
+  showsOnly("../src/sections/ModalSection.tsx", "../src/sections/PortalSection.tsx"),
+);
 
 const component = "FocusTrap.InitialFocus";
 

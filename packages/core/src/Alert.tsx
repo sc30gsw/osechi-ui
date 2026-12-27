@@ -76,7 +76,7 @@ const styles = stylex.create({
   },
   title: {
     fontSize: tokens["--osechi-font-size-sm"],
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     lineHeight: "1.5rem",
   },
   label: {
@@ -100,11 +100,11 @@ const styles = stylex.create({
     backgroundColor: {
       default: null,
       [closeButtonVariant]: "transparent",
-      [`${closeButtonVariant}:hover`]: {
+      [`${closeButtonVariant}:hover:not(:disabled, [data-disabled])`]: {
         default: null,
         "@media (hover: hover)": variantColors.hover,
       },
-      [`${closeButtonVariant}:active`]: variantColors.hover,
+      [`${closeButtonVariant}:active:not(:disabled, [data-disabled])`]: variantColors.hover,
     },
     color: {
       default: null,

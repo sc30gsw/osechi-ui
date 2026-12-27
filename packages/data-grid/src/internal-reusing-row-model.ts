@@ -4,13 +4,13 @@ import {
   type Row,
   type RowData,
   type RowModel,
-  type TableFeatures,
   type Table,
 } from "#/src/internal-table-core.ts";
 
-type AnyRow = Row<TableFeatures, RowData>;
-type AnyRowModel = RowModel<TableFeatures, RowData>;
-type AnyTable = Table<TableFeatures, RowData>;
+type NoFeatures = Record<never, never>;
+type AnyRow = Row<NoFeatures, RowData>;
+type AnyRowModel = RowModel<NoFeatures, RowData>;
+type AnyTable = Table<NoFeatures, RowData>;
 type RowsById = AnyRowModel["rowsById"];
 type Inputs = {
   data: readonly RowData[];

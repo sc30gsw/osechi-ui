@@ -5,33 +5,48 @@ import {
   type ScrollSignal,
 } from "#/packages/primitives/src/internal-scroll-into-view-decisions.ts";
 import {
+  type Drag,
   dragAfter,
   type DragSignal,
 } from "#/packages/primitives/src/internal-scroller-decisions.ts";
 import type { Successor } from "#/scripts/formal/differential.ts";
 import { booleanIn, numberIn, stringIn, type Vars } from "#/scripts/formal/tla-value.ts";
 
+const drags: readonly Drag[] = ["none", "near", "far"];
+
 export function scrollerSuccessors(vars: Vars, after = dragAfter): Successor[] {
   const where = "Scroller";
   const draggable = booleanIn(vars.draggable, where);
-  const drag = {
-    dragging: booleanIn(vars.dragging, where),
-    moved: booleanIn(vars.moved, where),
-    swallowing: booleanIn(vars.swallowing, where),
-  };
+  const held = stringIn(vars.drag, where);
+  const drag = drags.find((each) => each === held);
+  if (drag === undefined) throw new Error(`${where}: ${held} is no drag.`);
+  const state = { drag, swallowing: booleanIn(vars.swallowing, where) };
   const step = (label: string, signal?: DragSignal, click = "none"): Successor => ({
     label,
-    to: { draggable, ...(signal === undefined ? drag : after(drag, signal)), click },
+    to: { draggable, ...(signal === undefined ? state : after(state, signal)), click },
+  });
+  const expired = after(state, "expired");
+  const pressed = (label: string, next = expired): Successor => ({
+    label,
+    to: { draggable, ...next, click: "none" },
   });
   return [
-    step("press", draggable ? "pressed" : "refused"),
+    pressed("press", draggable ? after(expired, "pressed") : expired),
+    pressed("pressOther"),
+    pressed("pressKey"),
     step("moveNear"),
     step("moveFar", "movedFar"),
+    step("leave"),
     step("release", "released"),
-    ...(drag.dragging ? [step("leave", "left")] : []),
-    ...(drag.swallowing ? [step("noClickFollows", "expired")] : []),
-    step("clickInside", "clicked", drag.swallowing ? "swallowed" : "reaches"),
-    { label: "switchDraggable", to: { draggable: !draggable, ...drag, click: "none" } },
+    step("releaseOther"),
+    ...(drag === "none"
+      ? []
+      : ["moveWithNoButton", "browserDrags", "windowLosesFocus"].map((label) =>
+          step(label, "dropped"),
+        )),
+    ...(state.swallowing ? [step("releaseTaskEnds", "expired")] : []),
+    step("clickArrives", undefined, state.swallowing ? "swallowed" : "reaches"),
+    { label: "switchDraggable", to: { draggable: !draggable, ...state, click: "none" } },
   ];
 }
 

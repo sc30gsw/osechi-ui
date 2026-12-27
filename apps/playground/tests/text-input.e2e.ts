@@ -26,7 +26,7 @@ describe("a text input in a freshly hydrated page", { tags: ["ported"] }, () => 
   }) => {
     expect(await styleOf(email, "height")).toBe(expected("--osechi-control-height-sm"));
     expect(await styleOf(email, "border-top-left-radius")).toBe(expected("--osechi-radius-xl"));
-    expect(await styleOf(email, "background-color")).toBe(expected("fieldSurface"));
+    await expect.poll(() => styleOf(email, "background-color")).toBe(expected("fieldSurface"));
     expect(await styleOf(email, "color")).toBe(expected("--osechi-color-text"));
   });
 

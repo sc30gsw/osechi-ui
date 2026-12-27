@@ -80,9 +80,9 @@ async function expectTheScheme(page: Page, scheme: Scheme): Promise<void> {
   expect(await computed(input, "color"), "a component's text").toBe(
     await colourOf(page, written("--osechi-color-text", scheme)),
   );
-  expect(await computed(input, "background-color"), "a component's surface").toBe(
-    await colourOf(page, fieldSurface(scheme)),
-  );
+  await expect
+    .poll(() => computed(input, "background-color"), { message: "a component's surface" })
+    .toBe(await colourOf(page, fieldSurface(scheme)));
   expect(await computed(input, "color-scheme"), "a native control follows").toContain(scheme);
   expect(await section.getByText(schemeTexts.shownInDark).isVisible()).toBe(scheme === "dark");
   expect(await section.getByText(schemeTexts.shownInLight).isVisible()).toBe(scheme === "light");

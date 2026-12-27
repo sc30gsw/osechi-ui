@@ -124,23 +124,31 @@ test("a press outside hides it, one on the target or in it does not, and closeOn
   expect(kept.isOpen()).toBe(true);
 });
 
-test("the pointer can go through the gap onto the tooltip, which stays until the pointer leaves it", async () => {
-  using page = tooltipPage({ offset: 30 });
-  await userEvent.hover(page.get("target"));
-  await page.opens();
-  await atRest();
-  expect(page.get("tooltip").hasAttribute("data-interactive")).toBe(true);
-  const target = boxOf(page.get("target"));
-  await userEvent.hover(document.documentElement, {
-    position: { x: target.left + target.width / 2, y: target.top - 15 },
-  });
-  expect(page.isOpen()).toBe(true);
-  await userEvent.hover(page.get("tooltip"));
-  await atRest();
-  expect(page.isOpen()).toBe(true);
-  await pointerRestsAway();
-  await page.closes();
-});
+test.for(["top", "right", "bottom", "left"] as const)(
+  "at %s the pointer can go through the gap onto the tooltip, which stays until the pointer leaves it",
+  async (position) => {
+    using page = tooltipPage({ offset: 30, position }, { left: 180, top: 200 });
+    await userEvent.hover(page.get("target"));
+    await page.opens();
+    await atRest();
+    expect(page.get("tooltip").hasAttribute("data-interactive")).toBe(true);
+    const { left, right, top, bottom, width, height } = boxOf(page.get("target"));
+    const middle = { x: left + width / 2, y: top + height / 2 };
+    const inTheGap = {
+      top: { ...middle, y: top - 15 },
+      right: { ...middle, x: right + 15 },
+      bottom: { ...middle, y: bottom + 15 },
+      left: { ...middle, x: left - 15 },
+    }[position];
+    await userEvent.hover(document.documentElement, { position: inTheGap });
+    expect(page.isOpen()).toBe(true);
+    await userEvent.hover(page.get("tooltip"));
+    await atRest();
+    expect(page.isOpen()).toBe(true);
+    await pointerRestsAway();
+    await page.closes();
+  },
+);
 
 test("the pointer that leaves on another side, or beside the gap, hides it at once", async () => {
   using page = tooltipPage({ offset: 30 });
@@ -406,6 +414,43 @@ test("a function finds an element whose ref comes after the tooltip", async () =
   await stateOf(page.find).opens();
 });
 
+test("a tooltip whose props come from a Show leaves with it, shown or not", async () => {
+  const [user, setUser] = createSignal<{ readonly delay: number; readonly off: boolean }>();
+  using page = shown(() => (
+    <Show when={user()}>
+      {(given) => (
+        <>
+          <Tooltip
+            label="Tip"
+            defaultOpened
+            openDelay={given().delay}
+            disabled={given().off}
+            withinPortal={false}
+          >
+            <button data-testid="shown-for-user">Save</button>
+          </Tooltip>
+          <Tooltip.Floating
+            label="Beside"
+            defaultOpened
+            disabled={given().off}
+            withinPortal={false}
+          >
+            <button>Draw</button>
+          </Tooltip.Floating>
+        </>
+      )}
+    </Show>
+  ));
+  setUser({ delay: 10, off: false });
+  flush();
+  await atRest();
+  expect(page.find("shown-for-user")).not.toBeNull();
+  setUser(undefined);
+  flush();
+  await atRest();
+  expect(page.find("shown-for-user")).toBeNull();
+});
+
 test("a shown tooltip hides when the app puts another element in place of its target", async () => {
   using page = tooltipPage({ defaultOpened: true });
   await page.opens();
@@ -535,10 +580,16 @@ test("a Tooltip on the target of a Popover leaves the Popover its press and its 
 });
 
 test("in place, a Tooltip or a Tooltip.Floating with its tooltip shown is still one target of a Popover", async () => {
+  const given: Element[] = [];
   using page = shown(() => (
     <Popover>
       <Popover.Target>
-        <Tooltip.Floating label="Beside" withinPortal={false}>
+        <Tooltip.Floating
+          label="Beside"
+          data-testid="floating"
+          ref={(element) => given.push(element)}
+          withinPortal={false}
+        >
           <Tooltip label="Tip" data-testid="tooltip" withinPortal={false}>
             <button data-testid="target" type="button">
               Target
@@ -551,6 +602,9 @@ test("in place, a Tooltip or a Tooltip.Floating with its tooltip shown is still 
   ));
   await userEvent.hover(page.get("target"));
   await stateOf(page.find).opens();
+  await atRest();
+  expect(stateOf(page.find, "floating").isOpen()).toBe(true);
+  expect(given).toEqual([page.get("target")]);
   await userEvent.click(page.get("target"));
   await stateOf(page.find, "dropdown").opens();
 });

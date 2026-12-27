@@ -6,7 +6,7 @@ import { test } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 
 const name = "Tooltip";
-const portals = ["[data-osechi-shared-portal-node]", "#tooltip-portal"];
+const portals = ["[data-osechi-shared-portal-node]", "#tooltip-portal", "#tooltip-beside-portal"];
 
 describe("Tooltip in a freshly hydrated page", () => {
   test("the pointer and the keyboard focus show it, the pointer can rest on it, Escape hides it, and each setting changes it", async ({
@@ -116,6 +116,26 @@ describe("Tooltip in a freshly hydrated page", () => {
     await target.click();
     await tooltip.waitFor({ state: "hidden" });
     await caption(browser, name, "events.click: the next press hides it.");
+  });
+
+  test("a target that a function finds has its tooltip from the start, and Tooltip.Floating follows the pointer beside it", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "tooltip", name, portals);
+    const page = playwrightPage(hydrated);
+    const card = inSection(page, "tooltip").getByTestId("tooltip-function");
+    const target = card.getByRole("button", { name: "Two at once", exact: true });
+    const tooltip = card.getByRole("tooltip");
+    await target.scrollIntoViewIfNeeded();
+    await tooltip.waitFor();
+    expect(await target.getAttribute("aria-describedby")).toBe(await tooltip.getAttribute("id"));
+    await caption(browser, name, "target is a function: the tooltip is shown from the start.");
+    await target.hover();
+    await inSection(page, "tooltip-beside-portal")
+      .getByText("Beside the pointer", { exact: true })
+      .waitFor();
+    await caption(browser, name, "Tooltip.Floating on the same button shows beside the pointer.");
   });
 
   test("Tooltip.Floating stays beside the pointer as it moves, and Escape hides it", async ({

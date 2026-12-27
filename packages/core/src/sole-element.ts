@@ -1,5 +1,5 @@
 import { applyRef, type JSX, isServer } from "@solidjs/web";
-import { createEffect, omit, untrack } from "solid-js";
+import { createEffect, createMemo, omit, untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import { classNamesIn } from "#/src/class-names.ts";
 import type { AnyProps } from "#/src/headless.ts";
@@ -30,6 +30,22 @@ export function soleOf(rendered: unknown, refusal: string): unknown {
   }
   if (!isServer && !(sole instanceof Element)) throw new Error(refusal);
   return sole;
+}
+
+export function attachedOnce<Rendered>(
+  rendered: () => Rendered,
+  sole: () => unknown,
+  attach: (element: Element) => void,
+): () => Rendered {
+  const kept = createMemo(sole);
+  const attached = createMemo(() => {
+    const element = kept();
+    if (!isServer && element instanceof Element) untrack(() => attach(element));
+  });
+  return () => {
+    attached();
+    return rendered();
+  };
 }
 
 const isHandler = (name: string) => /^on[A-Z]/.test(name);

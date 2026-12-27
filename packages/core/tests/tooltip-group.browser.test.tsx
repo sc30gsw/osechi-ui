@@ -138,6 +138,38 @@ test("a group follows the delay the provider's theme gives, changes and removes"
   }
 });
 
+test("a tooltip that its app takes over leaves the group: the next one waits, and it is closed when the app lets go", async () => {
+  const [held, setHeld] = createSignal<boolean | undefined>(undefined);
+  using page = shown(() => (
+    <Tooltip.Group openDelay={60_000}>
+      <Tooltip label="Bold" data-testid="bold-tooltip" opened={held()}>
+        {target("bold", 60)}
+      </Tooltip>
+      <Tooltip label="Italic" data-testid="italic-tooltip">
+        {target("italic", 220)}
+      </Tooltip>
+    </Tooltip.Group>
+  ));
+  const bold = stateOf(page.find, "bold-tooltip");
+  const italic = stateOf(page.find, "italic-tooltip");
+  await pointerRestsOn(page.get("bold"));
+  passes(60_000);
+  await bold.opens();
+  setHeld(false);
+  flush();
+  await bold.closes();
+  passes(1000);
+  await pointerRestsOn(page.get("italic"));
+  passes(20_000);
+  expect(italic.isOpen()).toBe(false);
+  passes(40_000);
+  await italic.opens();
+  setHeld(undefined);
+  flush();
+  passes(1000);
+  expect(bold.isOpen()).toBe(false);
+});
+
 test("a tooltip that starts shown closes as another one of its group shows", async () => {
   using page = shown(() => (
     <Tooltip.Group>

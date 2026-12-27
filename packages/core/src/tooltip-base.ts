@@ -52,7 +52,7 @@ import type { tooltipVariables } from "#/src/Tooltip.variables.ts";
 export type TooltipEvents = {
   /** On unless `false`: a mouse or a pen on the target opens the tooltip. */
   hover?: boolean;
-  /** On unless `false`: focus that the browser shows a ring for, as the keyboard gives, opens the tooltip at once, whatever `openDelay` is. */
+  /** On unless `false`: focus with a visible ring, as from the keyboard, opens the tooltip at once, whatever `openDelay` is. */
   focus?: boolean;
   /** Off unless `true`: a tap on the target opens the tooltip too, at once, while `hover` is on. */
   touch?: boolean;
@@ -73,17 +73,17 @@ export type TooltipOwnProps = {
   children?: JSX.Element;
   /** The element the tooltip is for, in place of `children`, which are then not rendered: the element, a selector for the first element that matches it, or a function that returns the element. A selector is followed as elements come and go. */
   target?: TooltipTarget | null;
-  /** Whether the tooltip is shown. Giving it makes the tooltip controlled: nothing else then shows or hides it but `disabled`. */
+  /** Whether the tooltip is shown. Giving it makes the tooltip controlled: the pointer, focus, presses, Escape and agents no longer change it. Once it is `undefined` again, the tooltip is closed until one of them opens it. */
   opened?: boolean;
   /** Whether the tooltip starts shown while `opened` is not given. */
   defaultOpened?: boolean;
-  /** Milliseconds the pointer rests on the target before the tooltip opens, 0 unless given. */
+  /** Milliseconds from the pointer entering the target to the tooltip opening, 0 unless given. */
   openDelay?: number;
-  /** Milliseconds before the tooltip closes once the pointer has left it, 0 unless given. */
+  /** Milliseconds from the pointer leaving to the tooltip closing, 0 unless given. */
   closeDelay?: number;
   /** What opens the tooltip, `{ hover: true, focus: true, touch: false }` unless given. One that is left out keeps that value. */
   events?: TooltipEvents;
-  /** On unless `false`: the pointer can move from the target onto the shown tooltip, to select its text or to press what is in it, and it stays. `false` lets the pointer pass through it, and it closes as the pointer leaves the target. */
+  /** On unless `false`: the pointer can move from the target onto the shown tooltip, and it stays. `false` lets the pointer pass through it, and it closes as the pointer leaves the target. */
   interactive?: boolean;
   /** On unless `false`: Escape closes the shown tooltip, wherever the focus is. */
   closeOnEscape?: boolean;
@@ -97,7 +97,7 @@ export type TooltipOwnProps = {
   offset?: number | FloatingOffsets;
   /** Called with the position the tooltip is at, each time it is another one: when it flips, when it flips back and when `position` changes while it is shown. */
   onPositionChange?: (position: FloatingPosition) => void;
-  /** Which corrections of its place the tooltip takes: `flip` and `shift` unless given. The padding of `shift` is 8 unless given. */
+  /** Which corrections of its place the tooltip takes: `flip` and `shift` unless given. */
   middlewares?: TooltipMiddlewares;
   /** Off unless `true`: on a target whose text wraps, the tooltip is placed beside one line of it instead of beside the box around all of them. */
   inline?: boolean;
@@ -121,11 +121,11 @@ export type TooltipOwnProps = {
   zIndex?: string | number;
   /** Keeps the tooltip in the document while it is closed. */
   keepMounted?: boolean;
-  /** On unless `false`: the tooltip renders in a `Portal`, out of the element it is written in. The server writes nothing of a tooltip in a portal. A shown tooltip is over the page either way. */
+  /** On unless `false`: the tooltip renders in a `Portal`, out of the element it is written in. The server writes nothing of a tooltip in a portal. */
   withinPortal?: boolean;
   /** The props of that `Portal`. */
   portalProps?: Omit<PortalProps, "children">;
-  /** How the tooltip enters and leaves. Unless given, it grows out of its target from 90% of its size in 150 milliseconds and leaves in 100. */
+  /** How the tooltip enters and leaves. */
   transitionProps?: TooltipTransitionProps;
 };
 
@@ -202,6 +202,7 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
     lost: before?.found === true && hasNoTarget(),
   }));
   const isOff = () => props.disabled || targetSeen().lost;
+  const keepsNothing = () => isOff() || controlled();
 
   let now: TooltipState = {
     ...restingTooltip,
@@ -209,8 +210,8 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
   };
   const [ownOpened, setOwnOpened] = createSignal(
     (before: boolean = now.opened) => {
-      const off = isOff();
-      return !off && before;
+      const rests = keepsNothing();
+      return !rests && before;
     },
     { ownedWrite: true },
   );
@@ -299,18 +300,14 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
     group?.closed(member);
   });
 
-  createEffect(isOff, (off) => {
-    if (off) land(restingTooltip);
+  createEffect(keepsNothing, (rests) => {
+    if (rests) land(restingTooltip);
   });
-  createEffect(floating.target, (target) => {
-    if (target !== undefined) return () => ask("target-goes");
-    return undefined;
+  createEffect(floating.target, (target, before) => {
+    if (before !== undefined && before !== target) ask("target-goes");
   });
   onSettled(() => {
     if (now.opened) group?.opened(member);
-  });
-  createEffect(controlled, (isControlled) => {
-    if (isControlled) land({ ...now, waits: undefined });
   });
 
   createTooltipHover({

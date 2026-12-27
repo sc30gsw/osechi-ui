@@ -43,8 +43,7 @@ export function createTargetElement(
     const given = target();
     if (typeof given === "string") return found();
     if (typeof given !== "function") return given ?? undefined;
-    settled();
-    return given() ?? undefined;
+    return settled() ? (given() ?? undefined) : undefined;
   };
 }
 

@@ -54,7 +54,7 @@ export default skillChecks({
       edits: [
         {
           file: component,
-          replace: "      return !off && before;",
+          replace: "      return !rests && before;",
           with: "      return before;",
         },
       ],

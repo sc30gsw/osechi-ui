@@ -9,7 +9,7 @@ description: Model-checks with TLC, on two hand-written TLA+ models, whether one
 
 The pointer on the target shows an uncontrolled Tooltip, after `openDelay` when there is one, and the pointer leaving hides it, after `closeDelay` when there is one. Focus from the keyboard shows it at once. Escape hides it while the pointer and the focus stay, and neither a move on the target nor the focus shows it again until one of them has left. A tooltip goes when the app puts another target in place of its own. With `events.click` a press alone shows and hides it. A controlled Tooltip moves only when its app says so. A disabled one shows nothing, and without `opened` it stays closed when it is enabled again.
 
-In a `Tooltip.Group` at most one tooltip is shown. The first one waits for the group's `openDelay`; while one is shown, or was a moment ago, the next one does not wait.
+In a `Tooltip.Group` at most one tooltip that keeps its own state is shown. The first one waits for the group's `openDelay`; while one is shown, or was a moment ago, the next one does not wait.
 
 `formal/tooltip/Tooltip.tla` and `formal/tooltip-group/TooltipGroup.tla` are the hand-written TLA+ specifications of that behaviour, and TLC checks every rule of their `.cfg` files. `tests/formal-tooltip-differential.test.ts` ties them to the kernels: from every state TLC reaches, the step a kernel gives is the one the model takes. `packages/core/tests/tooltip-model.browser.test.tsx` ties them to the built components: it takes the models' steps on a real page and compares what is shown after each one.
 
@@ -48,4 +48,5 @@ node scripts/run-skill-checks.ts verify-formal-tooltip
 
 - The way between the target and the tooltip that stays open for the pointer, a touch, a target given by `target` and the transitions, which `packages/core/tests/tooltip.browser.test.tsx` holds.
 - Focus on a member of a group right after Escape: the group model lets it show again, and its replay takes the focus away first.
+- A member of a group that its app controls or disables. A controlled one is shown beside another when its app says so.
 - `Tooltip.Floating`, which `packages/core/tests/tooltip-floating.browser.test.tsx` holds.

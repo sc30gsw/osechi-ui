@@ -12,9 +12,9 @@ import type { TransitionName } from "#/src/transitions.ts";
 export type TooltipTransitionProps = {
   /** A named transition, growing out of the target unless given, or the styles of one: the `opacity`, `transform` and `transform-origin` of its `in` and `out` sides, those of both in `common`, and the properties it transitions. */
   transition?: TransitionName | LayerTransitionStyles;
-  /** The enter transition's length in milliseconds, 150 unless given. */
+  /** The enter transition's length in milliseconds, 150 unless given. It is 10 when the tooltip takes over from another in its `Tooltip.Group`. */
   duration?: number;
-  /** The exit transition's length in milliseconds; `duration` unless given, and 100 when neither is. */
+  /** The exit transition's length in milliseconds: `duration` unless given, and 100 when neither is. It is 10 when another tooltip of its `Tooltip.Group` takes over. */
   exitDuration?: number;
   /** `--osechi-ease-smooth` unless given. */
   timingFunction?: string;

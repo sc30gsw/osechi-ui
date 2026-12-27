@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
-import { isServer, type JSX } from "@solidjs/web";
-import { children, createMemo, Show, untrack } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { children, createMemo, Show } from "solid-js";
 import type { OsechiColor } from "#/src/colors.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { OptionalPortal } from "#/src/optional-portal.tsx";
@@ -12,7 +12,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { attachProps, Panel, soleOf } from "#/src/sole-element.ts";
+import { attachedOnce, attachProps, Panel, soleOf } from "#/src/sole-element.ts";
 import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -71,9 +71,9 @@ export type TooltipProps = ElementProps<
   typeof styles,
   TooltipOwnProps &
     PlacedByTheTooltip & {
-      /** The tooltip's background: a palette, a palette's shade or any CSS colour. The text on it meets its contrast: a palette's own text, or black or white for a shade or any other colour. */
+      /** The tooltip's background: a palette, a palette's shade or any CSS colour. */
       color?: OsechiColor;
-      /** The theme's `autoContrast` unless given. `false` makes the text on every `color` the theme's white. */
+      /** The theme's `autoContrast` unless given. On, the text on `color` is the one that meets its contrast: a palette's own text, or black or white for a shade or any other colour. `false` makes it the theme's white. */
       autoContrast?: boolean;
     }
 >;
@@ -170,17 +170,11 @@ export function Tooltip(rawProps: TooltipProps): JSX.Element {
 
   const isForATarget = createMemo(() => Boolean(props.target));
   const child = children(() => (isForATarget() ? undefined : props.children));
-  const target = createMemo(() => {
-    if (isForATarget()) {
-      const element = base.givenTarget();
-      if (element !== undefined) untrack(() => attach(element));
-      return undefined;
-    }
-    const rendered = child();
-    const element = soleOf(rendered, refusal);
-    if (!isServer && element instanceof Element) untrack(() => attach(element));
-    return rendered;
-  });
+  const target = attachedOnce(
+    child,
+    () => (isForATarget() ? base.givenTarget() : soleOf(child(), refusal)),
+    attach,
+  );
 
   return (
     <>

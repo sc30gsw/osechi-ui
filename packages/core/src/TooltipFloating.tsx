@@ -1,15 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
-import { isServer, type JSX } from "@solidjs/web";
+import type { JSX } from "@solidjs/web";
 import { hearEscape } from "#/src/hear-escape.ts";
-import {
-  children,
-  createEffect,
-  createMemo,
-  createSignal,
-  latest,
-  onCleanup,
-  untrack,
-} from "solid-js";
+import { children, createEffect, createSignal, latest, onCleanup, untrack } from "solid-js";
 import type { OsechiColor } from "#/src/colors.ts";
 import { createDirection } from "#/src/direction.tsx";
 import { placementOf } from "#/src/floating-placement.ts";
@@ -24,7 +16,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import type { PortalProps } from "#/src/portal.tsx";
-import { attachProps, Panel, soleOf } from "#/src/sole-element.ts";
+import { attachedOnce, attachProps, Panel, soleOf } from "#/src/sole-element.ts";
 import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
@@ -51,11 +43,11 @@ export type TooltipFloatingProps = ElementProps<
   "div",
   typeof styles,
   PlacedByTheTooltip & {
-    /** What the tooltip says. It follows the pointer, so a keyboard and a screen reader never meet it, and a touch only in passing: say anything that matters in the page too, or use `Tooltip`. */
+    /** What the tooltip says. Only a pointer opens it, and nothing ties it to the target for a screen reader: say anything that matters in the page too, or use `Tooltip`. */
     label: JSX.Element;
     /** The one element the tooltip is for, or a component that renders one. */
     children: JSX.Element;
-    /** Whether the tooltip starts shown. It has no place beside the pointer until the pointer moves on the target. */
+    /** Whether the tooltip starts shown. It goes beside the pointer once the pointer enters the target. */
     defaultOpened?: boolean;
     /** The side of the pointer the tooltip is on, `right` unless given, and the end it lines up with. `left` and `right` stay the same in a right-to-left `DirectionProvider`. The tooltip slides back when it would run off the page. */
     position?: FloatingPosition;
@@ -65,9 +57,9 @@ export type TooltipFloatingProps = ElementProps<
     disabled?: boolean;
     /** Off unless `true`: the text wraps, in a tooltip no wider than 20rem or the page unless `w` or `maw` is given. Without it the tooltip is one line, however long. */
     multiline?: boolean;
-    /** The tooltip's background: a palette, a palette's shade or any CSS colour. The text on it meets its contrast: a palette's own text, or black or white for a shade or any other colour. */
+    /** The tooltip's background: a palette, a palette's shade or any CSS colour. */
     color?: OsechiColor;
-    /** The theme's `autoContrast` unless given. `false` makes the text on every `color` the theme's white. */
+    /** The theme's `autoContrast` unless given. On, the text on `color` is the one that meets its contrast: a palette's own text, or black or white for a shade or any other colour. `false` makes it the theme's white. */
     autoContrast?: boolean;
     /** The tooltip's corners, `--tooltip-radius`: a key of the `radius` scale, a number of pixels or any CSS length; unless given, the theme's default radius, or with none the `xl` radius up to 2rem. */
     radius?: VariableProp<typeof tooltipFloatingVariables, "tooltip-radius">;
@@ -150,7 +142,7 @@ export function TooltipFloating(rawProps: TooltipFloatingProps): JSX.Element {
       position: props.position,
       offset: props.offset,
       rightToLeft: direction() === "rtl",
-      says: [label(), props.multiline],
+      says: shown() ? [label(), props.multiline] : undefined,
     }),
     ({ element, at, position, offset, rightToLeft }) => {
       if (element === undefined || at === undefined) return;
@@ -211,25 +203,22 @@ export function TooltipFloating(rawProps: TooltipFloatingProps): JSX.Element {
   });
 
   const child = children(() => props.children);
-  const target = createMemo(() => {
-    const rendered = child();
-    const element = soleOf(rendered, refusal);
-    if (!isServer && element instanceof Element) {
+  const target = attachedOnce(
+    child,
+    () => soleOf(child(), refusal),
+    (element) => {
       onCleanup(() => ask("target-goes"));
-      untrack(() =>
-        attachProps(element, {
-          ref: [props.ref],
-          onMouseEnter: (event: MouseEvent) => {
-            follow(event);
-            ask("pointer-enters");
-          },
-          onMouseMove: follow,
-          onMouseLeave: () => ask("pointer-leaves"),
-        }),
-      );
-    }
-    return rendered;
-  });
+      attachProps(element, {
+        ref: [props.ref],
+        onMouseEnter: (event: MouseEvent) => {
+          follow(event);
+          ask("pointer-enters");
+        },
+        onMouseMove: follow,
+        onMouseLeave: () => ask("pointer-leaves"),
+      });
+    },
+  );
 
   return (
     <>

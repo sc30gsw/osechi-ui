@@ -39,10 +39,17 @@ test("the server renders a tooltip for a target elsewhere without reading the pa
   const html = rendered(() => (
     <>
       <Tooltip label="By a selector" opened target="#save" withinPortal={false} />
+      <Tooltip
+        label="By a function"
+        opened
+        target={() => document.querySelector("#save")}
+        withinPortal={false}
+      />
       {save()}
     </>
   ));
   expect(html).not.toContain("By a selector");
+  expect(html).not.toContain("By a function");
 });
 
 test("the server writes a floating tooltip in place with no role, and nothing of one in a portal", () => {

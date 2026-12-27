@@ -1,4 +1,4 @@
-import { Button, Checkbox, type FloatingPosition, Mark, Paper, Tooltip } from "@osechi/core";
+import { Button, Checkbox, type FloatingPosition, Paper, Tooltip } from "@osechi/core";
 import { createSignal } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
@@ -96,7 +96,7 @@ function ShownByTheApp() {
           onPositionChange={(position) => setSide(position)}
           withinPortal={false}
         >
-          <Mark>strong password</Mark>
+          <a href="#tooltip">strong password</a>
         </Tooltip>{" "}
         have a tooltip that the app shows. It is on the side <output>{side()}</output>.
       </p>
@@ -144,6 +144,31 @@ function PressedTooltip() {
   );
 }
 
+function FoundByAFunction() {
+  return (
+    <div data-testid="tooltip-function" style={{ padding: "3rem 1rem 1rem" }}>
+      <Tooltip
+        target={() => document.querySelector("#tooltip-function-target")}
+        label="Found by a function"
+        defaultOpened
+        withinPortal={false}
+      />
+      <Tooltip.Floating
+        label={
+          <span>
+            Beside the <strong>pointer</strong>
+          </span>
+        }
+        portalProps={{ id: "tooltip-beside-portal", reuseTargetNode: false }}
+      >
+        <Button id="tooltip-function-target" variant="default">
+          Two at once
+        </Button>
+      </Tooltip.Floating>
+    </div>
+  );
+}
+
 function DropArea() {
   const { has, flip } = createToggles<FloatingToggle>([]);
   return (
@@ -183,6 +208,7 @@ export function TooltipSection() {
       <ShownByTheApp />
       <TextStyles />
       <PressedTooltip />
+      <FoundByAFunction />
       <DropArea />
     </section>
   );

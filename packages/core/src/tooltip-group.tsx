@@ -11,9 +11,9 @@ import {
 
 /** @public */
 export type TooltipGroupProps = {
-  /** Milliseconds the pointer rests on a target before its tooltip opens, 0 unless given. The next tooltip does not wait while one is shown or has just closed. It takes the place of the `openDelay` of each `Tooltip` in the group. */
+  /** Milliseconds from the pointer entering a target to its tooltip opening, 0 unless given, in place of each `Tooltip`'s own `openDelay`. There is no wait while another tooltip of the group is shown or has just closed. */
   openDelay?: number;
-  /** Milliseconds before a tooltip closes once the pointer has left it, 0 unless given. It takes the place of the `closeDelay` of each `Tooltip` in the group. */
+  /** Milliseconds from the pointer leaving to a tooltip closing, 0 unless given, in place of each `Tooltip`'s own `closeDelay`. */
   closeDelay?: number;
   /** The `Tooltip` components that share the delays, at any depth. */
   children?: JSX.Element;

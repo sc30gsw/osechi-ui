@@ -10,6 +10,7 @@ import devE2eConfig from "#/e2e.dev.config.ts";
 import storybookE2eConfig from "#/e2e.storybook.config.ts";
 import stylexE2eConfig from "#/e2e.stylex.config.ts";
 import { browserType, engineNames, enginesToVerify } from "#/scripts/browser-engines.mjs";
+import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
 import {
   isImportDeclaration,
   isNamedImports,
@@ -270,16 +271,16 @@ test("the playwright-core that @e2e-dev/web resolves uses the same browser revis
   expect(webRevisions).toEqual(playwrightRevisions);
 });
 
-test("the override of @e2e-dev/web's playwright-core stands only while the package pins another version than playwright does", () => {
+test("pnpm overrides @e2e-dev/web's playwright-core exactly while the package pins another version than playwright does", () => {
   const coreOf = (name: string) =>
     (JSON.parse(readFileSync(packageJsonOf(name), "utf8")) as Manifest).dependencies?.[
       "playwright-core"
     ];
 
   expect(
-    coreOf("@e2e-dev/web"),
-    "@e2e-dev/web pins the playwright-core of playwright itself now. Delete the @e2e-dev/web>playwright-core override and the playwright-core pin from pnpm-workspace.yaml.",
-  ).not.toBe(coreOf("playwright"));
+    Object.hasOwn(pnpmSettings().overrides ?? {}, "@e2e-dev/web>playwright-core"),
+    "Keep the @e2e-dev/web>playwright-core override and the playwright-core pin in pnpm-workspace.yaml while the two pins differ, and delete both once they are the same.",
+  ).toBe(coreOf("@e2e-dev/web") !== coreOf("playwright"));
 });
 
 const runnerModules = ["@e2e-dev/web", "e2e"];

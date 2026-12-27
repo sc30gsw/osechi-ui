@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { atRest, computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, computed, drawnUntil, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type {
   Fixture,
   FunctionEntry,
@@ -557,7 +557,8 @@ export const collapseSpec: FunctionSpec<typeof reference> = {
       assert: async ({ root, container, update }) => {
         container.style.display = "none";
         update({ expanded: true });
-        await atRest();
+        expect(root.hasAttribute("data-moving"), "expanding").toBe(true);
+        await drawnUntil(() => !root.hasAttribute("data-moving"), "it is still expanding");
         container.style.display = "";
         await vi.waitFor(() => expect(root.offsetHeight, "the height").toBe(40));
       },

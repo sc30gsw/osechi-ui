@@ -210,6 +210,7 @@ test("a change of the direction of the page moves it at once", async () => {
     document.documentElement.dir = dir;
   });
   const page = mounted({}, "one");
+  await framesDrawn();
   document.documentElement.dir = "rtl";
   await expect.poll(() => page.isOver("one")).toBe(true);
   expect(page.slides()).toBe(false);
@@ -573,6 +574,7 @@ test("a press of a target of fractional size cuts no slide to it short, and the 
   page.choose("target");
   await framesDrawn(8);
   page.part("target").style.transform = "";
+  page.parent.style.paddingBottom = "20px";
   await framesDrawn(8);
   expect(page.calls, "while it slides").toEqual(["start"]);
   await ended(page.drawn());

@@ -134,7 +134,7 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
     }),
   );
   const shown = (): DropzoneShown => (uploading() ? "uploading" : zone.shown());
-  const needsAFile = () => props.inputProps?.required === true;
+  const needsAFile = () => (props.inputProps?.required ?? false) !== false;
   const isAButton = () =>
     !works() && !needsAFile() && props.activateOnClick && props.activateOnKeyboard;
   const role = () => props.role ?? (isAButton() ? "button" : "presentation");

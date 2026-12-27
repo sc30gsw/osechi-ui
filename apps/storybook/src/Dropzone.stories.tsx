@@ -102,7 +102,7 @@ export const LoadingWithAnotherLoader: Story = {
       <Dropzone {...args} loaderProps={{ type: "dots" }}>
         Drag songs here
       </Dropzone>
-      <Dropzone {...args} loaderProps={{ children: "Reading the files", style: { width: "auto" } }}>
+      <Dropzone {...args} loaderProps={{ children: "Reading the files" }}>
         Drag letters here
       </Dropzone>
     </Stack>

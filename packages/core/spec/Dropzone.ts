@@ -250,9 +250,16 @@ const inputs: readonly DropzoneEntry[] = [
     says: "a required input without a file takes the focus when its form is checked, so that the browser can say what is missing",
     about: "prop inputProps",
     fixture: dropzone({ inputProps: { required: true } }),
-    assert: ({ container }) => {
+    assert: ({ container, update }) => {
       const input = inputIn(container);
-      expect([input.reportValidity(), document.activeElement === input]).toEqual([false, true]);
+      for (const required of [true, ""]) {
+        update({ inputProps: { required } });
+        input.blur();
+        expect(
+          [input.reportValidity(), document.activeElement === input],
+          `required=${JSON.stringify(required)}`,
+        ).toEqual([false, true]);
+      }
     },
     status: "holds",
   },
@@ -377,13 +384,14 @@ const inputs: readonly DropzoneEntry[] = [
   },
   {
     id: "Dropzone.a11y.axe",
-    says: "it breaks no WCAG 2 A or AA rule of axe, at rest, uploading, disabled and loading",
+    says: "it breaks no WCAG 2 A or AA rule of axe, at rest, with a required input, uploading, disabled and loading",
     about: "part root",
     fixture: dropzone(),
     assert: async ({ axe, update }) => {
       for (const given of [
         {},
-        { progress: 40 },
+        { inputProps: { required: true } },
+        { inputProps: undefined, progress: 40 },
         { progress: undefined, disabled: true },
         { disabled: false, loading: true },
       ]) {

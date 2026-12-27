@@ -228,103 +228,93 @@ function plainTabs(
   return { host, one, two, marks, liesOver };
 }
 
+const drawnBy = (element: HTMLElement) => {
+  const { backgroundColor, borderBottomColor, borderBottomWidth, boxShadow, borderRadius } =
+    getComputedStyle(element);
+  return { backgroundColor, borderBottomColor, borderBottomWidth, boxShadow, borderRadius };
+};
+
+const slow = (host: HTMLElement) => host.style.setProperty("--osechi-duration-normal", "600ms");
+
 for (const variant of ["default", "outline", "pills"] as const) {
-  test(`without a Tabs.Indicator, one mark of the ${variant} list slides from the old tab to the new one, in the new tab's own colour`, async () => {
+  test(`in a ${variant} list, one mark slides from the old tab to the new one, draws what the tab draws, and leaves the drawing to the tab`, async () => {
     const page = plainTabs({ variant });
-    await expect.poll(() => page.liesOver(page.one)).toBe(true);
+    slow(page.host);
+    expect(page.marks()).toEqual([]);
+    const from = page.one.getBoundingClientRect().left;
+    const to = page.two.getBoundingClientRect().left;
+
+    page.two.click();
+    flush();
+
+    await expect.poll(() => page.marks().length).toBe(1);
     const [mark] = page.marks() as [HTMLElement];
-
-    await userEvent.click(page.two);
-
     await expect
-      .poll(() =>
-        mark.getAnimations().map((motion) => (motion as CSSTransition).transitionProperty),
-      )
-      .toContain("left");
-    await expect.poll(() => page.liesOver(page.two)).toBe(true);
-    expect(page.marks()).toEqual([mark]);
-    if (variant !== "outline") {
-      const drawn = getComputedStyle(mark);
-      expect(variant === "pills" ? drawn.backgroundColor : drawn.borderBottomColor).toBe(
-        "rgb(250, 128, 114)",
-      );
-    }
+      .poll(() => {
+        const { left } = mark.getBoundingClientRect();
+        return left > from + 1 && left < to - 1;
+      })
+      .toBe(true);
+    const whileItSlides = drawnBy(mark);
+    expect(page.two.hasAttribute("data-indicated")).toBe(true);
+    await expect.poll(page.marks).toEqual([]);
+    expect(drawnBy(page.two)).toEqual(whileItSlides);
+    expect(page.two.hasAttribute("data-indicated")).toBe(false);
   });
 }
 
-test("the theme's styles for TabsIndicator reach the mark the list draws, so a theme can stop its slide", async () => {
+test("a press during a slide turns the same mark round, and it rests on the last tab", async () => {
+  const page = plainTabs({ variant: "pills" });
+  slow(page.host);
+  page.two.click();
+  flush();
+  await expect.poll(() => page.marks().length).toBe(1);
+  const [mark] = page.marks();
+  page.one.click();
+  flush();
+  expect(page.marks()).toEqual([mark]);
+  await expect.poll(page.marks).toEqual([]);
+  expect(drawnBy(page.one).boxShadow).not.toBe("none");
+  expect(drawnBy(page.two).boxShadow).toBe("none");
+});
+
+test("a theme that gives TabsIndicator no duration moves the mark at once", async () => {
   const theme = library.createTheme({
     components: { TabsIndicator: { styles: { root: { "transition-duration": "0s" } } } },
   });
   const page = plainTabs({}, undefined, (tabs) => (
     <library.OsechiProvider theme={theme}>{tabs()}</library.OsechiProvider>
   ));
-  await expect.poll(() => page.marks().length).toBe(1);
-  expect(getComputedStyle(page.marks()[0] as HTMLElement).transitionDuration).toBe("0s");
-});
-
-test("an unstyled Tabs draws no mark of its own", async () => {
-  const unstyled = plainTabs({ unstyled: true });
-  await userEvent.click(unstyled.two);
-  expect(unstyled.marks()).toEqual([]);
-  expect(unstyled.two.hasAttribute("data-indicated")).toBe(false);
-});
-
-test("the mark stays on the selected tab when justify moves the tabs", async () => {
-  const [justify, setJustify] = createSignal<Library.TabsListProps["justify"]>("flex-start");
-  const page = plainTabs({}, undefined, undefined, {
-    get justify() {
-      return justify();
-    },
-  });
-  await expect.poll(() => page.liesOver(page.one)).toBe(true);
-  const before = page.one.getBoundingClientRect().left;
-  setJustify("flex-end");
+  slow(page.host);
+  page.two.click();
   flush();
-  expect(page.one.getBoundingClientRect().left).toBeGreaterThan(before + 100);
-  await expect.poll(() => page.liesOver(page.one)).toBe(true);
+  await new Promise(requestAnimationFrame);
+  await new Promise(requestAnimationFrame);
+  expect(page.marks()).toEqual([]);
+  expect(page.two.hasAttribute("data-indicated")).toBe(false);
 });
 
-test("the mark stays on the selected tab when what stands beside the tabs grows or comes and goes", async () => {
-  const [news, setNews] = createSignal<string>();
-  const [noted, setNoted] = createSignal(false);
-  const host = document.createElement("div");
-  document.body.append(host);
-  const dispose = render(
-    () => (
-      <library.Tabs defaultValue="one">
-        <library.Tabs.List aria-label="beside" style={{ width: "40rem" }}>
-          <Show when={news()}>
-            <strong>{news()}</strong>
-          </Show>
-          <em hidden={!noted()}>Noted</em>
-          <library.Tabs.Tab value="one">One</library.Tabs.Tab>
-        </library.Tabs.List>
-      </library.Tabs>
-    ),
-    host,
-  );
-  onTestFinished(() => {
-    dispose();
-    host.remove();
-  });
-  const left = (selector: string) => host.querySelector(selector)?.getBoundingClientRect().left;
-  const apart = () =>
-    Math.round((left('[role="presentation"]') ?? -1000) - (left('[role="tab"]') ?? 0));
-  await expect.poll(apart).toBe(0);
-  let place = left('[role="tab"]');
-  for (const change of [
-    () => setNews("3 new"),
-    () => setNews("1200 new messages"),
-    () => setNoted(true),
-    () => setNews(undefined),
-  ]) {
-    change();
-    flush();
-    expect(left('[role="tab"]')).not.toBe(place);
-    place = left('[role="tab"]');
-    await expect.poll(apart).toBe(0);
+test("a slide starts and ends on the tabs where they are, after something beside them moved them", async () => {
+  const [beside, setBeside] = createSignal("0px");
+  const page = plainTabs({}, () => (
+    <span style={{ order: -1, "margin-inline-end": beside() }}>Beside</span>
+  ));
+  slow(page.host);
+  const start = page.one.getBoundingClientRect().left;
+  setBeside("5rem");
+  flush();
+  const moved = page.one.getBoundingClientRect().left;
+  expect(moved - start).toBe(80);
+  page.two.click();
+  flush();
+  await expect.poll(() => page.marks().length).toBe(1);
+  const lefts: number[] = [];
+  while (page.marks().length > 0) {
+    lefts.push((page.marks()[0] as HTMLElement).getBoundingClientRect().left);
+    await new Promise(requestAnimationFrame);
   }
+  expect(Math.min(...lefts)).toBeGreaterThan(moved - 1);
+  expect(Math.max(...lefts)).toBeLessThan(page.two.getBoundingClientRect().left + 1);
 });
 
 test("the mark slides to a tab whose own content grows once it is selected", async () => {
@@ -334,70 +324,97 @@ test("the mark slides to a tab whose own content grows once it is selected", asy
       Three
     </library.Tabs.Tab>
   ));
+  slow(page.host);
   const three = page.host.querySelectorAll<HTMLElement>('[role="tab"]')[2] as HTMLElement;
-  await expect.poll(() => page.liesOver(page.one)).toBe(true);
-  const [mark] = page.marks();
-  await userEvent.click(three);
-  await expect.poll(() => page.liesOver(three)).toBe(true);
-  expect(page.marks()).toEqual([mark]);
-  await userEvent.click(page.one);
-  await expect.poll(() => page.liesOver(page.one)).toBe(true);
-  expect(page.marks()).toEqual([mark]);
-});
-
-test("a theme that unstyles TabsIndicator leaves each selected tab to draw its own pill", async () => {
-  const theme = library.createTheme({
-    components: { TabsIndicator: { defaultProps: { unstyled: true } } },
-  });
-  const page = plainTabs({ variant: "pills" }, undefined, (tabs) => (
-    <library.OsechiProvider theme={theme}>{tabs()}</library.OsechiProvider>
-  ));
-  const pillOf = (tab: HTMLElement) => getComputedStyle(tab).backgroundColor;
-  const drawn = pillOf(page.one);
-  const resting = pillOf(page.two);
-  expect(drawn).not.toBe(resting);
-  await userEvent.click(page.two);
-  await expect.poll(() => pillOf(page.one)).toBe(resting);
-  expect(pillOf(page.two)).not.toBe(resting);
+  three.click();
+  flush();
+  await expect.poll(() => page.marks().length).toBe(1);
+  expect(page.liesOver(three)).toBe(false);
+  const [mark] = page.marks() as [HTMLElement];
+  await expect.poll(() => mark.getAnimations().length).toBe(0);
   expect(page.marks()).toEqual([]);
 });
 
-test("an unstyled tab takes no mark from the list while it is selected, and a Tabs.Indicator of the app still lies over it", async () => {
+test("where the page cannot tell its animations, as in a test's own DOM, a press still selects and the tab draws its mark", async () => {
+  const known = Object.getOwnPropertyDescriptor(Element.prototype, "getAnimations");
+  onTestFinished(() => {
+    Object.defineProperty(Element.prototype, "getAnimations", known ?? {});
+  });
+  Reflect.deleteProperty(Element.prototype, "getAnimations");
+  const page = plainTabs();
+  page.two.click();
+  flush();
+  await expect.poll(() => page.two.hasAttribute("data-indicated")).toBe(true);
+  await expect.poll(page.marks).toEqual([]);
+  expect(page.two.getAttribute("aria-selected")).toBe("true");
+});
+
+const drawnByTheTab = {
+  "an unstyled Tabs": () => plainTabs({ unstyled: true }),
+  "an unstyled list": () => plainTabs({}, undefined, undefined, { unstyled: true }),
+  "a theme that unstyles TabsIndicator": () =>
+    plainTabs({ variant: "pills" }, undefined, (tabs) => (
+      <library.OsechiProvider
+        theme={library.createTheme({
+          components: { TabsIndicator: { defaultProps: { unstyled: true } } },
+        })}
+      >
+        {tabs()}
+      </library.OsechiProvider>
+    )),
+};
+
+for (const [name, render] of Object.entries(drawnByTheTab)) {
+  test(`with ${name}, no mark slides and the tab draws what it draws at rest`, async () => {
+    const page = render();
+    slow(page.host);
+    const { backgroundColor } = drawnBy(page.one);
+    page.two.click();
+    flush();
+    await new Promise(requestAnimationFrame);
+    expect(page.marks()).toEqual([]);
+    expect(page.two.hasAttribute("data-indicated")).toBe(false);
+    page.one.click();
+    flush();
+    expect(drawnBy(page.one).backgroundColor).toBe(backgroundColor);
+  });
+}
+
+test("no mark slides to an unstyled tab, and a Tabs.Indicator of the app still lies over it", async () => {
   const bare = () => (
     <library.Tabs.Tab value="bare" unstyled>
       Bare
     </library.Tabs.Tab>
   );
   const page = plainTabs({}, bare);
-  const third = page.host.querySelectorAll<HTMLElement>('[role="tab"]')[2] as HTMLElement;
-  await expect.poll(() => page.liesOver(page.one)).toBe(true);
-  await userEvent.click(third);
-  await expect.poll(page.marks).toEqual([]);
-  await userEvent.click(page.two);
-  await expect.poll(() => page.liesOver(page.two)).toBe(true);
+  slow(page.host);
+  (page.host.querySelectorAll('[role="tab"]')[2] as HTMLElement).click();
+  flush();
+  await new Promise(requestAnimationFrame);
+  expect(page.marks()).toEqual([]);
 
   const indicated = plainTabs({ defaultValue: "bare" }, () => [bare(), <library.Tabs.Indicator />]);
   const own = indicated.host.querySelectorAll<HTMLElement>('[role="tab"]')[2] as HTMLElement;
   await expect.poll(() => indicated.liesOver(own)).toBe(true);
 });
 
-test("a Tabs.Indicator that comes and goes takes the mark over from the list and gives it back", async () => {
+test("a Tabs.Indicator that comes and goes is the only mark while it stands", async () => {
   const [shown, setShown] = createSignal(false);
   const page = plainTabs({}, () => (
     <Show when={shown()}>
       <library.Tabs.Indicator data-probe="" />
     </Show>
   ));
-  const drawnByTheApp = () => page.marks().map((mark) => mark.hasAttribute("data-probe"));
-  await expect.poll(() => page.liesOver(page.one)).toBe(true);
-  expect(drawnByTheApp()).toEqual([false]);
   for (const app of [true, false, true]) {
     setShown(app);
     flush();
-    await expect.poll(drawnByTheApp).toEqual([app]);
-    await expect.poll(() => page.liesOver(page.one)).toBe(true);
-    expect(page.one.hasAttribute("data-indicated")).toBe(true);
+    await expect.poll(() => page.marks().length).toBe(app ? 1 : 0);
+    if (app) await expect.poll(() => page.liesOver(page.one)).toBe(true);
+    expect(page.one.hasAttribute("data-indicated")).toBe(app);
   }
+  await userEvent.click(page.two);
+  expect(page.marks().map((mark) => mark.hasAttribute("data-probe"))).toEqual([true]);
+  await expect.poll(() => page.liesOver(page.two)).toBe(true);
 });
 
 test("the indicator gives way to a selected tab of another variant, and comes back for another tab or once the variants agree", async () => {

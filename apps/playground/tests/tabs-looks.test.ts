@@ -3,7 +3,6 @@ import { describe, expect, inject, test } from "vite-plus/test";
 import { contrastShade, paletteToken } from "../../../packages/core/src/color-table.ts";
 import { grownList, tabsLooksNames, tabsLooksValues } from "#/src/sections/tabs-looks-setups.ts";
 import { computed, inEveryEngine, openPage, scriptModes } from "#/tests/support/playground.ts";
-import { selectionMark } from "#/tests/support/tabs.ts";
 
 const url = inject("playgroundUrl");
 const white = "rgb(255, 255, 255)";
@@ -27,19 +26,13 @@ inEveryEngine((browser) => {
       );
       try {
         const style = (name: string, property: string) => computed(firstTab(page, name), property);
-        const drawn = async (name: string, property: string) => {
-          if (!scripts) return style(name, property);
-          const mark = selectionMark(list(page, name));
-          await mark.waitFor();
-          return computed(mark, property);
-        };
 
         expect(await list(page, "Outline variant").getAttribute("data-variant")).toBe("outline");
         expect(await style("Default variant", "border-bottom-width")).toBe("2px");
         expect(await style("Outline variant", "border-top-left-radius")).toBe(
           expected(`--osechi-radius-${tabsLooksValues.radius}`),
         );
-        expect(await drawn("Pills in yellow", "background-color")).toBe(
+        expect(await style("Pills in yellow", "background-color")).toBe(
           expected(paletteToken(tabsLooksValues.color, "6")),
         );
         expect(await style("Pills in yellow with white text", "color")).toBe(white);
@@ -50,10 +43,10 @@ inEveryEngine((browser) => {
         expect(
           await computed(list(page, "Vertical on the right").locator(".."), "flex-direction"),
         ).toBe("row-reverse");
-        expect(await drawn("A tab in red", "border-bottom-color")).toBe(
+        expect(await style("A tab in red", "border-bottom-color")).toBe(
           expected(paletteToken(tabsLooksValues.tabColor, "6")),
         );
-        expect(await drawn("Pills in yellow with a tab in green", "background-color")).toBe(
+        expect(await style("Pills in yellow with a tab in green", "background-color")).toBe(
           expected(paletteToken(tabsLooksValues.pillTabColor, "6")),
         );
         expect(await style("Pills in yellow with a tab in green", "color")).toBe(

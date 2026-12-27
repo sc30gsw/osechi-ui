@@ -62,6 +62,29 @@ const whiteTextTabPill = tabs({
   root: { variant: "pills", color: "navy", autoContrast: false },
   firstTab: { color: testColours.salmon },
 });
+const indicated = tabs({ indicator: true });
+const indicatedVertical = tabs({ root: { orientation: "vertical" }, indicator: true });
+const indicatedRight = tabs({
+  root: { orientation: "vertical", placement: "right" },
+  indicator: true,
+});
+const indicatedInverted = tabs({ root: { inverted: true }, indicator: true });
+const indicatedPills = tabs({ root: { variant: "pills" }, indicator: true });
+const indicatedRoundedPills = tabs({ root: { variant: "pills", radius: 8 }, indicator: true });
+const indicatedColouredPill = tabs({
+  root: { variant: "pills", color: testColours.salmon },
+  indicator: true,
+});
+const indicatedTabColouredPill = tabs({
+  root: { variant: "pills", color: "navy" },
+  firstTab: { color: testColours.salmon },
+  indicator: true,
+});
+const indicatedOutline = tabs({ root: { variant: "outline" }, indicator: true });
+const indicatedVerticalOutline = tabs({
+  root: { variant: "outline", orientation: "vertical" },
+  indicator: true,
+});
 const outline = tabs({ root: { variant: "outline" } });
 const verticalOutline = tabs({ root: { variant: "outline", orientation: "vertical" } });
 const grown = tabs({ list: { grow: true } });
@@ -71,18 +94,21 @@ const defaultTabInPills = tabs({ root: { variant: "pills" }, firstTab: { variant
 const outlineTabInPills = tabs({ root: { variant: "pills" }, firstTab: { variant: "outline" } });
 const defaultListInPills = tabs({ root: { variant: "pills" }, list: { variant: "default" } });
 const pillsListInDefault = tabs({ list: { variant: "pills" } });
-const pillBesideLine = tabs({ firstTab: { variant: "pills" } });
+const pillBesideLine = tabs({ firstTab: { variant: "pills" }, indicator: true });
 const colouredPillBesideLine = tabs({
   root: { color: testColours.salmon },
   firstTab: { variant: "pills" },
+  indicator: true,
 });
 const tabColouredPillBesideLine = tabs({
   root: { color: "navy" },
   firstTab: { variant: "pills", color: testColours.salmon },
+  indicator: true,
 });
 const lineBesidePill = tabs({
   root: { variant: "pills", color: testColours.salmon },
   firstTab: { variant: "default" },
+  indicator: true,
 });
 
 function coloursIn(scheme: Scheme): LookEntry[] {
@@ -91,11 +117,13 @@ function coloursIn(scheme: Scheme): LookEntry[] {
     entry(selected, "border-bottom-color", tokens.border, atList, scheme),
     entry(selected, "color", tokens.foreground, undefined, scheme),
     entry(resting, "color", tokens.muted, undefined, scheme),
-    entry(selected, "border-bottom-color", "transparent", undefined, scheme),
+    entry(selected, "border-bottom-color", tokens.accent, undefined, scheme),
+    entry(indicated, "border-bottom-color", "transparent", undefined, scheme),
     entry(selected, "background-color", "transparent", undefined, scheme),
-    entry(selected, "border-bottom-color", tokens.accent, atIndicator, scheme),
-    entry(selected, "opacity", "1", atIndicator, scheme),
-    entry(vertical, "border-left-color", tokens.accent, atIndicator, scheme),
+    entry(indicated, "border-bottom-color", tokens.accent, atIndicator, scheme),
+    entry(indicated, "opacity", "1", atIndicator, scheme),
+    entry(vertical, "border-left-color", tokens.accent, undefined, scheme),
+    entry(indicatedVertical, "border-left-color", tokens.accent, atIndicator, scheme),
     entry(
       pills,
       "background-color",
@@ -103,21 +131,27 @@ function coloursIn(scheme: Scheme): LookEntry[] {
       atList,
       scheme,
     ),
-    entry(pills, "background-color", "transparent", undefined, scheme),
-    entry(pills, "box-shadow", "none", undefined, scheme),
-    entry(pills, "background-color", tokens.segment, atIndicator, scheme),
-    entry(pills, "box-shadow", tokens.surfaceShadow, atIndicator, scheme),
+    entry(pills, "background-color", tokens.segment, undefined, scheme),
+    entry(indicatedPills, "background-color", "transparent", undefined, scheme),
+    entry(pills, "box-shadow", tokens.surfaceShadow, undefined, scheme),
+    entry(indicatedPills, "box-shadow", "none", undefined, scheme),
+    entry(indicatedPills, "background-color", tokens.segment, atIndicator, scheme),
+    entry(indicatedPills, "box-shadow", tokens.surfaceShadow, atIndicator, scheme),
     entry(pills, "color", tokens.segmentForeground, undefined, scheme),
     entry(restingPills, "color", tokens.muted, undefined, scheme),
-    entry(colouredPill, "background-color", testColours.salmon, atIndicator, scheme),
+    entry(indicatedColouredPill, "background-color", testColours.salmon, atIndicator, scheme),
+    entry(colouredPill, "background-color", testColours.salmon, undefined, scheme),
     entry(colouredPill, "color", "black", undefined, scheme),
     entry(whiteTextPill, "color", "white", undefined, scheme),
-    entry(tabColouredPill, "background-color", testColours.salmon, atIndicator, scheme),
+    entry(indicatedTabColouredPill, "background-color", testColours.salmon, atIndicator, scheme),
+    entry(tabColouredPill, "background-color", testColours.salmon, undefined, scheme),
     entry(tabColouredPill, "color", "black", undefined, scheme),
     entry(whiteTextTabPill, "color", "white", undefined, scheme),
-    entry(outline, "background-color", tokens.surface, atIndicator, scheme),
-    entry(outline, "border-top-color", tokens.border, atIndicator, scheme),
-    entry(outline, "border-top-color", "transparent", undefined, scheme),
+    entry(indicatedOutline, "background-color", tokens.surface, atIndicator, scheme),
+    entry(indicatedOutline, "border-top-color", tokens.border, atIndicator, scheme),
+    entry(outline, "background-color", tokens.surface, undefined, scheme),
+    entry(outline, "border-top-color", tokens.border, undefined, scheme),
+    entry(indicatedOutline, "border-top-color", "transparent", undefined, scheme),
     entry(outlineTabInPills, "background-color", tokens.surface, undefined, scheme),
     entry(outlineTabInPills, "border-top-color", tokens.border, undefined, scheme),
     entry(defaultTabInPills, "border-bottom-color", tokens.accent, undefined, scheme),
@@ -144,7 +178,7 @@ function radiiIn(scheme: Scheme): LookEntry[] {
     radius(pills, "1.75rem", atList),
     radius(roundedPills, "0.5rem"),
     radius(roundedPills, "0.75rem", atList),
-    radius(roundedPills, "0.5rem", atIndicator),
+    radius(indicatedRoundedPills, "0.5rem", atIndicator),
     ...[unstyledPills, unstyledRoundedPills].flatMap((fixture) => [
       radius(fixture, "0px"),
       radius(fixture, "0px", atList),
@@ -187,31 +221,34 @@ export const tabsLook: LookSpec = [
   entry(pills, "border-top-left-radius", tabsReference.pillRadius),
   ...schemes.flatMap(radiiIn),
   entry(memberRadius, "border-top-left-radius", "0.125rem"),
-  entry(selected, "border-bottom-width", line, atIndicator),
-  entry(pills, "border-top-left-radius", tabsReference.pillRadius, atIndicator),
-  entry(selected, "border-top-width", "0px", atIndicator),
-  entry(inverted, "border-top-width", line, atIndicator),
-  entry(inverted, "border-bottom-width", "0px", atIndicator),
-  entry(vertical, "border-left-width", line, atIndicator),
-  entry(vertical, "border-right-width", "0px", atIndicator),
-  entry(right, "border-right-width", line, atIndicator),
-  entry(right, "border-left-width", "0px", atIndicator),
-  entry(selected, "transition-duration", tabsReference.slide.duration, atIndicator),
-  entry(selected, "transition-timing-function", tabsReference.slide.ease, atIndicator),
-  looks(selected, "transition-property", "none", undefined, {
+  entry(indicated, "border-bottom-width", line, atIndicator),
+  entry(indicatedPills, "border-top-left-radius", tabsReference.pillRadius, atIndicator),
+  entry(indicated, "border-top-width", "0px", atIndicator),
+  entry(indicatedInverted, "border-top-width", line, atIndicator),
+  entry(indicatedInverted, "border-bottom-width", "0px", atIndicator),
+  entry(indicatedVertical, "border-left-width", line, atIndicator),
+  entry(indicatedVertical, "border-right-width", "0px", atIndicator),
+  entry(indicatedRight, "border-right-width", line, atIndicator),
+  entry(indicatedRight, "border-left-width", "0px", atIndicator),
+  entry(indicated, "transition-duration", tabsReference.slide.duration, atIndicator),
+  entry(indicated, "transition-timing-function", tabsReference.slide.ease, atIndicator),
+  looks(indicated, "transition-property", "none", undefined, {
     ...atIndicator,
     media: { reducedMotion: true },
   }),
-  ...[outline, verticalOutline].flatMap((fixture) => [
+  ...[
+    { fixture: outline, at: firstTab },
+    { fixture: verticalOutline, at: firstTab },
+    { fixture: indicatedOutline, at: indicator },
+    { fixture: indicatedVerticalOutline, at: indicator },
+  ].flatMap(({ fixture, at }) => [
     entry(fixture, "border-bottom-width", "0px", atList),
     entry(fixture, "border-right-width", "0px", atList),
     entry(fixture, "column-gap", tabsReference.pillsPadding, atList),
-    ...[firstTab, indicator].flatMap((at) => [
-      entry(fixture, "border-top-width", border, { at }),
-      entry(fixture, "border-bottom-width", border, { at }),
-      entry(fixture, "border-top-left-radius", tabsReference.pillRadius, { at }),
-      entry(fixture, "border-end-end-radius", tabsReference.pillRadius, { at }),
-    ]),
+    entry(fixture, "border-top-width", border, { at }),
+    entry(fixture, "border-bottom-width", border, { at }),
+    entry(fixture, "border-top-left-radius", tabsReference.pillRadius, { at }),
+    entry(fixture, "border-end-end-radius", tabsReference.pillRadius, { at }),
   ]),
   entry(defaultTabInPills, "border-bottom-width", line),
   entry(outlineTabInPills, "border-top-width", border),

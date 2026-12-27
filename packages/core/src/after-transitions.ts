@@ -5,7 +5,7 @@ function startPendingTransitions(element: HTMLElement): void {
 export function afterTransitions(element: HTMLElement | undefined, report: () => void): void {
   if (element) startPendingTransitions(element);
   const moving =
-    element?.getAnimations().filter((animation) => animation instanceof CSSTransition) ?? [];
+    element?.getAnimations?.().filter((animation) => animation instanceof CSSTransition) ?? [];
   if (moving.length === 0) {
     report();
     return;

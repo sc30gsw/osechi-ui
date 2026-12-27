@@ -494,7 +494,7 @@ describe("Tabs", () => {
     const page = playwrightPage(hydrated);
 
     expect(await computed(tabNamed(page, account, members), "transition-property")).toBe(
-      "color, background-color, box-shadow, opacity",
+      "color, opacity",
     );
 
     await hydrated.emulateMedia({ reducedMotion: "reduce" });

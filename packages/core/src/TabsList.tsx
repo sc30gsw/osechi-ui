@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { Show } from "solid-js";
+import { createSignal, onSettled, Show, untrack } from "solid-js";
 import {
   createParts,
   defaultsOf,
@@ -8,7 +8,6 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { createTabPlaces } from "#/src/tab-places.ts";
 import { createMarkUnstyled, TabsListMark } from "#/src/TabsIndicator.tsx";
 import { tabsLengths, tabsRadius } from "#/src/tabs-shape.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
@@ -96,10 +95,16 @@ export function TabsList(rawProps: TabsListProps) {
   const tabs = useTabs("Tabs.List");
   const theMarkIsUnstyled = createMarkUnstyled();
   let list: HTMLElement | undefined;
-  const tabPlaces = createTabPlaces(() => list);
+  let from: HTMLElement | null | undefined;
+  const [restsOn, setRestsOn] = createSignal<string | null | undefined>(untrack(tabs.selected));
+  const comeToRest = () => {
+    from = list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    setRestsOn(tabs.selected());
+  };
+  onSettled(comeToRest);
   const unstyled = () =>
     tabs.unstyled() || props.unstyled || theMarkIsUnstyled() || tabs.selectedTab()?.unstyled;
-  const markPlace = () => (tabs.markDrawnBy("app") || unstyled() ? undefined : tabPlaces());
+  const slides = () => restsOn() !== tabs.selected() && !tabs.markDrawnBy("app") && !unstyled();
   const { root } = tabs.behaviour.bind(
     createParts(tabsListVariables, styles, props, {
       variables: { "tabs-justify": "justify" },
@@ -117,8 +122,8 @@ export function TabsList(rawProps: TabsListProps) {
   return (
     <div {...root}>
       {props.children}
-      <Show when={markPlace()} keyed>
-        <TabsListMark />
+      <Show when={slides()}>
+        <TabsListMark from={() => from} onStart={() => setRestsOn(undefined)} onRest={comeToRest} />
       </Show>
     </div>
   );

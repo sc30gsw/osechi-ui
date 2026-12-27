@@ -46,7 +46,7 @@ const slides = [
 ];
 
 describe("the mark of the selected tab", () => {
-  test("it lies over the selected tab and slides to the tab a user picks, in every variant", async ({
+  test("it slides to the tab a user picks and then stays with that tab, in every variant", async ({
     browser,
     hydrated,
   }) => {
@@ -54,26 +54,27 @@ describe("the mark of the selected tab", () => {
     const page = playwrightPage(hydrated);
 
     for (const { list, mark: drawn } of slides) {
-      const mark = selectionMark(tabList(page, list));
-      const distanceTo = async (tab: number) => {
-        const [over, under] = await Promise.all([
-          mark.boundingBox(),
-          tabsOf(page, list).nth(tab).boundingBox(),
-        ]);
-        return over && under
-          ? Math.round(Math.hypot(over.x - under.x, over.y - under.y))
-          : undefined;
-      };
-      await tabList(page, list).scrollIntoViewIfNeeded();
+      const shown = tabList(page, list);
+      const mark = selectionMark(shown);
+      await shown.scrollIntoViewIfNeeded();
       await caption(
         browser,
         component,
         `Before, ${list}: ${first} is selected. ${drawn} is on it.`,
       );
-      await expect.poll(() => distanceTo(0)).toBe(0);
+      await expect.poll(() => mark.count()).toBe(0);
+      const slid = shown.evaluate(
+        (element: HTMLElement) =>
+          new Promise<string>((resolve) => {
+            element.addEventListener("transitionrun", ({ propertyName, target }) => {
+              if ((target as Element).role === "presentation") resolve(propertyName);
+            });
+          }),
+      );
       await tabsOf(page, list).nth(2).click();
       await caption(browser, component, `After: a press on ${third}. ${drawn} slides to it.`);
-      await expect.poll(() => distanceTo(2)).toBe(0);
+      expect(["left", "top", "width", "height"]).toContain(await slid);
+      await expect.poll(() => mark.count()).toBe(0);
     }
   });
 });
@@ -111,7 +112,7 @@ describe("a member of Tabs with its own props", () => {
     const page = playwrightPage(hydrated);
     const own = tabsOf(page, ownVariantList).nth(0);
     const other = tabsOf(page, ownVariantList).nth(1);
-    const pill = selectionMark(tabList(page, pillsList));
+    const pill = tabsOf(page, pillsList).nth(0);
 
     await tabsOf(page, "Default variant").first().scrollIntoViewIfNeeded();
     await caption(

@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { onSettled, Show } from "solid-js";
+import { afterTransitions } from "#/src/after-transitions.ts";
 import { tabsIndicator } from "#/src/headless.ts";
 import {
   createParts,
@@ -129,10 +130,44 @@ export function createMarkUnstyled() {
   return () => props.unstyled;
 }
 
-export function TabsListMark() {
+function placeOver(mark: HTMLElement, tab: HTMLElement) {
+  mark.style.setProperty("--active-tab-left", `${tab.offsetLeft}px`);
+  mark.style.setProperty("--active-tab-top", `${tab.offsetTop}px`);
+  mark.style.setProperty("--active-tab-width", `${tab.offsetWidth}px`);
+  mark.style.setProperty("--active-tab-height", `${tab.offsetHeight}px`);
+  mark.getBoundingClientRect();
+}
+
+export function TabsListMark(props: {
+  from: () => HTMLElement | null | undefined;
+  onStart: () => void;
+  onRest: () => void;
+}) {
   const tabs = useTabs("Tabs.List");
-  onSettled(() => tabs.drawMark({ drawnBy: "list" }));
-  return <TabsMark />;
+  let mark: HTMLElement | undefined;
+  onSettled(() => {
+    let gone = false;
+    const release = tabs.drawMark({ drawnBy: "list" });
+    const from = props.from();
+    if (mark && from?.isConnected) placeOver(mark, from);
+    props.onStart();
+    const restOnceStill = () => {
+      let still = true;
+      afterTransitions(mark, () => {
+        if (gone) return;
+        if (still) props.onRest();
+        else restOnceStill();
+      });
+      still = false;
+    };
+    const frame = requestAnimationFrame(restOnceStill);
+    return () => {
+      gone = true;
+      cancelAnimationFrame(frame);
+      release();
+    };
+  });
+  return <TabsMark ref={(element: HTMLElement) => (mark = element)} />;
 }
 
 export function TabsIndicator(props: TabsIndicatorProps) {

@@ -135,10 +135,10 @@ const styles = stylex.create({
     position: "relative",
     transitionDuration: "150ms",
     transitionProperty: {
-      default: "color, background-color, box-shadow, opacity",
+      default: "color, opacity",
       "@media (prefers-reduced-motion: reduce)": "none",
     },
-    transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}, ${tokens["--osechi-ease-smooth"]}`,
+    transitionTimingFunction: tokens["--osechi-ease-smooth"],
     userSelect: "none",
     zIndex: 1,
   },

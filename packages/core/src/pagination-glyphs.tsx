@@ -1,5 +1,7 @@
 import type { JSX } from "@solidjs/web";
+import { children, Show } from "solid-js";
 import type { PaginationEdge } from "#/src/pagination-states.ts";
+import { rendersSomething } from "#/src/renders-something.ts";
 
 const lines: Readonly<Record<PaginationEdge, string>> = {
   first: "M7 4 3.5 7.5 7 11M11.5 4 8 7.5l3.5 3.5",
@@ -8,7 +10,7 @@ const lines: Readonly<Record<PaginationEdge, string>> = {
   last: "M3.5 4 7 7.5 3.5 11M8 4l3.5 3.5L8 11",
 };
 
-export function EdgeGlyph(props: { readonly edge: PaginationEdge }): JSX.Element {
+function EdgeGlyph(props: { readonly edge: PaginationEdge }): JSX.Element {
   return (
     <svg width="100%" height="100%" viewBox="0 0 15 15" fill="none" aria-hidden="true">
       <path
@@ -18,6 +20,18 @@ export function EdgeGlyph(props: { readonly edge: PaginationEdge }): JSX.Element
         stroke-linejoin="round"
       />
     </svg>
+  );
+}
+
+export function EdgeIcon(props: {
+  readonly edge: PaginationEdge;
+  readonly given: JSX.Element;
+}): JSX.Element {
+  const given = children(() => props.given);
+  return (
+    <Show when={rendersSomething(given())} fallback={<EdgeGlyph edge={props.edge} />}>
+      {given()}
+    </Show>
   );
 }
 

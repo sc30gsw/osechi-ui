@@ -1,4 +1,5 @@
-import { type Accessor, createEffect } from "solid-js";
+import { createEffect } from "solid-js";
+import type { StylesApiInput } from "#/src/carried-styling.ts";
 import { usePagination } from "#/src/pagination-context.ts";
 import {
   type FocusPlace,
@@ -7,6 +8,14 @@ import {
   landingOrder,
   type PaginationEdge,
 } from "#/src/pagination-states.ts";
+import { unlessGivenOnRoot } from "#/src/part-attributes.ts";
+
+const edges = {
+  first: { part: "Pagination.First", name: "First page" },
+  previous: { part: "Pagination.Previous", name: "Previous page" },
+  next: { part: "Pagination.Next", name: "Next page" },
+  last: { part: "Pagination.Last", name: "Last page" },
+} as const satisfies Record<PaginationEdge, { readonly part: string; readonly name: string }>;
 
 const enabledControls = ":is(button, a[href]):not(:disabled, [data-disabled])";
 
@@ -32,12 +41,12 @@ function focusActivePage(edge: PaginationEdge, root: HTMLElement): void {
 
 export function createPaginationEdge(
   edge: PaginationEdge,
-  part: string,
-  givenDisabled: Accessor<boolean | undefined>,
+  props: StylesApiInput & { readonly disabled?: boolean },
 ) {
+  const { part, name } = edges[edge];
   const context = usePagination(part);
   let control: HTMLElement | undefined;
-  const disabled = () => givenDisabled() ?? isAtEnd(edge, context.position());
+  const disabled = () => props.disabled ?? isAtEnd(edge, context.position());
   createEffect(
     () => ({
       position: context.position(),
@@ -60,6 +69,11 @@ export function createPaginationEdge(
   return {
     disabled,
     carried: context.carried({ root: "control" }),
+    own: {
+      get "aria-label"() {
+        return unlessGivenOnRoot(props, "aria-label", name);
+      },
+    },
     ref: (element: HTMLElement) => {
       control = element;
     },

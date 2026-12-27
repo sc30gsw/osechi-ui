@@ -1,6 +1,6 @@
 # Accordion
 
-The `Accordion` section shows four accordions. The modelled one has Shipping, Returns and a disabled Warranty, opens one item at a time over 400ms, moves focus with the arrows, Home and End with `loop`, and counts its panels' `onTransitionStart` and `onTransitionEnd` calls on the page. The kept one has Postage, Exchange and a disabled Cover, with `disableCollapse`, so a press on the open item leaves it open, and `keepMounted={false}`, so a closed panel holds no content. The styled one is `multiple`, `separated`, draws its chevrons on the left, wraps each control in an `h4`, removes a closed panel's content with `keepMounted={false}`, and follows the app's `value`, which the page prints as `Open items`. The last one is `unstyled` with `chevron={null}`, so its parts have no look of the library and no chevron, and its panels still open and close over 400ms. Under `prefers-reduced-motion: reduce` a panel opens and closes at once.
+The `Accordion` section shows five accordions. The modelled one has Shipping, Returns and a disabled Warranty, opens one item at a time over 400ms, moves focus with the arrows, Home and End with `loop`, and counts its panels' `onTransitionStart` and `onTransitionEnd` calls on the page. The kept one has Postage, Exchange and a disabled Cover, with `disableCollapse`, so a press on the open item leaves it open, and `keepMounted={false}`, so a closed panel holds no content. The styled one is `multiple`, `separated`, draws its chevrons on the left, wraps each control in an `h4`, removes a closed panel's content with `keepMounted={false}`, and follows the app's `value`, which the page prints as `Open items`. The fourth is `unstyled` with `chevron={null}`, so its parts have no look of the library and no chevron, and its panels still open and close over 400ms. The last one has large chevrons that do not turn, by `chevronSize`, `chevronIconSize` and `disableChevronRotation`, an `icon` before Payment, and a button beside the Address control. Under `prefers-reduced-motion: reduce` a panel opens and closes at once.
 
 ## Sub-features
 
@@ -14,6 +14,7 @@ The `Accordion` section shows four accordions. The modelled one has Shipping, Re
 - `accordion-content-on-open` grows a panel that mounts its content only while it is open to that content's height.
 - `accordion-unstyled` drops the look of every part and draws no chevron.
 - `accordion-unstyled-motion` grows and shrinks an unstyled panel over its duration.
+- `accordion-still-chevrons` draws large chevrons that stay still, an icon before a label, and a button beside a control that leaves its item as it is.
 - `accordion-reduced-motion` opens and closes a panel at once under `prefers-reduced-motion: reduce`.
 
 ## How to get to it (user POV)
@@ -33,7 +34,8 @@ Preconditions:
 - **Keys.** `apps/playground/tests/accordion.e2e.ts` drives "Enter and Space on a focused control open and close its item, and one item opens at a time" and "the disabled Warranty control takes no focus from the keys and opens nothing when pressed".
 - **Every step of the model.** `apps/playground/tests/accordion.model.e2e.ts` replays each press and key from each of the 7 states the model reaches from the modelled accordion's start, and from the states it reaches from the kept accordion's start.
 - **Controlled and look.** `apps/playground/tests/accordion.e2e.ts` drives "the styled accordion follows the app's value, opens several items and unmounts a closed panel" and "the styled accordion separates its items and draws each chevron before its label".
-- **No look and no chevrons.** `apps/playground/tests/accordion-contracts.e2e.ts` drives "unstyled takes the look off the items, the controls and the panels, and a null chevron draws none" on the last accordion of the section, and "a panel of an unstyled accordion still grows and shrinks over its duration" on the same one.
+- **No look and no chevrons.** `apps/playground/tests/accordion-contracts.e2e.ts` drives "unstyled takes the look off the items, the controls and the panels, and a null chevron draws none" on the fourth accordion of the section, and "a panel of an unstyled accordion still grows and shrinks over its duration" on the same one.
+- **Still chevrons and a button beside a control.** Press `Edit address`, then Address. `apps/playground/tests/accordion.e2e.ts` drives "large chevrons stay still as their item opens, a control shows its icon, and a button beside a control leaves the item as it is".
 - **Reduced motion.** `apps/playground/tests/accordion.e2e.ts` drives "where the user asks for reduced motion, a panel opens and closes at once, and reports the end of each change".
 
 ## Gotchas

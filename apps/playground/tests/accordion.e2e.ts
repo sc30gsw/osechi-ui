@@ -7,6 +7,7 @@ import {
   accordionTestIds,
   accordionValues,
   accordionPanelOf,
+  stillItems,
   styledItems,
 } from "#/src/sections/accordion-setups.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
@@ -211,6 +212,33 @@ describe("the Accordion section in a freshly hydrated page", () => {
         text,
       );
     }
+  });
+
+  test("large chevrons stay still as their item opens, a control shows its icon, and a button beside a control leaves the item as it is", async ({
+    hydrated,
+  }) => {
+    const section = await showTheSection(playwrightPage(hydrated));
+    const accordion = section.getByTestId(accordionTestIds.still);
+    const { address, payment } = stillItems;
+    const control = controlOf(accordion, address.label);
+    const chevron = control.locator("[data-position]");
+
+    await section.getByRole("button", { name: accordionNames.edit, exact: true }).click();
+    await expect.poll(() => count(section, accordionNames.edited)).toBe("1");
+    expect(await control.getAttribute("aria-expanded")).toBe("false");
+
+    await control.click();
+    await expect.poll(() => control.getAttribute("aria-expanded")).toBe("true");
+    expect(await computed(chevron, "width")).toBe(`${accordionValues.chevronSize}px`);
+    expect(await computed(chevron.locator(":scope > *").first(), "width")).toBe(
+      `${accordionValues.chevronIconSize}px`,
+    );
+    expect(await chevron.getAttribute("data-rotate")).toBeNull();
+
+    await control.press("ArrowDown");
+    const next = accordion.getByRole("button", { name: new RegExp(payment.label) });
+    expect(await next.evaluate((node) => node === document.activeElement)).toBe(true);
+    expect(await next.textContent()).toContain(payment.icon);
   });
 
   test("where the user asks for reduced motion, a panel opens and closes at once, and reports the end of each change", async ({

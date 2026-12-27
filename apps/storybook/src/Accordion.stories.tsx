@@ -1,4 +1,4 @@
-import { Accordion, Button } from "@osechi/core";
+import { Accordion, Button, Group } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { createMemo, createSignal, Loading } from "solid-js";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
@@ -192,6 +192,33 @@ export const AnotherChevron: Story = {
   args: { chevron: "+" },
   play: async ({ canvas }) => {
     await expect(chevronOf(canvas, "Returns")).toHaveTextContent("+");
+  },
+};
+
+export const AButtonBesideAControl: Story = {
+  args: { onChange: fn() },
+  render: (args) => (
+    <Accordion {...args}>
+      <Accordion.Item value="shipping">
+        <Group gap="xs" wrap="nowrap">
+          <Accordion.Control>Shipping</Accordion.Control>
+          <Button variant="subtle">Edit</Button>
+        </Group>
+        <Accordion.Panel>Shipping panel</Accordion.Panel>
+      </Accordion.Item>
+      <Accordion.Item value="returns">
+        <Accordion.Control>Returns</Accordion.Control>
+        <Accordion.Panel>Returns panel</Accordion.Panel>
+      </Accordion.Item>
+    </Accordion>
+  ),
+  play: async ({ args, canvas }) => {
+    await userEvent.click(control(canvas, "Edit"));
+    await expect(args.onChange).not.toHaveBeenCalled();
+    await openIs(canvas, "Shipping", true);
+    control(canvas, "Shipping").focus();
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(control(canvas, "Returns")).toHaveFocus();
   },
 };
 

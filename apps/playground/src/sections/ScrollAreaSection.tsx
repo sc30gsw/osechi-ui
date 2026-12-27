@@ -1,5 +1,5 @@
 import { Button, Group, ScrollArea, Text } from "@osechi/core";
-import { createSignal, For } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
@@ -7,10 +7,12 @@ import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 const toggles = [
   "Always show scrollbars",
   "Fade the edges",
+  "Fade further in",
   "Room for scrollbars",
   "Thick scrollbars",
   "Scrollbar on the left",
   "Vertical only",
+  "Keep the page still at the ends",
 ] as const;
 
 type Toggle = (typeof toggles)[number];
@@ -20,39 +22,68 @@ const releases = Array.from({ length: 30 }, (_, index) => `Release 1.${30 - inde
 export function ScrollAreaSection() {
   const { has, flip } = createToggles<Toggle>(["Always show scrollbars"]);
   const [edge, setEdge] = createSignal("none yet");
+  const [position, setPosition] = createSignal({ x: 0, y: 0 });
+  const [opened, setOpened] = createSignal(true);
+  const looks = () => ({
+    scrollHideDelay: 300,
+    scrollFade: has("Fade the edges"),
+    scrollFadeSize: has("Fade further in") ? 80 : undefined,
+    offsetScrollbars: has("Room for scrollbars"),
+    scrollbarSize: has("Thick scrollbars") ? 20 : undefined,
+    verticalScrollbarPosition: has("Scrollbar on the left") ? ("left" as const) : undefined,
+    scrollbars: has("Vertical only") ? ("y" as const) : ("xy" as const),
+    overscrollBehavior: has("Keep the page still at the ends") ? ("contain" as const) : undefined,
+  });
+  let viewport: HTMLElement | undefined;
   const [messages, setMessages] = createSignal(2);
   const [overflows, setOverflows] = createSignal(false);
   return (
     <section id="scroll-area" aria-label="ScrollArea">
       <h2>ScrollArea</h2>
-      <ScrollArea
-        ref={refOf("ScrollArea")}
-        data-testid="scroll-area"
-        h={200}
-        w={320}
-        mb="md"
-        bg="surface"
-        bdrs="xl"
-        type={has("Always show scrollbars") ? "always" : "hover"}
-        scrollHideDelay={300}
-        scrollFade={has("Fade the edges")}
-        offsetScrollbars={has("Room for scrollbars")}
-        scrollbarSize={has("Thick scrollbars") ? 20 : undefined}
-        verticalScrollbarPosition={has("Scrollbar on the left") ? "left" : undefined}
-        scrollbars={has("Vertical only") ? "y" : "xy"}
-        viewportProps={{ role: "region", "aria-label": "Releases" }}
-        onTopReached={() => setEdge("top")}
-        onBottomReached={() => setEdge("bottom")}
-      >
-        <For each={releases}>
-          {(release) => (
-            <Text w={480}>{release}: fixes and small changes since the one before it</Text>
-          )}
-        </For>
-      </ScrollArea>
+      <Show when={opened()}>
+        <ScrollArea
+          ref={refOf("ScrollArea")}
+          data-testid="scroll-area"
+          h={200}
+          w={320}
+          mb="md"
+          bg="surface"
+          bdrs="xl"
+          type={has("Always show scrollbars") ? "always" : "hover"}
+          {...looks()}
+          viewportRef={(element) => (viewport = element)}
+          viewportProps={{ role: "region", "aria-label": "Releases" }}
+          startScrollPosition={position()}
+          onScrollPositionChange={setPosition}
+          onTopReached={() => setEdge("top")}
+          onBottomReached={() => setEdge("bottom")}
+          onLeftReached={() => setEdge("left")}
+          onRightReached={() => setEdge("right")}
+        >
+          <For each={releases}>
+            {(release) => (
+              <Text w={480}>{release}: fixes and small changes since the one before it</Text>
+            )}
+          </For>
+        </ScrollArea>
+      </Show>
       <Text>
         Last edge reached: <output data-testid="scroll-area-edge">{edge()}</output>
       </Text>
+      <Text>
+        Scrolled down by:{" "}
+        <output data-testid="scroll-area-position">{Math.round(position().y)}</output>
+      </Text>
+      <Group mb="md">
+        <Button
+          onClick={() => viewport?.scrollTo({ top: viewport.scrollHeight, behavior: "smooth" })}
+        >
+          Go to the first release
+        </Button>
+        <Button onClick={() => setOpened((shown) => !shown)}>
+          {opened() ? "Close the list" : "Open it where it was"}
+        </Button>
+      </Group>
       <ToggleButtons names={toggles} has={has} flip={flip} />
       <h3>Grows with its content</h3>
       <ScrollArea.Autosize
@@ -64,6 +95,7 @@ export function ScrollAreaSection() {
         bg="surface"
         bdrs="xl"
         type="auto"
+        {...looks()}
         viewportProps={{ role: "region", "aria-label": "Messages" }}
         onOverflowChange={(overflows) => setOverflows(overflows)}
       >

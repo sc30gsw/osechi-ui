@@ -1,10 +1,11 @@
-import { Box, Divider } from "@osechi/core";
+import { Box, Divider, Link } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
 const toggles = [
   "Label",
+  "Label as a link",
   "Label on the left",
   "Label on the right",
   "Dashed",
@@ -26,7 +27,14 @@ export function DividerSection() {
         <Divider
           ref={refOf("Divider")}
           data-testid="divider-live"
-          label={has("Label") ? "Or continue with" : undefined}
+          role={has("Label as a link") ? "presentation" : undefined}
+          label={
+            has("Label as a link") ? (
+              <Link href="#divider">Other ways to sign in</Link>
+            ) : has("Label") ? (
+              "Or continue with"
+            ) : undefined
+          }
           labelPosition={
             has("Label on the left") ? "left" : has("Label on the right") ? "right" : undefined
           }

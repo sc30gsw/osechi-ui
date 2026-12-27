@@ -154,4 +154,42 @@ describe("ScrollArea in a freshly hydrated page", () => {
     await expect.poll(() => overflows.textContent()).toBe("no");
     expect(await height()).toBeLessThan(140);
   });
+
+  test("the fade and the ends of the list have settings, and a list opens again where it was", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "scroll-area", component);
+    const section = inSection(playwrightPage(hydrated), "scroll-area");
+    const viewport = section.getByRole("region", { name: "Releases", exact: true });
+    const position = section.getByTestId("scroll-area-position");
+    const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
+    const style = (name: "maskImage" | "overscrollBehaviorY") =>
+      viewport.evaluate((element, read) => getComputedStyle(element)[read], name);
+    const scrollTop = () => viewport.evaluate((element) => Math.round(element.scrollTop));
+
+    await press("Fade the edges");
+    await caption(browser, component, "Fade further in: before (off). A narrow edge fades.");
+    const narrow = await style("maskImage");
+    await press("Fade further in");
+    await caption(browser, component, "Fade further in: after (on). 80 px of the edge fade.");
+    expect(await style("maskImage")).not.toBe(narrow);
+
+    await caption(browser, component, "Keep the page still at the ends: before (off).");
+    expect(await style("overscrollBehaviorY")).toBe("auto");
+    await press("Keep the page still at the ends");
+    await caption(browser, component, "Keep the page still at the ends: after (on).");
+    expect(await style("overscrollBehaviorY")).toBe("contain");
+
+    await press("Go to the first release");
+    await expect.poll(() => section.getByTestId("scroll-area-edge").textContent()).toBe("bottom");
+    await viewport.evaluate((element) => element.scrollTo({ top: 200 }));
+    await expect.poll(() => position.textContent()).toBe("200");
+    await caption(browser, component, "Before it closes, the list is scrolled down by 200 px.");
+    await press("Close the list");
+    await expect.poll(() => viewport.count()).toBe(0);
+    await press("Open it where it was");
+    await expect.poll(scrollTop).toBe(200);
+    await caption(browser, component, "After it opens again, it is where it was.");
+  });
 });

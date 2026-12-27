@@ -13,6 +13,7 @@ A `Carousel` of `@osechi/carousel` shows one slide or a few of a row, and moves 
 - `carousel-autoplay`: with `autoplay`, the slides move by themselves, wait under the mouse, and stop and start by their control.
 - `carousel-progress`: a carousel starts at a later slide with `initialSlide`, and a progress bar of the page follows it through `getApi`. Its arrows have the icons, size, place and names the page gives, and each press is counted.
 - `carousel-settings`: each switch, `Arrows`, `Arrow keys`, `From top to bottom`, `Sized by its own width`, `Gap added to the slide size` and `Moves by itself`, changes one prop of a carousel.
+- `carousel-touch`: on a touch screen, a control is darker while it is pressed.
 
 ## How to get to it (user POV)
 
@@ -31,6 +32,7 @@ Preconditions:
 - **Autoplay.** Point at the last carousel, then press its play control twice. `apps/playground/tests/carousel.e2e.ts` drives "a carousel that moves by itself waits under the mouse, and its control stops and starts it".
 - **Progress bar.** Press each arrow, then `Back to the gate`. `apps/playground/tests/carousel-settings.e2e.ts` drives "a carousel starts at a later slide, and a progress bar of the page follows its slides".
 - **Settings.** Press each switch. The same file drives "each setting of a carousel changes it at once".
+- **Touch.** Hold Next down on a screen with no hover. `apps/playground/tests/carousel.e2e.ts` drives "a press on a touch screen darkens the control while it lasts". Only Chromium emulates such a screen; the other engines press with a mouse.
 
 ## Gotchas
 

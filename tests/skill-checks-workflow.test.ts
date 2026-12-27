@@ -1,10 +1,11 @@
 import { expect, test } from "vite-plus/test";
-import { repositoryRoot } from "#/scripts/repository.ts";
-import { shardLoads } from "#/scripts/skill-check-costs.ts";
+import { repositoryRoot, rootManifest } from "#/scripts/repository.ts";
+import { costedTasks, repeatsATest, shardLoads } from "#/scripts/skill-check-costs.ts";
 import { legsOf, mergedReceipts } from "#/scripts/skill-checks-ci.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 import { catalogVitePlus, workflowAt } from "#/tests/support/workflows.ts";
+import { verifyChain } from "#/tests/support/verify-jobs.ts";
 import { firesEveryDay } from "#/tests/support/weekly-workflow.ts";
 
 const file = ".github/workflows/skill-checks.yml";
@@ -59,6 +60,9 @@ test(
       "cancel-in-progress": "${{ github.event_name == 'push' }}",
     });
     expect(workflow.permissions).toEqual({ contents: "read" });
+    expect(workflow.env).toEqual({
+      BESIDE_TESTS: "${{ github.event_name == 'schedule' && '--beside-tests' || '' }}",
+    });
   },
 );
 
@@ -102,7 +106,7 @@ test(
       { id: "sha", run: 'echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"' },
       {
         id: "plan",
-        run: 'node scripts/skill-checks-ci.ts plan "$SKILLS" "$BASE" "$BRANCH" >> "$GITHUB_OUTPUT"',
+        run: 'node scripts/skill-checks-ci.ts plan "$SKILLS" "$BASE" "$BRANCH" $BESIDE_TESTS >> "$GITHUB_OUTPUT"',
         env: {
           SKILLS: "${{ inputs.skills }}",
           BASE: "${{ github.event_name == 'push' && 'origin/main' || '' }}",
@@ -127,8 +131,20 @@ test(
       "fail-fast": false,
       matrix: "${{ fromJSON(needs.plan.outputs.matrix) }}",
     });
-    const [firstCheckout, firstSetUp, java, install, browsers, run, receipt, upload, ...rest] =
-      checks?.steps ?? [];
+    const [
+      firstCheckout,
+      firstSetUp,
+      java,
+      install,
+      keptPackages,
+      aptReadsThem,
+      browsers,
+      packagesKept,
+      run,
+      receipt,
+      upload,
+      ...rest
+    ] = checks?.steps ?? [];
     expect(firstCheckout).toEqual({
       uses: "actions/checkout@v7",
       with: { "fetch-depth": 0, ref: "${{ needs.plan.outputs.sha }}" },
@@ -136,10 +152,26 @@ test(
     expect(firstSetUp).toEqual(setUp());
     expect(java?.uses).toMatch(/^actions\/setup-java@/);
     expect(install?.run).toBe("vp install");
+    const packages = {
+      path: "/tmp/browser-packages/*.deb",
+      key: "browser-packages-${{ runner.arch }}-${{ github.run_id }}",
+    };
+    expect(keptPackages).toEqual({
+      id: "packages",
+      if: "${{ !(github.ref_name == 'main' && strategy.job-index == 0) }}",
+      uses: "actions/cache/restore@v6",
+      with: { ...packages, "restore-keys": "browser-packages-${{ runner.arch }}-" },
+    });
+    expect(aptReadsThem?.run).toContain('Dir::Cache::Archives "/tmp/browser-packages"');
     expect(browsers?.run).toBe("vp exec playwright install --with-deps chromium firefox webkit");
+    expect(packagesKept).toEqual({
+      if: "${{ strategy.job-index == 0 && !steps.packages.outputs.cache-matched-key }}",
+      uses: "actions/cache/save@v6",
+      with: packages,
+    });
     expect(run).toEqual({
       shell: "bash",
-      run: "node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 | tee skill-checks.log",
+      run: "node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 $BESIDE_TESTS | tee skill-checks.log",
     });
     expect(receipt?.run).toBe(
       "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt",
@@ -195,8 +227,7 @@ test(
     expect(skillsOf(await legsOf(repositoryRoot, " , "))).toEqual(skillsOf(legs));
     const tabs = legs.filter(({ skill }) => skill === "verify-formal-tabs");
     const loads = shardLoads(
-      "verify-formal-tabs",
-      await importChecks(repositoryRoot, "verify-formal-tabs"),
+      costedTasks("verify-formal-tabs", await importChecks(repositoryRoot, "verify-formal-tabs")),
     );
     expect(tabs.map(({ shard }) => shard).sort((a, b) => a - b)).toEqual(
       loads.map((_, index) => index + 1),
@@ -301,9 +332,41 @@ test(
     const seconds = await Promise.all(
       legs.map(
         async ({ skill, shard }) =>
-          shardLoads(skill, await importChecks(repositoryRoot, skill))[shard - 1],
+          shardLoads(costedTasks(skill, await importChecks(repositoryRoot, skill)))[shard - 1],
       ),
     );
     expect(seconds).toEqual([...seconds].sort((a, b) => (b ?? 0) - (a ?? 0)));
+  },
+);
+
+function e2eConfigsOfTheDailyTests(): string[] {
+  const scripts = rootManifest().scripts ?? {};
+  return verifyChain()
+    .filter((command) => command.startsWith("vp run e2e:"))
+    .map((command) => {
+      const script = scripts[command.slice("vp run ".length)] ?? "";
+      return /--config (\S+)/.exec(script)?.[1] ?? "e2e.config.ts";
+    });
+}
+
+test(
+  "the daily run starts when the daily tests do, and each e2e run it leaves out uses a config of those tests",
+  { tags: ["rule:job-daily-skill-checks"] },
+  async () => {
+    const crons = (path: string) =>
+      workflowAt<SkillChecksTrigger>(path).on?.schedule?.map(({ cron }) => cron);
+    expect(crons(file)).toEqual(crons(".github/workflows/ci.yml"));
+    const daily = e2eConfigsOfTheDailyTests();
+    expect(daily).toContain("e2e.config.ts");
+    expect(daily).toContain("e2e.agents.config.ts");
+    const checks = await Promise.all(
+      checkSkillNames(repositoryRoot).map((skill) => importChecks(repositoryRoot, skill)),
+    );
+    const leftOut = checks.flatMap(({ run }) => run).filter(repeatsATest);
+    const configs = leftOut.flatMap((run) =>
+      run.tool === "e2e" ? [run.config ?? "e2e.config.ts"] : [],
+    );
+    expect(configs.length).toBeGreaterThan(0);
+    expect(configs.filter((config) => !daily.includes(config))).toEqual([]);
   },
 );

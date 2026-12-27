@@ -1,4 +1,4 @@
-import { Button, LoadingOverlay, type LoadingOverlayProps, TextInput } from "@osechi/core";
+import { Button, LoadingOverlay, type LoadingOverlayProps, Paper, TextInput } from "@osechi/core";
 import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
@@ -38,6 +38,22 @@ export const Hidden: Story = {
   },
 };
 
+export const OverARoundedCard: Story = {
+  render: (args) => (
+    <Paper p="xl" radius="xl" withBorder style={{ position: "relative", "max-width": "24rem" }}>
+      <TextInput label="Your name" />
+      <LoadingOverlay {...args} data-testid="loading-overlay" />
+    </Paper>
+  ),
+  play: async ({ canvas }) => {
+    const overlay = canvas.getByTestId("loading-overlay");
+    const card = overlay.parentElement;
+    const cornerOf = (element: Element) => getComputedStyle(element).borderTopLeftRadius;
+    await expect(cornerOf(overlay)).not.toBe("0px");
+    await expect(cornerOf(overlay)).toBe(card === null ? "" : cornerOf(card));
+  },
+};
+
 export const ZIndex: Story = {
   args: { zIndex: 10 },
   play: async ({ canvas }) => {
@@ -74,7 +90,7 @@ export const LeavesAndEntersCallingItsHandlers: Story = {
     await userEvent.click(toggle);
     await waitFor(() => expect(args.onEntered).toHaveBeenCalledOnce());
     await expect(args.onEnter).toHaveBeenCalledOnce();
-    await expect(canvas.getByTestId("loading-overlay")).toBeVisible();
+    await waitFor(() => expect(canvas.getByTestId("loading-overlay")).toBeVisible());
   },
 };
 

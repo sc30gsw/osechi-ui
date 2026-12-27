@@ -761,6 +761,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     alone: false,
     reason: "the root draws the ring while its viewport holds the keyboard's focus",
   },
+  {
+    file: "packages/core/src/Switch.tsx",
+    property: "outlineStyle",
+    value: '"var(--switch-outline)"',
+    alone: false,
+    reason:
+      "its input lies unseen over the track, so the track takes the ring while the input has the focus of the keyboard",
+  },
 ];
 
 function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] {

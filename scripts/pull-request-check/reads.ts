@@ -545,8 +545,12 @@ function changesAStatement(root: string, base: string, file: string): boolean {
   const path = join(root, file);
   if (before.status !== 0) return false;
   if (!existsSync(path)) return true;
-  const now = new Set(statementsIn(readFileSync(path, "utf8")));
-  return !statementsIn(before.stdout).every((statement) => now.has(statement));
+  const now = readFileSync(path, "utf8");
+  const old = statementsIn(before.stdout);
+  const added = parseText(now, ".tsx")
+    .statements.filter((statement) => ts.isExpressionStatement(statement))
+    .some((statement) => !old.includes(statement.getText()));
+  return added || !new Set(old).isSubsetOf(new Set(statementsIn(now)));
 }
 
 function readByEveryTestIn(root: string, base: string, changed: readonly string[]): string[] {

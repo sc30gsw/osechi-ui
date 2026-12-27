@@ -6,6 +6,7 @@ import { storySpec } from "#/scripts/fails-first.ts";
 import { git } from "#/scripts/git.ts";
 import {
   keptStoryRecords,
+  onlyTheStories,
   playedStoriesVariable,
   unreachedComponentsVariable,
 } from "#/scripts/repository.ts";
@@ -89,7 +90,7 @@ function environmentOf(check: Check, root: string, storyRecords: string | undefi
             [keptStoryRecords]: storyRecords,
             ...(check.playedStories === undefined
               ? {}
-              : { [playedStoriesVariable]: check.playedStories.join(" ") }),
+              : { [playedStoriesVariable]: onlyTheStories(check.playedStories) }),
           }),
       ...(check.unreachedComponents === undefined
         ? {}

@@ -1083,7 +1083,7 @@ describe("the check of a pull request", () => {
         unreachedComponents: ["Card", ...parts].toSorted(),
         playedStories: [],
       });
-      const gains = { [otherStory]: `${loadsP1}\n${large}\nvoid 0;` };
+      const gains = { [otherStory]: `${loadsP1}\n${large}\nexport const Small = {};` };
       expect(await storySpecOf({ ...card, ...gains })).toMatchObject({
         files: [cardStory, otherStory, storySpec],
         playedStories: [cardStory, otherStory],
@@ -1095,7 +1095,7 @@ describe("the check of a pull request", () => {
       expect(await storySpecOf(gains)).toMatchObject({ files: [otherStory, storySpec] });
       expect(
         await storySpecOf({
-          [otherStory]: `import { Card, P1 } from "@scratch/core";\nvoid P1;\nvoid Card;\n${large}`,
+          [otherStory]: `import { Card, P1 } from "@scratch/core";\nvoid P1;\nexport const both = Card;\n${large}`,
         }),
       ).toMatchObject({ files: [otherStory, storySpec] });
       expect(
@@ -1103,6 +1103,9 @@ describe("the check of a pull request", () => {
           [otherStory]: `${loadsP1}\n${large.replace("\n};", "\n  render: () => null,\n};")}`,
         }),
       ).toEqual({ id: "story spec", files: everyStory });
+      expect(await storySpecOf({ [otherStory]: `${loadsP1}\n${large}\nLarge.args = {};` })).toEqual(
+        { id: "story spec", files: everyStory },
+      );
       expect(await storySpecOf({ [otherStory]: "" })).toEqual({
         id: "story spec",
         files: everyStory,

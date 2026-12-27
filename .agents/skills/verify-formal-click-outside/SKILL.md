@@ -42,4 +42,5 @@ node scripts/run-skill-checks.ts verify-formal-click-outside
 ## What this does not check
 
 - A list of `events`, `capture`, and `enabled` or `nodes` that change in the middle of a press, which the tests and contracts of `verify-primitives` and `verify-component-spec` hold in part.
+- A frame outside that takes focus. The primitive looks once after the window's `blur` and holds nothing between two looks, so the spec of `createClickOutside` and a real press in the browser test hold it.
 - Real pointer input: the replay sends pointer events. The other tests of the same file press with a real pointer.

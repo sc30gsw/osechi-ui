@@ -231,20 +231,21 @@ function conditional(given: ts.Expression, nested = false): Conditional {
   );
 }
 
-function objectSpread(expression: ts.Expression): ts.ObjectLiteralExpression {
+function objectWritten(expression: ts.Expression): ts.ObjectLiteralExpression {
+  if (ts.isObjectLiteralExpression(expression)) return expression;
   const constant = ts.isIdentifier(expression)
     ? constantNamed(expression.getSourceFile(), expression.text)
     : undefined;
   const object = constant && ts.isAsExpression(constant) ? constant.expression : constant;
   if (object !== undefined && ts.isObjectLiteralExpression(object)) return object;
   throw new Error(
-    `...${expression.getText()} is no object of its own file, so its colours go unread.`,
+    `${expression.getText()} is no object of its own file, so its colours go unread.`,
   );
 }
 
 function writtenOut(style: ts.ObjectLiteralExpression): ts.ObjectLiteralElementLike[] {
   return style.properties.flatMap((property) =>
-    ts.isSpreadAssignment(property) ? writtenOut(objectSpread(property.expression)) : [property],
+    ts.isSpreadAssignment(property) ? writtenOut(objectWritten(property.expression)) : [property],
   );
 }
 
@@ -267,30 +268,40 @@ function withTheSharedLook(source: ts.SourceFile, own: Block[]): Block[] {
   if (look === undefined) return own;
   const file = ts.isIdentifier(look) ? importedFrom(look) : undefined;
   if (file === undefined) throw new Error(`${look.getText()} is imported from no file.`);
-  const blocks = new Map(stylexBlocks(parse(file)).map((block) => [block.name, block.properties]));
+  const written = constantNamed(parse(file), look.getText());
+  if (written === undefined) throw new Error(`${file} has no constant named ${look.getText()}.`);
+  const partOf = ({ name }: Block) => name.split("::", 1)[0];
+  const drawn = new Set(own.map(partOf));
+  const blocks = new Map(
+    blocksWrittenIn(written)
+      .filter((block) => drawn.has(partOf(block)))
+      .map((block) => [block.name, block.properties]),
+  );
   for (const { name, properties } of own) {
     blocks.set(name, new Map([...(blocks.get(name) ?? []), ...properties]));
   }
   return [...blocks].map(([name, properties]) => ({ name, properties }));
 }
 
-function stylexBlocks(source: ts.SourceFile): Block[] {
+function blocksWrittenIn(written: ts.Node): Block[] {
   const blocks: Block[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isCallExpression(node) && node.expression.getText() === "stylex.create") {
       const [styles] = node.arguments;
       if (styles && ts.isObjectLiteralExpression(styles)) {
         for (const block of styles.properties.filter(ts.isPropertyAssignment)) {
-          if (ts.isObjectLiteralExpression(block.initializer)) {
-            blocks.push(...blocksIn(keyText(block.name), block.initializer));
-          }
+          blocks.push(...blocksIn(keyText(block.name), objectWritten(block.initializer)));
         }
       }
     }
     node.forEachChild(visit);
   };
-  visit(source);
-  return withTheSharedLook(source, blocks);
+  visit(written);
+  return blocks;
+}
+
+function stylexBlocks(source: ts.SourceFile): Block[] {
+  return withTheSharedLook(source, blocksWrittenIn(source));
 }
 
 function minimumFor(property: string): Minimum | undefined {

@@ -49,6 +49,20 @@ function listenersAdded({ replaced }: PrimitiveBrowserEnv, during: () => void): 
   return added;
 }
 
+function frame(id: string, parent: ParentNode = document.body): HTMLIFrameElement {
+  const element = document.createElement("iframe");
+  element.id = id;
+  element.title = id;
+  parent.append(element);
+  return element;
+}
+
+async function enter(target: HTMLElement): Promise<void> {
+  window.dispatchEvent(new FocusEvent("blur"));
+  target.focus();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 export const createClickOutsideSpec: PrimitiveSpec = {
   entries: [
     {
@@ -413,6 +427,72 @@ export const createClickOutsideSpec: PrimitiveSpec = {
         }
         flush();
         press(content);
+        expect(calls).toEqual([]);
+      },
+    },
+    {
+      id: "createClickOutside.frame.takes-focus",
+      says: "runs with the window's blur when a frame outside takes focus, whatever the events, and not for a frame inside, for a window that loses focus to no frame, or while enabled is false",
+      status: "holds",
+      env: "browser",
+      check: async ({ library, mount, flush }) => {
+        const inside = box("inside");
+        const calls: string[] = [];
+        const heard = (name: string) => (event: Event) => calls.push(`${name}: ${event.type}`);
+        for (const [name, events] of [
+          ["presses", null],
+          ["listed", ["mousedown"]],
+          ["none", []],
+        ] as const) {
+          mount(() => library.createClickOutside(heard(name), events))(inside);
+        }
+        mount(() => library.createClickOutside(heard("nodes"), null, [inside]));
+        mount(() => library.createClickOutside(heard("missing"), null, [inside, null]));
+        mount(() => library.createClickOutside(heard("off"), null, null, false))(inside);
+        flush();
+        await enter(frame("inner", inside));
+        await enter(field("outside"));
+        expect(calls).toEqual([]);
+        await enter(frame("outer"));
+        expect(calls.toSorted()).toEqual([
+          "listed: blur",
+          "nodes: blur",
+          "none: blur",
+          "presses: blur",
+        ]);
+      },
+    },
+    {
+      id: "createClickOutside.frame.shadow-root",
+      says: "finds a frame in open shadow roots, and counts one slotted into the element as inside it",
+      status: "holds",
+      env: "browser",
+      check: async ({ library, mount, flush }) => {
+        const host = box("host");
+        const shadow = host.attachShadow({ mode: "open" });
+        const inside = box("inside", shadow);
+        inside.append(document.createElement("slot"));
+        const calls: string[] = [];
+        mount(() => library.createClickOutside((event) => calls.push(event.type), null, [inside]));
+        flush();
+        await enter(frame("slotted", host));
+        expect(calls).toEqual([]);
+        await enter(frame("beside", shadow));
+        expect(calls).toEqual(["blur"]);
+      },
+    },
+    {
+      id: "createClickOutside.frame.disposed-before-the-look",
+      says: "runs nothing for a frame when its owner is disposed in the task of the window's blur",
+      status: "holds",
+      env: "browser",
+      check: async ({ library, mount, flush, unmount }) => {
+        const calls: string[] = [];
+        mount(() => library.createClickOutside((event) => calls.push(event.type)))(box("inside"));
+        flush();
+        const entered = enter(frame("outer"));
+        unmount();
+        await entered;
         expect(calls).toEqual([]);
       },
     },

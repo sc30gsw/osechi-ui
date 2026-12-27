@@ -71,8 +71,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: '    if (key === "End") return "select-last";',
-          with: '    if (key === "End") return "select-first";',
+          replace: '  if (key === "End") return "select-last";',
+          with: '  if (key === "End") return "select-first";',
         },
       ],
       steps: [kernelRun, pageRun(button)],

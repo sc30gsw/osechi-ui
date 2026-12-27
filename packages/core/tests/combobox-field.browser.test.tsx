@@ -173,6 +173,23 @@ test("a component that is no native control gives both handlers all that it call
   ]);
 });
 
+test("a text that is refused is put back at each edit, whether the field or its target refuses it", async () => {
+  const refuses = {
+    "the field, and its target hears of the whole text": [
+      { onInput: () => {} },
+      { onChange: () => {} },
+    ],
+    "the target": [{}, { onInput: () => {} }],
+  } as const;
+  for (const [who, [own, given]] of Object.entries(refuses)) {
+    using shows = page(() => <TextInput data-testid="field" value="a" {...own} />, { given });
+    const field = shows.get("field") as HTMLInputElement;
+    field.value = "a1";
+    field.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    await vi.waitFor(() => expect(field.value, who).toBe("a"));
+  }
+});
+
 test("a field offers a completion unless it is read-only", () => {
   const [readonly, setReadonly] = createSignal(false);
   using shows = page(() => <TextInput data-testid="field" readonly={readonly()} />);

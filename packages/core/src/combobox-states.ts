@@ -73,16 +73,24 @@ export function indexOnceUpdated(
   return selectedSince && selected !== noOption ? selected : active;
 }
 
-export function keyActionOf(
+function actionOfAButton(
   { code, key }: ComboboxPress,
-  { opened, selectedIndex, targetType, isTyping }: ComboboxAtPress,
+  { opened, isTyping }: ComboboxAtPress,
 ): ComboboxKeyAction | undefined {
-  if (key === "Escape") return "close";
-  if (opened && targetType === "button") {
-    if (key === "Home") return "select-first";
-    if (key === "End") return "select-last";
-  }
-  switch (code) {
+  if (code === "Space" && !isTyping) return "toggle";
+  if (!opened) return undefined;
+  if (key === "Home") return "select-first";
+  if (key === "End") return "select-last";
+  return undefined;
+}
+
+export function keyActionOf(
+  press: ComboboxPress,
+  at: ComboboxAtPress,
+): ComboboxKeyAction | undefined {
+  const { opened, selectedIndex, targetType } = at;
+  if (press.key === "Escape") return "close";
+  switch (press.code) {
     case "ArrowDown":
       return opened ? "select-next" : "open-and-select";
     case "ArrowUp":
@@ -91,9 +99,7 @@ export function keyActionOf(
     case "NumpadEnter":
       if (opened && selectedIndex !== noOption) return "click-selected";
       return targetType === "button" ? "open" : undefined;
-    case "Space":
-      return targetType === "button" && !isTyping ? "toggle" : undefined;
     default:
-      return undefined;
+      return targetType === "button" ? actionOfAButton(press, at) : undefined;
   }
 }

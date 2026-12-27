@@ -51,9 +51,10 @@ export function createHeldText(
     control.setSelectionRange(at, at);
   };
   const lookAfterThe = (event: Event, control: TextControl, heard: Hearing) => {
+    const decides = isGiven(props.onInput) || isGiven(props.onChange) ? props : given;
     const when = lookAfter(heard, {
       composing: composedIn === control,
-      looksAfterEdits: isGiven(props.onInput) && !isGiven(props.onChange),
+      looksAfterEdits: isGiven(decides.onInput) && !isGiven(decides.onChange),
       unfinished: control.validity.badInput,
     });
     if (when === "now") queueMicrotask(() => look(control, erasesAhead(event)));

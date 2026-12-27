@@ -3,7 +3,7 @@ import { createSignal } from "solid-js";
 import { placeOnPage } from "#/src/section-order.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
-const toggles = ["More than one photo", "Uploads closed"] as const;
+const toggles = ["More than one photo", "Straight from the camera", "Uploads closed"] as const;
 
 export function FileButtonSection() {
   const { has, flip } = createToggles<(typeof toggles)[number]>([]);
@@ -28,7 +28,7 @@ export function FileButtonSection() {
       <Group>
         <FileButton<boolean>
           accept="image/png,image/jpeg"
-          capture="environment"
+          capture={has("Straight from the camera") ? "environment" : undefined}
           form="box-photos"
           name="photo"
           ref={(input) => {
@@ -58,6 +58,7 @@ export function FileButtonSection() {
           onClick={() => {
             forget();
             setNames([]);
+            setSent(false);
           }}
         >
           Remove

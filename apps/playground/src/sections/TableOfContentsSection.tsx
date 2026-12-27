@@ -42,14 +42,20 @@ export function TableOfContentsSection() {
       <h2>TableOfContents</h2>
       <ToggleButtons names={toggles} has={has} flip={flip} />
       <Button onClick={() => readAgain()?.()}>Read again</Button>
-      <div style={{ display: "flex", "flex-wrap": "wrap", gap: "2rem", "margin-top": "1rem" }}>
+      <div
+        style={{
+          display: "grid",
+          "grid-template-columns": "minmax(0, 14rem) minmax(8rem, 1fr)",
+          gap: "2rem",
+          "margin-top": "1rem",
+        }}
+      >
         <nav
           aria-label="On this page"
-          style={{ position: "sticky", top: `${stickyTop}px`, "align-self": "flex-start" }}
+          style={{ position: "sticky", top: `${stickyTop}px`, "align-self": "start" }}
         >
           <TableOfContents
             ref={refOf("TableOfContents")}
-            w={220}
             initialData={recipe}
             scrollSpyOptions={{
               selector: "#toc-recipe :is(h3, h4, h5)",
@@ -76,7 +82,7 @@ export function TableOfContentsSection() {
             }
           />
         </nav>
-        <div id="toc-recipe" style={{ flex: "1 1 18rem", "padding-bottom": "100vh" }}>
+        <div id="toc-recipe" style={{ "padding-bottom": "100vh" }}>
           <For each={recipe}>
             {(heading) => <Step depth={heading.depth} id={heading.id} value={heading.value} />}
           </For>

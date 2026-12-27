@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { For, untrack } from "solid-js";
+import { For, runWithOwner, untrack } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { createHeadingControls } from "#/src/create-heading-controls.ts";
@@ -215,7 +215,8 @@ export function TableOfContents(rawProps: TableOfContentsProps) {
     ],
     pressableParts: { control: (given) => !Reflect.get(given ?? {}, "disabled") },
   });
-  untrack(() => props.reinitializeRef)?.(reinitialize);
+  const givesReinitialize = untrack(() => props.reinitializeRef);
+  runWithOwner(null, () => givesReinitialize?.(reinitialize));
   return (
     <div {...root}>
       <For each={controls()}>

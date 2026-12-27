@@ -2,6 +2,7 @@ import { isRecord } from "#/src/box-mod.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isWritableValue } from "#/src/css-syntax.ts";
 import type { Scale } from "#/src/style-prop-table.ts";
+import { tokenDefaults } from "#/src/token-defaults.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 export const scaleOfThemeKey = {
@@ -45,9 +46,20 @@ function isWritableSize([size, value]: readonly [string, unknown]): boolean {
   return sizeName.test(size) && isWritableValue(value);
 }
 
-export function scaleDeclarationsOf(theme: OsechiTheme): string[] {
+function placeOf(scale: Scale): "everyScheme" | "perScheme" {
+  return tokenDefaults.perScheme.some((declaration) =>
+    declaration.startsWith(scaleToken(scale, "")),
+  )
+    ? "perScheme"
+    : "everyScheme";
+}
+
+export function scaleDeclarationsOf(
+  theme: OsechiTheme,
+  place: ReturnType<typeof placeOf>,
+): string[] {
   return Object.entries(writableScalesOf(theme)).flatMap(([key, sizes]) =>
-    isThemeKey(key)
+    isThemeKey(key) && placeOf(scaleOfThemeKey[key]) === place
       ? Object.entries(sizes).map(
           ([size, value]) => `${scaleToken(scaleOfThemeKey[key], size)}:${value};`,
         )

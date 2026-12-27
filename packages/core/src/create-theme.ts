@@ -523,7 +523,7 @@ export function themeStyleSheet(
       (block) => `:where(${selector})${block}`,
       [
         ...defaults.everyScheme,
-        ...scaleDeclarationsOf(theme),
+        ...scaleDeclarationsOf(theme, "everyScheme"),
         ...tokenDeclarationsOf(theme),
         ...fontSmoothingDeclarationsOf(theme.fontSmoothing),
         ...defaultRadiusDeclarationsOf(theme, merged),
@@ -534,6 +534,7 @@ export function themeStyleSheet(
       (block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`,
       [
         ...defaults.perScheme,
+        ...scaleDeclarationsOf(theme, "perScheme"),
         ...primaryDeclarationsOf(
           theme,
           merged,

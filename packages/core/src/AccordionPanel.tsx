@@ -28,6 +28,7 @@ const styles = stylex.create({
     overflowWrap: "break-word",
   },
   content: {
+    color: tokens["--osechi-color-muted"],
     fontSize: tokens["--osechi-font-size-sm"],
     lineHeight: tokens["--osechi-line-height-sm"],
     paddingBlockEnd: tokens["--osechi-spacing-md"],

@@ -75,8 +75,8 @@ const colours = schemes.flatMap((scheme) => {
   const tokens = visualReference[scheme];
   return [
     at(control, closed, "color", tokens.foreground, scheme),
-    at(chevron, closed, "color", tokens.foreground, scheme),
-    at(content, open, "color", tokens.foreground, scheme),
+    at(chevron, closed, "color", tokens.muted, scheme),
+    at(content, open, "color", tokens.muted, scheme),
     at(item, closed, "border-bottom-color", separatorReference.color[scheme], scheme),
     at(control, closed, "background-color", reference.surfaceSecondary[scheme], scheme, "hover"),
     at(control, contained, "background-color", tokens.neutral, scheme, "hover"),

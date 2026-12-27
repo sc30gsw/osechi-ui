@@ -7,7 +7,7 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Button, CloseButton, IconButton, Toggle } =
+const { Accordion, Button, CloseButton, IconButton, Tabs, Toggle } =
   (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(linkLibraryStylesheets);
@@ -28,6 +28,34 @@ const buttons: readonly (readonly [name: string, view: () => JSX.Element])[] = [
   ["Toggle that is off", () => <Toggle>Bold</Toggle>],
   ["Toggle that is on", () => <Toggle defaultActive>Bold</Toggle>],
   ["subtle CloseButton", () => <CloseButton aria-label="Close" />],
+  ...(["default", "outline", "pills"] as const).map(
+    (variant) =>
+      [
+        `${variant} Tabs.Tab that is not selected`,
+        () => (
+          <Tabs defaultValue="two" variant={variant}>
+            <Tabs.List aria-label="Mail">
+              <Tabs.Tab value="one">One</Tabs.Tab>
+              <Tabs.Tab value="two">Two</Tabs.Tab>
+            </Tabs.List>
+          </Tabs>
+        ),
+      ] as const,
+  ),
+  ...(["default", "contained", "filled", "separated"] as const).map(
+    (variant) =>
+      [
+        `${variant} Accordion.Control that is closed`,
+        () => (
+          <Accordion variant={variant}>
+            <Accordion.Item value="one">
+              <Accordion.Control>One</Accordion.Control>
+              <Accordion.Panel>Panel</Accordion.Panel>
+            </Accordion.Item>
+          </Accordion>
+        ),
+      ] as const,
+  ),
 ];
 
 const stylesOfThePage = () =>
@@ -53,7 +81,7 @@ test.for(buttons)(
     const host = mounted(view);
     const { atRest, hovered, pressed } = await commands.looksOnATouchScreen(
       `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
-      "button",
+      "button:not([data-selected])",
     );
 
     expect(hovered).toEqual({ ...atRest, isHovered: true });

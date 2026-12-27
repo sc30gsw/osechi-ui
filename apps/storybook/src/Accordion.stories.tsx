@@ -247,7 +247,7 @@ export const DefaultVariant: Story = {
 };
 
 export const ContainedVariant: Story = {
-  args: { variant: "contained", radius: "md" },
+  args: { variant: "contained" },
   play: rootCarries("data-variant", "contained"),
 };
 

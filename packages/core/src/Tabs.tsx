@@ -22,8 +22,10 @@ import {
   lookAttributes,
   type TabsCarriedPart,
   TabsContext,
+  type TabsMarkSource,
   type TabsOrientation,
   type TabsPlacement,
+  type TabsSelectedTab,
   type TabsVariant,
 } from "#/src/tabs-context.ts";
 import { TabsIndicator } from "#/src/TabsIndicator.tsx";
@@ -66,7 +68,7 @@ export type TabsProps = ElementProps<
     variant?: TabsVariant;
     /** The side of its panels a vertical list sits on. */
     placement?: TabsPlacement;
-    /** A horizontal list draws its line and its selected tab's edge above the tabs. */
+    /** A horizontal list of the `default` variant draws its line, and that of the selected tab, above the tabs. */
     inverted?: boolean;
     /** The selected tab's line, or its pill. */
     color?: OsechiColor;
@@ -88,6 +90,15 @@ const defaults = defaultsOf<TabsProps>(tabsVariables)({
   inverted: false,
 });
 
+function createMembers<Member>() {
+  const [members, setMembers] = createSignal<readonly Member[]>([]);
+  const join = (member: Member) => {
+    setMembers((all) => [...all, member]);
+    return () => setMembers((all) => all.filter((each) => each !== member));
+  };
+  return [members, join] as const;
+}
+
 export function Tabs(rawProps: TabsProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
@@ -97,8 +108,8 @@ export function Tabs(rawProps: TabsProps) {
     finalValue: null,
   });
   let requests = 0;
-  const [indicators, setIndicators] = createSignal(0);
-  const [selfMarkedTabs, setSelfMarkedTabs] = createSignal<readonly (() => boolean)[]>([]);
+  const [marks, drawMark] = createMembers<TabsMarkSource>();
+  const [tabMembers, registerTab] = createMembers<() => TabsSelectedTab | undefined>();
   const loop = () => props.loop;
   const activateTabWithKeyboard = () => props.activateTabWithKeyboard;
   const look = () => ({
@@ -174,16 +185,15 @@ export function Tabs(rawProps: TabsProps) {
           look,
           autoContrast: () => props.autoContrast,
           carried: carrierOf("Tabs", props, theme, { passesUnstyled: true }),
-          indicated: () => indicators() > 0,
-          indicate: () => {
-            setIndicators((count) => count + 1);
-            return () => setIndicators((count) => count - 1);
-          },
-          selectedTabDrawsOwnMark: () => selfMarkedTabs().some((selfMarked) => selfMarked()),
-          registerSelfMarkedTab: (selfMarked) => {
-            setSelfMarkedTabs((tabs) => [...tabs, selfMarked]);
-            return () => setSelfMarkedTabs((tabs) => tabs.filter((tab) => tab !== selfMarked));
-          },
+          unstyled: () => props.unstyled,
+          indicated: () => marks().length > 0,
+          markDrawnBy: (source) => marks().some(({ drawnBy }) => drawnBy === source),
+          drawMark,
+          selectedTab: () =>
+            tabMembers()
+              .map((selectedTab) => selectedTab())
+              .find((selected) => selected !== undefined),
+          registerTab,
         }}
       >
         {props.children}

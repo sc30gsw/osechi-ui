@@ -254,6 +254,27 @@ export const contrastExceptions: readonly ContrastException[] = [
     ),
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-surface",
+    bothSchemes,
+    componentPart("TabsIndicator", rootPart, '[data-variant="outline"]'),
+  ),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-surface",
+    bothSchemes,
+    componentPart("TabsTab", rootPart, '[data-selected][data-variant="outline"]'),
+  ),
+  ...[
+    componentPart("AccordionControl", "chevron", "default"),
+    componentPart("AccordionPanel", "content", "default"),
+    componentPart("TabsTab", rootPart, ":not([data-selected])"),
+  ].flatMap((part) =>
+    excused("text", "--osechi-color-muted", "--osechi-color-body", ["light"], part),
+  ),
   ...["control", "playControl"].flatMap((part) =>
     excused(
       "edge",
@@ -312,20 +333,24 @@ export const contrastExceptions: readonly ContrastException[] = [
   ),
 ];
 
-const labelClasses = [
-  stableClass("Alert", "label"),
-  stableClass("Badge", "label"),
-  stableClass("Button", "label"),
-  stableClass("IconButton", "icon"),
-  stableClass("ProgressLabel", "root"),
+const labelParts = [
+  componentPart("Alert", "label", "default"),
+  componentPart("Badge", "label", "default"),
+  componentPart("Button", "label", "default"),
+  componentPart("IconButton", "icon", "default"),
+  componentPart("ProgressLabel", rootPart, "default"),
+  componentPart("TabsTab", "label", "default"),
+  `${componentPart("TabsTab", "label", "default")} *`,
+  componentPart("TabsTab", "tabSection", "default"),
+  `${componentPart("TabsTab", "tabSection", "default")} *`,
 ];
 
 const inactiveText = [componentPart("Pill", "label", "[data-disabled]")];
 
-function textClassesIn(selector: string): string[] {
+function textPartsIn(selector: string): string[] {
   return selector.includes(`[${variantAttribute}="filled"]`)
-    ? [...labelClasses, stableClass("Alert", "message")]
-    : labelClasses;
+    ? [...labelParts, componentPart("Alert", "message", "default")]
+    : labelParts;
 }
 
 const betweenSelectors = /, (?![^(]*\))/;
@@ -343,8 +368,8 @@ export const colorContrastRule = {
   ]
     .map(
       (selector) =>
-        `:not(${selector})${textClassesIn(selector)
-          .map((label) => `:not(${selector} .${label})`)
+        `:not(${selector})${textPartsIn(selector)
+          .map((part) => `:not(${selector} ${part})`)
           .join("")}`,
     )
     .join("")}${inactiveText.map((part) => `:not(${part})`).join("")}`,

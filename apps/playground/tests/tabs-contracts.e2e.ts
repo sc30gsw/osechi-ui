@@ -17,6 +17,7 @@ import { test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { computed } from "#/tests/support/playground.ts";
+import { selectionMark, tabList } from "#/tests/support/tabs.ts";
 
 const test = base.extend(showsOnly("../src/sections/TabsLooksSection.tsx"));
 
@@ -36,6 +37,47 @@ async function widthsOf(page: Page, list: string): Promise<number[]> {
   );
   return [...new Set(boxes)];
 }
+
+const slides = [
+  { list: "Default variant", mark: "The line" },
+  { list: "Outline variant", mark: "The round edge" },
+  { list: pillsList, mark: "The pill" },
+  { list: "Vertical on the left", mark: "The line" },
+];
+
+describe("the mark of the selected tab", () => {
+  test("it slides to the tab a user picks and then stays with that tab, in every variant", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, sectionId, component);
+    const page = playwrightPage(hydrated);
+
+    for (const { list, mark: drawn } of slides) {
+      const shown = tabList(page, list);
+      const mark = selectionMark(shown);
+      await shown.scrollIntoViewIfNeeded();
+      await caption(
+        browser,
+        component,
+        `Before, ${list}: ${first} is selected. ${drawn} is on it.`,
+      );
+      await expect.poll(() => mark.count()).toBe(0);
+      const slid = shown.evaluate(
+        (element: HTMLElement) =>
+          new Promise<string>((resolve) => {
+            element.addEventListener("transitionrun", ({ propertyName, target }) => {
+              if ((target as Element).role === "presentation") resolve(propertyName);
+            });
+          }),
+      );
+      await tabsOf(page, list).nth(2).click();
+      await caption(browser, component, `After: a press on ${third}. ${drawn} slides to it.`);
+      expect(["left", "top", "width", "height"]).toContain(await slid);
+      await expect.poll(() => mark.count()).toBe(0);
+    }
+  });
+});
 
 describe("a member of Tabs with its own props", () => {
   test("every tab of a grown list is as wide as the others, whatever its label", async ({

@@ -89,8 +89,8 @@ export default skillChecks({
     componentBreak(
       "the link does not tell the kernel that the key repeats",
       "The browser says in the event that a held key repeats.",
-      "repeated: event instanceof KeyboardEvent && event.repeat",
-      "repeated: false",
+      "props.onKeyDown, event.repeat)",
+      "props.onKeyDown, false)",
     ),
     modelBreak(
       "the model's disabled link opens",

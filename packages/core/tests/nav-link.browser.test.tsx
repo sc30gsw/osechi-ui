@@ -131,6 +131,19 @@ test("nested links that turn out to render nothing show a chevron while they are
   await expect.poll(() => stateOf(page)).toBe("true");
 });
 
+test("a link whose nested links turn out to render nothing keeps the focus when a key opens it", async () => {
+  using page = shown(() => (
+    <NavLink data-testid="target" label="Reports" keepMounted={false}>
+      {false}
+    </NavLink>
+  ));
+  await atRest();
+  page.get("target").focus();
+  await userEvent.keyboard("{Enter}");
+  await expect.poll(() => stateOf(page)).toBeNull();
+  expect(document.activeElement).toBe(page.get("target"));
+});
+
 test.for([
   ["component", { component: (props: object) => <a {...props} aria-current="page" /> }],
   ["renderRoot", { renderRoot: (props: object) => <a {...props} aria-current="page" /> }],

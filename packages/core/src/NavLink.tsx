@@ -289,7 +289,7 @@ export type NavLinkProps<T extends ValidComponent = "a"> = PolymorphicProps<
     withGuideline?: boolean;
     /** The link ignores clicks but stays focusable, with `aria-disabled`. */
     disabled?: boolean;
-    /** Keeps closed nested links in the document. With `false` they are created as they open and taken out once they have closed, and until they open the chevron shows for any `children` given. */
+    /** Keeps closed nested links in the document. With `false` they are created as they open and taken out once they have closed, and until they open any `children` given count as nested links, even ones that render nothing. */
     keepMounted?: boolean;
   }
 >;
@@ -326,7 +326,9 @@ export function NavLink(rawProps: NavLinkProps) {
   const right = children(() => props.rightSection);
   const nested = children(() => props.children);
   const createsNested = () => props.keepMounted || opened();
-  const hasNested = () => (createsNested() ? rendersSomething(nested()) : "children" in props);
+  const givesNested = () => "children" in props;
+  const hasNested = () => (createsNested() ? rendersSomething(nested()) : givesNested());
+  const isToggle = () => (props.keepMounted ? hasNested() : givesNested()) && !props.href;
   const hasRight = () => rendersSomething(right());
   const hasChevron = () => {
     const given = right();
@@ -404,6 +406,7 @@ export function NavLink(rawProps: NavLinkProps) {
     kind: NavLinkPress,
     event: MouseEvent | KeyboardEvent,
     handler: NavLinkProps["onClick"] | NavLinkProps["onKeyDown"],
+    repeated: boolean,
   ) => {
     const next = !asked.now();
     const outcome = () =>
@@ -412,23 +415,23 @@ export function NavLink(rawProps: NavLinkProps) {
         button: event.currentTarget instanceof HTMLButtonElement,
         disabled: props.disabled === true,
         prevented: event.defaultPrevented,
-        repeated: event instanceof KeyboardEvent && event.repeat,
+        repeated,
       });
     if (outcome().hears) callHandler(handler, event);
     const { prevents, toggles } = outcome();
     if (prevents) event.preventDefault();
     if (toggles) asked.ask(next);
   };
-  const handleClick = (event: MouseEvent) => press("click", event, props.onClick);
+  const handleClick = (event: MouseEvent) => press("click", event, props.onClick, false);
   const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.code === "Space") press("space", event, props.onKeyDown);
+    if (event.code === "Space") press("space", event, props.onKeyDown, event.repeat);
     else callHandler(props.onKeyDown, event);
   };
   return (
     <>
       <UnstyledButton
         {...root}
-        component={props.component ?? (hasNested() && !props.href ? "button" : "a")}
+        component={props.component ?? (isToggle() ? "button" : "a")}
         onClick={handleClick}
         onKeyDown={handleKeyDown}
         renderRoot={props.renderRoot}

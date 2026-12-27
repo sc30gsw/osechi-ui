@@ -976,7 +976,10 @@ const lookEntries: NavLinkEntry[] = [
         ...[root, section, label].map((element) => computed(element, "forced-color-adjust")),
       ];
       const text = systemColor("HighlightText");
-      const chosen = [systemColor("Highlight"), text, text, text, "auto", "none", "none"];
+      const adjusts = CSS.supports("forced-color-adjust", "none")
+        ? ["auto", "none", "none"]
+        : ["", "", ""];
+      const chosen = [systemColor("Highlight"), text, text, text, ...adjusts];
       expect(painted(), "active").toEqual(chosen);
       update({ active: false });
       expect(painted()[0], "not active").not.toBe(chosen[0]);

@@ -1,5 +1,4 @@
 export const waitingForTouch = [
-  "packages/carousel/src/Carousel.tsx",
   "packages/core/src/AccordionControl.tsx",
   "packages/core/src/Input.tsx",
   "packages/core/src/Link.tsx",

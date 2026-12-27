@@ -24,6 +24,21 @@ export { Collapse, type CollapseProps } from "#/src/Collapse.tsx";
 export { ColorSwatch, type ColorSwatchProps } from "#/src/ColorSwatch.tsx";
 export { Container, type ContainerProps } from "#/src/Container.tsx";
 export { Divider, type DividerProps } from "#/src/Divider.tsx";
+export { Editable, type EditableProps } from "#/src/Editable.tsx";
+export { EditableArea, type EditableAreaProps } from "#/src/EditableArea.tsx";
+export {
+  EditableCancelTrigger,
+  type EditableCancelTriggerProps,
+} from "#/src/EditableCancelTrigger.tsx";
+export { EditableControl, type EditableControlProps } from "#/src/EditableControl.tsx";
+export { EditableEditTrigger, type EditableEditTriggerProps } from "#/src/EditableEditTrigger.tsx";
+export { EditableInput, type EditableInputProps } from "#/src/EditableInput.tsx";
+export { EditablePreview, type EditablePreviewProps } from "#/src/EditablePreview.tsx";
+export {
+  EditableSubmitTrigger,
+  type EditableSubmitTriggerProps,
+} from "#/src/EditableSubmitTrigger.tsx";
+export { EditableTextarea, type EditableTextareaProps } from "#/src/EditableTextarea.tsx";
 export { Fieldset, type FieldsetProps } from "#/src/Fieldset.tsx";
 export { Flex, type FlexProps } from "#/src/Flex.tsx";
 export { Grid, type GridProps } from "#/src/Grid.tsx";
@@ -147,6 +162,11 @@ export {
   type DelayedHoverHandlers,
   type DelayedHoverOptions,
 } from "#/src/create-delayed-hover.ts";
+export {
+  createEditable,
+  type EditableController,
+  type EditableOptions,
+} from "#/src/create-editable.ts";
 export { createHovered, type HoveredHandlers } from "#/src/create-hovered.ts";
 export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
@@ -166,6 +186,11 @@ export {
   DirectionProvider,
   type DirectionProviderProps,
 } from "#/src/direction.tsx";
+export { type EditablePlaceholder } from "#/src/editable-context.ts";
+export {
+  type EditableActivationMode,
+  type EditableSubmitMode,
+} from "#/src/editable-focus-states.ts";
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
 export { type FloatingArrowPosition } from "#/src/floating-arrow.ts";
 export {

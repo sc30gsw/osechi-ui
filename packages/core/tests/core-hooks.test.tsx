@@ -1,7 +1,7 @@
 import { createComponent, renderToString } from "@solidjs/web";
 import type { Accessor } from "solid-js";
 import { expect, expectTypeOf, test } from "vite-plus/test";
-import { createDelayedHover, createHovered, createMatches } from "#/dist/index.js";
+import { createDelayedHover, createEditable, createHovered, createMatches } from "#/dist/index.js";
 import type { DelayedHoverHandlers } from "#/src/index.ts";
 
 const shownOnTheServer = (read: () => string) =>
@@ -20,6 +20,18 @@ test("the server renders createHovered at -1 and a createDelayedHover that nothi
       return String(createHovered()[0]());
     }),
   ).toBe("-1");
+});
+
+test("the server renders createEditable at its values", () => {
+  expect(
+    shownOnTheServer(() => {
+      const editable = createEditable({
+        defaultEditing: true,
+        defaultValue: "Tea",
+      });
+      return `${editable.value()} ${editable.editing()} ${editable.submitMode()}`;
+    }),
+  ).toBe("Tea true both");
 });
 
 test("createMatches is typed with undefined without a base, and where a breakpoint may hold it", () => {

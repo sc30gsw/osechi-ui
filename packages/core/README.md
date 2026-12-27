@@ -22,6 +22,7 @@ The package exports each component below with its props type, such as `Accordion
 - `ColorSwatch`, with `ColorSwatchProps`
 - `Container`, with `ContainerProps`
 - `Divider`, with `DividerProps`
+- `Editable`, with `EditableProps`, carries `Editable.Area`, `Editable.Preview`, `Editable.Input`, `Editable.Textarea`, `Editable.Control`, `Editable.EditTrigger`, `Editable.SubmitTrigger`, `Editable.CancelTrigger`
 - `Fieldset`, with `FieldsetProps`
 - `Flex`, with `FlexProps`
 - `Grid`, with `GridProps`, carries `Grid.Col`

@@ -18,6 +18,7 @@ const { createAgent } = await import("#/dist/headless.js");
 const {
   Accordion,
   Checkbox,
+  Editable,
   Input,
   InputBase,
   NativeSelect,
@@ -41,7 +42,8 @@ type ExportWithADefault = {
 }[keyof typeof Library];
 
 type NotPressed = "ColorSchemeScript" | "OsechiProvider" | "createTheme";
-type ValueHolder = Exclude<ExportWithADefault, NotPressed>;
+type HeldByEditable = "EditableInput" | "EditableTextarea" | "createEditable";
+type ValueHolder = Exclude<ExportWithADefault, NotPressed | HeldByEditable>;
 
 type Held<Value> = {
   readonly given: () => Value | undefined;
@@ -205,6 +207,41 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       )),
       act: press,
       state: attribute("aria-checked"),
+    },
+  },
+  Editable: {
+    "its text": {
+      view: holding("", ({ given, changed }) => (
+        <Editable
+          aria-label="Editable"
+          data-testid="target"
+          defaultEditing
+          submitMode="none"
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: (target, round) =>
+        userEvent.fill(target.querySelectorAll("input")[0], "a".repeat(round)),
+      state: (target) => target.querySelector("input")?.value,
+    },
+    "its edit": {
+      view: holding(false, ({ given, changed }) => (
+        <Editable
+          data-testid="target"
+          defaultValue="Text"
+          editing={given()}
+          onEditingChange={changed}
+        />
+      )),
+      act: (target, round) =>
+        round % 2 === 1
+          ? userEvent.click(target.querySelectorAll('[role="button"]')[0])
+          : userEvent.keyboard("{Escape}"),
+      state: (target) => [
+        target.querySelector("input") !== null,
+        document.activeElement?.localName,
+      ],
     },
   },
   Input: {

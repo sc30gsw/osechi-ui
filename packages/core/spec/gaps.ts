@@ -11,6 +11,7 @@ export type ComponentName = {
 
 export const hookSections = [
   "createDelayedHover",
+  "createEditable",
   "createHovered",
   "createMatches",
 ] as const satisfies readonly (keyof LibraryExports)[];

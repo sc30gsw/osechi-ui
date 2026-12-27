@@ -23,6 +23,8 @@ export const kernelModules = [
   "packages/core/src/color-scheme-states.ts",
   "packages/core/src/delayed-hover-states.ts",
   "packages/core/src/direction-states.ts",
+  "packages/core/src/editable-focus-states.ts",
+  "packages/core/src/editable-states.ts",
   "packages/core/src/group-values-states.ts",
   "packages/core/src/held-text-states.ts",
   "packages/core/src/input-states.ts",

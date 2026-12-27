@@ -270,6 +270,23 @@ export const visibilityClasses = visibilityPropNames.flatMap((name) => [
   ...visibilityClassesOf(name, libraryBreakpoints).values(),
 ]);
 
+const hidingAtAWidth = `${stylePropClassPrefix}-hidden`;
+
+function hidingPropertyOf(name: VisibilityPropName): `--${string}` {
+  const row: HiddenAtAWidth | HiddenInAScheme = visibilityTable[name];
+  return "query" in row ? `--${hidingAtAWidth}` : `--${stylePropClassPrefix}-${row.className}`;
+}
+
+export function hidingProperties(
+  props: { readonly [Name in VisibilityPropName]?: unknown },
+  set: BreakpointSet,
+): readonly `--${string}`[] {
+  const hiding = visibilityPropNames.filter((name) =>
+    visibilityClassesOf(name, set).has(props[name]),
+  );
+  return [...new Set(hiding.map(hidingPropertyOf))];
+}
+
 export const hiddenInAScheme = visibilityPropNames.flatMap((name) => {
   const row: HiddenAtAWidth | HiddenInAScheme = visibilityTable[name];
   const className = `${stylePropClassPrefix}-${row.className}`;
@@ -385,7 +402,7 @@ function visibilityRules(set: BreakpointSet): string[] {
     return "query" in row
       ? set.widths.map(([breakpoint, width]) =>
           media(row.query(width), [
-            `.${responsiveClass(row.className, breakpoint, set)}{display:none}`,
+            `.${responsiveClass(row.className, breakpoint, set)}{--${hidingAtAWidth}:none;display:var(--${hidingAtAWidth})}`,
           ]),
         )
       : [];
@@ -406,6 +423,8 @@ export function stylePropRules(variables: readonly Variables[]): string {
       [...variableReaderGroups(variables), ...stylePropReaderGroups()],
       libraryBreakpoints,
     ),
+
+    registrationRule(hidingAtAWidth),
     ...visibilityRules(libraryBreakpoints),
   ].join("\n");
 }

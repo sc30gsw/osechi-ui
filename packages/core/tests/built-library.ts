@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { createComponent, renderToString } from "@solidjs/web";
 import type { Component } from "solid-js";
 import { definedVariables } from "#/build-pipeline.mjs";
@@ -10,6 +10,7 @@ import type * as PartProps from "#/src/part-props.ts";
 import type * as PanelMotion from "#/src/panel-motion.ts";
 import type * as Parts from "#/src/parts.ts";
 import type * as QueryWidths from "#/src/query-width.ts";
+import { sharedLookCall } from "../../../tests/support/shared-look-call.ts";
 import type * as StableClass from "#/src/stable-class.ts";
 import type * as StyleProps from "#/src/style-props.ts";
 import type * as ThemeScales from "#/src/theme-scales.ts";
@@ -262,18 +263,43 @@ function keyOf(property: ts.ObjectLiteralElementLike, where: string): string {
   throw new Error(`${where}: write every key of the compiled styles as a name or a string.`);
 }
 
-function compiledStylesOf(name: string, where: string): ts.ObjectLiteralExpression {
-  const source = parse(builtFileOf(name));
-  const initializer = source.statements
+function initializerOf(source: ts.SourceFile, variable: string): ts.Expression | undefined {
+  return source.statements
     .filter(ts.isVariableStatement)
     .flatMap((statement) => [...statement.declarationList.declarations])
-    .find((declaration) => declaration.name.getText() === compiledStylesVariable)?.initializer;
-  if (!initializer || !ts.isObjectLiteralExpression(initializer)) {
-    throw new Error(
-      `${where}: compile the styles to \`const ${compiledStylesVariable} = { ... }\`.`,
+    .find((declaration) => declaration.name.getText() === variable)?.initializer;
+}
+
+function builtFileImporting(source: ts.SourceFile, name: string): string | undefined {
+  const specifier = source.statements.filter(ts.isImportDeclaration).find(({ importClause }) => {
+    const bindings = importClause?.namedBindings;
+    return (
+      bindings !== undefined &&
+      ts.isNamedImports(bindings) &&
+      bindings.elements.some((element) => element.name.text === name)
+    );
+  })?.moduleSpecifier;
+  return specifier !== undefined && ts.isStringLiteral(specifier)
+    ? join(dirname(source.fileName), specifier.text)
+    : undefined;
+}
+
+function compiledStylesIn(
+  source: ts.SourceFile,
+  variable: string,
+  where: string,
+): ts.ObjectLiteralExpression[] {
+  const imported = builtFileImporting(source, variable);
+  if (imported !== undefined) return compiledStylesIn(parse(imported), variable, where);
+  const initializer = initializerOf(source, variable);
+  if (initializer !== undefined && ts.isObjectLiteralExpression(initializer)) return [initializer];
+  const joined = sharedLookCall(initializer);
+  if (joined !== undefined) {
+    return [joined.look, joined.own].flatMap((given) =>
+      compiledStylesIn(source, given.getText(), where),
     );
   }
-  return initializer;
+  throw new Error(`${where}: compile the styles to \`const ${variable} = { ... }\`.`);
 }
 
 function classesIn(entry: ts.ObjectLiteralElementLike, where: string): string[] {
@@ -289,16 +315,20 @@ function classesIn(entry: ts.ObjectLiteralElementLike, where: string): string[] 
 }
 
 export function compiledClassesOf(name: string): Record<string, string[]> {
-  const where = relative(repositoryRoot, builtFileOf(name));
-  return Object.fromEntries(
-    compiledStylesOf(name, where).properties.map((part): [string, string[]] => {
+  const file = builtFileOf(name);
+  const where = relative(repositoryRoot, file);
+  const classes = new Map<string, string[]>();
+  for (const styles of compiledStylesIn(parse(file), compiledStylesVariable, where)) {
+    for (const part of styles.properties) {
       if (!ts.isPropertyAssignment(part) || !ts.isObjectLiteralExpression(part.initializer)) {
         throw new Error(`${where}: compile ${part.getText()} to an object of class names.`);
       }
-      return [
-        keyOf(part, where),
-        part.initializer.properties.flatMap((entry) => classesIn(entry, where)),
-      ];
-    }),
-  );
+      const key = keyOf(part, where);
+      classes.set(key, [
+        ...(classes.get(key) ?? []),
+        ...part.initializer.properties.flatMap((entry) => classesIn(entry, where)),
+      ]);
+    }
+  }
+  return Object.fromEntries(classes);
 }

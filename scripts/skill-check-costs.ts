@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { checkSeconds } from "#/scripts/skill-check-seconds.ts";
 import type { Run, SkillChecks } from "#/scripts/skill-checks.ts";
 
@@ -39,7 +40,7 @@ export function costedTasks(
   return [...quick, ...broken];
 }
 
-export function tasksBesideTests<T extends { readonly order: number }>(
+function tasksBesideTests<T extends { readonly order: number }>(
   tasks: readonly T[],
   { run }: SkillChecks,
 ): T[] {
@@ -66,6 +67,35 @@ export function tasksOfShard<T extends { readonly order: number; readonly cost: 
     owner.set(task, lightest + 1);
   }
   return tasks.filter((task) => owner.get(task) === index);
+}
+
+export type SkillJob = { readonly skill: string; readonly checks: SkillChecks };
+
+export type SkillPlan = {
+  readonly skill: string;
+  readonly tasks: readonly CostedTask[];
+  readonly needs: readonly string[];
+};
+
+export function plansOf(skills: readonly SkillJob[], besideTests: boolean): SkillPlan[] {
+  const holders: { readonly run: Run; readonly skill: string }[] = [];
+  return [...skills]
+    .sort((left, right) => left.skill.localeCompare(right.skill))
+    .map(({ skill, checks }) => {
+      const costed = costedTasks(skill, checks);
+      const asked = (besideTests ? tasksBesideTests(costed, checks) : costed).map((task) => {
+        const run = checks.run[task.order];
+        const holder = run && holders.find((held) => isDeepStrictEqual(held.run, run));
+        return { task, run, holder: holder?.skill };
+      });
+      const own = asked.filter(({ holder }) => holder === undefined);
+      holders.push(...own.flatMap(({ run }) => (run === undefined ? [] : [{ run, skill }])));
+      return {
+        skill,
+        tasks: own.map(({ task }) => task),
+        needs: [...new Set(asked.flatMap(({ holder }) => holder ?? []))],
+      };
+    });
 }
 
 export function shardLoads(tasks: readonly CostedTask[]): number[] {

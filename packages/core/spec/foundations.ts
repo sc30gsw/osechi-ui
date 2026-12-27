@@ -421,6 +421,20 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "hiddenFrom at a breakpoint of the theme's hides a root whose style gives it a display, and shows it with that display below",
+      about: "prop theme.breakpoints",
+      fixture: fixture("OsechiProvider", { theme: { breakpoints: ownBreakpoints } }, [
+        unbuilt("Box", { hiddenFrom: "tablet", style: { display: "flex" } }, "Box"),
+      ]),
+      assert: async ({ container, atWidth }) => {
+        const display = () =>
+          computed(container.querySelector(":scope > :not(style)") ?? container, "display");
+        await atWidth(559, () => expect(display(), "below tablet").toBe("flex"));
+        await atWidth(560, () => expect(display(), "from tablet").toBe("none"));
+      },
+      status: "holds",
+    },
+    {
       says: "an inner theme's breakpoints move the widths inside it alone, one it does not give keeps the outer width, and inherit false gives the library's back",
       about: "prop theme.breakpoints",
       fixture: fixture("OsechiProvider", { theme: { breakpoints: ownBreakpoints } }, [

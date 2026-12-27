@@ -1,6 +1,6 @@
 import { isRecord } from "#/src/box-mod.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
-import { isWritableValue } from "#/src/css-syntax.ts";
+import { isSizeName, isWritableValue } from "#/src/css-syntax.ts";
 import type { Scale } from "#/src/style-prop-table.ts";
 import { tokenDefaults } from "#/src/token-defaults.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -14,12 +14,6 @@ export const scaleOfThemeKey = {
 } as const satisfies Record<string, Scale>;
 
 export type ThemeKey = keyof typeof scaleOfThemeKey;
-
-const sizeName = /^[\w-]+$/;
-
-export function isSizeName(name: string): boolean {
-  return sizeName.test(name);
-}
 
 function isThemeKey(key: string): key is ThemeKey {
   return Object.hasOwn(scaleOfThemeKey, key);

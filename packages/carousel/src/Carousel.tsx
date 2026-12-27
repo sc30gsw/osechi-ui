@@ -696,6 +696,7 @@ export function Carousel(rawProps: CarouselProps) {
       <Show when={props.withIndicators}>
         <div
           {...part("indicators", () => ({
+            "aria-orientation": props.orientation === "vertical" ? "vertical" : undefined,
             style: { "--carousel-indicator-count": String(position().count) },
           }))}
         >

@@ -27,6 +27,9 @@ const reference = {
     "theme.fontWeights",
     "theme.fontSmoothing",
     "theme.cursorType",
+    "theme.focusRing",
+    "theme.focusClassName",
+    "theme.activeClassName",
     "theme.other",
   ],
   parts: [],
@@ -264,6 +267,70 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         expect(computed(root, "cursor"), "themed").toBe("default");
         update({ disabled: true });
         expect(computed(root, "cursor"), "disabled").toBe("not-allowed");
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's focusRing of always draws the ring of a Button that a pointer focused, never draws none at the keyboard's focus, and auto draws it at the keyboard's alone",
+      about: "prop theme.focusRing",
+      fixture: fixture("OsechiProvider", { theme: { focusRing: "always" } }, [
+        fixture("Button", {}, "Save"),
+      ]),
+      assert: ({ container, update }) => {
+        const button = container.querySelector("button") ?? container;
+        const ring = () => computed(button, "outline-style");
+        button.focus({ focusVisible: false });
+        expect(ring(), "always, a press").toBe("solid");
+        update({ theme: { focusRing: "auto" } });
+        expect(ring(), "auto, a press").toBe("none");
+        button.blur();
+        button.focus({ focusVisible: true });
+        expect(ring(), "auto, the keyboard").toBe("solid");
+        update({ theme: { focusRing: "never" } });
+        expect(ring(), "never, the keyboard").toBe("none");
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's focusClassName is on each part that takes focus in place of the ring, and on no field for text",
+      about: "prop theme.focusClassName",
+      fixture: fixture("OsechiProvider", { theme: { focusClassName: "own-focus" } }, [
+        fixture("Button", {}, "Save"),
+        fixture("Input", { "aria-label": "Name" }),
+        fixture("Text", { unstyled: true }, "Plain"),
+      ]),
+      assert: ({ container, update }) => {
+        const marked = () =>
+          [...container.querySelectorAll(".own-focus")].map((element) => element.localName);
+        const button = container.querySelector("button") ?? container;
+        expect(marked()).toEqual(["button"]);
+        expect(computed(button, "outline-width"), "the ring's width").not.toBe("2px");
+        update({ theme: { focusClassName: "" } });
+        expect(marked()).toEqual([]);
+        expect(computed(button, "outline-width"), "the ring's width").toBe("2px");
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's activeClassName is on a Button in place of the movement of a press, and on no disabled or loading one, and an empty one leaves the movement out",
+      about: "prop theme.activeClassName",
+      fixture: fixture("OsechiProvider", { theme: { activeClassName: "own-active" } }, [
+        fixture("Button", {}, "Save"),
+        fixture("Button", { disabled: true }, "Off"),
+        fixture("Button", { loading: true }, "Busy"),
+        fixture("Button", { unstyled: true }, "Plain"),
+      ]),
+      assert: ({ container, update }) => {
+        const button = container.querySelector("button") ?? container;
+        const plain = button.className;
+        expect(container.querySelectorAll(".own-active").length).toBe(1);
+        expect(button.classList.contains("own-active")).toBe(true);
+        update({ theme: { activeClassName: "" } });
+        expect(container.querySelectorAll(".own-active").length).toBe(0);
+        const without = button.classList.length;
+        update({ theme: {} });
+        expect(button.classList.length, "the movement's class").toBeGreaterThan(without);
+        expect(plain).not.toBe(button.className);
       },
       status: "holds",
     },

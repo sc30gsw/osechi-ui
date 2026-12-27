@@ -317,6 +317,70 @@ export const FontSmoothing: Story = {
   },
 };
 
+const ringOf = (button: HTMLElement) => getComputedStyle(button).outlineStyle;
+
+export const FocusRingAlways: Story = {
+  ...onItsOwnText(createTheme({ focusRing: "always" })),
+  play: async ({ canvas }) => {
+    const button = (name: string) => canvas.getByRole("button", { name });
+    button("Button of the page").focus({ focusVisible: false });
+    await expect(ringOf(button("Button of the page"))).toBe("none");
+    button("Themed button").focus({ focusVisible: false });
+    await expect(ringOf(button("Themed button"))).toBe("solid");
+  },
+};
+
+export const FocusRingNever: Story = {
+  ...onItsOwnText(createTheme({ focusRing: "never" })),
+  play: async ({ canvas }) => {
+    const button = (name: string) => canvas.getByRole("button", { name });
+    await userEvent.tab();
+    await expect(button("Button of the page")).toHaveFocus();
+    await expect(ringOf(button("Button of the page"))).toBe("solid");
+    await userEvent.tab();
+    await expect(button("Themed button")).toHaveFocus();
+    await expect(ringOf(button("Themed button"))).toBe("none");
+  },
+};
+
+const ownInteraction = { focus: "story-own-focus", press: "story-own-press" };
+
+export const FocusClassName: Story = {
+  render: () => (
+    <>
+      <style>{`.${ownInteraction.focus}:focus-visible{outline:4px dashed currentColor;outline-offset:4px}`}</style>
+      <OnItsOwnElement theme={createTheme({ focusClassName: ownInteraction.focus })}>
+        <Button variant="default">Focus look of the app</Button>
+      </OnItsOwnElement>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Focus look of the app" });
+    await userEvent.tab();
+    await expect(button).toHaveFocus();
+    await expect(button).toHaveStyle({ outlineStyle: "dashed", outlineWidth: "4px" });
+  },
+};
+
+export const ActiveClassName: Story = {
+  render: () => (
+    <>
+      <style>{`.${ownInteraction.press}:active{transform:translateY(4px)}`}</style>
+      <OnItsOwnElement theme={createTheme({ activeClassName: ownInteraction.press })}>
+        <Group>
+          <Button variant="default">Press look of the app</Button>
+          <Button disabled>Disabled</Button>
+        </Group>
+      </OnItsOwnElement>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    const button = (name: string) => canvas.getByRole("button", { name });
+    await expect(button("Press look of the app")).toHaveClass(ownInteraction.press);
+    await expect(button("Disabled")).not.toHaveClass(ownInteraction.press);
+  },
+};
+
 declare module "@osechi/core" {
   interface OsechiThemeOther {
     heroHeight: string;

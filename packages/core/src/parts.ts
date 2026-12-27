@@ -127,6 +127,7 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly report?: (used: () => readonly Used[]) => void;
   readonly carried?: CarriedStyling;
   readonly hiddenByStyle?: () => boolean;
+  readonly isPressable?: () => boolean;
   readonly hiddenByAttribute?: () => boolean;
   readonly keptStyle?: () => JSX.CSSProperties;
   readonly winningStyle?: () => JSX.CSSProperties;
@@ -384,7 +385,7 @@ export function createParts(
       get class() {
         return [
           options?.motion === undefined ? undefined : panelMotionClass(options.motion),
-          partClass(styling, rootPart),
+          partClass(styling, rootPart, options?.isPressable),
           resolvers.flatMap(({ resolved }) => resolved().classes),
           props.class,
         ];

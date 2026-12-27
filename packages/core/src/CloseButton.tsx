@@ -164,6 +164,7 @@ export function CloseButton(rawProps: CloseButtonProps) {
           disabled: disabledMark(props),
         },
       ],
+      isPressable: () => !disabledMark(props),
     }),
     { root: rootSlot },
   );

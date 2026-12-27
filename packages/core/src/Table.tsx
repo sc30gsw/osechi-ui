@@ -36,7 +36,9 @@ const transparent = '[data-variant="transparent"]';
 const onATray = `:not(${transparent})`;
 const bordered = "[data-with-table-border]";
 const underACaption = `${onATray}:has(> [data-side="top"])`;
-const cutAtTheTop = `inset(0 round min(2rem, calc(${tokens["--osechi-radius-lg"]} * 2.5)) min(2rem, calc(${tokens["--osechi-radius-lg"]} * 2.5)) 0 0)`;
+const trayRadius = `min(2rem, calc(${tokens["--osechi-radius-lg"]} * 2.5))`;
+const cardRadius = `min(2rem, ${tokens["--osechi-radius-2xl"]})`;
+const cutAtTheTop = `inset(0 round ${trayRadius} ${trayRadius} 0 0)`;
 
 const styles = stylex.create({
   root: {
@@ -45,7 +47,7 @@ const styles = stylex.create({
       [transparent]: "transparent",
     },
     "--table-body-clip": {
-      default: `inset(0 round min(2rem, ${tokens["--osechi-radius-2xl"]}))`,
+      default: `inset(0 round ${cardRadius})`,
       [transparent]: "none",
     },
     "--table-border-color": tokens["--osechi-color-separator"],
@@ -59,7 +61,7 @@ const styles = stylex.create({
     "--table-head-cell-background": "transparent",
     "--table-head-corner": {
       default: "0px",
-      [transparent]: `min(2rem, ${tokens["--osechi-radius-2xl"]})`,
+      [transparent]: cardRadius,
     },
     "--table-head-radius": "0px",
     "--table-heading-background": {
@@ -87,7 +89,7 @@ const styles = stylex.create({
     },
     "--table-sticky-head-clip": {
       default: "none",
-      [underACaption]: `inset(0 round min(2rem, ${tokens["--osechi-radius-2xl"]}) min(2rem, ${tokens["--osechi-radius-2xl"]}) 0 0)`,
+      [underACaption]: `inset(0 round ${cardRadius} ${cardRadius} 0 0)`,
     },
     "--table-sticky-header-offset": "0px",
     "--table-striped-color": tokens["--osechi-color-fill"],
@@ -99,7 +101,7 @@ const styles = stylex.create({
     borderCollapse: "separate",
     borderColor: "var(--table-border-color)",
     borderRadius: {
-      default: `min(2rem, calc(${tokens["--osechi-radius-lg"]} * 2.5))`,
+      default: trayRadius,
       [transparent]: { default: 0, [bordered]: "1.125rem" },
     },
     borderSpacing: 0,

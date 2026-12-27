@@ -4,7 +4,7 @@ export const themeSettingsId = "settings-of-the-theme";
 
 export const themeSettingsHeading = {
   link: "Theme settings",
-  href: "#settings-of-the-theme",
+  href: `#${themeSettingsId}`,
 } as const;
 
 export const themeSettingsScope = "theme-settings-scope";

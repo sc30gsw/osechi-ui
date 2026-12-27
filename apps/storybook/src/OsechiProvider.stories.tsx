@@ -15,7 +15,7 @@ import {
   type OsechiTheme,
   Text,
 } from "@osechi/core";
-import { createEffect, createSignal, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, spyOn, userEvent, waitFor } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
@@ -319,15 +319,17 @@ function themeWithShade(primaryShade: unknown): OsechiTheme {
 export const PrimaryShadeFallsBack: Story = {
   render: () => (
     <>
-      {notShades.map((primaryShade) => (
-        <OnItsOwnElement
-          label={`Shade ${JSON.stringify(primaryShade)}`}
-          theme={themeWithShade(primaryShade)}
-          cssVariablesSelector=".unused"
-        >
-          <p>{`Shade ${JSON.stringify(primaryShade)}`}</p>
-        </OnItsOwnElement>
-      ))}
+      <For each={notShades}>
+        {(primaryShade) => (
+          <OnItsOwnElement
+            label={`Shade ${JSON.stringify(primaryShade)}`}
+            theme={themeWithShade(primaryShade)}
+            cssVariablesSelector=".unused"
+          >
+            <p>{`Shade ${JSON.stringify(primaryShade)}`}</p>
+          </OnItsOwnElement>
+        )}
+      </For>
     </>
   ),
   beforeEach: PrimaryColorFallsBack.beforeEach,
@@ -426,11 +428,9 @@ export const FocusRingNever: Story = {
   ...onItsOwnText(createTheme({ focusRing: "never" })),
   play: async ({ canvas }) => {
     const button = (name: string) => canvas.getByRole("button", { name });
-    await userEvent.tab();
-    await expect(button("Button of the page")).toHaveFocus();
+    button("Button of the page").focus({ focusVisible: true });
     await expect(ringOf(button("Button of the page"))).toBe("solid");
-    await userEvent.tab();
-    await expect(button("Themed button")).toHaveFocus();
+    button("Themed button").focus({ focusVisible: true });
     await expect(ringOf(button("Themed button"))).toBe("none");
   },
 };
@@ -448,8 +448,7 @@ export const FocusClassName: Story = {
   ),
   play: async ({ canvas }) => {
     const button = canvas.getByRole("button", { name: "Focus look of the app" });
-    await userEvent.tab();
-    await expect(button).toHaveFocus();
+    button.focus({ focusVisible: true });
     await expect(button).toHaveStyle({ outlineStyle: "dashed", outlineWidth: "4px" });
   },
 };

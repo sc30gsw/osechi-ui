@@ -268,7 +268,9 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         ],
       ),
       assert: ({ container }) => {
-        const [box, paper, stack, button, description] = [...container.children];
+        const [box, paper, stack, button, description] = [
+          ...container.querySelectorAll(":scope > :not(style)"),
+        ];
         expect(computed(box, "padding-top"), "p").toBe("50px");
         expect(computed(box, "margin-top"), "a negative mt").toBe("-50px");
         expect(computed(box, "font-size"), "fz").toBe("40px");
@@ -296,9 +298,9 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         ],
       ),
       assert: ({ container }) => {
-        const [box, button, past, plain] = [...container.children].map((element) =>
-          computed(element, "background-color"),
-        );
+        const [box, button, past, plain] = [
+          ...container.querySelectorAll(":scope > :not(style)"),
+        ].map((element) => computed(element, "background-color"));
         expect(box, "bg").toBe("rgb(4, 5, 6)");
         expect(button, "color").toBe("rgb(1, 2, 3)");
         expect(past, "past the last").toBe(plain);
@@ -354,6 +356,31 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "primary names each shade of a longer palette that primaryColor names, in its token, a style prop and a component",
+      about: "prop theme.colors",
+      fixture: fixture(
+        "OsechiProvider",
+        {
+          theme: {
+            colors: { grape: [...brandShades, "#010203", "#040506"] },
+            primaryColor: "grape",
+          },
+        },
+        [
+          unbuilt("Box", { bg: "primary.11" }, "Box"),
+          unbuilt("Button", { color: "primary.10" }, "Button"),
+        ],
+      ),
+      assert: ({ container }) => {
+        const [box, button] = [...container.querySelectorAll(":scope > :not(style)")].map(
+          (element) => computed(element, "background-color"),
+        );
+        expect(box, "bg").toBe("rgb(4, 5, 6)");
+        expect(button, "color").toBe("rgb(1, 2, 3)");
+      },
+      status: "holds",
+    },
+    {
       says: "a scale of an inner provider multiplies the library's lengths under its selector alone, in place of the outer scale, and keeps the sizes of the outer theme",
       about: "prop theme.scale",
       fixture: fixture("OsechiProvider", { theme: { scale: 2, spacing: { md: "10px" } } }, [
@@ -371,6 +398,46 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         expect(around(inner, "padding-top"), "inner").toBe("96px");
         expect(around(inner, "margin-top"), "the outer theme's md").toBe("10px");
         expect(heightOf(inner) / heightOf(outer), "a height that a media query sets").toBe(1.5);
+      },
+      status: "holds",
+    },
+    {
+      says: "an inner theme's radius of the name the outer defaultRadius gives is the default inside it, and a radius named default is one too",
+      about: "prop theme.defaultRadius",
+      fixture: fixture(
+        "OsechiProvider",
+        { theme: { radius: { huge: "30px" }, defaultRadius: "huge" } },
+        [
+          fixture("Button", {}, "Outer"),
+          fixture(
+            "OsechiProvider",
+            { theme: { radius: { huge: "8px" } }, cssVariablesSelector: "[data-inner]" },
+            [fixture("Box", { "data-inner": "" }, [fixture("Button", {}, "Inner")])],
+          ),
+        ],
+      ),
+      assert: ({ container, update }) => {
+        const radii = () => [...container.querySelectorAll("button")].map(radiusOf);
+        expect(radii()).toEqual(["30px", "8px"]);
+        update({ theme: { radius: { default: "12px" }, defaultRadius: "default" } });
+        expect(radii()[0], "a radius named default").toBe("12px");
+      },
+      status: "holds",
+    },
+    {
+      says: "an inner primaryShade that is no shade changes neither a component nor a style prop under the outer one",
+      about: "prop theme.primaryShade",
+      fixture: fixture("OsechiProvider", { theme: { primaryShade: 4 } }, [
+        unbuilt("OsechiProvider", { theme: { primaryShade: 12 } }, [
+          fixture("Button", { color: "red" }, "Button"),
+          fixture("Box", { bg: "red" }, "Box"),
+        ]),
+      ]),
+      assert: ({ container }) => {
+        const [button, box] = [...container.querySelectorAll("button, div")].map((element) =>
+          computed(element, "background-color"),
+        );
+        expect(button).toBe(box);
       },
       status: "holds",
     },
@@ -444,18 +511,22 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "a theme's activeClassName is on a Button in place of the movement of a press, and on no disabled or loading one, and an empty one leaves the movement out",
+      says: "a theme's activeClassName is on a Button and a Day in place of the movement of a press, and on no disabled, loading or static one, and an empty one leaves the movement out",
       about: "prop theme.activeClassName",
       fixture: fixture("OsechiProvider", { theme: { activeClassName: "own-active" } }, [
         fixture("Button", {}, "Save"),
         fixture("Button", { disabled: true }, "Off"),
         fixture("Button", { loading: true }, "Busy"),
         fixture("Button", { unstyled: true }, "Plain"),
+        fixture("Day", { date: "2022-02-03" }),
+        fixture("Day", { date: "2022-02-03", disabled: true }),
+        fixture("Day", { date: "2022-02-03", static: true }),
       ]),
       assert: ({ container, update }) => {
         const button = container.querySelector("button") ?? container;
         const plain = button.className;
-        expect(container.querySelectorAll(".own-active").length).toBe(1);
+        const pressed = [...container.querySelectorAll(".own-active")];
+        expect(pressed.map((element) => element.textContent)).toEqual(["Save", "3"]);
         expect(button.classList.contains("own-active")).toBe(true);
         update({ theme: { activeClassName: "" } });
         expect(container.querySelectorAll(".own-active").length).toBe(0);

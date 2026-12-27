@@ -1,4 +1,5 @@
 import {
+  type LibraryPalette,
   colorClass,
   colorProperty,
   type ColorVariant,
@@ -7,7 +8,6 @@ import {
   paletteClass,
   type ParsedColor,
   parseColor,
-  type LibraryPalette,
   primaryName,
   type Shade,
   shadeClass,
@@ -22,7 +22,7 @@ import { createMemo } from "solid-js";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { shadeCountsOf } from "#/src/theme-palettes.ts";
 import type { CssColorFunction, CssColorKeyword, HexDigit } from "#/src/css-colors.ts";
-import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
+import { shown, warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 import type { Resolved, Resolver } from "#/src/style-props.ts";
 
 type ShadeOf = {
@@ -101,7 +101,7 @@ function parsedOrWarned(
   if (parsed === undefined && color !== undefined) {
     warnInTheBrowserDuringDevelopment(
       () =>
-        `color=${JSON.stringify(color)} is neither a palette, a palette's shade such as "red.6", nor a CSS colour. ${instead}.`,
+        `color=${shown(color)} is neither a palette, a palette's shade such as "red.6", nor a CSS colour. ${instead}.`,
     );
   }
   return parsed;

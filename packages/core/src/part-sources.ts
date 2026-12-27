@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { type CarriedStyling, carriedAs, wrappedThemeOf } from "#/src/carried-styling.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { type ThemeEntry, themeEntryOf } from "#/src/theme-entry.ts";
-import { withInteractionClasses } from "#/src/interaction-classes.ts";
+import { type Interaction, withInteractionClasses } from "#/src/interaction-classes.ts";
 import { type StaticClasses, staticClassesOf } from "#/src/static-classes.ts";
 import { classesOf, inOrder, partsOf, stylesOf, varsOf } from "#/src/styles-api.ts";
 
@@ -17,6 +17,7 @@ export type PartStyling = {
   readonly theme: () => OsechiTheme;
   readonly carried: () => CarriedStyling | undefined;
   readonly staticClasses: () => StaticClasses;
+  readonly keepsRing: boolean | undefined;
 };
 
 type Source = {
@@ -147,19 +148,22 @@ export function isUnstyled(
 }
 
 export function libraryClass(
-  { compiled, props, theme, carried }: PartStyling,
+  { compiled, props, theme, carried, keepsRing }: PartStyling,
   name: string,
-  isPressable?: () => boolean,
+  isPressable?: Interaction["isPressable"],
 ): JSX.ClassValue {
   if (isUnstyled(props, carried()) || !Object.hasOwn(compiled, name)) return undefined;
-  const { look, classes } = withInteractionClasses(compiled[name], theme(), isPressable);
+  const { look, classes } = withInteractionClasses(compiled[name], theme(), {
+    isPressable,
+    keepsRing,
+  });
   return [compiledClass(look), ...classes];
 }
 
 export function partClass(
   styling: PartStyling,
   name: string,
-  isPressable?: () => boolean,
+  isPressable?: Interaction["isPressable"],
 ): JSX.ClassValue {
   const { component, carried, staticClasses } = styling;
   const as = carriedAs(carried(), name);

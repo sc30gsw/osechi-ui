@@ -169,7 +169,9 @@ export function primaryPaletteOf(
 export function shadeCountsOf(theme: OsechiTheme): ShadeCountOf {
   const palettes = themePalettesOf(theme);
   return (name) => {
-    const palette = palettes.get(name);
+    const pointed =
+      name === primaryName ? primaryPaletteOf(theme.primaryColor, isPaletteOf(theme)) : undefined;
+    const palette = palettes.get(pointed ?? name);
     if (palette === undefined) return shadesOfTheLibrary(name);
     return palette.kind === "shades" ? palette.shades.length : shadeNumbers.length;
   };

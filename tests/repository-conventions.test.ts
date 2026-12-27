@@ -913,7 +913,7 @@ test("no project-owned skill copies a version from the catalog", () => {
   expect(violations).toEqual([]);
 });
 
-test("every check in the repository runs through vp run verify, and every workflow but ci.yml that runs it, whose verify job tests/ci-verify-jobs.test.ts holds, installs every browser engine and gives it the private-term list", () => {
+test("every check in the repository runs through vp run verify, and every workflow but ci.yml that runs it, whose verify job tests/ci-verify-jobs.test.ts holds, installs every browser engine and gives it the private-term list, but the mutation tests, which run in one engine", () => {
   const verify = rootManifest().scripts?.verify ?? "";
 
   expect(verify.split(" && ")).toEqual([
@@ -933,6 +933,7 @@ test("every check in the repository runs through vp run verify, and every workfl
   const everyEngine = `playwright install --with-deps ${engineNames.join(" ")}`;
   for (const file of workflowFiles.filter((file) => file !== ".github/workflows/ci.yml")) {
     const workflow = read(file);
+    if (/vp run test:mutation/.test(workflow)) continue;
     const installs = workflow.split("\n").filter((line) => line.includes("playwright install"));
     if (/vp run verify/.test(workflow)) {
       expect(installs.length, `${file} installs the browser engines`).toBeGreaterThan(0);
@@ -944,6 +945,7 @@ test("every check in the repository runs through vp run verify, and every workfl
       expect(line, `${file} installs every browser engine, as verify needs`).toContain(everyEngine);
     }
   }
+  expect(rootManifest().scripts?.["test:mutation"]).toContain("OSECHI_ENGINES=chromium ");
   expect(read("AGENTS.md")).toContain("`vp run verify`");
 });
 

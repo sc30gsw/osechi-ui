@@ -1,0 +1,30 @@
+import { existsSync } from "node:fs";
+
+const name = process.env.OSECHI_MUTATED_PACKAGE ?? "form";
+const mutated = `packages/${name}`;
+const testsReadTheBuild = existsSync(`${mutated}/tests/built-dist.d.ts`);
+
+export default {
+  testRunner: "vitest",
+  vitest: { pool: "forks", related: !testsReadTheBuild },
+  dryRunTimeoutMinutes: 20,
+  plugins: ["@stryker-mutator/vitest-runner", "./scripts/stylex-ignorer.mjs"],
+  ignorers: ["stylex"],
+  mutate: [`${mutated}/src/**/*.{ts,tsx}`],
+  ignorePatterns: [
+    ".agents",
+    ".claude",
+    "{apps,packages}/*/tests/**/*.test.{ts,tsx}",
+    `!${mutated}/tests/**`,
+    "apps/storybook/src/**/*.stories.tsx",
+    ...(testsReadTheBuild ? ["tests/**/*.test.ts"] : []),
+  ],
+  ...(testsReadTheBuild && {
+    symlinkNodeModules: false,
+    buildCommand: `node scripts/build-mutated-package.ts ${mutated}`,
+  }),
+  incremental: true,
+  incrementalFile: `reports/mutation/${name}.json`,
+  htmlReporter: { fileName: `reports/mutation/${name}.html` },
+  clearTextReporter: { logTests: false, reportTests: false },
+};

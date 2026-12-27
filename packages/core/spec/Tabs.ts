@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { computed, fixture, tabs, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, computed, fixture, tabs, unbuilt } from "#/spec/fixtures.ts";
 import type {
   Fixture,
   FunctionEntry,
@@ -1098,7 +1098,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
       assert: async ({ all, update }) => {
         onChange.mockClear();
         all(tab)[0].click();
-        await new Promise((settled) => setTimeout(settled, 50));
+        await atRest();
         expect(shownTabs(all), "without it").toEqual({ selected: [0], shown: [0] });
         expect(onChange, "without it").not.toHaveBeenCalled();
         update({ allowTabDeactivation: true });
@@ -1295,7 +1295,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
         all(tab)[0].focus();
         for (const key of ["End", "End", "ArrowRight", "Home", "ArrowLeft"]) {
           pressed(key);
-          await new Promise((settled) => setTimeout(settled, 50));
+          await atRest();
         }
         expect(
           onChange.mock.calls.map(([value]) => value),
@@ -1474,7 +1474,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
       assert: async ({ all }) => {
         onChange.mockClear();
         all(tab)[0].click();
-        await new Promise((settled) => setTimeout(settled, 50));
+        await atRest();
         expect(selectedIn(all(tab)), "selected").toEqual([1]);
         expect(onChange, "onChange").not.toHaveBeenCalled();
       },
@@ -1506,7 +1506,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
         expect(dataOf(each, "disabled"), "disabled").toEqual([null, "", null]);
         expect(dataOf(each, "data-disabled"), "data-disabled").toEqual([null, "", null]);
         each[1].click();
-        await new Promise((settled) => setTimeout(settled, 50));
+        await atRest();
         expect(selectedIn(each), "selected").toEqual([0]);
       },
       status: "holds",

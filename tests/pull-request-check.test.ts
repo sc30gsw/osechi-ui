@@ -801,6 +801,23 @@ esac
   );
 
   test(
+    "a remote branch with a commit this clone lacks stops it before any check",
+    { tags: ["rule:pull-request-opens-checked"] },
+    () => {
+      commit(changedCard);
+      standInForSrc([{ number: 7, base: "main" }], "pass");
+      const remote = join(scratch, "source");
+      const theirs = git("commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "sync");
+      git("push", "--quiet", remote, `${theirs}:refs/heads/work`);
+      const run = script("open-checked-pull-request.ts", []);
+      expect(run.status).toBe(1);
+      expect(run.said).toContain("If work moved on source, fetch it, merge it with git merge -m");
+      expect(log()).toBe("pr list -R\n");
+      expect(git("ls-remote", remote)).toContain(theirs);
+    },
+  );
+
+  test(
     "a passed check pushes, opens and starts Source once each, and a second call checks nothing again",
     { tags: ["rule:pull-request-opens-checked"] },
     () => {

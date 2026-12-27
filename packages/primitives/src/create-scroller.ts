@@ -60,7 +60,6 @@ function isRightToLeft(element: HTMLElement): boolean {
 }
 
 function contentDrag(element: HTMLElement, show: (dragging: boolean) => void) {
-  const page = element.ownerDocument;
   const view = viewOf(element) ?? window;
   const held: {
     state: ScrollerDrag;
@@ -83,7 +82,7 @@ function contentDrag(element: HTMLElement, show: (dragging: boolean) => void) {
     const from = { x: press.clientX, scrollLeft: element.scrollLeft };
     const pressed = press.composedPath();
     return disposeAll([
-      watchEvents(page, ["mousemove"], (event) => {
+      watchEvents(element.ownerDocument, ["mousemove"], (event) => {
         if ((event.buttons & primaryButton.inButtons) === 0) {
           take("dropped");
           return;
@@ -93,7 +92,7 @@ function contentDrag(element: HTMLElement, show: (dragging: boolean) => void) {
         if (isADrag(walked)) take("movedFar");
         element.scrollLeft = from.scrollLeft - walked;
       }),
-      watchEvents(page, ["mouseup"], (event) => {
+      watchEvents(element.ownerDocument, ["mouseup"], (event) => {
         if (event.button === primaryButton.button) take("released");
       }),
       holdNativeGestures(press, (event) => {

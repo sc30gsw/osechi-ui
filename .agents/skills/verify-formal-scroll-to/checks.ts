@@ -52,8 +52,8 @@ export default skillChecks({
       edits: [
         {
           file: scrollerKernel,
-          replace: 'swallowing: swallowing || drag === "far" };',
-          with: "swallowing };",
+          replace: 'swallowing: state.swallowing || state.drag === "far" };',
+          with: "swallowing: state.swallowing };",
         },
       ],
       steps: [scrollerKernelRun, scrollerPageRun],
@@ -64,8 +64,8 @@ export default skillChecks({
       edits: [
         {
           file: scrollerKernel,
-          replace: '      return { drag: "none", swallowing };',
-          with: '      return { drag: "none", swallowing: drag === "far" };',
+          replace: '      return { drag: "none", swallowing: state.swallowing };',
+          with: '      return { drag: "none", swallowing: state.drag === "far" };',
         },
       ],
       steps: [scrollerKernelRun, scrollerPageRun],
@@ -88,7 +88,7 @@ export default skillChecks({
       edits: [
         {
           file: "packages/primitives/src/create-scroller.ts",
-          replace: 'watchEvents(page, ["mouseup"]',
+          replace: 'watchEvents(element.ownerDocument, ["mouseup"]',
           with: 'watchEvents<HTMLElement, "mouseup">(element, ["mouseup"]',
         },
       ],

@@ -31,13 +31,19 @@ type ObserverClass<N extends ObserverName> = new (
   init?: Kinds[N]["init"],
 ) => Observer<N>;
 
+type Watched = Node | readonly [Node, ...Node[]];
+
+function nodesIn(target: Watched): readonly [Node, ...Node[]] {
+  return isNode(target) ? [target] : target;
+}
+
 export function observe<N extends ObserverName>(
   name: N,
-  target: Node | readonly [Node, ...Node[]],
+  target: Watched,
   init: Kinds[N]["init"] | undefined,
   onEntries: ObserverReport<N>,
 ): () => void {
-  const targets: readonly [Node, ...Node[]] = isNode(target) ? [target] : target;
+  const targets = nodesIn(target);
   const Observer = lookUp(viewOf(targets[0]), name) as ObserverClass<N> | undefined;
   if (!Observer) return () => undefined;
   const constructedWith = name === "IntersectionObserver";

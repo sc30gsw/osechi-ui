@@ -6,7 +6,7 @@ import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, keyOf } from "../../../scripts/formal/tla-value.ts";
 import { createClickOutside } from "#/src/index.ts";
 import { flush, mount, mountOn, record, unmount } from "#/tests/support/browser-harness.ts";
-import { box, button, pointer, press } from "#/tests/support/dom.ts";
+import { box, button, pointer, press, witnessed } from "#/tests/support/dom.ts";
 import { modelGraph, pathBetween, varsOf } from "#/tests/support/model-graph.ts";
 
 function region(label: string) {
@@ -226,7 +226,7 @@ test("a real press in a frame outside runs the handler with the window's blur, a
   button("takes focus").focus();
   await userEvent.click(outer);
   await expect.poll(() => calls).toEqual(["menu: blur"]);
-  expect(blurs.filter(({ target }) => target === window).length).toBeGreaterThan(0);
+  await witnessed(blurs, (seen) => seen.some(({ target }) => target === window), "a lost focus");
 });
 
 test("a list of events tests each listed event on its own, whatever its default, and the handler gets that event", async () => {

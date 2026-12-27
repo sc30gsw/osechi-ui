@@ -23,7 +23,7 @@ export type Facts = {
   readonly readByEveryStory: readonly string[];
   readonly vitest: ReadonlyMap<string, ReadonlySet<string>>;
   readonly e2e: readonly string[];
-  readonly e2eReached: readonly string[];
+  readonly reachedByBuild: readonly string[];
   readonly parts: ReadonlyMap<string, ReadonlySet<string>>;
 };
 
@@ -79,8 +79,9 @@ export function sharedIn({ changed, readByEveryTest, parts }: Facts): Shared[] {
   });
 }
 
-function readsAChangeOf({ changed, readByEveryTest, vitest }: Facts) {
+function readsAChangeOf({ changed, reachedByBuild, readByEveryTest, vitest }: Facts) {
   return (file: string) =>
+    reachedByBuild.includes(file) ||
     changed.some((path) => readByEveryTest.includes(path) || vitest.get(file)?.has(path));
 }
 
@@ -101,7 +102,7 @@ export function filesReached(facts: Facts): ReadonlySet<string> {
   return new Set([
     ...reached,
     ...(reached.some(isStory) ? [storySpec] : []),
-    ...facts.e2eReached,
+    ...facts.reachedByBuild,
     ...checksFor(facts).flatMap(({ id, files }) => (id === "story spec" ? [] : files)),
   ]);
 }

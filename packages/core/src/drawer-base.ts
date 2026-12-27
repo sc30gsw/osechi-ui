@@ -1,7 +1,7 @@
 import type { JSX, ValidComponent } from "@solidjs/web";
 import { createMemo, untrack } from "solid-js";
 import { axisOf, type Edge, opposite } from "#/src/drawer-gesture-target.ts";
-import type { SnapPoint } from "#/src/drawer-snap-points.ts";
+import type { DrawerSnapPoint } from "#/src/drawer-snap-points.ts";
 import { type BelowWidth, createBelowWidth } from "#/src/create-below-width.ts";
 import { createDrawerSwipe } from "#/src/create-drawer-swipe.ts";
 import type { WithDefaults } from "#/src/defaults.ts";
@@ -92,13 +92,13 @@ export type DrawerRootOwnProps = SharedWithModal & {
   /** Where the bar of `withHandle` is, `outside` the Drawer unless given. */
   dragHandlePosition?: "inside" | "outside";
   /** The sizes at which the Drawer can rest: each a part of the page up to `1`, a number of pixels above `1`, or a percentage or pixels as a string, such as `"50%"` or `"320px"`; no other unit is taken. An open on-screen keyboard makes the page shorter for a Drawer at the top or the bottom. Pulling it moves it from one to another, and past the smallest it closes. `size` then does nothing. */
-  snapPoints?: readonly SnapPoint[];
+  snapPoints?: readonly DrawerSnapPoint[];
   /** The snap point that the Drawer rests at. Giving it makes it controlled: the Drawer goes back to it until the app changes it. */
-  activeSnapPoint?: SnapPoint;
+  activeSnapPoint?: DrawerSnapPoint;
   /** The snap point that the Drawer rests at each time it opens, the largest unless given. */
-  defaultActiveSnapPoint?: SnapPoint;
+  defaultActiveSnapPoint?: DrawerSnapPoint;
   /** Called with the snap point that the user pulled the Drawer to, when it is not the one it rested at. */
-  onSnapPointChange?: (point: SnapPoint) => void;
+  onSnapPointChange?: (point: DrawerSnapPoint) => void;
 };
 
 export const drawerRootPropNames = everyKeyOf<DrawerRootOwnProps>()([

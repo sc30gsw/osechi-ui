@@ -7,7 +7,7 @@ import {
   type Edge,
   placeOf,
 } from "#/src/drawer-gesture-target.ts";
-import { cssRestOf, largestOf, restOf, type SnapPoint } from "#/src/drawer-snap-points.ts";
+import { cssRestOf, largestOf, restOf, type DrawerSnapPoint } from "#/src/drawer-snap-points.ts";
 import { openedIn } from "#/src/modal-base.ts";
 import { type SwipeMove, swipeEnd, swipeMoved, swipeStart } from "#/src/drawer-states.ts";
 
@@ -15,10 +15,10 @@ type DrawerSwipeProps = {
   readonly opened: boolean;
   readonly withSwipe: boolean;
   readonly swipeThreshold: number;
-  readonly snapPoints?: readonly SnapPoint[];
-  readonly activeSnapPoint?: SnapPoint;
-  readonly defaultActiveSnapPoint?: SnapPoint;
-  readonly onSnapPointChange?: (point: SnapPoint) => void;
+  readonly snapPoints?: readonly DrawerSnapPoint[];
+  readonly activeSnapPoint?: DrawerSnapPoint;
+  readonly defaultActiveSnapPoint?: DrawerSnapPoint;
+  readonly onSnapPointChange?: (point: DrawerSnapPoint) => void;
 };
 
 type DrawerSwipeInput = {
@@ -65,7 +65,7 @@ export function createDrawerSwipe({ props, edge, swipedAway }: DrawerSwipeInput)
   const [pulled, setPulled] = createSignal<Pulled | undefined>((last) =>
     opened() ? undefined : last,
   );
-  const [chosen, setChosen] = createSignal<SnapPoint | undefined>((last) =>
+  const [chosen, setChosen] = createSignal<DrawerSnapPoint | undefined>((last) =>
     opened() ? untrack(() => props.defaultActiveSnapPoint) : last,
   );
   const points = () => props.snapPoints ?? [];

@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { children, Show, untrack } from "solid-js";
 import { useDrawer } from "#/src/drawer-context.ts";
 import type { DrawerPartTransitionProps } from "#/src/drawer-motion.ts";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { ModalScrollArea } from "#/src/modal-scroll-area.tsx";
 import { drawerContentVariables } from "#/src/DrawerContent.variables.ts";
 import {
@@ -155,7 +156,13 @@ const styles = stylex.create({
     flexDirection: "column",
     height: "var(--drawer-viewport-height)",
     maxHeight: "var(--drawer-most)",
-    outline: "none",
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.inside,
+    outlineStyle: {
+      default: "none",
+      ":focus-visible": "solid",
+    },
+    outlineWidth: focusRing.width,
     overflow: { default: "auto", "[data-scroll-area]": "hidden" },
     overscrollBehavior: "contain",
   },

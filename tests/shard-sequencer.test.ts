@@ -62,7 +62,7 @@ test(
       })),
     );
     const costOf = new Map(measured.map(({ spec, cost }) => [spec, cost]));
-    const count = shardsOf(workflowAt(".github/workflows/ci.yml")).length;
+    const count = shardsOf(workflowAt(".github/workflows/ci.yml"), "test").length;
 
     const loads = await Promise.all(
       Array.from({ length: count }, async (_, at) => {

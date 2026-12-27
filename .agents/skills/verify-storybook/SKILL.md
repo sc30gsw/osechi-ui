@@ -43,6 +43,7 @@ The drive is the interface test, so this skill adds no drive script. It reaches 
 
 - The entries `[data-item-id="<id>"]` in the sidebar, with ids from the build's `index.json`.
 - The frame `#storybook-preview-iframe` and its root `#storybook-root`.
+- The preview's channel `__STORYBOOK_ADDONS_CHANNEL__`, through which the walk over the docs pages selects the next page without a reload.
 - The tabs named `Controls`, `Interactions` and `Accessibility`.
 - `#control-children` and `#control-variant` on the story `button--default`, and the `data-variant` of the first element in the preview root.
 - On `button--configurator` and `button--docs`, the configurator's region `Button configurator`, its `Preview` group, its `Code` region and the switch and field named after each prop.

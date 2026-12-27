@@ -76,7 +76,7 @@ test.for(storiesJobs)(
     const { jobs } = await sourceWorkflow();
     const commands: string[] = [];
     const count = shardsOf(workflowAt(".github/workflows/ci.yml"), name).length;
-    const shard = leastShards === 1 ? [] : [`--shard=1/${count}`];
+    const shard = leastShards === undefined ? [] : [`--shard=1/${count}`];
     const sh: Shell = (parts, ...values) => {
       commands.push(String.raw({ raw: parts }, ...values.map((value) => [value].flat().join(" "))));
       return Promise.resolve({ stdout: "" });

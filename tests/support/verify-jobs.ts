@@ -81,14 +81,14 @@ export const storiesJobs = [
     engines: ["chromium"],
     projects: ["stories*", storySpec],
     skippedBy: storySpecDecision,
-    leastShards: 1,
+    leastShards: undefined,
   },
   ...(["firefox", "webkit"] as const).map((engine) => ({
     name: `stories-${engine}` as const,
     engines: [engine],
     projects: ["stories*"],
     skippedBy: undefined,
-    leastShards: engine === "webkit" ? partsOf(storyFiles).length : 1,
+    leastShards: engine === "webkit" ? partsOf(storyFiles).length : undefined,
   })),
 ] as const;
 type E2eJob = (typeof e2eJobs)[number];
@@ -147,7 +147,7 @@ function runOf(job: Job | undefined, marker: string): string {
   return (job?.steps ?? []).find((step) => step.run?.includes(marker))?.run?.trim() ?? "";
 }
 
-export function shardsOf(workflow: Workflow, job: PieceName = "test"): number[] {
+export function shardsOf(workflow: Workflow, job: PieceName): number[] {
   const matrix: unknown = (workflow.jobs?.[job]?.strategy as { matrix?: unknown } | undefined)
     ?.matrix;
   const shards: unknown =
@@ -480,7 +480,7 @@ export function verifyJobsProblems(
 ): string[] {
   const ci = workflows[ciWorkflow] ?? {};
   const chain = chainOf();
-  const shards = shardsOf(ci).length;
+  const shards = shardsOf(ci, "test").length;
   const jobNames = Object.keys(ci.jobs ?? {});
   const e2eScripts = chain.e2e.map((command) => command.replace(/^vp run /, ""));
   const decoys = Object.entries(workflows).flatMap(([file, { jobs = {} }]) =>
@@ -527,7 +527,7 @@ export function verifyJobsProblems(
         [
           chain.vitest,
           ...projects.map((project) => `--project '${project}'`),
-          ...(leastShards === 1
+          ...(leastShards === undefined
             ? []
             : [`--shard=\${{ matrix.shard }}/${shardsOf(ci, name).length}`]),
         ].join(" "),
@@ -541,7 +541,7 @@ export function verifyJobsProblems(
           runsBeforeTheGate: [installOf(engines), chain.build],
           onlyIf: onlyDailyOrByHand,
           ...(skippedBy === undefined ? {} : { skippedBy }),
-          ...(leastShards === 1
+          ...(leastShards === undefined
             ? {}
             : {
                 matrixProblems: (matrix: unknown) => [

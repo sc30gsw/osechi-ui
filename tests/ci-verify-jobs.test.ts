@@ -571,9 +571,10 @@ const webkitShardsBroken: [string, Change, RegExp][] = [
   [
     "a shard left out",
     (_, job) => {
-      job.strategy = { "fail-fast": false, matrix: { shard: [1, 2, 3, 5] } };
+      const { matrix } = job.strategy as { matrix: { shard: number[] } };
+      matrix.shard = [...matrix.shard.slice(0, -1), matrix.shard.length + 1];
     },
-    /shards of the stories-webkit job are \[1,2,3,5\]/,
+    /shards of the stories-webkit job are \[.*\], not 1 to a count/,
   ],
   [
     "a run that ignores its shard",

@@ -325,16 +325,21 @@ export function themedUnder(
   };
 }
 
-export function hiddenOverDisplay(style: Style | undefined, props: StyleProps): Style | undefined {
-  if (style === undefined) return style;
-  const properties = hidingProperties(props);
-  if (properties.length === 0) return style;
-  const unlessHidden = (display: string) =>
-    properties.reduce((shown, property) => `var(${property},${shown})`, display);
-  if (typeof style === "string") return rewrittenOn("display", style, unlessHidden);
+function hiddenOver(display: string, props: StyleProps): string {
+  return hidingProperties(props).reduce((shown, property) => `var(${property},${shown})`, display);
+}
+
+export function hiddenOverStyles(style: JSX.CSSProperties, props: StyleProps): JSX.CSSProperties {
   return typeof style.display === "string" && style.display.trim() !== ""
-    ? { ...style, display: unlessHidden(style.display) }
+    ? { ...style, display: hiddenOver(style.display, props) }
     : style;
+}
+
+export function hiddenOverDisplay(style: Style | undefined, props: StyleProps): Style | undefined {
+  if (style === undefined || hidingProperties(props).length === 0) return style;
+  return typeof style === "string"
+    ? rewrittenOn("display", style, (display) => hiddenOver(display, props))
+    : hiddenOverStyles(style, props);
 }
 
 export function stylePropResolver(props: StyleProps, theme: () => OsechiTheme): Resolver {

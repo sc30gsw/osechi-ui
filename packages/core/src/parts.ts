@@ -57,6 +57,7 @@ import { useTheme } from "#/src/theme-context.ts";
 import type { ContainerQueries, Used } from "#/src/query-container.ts";
 import {
   hiddenOverDisplay,
+  hiddenOverStyles,
   type VariableSource,
   type Resolver,
   type StyleProps,
@@ -295,7 +296,8 @@ export function createParts(
   ].filter(isResolver);
   const rest = omit(props, ...(options?.keep ?? []), ...own.flatMap(({ keys }) => keys));
   const resolvers = [...own, stylePropResolver(rest, theme)];
-  const rootStyleProps = () => [rest, ...(wrappedThemeOf(props)?.rootStyleProps?.() ?? [])];
+  const outerStyleProps = () => wrappedThemeOf(props)?.rootStyleProps?.() ?? [];
+  const rootStyleProps = () => [rest, ...outerStyleProps()];
   const wraps = options?.wraps;
   const rootIsGivenAFunction = () => typeof componentOf(props) === "function";
   const wrapsAComponent = () => wraps !== undefined || rootIsGivenAFunction();
@@ -408,7 +410,10 @@ export function createParts(
           inOrder([
             options?.keptStyle?.() ?? {},
             ...resolvers.map(({ resolved }) => resolved().properties),
-            themedUnder(rootStyleProps, themeStyle(styling, rootPart), theme()),
+            outerStyleProps().reduce(
+              hiddenOverStyles,
+              themedUnder(rootStyleProps, themeStyle(styling, rootPart), theme()),
+            ),
             consumerStyle(styling, rootPart),
           ]),
           styleOf(props.style, theme()),

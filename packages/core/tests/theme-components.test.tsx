@@ -1,7 +1,7 @@
 import { createComponent, type JSX, renderToString } from "@solidjs/web";
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
-import type { ButtonProps, OsechiTheme, TabsProps } from "#/src/index.ts";
+import type { ButtonProps, LinkProps, OsechiTheme, TabsProps } from "#/src/index.ts";
 import { builtNamed, library } from "#/tests/built-library.ts";
 import { labelledInputComponents } from "#/tests/fixtures.ts";
 import {
@@ -607,6 +607,18 @@ test.each<[string, string, () => JSX.Element, string, string[]]>([
     expect(styled(themeOf(inner, { styles: { root: styles } }))).toEqual([]);
   },
 );
+
+test.each<[string, LinkProps, string]>([
+  ["hiddenFrom", { hiddenFrom: "md" }, "var(--sx-hidden,flex)"],
+  ["lightHidden", { lightHidden: true }, "var(--sx-light-hidden,flex)"],
+])("%s on a Link hides it over a display the theme's styles give Text", (_, props, display) => {
+  const html = under([themeOf("Text", { styles: { root: { display: "flex" } } })], () =>
+    createComponent(Link, props),
+  );
+  expect(declarationsIn(valuesOf(elementCarrying(html, "osechi-Link-root"), "style")[0])).toEqual([
+    ["display", display],
+  ]);
+});
 
 test("the theme's styles for CloseButton reach the one that removes a Pill", () => {
   const html = under(

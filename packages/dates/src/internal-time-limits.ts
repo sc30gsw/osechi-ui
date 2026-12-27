@@ -63,19 +63,18 @@ function minuteWritten(time: string): string {
   return time.split(":").slice(0, 2).join(":");
 }
 
-function lastAccepted(max: string, limits: TimeInputLimits): string {
-  return limits.withSeconds && hasSeconds(max) ? max : `${minuteWritten(max)}:59`;
-}
-
 export function nativeTimeLimits(
   limits: TimeInputLimits,
   countsSeconds: boolean,
 ): { min?: string; max?: string } {
   if (areCrossed(limits)) return {};
-  const max = limits.maxTime || undefined;
+  const written = (limit: string | undefined, lastSecond = "") => {
+    if (!limit) return undefined;
+    return limits.withSeconds && hasSeconds(limit) ? limit : minuteWritten(limit) + lastSecond;
+  };
   return {
-    min: limits.minTime ? minuteWritten(limits.minTime) : undefined,
-    max: max && countsSeconds ? lastAccepted(max, limits) : max,
+    min: written(limits.minTime),
+    max: written(limits.maxTime, countsSeconds ? ":59" : ""),
   };
 }
 

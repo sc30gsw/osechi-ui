@@ -172,3 +172,7 @@ export function mix(one: string, percent: number, other: string, otherPercent?: 
   const second = otherPercent === undefined ? other : `${other} ${otherPercent}%`;
   return `color-mix(in oklab, ${one} ${percent}%, ${second})`;
 }
+
+export function flat(colour: string): string {
+  return `linear-gradient(${colour}, ${colour})`;
+}

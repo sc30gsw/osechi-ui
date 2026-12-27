@@ -1,6 +1,13 @@
 import { fixture, looks } from "#/spec/fixtures.ts";
 import type { LookSpec, PropsOf } from "#/spec/format.ts";
-import { fieldReference, mix, schemes, statuses, visualReference } from "#/spec/look/reference.ts";
+import {
+  fieldReference,
+  flat,
+  mix,
+  schemes,
+  statuses,
+  visualReference,
+} from "#/spec/look/reference.ts";
 
 const checkbox = (props: PropsOf<"Checkbox"> = {}) =>
   fixture("Checkbox", { label: "Agree", ...props });
@@ -34,8 +41,8 @@ export const checkboxLook: LookSpec = [
       }),
       looks(
         inAFieldset,
-        "background-color",
-        mix(tokens.foreground, tokens.fill, "transparent"),
+        "background-image",
+        flat(mix(tokens.foreground, tokens.fill, "transparent")),
         undefined,
         { at: boxInAFieldset, scheme },
       ),
@@ -43,8 +50,8 @@ export const checkboxLook: LookSpec = [
       looks(indicator(), "box-shadow", tokens.surfaceShadow, undefined, { scheme }),
       looks(
         fixture("CheckboxCard", {}, [indicator()]),
-        "background-color",
-        mix(tokens.foreground, tokens.fill, "transparent"),
+        "background-image",
+        flat(mix(tokens.foreground, tokens.fill, "transparent")),
         undefined,
         { at: { of: "Checkbox.Indicator", part: "root" }, scheme },
       ),

@@ -54,6 +54,8 @@ const notInUse = ":hover:not(:focus, :disabled, [data-disabled])";
 const filled = '[data-variant="filled"]';
 const unstyled = '[data-variant="unstyled"]';
 const phoneFontSize = "@media (max-width: 39.99rem)";
+const grey = `color-mix(in oklab, ${tokens["--osechi-color-fill"]} var(--input-grey), transparent)`;
+const greyUnderTheMouse = `color-mix(in oklab, ${tokens["--osechi-color-fill-hover"]} var(--input-grey), transparent)`;
 const fontSize = "var(--input-text-size, var(--input-fz))";
 
 const styles = stylex.create({
@@ -63,9 +65,15 @@ const styles = stylex.create({
       "[data-multiline][data-with-bottom-section]": "28px",
     },
     "--input-fz": tokens["--osechi-font-size-sm"],
+    "--input-grey": {
+      default: "var(--osechi-field-fill, 0%)",
+      [filled]: "100%",
+      [unstyled]: "0%",
+    },
     "--input-height": tokens["--osechi-control-height-sm"],
     "--input-left-section-pointer-events": "none",
     "--input-left-section-width": "var(--input-height)",
+    "--input-placeholder-color": `color-mix(in oklab, ${tokens["--osechi-color-text"]} calc(var(--input-grey, 0%) / 4), ${tokens["--osechi-color-muted"]})`,
     "--input-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-xl"]})`,
     "--input-right-section-pointer-events": "none",
     "--input-right-section-width": "var(--input-height)",
@@ -97,16 +105,25 @@ const styles = stylex.create({
     WebkitTapHighlightColor: "transparent",
     appearance: "none",
     backgroundColor: {
-      default: `color-mix(in oklab, ${tokens["--osechi-color-fill"]} var(--osechi-field-fill, 0%), ${tokens["--osechi-color-surface"]})`,
+      default: tokens["--osechi-color-surface"],
       [filled]: tokens["--osechi-color-fill"],
       [unstyled]: "transparent",
       [`${notInUse}:not(${filled}, ${unstyled})`]: {
         default: null,
-        [mouse]: `color-mix(in oklab, ${tokens["--osechi-color-fill-hover"]} var(--osechi-field-fill, 0%), ${tokens["--osechi-color-field-hover"]})`,
+        [mouse]: `color-mix(in oklab, ${tokens["--osechi-color-surface"]} var(--input-grey, 0%), ${tokens["--osechi-color-field-hover"]})`,
       },
       [`${filled}${notInUse}`]: {
         default: null,
         [mouse]: tokens["--osechi-color-fill-hover"],
+      },
+    },
+    backgroundImage: {
+      default: `linear-gradient(${grey}, ${grey})`,
+      [filled]: "none",
+      [unstyled]: "none",
+      [`${notInUse}:not(${filled}, ${unstyled})`]: {
+        default: null,
+        [mouse]: `linear-gradient(${greyUnderTheMouse}, ${greyUnderTheMouse})`,
       },
     },
     borderColor: "transparent",
@@ -206,7 +223,7 @@ const styles = stylex.create({
     },
     transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}`,
     width: "100%",
-    "::placeholder": { color: tokens["--osechi-color-muted"], opacity: 1 },
+    "::placeholder": { color: "var(--input-placeholder-color)", opacity: 1 },
   },
   section: {
     alignItems: "center",

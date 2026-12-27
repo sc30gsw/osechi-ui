@@ -165,7 +165,7 @@ export type BadgeProps<T extends ValidComponent = "div"> = PolymorphicProps<
     circle?: boolean;
     radius?: VariableProp<typeof badgeVariables, "badge-radius">;
     fullWidth?: boolean;
-    /** Drawn before the label. `variant="dot"` draws its dot there instead. */
+    /** Left out with `variant="dot"`, whose dot takes its place, `unstyled` or not. */
     leftSection?: JSX.Element;
     rightSection?: JSX.Element;
     children?: JSX.Element;

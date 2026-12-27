@@ -230,14 +230,16 @@ const variantEntries: BadgeEntry[] = [
   },
   {
     id: "Badge.dot.over-left-section",
-    says: "a dot Badge draws its dot in place of its left section, which it leaves out, and another variant brings the section back",
+    says: "a dot Badge draws its dot in place of its left section, which it leaves out, unstyled or not, and another variant brings the section back",
     about: "prop variant",
     fixture: badge({ variant: "dot", leftSection: "L", rightSection: "R" }),
     assert: ({ root, all, update }) => {
       const sections = () => all({ part: "section" }).map((section) => section.textContent);
       expect(sections(), "a dot Badge's sections").toEqual(["R"]);
       expect(root.hasAttribute("data-with-left-section"), "data-with-left-section").toBe(false);
-      update({ variant: "light" });
+      update({ unstyled: true });
+      expect(sections(), "an unstyled dot Badge's sections").toEqual(["R"]);
+      update({ variant: "light", unstyled: false });
       expect(sections(), "a light Badge's sections").toEqual(["L", "R"]);
       expect(root.hasAttribute("data-with-left-section"), "a light Badge's").toBe(true);
     },
@@ -254,9 +256,12 @@ const variantEntries: BadgeEntry[] = [
       const box = root.getBoundingClientRect();
       expect(text.top, "the label's line").toBeLessThan(section.bottom);
       expect(text.bottom, "the section's line").toBeGreaterThan(section.top);
-      expect(text.left - box.left, "after the dot").toBeGreaterThan(
-        Number.parseFloat(dotOf(root).width),
-      );
+      const beforeText = [
+        getComputedStyle(root).borderLeftWidth,
+        getComputedStyle(root).paddingLeft,
+        dotOf(root).width,
+      ].reduce((sum, length) => sum + Number.parseFloat(length), 0);
+      expect(text.left - box.left, "after the dot").toBeGreaterThan(beforeText);
       expect(text.right <= section.left, "before the right section").toBe(true);
       expect(text.width, "the label's width").toBeGreaterThan(120);
     },

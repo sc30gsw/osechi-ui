@@ -656,6 +656,17 @@ describe("the check of a pull request", () => {
     ["what the preview imports", "tests/support/gate.ts", everyStory],
     ["an app that the preview imports", "apps/shown/src/index.ts", everyStory],
     ["a deleted scene", "apps/configurator/scenes/Gone.tsx", everyStory],
+    [
+      "where the entry takes Card from",
+      (entry: string) =>
+        entry.replace(`{ Card } from "#/src/Card.ts"`, `{ P3 as Card } from "#/src/P3.ts"`),
+      [cardStory, storySpec],
+    ],
+    [
+      "what the entry exports besides",
+      (entry: string) => `${entry}\nexport { P3 as Added } from "#/src/P3.ts";`,
+      [storySpec],
+    ],
   ] as const)(
     "a change of %s plays again the stories that read it, without their old records",
     { tags: ["rule:pull-request-record-repeated"] },
@@ -682,16 +693,18 @@ describe("the check of a pull request", () => {
       writeFileSync(join(recordsHereOf(cardStory), "old.json"), "");
       writeFileSync(join(recordsHereOf(otherStory), "old.json"), "");
 
-      if (changed.endsWith("Gone.tsx")) rmSync(join(cwd, changed));
+      const entry = join(cwd, "packages/core/src/index.ts");
+      if (typeof changed === "function") writeFileSync(entry, changed(readFileSync(entry, "utf8")));
+      else if (changed.endsWith("Gone.tsx")) rmSync(join(cwd, changed));
       else appendFileSync(join(cwd, changed), "\n");
       commit({});
       const again = running();
       expect(await related("main", again.execute)).toEqual([]);
       expect(again.files["story spec"]).toEqual(played);
-      expect(existsSync(join(recordsHereOf(cardStory), "old.json"))).toBe(false);
-      expect(existsSync(join(recordsHereOf(otherStory), "old.json"))).toBe(
-        !(played as readonly string[]).includes(otherStory),
-      );
+      for (const story of [cardStory, otherStory])
+        expect(existsSync(join(recordsHereOf(story), "old.json"))).toBe(
+          !(played as readonly string[]).includes(story),
+        );
     },
   );
 

@@ -4,7 +4,7 @@ import { builtComponents, componentExports, library } from "#/tests/built-librar
 const builtByName: Record<string, unknown> = library;
 
 test(
-  "every export whose call signatures the type checker gives the JSX element type as return type is a built component or one of the exports listed here, and no other export is",
+  "the components the library exports are the exports whose call signatures the type checker gives the JSX element type as return type, and no other export",
   { tags: ["rule:components-library-exports"] },
   () => {
     expect(new Set(componentExports().map((name) => builtByName[name]))).toEqual(
@@ -16,6 +16,7 @@ test(
         library.CloseIcon,
         library.RadioIcon,
         library.CopyButton,
+        library.FileButton,
         library.Transition,
         library.Portal,
         library.OptionalPortal,

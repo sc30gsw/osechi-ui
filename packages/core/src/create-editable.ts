@@ -109,10 +109,9 @@ export function createEditable(options: EditableOptions = {}): EditableControlle
     untrack(() => {
       if (!owner.live) return;
       landEarlierAsks();
-      const before = now();
-      const ask = step(before, disabled() || readOnly());
+      const ask = step(now(), disabled() || readOnly());
       if (ask === undefined) return;
-      if (ask.editing) valueAtStart = before.value;
+      if (ask.editing) valueAtStart = heldValue.waits() ? undefined : heldValue.now();
       heldEditing.ask(ask.editing);
       if ("commits" in ask) options.onValueCommit?.(ask.commits);
       if ("reverts" in ask) {

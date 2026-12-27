@@ -134,11 +134,10 @@ test.for(["input", "textarea"])(
 );
 
 test("a field with an onChange of its own still shows the text the app keeps", async () => {
-  const heard: string[] = [];
   using page = shown(() => (
     <Editable aria-label="Drink" data-testid="target" value="tea">
       <Editable.Preview />
-      <Editable.Input onChange={(event) => heard.push(event.currentTarget.value)} />
+      <Editable.Input onChange={() => undefined} />
     </Editable>
   ));
   await userEvent.click(page.get("target").querySelectorAll("div")[0]);
@@ -207,4 +206,28 @@ test("a controller made where it is given is made once, and its edit starts", as
   await userEvent.click(page.get("target").querySelectorAll("div")[0]);
   await expect.poll(() => field()?.value).toBe("Tea");
   expect(made).toBe(1);
+});
+
+test("a cancel never gives back a text the app refused, though an effect asked for it and then edited", async () => {
+  const [asked, setAsked] = createSignal(false);
+  const reverted: string[] = [];
+  const made: Library.EditableController[] = [];
+  const Page = () => {
+    const controller = createEditable({
+      value: "Tea",
+      onValueRevert: (value) => reverted.push(value),
+    });
+    made.push(controller);
+    createEffect(asked, (now) => {
+      if (!now) return;
+      controller.setValue("Milk");
+      controller.edit();
+    });
+    return <p data-testid="target">{controller.editing() ? "Edited" : "Shown"}</p>;
+  };
+  using page = shown(() => <Page />);
+  setAsked(true);
+  await expect.poll(() => page.get("target").textContent).toBe("Edited");
+  made[0].cancel();
+  expect(reverted).toEqual(["Tea"]);
 });

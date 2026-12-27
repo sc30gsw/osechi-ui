@@ -27,8 +27,8 @@ export function isShown(item: HTMLElement): boolean {
 export function stepOverDisabled<Value>(options: {
   items: string;
   loop: () => boolean;
-  activate?: (value: Value, event: KeyboardEvent, focusStays: boolean) => void;
-  claims?: "exceptPlainMoves" | "everyMove";
+  activate?: (value: Value, event: KeyboardEvent, focusStays: boolean, item: HTMLElement) => void;
+  claims?: (items: readonly HTMLElement[]) => "exceptPlainMoves" | "everyMove";
   disabled?: string;
   itemsOf?: (currentTarget: HTMLElement) => HTMLElement[];
   layoutOf?: (container: HTMLElement) => ListLayout;
@@ -61,7 +61,7 @@ export function stepOverDisabled<Value>(options: {
       from,
       event.key,
       { ...(options.layoutOf ?? layoutByOrientation)(container), loop: options.loop() },
-      options.claims ?? "exceptPlainMoves",
+      options.claims?.(items) ?? "exceptPlainMoves",
     );
     if (!step.handled) return;
     event.preventDefault();
@@ -75,7 +75,7 @@ export function stepOverDisabled<Value>(options: {
     const focusStays = step.to === from;
     if (!focusStays) next.focus();
     const value = valueOf.get(next);
-    if (value !== undefined) options.activate(value(), event, focusStays);
+    if (value !== undefined) options.activate(value(), event, focusStays, next);
   };
   return {
     onKeyDown,

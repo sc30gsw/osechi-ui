@@ -16,6 +16,7 @@ import {
 import type { VariableProp } from "#/src/style-props.ts";
 import type { TabsChangeDetails } from "#/src/tabs-change.ts";
 import { stepOverDisabled } from "#/src/step-over-disabled.ts";
+import { link } from "#/src/opens-elsewhere.ts";
 import { reachesTheApp, requestOfAKeyThatStays } from "#/src/tabs-request.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import {
@@ -108,6 +109,7 @@ export function Tabs(rawProps: TabsProps) {
     finalValue: null,
   });
   let requests = 0;
+  let pressedByAStep = false;
   const [marks, drawMark] = createMembers<TabsMark>();
   const [tabMembers, registerTab] = createMembers<() => TabsSelectedTab | undefined>();
   const loop = () => props.loop;
@@ -126,7 +128,11 @@ export function Tabs(rawProps: TabsProps) {
         return;
       }
       const request = ++requests;
-      props.onChange?.(selected, changeDetailsOf(sdk));
+      const details = changeDetailsOf(sdk);
+      props.onChange?.(
+        selected,
+        pressedByAStep ? { ...details, reason: "list-navigation", source: "keyboard" } : details,
+      );
       if (props.value === undefined) landUserPress();
       if (!sdk.canceled && request === requests) setValue(selected);
     },
@@ -137,8 +143,19 @@ export function Tabs(rawProps: TabsProps) {
   const steps = stepOverDisabled({
     items: tab,
     loop,
-    activate: (reached: string, event, focusStays) => {
+    claims: (items) =>
+      items.some((item) => item.matches(link)) ? "everyMove" : "exceptPlainMoves",
+    activate: (reached: string, event, focusStays, item) => {
       if (!activateTabWithKeyboard()) return;
+      if (!focusStays && item.matches(link)) {
+        pressedByAStep = true;
+        try {
+          item.click();
+        } finally {
+          pressedByAStep = false;
+        }
+        return;
+      }
       const { getValue, setValue } = behaviour.api;
       const request = focusStays
         ? requestOfAKeyThatStays(reached, getValue(), event.key, props.allowTabDeactivation)
@@ -179,6 +196,7 @@ export function Tabs(rawProps: TabsProps) {
           selected: value,
           baseId: () => (typeof props.id === "string" ? props.id : undefined),
           steps,
+          pressedByAStep: () => pressedByAStep,
           allowTabDeactivation: () => props.allowTabDeactivation,
           keepMounted: () => props.keepMounted,
           keepMountedMode: () => props.keepMountedMode,

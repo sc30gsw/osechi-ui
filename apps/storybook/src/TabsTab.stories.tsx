@@ -44,6 +44,31 @@ export const Disabled: Story = {
   args: { disabled: true },
 };
 
+/** A press, and an arrow key that selects the tab, follow the link. */
+export const AsALink: Story = {
+  render: () => (
+    <Tabs defaultValue="profile">
+      <Tabs.List aria-label="Account">
+        <Tabs.Tab value="profile" component="a" href="#profile">
+          Profile
+        </Tabs.Tab>
+        <Tabs.Tab value="security" component="a" href="#security">
+          Security
+        </Tabs.Tab>
+      </Tabs.List>
+      <Tabs.Panel value="profile">Profile panel</Tabs.Panel>
+      <Tabs.Panel value="security">Security panel</Tabs.Panel>
+    </Tabs>
+  ),
+  play: async ({ canvas }) => {
+    const security = canvas.getByRole("tab", { name: "Security" });
+    await userEvent.click(security);
+    await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Security panel");
+    await expect(security).toHaveAttribute("href", "#security");
+    await expectLook(security, { "text-decoration-line": "none" });
+  },
+};
+
 export const WithItsOwnColor: Story = {
   args: { color: "red" },
 };

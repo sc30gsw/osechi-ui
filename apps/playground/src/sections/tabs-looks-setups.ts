@@ -23,7 +23,9 @@ type TabsLookSetup = {
   readonly root: TabsProps;
   readonly listProps?: TabsListProps;
   readonly firstTab?: Pick<TabsTabProps, "color" | "variant">;
-  readonly thirdTab?: Pick<TabsTabProps, "tabindex">;
+  readonly thirdTab?:
+    | Pick<TabsTabProps, "tabindex">
+    | Pick<TabsTabProps<"a">, "component" | "href">;
 };
 
 export const tabsLooksNames = {
@@ -39,9 +41,11 @@ export const grownList = "Grown";
 export const ownVariantList = "A pill tab among line tabs";
 export const pillsList = "Pills variant";
 export const unstyledList = "Unstyled pills";
+export const linkTabList = "A third tab that is a link";
 export const ownTabStopList = "A third tab with its own tab stop";
 
 export const tabsLooks: readonly TabsLookSetup[] = [
+  { list: linkTabList, root: {}, thirdTab: { component: "a", href: "#tabs-link" } },
   { list: "Default variant", root: { variant: "default" } },
   { list: "Outline variant", root: { variant: "outline", radius: tabsLooksValues.radius } },
   { list: pillsList, root: { variant: "pills" } },

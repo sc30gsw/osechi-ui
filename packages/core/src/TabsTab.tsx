@@ -1,15 +1,17 @@
 import * as stylex from "@stylexjs/stylex";
-import type { JSX } from "@solidjs/web";
+import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
+import { buttonAttributes, buttonType, isNativeButton } from "#/src/button-behaviour.ts";
 import { children, createMemo, onSettled, Show } from "solid-js";
 import type { OsechiColor } from "#/src/colors.ts";
 import { booleanAttribute } from "#/src/css-syntax.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { notBlank, partId } from "#/src/headless.ts";
+import { opensElsewhere } from "#/src/opens-elsewhere.ts";
 import {
   createParts,
   defaultsOf,
-  type ElementProps,
   extend,
+  type PolymorphicProps,
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
@@ -102,6 +104,7 @@ const styles = stylex.create({
     cursor: {
       default: "pointer",
       ":disabled": "not-allowed",
+      "[data-disabled]": "not-allowed",
     },
     display: "inline-flex",
     flexBasis: "var(--tabs-basis, auto)",
@@ -119,9 +122,13 @@ const styles = stylex.create({
     },
     opacity: {
       default: 1,
-      ":hover:not(:disabled):not([data-selected])": { default: null, "@media (hover: hover)": 0.7 },
-      ":active:not(:disabled):not([data-selected])": 0.7,
+      ":hover:not(:disabled, [data-disabled]):not([data-selected])": {
+        default: null,
+        "@media (hover: hover)": 0.7,
+      },
+      ":active:not(:disabled, [data-disabled]):not([data-selected])": 0.7,
       ":disabled": statuses.disabledOpacity,
+      "[data-disabled]": statuses.disabledOpacity,
     },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,
@@ -133,6 +140,7 @@ const styles = stylex.create({
     paddingBlock: 0,
     paddingInline: tokens["--osechi-spacing-md"],
     position: "relative",
+    textDecoration: "none",
     transitionDuration: "150ms",
     transitionProperty: {
       default: "color, opacity",
@@ -151,8 +159,8 @@ const styles = stylex.create({
   },
 });
 
-export type TabsTabProps = ElementProps<
-  "button",
+export type TabsTabProps<T extends ValidComponent = "button"> = PolymorphicProps<
+  T,
   typeof styles,
   {
     /** Pairs the tab with its panel. A blank one throws. */
@@ -163,11 +171,14 @@ export type TabsTabProps = ElementProps<
     color?: OsechiColor;
     /** The tab's own look, in place of the `variant` of the `Tabs`. */
     variant?: TabsVariant;
+    disabled?: boolean;
   }
 >;
 
-const defaults = defaultsOf<TabsTabProps>("TabsTab")({});
+const defaults = defaultsOf<TabsTabProps>("TabsTab")({ component: "button" });
 
+export function TabsTab<T extends ValidComponent = "button">(props: TabsTabProps<T>): JSX.Element;
+export function TabsTab(props: TabsTabProps): JSX.Element;
 export function TabsTab(rawProps: TabsTabProps) {
   const props = withDefaults(defaults, rawProps);
   const tabs = useTabs("Tabs.Tab");
@@ -193,7 +204,7 @@ export function TabsTab(rawProps: TabsTabProps) {
   let pressLandedInside = false;
   const { root, part } = tabs.behaviour.bind(
     createParts("TabsTab", styles, props, {
-      keep: ["value", "variant", "leftSection", "rightSection", "color", "children"],
+      keep: ["value", "variant", "leftSection", "rightSection", "color", "disabled", "children"],
       color: {
         filled: { color: "--tabs-color", text: "--tabs-text-color" },
         autoContrast: tabs.autoContrast,
@@ -209,6 +220,7 @@ export function TabsTab(rawProps: TabsTabProps) {
     {
       root: {
         slot: "tab",
+        ours: ["type"],
         props: () => ({
           value: value(),
           disabled: booleanAttribute(props.disabled),
@@ -218,21 +230,22 @@ export function TabsTab(rawProps: TabsTabProps) {
             element = tab;
             joinSteps(tab);
           },
-          onPointerDown: (event: PointerEvent & { currentTarget: HTMLButtonElement }) => {
+          onPointerDown: (event: PointerEvent & { currentTarget: HTMLElement }) => {
             pressLandedInside = event.target !== event.currentTarget;
           },
           onBlur: () => {
             pressLandedInside = false;
           },
-          onKeyDown: (event: KeyboardEvent & { currentTarget: HTMLButtonElement }) => {
+          onKeyDown: (event: KeyboardEvent & { currentTarget: HTMLElement }) => {
             if (!pressLandedInside || event.key !== "Tab" || !event.shiftKey) return;
             pressLandedInside = false;
             const tab = event.currentTarget;
             tab.blur();
             tab.focus({ preventScroll: true });
           },
-          onClick: (event: MouseEvent & { currentTarget: HTMLButtonElement }) => {
+          onClick: (event: MouseEvent & { currentTarget: HTMLElement }) => {
             if (event.defaultPrevented || !tabs.allowTabDeactivation()) return;
+            if (tabs.pressedByAStep() || opensElsewhere(event)) return;
             if (tabs.behaviour.api.getValue() !== value()) return;
             event.preventDefault();
             event.currentTarget.focus({ preventScroll: true });
@@ -242,11 +255,20 @@ export function TabsTab(rawProps: TabsTabProps) {
       },
     },
   );
+  const Root = dynamic(() => props.renderRoot ?? props.component);
   const leftSection = children(() => props.leftSection);
   const label = children(() => props.children);
   const rightSection = children(() => props.rightSection);
   return (
-    <button {...root} tabindex={props.tabindex ?? root.tabindex}>
+    <Root
+      {...root}
+      {...buttonAttributes(
+        props,
+        buttonType(props),
+        isNativeButton(props) ? { disabled: props.disabled } : { ariaDisabled: props.disabled },
+      )}
+      tabindex={props.tabindex ?? root.tabindex}
+    >
       <Show when={rendersSomething(leftSection())}>
         <span {...part("tabSection")} data-position="left">
           {leftSection()}
@@ -260,9 +282,11 @@ export function TabsTab(rawProps: TabsTabProps) {
           {rightSection()}
         </span>
       </Show>
-    </button>
+    </Root>
   );
 }
 
 TabsTab.extend = extend<TabsTabProps>;
-TabsTab.withProps = withProps(TabsTab);
+const generic: <T extends ValidComponent = "button">(props: TabsTabProps<T>) => JSX.Element =
+  TabsTab;
+TabsTab.withProps = withProps(generic);

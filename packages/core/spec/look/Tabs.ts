@@ -27,6 +27,8 @@ const selected = tabs();
 const resting = tabs({ root: { defaultValue: "b" } });
 const disabled = tabs({ root: { defaultValue: "b" }, firstTab: { disabled: true } });
 const selectedDisabled = tabs({ firstTab: { disabled: true } });
+const linked = tabs({ unbuiltFirstTab: { component: "a", href: "#a" } });
+const disabledLink = tabs({ unbuiltFirstTab: { component: "a", href: "#a", disabled: true } });
 const vertical = tabs({ root: { orientation: "vertical" } });
 const right = tabs({ root: { orientation: "vertical", placement: "right" } });
 const inverted = tabs({ root: { inverted: true } });
@@ -116,6 +118,7 @@ function coloursIn(scheme: Scheme): LookEntry[] {
   return [
     entry(selected, "border-bottom-color", tokens.border, atList, scheme),
     entry(selected, "color", tokens.foreground, undefined, scheme),
+    entry(linked, "color", tokens.foreground, undefined, scheme),
     entry(resting, "color", tokens.muted, undefined, scheme),
     entry(selected, "border-bottom-color", tokens.accent, undefined, scheme),
     entry(indicated, "border-bottom-color", "transparent", undefined, scheme),
@@ -206,6 +209,9 @@ export const tabsLook: LookSpec = [
   ...schemes.map((scheme) =>
     entry(selectedDisabled, "opacity", statuses.disabledOpacity, { state: "hover" }, scheme),
   ),
+  entry(linked, "text-decoration-line", "none"),
+  entry(disabledLink, "opacity", statuses.disabledOpacity),
+  entry(disabledLink, "cursor", "not-allowed"),
   entry(selected, "transition-property", tabsReference.transition.property),
   entry(selected, "transition-duration", tabsReference.transition.duration),
   entry(vertical, "border-left-width", border, atList),

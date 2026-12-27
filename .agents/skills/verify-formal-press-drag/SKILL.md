@@ -41,7 +41,7 @@ node scripts/run-skill-checks.ts verify-formal-press-drag
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The replays send events that the page makes, so their order is the model's. The first test of each browser file uses the browser's own input.
 - The long press replay holds `setTimeout`, and the window replay gives the viewport's size and the reports of a `ResizeObserver` itself.
 

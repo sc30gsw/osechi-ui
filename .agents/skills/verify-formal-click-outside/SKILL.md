@@ -35,7 +35,7 @@ node scripts/run-skill-checks.ts verify-formal-click-outside
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Two pointers stand for any number: each rule speaks of one pointer and the rest.
 - One region stands for any number, since a region reads nothing of another.
 

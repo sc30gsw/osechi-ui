@@ -39,7 +39,7 @@ node scripts/run-skill-checks.ts verify-formal-storage
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - A tab that hears of a change reads the storage again, so several changes on their way count as one. The model keeps which tabs have yet to hear, not what they are told.
 - Reading the storage gives the last value any tab stored. Engines keep a copy per process, and bring it up to date with the `storage` event.
 

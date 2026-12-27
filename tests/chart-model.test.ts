@@ -4,7 +4,8 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
 import { besideModel, type ChartSetup, checkAndWriteChartFiles } from "#/scripts/formal/chart.ts";
-import { javaBinary, tlcJar } from "#/scripts/formal/tlc.ts";
+import { checkerCommand } from "#/scripts/formal/tlc.ts";
+import { outsideSkills } from "#/scripts/package-skills.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { git, pathsIn } from "#/scripts/git.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -76,9 +77,10 @@ test("the scratch holds the model's modules, a module that pins the setup the ch
 const scriptFiles = ["*.ts", "*.tsx", "*.mjs", "*.js"];
 const testFolder = /(^|\/)tests\//;
 const writesAStatechart = /["'`]stateDiagram/;
+const vendoredFolders = outsideSkills().map(({ name }) => `.agents/skills/${name}/`);
 
 test(
-  "no module outside the tests writes a statechart, so pstack's statechart plugin draws every chart",
+  "no module outside the tests and the vendored skills writes a statechart, so pstack's statechart plugin draws every chart",
   { tags: ["rule:model-chart-drawn-pstack"] },
   () => {
     const listed = git([
@@ -93,6 +95,7 @@ test(
       ...scriptFiles,
     ]);
     const drawing = pathsIn(listed)
+      .filter((path) => !vendoredFolders.some((folder) => path.startsWith(folder)))
       .filter((path) => !testFolder.test(path) && existsSync(join(repositoryRoot, path)))
       .filter((path) => writesAStatechart.test(readFileSync(join(repositoryRoot, path), "utf8")))
       .map(
@@ -159,8 +162,8 @@ test("the command prints the spec, the config, the view and the two variables th
     expect(spec).toBeDefined();
     expect(printed.stdout).toContain(`  config     ${dirname(spec ?? "")}/StepOverChart.cfg\n`);
     expect(printed.stdout).toContain(join(repositoryRoot, "formal/tabs/StepOver.view.ts"));
-    expect(printed.stdout).toContain(`  JAVA       ${javaBinary()}\n`);
-    expect(printed.stdout).toContain(`  TLA2TOOLS  ${await tlcJar()}\n`);
+    expect(printed.stdout).toContain(`  JAVA       ${checkerCommand}\n`);
+    expect(printed.stdout).toContain(`  TLA2TOOLS  ${checkerCommand}\n`);
   } finally {
     if (spec !== undefined) rmSync(dirname(spec), { recursive: true, force: true });
   }

@@ -303,6 +303,9 @@ catalogs:
     temporal-polyfill:
       specifier: 1.0.9
       version: 1.0.9
+    tla:
+      specifier: ^0.0.28
+      version: 0.0.28
     typescript:
       specifier: 7.1.2
       version: 7.1.2
@@ -404,6 +407,9 @@ importers:
       temporal-polyfill:
         specifier: 'catalog:'
         version: 1.0.9
+      tla:
+        specifier: 'catalog:'
+        version: 0.0.28
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -4261,6 +4267,10 @@ packages:
     resolution: {integrity: sha512-LgO3D9yZJjApUiuUfl9iFAwrtaX4+lok3wJIqttGoKCHlWUqHqbQpnxCf82L8FjgKsh4iGo78hqJwgL8F6To2A==}
     engines: {node: '>=14.0.0'}
 
+  tla@0.0.28:
+    resolution: {integrity: sha512-XC18XgPJX07aXwq3DanXALx/BJD7V+dbyHKzEd2V0h/eiYiuVkM/wvs40f7CHp3PI/uPS/lZnBH7Gm/XANTe1w==}
+    hasBin: true
+
   tldts-core@7.6.7:
     resolution: {integrity: sha512-XKwBJNIoQbr1fSjG8c5XMlmRX4MEuSRSqKfwf/F7sfhRVAWR/azbpUdPJCnKo2c3T9bemDgCKPqAAH30Lr9k2A==}
 
@@ -7486,6 +7496,10 @@ snapshots:
   tinypool@2.2.0: {}
 
   tinyrainbow@3.2.0: {}
+
+  tla@0.0.28:
+    dependencies:
+      '@typescript/typescript6': 6.0.2
 
   tldts-core@7.6.7: {}
 

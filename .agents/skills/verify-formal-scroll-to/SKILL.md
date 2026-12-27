@@ -42,7 +42,7 @@ node scripts/run-skill-checks.ts verify-formal-scroll-to
 ## Assumptions
 
 - An engine sends the click of a release in the same task, so a timer of 0 ms runs after it.
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - A scroll of the model has two frames. What each longer scroll does between them is the step the model repeats.
 - The browser replay holds the clock and the frames, so it says nothing about how smooth a scroll looks.
 

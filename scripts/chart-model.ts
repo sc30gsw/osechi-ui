@@ -7,7 +7,7 @@ import {
   modelSuffix,
   checkAndWriteChartFiles,
 } from "#/scripts/formal/chart.ts";
-import { javaBinary, tlcJar } from "#/scripts/formal/tlc.ts";
+import { checkerCommand } from "#/scripts/formal/tlc.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 
 const usage = `usage: chart-model.ts <model>${modelSuffix}`;
@@ -37,8 +37,8 @@ console.log(
     `  spec       ${files.spec}`,
     `  config     ${files.config}`,
     `  view       ${join(repositoryRoot, besideModel(model, ".view.ts"))}`,
-    `  JAVA       ${javaBinary()}`,
-    `  TLA2TOOLS  ${await tlcJar()}`,
+    `  JAVA       ${checkerCommand}`,
+    `  TLA2TOOLS  ${checkerCommand}`,
     "",
     "Read pstack's statechart skill and follow it with these: it checks every rule of the config and draws the chart in the view's words.",
   ].join("\n"),

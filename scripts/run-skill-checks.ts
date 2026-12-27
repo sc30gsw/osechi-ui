@@ -30,7 +30,12 @@ import {
   type Run,
   type SkillChecks,
 } from "#/scripts/skill-checks.ts";
-import { costedTasks, tasksOfShard, type Shard } from "#/scripts/skill-check-costs.ts";
+import {
+  costedTasks,
+  tasksBesideTests,
+  tasksOfShard,
+  type Shard,
+} from "#/scripts/skill-check-costs.ts";
 import { type Receipt, receiptLineOf, shardReceiptLineOf } from "#/scripts/skill-receipt.ts";
 import {
   checkSkillNames,
@@ -176,6 +181,7 @@ export type RunSkillsOptions = {
   readonly execute?: ExecuteCommand;
   readonly jobs?: number;
   readonly shard?: Shard;
+  readonly besideTests?: boolean;
   readonly timed?: (skill: string, key: string, seconds: number) => void;
 };
 
@@ -212,13 +218,17 @@ export async function runSkillsInWorktrees({
   execute = executeNarrowed,
   jobs = 1,
   shard = { index: 1, count: 1 },
+  besideTests = false,
   timed,
 }: RunSkillsOptions): Promise<SkillRunResult[]> {
   if (!Number.isInteger(jobs) || jobs < 1) {
     throw new Error(`jobs must be a positive integer, not ${jobs}.`);
   }
   const queue = skills
-    .flatMap((job, index) => tasksOfShard(tasksOf(job, index, execute), shard))
+    .flatMap((job, index) => {
+      const tasks = tasksOf(job, index, execute);
+      return tasksOfShard(besideTests ? tasksBesideTests(tasks, job.checks) : tasks, shard);
+    })
     .filter(({ quick }) => mode === "all" || (mode === "run") === quick)
     .sort((left, right) => right.cost - left.cost);
   const found = skills.map((): string[][] => []);
@@ -384,16 +394,19 @@ function parseCliArguments(argv: readonly string[]): {
   readonly affected?: string;
   readonly jobs: number;
   readonly shard?: Shard;
+  readonly besideTests: boolean;
 } {
   const skills: string[] = [];
   let mode: RunMode = "all";
   let affected: string | undefined;
   let jobs = defaultJobs();
   let shard: Shard | undefined;
+  let besideTests = false;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index] ?? "";
     if (arg === "--run") mode = "run";
     else if (arg === "--breaks") mode = "breaks";
+    else if (arg === "--beside-tests") besideTests = true;
     else if (arg === "--affected") {
       affected = affectedRefOf(flagValue(argv, index, "--affected"));
       index += 1;
@@ -411,6 +424,7 @@ function parseCliArguments(argv: readonly string[]): {
     skills,
     mode,
     jobs,
+    besideTests,
     ...(affected === undefined ? {} : { affected }),
     ...(shard === undefined ? {} : { shard }),
   };
@@ -458,7 +472,7 @@ async function main(): Promise<void> {
       return;
     }
     console.error(
-      "Usage: node scripts/run-skill-checks.ts <skill...> [--run | --breaks] [--affected <ref>] [--jobs <n>] [--shard <index>/<count>]",
+      "Usage: node scripts/run-skill-checks.ts <skill...> [--run | --breaks] [--beside-tests] [--affected <ref>] [--jobs <n>] [--shard <index>/<count>]",
     );
     process.exit(1);
   }
@@ -471,6 +485,7 @@ async function main(): Promise<void> {
     skills,
     mode: parsed.mode,
     jobs: parsed.jobs,
+    besideTests: parsed.besideTests,
     timed: (skill, key, seconds) =>
       console.log(`check-seconds ${JSON.stringify({ skill, key, seconds })}`),
     ...(parsed.shard === undefined ? {} : { shard: parsed.shard }),

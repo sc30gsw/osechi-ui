@@ -265,15 +265,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     ),
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
-  ...["control", "playControl"].flatMap((part) =>
-    excused(
-      "edge",
-      border,
-      "--osechi-color-surface",
-      bothSchemes,
-      componentPart("Carousel", part, "default"),
-    ),
-  ),
   ...[
     componentPart("Input", "input::placeholder", "default"),
     rootOf("InputDescription"),
@@ -285,6 +276,9 @@ export const contrastExceptions: readonly ContrastException[] = [
     componentPart("Checkbox", "input", "default"),
     rootOf("CheckboxCard"),
     rootOf("CheckboxIndicator"),
+    componentPart("Radio", "radio", "default"),
+    rootOf("RadioCard"),
+    rootOf("RadioIndicator"),
   ].flatMap((part) => excused("edge", border, "--osechi-color-body", bothSchemes, part)),
   ...filledEdgesOnThePage.flatMap(([palette, schemes]) =>
     excused(

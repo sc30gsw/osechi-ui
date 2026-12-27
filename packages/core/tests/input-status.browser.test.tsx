@@ -95,6 +95,40 @@ test.for(looks)(
   },
 );
 
+test.for(
+  (["default", "filled"] as const).flatMap((variant) =>
+    (["text", "date", "datetime-local", "month", "time"] as const).map(
+      (type) => [variant, type] as const,
+    ),
+  ),
+)(
+  "a %s Input of type %s that the keyboard focuses has the focus ring, and no line once the focus leaves",
+  async ([variant, type]) => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const dispose = render(
+      () => createComponent(library.Input, { "aria-label": "Name", type, variant }),
+      host,
+    );
+    flush();
+    const field = host.querySelector("input") as HTMLInputElement;
+    field.style.transition = "none";
+    const line = () => {
+      const { outlineColor, outlineWidth } = getComputedStyle(field);
+      return [outlineColor, outlineWidth];
+    };
+
+    field.focus();
+    expect(field.matches(":focus")).toBe(true);
+    expect(line()).toEqual([colourOf("--osechi-color-primary-6"), "2px"]);
+    field.blur();
+    expect(line()).toEqual(none());
+
+    dispose();
+    host.remove();
+  },
+);
+
 type TakesAnError = {
   [Name in keyof LibraryExports]: LibraryExports[Name] extends (props: infer Props) => JSX.Element
     ? "error" extends keyof Props
@@ -110,6 +144,7 @@ const fields = {
   InputBase: () => createComponent(library.InputBase, { ...named, error: "Wrong" }),
   NativeSelect: () => createComponent(library.NativeSelect, { ...named, data: ["a"], error: true }),
   PinInput: () => createComponent(library.PinInput, { ...named, error: true, length: 1 }),
+  Radio: () => createComponent(library.Radio, { ...named, error: "Wrong", value: "a" }),
   TextInput: () => createComponent(library.TextInput, { ...named, error: "Wrong" }),
   Textarea: () => createComponent(library.Textarea, { ...named, error: "Wrong" }),
   TimeInput: () => createComponent(library.TimeInput, { ...named, error: "Wrong" }),
@@ -117,7 +152,7 @@ const fields = {
   readonly [
     Name in keyof LibraryExports as Name extends Exclude<
       TakesAnError,
-      "Checkbox" | "CheckboxGroup" | "InputPlaceholder" | "InputWrapper"
+      "Checkbox" | "CheckboxGroup" | "InputPlaceholder" | "InputWrapper" | "RadioGroup"
     >
       ? Name
       : never

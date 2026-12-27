@@ -119,9 +119,20 @@ export function storageSuccessors(vars: Vars, step = storageStep): Successor[] {
       { label: `remove_${hook}`, to: varsOf(taken(hook, { kind: "remove" })) },
     ];
   });
+  const fromNoHook = (label: string, value: string | undefined): Successor => {
+    const kept =
+      refused || stored === value
+        ? world
+        : {
+            ...world,
+            stored: value,
+            waiting: pages.filter((page) => waiting.includes(page) || page === "there"),
+          };
+    return { label, to: varsOf(told(kept, reaches("here", holds), value)) };
+  };
   const arrivals = waiting.map((page): Successor => {
     const heard = { ...world, waiting: waiting.filter((other) => other !== page) };
     return { label: `arrive_${page}`, to: varsOf(told(heard, reaches(page, holds), stored)) };
   });
-  return [...steps, ...arrivals];
+  return [...steps, fromNoHook("write_here", "x"), fromNoHook("drop_here", undefined), ...arrivals];
 }

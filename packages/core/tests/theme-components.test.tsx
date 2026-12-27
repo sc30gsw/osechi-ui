@@ -635,10 +635,10 @@ test.each<[string, string, string, (props: (typeof hidden)[number][0]) => JSX.El
       const html = under([themeOf(inner, { styles: { root: { display: "flex" } } })], () =>
         render(props),
       );
-      expect(declarationsIn(valuesOf(elementCarrying(html, root), "style")[0])).toContainEqual([
-        "display",
-        display,
-      ]);
+      const displays = declarationsIn(valuesOf(elementCarrying(html, root), "style")[0]).filter(
+        ([property]) => property === "display",
+      );
+      expect(displays).toEqual([["display", display]]);
     }
   },
 );

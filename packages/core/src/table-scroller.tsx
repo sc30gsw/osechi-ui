@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { children, Show } from "solid-js";
-import type { WrappedTheme } from "#/src/carried-styling.ts";
+import { handingOnStyleProps } from "#/src/carried-styling.ts";
 import type { RootGiven } from "#/src/part-props.ts";
 import { ScrollArea, type ScrollAreaProps } from "#/src/ScrollArea.tsx";
 import type { StyleProps } from "#/src/style-props.ts";
@@ -17,7 +17,6 @@ type TableScrollerProps = {
 
 export function TableScroller(props: TableScrollerProps): JSX.Element {
   const content = children(() => props.children);
-  const wrappedTheme: WrappedTheme = { rootStyleProps: () => [props.styleProps] };
   return (
     <Show
       when={props.native}
@@ -27,7 +26,7 @@ export function TableScroller(props: TableScrollerProps): JSX.Element {
           offsetScrollbars={props.limitsHeight ? true : "x"}
           {...props.scrollAreaProps}
           {...props.root}
-          {...{ wrappedTheme }}
+          {...handingOnStyleProps(() => props.styleProps)}
           class={[props.scrollAreaProps?.class, props.root.class]}
           style={[props.scrollAreaProps?.style, props.root.style]}
         >

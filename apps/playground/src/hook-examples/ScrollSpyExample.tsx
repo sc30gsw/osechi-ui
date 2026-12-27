@@ -1,3 +1,4 @@
+import { Button } from "@osechi/core";
 import { createScrollSpy } from "@osechi/primitives";
 import { createSignal, For } from "solid-js";
 
@@ -16,19 +17,15 @@ export function ScrollSpyExample() {
       <nav aria-label="Recipe" style={{ width: "160px" }}>
         <For each={spy.data()}>
           {(part, index) => (
-            <button
-              type="button"
+            <Button
+              fullWidth
+              variant={spy.active() === index() ? "light" : "subtle"}
               aria-current={spy.active() === index() ? "location" : undefined}
-              style={{
-                display: "block",
-                width: "100%",
-                "font-weight": spy.active() === index() ? "bold" : "normal",
-              }}
               onClick={() => part.getNode().scrollIntoView({ block: "nearest" })}
             >
               {spy.active() === index() ? "▶ " : ""}
               {part.value}
-            </button>
+            </Button>
           )}
         </For>
       </nav>

@@ -1,3 +1,4 @@
+import { Button } from "@osechi/core";
 import { createFloatingWindow } from "@osechi/primitives";
 import { createSignal, Show } from "solid-js";
 
@@ -24,9 +25,7 @@ export function FloatingWindowExample() {
         />
         constrainToViewport
       </label>
-      <button type="button" onClick={() => setOpened((shown) => !shown)}>
-        Show or hide the notes
-      </button>
+      <Button onClick={() => setOpened((shown) => !shown)}>Show or hide the notes</Button>
       <p>
         The notes are at <output data-testid="press-drag-place">{place()}</output>
       </p>
@@ -54,20 +53,13 @@ export function FloatingWindowExample() {
               "border-bottom": "1px solid currentColor",
             }}
           >
-            Notes{" "}
-            <button type="button" onClick={() => setOpened(false)}>
-              Close
-            </button>
+            Notes <Button onClick={() => setOpened(false)}>Close</Button>
           </div>
           <p style={{ padding: "8px", margin: "0" }}>
             Drag the bar above, not this text. Or focus the notes and press an arrow key.
           </p>
-          <button type="button" onClick={() => setPosition({ left: 16 })}>
-            Move left
-          </button>
-          <button type="button" onClick={() => setPosition({ right: 16 })}>
-            Move right
-          </button>
+          <Button onClick={() => setPosition({ left: 16 })}>Move left</Button>
+          <Button onClick={() => setPosition({ right: 16 })}>Move right</Button>
         </div>
       </Show>
     </>

@@ -13,6 +13,7 @@ type ThrownError = {
   readonly cause?: unknown;
 };
 
+const storybookLink = /^\n[^\n]*Click to debug the error directly in Storybook: [^\n]*\n\n/;
 const errorsTheEngineThrows = new Set([
   "EvalError",
   "RangeError",
@@ -44,7 +45,8 @@ export function threwOf(errors: readonly ThrownError[]): string | undefined {
   return `${cause.name}: ${line}`;
 }
 
-function described({ name = "Error", message, stack }: ThrownError): string {
+function described({ name = "Error", message: shown, stack }: ThrownError): string {
+  const message = shown.replace(storybookLink, "");
   if (!stack) return message;
   return stack.includes(`${name}: ${message}`) ? stack : `${name}: ${message}\n${stack}`;
 }

@@ -248,6 +248,11 @@ test(
     expect(messagesOf([inFirefox])).toEqual(["TypeError: x is undefined\nat@http://a.ts:1:29"]);
     const inChromium = { ...inFirefox, stack: "TypeError: x is undefined\n    at a.ts:1:29" };
     expect(messagesOf([inChromium])).toEqual([inChromium.stack]);
+    const inStorybook = {
+      ...inFirefox,
+      message: `\n\u001B[34mClick to debug the error directly in Storybook: http://a/?path=/story/b\u001B[39m\n\n${inFirefox.message}`,
+    };
+    expect(messagesOf([inStorybook])).toEqual(messagesOf([inFirefox]));
     expect(messagesOf([{ code: 1 }])).toEqual(["{ code: 1 }"]);
   },
 );

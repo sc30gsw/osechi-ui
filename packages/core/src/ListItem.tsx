@@ -71,7 +71,7 @@ export function ListItem(rawProps: ListItemProps) {
         <Show when={hasIcon()}>
           <span {...part("itemIcon")}>{hasOwn() ? own() : list.icon()}</span>
         </Show>
-        <span {...part("itemLabel")}>{props.children}</span>
+        <div {...part("itemLabel")}>{props.children}</div>
       </div>
     </li>
   );

@@ -253,16 +253,16 @@ export const fileSizeSpec: FunctionSpec<typeof reference> = {
     functionCases(
       "FileSize.maximum-fraction-digits.rounding",
       "prop maximumFractionDigits",
-      "maximumFractionDigits is the most digits after the decimal point, and formatBytes writes no zero to fill them, and one outside 0 to 100 takes the nearest of the two",
+      "maximumFractionDigits is the most digits after the decimal point, and formatBytes writes no zero to fill them, and one outside 0 to 100 takes the nearest of the two, and NaN counts as none",
       [
         [1450, { maximumFractionDigits: 0 }, "1 kB"],
         [1450, { maximumFractionDigits: 1 }, "1.5 kB"],
         [1_234_567, { maximumFractionDigits: 4 }, "1.2346 MB"],
         [1400, { maximumFractionDigits: 3 }, "1.4 kB"],
         [1450, { maximumFractionDigits: -1 }, "1 kB"],
-        [1450, { maximumFractionDigits: 101 }, "1.45 kB"],
-        [1450, { maximumFractionDigits: Number.POSITIVE_INFINITY }, "1.45 kB"],
-        [1450, { maximumFractionDigits: Number.NaN }, "1.45 kB"],
+        [1_234_567, { maximumFractionDigits: 101 }, "1.234567 MB"],
+        [1_234_567, { maximumFractionDigits: Number.POSITIVE_INFINITY }, "1.234567 MB"],
+        [1_234_567, { maximumFractionDigits: Number.NaN }, "1.23 MB"],
       ],
     ),
     functionCases(

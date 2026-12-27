@@ -9,7 +9,7 @@ export type FormatBytesOptions = {
   unitDisplay?: "short" | "long" | "narrow";
   /** Such as `de-DE`. Without it the machine's own language is used, which can differ between the server and the browser. A text that is no language tag, such as `d`, counts as none. A `binary` unit is always in English. */
   locale?: string;
-  /** 0 to 100. A number outside that takes the nearest of the two. */
+  /** 0 to 100. A number outside that takes the nearest of the two, and `NaN` counts as none. */
   maximumFractionDigits?: number;
 };
 
@@ -35,12 +35,10 @@ const largestPower = { byte: 5, bit: 4 } as const satisfies Record<Unit, number>
 
 const symbols = { byte: "B", bit: "bit" } as const satisfies Record<Unit, string>;
 
-const mostFractionDigits = 100;
-
 const fractionDigitsOf = (digits: number): number =>
   Number.isNaN(digits)
     ? formatBytesDefaults.maximumFractionDigits
-    : Math.min(mostFractionDigits, Math.max(0, digits));
+    : Math.min(100, Math.max(0, digits));
 
 function languageOf(locale: string | undefined): string | undefined {
   try {
@@ -60,11 +58,17 @@ const givenOf = (options: FormatBytesOptions): FormatBytesOptions =>
  */
 export function formatBytes(value: number, options: FormatBytesOptions = {}): string {
   if (!Number.isFinite(value)) return "";
-  const { unit, unitSystem, unitDisplay, locale, ...given } = {
+  const {
+    unit,
+    unitSystem,
+    unitDisplay,
+    locale,
+    maximumFractionDigits: digits,
+  } = {
     ...formatBytesDefaults,
     ...givenOf(options),
   };
-  const maximumFractionDigits = fractionDigitsOf(given.maximumFractionDigits);
+  const maximumFractionDigits = fractionDigitsOf(digits);
   const base = unitSystem === "binary" ? 1024 : 1000;
   const step =
     steps.findLast(

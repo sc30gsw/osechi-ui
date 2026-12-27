@@ -193,6 +193,16 @@ export const Colours: Story = {
   },
 };
 
+export const Filled: Story = {
+  args: { variant: "filled", defaultChecked: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("switch").closest("[data-variant]")).toHaveAttribute(
+      "data-variant",
+      "filled",
+    );
+  },
+};
+
 export const PropsOfTheRoot: Story = {
   args: { rootRef: fn(), wrapperProps: { title: "The root" } },
   play: async ({ args, canvas }) => {

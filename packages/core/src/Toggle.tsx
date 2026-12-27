@@ -40,9 +40,9 @@ const styles = stylex.create({
       default: tokens["--osechi-color-default"],
       ":hover:not([data-disabled])": {
         default: null,
-        "@media (hover: hover)": tokens["--osechi-color-gray-7"],
+        "@media (hover: hover)": tokens["--osechi-color-default-hover"],
       },
-      ":active:not([data-disabled])": tokens["--osechi-color-gray-7"],
+      ":active:not([data-disabled])": tokens["--osechi-color-default-hover"],
       "[data-active]": "var(--toggle-active-bg)",
       "[data-active]:hover:not([data-disabled])": {
         default: null,
@@ -247,6 +247,7 @@ export function Toggle(rawProps: ToggleProps) {
           disabled: Boolean(props.disabled),
         },
       ],
+      isPressable: () => !props.disabled,
       color: { variants: variantsOfToggle, default: unlistedVariant } satisfies ColorOption,
     }),
     {

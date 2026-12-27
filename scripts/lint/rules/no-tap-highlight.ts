@@ -1,12 +1,16 @@
 import { defineRule, type ESTree } from "vite-plus/lint/plugins";
-import { propertiesOf, propertyNamed, writtenText } from "#/scripts/lint/written-text.ts";
+import { propertiesOf, propertyNamed, written, writtenText } from "#/scripts/lint/written-text.ts";
 
-export const noTapHighlight = defineRule({
+export const rule = defineRule({
   create(context) {
-    const isTheCursorToken = (value: ESTree.Node): boolean =>
-      value.type === "MemberExpression" &&
-      value.computed &&
-      writtenText(context, value.property) === "--osechi-cursor-type";
+    const isTheCursorToken = (value: ESTree.Node): boolean => {
+      const token = written(context, value);
+      return (
+        token.type === "MemberExpression" &&
+        token.computed &&
+        writtenText(context, token.property) === "--osechi-cursor-type"
+      );
+    };
     const isEverAPointer = (value: ESTree.Node): boolean =>
       writtenText(context, value) === "pointer" ||
       isTheCursorToken(value) ||

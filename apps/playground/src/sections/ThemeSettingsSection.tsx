@@ -1,6 +1,7 @@
 import { Box, Button, createTheme, Group, OsechiProvider, Stack, Text } from "@osechi/core";
 import { createSignal, For } from "solid-js";
 import {
+  themeSettingsClasses,
   themeSettingsHeading,
   themeSettingsHero,
   themeSettingsId,
@@ -39,11 +40,18 @@ export function ThemeSettingsSection() {
     setOn((now) =>
       now.includes(setting) ? now.filter((each) => each !== setting) : [...now, setting],
     );
+  const focusRing = () => {
+    if (isOn("focusRingNever")) return "never";
+    return isOn("focusRingAlways") ? "always" : undefined;
+  };
   const theme = () =>
     createTheme({
       fontWeights: isOn("fontWeights") ? { regular: "300", medium: "800" } : undefined,
       cursorType: isOn("cursorType") ? "default" : "pointer",
       fontSmoothing: isOn("fontSmoothing") ? true : undefined,
+      focusRing: focusRing(),
+      focusClassName: isOn("focusClassName") ? themeSettingsClasses.focus : undefined,
+      activeClassName: isOn("activeClassName") ? themeSettingsClasses.press : undefined,
       other: { heroHeight: isOn("other") ? themeSettingsHero.on : themeSettingsHero.off },
     });
   return (

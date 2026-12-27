@@ -26,6 +26,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { raised } from "#/src/raised.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
@@ -60,25 +61,33 @@ const styles = stylex.create({
     alignItems: "center",
     backgroundColor: {
       default: "var(--ai-bg, var(--osechic-variant-background))",
-      ":hover:not([data-disabled])": {
+      ":hover:not(:disabled, [data-disabled])": {
         default: null,
         "@media (hover: hover)": "var(--ai-hover, var(--osechic-variant-hover))",
       },
-      ":active:not([data-disabled])": "var(--ai-hover, var(--osechic-variant-hover))",
+      ":active:not(:disabled, [data-disabled])": "var(--ai-hover, var(--osechic-variant-hover))",
     },
     backgroundImage: variantColors.image,
     "border-block": `var(--ai-bd, ${variantBorder.inIconGroup})`,
     "border-inline": `var(--ai-bd, ${variantBorder.inIconGroup})`,
     borderRadius: `var(--ai-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`,
+    "--joined-shadow": {
+      default: null,
+      '[data-variant="default"]': raised.shadow,
+    },
+    boxShadow: {
+      default: null,
+      '[data-variant="default"]': raised.shadow,
+    },
     boxSizing: "border-box",
     color: {
       default: "var(--ai-color, var(--osechic-variant-color))",
-      ":hover:not([data-disabled])": {
+      ":hover:not(:disabled, [data-disabled])": {
         default: null,
         "@media (hover: hover)":
           "var(--ai-hover-color, var(--ai-color, var(--osechic-variant-color)))",
       },
-      ":active:not([data-disabled])":
+      ":active:not(:disabled, [data-disabled])":
         "var(--ai-hover-color, var(--ai-color, var(--osechic-variant-color)))",
     },
     cursor: {
@@ -99,11 +108,11 @@ const styles = stylex.create({
       default: null,
       ":disabled": statuses.disabledOpacity,
       "[data-disabled]": statuses.disabledOpacity,
-      '[data-variant="transparent"]:hover:not([data-disabled])': {
+      '[data-variant="transparent"]:hover:not(:disabled, [data-disabled])': {
         default: null,
         "@media (hover: hover)": "0.7",
       },
-      '[data-variant="transparent"]:active:not([data-disabled])': "0.7",
+      '[data-variant="transparent"]:active:not(:disabled, [data-disabled])': "0.7",
     },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,
@@ -115,16 +124,17 @@ const styles = stylex.create({
     padding: 0,
     pointerEvents: {
       default: null,
-      ":disabled": "none",
       "[data-loading]": "none",
     },
     position: "relative",
     textDecorationLine: "none",
     transform: {
       default: null,
-      ":active:not([data-disabled])": "scale(0.97)",
-      ':is([data-size="xs"], [data-size="input-xs"]):active:not([data-disabled])': "scale(0.98)",
-      ':is([data-size="md"], [data-size="input-md"]):active:not([data-disabled])': "scale(0.96)",
+      ":active:not(:disabled, [data-disabled])": "scale(0.97)",
+      ':is([data-size="xs"], [data-size="input-xs"]):active:not(:disabled, [data-disabled])':
+        "scale(0.98)",
+      ':is([data-size="md"], [data-size="input-md"]):active:not(:disabled, [data-disabled])':
+        "scale(0.96)",
     },
     transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
     transitionProperty: {
@@ -144,6 +154,12 @@ const styles = stylex.create({
       default: 1,
       "[data-loading]": 0,
     },
+    transitionDuration: "150ms",
+    transitionProperty: {
+      default: "opacity",
+      "@media (prefers-reduced-motion: reduce)": "none",
+    },
+    transitionTimingFunction: tokens["--osechi-ease-smooth"],
     width: "100%",
   },
   loader: {
@@ -202,6 +218,7 @@ export function IconButton(rawProps: IconButtonProps) {
           "has-variant": isPainted(),
         },
       ],
+      isPressable: () => !disabledMark(props) && !props.loading,
       color: { variants: variantsOfButton, default: unlistedVariant } satisfies ColorOption,
     }),
     { root: rootSlot },

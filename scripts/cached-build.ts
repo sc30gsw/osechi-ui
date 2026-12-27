@@ -7,7 +7,7 @@ function buildsWithAScript(manifest: string): boolean {
   return scripts?.build !== undefined;
 }
 
-export function buildOutputsIn(root: string): string[] {
+function buildOutputsIn(root: string): string[] {
   return globSync("{packages,apps}/*/package.json", { cwd: root })
     .filter((manifest) => buildsWithAScript(join(root, manifest)))
     .map((manifest) => join(root, dirname(manifest), "dist"))

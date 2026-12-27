@@ -271,15 +271,37 @@ export const createHoldRepeatHandlersSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createHoldRepeatHandlers.keyboard.rollover",
+      says: "a second key takes over the hold, so the first one going up leaves it, and no key goes up unheard after code starts one",
+      status: "holds",
+      env: "browser",
+      check: (env) =>
+        holdable(env, { ...repeats, events: ["keyboard"] }, ({ element, start, waiting }) => {
+          key(element, "keydown", "ArrowUp");
+          key(element, "keydown", "ArrowDown");
+          key(element, "keyup", "ArrowUp");
+          expect(waiting()).toBe(1);
+          key(element, "keyup", "ArrowDown");
+          expect(waiting()).toBe(0);
+          start();
+          key(element, "keyup", "Enter");
+          expect(waiting()).toBe(0);
+        }),
+    },
+    {
       id: "createHoldRepeatHandlers.keyboard.focus-leaves-a-child",
-      says: "a hold by a key pressed in a child ends when focus leaves that child",
+      says: "a hold ends when focus leaves the element from a child, and not when it moves between two children",
       status: "holds",
       env: "browser",
       check: (env) =>
         holdable(env, { ...repeats, events: ["keyboard"] }, ({ element, calls, waiting }) => {
           const child = childOf(element, "span");
+          const leavesFor = (relatedTarget: Element | null) =>
+            child.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget }));
           key(child, "keydown", "Enter");
-          child.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+          leavesFor(childOf(element, "span"));
+          expect(waiting()).toBe(1);
+          leavesFor(document.body);
           expect([calls, waiting()]).toEqual([["start", "run", "stop"], 0]);
         }),
     },

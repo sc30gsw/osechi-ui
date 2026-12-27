@@ -1,17 +1,15 @@
 import { access, optionIfLoaded } from "#/src/internal-access.ts";
 import { createElementAttachment } from "#/src/internal-attachment.ts";
 import { createHeldRepeat } from "#/src/internal-hold-repeat.ts";
+import { isNode } from "#/src/internal-node.ts";
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
 import type { HoldRepeatOptions, MaybeAccessor, RefSetter } from "#/src/types.ts";
 
-/** An input that can hold an element. `pointer` covers `mouse`, `touch` and a pen. */
+/** `pointer` covers `mouse`, `touch` and a pen. */
 export type HoldRepeatEvent = "pointer" | "mouse" | "touch" | "keyboard";
 
 export type HoldRepeatHandlersOptions = HoldRepeatOptions & {
-  /**
-   * The inputs that hold the element. Default `["pointer"]`. A change ends a hold without
-   * `onStop`.
-   */
+  /** Default `["pointer"]`. A change ends a hold without `onStop`. */
   events?: MaybeAccessor<readonly HoldRepeatEvent[] | undefined>;
   /**
    * The keys that hold the element with `keyboard`, such as `["ArrowUp"]`. Without it, any key but
@@ -56,9 +54,9 @@ function isDisabled(element: Element): boolean {
 
 /**
  * Runs `onTrigger` as `createHoldRepeat` does while the user holds the element its ref is on. Any
- * mouse button starts a hold, and a disabled button holds nothing. A hold stops when its input goes
- * up or is cancelled and when the mouse leaves the element, but a finger can slide off it. With
- * `keyboard`, it also stops when focus leaves.
+ * mouse button starts a hold, and a disabled button holds nothing. The hold also ends when
+ * the mouse leaves the element, though a finger can slide off it, and with `keyboard` when focus
+ * leaves.
  *
  * A press with a screen reader is a click, which holds nothing, and `pointer` hears no key. For a
  * button, list `keyboard` too, or give the user another way to the same value, such as a field.
@@ -93,7 +91,7 @@ export function createHoldRepeatHandlers<E extends Element = Element>(
     (element: Element, events) => {
       const isKeyOfHold = ({ key }: KeyboardEvent) =>
         optionIfLoaded(() => holdsWith(access(options?.keys), key)) ?? false;
-      const down: { key?: string } = {};
+      const down: { key: string | undefined } = { key: undefined };
       const press = () => {
         if (isDisabled(element)) return;
         held.element = element;
@@ -135,9 +133,15 @@ export function createHoldRepeatHandlers<E extends Element = Element>(
               press();
             }),
             watchEvents(element, ["keyup"], (event) => {
-              if (physicalKey(event) === down.key || isKeyOfHold(event)) stop();
+              if (down.key ? physicalKey(event) !== down.key : !isKeyOfHold(event)) return;
+              down.key = undefined;
+              stop();
             }),
-            watchEvents(element, ["focusout"], stop),
+            watchEvents(element, ["focusout"], ({ relatedTarget }) => {
+              if (isNode(relatedTarget) && element.contains(relatedTarget)) return;
+              down.key = undefined;
+              stop();
+            }),
           ]),
       };
       return disposeAll([...heardOf(events).map((event) => watch[event]()), drop]);

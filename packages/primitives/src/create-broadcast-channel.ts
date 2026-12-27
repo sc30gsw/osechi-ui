@@ -5,6 +5,7 @@ import {
   createBrowserSignal,
   createBrowserValue,
   createSettledBrowserValue,
+  whereAllowed,
 } from "#/src/internal-browser-value.ts";
 import { lookUp } from "#/src/internal-browser-api.ts";
 import { createBrowserCommand } from "#/src/internal-command.ts";
@@ -13,7 +14,7 @@ import type { BrowserValue, MaybeAccessor } from "#/src/types.ts";
 
 export type BroadcastChannelReturn<T> = {
   readonly supported: BrowserValue<boolean>;
-  /** The open channel, or `null` where the browser has none or refuses it and after `close`. */
+  /** `null` where the browser lacks or refuses it, and after `close`. */
   readonly channel: BrowserValue<BroadcastChannel | null>;
   /**
    * The last message that arrived, `undefined` before the first. An effect that reads it runs for
@@ -65,8 +66,12 @@ export function createBroadcastChannel<T = unknown>(
     null,
     (deliver, current) => {
       const Channel = lookUp(window, "BroadcastChannel");
-      if (!Channel) return () => undefined;
-      const instance = new Channel(current);
+      const nothing = () => undefined;
+      const instance = Channel && whereAllowed(() => new Channel(current), nothing, nothing);
+      if (!instance) {
+        deliver(null);
+        return nothing;
+      }
       const closeInstance = () => {
         live.open = undefined;
         instance.close();

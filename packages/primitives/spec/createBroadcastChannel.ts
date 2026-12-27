@@ -201,10 +201,12 @@ export const createBroadcastChannelSpec: PrimitiveSpec = {
     },
     {
       id: "createBroadcastChannel.supported.refused",
-      says: "has no channel where the browser refuses one with a SecurityError, and post does nothing",
+      says: "has no channel where the browser refuses one with a SecurityError, at first or for a new name, and post does nothing",
       status: "holds",
       env: "browser",
       check: (env) => {
+        const [name, setName] = env.createSignal(freshName());
+        const moved = env.mount(() => env.library.createBroadcastChannel(name));
         const restore = env.replaced(
           window,
           "BroadcastChannel",
@@ -215,7 +217,9 @@ export const createBroadcastChannelSpec: PrimitiveSpec = {
         try {
           const { channel, post } = env.mount(() => env.library.createBroadcastChannel("refused"));
           post("lost");
-          expect(channel()).toBeNull();
+          setName(freshName());
+          env.flush();
+          expect([channel(), moved.channel()]).toEqual([null, null]);
         } finally {
           restore();
         }

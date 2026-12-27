@@ -38,7 +38,7 @@ function isSecurityError(error: unknown): boolean {
   );
 }
 
-function whereAllowed<R>(run: () => R, blocked: () => R, cleanup: () => void): R {
+export function whereAllowed<R>(run: () => R, blocked: () => R, cleanup: () => void): R {
   try {
     return run();
   } catch (error) {
@@ -213,12 +213,7 @@ export function createSettledBrowserValue<T, C>(
 ): BrowserValue<T> {
   const [value, deliver] = createBrowserSignal(loadingValue);
   createAttachment<{ given: C }>(
-    ({ given }) =>
-      whereAllowed(
-        () => watch(deliver, given),
-        () => () => undefined,
-        () => undefined,
-      ),
+    ({ given }) => watch(deliver, given),
     () => ({ given: config() }),
   );
   return value;

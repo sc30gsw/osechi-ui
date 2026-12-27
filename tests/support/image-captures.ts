@@ -45,19 +45,12 @@ function optionName(program: Program, node: ts.Node): string[] {
   return ts.isComputedPropertyName(node) ? stringsIn(program, node.expression) : [];
 }
 
-function namesACapture(program: Program, name: ts.Expression | undefined): boolean {
-  return stringsIn(program, name).some((text) => captures.includes(text));
-}
-
 function readOfAMember(program: Program, node: ts.Node): MemberRead | undefined {
-  if (ts.isPropertyAccessExpression(node)) {
-    return { owner: node.expression, names: [node.name.text] };
+  if (ts.isCallExpression(node)) {
+    const [, name] = node.arguments;
+    if (name && ts.isStringLiteral(name) && !captures.includes(name.text)) return undefined;
   }
-  return ts.isElementAccessExpression(node) ||
-    ts.isBindingElement(node) ||
-    (ts.isCallExpression(node) && namesACapture(program, node.arguments[1]))
-    ? memberRead(program, node)
-    : undefined;
+  return memberRead(program, node);
 }
 
 function writesACaptureOption(program: Program, node: ts.Node): boolean {
@@ -119,7 +112,7 @@ export function capturesIn(program: Program, file: string): string[] {
     }
     const read = readOfAMember(program, node);
     if (!read?.names.some((name) => captures.includes(name))) return [];
-    if (memberDeclarations(program, node).some(isACapture)) {
+    if (memberDeclarations(program, node, (name) => captures.includes(name)).some(isACapture)) {
       return found(
         `this reaches a Playwright member that captures an image or a recording. ${readValuesInstead}`,
       );
@@ -131,6 +124,10 @@ export function capturesIn(program: Program, file: string): string[] {
 }
 
 export const refusedCaptureSpellings: Record<string, [text: string, extension: string]> = {
+  "a page's screenshot read by a JavaScript function that a JSDoc type types": [
+    '/** @type {typeof Reflect.get} */\nfunction read(owner, key) {\n  return owner[key];\n}\n/** @param {import("playwright").Page} page */\nexport const shot = (page) => read(page, "screenshot");\n',
+    ".mjs",
+  ],
   "a page's screenshot": [
     'import type { Page } from "playwright";\nexport const shot = (page: Page) => page.screenshot();\n',
     ".ts",

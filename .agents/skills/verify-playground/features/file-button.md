@@ -8,6 +8,7 @@ A `FileButton` hands its child function `onClick`, which opens the browser's fil
 - `Remove`: calls the function `resetRef` gave, and forgets the names.
 - `Send`: reads the photos from the form that `form` names, under `name`, and says `Sent` before their names.
 - `More than one photo`: gives `multiple`.
+- `Straight from the camera`: gives `capture`, so a phone opens its camera. A computer opens the same dialog.
 - `Uploads closed`: gives `disabled` to the `FileButton` and to its button.
 
 ## How to get to it (user POV)

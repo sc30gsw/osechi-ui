@@ -372,11 +372,13 @@ describe("the check of a pull request", () => {
         `${tests}/one-section.test.ts`,
         `${tests}/unbuilt.test.ts`,
       ];
-      const [readsTheIndex, buildsIt, readsNoStory] = [
+      const [playsBroken, readsTheIndex, buildsIt, readsNoStory] = [
+        `${storybook}/tests/broken.test.ts`,
         `${storybook}/tests/index.test.ts`,
         `${storybook}/tests/static.test.ts`,
         `${storybook}/tests/judge.test.ts`,
       ];
+      const spawned = "tests/spawned.test.ts";
       const hover = "apps/playground/src/examples/Hover.tsx";
       const [first, second] = ["First", "Second"].map(
         (name) => `apps/playground/src/sections/${name}Section.tsx`,
@@ -384,8 +386,11 @@ describe("the check of a pull request", () => {
       commitOnBase("main", "origin", {
         [whole]: `const url = inject("playgroundUrl");`,
         [started]: `await startServer({ directory: join(import.meta.dirname, "..") });`,
+        [spawned]: `spawn(vp, ["dev"], { cwd: "apps/playground" });`,
         [ofOneSection]: `const url = urlOfSections(\n  inject("playgroundUrl"),\n  "../src/sections/FirstSection.tsx",\n);`,
-        [unbuilt]: "",
+        [unbuilt]: `import { shown } from "./support/shown";\nvoid shown;`,
+        [`${tests}/support/shown.ts`]: "export const shown = 1;",
+        [playsBroken]: "const stories = await storyIndex(brokenDirectory);",
         [readsTheIndex]: "const stories = await indexedStoryFiles();",
         [buildsIt]: `const staticBuildScript = "build-storybook";`,
         [readsNoStory]: "",
@@ -403,20 +408,26 @@ describe("the check of a pull request", () => {
         commit(files);
         const { files: ran, execute } = running();
         await related("main", execute);
-        return ran["related tests"]?.filter((file) => file.startsWith("apps/"));
+        return ran["related tests"]?.filter((file) => file.startsWith("apps/") || file === spawned);
       };
-      const everyPage = [ofOneSection, started, whole];
+      const everyPage = [ofOneSection, started, whole, spawned];
       expect(await relatedTo({ [hover]: "export const Hover = 2;" })).toEqual(everyPage);
       expect(await relatedTo({ [first]: "" })).toEqual(everyPage);
-      expect(await relatedTo({ [second]: "" })).toEqual([started, whole]);
+      expect(await relatedTo({ [second]: "" })).toEqual([started, whole, spawned]);
+      expect(await relatedTo({ [`${tests}/support/shown.ts`]: "export const shown = 2;" })).toEqual(
+        [unbuilt],
+      );
       expect(await relatedTo({ "packages/core/src/Card.ts": "export const Card = 2;" })).toEqual([
         ofOneSection,
         started,
         whole,
+        playsBroken,
         readsTheIndex,
         buildsIt,
+        spawned,
       ]);
       expect(await relatedTo({ [cardStory]: "export default {};" })).toEqual([
+        playsBroken,
         readsTheIndex,
         buildsIt,
       ]);

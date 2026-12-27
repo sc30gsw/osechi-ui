@@ -38,9 +38,9 @@ export function subpathTarget(importer: string, specifier: string): string | und
 }
 
 export function fileNamedBy(importer: string, specifier: string): string | undefined {
-  return isRelative(specifier)
-    ? resolve(dirname(importer), specifier)
-    : subpathTarget(importer, specifier);
+  if (!isRelative(specifier)) return subpathTarget(importer, specifier);
+  const file = resolve(dirname(importer), specifier);
+  return [file, `${file}.ts`, `${file}.tsx`].find((each) => existsSync(each)) ?? file;
 }
 
 export function subpathSpecifierOf(importer: string, file: string): string | undefined {

@@ -3,7 +3,7 @@ import { basename, dirname, extname, join, posix as posixPath, relative, resolve
 import { storySpec } from "#/scripts/fails-first.ts";
 import { everyRunReads, reachOf, workspaceAt } from "#/scripts/apps-reached.ts";
 import { importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
-import { opensThePage, sectionReachOf } from "#/scripts/section-reach.ts";
+import { opensThePage, runsThePlayground, sectionReachOf } from "#/scripts/section-reach.ts";
 import { gitRun } from "#/scripts/git.ts";
 import { fileNamedBy, posix } from "#/scripts/subpath.ts";
 import type { Facts } from "#/scripts/pull-request-check/plan.ts";
@@ -253,7 +253,7 @@ function importGraphOf(
 
 const storybookSetupFiles = "apps/storybook/{*.{ts,tsx},.storybook/*.ts}";
 const storybookConfig = "e2e.storybook.config.ts";
-const readsTheStories = /\b(?:storyIndex|indexedStoryFiles)\(\)|\bstoryFiles\b|"build-storybook"/;
+const readsTheStories = /\b(?:storyIndex|indexedStoryFiles)\(|\bstoryFiles\b|"build-storybook"/;
 
 export function configOf(file: string): string {
   if (file.startsWith("apps/storybook/")) return storybookConfig;
@@ -275,6 +275,16 @@ function setupsAt(root: string): string[] {
   );
   const setups = [join(root, sharedSetups), join(root, "scripts/browser-instances.ts"), ...named];
   return importClosure(setups, { atRunTime: true }).map((file) => posix(relative(root, file)));
+}
+
+function readsABuild(root: string, file: string): boolean {
+  if (file.endsWith(".e2e.ts")) return true;
+  if (file === storySpec) return false;
+  const text = readFileSync(join(root, file), "utf8");
+  if (file.startsWith("apps/storybook/tests/")) return readsTheStories.test(text);
+  return file.startsWith("apps/playground/tests/")
+    ? opensThePage(text)
+    : runsThePlayground.test(text);
 }
 
 function reachedByBuild(
@@ -305,17 +315,9 @@ function reachedByBuild(
       changed.includes(posix(relative(root, file))),
     ),
   );
-  const readsNoBuild = (file: string) => {
-    if (file.endsWith(".e2e.ts")) return false;
-    if (file === storySpec) return true;
-    const text = readFileSync(join(root, file), "utf8");
-    if (file.startsWith("apps/playground/tests/")) return !opensThePage(text);
-    return !(file.startsWith("apps/storybook/tests/") && readsTheStories.test(text));
-  };
   return files.filter((file) => {
-    if (readsNoBuild(file)) return false;
     if (changed.includes(file) || reachesConfig(configOf(file))) return true;
-    if (!file.startsWith("apps/playground/")) return reachesApp(configOf(file));
+    if (/^apps\/(?!playground\/)/.test(file)) return reachesApp(configOf(file));
     return everyPlaygroundTest || playground.reaches(file, changed);
   });
 }
@@ -360,7 +362,12 @@ export function factsOf(root: string, base: string, changed: readonly string[]):
       ]),
     ),
     e2e,
-    reachedByBuild: reachedByBuild(root, base, changed, files),
+    reachedByBuild: reachedByBuild(
+      root,
+      base,
+      changed,
+      files.filter((file) => readsABuild(root, file)),
+    ),
     parts: new Map(graph.parts.map((part) => [part, graph.closureOf(part)])),
   };
 }

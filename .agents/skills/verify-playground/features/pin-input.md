@@ -6,7 +6,7 @@ A `PinInput` takes a one-time code, one character in each of its cells.
 
 - `pin-input-live`: a code of six digits that the app holds, each cell named through `getInputProps`. Each switch changes one prop of it, and `Refuse every change` makes the app keep its value. The page shows the last code asked for, every change it and the voucher told of, and the last one completed.
 - `pin-input-form`: a voucher of four characters in an `Input.Wrapper` and a form, two of them given by `defaultValue`, with a button that sends the form and one that resets it.
-- `pin-input-settings`: a section of its own, below, with a code whose switches change what the browser offers, the keyboard, the mark in empty cells and the names, and a code that takes the focus as it comes.
+- `settings-of-a-pin-input`: a section of its own, below, with a code whose switches change what the browser offers, the keyboard, the mark in empty cells and the names, and a code that takes the focus as it comes.
 
 ## How to get to it (user POV)
 

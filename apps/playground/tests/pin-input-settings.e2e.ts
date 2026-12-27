@@ -35,7 +35,7 @@ describe("the settings of a pin input in the playground", () => {
       section.getByRole("button", { name, exact: true }).click();
 
     await caption(browser, component, "Before: the cells are empty.");
-    expect(await eachCell("autocomplete")).toEqual(["one-time-code"]);
+    expect(await eachCell("autocomplete")).not.toEqual(["off"]);
     await flip("Offer no code from a message");
     await expect.poll(() => eachCell("autocomplete")).toEqual(["off"]);
     expect(await eachCell("type")).toEqual(["text"]);

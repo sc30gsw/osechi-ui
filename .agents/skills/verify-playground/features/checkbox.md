@@ -8,7 +8,7 @@ A `Checkbox` is the browser's own checkbox with a label and messages. `Checkbox.
 - `checkbox-own`: a box with `defaultChecked` and a box whose app never changes `checked`, in a form with a reset button.
 - `checkbox-group`: three cities whose values the app holds, with a limit of two behind a switch, and a `CheckIcon` beside what is chosen.
 - `checkbox-cards`: two cards with an indicator, in a group that holds its own values.
-- `checkbox-settings`: a section of its own, below, with a link in a label, an icon of the app, a card and an indicator that the app holds, and a group in a form. Each switch changes one prop.
+- `settings-of-a-checkbox`: a section of its own, below, with a link in a label, an icon of the app, a card and an indicator that the app holds, and a group in a form. Each switch changes one prop.
 
 ## How to get to it (user POV)
 

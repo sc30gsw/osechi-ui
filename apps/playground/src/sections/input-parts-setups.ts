@@ -1,4 +1,4 @@
-export const inputPartsSectionId = "input-parts";
+export const inputPartsSectionId = "parts-of-an-input";
 
 export const inputPartsNames = {
   live: "Price",
@@ -8,9 +8,9 @@ export const inputPartsNames = {
   right: "That is a fair price",
   themed: "Themed field",
   own: "Field with its own size",
-  tags: "Tags",
+  tags: "Drinks to buy",
   container: "Around the field",
-  city: "City",
+  city: "City to send it to",
 } as const;
 
 export const inputPartsToggles = [

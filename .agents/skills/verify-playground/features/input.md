@@ -12,7 +12,7 @@
 - `input-element`: an `InputBase` that is a button, an `Input` that is a textarea and an `InputBase` that is a select, with a checkbox that locks all three.
 - `input-part-props`: a `TextInput` whose label, description, left section and root take props of their own while a checkbox is checked, and an `Input.Wrapper` whose `id` names its `Input`.
 - `input-members`: `Input.Label` as a `div` with the asterisk, and `Input.Placeholder` marking its error.
-- `input-parts`: a section of its own, below, with a field whose switches change its sections, loader, colours, order and label, fields that take their look from a theme, tags in a field, and a select that starts at its default.
+- `parts-of-an-input`: a section of its own, below, with a field whose switches change its sections, loader, colours, order and label, fields that take their look from a theme, tags in a field, and a select that starts at its default.
 
 ## How to get to it (user POV)
 

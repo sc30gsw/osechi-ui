@@ -1,4 +1,4 @@
-export const checkboxSettingsSectionId = "checkbox-settings";
+export const checkboxSettingsSectionId = "settings-of-a-checkbox";
 
 export const checkboxSettingsNames = {
   terms: "I accept the terms of use",
@@ -7,7 +7,7 @@ export const checkboxSettingsNames = {
   card: "Travel insurance",
   indicator: "Status of the booking",
   group: "Meals",
-  sent: "Sent",
+  sent: "Meals sent",
 } as const;
 
 export const meals = ["Breakfast", "Lunch", "Dinner"] as const;

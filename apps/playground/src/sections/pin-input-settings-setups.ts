@@ -1,4 +1,4 @@
-export const pinInputSettingsSectionId = "pin-input-settings";
+export const pinInputSettingsSectionId = "settings-of-a-pin-input";
 
 export const pinInputSettingsNames = {
   live: "Bank code",

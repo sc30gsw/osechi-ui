@@ -43,7 +43,7 @@ export function editableValueSuccessors(
   const now: EditableNow = {
     value: String(numberIn(vars.value, inTheValue)),
     editing: booleanIn(vars.editing, inTheValue),
-    start: heldStart === none ? undefined : String(heldStart),
+    valueAtStart: heldStart === none ? undefined : String(heldStart),
   };
 
   const kept = (before: string, asked: string) => (valueKeeper === "refuses" ? before : asked);

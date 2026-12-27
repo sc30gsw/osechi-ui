@@ -1,4 +1,4 @@
-import { children, Show, untrack } from "solid-js";
+import { children, createMemo, Show, untrack } from "solid-js";
 import type { ComponentProps, JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import { callHandler } from "#/src/call-handler.ts";
@@ -47,7 +47,7 @@ export type EditableProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** Names the field. The preview, a button, is named by it and the text it shows. */
+    /** Names the field. A preview that is a button is named by it and the text, or by it alone when the preview has children. */
     "aria-label"?: ComponentProps<"div">["aria-label"];
     /** What `createEditable` returns. With it the component shows and drives that one, and does not read the props of the same names as its options. */
     controller?: EditableController | null;
@@ -55,7 +55,7 @@ export type EditableProps = ElementProps<
     value?: string;
     /** The text it starts with when no `value` is given. */
     defaultValue?: string;
-    /** Called with the text at each change of it, and with the text a cancel gives back. */
+    /** Called with the new text at each change, also when a cancel gives the old text back. */
     onChange?: (value: string) => void;
     /** Called with the text when an edit is submitted, also when the text did not change. */
     onValueCommit?: (value: string) => void;
@@ -84,7 +84,7 @@ export type EditableProps = ElementProps<
     placeholder?: string | EditablePlaceholder;
     /** Starts no edit, and disables the field and `Editable.EditTrigger`. */
     disabled?: boolean;
-    /** Starts no edit, and makes the field read-only. */
+    /** Starts no edit, makes the field read-only and disables `Editable.EditTrigger`. */
     readOnly?: boolean;
     /** Marks the field as required. */
     required?: boolean;
@@ -92,7 +92,7 @@ export type EditableProps = ElementProps<
     maxLength?: number;
     /** The name under which a form sends the text, also while it is not being edited. */
     name?: string;
-    /** Gives the element that takes the focus after an edit ends with a key or a button. Without it the preview takes it, or the first control in the component when the preview takes no focus. */
+    /** Gives the element that takes the focus after an edit ends in any way but leaving the component. Without it the preview takes it, or the first control in the component when the preview takes no focus. */
     finalFocusRef?: () => HTMLElement | null | undefined;
     /** A layout of your own, made of the parts of `Editable`, in place of the field and the preview. */
     children?: JSX.Element;
@@ -130,15 +130,16 @@ function EditableLayout(props: { children: JSX.Element; multiline: boolean }) {
 export function Editable(rawProps: EditableProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
+  const given = createMemo(() => props.controller ?? undefined);
   const own = createEditable({
-    value: () => (props.controller ? undefined : props.value),
+    value: () => (given() ? undefined : props.value),
     get defaultValue() {
       return props.defaultValue;
     },
     onChange: (value) => props.onChange?.(value),
     onValueCommit: (value) => props.onValueCommit?.(value),
     onValueRevert: (value) => props.onValueRevert?.(value),
-    editing: () => (props.controller ? undefined : props.editing),
+    editing: () => (given() ? undefined : props.editing),
     get defaultEditing() {
       return props.defaultEditing;
     },
@@ -149,7 +150,7 @@ export function Editable(rawProps: EditableProps) {
     disabled: () => props.disabled,
     readOnly: () => props.readOnly,
   });
-  const controller = () => props.controller ?? own;
+  const controller = () => given() ?? own;
   const focus = createEditableFocus(controller, () => props.finalFocusRef?.());
   const { root } = createParts("Editable", styles, props, {
     keep: [

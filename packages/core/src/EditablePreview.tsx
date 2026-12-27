@@ -143,7 +143,7 @@ export function EditablePreview(rawProps: EditablePreviewProps) {
           callHandler(props.onDblClick, event);
         }}
         onFocus={(event) => {
-          if (!focus.takeReturn()) pressed("focus");
+          if (!focus.consumeReturnedFocus()) pressed("focus");
           callHandler(props.onFocus, event);
         }}
         onBlur={(event) => {

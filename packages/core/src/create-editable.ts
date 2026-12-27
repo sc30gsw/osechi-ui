@@ -3,7 +3,7 @@ import { access, type MaybeAccessor } from "#/src/access.ts";
 import { createAskedValue } from "#/src/asked-value.ts";
 import type { EditableActivationMode, EditableSubmitMode } from "#/src/editable-focus-states.ts";
 import { cancelled, edited, type EditableStep, startOf, submitted } from "#/src/editable-states.ts";
-import { createShownValue } from "#/src/shown-value.ts";
+import { createShownValue, landUserFocus } from "#/src/shown-value.ts";
 
 /** @public */
 export type EditableOptions = {
@@ -11,7 +11,7 @@ export type EditableOptions = {
   value?: MaybeAccessor<string | undefined>;
   /** The text it starts with when no `value` is given. */
   defaultValue?: string;
-  /** Called with the text at each change of it, and with the text a cancel gives back. */
+  /** Called with the new text at each change, also when a cancel gives the old text back. */
   onChange?: (value: string) => void;
   /** Called with the text when an edit is submitted, also when the text did not change. */
   onValueCommit?: (value: string) => void;
@@ -22,7 +22,7 @@ export type EditableOptions = {
   /** Whether it is being edited at the start when no `editing` is given. */
   defaultEditing?: boolean;
   onEditingChange?: (editing: boolean) => void;
-  /** What starts an edit on the preview. `focus` unless given, which a click does too. Enter and Space start one in every mode but `none`. */
+  /** What starts an edit on the preview. `focus` takes a click too, and is used unless given. Enter and Space start one in every mode but `none`. */
   activationMode?: MaybeAccessor<EditableActivationMode | undefined>;
   /** What submits an edit: Enter, leaving the component, both or neither. `both` unless given. A field of several lines takes Ctrl+Enter or Cmd+Enter. */
   submitMode?: MaybeAccessor<EditableSubmitMode | undefined>;
@@ -30,7 +30,7 @@ export type EditableOptions = {
   selectOnFocus?: MaybeAccessor<boolean | undefined>;
   /** Starts no edit, and disables the field and `Editable.EditTrigger`. */
   disabled?: MaybeAccessor<boolean | undefined>;
-  /** Starts no edit, and makes the field read-only. */
+  /** Starts no edit, makes the field read-only and disables `Editable.EditTrigger`. */
   readOnly?: MaybeAccessor<boolean | undefined>;
 };
 
@@ -49,7 +49,7 @@ export type EditableController = {
   readonly submit: () => void;
   /** Ends the edit, gives back the text it started with and calls `onValueRevert`. Does nothing when there is no edit. */
   readonly cancel: () => void;
-  /** Changes the text. A `submit` right after it commits this text. */
+  /** Changes the text. A `submit` right after it commits this text, unless the app refuses or changes it. */
   readonly setValue: (value: string) => void;
 };
 
@@ -75,11 +75,14 @@ export function createEditable(options: EditableOptions = {}): EditableControlle
     finalValue: "",
     onChange: (next) => options.onChange?.(next),
   });
-  const [editing, askForEditing] = createShownValue<boolean>({
+  const [editing, askForEditing, editingIsGiven] = createShownValue<boolean>({
     value: () => access(options.editing),
     defaultValue: () => options.defaultEditing,
     finalValue: false,
-    onChange: (next) => options.onEditingChange?.(next),
+    onChange: (next) => {
+      if (!untrack(editingIsGiven)) landUserFocus();
+      options.onEditingChange?.(next);
+    },
   });
   const heldValue = createAskedValue(value, askForValue);
   const heldEditing = createAskedValue(editing, askForEditing);
@@ -90,12 +93,12 @@ export function createEditable(options: EditableOptions = {}): EditableControlle
     owner.live = false;
   });
 
-  let start: string | undefined;
-  const now = () => ({ value: heldValue.now(), editing: heldEditing.now(), start });
+  let valueAtStart: string | undefined;
+  const now = () => ({ value: heldValue.now(), editing: heldEditing.now(), valueAtStart });
   createEffect(
     () => [heldEditing.answered(), editing()] as const,
     () => {
-      start = startOf(now());
+      valueAtStart = startOf(now());
     },
   );
 
@@ -106,8 +109,10 @@ export function createEditable(options: EditableOptions = {}): EditableControlle
     untrack(() => {
       if (!owner.live) return;
       landEarlierAsks();
-      const ask = step(now(), disabled() || readOnly());
+      const before = now();
+      const ask = step(before, disabled() || readOnly());
       if (ask === undefined) return;
+      if (ask.editing) valueAtStart = before.value;
       heldEditing.ask(ask.editing);
       if ("commits" in ask) options.onValueCommit?.(ask.commits);
       if ("reverts" in ask) {

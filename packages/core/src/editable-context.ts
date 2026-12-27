@@ -26,7 +26,7 @@ type EditableNames = Pick<
   "aria-label" | "aria-labelledby" | "aria-describedby"
 >;
 
-export type EditableField = {
+type EditableField = {
   readonly names: EditableNames;
   readonly placeholder: EditablePlaceholder;
   readonly multiline: boolean;

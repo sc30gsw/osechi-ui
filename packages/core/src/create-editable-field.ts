@@ -6,11 +6,26 @@ import { answerEscape } from "#/src/modal-escape.ts";
 
 type FieldHandlers = {
   readonly onInput?: unknown;
-  readonly onChange?: unknown;
   readonly onCompositionStart?: unknown;
   readonly onCompositionEnd?: unknown;
   readonly onKeyDown?: unknown;
 };
+
+export const editableFieldKeeps = [
+  "disabled",
+  "maxlength",
+  "name",
+  "placeholder",
+  "readonly",
+  "required",
+  "value",
+] as const;
+
+export const editableFieldNames = ({ names }: ReturnType<typeof useEditable>["field"]) => ({
+  "aria-label": () => names["aria-label"],
+  "aria-labelledby": () => names["aria-labelledby"],
+  "aria-describedby": () => names["aria-describedby"],
+});
 
 const composingKeyCode = 229;
 
@@ -28,9 +43,6 @@ export function createEditableField(
     onInput: (event: InputEvent & { currentTarget: HTMLInputElement | HTMLTextAreaElement }) => {
       controller().setValue(event.currentTarget.value);
       callHandler(props.onInput, event);
-    },
-    get onChange() {
-      return props.onChange;
     },
     get onCompositionStart() {
       return props.onCompositionStart;
@@ -58,6 +70,7 @@ export function createEditableField(
     ...heldText(),
     onKeyDown,
     value: controller().value(),
+    defaultValue: controller().value(),
     disabled: controller().disabled(),
     readonly: controller().readOnly(),
     required: field.required,

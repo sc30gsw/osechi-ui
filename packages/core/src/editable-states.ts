@@ -1,8 +1,7 @@
 export type EditableNow = {
   readonly value: string;
   readonly editing: boolean;
-  /** The value as the edit started. */
-  readonly start: string | undefined;
+  readonly valueAtStart: string | undefined;
 };
 
 export type EditableAsk =
@@ -12,8 +11,8 @@ export type EditableAsk =
 
 export type EditableStep = (now: EditableNow, locked: boolean) => EditableAsk | undefined;
 
-export const startOf = ({ value, editing, start }: EditableNow): string | undefined =>
-  editing ? (start ?? value) : undefined;
+export const startOf = ({ value, editing, valueAtStart }: EditableNow): string | undefined =>
+  editing ? (valueAtStart ?? value) : undefined;
 
 export const edited: EditableStep = ({ editing }, locked) =>
   editing || locked ? undefined : { editing: true };

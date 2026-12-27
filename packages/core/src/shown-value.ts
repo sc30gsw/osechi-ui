@@ -14,16 +14,18 @@ type ShownValue<T> = [
   controlled: Accessor<boolean>,
 ];
 
-const presses = ["click", "keydown", "mousedown", "touchstart"];
-const pressesAndFocus = [...presses, "focus", "focusout"];
+const presses: ReadonlySet<string> = new Set(["click", "keydown", "mousedown", "touchstart"]);
 
-const isTrusted = (types: readonly string[]) =>
-  window.event?.isTrusted === true && types.includes(window.event.type);
-
-export const isUserPress = () => isTrusted(presses);
+export const isUserPress = () => window.event?.isTrusted === true && presses.has(window.event.type);
 
 export function landUserPress(): void {
-  if (isTrusted(pressesAndFocus)) flush();
+  if (isUserPress()) flush();
+}
+
+export function landUserFocus(): void {
+  if (window.event?.isTrusted === true && ["focus", "focusout"].includes(window.event.type)) {
+    flush();
+  }
 }
 
 export function createShownValue<T>(options: ShownValueOptions<T>): ShownValue<T> {

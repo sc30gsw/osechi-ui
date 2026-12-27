@@ -1,5 +1,5 @@
-import { createSignal, Show } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { createEffect, createSignal, Show } from "solid-js";
+import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
@@ -104,4 +104,107 @@ test("a second controller is shown and driven in place of the first, and the fir
   setSecond(true);
   await expect.poll(() => page.get("target").textContent).toBe("Milk");
   expect(made.map((each) => each.editing())).toEqual([true, false]);
+});
+
+test.for(["input", "textarea"])(
+  "a form reset leaves the text of the edit in the %s",
+  async (tag) => {
+    using page = shown(() => (
+      <form>
+        <Editable
+          aria-label="Drink"
+          data-testid="target"
+          defaultValue="Tea"
+          multiline={tag === "textarea"}
+          name="drink"
+          submitMode="none"
+        />
+        <button type="reset">Reset</button>
+      </form>
+    ));
+    const editor = () => document.querySelector<HTMLTextAreaElement>(`${tag}:not([type=hidden])`);
+    await userEvent.click(page.get("target").querySelectorAll("div")[0]);
+    await expect.poll(() => document.activeElement === editor()).toBe(true);
+    await userEvent.keyboard("Milk");
+    document.querySelector<HTMLButtonElement>("button[type=reset]")?.click();
+    await new Promise((after) => requestAnimationFrame(after));
+    expect(editor()?.value).toBe("Milk");
+    expect(new FormData(document.forms[0]).getAll("drink")).toEqual(["Milk"]);
+  },
+);
+
+test("a field with an onChange of its own still shows the text the app keeps", async () => {
+  const heard: string[] = [];
+  using page = shown(() => (
+    <Editable aria-label="Drink" data-testid="target" value="tea">
+      <Editable.Preview />
+      <Editable.Input onChange={(event) => heard.push(event.currentTarget.value)} />
+    </Editable>
+  ));
+  await userEvent.click(page.get("target").querySelectorAll("div")[0]);
+  await expect.poll(() => document.activeElement === field()).toBe(true);
+  await userEvent.keyboard("xyz");
+  await expect.poll(() => field()?.value).toBe("tea");
+});
+
+test("an autosize field follows its text in an engine without field-sizing, each time it is edited", async () => {
+  const supports = CSS.supports.bind(CSS);
+  vi.spyOn(CSS, "supports").mockImplementation((...query: [string, string?]) =>
+    query[0].includes("field-sizing") ? false : supports(...(query as [string])),
+  );
+  onTestFinished(() => {
+    vi.restoreAllMocks();
+  });
+  using page = shown(() => (
+    <Editable
+      aria-label="Note"
+      autosize
+      data-testid="target"
+      defaultValue={"a\nb\nc\nd"}
+      multiline
+    />
+  ));
+  const area = () => document.querySelector("textarea");
+  for (const _time of ["first", "second"]) {
+    await userEvent.click(page.get("target").querySelectorAll("div")[0]);
+    await expect.poll(() => area()?.style.height).toMatch(/px$/);
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(area).toBeNull();
+  }
+});
+
+test("a cancel gives back the text the edit started with, though an effect calls all of it at once", async () => {
+  const [asked, setAsked] = createSignal(false);
+  const reverted: string[] = [];
+  const Page = () => {
+    const controller = createEditable({
+      defaultValue: "Tea",
+      onValueRevert: (value) => reverted.push(value),
+    });
+    createEffect(asked, (now) => {
+      if (!now) return;
+      controller.edit();
+      controller.setValue("Milk");
+      controller.cancel();
+    });
+    return <p data-testid="target">{controller.value()}</p>;
+  };
+  using page = shown(() => <Page />);
+  setAsked(true);
+  await expect.poll(() => reverted).toEqual(["Tea"]);
+  await expect.poll(() => page.get("target").textContent).toBe("Tea");
+});
+
+test("a controller made where it is given is made once, and its edit starts", async () => {
+  let made = 0;
+  const make = () => {
+    made += 1;
+    return createEditable({ defaultValue: "Tea" });
+  };
+  using page = shown(() => (
+    <Editable aria-label="Drink" controller={make()} data-testid="target" />
+  ));
+  await userEvent.click(page.get("target").querySelectorAll("div")[0]);
+  await expect.poll(() => field()?.value).toBe("Tea");
+  expect(made).toBe(1);
 });

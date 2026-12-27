@@ -2,7 +2,11 @@ import { merge, Show, untrack } from "solid-js";
 import * as stylex from "@stylexjs/stylex";
 import { editableFieldLook } from "#/src/editable-field-look.ts";
 import { withSharedLook } from "#/src/shared-look.ts";
-import { createEditableField } from "#/src/create-editable-field.ts";
+import {
+  createEditableField,
+  editableFieldKeeps,
+  editableFieldNames,
+} from "#/src/create-editable-field.ts";
 import { useEditable } from "#/src/editable-context.ts";
 import { createEnv } from "#/src/env.ts";
 import {
@@ -14,13 +18,17 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { createTextareaSize } from "#/src/textarea-control.tsx";
+import { TextareaControl } from "#/src/textarea-control.tsx";
 
 const own = stylex.create({
   root: {
     "--input-padding-y": "0.125rem",
     display: "block",
     fieldSizing: "fixed",
+    height: {
+      default: null,
+      ":placeholder-shown": "var(--input-placeholder-height, auto)",
+    },
     overflow: {
       default: null,
       "[data-no-overflow]": "hidden",
@@ -60,40 +68,26 @@ export function EditableTextarea(rawProps: EditableTextareaProps) {
   const { controller, field } = editable;
   const env = createEnv();
   const { root } = createParts("EditableTextarea", styles, props, {
-    keep: ["disabled", "maxlength", "name", "placeholder", "readonly", "required", "value"],
+    keep: editableFieldKeeps,
     mod: () => ({ autosize: field.autosize }),
-    fallback: {
-      "aria-label": () => field.names["aria-label"],
-      "aria-labelledby": () => field.names["aria-labelledby"],
-      "aria-describedby": () => field.names["aria-describedby"],
-    },
+    fallback: editableFieldNames(field),
     carried: editable.carried({ root: "input" }),
   });
   const given = createEditableField(editable, props, { multiline: true });
-  const { fit, size } = createTextareaSize({
-    control: merge(root, given, {
-      get rows() {
-        return props.rows ?? field.minRows;
-      },
-    }),
-    get followsText() {
-      return field.autosize && env() !== "test";
-    },
-    get minRows() {
-      return field.minRows;
-    },
-    get maxRows() {
-      return field.maxRows;
+  const control = merge(root, given, {
+    ref: [untrack(() => root.ref) ?? [], editable.focus.setField],
+    get rows() {
+      return props.rows ?? field.minRows;
     },
   });
   return (
     <Show when={controller().editing()}>
-      <textarea
-        {...root}
-        {...given()}
-        {...size}
-        ref={[untrack(() => root.ref) ?? [], editable.focus.setField, fit]}
-        data-no-overflow={field.autosize && field.maxRows === undefined ? "" : undefined}
+      <TextareaControl
+        control={control}
+        autosize={field.autosize === true}
+        followsText={field.autosize === true && env() !== "test"}
+        minRows={field.minRows}
+        maxRows={field.maxRows}
       />
     </Show>
   );

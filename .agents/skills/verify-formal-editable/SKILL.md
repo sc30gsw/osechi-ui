@@ -9,7 +9,7 @@ description: Model-checks with TLC, on two hand-written TLA+ models, what create
 
 An edit starts on a text and ends in one of two ways. A submit commits the text it shows. A cancel gives back the text the edit started with, whoever started it. A disabled or read-only text starts no edit. An app that holds the text or the editing state decides each change, and one that refuses keeps what it holds.
 
-As an edit starts, the field takes the focus. As it ends by a key or a button, the focus goes to the app's own element, to the preview, or to the first control when the preview takes no focus, and that starts no new edit. Leaving the component submits only when `submitMode` is `both` or `blur`, and then the focus stays where the user moved it.
+As an edit starts, the field takes the focus. As it ends in any way but leaving the component, the focus goes to the app's own element, to the preview, or to the first control when the preview takes no focus, and that starts no new edit. Leaving the component submits only when `submitMode` is `both` or `blur`, and then the focus stays where the user moved it.
 
 `formal/editable/EditableValue.tla` and `formal/editable/EditableFocus.tla` are the hand-written TLA+ specifications of those two behaviours. TLC checks every rule of each `.cfg`. The models restate the kernels in `packages/core/src/editable-states.ts` and `packages/core/src/editable-focus-states.ts`, through which the hook and the component take each step. `tests/formal-editable-differential.test.ts` ties them: from every state TLC reaches, the state the kernel gives for each step is the one the model takes. `packages/core/tests/editable-model.browser.test.tsx` takes every step of both graphs on the built hook and component, and compares the text, the edit, the callbacks and the focused element.
 
@@ -35,7 +35,7 @@ node scripts/run-skill-checks.ts verify-formal-editable
 
 - Only an edit is committed or cancelled, in one way each time.
 - A cancel gives back the text at the start of the edit, unless the app refuses it.
-- A text set and submitted at once is the text committed.
+- A text set and submitted at once is the text committed, unless the app refuses it.
 - An edit starts with the focus in the field, and an exit never starts another edit.
 - Leaving gives no focus back.
 
@@ -46,5 +46,5 @@ node scripts/run-skill-checks.ts verify-formal-editable
 
 ## What this does not check
 
-- Real pointers and keys, an input method, a `Modal` or `Popover` around the field and a component that leaves the page while it is edited, which `packages/core/tests/editable.browser.test.tsx` and `apps/playground/tests/editable.e2e.ts` hold.
-- The props, the parts and the attributes, which `packages/core/spec/Editable.ts` and `packages/core/spec/createEditable.ts` hold.
+- Real pointers and keys, a `Modal` or `Popover` around the field and a component that leaves the page while it is edited, which `packages/core/tests/editable.browser.test.tsx` and `apps/playground/tests/editable.e2e.ts` hold.
+- An input method, the props, the parts and the attributes, which `packages/core/spec/Editable.ts` and `packages/core/spec/createEditable.ts` hold.

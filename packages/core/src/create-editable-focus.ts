@@ -12,8 +12,7 @@ export type EditableFocus = {
   readonly rootFocused: () => void;
   readonly rootPressed: (event: MouseEvent) => void;
   readonly previewBlurred: (event: FocusEvent) => void;
-  /** Whether the preview has the focus back, so that this focus starts no edit. */
-  readonly takeReturn: () => boolean;
+  readonly consumeReturnedFocus: () => boolean;
 };
 
 function focusFirstIn(root: HTMLElement | undefined): void {
@@ -91,7 +90,7 @@ export function createEditableFocus(
     previewBlurred: ({ currentTarget }) => {
       returns = document.activeElement === currentTarget;
     },
-    takeReturn: () => {
+    consumeReturnedFocus: () => {
       const returned = returns;
       returns = false;
       return returned;

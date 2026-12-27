@@ -24,7 +24,10 @@ export type ScrollerOptions = {
   scrollAmount?: MaybeAccessor<number | undefined>;
   /** Whether a mouse can drag the content. Default `true`, also while it is loading. Read when the primary button goes down. */
   draggable?: MaybeAccessor<boolean | undefined>;
-  /** Called with both when `canScrollStart` or `canScrollEnd` changes, and not for a first element whose content all fits. */
+  /**
+   * Called with both when an element's sides differ from the ones last told, which start as `false`.
+   * An element that goes away calls it for neither.
+   */
   onScrollStateChange?: (state: ScrollerState) => void;
 };
 
@@ -56,7 +59,7 @@ function isRightToLeft(element: HTMLElement): boolean {
   return getComputedStyle(element).direction === "rtl";
 }
 
-function dragsContent(element: HTMLElement, show: (dragging: boolean) => void) {
+function contentDrag(element: HTMLElement, show: (dragging: boolean) => void) {
   const page = element.ownerDocument;
   const view = viewOf(element) ?? window;
   const held: {
@@ -94,7 +97,8 @@ function dragsContent(element: HTMLElement, show: (dragging: boolean) => void) {
         if (event.button === primaryButton.button) take("released");
       }),
       holdNativeGestures(press, (event) => {
-        if (event.target && pressed.includes(event.target)) take("dropped");
+        const [dragged] = event.composedPath();
+        if (dragged && pressed.includes(dragged)) take("dropped");
         else event.preventDefault();
       }),
       watchEvents(view, ["blur"], () => take("dropped")),
@@ -128,14 +132,15 @@ function dragsContent(element: HTMLElement, show: (dragging: boolean) => void) {
  * `canScrollEnd` say whether more content waits on that side, with one pixel of tolerance. They
  * follow a scroll, a resize of the element or of any of its children, and content that comes or goes
  * anywhere inside it. `scrollStart` and `scrollEnd` scroll by `scrollAmount`, smoothly. For a user
- * who prefers reduced motion they leave the pace to the element's own `scroll-behavior`. Both sides follow the element's direction.
+ * who prefers reduced motion they leave the pace to the element's own `scroll-behavior`. Both sides
+ * follow the element's direction.
  *
  * `isDragging` is `true` from the press of the primary button to its release, wherever the pointer
- * goes in between. A drag selects no text, and one that moved more than five pixels swallows the
- * click that ends it, so letting go over a link does not open it. The drag also ends when the window
- * loses focus, and when the browser starts its own drag of what was pressed: a link, an image or a
- * `draggable` element. Give links and images `draggable="false"` to drag the content by them. The
- * primitive writes no style, so give the element its `cursor` from `isDragging`.
+ * goes in between. A drag selects no text but in a field, and one that moved more than five pixels
+ * swallows the click that ends it, so letting go over a link does not open it. The drag also ends
+ * when the window loses focus, and when the browser starts its own drag of what was pressed: a link,
+ * an image or a `draggable` element. Give links and images `draggable="false"` to drag the content
+ * by them. The primitive writes no style, so give the element its `cursor` from `isDragging`.
  *
  * The three values are `false` on the server, and until the element is measured, right after its ref
  * has it. The commands do nothing on the server, while no element is held, or once the owner is
@@ -183,7 +188,7 @@ export function createScroller<E extends HTMLElement = HTMLElement>(
         observe("ResizeObserver", [element, ...element.children], undefined, measure);
       const sizes = { stopWatching: watchSizes() };
 
-      const drag = dragsContent(element, (dragging) => show({ dragging }));
+      const drag = contentDrag(element, (dragging) => show({ dragging }));
 
       current.held = {
         pressed: (event) => {

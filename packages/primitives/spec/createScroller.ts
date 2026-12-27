@@ -242,7 +242,7 @@ export const createScrollerSpec: PrimitiveSpec = {
     },
     {
       id: "createScroller.callback.each-change",
-      says: "calls onScrollStateChange with both sides when one of them changes, and not for a scroll that changes neither or for a first element whose content all fits",
+      says: "calls onScrollStateChange with both sides when they differ from the ones last told, and not for a scroll that changes neither or for a first element whose content all fits",
       status: "holds",
       env: "browser",
       check: async (env) => {
@@ -557,7 +557,7 @@ export const createScrollerSpec: PrimitiveSpec = {
     },
     {
       id: "createScroller.drag.selection-in-a-shadow-root",
-      says: "keeps a drag from selecting text in the shadow root around the element and in one inside it",
+      says: "keeps a drag from selecting text, and the browser from dragging what was not pressed, in the shadow root around the element and in one inside it",
       status: "holds",
       env: "browser",
       check: (env) => {
@@ -569,11 +569,19 @@ export const createScrollerSpec: PrimitiveSpec = {
         const card = document.createElement("div");
         card.attachShadow({ mode: "open" }).append(text);
         link.after(card);
-        scrollerOn(env, element);
+        const { isDragging } = scrollerOn(env, element);
         text.dispatchEvent(
           new MouseEvent("mousedown", { bubbles: true, cancelable: true, composed: true }),
         );
         expect([selects(text), selects(link)]).toEqual([false, false]);
+        const other = new DragEvent("dragstart", {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+        });
+        link.dispatchEvent(other);
+        env.flush();
+        expect([other.defaultPrevented, isDragging()]).toEqual([true, true]);
         mouse(document.body, "mouseup");
         expect([selects(text), selects(link)]).toEqual([true, true]);
       },

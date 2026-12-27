@@ -94,6 +94,22 @@ test(
   },
 );
 
+test("no variable of a component library carries the name of a variable of another library", () => {
+  const owners = Map.groupBy(
+    libraryOutputs.flatMap(({ folder, variableRows }) =>
+      variableRows.map(({ name }) => ({ owner: folder, name })),
+    ),
+    ({ name }) => name,
+  );
+  const shared = [...owners].flatMap(([name, uses]) => {
+    const names = [...new Set(uses.map(({ owner }) => owner))];
+    return names.length > 1 ? [`${name}: ${names.join(" and ")} both write it. Rename one.`] : [];
+  });
+
+  expect(libraryOutputs.length).toBeGreaterThan(1);
+  expect(shared).toEqual([]);
+});
+
 const tile = `import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { createParts, type ElementProps, extend } from "@osechi/core/authoring";

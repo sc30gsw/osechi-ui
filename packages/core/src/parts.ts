@@ -28,6 +28,7 @@ import {
   consumerClasses,
   consumerStyle,
   givenPartStyles,
+  libraryClass,
   partClass,
   partStyle,
   type PartStyling,
@@ -88,7 +89,7 @@ type Part = {
   readonly style: Style | undefined;
 };
 
-type GivenToPart = () => GivenLook | undefined;
+export type GivenToPart = () => GivenLook | undefined;
 
 type Compiled = Record<typeof rootPart, CompiledPart> & Readonly<Record<string, CompiledPart>>;
 
@@ -311,7 +312,11 @@ export function createParts(
             return Object.fromEntries(
               wrappedParts().map((name) => [
                 name,
-                [stableClass(component, name), consumerClasses(styling, name)],
+                [
+                  libraryClass(styling, name),
+                  stableClass(component, name),
+                  consumerClasses(styling, name),
+                ],
               ]),
             );
           },

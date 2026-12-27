@@ -51,6 +51,7 @@ export const calendarHeaderLook: LookSpec = [
     const [accentShare, foregroundShare] = softForeground;
     const arrow = mix(accent, accentShare, foreground, foregroundShare);
     const hovered = { scheme, state: "hover" } as const;
+    const pressed = { scheme, state: "pressed" } as const;
     const focused = { scheme, state: "focus-visible" } as const;
     return [
       looks(header(), "color", arrow, undefined, { at: control, scheme }),
@@ -58,12 +59,15 @@ export const calendarHeaderLook: LookSpec = [
       ...[control, level].flatMap((at) => [
         looks(header(), "background-color", "transparent", undefined, { at, scheme }),
         looks(header(), "background-color", neutral, undefined, { at, ...hovered }),
+        looks(header(), "background-color", neutral, undefined, { at, ...pressed }),
         looks(header(), "outline-color", accent, undefined, { at, ...focused }),
         looks(header(), "outline-width", statuses.focusRingWidth, undefined, { at, ...focused }),
         looks(header(), "outline-offset", statuses.focusRingOffset, undefined, { at, ...focused }),
       ]),
       looks(disabled, "background-color", "transparent", undefined, { at: control, ...hovered }),
       looks(shownOnly, "background-color", "transparent", undefined, { at: level, ...hovered }),
+      looks(shownOnly, "background-color", "transparent", undefined, { at: level, ...pressed }),
+      looks(disabled, "background-color", "transparent", undefined, { at: control, ...pressed }),
     ];
   }),
 ];

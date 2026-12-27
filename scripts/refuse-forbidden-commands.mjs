@@ -117,7 +117,7 @@ const reasons = {
   forgeDecision: "Give the owner this command to run, and say what it changes.",
   wholeRerun: "Repeat one job with src ci rerun <run> --job <key>.",
   uncheckedPullRequest:
-    "Open it with node scripts/open-checked-pull-request.ts --title <title> --body-file <file> --summary <file>, which runs the related checks first and opens nothing when one fails.",
+    "Open it with node scripts/open-checked-pull-request.ts --title <title> --body <folder> --summary <file>, which runs the related checks first and opens nothing when one fails.",
   publicAsset: "Assets of this repository are public. Name a private repository with -R.",
 };
 

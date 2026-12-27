@@ -18,6 +18,8 @@ export const plainMonth = {
   tag: "button",
   text: "29",
   side: 36,
+  padding: "0.5px",
+  weekend: 9,
   tabStop: "29 December 2025",
 } as const;
 
@@ -69,19 +71,39 @@ export const monthSettings: readonly {
   {
     name: "minDate",
     given: { minDate: "2026-01-08" },
-    shows: { disabled: 10, tabStop: "8 January 2026" },
+    shows: { disabled: 10, weekend: 7, tabStop: "8 January 2026" },
   },
-  { name: "maxDate", given: { maxDate: "2026-01-23" }, shows: { disabled: 9 } },
+  { name: "maxDate", given: { maxDate: "2026-01-23" }, shows: { disabled: 9, weekend: 6 } },
   {
     name: "excludeDate",
     given: { excludeDate: (date) => Temporal.PlainDate.from(date).dayOfWeek === 7 },
-    shows: { disabled: 5 },
+    shows: { disabled: 5, weekend: 5 },
   },
   { name: "static", given: { static: true }, shows: { tag: "div", tabStop: "" } },
   {
     name: "renderDay",
     given: { renderDay: (date) => `${date.slice(-2)}.` },
     shows: { text: "29." },
+  },
+  {
+    name: "weekdayFormat",
+    given: { weekdayFormat: "dddd" },
+    shows: { weekday: "Monday" },
+  },
+  {
+    name: "weekendDays",
+    given: { weekendDays: [5] },
+    shows: { weekend: 5 },
+  },
+  {
+    name: "getDayAriaLabel",
+    given: { getDayAriaLabel: (date) => `Choose ${date}` },
+    shows: { firstDay: "Choose 2025-12-29", tabStop: "Choose 2025-12-29" },
+  },
+  {
+    name: "no withCellSpacing",
+    given: { withCellSpacing: false },
+    shows: { padding: "0px" },
   },
   { name: "size lg", given: { size: "lg" }, shows: { side: 48 } },
   { name: "fullWidth", given: { fullWidth: true }, shows: { side: 79 } },

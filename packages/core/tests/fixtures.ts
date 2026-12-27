@@ -58,12 +58,17 @@ type Fixture<Component> = {
   carrierProps?: Readonly<Record<string, unknown>>;
   controlPart?: string;
   rootTakesNoId?: true;
+  namesAPart?: true;
   controlOwner?: ComponentName;
   wraps?: string;
   containerInsideRoot?: true;
   partsMissingFromServerMarkup?: readonly string[];
   drawnBy?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: ComponentName };
   keptStyle?: Readonly<Record<string, string>>;
+  behaviourWrites?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: readonly string[] };
+  behaviourWritesUnstyled?: {
+    readonly [Part in OtherPartOf<PropsOf<Component>> | "root"]?: readonly string[];
+  };
   keptPartStyles?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 };
 

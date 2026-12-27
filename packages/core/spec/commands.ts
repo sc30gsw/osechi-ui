@@ -1,11 +1,25 @@
 import type { BrowserCommand } from "vite-plus/test/node";
 
+type Look = {
+  readonly background: string;
+  readonly color: string;
+  readonly opacity: string;
+  readonly isHovered: boolean;
+};
+
+type TouchLooks = {
+  readonly atRest: Look;
+  readonly hovered: Look;
+  readonly pressed: Look;
+};
+
 declare module "vite-plus/test/browser" {
   interface BrowserCommands {
     pressOn: (selector: string) => Promise<void>;
     releasePress: () => Promise<void>;
     emulateReducedMotion: (reduce: boolean) => Promise<void>;
     emulateColorScheme: (scheme: "light" | "dark" | null) => Promise<void>;
+    looksOnATouchScreen: (html: string, selector: string) => Promise<TouchLooks>;
   }
 }
 
@@ -29,4 +43,44 @@ const emulateColorScheme: BrowserCommand<[scheme: "light" | "dark" | null]> = as
   await page.emulateMedia({ colorScheme: scheme });
 };
 
-export const specCommands = { pressOn, releasePress, emulateReducedMotion, emulateColorScheme };
+const looksOnATouchScreen: BrowserCommand<[html: string, selector: string]> = async (
+  { context },
+  html,
+  selector,
+): Promise<TouchLooks> => {
+  const touchScreen = await context.browser()?.newContext({
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  if (touchScreen === undefined) throw new Error("The browser of this test is gone.");
+  try {
+    const page = await touchScreen.newPage();
+    await page.setContent(html);
+    const part = page.locator(selector);
+    const look = () =>
+      part.evaluate((element): Look => {
+        const { backgroundColor, color, opacity } = getComputedStyle(element);
+        return {
+          background: backgroundColor,
+          color,
+          opacity,
+          isHovered: element.matches(":hover"),
+        };
+      });
+    const atRest = await look();
+    await part.hover();
+    const hovered = await look();
+    await page.mouse.down();
+    return { atRest, hovered, pressed: await look() };
+  } finally {
+    await touchScreen.close();
+  }
+};
+
+export const specCommands = {
+  pressOn,
+  releasePress,
+  emulateReducedMotion,
+  emulateColorScheme,
+  looksOnATouchScreen,
+};

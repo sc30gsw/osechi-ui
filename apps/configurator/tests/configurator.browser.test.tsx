@@ -2,7 +2,7 @@ import { render } from "@solidjs/web";
 import axe from "axe-core";
 import { createSignal, createStore, flush } from "solid-js";
 import { afterEach, beforeAll, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
-import { page, userEvent } from "vite-plus/test/browser";
+import { commands, page, userEvent } from "vite-plus/test/browser";
 import { copiedLabel, copyFailedLabel, copyLabel, resetLabel } from "#/src/code-view.tsx";
 import { Configurator, groupsAttribute, PreviewOf, schemeLabel } from "#/src/Configurator.tsx";
 import { argSpecsOf } from "#/src/element.ts";
@@ -22,6 +22,7 @@ import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
+import type {} from "../../../tests/support/collect-garbage.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const mounted: Mounted[] = [];
@@ -33,10 +34,21 @@ beforeEach(() => {
   gate = openSolidDiagnosticsGate({ exclusive: true });
 });
 
-afterEach(() => {
+const testsBetweenCollections = 10;
+let testsRun = 0;
+
+afterEach(async () => {
   for (const { dispose } of mounted.splice(0)) dispose();
   expect(gate?.finishDescribed() ?? []).toEqual([]);
+  testsRun += 1;
+  if (testsRun % testsBetweenCollections === 0) await commands.collectGarbage();
 });
+
+async function overflowingRegionsBecomeTabStops(): Promise<void> {
+  const frame = () => new Promise((done) => requestAnimationFrame(done));
+  await frame();
+  await frame();
+}
 
 function mount(
   name: string,
@@ -152,6 +164,34 @@ test.for(configuredComponents)(
           () => `${name} ${JSON.stringify(given)}: a positioned layer reaches beyond the preview`,
         );
     });
+
+    expect(problems).toEqual([]);
+  },
+);
+
+const outlineOf = (element: Element, pseudo?: string) => {
+  const { content, outlineStyle, outlineWidth } = getComputedStyle(element, pseudo);
+  if (pseudo !== undefined && content === "none") return "none";
+  return `${outlineStyle} ${outlineWidth}`;
+};
+
+test.for(configuredComponents)(
+  "for %s, every part of the library that the preview makes a tab stop shows the library's focus ring when the keyboard focuses it",
+  async (name) => {
+    const shown = preview(mount(name));
+    await overflowingRegionsBecomeTabStops();
+    const problems = [...shown.querySelectorAll<HTMLElement>('[class*="osechi-"]')]
+      .filter((element) => element.tabIndex >= 0 && element.checkVisibility())
+      .flatMap((element) => {
+        element.focus({ focusVisible: true });
+        if (document.activeElement !== element) return [];
+        const around = element.parentElement ?? element;
+        return [outlineOf(element), outlineOf(around, "::after")].includes("solid 2px")
+          ? []
+          : [
+              `${name}: ${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, or the ::after of the part around it, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
+            ];
+      });
 
     expect(problems).toEqual([]);
   },
@@ -362,6 +402,7 @@ for (const scheme of ["light", "dark"] as const) {
       try {
         const host = mount(name, scheme);
         openEveryGroup(host);
+        await overflowingRegionsBecomeTabStops();
         const { violations } = await axe.run(host, {
           runOnly: { type: "tag", values: wcag2AAndAATags },
         });

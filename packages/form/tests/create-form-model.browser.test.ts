@@ -21,6 +21,7 @@ type Model = {
   tagsTouched: boolean[];
   nameDirty: boolean | undefined;
   tagsDirty: boolean | undefined;
+  nameDirtyGiven: boolean;
   heard: Heard;
 };
 
@@ -47,6 +48,15 @@ function nameChanged(model: Model, previous: Values): void {
 function tagsChanged(model: Model, previous: Values): void {
   if (previous.tags !== model.values.tags)
     model.heard.tags.push([previous.tags, model.values.tags]);
+}
+
+function initialChanged(model: Model): void {
+  const compared = (differs: boolean, flag: boolean | undefined) =>
+    differs || (flag === undefined ? undefined : false);
+  if (!model.nameDirtyGiven) {
+    model.nameDirty = compared(model.values.name !== model.snapshot.name, model.nameDirty);
+  }
+  model.tagsDirty = compared(!sameTags(model.values.tags, model.snapshot.tags), model.tagsDirty);
 }
 
 function observe(model: Model, { form, heard }: Real): void {
@@ -102,6 +112,7 @@ const commands = [
       model.nameError = undefined;
       if (name !== previous.name) model.values = { ...previous, name };
       model.nameDirty = name !== model.snapshot.name;
+      model.nameDirtyGiven = false;
       nameChanged(model, previous);
     }),
   ),
@@ -189,6 +200,7 @@ const commands = [
       const previous = model.values;
       model.values = { ...previous, name };
       model.nameDirty = name !== model.snapshot.name;
+      model.nameDirtyGiven = false;
       model.nameError = undefined;
       model.tagErrors = model.tagErrors.map(() => undefined);
       nameChanged(model, previous);
@@ -237,6 +249,7 @@ const commands = [
       model.tagsTouched = model.values.tags.map(() => false);
       model.nameDirty = undefined;
       model.tagsDirty = undefined;
+      model.nameDirtyGiven = false;
       nameChanged(model, previous);
       tagsChanged(model, previous);
     }),
@@ -250,6 +263,7 @@ const commands = [
         model.initialized = true;
         model.values = { ...previous, ...given };
         model.snapshot = given;
+        initialChanged(model);
         model.tagsTouched = Array.from(
           { length: Math.max(model.tagsTouched.length, model.values.tags.length) },
           (_touched, index) => model.tagsTouched[index] ?? false,
@@ -259,6 +273,22 @@ const commands = [
       model.tagErrors = model.values.tags.map(() => undefined);
       nameChanged(model, previous);
       tagsChanged(model, previous);
+    }),
+  ),
+  fc.tuple(text, tagList).map(([name, tags]) =>
+    command(`setInitialValues ${name} ${tags.join(",")}`, always, (model, { form }) => {
+      const given = { name, tags };
+      form.setInitialValues(given);
+      model.snapshot = given;
+      initialChanged(model);
+    }),
+  ),
+  fc.boolean().map((dirty) =>
+    command(`setDirty name ${dirty}`, always, (model, { form }) => {
+      form.setDirty({ name: dirty });
+      model.nameDirty = dirty;
+      model.tagsDirty = undefined;
+      model.nameDirtyGiven = true;
     }),
   ),
   fc.constant(
@@ -304,6 +334,7 @@ test(
             tagsTouched: tags.map(() => false),
             nameDirty: undefined,
             tagsDirty: undefined,
+            nameDirtyGiven: false,
             heard: { name: [], tags: [] },
           };
           observe(model, real);
@@ -338,7 +369,7 @@ type TimingModel = {
   submits: number;
   succeeded: { name: string }[];
   failed: { name: string }[];
-  handlers: number;
+  handlers: { inFlight: boolean }[];
 };
 
 function observeTiming(model: TimingModel, { form, succeeded, failed }: TimingReal): void {
@@ -360,14 +391,28 @@ function observeTiming(model: TimingModel, { form, succeeded, failed }: TimingRe
 }
 
 function started(model: TimingModel, scope: Run["scope"], submit: boolean): void {
+  const superseded = model.current[scope];
+  const older = superseded === undefined ? undefined : model.runs[superseded];
+  const submitWaits = older?.submit === true;
+  if (older !== undefined) older.submit = false;
+  if (submit && submitWaits) model.submits -= 1;
   model.current[scope] = model.runs.length;
   if (scope === "name") model.waiting = false;
-  model.runs.push({ scope, submit, values: { name: model.name }, settled: false });
+  model.runs.push({
+    scope,
+    submit: submit || submitWaits,
+    values: { name: model.name },
+    settled: false,
+  });
 }
 
 function changed(model: TimingModel, debounce: number): void {
   if (debounce > 0) model.waiting = true;
   else started(model, "name", false);
+}
+
+function inFlight({ runs }: TimingModel): { index: number; run: Run }[] {
+  return runs.flatMap((run, index) => (run.settled ? [] : [{ index, run }]));
 }
 
 function timingCommand(
@@ -435,15 +480,17 @@ const timingCommands = [
       started(model, "form", true);
     }),
   ),
-  fc.tuple(fc.nat(9), fc.constantFrom("wrong", "")).map(([index, error]) =>
+  fc.tuple(fc.nat(9), fc.constantFrom("wrong", "")).map(([pick, error]) =>
     timingCommand(
-      `result ${index} ${error}`,
-      (model) => index < model.runs.length,
+      `result ${pick} from the newest in flight ${error}`,
+      (model) => inFlight(model).length > 0,
       async (model, real) => {
-        const run = model.runs[index];
+        const pending = inFlight(model);
+        const picked = pending.at(-1 - (pick % pending.length));
+        if (picked === undefined) return;
+        const { index, run } = picked;
         real.calls[index]?.resolve(error === "" ? null : error);
         await settleMicrotasks();
-        if (run === undefined || run.settled) return;
         model.runs[index] = { ...run, settled: true };
         const current = model.current[run.scope] === index;
         if (current) {
@@ -453,7 +500,7 @@ const timingCommands = [
         if (!run.submit) return;
         if (current && error === "") {
           model.succeeded.push(run.values);
-          model.handlers += 1;
+          model.handlers.push({ inFlight: true });
           return;
         }
         if (current) model.failed.push(run.values);
@@ -464,12 +511,11 @@ const timingCommands = [
   fc.constant(
     timingCommand(
       "handleSubmit settles",
-      (model) => model.handlers > 0,
+      (model) => model.handlers.length > 0,
       async (model, real) => {
         real.handlers.shift()?.();
         await settleMicrotasks();
-        model.handlers -= 1;
-        model.submits -= 1;
+        if (model.handlers.shift()?.inFlight === true) model.submits -= 1;
       },
     ),
   ),
@@ -480,6 +526,9 @@ const timingCommands = [
       model.current = { form: undefined, name: undefined };
       model.waiting = false;
       model.error = undefined;
+      model.submits = 0;
+      model.runs = model.runs.map((run) => ({ ...run, submit: false }));
+      model.handlers = model.handlers.map(() => ({ inFlight: false }));
     }),
   ),
 ];
@@ -530,7 +579,7 @@ test(
               submits: 0,
               succeeded: [],
               failed: [],
-              handlers: 0,
+              handlers: [],
             };
             observeTiming(model, real);
             await fc.asyncModelRun(() => ({ model, real }), sequence);

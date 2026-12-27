@@ -7,6 +7,7 @@ import {
   monthSettings,
   monthShown,
 } from "#/src/sections/month-setups.ts";
+import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 
 type Setting = { readonly name: string; readonly given: object };
@@ -53,6 +54,7 @@ export function MonthSection() {
       <DatesProvider settings={givenBy(aboveMonthSettings)}>
         <div style={{ width: "560px" }}>
           <Month
+            ref={refOf("Month")}
             month={monthShown}
             highlightToday
             getDayProps={(date) => ({

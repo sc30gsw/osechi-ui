@@ -142,13 +142,21 @@ export function isUnstyled(
   return props.unstyled || carriedUnstyled(carrier);
 }
 
+export function libraryClass(
+  { compiled, props, carried }: PartStyling,
+  name: string,
+): string | undefined {
+  return isUnstyled(props, carried()) || !Object.hasOwn(compiled, name)
+    ? undefined
+    : compiledClass(compiled[name]);
+}
+
 export function partClass(styling: PartStyling, name: string): JSX.ClassValue {
-  const { component, compiled, props, carried } = styling;
-  const carrier = carried();
+  const { component, carried } = styling;
   return [
-    isUnstyled(props, carrier) ? undefined : compiledClass(compiled[name]),
+    libraryClass(styling, name),
     stableClass(component, name),
-    carriersOf(carrier, name).map((as) => stableClass(as.component, as.as)),
+    carriersOf(carried(), name).map((as) => stableClass(as.component, as.as)),
     sourceClasses(styling, name),
   ];
 }

@@ -1,5 +1,13 @@
 import { expect, vi } from "vite-plus/test";
-import { compoundModal, computed, drawnUntil, fixture, modal, unbuilt } from "#/spec/fixtures.ts";
+import {
+  atRest,
+  compoundModal,
+  computed,
+  drawnUntil,
+  fixture,
+  modal,
+  unbuilt,
+} from "#/spec/fixtures.ts";
 import type { FunctionSpec } from "#/spec/format.ts";
 import { modalBehaviour } from "#/spec/modal-behaviour.ts";
 import { modalMembers } from "#/spec/modal-members.ts";
@@ -686,7 +694,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
           expect(opensEnds, "as it opens").toEqual([]);
           await drawnUntil(() => opensEnds.length > 0, "no transition end was called");
           expect(opensEnds, "once it has opened").toEqual(["enter"]);
-          await new Promise((settled) => setTimeout(settled, 150));
+          await atRest();
           expect(opensEnds, "later").toEqual(["enter"]);
         } finally {
           opensEnds.length = 0;

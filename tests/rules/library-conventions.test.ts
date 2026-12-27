@@ -49,6 +49,7 @@ import {
   librarySources,
   libraryStyleModule,
   lineOf,
+  mayName,
   partsHelper,
   partsHelperFile,
   partsModule,
@@ -101,7 +102,7 @@ function behaviourBindings(node: ts.Node): ts.CallExpression[] {
 
 function referencesToTheBinder(node: ts.Node): ts.Node[] {
   return descendants(node).filter((found) =>
-    memberDeclarations(librarySources, found).some(isTheBinder),
+    memberDeclarations(librarySources, found, mayName([behaviourBinder])).some(isTheBinder),
   );
 }
 
@@ -1050,6 +1051,11 @@ const bindsWithoutParts: readonly { file: string; reason: string }[] = [
     reason:
       "it renders no element of its own: it puts the behaviour's props on the element the app gives, which keeps its own look",
   },
+  {
+    file: "packages/core/src/scroll-area-bar.tsx",
+    reason:
+      "ScrollArea draws a scrollbar for each axis and takes one away while it lives, so each binds its parts as it is drawn, and the behaviour lets go of them with it",
+  },
 ];
 
 const styledOutsideAComponent: readonly { file: string; reason: string }[] = [
@@ -1068,7 +1074,7 @@ test("the library has components to check", () => {
 });
 
 test(
-  "every component is written the one way: one function, and its root and every other part from one createParts call, which a behaviour binds only as the first argument of its bind, and every reference to that bind is the callee of a component's one binding",
+  "every component is written the one way: one function, and its root and every other part from one createParts call, which a behaviour binds only as the first argument of its bind, and every reference to that bind is the callee of a component's one binding, but in a module that draws one of several elements of a part",
   {
     tags: [
       "rule:component-one-shape-function",
@@ -1078,17 +1084,17 @@ test(
   },
   () => {
     const componentFiles = components.map(({ file }) => file);
+    const exempt = [...seams, ...filesOf(bindsWithoutParts)];
     const boundElsewhere = librarySourceFiles
-      .filter((file) => !componentFiles.includes(file) && !seams.includes(relativePath(file)))
-      .filter((file) => !filesOf(bindsWithoutParts).includes(relativePath(file)))
+      .filter((file) => !componentFiles.includes(file) && !exempt.includes(relativePath(file)))
       .flatMap((file) =>
         referencesToTheBinder(typedSource(file)).map(
           (reference) =>
-            `${relativePath(file)}:${lineOf(reference)}: ${reference.parent.getText().split("\n")[0]} refers to ${behaviourBinder} outside a component. Only a component binds a behaviour, to its own ${partsHelper} call.`,
+            `${relativePath(file)}:${lineOf(reference)}: ${reference.parent.getText().split("\n")[0]} refers to ${behaviourBinder} outside a component. Only a component binds a behaviour, to its own ${partsHelper} call. A module that draws one of several elements of a part binds what that component gives it: name it in bindsWithoutParts with the reason.`,
         ),
       );
 
-    expect(components.filter(({ source }) => behaviourBindings(source).length > 0)).not.toEqual([]);
+    expect(components.some(({ source }) => behaviourBindings(source).length > 0)).toBe(true);
     expect([...components.flatMap(problemsWith), ...boundElsewhere]).toEqual([]);
     for (const { file, reason } of bindsWithoutParts) {
       const source = typedSource(join(repositoryRoot, file));

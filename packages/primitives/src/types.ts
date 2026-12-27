@@ -413,12 +413,17 @@ export type SplitterOptions = {
   onResizeStart?: (handleIndex: number) => void;
   /** Called when the drag ends, with the sizes it leaves. */
   onResizeEnd?: (handleIndex: number, sizes: readonly SplitterPaneSize[]) => void;
-  /** Called when a pane beside the handle that moved, or the one asked for, collapses or expands. */
+  /**
+   * Called for each pane that a resize or an `expand` collapses or expands. `collapse` tells only
+   * the pane asked for.
+   */
   onCollapseChange?: (panelIndex: number, collapsed: boolean) => void;
   /**
    * Where a growing pane takes space from. Only its neighbour gives by default. `nearest` goes on
    * to the panes behind the neighbour once it is at its `min`, and `equal` takes the same amount
-   * from each pane on that side. A function returns the new sizes itself. It is read at each
+   * from each pane on that side. With either, a `collapsible` neighbour left under its
+   * `collapseThreshold` collapses first, if the `max` of the growing pane leaves room for all of
+   * it. A function returns the new sizes itself. It is read at each
    * resize, so pass a getter, `get redistribute() { return props.redistribute; }`, to change it.
    */
   redistribute?: SplitterRedistribute;
@@ -486,7 +491,12 @@ export type SplitterReturn<E extends Element> = {
   setSizes: (sizes: readonly SplitterPaneSize[]) => void;
   /** Collapses a `collapsible` pane and gives its space to the pane before it, or after the first. */
   collapse: (panelIndex: number) => void;
-  /** Gives a collapsed pane the size it had, as far as that neighbour can shrink. */
+  /**
+   * Gives a collapsed pane the size it had, or its `defaultSize`, within its `min` and `max`. The
+   * space comes from the pane that got it and then from the panes on both sides, each down to its
+   * `min`. In pixels a flexible pane first takes the room that no pane uses. Nothing changes when
+   * all of that is less than the `min` of the pane.
+   */
   expand: (panelIndex: number) => void;
   toggleCollapse: (panelIndex: number) => void;
   /** Gives the two panes of a handle their default ratio, within the space they have together. */

@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { expect, test } from "vite-plus/test";
 import { describeLook, type FunctionStatus, type LookStatus } from "#/packages/core/spec/format.ts";
 import { behaviourGapItems } from "#/packages/core/spec/gaps.ts";
+import { visualReferenceRelease } from "#/packages/core/spec/look/reference.ts";
 import { functionSpecs, lookSpecs } from "#/packages/core/spec/registry.ts";
 import type { PrimitiveStatus } from "#/packages/primitives/spec/format.ts";
 import { primitiveSpecs } from "#/packages/primitives/spec/registry.ts";
@@ -16,6 +17,7 @@ function statusOf(status: FunctionStatus | LookStatus | PrimitiveStatus): string
 
 function expectedLedger(): string[] {
   return [
+    ["reference", "look", visualReferenceRelease],
     ...functionSpecs.flatMap(([section, spec]) =>
       spec.entries.map((entry) => [
         "function",
@@ -47,7 +49,7 @@ function expectedLedger(): string[] {
 }
 
 test(
-  "plain Node prints the spec ledger, one line for each function entry, look entry and behaviour item the collected registry and gap items hold",
+  "plain Node prints the spec ledger, one line for the release the looks are read from and one for each function entry, look entry and behaviour item the collected registry and gap items hold",
   { tags: ["rule:registry-packages-core-spec", "rule:spec-ledger-plain-node"] },
   () => {
     const run = spawnSync(process.execPath, ["scripts/spec-ledger.ts"], {

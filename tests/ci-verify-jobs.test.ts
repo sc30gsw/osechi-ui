@@ -1,10 +1,12 @@
 import { expect, test } from "vite-plus/test";
+import { engineNames } from "#/scripts/browser-engines.mjs";
 import { hookCommand } from "#/scripts/pre-commit.ts";
 import { configuredProjectNames } from "#/vite.config.ts";
 import {
   ciWorkflow,
   otherEnginesJob,
   pieceNames,
+  storiesJobs,
   type PieceName,
   verifyChain,
   verifyJob,
@@ -227,10 +229,12 @@ const skippedWorkflowWide: [string, Change][] = [
     "no start by hand",
     (workflow) => Reflect.deleteProperty(Object(workflow.on), "workflow_dispatch"),
   ],
-  ...["test", "stories", "e2e", "storybook"].map((name): [string, (workflow: Workflow) => void] => [
-    `a ${name} job that every pull request and push to main runs`,
-    (workflow) => Reflect.deleteProperty(workflow.jobs?.[name] ?? {}, "if"),
-  ]),
+  ...["test", "stories", "stories-firefox", "stories-webkit", "e2e", "storybook"].map(
+    (name): [string, (workflow: Workflow) => void] => [
+      `a ${name} job that every pull request and push to main runs`,
+      (workflow) => Reflect.deleteProperty(workflow.jobs?.[name] ?? {}, "if"),
+    ],
+  ),
   [
     "an e2e job that the daily run skips",
     (workflow) =>
@@ -387,7 +391,7 @@ const matrixBroken: [string, PieceName | typeof verifyJob, Change][] = [
     (_, job) => {
       const matrix = (job.strategy as { matrix: { include: { arguments: string }[] } }).matrix;
       matrix.include = matrix.include.filter(
-        ({ arguments: given }) => !given.includes("webkit --shard 2/2"),
+        ({ arguments: given }) => !given.includes("webkit --shard 2/3"),
       );
     },
   ],
@@ -530,6 +534,28 @@ test("a stories job that leaves a stories project out, or takes another project 
   expect(problemsOf(more).filter((problem) => problem.includes("stories job runs"))).not.toEqual(
     [],
   );
+});
+
+test("the stories jobs together run every engine once", () => {
+  expect(storiesJobs.flatMap(({ engines }) => engines).toSorted()).toEqual(
+    [...engineNames].toSorted(),
+  );
+});
+
+test("a job of another engine's stories that runs the story spec, or names no engine, is refused", () => {
+  const spec = ciWith((_, job) => {
+    const gate = job.steps?.at(-1);
+    if (gate) gate.run = `${gate.run} --project 'story spec'`;
+  }, "stories-webkit");
+  const everyEngine = ciWith((_, job) => {
+    Reflect.deleteProperty(job.steps?.at(-1)?.env ?? {}, "OSECHI_ENGINES");
+  }, "stories-webkit");
+  expect(
+    problemsOf(spec).filter((problem) => problem.includes("stories-webkit job runs")),
+  ).not.toEqual([]);
+  expect(problemsOf(everyEngine)).toEqual([
+    expect.stringMatching(/stories-webkit job has env .*, not .*"OSECHI_ENGINES":"webkit"/),
+  ]);
 });
 
 const decisionBroken: [string, Change][] = [

@@ -19,6 +19,7 @@ export type ExecuteCommand = (
 
 const defaultTimeoutMs = 600_000;
 const observedTestsReporter = join(import.meta.dirname, "observed-tests-reporter.ts");
+export const playgroundWorkers = 2;
 const e2eOutput = join(".e2e", "skill-check");
 
 export function cleanEnvironment(seed?: number): NodeJS.ProcessEnv {
@@ -279,7 +280,8 @@ async function runE2eWithBuild(
   const projectDirectory = posix.dirname(run.config ?? "e2e.config.ts");
   const output = join(worktreeDirectory, projectDirectory, e2eOutput);
   const args = ["run", "e2e", "run", "--output", output];
-  if (run.config !== undefined) args.push("--config", run.config);
+  if (run.config === undefined) args.push("--workers", String(playgroundWorkers));
+  else args.push("--config", run.config);
   args.push(...run.files);
   if (run.target !== undefined) args.push("--target", run.target);
   if (run.grep !== undefined) args.push("--grep", run.grep);

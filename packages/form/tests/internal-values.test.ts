@@ -1,5 +1,8 @@
+import { isDeepStrictEqual } from "node:util";
+import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { isDeepEqual } from "#/src/internal-values.ts";
+import { assertProperty } from "../../../tests/support/properties.ts";
 
 class Amount {
   readonly #cents: number;
@@ -150,32 +153,42 @@ test("isDeepEqual compares a plain object by its fields, also one named valueOf 
   expect(isDeepEqual(Object.create(null), Object.create(null))).toBe(true);
 });
 
-const jpeg = { type: "image/jpeg", lastModified: 1 };
-
 test.for([
   ["Map", () => new Map([["a", { n: 1 }]]), () => new Map([["a", { n: 2 }]])],
   ["Map by its keys", () => new Map([["a", 1]]), () => new Map([["b", 1]])],
   ["Map by its size", () => new Map([["a", 1]]), () => new Map()],
   ["Set", () => new Set(["a", "b"]), () => new Set(["a", "c"])],
   ["Set of objects", () => new Set([{ n: 1 }, { n: 2 }]), () => new Set([{ n: 1 }, { n: 1 }])],
-  ["File by its name", () => new File(["a"], "a", jpeg), () => new File(["a"], "b", jpeg)],
-  ["File by its size", () => new File(["a"], "a", jpeg), () => new File(["ab"], "a", jpeg)],
-  [
-    "File by its type",
-    () => new File(["a"], "a", jpeg),
-    () => new File(["a"], "a", { ...jpeg, type: "image/png" }),
-  ],
-  [
-    "File by its date",
-    () => new File(["a"], "a", jpeg),
-    () => new File(["a"], "a", { ...jpeg, lastModified: 2 }),
-  ],
 ] as const)(
   "isDeepEqual compares %s, and takes two that hold the same as equal",
   ([_name, first, second]) => {
     expect(isDeepEqual(first(), first())).toBe(true);
     expect(isDeepEqual(first(), second())).toBe(false);
     expect(isDeepEqual(second(), first())).toBe(false);
+  },
+);
+
+test("isDeepEqual takes a File as equal to itself alone, also inside a list", () => {
+  const make = () => new File(["a"], "a", { type: "image/jpeg", lastModified: 1 });
+  const file = make();
+
+  expect(isDeepEqual(file, file)).toBe(true);
+  expect(isDeepEqual([file], [file])).toBe(true);
+  expect(isDeepEqual(file, make())).toBe(false);
+  expect(isDeepEqual([file], [make()])).toBe(false);
+});
+
+test.for([
+  ["File", () => new File(["a"], "a.txt", { lastModified: 1 })],
+  ["Blob", () => new Blob(["a"])],
+] as const)(
+  "isDeepEqual takes a %s with a path of its own, as a dropped one has, as equal to itself alone",
+  ([_name, make]) => {
+    const dropped = () => Object.assign(make(), { path: "./a.txt", relativePath: "./a.txt" });
+    const first = dropped();
+
+    expect(isDeepEqual(first, first)).toBe(true);
+    expect(isDeepEqual(first, dropped())).toBe(false);
   },
 );
 
@@ -328,4 +341,66 @@ test("isDeepEqual matches the objects of a Set in another order without trying e
 
   expect(isDeepEqual(setOf(rows), setOf(rows.toReversed()))).toBe(true);
   expect(reads.count).toBeLessThan(size * 10);
+});
+
+class Width {
+  size: unknown;
+  constructor(size: unknown) {
+    this.size = size;
+  }
+}
+
+class Height extends Width {}
+
+const leaf = fc.constantFrom<unknown>(0, 1, undefined);
+
+const listWithGaps = (item: fc.Arbitrary<unknown>) =>
+  fc
+    .tuple(fc.nat({ max: 2 }), fc.array(fc.tuple(fc.nat({ max: 1 }), item), { maxLength: 2 }))
+    .map(([length, items]) => {
+      const list: unknown[] = [];
+      list.length = length;
+      for (const [at, value] of items) list[at] = value;
+      return list;
+    });
+
+const { fieldValue } = fc.letrec<{ fieldValue: unknown }>((tie) => {
+  const inside = tie("fieldValue");
+  return {
+    fieldValue: fc.oneof(
+      { maxDepth: 2, depthSize: "small", withCrossShrink: true },
+      leaf,
+      fc
+        .uniqueArray(fc.tuple(fc.constantFrom("a", "b"), inside), {
+          maxLength: 2,
+          selector: ([key]) => key,
+        })
+        .map((entries) => Object.fromEntries(entries)),
+      listWithGaps(inside),
+      fc.array(inside, { maxLength: 2 }).map((members) => new Set(members)),
+      fc.tuple(fc.constantFrom(Width, Height), inside).map(([Kind, size]) => new Kind(size)),
+    ),
+  };
+});
+
+test("isDeepEqual agrees with Node's strict comparison on generated records, lists with gaps, sets and class instances", async (context) => {
+  const gapAtTheEnd = [1];
+  gapAtTheEnd.length = 2;
+
+  await assertProperty(
+    context,
+    fc.property(fieldValue, fieldValue, (left, right) => {
+      const equal = isDeepStrictEqual(left, right);
+      expect([isDeepEqual(left, right), isDeepEqual(right, left)]).toStrictEqual([equal, equal]);
+    }),
+    {
+      numRuns: 1000,
+      examples: [
+        [{ a: 1 }, { a: 1, b: 1 }],
+        [new Set([{ a: 1, b: 0 }]), new Set([{ b: 0, a: 1 }])],
+        [new Width(1), new Height(1)],
+        [[1], gapAtTheEnd],
+      ],
+    },
+  );
 });

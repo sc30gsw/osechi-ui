@@ -137,11 +137,12 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * inside it. Call `clearErrors()` to drop every error.
  *
  * `resetField` restores the value of its field, clears its errors and those inside it, and drops
- * the validations in flight of the field, of what is inside it and of what holds it. `getField`
- * gives one field of the form with the members of `createField`, for a component that takes
- * either; its `reset()` also clears the touched state. `focusInput` focuses the input bound to a
- * path, or, in a bound element, the first control that can take the focus, one marked
- * `data-form-focus` before the others.
+ * the validations of the field, of what is inside it and of each object or list that holds it, in
+ * flight or waiting on `validateDebounce`. `getField` gives one field of the form with the members
+ * of `createField`, for a component that takes either; its `reset()` also clears the touched state.
+ * `focusInput` focuses the element bound to a path, or else the first control inside it that can
+ * take the focus, or else the next radio of its group. A control inside marked `data-form-focus`
+ * comes before them all.
  *
  * `isDirty(path)` answers with the flag set for exactly that path, dotted paths included, by a
  * write, `setDirty` or `initialDirty`. With no such flag it compares the value with the initial
@@ -441,10 +442,10 @@ export function createForm<Values extends object, TransformedValues>(
   };
 
   const resetField = (path: string) => {
-    const follow: Follow = (key) =>
-      isAtOrUnder(key, path) || isAtOrUnder(path, key) ? undefined : key;
-    moveTimers(follow);
-    runs.move(follow, undefined);
+    const follow: Follow = (key) => (isAtOrUnder(key, path) ? undefined : key);
+    const followRun: Follow = (key) => (isAtOrUnder(path, key) ? undefined : follow(key));
+    moveTimers(followRun);
+    runs.move(follow, path, followRun);
     clearErrorsOf([path]);
     const { values, snapshot, dirty } = state();
     if (!hasPath(path, snapshot)) {
@@ -613,8 +614,8 @@ export function createForm<Values extends object, TransformedValues>(
       setFieldValue(path, value);
     },
     reset: () => {
-      resetField(path);
       resetTouchedOf(path);
+      resetField(path);
     },
     validate: async () => (await validateField(path)).error,
     setError: (error) => {

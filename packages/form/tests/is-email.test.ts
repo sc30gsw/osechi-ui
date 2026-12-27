@@ -26,6 +26,11 @@ test("isEmail passes an email address", () => {
   }
 });
 
+test("emailRegexp takes a lastIndex, which schema libraries write before each test", () => {
+  emailRegexp.lastIndex = 0;
+  expect(emailRegexp.test("test@email.com")).toBe(true);
+});
+
 test("emailRegexp gives the answers of isEmail, each time it is asked", () => {
   for (const _time of [1, 2]) {
     expect(emailRegexp.test("test@email.com")).toBe(true);

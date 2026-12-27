@@ -5,7 +5,7 @@ const controls =
 
 function takesFocus(element: HTMLElement): boolean {
   return (
-    element.matches(`${controls}, [tabindex]`) &&
+    (element.matches(`${controls}, [tabindex]`) || element.shadowRoot?.delegatesFocus === true) &&
     !element.matches(":disabled") &&
     element.closest('[hidden], [inert], [aria-hidden="true"]') === null &&
     element.checkVisibility({ visibilityProperty: true })

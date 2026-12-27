@@ -6,6 +6,8 @@ import {
   type CreateFieldReturn,
   type CreateFormReturn,
   type FormPath,
+  formRootRule,
+  hasLength,
   isNotEmpty,
   when,
 } from "#/src/index.ts";
@@ -161,6 +163,22 @@ describe("getField", () => {
     expect(form.isDirty("contact.email")).toBe(true);
   });
 
+  test("tells a watcher of a reset that the field is no longer touched", () => {
+    const form = mountForm({ initialValues });
+    const heard = vi.fn();
+    mount(() => {
+      form.watch("email", ({ touched }) => {
+        heard(touched);
+      });
+    });
+    const field = form.getField("email");
+    field.setValue("changed");
+    field.reset();
+    flush();
+
+    expect(heard.mock.calls).toEqual([[true], [false]]);
+  });
+
   test("fits a component that takes a createField", () => {
     const shown = (field: CreateFieldReturn<string>) => field.getInputProps().value;
     const form = mountForm({ initialValues });
@@ -198,26 +216,84 @@ describe("resetField", () => {
   });
 
   test("drops the validations in flight of its field, of what is inside it and of what holds it", async () => {
-    const answers = new Map<string, (error: string) => void>();
-    const asks = (_value: unknown, _values: Values, path: string) =>
+    const answers: ((error: string) => void)[] = [];
+    const asks = (_value: unknown, _values: unknown) =>
       new Promise<string>((resolve) => {
-        answers.set(path, resolve);
+        answers.push(resolve);
       });
-    const form = mountForm({ initialValues, validate: { email: asks, contact: { email: asks } } });
-    const dropped = form.validateField("contact.email");
+    const deep = { email: "", team: { contact: { email: "" } } };
+    const form = mountForm({
+      initialValues: deep,
+      validate: {
+        email: asks,
+        team: { [formRootRule]: asks, contact: { [formRootRule]: asks, email: asks } },
+      },
+    });
+    const related = ["team", "team.contact", "team.contact.email"];
+    const dropped = related.map((path) => form.validateField(path));
     const kept = form.validateField("email");
 
-    form.resetField("contact");
+    form.resetField("team.contact");
     flush();
-    expect(form.isValidating("contact.email")).toBe(false);
+    expect(related.map((path) => form.isValidating(path))).toEqual([false, false, false]);
     expect(form.isValidating("email")).toBe(true);
 
-    for (const answer of answers.values()) answer("Refused");
-    await expect(dropped).resolves.toMatchObject({ superseded: true });
+    for (const answer of answers) answer("Refused");
+    for (const result of dropped) {
+      await expect(result).resolves.toMatchObject({ superseded: true });
+    }
     await kept;
     await settleMicrotasks();
     flush();
     expect({ ...form.errors }).toStrictEqual({ email: "Refused" });
+  });
+
+  test("leaves the errors a validation of the whole form finds beside and above its field", async () => {
+    let answer: (error: null) => void = () => undefined;
+    const form = mountForm({
+      initialValues: { mail: "a", name: "", jobs: [{ title: "" }] },
+      validate: {
+        mail: () =>
+          new Promise<null>((resolve) => {
+            answer = resolve;
+          }),
+        name: isNotEmpty("Required"),
+        jobs: { [formRootRule]: hasLength({ min: 2 }, "Two jobs"), title: isNotEmpty("Required") },
+      },
+    });
+    const validation = form.validate();
+
+    form.resetField("jobs.0.title");
+    form.resetField("name");
+    await form.validateField("name");
+    answer(null);
+    await validation;
+    flush();
+
+    expect({ ...form.errors }).toStrictEqual({ jobs: "Two jobs", name: "Required" });
+  });
+
+  test("keeps the errors of an inserted row when a field inside it is reset", async () => {
+    let answer: (error: null) => void = () => undefined;
+    const form = mountForm({
+      initialValues: { mail: "a", jobs: [{ title: "", place: "" }] },
+      validate: {
+        mail: () =>
+          new Promise<null>((resolve) => {
+            answer = resolve;
+          }),
+      },
+    });
+    const validation = form.validate();
+    form.insertListItem("jobs", { title: "", place: "" });
+    form.setFieldError("jobs.1.title", "Required");
+
+    form.resetField("jobs.1.place");
+    answer(null);
+    await validation;
+    flush();
+
+    expect({ ...form.errors }).toStrictEqual({ "jobs.1.title": "Required" });
   });
 
   test("drops a validation that waits for the debounce", () => {

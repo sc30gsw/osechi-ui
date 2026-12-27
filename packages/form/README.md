@@ -43,7 +43,7 @@ A list command also moves a validation in flight with its rows, so each error la
 
 `getInputProps`' handler reads `currentTarget.value` only from an `input`, a `textarea` or a `select`: a custom element that fires `change` does not update the field. From a native radio bound with `getInputProps(path, { type: "radio", value })` the handler stores that `value`, so a number stays a number and its radio stays checked; the reference stores the radio's string `value`, which unchecks a radio whose option is not a string.
 
-`resetField(path)` returns a field whose initial value is an own `undefined` to `undefined`, and leaves a path the initial values do not hold as it is. The reference leaves both, since it cannot tell them apart.
+`resetField(path)` returns a field whose initial value is an own `undefined` to `undefined`, and leaves the value of a path the initial values do not hold as it is. The reference leaves both, since it cannot tell them apart.
 
 `isDirty(path)` answers with the dirty flag of exactly that path, so after `setDirty({ "address.city": true })` both `isDirty()` and `isDirty("address.city")` are `true`, while `isDirty("address")` compares the values. A write sets the flag of its path. `setInitialValues` and the first `initialize` compare the values with the new initial ones and set each flag again. A flag you set through `setDirty` or `initialDirty` stays until that path, or one above or under it, is written.
 
@@ -87,9 +87,9 @@ function MailInput(props: { field: CreateFieldReturn<string> }) {
 <MailInput field={form.getField("contact.mail")} />;
 ```
 
-`FormPath<Values, string>` is the type of the paths that hold a string, for a component that takes the form and a path. A field of a form resolves `validate()` with `null` when a newer validation of its path supersedes it, where a field of `createField` resolves with the newest error.
+`FormPath<Values, string>` is the type of the paths that hold a string, for a component that takes the form and a path. A field of a form resolves `validate()` with `null` when a newer validation, a reset or the removal of its row supersedes it, where a field of `createField` resolves with the newest error.
 
-`focusInput(path, options)` focuses the input `getInputNode(path)` finds. When that element cannot take the focus, as the root of a `Radio.Group`, it focuses the first control inside that can. Mark another one with `data-form-focus` to prefer it. It does nothing when no control can.
+`focusInput(path, options)` focuses the element `getInputNode(path)` finds. When that element cannot take the focus, as the root of a `Radio.Group`, it focuses the first `input`, `textarea`, `select`, `button`, editable element or element with a `tabindex` inside that can. One of those marked with `data-form-focus` comes before all others. For a native radio that is disabled, it focuses the next one of its group that can take the focus. It does nothing when none of these can.
 
 An object or list value reaches an input as a plain copy, so a `<select multiple>` bound to a list reads it without a Solid diagnostic. A `<select multiple>` writes its chosen values, as a new list, on its `change` event alone, so one choice, which a browser reports with an `input` and a `change` event, writes the value once; a direct `setValue` or `setFieldValue` still writes every new list it is given. The reference reads a select's `value`, its first chosen option, on its `onChange` alone.
 

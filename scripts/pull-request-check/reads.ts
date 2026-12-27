@@ -47,7 +47,8 @@ const runsFixtures = /,\s*"fixtures"\)/;
 const importsEveryCheck = /\bimportChecks\(/;
 const packageFolder = /^(?:apps|packages)\/[^/]+/;
 const listedFiles = /["'`](\.?[\w-]+\/[^"'`\s$]*\*[^"'`\s$]*)["'`]/g;
-const listedAnywhere = /\bglobSync\(\s*["'`](\*\*[^"'`\s$]*)["'`],\s*\{\s*cwd: repositoryRoot\b/g;
+const listedAnywhere =
+  /\bglobSync\(\s*["'`](\*\*[^"'`\s$]*)["'`],\s*\{\s*cwd: (?:repositoryRoot|root)\b/g;
 const listsTheE2eTests = /\bglobSync\(\w+\.tests\b/;
 const e2eTests = "apps/**/*.e2e.ts";
 const chartSetup = /\.chart\.ts$/;
@@ -129,6 +130,11 @@ function takesFromElsewhere(before: Reexports, now: Reexports, names: readonly s
   );
 }
 
+function declarationOf(name: string, text: string): string {
+  const start = text.search(new RegExp(`^export (?:const|function) ${name}\\b`, "m"));
+  return start === -1 ? "" : (text.slice(start).split("\n\n")[0] ?? "");
+}
+
 function memoized<T>(compute: (file: string) => T): (file: string) => T {
   const known = new Map<string, T>();
   return (file) => {
@@ -185,7 +191,18 @@ function importGraphOf(
     ),
     ...deleted.filter((file) => patterns.some((pattern) => posixPath.matchesGlob(file, pattern))),
   ];
-  const filesListedIn = (entry: string, text: string): readonly string[] => {
+  const listingsTakenBy = (entry: string): string =>
+    [...textOf(entry).matchAll(statement)]
+      .flatMap(([, clause = "", specifier = ""]) => {
+        const module = fileOf(entry, specifier);
+        const names = namesIn(clause);
+        if (module === undefined || library.has(module) || names === "all") return [];
+        return names.map((name) => declarationOf(name, textOf(module)));
+      })
+      .filter((declaration) => listsFiles.test(declaration))
+      .join("\n");
+  const filesListedIn = (entry: string, own: string): readonly string[] => {
+    const text = `${own}\n${listingsTakenBy(entry)}`;
     const tracked = listsTrackedFiles.test(text) ? changed : [];
     if (!listsFiles.test(text)) return tracked;
     const [ownPackage] = packageFolder.exec(entry) ?? [];

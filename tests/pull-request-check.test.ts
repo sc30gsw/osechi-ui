@@ -234,7 +234,7 @@ describe("the check of a pull request", () => {
   );
 
   test(
-    "a test that lists files anywhere in the repository, in its own package or among the tracked ones is run when one is added there, and a model's setup brings the files beside it",
+    "a test that lists files anywhere in the repository, in its own package, through a helper or among the tracked ones is run when one is added there, and a model's setup brings the files beside it",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
       const charts = "tests/charts.test.ts";
@@ -242,10 +242,14 @@ describe("the check of a pull request", () => {
       const everywhere = "tests/everywhere.test.ts";
       const ownFiles = "packages/sample/tests/own-files.test.ts";
       const tracked = "tests/tracked.test.ts";
+      const workflows = "tests/workflows.test.ts";
       commitOnBase("main", "origin", {
         [charts]: `globSync("formal/**/*.chart.ts", { cwd: root });`,
         [everywhere]: `globSync("**/*.{ts,mts}", {\n  cwd: repositoryRoot,\n});`,
         [e2eFiles]: `globSync(e2eConfig.tests, { cwd: "." });`,
+        "tests/workflows.ts": `export const other = 1;\n\nexport const workflows = globSync(".github/workflows/*.yml", { cwd: root });\n`,
+        [workflows]: `import { workflows } from "#/tests/workflows.ts";`,
+        "tests/other.test.ts": `import { other } from "#/tests/workflows.ts";`,
         [ownFiles]: `const sources = ["scenes/**/*.ts"];\nglobSync(sources, { cwd: directory });`,
         [tracked]: `trackedFiles().filter((file) => file.startsWith(".vite-hooks/"));`,
       });
@@ -273,6 +277,7 @@ describe("the check of a pull request", () => {
         tracked,
       ]);
       expect(await readAfter({ ".vite-hooks/post-commit": "" })).toEqual([tracked]);
+      expect(await readAfter({ ".github/workflows/new.yml": "" })).toEqual([tracked, workflows]);
       expect(await readAfter({ "apps/sample/tests/card.e2e.ts": "" })).toEqual([
         e2eFiles,
         everywhere,

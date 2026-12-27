@@ -5,12 +5,15 @@ const model = formalModels.groupValues;
 const kernel = "packages/core/src/group-values-states.ts";
 const held = "packages/core/src/held-checked.ts";
 const box = "packages/core/src/Checkbox.tsx";
+const toggle = "packages/core/src/Switch.tsx";
 const differential = "tests/formal-group-values-differential.test.ts";
 const page = "packages/core/tests/group-values-model.browser.test.tsx";
 const replay =
   "the group values model takes, from each state it reaches, the steps that the kernel in packages/core/src/group-values-states.ts gives for a press, a value of the app, a change of the rules and a look";
-const pageReplay =
-  "a Checkbox.Group takes every step of its model from every state: the box, whether it is disabled, the card and the hidden input";
+const boxesOnThePage =
+  "a Checkbox.Group with a box and a card takes every step of its model from every state: what each control shows, whether it is disabled, and the hidden input";
+const switchesOnThePage =
+  "a Switch.Group with two switches takes every step of its model from every state: what each control shows, whether it is disabled, and the hidden input";
 
 const modelBreak = (name: string, why: string, replace: string, by: string, saying: string) => ({
   name,
@@ -32,7 +35,8 @@ const codeBreak = (
 });
 
 const kernelReplay = { file: differential, test: replay };
-const browserReplay = { file: page, test: pageReplay };
+const browserReplay = { file: page, test: boxesOnThePage };
+const switchReplay = { file: page, test: switchesOnThePage };
 
 export default skillChecks({
   run: [
@@ -67,6 +71,16 @@ export default skillChecks({
         with: "props.disabled === true",
       },
       browserReplay,
+    ),
+    codeBreak(
+      "a full group leaves its other switches enabled",
+      "A switch that cannot be turned on is disabled, so nobody presses it for nothing.",
+      {
+        file: toggle,
+        replace: "props.disabled === true || group?.locks(value()) === true",
+        with: "props.disabled === true",
+      },
+      switchReplay,
     ),
     modelBreak(
       "the model adds a value that no control has",

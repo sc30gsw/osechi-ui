@@ -43,6 +43,20 @@ const values = {
 
 const unsafeSegments = ["__proto__"];
 
+test("setPath keeps the place of a key it writes, and puts a new one last", () => {
+  const frozen = Object.freeze({ first: "a", second: { inner: "b", other: "c" }, third: "d" });
+
+  expect(Object.keys(setPath("first", "x", frozen))).toEqual(["first", "second", "third"]);
+  const nested = setPath("second.inner", "x", frozen);
+  expect(Object.keys(nested)).toEqual(["first", "second", "third"]);
+  expect(Object.keys(nested.second)).toEqual(["inner", "other"]);
+  expect(Object.keys(setPath("second.added", "x", frozen).second)).toEqual([
+    "inner",
+    "other",
+    "added",
+  ]);
+});
+
 test("splitPath splits a path at its dots", () => {
   expect(splitPath("a.b.0.c")).toStrictEqual(["a", "b", "0", "c"]);
 });

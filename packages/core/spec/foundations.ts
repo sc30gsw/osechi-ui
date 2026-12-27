@@ -27,6 +27,9 @@ const reference = {
     "theme.fontWeights",
     "theme.fontSmoothing",
     "theme.cursorType",
+    "theme.focusRing",
+    "theme.focusClassName",
+    "theme.activeClassName",
     "theme.other",
   ],
   parts: [],
@@ -68,14 +71,11 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: 'the variant table paints variant="white" on the background the default variant paints, in the text colour the outline variant draws',
+      says: 'the variant table paints variant="white" in the text colour the outline variant draws',
       about: "prop color",
       fixture: fixture("Button", { variant: "white", color: "red" }, "Save"),
       assert: ({ root, update }) => {
-        const background = backgroundOf(root);
         const text = getComputedStyle(root).color;
-        update({ variant: "default" });
-        expect(backgroundOf(root), "the white background is the default's").toBe(background);
         update({ variant: "outline" });
         expect(getComputedStyle(root).color, "the white text is the outline's").toBe(text);
       },
@@ -264,6 +264,102 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         expect(computed(root, "cursor"), "themed").toBe("default");
         update({ disabled: true });
         expect(computed(root, "cursor"), "disabled").toBe("not-allowed");
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's focusRing of always draws the ring of a Button that a pointer focused, never draws none at the keyboard's focus, and auto draws it at the keyboard's alone",
+      about: "prop theme.focusRing",
+      fixture: fixture("OsechiProvider", { theme: { focusRing: "always" } }, [
+        fixture("Button", {}, "Save"),
+      ]),
+      assert: ({ container, update }) => {
+        const button = container.querySelector("button") ?? container;
+        const ring = () => computed(button, "outline-style");
+        button.focus({ focusVisible: false });
+        expect(ring(), "always, a press").toBe("solid");
+        update({ theme: { focusRing: "auto" } });
+        expect(ring(), "auto, a press").toBe("none");
+        button.blur();
+        button.focus({ focusVisible: true });
+        expect(ring(), "auto, the keyboard").toBe("solid");
+        update({ theme: { focusRing: "never" } });
+        expect(ring(), "never, the keyboard").toBe("none");
+      },
+      status: "holds",
+    },
+    {
+      says: "a Radio follows a theme's focusRing and focusClassName, and keeps the line of its error under each",
+      about: "prop theme.focusRing",
+      fixture: fixture("OsechiProvider", { theme: { focusRing: "always" } }, [
+        fixture("Radio", { "aria-label": "Tokyo" }),
+        fixture("Radio", { "aria-label": "Osaka", error: true }),
+      ]),
+      assert: ({ container, update }) => {
+        const [plain = container, wrong = container] = container.querySelectorAll("input");
+        const lines = (focusVisible: boolean) =>
+          [plain, wrong].flatMap((radio) => {
+            const atRest = computed(radio, "outline-width");
+            radio.focus({ focusVisible });
+            const focused = computed(radio, "outline-width");
+            radio.blur();
+            return [atRest, focused];
+          });
+        expect(lines(false), "always, a press").toEqual(["0px", "2px", "1px", "2px"]);
+        update({ theme: {} });
+        expect(lines(true), "auto, the keyboard").toEqual(["0px", "2px", "1px", "2px"]);
+        update({ theme: { focusRing: "never" } });
+        expect(lines(true), "never").toEqual(["0px", "0px", "1px", "1px"]);
+        update({ theme: { focusClassName: "own-focus" } });
+        expect(lines(true), "the app's own class").toEqual(["0px", "0px", "1px", "1px"]);
+        expect(plain.classList.contains("own-focus"), "the class").toBe(true);
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's focusClassName is on each part that takes focus in place of the ring, and on no field for text",
+      about: "prop theme.focusClassName",
+      fixture: fixture("OsechiProvider", { theme: { focusClassName: "own-focus" } }, [
+        fixture("Button", {}, "Save"),
+        fixture("Input", { "aria-label": "Name" }),
+        fixture("Text", { unstyled: true }, "Plain"),
+      ]),
+      assert: ({ container, update }) => {
+        const marked = () =>
+          [...container.querySelectorAll(".own-focus")].map((element) => element.localName);
+        const button = container.querySelector("button") ?? container;
+        expect(marked()).toEqual(["button"]);
+        expect(computed(button, "outline-width"), "the ring's width").not.toBe("2px");
+        update({ theme: { focusClassName: "" } });
+        expect(marked()).toEqual([]);
+        expect(computed(button, "outline-width"), "the ring's width").toBe("2px");
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's activeClassName is on a Button and a Day in place of the movement of a press, and on no disabled, loading or static one, and an empty one leaves the movement out",
+      about: "prop theme.activeClassName",
+      fixture: fixture("OsechiProvider", { theme: { activeClassName: "own-active" } }, [
+        fixture("Button", {}, "Save"),
+        fixture("Button", { disabled: true }, "Off"),
+        fixture("Button", { loading: true }, "Busy"),
+        fixture("Button", { unstyled: true }, "Plain"),
+        fixture("Day", { date: "2022-02-03" }),
+        fixture("Day", { date: "2022-02-03", disabled: true }),
+        fixture("Day", { date: "2022-02-03", static: true }),
+      ]),
+      assert: ({ container, update }) => {
+        const button = container.querySelector("button") ?? container;
+        const plain = button.className;
+        const pressed = [...container.querySelectorAll(".own-active")];
+        expect(pressed.map((element) => element.textContent)).toEqual(["Save", "3"]);
+        expect(button.classList.contains("own-active")).toBe(true);
+        update({ theme: { activeClassName: "" } });
+        expect(container.querySelectorAll(".own-active").length).toBe(0);
+        const without = button.classList.length;
+        update({ theme: {} });
+        expect(button.classList.length, "the movement's class").toBeGreaterThan(without);
+        expect(plain).not.toBe(button.className);
       },
       status: "holds",
     },

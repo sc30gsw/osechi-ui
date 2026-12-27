@@ -13,9 +13,9 @@ export type WeekControlProps = Omit<
 > & {
   readonly [Attribute in `data-${string}`]?: string | number | boolean;
 } & {
-  /** Off, also for the days of the week. */
+  /** Disables the week and its days. */
   disabled?: boolean;
-  /** Marks the week, and gives it the tab stop. */
+  /** Marks the week and its days. Tab reaches the first enabled week with it. */
   selected?: boolean;
 };
 

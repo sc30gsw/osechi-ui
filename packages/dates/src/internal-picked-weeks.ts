@@ -22,8 +22,8 @@ export function createWeeks(
   const dates = useDatesContext();
   const weekStart = (date: DateStringValue) => startOfWeek(date, firstDayOfWeek());
   const [hovered, setHovered] = createSignal<DateStringValue | null>(null);
-  const isOff = (start: DateStringValue) =>
-    Boolean(settings.getWeekControlProps?.(start)?.disabled);
+  const givenTo = (start: DateStringValue) => settings.getWeekControlProps?.(start) ?? {};
+  const isOff = (start: DateStringValue) => Boolean(givenTo(start).disabled);
   const nameOf = (start: DateStringValue) => {
     const [first, last] = [start, addPeriods(start, 6, "day")].map((date) =>
       dateLabel(date, {
@@ -41,7 +41,7 @@ export function createWeeks(
         selected,
         "data-autofocus": selected || undefined,
         "aria-label": nameOf(start),
-        ...settings.getWeekControlProps?.(start),
+        ...givenTo(start),
       };
     },
     pick: (start) => {
@@ -61,10 +61,12 @@ export function createWeeks(
     marksOfDay: (date) => {
       const start = weekStart(date);
       const { "data-autofocus": _, ...marks } = selection.marksOf(start);
+      const given = givenTo(start);
       return {
         ...marks,
+        ...("selected" in given && { selected: Boolean(given.selected) }),
         "data-week-hovered": hovered() === start || undefined,
-        ...(isOff(start) && { disabled: true }),
+        ...(given.disabled && { disabled: true }),
       };
     },
     leave: () => {

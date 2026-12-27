@@ -70,7 +70,7 @@ export type YearsSettings = Omit<
 >;
 
 export type WeeksSettings = Omit<CalendarSettings, "withWeekNumbers"> & {
-  /** Gives the button of each week its props, such as `disabled` or `aria-label`, from the first day of the week as `YYYY-MM-DD`. They win over the props of the selection. Without `aria-label` a week is named by its number and its first and last day. */
+  /** Gives the button of each week its props, such as `disabled` or `aria-label`, from the first day of the week as `YYYY-MM-DD`. They win over the props of the selection, but a week whose days are all out of bounds or excluded stays disabled. Without `aria-label` a week is named by its number and its first and last day. */
   getWeekControlProps?: GetWeekControlProps;
 };
 
@@ -98,7 +98,7 @@ export type QuartersSettings = Omit<
   onLevelChange?: (level: LevelAboveTheDays) => void;
   /** Writes the label of each quarter: format tokens, or a function that gets the first day of the quarter as `YYYY-MM-DD`. */
   quartersListFormat?: DateLabelFormat<JSX.Element>;
-  /** Gives the `PickerControl` of a quarter its props, such as `disabled`, from the first day of the quarter as `YYYY-MM-DD`. They win over the props of the selection. */
+  /** Gives the `PickerControl` of a quarter its props, such as `disabled`, from the first day of the quarter as `YYYY-MM-DD`. They win over the props of the selection, and `disabled` over the bounds. */
   getQuarterControlProps?: GetDateListControlProps;
   /** Called with the first day of the quarter that is pressed, as `YYYY-MM-DD`, after `onChange`. */
   onQuarterSelect?: (date: DateStringValue) => void;

@@ -184,3 +184,22 @@ test("the first day of the week comes from DatesProvider, and a value the app ho
   flush();
   expect(page.button("16, 17 April 2022 – 23 April 2022").matches("[data-selected]")).toBe(true);
 });
+
+test("selected of getWeekControlProps marks the days of its week, or takes their mark away", async () => {
+  const marks: Record<string, { selected: boolean }> = {
+    "2022-04-11": { selected: false },
+    "2022-04-18": { selected: true },
+  };
+  using page = mounted(() => (
+    <WeekPicker
+      defaultDate="2022-04-11"
+      value="2022-04-11"
+      getWeekControlProps={(first) => marks[first]}
+    />
+  ));
+  const isMarked = (name: string) => page.button(name).matches("[data-selected]");
+  expect(page.picked()).toEqual(["16"]);
+  expect(isMarked("13 April 2022"), "the week of the value").toBe(false);
+  expect(isMarked("20 April 2022"), "the week the app marks").toBe(true);
+  expect(page.week("15").closest("td")?.dataset.week).toBeUndefined();
+});

@@ -24,7 +24,7 @@ import { createMemo, For, Show } from "solid-js";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { Day } from "#/src/Day.tsx";
 import { isDayDisabled } from "#/src/internal-bounds.ts";
-import { givenDay, givenWeek } from "#/src/internal-given-controls.ts";
+import { givenDay } from "#/src/internal-given-controls.ts";
 import { dateLabel, defaultLabelFormats } from "#/src/internal-labels.ts";
 import {
   type MonthCarriedPart,
@@ -36,6 +36,7 @@ import { useLevelFocus } from "#/src/internal-level-focus.tsx";
 import { isSamePeriod } from "#/src/internal-periods.ts";
 import { createTabStop } from "#/src/internal-tab-stop.ts";
 import { createToday } from "#/src/internal-today.ts";
+import { createWeekRows } from "#/src/internal-week-rows.ts";
 import { isWeekend, monthWeeks, weekNumber } from "#/src/internal-weeks.ts";
 import { type MonthSettings, monthSettings } from "#/src/internal-shared-settings.ts";
 import { monthVariables } from "#/src/Month.variables.ts";
@@ -195,10 +196,7 @@ export function Month(rawProps: MonthProps): JSX.Element {
       },
     },
     variables: { "wn-size": () => (isNamedSize(props.size) ? undefined : props.size) },
-    mod: () => [
-      sizeMod(props.size),
-      { fullWidth: props.fullWidth, weekMode: picker?.weeks !== undefined },
-    ],
+    mod: () => [sizeMod(props.size), { fullWidth: props.fullWidth }],
     carried: level?.({
       root: "month",
       monthThead: "monthThead",
@@ -247,41 +245,11 @@ export function Month(rawProps: MonthProps): JSX.Element {
     today,
     period: () => "day",
   });
-  const weekControls = createMemo(() => {
-    const controls = picker?.weeks;
-    if (controls === undefined) return new Map<DateStringValue, ReturnType<typeof givenWeek>>();
-    const isOff = (date: DateStringValue) => limited().get(date) === true;
-    return new Map(weeks().map((week) => [week[0], givenWeek(week, isOff, controls)]));
-  });
-  const weekStop = createTabStop({
-    dates: () => [...weekControls().keys()],
-    controls: weekControls,
-    today: () => weeks().find((week) => week.some((date) => date === today()))?.[0],
-    period: () => "day",
-  });
-  const isMarked = (date: DateStringValue, mark: "selected" | "inRange") => {
-    const day = days().get(date);
-    return Boolean(day?.[mark]) && !day?.disabled;
-  };
-  const markOf = (week: readonly DateStringValue[], isInRange: boolean) => {
-    const isSelected =
-      weekControls().get(week[0])?.selected || week.some((date) => isMarked(date, "selected"));
-    if (isSelected) return "selected";
-    return isInRange ? "in-range" : undefined;
-  };
-  const weekLooks = createMemo(() => {
-    const controls = picker?.weeks;
-    if (controls === undefined) return [];
-    const inRange = weeks().map((week) => week.some((date) => isMarked(date, "inRange")));
-    return weeks().map((week, row) => ({
-      mark: markOf(week, inRange[row]),
-      isHovered: controls.hovered() === week[0],
-      joinsPrevious: inRange[row] && inRange[row - 1],
-      joinsNext: inRange[row] && inRange[row + 1],
-    }));
-  });
+  const isOff = (date: DateStringValue) => limited().get(date) === true;
+  const weekRows = picker?.weeks && createWeekRows(picker.weeks, { weeks, days, isOff, today });
+  const weekRow = (row: number) => weekRows?.rows().at(row);
   const weekCell = (row: number, date?: DateStringValue) => {
-    const look = weekLooks().at(row);
+    const look = weekRow(row);
     if (look === undefined || (date && days().get(date)?.hidden)) return {};
     return {
       "data-week-cell": "",
@@ -325,20 +293,20 @@ export function Month(rawProps: MonthProps): JSX.Element {
             {(week, row) => (
               <tr
                 {...part("monthRow")}
-                data-joins-previous={weekLooks().at(row)?.joinsPrevious ? "" : undefined}
-                data-joins-next={weekLooks().at(row)?.joinsNext ? "" : undefined}
+                data-joins-previous={weekRow(row)?.joinsPrevious ? "" : undefined}
+                data-joins-next={weekRow(row)?.joinsNext ? "" : undefined}
               >
                 <Show when={props.withWeekNumbers}>
                   <td {...part("weekNumber")} {...weekCell(row)}>
-                    <Show when={picker?.weeks} fallback={weekNumber(week())}>
-                      {(controls) => (
+                    <Show when={weekRow(row)} fallback={weekNumber(week())}>
+                      {(line) => (
                         <WeekControl
                           part={part}
-                          given={weekControls().get(week()[0])}
-                          tabindex={weekStop() === week()[0] ? 0 : -1}
-                          onPick={() => controls().pick(week()[0])}
-                          onPoint={() => controls().hover(week()[0])}
-                          onKeyDown={(event) => focus?.press(event, week()[0], "weeks")}
+                          given={line().given}
+                          tabindex={weekRows?.tabStop() === line().start ? 0 : -1}
+                          onPick={() => picker?.weeks?.pick(line().start)}
+                          onPoint={() => picker?.weeks?.hover(line().start)}
+                          onKeyDown={(event) => focus?.press(event, line().start, "weeks")}
                         >
                           {weekNumber(week())}
                         </WeekControl>

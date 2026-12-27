@@ -6,9 +6,8 @@ const refused: [why: string, css: string][] = [
   ["an empty dark value", ":root{--a:light-dark(red, )}"],
   ["one value", ":root{--a:light-dark(red)}"],
   ["three values", ":root{--a:light-dark(red, blue, green)}"],
-  ["a value beside it", ":root{--a:0 0 0 1px light-dark(red, blue)}"],
   ["another function around it", ":root{--a:color-mix(in oklch, light-dark(red, blue), white)}"],
-  ["upper case beside a value", ":root{--a:1px LIGHT-DARK(red, blue)}"],
+  ["one inside another", ":root{--a:light-dark(red, light-dark(blue, green))}"],
   ["a condition around its rule", "@media screen{:root{--a:light-dark(red, blue)}}"],
   ["!important", ":root{--a:light-dark(red, blue) !important}"],
   ["a second declaration", ":root{--a:light-dark(red, blue)}:root{--a:light-dark(green, blue)}"],
@@ -26,28 +25,30 @@ test.each(refused)(
 );
 
 test(
-  "the build gives each scheme the value a custom property on :root names for it in one light-dark(), in any letter case and inside any layer, and leaves the default scheme's value in its place",
+  "the build gives each scheme the value a custom property on :root names for it in each light-dark(), in any letter case, beside other values and inside any layer, and leaves the default scheme's value in its place",
   { tags: ["rule:build-gives-scheme-value"] },
   () => {
     const css =
-      "@layer a{:root, .x{--a:light-dark(oklch(1 0 0), oklch(0.2 0.03 268 / 0.5));--b:1rem}}:root{--c: LIGHT-DARK( red ,  blue )}.y{color:var(--a)}";
+      "@layer a{:root, .x{--a:light-dark(oklch(1 0 0), oklch(0.2 0.03 268 / 0.5));--b:1rem}}:root{--c: LIGHT-DARK( red ,  blue );--d:0 0 1px light-dark(red, blue), inset 0 0 2px LIGHT-DARK(oklch(0 0 0 / 0), white)}.y{color:var(--a)}";
     const tokens = {
       light: [
         ["--a", "oklch(1 0 0)"],
         ["--c", "red"],
+        ["--d", "0 0 1px red, inset 0 0 2px oklch(0 0 0 / 0)"],
       ],
       dark: [
         ["--a", "oklch(0.2 0.03 268 / 0.5)"],
         ["--c", "blue"],
+        ["--d", "0 0 1px blue, inset 0 0 2px white"],
       ],
     };
 
     expect(tokensPerScheme(css, "light")).toEqual({
-      css: "@layer a{:root, .x{--a:oklch(1 0 0);--b:1rem}}:root{--c: red}.y{color:var(--a)}",
+      css: "@layer a{:root, .x{--a:oklch(1 0 0);--b:1rem}}:root{--c: red;--d:0 0 1px red, inset 0 0 2px oklch(0 0 0 / 0)}.y{color:var(--a)}",
       tokens,
     });
     expect(tokensPerScheme(css, "dark")).toEqual({
-      css: "@layer a{:root, .x{--a:oklch(0.2 0.03 268 / 0.5);--b:1rem}}:root{--c: blue}.y{color:var(--a)}",
+      css: "@layer a{:root, .x{--a:oklch(0.2 0.03 268 / 0.5);--b:1rem}}:root{--c: blue;--d:0 0 1px blue, inset 0 0 2px white}.y{color:var(--a)}",
       tokens,
     });
   },

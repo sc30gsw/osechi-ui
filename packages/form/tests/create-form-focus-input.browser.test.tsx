@@ -50,7 +50,7 @@ test("focusInput focuses the input of a path, and hands on the options", () => {
   expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
 });
 
-test("focusInput passes a disabled radio and focuses the next one of its group", () => {
+test("focusInput passes a disabled radio and focuses the next one of its group, past the other inputs of the path", () => {
   const { form, focused } = rendered((form) => (
     <>
       <input
@@ -66,6 +66,20 @@ test("focusInput passes a disabled radio and focuses the next one of its group",
         {...form.getInputProps("size", { type: "radio", value: "o" })}
         type="radio"
       />
+      <input
+        id="check"
+        name="size"
+        {...form.getInputProps("size", { type: "checkbox" })}
+        type="checkbox"
+      />
+      <form>
+        <input
+          id="elsewhere"
+          name="size"
+          {...form.getInputProps("size", { type: "radio", value: "e" })}
+          type="radio"
+        />
+      </form>
       <input
         id="large"
         name="size"

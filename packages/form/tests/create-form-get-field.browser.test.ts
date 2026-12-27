@@ -309,6 +309,7 @@ describe("resetField", () => {
       form.setFieldValue("email", "");
 
       form.resetField("email");
+      expect(vi.getTimerCount()).toBe(0);
       vi.advanceTimersByTime(200);
       flush();
 

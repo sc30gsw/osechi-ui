@@ -9,25 +9,14 @@ type FloatingIndicatorVars = {
   hidden: TlaValue;
 };
 
-const spots: Readonly<Record<string, string>> = {
-  left: "the left",
-  beside: "the left, less than a pixel off",
-  right: "the right",
-  wide: "the right, larger",
-};
-
 const where = "the floating indicator view";
 
 export function state(vars: FloatingIndicatorVars): Record<string, string> {
-  const place = stringIn(vars.place, where);
+  const isDrawn = stringIn(vars.place, where) !== "gone";
+  const shown = vars.sliding === true ? "slides to its target" : "lies on its target";
   return {
-    Target: stringIn(vars.target, where),
-    Indicator:
-      vars.hidden === true
-        ? "waits for the parent"
-        : place === "gone"
-          ? "not shown"
-          : `${vars.sliding === true ? "slides to" : "at"} ${spots[place] ?? place}`,
+    Target: stringIn(vars.target, where) === "none" ? "none" : "chosen",
+    Indicator: !isDrawn ? "not drawn" : vars.hidden === true ? "waits for the parent" : shown,
   };
 }
 

@@ -1,4 +1,4 @@
-export const dateFunctionsSectionId = "date-functions";
+export const dateFunctionsSectionId = "read-a-date";
 
 export const dateFunctionsFields = {
   date: { label: "Date", type: "date", first: "2022-05-19" },

@@ -64,7 +64,7 @@ test.for(buttons)(
 
 test.for([
   ...buttons,
-  ["PickerControl", () => <PickerControl>January</PickerControl>],
+  ["month in a PickerControl", () => <PickerControl>January</PickerControl>],
 ] satisfies typeof buttons)(
   "a %s has no tap highlight, and its text is not selected, by the prefixed property that Safari reads too",
   async ([, view]) => {

@@ -1,4 +1,5 @@
 import { clampDate } from "#/src/clamp-date.ts";
+import { platformTemporal } from "#/src/internal-temporal.ts";
 import { toDateString } from "#/src/to-date-string.ts";
 import { type DateStringValue, type DateValue } from "#/src/types.ts";
 
@@ -15,5 +16,7 @@ type GetDefaultClampedDateInput = {
  * @example getDefaultClampedDate({ minDate: "2999-01-01", maxDate: undefined }) // "2999-01-01"
  */
 export function getDefaultClampedDate(input: GetDefaultClampedDateInput): DateStringValue {
-  return toDateString(clampDate(input.minDate, input.maxDate, new Date()));
+  return toDateString(
+    clampDate(input.minDate, input.maxDate, platformTemporal().Now.plainDateTimeISO()),
+  );
 }

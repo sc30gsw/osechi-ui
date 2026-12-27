@@ -26,11 +26,6 @@ import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { gateJobProblems, workflowAt } from "#/tests/support/workflows.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
-const stepsOfARun = [
-  `exec playwright install ${engineNames.join(" ")}`,
-  `exec node ${join(repositoryRoot, "scripts/draw-first-frame.mjs")}`,
-];
-
 const failsFirstCheck = join(repositoryRoot, "scripts/check-fails-first.ts");
 
 const vitestStandIn = `
@@ -45,6 +40,7 @@ if (process.argv[2] === "--version") {
 }
 if (process.argv[2] === "exec") {
   appendFileSync(join(__dirname, "vp.calls"), process.cwd() + " " + process.argv.slice(2).join(" ") + "\\n");
+  if (process.argv[3] === "node" && existsSync("webkit-cannot-start")) process.exit(1);
   process.exit(0);
 }
 appendFileSync(join(__dirname, "path.first"), process.env.PATH.split(":")[0] + "\\n");
@@ -916,6 +912,10 @@ test(
   "each run of a fix installs the browsers of its own tree, then has WebKit draw a frame so that no test waits for its first shaders, at the commit and on its parent",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
+    const stepsOfARun = [
+      `exec playwright install ${engineNames.join(" ")}`,
+      `exec node ${join(repositoryRoot, "scripts/draw-first-frame.mjs")}`,
+    ];
     await inScratchRepository(brokenSources, ({ base, commit, check }) => {
       const head = commit("fix: a", {
         "src/a.ts": "fixed\n",
@@ -929,6 +929,24 @@ test(
       ).toEqual([...stepsOfARun, ...stepsOfARun]);
       expect(run.browserSteps.every((call) => call.includes("osechi-fails-first-"))).toBe(true);
     });
+  },
+);
+
+test(
+  "a fix is judged by its own tests on a machine where WebKit cannot start, because they may need no browser",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(
+      { ...brokenSources, "webkit-cannot-start": "" },
+      ({ base, commit, check }) => {
+        const head = commit("fix: a", {
+          "src/a.ts": "fixed\n",
+          "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+        });
+
+        expect(check(base, head)).toMatchObject({ status: 0, held: ["fix: a"] });
+      },
+    );
   },
 );
 

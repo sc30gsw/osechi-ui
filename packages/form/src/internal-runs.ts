@@ -22,8 +22,12 @@ type Run = {
 type Validation<Result, Given> = {
   readonly scope: Scope;
   readonly start: (signal: AbortSignal) => Result | PromiseLike<Result>;
-  readonly current: (result: Result, follow: Follow, inserted: readonly string[]) => Given;
-  readonly superseded: (result: Result) => Given;
+  readonly current: (
+    result: Result,
+    follow: Follow,
+    inserted: readonly string[],
+  ) => Given | Promise<Given>;
+  readonly superseded: (result: Result) => Given | Promise<Given>;
 };
 
 type Runs = {

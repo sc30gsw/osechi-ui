@@ -25,8 +25,6 @@ function partOf(
   return found;
 }
 
-const halfCircle = Math.PI * 88;
-
 const offsetOf = (segment: Element) =>
   Number.parseFloat(getComputedStyle(segment).strokeDashoffset);
 
@@ -35,7 +33,7 @@ export const Configurator: Story = configuratorOf(meta);
 export const Default: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByText("40%")).toBeVisible();
-    await expect(offsetOf(partOf(canvasElement, "filledSegment"))).toBeCloseTo(halfCircle * 0.4, 2);
+    await expect(offsetOf(partOf(canvasElement, "filledSegment"))).toBe(40);
   },
 };
 
@@ -104,7 +102,6 @@ export const Colors: Story = {
 };
 
 export const AnimatesAChange: Story = {
-  args: { transitionDuration: 400 },
   render: (args) => {
     const [value, setValue] = createSignal(20);
     return (
@@ -117,12 +114,19 @@ export const AnimatesAChange: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expect(
       getComputedStyle(partOf(canvasElement, "filledSegment")).transitionDuration,
-    ).toContain("0.4s");
+    ).toContain("0.3s");
     await userEvent.click(canvas.getByRole("button", { name: "Change the value" }));
     await expect(canvas.getByText("80%")).toBeVisible();
-    await waitFor(() =>
-      expect(offsetOf(partOf(canvasElement, "filledSegment"))).toBeCloseTo(halfCircle * 0.8, 2),
-    );
+    await waitFor(() => expect(offsetOf(partOf(canvasElement, "filledSegment"))).toBe(80));
+  },
+};
+
+export const ChangesAtOnce: Story = {
+  ...AnimatesAChange,
+  args: { transitionDuration: 0 },
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Change the value" }));
+    await expect(offsetOf(partOf(canvasElement, "filledSegment"))).toBe(80);
   },
 };
 

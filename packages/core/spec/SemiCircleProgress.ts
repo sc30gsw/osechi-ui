@@ -35,6 +35,8 @@ const { renderRoot: _renderRoot, ...statuses } = layoutStatuses;
 const progress = (props: Props = {}): Node<"SemiCircleProgress"> =>
   unbuilt("SemiCircleProgress", { value: 40, label: "40%", ...props });
 
+const still = (props: Props = {}) => progress({ transitionDuration: 0, ...props });
+
 const svg = { part: "svg" } as const;
 const emptySegment = { part: "emptySegment" } as const;
 const filledSegment = { part: "filledSegment" } as const;
@@ -42,8 +44,6 @@ const label = { part: "label" } as const;
 
 const attributes = (element: Element, ...names: string[]) =>
   Object.fromEntries(names.map((name) => [name, element.getAttribute(name)]));
-
-const halfCircle = Math.PI * 88;
 
 const offsetOf = (element: Element) => Number.parseFloat(computed(element, "stroke-dashoffset"));
 
@@ -75,31 +75,61 @@ export const semiCircleProgressSpec: FunctionSpec<typeof reference> = {
     }),
     {
       id: "SemiCircleProgress.value.fill",
-      says: "value fills that percentage of the half circle: the filled segment is offset by it, and the empty segment by the whole half circle",
+      says: "value fills that percentage of the half circle: the filled segment is offset by it on a circle of 200, and the empty segment by the half circle",
       about: "prop value",
-      fixture: progress({ value: 40 }),
+      fixture: still({ value: 40 }),
       assert: ({ at, update }) => {
-        expect(offsetOf(at(emptySegment)), "empty segment").toBeCloseTo(halfCircle, 2);
+        expect(offsetOf(at(emptySegment)), "empty segment").toBe(100);
         for (const value of [0, 25, 40, 100]) {
           update({ value });
-          expect(offsetOf(at(filledSegment)), `value ${value}`).toBeCloseTo(
-            (halfCircle * value) / 100,
-            2,
-          );
+          expect(offsetOf(at(filledSegment)), `value ${value}`).toBe(value);
         }
       },
       status: "holds",
     },
     {
+      id: "SemiCircleProgress.value.ends",
+      says: "both ends of each segment are round and fit the drawing: the filled segment covers its share and no more, and its touch of the flat edge does not show at the other end",
+      about: "part filledSegment",
+      fixture: still({ value: 40 }),
+      assert: ({ at }) => {
+        const filled = at(filledSegment);
+        if (!(filled instanceof SVGCircleElement)) throw new Error("the segment is no circle");
+        const [cx, cy, r] = [filled.cx, filled.cy, filled.r].map((each) => each.baseVal.value) as [
+          number,
+          number,
+          number,
+        ];
+        const covers = (x: number, y: number) => filled.isPointInStroke(new DOMPoint(x, y));
+        const coversShare = (share: number) =>
+          covers(cx + r * Math.cos(Math.PI * share), cy - r * Math.sin(Math.PI * share));
+        expect([0.01, 0.2, 0.39, 0.45, 0.99].map(coversShare), "along the arc").toEqual([
+          true,
+          true,
+          true,
+          false,
+          false,
+        ]);
+        expect(covers(cx + r, cy + 4), "the round start").toBe(true);
+        expect(covers(cx - r, cy + 4), "under the other end").toBe(false);
+        for (const segment of [emptySegment, filledSegment]) {
+          expect(computed(at(segment), "stroke-linecap"), segment.part).toBe("round");
+        }
+        expect({ top: cy - r - 6, bottom: cy + 6 }, "the drawing").toEqual({ top: 0, bottom: 100 });
+      },
+      status: "holds",
+      decision: "Q586",
+    },
+    {
       id: "SemiCircleProgress.value.clamp",
       says: "a value under 0 draws as 0, and one over 100 as 100",
       about: "prop value",
-      fixture: progress({ value: -10 }),
+      fixture: still({ value: -10 }),
       assert: ({ at, update }) => {
         expect(offsetOf(at(filledSegment)), "-10").toBe(0);
         expect(computed(at(filledSegment), "stroke-opacity"), "-10").toBe("0");
         update({ value: 150 });
-        expect(offsetOf(at(filledSegment)), "150").toBeCloseTo(halfCircle, 2);
+        expect(offsetOf(at(filledSegment)), "150").toBe(100);
       },
       status: "holds",
     },
@@ -107,7 +137,7 @@ export const semiCircleProgressSpec: FunctionSpec<typeof reference> = {
       id: "SemiCircleProgress.value.zero",
       says: "the filled segment is clear at 0, so no sliver of it shows, and opaque above 0",
       about: "part filledSegment",
-      fixture: progress({ value: 0 }),
+      fixture: still({ value: 0 }),
       assert: ({ at, update }) => {
         expect(computed(at(filledSegment), "stroke-opacity"), "0").toBe("0");
         update({ value: 1 });
@@ -130,12 +160,29 @@ export const semiCircleProgressSpec: FunctionSpec<typeof reference> = {
         for (const segment of [emptySegment, filledSegment]) {
           expect(attributes(at(segment), "cx", "cy", "r"), segment.part).toEqual({
             cx: "120",
-            cy: "120",
+            cy: "114",
             r: "108",
           });
         }
       },
       status: "holds",
+      decision: "Q586",
+    },
+    {
+      id: "SemiCircleProgress.size.change",
+      says: "a new size or thickness draws at once with the same share filled, and moves nothing",
+      about: "prop size",
+      fixture: progress({ value: 40 }),
+      assert: ({ at, update }) => {
+        const filled = at(filledSegment);
+        for (const props of [{ size: 280 }, { thickness: 28 }]) {
+          update(props);
+          computed(filled, "stroke-dashoffset");
+          expect(filled.getAnimations(), JSON.stringify(props)).toEqual([]);
+        }
+      },
+      status: "holds",
+      decision: "Q589",
     },
     {
       id: "SemiCircleProgress.size.given-box",
@@ -250,7 +297,7 @@ export const semiCircleProgressSpec: FunctionSpec<typeof reference> = {
       id: "SemiCircleProgress.filled-segment-color.value",
       says: "filledSegmentColor paints the filled segment alone: a palette, one of its shades or any CSS colour, blue unless given",
       about: "prop filledSegmentColor",
-      fixture: progress(),
+      fixture: still(),
       assert: ({ at, update }) => {
         const paint = () => computed(at(filledSegment), "stroke");
         const unset = paint();
@@ -313,19 +360,20 @@ export const semiCircleProgressSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "SemiCircleProgress.transition-duration.value",
-      says: "transitionDuration is the milliseconds a change of the filled segment takes, none unless given",
+      says: "transitionDuration is the milliseconds a change of the filled segment takes, 300 unless given, and 0 shows it at once",
       about: "prop transitionDuration",
       fixture: progress(),
       assert: ({ at, update }) => {
         const durations = () =>
           new Set(computed(at(filledSegment), "transition-duration").split(", "));
-        expect(durations(), "none given").toEqual(new Set(["0s"]));
+        expect(durations(), "none given").toEqual(new Set(["0.3s"]));
         update({ transitionDuration: 400 });
         expect(durations(), "400").toEqual(new Set(["0.4s"]));
         update({ transitionDuration: 0 });
         expect(durations(), "0").toEqual(new Set(["0s"]));
       },
       status: "holds",
+      decision: "Q589",
     },
     {
       id: "SemiCircleProgress.transition-duration.variable",
@@ -411,7 +459,7 @@ export const semiCircleProgressSpec: FunctionSpec<typeof reference> = {
         expect(computed(root, "position"), "the root").toBe("static");
         expect(computed(at(label), "position"), "the label").toBe("static");
         expect(at(svg).getAttribute("width"), "width").toBe("200");
-        expect(offsetOf(at(filledSegment)), "filled").toBeCloseTo(halfCircle / 2, 2);
+        expect(offsetOf(at(filledSegment)), "filled").toBe(50);
         expect(computed(at(filledSegment), "stroke"), "stroke").toBe(salmon);
       },
       status: "holds",

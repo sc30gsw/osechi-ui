@@ -794,14 +794,29 @@ export const gridSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Grid.col-span.default",
-      says: "a column with no span spans 12 columns: the whole row of 12 and half of columns={24}",
+      says: "a column with no span takes the whole row, whatever columns is: 12, 24 and 5",
       about: "part col",
       fixture: columns({}),
       assert: ({ at, update }) => {
         const share = () => widthShare(at({ part: "inner" }), at(col));
         expect(share(), "12 columns").toBe(1);
-        update({ columns: 24 });
-        expect(share(), "24 columns").toBe(0.5);
+        for (const count of [24, 5]) {
+          update({ columns: count });
+          expect(share(), `${count} columns`).toBe(1);
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Grid.col-span.no-base",
+      says: "span={{ sm: 6 }} takes the whole row below sm and 6 columns from it, in a Grid of 24 columns",
+      about: "part col",
+      fixture: inBox(600, { columns: 24, gap: 0 }, oneOf({ span: { sm: 6 } })),
+      assert: async ({ at, atWidth }) => {
+        await atWidth(breakpointPixels.sm - 1, () =>
+          expect(widthOf(at(col)), "below sm").toBe(600),
+        );
+        await atWidth(breakpointPixels.sm, () => expect(widthOf(at(col)), "sm").toBe(150));
       },
       status: "holds",
     },
@@ -898,7 +913,7 @@ export const gridSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Grid.col-span.responsive",
-      says: 'span={{ base: "content", sm: 6, lg: "auto" }} changes the column at each breakpoint of the viewport, and span={{ sm: 6 }} spans 12 below sm',
+      says: 'span={{ base: "content", sm: 6, lg: "auto" }} changes the column at each breakpoint of the viewport, and span={{ sm: 6 }} takes the whole row below sm',
       about: "export Grid.Col",
       fixture: inBox(600, { gap: 0 }, [
         unbuilt("GridCol", { span: { base: "content", sm: 6, lg: "auto" } }, [

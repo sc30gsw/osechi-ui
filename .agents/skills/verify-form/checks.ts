@@ -14,6 +14,7 @@ const formTests = [
   "packages/form/tests/create-form-list-validation.browser.test.ts",
   "packages/form/tests/create-form-lists.browser.test.ts",
   "packages/form/tests/create-form-model.browser.test.ts",
+  "packages/form/tests/create-form-native-submit.browser.test.tsx",
   "packages/form/tests/create-form-native.browser.test.tsx",
   "packages/form/tests/create-form-readers.browser.test.ts",
   "packages/form/tests/create-form-rows.browser.test.tsx",

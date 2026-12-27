@@ -40,6 +40,7 @@ if (process.argv[2] === "--version") {
 }
 if (process.argv[2] === "exec") {
   appendFileSync(join(__dirname, "vp.calls"), process.cwd() + " " + process.argv.slice(2).join(" ") + "\\n");
+  if (process.argv[3] === "node" && existsSync("webkit-cannot-start")) process.exit(1);
   process.exit(0);
 }
 appendFileSync(
@@ -215,7 +216,7 @@ type CheckRun = {
   readonly skipped: readonly string[];
   readonly flagged: readonly string[];
   readonly installs: readonly string[];
-  readonly browserInstalls: readonly string[];
+  readonly browserSteps: readonly string[];
   readonly pathFirsts: readonly string[];
   readonly reaches: readonly string[];
   readonly vpVersions: readonly string[];
@@ -302,7 +303,7 @@ async function inScratchRepository(
       const installs = existsSync(calls) ? readFileSync(calls, "utf8").trim().split("\n") : [];
       rmSync(calls, { force: true });
       const browserCalls = join(bin, "vp.calls");
-      const browserInstalls = existsSync(browserCalls)
+      const browserSteps = existsSync(browserCalls)
         ? readFileSync(browserCalls, "utf8").trim().split("\n")
         : [];
       rmSync(browserCalls, { force: true });
@@ -329,7 +330,7 @@ async function inScratchRepository(
         skipped: subjectsIn(run.stdout, (line) => line.includes(": skipped, because")),
         flagged: subjectsIn(run.stderr, () => true),
         installs,
-        browserInstalls,
+        browserSteps,
         pathFirsts,
         reaches,
         vpVersions: linesOf("vp.version.seen"),
@@ -949,9 +950,13 @@ test(
 );
 
 test(
-  "each run of a fix installs the browsers of its own tree, at the commit and on its parent, so a branch behind the browser revisions of its base still finds its own",
+  "each run of a fix installs the browsers of its own tree, then has WebKit draw a frame so that no test waits for its first shaders, at the commit and on its parent",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
+    const stepsOfARun = [
+      `exec playwright install ${engineNames.join(" ")}`,
+      `exec node ${join(repositoryRoot, "scripts/draw-first-frame.mjs")}`,
+    ];
     await inScratchRepository(brokenSources, ({ base, commit, check }) => {
       const head = commit("fix: a", {
         "src/a.ts": "fixed\n",
@@ -961,10 +966,28 @@ test(
 
       expect(run).toMatchObject({ status: 0, held: ["fix: a"] });
       expect(
-        run.browserInstalls.map((call) => call.replace(/^\S+osechi-fails-first-\S+ /, "")),
-      ).toEqual(Array(2).fill(`exec playwright install ${engineNames.join(" ")}`));
-      expect(run.browserInstalls.every((call) => call.includes("osechi-fails-first-"))).toBe(true);
+        run.browserSteps.map((call) => call.replace(/^\S+osechi-fails-first-\S+ /, "")),
+      ).toEqual([...stepsOfARun, ...stepsOfARun]);
+      expect(run.browserSteps.every((call) => call.includes("osechi-fails-first-"))).toBe(true);
     });
+  },
+);
+
+test(
+  "a fix is judged by its own tests on a machine where WebKit cannot start, because they may need no browser",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(
+      { ...brokenSources, "webkit-cannot-start": "" },
+      ({ base, commit, check }) => {
+        const head = commit("fix: a", {
+          "src/a.ts": "fixed\n",
+          "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+        });
+
+        expect(check(base, head)).toMatchObject({ status: 0, held: ["fix: a"] });
+      },
+    );
   },
 );
 

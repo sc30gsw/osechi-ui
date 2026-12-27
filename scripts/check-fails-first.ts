@@ -21,6 +21,7 @@ import type { Observed } from "#/scripts/skill-checks.ts";
 import {
   cleanEnvironment,
   defaultExecute,
+  drawFirstFrameIn,
   installIfNeeded,
   installBrowsersIn,
   removeWorktree,
@@ -58,6 +59,7 @@ async function runIn(tree: string, plan: RunPlan, reach: Reach): Promise<Observe
   try {
     installIfNeeded(tree);
     installBrowsersIn(tree);
+    drawFirstFrameIn(tree);
     const env = withTheTreesOwnBin(cleanEnvironment(), tree);
     const searching = reach === "the first failure in Chromium";
     return defaultExecute(

@@ -5,6 +5,7 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { styleOf } from "#/tests/support/style-of.ts";
 
 const test = base.extend(showsOnly("../src/sections/ScrollAreaSection.tsx"));
 
@@ -83,7 +84,7 @@ describe("ScrollArea in a freshly hydrated page", () => {
     const scrollbars = area.locator(".osechi-ScrollArea-scrollbar");
     const vertical = area.locator('.osechi-ScrollArea-scrollbar[data-orientation="vertical"]');
     const toggle = (name: string) => section.getByRole("button", { name, exact: true }).click();
-    const opacity = () => vertical.evaluate((element) => getComputedStyle(element).opacity);
+    const opacity = () => styleOf(vertical, "opacity");
 
     await caption(browser, component, "Always show scrollbars: before (on). Both show at rest.");
     await expect.poll(opacity).toBe("1");

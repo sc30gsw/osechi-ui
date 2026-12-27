@@ -29,6 +29,7 @@ export const formalModels = {
   modalStack: "formal/modal-stack/ModalStack.tla",
   modalsManager: "formal/modals-manager/ModalsManager.tla",
   nativeSelect: "formal/native-select/NativeSelect.tla",
+  navLink: "formal/nav-link/NavLink.tla",
   nestedScheme: "formal/color-scheme/NestedScheme.tla",
   pace: "formal/pace/Pace.tla",
   pinInput: "formal/pin-input/PinInput.tla",

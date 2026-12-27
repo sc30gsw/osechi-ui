@@ -4,6 +4,7 @@ type Look = {
   readonly background: string;
   readonly color: string;
   readonly opacity: string;
+  readonly height: number;
   readonly isHovered: boolean;
 };
 
@@ -64,6 +65,7 @@ const looksOnATouchScreen: BrowserCommand<[html: string, selector: string]> = as
           background: backgroundColor,
           color,
           opacity,
+          height: element instanceof HTMLElement ? element.offsetHeight : 0,
           isHovered: element.matches(":hover"),
         };
       });

@@ -1,0 +1,477 @@
+import * as stylex from "@stylexjs/stylex";
+import type { JSX, ValidComponent } from "@solidjs/web";
+import { children, createUniqueId, Show } from "solid-js";
+import { AccordionChevron } from "#/src/AccordionChevron.tsx";
+import { createAskedValue } from "#/src/asked-value.ts";
+import { sizeMod } from "#/src/box-mod.ts";
+import { callHandler } from "#/src/call-handler.ts";
+import { Collapse } from "#/src/Collapse.tsx";
+import type { ColorOption, ColorProps } from "#/src/colors.ts";
+import { declarable } from "#/src/css-syntax.ts";
+import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { isNamedSize } from "#/src/named-size.ts";
+import { hearsTheClick, navLinkOutcome, type NavLinkPress } from "#/src/nav-link-states.ts";
+import { navLinkVariables } from "#/src/NavLink.variables.ts";
+import {
+  createParts,
+  defaultsOf,
+  extend,
+  givenUnder,
+  type PolymorphicProps,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
+import { rendersSomething } from "#/src/renders-something.ts";
+import { createShownValue } from "#/src/shown-value.ts";
+import { stableClass } from "#/src/stable-class.ts";
+import { statuses } from "#/src/statuses.stylex.ts";
+import { cssValue, type Spacing, type VariableProp } from "#/src/style-props.ts";
+import { textId } from "#/src/text-id.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
+import { UnstyledButton } from "#/src/UnstyledButton.tsx";
+import { variantColors } from "#/src/variant-colors.stylex.ts";
+import { writingDirection } from "#/src/writing-direction.stylex.ts";
+
+const active = ':is([data-active], [aria-current="page"])';
+const enabled = ":not([data-disabled])";
+const touch = "@media (pointer: coarse)";
+const hover = ':hover:not(:active, [data-active], [aria-current="page"])';
+const rail = '[data-variant="rail"]';
+const mouse = "@media (hover: hover)";
+const reducedMotion = "@media (prefers-reduced-motion: reduce)";
+const rightToLeft = `:where(${writingDirection.rightToLeft})`;
+
+const rowHeight = "calc(var(--nl-padding-y) * 2 + var(--nl-fz) * 12 / 7)";
+
+const guidelineWidth = "0.0625rem";
+const railWidth = "0.125rem";
+
+const paintedInForcedColors = {
+  outlineColor: "transparent",
+  outlineOffset: "-1px",
+  outlineStyle: "solid",
+  outlineWidth: 1,
+} as const;
+
+const styles = stylex.create({
+  root: {
+    "--nl-bg": variantColors.background,
+    "--nl-chevron-size": {
+      default: "0.875rem",
+      '[data-size="xs"]': "0.75rem",
+      '[data-size="md"]': "1rem",
+      '[data-size="lg"]': "1.125rem",
+      '[data-size="xl"]': "1.25rem",
+    },
+    "--nl-color": variantColors.color,
+    "--nl-description-fz": {
+      default: tokens["--osechi-font-size-xs"],
+      '[data-size="xs"]': "0.6875rem",
+      '[data-size="md"]': tokens["--osechi-font-size-sm"],
+      '[data-size="lg"]': tokens["--osechi-font-size-md"],
+      '[data-size="xl"]': tokens["--osechi-font-size-lg"],
+    },
+    "--nl-fz": {
+      default: tokens["--osechi-font-size-sm"],
+      '[data-size="xs"]': tokens["--osechi-font-size-xs"],
+      '[data-size="md"]': tokens["--osechi-font-size-md"],
+      '[data-size="lg"]': tokens["--osechi-font-size-lg"],
+      '[data-size="xl"]': tokens["--osechi-font-size-xl"],
+    },
+    "--nl-hover": variantColors.hover,
+    "--nl-padding-x": {
+      default: "0.5rem",
+      '[data-size="xs"]': "0.375rem",
+      '[data-size="md"]': "0.625rem",
+      '[data-size="lg"]': "0.75rem",
+      '[data-size="xl"]': "0.875rem",
+    },
+    "--nl-padding-y": {
+      default: "0.375rem",
+      '[data-size="xs"]': "0.25rem",
+      '[data-size="md"]': "0.5rem",
+      '[data-size="lg"]': "0.625rem",
+      '[data-size="xl"]': "0.75rem",
+    },
+    "--nl-rail-color": "var(--osechic-shade-filled)",
+    "--nl-rail-icon-color": "var(--osechic-shade-9)",
+    "--nl-section-gap": {
+      default: "0.75rem",
+      '[data-size="xs"]': "0.625rem",
+      '[data-size="md"]': "0.875rem",
+      '[data-size="lg"]': "1rem",
+      '[data-size="xl"]': "1.125rem",
+    },
+    WebkitUserSelect: "none",
+    alignItems: "center",
+    backgroundColor: {
+      default: "transparent",
+      [hover]: { default: null, [mouse]: tokens["--osechi-color-default"] },
+      [active]: "var(--nl-bg)",
+      [`${active}:hover`]: { default: null, [mouse]: "var(--nl-hover)" },
+      [`:active${enabled}:not([data-active], [aria-current="page"])`]:
+        tokens["--osechi-color-gray-7"],
+      [`${active}:active${enabled}`]: "var(--nl-hover)",
+    },
+    borderRadius: `var(--nl-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-2xl"]}))`,
+    borderEndStartRadius: { default: null, [rail]: 0 },
+    borderStartStartRadius: { default: null, [rail]: 0 },
+    color: {
+      default: tokens["--osechi-color-text"],
+      [active]: "var(--nl-color)",
+      [`${active}:hover`]: { default: null, [mouse]: "var(--nl-color)" },
+      [`${active}:active${enabled}`]: "var(--nl-color)",
+    },
+    display: "flex",
+    fontFamily: tokens["--osechi-font-family"],
+    fontSize: { default: null, "[data-variant]": "var(--nl-fz)" },
+    gap: "var(--nl-section-gap)",
+    lineHeight: "calc(10 / 7)",
+    minHeight: {
+      default: rowHeight,
+      [touch]: `max(${rowHeight}, 2.75rem)`,
+    },
+    opacity: {
+      default: null,
+      "[data-disabled]": statuses.disabledOpacity,
+    },
+    paddingBlock: "var(--nl-padding-y)",
+    paddingInline: "var(--nl-padding-x)",
+    pointerEvents: {
+      default: null,
+      "[data-disabled]": "none",
+    },
+    position: "relative",
+    transform: {
+      default: null,
+      [`:active${enabled}`]: "scale(0.98)",
+    },
+    transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}`,
+    transitionProperty: {
+      default: "transform, background-color",
+      [reducedMotion]: "none",
+    },
+    transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}`,
+    userSelect: "none",
+    width: "100%",
+    "::before": {
+      backgroundColor: "var(--nl-rail-color)",
+      content: { default: null, [`${rail}${active}`]: '""' },
+      ...paintedInForcedColors,
+      insetBlock: 0,
+      insetInlineStart: 0,
+      pointerEvents: "none",
+      position: "absolute",
+      width: railWidth,
+    },
+  },
+  section: {
+    alignItems: "center",
+    color: {
+      default: "inherit",
+      '[data-position="left"][data-rail-active]': "var(--nl-rail-icon-color)",
+    },
+    display: "flex",
+    flexShrink: 0,
+    justifyContent: "center",
+    transform: {
+      default: null,
+      "[data-rotate]": { default: "rotate(90deg)", [rightToLeft]: "rotate(-90deg)" },
+    },
+    transitionDuration: tokens["--osechi-duration-normal"],
+    transitionProperty: {
+      default: "transform",
+      [reducedMotion]: "none",
+    },
+    transitionTimingFunction: tokens["--osechi-ease-out"],
+  },
+  body: {
+    flexBasis: "0%",
+    flexGrow: 1,
+    overflow: "hidden",
+    overflowWrap: "break-word",
+    textOverflow: "ellipsis",
+    whiteSpace: {
+      default: null,
+      "[data-no-wrap]": "nowrap",
+    },
+  },
+  label: {},
+  description: {
+    display: "block",
+    fontSize: "var(--nl-description-fz)",
+    lineHeight: "calc(4 / 3)",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+  },
+  chevron: {
+    transform: {
+      default: "rotate(-90deg)",
+      [rightToLeft]: "rotate(90deg)",
+    },
+  },
+  collapse: {},
+  children: {
+    "--nl-guideline-offset": {
+      default: "calc(var(--nl-offset) - 0.1875rem)",
+      [rail]: "var(--nl-offset)",
+    },
+    paddingInlineStart: "var(--nl-offset)",
+    position: "relative",
+    "::before": {
+      backgroundColor: tokens["--osechi-color-separator"],
+      content: { default: null, "[data-with-guideline]": '""' },
+      ...paintedInForcedColors,
+      insetBlock: 0,
+      insetInlineStart: "var(--nl-guideline-offset)",
+      pointerEvents: "none",
+      position: "absolute",
+      width: guidelineWidth,
+    },
+  },
+});
+
+const variantsOfNavLink = ["filled", "light", "subtle", "rail"] as const;
+
+const childrenOffsets = {
+  xs: "1.5rem",
+  sm: "1.75rem",
+  md: "2rem",
+  lg: "2.25rem",
+  xl: "2.5rem",
+} as const;
+
+type NamedNavLinkSize = keyof typeof childrenOffsets;
+
+export type NavLinkProps<T extends ValidComponent = "a"> = PolymorphicProps<
+  T,
+  typeof styles,
+  ColorProps<(typeof variantsOfNavLink)[number]> & {
+    label?: JSX.Element;
+    /** Shown under the label. */
+    description?: JSX.Element;
+    leftSection?: JSX.Element;
+    /** Takes the place of the chevron that a link with nested links shows. `null` leaves it out. */
+    rightSection?: JSX.Element;
+    /** Shows the link in its active look, as `aria-current="page"` does. */
+    active?: boolean;
+    /** `sm` unless given: the size of the text, the space around it, the chevron and the indent of the nested links. A length is taken for each of them. */
+    size?: NamedNavLinkSize | number | (string & {});
+    /** The theme's `defaultRadius` unless given, or `--osechi-radius-2xl` when the theme has none. The `rail` variant rounds the end side only. */
+    radius?: VariableProp<typeof navLinkVariables, "nl-radius">;
+    /** Cuts a long label and description with an ellipsis; they wrap otherwise. */
+    noWrap?: boolean;
+    /** Nested links. With any, a press opens or closes them, an `href` is not followed, and the link is a `button` unless it has an `href` or a `component`. */
+    children?: JSX.Element;
+    /** Whether the nested links are open. Giving it makes the component controlled: they open and close only when it changes. */
+    opened?: boolean;
+    /** Whether the nested links are open at first while `opened` is not given. */
+    defaultOpened?: boolean;
+    /** Called with the state that a press asks for. */
+    onChange?: (opened: boolean) => void;
+    /** Keeps the right section still while the nested links are open. */
+    disableRightSectionRotation?: boolean;
+    /** The indent of the nested links, a key of the `spacing` scale or a length. Unless given, it follows `size` and starts them under the label. */
+    childrenOffset?: Spacing;
+    /** Draws a line along the start of the nested links. */
+    withGuideline?: boolean;
+    /** The link ignores clicks but stays focusable, with `aria-disabled`. */
+    disabled?: boolean;
+    /** Keeps closed nested links in the document; `false` takes them out once they have closed. */
+    keepMounted?: boolean;
+  }
+>;
+
+const defaultVariant = "light";
+const defaults = defaultsOf<NavLinkProps>(navLinkVariables)({
+  variant: defaultVariant,
+  keepMounted: true,
+});
+
+function isNamed(size: NavLinkProps["size"]): size is NamedNavLinkSize {
+  return isNamedSize(size);
+}
+
+function lengthOf(size: NavLinkProps["size"]): string | number | undefined {
+  return isNamed(size) ? undefined : size;
+}
+
+function offsetOf({ childrenOffset, size }: Pick<NavLinkProps, "childrenOffset" | "size">): string {
+  const given = declarable(childrenOffset);
+  if (given !== undefined) return cssValue({ kind: "length", scale: "spacing" }, given);
+  if (isNamed(size)) return childrenOffsets[size];
+  const length = declarable(size);
+  return length === undefined ? childrenOffsets.sm : cssValue({ kind: "length" }, length);
+}
+
+export function NavLink<T extends ValidComponent = "a">(props: NavLinkProps<T>): JSX.Element;
+export function NavLink(props: NavLinkProps): JSX.Element;
+export function NavLink(rawProps: NavLinkProps) {
+  const props = withDefaults(defaults, rawProps);
+  const label = children(() => props.label);
+  const description = children(() => props.description);
+  const left = children(() => props.leftSection);
+  const right = children(() => props.rightSection);
+  const nested = children(() => props.children);
+  const hasNested = () => rendersSomething(nested());
+  const hasRight = () => rendersSomething(right());
+  const hasChevron = () => {
+    const given = right();
+    return given === undefined && hasNested();
+  };
+  const [opened, setOpened] = createShownValue<boolean>({
+    value: () => props.opened,
+    defaultValue: () => props.defaultOpened,
+    finalValue: false,
+    onChange: (next) => props.onChange?.(next),
+  });
+  const asked = createAskedValue(opened, setOpened);
+  const generatedId = createUniqueId();
+  const leftToAttributes = (name: string) => givenUnder(props.attributes?.root, name) !== undefined;
+  const { root, part } = createParts(navLinkVariables, styles, props, {
+    keep: [
+      "active",
+      "children",
+      "childrenOffset",
+      "defaultOpened",
+      "description",
+      "disabled",
+      "disableRightSectionRotation",
+      "keepMounted",
+      "label",
+      "leftSection",
+      "noWrap",
+      "onChange",
+      "onClick",
+      "onKeyDown",
+      "opened",
+      "rightSection",
+      "size",
+      "withGuideline",
+    ],
+    variables: {
+      "nl-chevron-size": () => lengthOf(props.size),
+      "nl-description-fz": () => lengthOf(props.size),
+      "nl-fz": () => lengthOf(props.size),
+      "nl-padding-x": () => lengthOf(props.size),
+      "nl-padding-y": () => lengthOf(props.size),
+      "nl-radius": "radius",
+      "nl-section-gap": () => lengthOf(props.size),
+    },
+    color: { variants: variantsOfNavLink, default: defaultVariant } satisfies ColorOption,
+    own: {
+      get "aria-controls"() {
+        return leftToAttributes("aria-controls") || !hasNested() ? undefined : collapseId();
+      },
+      get "aria-disabled"() {
+        return leftToAttributes("aria-disabled") || !props.disabled ? undefined : "true";
+      },
+      get "aria-expanded"() {
+        if (leftToAttributes("aria-expanded") || !hasNested()) return undefined;
+        return opened() ? "true" : "false";
+      },
+    },
+    mod: () => [
+      sizeMod(props.size),
+      { disabled: props.disabled, active: props.active, expanded: opened() },
+    ],
+    attributesOf: {
+      body: () => ({ "data-no-wrap": props.noWrap }),
+      description: () => ({ "data-active": props.active }),
+      children: () => ({
+        "data-variant": props.variant,
+        "data-with-guideline": props.withGuideline,
+      }),
+    },
+    wraps: [],
+  });
+  const isRailActive = () =>
+    props.variant === "rail" && (props.active === true || props["aria-current"] === "page");
+  const collapseId = () => textId(givenUnder(props.attributes?.collapse, "id")) ?? generatedId;
+  const press = (kind: NavLinkPress, event: MouseEvent | KeyboardEvent, next: boolean) => {
+    const { prevents, toggles } = navLinkOutcome(kind, {
+      nested: hasNested(),
+      button: event.currentTarget instanceof HTMLButtonElement,
+      disabled: props.disabled === true,
+      prevented: event.defaultPrevented,
+    });
+    if (prevents) event.preventDefault();
+    if (toggles) asked.ask(next);
+  };
+  const handleClick = (event: MouseEvent) => {
+    const next = !asked.now();
+    if (hearsTheClick(props.disabled === true)) callHandler(props.onClick, event);
+    press("click", event, next);
+  };
+  const handleKeyDown = (event: KeyboardEvent) => {
+    const next = !asked.now();
+    callHandler(props.onKeyDown, event);
+    if (event.code === "Space") press("space", event, next);
+  };
+  return (
+    <>
+      <UnstyledButton
+        {...root}
+        component={props.component ?? (hasNested() && !props.href ? "button" : "a")}
+        onClick={handleClick}
+        onKeyDown={handleKeyDown}
+        renderRoot={props.renderRoot}
+        unstyled={props.unstyled}
+      >
+        <Show when={rendersSomething(left())}>
+          <span
+            {...part("section")}
+            data-position="left"
+            data-rail-active={isRailActive() ? "" : undefined}
+          >
+            {left()}
+          </span>
+        </Show>
+        <div {...part("body")}>
+          <span {...part("label")}>{label()}</span>
+          <span {...part("description")}>{description()}</span>
+        </div>
+        <Show when={hasChevron() || hasRight()}>
+          <span
+            {...part("section")}
+            data-position="right"
+            data-rotate={opened() && !props.disableRightSectionRotation ? "" : undefined}
+          >
+            <Show when={hasChevron()} fallback={right()}>
+              <AccordionChevron
+                {...part("chevron")}
+                size="var(--nl-chevron-size)"
+                unstyled={props.unstyled}
+              />
+            </Show>
+          </span>
+        </Show>
+      </UnstyledButton>
+      <Show when={hasNested()}>
+        <Collapse
+          {...part("collapse")}
+          id={collapseId()}
+          expanded={opened()}
+          keepMounted={props.keepMounted}
+          vars={() => ({ root: { "--nl-offset": offsetOf(props) } })}
+        >
+          <div {...part("children")}>{nested()}</div>
+        </Collapse>
+      </Show>
+    </>
+  );
+}
+
+NavLink.classes = {
+  root: stableClass("NavLink", "root"),
+  section: stableClass("NavLink", "section"),
+  body: stableClass("NavLink", "body"),
+  label: stableClass("NavLink", "label"),
+  description: stableClass("NavLink", "description"),
+  chevron: stableClass("NavLink", "chevron"),
+  collapse: stableClass("NavLink", "collapse"),
+  children: stableClass("NavLink", "children"),
+};
+NavLink.extend = extend<NavLinkProps>;
+const generic: <T extends ValidComponent = "a">(props: NavLinkProps<T>) => JSX.Element = NavLink;
+NavLink.withProps = withProps(generic);

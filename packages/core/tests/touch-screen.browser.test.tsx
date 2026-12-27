@@ -8,7 +8,7 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Button, CloseButton, IconButton, PickerControl, Toggle } =
+const { Button, CloseButton, IconButton, NavLink, PickerControl, Toggle } =
   await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
@@ -28,6 +28,23 @@ const buttons: readonly (readonly [name: string, view: () => JSX.Element])[] = [
   ],
   ["Toggle that is off", () => <Toggle>Bold</Toggle>],
   ["Toggle that is on", () => <Toggle defaultActive>Bold</Toggle>],
+  ["NavLink with nested links", () => <NavLink label="Reports">Nested links</NavLink>],
+  [
+    "NavLink that is active",
+    () => (
+      <NavLink active label="Reports">
+        Nested links
+      </NavLink>
+    ),
+  ],
+  [
+    "NavLink of the rail variant that is active",
+    () => (
+      <NavLink active variant="rail" label="Reports">
+        Nested links
+      </NavLink>
+    ),
+  ],
   ["subtle CloseButton", () => <CloseButton aria-label="Close" />],
 ];
 
@@ -59,6 +76,23 @@ test.for(buttons)(
 
     expect(hovered).toEqual({ ...atRest, isHovered: true });
     expect(pressed).not.toEqual(hovered);
+  },
+);
+
+test.for(["xs", "sm", "md", "lg", "xl"] as const)(
+  "on a touch screen, a NavLink of size %s is at least 44 pixels high",
+  async (size) => {
+    const host = mounted(() => (
+      <NavLink label="Reports" size={size}>
+        Nested links
+      </NavLink>
+    ));
+    const { atRest } = await commands.looksOnATouchScreen(
+      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
+      "button",
+    );
+
+    expect(atRest.height).toBeGreaterThanOrEqual(44);
   },
 );
 

@@ -90,6 +90,7 @@ import {
   elementCarrying,
   rootElementOf,
   rulesOf,
+  topLevelMarkup,
   topLevelTags,
   valuesInAnyCase,
   valuesOf,
@@ -218,13 +219,18 @@ function motionClassesOf(name: string, part: string): string[] {
     : [];
 }
 
+function hasPart(name: string, part: string): boolean {
+  const wrapped = wrappedBy(name);
+  return part in compiled[name] || (wrapped !== undefined && hasPart(wrapped, part));
+}
+
 function libraryClassesOf(name: string, part: string): string[] {
   const wrapped = wrappedBy(name);
   const owner = controlOwnerOf(name);
   const ofTheOwner = owner !== name && part === controlPartOf(name);
   return [
     ...(ofTheOwner ? libraryClassesOf(owner, part) : []),
-    ...(wrapped === undefined ? [] : libraryClassesOf(wrapped, part)),
+    ...(wrapped !== undefined && hasPart(wrapped, part) ? libraryClassesOf(wrapped, part) : []),
     ...motionClassesOf(name, part),
     ...(compiled[name][part] ?? []),
     builtStableClass(name, part),
@@ -1311,7 +1317,7 @@ test.each(builtComponents)(
 );
 
 test.each(builtComponents)(
-  "%s renders under its fixture its rules first, if any, and then one element, the root or, when its styles have a container part, that part with the root as its only element child",
+  "%s renders under its fixture its rules first, if any, and then one element, the root or, when its styles have a container part, that part with the root as its only element child, and then, when its fixture names a part that follows the root, one element that carries that part and that the root's aria-controls names",
   (name) => {
     const html = render(name);
     const outer = withoutLeadingRules(html);
@@ -1319,7 +1325,23 @@ test.each(builtComponents)(
     const first = rootElementOf(outer);
     const inside = outer.slice(outer.indexOf(">") + 1, outer.lastIndexOf("</"));
 
-    expect(topLevelTags(html)).toEqual([...(outer === html ? [] : ["style"]), first.tag]);
+    const followers = topLevelMarkup(outer).slice(1).map(rootElementOf);
+    const followedBy = fixtureOf(name)?.followedBy;
+
+    expect(topLevelTags(html).slice(0, topLevelTags(html).length - followers.length)).toEqual([
+      ...(outer === html ? [] : ["style"]),
+      first.tag,
+    ]);
+    expect(
+      followers.map((follower) => partsOn(name, follower)),
+      "the elements after the root",
+    ).toEqual(followedBy === undefined ? [] : [[followedBy]]);
+    if (followedBy !== undefined) {
+      expect(
+        followers.map((follower) => valuesOf(follower, "id")),
+        "the id of the element after the root",
+      ).toEqual([valuesOf(first, "aria-controls")]);
+    }
     expect(classesOf(first)).toContain(
       builtStableClass(name, wrapped ? containerPart : builtRootPart),
     );

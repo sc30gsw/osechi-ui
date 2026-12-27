@@ -29,6 +29,7 @@ export const kernelModules = [
   "packages/core/src/modal-stack.ts",
   "packages/core/src/modal-states.ts",
   "packages/core/src/native-select-states.ts",
+  "packages/core/src/nav-link-states.ts",
   "packages/core/src/pin-input-states.ts",
   "packages/core/src/popover-states.ts",
   "packages/core/src/radio-group-states.ts",

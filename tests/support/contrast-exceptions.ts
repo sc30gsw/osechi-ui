@@ -313,6 +313,9 @@ const labelClasses = [
   stableClass("Badge", "label"),
   stableClass("Button", "label"),
   stableClass("IconButton", "icon"),
+  stableClass("NavLink", "description"),
+  stableClass("NavLink", "label"),
+  stableClass("NavLink", "section"),
   stableClass("ProgressLabel", "root"),
 ];
 

@@ -160,6 +160,17 @@ function isShowOfRules(child: ts.JsxChild): boolean {
   return shown !== undefined && ts.isArrowFunction(shown) && isStyleElement(shown.body);
 }
 
+function isShowOfAPart(child: ts.JsxChild): boolean {
+  if (!ts.isJsxElement(child) || child.openingElement.tagName.getText() !== "Show") return false;
+  const [only, ...others] = rendered(child.children);
+  const tag = only && tagOf(only);
+  return (
+    tag !== undefined &&
+    others.length === 0 &&
+    spreadsOn(tag).some((spread) => spread.startsWith(`${partBinding}(`))
+  );
+}
+
 function besideProblems(tag: JsxTag): string[] {
   const element = ts.isJsxOpeningElement(tag) ? tag.parent : tag;
   const holder = element.parent;
@@ -167,15 +178,22 @@ function besideProblems(tag: JsxTag): string[] {
   const children = rendered(holder.children);
   const at = children.findIndex((child) => child === element);
   const before = children.slice(0, at);
-  return at === children.length - 1 && before.length <= 1 && before.every(isShowOfRules)
+  const after = children.slice(at + 1);
+  const isAlone = before.length <= 1 && before.every(isShowOfRules) && after.length === 0;
+  const isBeforeItsPanel = before.length === 0 && after.length === 1 && after.every(isShowOfAPart);
+  return isAlone || isBeforeItsPanel
     ? []
     : [
-        `render nothing beside <${tag.tagName.getText()}> but, before it, one <Show> whose child is a LibraryStyle of its rules.`,
+        `render nothing beside <${tag.tagName.getText()}> but, before it, one <Show> whose child is a LibraryStyle of its rules, or, after it, one <Show> whose child is a part of the component that the followedBy of its fixture names.`,
       ];
 }
 
-function rootAfterItsRules(fragment: ts.JsxFragment): JsxTag[] {
-  const root = tagOf(rendered(fragment.children).at(-1) ?? fragment);
+function rootOfFragment(fragment: ts.JsxFragment): JsxTag[] {
+  const drawn = rendered(fragment.children);
+  const [first, follower, ...others] = drawn;
+  const leading = first && tagOf(first);
+  if (leading && follower && others.length === 0 && isShowOfAPart(follower)) return [leading];
+  const root = tagOf(drawn.at(-1) ?? fragment);
   return root && intrinsicElement.test(root.tagName.getText()) ? [root] : [];
 }
 
@@ -200,7 +218,7 @@ function returnedRoots(fn: ts.FunctionDeclaration): JsxTag[] {
     if (!ts.isReturnStatement(node) || !node.expression) return [];
     const returned = unwrapped(node.expression);
     const placed = inItsPlacement(returned);
-    if (ts.isJsxFragment(placed)) return rootAfterItsRules(placed);
+    if (ts.isJsxFragment(placed)) return rootOfFragment(placed);
     const tag = tagOf(placed);
     return tag ? [tag] : [];
   });

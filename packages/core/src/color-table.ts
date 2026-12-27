@@ -161,6 +161,13 @@ const neutralAtRest = {
   "--osechic-variant-hover": neutral["--osechic-variant-background"],
 } as const;
 
+const neutralFill = {
+  ...neutral,
+  "--osechic-variant-background": "--osechi-color-default",
+  "--osechic-variant-hover": "--osechi-color-gray-7",
+  "--osechic-variant-border": "transparent",
+} as const;
+
 const onTheSurface = {
   background: "--osechi-color-surface",
   hover: "--osechi-color-surface-secondary",
@@ -217,6 +224,7 @@ export const colorVariantTable = {
       "--osechic-variant-image": "none",
     },
   },
+  rail: { palette: neutralFill, color: neutralFill },
   subtle: {
     palette: {
       "--osechic-variant-background": "transparent",

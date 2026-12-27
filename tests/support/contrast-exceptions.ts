@@ -156,6 +156,13 @@ export const contrastExceptions: readonly ContrastException[] = [
     ).map((exception) => ({ ...exception, checkedByAxe: true as const })),
   ),
   ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart("Breadcrumbs", "separator", "default"),
+  ),
+  ...excused(
     "edge",
     "--osechi-color-separator",
     "--osechi-color-body",

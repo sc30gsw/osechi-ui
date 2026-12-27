@@ -8,7 +8,7 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Button, CloseButton, IconButton, PickerControl, Switch, Toggle } =
+const { Breadcrumbs, Button, CloseButton, IconButton, Link, PickerControl, Switch, Toggle } =
   await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
@@ -45,6 +45,26 @@ const pressables: readonly (readonly [
     ".osechi-Switch-track",
     "input",
   ],
+  [
+    "Link in Breadcrumbs",
+    () => (
+      <Breadcrumbs>
+        <Link href="#home">Home</Link>
+      </Breadcrumbs>
+    ),
+    "a",
+    "a",
+  ],
+  [
+    "plain link in Breadcrumbs",
+    () => (
+      <Breadcrumbs>
+        <a href="#home">Home</a>
+      </Breadcrumbs>
+    ),
+    "a",
+    "a",
+  ],
 ];
 
 const stylesOfThePage = () =>
@@ -78,6 +98,44 @@ test.for(pressables)(
     expect(pressed).not.toEqual(hovered);
   },
 );
+
+test("on a touch screen, each link of a wrapped path is at least 44 pixels high and 24 wide, and no other link or separator covers it", async () => {
+  const folders = ["Workspace", "Projects", "Design system", "Components", "X", "Navigation"];
+  const host = mounted(() => (
+    <div style={{ width: "240px" }}>
+      <Breadcrumbs>
+        {folders.map((folder, index) =>
+          index % 2 === 0 ? <Link href="#path">{folder}</Link> : <a href="#path">{folder}</a>,
+        )}
+      </Breadcrumbs>
+    </div>
+  ));
+  const targets = await commands.targetsOnATouchScreen(
+    `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
+    "a",
+  );
+
+  expect(targets.map(({ isReached }) => isReached)).toEqual(folders.map(() => true));
+  expect(Math.min(...targets.map(({ height }) => height))).toBeGreaterThanOrEqual(44);
+  expect(Math.min(...targets.map(({ width }) => width))).toBeGreaterThanOrEqual(24);
+});
+
+test("on a touch screen, a drawn button in a path keeps the size it has elsewhere", async () => {
+  const button = () => (
+    <IconButton aria-label="Home" component="a" href="#home">
+      H
+    </IconButton>
+  );
+  const sizeOf = async (view: () => JSX.Element) => {
+    const [target] = await commands.targetsOnATouchScreen(
+      `<!doctype html><style>${stylesOfThePage()}</style>${mounted(view).innerHTML}`,
+      "a",
+    );
+    return [target.width, target.height];
+  };
+
+  expect(await sizeOf(() => <Breadcrumbs>{button()}</Breadcrumbs>)).toEqual(await sizeOf(button));
+});
 
 test.for([
   ...buttons,

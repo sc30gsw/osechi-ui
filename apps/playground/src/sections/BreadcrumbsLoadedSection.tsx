@@ -1,0 +1,93 @@
+import { Breadcrumbs, Button, Link, Text } from "@osechi/core";
+import { createMemo, createSignal, For, Loading, onCleanup, Show } from "solid-js";
+import { placeOnPage } from "#/src/section-order.ts";
+
+const loadMilliseconds = 20;
+
+const parents = ["Home", "Library"] as const;
+
+const loaded = <Value,>(value: Value) =>
+  createMemo(
+    () => new Promise<Value>((arrive) => setTimeout(() => arrive(value), loadMilliseconds)),
+  );
+
+function LoadedParents() {
+  const folders = loaded(parents);
+  return <For each={folders()}>{(folder) => <Link href="#breadcrumbs-loaded">{folder}</Link>}</For>;
+}
+
+function LoadedPage() {
+  const page = loaded("Data");
+  return (
+    <Show when={page()}>
+      {(name) => (
+        <Text span inherit aria-current="page">
+          {name()}
+        </Text>
+      )}
+    </Show>
+  );
+}
+
+function LoadedNotice() {
+  const isShown = loaded(false);
+  return (
+    <Show when={isShown()}>
+      <span>Notice</span>
+    </Show>
+  );
+}
+
+function LoadedText() {
+  const text = loaded("2026");
+  return <>{text()}</>;
+}
+
+function Pinned(props: { readonly onGone: () => void }) {
+  onCleanup(() => props.onGone());
+  return <span>Pinned</span>;
+}
+
+export function BreadcrumbsLoadedSection() {
+  const [isPinned, setIsPinned] = createSignal(true);
+  const kept = <span>Starred</span>;
+  let gone = 0;
+  const [removals, setRemovals] = createSignal(0);
+  return (
+    <section id="breadcrumbs-loaded" aria-label="Breadcrumbs of loaded data">
+      <h2>Breadcrumbs of loaded data</h2>
+      <Loading fallback={<p>Loading the path</p>}>
+        <Breadcrumbs aria-label="Loaded whole">
+          <LoadedParents />
+          <LoadedPage />
+        </Breadcrumbs>
+      </Loading>
+      <Breadcrumbs aria-label="Loaded inside">
+        <Loading fallback={<span>Loading the notice</span>}>
+          <LoadedNotice />
+        </Loading>
+        <Loading fallback={<span>Loading the folders</span>}>
+          <LoadedParents />
+        </Loading>
+        <Loading fallback={<span>Loading the page</span>}>
+          <LoadedPage />
+        </Loading>
+        <Loading fallback="Loading the year">
+          <LoadedText />
+        </Loading>
+      </Breadcrumbs>
+      <Breadcrumbs aria-label="Toggled">
+        <Show when={isPinned()}>
+          <Pinned onGone={() => (gone += 1)} />
+        </Show>
+        <Show when={isPinned()}>{kept}</Show>
+        <span>Current</span>
+      </Breadcrumbs>
+      <Button onClick={() => setIsPinned((last) => !last)}>Toggle the pinned folder</Button>
+      <Button onClick={() => setRemovals(gone)}>Count removals</Button>
+      <output>{removals()}</output>
+    </section>
+  );
+}
+
+placeOnPage(BreadcrumbsLoadedSection, 48.5);

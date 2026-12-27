@@ -12,6 +12,7 @@ The package exports each component below with its props type, such as `Accordion
 - `BackgroundImage`, with `BackgroundImageProps`
 - `Badge`, with `BadgeProps`
 - `Box`, with `BoxProps`
+- `Breadcrumbs`, with `BreadcrumbsProps`
 - `Button`, with `ButtonProps`, carries `Button.Group`, `Button.GroupSection`
 - `Card`, with `CardProps`, carries `Card.Section`
 - `Center`, with `CenterProps`

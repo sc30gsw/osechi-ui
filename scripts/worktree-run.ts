@@ -6,7 +6,7 @@ import { engineNames } from "#/scripts/browser-engines.mjs";
 import { observedTestsOfE2eReport } from "#/scripts/e2e-report.ts";
 import { git, gitRun } from "#/scripts/git.ts";
 import { pinnedPnpmOf } from "#/scripts/package-manager.ts";
-import { cachedBuildArguments, prepareCachedBuild } from "#/scripts/cached-build.ts";
+import { cachedBuildArguments, inTheCacheKey, removeBuildOutputs } from "#/scripts/cached-build.ts";
 import { observedTestsVariable, parseObservedTests } from "#/scripts/observed-tests-reporter.ts";
 import type { Observed, Run, RunEnd } from "#/scripts/skill-checks.ts";
 import { narrowedProjects, testFilesOf, type ProjectScope } from "#/scripts/vitest-projects.ts";
@@ -262,11 +262,12 @@ async function runE2eWithBuild(
   env: NodeJS.ProcessEnv,
   timeoutMs: number,
 ): Promise<Observed> {
+  removeBuildOutputs(worktreeDirectory);
   const build = await runCommand(
     vp,
     cachedBuildArguments,
     worktreeDirectory,
-    prepareCachedBuild(worktreeDirectory, env),
+    inTheCacheKey(env),
     timeoutMs,
   );
   if (build.end.kind !== "exited" || build.end.code !== 0) {

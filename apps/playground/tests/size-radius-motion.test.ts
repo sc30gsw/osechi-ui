@@ -5,9 +5,9 @@ import {
   sizeRadiusMotionValues,
 } from "#/src/sections/size-radius-motion-setups.ts";
 import { computed, inEveryEngine, openPage, scriptModes } from "#/tests/support/playground.ts";
-import { onlySections } from "#/tests/support/shows-only.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = onlySections(inject("playgroundUrl"), "../src/sections/SizeRadiusMotionSection.tsx");
+const url = urlOfSections(inject("playgroundUrl"), "../src/sections/SizeRadiusMotionSection.tsx");
 const widths = [
   ["narrow", 414, "2.5rem"],
   ["from md", 1024, "2.25rem"],

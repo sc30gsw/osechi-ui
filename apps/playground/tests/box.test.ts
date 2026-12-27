@@ -3,10 +3,10 @@ import { expectTheBoxCascade, viewportHeight, viewports } from "#/tests/support/
 import { builtRootPart, builtStableClass } from "../../../packages/core/tests/built-library";
 import { inEveryEngine, openPage } from "#/tests/support/playground.ts";
 import { themeFunctionsPrimaryColor } from "#/src/sections/theme-setups.ts";
-import { onlySections } from "#/tests/support/shows-only.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
 const url = inject("playgroundUrl");
-const stylesApi = onlySections(url, "../src/sections/StylesApiSection.tsx");
+const stylesApi = urlOfSections(url, "../src/sections/StylesApiSection.tsx");
 
 inEveryEngine((browser) => {
   describe.each([false, true])(

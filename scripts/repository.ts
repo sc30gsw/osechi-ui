@@ -5,6 +5,12 @@ import { repositoryRoot } from "#/scripts/repository-root.ts";
 
 export { repositoryRoot };
 export const installedVp = join(repositoryRoot, "node_modules/.bin/vp");
+export const keptStoryRecords = "OSECHI_STORY_RECORDS";
+
+export function recordsOfStoryFile(directory: string, file: string): string {
+  return join(directory, encodeURIComponent(file));
+}
+
 export const packageManagerAnswerTimeout = 30_000;
 
 const generatedOrInstalled = new Set(["node_modules", "dist", ".git"]);

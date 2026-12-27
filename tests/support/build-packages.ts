@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cachedBuildArguments, prepareCachedBuild } from "#/scripts/cached-build.ts";
+import { cachedBuildArguments, inTheCacheKey, removeBuildOutputs } from "#/scripts/cached-build.ts";
 import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
 import { gitVariablesIn } from "#/tests/support/git-free-environment.ts";
 import { withoutTestRunnerVariables } from "#/tests/support/test-runner-environment.ts";
@@ -20,9 +20,10 @@ export function setup(): void {
     Reflect.set(process, packagesBuilt, true);
     return;
   }
+  removeBuildOutputs(repositoryRoot);
   execFileSync(installedVp, cachedBuildArguments, {
     cwd: repositoryRoot,
-    env: prepareCachedBuild(repositoryRoot, withoutTestRunnerVariables()),
+    env: inTheCacheKey(withoutTestRunnerVariables()),
     stdio: "inherit",
   });
   Reflect.set(process, packagesBuilt, true);

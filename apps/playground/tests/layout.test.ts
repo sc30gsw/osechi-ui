@@ -10,10 +10,10 @@ import {
   scriptModes,
 } from "#/tests/support/playground.ts";
 import { viewportHeight, viewports } from "#/tests/support/box-cascade.ts";
-import { onlySections } from "#/tests/support/shows-only.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
 const url = inject("playgroundUrl");
-const gridAndTabs = onlySections(
+const gridAndTabs = urlOfSections(
   url,
   "../src/sections/GridSection.tsx",
   "../src/sections/TabsSection.tsx",

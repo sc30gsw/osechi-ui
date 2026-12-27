@@ -10,6 +10,7 @@ import type { Facts } from "#/scripts/pull-request-check/plan.ts";
 type Target = { readonly file: string; readonly names: readonly string[] | "all" };
 
 const statement = /\b(?:import|export)\s+([\w*{][^"';]*?)\s+from\s*["']([^"']+)["']/g;
+const typesOfAWholeModule = /^import\s+type\s+\*[^;]*;/gm;
 const bareOrCalled =
   /(?:const\s+(\{[^}]*\})\s*=\s*\(?\s*await\s+)?\bimport\s*\(?\s*["']([^"']+)["']/g;
 const reexport = /\bexport\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g;
@@ -33,8 +34,9 @@ const testFiles = [
 ];
 
 function namesIn(clause: string): readonly string[] | "all" {
-  return /^\{[^}]*\}$/.test(clause.trim())
-    ? clause
+  const named = clause.trim().replace(/^type\s+(?=\{)/, "");
+  return /^\{[^}]*\}$/.test(named)
+    ? named
         .replace(/[{}]/g, "")
         .split(",")
         .map(
@@ -82,7 +84,11 @@ function listsEverySource(text: string): boolean {
   return everySheet.test(text) || (listsFiles.test(text) && sourceFolder.test(text));
 }
 
-function importGraphOf(root: string, changed: readonly string[]) {
+function importGraphOf(
+  root: string,
+  changed: readonly string[],
+  imports: "at run time" | "and of types" = "at run time",
+) {
   const foundByWholeName = changed.filter(
     (file) => extname(file) === "" || !existsSync(join(root, file)),
   );
@@ -92,9 +98,11 @@ function importGraphOf(root: string, changed: readonly string[]) {
   );
   const textOf = memoized((file) => {
     const path = join(root, file);
-    return readable.has(extname(file)) && existsSync(path)
-      ? withoutTypeImports(readFileSync(path, "utf8"))
-      : "";
+    if (!readable.has(extname(file)) || !existsSync(path)) return "";
+    const text = readFileSync(path, "utf8");
+    return imports === "at run time"
+      ? withoutTypeImports(text)
+      : text.replace(typesOfAWholeModule, "");
   });
   const sourceOf = (directory: string, module: string): string | undefined =>
     [".ts", ".tsx"].map((end) => `${directory}/src/${module}${end}`).find((it) => library.has(it));
@@ -197,6 +205,7 @@ function importGraphOf(root: string, changed: readonly string[]) {
   };
 }
 
+const storybookSetupFiles = "apps/storybook/{*.{ts,tsx},.storybook/*.ts}";
 const storybookConfig = "e2e.storybook.config.ts";
 
 export function configOf(file: string): string {
@@ -266,19 +275,29 @@ function onlyGainsLines(root: string, base: string, file: string): boolean {
 
 export function factsOf(root: string, base: string, changed: readonly string[]): Facts {
   const graph = importGraphOf(root, changed);
+  const graphWithTypes = importGraphOf(root, changed, "and of types");
   const files = globSync(testFiles, {
     cwd: root,
     exclude: (entry) => notTests.has(basename(entry)),
   }).map(posix);
   const e2e = files.filter((file) => file.endsWith(".e2e.ts"));
   const others = files.filter((file) => !file.endsWith(".e2e.ts"));
+  const storybookSetup = globSync(storybookSetupFiles, { cwd: root }).map(posix);
   return {
     changed,
     readByEveryTest: [...everyRunReads, "vite.config.ts", ...setupsAt(root)].filter(
       (file) =>
         !(gainsOnly.has(file) && changed.includes(file) && onlyGainsLines(root, base, file)),
     ),
-    vitest: new Map(others.map((file) => [file, graph.closureOf(file)])),
+    readByEveryStory: storybookSetup
+      .flatMap((file) => [...graph.closureOf(file)])
+      .filter((file) => !librarySource.test(file)),
+    vitest: new Map(
+      others.map((file) => [
+        file,
+        (file.endsWith(".stories.tsx") ? graphWithTypes : graph).closureOf(file),
+      ]),
+    ),
     e2e,
     e2eReached: changed.length === 0 ? [] : e2eReachedBy(root, base, changed, e2e),
     parts: new Map(graph.parts.map((part) => [part, graph.closureOf(part)])),

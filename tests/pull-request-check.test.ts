@@ -20,6 +20,7 @@ import { keptFor, storyRecordsOf } from "#/scripts/pull-request-check/kept.ts";
 import type { CheckId } from "#/scripts/pull-request-check/plan.ts";
 import type { PullRequestRecord } from "#/scripts/pull-request-check/record.ts";
 import { summaryParts } from "#/scripts/upload-summary.ts";
+import { recordsOfStoryFile } from "#/scripts/repository.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
@@ -110,12 +111,16 @@ afterEach(() => {
   rmSync(scratch, { recursive: true, force: true });
 });
 
+function recordsHereOf(file: string): string {
+  return recordsOfStoryFile(storyRecordsOf(cwd, git("rev-parse", "HEAD")), file);
+}
+
 function executing(failing: readonly string[] = [], testsInAFile = 3) {
   const ran: CheckId[] = [];
   const execute: Execute = (check) => {
     ran.push(check.id);
     if (check.id === "story spec")
-      mkdirSync(storyRecordsOf(cwd, git("rev-parse", "HEAD")), { recursive: true });
+      for (const file of check.files) mkdirSync(recordsHereOf(file), { recursive: true });
     const tests = check.files
       .filter((file) => existsSync(join(cwd, file)))
       .flatMap((file) =>
@@ -636,6 +641,43 @@ describe("the check of a pull request", () => {
       const withoutRecords = running();
       expect(await related("main", withoutRecords.execute)).toEqual([]);
       expect(withoutRecords.files["story spec"]).toEqual([otherStory, storySpec]);
+    },
+  );
+
+  test.for([
+    ["a library source", "packages/core/src/Card.ts", [cardStory, storySpec]],
+    ["a type that a component imports", "packages/core/src/card-size.ts", [cardStory, storySpec]],
+    ["what the preview imports", "tests/support/gate.ts", [cardStory, otherStory, storySpec]],
+  ] as const)(
+    "a change of %s plays again the stories that read it, without their old records",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async ([, changed, played]) => {
+      git("switch", "--quiet", "main");
+      commit({
+        [storySpec]: `globSync("packages/core/src/**/*.ts", { cwd: root });`,
+        "packages/core/src/card-size.ts": `import type * as Library from "#/src/index.ts";\nexport type Size = Library.Size;`,
+        "packages/core/src/Card.ts": `import type { Size } from "#/src/card-size.ts";\nexport const Card: Size = 1;`,
+        "tests/support/gate.ts": "export const gate = 1;",
+        "apps/storybook/.storybook/preview.ts": `import { gate } from "../../../tests/support/gate.ts";\nvoid gate;`,
+        [cardStory]: `import { Card } from "@scratch/core";\nvoid Card;`,
+        [otherStory]: `import { P1 } from "@scratch/core";\nvoid P1;`,
+      });
+      git("push", "--quiet", "source", "main");
+      git("switch", "--quiet", "work");
+      git("merge", "--quiet", "--no-edit", "main");
+      commit({ "packages/core/src/P1.ts": `${sources["packages/core/src/P1.ts"]}\n` });
+      expect(await related()).toEqual([]);
+      writeFileSync(join(recordsHereOf(cardStory), "old.json"), "");
+      writeFileSync(join(recordsHereOf(otherStory), "old.json"), "");
+
+      commit({ [changed]: `${readFileSync(join(cwd, changed), "utf8")}\n` });
+      const again = running();
+      expect(await related("main", again.execute)).toEqual([]);
+      expect(again.files["story spec"]).toEqual(played);
+      expect(existsSync(join(recordsHereOf(cardStory), "old.json"))).toBe(false);
+      expect(existsSync(join(recordsHereOf(otherStory), "old.json"))).toBe(
+        !(played as readonly string[]).includes(otherStory),
+      );
     },
   );
 

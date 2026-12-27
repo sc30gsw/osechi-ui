@@ -6,9 +6,9 @@ import {
   themeInheritSwitchScope,
 } from "#/src/sections/theme-inherit-setups.ts";
 import { computed, inEveryEngine, openPage } from "#/tests/support/playground.ts";
-import { onlySections } from "#/tests/support/shows-only.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = onlySections(inject("playgroundUrl"), "../src/sections/ThemeInheritSection.tsx");
+const url = urlOfSections(inject("playgroundUrl"), "../src/sections/ThemeInheritSection.tsx");
 
 async function lookOf(button: Locator) {
   return {

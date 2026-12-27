@@ -1,10 +1,10 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { keptStoryRecords } from "#/apps/storybook/story-records-command.ts";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import { storySpec } from "#/scripts/fails-first.ts";
 import { git } from "#/scripts/git.ts";
+import { keptStoryRecords } from "#/scripts/repository.ts";
 import type { Run } from "#/scripts/skill-checks.ts";
 import {
   cleanEnvironment,

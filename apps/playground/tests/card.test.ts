@@ -1,9 +1,9 @@
 import { describe, expect, inject, test } from "vite-plus/test";
 import { edgesReached } from "#/tests/support/card-edges.ts";
 import { inEveryEngine, openPage } from "#/tests/support/playground.ts";
-import { onlySections } from "#/tests/support/shows-only.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = onlySections(inject("playgroundUrl"), "../src/sections/CardSection.tsx");
+const url = urlOfSections(inject("playgroundUrl"), "../src/sections/CardSection.tsx");
 
 inEveryEngine((browser) => {
   describe.each([false, true])("a Card with scripts on: %s", (scripts) => {

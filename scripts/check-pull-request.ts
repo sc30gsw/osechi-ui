@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { git, gitRun } from "#/scripts/git.ts";
@@ -10,10 +10,11 @@ import {
   failedOnBaseIn,
 } from "#/scripts/pull-request-check/execute.ts";
 import {
+  copyStoryRecords,
+  type Earlier,
   keep,
   keepPassed,
   lastPassed,
-  moveStoryRecords,
   type PassedFiles,
   storyRecordsOf,
 } from "#/scripts/pull-request-check/kept.ts";
@@ -39,6 +40,7 @@ import {
   recordProblems,
   type Seen,
 } from "#/scripts/pull-request-check/record.ts";
+import { recordsOfStoryFile } from "#/scripts/repository.ts";
 import { changedSince } from "#/scripts/story-spec-affected.ts";
 import { installIfNeeded } from "#/scripts/worktree-run.ts";
 
@@ -68,11 +70,8 @@ function planFrom(cwd: string, branchedAt: string) {
   return { changed, plan: checksFor(facts) };
 }
 
-function stillPassed(cwd: string, head: string): PassedFiles {
-  const earlier = lastPassed(cwd);
-  if (earlier === undefined) return {};
+function stillPassed(cwd: string, earlier: Earlier, recorded: boolean): PassedFiles {
   const reached = filesReached(factsOf(cwd, earlier.head, changedSince(earlier.head, cwd)));
-  const recorded = moveStoryRecords(cwd, earlier.head, head);
   const isKept = (id: string) => narrowed.has(id) && (id !== "story spec" || recorded);
   return Object.fromEntries(
     Object.entries(earlier.passed).map(([id, files]) => [
@@ -88,7 +87,11 @@ function reusing(execute: Execute, cwd: string): Execute {
     const now = checkoutAt(cwd);
     return now.head === head && now.dirty.length === 0;
   };
-  const before = stillPassed(cwd, head);
+  const earlier = lastPassed(cwd);
+  const before =
+    earlier === undefined
+      ? {}
+      : stillPassed(cwd, earlier, copyStoryRecords(cwd, earlier.head, head));
   let passed = before;
   keepPassed(cwd, head, passed);
   return async (check) => {
@@ -98,6 +101,12 @@ function reusing(execute: Execute, cwd: string): Execute {
       say(`${check.id}: ${kept.length} files passed before and are not reached.`);
     if (kept.length > 0 && files.length === 0)
       return { check, exit: 0, tests: [], passedBefore: kept };
+    if (check.id === "story spec")
+      for (const file of files)
+        rmSync(recordsOfStoryFile(storyRecordsOf(cwd, head), file), {
+          recursive: true,
+          force: true,
+        });
     const ended = await execute({ ...check, files });
     if (narrowed.has(check.id) && isUnchanged()) {
       passed = {
@@ -197,8 +206,7 @@ export async function repeatOnSource(
   return seen.flatMap((each) => problemsOf(each, known));
 }
 
-function machineIn(cwd: string, { ref }: Base): Machine {
-  const records = storyRecordsOf(cwd, checkoutAt(cwd).head);
+function machineIn(cwd: string, { ref }: Base, records?: string): Machine {
   return { execute: executeIn(cwd, ref, records), failedOnBase: failedOnBaseIn(cwd, ref) };
 }
 
@@ -215,7 +223,8 @@ async function run(args: string[]): Promise<Problems> {
   if (positionals.join(" ") === "related") {
     if (!isBranchName(values.base)) return [`${values.base} is no branch this can compare with.`];
     const base = baseNamed(values.base, values.remote);
-    return checkRelated(cwd, base, machineIn(cwd, base));
+    const records = storyRecordsOf(cwd, checkoutAt(cwd).head);
+    return checkRelated(cwd, base, machineIn(cwd, base, records));
   }
   if (positionals.join(" ") !== "repeated") return [usage];
   return repeatOnSource(cwd, process.env.RECORD ?? "", (base) => {

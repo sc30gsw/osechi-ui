@@ -58,6 +58,7 @@ async function ranAgain(
 ): Promise<unknown> {
   const reports = story.reporting.reports.splice(0);
   startRecording(substitution);
+  scanOfTheNextRuns(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timedOut = new Promise<unknown>((resolve) => {
     timer = setTimeout(() => resolve(outOfTime(timeout, substitution)), timeout);
@@ -70,6 +71,7 @@ async function ranAgain(
     return await Promise.race([ended, timedOut]);
   } finally {
     clearTimeout(timer);
+    scanOfTheNextRuns(true);
     story.reporting.reports.splice(0, story.reporting.reports.length, ...reports);
   }
 }
@@ -131,7 +133,6 @@ async function substituted(
 }
 
 beforeEach(() => {
-  scanOfTheNextRuns(true);
   startRecording();
 });
 
@@ -157,7 +158,6 @@ afterEach(async (context) => {
         "The story test's context carries no composed story to run again, so no value can be substituted. Read how @storybook/addon-vitest sets context.story again.",
       );
     }
-    scanOfTheNextRuns(false);
     if (!playOfEveryValue) await substituted(story, context.task.timeout, mounts);
   }
   await commands.recordStory(storyId, { substituted: substituting, mounts });

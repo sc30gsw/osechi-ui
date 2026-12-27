@@ -2,9 +2,9 @@ import type { Page } from "playwright";
 import { describe, expect, inject, test } from "vite-plus/test";
 import { collapseNames, collapseValues } from "#/src/sections/collapse-setups.ts";
 import { inEveryEngine, openPage, scriptModes } from "#/tests/support/playground.ts";
-import { onlySections } from "#/tests/support/shows-only.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = onlySections(inject("playgroundUrl"), "../src/sections/CollapseSection.tsx");
+const url = urlOfSections(inject("playgroundUrl"), "../src/sections/CollapseSection.tsx");
 
 function shown(page: Page, name: string) {
   return page.getByText(name, { exact: true }).isVisible();

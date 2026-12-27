@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { git, gitRun } from "#/scripts/git.ts";
 import type { CheckId } from "#/scripts/pull-request-check/plan.ts";
@@ -7,7 +7,7 @@ import { type PullRequestRecord, recordIn } from "#/scripts/pull-request-check/r
 type Checked = Pick<PullRequestRecord, "head" | "base">;
 
 export type PassedFiles = Partial<Record<CheckId, readonly string[]>>;
-type Earlier = { readonly head: string; readonly passed: PassedFiles };
+export type Earlier = { readonly head: string; readonly passed: PassedFiles };
 
 const commitsLookedBack = 200;
 
@@ -28,12 +28,10 @@ export function storyRecordsOf(cwd: string, head: string): string {
   return join(folderOf(cwd), head, "passed", "stories");
 }
 
-export function moveStoryRecords(cwd: string, from: string, to: string): boolean {
+export function copyStoryRecords(cwd: string, from: string, to: string): boolean {
   const [before, now] = [storyRecordsOf(cwd, from), storyRecordsOf(cwd, to)];
   if (!existsSync(before)) return false;
-  if (before === now) return true;
-  mkdirSync(dirname(now), { recursive: true });
-  renameSync(before, now);
+  if (before !== now) cpSync(before, now, { recursive: true });
   return true;
 }
 

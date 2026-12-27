@@ -17,8 +17,12 @@ export function buildOutputsIn(root: string): string[] {
 
 export const cachedBuildArguments = ["run", "--cache", "-r", "build"];
 
-export function prepareCachedBuild(root: string, env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+export function removeBuildOutputs(root: string): void {
   for (const output of buildOutputsIn(root)) rmSync(output, { recursive: true, force: true });
-  const { NODE_OPTIONS: _leftOutOfTheCacheKey, ...keyed } = env;
-  return { ...keyed, NODE_ENV: "production" };
+}
+
+export function inTheCacheKey(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const keyed: NodeJS.ProcessEnv = { ...env, NODE_ENV: "production" };
+  delete keyed.NODE_OPTIONS;
+  return keyed;
 }

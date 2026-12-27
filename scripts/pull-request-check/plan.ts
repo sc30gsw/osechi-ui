@@ -16,6 +16,7 @@ export type Check = { readonly id: CheckId; readonly files: readonly string[] };
 export type Facts = {
   readonly changed: readonly string[];
   readonly readByEveryTest: readonly string[];
+  readonly readByEveryStory: readonly string[];
   readonly vitest: ReadonlyMap<string, ReadonlySet<string>>;
   readonly e2e: readonly string[];
   readonly e2eReached: readonly string[];
@@ -79,13 +80,25 @@ function readsAChangeOf({ changed, readByEveryTest, vitest }: Facts) {
     changed.some((path) => readByEveryTest.includes(path) || vitest.get(file)?.has(path));
 }
 
+function reachesEveryStory({ changed, readByEveryStory }: Facts): boolean {
+  return changed.some(
+    (file) => readByEveryStory.includes(file) || (storybook.test(file) && !isStory(file)),
+  );
+}
+
 export function filesReached(facts: Facts): ReadonlySet<string> {
-  const reached = [...facts.changed, ...[...facts.vitest.keys()].filter(readsAChangeOf(facts))];
+  const { changed, vitest } = facts;
+  const tests = [...vitest.keys()];
+  const reached = [
+    ...changed,
+    ...tests.filter(readsAChangeOf(facts)),
+    ...(reachesEveryStory(facts) ? tests.filter(isStory) : []),
+  ];
   return new Set([
     ...reached,
     ...(reached.some(isStory) ? [storySpec] : []),
     ...facts.e2eReached,
-    ...checksFor(facts).flatMap(({ files }) => files),
+    ...checksFor(facts).flatMap(({ id, files }) => (id === "story spec" ? [] : files)),
   ]);
 }
 
@@ -100,9 +113,7 @@ export function checksFor(facts: Facts): readonly Check[] {
     reachedByPackage.some((parts) => parts.every((part) => vitest.get(file)?.has(part)));
   const playsEveryStory =
     tests.includes(storySpec) &&
-    (isChanged(storySpec) ||
-      readsAChange(storySpec) ||
-      changed.some((file) => storybook.test(file) && !isStory(file)));
+    (isChanged(storySpec) || readsAChange(storySpec) || reachesEveryStory(facts));
   const withFiles: readonly Check[] = [
     { id: "rules", files: tests.filter((file) => rulesTest.test(file)) },
     { id: "structure", files: tests.filter((file) => structureTest.test(file)) },

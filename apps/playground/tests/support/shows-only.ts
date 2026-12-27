@@ -12,7 +12,7 @@ export function showsOnly(...files: [SectionFile, ...SectionFile[]]): PagePath {
   return showsSections(files.map(sectionFileName));
 }
 
-export function onlySections(url: string, ...files: [SectionFile, ...SectionFile[]]): string {
+export function urlOfSections(url: string, ...files: [SectionFile, ...SectionFile[]]): string {
   return new URL(pathOfSections(files.map(sectionFileName)), url).href;
 }
 

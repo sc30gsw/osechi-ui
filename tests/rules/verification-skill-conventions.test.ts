@@ -1,5 +1,5 @@
 import { readdirSync } from "node:fs";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import {
@@ -39,12 +39,12 @@ type SkillFiles = { where: (path: string) => string; text: (path: string) => str
 
 function featureProblems({ where, text }: SkillFiles, path: string): string[] {
   const { sections } = parseMarkdown(text(path));
-  const parsed = sections.filter(({ level }) => level === 2);
-  const headings = parsed.map(({ heading }) => heading);
+  const parts = sections.filter(({ level }) => level === 2);
+  const headings = parts.map(({ heading }) => heading);
   const inOrder =
     headings.length === featureSections.length &&
     featureSections.every((section, index) => headings[index]?.startsWith(section));
-  const driving = parsed.find(({ heading }) => heading.startsWith(featureSections[2]));
+  const driving = parts.find(({ heading }) => heading.startsWith(featureSections[2]));
   const first = driving?.prose.find((line) => line.trim() !== "")?.trim();
   return [
     ...(sections[0]?.level === 1
@@ -103,9 +103,10 @@ function appSkillProblems(directory: string): string[] {
   };
   const documents = [...texts.keys()];
   const sections = headingsOf(files.text("SKILL.md"));
-  const features = documents.filter(
-    (path) => /^features\/[^/]+$/.test(path) && path !== featureMapIndex,
+  const inFeatures = documents.filter(
+    (path) => path.startsWith("features/") && path !== featureMapIndex,
   );
+  const features = inFeatures.filter((path) => dirname(path) === "features");
   return [
     ...(sections.join("\n") === appSkillSections.join("\n")
       ? []
@@ -113,10 +114,10 @@ function appSkillProblems(directory: string): string[] {
           `${files.where("SKILL.md")}: an app skill has the sections ${appSkillSections.join(", ")}, in that order, and no other. It has ${sections.join(", ") || "none"}.`,
         ]),
     ...evidenceProblems(files),
-    ...features.flatMap((file) => featureProblems(files, file)),
+    ...features.flatMap((path) => featureProblems(files, path)),
     ...documents.flatMap((path) => documentProblems(files, path)),
-    ...documents
-      .filter((path) => path.startsWith("features/") && path.includes("/", "features/".length))
+    ...inFeatures
+      .filter((path) => dirname(path) !== "features")
       .map(
         (path) =>
           `${files.where(path)}: put each feature file directly in features/, where the feature map's command and this rule read it.`,

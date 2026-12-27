@@ -59,4 +59,4 @@ Each feature file starts with an H1 title and one paragraph that describes what 
 
 ## Features
 
-Each other file in this folder is one feature, and this map keeps no list of them. `grep -m1 '^# ' .agents/skills/verify-playground/features/*.md` prints the title of each.
+Each other file in this folder is one feature, and this map keeps no list of them. `grep -m1 --exclude=README.md '^# ' .agents/skills/verify-playground/features/*.md` prints the title of each.

@@ -31,6 +31,7 @@ describe("Pills that can be removed", () => {
     await caption(browser, component, "By keyboard, before: Shift+Tab stops on Seaweed's button.");
     expect(await remove("Seaweed").evaluate((button) => button.matches(":focus"))).toBe(true);
     await remove("Seaweed").press("Shift+Tab");
+    expect(await remove("Green tea").evaluate((button) => button.matches(":focus"))).toBe(true);
     await remove("Green tea").press("Enter");
     await caption(
       browser,

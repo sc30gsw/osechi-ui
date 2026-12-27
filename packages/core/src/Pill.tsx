@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { Show } from "solid-js";
+import { merge, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
@@ -9,6 +9,7 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
+  givenUnder,
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
@@ -167,6 +168,12 @@ export function Pill(rawProps: PillProps) {
       },
     ],
   });
+  const removeButton = () =>
+    merge(props.removeButtonProps, {
+      get "aria-label"() {
+        return givenUnder(props.removeButtonProps, "aria-label") ?? "Remove";
+      },
+    });
   return (
     <span {...root}>
       <span {...part("label")}>{props.children}</span>
@@ -177,9 +184,8 @@ export function Pill(rawProps: PillProps) {
           iconSize="100%"
           c="inherit"
           fz="inherit"
-          aria-label="Remove"
           unstyled={props.unstyled}
-          {...part("remove", () => props.removeButtonProps)}
+          {...part("remove", removeButton)}
           size="1em"
           disabled={isDisabled() || props.removeButtonProps?.disabled}
           onMouseDown={(event) => {

@@ -54,11 +54,12 @@ const styles = stylex.create({
     backgroundColor: {
       default: "transparent",
       '[data-variant="subtle"]': tokens["--osechi-color-default"],
-      '[data-variant="subtle"]:hover': {
+      '[data-variant="subtle"]:hover:not(:disabled, [data-disabled])': {
         default: null,
         "@media (hover: hover)": tokens["--osechi-color-default-hover"],
       },
-      '[data-variant="subtle"]:active': tokens["--osechi-color-default-hover"],
+      '[data-variant="subtle"]:active:not(:disabled, [data-disabled])':
+        tokens["--osechi-color-default-hover"],
     },
     borderStyle: "none",
     borderWidth: 0,
@@ -97,10 +98,6 @@ const styles = stylex.create({
     outlineWidth: focusRing.width,
     paddingBlock: 0,
     paddingInline: { default: 0, [subtleWithText]: "0.5em" },
-    pointerEvents: {
-      default: null,
-      ":disabled": "none",
-    },
     position: "relative",
     textDecoration: "none",
     touchAction: "manipulation",
@@ -114,7 +111,7 @@ const styles = stylex.create({
     width: { default: "var(--cb-size)", [subtleWithText]: "auto" },
     transform: {
       default: null,
-      ":active": "scale(0.93)",
+      ":active:not(:disabled, [data-disabled])": "scale(0.93)",
     },
     "::after": {
       content: '""',

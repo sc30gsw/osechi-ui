@@ -126,6 +126,11 @@ export function Month(rawProps: MonthProps): JSX.Element {
       "fullWidth",
       "children",
     ],
+    own: {
+      get role() {
+        return props.static ? undefined : "grid";
+      },
+    },
     variables: { "wn-size": () => (isNamedSize(props.size) ? undefined : props.size) },
     mod: () => [sizeMod(props.size), { fullWidth: props.fullWidth }],
     carried: level?.({
@@ -187,7 +192,7 @@ export function Month(rawProps: MonthProps): JSX.Element {
   const weekdaysSize = () =>
     !props.size || isNamedSize(props.size) ? props.size : "calc(var(--wn-size) / 3)";
   return (
-    <table role={props.static ? undefined : "grid"} {...root}>
+    <table {...root}>
       <MonthCarrierContext
         value={carrierOf<MonthCarriedPart>("Month", props, theme, {
           passesUnstyled: true,

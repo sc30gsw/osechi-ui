@@ -17,6 +17,7 @@ import {
   variantAttribute,
 } from "#/src/color-table.ts";
 import { stableClassPrefix } from "#/src/stable-class.ts";
+import { sharedLookCall } from "../../../tests/support/shared-look-call.ts";
 import {
   componentPart,
   type ContrastKind,
@@ -255,6 +256,18 @@ function blocksIn(name: string, style: ts.ObjectLiteralExpression): Block[] {
   return [{ name, properties }, ...pseudoElements];
 }
 
+function withTheSharedLook(source: ts.SourceFile, own: Block[]): Block[] {
+  const look = sharedLookCall(constantNamed(source, "styles"))?.look;
+  if (look === undefined) return own;
+  const file = ts.isIdentifier(look) ? importedFrom(look) : undefined;
+  if (file === undefined) throw new Error(`${look.getText()} is imported from no file.`);
+  const blocks = new Map(stylexBlocks(parse(file)).map((block) => [block.name, block.properties]));
+  for (const { name, properties } of own) {
+    blocks.set(name, new Map([...(blocks.get(name) ?? []), ...properties]));
+  }
+  return [...blocks].map(([name, properties]) => ({ name, properties }));
+}
+
 function stylexBlocks(source: ts.SourceFile): Block[] {
   const blocks: Block[] = [];
   const visit = (node: ts.Node): void => {
@@ -271,7 +284,7 @@ function stylexBlocks(source: ts.SourceFile): Block[] {
     node.forEachChild(visit);
   };
   visit(source);
-  return blocks;
+  return withTheSharedLook(source, blocks);
 }
 
 function minimumFor(property: string): Minimum | undefined {

@@ -8,7 +8,7 @@ export function stableClass(component: string, part: string, prefix = defaultSta
 
 export function stableClassesLike<Part extends string>(
   component: string,
-  like: Readonly<Record<Part, string>>,
+  like: Readonly<Record<Part, unknown>>,
 ): Record<Part, string> {
   return Object.fromEntries(
     Object.keys(like).map((part) => [part, stableClass(component, part)]),

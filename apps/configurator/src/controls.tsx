@@ -32,6 +32,11 @@ export const customSuffix = "custom value";
 export const shadeSuffix = "shade";
 export const customChoice = "custom";
 const fallbackUnsetLabel = "unset";
+const emptyLabel = "empty text";
+
+function textOf(option: Literal): string {
+  return option === "" ? emptyLabel : String(option);
+}
 
 export const ResetCount = createContext<() => number>(() => 0);
 
@@ -215,7 +220,7 @@ function SegmentedControl(props: KindProps<"segmented">) {
                   onChange={() => props.onChange(props.spec.name, option)}
                 />
                 <Box component="label" for={id} fz="sm" c="text">
-                  {String(option ?? unsetText())}
+                  {textOf(option ?? unsetText())}
                 </Box>
               </Group>
             );
@@ -252,7 +257,7 @@ function SelectControl(props: KindProps<"select">) {
         <For each={props.kind.options}>
           {(option, at) => (
             <option value={String(at())} selected={chosen() === at()}>
-              {String(option)}
+              {textOf(option)}
             </option>
           )}
         </For>

@@ -6,6 +6,7 @@ import {
   dateLists,
   dateListSettings,
   dateListsSectionId,
+  longLabels,
 } from "#/src/sections/date-lists-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
@@ -96,6 +97,27 @@ describe("the section of the three date lists in a freshly hydrated page", () =>
     await setting(dateListNames.japanese).uncheck();
     await expect.poll(() => third.textContent()).toBe("Mar");
   });
+
+  for (const { component, picked } of dateLists) {
+    test(`the format of the ${component} writes ${picked} as ${longLabels[component].picked} on the same button, and gives it back when it is taken away`, async ({
+      browser,
+      hydrated,
+    }) => {
+      await focusOn(browser, dateListsSectionId, title);
+      const { table, setting } = listsIn(hydrated);
+      const list = table(dateListNames[component]);
+      const short = list.getByRole("button", { name: picked, exact: true });
+      await short.evaluate((button) => button.setAttribute("data-same-button", ""));
+      const button = list.locator("[data-same-button]");
+
+      await caption(browser, title, `Before: the button says ${picked}.`);
+      await setting(dateListNames.longLabels).check();
+      await expect.poll(() => button.textContent()).toBe(longLabels[component].picked);
+      await caption(browser, title, `After: the button says ${longLabels[component].picked}.`);
+      await setting(dateListNames.longLabels).uncheck();
+      await expect.poll(() => button.textContent()).toBe(picked);
+    });
+  }
 
   test("minDate and maxDate disable what lies outside them, up to the month, the quarter and the year that hold them", async ({
     browser,

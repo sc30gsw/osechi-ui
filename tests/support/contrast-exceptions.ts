@@ -314,12 +314,14 @@ export const contrastExceptions: readonly ContrastException[] = [
     bothSchemes,
     componentPart("TimeGrid", "control", "default"),
   ),
-  ...excused(
-    "edge",
-    border,
-    "--osechi-color-body",
-    bothSchemes,
-    componentPart("TimeGrid", "control", ":hover:not(:disabled, [data-disabled])"),
+  ...[":hover", ":active"].flatMap((pointed) =>
+    excused(
+      "edge",
+      border,
+      "--osechi-color-body",
+      bothSchemes,
+      componentPart("TimeGrid", "control", `${pointed}:not(:disabled, [data-disabled])`),
+    ),
   ),
   ...excused(
     "text",
@@ -328,12 +330,18 @@ export const contrastExceptions: readonly ContrastException[] = [
     bothSchemes,
     componentPart("TimeGrid", "control", "[data-active]"),
   ),
-  ...excused(
-    "text",
-    paletteToken("primary", contrastShade),
-    paletteToken("primary", "7"),
-    bothSchemes,
-    componentPart("TimeGrid", "control", "[data-active]:hover:not(:disabled, [data-disabled])"),
+  ...[":hover", ":active"].flatMap((pointed) =>
+    excused(
+      "text",
+      paletteToken("primary", contrastShade),
+      paletteToken("primary", "7"),
+      bothSchemes,
+      componentPart(
+        "TimeGrid",
+        "control",
+        `[data-active]${pointed}:not(:disabled, [data-disabled])`,
+      ),
+    ),
   ),
 ];
 

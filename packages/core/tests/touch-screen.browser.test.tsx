@@ -1,14 +1,15 @@
 import { type JSX, render } from "@solidjs/web";
 import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
 import { commands } from "vite-plus/test/browser";
-import type * as Library from "#/src/index.ts";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import {
+  builtLibraries,
   libraryStylesheets,
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Button, CloseButton, IconButton, Toggle } =
-  (await import("#/dist/index.js")) as typeof Library;
+const { Button, CloseButton, IconButton, TimeGrid, Toggle } =
+  await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
 
@@ -28,6 +29,8 @@ const buttons: readonly (readonly [name: string, view: () => JSX.Element])[] = [
   ["Toggle that is off", () => <Toggle>Bold</Toggle>],
   ["Toggle that is on", () => <Toggle defaultActive>Bold</Toggle>],
   ["subtle CloseButton", () => <CloseButton aria-label="Close" />],
+  ["time of a TimeGrid", () => <TimeGrid data={["10:00"]} />],
+  ["chosen time of a TimeGrid", () => <TimeGrid data={["10:00"]} defaultValue="10:00" />],
 ];
 
 const stylesOfThePage = () =>
@@ -66,10 +69,10 @@ test.for(buttons)(
   async ([, view]) => {
     const root = mounted(view).querySelector("button") as HTMLButtonElement;
     const look = getComputedStyle(root);
-    const [core] = Object.entries(libraryStylesheets).flatMap(([dist, url]) =>
-      dist.includes("/core/") ? [url] : [],
+    const sheets = Object.values(libraryStylesheets).map(async (url) =>
+      (await fetch(url, { headers: { Accept: "text/css" } })).text(),
     );
-    const css = await (await fetch(core, { headers: { Accept: "text/css" } })).text();
+    const css = (await Promise.all(sheets)).join("\n");
 
     if (CSS.supports("-webkit-tap-highlight-color", "transparent")) {
       expect(look.getPropertyValue("-webkit-tap-highlight-color")).toBe("rgba(0, 0, 0, 0)");

@@ -236,4 +236,26 @@ describe("the scroll hooks on a freshly hydrated page", () => {
     await expect.poll(current).toContain("Store");
     await caption(browser, name, "After reading again: Store is in the list, and it is marked.");
   });
+
+  test("createScrollSpy marks the last part at the end of its scroll area, though the part never reaches the top", async ({
+    browser,
+    hydrated,
+  }) => {
+    const page = playwrightPage(hydrated);
+    const name = "createScrollSpy with scrollHost";
+    await focusOn(browser, sectionId, name);
+    const group = await only(page, name);
+    const list = group.getByRole("navigation", { name: "Recipe", exact: true });
+    const recipe = group.getByRole("region", { name: "The recipe", exact: true });
+    const current = () => list.locator("[aria-current=location]").textContent();
+
+    await expect.poll(current).toContain("Rice");
+    await caption(browser, name, "Before: Rice is at the top, and it is marked.");
+    await recipe.press("End");
+    await expect.poll(current).toContain("Tea");
+    await caption(browser, name, "At the end: Tea is marked, though Soup is nearer to the top.");
+    await recipe.press("Home");
+    await expect.poll(current).toContain("Rice");
+    await caption(browser, name, "Back at the start: Rice is marked again.");
+  });
 });

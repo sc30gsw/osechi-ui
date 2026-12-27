@@ -153,7 +153,7 @@ describe("the pin inputs of the playground", () => {
     await caption(browser, component, "Error: before (off).");
     await press("Show the error");
     await expect.poll(() => cell.getAttribute("aria-invalid")).toBe("true");
-    expect(await styleOf("outline-width")).toBe("1px");
+    await expect.poll(() => styleOf("outline-width")).toBe("1px");
     await caption(browser, component, "Error: after (on). The lines are red.");
     await press("Show the error");
 

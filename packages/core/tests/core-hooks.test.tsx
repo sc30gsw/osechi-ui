@@ -10,6 +10,7 @@ const shownOnTheServer = (read: () => string) =>
 test("the server gives the base of createMatches, and nothing without one, and reads no window", () => {
   expect("window" in globalThis).toBe(false);
   expect(shownOnTheServer(() => createMatches({ base: "narrow", md: "wide" })())).toBe("narrow");
+  expect(shownOnTheServer(() => createMatches({ base: "narrow", 1200: "wide" })())).toBe("narrow");
   expect(shownOnTheServer(() => String(createMatches({ md: "wide" })()))).toBe("undefined");
 });
 
@@ -25,6 +26,12 @@ test("the server renders createHovered at -1 and a createDelayedHover that nothi
 test("createMatches is typed with undefined without a base, and where a breakpoint may hold it", () => {
   expectTypeOf<ReturnType<typeof createMatches<number>>>().toExtend<() => number | undefined>();
   expectTypeOf(() => createMatches({ base: 1, md: 2 })()).returns.toEqualTypeOf<number>();
+  expectTypeOf(() =>
+    createMatches({ base: 1, 1200: 2, "80em": 3, "90px": 4, "9rem": 5 })(),
+  ).returns.toEqualTypeOf<number>();
+  expectTypeOf(() => createMatches({ 1200: 2 })()).returns.toEqualTypeOf<number | undefined>();
+  // @ts-expect-error
+  expectTypeOf(() => createMatches<number>({ base: 1, "80vw": 2 })());
   expectTypeOf(() => createMatches(() => ({ base: 1, md: 2 }))()).returns.toEqualTypeOf<number>();
   expectTypeOf(() => createMatches({ base: 1, sm: 2, md: undefined })()).returns.toEqualTypeOf<
     number | undefined

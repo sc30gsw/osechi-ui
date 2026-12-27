@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createMemo, createSignal, latest, merge, untrack } from "solid-js";
+import { latest, merge, untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import { useCombobox } from "#/src/combobox-context.ts";
 import {
@@ -7,19 +7,22 @@ import {
   type ComboboxTargetType,
   keyActionOf,
 } from "#/src/combobox-states.ts";
+import { createTypedSearch } from "#/src/combobox-typed.ts";
 import { answerEscape } from "#/src/modal-escape.ts";
 import { usePopover } from "#/src/popover-context.ts";
 
 /** @public */
 export type ComboboxTargetOptions<Target extends HTMLElement = HTMLElement> = {
-  /** Enter submits the selected option of an open dropdown. Otherwise `input` leaves Enter and Space to the field, and a `button` opens on Enter, toggles on Space and takes the focus when it is clicked. `input` unless given. */
+  /** Enter submits the selected option of an open dropdown. Otherwise `input` leaves Enter and Space to the field, and a `button` opens on Enter, toggles on Space, goes to the first and the last option on Home and End, selects the option whose text starts with the letters typed, and takes the focus when it is clicked. The letters select nothing in a `createVirtualizedCombobox` store. `input` unless given. */
   readonly targetType?: ComboboxTargetType;
   /** Writes `aria-haspopup`, `aria-controls`, `aria-activedescendant`, `autocomplete`, `data-expanded` and `data-osechi-stop-propagation`. The hook writes none of them unless `true`; the parts do unless `false`. */
   readonly withAriaAttributes?: boolean;
-  /** Answers the arrow keys, Enter, Space and Escape. The hook answers none unless `true`; the parts do unless `false`. */
+  /** Answers the arrow keys, Enter and Escape, and on a `button` Space, Home, End and letters. The hook answers none unless `true`; the parts do unless `false`. */
   readonly withKeyboardNavigation?: boolean;
-  /** Also gives it the role `combobox` and `aria-expanded`, with `withAriaAttributes`. Set it for a button: `aria-activedescendant`, which names the selected option, is not valid on the role `button`. */
+  /** Also gives it the role `combobox` and `aria-expanded`, and an `input` that is not read-only `aria-autocomplete`, with `withAriaAttributes`. The hook gives none of them unless `true`; the parts do unless `false`. */
   readonly withExpandedAttribute?: boolean;
+  /** Whether the field takes no text, so that it has no `aria-autocomplete`. */
+  readonly readOnly?: boolean;
   /** Called before the key is answered. */
   readonly onKeyDown?: JSX.EventHandlerUnion<Target, KeyboardEvent> | undefined;
   /** Called on a click, after a `button` has taken the focus. */
@@ -34,6 +37,7 @@ export type ComboboxTargetAttributes = {
   readonly "aria-haspopup": "listbox" | undefined;
   readonly "aria-expanded": "true" | "false" | undefined;
   readonly "aria-controls": string | undefined;
+  readonly "aria-autocomplete": "list" | undefined;
   readonly "aria-activedescendant": string | undefined;
   readonly autocomplete: string | undefined;
   readonly "data-expanded": "true" | undefined;
@@ -46,6 +50,10 @@ const lateEnterOfAnInputMethod = 229;
 
 function endsAComposition(event: KeyboardEvent): boolean {
   return Reflect.get(event, "keyCode") === lateEnterOfAnInputMethod;
+}
+
+function isALetter({ key, ctrlKey, metaKey, altKey }: KeyboardEvent): boolean {
+  return key.length === 1 && !ctrlKey && !metaKey && !altKey;
 }
 
 /**
@@ -62,30 +70,26 @@ export function createComboboxTargetProps<Target extends HTMLElement = HTMLEleme
     options.targetType === "button" ? "button" : "input";
   const opened = () => store.dropdownOpened();
   const isShown = () => opened() && !popover.look.disabled;
-  const closings = createMemo<number>((count = 0) => (opened() ? count : count + 1));
-  const [named, setNamed] = createSignal<
-    { readonly option: string | null; readonly closings: number } | undefined
-  >(undefined, { ownedWrite: true });
-
-  const name = (option: string | null) =>
-    setNamed({ option, closings: untrack(() => latest(closings)) });
-  const namedOption = () => {
-    const last = latest(named);
-    return isShown() && last?.closings === closings() ? (last.option ?? undefined) : undefined;
-  };
+  const typed = createTypedSearch(store);
 
   const act = (action: ComboboxKeyAction, event: KeyboardEvent) => {
     switch (action) {
       case "open-and-select":
         store.openDropdown("keyboard");
-        name(store.selectActiveOption());
+        store.selectActiveOption();
         store.updateSelectedOptionIndex("selected", { scrollIntoView: true });
         return;
       case "select-next":
-        name(store.selectNextOption());
+        store.selectNextOption();
         return;
       case "select-previous":
-        name(store.selectPreviousOption());
+        store.selectPreviousOption();
+        return;
+      case "select-first":
+        store.selectFirstOption();
+        return;
+      case "select-last":
+        store.selectLastOption();
         return;
       case "click-selected":
         store.clickSelectedOption();
@@ -118,10 +122,16 @@ export function createComboboxTargetProps<Target extends HTMLElement = HTMLEleme
       opened: latest(opened),
       selectedIndex: store.getSelectedOptionIndex(),
       targetType: targetType(),
+      isTyping: typed.isTyping(),
     }));
     if (!navigates || event.isComposing) return;
     const action = keyActionOf(event, at);
-    if (action === undefined) return;
+    if (action === undefined) {
+      if (at.targetType !== "button" || !isALetter(event)) return;
+      event.preventDefault();
+      typed.type(event.key);
+      return;
+    }
     if (event.key === "Enter" && endsAComposition(event)) return;
     if (action !== "close") event.preventDefault();
     act(action, event);
@@ -140,7 +150,14 @@ export function createComboboxTargetProps<Target extends HTMLElement = HTMLEleme
       return isShown() && store.listId() ? ("true" as const) : ("false" as const);
     }),
     "aria-controls": withAria(() => (isShown() ? (store.listId() ?? undefined) : undefined)),
-    "aria-activedescendant": withAria(namedOption),
+    "aria-autocomplete": withAria(() =>
+      options.withExpandedAttribute && targetType() === "input" && !options.readOnly
+        ? ("list" as const)
+        : undefined,
+    ),
+    "aria-activedescendant": withAria(() =>
+      isShown() ? (store.selectedOptionId() ?? undefined) : undefined,
+    ),
     autocomplete: withAria(() => options.autocomplete),
     "data-expanded": whileOpen,
     "data-osechi-stop-propagation": whileOpen,

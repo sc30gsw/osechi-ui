@@ -36,7 +36,7 @@ function PicksAFruit(props: Shown) {
           combobox.closeDropdown();
         }}
       >
-        <Combobox.Target targetType="button" withExpandedAttribute>
+        <Combobox.Target targetType="button">
           <InputBase
             component="button"
             type="button"
@@ -512,7 +512,7 @@ export const AsHighAsTheRoomItHas: Story = {
     const combobox = createCombobox({ defaultOpened: true });
     return (
       <Combobox {...args} store={combobox}>
-        <Combobox.Target withExpandedAttribute>
+        <Combobox.Target>
           <InputBase aria-label="Number" w={200} />
         </Combobox.Target>
         <Combobox.Dropdown data-testid="dropdown">
@@ -588,7 +588,7 @@ function CompletesWhatIsTyped(props: ComboboxProps) {
 export const Autocomplete: Story = {
   render: (args) => <CompletesWhatIsTyped {...args} />,
   play: async () => {
-    const field = screen.getByRole("textbox", { name: "Fruit" });
+    const field = screen.getByRole("combobox", { name: "Fruit" });
     await userEvent.type(field, "an");
     await shown();
     await expect(screen.getAllByRole("option")).toHaveLength(1);
@@ -619,7 +619,7 @@ function PicksFromASearch(props: ComboboxProps) {
         combobox.closeDropdown();
       }}
     >
-      <Combobox.Target targetType="button" withExpandedAttribute>
+      <Combobox.Target targetType="button">
         <InputBase
           component="button"
           type="button"
@@ -725,7 +725,7 @@ function PicksSeveral(props: ComboboxProps) {
 export const SeveralValues: Story = {
   render: (args) => <PicksSeveral {...args} />,
   play: async ({ canvasElement }) => {
-    await userEvent.click(screen.getByRole("textbox", { name: "Fruits" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Fruits" }));
     await shown();
     await userEvent.click(option("Cherry"));
     await expect(dropdown()).toBeVisible();
@@ -771,7 +771,7 @@ function PicksOneOfMany(props: ComboboxProps) {
         combobox.closeDropdown();
       }}
     >
-      <Combobox.Target targetType="button" withExpandedAttribute>
+      <Combobox.Target targetType="button">
         <InputBase
           component="button"
           type="button"

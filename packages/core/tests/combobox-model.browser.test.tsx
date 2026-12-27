@@ -35,6 +35,8 @@ afterEach(() => {
 const codes: Readonly<Record<string, { readonly code: string; readonly key: string }>> = {
   arrowDown: { code: "ArrowDown", key: "ArrowDown" },
   arrowUp: { code: "ArrowUp", key: "ArrowUp" },
+  home: { code: "Home", key: "Home" },
+  end: { code: "End", key: "End" },
   enter: { code: "Enter", key: "Enter" },
   space: { code: "Space", key: " " },
   escape: { code: "Escape", key: "Escape" },
@@ -80,8 +82,13 @@ function modelledCombobox(start: Vars) {
   }
   const page = shown(() => <App />);
   if (store === undefined) throw new Error("the page made no store.");
-  const { selectFirstOption, toggleDropdown, resetSelectedOption, updateSelectedOptionIndex } =
-    store;
+  const {
+    selectFirstOption,
+    selectLastOption,
+    toggleDropdown,
+    resetSelectedOption,
+    updateSelectedOptionIndex,
+  } = store;
   const { getSelectedOptionIndex } = store;
   const target = page.get("target");
   const options = [...page.get("options").querySelectorAll('[role="option"]')];
@@ -89,6 +96,7 @@ function modelledCombobox(start: Vars) {
   const asks: Readonly<Record<string, () => unknown>> = {
     appToggles: () => toggleDropdown(),
     selectFirst: () => selectFirstOption(),
+    selectLast: () => selectLastOption(),
     reset: () => resetSelectedOption(),
     askForSelected: () => updateSelectedOptionIndex(),
     askForActive: () => updateSelectedOptionIndex("active"),
@@ -119,11 +127,11 @@ function modelledCombobox(start: Vars) {
   };
 }
 
-const seenIn = ({ opened, index, mark, named, clicked }: Vars) => ({
+const seenIn = ({ opened, index, mark, clicked }: Vars) => ({
   opened,
   index,
   mark,
-  named,
+  named: opened === true ? mark : none,
   clicked,
 });
 

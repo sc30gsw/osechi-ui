@@ -202,16 +202,16 @@ const withKeys = (name: "ComboboxTarget" | "ComboboxEventsTarget"): readonly Com
   }),
   holds({
     id: idOf(name, "defaults"),
-    says: `${memberOf(name)} with its child alone answers the keys of a field, has aria-haspopup and no aria-expanded, and turns the browser's completion off`,
+    says: `${memberOf(name)} with its child alone answers the keys of a field, is a combobox with aria-haspopup, aria-expanded and aria-autocomplete, and turns the browser's completion off`,
     about: `export ${name}`,
     fixture: around(name, {}, field()),
     assert: async (rendered) => {
       const target = targetOf(rendered);
       expect(
-        ["aria-haspopup", "aria-expanded", "role", "autocomplete"].map((each) =>
-          target.getAttribute(each),
+        ["aria-haspopup", "aria-expanded", "aria-autocomplete", "role", "autocomplete"].map(
+          (each) => target.getAttribute(each),
         ),
-      ).toEqual(["listbox", null, null, "off"]);
+      ).toEqual(["listbox", "false", "list", "combobox", "off"]);
       expect(key(target, " ").defaultPrevented, "Space is the field's").toBe(false);
       expect(key(target, "ArrowDown").defaultPrevented).toBe(true);
       await shows(rendered);

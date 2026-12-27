@@ -14,6 +14,7 @@ import {
   once,
   option,
   optionAt,
+  optionsOf,
   page,
   search,
   shows,
@@ -134,6 +135,22 @@ const inOptions: readonly ComboboxEntry[] = [
       expect(listOf(rendered).getAttribute("aria-labelledby")).toBe("heading");
     },
   }),
+  holds({
+    id: "Combobox.options.tabindex",
+    says: "the list has tabindex -1, or the one it is given",
+    about: "export ComboboxOptions",
+    fixture: page,
+    assert: (rendered) => {
+      for (const [ofOptions, is] of [
+        [{}, "-1"],
+        [{ tabindex: 0 }, "0"],
+      ] as const) {
+        const shown = rendered.beside(combobox({}, { ofOptions }));
+        expect(listOf(rendered).getAttribute("tabindex")).toBe(is);
+        shown.unmount();
+      }
+    },
+  }),
   keepsTheFocus("ComboboxOptions", "Combobox.options.mouse-down", (ofOptions) =>
     combobox({ store: heldOpen }, { ofOptions }),
   ),
@@ -175,6 +192,26 @@ const inOptions: readonly ComboboxEntry[] = [
       expect(read()).toBe("true");
       rendered.update({ "aria-disabled": "false" }, 5);
       expect(read(), "given").toBe("false");
+    },
+  }),
+  holds({
+    id: "Combobox.option.aria-selected",
+    says: "an option has aria-selected true or false by its active, and none without it; one that is given wins",
+    about: "export ComboboxOption",
+    fixture: combobox(
+      {},
+      {
+        options: [
+          option("Apple", { active: true }),
+          option("Banana", { active: false }),
+          option("Cherry"),
+          option("Date", { active: true, "aria-selected": "false" }),
+        ],
+      },
+    ),
+    assert: (rendered) => {
+      const read = optionsOf(rendered).map((each) => each.getAttribute("aria-selected"));
+      expect(read).toEqual(["true", "false", null, "false"]);
     },
   }),
   fresh({

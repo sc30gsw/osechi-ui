@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { createUniqueId } from "solid-js";
+import { createEffect, createUniqueId } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import { keepsTheFocus } from "#/src/keeps-the-focus.ts";
 import { useCombobox } from "#/src/combobox-context.ts";
@@ -70,7 +70,7 @@ export type ComboboxOptionProps = ElementProps<
   {
     /** Given to `onOptionSubmit` when the option is pressed, or when Enter submits it in a `createCombobox` store. */
     value: ComboboxOptionValue;
-    /** Marks the option of the current value, where the arrow keys start when they open the dropdown. */
+    /** Marks the option of the current value, also to assistive technology with `aria-selected`, where the arrow keys start when they open the dropdown. */
     active?: boolean;
     /** The arrow keys pass over a disabled option, and a press on it does nothing. With `createVirtualizedCombobox`, also give `isOptionDisabled`. */
     disabled?: boolean;
@@ -85,6 +85,14 @@ export function ComboboxOption(rawProps: ComboboxOptionProps) {
   const props = withDefaults(defaults, rawProps);
   const combobox = useCombobox("Combobox.Option");
   const generatedId = createUniqueId();
+  const id = () => textId(props.id) ?? generatedId;
+  createEffect(id, (optionId) => {
+    const { store } = combobox;
+    return () => {
+      if (store.getSelectedOptionId() !== optionId) return;
+      store.updateSelectedOptionIndex("selected", { skipIfPending: true });
+    };
+  });
   const { root } = createParts("ComboboxOption", styles, props, {
     keep: ["active", "children", "disabled", "selected", "value"],
     mod: () => [
@@ -95,13 +103,19 @@ export function ComboboxOption(rawProps: ComboboxOptionProps) {
         "combobox-selected": props.selected,
       },
     ],
-    fallback: { "aria-disabled": () => (props.disabled ? "true" : undefined) },
+    fallback: {
+      "aria-disabled": () => (props.disabled ? "true" : undefined),
+      "aria-selected": () => {
+        if (props.active === undefined) return undefined;
+        return props.active ? "true" : "false";
+      },
+    },
     carried: combobox.carried({ root: "option" }),
   });
   return (
     <div
       {...root}
-      id={textId(props.id) ?? generatedId}
+      id={id()}
       role="option"
       onClick={(event) => {
         if (props.disabled) {

@@ -80,7 +80,7 @@ const combobox = (targetType: "input" | "button") => () => {
   const store = createCombobox();
   return (
     <Combobox store={store}>
-      <Combobox.Target targetType={targetType} withExpandedAttribute>
+      <Combobox.Target targetType={targetType}>
         {targetType === "input" ? (
           <input aria-label="Page" />
         ) : (

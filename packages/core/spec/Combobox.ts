@@ -111,9 +111,7 @@ const itself: readonly ComboboxEntry[] = [
     about: "part dropdown",
     fixture: page,
     assert: async (rendered) => {
-      const shown = withStore(rendered, {}, (store) =>
-        combobox({ store }, { ofTarget: { withExpandedAttribute: true } }),
-      );
+      const shown = withStore(rendered, {}, (store) => combobox({ store }));
       key(targetOf(shown), "ArrowDown");
       await shows(shown);
       expect(await shown.axe()).toEqual([]);
@@ -336,7 +334,7 @@ const itself: readonly ComboboxEntry[] = [
   }),
   holds({
     id: "Combobox.popover.no-roles",
-    says: "the dropdown is no dialog and has no name, and the target has no aria-expanded and no id of a Popover",
+    says: "the dropdown is no dialog and has no name, and the target has the role combobox and no id of a Popover",
     about: "part dropdown",
     fixture: opened(),
     assert: async (rendered) => {
@@ -345,7 +343,7 @@ const itself: readonly ComboboxEntry[] = [
       expect(dropdownOf(rendered).hasAttribute("aria-labelledby")).toBe(false);
       const target = targetOf(rendered);
       expect(target.getAttribute("aria-haspopup")).toBe("listbox");
-      expect(target.hasAttribute("aria-expanded")).toBe(false);
+      expect(target.getAttribute("role")).toBe("combobox");
       expect(target.id).toBe("");
     },
   }),

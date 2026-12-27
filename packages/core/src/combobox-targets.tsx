@@ -31,7 +31,7 @@ export type ComboboxDropdownTargetChildProps = GivenAnyway;
 
 /** @public */
 export type ComboboxTargetProps = OnTheElement &
-  Omit<ComboboxTargetOptions, "onKeyDown" | "onClick"> & {
+  Omit<ComboboxTargetOptions, "onKeyDown" | "onClick" | "readOnly"> & {
     /** The element that opens the Combobox, or a function that is given its props and spreads them on the component it returns. An `Input`, or a component built on it such as `TextInput`, puts them on its field, also when it is inside another element. The `class` goes on the outermost element, once the page runs. On any other element the browser adds them once the page runs, so the server's HTML of it has no ARIA attributes. There, an `onKeyDown` of the element itself runs after the Combobox has answered the key, so give one that must run first to this part. */
     children: JSX.Element | ((props: ComboboxTargetChildProps) => JSX.Element);
   };
@@ -49,7 +49,7 @@ const answersKeys = {
   targetType: "input",
   withAriaAttributes: true,
   withKeyboardNavigation: true,
-  withExpandedAttribute: false,
+  withExpandedAttribute: true,
   autocomplete: "off",
 } as const;
 

@@ -1,9 +1,9 @@
 import { type JSX, isServer } from "@solidjs/web";
-import { children, createEffect, createMemo, merge, untrack } from "solid-js";
+import { children, createEffect, createMemo, merge, omit, untrack } from "solid-js";
 import { giveRef } from "#/src/give-ref.ts";
 import type { AnyProps } from "#/src/headless.ts";
 import { attachProps, soleOf } from "#/src/sole-element.ts";
-import { createTargetOffer, TargetOfferContext } from "#/src/target-field.ts";
+import { createTargetOffer, offersCompletion, TargetOfferContext } from "#/src/target-field.ts";
 
 type TargetChild<Given> = JSX.Element | ((given: Given) => JSX.Element);
 
@@ -30,7 +30,10 @@ function attachWhatNoFieldTakes(element: Element, offer: Offer): void {
   };
   attachProps(
     element,
-    merge(() => (offer.isTaken() ? besideTheField : given)),
+    merge(() => {
+      if (offer.isTaken()) return besideTheField;
+      return element.hasAttribute("readonly") ? omit(given, offersCompletion) : given;
+    }),
   );
   createEffect(offer.isTaken, (isTaken, wasTaken) => {
     if (!isTaken && wasTaken === true) giveRef(given.ref, element);

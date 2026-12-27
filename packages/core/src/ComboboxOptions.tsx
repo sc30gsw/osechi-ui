@@ -65,6 +65,7 @@ export function ComboboxOptions(rawProps: ComboboxOptionsProps) {
       {...root}
       id={id()}
       role="listbox"
+      tabindex={props.tabindex ?? -1}
       aria-labelledby={props.labelledBy ?? root["aria-labelledby"]}
       onMouseDown={keepsTheFocus(() => props.onMouseDown)}
     >

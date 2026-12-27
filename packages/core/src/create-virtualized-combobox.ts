@@ -2,6 +2,7 @@ import { createEffect, latest, untrack } from "solid-js";
 import { access, type MaybeAccessor } from "#/src/access.ts";
 import {
   firstIndex,
+  lastIndex,
   listedIndex,
   nextIndex,
   noOption,
@@ -13,6 +14,7 @@ import {
   createStoreAroundTheOptions,
   createWaitsForTheUpdate,
 } from "#/src/combobox-store.ts";
+import { rendersPartOfItsOptions } from "#/src/combobox-typed.ts";
 
 /** @public */
 export type VirtualizedComboboxStoreOptions = ComboboxDropdownOptions & {
@@ -77,6 +79,9 @@ export function createVirtualizedCombobox(
     });
   };
 
+  const idAt = (index: number, total: number) =>
+    index >= 0 && index < total ? options.getOptionId(index) : null;
+
   const selectOption = (index: number): string | null => {
     const { total } = listed();
     if (total === 0) {
@@ -89,13 +94,17 @@ export function createVirtualizedCombobox(
     return options.getOptionId(place);
   };
 
-  return {
+  return rendersPartOfItsOptions({
     ...around,
     selectedOptionIndex: () => access(options.selectedOptionIndex),
     getSelectedOptionIndex,
+    selectedOptionId: () =>
+      idAt(access(options.selectedOptionIndex), access(options.totalOptionsCount)),
+    getSelectedOptionId: () => untrack(() => idAt(getSelectedOptionIndex(), listed().total)),
     selectOption,
     selectActiveOption: () => selectOption(Math.max(now(options.activeOptionIndex) ?? 0, 0)),
     selectFirstOption: () => selectOption(firstIndex(listed())),
+    selectLastOption: () => selectOption(lastIndex(listed())),
     selectNextOption: () => selectOption(nextIndex(getSelectedOptionIndex(), listed(), loops())),
     selectPreviousOption: () =>
       selectOption(previousIndex(getSelectedOptionIndex(), listed(), loops())),
@@ -109,5 +118,5 @@ export function createVirtualizedCombobox(
       const index = target === "active" ? now(options.activeOptionIndex) : target;
       if (typeof index === "number") ask(index);
     },
-  };
+  });
 }

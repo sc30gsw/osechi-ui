@@ -21,15 +21,21 @@ export function createTargetOffer(given: AnyProps) {
   };
 }
 
+export const offersCompletion = "aria-autocomplete";
+
+type Handlers = Readonly<Record<`on${string}`, (event: Event) => void>>;
+
 type OfferedProps = {
   readonly id: () => unknown;
   readonly clicked: (event: MouseEvent) => void;
+  readonly handlers: () => Handlers;
   readonly onTheField: () => AnyProps;
 };
 
 const nothingOffered: OfferedProps = {
   id: () => undefined,
   clicked: () => {},
+  handlers: () => ({}),
   onTheField: () => ({}),
 };
 
@@ -60,19 +66,25 @@ export function takeOfferedProps(own: () => AnyProps): OfferedProps {
     return made;
   };
   const attributes = omit(given, "class", "id", "onClick", "ref");
+  const suitsTheField = (name: string) =>
+    name !== offersCompletion || (own().readonly ?? false) === false;
+  const offeredNow = () =>
+    held() ? Object.entries(attributes).filter(([, value]) => value !== undefined) : [];
+  const handlers = () =>
+    Object.fromEntries(
+      offeredNow().flatMap(([name]) => (isHandler(name) ? [[name, chainOf(name)]] : [])),
+    );
   return {
     id: () => (held() ? given.id : undefined),
     clicked: (event) => {
       if (untrack(held)) callHandler(given.onClick, event);
     },
+    handlers,
     onTheField: () => ({
-      ...(held()
-        ? Object.fromEntries(
-            Object.entries(attributes).flatMap(([name, value]) =>
-              value === undefined ? [] : [[name, isHandler(name) ? chainOf(name) : value]],
-            ),
-          )
-        : {}),
+      ...Object.fromEntries(
+        offeredNow().filter(([name]) => !isHandler(name) && suitsTheField(name)),
+      ),
+      ...handlers(),
       ref: ref(),
     }),
   };

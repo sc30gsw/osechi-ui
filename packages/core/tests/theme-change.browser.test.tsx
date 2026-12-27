@@ -221,12 +221,12 @@ const followed: { readonly [Name in WithoutParts]: Followed } = {
   },
   ComboboxEventsTarget: {
     prop: "withExpandedAttribute",
-    unset: false,
+    unset: true,
     shows: (child) => child?.hasAttribute("aria-expanded") === true,
   },
   ComboboxTarget: {
     prop: "withExpandedAttribute",
-    unset: false,
+    unset: true,
     shows: (child) => child?.hasAttribute("aria-expanded") === true,
   },
   CopyButton: {

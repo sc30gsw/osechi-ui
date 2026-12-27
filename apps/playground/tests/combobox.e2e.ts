@@ -135,7 +135,7 @@ describe("Combobox in a freshly hydrated page", () => {
   }) => {
     await focusOn(browser, "combobox", name, portals);
     const card = inSection(playwrightPage(hydrated), "combobox").getByTestId("combobox-field");
-    const field = card.getByRole("textbox", { name: "Any fruit", exact: true });
+    const field = card.getByRole("combobox", { name: "Any fruit", exact: true });
     const dropdown = card.getByTestId("combobox-field-dropdown");
     const selected = dropdown.locator(chosen);
 
@@ -167,7 +167,7 @@ describe("Combobox in a freshly hydrated page", () => {
   }) => {
     await focusOn(browser, "combobox", name, portals);
     const card = inSection(playwrightPage(hydrated), "combobox").getByTestId("combobox-basket");
-    const field = card.getByRole("textbox", { name: "Basket", exact: true });
+    const field = card.getByRole("combobox", { name: "Basket", exact: true });
     const row = card.locator("div").first();
     const dropdown = card.getByTestId("combobox-basket-dropdown");
 
@@ -284,13 +284,42 @@ describe("Combobox in a freshly hydrated page", () => {
     await toggle("Success");
   });
 
-  test("the keys, the ARIA attributes and the autocomplete of a field in a row turn off and on", async ({
+  test("letters typed on a button open its list and select the fruit, and Home and End go to its ends", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "combobox", name, portals);
+    const card = inSection(playwrightPage(hydrated), "combobox").getByTestId("combobox-several");
+    const target = card.getByRole("combobox", { name: /^Fruits/ });
+    const dropdown = card.getByTestId("combobox-several-dropdown");
+    const selected = dropdown.locator(chosen);
+
+    await target.focus();
+    await target.pressSequentially("pl");
+    await dropdown.waitFor();
+    await expect.poll(() => selected.textContent()).toBe("Plum");
+    await caption(browser, name, "Typing p and l on the closed button opens it and selects Plum.");
+    await target.press("Home");
+    await expect.poll(() => selected.textContent()).toBe("Lemon");
+    await target.press("End");
+    await expect.poll(() => selected.textContent()).toBe("Plum");
+    expect(await target.getAttribute("aria-activedescendant")).toBe(
+      await selected.getAttribute("id"),
+    );
+    await caption(browser, name, "Home selects the first fruit, and End the last one.");
+    await target.press("Enter");
+    await expect.poll(() => target.textContent()).toBe("1 in the basket");
+    await target.press("Escape");
+    await dropdown.waitFor({ state: "hidden" });
+  });
+
+  test("the keys, the ARIA attributes, the open state and the autocomplete of a field in a row turn off and on", async ({
     browser,
     hydrated,
   }) => {
     await focusOn(browser, "combobox", name, portals);
     const card = inSection(playwrightPage(hydrated), "combobox").getByTestId("combobox-basket");
-    const field = card.getByRole("textbox", { name: "Basket", exact: true });
+    const field = card.getByLabel("Basket", { exact: true });
     const selected = card.locator(chosen);
     const toggle = (setting: string) =>
       card.getByRole("button", { name: setting, exact: true }).click();
@@ -303,6 +332,11 @@ describe("Combobox in a freshly hydrated page", () => {
     await expect.poll(() => field.getAttribute("aria-haspopup")).toBe(null);
     await toggle("ARIA off");
     await expect.poll(() => field.getAttribute("aria-haspopup")).toBe("listbox");
+    expect(await field.getAttribute("aria-expanded")).toBe("false");
+    await toggle("Open state off");
+    await expect.poll(() => field.getAttribute("aria-expanded")).toBe(null);
+    await toggle("Open state off");
+    await expect.poll(() => field.getAttribute("aria-expanded")).toBe("false");
     await caption(browser, name, "Before: Keys off is off. An arrow selects the option.");
     await field.pressSequentially("Pi");
     await field.press("ArrowDown");

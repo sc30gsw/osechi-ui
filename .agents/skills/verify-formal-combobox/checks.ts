@@ -66,6 +66,18 @@ export default skillChecks({
       steps: [kernelRun, pageRun(field)],
     },
     {
+      name: "End goes to the first option",
+      why: "End on an open button selects the last option that can be chosen.",
+      edits: [
+        {
+          file: kernel,
+          replace: '    if (key === "End") return "select-last";',
+          with: '    if (key === "End") return "select-first";',
+        },
+      ],
+      steps: [kernelRun, pageRun(button)],
+    },
+    {
       name: "the model selects a disabled option",
       why: "The model's rule that the selected option is enabled must fail when a disabled one gets the mark.",
       edits: [

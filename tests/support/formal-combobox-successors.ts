@@ -2,6 +2,7 @@ import {
   firstIndex,
   indexOnceUpdated,
   keyActionOf,
+  lastIndex,
   listedIndex,
   nextIndex,
   noOption,
@@ -14,13 +15,23 @@ import { booleanIn, numberIn, numbersIn, stringIn, type Vars } from "#/scripts/f
 
 const where = "Combobox";
 
-const kernel = { firstIndex, indexOnceUpdated, keyActionOf, listedIndex, nextIndex, previousIndex };
+const kernel = {
+  firstIndex,
+  indexOnceUpdated,
+  keyActionOf,
+  lastIndex,
+  listedIndex,
+  nextIndex,
+  previousIndex,
+};
 
 type Kernel = typeof kernel;
 
 const presses = {
   arrowDown: { code: "ArrowDown", key: "ArrowDown" },
   arrowUp: { code: "ArrowUp", key: "ArrowUp" },
+  home: { code: "Home", key: "Home" },
+  end: { code: "End", key: "End" },
   enter: { code: "Enter", key: "Enter" },
   space: { code: "Space", key: " " },
   escape: { code: "Escape", key: "Escape" },
@@ -39,44 +50,43 @@ export function comboboxSuccessors(vars: Vars, changed: Partial<Kernel> = {}): S
   const options = { total, isDisabled: (place: number) => disabled.includes(place) };
   const isEnabled = (place: number) => place >= 0 && place < total && !disabled.includes(place);
 
-  const select = (asked: number): { named: number; to: Vars } => {
+  const select = (asked: number): Vars => {
     const place = code.listedIndex(asked, total);
     return isEnabled(place)
-      ? {
-          named: place,
-          to: {
-            index: place,
-            mark: place,
-            waiting: waiting === "active" ? "activeOutrun" : waiting,
-          },
-        }
-      : { named: noOption, to: { index: place } };
+      ? { index: place, mark: place, waiting: waiting === "active" ? "activeOutrun" : waiting }
+      : { index: place };
   };
-  const named = ({ named: name, to }: ReturnType<typeof select>): Vars => ({ ...to, named: name });
-  const shows = (next: boolean): Vars =>
-    next ? { opened: true } : { opened: false, named: noOption };
 
   const answer = (press: (typeof presses)[keyof typeof presses]): Vars => {
-    const action = code.keyActionOf(press, { opened, selectedIndex: index, targetType });
+    const action = code.keyActionOf(press, {
+      opened,
+      selectedIndex: index,
+      targetType,
+      isTyping: false,
+    });
     switch (action) {
       case "open-and-select":
         return {
-          ...named(select(active === noOption ? 0 : active)),
+          ...select(active === noOption ? 0 : active),
           opened: true,
           waiting: "selected",
         };
       case "select-next":
-        return named(select(code.nextIndex(index, options, loop)));
+        return select(code.nextIndex(index, options, loop));
       case "select-previous":
-        return named(select(code.previousIndex(index, options, loop)));
+        return select(code.previousIndex(index, options, loop));
+      case "select-first":
+        return select(code.firstIndex(options));
+      case "select-last":
+        return select(code.lastIndex(options));
       case "click-selected":
         return { clicked: isEnabled(index) ? index : noOption };
       case "open":
-        return shows(true);
+        return { opened: true };
       case "close":
-        return shows(false);
+        return { opened: false };
       case "toggle":
-        return shows(!opened);
+        return { opened: !opened };
       case undefined:
         return {};
       default: {
@@ -92,8 +102,9 @@ export function comboboxSuccessors(vars: Vars, changed: Partial<Kernel> = {}): S
 
   return [
     ...Object.entries(presses).map(([label, press]) => step(label, answer(press))),
-    step("appToggles", shows(!opened)),
-    step("selectFirst", select(code.firstIndex(options)).to),
+    step("appToggles", { opened: !opened }),
+    step("selectFirst", select(code.firstIndex(options))),
+    step("selectLast", select(code.lastIndex(options))),
     step("reset", { index: noOption, mark: noOption }),
     step("askForSelected", { waiting: "selected" }),
     step("askForActive", { waiting: "active" }),

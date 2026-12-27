@@ -84,6 +84,7 @@ export const comboboxStore: readonly ComboboxEntry[] = [
       expect(store.dropdownOpened(), "at first").toBe(false);
       store.openDropdown();
       await soon(() => expect(store.dropdownOpened(), "opened").toBe(true));
+      expect(store.isDropdownOpened(), "opened").toBe(true);
       store.toggleDropdown();
       await soon(() => expect(store.dropdownOpened(), "toggled").toBe(false));
       store.toggleDropdown();
@@ -197,6 +198,8 @@ export const comboboxStore: readonly ComboboxEntry[] = [
       expect(shown.store.selectOption(0)).toBeNull();
       expect(shown.store.selectFirstOption()).toBeNull();
       expect(shown.store.getSelectedOptionIndex()).toBe(-1);
+      expect(shown.store.selectNextOption()).toBeNull();
+      expect(shown.store.getSelectedOptionIndex(), "after the next").toBe(-1);
     },
   }),
   stored({
@@ -259,6 +262,19 @@ export const comboboxStore: readonly ComboboxEntry[] = [
       shown.shown.unmount();
       const none = listed(rendered, [option("Apple", { disabled: true })]);
       expect(none.store.selectFirstOption()).toBeNull();
+      expect(marked(none)).toEqual([]);
+    },
+  }),
+  stored({
+    id: "Combobox.store.last",
+    says: "selectLastOption selects the last option that is not disabled, and none when each is disabled",
+    assert: (rendered) => {
+      const shown = listed(rendered, [...twoOfFour, option("Elder", { disabled: true })]);
+      expect(shown.store.selectLastOption()).toBe(optionAt(shown, 3).id);
+      expect(marked(shown)).toEqual([3]);
+      shown.shown.unmount();
+      const none = listed(rendered, [option("Apple", { disabled: true })]);
+      expect(none.store.selectLastOption()).toBeNull();
       expect(marked(none)).toEqual([]);
     },
   }),
@@ -367,6 +383,42 @@ export const comboboxStore: readonly ComboboxEntry[] = [
     },
   }),
   stored({
+    id: "Combobox.store.update-skipped",
+    says: "a later updateSelectedOptionIndex takes the place of one that waits, and one with skipIfPending leaves it",
+    assert: async (rendered) => {
+      const shown = listed(rendered, [option("Apple"), option("Banana", { active: true })]);
+      shown.store.updateSelectedOptionIndex("active");
+      shown.store.updateSelectedOptionIndex("selected", { skipIfPending: true });
+      await once();
+      expect(shown.store.getSelectedOptionIndex(), "left").toBe(1);
+      shown.store.updateSelectedOptionIndex("active");
+      shown.store.updateSelectedOptionIndex("selected");
+      await once();
+      expect(shown.store.getSelectedOptionIndex(), "taken").toBe(-1);
+    },
+  }),
+  stored({
+    id: "Combobox.store.selected-id",
+    says: "getSelectedOptionId gives the id of the selected option at once, and selectedOptionId follows; both are null after a reset and once the option has left the page",
+    assert: async (rendered) => {
+      const shown = withStore(rendered);
+      const { store } = shown;
+      expect([store.getSelectedOptionId(), store.selectedOptionId()], "at first").toEqual([
+        null,
+        null,
+      ]);
+      store.selectOption(1);
+      expect(store.getSelectedOptionId(), "at once").toBe(optionAt(shown, 1).id);
+      await soon(() => expect(store.selectedOptionId()).toBe(optionAt(shown, 1).id));
+      store.resetSelectedOption();
+      expect(store.getSelectedOptionId(), "after a reset").toBeNull();
+      store.selectOption(2);
+      shown.shown.unmount();
+      await soon(() => expect(store.selectedOptionId(), "off the page").toBeNull());
+      expect(store.getSelectedOptionIndex(), "off the page").toBe(-1);
+    },
+  }),
+  stored({
     id: "Combobox.store.index",
     says: "getSelectedOptionIndex gives the index at once, and selectedOptionIndex follows once the page has updated",
     assert: async (rendered) => {
@@ -422,12 +474,13 @@ export const comboboxStore: readonly ComboboxEntry[] = [
   }),
   stored({
     id: "Combobox.store.list-id",
-    says: "listId is null, then the id setListId is given",
+    says: "listId is null, then the id setListId is given, which getListId gives at once",
     assert: async (rendered) => {
       const { createCombobox } = rendered.exports as unknown as typeof Library;
       const store = rendered.inside(() => createCombobox());
       expect(store.listId()).toBeNull();
       store.setListId("fruit");
+      expect(store.getListId(), "at once").toBe("fruit");
       await soon(() => expect(store.listId()).toBe("fruit"));
     },
   }),
@@ -577,6 +630,32 @@ export const comboboxVirtualStore: readonly ComboboxEntry[] = [
     assert: (rendered) => {
       const { store, heardFrom } = virtual(rendered, endsDisabled);
       expect(heardFrom(() => store.selectFirstOption())).toEqual(["option-1", "set 1"]);
+    },
+  }),
+  virtually({
+    id: "Combobox.virtual.last",
+    says: "selectLastOption of a virtualized store selects the last option that is not disabled",
+    assert: (rendered) => {
+      const { store, heardFrom } = virtual(rendered, {
+        isOptionDisabled: (index: number) => index === 3,
+      });
+      expect(heardFrom(() => store.selectLastOption())).toEqual(["option-2", "set 2"]);
+    },
+  }),
+  virtually({
+    id: "Combobox.virtual.selected-id",
+    says: "the selected id of a virtualized store is the one getOptionId gives for the app's index, and null for one out of range",
+    assert: (rendered) => {
+      const { store, held } = virtual(rendered);
+      const seen = [2, -1, 4].map((index) => {
+        held.index = index;
+        return [store.selectedOptionId(), store.getSelectedOptionId()];
+      });
+      expect(seen).toEqual([
+        ["option-2", "option-2"],
+        [null, null],
+        [null, null],
+      ]);
     },
   }),
   virtually({

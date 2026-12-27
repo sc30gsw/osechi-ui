@@ -52,7 +52,7 @@ function searchPage() {
             store.closeDropdown();
           }}
         >
-          <Combobox.Target withExpandedAttribute>
+          <Combobox.Target>
             <input
               data-testid="field"
               aria-label="Fruit"

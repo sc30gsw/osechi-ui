@@ -147,6 +147,19 @@ test("a handler that a target and its field both have runs for both, the field's
   expect(heard).toEqual(["field's input", "target's input", "field's blur", "target's blur"]);
 });
 
+test("a field offers a completion unless it is read-only", () => {
+  const [readonly, setReadonly] = createSignal(false);
+  using shows = page(() => <TextInput data-testid="field" readonly={readonly()} />);
+  const offers = () => shows.get("field").getAttribute("aria-autocomplete");
+  expect(offers()).toBe("list");
+  setReadonly(true);
+  flush();
+  expect(offers()).toBeNull();
+  setReadonly(false);
+  flush();
+  expect(offers()).toBe("list");
+});
+
 test("the id of a target is that of its field, and the label and the description follow it", () => {
   using shows = page(() => <TextInput data-testid="field" label="Fruit" description="Pick one" />, {
     given: { id: "fruit" },
@@ -190,10 +203,7 @@ test("an input component that a function returns has the id and the ref it is gi
 
 test("a disabled Combobox whose store is open does not say that it shows a list", () => {
   const [disabled, setDisabled] = createSignal(false);
-  using shows = page(() => <input data-testid="field" />, {
-    given: { withExpandedAttribute: true },
-    disabled,
-  });
+  using shows = page(() => <input data-testid="field" />, { disabled });
   const field = shows.get("field");
   const says = () => ["aria-expanded", "data-expanded"].map((name) => field.getAttribute(name));
   shows.store.openDropdown();

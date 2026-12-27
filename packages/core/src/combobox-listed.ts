@@ -41,6 +41,7 @@ const marks = {
 export type ListedElements = ListedOptions & {
   readonly elements: readonly HTMLElement[];
   readonly indexOf: (mark: "active" | "selected") => number;
+  readonly textOf: (index: number) => string;
 };
 
 export function listedIn(list: HTMLElement | undefined): ListedElements {
@@ -49,6 +50,7 @@ export function listedIn(list: HTMLElement | undefined): ListedElements {
     elements,
     total: elements.length,
     isDisabled: (index) => elements[index]?.hasAttribute(marks.disabled) ?? false,
+    textOf: (index) => elements[index]?.textContent ?? "",
     indexOf: (mark) => elements.findIndex((element) => element.hasAttribute(marks[mark])),
   };
 }

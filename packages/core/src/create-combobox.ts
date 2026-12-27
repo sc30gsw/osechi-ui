@@ -4,6 +4,7 @@ import { listedIn, moveMark } from "#/src/combobox-listed.ts";
 import {
   firstIndex,
   indexOnceUpdated,
+  lastIndex,
   listedIndex,
   nextIndex,
   noOption,
@@ -41,6 +42,8 @@ export function createCombobox(options: ComboboxStoreOptions = {}): ComboboxStor
   const afterTheUpdate = createWaitsForTheUpdate();
   const { list, ...around } = createStoreAroundTheOptions(options, afterTheUpdate);
   const index = createKept<number>(noOption);
+  const selectedId = createKept<string | null>(null);
+  let awaited: symbol | undefined;
   let selections = 0;
 
   const loops = () => untrack(() => access(options.loop)) ?? true;
@@ -51,15 +54,15 @@ export function createCombobox(options: ComboboxStoreOptions = {}): ComboboxStor
     });
 
   const selectOption = (wanted: number): string | null => {
-    const found = list();
-    if (found === undefined) return null;
-    const listed = listedIn(found);
+    const listed = listedIn(list());
     const place = listedIndex(wanted, listed.total);
     index.keep(place);
+    if (place === noOption) selectedId.keep(null);
     const option = listed.elements[place];
     if (option === undefined || listed.isDisabled(place)) return null;
     selections += 1;
     moveMark(listed, option);
+    selectedId.keep(option.id || null);
     scrollTo(option);
     return option.id;
   };
@@ -68,27 +71,39 @@ export function createCombobox(options: ComboboxStoreOptions = {}): ComboboxStor
     ...around,
     selectedOptionIndex: index.shown,
     getSelectedOptionIndex: index.now,
+    selectedOptionId: selectedId.shown,
+    getSelectedOptionId: selectedId.now,
     selectOption,
     selectActiveOption: () => {
       const active = listedIn(list()).indexOf("active");
       return selectOption(active === noOption ? 0 : active);
     },
     selectFirstOption: () => selectOption(firstIndex(listedIn(list()))),
+    selectLastOption: () => selectOption(lastIndex(listedIn(list()))),
     selectNextOption: () => selectOption(nextIndex(index.now(), listedIn(list()), loops())),
     selectPreviousOption: () => selectOption(previousIndex(index.now(), listedIn(list()), loops())),
     resetSelectedOption: () => {
       index.keep(noOption);
+      selectedId.keep(null);
       moveMark(listedIn(list()), undefined);
     },
     clickSelectedOption: () => listedIn(list()).elements[index.now()]?.click(),
-    updateSelectedOptionIndex: (target = "selected", { scrollIntoView = false } = {}) => {
+    updateSelectedOptionIndex: (
+      target = "selected",
+      { scrollIntoView = false, skipIfPending = false } = {},
+    ) => {
       if (typeof target === "number") {
         index.keep(target);
         if (scrollIntoView) scrollTo(listedIn(list()).elements[target]);
         return;
       }
+      if (skipIfPending && awaited !== undefined) return;
       const before = selections;
+      const asked = Symbol(target);
+      awaited = asked;
       afterTheUpdate(() => {
+        if (awaited !== asked) return;
+        awaited = undefined;
         const listed = listedIn(list());
         const updated = indexOnceUpdated(
           target,
@@ -96,6 +111,9 @@ export function createCombobox(options: ComboboxStoreOptions = {}): ComboboxStor
           selections !== before,
         );
         index.keep(updated);
+        const marked = listed.elements[listed.indexOf("selected")]?.id || null;
+        if (target === "selected") selectedId.keep(marked);
+        else if (listed.elements.every(({ id }) => id !== selectedId.now())) selectedId.keep(null);
         if (scrollIntoView) scrollTo(listed.elements[updated]);
       });
     },

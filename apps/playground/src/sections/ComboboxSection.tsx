@@ -61,7 +61,7 @@ function SearchableSelect() {
           combobox.closeDropdown();
         }}
       >
-        <Combobox.Target targetType="button" withExpandedAttribute>
+        <Combobox.Target targetType="button">
           <InputBase
             component="button"
             type="button"
@@ -169,7 +169,7 @@ function CompletedField() {
   );
 }
 
-const fieldToggles = ["Keys off", "ARIA off", "Offer my own names"] as const;
+const fieldToggles = ["Keys off", "ARIA off", "Open state off", "Offer my own names"] as const;
 
 type FieldToggle = (typeof fieldToggles)[number];
 
@@ -193,6 +193,7 @@ function NewBasket() {
             <Combobox.EventsTarget
               autocomplete={has("Offer my own names") ? "nickname" : "off"}
               withAriaAttributes={!has("ARIA off")}
+              withExpandedAttribute={!has("Open state off")}
               withKeyboardNavigation={!has("Keys off")}
             >
               <TextInput
@@ -372,7 +373,7 @@ function LongList() {
         withinPortal={false}
         onOptionSubmit={(index) => pick(Number(index))}
       >
-        <Combobox.Target targetType="button" withExpandedAttribute>
+        <Combobox.Target targetType="button">
           <InputBase
             component="button"
             type="button"

@@ -36,7 +36,7 @@ test("the server writes the props a function child of Combobox.Target is given",
   const html = rendered(() => (
     <Opened
       target={
-        <Combobox.Target targetType="button" withExpandedAttribute>
+        <Combobox.Target targetType="button">
           {(target) => <button {...target}>Pick</button>}
         </Combobox.Target>
       }
@@ -61,6 +61,7 @@ test("the server writes them on the field of an input component in Combobox.Targ
   ));
   const withPopup = all(html).filter((element) => "aria-haspopup" in element);
   expect(withPopup.map(({ tag }) => tag)).toEqual(["input"]);
+  expect(withPopup[0]).toMatchObject({ role: "combobox", "aria-autocomplete": "list" });
 });
 
 test("the server writes them on a field that waits for one of its own props", async () => {

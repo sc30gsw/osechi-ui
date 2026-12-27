@@ -15,10 +15,10 @@ let checked: Promise<StateGraph> | undefined;
 const graph = () => (checked ??= checkedGraph(model));
 
 test(
-  "TLC passes Combobox and reaches 4884 states: a field or a button over no options or three, each enabled or disabled, with and without an active one and a loop, with the open state, the option its store counts, marks and names, and an update of the index that waits",
+  "TLC passes Combobox and reaches 2700 states: a field or a button over no options or three, each enabled or disabled, with and without an active one and a loop, with the open state, the option its store counts, marks and names, and an update of the index that waits",
   { tags: ["rule:restated-model-combobox-tied"] },
   async () => {
-    expect((await graph()).states.size).toBe(4884);
+    expect((await graph()).states.size).toBe(2700);
   },
 );
 

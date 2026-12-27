@@ -9,6 +9,8 @@ export type ComboboxDropdownEventSource = "keyboard" | "mouse" | "unknown";
 /** @public */
 export type ComboboxStore = {
   readonly dropdownOpened: Accessor<boolean>;
+  /** Whether the dropdown is open at the call, without being tracked. */
+  isDropdownOpened: () => boolean;
   /** Opens the dropdown. Does nothing while it is open. */
   openDropdown: (eventSource?: ComboboxDropdownEventSource) => void;
   /** Closes the dropdown. Does nothing while it is closed. */
@@ -18,12 +20,18 @@ export type ComboboxStore = {
   readonly selectedOptionIndex: Accessor<number>;
   /** The same index as it is at the call, before the page has updated and without being tracked. In a `createVirtualizedCombobox` store it is the index last asked for, until the page has updated. */
   getSelectedOptionIndex: () => number;
+  /** The `id` of the selected option, `null` for none. The target names it in `aria-activedescendant` while the dropdown is open. */
+  readonly selectedOptionId: Accessor<string | null>;
+  /** The same `id` as it is at the call, before the page has updated and without being tracked. */
+  getSelectedOptionId: () => string | null;
   /** Selects the option at an index and gives its `id`, or `null` when it is disabled or not there. An index past the end is the first option, one below 0 the last. On a disabled option, the arrow keys of a `createCombobox` store then move from that index; a `createVirtualizedCombobox` store keeps the index it had. */
   selectOption: (index: number) => string | null;
   /** Selects the option with `active`, or that at index 0 when none has it. */
   selectActiveOption: () => string | null;
   /** Selects the first option that is not disabled. */
   selectFirstOption: () => string | null;
+  /** Selects the last option that is not disabled. */
+  selectLastOption: () => string | null;
   /** Selects the next option that is not disabled. */
   selectNextOption: () => string | null;
   /** Selects the previous option that is not disabled. */
@@ -32,13 +40,15 @@ export type ComboboxStore = {
   resetSelectedOption: () => void;
   /** Submits the selected option, as Enter does. A `createCombobox` store clicks its element; a `createVirtualizedCombobox` store calls `onSelectedOptionSubmit`. */
   clickSelectedOption: () => void;
-  /** Sets the index after the options change: to a number at once, or, once the page has updated, to that of the `selected` or the `active` option. `selected` unless given. For `active`, an option selected in between stays. A `createVirtualizedCombobox` store asks for a number or the `active` index at once, leaves `selected` to the app, and scrolls nothing. */
+  /** Sets the index after the options change: to a number at once, or, once the page has updated, to that of the `selected` or the `active` option. `selected` unless given. For `active`, an option selected in between stays. A `createVirtualizedCombobox` store asks for a number or the `active` index at once, leaves `selected` to the app, and scrolls nothing. A later call takes the place of one that waits, unless it has `skipIfPending`. */
   updateSelectedOptionIndex: (
     target?: "active" | "selected" | number,
-    options?: { readonly scrollIntoView?: boolean },
+    options?: { readonly scrollIntoView?: boolean; readonly skipIfPending?: boolean },
   ) => void;
   /** The `id` of `Combobox.Options`, `null` while it is not on the page. */
   readonly listId: Accessor<string | null>;
+  /** The same `id` as it is at the call, without being tracked. */
+  getListId: () => string | null;
   /** Names the list of options, `null` for none. `Combobox.Options` calls it as it comes and goes. */
   setListId: (id: string | null) => void;
   /** The target. `Combobox.Target` and `Combobox.EventsTarget` give it. */
@@ -72,10 +82,12 @@ export type ComboboxDropdownOptions = {
 type AroundTheOptions = Pick<
   ComboboxStore,
   | "dropdownOpened"
+  | "isDropdownOpened"
   | "openDropdown"
   | "closeDropdown"
   | "toggleDropdown"
   | "listId"
+  | "getListId"
   | "setListId"
   | "target"
   | "targetRef"
@@ -147,10 +159,12 @@ export function createStoreAroundTheOptions(
   };
   return {
     dropdownOpened,
+    isDropdownOpened: openedNow,
     openDropdown: (eventSource = "unknown") => ask(true, eventSource),
     closeDropdown: (eventSource = "unknown") => ask(false, eventSource),
     toggleDropdown: (eventSource = "unknown") => ask(!openedNow(), eventSource),
     listId: listId.shown,
+    getListId: listId.now,
     setListId: listId.keep,
     target: target.shown,
     targetRef: target.keep,

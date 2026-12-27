@@ -151,7 +151,7 @@ const comboboxOf = (
     const store = storeOf({ opened: given, onOpenedChange: changed });
     return (
       <Combobox store={store}>
-        <Combobox.Target targetType="button" withExpandedAttribute>
+        <Combobox.Target targetType="button">
           <button data-testid="target" type="button" onClick={() => store.toggleDropdown()}>
             Target
           </button>

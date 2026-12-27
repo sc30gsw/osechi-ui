@@ -1,0 +1,134 @@
+import { IconButton, SimpleGrid } from "@osechi/core";
+import { getTimeRange, TimePicker, type TimePickerProps } from "@osechi/dates";
+import { createSignal } from "solid-js";
+import { placeOnPage } from "#/src/section-order.ts";
+import {
+  timePickerChoices,
+  timePickerChoicesPortal,
+  timePickerChoicesSectionId,
+  timePickerFieldNames as fieldNames,
+  timePickerGroups,
+  timePickerNames,
+  timePickerOpenButton,
+  timePickerPeriods,
+} from "#/src/sections/time-picker-setups.ts";
+
+const portalProps = { target: `#${timePickerChoicesPortal}` };
+
+const clearing = {
+  clearable: true,
+  clearButtonProps: { "aria-label": timePickerNames.clear },
+  defaultValue: "10:30",
+  rightSection: "h",
+};
+
+const splitAtH: TimePickerProps["pasteSplit"] = ({ time }) => {
+  const [hours, minutes] = time.split("h").map(Number);
+  return hours === undefined || minutes === undefined
+    ? null
+    : { hours, minutes, seconds: null, amPm: null };
+};
+
+export function TimePickerChoicesSection() {
+  const [opened, setOpened] = createSignal(false);
+  return (
+    <section id={timePickerChoicesSectionId} aria-label="TimePicker choices">
+      <h2>TimePicker choices</h2>
+      <div id={timePickerChoicesPortal} />
+      <SimpleGrid cols={3}>
+        <TimePicker
+          {...fieldNames}
+          label={timePickerChoices.held}
+          withDropdown
+          popoverProps={{ portalProps, opened: opened(), onChange: (next) => setOpened(next) }}
+          rightSection={
+            <IconButton
+              aria-label={timePickerOpenButton}
+              variant="subtle"
+              onClick={() => setOpened(true)}
+            >
+              ▾
+            </IconButton>
+          }
+          rightSectionPointerEvents="all"
+        />
+        <TimePicker
+          {...fieldNames}
+          label={timePickerChoices.wide}
+          withDropdown
+          withSeconds
+          format="12h"
+          popoverProps={{ portalProps, width: "target" }}
+        />
+        <TimePicker
+          {...fieldNames}
+          label={timePickerChoices.range}
+          withDropdown
+          popoverProps={{ portalProps }}
+          presets={getTimeRange({ startTime: "06:00", endTime: "18:00", interval: "01:30" })}
+        />
+        <TimePicker
+          {...fieldNames}
+          label={timePickerChoices.groups}
+          withDropdown
+          popoverProps={{ portalProps }}
+          presets={timePickerGroups}
+        />
+        <TimePicker
+          {...fieldNames}
+          label={timePickerChoices.steps}
+          defaultValue="09:00"
+          hoursStep={3}
+          minutesStep={15}
+        />
+        <TimePicker
+          {...fieldNames}
+          label={timePickerChoices.labels}
+          defaultValue="18:30"
+          format="12h"
+          amPmLabels={timePickerPeriods}
+        />
+        <TimePicker {...fieldNames} label={timePickerChoices.paste} pasteSplit={splitAtH} />
+        <TimePicker
+          {...fieldNames}
+          label={timePickerChoices.empty}
+          withSeconds
+          hoursPlaceholder="hh"
+          minutesPlaceholder="mm"
+          secondsPlaceholder="ss"
+        />
+        <TimePicker
+          {...fieldNames}
+          {...clearing}
+          label={timePickerChoices.both}
+          clearSectionMode="both"
+        />
+        <TimePicker
+          {...fieldNames}
+          {...clearing}
+          label={timePickerChoices.unit}
+          clearSectionMode="rightSection"
+        />
+        <TimePicker
+          {...fieldNames}
+          label={timePickerChoices.digits}
+          type="duration"
+          withSeconds
+          minHoursDigits={4}
+        />
+        <TimePicker
+          {...fieldNames}
+          label={timePickerChoices.above}
+          withDropdown
+          popoverProps={{
+            portalProps,
+            position: "top-start",
+            middlewares: { flip: false, shift: false },
+          }}
+        />
+      </SimpleGrid>
+    </section>
+  );
+}
+
+placeOnPage(TimePickerChoicesSection, 137);

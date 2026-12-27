@@ -13,6 +13,13 @@ export const timePickerNames = {
   clear: "Clear the time",
 } as const;
 
+export const timePickerFieldNames = {
+  hoursInputLabel: timePickerNames.hours,
+  minutesInputLabel: timePickerNames.minutes,
+  secondsInputLabel: timePickerNames.seconds,
+  amPmInputLabel: timePickerNames.amPm,
+};
+
 export const timePickerPresets = ["11:30", "12:00", "12:30", "13:00"] as const;
 
 export const timePickerLimits = { min: "10:00", max: "18:00" } as const;
@@ -31,3 +38,31 @@ export const timePickerPortals = {
   live: "time-picker-live-portal",
   presets: "time-picker-presets-portal",
 } as const;
+
+export const timePickerChoicesSectionId = "time-picker-choices";
+
+export const timePickerChoicesPortal = "time-picker-choices-portal";
+
+export const timePickerChoices = {
+  held: "Dropdown opened by a button",
+  above: "Dropdown above the fields",
+  wide: "Dropdown as wide as the fields",
+  range: "Every hour and a half",
+  groups: "Presets in groups",
+  steps: "Steps of 3 hours and 15 minutes",
+  labels: "Day periods in Japanese",
+  paste: "Paste 18h45",
+  empty: "Placeholders of its own",
+  both: "Clear button and unit",
+  unit: "Unit alone",
+  digits: "Room for four digits",
+} as const;
+
+export const timePickerOpenButton = "Choose from a list";
+
+export const timePickerPeriods = { am: "午前", pm: "午後" } as const;
+
+export const timePickerGroups = [
+  { label: "Morning", values: ["09:00", "10:00"] },
+  { label: "Evening", values: ["18:00", "19:00"] },
+] as const;

@@ -1,0 +1,148 @@
+import { describe } from "@e2e-dev/web";
+import { expect } from "e2e";
+import type { Locator, Page } from "playwright";
+import {
+  timePickerChoices,
+  timePickerChoicesPortal,
+  timePickerChoicesSectionId,
+  timePickerNames,
+  timePickerOpenButton,
+  timePickerPeriods,
+} from "#/src/sections/time-picker-setups.ts";
+import { stableClass } from "../../../packages/core/src/stable-class.ts";
+import { caption, focusOn } from "#/tests/support/captions.ts";
+import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { inSection } from "#/tests/support/in-section.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
+
+const test = base.extend(showsOnly("../src/sections/TimePickerChoicesSection.tsx"));
+
+const component = "TimePicker";
+const topic = "TimePicker choices";
+const field = `.${stableClass(component, "field")}`;
+
+const pickerIn = (section: Locator) => (choice: keyof typeof timePickerChoices) =>
+  section.getByRole("group", { name: timePickerChoices[choice], exact: true });
+
+const hoursOf = (picker: Locator) =>
+  picker.getByRole("spinbutton", { name: timePickerNames.hours, exact: true });
+
+const openDropdown = (page: Page) =>
+  inSection(page, timePickerChoicesPortal).locator(
+    `.${stableClass(component, "dropdown")}:popover-open`,
+  );
+
+const eachField = async <Read>(picker: Locator, read: (field: Locator) => Promise<Read>) =>
+  Promise.all((await picker.locator(field).all()).map(read));
+
+const fieldsOf = (picker: Locator) => eachField(picker, (each) => each.inputValue());
+
+const withItsRightSection = (picker: Locator) => picker.locator("xpath=..");
+
+const boxOf = (part: Locator) =>
+  part.evaluate((element) => {
+    const { top, bottom, width } = element.getBoundingClientRect();
+    return { top, bottom, width: Math.round(width) };
+  });
+
+describe("the choices of the time pickers", () => {
+  test("the app opens a dropdown with its own button, puts it above, and makes it as wide as the fields", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, timePickerChoicesSectionId, topic);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, timePickerChoicesSectionId);
+    const picker = pickerIn(section);
+    const dropdown = openDropdown(page);
+
+    await hoursOf(picker("held")).click();
+    expect(await dropdown.count()).toBe(0);
+    await caption(browser, topic, "Before: a press on the fields opens nothing.");
+    await section.getByRole("button", { name: timePickerOpenButton, exact: true }).click();
+    await expect.poll(() => dropdown.count()).toBe(1);
+    await dropdown.getByRole("button", { name: "09", exact: true }).first().click();
+    await expect.poll(() => fieldsOf(picker("held"))).toEqual(["09", ""]);
+    await caption(browser, topic, "After: the button opens the lists.");
+
+    await hoursOf(picker("above")).click();
+    await expect
+      .poll(async () => {
+        const [list, fields] = [await boxOf(dropdown), await boxOf(picker("above"))];
+        const gap = fields.top - list.bottom;
+        return list.width > 0 && gap >= 0 && gap < 40;
+      })
+      .toBe(true);
+    await caption(browser, topic, "After: this dropdown opens above its fields.");
+
+    await hoursOf(picker("wide")).click();
+    await expect
+      .poll(async () => (await boxOf(dropdown)).width - (await boxOf(picker("wide"))).width)
+      .toBe(0);
+    await caption(browser, topic, "After: this dropdown is as wide as its fields.");
+  });
+
+  test("presets come from a range or in groups", async ({ browser, hydrated }) => {
+    await focusOn(browser, timePickerChoicesSectionId, topic);
+    const page = playwrightPage(hydrated);
+    const picker = pickerIn(inSection(page, timePickerChoicesSectionId));
+    const dropdown = openDropdown(page);
+
+    await hoursOf(picker("range")).click();
+    await expect.poll(() => dropdown.getByRole("button").count()).toBe(9);
+    await dropdown.getByRole("button", { name: "07:30", exact: true }).click();
+    await expect.poll(() => fieldsOf(picker("range"))).toEqual(["07", "30"]);
+    await caption(browser, topic, "After: 07:30 comes from a range of times.");
+
+    await hoursOf(picker("groups")).click();
+    await expect.poll(() => dropdown.getByText("Evening", { exact: true }).count()).toBe(1);
+    await dropdown.getByRole("button", { name: "19:00", exact: true }).click();
+    await expect.poll(() => fieldsOf(picker("groups"))).toEqual(["19", "00"]);
+    await caption(browser, topic, "After: 19:00 comes from the group Evening.");
+  });
+
+  test("the steps, day periods, placeholders, pasted text and right section follow their props", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, timePickerChoicesSectionId, topic);
+    const page = playwrightPage(hydrated);
+    const picker = pickerIn(inSection(page, timePickerChoicesSectionId));
+
+    await caption(browser, topic, "Before: the hours are 09.");
+    await hoursOf(picker("steps")).click();
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowUp");
+    await expect.poll(() => fieldsOf(picker("steps"))).toEqual(["12", "15"]);
+    await caption(browser, topic, "After: the arrow keys step by 3 hours and by 15 minutes.");
+
+    expect(await fieldsOf(picker("labels"))).toEqual(["06", "30", timePickerPeriods.pm]);
+    expect(await eachField(picker("empty"), (each) => each.getAttribute("placeholder"))).toEqual([
+      "hh",
+      "mm",
+      "ss",
+    ]);
+    expect(await hoursOf(picker("digits")).getAttribute("placeholder")).toBe("----");
+
+    await hoursOf(picker("paste")).evaluate((input) => {
+      const paste = new ClipboardEvent("paste", { bubbles: true, cancelable: true });
+      Object.defineProperty(paste, "clipboardData", { value: { getData: () => "18h45" } });
+      input.dispatchEvent(paste);
+    });
+    await expect.poll(() => fieldsOf(picker("paste"))).toEqual(["18", "45"]);
+    await caption(browser, topic, "After: the pasted text 18h45 fills both fields.");
+
+    const clear = { name: timePickerNames.clear, exact: true };
+    const both = withItsRightSection(picker("both"));
+    const unit = withItsRightSection(picker("unit"));
+    expect(await unit.getByText("h", { exact: true }).count()).toBe(1);
+    expect(await unit.getByRole("button", clear).count()).toBe(0);
+    await both.getByRole("button", clear).click();
+    await expect.poll(() => fieldsOf(picker("both"))).toEqual(["", ""]);
+    expect(await both.getByRole("button", clear).count()).toBe(0);
+    expect(await both.getByText("h", { exact: true }).count()).toBe(1);
+    await caption(browser, topic, "After: the clear button leaves, and the unit stays.");
+  });
+});

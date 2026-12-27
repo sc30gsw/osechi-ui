@@ -4,6 +4,7 @@ import { createSignal } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import {
+  timePickerFieldNames as fieldNames,
   timePickerLimits,
   timePickerNames,
   timePickerPortals,
@@ -16,13 +17,6 @@ import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 const theme = createTheme({
   components: { TimePicker: { defaultProps: { size: "lg", format: "12h" } } },
 });
-
-const fieldNames = {
-  hoursInputLabel: timePickerNames.hours,
-  minutesInputLabel: timePickerNames.minutes,
-  secondsInputLabel: timePickerNames.seconds,
-  amPmInputLabel: timePickerNames.amPm,
-};
 
 export function TimePickerSection() {
   const { has, flip } = createToggles<(typeof timePickerToggles)[number]>([]);

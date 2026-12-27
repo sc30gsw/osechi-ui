@@ -1,4 +1,5 @@
-import { TimePicker } from "@osechi/dates";
+import { IconButton } from "@osechi/core";
+import { getTimeRange, TimePicker } from "@osechi/dates";
 import { argTypesOf } from "virtual:story-controls";
 import { createSignal } from "solid-js";
 import { expect, fn, screen, userEvent, waitFor, type within } from "storybook/test";
@@ -191,6 +192,86 @@ export const PresetGroups: Story = {
     await userEvent.click(hours(canvas));
     await userEvent.click(await screen.findByRole("button", { name: "19:00" }));
     await expect(screen.getByText("Evening")).toBeVisible();
+  },
+};
+
+const openLabel = "Choose from a list";
+
+export const DropdownHeldByTheApp: Story = {
+  args: { withDropdown: true, onChange: fn() },
+  render: (args) => {
+    const [opened, setOpened] = createSignal(false);
+    return (
+      <TimePicker
+        {...args}
+        onChange={(time) => {
+          args.onChange?.(time);
+          setOpened(false);
+        }}
+        popoverProps={{ opened: opened(), onChange: (next) => setOpened(next) }}
+        rightSection={
+          <IconButton aria-label={openLabel} variant="subtle" onClick={() => setOpened(true)}>
+            ▾
+          </IconButton>
+        }
+        rightSectionPointerEvents="all"
+      />
+    );
+  },
+  play: async ({ args, canvas }) => {
+    await userEvent.click(hours(canvas));
+    await expect(screen.queryByText("09")).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: openLabel }));
+    await userEvent.click(await listed("Hours", "09"));
+    await userEvent.click(await listed("Minutes", "45"));
+    await expect(args.onChange).toHaveBeenCalledExactlyOnceWith("09:45");
+    await waitFor(() => expect(screen.queryByText("09")).toBeNull());
+  },
+};
+
+const dropdownOf = async (time: string) => {
+  const dropdown = (await listed("Hours", time)).closest<HTMLElement>("[popover]");
+  if (dropdown === null) throw new Error("The list of the hours is in no dropdown.");
+  return dropdown.getBoundingClientRect();
+};
+
+export const DropdownAbove: Story = {
+  args: {
+    withDropdown: true,
+    popoverProps: { position: "top-start", middlewares: { flip: false, shift: false } },
+    mt: 240,
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(hours(canvas));
+    const { top } = group(canvas).getBoundingClientRect();
+    await waitFor(async () => {
+      const dropdown = await dropdownOf("00");
+      await expect(dropdown.height).toBeGreaterThan(0);
+      await expect(top - dropdown.bottom).toBeGreaterThanOrEqual(0);
+      await expect(top - dropdown.bottom).toBeLessThan(40);
+    });
+  },
+};
+
+export const DropdownAsWideAsTheFields: Story = {
+  args: { withDropdown: true, format: "12h", withSeconds: true, popoverProps: { width: "target" } },
+  play: async ({ canvas }) => {
+    await userEvent.click(hours(canvas));
+    const { width } = group(canvas).getBoundingClientRect();
+    await waitFor(async () => expect((await dropdownOf("12")).width).toBeCloseTo(width, 0));
+  },
+};
+
+export const PresetsFromARange: Story = {
+  args: {
+    withDropdown: true,
+    presets: getTimeRange({ startTime: "06:00", endTime: "18:00", interval: "01:30" }),
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(hours(canvas));
+    await userEvent.click(await screen.findByRole("button", { name: "07:30" }));
+    await expect(hours(canvas)).toHaveValue("07");
+    await expect(screen.getByRole("button", { name: "18:00" })).toBeVisible();
   },
 };
 

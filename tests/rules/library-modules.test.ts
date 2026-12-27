@@ -347,6 +347,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/step-over-disabled.ts",
     reason: "it reads the list's direction at each key, to tell which arrow moves forward",
   },
+  {
+    file: "packages/dates/src/internal-time-picker-dropdown.tsx",
+    reason:
+      "it reads whether the chosen number is in view as the value changes, so that a list scrolls only to a number that is out of view",
+  },
 ];
 
 const layoutReadsOfTheSeam: readonly string[] = ["isRTL"];
@@ -601,6 +606,15 @@ type OtherOutline = {
 };
 
 const otherwiseOutlined: readonly OtherOutline[] = [
+  {
+    file: "packages/core/src/Input.tsx",
+    property: "outlineStyle",
+    value:
+      '{default:"none",[focusedDatetime]:"solid",":focus-visible":"solid",":has(:focus)":"solid"}',
+    alone: false,
+    reason:
+      "the frame of an input that is split into fields draws the ring while a field has focus",
+  },
   {
     file: "packages/core/src/PopoverDropdown.tsx",
     property: "outline",

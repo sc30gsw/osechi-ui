@@ -543,6 +543,7 @@ function rescaledDeclarationsOf(merged: OsechiTheme): DeclarationsByScheme {
     ...tokenDefaults.everyScheme,
     ...scaleDeclarationsOf(merged, "everyScheme"),
     ...tokenDeclarationsOf(merged),
+    ...defaultRadiusDeclarationsOf(merged, merged),
   ];
   const perScheme = [...tokenDefaults.perScheme, ...scaleDeclarationsOf(merged, "perScheme")];
   const rescaled = propertiesThatRead(scaleToken, [...everyScheme, ...perScheme]);
@@ -585,7 +586,7 @@ export function themeStyleSheet(
         ...scaleDeclarationsOf(theme, "everyScheme"),
         ...tokenDeclarationsOf(theme),
         ...fontSmoothingDeclarationsOf(theme.fontSmoothing),
-        ...defaultRadiusDeclarationsOf(rescales ? merged : theme, merged),
+        ...defaultRadiusDeclarationsOf(theme, merged),
         ...luminanceThresholdDeclarationsOf(theme),
       ],
     ],

@@ -91,6 +91,7 @@ const styles = stylex.create({
       default: opaque,
       "[data-fade-top]": fadeTowards("top"),
     },
+    "--scrollarea-scrollbar-z-index": "initial",
     boxSizing: "border-box",
     height: "100%",
     isolation: {

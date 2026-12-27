@@ -36,7 +36,7 @@ const styles = stylex.create({
       "@media (min-width: 40rem)": "var(--modal-y-offset, 5dvh)",
       "[data-centered]": "var(--modal-y-offset, 5dvh)",
     },
-    "--scrollarea-scrollbar-z-index": 1001,
+    "--scrollarea-scrollbar-z-index": { default: "initial", "[data-scroll-area]": 1001 },
     backgroundColor: tokens["--osechi-color-overlay"],
     borderRadius: "var(--modal-corner)",
     boxShadow: "var(--modal-edge)",

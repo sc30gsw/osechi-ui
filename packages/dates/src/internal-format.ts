@@ -18,7 +18,7 @@ type Printed = {
 };
 
 function padded(value: number | undefined, length: number): string {
-  return String(value ?? "").padStart(length, "0");
+  return String(value).padStart(length, "0");
 }
 
 function unixTime(dateTime: Temporal.PlainDateTime, unit: { milliseconds: number }): string {

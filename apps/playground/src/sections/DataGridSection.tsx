@@ -35,7 +35,7 @@ function PartRow(props: { row: DataGridRow<Part>; onCellDrawn: () => void }) {
           onChange={(event) => props.row.toggleSelected(event.currentTarget.checked)}
         />
       </td>
-      <For each={props.row.getVisibleCells()} keyed={(cell) => cell.column.id}>
+      <For each={props.row.getAllCells()} keyed={(cell) => cell.column.id}>
         {(cell) => <PartCell cell={cell()} onDrawn={props.onCellDrawn} />}
       </For>
     </tr>

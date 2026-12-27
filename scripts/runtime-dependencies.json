@@ -15,6 +15,6 @@
     "library": "@osechi/data-grid",
     "dependency": "@tanstack/table-core",
     "seam": "packages/data-grid/src/internal-table-core.ts",
-    "reason": "Rows, columns and the state of sorting, filtering, grouping, selection and paging, with no view of its own, instead of writing them here."
+    "reason": "Rows, columns and the state of each feature that the grid registers, with no view of its own, instead of writing them here."
   }
 ]

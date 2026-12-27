@@ -1,5 +1,5 @@
 import type { RowData } from "#/src/internal-table-core.ts";
-import { createEffect, createMemo, untrack } from "solid-js";
+import { createMemo } from "solid-js";
 import { createPlainRecords } from "#/src/internal-records.ts";
 import { createLiveTable } from "#/src/internal-table.ts";
 import type { DataGridOptions, DataGridStore } from "#/src/types.ts";
@@ -67,16 +67,5 @@ export function createDataGrid<Data extends RowData>(
     },
   };
   const table = createLiveTable<Data>(given, () => options.tableOptions);
-  createEffect(
-    data,
-    () =>
-      untrack(() => {
-        table.autoResetExpanded();
-        table.autoResetPageIndex();
-        table.autoResetSorting();
-        table.autoResetCellSelection();
-      }),
-    { defer: true },
-  );
   return { table };
 }

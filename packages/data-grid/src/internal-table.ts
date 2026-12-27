@@ -1,5 +1,5 @@
 import { untrack } from "solid-js";
-import { createDataGridFeatures } from "#/src/internal-features.ts";
+import { dataGridFeatures } from "#/src/internal-features.ts";
 import { liveOptions } from "#/src/internal-live-options.ts";
 import { constructTable, type RowData, type Table } from "#/src/internal-table-core.ts";
 import type { DataGridFeatures, DataGridTableOptions } from "#/src/types.ts";
@@ -13,12 +13,7 @@ export function createLiveTable<Data extends RowData>(
     return constructTable<DataGridFeatures, Data>({
       data: [],
       columns: [],
-      manualExpanding: true,
-      manualFiltering: true,
-      manualGrouping: true,
-      manualPagination: true,
-      manualSorting: true,
-      features: createDataGridFeatures(),
+      features: dataGridFeatures,
       debugAll,
       debugTable,
       initialState,

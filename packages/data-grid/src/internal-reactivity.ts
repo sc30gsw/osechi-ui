@@ -57,18 +57,14 @@ function writable<Value>(initial: Value, options?: TableAtomOptions<Value>) {
   };
 }
 
-export function createSolidReactivity(): TableReactivityBindings {
-  return {
-    createOptionsStore: false,
-    wrapExternalAtoms: false,
-    addSubscription: () => undefined,
-    schedule: (run) => queueMicrotask(run),
-    untrack,
-    batch: (run) => run(),
-    createReadonlyAtom: (compute, options) =>
-      readable(createMemo(compute, { equals: options?.compare, lazy: true }), () =>
-        latest(compute),
-      ),
-    createWritableAtom: writable,
-  };
-}
+export const solidReactivity: TableReactivityBindings = {
+  createOptionsStore: false,
+  wrapExternalAtoms: false,
+  addSubscription: () => undefined,
+  schedule: (run) => queueMicrotask(run),
+  untrack,
+  batch: (run) => run(),
+  createReadonlyAtom: (compute, options) =>
+    readable(createMemo(compute, { equals: options?.compare, lazy: true }), () => latest(compute)),
+  createWritableAtom: writable,
+};

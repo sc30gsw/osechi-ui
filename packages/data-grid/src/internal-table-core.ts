@@ -3,7 +3,7 @@ export {
   constructTable,
   createColumnHelper,
   metaHelper,
-  stockFeatures,
+  rowSelectionFeature,
   tableFeatures,
 } from "@tanstack/table-core";
 export type {

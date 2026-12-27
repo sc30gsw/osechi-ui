@@ -43,8 +43,8 @@ Key each list you draw by `row.id`, `cell.column.id` or `header.id`, as above. T
 
 ## Options
 
-The options may be getters, and the table follows what they read. When the records change, the expanded rows and the sorting go back to their start, and the page to the first, only where `autoResetExpanded`, `autoResetPageIndex` or `autoResetSorting` in `tableOptions` is `true`. The selected cells go back unless `autoResetCellSelection` is `false`. `autoResetAll` decides for all four.
+The options may be getters, and the table follows what they read.
 
 `tableOptions.state` takes over each part of the state that it holds. Leave a part out to give it back to the table.
 
-The table does not yet sort, filter, group or page the records itself: `table.getRowModel()` has every record in the order given.
+The table holds which rows are selected. It does not yet sort, filter, group or page the records: `table.getRowModel()` has every record in the order given.

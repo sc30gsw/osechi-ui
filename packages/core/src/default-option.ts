@@ -1,5 +1,6 @@
 import { isServer } from "@solidjs/web";
 import { createEffect, untrack } from "solid-js";
+import { isGiven } from "#/src/is-given.ts";
 import { giveRef } from "#/src/give-ref.ts";
 import { type NativeSelectValue, ownValue, showDefaultValue } from "#/src/native-select-value.ts";
 
@@ -27,7 +28,7 @@ export function createDefaultOption(
     giveRef(props.ref, element);
   };
   return () => {
-    if (!isSelect()) return {};
+    if (!isSelect()) return isGiven(props.defaultValue) ? { defaultValue: props.defaultValue } : {};
     const value = isServer ? first() : undefined;
     return { defaultValue: undefined, ...(value === undefined ? {} : { value }), ref };
   };

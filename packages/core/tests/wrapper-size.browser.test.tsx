@@ -44,7 +44,10 @@ function Parts(props: { readonly size?: string }) {
 
 test("the label and the messages written in an Input.Wrapper follow its size, a size of their own wins, and a Checkbox in it keeps its own", () => {
   const [size, setSize] = createSignal<string | undefined>("xl");
-  const theme = createTheme({ components: { InputLabel: { defaultProps: { size: "xs" } } } });
+  const themed = "InputLabel";
+  const theme = createTheme({
+    components: { [themed]: Input.Label.extend({ defaultProps: { size: "xs" } }) },
+  });
   const host = document.createElement("div");
   document.body.append(host);
   const dispose = render(

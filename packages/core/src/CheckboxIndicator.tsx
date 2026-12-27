@@ -2,8 +2,13 @@ import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
 import { useCheckboxCard } from "#/src/checkbox-context.ts";
 import { CheckboxIcon } from "#/src/checkbox-icon.tsx";
-import { checkboxLengths, checkboxSizes } from "#/src/checkbox-shape.stylex.ts";
-import { inlineControlLengths, inlineControlMotion } from "#/src/inline-control.stylex.ts";
+import { checkboxLengths } from "#/src/checkbox-shape.stylex.ts";
+import { fieldGround } from "#/src/field-ground.stylex.ts";
+import {
+  inlineControlLengths,
+  inlineControlMotion,
+  inlineControlSizes,
+} from "#/src/inline-control.stylex.ts";
 import { isNamedSize } from "#/src/named-size.ts";
 import {
   type CheckboxIconComponent,
@@ -37,18 +42,16 @@ const checked = {
 
 const drawn = "[data-drawn]";
 
-const grey = `color-mix(in oklab, ${tokens["--osechi-color-fill"]} var(--osechi-field-fill, 0%), transparent)`;
-
 const styles = stylex.create({
   root: {
     "--checkbox-indicator-icon-color": variantColors.color,
     "--checkbox-indicator-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-md"]})`,
     "--checkbox-indicator-size": {
-      default: checkboxSizes.sm,
-      '[data-size="xs"]': checkboxSizes.xs,
-      '[data-size="md"]': checkboxSizes.md,
-      '[data-size="lg"]': checkboxSizes.lg,
-      '[data-size="xl"]': checkboxSizes.xl,
+      default: inlineControlSizes.sm,
+      '[data-size="xs"]': inlineControlSizes.xs,
+      '[data-size="md"]': inlineControlSizes.md,
+      '[data-size="lg"]': inlineControlSizes.lg,
+      '[data-size="xl"]': inlineControlSizes.xl,
     },
     "--checkbox-indicator-icon-undrawn": { default: "15.4", [checked.any]: "0" },
     "--checkbox-indicator-icon-opacity": { default: 0, [checked.any]: 1 },
@@ -58,7 +61,7 @@ const styles = stylex.create({
       [checked.any]: variantColors.background,
     },
     backgroundImage: {
-      default: `linear-gradient(${grey}, ${grey})`,
+      default: fieldGround.grey,
       [checked.any]: "none",
     },
     borderColor: {
@@ -70,7 +73,7 @@ const styles = stylex.create({
     borderRadius: "var(--checkbox-indicator-radius)",
     borderStyle: "solid",
     borderWidth: inlineControlLengths.border,
-    boxShadow: `var(--osechi-field-shadow, ${tokens["--osechi-shadow-xs"]})`,
+    boxShadow: fieldGround.shadow,
     boxSizing: "border-box",
     flexShrink: 0,
     height: "var(--checkbox-indicator-size)",

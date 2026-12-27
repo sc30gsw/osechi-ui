@@ -111,6 +111,7 @@ const fields = {
   InputBase: () => createComponent(library.InputBase, { ...named, error: "Wrong" }),
   NativeSelect: () => createComponent(library.NativeSelect, { ...named, data: ["a"], error: true }),
   PinInput: () => createComponent(library.PinInput, { ...named, error: true, length: 1 }),
+  Radio: () => createComponent(library.Radio, { ...named, error: "Wrong", value: "a" }),
   TextInput: () => createComponent(library.TextInput, { ...named, error: "Wrong" }),
   Textarea: () => createComponent(library.Textarea, { ...named, error: "Wrong" }),
   TimeInput: () => createComponent(library.TimeInput, { ...named, error: "Wrong" }),
@@ -118,7 +119,7 @@ const fields = {
   readonly [
     Name in keyof LibraryExports as Name extends Exclude<
       TakesAnError,
-      "CheckboxGroup" | "InputPlaceholder" | "InputWrapper"
+      "CheckboxGroup" | "InputPlaceholder" | "InputWrapper" | "RadioGroup"
     >
       ? Name
       : never

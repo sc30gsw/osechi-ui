@@ -18,6 +18,7 @@ export {
   isPackageFile,
   memberDeclarations,
   memberRead,
+  namesGivenAnew,
   parameterAliases,
   propertiesOfType,
   propertyDeclarations,

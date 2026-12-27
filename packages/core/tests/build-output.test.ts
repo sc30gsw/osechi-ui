@@ -6,10 +6,12 @@ import { expect, test } from "vite-plus/test";
 import {
   BEHAVIOUR_SDK_LAYER,
   behaviourSdkHiddenRule,
+  compileLibrarySource,
   HIDDEN_LAYER,
   LIBRARY_CASCADE_LAYER,
   LIBRARY_CLASS_PREFIX,
   LIBRARY_CLASS_PREFIXES,
+  libraryStylex,
   sdkHiddenRuleSource,
   STYLE_PROP_LAYER,
 } from "#/build-pipeline.mjs";
@@ -177,6 +179,25 @@ test("the build refuses a rule that the SDK's module holds in a binding its writ
     ),
   ).toThrow(`${sdkHiddenRuleSource.writer} writes`);
 });
+
+test.each([
+  ["border", "0"],
+  ["background", "red"],
+  ["animation", "spin 1s"],
+])(
+  "the build refuses %s, a shorthand StyleX leaves out of the stylesheet",
+  async (shorthand, value) => {
+    const packageRoot = join(import.meta.dirname, "..");
+    const compiled = compileLibrarySource({
+      filename: join(packageRoot, "src/Probe.tsx"),
+      source: `import * as stylex from "@stylexjs/stylex";\nexport const styles = stylex.create({ root: { ${shorthand}: ${JSON.stringify(value)} } });\n`,
+      packageRoot,
+      stylex: libraryStylex(packageRoot),
+    });
+
+    await expect(compiled).rejects.toThrow(`${shorthand} is not supported`);
+  },
+);
 
 test("a token keeps its public custom property name", () => {
   expect(stylesheet).toContain("--osechi-color-text:");

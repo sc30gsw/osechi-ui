@@ -289,13 +289,6 @@ function variableIn(root: Block | undefined, value: ts.Expression): Conditional 
   return name === undefined ? undefined : root?.properties.get(name);
 }
 
-function variablesFrom(root: Block | undefined, value: ts.Expression | undefined): Conditional[] {
-  const variable = value && variableIn(root, value);
-  return variable === undefined
-    ? []
-    : [variable, ...[...variable.values()].flatMap((each) => variablesFrom(root, each))];
-}
-
 function resolvedIn(
   root: Block | undefined,
   value: ts.Expression | undefined,
@@ -442,12 +435,12 @@ function side(
 }
 
 function conditionsOf(values: Conditional, root: Block | undefined): string[] {
-  return [...values].flatMap(([condition, value]) => [
-    condition,
-    ...variablesFrom(root, value).flatMap((variable) =>
-      [...variable.keys()].map((within) => together(condition, within)),
-    ),
-  ]);
+  return [...values].flatMap(([condition, value]) => {
+    const variable = variableIn(root, value);
+    return variable === undefined
+      ? [condition]
+      : [condition, ...conditionsOf(variable, root).map((within) => together(condition, within))];
+  });
 }
 
 const thePage: Side = { property: "the page", token: pageBackground, written: pageBackground };
@@ -838,6 +831,11 @@ test.for([
     "a colour is read through a variable that reads another, each set under its own condition",
     `"--a": { default: ${text}, ":hover": "var(--b)" }, "--b": { default: ${body}, ":focus": ${text} }, color: "var(--a)", backgroundColor: ${body}`,
     "styles.root (:hover): color --osechi-color-body on backgroundColor --osechi-color-body",
+  ],
+  [
+    "a colour is read through a hovered variable that reads another, which another state changes",
+    `"--a": { default: ${text}, ":hover": "var(--b)" }, "--b": { default: ${text}, "[data-x]": ${body} }, color: "var(--a)", backgroundColor: ${body}`,
+    "styles.root (:hover[data-x]): color --osechi-color-body on backgroundColor --osechi-color-body",
   ],
   [
     "a border has the colour of its fill, and that colour is too near the page's",

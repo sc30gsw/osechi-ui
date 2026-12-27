@@ -90,8 +90,10 @@ test.for(buttons)(
     }
     expect(look.userSelect).toBe("none");
     const rule = new RegExp(
-      `\\.(?:${[...root.classList].join("|")})(?::is\\([^{}]*\\))?\\{-webkit-user-select:none\\}`,
+      `\\.(?:${[...root.classList].join("|")})(:is\\([^{}]*\\))?\\{-webkit-user-select:none\\}`,
     );
-    expect(css).toMatch(rule);
+    const [found, condition = "*"] = rule.exec(css) ?? [];
+    expect(found).toBeDefined();
+    expect(root.matches(condition)).toBe(true);
   },
 );

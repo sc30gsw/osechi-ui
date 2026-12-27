@@ -14,16 +14,12 @@ export type IndicatorCause = "target" | "order" | "box";
 
 export type IndicatorCall = "start" | "end";
 
-const roundingError = 0.05;
+function isSameSize(one: IndicatorPlace, other: IndicatorPlace): boolean {
+  return one.width === other.width && one.height === other.height;
+}
 
 function isSamePlace(one: IndicatorPlace, other: IndicatorPlace): boolean {
-  const near = (here: number, there: number) => Math.abs(here - there) < roundingError;
-  return (
-    near(one.top, other.top) &&
-    near(one.left, other.left) &&
-    near(one.width, other.width) &&
-    near(one.height, other.height)
-  );
+  return one.top === other.top && one.left === other.left && isSameSize(one, other);
 }
 
 export function stillAt(place: IndicatorPlace | undefined): IndicatorState {
@@ -38,7 +34,8 @@ export function indicatorAfter(
 ): IndicatorState {
   if (last.place === undefined || place === undefined) return stillAt(place);
   if (cause !== "target" && isSamePlace(last.place, place)) return last;
-  return cause === "box" || hidden ? stillAt(place) : { place, sliding: true };
+  const slides = cause === "target" || (cause === "order" && isSameSize(last.place, place));
+  return slides && !hidden ? { place, sliding: true } : stillAt(place);
 }
 
 export function settledBy(now: IndicatorState, slide: IndicatorState): IndicatorState {

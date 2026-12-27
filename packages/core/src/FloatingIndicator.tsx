@@ -43,11 +43,11 @@ export type FloatingIndicatorProps = ElementProps<
     parent: HTMLElement | null | undefined;
     /** How long a slide takes, 150 ms unless given: a number of milliseconds or any CSS time. Under `prefers-reduced-motion: reduce` the indicator jumps. */
     transitionDuration?: number | string;
-    /** Hides the indicator until a transition of the parent, or of an element around it, has ended, for a parent that comes in with one. */
+    /** Hides the indicator until a transition of the parent, or of an element around it, has ended, for a parent that comes in with one. With no such transition it stays hidden. Under `prefers-reduced-motion: reduce` it hides nothing. */
     displayAfterTransitionEnd?: boolean;
     /** Called when the indicator starts to slide to a new place. */
     onTransitionStart?: () => void;
-    /** Called once the slide has ended. A slide that another one interrupts reports no end. */
+    /** Called once the slide has ended. A slide that another one interrupts, or whose target goes away, reports no end. */
     onTransitionEnd?: () => void;
     children?: JSX.Element;
   }

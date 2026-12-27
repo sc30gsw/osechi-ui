@@ -13,6 +13,7 @@ const firstPlace =
 const interrupted =
   "a slide that another interrupts goes on from where it is and reports one end";
 const resized = "it follows a resize of its target and of its parent at once, with no call";
+const grown = "a target that grows with a new child is followed at once, with no call";
 
 const kernelRun = {
   run: { tool: "vitest", files: [differential] },
@@ -61,16 +62,28 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: '  return cause === "box" || hidden ?',
-          with: "  return hidden ?",
+          replace: "  return slides && !hidden ?",
+          with: "  return !hidden ?",
         },
       ],
       steps: [kernelRun, pageRun(resized)],
     },
     {
+      name: "a target that grows with a new child is slid to",
+      why: "The change of the children is heard before the resize, and must not start a slide.",
+      edits: [
+        {
+          file: kernel,
+          replace: '(cause === "order" && isSameSize(last.place, place))',
+          with: 'cause === "order"',
+        },
+      ],
+      steps: [kernelRun, pageRun(grown)],
+    },
+    {
       name: "a jump leaves the browser's transition running",
       why: "The size and the place carry a transition, so a jump has to end the one a new place starts.",
-      edits: [{ file: controller, replace: "      else moveAtOnce(element);\n", with: "" }],
+      edits: [{ file: controller, replace: "      else for (const transition of slide) transition.cancel();\n", with: "" }],
       steps: [pageRun(resized)],
     },
     {

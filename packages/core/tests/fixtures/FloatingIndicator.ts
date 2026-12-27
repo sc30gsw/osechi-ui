@@ -12,6 +12,7 @@ export const floatingIndicatorFixtures = {
     elementProps: { children: true },
     props: { target: page, parent: page, children: "Content" },
     rendersWith: ["target", "parent"],
+    rendersOnlyInTheBrowser: true,
     keptStyle: { visibility: "hidden" },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };

@@ -9,6 +9,12 @@ type FloatingIndicatorVars = {
   hidden: TlaValue;
 };
 
+const spots: Readonly<Record<string, string>> = {
+  left: "the left",
+  right: "the right",
+  wide: "the right, larger",
+};
+
 const where = "the floating indicator view";
 
 export function state(vars: FloatingIndicatorVars): Record<string, string> {
@@ -20,14 +26,14 @@ export function state(vars: FloatingIndicatorVars): Record<string, string> {
         ? "waits for the parent"
         : place === "gone"
           ? "not shown"
-          : `${vars.sliding === true ? "slides to the" : "at the"} ${place}`,
+          : `${vars.sliding === true ? "slides to" : "at"} ${spots[place] ?? place}`,
   };
 }
 
 const steps: Readonly<Record<string, string>> = {
   aim: "the app chooses another target, or none",
-  resize: "a target changes its box, or loses it",
-  reorder: "the target takes another place among the children",
+  resize: "a target is resized, moved by a sibling that is, or loses its box",
+  reorder: "the children change, and with them the box of the target",
   finish: "the slide ends",
   finishStale: "a transition of a slide left behind ends",
   reveal: "the transition of the parent ends",

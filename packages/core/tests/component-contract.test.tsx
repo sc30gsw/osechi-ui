@@ -77,6 +77,7 @@ import {
   renderUnderTheme,
 } from "#/tests/fixture-markup.ts";
 import {
+  browserOnlyComponents,
   components,
   fixtures,
   polymorphicComponents,
@@ -111,6 +112,8 @@ const registeredCustomProperties = new Set(
 const everyMotionClass = new Set(
   builtComponents.flatMap((name) => motionClassesOf(name, builtRootPart)),
 );
+const servedComponents = components.filter(([name]) => !browserOnlyComponents.includes(name));
+const servedNames = builtComponents.filter((name) => !browserOnlyComponents.includes(name));
 const compiled: Record<string, Record<string, string[]>> = Object.fromEntries(
   builtComponents.map((name) => [name, compiledClassesOf(name)]),
 );
@@ -281,7 +284,14 @@ function controlOf(name: string, html: string): Element {
   return elementCarrying(html, builtStableClass(name, controlPartOf(name)));
 }
 
-test.for(components)(
+test.each(browserOnlyComponents)(
+  "%s, whose fixture says it renders in the browser alone, renders nothing on the server",
+  (name) => {
+    expect(render(name)).toBe("");
+  },
+);
+
+test.for(servedComponents)(
   "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it, but the id of an Input.Wrapper, which its root leaves out, the aria-label of a Progress, which names its section, and one the component takes as an element, such as the title of an Alert",
   async ([name, component], context) => {
     const rootClasses = builtComponents.map((other) => builtStableClass(other, builtRootPart));
@@ -327,7 +337,7 @@ test.for(components)(
   },
 );
 
-test.for(components)(
+test.for(servedComponents)(
   "%s, under a theme whose components entry is keyed by its export name, takes the entry's defaultProps for the props it is not given and puts the entry's root class and styles on its root, each under the consumer's",
   async ([name], context) => {
     await assertProperty(
@@ -369,7 +379,7 @@ test.for(components)(
   },
 );
 
-test.each(builtComponents)(
+test.each(servedNames)(
   "%s renders, under its fixture, the root on one element and every other key of its built styles object on at least one element, each starting with exactly that key's compiled classes and then its stable class, the root first or the first part inside the container part",
   (name) => {
     const parts = partsOf(name);
@@ -423,7 +433,7 @@ test(
   },
 );
 
-test.each(components)(
+test.each(servedComponents)(
   "%s reads each prop of its type that takes an element once in a server render of its fixture, so an element a consumer passes is created once",
   (name, { elementProps, props }) => {
     const rendered = Object.keys(elementProps);
@@ -437,7 +447,7 @@ test.each(components)(
 
 const valuesThePlatformRendersNothingFor = [null, undefined, false, true, "", []];
 
-test.each(components)(
+test.each(servedComponents)(
   "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state",
   { tags: ["rule:exported-component-reads-prop"] },
   (name, { elementProps, hiddenBy, props }) => {
@@ -504,7 +514,7 @@ function expectClassesOnTheirParts(name: string, html: string, tokens: PartClass
   }
 }
 
-test.for(builtComponents)(
+test.for(servedNames)(
   "%s puts a class that classes names for a part on exactly that part's element, after the library's classes and the stable class, and the class prop after classes.root",
   async (name, context) => {
     const parts = partsOf(name);
@@ -518,7 +528,7 @@ test.for(builtComponents)(
   },
 );
 
-test.for(builtComponents)(
+test.for(servedNames)(
   "%s puts the declarations styles names for a part in exactly that part's style, beside the custom property of each of its own variables, leaves out an undefined or null one, and puts the consumer's style after styles.root, where an undefined or null one replaces nothing",
   { tags: ["rule:exported-component-puts-consumer"] },
   async (name, context) => {
@@ -595,7 +605,7 @@ function compiledClassesFor(name: string, element: Element, every: string[]): st
   return ofAMember ? [] : every;
 }
 
-test.for(builtComponents)(
+test.for(servedNames)(
   "%s with unstyled drops every class of its compiled styles from every part, a member it carries, but a Grid's column, keeping its own, and keeps every stable part class, every consumer class and, on the root of a component whose fixture says so, exactly the classes of its panel's motion",
   async (name, context) => {
     const parts = partsOf(name);
@@ -650,7 +660,7 @@ test("a Grid with unstyled drops every class of its column's compiled styles, an
   expect(classesOfColumn(true)).toEqual(expect.arrayContaining(stable));
 });
 
-test.for(components)(
+test.for(servedComponents)(
   "%s keeps an attribute whose name a module of the library might take for itself",
   ([name, { drawings = [] }]) => {
     const attributes = { content: "c", shape: "s", loader: "l", drawing: "d", root: "r" };
@@ -790,7 +800,7 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
   ).toEqual([]);
 }
 
-test.for(components)(
+test.for(servedComponents)(
   "%s gives every kept style-prop value it takes one class and the one custom property that class reads, drops null, an empty or blank string and every value that holds ;, { or } outside a string or a URL that it closes, keeps the consumer's class and style on top, renders the element component names, and renders the same markup twice",
   async ([name, { tag, polymorphic }], context) => {
     await assertProperty(
@@ -1310,7 +1320,7 @@ test.each(builtComponents)(
   },
 );
 
-test.each(builtComponents)(
+test.each(servedNames)(
   "%s renders under its fixture its rules first, if any, and then one element, the root or, when its styles have a container part, that part with the root as its only element child",
   (name) => {
     const html = render(name);
@@ -1513,7 +1523,7 @@ test.for(builtComponents)(
   },
 );
 
-test.for(builtComponents)(
+test.for(servedNames)(
   "%s merges attributes.<part> for every part in any case, keeps a component's own or lower-source attribute when a higher source passes an unwritten value, and lets a written consumer attribute win",
   async (name, context) => {
     const parts = partsOf(name);

@@ -1,13 +1,14 @@
-import {
-  createElementSize,
-  createMutationObserverTarget,
-  createReducedMotion,
-  createWindowEvent,
-} from "@osechi/primitives";
-import { isServer, type JSX } from "@solidjs/web";
+import { createMutationObserverTarget, createReducedMotion } from "@osechi/primitives";
+import type { JSX } from "@solidjs/web";
 import { type Accessor, createEffect, createMemo, createSignal, untrack } from "solid-js";
-import { afterTransitions } from "#/src/after-transitions.ts";
-import { moveAtOnce, placeOver } from "#/src/floating-indicator-place.ts";
+import { afterAll } from "#/src/after-transitions.ts";
+import {
+  elementsThatMove,
+  elementsUpFrom,
+  placeOver,
+  rootsAround,
+  slideOf,
+} from "#/src/floating-indicator-place.ts";
 import {
   callAfter,
   indicatorAfter,
@@ -35,7 +36,7 @@ export function createFloatingIndicator(options: FloatingIndicatorOptions) {
     () => {
       const target = options.target();
       const parent = options.parent();
-      return (isServer || hydrated()) && target && parent ? { target, parent } : undefined;
+      return hydrated() && target && parent ? { target, parent } : undefined;
     },
     { equals: (one, other) => one?.target === other?.target && one?.parent === other?.parent },
   );
@@ -49,10 +50,50 @@ export function createFloatingIndicator(options: FloatingIndicatorOptions) {
     setIndicator((last) => indicatorAfter(last, cause, place, untrack(hidden)));
   };
 
+  createEffect(
+    () => (hydrated() ? options.parent() : undefined),
+    (parent) => {
+      if (!parent) return;
+      const listening = new AbortController();
+      const settle = ({ target }: Event) => {
+        if (!(target instanceof Element) || !elementsUpFrom(parent).includes(target)) return;
+        setParentSettled(true);
+        follow("box");
+      };
+      for (const root of rootsAround(parent)) {
+        root.addEventListener("transitionend", settle, { signal: listening.signal });
+      }
+      return () => listening.abort();
+    },
+  );
+
   createEffect(followed, (now) => {
     const cause = now?.parent === measured?.parent ? "target" : "box";
     measured = now;
     follow(cause);
+    if (now === undefined) return;
+    const sizes = new ResizeObserver(() => follow("box"));
+    const paddings = new ResizeObserver(() => follow("box"));
+    const watchBoxes = () => {
+      sizes.disconnect();
+      paddings.disconnect();
+      for (const moving of elementsThatMove(now.target, now.parent)) {
+        if (moving === element) continue;
+        sizes.observe(moving, { box: "border-box" });
+        paddings.observe(moving);
+      }
+    };
+    const order = new MutationObserver(() => {
+      follow("order");
+      watchBoxes();
+    });
+    watchBoxes();
+    order.observe(now.parent, { childList: true, subtree: true });
+    return () => {
+      sizes.disconnect();
+      paddings.disconnect();
+      order.disconnect();
+    };
   });
 
   createEffect(
@@ -60,43 +101,18 @@ export function createFloatingIndicator(options: FloatingIndicatorOptions) {
     (now, before = stillAt(undefined)) => {
       const call = callAfter(before, now);
       if (call !== undefined) options.onCall(call);
-      if (now.sliding)
-        afterTransitions(element, () => setIndicator((last) => settledBy(last, now)));
-      else moveAtOnce(element);
+      const slide = slideOf(element);
+      if (now.sliding) afterAll(slide, () => setIndicator((last) => settledBy(last, now)));
+      else for (const transition of slide) transition.cancel();
     },
     { defer: true },
   );
 
-  const boxes = [
-    createElementSize({ box: "border-box" }),
-    createElementSize({ box: "border-box" }),
-  ] as const;
-  createEffect(followed, (now) => {
-    if (now === undefined) return;
-    boxes[0].ref(now.target);
-    boxes[1].ref(now.parent);
-  });
-  createEffect(
-    () => boxes.map(({ width, height }) => [width(), height()]),
-    () => follow("box"),
-    { defer: true },
-  );
-  createMutationObserverTarget(
-    () => follow("order"),
-    { childList: true, subtree: true },
-    () => followed()?.parent,
-  );
   createMutationObserverTarget(
     () => follow("box"),
     { attributeFilter: ["dir"] },
     () => followed() && document.documentElement,
   );
-  createWindowEvent("transitionend", ({ target }) => {
-    if (measured === undefined || !(target instanceof Node)) return;
-    if (!target.contains(measured.parent)) return;
-    setParentSettled(true);
-    follow("box");
-  });
 
   return {
     hidden,

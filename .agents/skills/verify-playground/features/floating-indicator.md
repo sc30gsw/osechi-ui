@@ -24,4 +24,4 @@ Preconditions:
 ## Gotchas
 
 - `verify-component-spec` holds each prop, and `verify-formal-floating-indicator` holds what a slide does when something else happens in the middle of it.
-- The indicator reads its place again when the target or the parent changes size, when the children of the parent change, and when a transition of the parent ends. A target that moves for another reason, such as a sibling that grows, takes the indicator with it only at the next of these.
+- The indicator reads its place again when the target, an element between it and the parent, the parent or a child of one of them changes size or padding, when the children of the parent change, and when a transition around it ends. A target that moves for another reason, such as a change of its own margin, takes the indicator with it only at the next of these.

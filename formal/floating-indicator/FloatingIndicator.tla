@@ -4,9 +4,11 @@ VARIABLES target, boxes, place, sliding, hidden, waits, heard
 vars == <<target, boxes, place, sliding, hidden, waits, heard>>
 
 Targets == {"one", "two"}
-Spots == {"left", "right"}
+Spots == {"left", "right", "wide"}
 Boxes == Spots \cup {"gone"}
 Waits == {"current", "stale"}
+
+SizeOf(spot) == IF spot = "wide" THEN "large" ELSE "small"
 
 BoxOf(aimed, drawn) == IF aimed = "none" THEN "gone" ELSE drawn[aimed]
 
@@ -59,7 +61,9 @@ Reorder(box) ==
   /\ target # "none"
   /\ box # boxes[target]
   /\ boxes' = [boxes EXCEPT ![target] = box]
-  /\ IF box = "gone" THEN Vanish ELSE Move(box)
+  /\ IF box = "gone" THEN Vanish
+     ELSE IF place # "gone" /\ SizeOf(box) # SizeOf(place) THEN Jump(box)
+     ELSE Move(box)
   /\ UNCHANGED <<target, hidden>>
 
 aim_none == Aim("none") /\ TRUE
@@ -68,12 +72,17 @@ aim_two == Aim("two") /\ TRUE
 resize_one_gone == Resize("one", "gone") /\ TRUE
 resize_one_left == Resize("one", "left") /\ TRUE
 resize_one_right == Resize("one", "right") /\ TRUE
+resize_one_wide == Resize("one", "wide") /\ TRUE
 resize_two_gone == Resize("two", "gone") /\ TRUE
 resize_two_left == Resize("two", "left") /\ TRUE
 resize_two_right == Resize("two", "right") /\ TRUE
+resize_two_wide == Resize("two", "wide") /\ TRUE
 reorder_gone == Reorder("gone") /\ TRUE
 reorder_left == Reorder("left") /\ TRUE
 reorder_right == Reorder("right") /\ TRUE
+reorder_wide == Reorder("wide") /\ TRUE
+
+reorders == reorder_gone \/ reorder_left \/ reorder_right \/ reorder_wide
 
 finish ==
   /\ "current" \in waits
@@ -94,9 +103,9 @@ reveal ==
 
 Next ==
   \/ aim_none \/ aim_one \/ aim_two
-  \/ resize_one_gone \/ resize_one_left \/ resize_one_right
-  \/ resize_two_gone \/ resize_two_left \/ resize_two_right
-  \/ reorder_gone \/ reorder_left \/ reorder_right
+  \/ resize_one_gone \/ resize_one_left \/ resize_one_right \/ resize_one_wide
+  \/ resize_two_gone \/ resize_two_left \/ resize_two_right \/ resize_two_wide
+  \/ reorders
   \/ finish \/ finishStale \/ reveal
 
 Spec == Init /\ [][Next]_vars /\ WF_vars(finish) /\ WF_vars(finishStale)
@@ -122,7 +131,10 @@ aNewTargetIsSlidTo ==
   [][target' # target /\ place # "gone" /\ place' # "gone" /\ ~hidden => sliding' /\ heard' = "start"]_vars
 
 aResizeIsFollowedAtOnce ==
-  [][boxes' # boxes /\ ~(reorder_gone \/ reorder_left \/ reorder_right) /\ place' # place
+  [][boxes' # boxes /\ ~reorders /\ place' # place => ~sliding']_vars
+
+anotherSizeIsTakenAtOnce ==
+  [][target' = target /\ place # "gone" /\ place' # "gone" /\ SizeOf(place') # SizeOf(place)
      => ~sliding']_vars
 
 aSlideThatStopsOnATargetEnds ==

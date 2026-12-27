@@ -18,11 +18,12 @@ import {
 
 const where = "FloatingIndicator";
 const targets = ["one", "two"] as const;
-const boxes = ["gone", "left", "right"] as const;
+const boxes = ["gone", "left", "right", "wide"] as const;
 
 const places: Readonly<Record<string, IndicatorPlace | undefined>> = {
   left: { top: 0, left: 0, width: 80, height: 40 },
-  right: { top: 0, left: 80, width: 120, height: 40 },
+  right: { top: 0, left: 80, width: 80, height: 40 },
+  wide: { top: 0, left: 80, width: 120, height: 40 },
 };
 
 const nameOf = ({ place }: IndicatorState) =>

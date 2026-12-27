@@ -89,6 +89,7 @@ No verifier runs on Solid components, so this is not a proof. The test uses fast
 
 ## What a pass does not cover
 
+- The classes, attributes, styles and parts of a component that renders in the browser alone, as `FloatingIndicator` does: its fixture says `rendersOnlyInTheBrowser`, and the check holds only that the server renders nothing. Its entries in `packages/core/spec` hold the rest in the browser.
 - A class or attribute that changes after the first render. The check renders once on the server. `apps/playground/tests/consumer.e2e.ts` drives the `Emphasise` button and the `Follows` accordion in a browser, including a class that `classes.control` names on its control. Only those two are driven, and no `styles` or `unstyled` value that changes is driven.
 - Event handlers and any attribute outside the five listed. For a part bound to a behaviour slot, `packages/core/tests/headless.test.tsx` checks the order of handlers, refs and ids, and `.agents/skills/verify-headless-seam` describes it. The attributes a slot adds to a part, such as `role`, `tabindex` and `aria-selected`, are not part of this contract; it checks only that they displace no class, style or consumer attribute. `apps/playground/tests/consumer.e2e.ts` checks `ref` in a browser, for one instance of each component.
 - A part that a component renders only for props its fixture does not give.

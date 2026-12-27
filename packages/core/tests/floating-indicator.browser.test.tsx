@@ -1,11 +1,12 @@
 import { render } from "@solidjs/web";
 import { createSignal, flush, For } from "solid-js";
 import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
-import { ended, endsByHand, framesDrawn, heldPartway } from "#/tests/moments.ts";
+import { atRest, ended, endsByHand, framesDrawn, heldPartway } from "#/tests/moments.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
-const { FloatingIndicator } = (await import("#/dist/index.js")) as typeof Library;
+const { Button, FloatingIndicator } = (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -14,7 +15,28 @@ type Name = (typeof names)[number];
 
 const widths = { one: 60, two: 100, three: 140 } as const;
 
-function mounted(given: Partial<Library.FloatingIndicatorProps> = {}, initial?: Name) {
+function liesOver(one: HTMLElement, other: HTMLElement): boolean {
+  const [box, over] = [one.getBoundingClientRect(), other.getBoundingClientRect()];
+  return (["left", "top", "width", "height"] as const).every(
+    (side) => Math.abs(box[side] - over[side]) < 1,
+  );
+}
+
+async function paintedWith(change: () => void): Promise<void> {
+  await new Promise(requestAnimationFrame);
+  change();
+  await new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = resolve;
+    port2.postMessage(undefined);
+  });
+}
+
+function mounted(
+  given: Partial<Library.FloatingIndicatorProps> = {},
+  initial?: Name,
+  around: HTMLElement | ShadowRoot = document.body,
+) {
   const calls: string[] = [];
   const [parent, setParent] = createSignal<HTMLElement>();
   const [targets, setTargets] = createSignal<Partial<Record<Name, HTMLElement>>>({});
@@ -24,7 +46,7 @@ function mounted(given: Partial<Library.FloatingIndicatorProps> = {}, initial?: 
     return name && targets()[name];
   };
   const host = document.createElement("div");
-  document.body.append(host);
+  around.append(host);
   const dispose = render(
     () => (
       <div ref={setParent} style={{ position: "relative", display: "flex", width: "500px" }}>
@@ -75,11 +97,7 @@ function mounted(given: Partial<Library.FloatingIndicatorProps> = {}, initial?: 
     button,
     parent: host.firstElementChild as HTMLElement,
     slides: () => drawn().getAnimations().length > 0,
-    isOver: (name: Name) => {
-      const box = drawn().getBoundingClientRect();
-      const over = button(name).getBoundingClientRect();
-      return Math.abs(box.left - over.left) < 1 && Math.abs(box.width - over.width) < 1;
-    },
+    isOver: (name: Name) => liesOver(drawn(), button(name)),
     choose: (name: Name | undefined) => {
       setChosen(name);
       flush();
@@ -253,5 +271,180 @@ test("a transition of the caller's own goes on when it jumps", async () => {
   expect(page.slides(), "its colour").toBe(true);
   page.button("two").style.width = "180px";
   await expect.poll(() => page.isOver("two")).toBe(true);
+  expect(page.slides(), "its colour").toBe(true);
+});
+
+test("it lies on the layout place of a target that a press makes smaller, and of one in a scaled element, with no slide cut short", async () => {
+  const page = mounted({}, "one");
+  const inner = document.createElement("div");
+  inner.style.cssText = "display: flex; transform: translate(9px, 4px) scale(0.8);";
+  page.parent.insertBefore(inner, page.button("three"));
+  inner.append(page.button("three"));
+  await framesDrawn();
+  for (const name of ["two", "three"] as const) {
+    page.calls.length = 0;
+    page.button(name).style.cssText += "transform: scale(0.9); translate: 5px; rotate: 10deg;";
+    page.choose(name);
+    await framesDrawn();
+    page.button(name).style.transform = "scale(0.95)";
+    page.button("one").style.height = name === "two" ? "30.5px" : "30px";
+    await framesDrawn();
+    expect(page.calls, name).toEqual(["start"]);
+    await ended(page.drawn());
+    page.button(name).style.cssText += "transform: none; translate: none; rotate: none;";
+    inner.style.transform = "none";
+    await framesDrawn();
+    expect(page.isOver(name), name).toBe(true);
+    inner.style.transform = "translate(9px, 4px) scale(0.8)";
+  }
+});
+
+test("after a press of a Button it lies on the whole Button", async () => {
+  const [chosen, setChosen] = createSignal<HTMLElement>();
+  const [parent, setParent] = createSignal<HTMLElement>();
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <div ref={setParent} style={{ position: "relative", padding: "20px" }}>
+        <Button w={300} onClick={({ currentTarget }) => setChosen(currentTarget)}>
+          Pressed
+        </Button>
+        <FloatingIndicator target={chosen()} parent={parent()} />
+      </div>
+    ),
+    host,
+  );
+  onTestFinished(() => {
+    dispose();
+    host.remove();
+  });
+  flush();
+  const button = host.querySelector("button") as HTMLElement;
+  await userEvent.click(button, { delay: 200 });
+  await atRest();
+  const indicator = host.querySelector(".osechi-FloatingIndicator-root") as HTMLElement;
+  expect(button.getBoundingClientRect().width).toBe(300);
+  expect(liesOver(indicator, button)).toBe(true);
+});
+
+test("a parent of a fractional width whose scale settles cuts no slide short", async () => {
+  const page = mounted({}, "one");
+  page.parent.style.cssText += `width: 500.4px; transition: transform ${endsByHand}ms;`;
+  page.parent.style.transform = "scale(0.95)";
+  await ended(page.parent);
+  page.parent.style.transform = "scale(1)";
+  await heldPartway(page.parent);
+  page.choose("three");
+  await ended(page.parent);
+  await framesDrawn();
+  expect(page.calls).toEqual(["start"]);
+  expect(page.slides()).toBe(true);
+});
+
+test("in a shadow root an indicator that waits is shown once a transition around it ends, in its own tree or around the host", async () => {
+  for (const where of ["parent", "host"] as const) {
+    const outer = document.createElement("div");
+    onTestFinished(() => outer.remove());
+    document.body.append(outer);
+    const page = mounted(
+      { displayAfterTransitionEnd: true },
+      "one",
+      outer.attachShadow({ mode: "open" }),
+    );
+    const moving = where === "parent" ? page.parent : outer;
+    moving.style.opacity = "0.5";
+    getComputedStyle(moving).getPropertyValue("opacity");
+    moving.style.cssText += `opacity: 1; transition: opacity ${endsByHand}ms;`;
+    await heldPartway(moving);
+    expect(getComputedStyle(page.drawn()).display, `${where}, before`).toBe("none");
+    await ended(moving);
+    await expect
+      .poll(() => [where, getComputedStyle(page.drawn()).display])
+      .toEqual([where, "block"]);
+  }
+});
+
+test("a transition of the parent that ends while there is no target shows an indicator that waited for it", async () => {
+  const page = mounted({ displayAfterTransitionEnd: true });
+  page.parent.dispatchEvent(new TransitionEvent("transitionend", { bubbles: true }));
+  await framesDrawn();
+  page.choose("two");
+  expect(page.drawn().checkVisibility()).toBe(true);
+  expect(page.isOver("two")).toBe(true);
+});
+
+test("it follows a target that a sibling moves, one beside an element around the target and one that came later too", async () => {
+  const page = mounted({}, "three");
+  const inner = document.createElement("div");
+  inner.style.cssText = "display: flex;";
+  const beside = document.createElement("i");
+  beside.style.cssText = "width: 10px;";
+  page.parent.append(inner);
+  inner.append(beside, page.button("three"));
+  await ended(page.drawn());
+  page.calls.length = 0;
+  const moves = [
+    ["a child of the parent", page.button("one")],
+    ["one beside the target", beside],
+  ] as const;
+  for (const [says, sibling] of moves) {
+    await paintedWith(() => {
+      sibling.style.width = "120px";
+    });
+    expect(page.isOver("three"), says).toBe(true);
+    expect(page.slides(), says).toBe(false);
+  }
+  expect(page.calls).toEqual([]);
+});
+
+test("it follows a change of the padding of a parent of fixed size", async () => {
+  const page = mounted({}, "two");
+  page.parent.style.boxSizing = "border-box";
+  page.parent.style.height = "200px";
+  await framesDrawn();
+  await paintedWith(() => {
+    page.parent.style.padding = "40px";
+  });
+  expect(page.isOver("two")).toBe(true);
+  expect(page.calls).toEqual([]);
+});
+
+test("a target that grows with a new child is followed at once, with no call", async () => {
+  const page = mounted({}, "two");
+  page.button("two").style.width = "auto";
+  await framesDrawn();
+  const badge = document.createElement("span");
+  badge.style.cssText = "display: inline-block; width: 90px;";
+  await paintedWith(() => page.button("two").append(badge));
+  expect(liesOver(page.drawn(), badge.parentElement as HTMLElement)).toBe(true);
+  expect(page.slides()).toBe(false);
+  expect(page.calls).toEqual([]);
+});
+
+test("a resize is followed in the frame that paints it", async () => {
+  const page = mounted({}, "two");
+  await framesDrawn();
+  await paintedWith(() => {
+    page.button("two").style.width = "180px";
+  });
+  expect(page.isOver("two")).toBe(true);
+});
+
+test("the end of a slide does not wait for a transition of the caller's own", async () => {
+  const place = ["transform", "width", "height"].map((name) => `${name} 50ms`).join(", ");
+  const page = mounted(
+    {
+      style: {
+        transition: `${place}, background-color ${endsByHand}ms`,
+        background: "rgb(0, 0, 0)",
+      },
+    },
+    "one",
+  );
+  await framesDrawn();
+  page.drawn().style.background = "rgb(255, 255, 255)";
+  page.choose("two");
+  await expect.poll(() => page.calls).toEqual(["start", "end"]);
   expect(page.slides(), "its colour").toBe(true);
 });

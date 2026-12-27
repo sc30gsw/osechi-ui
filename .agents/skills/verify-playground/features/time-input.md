@@ -7,6 +7,7 @@ A `TimeInput` of `@osechi/dates` is the browser's own `<input type="time">` in a
 - `time-input-live`: an input whose time the app holds. Each switch changes one prop of it.
 - `time-input-limits`: a time before the earliest or after the latest one turns into that limit when the input is left, and the app hears of it.
 - `time-input-first-time`: an input with a `defaultValue`, in a form with a reset button.
+- `time-input-empty`: an input with no time has `data-empty`. Safari on a touch screen shows its placeholder then.
 - `time-input-theme`: an input whose size and seconds come from `OsechiProvider`.
 
 ## How to get to it (user POV)
@@ -21,6 +22,7 @@ Preconditions:
 
 - **Each setting off, then on.** `apps/playground/tests/time-input.e2e.ts` drives "a typed time reaches the app, a time outside the limits turns into the limit when the input is left, and each setting changes the input".
 - **First time, reset and theme.** `apps/playground/tests/time-input.e2e.ts` drives "a form reset brings the first time back, and the app's theme gives the size and the seconds".
+- **No time.** `apps/playground/tests/time-input.e2e.ts` drives "an input without a time is marked as empty until a time is typed".
 
 ## Gotchas
 

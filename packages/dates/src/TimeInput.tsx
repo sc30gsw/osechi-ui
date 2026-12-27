@@ -15,7 +15,8 @@ import {
 import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { passedTimeLimit } from "#/src/internal-time-limits.ts";
+import { createSignal, untrack } from "solid-js";
+import { nativeTimeLimits, passedTimeLimit } from "#/src/internal-time-limits.ts";
 
 const segment = {
   borderRadius: tokens["--osechi-radius-md"],
@@ -34,6 +35,16 @@ const focusedSegment = {
 const styles = stylex.create({
   root: {},
   input: {
+    "::before": {
+      color: tokens["--osechi-color-muted"],
+      content: {
+        default: null,
+        "[data-empty]": {
+          default: null,
+          "@supports (-webkit-touch-callout: none)": "attr(placeholder)",
+        },
+      },
+    },
     "::-webkit-calendar-picker-indicator": { display: "none" },
     "::-webkit-datetime-edit-ampm-field": segment,
     "::-webkit-datetime-edit-ampm-field:focus-within": focusedSegment,
@@ -43,6 +54,7 @@ const styles = stylex.create({
     "::-webkit-datetime-edit-minute-field:focus-within": focusedSegment,
     "::-webkit-datetime-edit-second-field": segment,
     "::-webkit-datetime-edit-second-field:focus-within": focusedSegment,
+    "::-webkit-date-and-time-value": { textAlign: "start" },
     "::-webkit-datetime-edit-text": { color: tokens["--osechi-color-muted"] },
   },
 });
@@ -72,6 +84,9 @@ export function TimeInput(rawProps: TimeInputProps): JSX.Element {
     keep: ["withSeconds", "minTime", "maxTime", "type", "children"],
     wraps: Object.keys(InputBase.classes),
   });
+  const [isLeftEmpty, setLeftEmpty] = createSignal(untrack(() => !props.defaultValue));
+  const isEmpty = () => (props.value === undefined ? isLeftEmpty() : !props.value);
+  const nativeLimits = () => nativeTimeLimits(props);
   const keepToTheLimits = (input: HTMLInputElement) => {
     const limit = passedTimeLimit(input.value, props);
     if (limit === undefined) return;
@@ -85,9 +100,16 @@ export function TimeInput(rawProps: TimeInputProps): JSX.Element {
       type="time"
       defaultValue={props.value ?? props.defaultValue}
       step={props.step ?? (props.withSeconds ? 1 : 60)}
+      min={props.min ?? nativeLimits().min}
+      max={props.max ?? nativeLimits().max}
+      data-empty={isEmpty() ? "" : undefined}
       renderRoot={(control) => <input {...control} />}
       size={props.size}
       variant={props.variant}
+      onInput={(event) => {
+        setLeftEmpty(!event.currentTarget.value);
+        callHandler(props.onInput, event);
+      }}
       onBlur={(event) => {
         callHandler(props.onBlur, event);
         keepToTheLimits(event.currentTarget);

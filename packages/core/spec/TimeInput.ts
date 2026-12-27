@@ -214,6 +214,65 @@ const entries: readonly Entry[] = [
     status: "holds",
   },
   {
+    id: "TimeInput.limits.native",
+    says: "the limits are the input's own min and max, which it does without where minTime is later than maxTime, and a min or max it is given wins",
+    about: "prop minTime",
+    fixture: field({ minTime: "09:00", maxTime: "17:00" }),
+    assert: ({ root, update }) => {
+      const limits = () => ["min", "max"].map((name) => inputIn(root).getAttribute(name));
+      expect(limits(), "both").toEqual(["09:00", "17:00"]);
+      update({ minTime: "22:00", maxTime: "06:00" });
+      expect(limits(), "in the wrong order").toEqual([null, null]);
+      update({ maxTime: "" });
+      expect(limits(), "an empty one").toEqual(["22:00", null]);
+      update({ min: "08:00", max: "23:00" });
+      expect(limits(), "given").toEqual(["08:00", "23:00"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "TimeInput.empty.typed",
+    says: "data-empty marks the input while it holds no time",
+    about: "shared attributes",
+    fixture: field(),
+    assert: async ({ root }) => {
+      const input = inputIn(root);
+      const isMarked = () => input.hasAttribute("data-empty");
+      const type = (value: string) => {
+        input.value = value;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      expect(isMarked(), "at first").toBe(true);
+      type("10:30");
+      await expect.poll(isMarked, { message: "with a time" }).toBe(false);
+      type("");
+      await expect.poll(isMarked, { message: "emptied" }).toBe(true);
+    },
+    status: "holds",
+  },
+  {
+    id: "TimeInput.empty.held",
+    says: "data-empty follows the time the app holds",
+    about: "shared attributes",
+    fixture: field({ value: "" }),
+    assert: ({ root, update }) => {
+      expect(inputIn(root).hasAttribute("data-empty"), "none").toBe(true);
+      update({ value: "10:30" });
+      expect(inputIn(root).hasAttribute("data-empty"), "a time").toBe(false);
+    },
+    status: "holds",
+  },
+  {
+    id: "TimeInput.empty.started",
+    says: "an input that starts with a time has no data-empty",
+    about: "shared attributes",
+    fixture: field({ defaultValue: "10:30" }),
+    assert: ({ root }) => {
+      expect(inputIn(root).hasAttribute("data-empty")).toBe(false);
+    },
+    status: "holds",
+  },
+  {
     id: "TimeInput.limits.heard",
     says: "onBlur hears the time as it was left, then onInput and onChange hear the limit once each, and a time within the limits calls neither",
     about: "prop maxTime",

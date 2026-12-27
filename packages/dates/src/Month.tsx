@@ -104,7 +104,7 @@ export type MonthProps = ElementProps<
     minDate?: DateValue;
     /** Disables the days after it. */
     maxDate?: DateValue;
-    /** Replaces the number of each day, which stays where this gives nothing, `""` or `0`. */
+    /** Replaces the number of each day, which stays where this gives `null` or `undefined`. */
     renderDay?: (date: DateStringValue) => JSX.Element;
     /** Hides the days of the months before and after. Their cells stay. */
     hideOutsideDates?: boolean;
@@ -208,7 +208,7 @@ export function Month(rawProps: MonthProps): JSX.Element {
   const weekdaysSize = () =>
     !props.size || isNamedSize(props.size) ? props.size : "calc(var(--wn-size) / 3)";
   return (
-    <table {...root}>
+    <table role={props.static ? undefined : "grid"} {...root}>
       <MonthCarrierContext value={carrierOf("Month", props, theme, { passesUnstyled: true })}>
         <Show when={!props.hideWeekdays}>
           <thead {...part("monthThead")}>

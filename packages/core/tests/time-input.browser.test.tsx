@@ -127,6 +127,27 @@ test.for(["hour", "minute", "second", "ampm"])(
   },
 );
 
+function placeholderRulesOf(input: HTMLInputElement): string[] {
+  return [...document.styleSheets]
+    .flatMap((sheet) => styleRulesIn(sheet.cssRules))
+    .filter(({ selectorText, style }) => {
+      const [on = "", part] = selectorText.split("::");
+      return part === "before" && style.content === "attr(placeholder)" && input.matches(on);
+    })
+    .map(({ parentRule }) =>
+      parentRule instanceof CSSSupportsRule ? parentRule.conditionText : "every browser",
+    );
+}
+
+test("an empty time shows its placeholder in a touch Safari, which draws nothing in its place, and in no other browser", () => {
+  const { input: empty } = mounted(() => <TimeInput label="Visit" placeholder="Choose" />);
+  const { input: held } = mounted(() => (
+    <TimeInput label="Visit" placeholder="Choose" defaultValue="10:30" />
+  ));
+  expect(placeholderRulesOf(empty), "empty").toEqual(["(-webkit-touch-callout: none)"]);
+  expect(placeholderRulesOf(held), "with a time").toEqual([]);
+});
+
 test("a required time that a submit found missing keeps the border of an error while it has the focus, as a text does", async () => {
   const borderOf = async (view: () => JSX.Element) => {
     const { host, input } = mounted(() => <form>{view()}</form>);

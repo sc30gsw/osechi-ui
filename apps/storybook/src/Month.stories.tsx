@@ -1,4 +1,4 @@
-import { Month } from "@osechi/dates";
+import { DatesProvider, Month } from "@osechi/dates";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn } from "storybook/test";
 import { For } from "solid-js";
@@ -37,9 +37,9 @@ export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(headerNames(canvas)).toEqual(["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]);
     const days = canvas.getAllByRole("button");
-    await expect(days).toHaveLength(35);
+    await expect(days).toHaveLength(42);
     await expect(tabStops(days)).toHaveLength(1);
-    await expect(canvas.getByRole("table").getBoundingClientRect().width).toBeLessThan(300);
+    await expect(canvas.getByRole("grid").getBoundingClientRect().width).toBeLessThan(300);
   },
 };
 
@@ -136,7 +136,7 @@ export const FullWidth: Story = {
     </div>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("table").getBoundingClientRect().width).toBe(560);
+    await expect(canvas.getByRole("grid").getBoundingClientRect().width).toBe(560);
   },
 };
 
@@ -219,8 +219,24 @@ export const CellSpacing: Story = {
     </>
   ),
   play: async ({ canvas }) => {
-    const [spaced, joined] = canvas.getAllByRole("table");
+    const [spaced, joined] = canvas.getAllByRole("grid");
     await expect(spaced?.querySelector("td")).toHaveStyle({ paddingTop: "0.5px" });
     await expect(joined?.querySelector("td")).toHaveStyle({ paddingTop: "0px" });
+  },
+};
+
+export const OnlyItsOwnWeeks: Story = {
+  render: (args) => (
+    <>
+      <Month {...args} />
+      <DatesProvider settings={{ consistentWeeks: false }}>
+        <Month {...args} />
+      </DatesProvider>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    const [six, own] = canvas.getAllByRole("grid");
+    await expect(six?.querySelectorAll("tbody tr")).toHaveLength(6);
+    await expect(own?.querySelectorAll("tbody tr")).toHaveLength(5);
   },
 };

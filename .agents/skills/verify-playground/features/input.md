@@ -12,10 +12,13 @@
 - `input-element`: an `InputBase` that is a button, an `Input` that is a textarea and an `InputBase` that is a select, with a checkbox that locks all three.
 - `input-part-props`: a `TextInput` whose label, description, left section and root take props of their own while a checkbox is checked, and an `Input.Wrapper` whose `id` names its `Input`.
 - `input-members`: `Input.Label` as a `div` with the asterisk, and `Input.Placeholder` marking its error.
+- `input-details`: a price whose label, messages, frame, corners, sides, width and loader change with a button each, a discount in a wrapper that enlarges its texts, and a field that takes no name from its wrapper.
+- `input-clear-button-settings`: a clear button that buttons disable, enlarge and draw without a surface.
 
 ## How to get to it (user POV)
 
 - Open the playground root page `/` and scroll to the `Input` section above the text input.
+- Scroll on to the `Details of a field` section for one button per setting.
 
 ## Driving it with the playground's tests
 
@@ -28,6 +31,7 @@ Preconditions:
 - **The claim.** Uncheck and check "Use a work address". `apps/playground/tests/input.e2e.ts` drives "the first Input created under a wrapper holds its label, the other takes it when that one unmounts and keeps it when it mounts again", the steps `formal/input-states/InputStates.tla` models.
 - **Another element.** Click "Favourite tea", type two lines into "Delivery notes", pick a "Parcel size", and check and uncheck "Lock these three fields" after each. `apps/playground/tests/input-element.e2e.ts` drives "InputBase with component button is a trigger that a click fills in, its label names and a lock disables", "Input with component textarea takes several lines, keeps the wrapper's label and required, and a lock disables it" and "InputBase with component select offers its options, describes the choice and a lock disables it".
 - **Props of the parts.** Check and uncheck "Give the parts props of their own", then press the label "Postcode". `apps/playground/tests/input-part-props.e2e.ts` drives "a TextInput's label becomes a larger heading that still names the field, its description, section and root take their props, and each goes back when they are taken away" and "the id of an Input.Wrapper is its input's, and a press on the label focuses it".
+- **Details of a field.** `apps/playground/tests/field-details.e2e.ts` drives "a field takes a required mark, a label that is no label element, another order, a frame of the app's own and larger texts", "a field takes the corners, the width of its sides, who takes a press on them, its own width and a loader on either side", "an error and a success change the message and the field, and each can be kept off the field" and "a field can keep out of its wrapper's names, and a clear button takes a size, a look and a disabled state".
 - **Loading and placeholder.** `apps/playground/tests/input.e2e.ts` drives "a loading Input shows its loader in the right section, and a placeholder marks its error".
 
 ## Gotchas

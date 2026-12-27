@@ -421,11 +421,11 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
                   <MadeOnce make={() => attributes.ofRow(row)}>
                     {(ofRow) => (
                       <tr
-                        {...ofRow.attributes}
                         {...part("tr", () => ({
                           class: ofRow.given().class,
                           style: ofRow.given().style,
                         }))}
+                        {...ofRow.attributes}
                         data-row-id={row().id}
                         data-row-index={index()}
                         data-striped={isStriped(props.striped, index()) ? "" : undefined}
@@ -436,8 +436,8 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
                             <MadeOnce make={() => attributes.ofCell(cell)}>
                               {(ofCell) => (
                                 <td
-                                  {...ofCell}
                                   {...part("td")}
+                                  {...ofCell}
                                   data-column-id={cell().column.id}
                                   data-align={cell().column.columnDef.meta?.align}
                                 >

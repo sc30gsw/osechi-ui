@@ -13,8 +13,8 @@ export type GridFeatureProps<Data extends RowData> = {
   getRowProps?: (row: DataGridRow<Data>) => DataGridRowProps | undefined;
 } & PressProps<Data>;
 
-function isOwnEvent(event: Event): boolean {
-  return event.type !== "keydown" || event.target === event.currentTarget;
+function isKeyOfAControl(event: Event): boolean {
+  return event.type === "keydown" && event.target !== event.currentTarget;
 }
 
 export function createGridAttributes<Data extends RowData>(
@@ -27,7 +27,7 @@ export function createGridAttributes<Data extends RowData>(
       name,
       (event: Event) => {
         callHandler(Reflect.get(given(), name), event);
-        if (!isOwnEvent(event)) return;
+        if (isKeyOfAControl(event)) return;
         for (const part of parts) callHandler(Reflect.get(part, name), event);
       },
     ]);

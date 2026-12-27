@@ -6,6 +6,7 @@ import { keyOf, numberIn, numbersIn, type Vars } from "../../../scripts/formal/t
 import { modelGraph } from "../../primitives/tests/support/model-graph.ts";
 import { createDataGridColumnHelper } from "#/src/create-data-grid-column-helper.ts";
 import { createDataGrid } from "#/src/create-data-grid.ts";
+import "#/tests/support/harness.ts";
 
 const { DataGrid } = await import("#/dist/DataGrid.jsx");
 

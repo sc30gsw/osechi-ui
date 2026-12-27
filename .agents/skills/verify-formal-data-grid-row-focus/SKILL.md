@@ -7,7 +7,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, which row of a
 
 ## The promise
 
-The rows of a `DataGrid` are one tab stop. The row with focus is the tab stop, and stays it after focus leaves. When that row goes, the first row takes over until it comes back. A key moves focus to a row that is shown, and focus leaves the rows only with Escape or with its row.
+The rows of a `DataGrid` are one tab stop. The row with focus is the tab stop, and stays it after focus leaves. When that row goes, the first row takes over until it comes back. A key moves focus to a row that is shown, and of the keys the grid hears only Escape takes focus away from the rows.
 
 `formal/data-grid-row-focus/DataGridRowFocus.tla` is the hand-written TLA+ specification of that behaviour. TLC checks every rule of `DataGridRowFocus.cfg`. The model names each row that a key reaches as the nearest member of a set, where the kernel in `packages/data-grid/src/internal-row-focus-states.ts` steps through a list, so the two do not share a mistake. `tests/formal-data-grid-row-focus-differential.test.ts` ties them, and `packages/data-grid/tests/row-focus-model.browser.test.tsx` ties the model to the built grid.
 
@@ -41,5 +41,6 @@ node scripts/run-skill-checks.ts verify-formal-data-grid-row-focus
 
 ## What this does not check
 
-- Rows that change their order, a control inside a row, a grid inside a cell and Enter, which `packages/data-grid/tests/row-focus.browser.test.tsx` and the spec entries of `DataGrid` hold.
+- A row that changes its place while it has focus: WebKit then takes focus off it, and nothing gives it back.
+- A control inside a row, a grid inside a cell and Enter, which `packages/data-grid/tests/row-focus.browser.test.tsx` and the spec entries of `DataGrid` hold.
 - The browser's own Tab key, which `apps/playground/tests/data-grid-component.e2e.ts` presses.

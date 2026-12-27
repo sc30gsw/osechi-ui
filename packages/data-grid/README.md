@@ -56,12 +56,16 @@ Tab enters the rows at one of them: the row that had focus last, or the first. A
 | Enter     | Calls `onRowClick`                |
 | Escape    | Takes focus away from the row     |
 
-Give a row more keys through `getRowProps`. Its `onKeyDown` runs before the grid's own.
+Give a row more keys through `getRowProps`. Its `onKeyDown` runs before the grid's own, and also hears the keys pressed in a control of the row, so ask which one has focus.
 
 ```tsx
 <DataGrid<Part>
   store={store}
-  getRowProps={(row) => ({ onKeyDown: (event) => event.key === "Delete" && remove(row.id) })}
+  getRowProps={(row) => ({
+    onKeyDown: (event) => {
+      if (event.key === "Delete" && event.target === event.currentTarget) remove(row.id);
+    },
+  })}
 />
 ```
 

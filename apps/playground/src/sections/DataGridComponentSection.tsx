@@ -123,7 +123,7 @@ export function DataGridComponentSection() {
         emptyState="No people yet"
         getRowProps={(row) => ({
           onKeyDown: (event) => {
-            if (event.key === "Delete") remove(row.id);
+            if (event.key === "Delete" && event.target === event.currentTarget) remove(row.id);
           },
         })}
         onRowClick={(row) => setPressed(row.original.name)}

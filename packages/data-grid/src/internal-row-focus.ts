@@ -23,6 +23,7 @@ export function createRowFocus<Data extends RowData>(grid: Grid<Data>): GridPart
         },
         onFocus: () => setHeld(row().id),
         onKeyDown: (event) => {
+          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
           if (event.key === "Escape") event.currentTarget.blur();
           const reached = rowReachedBy(event.key, row().id, ids());
           if (reached === undefined) return;

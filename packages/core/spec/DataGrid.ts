@@ -405,7 +405,10 @@ const keyEntries: GridEntry[] = [
     id: "DataGrid.keys.tab-stop",
     says: "one row is a tab stop, the first until another takes focus, and again when that one leaves",
     about: "part tr",
-    fixture: grid({ getRowProps: () => ({ tabindex: 0 }) }),
+    fixture: grid({
+      attributes: { tr: { tabindex: 0 } },
+      getRowProps: () => ({ tabindex: 0 }),
+    }),
     assert: (rendered) => {
       const stops = () => rowsOf(rendered).map(({ tabIndex }) => tabIndex);
       expect(stops()).toEqual([0, -1, -1]);

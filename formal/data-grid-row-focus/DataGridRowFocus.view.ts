@@ -8,22 +8,19 @@ type Vars = { shown: TlaValue; focus: TlaValue; tabStop: TlaValue };
 export const title =
   "Where Tab enters the rows of a data grid and where its keys move focus, for up to four rows that come and go";
 
-function rowAt(value: TlaValue, otherwise: string): string {
-  const row = numberIn(value, where);
-  return row === none ? otherwise : `row ${row}`;
-}
-
 export function state({ shown, focus, tabStop }: Vars): string {
   const rows = numbersIn(shown, where);
-  const shows = rows.length === 0 ? "no row" : `rows ${rows.join(", ")}`;
-  return `${shows}, Tab enters at ${rowAt(tabStop, "none")}, focus is on ${rowAt(focus, "none")}`;
+  if (rows.length === 0) return "No row is shown";
+  const which = numberIn(tabStop, where) === Math.min(...rows) ? "the first row" : "a later row";
+  return numberIn(focus, where) === none
+    ? `Focus is elsewhere, and Tab enters at ${which}`
+    : `Focus is on ${which}`;
 }
 
-export function step(label: string, _from: Vars, to: Vars): string {
-  const [action, value] = stringIn(label, where).split("_");
-  if (action === "press") return `you press ${value}`;
-  if (action === "focusOn") return `you click row ${value}`;
-  if (action === "turnPage") return "the other rows are shown";
-  if (action !== "switch") throw new Error(`${label} is no action of the row focus model.`);
-  return `row ${value} ${numbersIn(to.shown, where).includes(Number(value)) ? "comes" : "goes"}`;
+export function step(label: string): string {
+  const [action, key] = stringIn(label, where).split("_");
+  if (action === "press") return `you press ${key}`;
+  if (action === "focusOn") return "you click a row";
+  if (action === "switch" || action === "turnPage") return "rows come or go";
+  throw new Error(`${label} is no action of the row focus model.`);
 }

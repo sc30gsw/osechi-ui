@@ -65,8 +65,8 @@ export default skillChecks({
       edits: [
         {
           file: attributes,
-          replace: 'event.type !== "keydown" || event.target === event.currentTarget',
-          with: "event.isTrusted || !event.isTrusted",
+          replace: 'event.type === "keydown" && event.target !== event.currentTarget',
+          with: "event.type === "none"",
         },
       ],
       steps: [

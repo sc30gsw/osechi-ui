@@ -4,6 +4,7 @@ import { afterEach, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { createDataGridColumnHelper } from "#/src/create-data-grid-column-helper.ts";
 import { createDataGrid } from "#/src/create-data-grid.ts";
+import { mount } from "#/tests/support/harness.ts";
 import type { DataGridProps } from "#/src/index.ts";
 
 const { DataGrid } = await import("#/dist/DataGrid.jsx");
@@ -106,6 +107,23 @@ test("a key pressed in a control of a cell is the control's own", async () => {
   expect(onRowClick).not.toHaveBeenCalled();
 });
 
+test("a shortcut of the browser on a row stays the browser's", () => {
+  const { row } = drawn();
+  row("b").focus();
+  const taken = ["altKey", "ctrlKey", "metaKey", "shiftKey"].map((held) => {
+    const event = new KeyboardEvent("keydown", {
+      key: "Home",
+      [held]: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    row("b").dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  expect(taken).toEqual([false, false, false, false]);
+  expect(focused()).toBe("b");
+});
+
 test("Enter calls onRowClick with the row, after the onKeyDown that getRowProps gives", async () => {
   const calls: string[] = [];
   const { row } = drawn({
@@ -120,15 +138,19 @@ test("Enter calls onRowClick with the row, after the onKeyDown that getRowProps 
 });
 
 test("the keys of a grid inside a cell stay in that grid", async () => {
-  const inner = createDataGrid<Person>({ data: people, columns, getRowId: ({ id }) => id });
+  const inner = mount(() =>
+    createDataGrid<Person>({ data: people, columns, getRowId: ({ id }) => id }),
+  );
   const { host, row } = drawn({
-    store: createDataGrid<Person>({
-      data: people,
-      columns: column.columns([
-        column.accessor("name", { cell: () => <DataGrid<Person> store={inner} /> }),
-      ]),
-      getRowId: ({ id }) => `outer-${id}`,
-    }),
+    store: mount(() =>
+      createDataGrid<Person>({
+        data: people,
+        columns: column.columns([
+          column.accessor("name", { cell: () => <DataGrid<Person> store={inner} /> }),
+        ]),
+        getRowId: ({ id }) => `outer-${id}`,
+      }),
+    ),
   });
   row("outer-a").focus();
   await pressed("{ArrowDown}");

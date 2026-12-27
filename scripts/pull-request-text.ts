@@ -21,6 +21,7 @@ export const reviewLines = {
   "comment-sicko": "- comment-sicko: clean at ",
   Thermos: "- Thermos: no Medium or higher at ",
 } as const;
+export type ReviewName = keyof typeof reviewLines;
 export const videoLine = "- Video: ";
 export const breakLine = "- Still breaks: ";
 export const caseLine = "- Case: ";
@@ -142,7 +143,7 @@ function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefi
     const line = prose.find((each) => each.startsWith(prefix));
     if (line === undefined) {
       return [
-        `## Verification has no line that starts "${prefix}". Run ${review} until it passes, then write that line with the commit it reviewed.`,
+        `## Verification has no line that starts "${prefix}". Run ${review} until it passes, run scripts/record-review.ts in the checkout it read, and write the body again.`,
       ];
     }
     const rest = line.slice(prefix.length);
@@ -158,13 +159,13 @@ function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefi
     if (named.kind === "ambiguous") return [named.problem];
     if (named.kind === "outside") {
       return [
-        `The ${review} line names ${written}, which is not a commit of this pull request. Name the commit it reviewed.`,
+        `The ${review} line names ${written}, which is not a commit of this pull request. Once ${review} passes, run scripts/record-review.ts in the checkout it read, and write the body again.`,
       ];
     }
     const after = changedAfter(named.commit.sha, changes);
     if (after.length > 0) {
       return [
-        `The ${review} line names ${written}, but the pull request's own commits after it change ${after.join(", ")}. Run ${review} again on those commits and name the last one.`,
+        `The ${review} line names ${written}, but the pull request's own commits after it change ${after.join(", ")}. Those commits were not reviewed, so a newer hash here would be false. Run ${review} again on them, run scripts/record-review.ts in the checkout it read, and write the body again.`,
       ];
     }
     return [];

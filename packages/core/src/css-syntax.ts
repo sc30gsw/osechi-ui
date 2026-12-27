@@ -3,7 +3,7 @@ export const characterThatEndsADeclaration = /[;{}]/;
 export function declarable<V>(value: V | null | undefined): V | undefined {
   if (value === undefined || value === null) return undefined;
   if (typeof value !== "string") return value;
-  return value.trim() === "" || characterThatEndsADeclaration.test(value) ? undefined : value;
+  return value.trim() === "" || endsADeclaration(value) ? undefined : value;
 }
 
 export function booleanAttribute(value: boolean | "" | null | undefined): boolean {
@@ -23,6 +23,8 @@ const hexDigit = /[0-9a-f]/i;
 const leadingNumber = /^[+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?/i;
 
 const closerOf: Readonly<Record<string, string>> = { "(": ")", "[": "]", "{": "}" };
+
+const commentOpenOfHtml = "<!--";
 
 const replacement = "\uFFFD";
 
@@ -326,6 +328,9 @@ function nextToken(text: string, at: number, open: string[]): Token {
     return token("whitespace", text, at, end, text.slice(at, end), false);
   }
   if (character === "/" && text[at + 1] === "*") return scanComment(text, at);
+  if (text.startsWith(commentOpenOfHtml, at)) {
+    return token("delim", text, at, at + commentOpenOfHtml.length, commentOpenOfHtml, false);
+  }
   if (quotes.includes(character)) return scanString(text, at);
   const number = scanNumber(text, at);
   if (number !== undefined) return number;
@@ -369,6 +374,18 @@ function tokenIsClosed(each: Token): boolean {
 function isClosed(text: string): boolean {
   const scanned = scan(text);
   return bracketsMatch(scanned.tokens) && scanned.tokens.every(tokenIsClosed);
+}
+
+const tokensThatHoldAnyCharacter: ReadonlySet<TokenKind> = new Set(["string", "url"]);
+
+function endsADeclaration(text: string): boolean {
+  if (!characterThatEndsADeclaration.test(text)) return false;
+  if (trailingBackslash(text) || !isClosed(text)) return true;
+  return scan(text).tokens.some(
+    ({ kind, text: written }) =>
+      written === "\\" ||
+      (!tokensThatHoldAnyCharacter.has(kind) && characterThatEndsADeclaration.test(written)),
+  );
 }
 
 const wholeUrls = ["url", "ident open string close"];
@@ -536,7 +553,10 @@ export function withoutImportantOn(property: string, text: string): string {
 
 export function isWritable(text: string): boolean {
   return (
-    declarable(text) !== undefined && !characterThatLeavesItsPlace.test(text) && isClosed(text)
+    text.trim() !== "" &&
+    !characterThatEndsADeclaration.test(text) &&
+    !characterThatLeavesItsPlace.test(text) &&
+    isClosed(text)
   );
 }
 

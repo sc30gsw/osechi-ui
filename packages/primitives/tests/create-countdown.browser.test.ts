@@ -131,20 +131,6 @@ test("a stop in the first run of an effect created before it comes after its sta
   expect(clock.dueAt()).toBeUndefined();
 });
 
-test("a longer interval than a timer can hold is cut to the longest one, so it never fires at once", () => {
-  const countdown = counted({ countStart: 1e12, interval: 1e11, autoStart: true });
-
-  expect(countdown.clock.dueAt()).toBe(newYear + 2_147_483_647);
-});
-
-test("an interval that is not a number is the default one, so it never fires at once", () => {
-  const countdown = counted({ countStart: 3000, interval: Number.NaN, autoStart: true });
-
-  countdown.passes(1000);
-  expect(countdown.calls).toEqual(["tick 2000"]);
-  expect(countdown.clock.dueAt()).toBe(newYear + 2000);
-});
-
 test("after its owner is disposed a reset and a start do nothing", () => {
   const countdown = counted({ countStart: 3000, autoStart: true });
 

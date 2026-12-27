@@ -27,12 +27,6 @@ function elementsBetween(target: Element, parent: Element): readonly Element[] {
   return up.includes(parent) ? up.slice(1, up.indexOf(parent)) : [];
 }
 
-export function clippingBetween(target: Element, parent: Element): readonly Element[] {
-  return elementsBetween(target, parent).filter(
-    (element) => getComputedStyle(element).overflow !== "visible",
-  );
-}
-
 function isTransformed(element: Element): boolean {
   const { transform, translate, rotate, scale } = getComputedStyle(element);
   return [transform, translate, rotate, scale].some((value) => value !== "none");

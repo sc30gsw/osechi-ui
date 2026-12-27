@@ -387,7 +387,7 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
     file: "packages/core/src/floating-indicator-place.ts",
     reason:
-      "it reads where the target of an indicator lies in its parent each time it moves or is resized, and when the order of the children changes or a transition around it ends",
+      "it reads where the target of an indicator lies in its parent as it is chosen, as it or the parent is resized, and when the children or the direction of the page change or a transition around the parent ends",
   },
   {
     file: "packages/core/src/measured-style.ts",

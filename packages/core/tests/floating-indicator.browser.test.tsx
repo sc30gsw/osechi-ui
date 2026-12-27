@@ -374,28 +374,6 @@ test("a transition of the parent that ends while there is no target shows an ind
   expect(page.isOver("two")).toBe(true);
 });
 
-test("it follows a target that a sibling moves, one beside an element around the target and one that came later too", async () => {
-  const page = mounted({}, "three");
-  const inner = document.createElement("div");
-  inner.style.cssText = "display: flex;";
-  const beside = document.createElement("i");
-  beside.style.cssText = "width: 10px;";
-  page.parent.append(inner);
-  inner.append(beside, page.button("three"));
-  await ended(page.drawn());
-  page.calls.length = 0;
-  const moves = [
-    ["a child of the parent", page.button("one")],
-    ["one beside the target", beside],
-  ] as const;
-  for (const [says, sibling] of moves) {
-    sibling.style.width = "120px";
-    await expect.poll(() => page.isOver("three"), { message: says }).toBe(true);
-    expect(page.slides(), says).toBe(false);
-  }
-  expect(page.calls).toEqual([]);
-});
-
 test("it follows a change of the padding of a parent of fixed size", async () => {
   const page = mounted({}, "two");
   page.parent.style.boxSizing = "border-box";
@@ -547,115 +525,6 @@ test.each(layouts)("it lies on %s", async (_says, markup, style) => {
   expect(page.offBy()).toBeLessThan(0.1);
 });
 
-const wide = '<div style="height: 200px; width: 900px"></div>';
-
-const moves: readonly (readonly [
-  says: string,
-  markup: string,
-  style: string,
-  move: (page: ReturnType<typeof placedIn>) => void,
-])[] = [
-  [
-    "its own margin",
-    target,
-    "",
-    ({ part }) => {
-      part("target").style.marginLeft = "1px";
-    },
-  ],
-  [
-    "the alignment of the parent",
-    target,
-    "display: flex",
-    ({ parent }) => {
-      parent.style.justifyContent = "center";
-    },
-  ],
-  [
-    "the direction of the parent",
-    target,
-    "",
-    ({ parent }) => {
-      parent.dir = "rtl";
-    },
-  ],
-  [
-    "a scroller between it and the parent, out of its view",
-    `<div id="scroller" style="overflow: auto; height: 100px">${wide}${target}${wide}</div>`,
-    "",
-    ({ part }) => {
-      part("scroller").scrollTop = 20;
-    },
-  ],
-  [
-    "a scroller in a scroller",
-    `<div style="overflow: auto; height: 90px">${wide}<div id="scroller" style="overflow: hidden; height: 60px">${target}${wide}</div>${wide}</div>`,
-    "",
-    ({ part }) => {
-      part("scroller").scrollTop = 9;
-    },
-  ],
-  [
-    "a scroller that moves with it out of view",
-    `<div id="scroller" style="overflow: auto; height: 60px">${wide}${target}</div>`,
-    "",
-    ({ part }) => {
-      part("scroller").style.marginTop = "9px";
-    },
-  ],
-  [
-    "a sibling that display: contents hides",
-    `<div style="display: contents"><i id="sibling" style="width: 20px"></i></div>${target}`,
-    "display: flex; height: 50px",
-    ({ part }) => {
-      part("sibling").style.width = "50px";
-    },
-  ],
-  [
-    "the text beside it",
-    '<span id="sibling">one</span> <b id="target">two</b>',
-    "height: 50px",
-    ({ part }) => {
-      (part("sibling").firstChild as Text).data = "one two three";
-    },
-  ],
-  [
-    "its own text that grows shorter",
-    '<b id="target">one two three four</b>',
-    "height: 50px",
-    ({ part }) => {
-      (part("target").firstChild as Text).data = "one";
-    },
-  ],
-  [
-    "its margin in a parent that is scaled",
-    target,
-    "transform: scale(0.6, 0.8); height: 100px",
-    ({ part }) => {
-      part("target").style.marginLeft = "9px";
-    },
-  ],
-];
-
-test.each(moves)(
-  "it follows a target moved by %s, with no slide and no call",
-  async (_says, markup, style, move) => {
-    const page = placedIn(markup, style);
-    await framesDrawn(8);
-    const before = page.part("target").getBoundingClientRect();
-    move(page);
-    const after = page.part("target").getBoundingClientRect();
-    expect([after.left, after.top, after.width]).not.toEqual([
-      before.left,
-      before.top,
-      before.width,
-    ]);
-    await expect.poll(page.offBy).toBeLessThan(0.1);
-    expect(page.drawn().getAnimations()).toEqual([]);
-    expect(page.calls).toEqual([]);
-  },
-);
-
 test("no report of a resize reaches the page as an error, with two indicators in a parent whose scroll bars come and go, and with one that takes part in the layout", async () => {
   const errors: string[] = [];
   const listening = new AbortController();
@@ -763,7 +632,7 @@ test("in the document of a frame it lies on its target, slides, reports the end 
   expect(page.calls, "while it slides").toEqual(["start"]);
   await expect.poll(() => page.calls).toEqual(["start", "end"]);
   await expect.poll(page.offBy).toBeLessThan(0.1);
-  page.part("other").style.marginLeft = "20px";
+  page.part("other").style.width = "120px";
   await expect.poll(page.offBy).toBeLessThan(0.1);
 });
 
@@ -789,72 +658,11 @@ test("it creates its children once", () => {
   expect(host.querySelectorAll("i")).toHaveLength(1);
 });
 
-test.each([
-  [30, -8],
-  [-20, 12],
-  [120, 0],
-])(
-  "it follows a target that moves %i px to the right and %i px down at once",
-  async (right, down) => {
-    const page = placedIn(target, "height: 200px; padding: 60px");
-    page.part("target").style.cssText = "width: 90px; height: 36px";
-    await framesDrawn(12);
-    page.part("target").style.margin = `${down}px 0 0 ${right}px`;
-    await expect.poll(page.offBy).toBeLessThan(0.1);
-  },
-);
-
 const row = ["one", "target", "three"].map((id) => `<button class="box" id="${id}">x</button>`);
 
-const causes: readonly (readonly [
-  says: string,
-  cause: (page: ReturnType<typeof placedIn>) => void,
-])[] = [
-  [
-    "the children take another order",
-    ({ parent, part }) => parent.insertBefore(part("target"), part("three").nextSibling),
-  ],
-  [
-    "a transition of the parent ends",
-    ({ parent, part }) => {
-      part("target").style.marginLeft = "40px";
-      parent.dispatchEvent(new TransitionEvent("transitionend", { bubbles: true }));
-    },
-  ],
-  [
-    "its slide ends",
-    ({ drawn, part }) => {
-      part("target").style.marginLeft = "40px";
-      for (const slide of drawn().getAnimations()) slide.finish();
-    },
-  ],
-];
-
-const soonAfter = causes.flatMap(([says, cause]) =>
-  [0, 1, 2, 3, 4].map((frames) => [says, frames, cause] as const),
-);
-
-test.each(soonAfter)(
-  "it follows the next move too when %s %i frames after a choice",
-  async (_says, frames, cause) => {
-    const page = placedIn(row.join(""), "display: flex; height: 100px");
-    page.choose("one");
-    await framesDrawn(12);
-    page.choose("target");
-    await framesDrawn(frames);
-    cause(page);
-    await atRest();
-    await framesDrawn(12);
-    expect(page.offBy(), "after it").toBeLessThan(0.1);
-    const { style } = page.part("target");
-    style.marginLeft = `${(Number.parseFloat(style.marginLeft) || 0) - 10}px`;
-    await expect.poll(page.offBy, { message: "after the next move" }).toBeLessThan(0.1);
-  },
-);
-
-test("it keeps no more observers while a list in the parent scrolls, and none once it is gone", async () => {
+test("once it is gone it leaves no observer, also in the frame after a resize", async () => {
   const live = new Set<object>();
-  for (const name of ["IntersectionObserver", "MutationObserver", "ResizeObserver"] as const) {
+  for (const name of ["MutationObserver", "ResizeObserver"] as const) {
     const Observer = globalThis[name] as unknown as new (...given: unknown[]) => MutationObserver;
     vi.stubGlobal(
       name,
@@ -873,33 +681,19 @@ test("it keeps no more observers while a list in the parent scrolls, and none on
   onTestFinished(() => {
     vi.unstubAllGlobals();
   });
-  const rows = Array.from({ length: 40 }, () => '<i class="box"></i>').join("");
-  const page = placedIn(
-    `<div id="list" style="overflow: auto; height: 200px">${target}${rows}</div>`,
-  );
-  const list = page.part("list");
-  const scrolled = async (top: number) => {
-    list.scrollTo({ top, behavior: "smooth" });
-    await expect.poll(() => list.scrollTop).toBe(top);
-  };
-  await framesDrawn(12);
-  const atFirst = live.size;
-  expect(atFirst).toBeGreaterThan(0);
-  for (let round = 0; round < 6; round += 1) {
-    await scrolled(60);
-    await scrolled(0);
-  }
-  await framesDrawn(12);
-  expect(live.size, "after the scrolls").toBe(atFirst);
-  list.scrollTo({ top: 60, behavior: "smooth" });
-  await framesDrawn(4);
+  const page = placedIn(target);
+  await framesDrawn();
+  expect(live.size).toBeGreaterThan(0);
+  await paintedWith(() => {
+    page.part("target").style.width = "120px";
+  });
+  expect(page.offBy()).toBeLessThan(0.1);
   page.dispose();
-  await framesDrawn(12);
-  expect(live.size, "once it is gone").toBe(0);
+  await framesDrawn();
+  expect(live.size).toBe(0);
 });
 
-test("in a browser that has neither observer it still slides to its target and lies on it", async () => {
-  vi.stubGlobal("IntersectionObserver", undefined);
+test("in a browser without ResizeObserver it still slides to its target and lies on it", async () => {
   vi.stubGlobal("ResizeObserver", undefined);
   onTestFinished(() => {
     vi.unstubAllGlobals();

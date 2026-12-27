@@ -24,4 +24,4 @@ Preconditions:
 ## Gotchas
 
 - `verify-component-spec` holds each prop, and `verify-formal-floating-indicator` holds what a slide does when something else happens in the middle of it.
-- The indicator follows a move of its target against the parent by a pixel or more, whatever the cause: a resize of the target or the parent in the frame that paints it, and any other move one frame later. A resize in the frame right after another change is one frame late too. A target with `position: fixed` is not followed. The skill `verify-formal-floating-indicator` lists the other limits.
+- The indicator follows a resize of its target or of the parent in the frame that paints it, a target that takes another place among its siblings, and another `dir` on `<html>`. A target that something else moves, such as its margin, a sibling that grows in a parent of fixed size or a scroller between them, leaves the indicator behind until the next change that it hears of. The skill `verify-formal-floating-indicator` lists the other limits.

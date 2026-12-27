@@ -1,13 +1,13 @@
 ---
 name: verify-formal-floating-indicator
-description: Model-checks with TLC, on a hand-written TLA+ model, where one FloatingIndicator lies, whether it slides there or jumps and which of onTransitionStart and onTransitionEnd it calls, as its target changes, comes and goes, is resized, is moved by anything else or takes another place among its siblings, and as an indicator that waits for its parent is shown, and replays every step of the model's state graph against the kernel in packages/core/src/floating-indicator-states.ts that FloatingIndicator calls. Use when a change edits FloatingIndicator, packages/core/src/create-floating-indicator.ts, packages/core/src/floating-indicator-states.ts, packages/core/src/floating-indicator-place.ts, packages/core/src/floating-indicator-moves.ts, formal/floating-indicator, tests/formal-floating-indicator-differential.test.ts or tests/support/formal-floating-indicator-successors.ts.
+description: Model-checks with TLC, on a hand-written TLA+ model, where one FloatingIndicator lies, whether it slides there or jumps and which of onTransitionStart and onTransitionEnd it calls, as its target changes, comes and goes, is resized or takes another place among its siblings, and as an indicator that waits for its parent is shown, and replays every step of the model's state graph against the kernel in packages/core/src/floating-indicator-states.ts that FloatingIndicator calls. Use when a change edits FloatingIndicator, packages/core/src/create-floating-indicator.ts, packages/core/src/floating-indicator-states.ts, packages/core/src/floating-indicator-place.ts, formal/floating-indicator, tests/formal-floating-indicator-differential.test.ts or tests/support/formal-floating-indicator-successors.ts.
 ---
 
 # Verify formal floating indicator
 
 ## The promise
 
-At rest the indicator is on the layout place of its target. It slides to another target, and to a target of the same size that moved because the children changed. It jumps after a resize of the target and after a move of any other cause, and when the children change and the target has another size. It takes its first place, and its place after it had none, without a slide. A slide calls `onTransitionStart`, and `onTransitionEnd` once it ends. A place that differs by less than a pixel is a reading error of a target that a press draws smaller: it ends no slide and starts none, and the indicator takes the exact place once the slide ends. A slide that another one interrupts never ends, and what is left of it changes nothing. An indicator that is hidden does not slide.
+At rest the indicator is on the layout place that its target had at the last change it hears of. It hears of another target or parent, a resize of either, a change of the parent's padding, a node that is added to the parent or taken out at any depth, another `dir` on `<html>`, and the end of a transition of the parent or of an element around it. It slides to another target, and to a target of the same size that moved because the children changed. It jumps after every other change, and when the children change and the target has another size. It takes its first place, and its place after it had none, without a slide. A slide calls `onTransitionStart`, and `onTransitionEnd` once it ends. A place that differs by less than a pixel is a reading error of a target that a press draws smaller: it ends no slide and starts none, and the indicator takes the exact place once the slide ends. A slide that another one interrupts never ends, and what is left of it changes nothing. An indicator that is hidden does not slide.
 
 `formal/floating-indicator/FloatingIndicator.tla` is the hand-written TLA+ specification of that behaviour. TLC checks every rule of `FloatingIndicator.cfg`. The model restates the kernel in `packages/core/src/floating-indicator-states.ts`, which `createFloatingIndicator` steps with each place it reads. `tests/formal-floating-indicator-differential.test.ts` ties the two: from every state TLC reaches, the step the kernel gives is the one the model takes. `packages/core/tests/floating-indicator.browser.test.tsx` holds the built component to the same promise in the browser, with real layout and transitions.
 
@@ -16,9 +16,8 @@ At rest the indicator is on the layout place of its target. It slides to another
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/floating-indicator-states.ts`: `indicatorAfter`, `settledBy`, `callAfter` | The pure kernel that decides between a slide and a jump, and which callback runs. |
-| `packages/core/src/create-floating-indicator.ts`: `createFloatingIndicator` | What makes the component read the place again, that each cause which finds another place starts the watch again, and what stops a slide. |
-| `packages/core/src/floating-indicator-place.ts`: `placeOver`, `clippingBetween`, `isAround`, `rootsAround` | The layout place of the target inside the parent, which no transform changes, the elements between them that clip it, and the trees whose transitions show the indicator. |
-| `packages/core/src/floating-indicator-moves.ts`: `watchPlace` | Hears of a move of the target against the parent, whatever its cause, with one window for each axis. Once stopped it reports nothing and keeps no observer. |
+| `packages/core/src/create-floating-indicator.ts`: `createFloatingIndicator` | What makes the component read the place again, that a resize is followed before paint with no loop error, that no observer is left behind, and what stops a slide. |
+| `packages/core/src/floating-indicator-place.ts`: `placeOver`, `isAround`, `rootsAround` | The layout place of the target inside the parent, which no transform changes, and the trees whose transitions show the indicator. |
 | `formal/floating-indicator` | The model `FloatingIndicator.tla` with its `.cfg`, its chart setup and its view. |
 | `tests/formal-floating-indicator-differential.test.ts`, `tests/support/formal-floating-indicator-successors.ts` | The kernel replay, and the number of states pinned, 570. |
 | `packages/core/tests/floating-indicator.browser.test.tsx` | The built component as its target and parent change. |
@@ -31,7 +30,7 @@ node scripts/run-skill-checks.ts verify-formal-floating-indicator
 
 ## What holds
 
-- The indicator has a place while its target is drawn, and that place is the target's.
+- The indicator has a place while its target is drawn, and that place is the one its target had at the last change that is heard.
 - A place that differs by less than a pixel neither ends a slide nor starts one, and a slide ends on the exact place.
 - A first place, a resize and another size are taken at once, and another target is slid to.
 - While it slides, the last call was a start, and an end comes only from the slide under way.
@@ -44,11 +43,10 @@ node scripts/run-skill-checks.ts verify-formal-floating-indicator
 
 ## What this does not check
 
-- A target with `position: fixed`. It does not move with its parent, no observer of the parent hears of it, and the indicator stays at the place it had when the target was chosen or resized.
+- A target that something else moves: a sibling that grows in a parent of fixed size, its own margin, the alignment or the `dir` of the parent, a scroller between them, text beside it, or `position: fixed`. The indicator stays where it was until the next change that is heard. The model has no step for such a move: its boxes are those of the last change that is heard.
 - A parent, or an element around it, that stays rotated, skewed or mirrored. The place is corrected by one scale for each axis.
-- A move of less than a pixel. The next change that is heard brings the indicator to the exact place.
-- An inline target whose text changes and which moves, in the same frame, by exactly a third of what it lost in size. No observer hears of it.
-- A move that no resize of the target or the parent comes with is followed one frame after it is painted. So is a resize in the frame after another change, while the watch starts again.
-- A browser without `IntersectionObserver` or `ResizeObserver`. The indicator lies on its target when it is chosen, and does not hear what the missing one would tell.
+- An inline target whose text changes. A `ResizeObserver` gives an inline element no size, so the change is heard only when it resizes the parent.
+- A resize in the frame after another one is followed one frame late, because the observers wait for the next frame, which keeps a loop error off the page.
+- A browser without `ResizeObserver`. The indicator lies on its target when it is chosen, and does not hear of a resize.
 - An indicator with `unstyled` takes part in the layout, so it can move its own target. It follows once in a frame, and where it lies is the caller's choice.
 - The states are replayed against the kernel only. The browser test takes chosen paths, and not every step of the graph.

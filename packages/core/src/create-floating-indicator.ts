@@ -1,8 +1,7 @@
-import { createReducedMotion } from "@osechi/primitives";
+import { createMutationObserverTarget, createReducedMotion } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
 import { type Accessor, createEffect, createMemo, createSignal, untrack } from "solid-js";
 import { afterAll, transitionsOf } from "#/src/after-transitions.ts";
-import { type PlaceWatch, watchPlace } from "#/src/floating-indicator-moves.ts";
 import { isAround, placeOver, rootsAround } from "#/src/floating-indicator-place.ts";
 import {
   callAfter,
@@ -25,9 +24,36 @@ type FloatingIndicatorOptions = {
   readonly onCall: (call: IndicatorCall) => void;
 };
 
+type Observers = Partial<Pick<typeof globalThis, "ResizeObserver">>;
+
+function watchSizes({ target, parent }: Followed, look: () => boolean): (() => void) | undefined {
+  const view = parent.ownerDocument.defaultView;
+  const { ResizeObserver }: Observers = view ?? {};
+  if (view === null || ResizeObserver === undefined) return undefined;
+  let frame = 0;
+  const follow = () => {
+    if (!look()) return;
+    stop();
+    frame = view.requestAnimationFrame(start);
+  };
+  const borders = new ResizeObserver(follow);
+  const contents = new ResizeObserver(follow);
+  const start = () => {
+    borders.observe(target, { box: "border-box" });
+    borders.observe(parent, { box: "border-box" });
+    contents.observe(parent, { box: "content-box" });
+  };
+  const stop = () => {
+    view.cancelAnimationFrame(frame);
+    borders.disconnect();
+    contents.disconnect();
+  };
+  start();
+  return stop;
+}
+
 export function createFloatingIndicator(options: FloatingIndicatorOptions) {
   let element: HTMLElement | undefined;
-  let watch: PlaceWatch | undefined;
   const hydrated = createMemo(() => true, { ssrSource: "client", loadingValue: false });
   const followed = createMemo<Followed | undefined>(
     () => {
@@ -51,7 +77,7 @@ export function createFloatingIndicator(options: FloatingIndicatorOptions) {
       hasChanged = next !== last;
       return next;
     });
-    if (hasChanged) watch?.restart();
+    return hasChanged;
   };
 
   createEffect(
@@ -74,15 +100,20 @@ export function createFloatingIndicator(options: FloatingIndicatorOptions) {
   createEffect(followed, (now, before) => {
     look(now?.parent === before?.parent ? "target" : "box");
     if (now === undefined) return;
-    watch = watchPlace(now.target, now.parent, () => look("box"));
+    const stopWatching = watchSizes(now, () => look("box"));
     const order = new MutationObserver(() => look("order"));
     order.observe(now.parent, { childList: true, subtree: true });
     return () => {
-      watch?.stop();
-      watch = undefined;
+      stopWatching?.();
       order.disconnect();
     };
   });
+
+  createMutationObserverTarget(
+    () => look("box"),
+    { attributes: true, attributeFilter: ["dir"] },
+    () => followed()?.parent.ownerDocument.documentElement,
+  );
 
   createEffect(
     indicator,

@@ -4,7 +4,6 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 const model = formalModels.floatingIndicator;
 const kernel = "packages/core/src/floating-indicator-states.ts";
 const controller = "packages/core/src/create-floating-indicator.ts";
-const moves = "packages/core/src/floating-indicator-moves.ts";
 const differential = "tests/formal-floating-indicator-differential.test.ts";
 const page = "packages/core/tests/floating-indicator.browser.test.tsx";
 const replay =
@@ -16,12 +15,13 @@ const interrupted =
 const resized = "it follows a resize of its target and of its parent at once, with no call";
 const pressed =
   "a press of a target of fractional size cuts no slide to it short, and the indicator comes to rest on its exact place";
-const moved = "it follows a target moved by its own margin, with no slide and no call";
-const movedOnBoth = "it follows a target that moves 30 px to the right and -8 px down at once";
 const reordered =
-  "it follows the next move too when the children take another order 2 frames after a choice";
-const observed =
-  "it keeps no more observers while a list in the parent scrolls, and none once it is gone";
+  "it slides to its target when the target takes another place among the children";
+const padded = "it follows a change of the padding of a parent of fixed size";
+const turned = "a change of the direction of the page moves it at once";
+const loops =
+  "no report of a resize reaches the page as an error, with two indicators in a parent whose scroll bars come and go, and with one that takes part in the layout";
+const gone = "once it is gone it leaves no observer, also in the frame after a resize";
 const grown = "a target that grows with a new child is followed at once, with no call";
 
 const kernelRun = {
@@ -114,62 +114,64 @@ export default skillChecks({
       steps: [kernelRun, pageRun(pressed)],
     },
     {
-      name: "only a resize of the target or the parent is heard",
-      why: "A target moves for many reasons, and most come with no resize of either.",
-      edits: [
-        {
-          file: moves,
-          replace: "pairsOf(target, parent).flatMap(",
-          with: "pairsOf(target, parent).slice(0, 0).flatMap(",
-        },
-      ],
-      steps: [pageRun(moved)],
-    },
-    {
-      name: "one window hears both axes",
-      why: "A move that gains on one axis what it loses on the other keeps the seen part of the target the same.",
-      edits: [
-        {
-          file: moves,
-          replace: 'axis === "down" ? root.top - box.top - box.height / 3 : endless',
-          with: "root.top - box.top - box.height / 3",
-        },
-        {
-          file: moves,
-          replace: 'axis === "across" ? root.left - box.left - box.width / 3 : endless',
-          with: "root.left - box.left - box.width / 3",
-        },
-      ],
-      steps: [pageRun(movedOnBoth)],
-    },
-    {
-      name: "a change that is read elsewhere leaves the watch on the old place",
-      why: "Whatever tells of the change, the watch has to start again, or it is deaf to the next move.",
+      name: "another order of the children is not heard",
+      why: "A target that takes another place among its siblings has no other size, so no resize tells of it.",
       edits: [
         {
           file: controller,
-          replace: "    if (hasChanged) watch?.restart();\n",
-          with: "",
+          replace: 'new MutationObserver(() => look("order"))',
+          with: "new MutationObserver(() => undefined)",
         },
       ],
       steps: [pageRun(reordered)],
     },
     {
-      name: "a stopped watch goes on",
-      why: "Firefox and WebKit deliver reports of an observer that is disconnected, and each would make another one.",
+      name: "the content box of the parent is not watched",
+      why: "The padding of a parent of fixed size moves the target and resizes neither border box.",
       edits: [
         {
-          file: moves,
-          replace: "        if (observer !== current) return;\n",
+          file: controller,
+          replace: '    contents.observe(parent, { box: "content-box" });\n',
           with: "",
         },
+      ],
+      steps: [pageRun(padded)],
+    },
+    {
+      name: "the direction of the page is not heard",
+      why: "Another direction moves the target and resizes nothing.",
+      edits: [
         {
-          file: moves,
-          replace: "if (observer === current && entry)",
-          with: "if (entry)",
+          file: controller,
+          replace: 'attributeFilter: ["dir"]',
+          with: 'attributeFilter: ["lang"]',
         },
       ],
-      steps: [pageRun(observed)],
+      steps: [pageRun(turned)],
+    },
+    {
+      name: "the observers go on while the indicator moves",
+      why: "An indicator that takes part in the layout, or in the scrolled size of its parent, resizes what is watched, and the browser reports a loop.",
+      edits: [
+        {
+          file: controller,
+          replace: "    stop();\n    frame = view.requestAnimationFrame(start);\n",
+          with: "",
+        },
+      ],
+      steps: [pageRun(loops)],
+    },
+    {
+      name: "the sizes are watched after the indicator has gone",
+      why: "Each indicator that comes and goes would leave observers behind.",
+      edits: [
+        {
+          file: controller,
+          replace: "      stopWatching?.();\n",
+          with: "",
+        },
+      ],
+      steps: [pageRun(gone)],
     },
     {
       name: "the model has a slide left behind that ends the one under way",

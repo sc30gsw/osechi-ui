@@ -37,7 +37,7 @@ export type FloatingIndicatorProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** The element that the indicator lies over, at its size. Another one is slid to, and with none nothing renders. */
+    /** The element that the indicator lies over, at its size. Another one is slid to, and with none nothing renders. It is followed as it or the parent is resized. */
     target: HTMLElement | null | undefined;
     /** The element around the target and the indicator, which needs `position: relative`. With none nothing renders. */
     parent: HTMLElement | null | undefined;

@@ -12,6 +12,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { floatingLayerLook } from "#/src/floating-layer-look.ts";
 import { attachedOnce, attachProps, Panel, soleOf } from "#/src/sole-element.ts";
 import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
@@ -24,35 +25,7 @@ import { TooltipFloating } from "#/src/TooltipFloating.tsx";
 
 const own = stylex.create({
   root: {
-    "--layer-start-opacity": "initial",
-    "--layer-start-transform": "initial",
-    opacity: {
-      default: "var(--layer-in-opacity, 1)",
-      "[data-ending-style]": "var(--layer-out-opacity, 1)",
-      "[data-starting-style]": "var(--layer-start-opacity, var(--layer-out-opacity, 1))",
-    },
     pointerEvents: { default: "none", "[data-interactive]": "auto" },
-    transform: {
-      default: "var(--layer-in-transform, none)",
-      "[data-ending-style]": "var(--layer-out-transform, none)",
-      "[data-starting-style]":
-        "var(--layer-start-transform, var(--tooltip-from-transform, var(--layer-out-transform, none)))",
-    },
-    transformOrigin: {
-      default: "var(--layer-in-transform-origin, center)",
-      "[data-starting-style]": "var(--layer-out-transform-origin, center)",
-      "[data-ending-style]": "var(--layer-out-transform-origin, center)",
-    },
-    transitionDelay: {
-      default: "var(--layer-enter-delay, 0ms)",
-      "[data-ending-style]": "var(--layer-exit-delay, 0ms)",
-    },
-    transitionDuration: {
-      default: "var(--layer-enter-duration, 0ms)",
-      "[data-ending-style]": "var(--layer-exit-duration, 0ms)",
-    },
-    transitionProperty: "var(--layer-transition-property, none)",
-    transitionTimingFunction: "var(--layer-timing-function, ease)",
   },
   arrow: {
     backgroundColor: "var(--tooltip-bg)",
@@ -64,7 +37,7 @@ const own = stylex.create({
   },
 });
 
-const styles = withSharedLook(tooltipLook, own);
+const styles = withSharedLook(floatingLayerLook, withSharedLook(tooltipLook, own));
 
 export type TooltipProps = ElementProps<
   "div",

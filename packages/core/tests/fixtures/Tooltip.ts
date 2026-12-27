@@ -36,6 +36,9 @@ export const tooltipFixtures = {
       "--layer-enter-duration": "150ms",
       "--layer-exit-delay": "initial",
       "--layer-exit-duration": "100ms",
+      "--layer-from-opacity": "1",
+      "--layer-from-transform": "none",
+      "--layer-from-transform-origin": "var(--transform-origin, center)",
       "--layer-in-opacity": "1",
       "--layer-in-transform": "none",
       "--layer-in-transform-origin": "var(--transform-origin, center)",
@@ -44,7 +47,6 @@ export const tooltipFixtures = {
       "--layer-out-transform-origin": "var(--transform-origin, center)",
       "--layer-timing-function": "var(--osechi-ease-smooth)",
       "--layer-transition-property": "opacity, transform",
-      "--tooltip-from-transform": "translateY(4px) scale(0.9)",
       "z-index": "300",
     },
     keptPartStyles: {

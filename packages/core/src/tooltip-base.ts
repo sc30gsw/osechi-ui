@@ -389,6 +389,7 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
     () => props.transitionProps,
     () => sideOf(floating.position()),
     movesOn,
+    shown,
   );
 
   return {

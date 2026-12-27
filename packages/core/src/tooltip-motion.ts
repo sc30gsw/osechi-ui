@@ -1,11 +1,11 @@
 import type { JSX } from "@solidjs/web";
 import {
   createLayerMotion,
-  createLayerTiming,
+  createOpenSinceMount,
   layerTransitionWith,
 } from "#/src/create-layer-motion.ts";
 import type { FloatingSide } from "#/src/floating-position.ts";
-import type { LayerTransitionStyles } from "#/src/layer-motion.ts";
+import { growsFromTheTarget, type LayerTransitionStyles } from "#/src/layer-motion.ts";
 import type { TransitionName } from "#/src/transitions.ts";
 
 /** @public */
@@ -28,45 +28,23 @@ export type TooltipTransitionProps = {
   onExited?: () => void;
 };
 
-const growsFromTheTarget = {
-  common: { "transform-origin": "var(--transform-origin, center)" },
-  in: { opacity: "1", transform: "none" },
-  out: { opacity: "0", transform: "scale(0.95)" },
-  transitionProperty: "opacity, transform",
-} as const satisfies LayerTransitionStyles;
-
-const towardsTheTarget = {
-  top: "translateY(4px)",
-  right: "translateX(-4px)",
-  bottom: "translateY(-4px)",
-  left: "translateX(4px)",
-} as const satisfies Record<FloatingSide, string>;
-
 const betweenMembers = { duration: 10, exitDuration: 10 } as const;
 
 export function createTooltipMotion(
   given: () => TooltipTransitionProps | undefined,
   side: () => FloatingSide,
   movesOn: () => boolean,
+  shown: () => boolean,
 ): () => JSX.CSSProperties {
-  const transition = () => {
+  return createLayerMotion(() => {
     const props = given();
     const exitDuration = props?.duration ?? 100;
     return {
       ...layerTransitionWith(
-        { duration: 150, exitDuration, transition: growsFromTheTarget },
+        { duration: 150, exitDuration, transition: growsFromTheTarget(side()) },
         props,
       ),
       ...(movesOn() ? betweenMembers : {}),
     };
-  };
-  const timing = createLayerTiming(transition);
-  const motion = createLayerMotion(transition, timing);
-  return () => ({
-    ...motion(),
-    ...(transition().transition === growsFromTheTarget &&
-      timing.durationOf(true) > 0 && {
-        "--tooltip-from-transform": `${towardsTheTarget[side()]} scale(0.9)`,
-      }),
-  });
+  }, createOpenSinceMount(shown));
 }

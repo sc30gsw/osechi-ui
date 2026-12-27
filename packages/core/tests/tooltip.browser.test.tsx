@@ -272,6 +272,23 @@ test("a mouse that moves off after taps on the target and elsewhere closes the t
   await page.closes();
 });
 
+test("a tooltip that starts shown is at its full look before the page draws a frame, and moves when it opens again", async () => {
+  const drawsNoFrame = vi.spyOn(window, "requestAnimationFrame").mockReturnValue(0);
+  onTestFinished(() => drawsNoFrame.mockRestore());
+  using page = tooltipPage({ opened: true, transitionProps: { duration: 600_000 } });
+  await page.opens();
+  const look = () => {
+    const { opacity, transform } = getComputedStyle(page.get("tooltip"));
+    return { opacity, transform, moves: page.get("tooltip").getAnimations().length };
+  };
+  await expect.poll(look).toEqual({ opacity: "1", transform: "none", moves: 0 });
+  drawsNoFrame.mockRestore();
+  page.setProps({ opened: false, transitionProps: { duration: 600_000, exitDuration: 0 } });
+  await page.closes();
+  page.setProps({ opened: true });
+  await expect.poll(() => look().moves).toBeGreaterThan(0);
+});
+
 test("a tooltip that starts shown closes as a mouse that was there before leaves its target", async () => {
   using page = tooltipPage({ defaultOpened: true });
   await page.opens();

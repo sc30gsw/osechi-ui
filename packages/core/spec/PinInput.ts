@@ -285,11 +285,11 @@ const cellEntries: readonly Entry[] = [
   {
     ...holds,
     id: "PinInput.cells.placeholder",
-    says: "no cell has a placeholder unless one is given",
+    says: "every cell has the placeholder ○ unless one is given",
     about: "prop placeholder",
     fixture: pin(),
     assert: ({ root, update }) => {
-      expect(attributeOf(root, "placeholder"), "default").toEqual(each(root, null));
+      expect(attributeOf(root, "placeholder"), "default").toEqual(each(root, "○"));
       update({ placeholder: "-" });
       expect(attributeOf(root, "placeholder"), "given").toEqual(each(root, "-"));
     },
@@ -299,7 +299,7 @@ const cellEntries: readonly Entry[] = [
     id: "PinInput.cells.placeholder-focus",
     says: "the cell with the focus shows no placeholder, and shows it again once it loses the focus",
     about: "prop placeholder",
-    fixture: pin({ placeholder: "○" }),
+    fixture: pin(),
     assert: async ({ root }) => {
       inputsIn(root)[1].focus();
       await expect.poll(() => attributeOf(root, "placeholder")).toEqual(["○", "", "○", "○"]);

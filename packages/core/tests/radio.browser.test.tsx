@@ -1086,3 +1086,22 @@ test("a Radio.Card in a Card keeps its own corner and gives none back", () => {
   expect([cornerOf(first), cornerOf(second)]).toEqual([radioCard, "7px"]);
   expect(cornerOf(first.firstElementChild)).toBe(card);
 });
+
+test("a read-only radio that starts chosen takes nothing from a later radio on a page drawn in the browser", () => {
+  const host = mounted(() => (
+    <>
+      <Radio name="day" value="morning" checked />
+      <Radio name="day" value="evening" defaultChecked readOnly />
+      <Radio name="pay" value="card" defaultChecked readOnly />
+      <Radio name="pay" value="cash" defaultChecked />
+    </>
+  ));
+  expect(chosenIn(host)).toEqual(["morning", "cash"]);
+});
+
+test("a read-only control keeps what its ref sets on a page drawn in the browser", () => {
+  const host = mounted(() => (
+    <Radio name="way" value="air" readOnly ref={(input) => (input.checked = true)} />
+  ));
+  expect(chosenIn(host)).toEqual(["air"]);
+});

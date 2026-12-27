@@ -1,0 +1,30 @@
+import { createMemo, createSignal } from "solid-js";
+import { createMemo as lookalike } from "./elsewhere.ts";
+
+type Box = { value: string };
+
+function sameBox(left: Box | undefined, right: Box | undefined): boolean {
+  if (left === undefined || right === undefined) return left === right;
+  return left.value === right.value;
+}
+
+export function createBoxes(read: () => string) {
+  const named = createMemo(() => ({ value: read() }), { equals: sameBox });
+  const held = createMemo<Box>((before) => {
+    const value = read();
+    return before !== undefined && before.value === value ? before : { value };
+  });
+  const whole = createMemo(read, { equals: (left, right) => Object.is(left, right) });
+  const optional = createMemo(() => ({ value: read() }), {
+    equals: (left, right) => left?.value === right?.value,
+  });
+  const always = createMemo(read, { equals: false });
+  const [plain] = createSignal(
+    { value: "" },
+    { equals: (left, right) => left.value === right.value },
+  );
+  const elsewhere = lookalike(() => ({ value: read() }), {
+    equals: (left: Box, right: Box) => left.value === right.value,
+  });
+  return [named, held, whole, optional, always, plain, elsewhere];
+}

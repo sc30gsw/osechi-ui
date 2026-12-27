@@ -268,6 +268,22 @@ test("a theme's shadow reaches an element of its own colour scheme inside the pr
   ]);
 });
 
+test("a shadow of the app's own name takes the colours of the scheme of the element that reads it", () => {
+  using live = nested({
+    outer: {
+      shadows: { sm: "0 0 1px var(--osechi-color-text)", card: "0 0 1px var(--osechi-color-text)" },
+    },
+    scheme: "light",
+  });
+  const shadows = [live.wrapper, live.island].map((element) => {
+    const read = getComputedStyle(element);
+    return ["sm", "card"].map((name) => read.getPropertyValue(`--osechi-shadow-${name}`));
+  });
+
+  expect(shadows.map(([library, own]) => own === library)).toEqual([true, true]);
+  expect(shadows[0]).not.toEqual(shadows[1]);
+});
+
 test(
   "inherit follows its signal both ways and keeps the children, and undefined inherits as true does",
   { tags: ["rule:provider-inherit-starts-from-defaults"] },

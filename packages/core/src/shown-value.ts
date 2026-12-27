@@ -1,6 +1,6 @@
 import { createUncontrolled } from "@osechi/primitives";
 import { isServer } from "@solidjs/web";
-import { type Accessor, flush, untrack } from "solid-js";
+import { type Accessor, flush, getOwner, untrack } from "solid-js";
 
 type ShownValueOptions<T> = {
   readonly value?: Accessor<T | undefined>;
@@ -22,7 +22,8 @@ export const isUserPress = () =>
   isServer ? false : window.event?.isTrusted === true && presses.has(window.event.type);
 
 export function landUserPress(): void {
-  if (isUserPress()) flush();
+  const owner = getOwner();
+  if (owner === null && isUserPress()) flush();
 }
 
 export function createShownValue<T>(options: ShownValueOptions<T>): ShownValue<T> {

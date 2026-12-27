@@ -107,6 +107,26 @@ export const LineClamp: Story = {
   },
 };
 
+export const AsALink: Story = {
+  render: () => (
+    <Highlight component="a" href="#as-a-link" highlight="osechi">
+      {sentence}
+    </Highlight>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole("link")).toHaveTextContent(sentence);
+    await expect(marksIn(canvasElement)).toEqual(["Osechi", "osechi"]);
+  },
+};
+
+export const RenderedAsAHeading: Story = {
+  render: (args) => <Highlight {...args} renderRoot={(root) => <h2 {...root} />} />,
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole("heading")).toHaveTextContent(sentence);
+    await expect(marksIn(canvasElement)).toEqual(["Osechi", "osechi"]);
+  },
+};
+
 export const Unstyled: Story = { args: { unstyled: true } };
 
 const everyWholeWord = everyValueOf(meta, "wholeWord", {

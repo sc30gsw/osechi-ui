@@ -66,6 +66,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [autofocus](./autofocus.md)
 - [BackgroundImage](./background-image.md)
 - [Badge](./badge.md)
+- [Burger](./burger.md)
 - [Button groups](./button-groups.md)
 - [Button in a form and in a group](./button-in-a-form-and-a-group.md)
 - [UnstyledButton and Loader](./buttons-and-loader.md)

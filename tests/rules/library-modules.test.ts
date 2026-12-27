@@ -679,6 +679,7 @@ const focusesOfAField = {
   "[focusedDatetime]": `[\`\${focusedDatetime}${withNoError}`,
 } as const;
 const statesOfAField = [":user-invalid", "[data-error]", "[data-success]"];
+const errorStates = [":user-invalid", "[data-error]"];
 const thinLines = ['"1px"', "inlineControlLengths.border"];
 const offsetsOnTheBox = ["focusRing.flush", "focusRing.overTheLine"];
 
@@ -735,6 +736,35 @@ function isTheLineOfAField(outlines: ReadonlyMap<string, ts.Expression>): boolea
   );
 }
 
+function areWidthsOfAField(
+  written: ts.Expression | undefined,
+  focus: ":focus-visible" | ":focus" | undefined,
+): boolean {
+  const { default: resting, ...given } = valuesByCondition(written);
+  const others = Object.entries(given).filter(([when]) => when !== focus);
+  const lines =
+    focus === undefined
+      ? thinLines
+      : thinLines.map((thin) => `{default:${thin},"${focus}":focusRing.width}`);
+  return (
+    resting === '"0px"' &&
+    (focus === undefined || given[focus] === "focusRing.width") &&
+    others.length > 0 &&
+    others.every(
+      ([when, value]) =>
+        errorStates.includes(when) && lines.includes(value.replace(/\s+/g, "").replace(",}", "}")),
+    )
+  );
+}
+
+function isTheLineUnderAFocusSetting(outlines: ReadonlyMap<string, ts.Expression>): boolean {
+  const widths = outlines.get("outlineWidth");
+  return (
+    outlines.size === 1 &&
+    ([":focus", undefined] as const).some((focus) => areWidthsOfAField(widths, focus))
+  );
+}
+
 type OtherOutline = {
   readonly file: string;
   readonly property: string;
@@ -782,6 +812,7 @@ function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] 
       }),
     );
     if (written.size === 0 || isTheLineOfAField(written)) return [];
+    if (isTheLineUnderAFocusSetting(written)) return [];
     const outlines = new Map(
       [...written].map(([name, value]) => [
         name,
@@ -917,6 +948,28 @@ test.each([
   [
     "a field's success line that has a colour and no width",
     theDateFieldLine.replace(":is([data-error], [data-success])", "[data-error]"),
+    1,
+  ],
+  [
+    "the widths of a field's line for a ring at every focus",
+    `outlineWidth: { default: "0px", ":focus": focusRing.width,
+      "[data-error]": { default: "1px", ":focus": focusRing.width } }`,
+    0,
+  ],
+  [
+    "the widths of a field's line for no ring",
+    'outlineWidth: { default: "0px", "[data-error]": "1px" }',
+    0,
+  ],
+  [
+    "a ring of its own width at every focus",
+    'outlineWidth: { default: "0px", ":focus": "3px", "[data-error]": "1px" }',
+    1,
+  ],
+  ["a thin ring at every focus", 'outlineWidth: { default: "0px", ":focus": "1px" }', 1],
+  [
+    "a thin ring at the keyboard's focus",
+    'outlineWidth: { default: "0px", ":focus-visible": inlineControlLengths.border }',
     1,
   ],
   ["the whole ring", theRing, 0],

@@ -24,6 +24,7 @@ export const kernelModules = [
   "packages/core/src/delayed-hover-states.ts",
   "packages/core/src/direction-states.ts",
   "packages/core/src/group-values-states.ts",
+  "packages/core/src/held-text-states.ts",
   "packages/core/src/input-states.ts",
   "packages/core/src/modal-stack.ts",
   "packages/core/src/modal-states.ts",

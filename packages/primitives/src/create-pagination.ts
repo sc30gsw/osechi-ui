@@ -9,7 +9,7 @@ import type { MaybeAccessor, ReadOnce } from "#/src/types.ts";
 export type PaginationItem = number | "dots";
 
 export type PaginationOptions = {
-  /** The last page. A fraction is cut off, and `NaN` or one below `startValue` counts as `startValue`. */
+  /** The last page. A fraction is cut off, and one below `startValue` counts as `startValue`. */
   total: MaybeAccessor<number>;
   /** How many pages to show on each side of the active one. Default `1`. */
   siblings?: MaybeAccessor<number | undefined>;
@@ -29,7 +29,7 @@ export type PaginationReturn = {
   /** The page numbers to show, in order, with `"dots"` for each run left out. */
   readonly range: Accessor<PaginationItem[]>;
   readonly active: Accessor<number>;
-  /** The `total` option as it is given, which may be `NaN`, a fraction or below `startValue`. */
+  /** The `total` option as it reads now. */
   readonly total: Accessor<number>;
   /** The first page: the `startValue` option cut to a whole number of at least `1`. */
   readonly startValue: Accessor<number>;
@@ -71,9 +71,8 @@ export type PaginationReturn = {
  * ```
  */
 export function createPagination(options: PaginationOptions): PaginationReturn {
-  const total = () => access(options.total);
   const start = () => firstPageOf(access(options.startValue) ?? 1);
-  const end = () => lastPageOf(total(), start());
+  const end = () => lastPageOf(access(options.total), start());
   const { shown: active, request } = createControllable<number>({
     value: () => options.page?.(),
     first: () => access(options.initialPage) ?? start(),
@@ -82,7 +81,7 @@ export function createPagination(options: PaginationOptions): PaginationReturn {
   const goTo = (decide: (staged: number, first: number, last: number) => number) =>
     request((staged) => {
       const first = firstPageOf(optionIfLoaded(() => options.startValue) ?? 1);
-      const last = lastPageOf(total(), first);
+      const last = lastPageOf(access(options.total), first);
       return pageWithin(decide(staged, first, last), first, last);
     });
   return {
@@ -97,7 +96,7 @@ export function createPagination(options: PaginationOptions): PaginationReturn {
       { equals: sameItems },
     ),
     active,
-    total,
+    total: () => access(options.total),
     startValue: start,
     setPage: (page) => goTo(() => page),
     next: () => goTo((staged) => staged + 1),

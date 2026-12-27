@@ -23,6 +23,20 @@ test("focusFirst focuses the first candidate that takes focus and passes over th
   expect(focusFirst([region.children[0]].filter(isFocusTarget))).toBeUndefined();
 });
 
+test("a node slotted into an open shadow root is inside the element that holds the slot, and one that no slot takes is not", () => {
+  const host = attached(document.createElement("div"));
+  const holder = document.createElement("div");
+  const slot = document.createElement("slot");
+  slot.name = "taken";
+  holder.append(slot);
+  host.attachShadow({ mode: "open" }).append(holder);
+  const [taken, left] = [button("taken", host), button("left", host)];
+  taken.slot = "taken";
+
+  expect([containsComposed(holder, taken), containsComposed(host, taken)]).toEqual([true, true]);
+  expect([containsComposed(holder, left), containsComposed(host, left)]).toEqual([false, true]);
+});
+
 test("inside a shadow root, open or closed, the root's own active element confirms the focus, and the deep active element is found through open roots", () => {
   const seen: unknown[] = [];
   for (const mode of ["open", "closed"] as const) {

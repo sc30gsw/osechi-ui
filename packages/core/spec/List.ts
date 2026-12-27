@@ -74,12 +74,12 @@ const iconsOf = ({ all }: Rendered) =>
     return each.hasAttribute("data-with-icon") ? (drawn?.textContent ?? "no part") : null;
   });
 
-const fixedOnTheItem = ({ withProps, ...list }: Fixture): Fixture => {
-  const items: Children | undefined = list.children;
-  return withProps === undefined || typeof items !== "object"
+const fixedOnTheItem = ({ withProps, ...list }: Fixture): Fixture =>
+  withProps === undefined || !Array.isArray(list.children)
     ? list
-    : { ...list, children: items.map((each) => ({ ...each, withProps })) };
-};
+    : Object.assign({}, list, {
+        children: list.children.map((each) => ({ ...each, withProps })),
+      });
 
 const sharedByTheItem = memberSuite({
   component: "ListItem",
@@ -104,10 +104,11 @@ const itemEntries: readonly FunctionEntry<typeof reference>[] = [
   {
     ...holds,
     id: "List.item.children",
-    says: "an item is an li that holds its children in its label",
+    says: "an item is an li that holds its children in its label, a div, so a block such as another list is valid in it",
     fixture: listOf({}, [itemOf({}, "Water the seeds")]),
     assert: ({ at }) => {
       expect(at(item).localName, "element").toBe("li");
+      expect(at({ part: "itemLabel" }).localName, "the label's element").toBe("div");
       expect(at({ part: "itemLabel" }).textContent, "label").toBe("Water the seeds");
     },
   },

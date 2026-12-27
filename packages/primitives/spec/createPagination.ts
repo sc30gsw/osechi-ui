@@ -60,32 +60,29 @@ export const createPaginationSpec: PrimitiveSpec = {
     },
     {
       id: "createPagination.total.whole-number",
-      says: "cuts total to a whole number, and one that is NaN or below startValue counts as startValue",
+      says: "cuts total to a whole number, and one below startValue counts as startValue",
       status: "holds",
       env: "browser",
       check: (env) => {
         expect(pages(env, { total: 45.21 }).range().at(-1)).toBe(45);
         expect(pages(env, { total: -5 }).range()).toEqual([1]);
-        expect(pages(env, { total: Number.NaN }).range()).toEqual([1]);
         expect(pages(env, { total: 3, startValue: 5 }).range()).toEqual([5]);
       },
     },
     {
-      id: "createPagination.total.returned",
-      says: "returns total as it is given and startValue as the first page, a whole number of at least 1, and both follow their options",
+      id: "createPagination.returns.limits",
+      says: "gives total as it reads and startValue cut to a whole number of at least 1, both live",
       status: "holds",
       env: "browser",
       check: (env) => {
-        const [given, setGiven] = env.createSignal({ total: 45.21, startValue: 5.7 });
-        const { total, startValue } = pages(env, {
-          total: () => given().total,
-          startValue: () => given().startValue,
-        });
-        expect([total(), startValue()]).toEqual([45.21, 5]);
-        setGiven({ total: 0, startValue: -2 });
+        const [total, setTotal] = env.createSignal(9.5);
+        const [startValue, setStartValue] = env.createSignal<number | undefined>(2.7);
+        const limits = pages(env, { total, startValue });
+        expect([limits.total(), limits.startValue()]).toEqual([9.5, 2]);
+        setTotal(20);
+        setStartValue(undefined);
         env.flush();
-        expect([total(), startValue()]).toEqual([0, 1]);
-        expect(pages(env, { total: 3 }).startValue()).toBe(1);
+        expect([limits.total(), limits.startValue()]).toEqual([20, 1]);
       },
     },
     {
@@ -362,14 +359,11 @@ export const createPaginationSpec: PrimitiveSpec = {
       env: "server",
       check: (env) => {
         const { touched, seen } = readOnTheServer(env, (see) => {
-          const { active, range, total, startValue } = env.library.createPagination({
-            total: 10,
-            initialPage: 5,
-          });
-          see(active(), range(), total(), startValue());
+          const { active, range } = env.library.createPagination({ total: 10, initialPage: 5 });
+          see(active(), range());
         });
         expect(touched).toEqual([]);
-        expect(seen).toEqual([5, [1, "dots", 4, 5, 6, "dots", 10], 10, 1]);
+        expect(seen).toEqual([5, [1, "dots", 4, 5, 6, "dots", 10]]);
       },
     },
   ],

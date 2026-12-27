@@ -1,8 +1,9 @@
-import { type Accessor, createContext, useContext } from "solid-js";
+import { type Accessor, createContext } from "solid-js";
 import type { Carrier } from "#/src/carried-styling.ts";
 import type { PaginationItem } from "#/src/pagination-props.ts";
 import type { PressedEdge } from "#/src/pagination-pressed.ts";
 import type { PagePosition, PaginationEdge } from "#/src/pagination-states.ts";
+import { requiredContext } from "#/src/parent-context.ts";
 
 export const paginationParts = ["control", "dots", "items", "label"] as const;
 
@@ -22,8 +23,4 @@ type PaginationContextValue = {
 
 export const PaginationContext = createContext<PaginationContextValue | null>(null);
 
-export function usePagination(part: string): PaginationContextValue {
-  const context = useContext(PaginationContext);
-  if (context === null) throw new Error(`${part} must be rendered inside Pagination.Root.`);
-  return context;
-}
+export const usePagination = requiredContext(PaginationContext, "Pagination.Root");

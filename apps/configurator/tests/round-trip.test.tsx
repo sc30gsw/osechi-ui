@@ -28,6 +28,7 @@ const generatedFiles: string[] = [];
 const propValueErrorCodes = {
   excessObjectLiteralProperty: 2561,
   typeNotAssignable: 2322,
+  typeNotAssignableWithSuggestion: 2820,
   propertyTypesIncompatible: 2326,
   argumentNotAssignable: 2345,
   unknownObjectLiteralProperty: 2353,
@@ -175,6 +176,19 @@ test(
       "TS2353",
     ]);
     expect(errorsOf(files, (code) => !refusedByPropType.has(code))).toEqual([]);
+  },
+  typeCheckTimeout,
+);
+
+test(
+  "a value one letter from one its prop takes is a value the prop's type refuses, though the compiler answers with the value it guesses was meant",
+  () => {
+    const file = writeSnippet(
+      "near-value",
+      `import { CheckboxIndicator } from "@osechi/core";\n\nexport function Demo() {\n  return <CheckboxIndicator iconColor="ble" />;\n}\n`,
+    );
+    expect(errorsOf([file], () => true).map((error) => error.split(" ")[0])).toEqual(["TS2820"]);
+    expect(errorsOf([file], (code) => !refusedByPropType.has(code))).toEqual([]);
   },
   typeCheckTimeout,
 );

@@ -16,6 +16,10 @@ const quickRunFactor = 3;
 export const secondsPerEstimate = 20;
 export const shardSecondsTarget = 600;
 
+export function repeatsATest(run: Run): boolean {
+  return (run.tool === "vitest" || run.tool === "e2e") && run.seed === undefined;
+}
+
 export function costedTasks(
   skill: string,
   { run, breaks }: SkillChecks,
@@ -35,8 +39,17 @@ export function costedTasks(
   return [...quick, ...broken];
 }
 
-export function shardsOf(skill: string, checks: SkillChecks, measured?: Measured): number {
-  const tasks = costedTasks(skill, checks, measured);
+export function tasksBesideTests<T extends { readonly order: number }>(
+  tasks: readonly T[],
+  { run }: SkillChecks,
+): T[] {
+  return tasks.filter(({ order }) => {
+    const step = run[order];
+    return step === undefined || !repeatsATest(step);
+  });
+}
+
+export function shardCountOf(tasks: readonly CostedTask[]): number {
   const seconds = tasks.reduce((sum, task) => sum + task.cost, 0);
   return Math.max(1, Math.min(tasks.length, Math.round(seconds / shardSecondsTarget)));
 }
@@ -55,9 +68,8 @@ export function tasksOfShard<T extends { readonly order: number; readonly cost: 
   return tasks.filter((task) => owner.get(task) === index);
 }
 
-export function shardLoads(skill: string, checks: SkillChecks, measured?: Measured): number[] {
-  const tasks = costedTasks(skill, checks, measured);
-  const count = shardsOf(skill, checks, measured);
+export function shardLoads(tasks: readonly CostedTask[]): number[] {
+  const count = shardCountOf(tasks);
   return Array.from({ length: count }, (_, index) =>
     tasksOfShard(tasks, { index: index + 1, count }).reduce((sum, task) => sum + task.cost, 0),
   );

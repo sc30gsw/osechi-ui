@@ -594,7 +594,7 @@ export default defineConfig({
         rules: { "osechi/no-fast-check-runner": "off" },
       },
       {
-        files: ["packages/core/tests/**"],
+        files: ["packages/core/{spec,tests}/**"],
         rules: { "osechi/no-timed-wait": "error" },
       },
       {

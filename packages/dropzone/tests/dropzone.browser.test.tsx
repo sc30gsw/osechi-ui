@@ -339,7 +339,7 @@ test("progressProps name and size the bar, and what they leave out keeps its def
     getComputedStyle(root.querySelector(".osechi-Dropzone-progress") as HTMLElement).height;
   expect([barIn(given)?.ariaLabel, height(given)]).toEqual(["Photos", "9px"]);
   expect(given.querySelector(".osechi-Dropzone-progress")?.matches(".mine")).toBe(true);
-  const unnamed = shown({ progress: 5, progressProps: { "aria-label": undefined } }).root;
+  const unnamed = shown({ progress: 5, progressProps: { class: "mine" } }).root;
   expect([barIn(unnamed)?.ariaLabel, height(unnamed)]).toEqual(["Upload progress", "4px"]);
 });
 

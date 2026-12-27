@@ -95,7 +95,7 @@ describe("Dropzone in a freshly hydrated page", () => {
     expect(await added.textContent()).toBe("Added: picked.png");
     await toggle("Loading");
 
-    const bar = zone.getByRole("progressbar", { name: "Upload progress", exact: true });
+    const bar = zone.getByRole("progressbar", { name: "Upload of the files", exact: true });
     await caption(browser, "Dropzone", "Uploading: before (off). No bar.");
     expect(await bar.count()).toBe(0);
     await toggle("Uploading");

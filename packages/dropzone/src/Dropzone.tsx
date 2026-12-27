@@ -123,6 +123,7 @@ const defaults = defaultsOf<DropzoneProps>(dropzoneVariables)({
 
 export function Dropzone(rawProps: DropzoneProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
+  const upload = () => (typeof props.progress === "number" ? { value: props.progress } : undefined);
   const uploading = () => typeof props.progress === "number";
   const works = () => props.loading === true || uploading();
   const takesFiles = () => !props.disabled && !works();
@@ -222,16 +223,18 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
           <DropzoneCarrier value={null}>{props.children}</DropzoneCarrier>
         </DropzoneContext>
       </div>
-      <Show when={uploading()}>
-        <div {...part("progressWrapper")}>
-          <Progress
-            unstyled={props.unstyled}
-            {...part("progress", () => props.progressProps)}
-            aria-label={props.progressProps?.["aria-label"] ?? "Upload progress"}
-            size={props.progressProps?.size ?? "sm"}
-            value={props.progress ?? 0}
-          />
-        </div>
+      <Show when={upload()}>
+        {(shownUpload) => (
+          <div {...part("progressWrapper")}>
+            <Progress
+              aria-label="Upload progress"
+              size="sm"
+              unstyled={props.unstyled}
+              {...part("progress", () => props.progressProps)}
+              value={shownUpload().value}
+            />
+          </div>
+        )}
       </Show>
     </div>
   );

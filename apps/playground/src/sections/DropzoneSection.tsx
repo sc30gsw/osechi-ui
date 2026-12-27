@@ -40,6 +40,7 @@ export function DropzoneSection() {
         variant={has("Filled colours") ? "filled" : "light"}
         loading={has("Loading")}
         progress={has("Uploading") ? 40 : undefined}
+        progressProps={{ "aria-label": "Upload of the files" }}
         preventDropOnDocument={false}
         disabled={has("Disabled")}
         onDrop={() => undefined}

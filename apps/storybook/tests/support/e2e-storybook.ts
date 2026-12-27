@@ -10,6 +10,7 @@ import {
 
 const interfaceViewport = { width: 1400, height: 900 };
 export const panelTimeout = 60_000;
+const docsRenderTimeout = 25_000;
 export const previewFrame = "#storybook-preview-iframe";
 export const storyRoot = "#storybook-root";
 const idleCallbacks = ["requestIdleCallback", "cancelIdleCallback"];
@@ -96,7 +97,7 @@ export async function showDocs(
   docsId: string,
   storyInDocs: string,
 ): Promise<void> {
-  await browser.evaluate(shownDocs, [docsId, storyInDocs, panelTimeout]);
+  await browser.evaluate(shownDocs, [docsId, storyInDocs, docsRenderTimeout]);
 }
 
 export async function panelText(browser: Browser): Promise<string> {

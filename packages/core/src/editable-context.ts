@@ -1,8 +1,9 @@
-import { createContext, useContext } from "solid-js";
+import { createContext } from "solid-js";
 import type { ComponentProps } from "@solidjs/web";
 import type { Carrier } from "#/src/carried-styling.ts";
 import type { EditableController } from "#/src/create-editable.ts";
 import type { EditableFocus } from "#/src/create-editable-focus.ts";
+import { requiredContext } from "#/src/parent-context.ts";
 
 export type EditablePart =
   | "area"
@@ -47,8 +48,4 @@ type EditableContextValue = {
 
 export const EditableContext = createContext<EditableContextValue | null>(null);
 
-export function useEditable(part: string): EditableContextValue {
-  const context = useContext(EditableContext);
-  if (context === null) throw new Error(`${part} must be rendered inside Editable.`);
-  return context;
-}
+export const useEditable = requiredContext(EditableContext, "Editable");

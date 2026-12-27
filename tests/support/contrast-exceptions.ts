@@ -42,7 +42,10 @@ export function variantPart(palette: Palette | undefined, variant: string): stri
 
 export function componentPart(component: string, part: string, condition: string): string {
   const own = `.${stableClass(component, part)}`;
-  return condition === "default" ? own : `${own}${condition}`;
+  if (condition === "default") return own;
+  return part === rootPart
+    ? `${own}${condition}`
+    : `.${stableClass(component, rootPart)}${condition} ${own}`;
 }
 
 export function inPalette(palette: Palette, part: string): string {
@@ -123,6 +126,15 @@ export const contrastExceptions: readonly ContrastException[] = [
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, variantPart(undefined, "default")),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, variantPart(undefined, "dot")),
+  ...filledEdgesOnThePage.flatMap(([palette, schemes]) =>
+    excused(
+      "edge",
+      paletteToken(palette, "6"),
+      "--osechi-color-body",
+      schemes,
+      variantPart(palette, "filled"),
+    ),
+  ),
   ...excused(
     "edge",
     "--osechi-color-separator",
@@ -134,6 +146,27 @@ export const contrastExceptions: readonly ContrastException[] = [
       ':is([data-variant="default"], [data-variant="contained"]):not(:last-child)',
     ),
   ),
+  ...["default", "white"].flatMap((variant) =>
+    excused(
+      "text",
+      "--osechi-color-muted",
+      "--osechi-color-body",
+      ["light"],
+      componentPart("Alert", "message", `[data-variant="${variant}"]`),
+    ).map((exception) => ({ ...exception, checkedByAxe: true as const })),
+  ),
+  ...excused(
+    "edge",
+    "--osechi-color-separator",
+    "--osechi-color-body",
+    bothSchemes,
+    rootOf("CardSection"),
+  ),
+  ...[
+    componentPart("Checkbox", "input", "default"),
+    rootOf("CheckboxCard"),
+    rootOf("CheckboxIndicator"),
+  ].flatMap((part) => excused("edge", border, "--osechi-color-body", bothSchemes, part)),
   ...excused(
     "text",
     paletteToken("primary", contrastShade),
@@ -147,20 +180,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     paletteToken("primary", "7"),
     bothSchemes,
     componentPart("Day", rootPart, "[data-selected]:hover:not(:disabled, [data-static])"),
-  ),
-  ...excused(
-    "text",
-    paletteToken("primary", contrastShade),
-    paletteToken("primary", "6"),
-    bothSchemes,
-    componentPart("PickerControl", rootPart, "[data-selected]"),
-  ),
-  ...excused(
-    "text",
-    paletteToken("primary", contrastShade),
-    paletteToken("primary", "7"),
-    bothSchemes,
-    componentPart("PickerControl", rootPart, "[data-selected]:hover"),
   ),
   ...excused(
     "text",
@@ -184,13 +203,6 @@ export const contrastExceptions: readonly ContrastException[] = [
       "[data-outside]:not([data-selected]):not([data-highlight-today][data-today]:not([data-in-range]))",
     ),
   ),
-  ...excused(
-    "edge",
-    "--osechi-color-separator",
-    "--osechi-color-body",
-    bothSchemes,
-    rootOf("CardSection"),
-  ),
   ...["root", "label::before", "label::after"].flatMap((part) =>
     excused(
       "edge",
@@ -206,74 +218,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     "--osechi-color-body",
     ["light"],
     componentPart("Divider", "label", "default"),
-  ),
-  ...["default", "white"].flatMap((variant) =>
-    excused(
-      "text",
-      "--osechi-color-muted",
-      "--osechi-color-body",
-      ["light"],
-      componentPart("Alert", "message", `[data-variant="${variant}"]`),
-    ).map((exception) => ({ ...exception, checkedByAxe: true as const })),
-  ),
-  ...excused(
-    "text",
-    "--osechi-color-muted",
-    "--osechi-color-body",
-    ["light"],
-    componentPart("WeekdaysRow", "weekday", "default"),
-  ),
-  ...excused(
-    "text",
-    "--osechi-color-muted",
-    "--osechi-color-body",
-    ["light"],
-    componentPart("TimeInput", "input::-webkit-datetime-edit-text", "default"),
-  ),
-  ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
-  ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
-  ...(["primary", "blue", "red"] as const).flatMap((palette) =>
-    excused(
-      "text",
-      paletteToken(palette, contrastShade),
-      paletteToken(palette, "6"),
-      bothSchemes,
-      inPalette(palette, rootOf("ProgressSection")),
-    ),
-  ),
-  ...[rootPart, "arrow"].flatMap((part) =>
-    excused(
-      "edge",
-      border,
-      "--osechi-color-overlay",
-      bothSchemes,
-      componentPart("PopoverDropdown", part, "default"),
-    ),
-  ),
-  ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
-  ...excused(
-    "edge",
-    border,
-    "--osechi-color-body",
-    bothSchemes,
-    componentPart("Input", "input", "default"),
-  ),
-  ...[
-    componentPart("Checkbox", "input", "default"),
-    rootOf("CheckboxCard"),
-    rootOf("CheckboxIndicator"),
-    componentPart("Radio", "radio", "default"),
-    rootOf("RadioCard"),
-    rootOf("RadioIndicator"),
-  ].flatMap((part) => excused("edge", border, "--osechi-color-body", bothSchemes, part)),
-  ...filledEdgesOnThePage.flatMap(([palette, schemes]) =>
-    excused(
-      "edge",
-      paletteToken(palette, "6"),
-      "--osechi-color-body",
-      schemes,
-      variantPart(palette, "filled"),
-    ),
   ),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Dropzone")),
   ...excused(
@@ -302,6 +246,53 @@ export const contrastExceptions: readonly ContrastException[] = [
     componentPart("Fieldset", rootPart, '[data-variant="filled"]'),
   ),
   ...excused(
+    "edge",
+    border,
+    "--osechi-color-body",
+    bothSchemes,
+    componentPart("Input", "input", "default"),
+  ),
+  ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
+  ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "6"),
+    bothSchemes,
+    componentPart("PickerControl", rootPart, "[data-selected]"),
+  ),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "7"),
+    bothSchemes,
+    componentPart("PickerControl", rootPart, "[data-selected]:hover"),
+  ),
+  ...[rootPart, "arrow"].flatMap((part) =>
+    excused(
+      "edge",
+      border,
+      "--osechi-color-overlay",
+      bothSchemes,
+      componentPart("PopoverDropdown", part, "default"),
+    ),
+  ),
+  ...(["primary", "blue", "red"] as const).flatMap((palette) =>
+    excused(
+      "text",
+      paletteToken(palette, contrastShade),
+      paletteToken(palette, "6"),
+      bothSchemes,
+      inPalette(palette, rootOf("ProgressSection")),
+    ),
+  ),
+  ...[
+    componentPart("Radio", "radio", "default"),
+    rootOf("RadioCard"),
+    rootOf("RadioIndicator"),
+  ].flatMap((part) => excused("edge", border, "--osechi-color-body", bothSchemes, part)),
+  ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
+  ...excused(
     "text",
     paletteToken("primary", contrastShade),
     paletteToken("primary", "6"),
@@ -321,6 +312,20 @@ export const contrastExceptions: readonly ContrastException[] = [
       ),
     ),
   ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart("TimeInput", "input::-webkit-datetime-edit-text", "default"),
+  ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart("WeekdaysRow", "weekday", "default"),
+  ),
 ];
 
 const labelClasses = [
@@ -331,9 +336,7 @@ const labelClasses = [
   stableClass("ProgressLabel", "root"),
 ];
 
-const inactiveText = [
-  `${componentPart("Pill", rootPart, "[data-disabled]")} ${componentPart("Pill", "label", "default")}`,
-];
+const inactiveText = [componentPart("Pill", "label", "[data-disabled]")];
 
 function textClassesIn(selector: string): string[] {
   return selector.includes(`[${variantAttribute}="filled"]`)

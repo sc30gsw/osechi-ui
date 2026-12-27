@@ -6,6 +6,7 @@ A `FileButton` hands its child function `onClick`, which opens the browser's fil
 
 - The button: `Upload a photo of your box`, with the names of the photos picked under it, or `No photo yet`.
 - `Remove`: calls the function `resetRef` gave, and forgets the names.
+- `Send`: reads the photos from the form that `form` names, under `name`, and says `Sent` before their names.
 - `More than one photo`: gives `multiple`.
 - `Uploads closed`: gives `disabled` to the `FileButton` and to its button.
 
@@ -19,7 +20,7 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Pick, remove, pick again.** `apps/playground/tests/file-button.e2e.ts` drives "a click opens the browser's file dialog, the names of the photos picked show, and Remove lets the same photo count again": it hides the rest of the page, answers each dialog with files it makes, and captions the state before and after each step, with each switch off and on.
+- **Pick, remove, pick again.** `apps/playground/tests/file-button.e2e.ts` drives "a click opens the browser's file dialog, the names of the photos picked show, the form sends them, and Remove lets the same photo count again": it hides the rest of the page, answers each dialog with files it makes, and captions the state before and after each step, with each switch off and on.
 
 ## Gotchas
 

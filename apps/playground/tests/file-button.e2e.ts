@@ -15,7 +15,7 @@ const photo = (file: string) => ({
 });
 
 describe("FileButton in a freshly hydrated page", () => {
-  test("a click opens the browser's file dialog, the names of the photos picked show, and Remove lets the same photo count again", async ({
+  test("a click opens the browser's file dialog, the names of the photos picked show, the form sends them, and Remove lets the same photo count again", async ({
     browser,
     hydrated,
   }) => {
@@ -39,6 +39,10 @@ describe("FileButton in a freshly hydrated page", () => {
     await first.setFiles(photo("new-year.png"));
     await expect.poll(shown).toBe("new-year.png");
     await caption(browser, name, "After a click and a pick in the dialog: the photo's name shows.");
+
+    await press("Send");
+    await expect.poll(shown).toBe("Sent new-year.png");
+    await caption(browser, name, "After Send: the form holds the photo under name.");
 
     await press("Remove");
     await expect.poll(shown).toBe("No photo yet");

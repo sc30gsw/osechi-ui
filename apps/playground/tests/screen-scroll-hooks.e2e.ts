@@ -26,11 +26,14 @@ describe("the screen and scroll hooks on a freshly hydrated page", () => {
   }) => {
     const hook = "createElementSize";
     await focusOn(hydrated, sectionId, hook);
-    const { press, reads, field } = hookExample(hydrated, sectionId, hook);
+    const { press, reads, field, example } = hookExample(hydrated, sectionId, hook);
 
     await reads("Width", "198");
     await reads("Height", "78");
     await caption(hydrated, hook, "Before: the text of the box has 198 by 78 pixels.");
+    const asADragLeavesIt = (box: HTMLElement) => box.style.setProperty("width", "280px");
+    await example.getByText("Drag my corner", { exact: true }).evaluate(asADragLeavesIt);
+    await reads("Width", "238");
     await press("Make it wider");
     await reads("Width", "278");
     await field("Count padding and border too").check();
@@ -162,7 +165,7 @@ describe("the screen and scroll hooks on a freshly hydrated page", () => {
     hydrated,
   }) => {
     const hook = "createHeadroom";
-    await focusOn(hydrated, sectionId, hook);
+    await focusOn(hydrated, sectionId, hook, [], "bottom");
     const { page, reads, field, example } = hookExample(hydrated, sectionId, hook);
     const header = example.getByText("Osechi", { exact: true });
 

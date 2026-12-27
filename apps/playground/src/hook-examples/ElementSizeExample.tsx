@@ -3,8 +3,6 @@ import { createElementSize } from "@osechi/primitives";
 import { createSignal } from "solid-js";
 import { Readout } from "#/src/Readout.tsx";
 
-const widths = [240, 320] as const;
-
 export function ElementSizeExample() {
   const [wide, setWide] = createSignal(false);
   const [withPadding, setWithPadding] = createSignal(false);
@@ -26,12 +24,11 @@ export function ElementSizeExample() {
       </Group>
       <Paper
         ref={ref}
-        w={widths[wide() ? 1 : 0]}
         h={120}
         p={20}
         maw="100%"
         withBorder
-        style={{ resize: "both", overflow: "hidden" }}
+        style={{ width: wide() ? "320px" : "240px", resize: "both", overflow: "hidden" }}
       >
         Drag my corner
       </Paper>

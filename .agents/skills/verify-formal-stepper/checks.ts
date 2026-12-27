@@ -60,13 +60,13 @@ export default skillChecks({
       contentReplay,
     ),
     {
-      name: "the controller keeps the steps it was told of first",
-      why: "The controller must follow the steps that come and go.",
+      name: "the controller does not hear of Stepper.Completed",
+      why: "next of the controller must lead to the Stepper.Completed that the Stepper has.",
       edits: [
         {
           file: hook,
-          replace: "      setSteps(registered);\n",
-          with: "      setSteps((held) => (held === noSteps ? registered : held));\n",
+          replace: "const registered = { count, withCompleted };",
+          with: "const registered = { count, withCompleted: withCompleted && count < 0 };",
         },
       ],
       steps: [

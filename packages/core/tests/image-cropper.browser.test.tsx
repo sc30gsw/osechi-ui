@@ -554,8 +554,8 @@ test("a zoom set from onCropChange, on a real key, is the last one that onZoomCh
   await isMeasured(page);
   page.viewport().focus();
   await userEvent.keyboard("+");
-  await vi.waitFor(() => expect(told).toHaveLength(2), { interval: 5 });
-  expect(told).toEqual([3, 2]);
+  await vi.waitFor(() => expect(told).toHaveLength(1), { interval: 5 });
+  expect(told).toEqual([2]);
   expect(shownAs(page)).toEqual([2, 0, 0, 2, 0, 0]);
 });
 
@@ -574,8 +574,37 @@ test("a rotation set from onZoomChange, on Reset, is the last one that onRotatio
   told.length = 0;
   page.controller.reset();
   await frame();
-  expect(told).toEqual([0, 45]);
+  expect(told).toEqual([45]);
   expect(page.controller.getRotation()).toBe(45);
+});
+
+test("two croppers that set each other's rotation settle on the one set last", async () => {
+  const pair: Controller[] = [];
+  const page = mounted(() => {
+    const linked = (other: number) =>
+      createImageCropper({
+        defaultZoom: 1,
+        onZoomChange: (next) => {
+          if (next === 1) pair[0]?.setRotation(45);
+        },
+        onRotationChange: (next) => pair[other]?.setRotation(next),
+      });
+    pair.push(linked(1), linked(0));
+    return (
+      <>
+        <ImageCropper controller={pair[0]} src={wide} />
+        <ImageCropper controller={pair[1]} src={wide} />
+      </>
+    );
+  });
+  await isMeasured(page);
+  pair[0]?.setZoom(3);
+  pair[0]?.setRotation(90);
+  await frame();
+  expect(pair.map((each) => each.getRotation())).toEqual([90, 90]);
+  pair[0]?.reset();
+  await frame();
+  expect(pair.map((each) => each.rotation())).toEqual([45, 45]);
 });
 
 test("a setter called as a part that a click mounts settles changes the cropper", async () => {

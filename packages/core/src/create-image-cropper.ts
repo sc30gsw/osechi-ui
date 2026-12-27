@@ -192,19 +192,16 @@ export function createImageCropper(
     flip: wholeFlip(options.defaultFlip),
   }));
 
-  const calls: { readonly isHeld: boolean; readonly call: () => void }[] = [];
-  const tell = (isHeld: Accessor<boolean>, call: () => void) => {
-    calls.push({ isHeld: untrack(isHeld), call });
-  };
+  const waiting = new Map<Accessor<boolean>, () => void>();
   const [zoom, writeZoom, zoomIsHeld] = createUncontrolled<number>({
     value: () => access(options.zoom),
     finalValue: first.zoom,
-    onChange: (next) => tell(zoomIsHeld, () => options.onZoomChange?.(next)),
+    onChange: (next) => waiting.set(zoomIsHeld, () => options.onZoomChange?.(next)),
   });
   const [rotation, writeRotation, rotationIsHeld] = createUncontrolled<number>({
     value: () => access(options.rotation),
     finalValue: first.rotation,
-    onChange: (next) => tell(rotationIsHeld, () => options.onRotationChange?.(next)),
+    onChange: (next) => waiting.set(rotationIsHeld, () => options.onRotationChange?.(next)),
   });
   const givenFlip = createMemo(
     () => {
@@ -216,7 +213,7 @@ export function createImageCropper(
   const [flip, writeFlip, flipIsHeld] = createUncontrolled<ResolvedImageCropperFlip>({
     value: givenFlip,
     finalValue: first.flip,
-    onChange: (next) => tell(flipIsHeld, () => options.onFlipChange?.(next)),
+    onChange: (next) => waiting.set(flipIsHeld, () => options.onFlipChange?.(next)),
   });
 
   const [place, setPlace] = createSignal<CropPlace>(firstPlace);
@@ -298,11 +295,14 @@ export function createImageCropper(
   };
   let isUserEvent = false;
   const tellAll = () => {
-    if (calls.length === 0) return;
-    const lands = isUserEvent && !calls.some(({ isHeld }) => isHeld);
+    if (waiting.size === 0) return;
+    const lands = isUserEvent && ![...waiting.keys()].some((isHeld) => untrack(isHeld));
     isUserEvent = false;
     if (lands) flush();
-    for (let next = calls.shift(); next !== undefined; next = calls.shift()) next.call();
+    for (const [isHeld, call] of waiting) {
+      waiting.delete(isHeld);
+      call();
+    }
   };
   const sceneNow = (offset = getOffset()): CropScene | undefined => {
     const natural = now(image);

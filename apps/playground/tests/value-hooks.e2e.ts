@@ -130,7 +130,7 @@ describe("the value and state hooks on a freshly hydrated page", () => {
     await reads("History", "Winter, Spring, Autumn");
     expect(await button("Forward").isDisabled()).toBe(true);
     await caption(hydrated, hook, "After Back and Autumn: the seasons that were ahead are gone.");
-    await press("Forget the history");
+    await press("Start over");
     await reads("History", "Winter");
   });
 
@@ -154,26 +154,30 @@ describe("the value and state hooks on a freshly hydrated page", () => {
   }) => {
     const hook = "createListState";
     await focusOn(hydrated, sectionId, hook);
-    const { press, reads } = hookExample(hydrated, sectionId, hook);
+    const { page, press, reads, button } = hookExample(hydrated, sectionId, hook);
     const list = (text: string) => reads("List", text);
 
     await list("1 Rice, 2 Miso, 3 Tofu");
     await caption(hydrated, hook, "Before: three items.");
     await press("Move Tofu up");
     await list("1 Rice, 3 Tofu, 2 Miso");
-    await press("One more Rice");
+    await button("One more Rice").focus();
+    await page.keyboard.press("Enter");
+    await list("2 Rice, 3 Tofu, 2 Miso");
+    await page.keyboard.press("Enter");
+    await list("3 Rice, 3 Tofu, 2 Miso");
     await press("Remove Tofu");
-    await list("2 Rice, 2 Miso");
-    await caption(hydrated, hook, "After a move, one more Rice and Tofu removed: two items.");
+    await list("3 Rice, 2 Miso");
+    await caption(hydrated, hook, "After a move, two more Rice and Tofu removed: two items.");
     await press("Add Nori last");
     await press("Add Soba first");
     await press("Add Kombu second");
-    await list("1 Soba, 1 Kombu, 2 Rice, 2 Miso, 1 Nori");
+    await list("1 Soba, 1 Kombu, 3 Rice, 2 Miso, 1 Nori");
     await press("Swap first and last");
-    await list("1 Nori, 1 Kombu, 2 Rice, 2 Miso, 1 Soba");
+    await list("1 Nori, 1 Kombu, 3 Rice, 2 Miso, 1 Soba");
     await press("Replace the first with Udon");
     await press("Double every amount");
-    await list("2 Udon, 2 Kombu, 4 Rice, 4 Miso, 2 Soba");
+    await list("2 Udon, 2 Kombu, 6 Rice, 4 Miso, 2 Soba");
     await press("Lower amounts over 2 to 2");
     await list("2 Udon, 2 Kombu, 2 Rice, 2 Miso, 2 Soba");
     await press("Drop the first");

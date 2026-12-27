@@ -1,7 +1,7 @@
 import { Box } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
+import { hookStoryOf } from "#/hook-story.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
-import { HookExamples } from "../../playground/src/hook-examples/HookExamples.tsx";
 import { valueHooks } from "../../playground/src/hook-examples/value-hooks.ts";
 
 const meta = {
@@ -15,23 +15,17 @@ export default meta;
 
 type Story = ComponentStory<typeof meta>;
 
-const shows =
-  (hook: keyof typeof valueHooks): NonNullable<Story["render"]> =>
-  (args) => (
-    <Box {...args}>
-      <HookExamples of={{ [hook]: valueHooks[hook] }} />
-    </Box>
-  );
+const storyOf = hookStoryOf(valueHooks);
 
-export const CreateCounter: Story = { render: shows("createCounter") };
-export const CreateToggle: Story = { render: shows("createToggle") };
-export const CreateInputState: Story = { render: shows("createInputState") };
-export const CreatePrevious: Story = { render: shows("createPrevious") };
-export const CreateValidatedState: Story = { render: shows("createValidatedState") };
-export const CreateStateHistory: Story = { render: shows("createStateHistory") };
-export const CreateSetState: Story = { render: shows("createSetState") };
-export const CreateListState: Story = { render: shows("createListState") };
-export const CreateSet: Story = { render: shows("createSet") };
-export const CreateMap: Story = { render: shows("createMap") };
-export const CreateQueue: Story = { render: shows("createQueue") };
-export const CreateUncontrolled: Story = { render: shows("createUncontrolled") };
+export const CreateCounter: Story = storyOf("createCounter");
+export const CreateToggle: Story = storyOf("createToggle");
+export const CreateInputState: Story = storyOf("createInputState");
+export const CreatePrevious: Story = storyOf("createPrevious");
+export const CreateValidatedState: Story = storyOf("createValidatedState");
+export const CreateStateHistory: Story = storyOf("createStateHistory");
+export const CreateSetState: Story = storyOf("createSetState");
+export const CreateListState: Story = storyOf("createListState");
+export const CreateSet: Story = storyOf("createSet");
+export const CreateMap: Story = storyOf("createMap");
+export const CreateQueue: Story = storyOf("createQueue");
+export const CreateUncontrolled: Story = storyOf("createUncontrolled");

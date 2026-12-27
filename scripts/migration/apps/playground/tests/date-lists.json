@@ -1,0 +1,6 @@
+[
+  {
+    "status": "stays",
+    "note": "It reads the server's markup with scripts off, and sets the browser's clock and time zone, which `web()` does not give; apps/playground/tests/date-lists.e2e.ts drives the presses"
+  }
+]

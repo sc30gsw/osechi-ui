@@ -23,7 +23,7 @@ export type CalendarEvent =
   | { readonly kind: "turn"; readonly to: Turn }
   | YearJump;
 
-type CalendarRequest = {
+export type CalendarRequest = {
   readonly level?: CalendarLevel;
   readonly date?: DateStringValue;
   readonly turned?: { readonly to: Turn; readonly period: CalendarLevel };
@@ -50,12 +50,11 @@ export function calendarAfter(
       return hasLevelAbove(page.level, rules.maxLevel)
         ? { level: page.level === "month" ? "year" : "decade" }
         : {};
-    case "pick":
-      return {
-        level: levelOf(pickedAt[page.level] ?? page.level),
-        date: event.date === page.date ? undefined : event.date,
-        picked: pickedAt[page.level],
-      };
+    case "pick": {
+      const level = levelOf(pickedAt[page.level] ?? page.level);
+      const isShown = level === undefined || event.date === page.date;
+      return { level, date: isShown ? undefined : event.date, picked: pickedAt[page.level] };
+    }
     case "turn":
       return {
         date: turnedDate(event.to, { ...rules, date: page.date }, page.level),

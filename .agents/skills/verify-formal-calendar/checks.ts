@@ -87,10 +87,23 @@ export default skillChecks({
       with: "IF held \\in Labels THEN held",
       saying: "Invariant aLabelHasFocusOnlyWhileItIsAButton is violated",
     }),
+    disagrees({
+      name: "a pick at the lowest level turns the pages",
+      why: "A month picked where the days are left out keeps the years shown.",
+      replace: "level === undefined || event.date === page.date",
+      with: "event.date === page.date",
+    }),
+    refused({
+      name: "the model turns the pages for a pick at the lowest level",
+      why: "A month picked where the days are left out keeps the years shown.",
+      replace: "PickedAt(at, day) == IF at = level THEN date ELSE day",
+      with: "PickedAt(at, day) == day",
+      saying: "Action property aPickThatStaysAtItsLevelKeepsTheDate is violated",
+    }),
     refused({
       name: "the model keeps the focus on a disabled arrow",
-      why: "A browser takes the focus off a button that becomes disabled.",
-      replace: "IF CanTurn(held, at, day) THEN held ELSE \"outside\"",
+      why: "A browser takes the focus off a button that becomes disabled, so the focus must go to the grid.",
+      replace: "IF CanTurn(held, at, day) THEN held ELSE \"grid\"",
       with: "held",
       saying: "Invariant aTurnButtonHasFocusOnlyWhileItIsEnabled is violated",
     }),
@@ -125,8 +138,8 @@ export default skillChecks({
     refused({
       name: "the model leads from a year to the days",
       why: "A year shows its months, one level down.",
-      replace: "Ask(Clamped(\"year\"), year",
-      with: "Ask(Clamped(\"month\"), year",
+      replace: "Ask(Clamped(\"year\"), PickedAt(",
+      with: "Ask(Clamped(\"month\"), PickedAt(",
       saying: "Action property aPickLeadsOneLevelDownUnlessItIsTheLowest is violated",
     }),
     refused({
@@ -152,10 +165,10 @@ export default skillChecks({
     }),
     refused({
       name: "the model drops the focus of the grid when a key changes the date",
-      why: "Only the user or a disabled arrow ends the focus.",
+      why: "Only the user ends the focus.",
       replace: "    [] OTHER -> held\n\nInit",
       with: "    [] OTHER -> IF day # date THEN \"outside\" ELSE held\n\nInit",
-      saying: "Action property focusLeavesOnlyWithTheUserOrADisabledTurn is violated",
+      saying: "Action property focusLeavesOnlyWithTheUser is violated",
     }),
     refused({
       name: "the model takes the focus from elsewhere",

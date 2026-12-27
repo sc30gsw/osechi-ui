@@ -43,9 +43,9 @@ export type CalendarController = {
   readonly setDate: (date: NonNullable<DateValue>) => void;
   /** Asks for a level, brought within the `minLevel` and `maxLevel` of the calendar. */
   readonly setLevel: (level: CalendarLevel) => void;
-  /** Turns the pages of the level shown onward, as the next button does. */
+  /** Turns the pages of the level shown onward. */
   readonly next: () => void;
-  /** Turns the pages of the level shown back, as the previous button does. */
+  /** Turns the pages of the level shown back. */
   readonly previous: () => void;
   /** Goes `columnsToScroll` months on. */
   readonly nextMonth: () => void;
@@ -73,7 +73,7 @@ function createStagedValue<T>(options: Parameters<typeof createShownValue<T>>[0]
     controlled,
     latest: () => {
       const shown = untrack(value);
-      return staged?.over === shown ? staged.value : shown;
+      return staged?.over === shown && !untrack(controlled) ? staged.value : shown;
     },
     ask: (next: T) => {
       staged = untrack(controlled) ? undefined : { over: untrack(value), value: next };
@@ -88,7 +88,9 @@ function createStagedValue<T>(options: Parameters<typeof createShownValue<T>>[0]
  * `defaultDate`, `onDateChange`, `level`, `defaultLevel` and `onLevelChange`.
  *
  * A step does nothing while there is neither a date nor a calendar on the page. It ignores `minDate`
- * and `maxDate`. Each step counts from the one before it, so `next()` twice turns two pages.
+ * and `maxDate`. While the app does not hold the date, each step counts from the one before it, so
+ * `next()` twice turns two pages. Where several calendars share a controller, `minLevel`, `maxLevel`
+ * and the columns of the last one on the page count.
  *
  * ```tsx
  * const calendar = createCalendar({ defaultDate: "2026-06-15" });
@@ -101,7 +103,8 @@ function createStagedValue<T>(options: Parameters<typeof createShownValue<T>>[0]
  * ```
  */
 export function createCalendar(options: CreateCalendarOptions = {}): CalendarController {
-  const [calendar, setCalendar] = createSignal<RegisteredCalendar>();
+  const [calendars, setCalendars] = createSignal<readonly RegisteredCalendar[]>([]);
+  const calendar = () => calendars().at(-1);
   const date = createStagedValue<DateStringValue | null>({
     value: () => toDateString(options.date?.()),
     defaultValue: () => toDateString(options.defaultDate),
@@ -154,9 +157,9 @@ export function createCalendar(options: CreateCalendarOptions = {}): CalendarCon
     nextDecade: () => step("next", "decade"),
     previousDecade: () => step("previous", "decade"),
     registerCalendar: (drawn) => {
-      setCalendar(drawn);
+      setCalendars((others) => [...others, drawn]);
       return () => {
-        if (untrack(calendar) === drawn) setCalendar(undefined);
+        setCalendars((all) => all.filter((each) => each !== drawn));
       };
     },
   };

@@ -80,8 +80,7 @@ export type SharedSuite<R extends Reference> = {
   readonly component: ComponentPath;
   readonly reference: R;
   readonly fixture: (props: Props) => Fixture;
-  /** Parts that this fixture does not show, as the component renders them in another state. */
-  readonly hidden?: readonly R["parts"][number][];
+  readonly partsElsewhere?: readonly R["parts"][number][];
   readonly statuses: { readonly [Promise in SharedFor<R>]: "holds" | GapItem };
 };
 
@@ -112,9 +111,9 @@ function sharedChecks<R extends Reference>({
   component,
   reference,
   fixture,
-  hidden = [],
+  partsElsewhere = [],
 }: SharedSuite<R>): Record<SharedPromise, Shared | undefined> {
-  const shown = reference.parts.filter((part) => !hidden.includes(part));
+  const shown = reference.parts.filter((part) => !partsElsewhere.includes(part));
   const parts = [...shown].sort();
   const firstVariable = reference.variables.at(0);
   const plain = fixture({});

@@ -124,7 +124,7 @@ export const calendarHeaderSpec: FunctionSpec<typeof reference> = {
       component: "CalendarHeader",
       reference,
       fixture: untypedHeader,
-      hidden: ["calendarHeaderSelect"],
+      partsElsewhere: ["calendarHeaderSelect"],
       statuses: {
         parts: "holds",
         mod: "holds",

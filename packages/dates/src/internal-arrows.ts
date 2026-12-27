@@ -24,6 +24,14 @@ export function directionOf(key: string, isRtl: boolean): Direction | undefined 
   }
 }
 
+export function isTypedInto(event: Event): boolean {
+  const [target] = event.composedPath();
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable || target.matches("input, select, textarea"))
+  );
+}
+
 export const isHeld = (event: KeyboardEvent) => event.ctrlKey || event.metaKey;
 
 export function jumpOf(event: KeyboardEvent): YearJump | undefined {

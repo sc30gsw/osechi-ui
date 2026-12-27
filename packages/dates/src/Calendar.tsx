@@ -16,15 +16,16 @@ import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createEffect, createMemo, Show, untrack } from "solid-js";
 import { type CalendarController, createCalendar } from "#/src/create-calendar.ts";
-import { isHeld, jumpOf } from "#/src/internal-arrows.ts";
+import { isHeld, isTypedInto, jumpOf } from "#/src/internal-arrows.ts";
 import { defaultShownDate } from "#/src/internal-bounds.ts";
-import { calendarAfter, type CalendarEvent, hasLevelAbove } from "#/src/internal-calendar.ts";
-import { createCalendarFocus } from "#/src/internal-calendar-focus.ts";
 import {
-  type CalendarLink,
-  CalendarLinkContext,
-  type TurnedPage,
-} from "#/src/internal-calendar-link.tsx";
+  calendarAfter,
+  type CalendarEvent,
+  type CalendarRequest,
+  hasLevelAbove,
+} from "#/src/internal-calendar.ts";
+import { createCalendarFocus } from "#/src/internal-calendar-focus.ts";
+import { type CalendarLink, CalendarLinkContext } from "#/src/internal-calendar-link.tsx";
 import {
   CalendarPages,
   calendarPagesDefaults,
@@ -82,7 +83,7 @@ export type CalendarProps = ElementProps<
     level?: CalendarLevel;
     /** What to show at first while `level` is not given, `month` unless given. */
     defaultLevel?: CalendarLevel;
-    /** Called with the level to show when a label, a month or a year is pressed. */
+    /** Called with the level to show when a label, a month or a year is pressed, or Y in the days. */
     onLevelChange?: (level: CalendarLevel) => void;
     /** The lowest level a press reaches. A month picked at `year` then stays there. */
     minLevel?: CalendarLevel;
@@ -108,15 +109,15 @@ export type CalendarProps = ElementProps<
     onNextMonth?: (date: DateStringValue) => void;
     /** Called with the new date when the days turn back. */
     onPreviousMonth?: (date: DateStringValue) => void;
-    /** Called with the new date when the months turn onward, or a key goes a year on. */
+    /** Called with the new date when the months turn onward, or a year key goes on. */
     onNextYear?: (date: DateStringValue) => void;
-    /** Called with the new date when the months turn back, or a key goes a year back. */
+    /** Called with the new date when the months turn back, or a year key goes back. */
     onPreviousYear?: (date: DateStringValue) => void;
-    /** Called with the new date when the years turn onward, or a key goes ten years on. */
+    /** Called with the new date when the years turn onward, or a year key with Shift goes on. */
     onNextDecade?: (date: DateStringValue) => void;
-    /** Called with the new date when the years turn back, or a key goes ten years back. */
+    /** Called with the new date when the years turn back, or a year key with Shift goes back. */
     onPreviousDecade?: (date: DateStringValue) => void;
-    /** While focus is in the calendar, Ctrl or Cmd with ArrowUp and ArrowDown goes a year back and on, with Shift too ten years, Shift with PageUp and PageDown a year from a day, and Y shows the months. */
+    /** While focus is in the calendar, Ctrl or Cmd with ArrowUp and ArrowDown goes `columnsToScroll` years back and on, with Shift too as many times ten years, Shift with PageUp and PageDown a year from a day, and Y shows the months. */
     enableKeyboardNavigation?: boolean;
     /** Shows a `<select>` of the months and one of the years in place of the label. */
     withNativeLevelSelect?: boolean;
@@ -139,13 +140,6 @@ const turnHandlers = {
   previous: { month: "onPreviousMonth", year: "onPreviousYear", decade: "onPreviousDecade" },
   next: { month: "onNextMonth", year: "onNextYear", decade: "onNextDecade" },
 } as const;
-
-type Asked = {
-  readonly level?: CalendarLevel;
-  readonly date?: DateStringValue;
-  readonly turned?: Pick<TurnedPage, "to" | "period">;
-  readonly picked?: "month" | "year";
-};
 
 export function Calendar(rawProps: CalendarProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
@@ -233,25 +227,25 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
   const page = createMemo(() => ({ level: level(), date: date() }));
   const focus = createCalendarFocus(page, () => props.static);
 
-  function ask({ level: nextLevel, date: nextDate, turned, picked }: Asked) {
+  function ask({ level: nextLevel, date: nextDate, turned }: CalendarRequest) {
     if (turned && nextDate !== undefined) {
       props[turnHandlers[turned.to][turned.period]]?.(nextDate);
     }
     const held = untrack(controller);
     if (nextDate !== undefined) held.setDate(nextDate);
     if (nextLevel !== undefined) held.setLevel(nextLevel);
-    return picked;
   }
-  const take = (event: CalendarEvent) =>
-    ask(
-      calendarAfter({ level: level(), date: date() }, event, {
-        ...bounds(),
-        minLevel: props.minLevel,
-        maxLevel: props.maxLevel,
-        numberOfColumns: props.numberOfColumns,
-        columnsToScroll: props.columnsToScroll,
-      }),
-    );
+  const take = (event: CalendarEvent) => {
+    const request = calendarAfter({ level: level(), date: date() }, event, {
+      ...bounds(),
+      minLevel: props.minLevel,
+      maxLevel: props.maxLevel,
+      numberOfColumns: props.numberOfColumns,
+      columnsToScroll: props.columnsToScroll,
+    });
+    ask(request);
+    return request.picked;
+  };
 
   const link: CalendarLink = {
     today,
@@ -290,8 +284,8 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
       take(jump);
       return;
     }
-    const asksForMonths = !isHeld(event) && event.key.toLowerCase() === "y" && level() === "month";
-    if (!asksForMonths || !hasLevelAbove(level(), props.maxLevel)) return;
+    const isY = event.key.toLowerCase() === "y" && !isHeld(event) && !isTypedInto(event);
+    if (!isY || level() !== "month" || !hasLevelAbove(level(), props.maxLevel)) return;
     event.preventDefault();
     take({ kind: "rise" });
   };

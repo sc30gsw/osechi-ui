@@ -236,9 +236,9 @@ describe("the calendar section in a freshly hydrated page", () => {
     await press("Year 2026");
     await shows("2020 to 2029");
     await press(periodControls.nextDecade);
-    await tells("ten years on to 2036-05-01");
+    await tells("ten years on to 2036-03-12");
     await press(periodControls.previousDecade);
-    await tells("ten years back to 2026-05-01");
+    await tells("ten years back to 2026-03-12");
     await group.getByRole("button", { name: "2024", exact: true }).hover();
     await tells("over the year of 2024-01-01");
     await group.getByText("2020 to 2029", { exact: true }).hover();

@@ -187,3 +187,39 @@ test("the native selects are disabled where the controller takes no other date",
   ));
   expect(free.host.querySelectorAll("select:enabled")).toHaveLength(2);
 });
+
+test("a step counts from the date and the level that the app has come to hold", () => {
+  const [date, setDate] = createSignal<string>();
+  const [level, setLevel] = createSignal<"month">();
+  const asked: string[] = [];
+  using held = alone({
+    date,
+    defaultDate: "2026-01-15",
+    onDateChange: (next) => asked.push(next),
+    level,
+  });
+  held.act(({ next }) => next());
+  held.act(({ setLevel }) => setLevel("year"));
+  setDate("2026-01-15");
+  setLevel("month");
+  flush();
+  held.act(({ next }) => next());
+  expect(asked).toEqual(["2026-02-15", "2026-02-15"]);
+});
+
+test("a controller keeps the calendar that stays when another one leaves", () => {
+  const [isShown, setShown] = createSignal(true);
+  using shown = controlled({}, (controller) => (
+    <>
+      <Calendar controller={controller} maxDate="2022-04-11" />
+      <Show when={isShown()}>
+        <Calendar controller={controller} maxDate="2022-04-11" />
+      </Show>
+    </>
+  ));
+  setShown(false);
+  flush();
+  expect(shown.controller.getDisplayedDate()).toBe("2022-04-11");
+  shown.act(({ previous }) => previous());
+  expect(shown.labels()).toEqual(["March 2022"]);
+});

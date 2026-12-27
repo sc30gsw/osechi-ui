@@ -9,7 +9,6 @@ export type AwaitedFocus = {
 
 type HeldFocus = {
   readonly control: HTMLElement;
-  readonly isInGrid: boolean;
   readonly column: number | undefined;
 };
 
@@ -51,7 +50,6 @@ export function createCalendarFocus(
     const column = labels().indexOf(control);
     held = {
       control,
-      isInGrid: control.closest("table") !== null,
       column: column === -1 ? undefined : column,
     };
   };
@@ -78,10 +76,10 @@ export function createCalendarFocus(
       else labels()[target.column].focus({ preventScroll: true });
       return;
     }
-    const { control, isInGrid } = held;
+    const { control } = held;
     if (asked?.from === control) untrack(asked.find)?.focus();
     const isLost = !control.isConnected || control.matches(":disabled, [data-hidden]");
-    if (isInGrid && isLost && calendar.querySelector(keptFocus) === null) focusGrid();
+    if (isLost && calendar.querySelector(keptFocus) === null) focusGrid();
   });
 
   return {

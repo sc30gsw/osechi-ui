@@ -312,6 +312,33 @@ const levelEntries: readonly CalendarEntry[] = [
     status: "holds",
   },
   {
+    id: "Calendar.min-level.keeps-pages",
+    says: "a press of a control at the lowest level keeps the pages, in a later column too",
+    about: "prop minLevel",
+    fixture: node({
+      minLevel: "year",
+      numberOfColumns: 2,
+      ...toldOf("onDateChange", "onMonthSelect"),
+    }),
+    assert: (rendered) => {
+      const { all, update } = rendered;
+      const inSecond = (part: string) => {
+        const controls = all({ part });
+        return controls[controls.length / 2 + 2];
+      };
+      expect(press(rendered, inSecond("monthsListControl")), "March of 2023").toEqual([
+        "onMonthSelect 2023-03-01",
+      ]);
+      expect(shownIn(rendered), "the years stay").toEqual(["2022", "2023"]);
+      update({ minLevel: "decade", ...toldOf("onDateChange", "onYearSelect") });
+      expect(press(rendered, inSecond("yearsListControl")), "the year 2032").toEqual([
+        "onYearSelect 2032-01-01",
+      ]);
+      expect(shownIn(rendered), "the decades stay").toEqual(["2020 – 2029", "2030 – 2039"]);
+    },
+    status: "holds",
+  },
+  {
     id: "Calendar.max-level.highest",
     says: "maxLevel is the highest level: it is shown in place of a higher one, and its label is no button",
     about: "prop maxLevel",
@@ -711,6 +738,34 @@ const keyEntries: readonly CalendarEntry[] = [
     status: "holds",
   },
   {
+    id: "Calendar.enable-keyboard-navigation.typed",
+    says: "a y typed in a field or a select inside the calendar is left to it",
+    about: "prop enableKeyboardNavigation",
+    fixture: node({ withNativeLevelSelect: true, ...toldOf("onLevelChange") }),
+    assert: (rendered) => {
+      selectOf(rendered, "month").focus();
+      expect(pressKey(rendered, "y"), "in the select of the months").toEqual(leftToTheBrowser);
+      const field = document.createElement("input");
+      rendered.root.append(field);
+      field.focus();
+      expect(pressKey(rendered, "y"), "in a field").toEqual(leftToTheBrowser);
+      field.remove();
+    },
+    status: "holds",
+  },
+  {
+    id: "Calendar.enable-keyboard-navigation.disabled-turn",
+    says: "a year key that disables the arrow in focus hands the focus to the grid",
+    about: "prop enableKeyboardNavigation",
+    fixture: node({ maxDate: "2023-04-20" }),
+    assert: (rendered) => {
+      rendered.root.querySelector<HTMLElement>('button[data-direction="next"]')?.focus();
+      pressKey(rendered, "ArrowDown", { ctrlKey: true });
+      expect(focused(), "the tab stop of the grid").toBe("27 March 2023");
+    },
+    status: "holds",
+  },
+  {
     id: "Calendar.enable-keyboard-navigation.prevented",
     says: "a key whose default the app prevents asks for nothing",
     about: "prop enableKeyboardNavigation",
@@ -1025,7 +1080,7 @@ export const calendarSpec: FunctionSpec<typeof reference> = {
       component: "Calendar",
       reference,
       fixture: (props) => node({ withWeekNumbers: true, ...props }),
-      hidden: ["calendarHeaderSelect", ...listParts],
+      partsElsewhere: ["calendarHeaderSelect", ...listParts],
       statuses: {
         parts: "holds",
         mod: "holds",

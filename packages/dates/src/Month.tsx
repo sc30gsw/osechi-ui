@@ -32,7 +32,7 @@ import { isSamePeriod } from "#/src/internal-periods.ts";
 import { createTabStop } from "#/src/internal-tab-stop.ts";
 import { createToday } from "#/src/internal-today.ts";
 import { isWeekend, monthWeeks, weekNumber } from "#/src/internal-weeks.ts";
-import type { MonthSettings } from "#/src/internal-shared-settings.ts";
+import { type MonthSettings, monthSettings } from "#/src/internal-shared-settings.ts";
 import { monthVariables } from "#/src/Month.variables.ts";
 import { toDateString } from "#/src/to-date-string.ts";
 import type { DateStringValue } from "#/src/types.ts";
@@ -104,28 +104,7 @@ export function Month(rawProps: MonthProps): JSX.Element {
   const level = useLevelCarrier();
   const focus = useLevelFocus();
   const { root, part } = createParts(monthVariables, styles, props, {
-    keep: [
-      "month",
-      "static",
-      "size",
-      "locale",
-      "firstDayOfWeek",
-      "weekendDays",
-      "weekdayFormat",
-      "getDayProps",
-      "excludeDate",
-      "minDate",
-      "maxDate",
-      "renderDay",
-      "hideOutsideDates",
-      "hideWeekdays",
-      "getDayAriaLabel",
-      "withCellSpacing",
-      "highlightToday",
-      "withWeekNumbers",
-      "fullWidth",
-      "children",
-    ],
+    keep: ["month", "size", "fullWidth", "children", ...monthSettings],
     own: {
       get role() {
         return props.static ? undefined : "grid";

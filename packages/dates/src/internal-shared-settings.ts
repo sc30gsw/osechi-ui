@@ -53,9 +53,9 @@ export type MonthSettings = {
   getDayProps?: (date: DateStringValue) => GivenToDay | undefined;
   /** Disables each day it gives `true` for. */
   excludeDate?: (date: DateStringValue) => boolean;
-  /** Disables the days before it. */
+  /** The first day that is enabled. What lies before it is disabled. */
   minDate?: DateValue;
-  /** Disables the days after it. */
+  /** The last day that is enabled. What lies after it is disabled. */
   maxDate?: DateValue;
   /** Replaces the number of each day, which stays where this gives `null` or `undefined`. `false` leaves the day empty. */
   renderDay?: (date: DateStringValue) => JSX.Element;

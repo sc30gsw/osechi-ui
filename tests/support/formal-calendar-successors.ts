@@ -91,7 +91,7 @@ export function calendarSuccessors(
       const target = placed(columnOf(held), labels);
       return target.on === "grid" ? "grid" : `label_${target.column + 1}`;
     }
-    if (held === "previous" || held === "next") return canTurn(held, next) ? held : "outside";
+    if (held === "previous" || held === "next") return canTurn(held, next) ? held : "grid";
     return held;
   };
   const taken = (label: string, event: CalendarEvent, held: string): Successor => {

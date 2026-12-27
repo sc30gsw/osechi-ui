@@ -53,9 +53,10 @@ export function carriedAttributes(
   name: string,
   refused: (key: PropertyKey) => boolean,
 ): PartAttributes {
-  return Object.assign(
-    {},
-    ...carriersOf(carried, name).map((as) => givenAttributes(as.from, as.as, refused)),
+  return Object.fromEntries(
+    carriersOf(carried, name).flatMap((as) =>
+      Object.entries(givenAttributes(as.from, as.as, refused)),
+    ),
   );
 }
 

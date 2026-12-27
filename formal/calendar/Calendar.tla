@@ -52,7 +52,7 @@ Placed(held, at) == IF held \in Labels /\ HasLabel(at) THEN held ELSE "grid"
 FocusAt(held, at, day) ==
   CASE held = "outside" -> "outside"
     [] at # level -> Placed(held, at)
-    [] held \in Turns -> IF CanTurn(held, at, day) THEN held ELSE "outside"
+    [] held \in Turns -> IF CanTurn(held, at, day) THEN held ELSE "grid"
     [] OTHER -> held
 
 Init ==
@@ -90,15 +90,17 @@ next == Turn("next") /\ TRUE
 
 Shown(day, at) == Page(day, at) - Page(date, at) \in 0..(Columns - 1)
 
+PickedAt(at, day) == IF at = level THEN date ELSE day
+
 PickMonth(month) ==
   /\ level = "year"
   /\ Shown(month, "year")
-  /\ Ask(Clamped("month"), month, "monthSelect", "grid")
+  /\ Ask(Clamped("month"), PickedAt(Clamped("month"), month), "monthSelect", "grid")
 
 PickYear(year) ==
   /\ level = "decade"
   /\ Shown(year, "decade")
-  /\ Ask(Clamped("year"), year, "yearSelect", "grid")
+  /\ Ask(Clamped("year"), PickedAt(Clamped("year"), year), "yearSelect", "grid")
 
 month_1 == PickMonth(119) /\ TRUE
 month_2 == PickMonth(120) /\ TRUE
@@ -211,6 +213,9 @@ aLabelLeadsOneLevelUpAndKeepsTheDate ==
 aPickLeadsOneLevelDownUnlessItIsTheLowest ==
   [][pick => asked'.level = IF level = lowest THEN "none" ELSE Below(level)]_vars
 
+aPickThatStaysAtItsLevelKeepsTheDate ==
+  [][pick /\ asked'.level = "none" => asked'.date = Nowhere]_vars
+
 aTurnKeepsTheLevel == [][previous \/ next \/ jump => level' = level]_vars
 
 aKeyNeverLeavesTheBounds ==
@@ -222,12 +227,8 @@ aPressedLabelHandsFocusToTheLabelOfItsColumn ==
        /\ focus' \in Labels => (label_1 /\ focus' = "label_1") \/ (label_2 /\ focus' = "label_2")
        /\ focus' = "grid" => ~HasLabel(level')]_vars
 
-focusLeavesOnlyWithTheUserOrADisabledTurn ==
-  [][focus # "outside" /\ focus' = "outside" =>
-       \/ leave
-       \/ focus \in Turns /\ ~CanTurn(focus, level', date')
-       \/ previous /\ ~CanTurn("previous", level', date')
-       \/ next /\ ~CanTurn("next", level', date')]_vars
+focusLeavesOnlyWithTheUser ==
+  [][focus # "outside" /\ focus' = "outside" => leave]_vars
 
 theCalendarNeverTakesFocusFromElsewhere ==
   [][focus = "outside" /\ focus' # "outside" => press \/ enter]_vars

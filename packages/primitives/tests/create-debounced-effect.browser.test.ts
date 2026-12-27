@@ -31,12 +31,13 @@ test("an option that reads a guess and a value still on its first load lets the 
   const [saved, setSaved] = createSignal(false);
   const answer = Promise.withResolvers<number>();
   const save = Promise.withResolvers<void>();
+  const seen: string[] = [];
   const setGuess = mount(() => {
     const [guess, set] = createOptimistic(() => saved());
     const wait = createMemo(() => answer.promise);
     createDebouncedEffect(
       () => "tea",
-      () => undefined,
+      (text) => void seen.push(text),
       () => (guess() ? wait() : wait() * 2),
     );
     return set;
@@ -53,4 +54,5 @@ test("an option that reads a guess and a value still on its first load lets the 
   flush();
   expect(saved()).toBe(true);
   answer.resolve(20);
+  await expect.poll(() => seen, engineWait).toEqual(["tea"]);
 });

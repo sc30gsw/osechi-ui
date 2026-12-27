@@ -63,7 +63,8 @@ export function createDebouncedEffect<T>(
     const { delay, leading, maxWait } = given();
     const now = { delay: access(delay), leading: access(leading), maxWait: access(maxWait) };
     const same =
-      before?.delay === now.delay &&
+      before !== undefined &&
+      before.delay === now.delay &&
       before.leading === now.leading &&
       before.maxWait === now.maxWait;
     return same ? before : now;

@@ -92,5 +92,6 @@ export function colorSchemeRules(tokens: TokensPerScheme): string {
     ...hiddenInAScheme.map(
       ({ className, property }) => `.${className}{display:var(${property},revert-layer)}`,
     ),
+    `${hiddenInAScheme.map(({ className }) => `.${className}`).join("")}{display:none}`,
   ].join("\n");
 }

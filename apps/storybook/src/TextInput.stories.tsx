@@ -1,4 +1,6 @@
 import { TextInput } from "@osechi/core";
+import { createSignal } from "solid-js";
+import { expect, userEvent, within } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
 import { fieldStoriesOf, inAContainer, inputStories, pointerEventsOf } from "#/input-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -278,4 +280,27 @@ export const RightSectionVisiblePainted: Story = {
 export const RightSectionVisibleStroke: Story = {
   ...pointerEventsOf("right", "visibleStroke"),
   play: pointerEventsOf("right", "visibleStroke").play,
+};
+
+function DigitsOnly() {
+  const [code, setCode] = createSignal("150");
+  return (
+    <TextInput
+      label="Postcode"
+      description={`The app holds ${code()}`}
+      value={code()}
+      onInput={(event) => {
+        if (/^\d*$/.test(event.currentTarget.value)) setCode(event.currentTarget.value);
+      }}
+    />
+  );
+}
+
+export const TextTheAppRefuses: Story = {
+  render: () => <DigitsOnly />,
+  play: async ({ canvasElement }) => {
+    const field = within(canvasElement).getByLabelText("Postcode");
+    await userEvent.type(field, "a0b");
+    await expect(field).toHaveValue("1500");
+  },
 };

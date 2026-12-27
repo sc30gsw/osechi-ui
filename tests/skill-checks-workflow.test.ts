@@ -173,8 +173,11 @@ test(
     });
     expect(run).toEqual({
       shell: "bash",
-      run: 'node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 --planned "$PLANNED" $BESIDE_TESTS | tee skill-checks.log',
-      env: { PLANNED: "${{ needs.plan.outputs.planned }}" },
+      run: "node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 $PLANNED $BESIDE_TESTS | tee skill-checks.log",
+      env: {
+        PLANNED:
+          "${{ needs.plan.outputs.planned && format('--planned {0}', needs.plan.outputs.planned) || '' }}",
+      },
     });
     expect(receipt?.run).toBe(
       "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt",
@@ -182,7 +185,7 @@ test(
     expect(upload).toEqual({
       uses: "actions/upload-artifact@v7",
       with: {
-        name: "receipt-${{ matrix.skill }}-${{ matrix.shard }}",
+        name: "receipt-${{ needs.plan.outputs.sha }}-${{ matrix.skill }}-${{ matrix.shard }}",
         path: "receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt",
         "if-no-files-found": "error",
         "retention-days": 14,
@@ -193,11 +196,11 @@ test(
 );
 
 test(
-  "the receipts job runs once every leg has ended, a failed one among them, and merges the lines of the legs that passed",
+  "the receipts job runs once every leg has ended, a failed one among them, and merges the lines of the legs that passed at the planned commit",
   { tags: ["rule:job-daily-skill-checks"] },
   () => {
     const receipts = workflow.jobs?.receipts;
-    expect(receipts?.needs).toBe("checks");
+    expect(receipts?.needs).toEqual(["plan", "checks"]);
     expect(receipts?.if).toBe("${{ !cancelled() && needs.checks.result != 'skipped' }}");
     expect(receipts?.["timeout-minutes"]).toBe(5);
     expect(receipts?.steps).toEqual([
@@ -205,7 +208,11 @@ test(
       setUp(),
       {
         uses: "actions/download-artifact@v8",
-        with: { pattern: "receipt-*", path: "receipts", "merge-multiple": true },
+        with: {
+          pattern: "receipt-${{ needs.plan.outputs.sha }}-*",
+          path: "receipts",
+          "merge-multiple": true,
+        },
       },
       {
         shell: "bash",

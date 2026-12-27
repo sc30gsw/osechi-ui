@@ -23,9 +23,7 @@ export function hasJudged(answer: unknown, check: string): boolean {
     listIn(job, "steps").some((step) => {
       const conclusion = field(step, "conclusion");
       return (
-        textOf(field(step, "name"), "a step's name").endsWith(
-          `check-commits-on-main.ts ${check}`,
-        ) &&
+        textOf(field(step, "name"), "a step's name").endsWith(`node ${check} "$BASE" HEAD`) &&
         (conclusion === "success" || conclusion === "failure")
       );
     }),

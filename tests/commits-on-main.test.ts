@@ -11,14 +11,21 @@ import { gateJobProblems, workflowAt } from "#/tests/support/workflows.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const workflowFile = ".github/workflows/commits-on-main.yml";
-const script = join(repositoryRoot, "scripts/check-commits-on-main.ts");
+const script = join(repositoryRoot, "scripts/last-judged-commit.ts");
 const ownRun = 9;
 
 const run = (id: number) => ({ id, head_sha: `head-${id}` });
 const jobs = (check: string, conclusion: string) => ({
   jobs: [
-    { steps: [{ name: "Run vp install", conclusion: "success" }] },
-    { steps: [{ name: `Run node scripts/check-commits-on-main.ts ${check}`, conclusion }] },
+    {
+      steps: [
+        {
+          name: `Run node scripts/last-judged-commit.ts ${check} >> "$GITHUB_ENV"`,
+          conclusion: conclusion === "skipped" ? "failure" : "success",
+        },
+        { name: `Run node ${check} "$BASE" HEAD`, conclusion },
+      ],
+    },
   ],
 });
 
@@ -31,7 +38,7 @@ test("the daily check of the commits looks at the earlier runs from the newest, 
   expect(() => earlierRuns({ message: "Not Found" }, ownRun)).toThrow("no list of workflow_runs");
 });
 
-test("a run has judged for a check when the step of that check passed or failed, and not when its job ended before, was cancelled or judged for another check", () => {
+test("a run has judged for a check when the step of that check passed or failed, and not when the step before it failed, the job was cancelled or judged for another check", () => {
   expect(hasJudged(jobs("a.ts", "success"), "a.ts")).toBe(true);
   expect(hasJudged(jobs("a.ts", "failure"), "a.ts")).toBe(true);
   expect(hasJudged(jobs("a.ts", "skipped"), "a.ts")).toBe(false);
@@ -40,12 +47,11 @@ test("a run has judged for a check when the step of that check passed or failed,
   expect(hasJudged({ jobs: [] }, "a.ts")).toBe(false);
 });
 
-test("the script gives a check the commits since the last run that judged, those of the last day when there is none, passes on how the check ended, and asks for nothing without its settings", async () => {
+test("the script names the commit the last run that judged ended at, the last one older than a day when there is none, and asks for nothing without its settings", async () => {
   await inTemporaryTree(
     {
       "bin/gh":
         '#!/bin/sh\necho "$*" >> "$CALLS"\ncase "$*" in *runs/2/jobs*) cat "$ANSWERS/unjudged.json";; *runs/1/jobs*) cat "$ANSWERS/judged.json";; *) cat "$ANSWERS/$RUNS";; esac\n',
-      "check.mjs": "console.log(process.argv.slice(2).join(' '));\nprocess.exit(3);\n",
     },
     async (root) => {
       chmodSync(join(root, "bin/gh"), 0o755);
@@ -87,12 +93,9 @@ test("the script gives a check the commits since the last run that judged, those
 
       expect(attempt("none.json", { GH_REPO: undefined }).status).toBe(2);
       const first = attempt("none.json");
-      expect([first.status, first.stdout]).toEqual([3, expect.stringContaining(`\n${old} HEAD\n`)]);
+      expect([first.status, first.stdout]).toEqual([0, `BASE=${old}\n`]);
       const later = attempt("two.json");
-      expect([later.status, later.stdout]).toEqual([
-        3,
-        expect.stringContaining(`\n${judged} HEAD\n`),
-      ]);
+      expect([later.status, later.stdout]).toEqual([0, `BASE=${judged}\n`]);
       const list =
         "api repos/someone/repository/actions/workflows/commits-on-main.yml/runs?branch=main&status=completed&per_page=100";
       expect(readFileSync(calls, "utf8").trim().split("\n")).toEqual([
@@ -105,7 +108,7 @@ test("the script gives a check the commits since the last run that judged, those
   );
 });
 
-test(`${workflowFile} runs every day and by hand, and has one read-only gate job for each check of the commits`, () => {
+test(`${workflowFile} runs every day and by hand, and has one read-only gate job for each check of the commits, which finds where to start in a step of its own`, () => {
   const workflow = workflowAt<{ schedule?: { cron?: string }[] }>(workflowFile);
   const env = {
     GH_TOKEN: "${{ github.token }}",
@@ -113,7 +116,11 @@ test(`${workflowFile} runs every day and by hand, and has one read-only gate job
     WORKFLOW_FILE: "commits-on-main.yml",
     DEFAULT_BRANCH: "${{ github.event.repository.default_branch }}",
   };
-  const step = (check: string) => `node scripts/check-commits-on-main.ts scripts/check-${check}.ts`;
+  const base = (check: string) => ({
+    run: `node scripts/last-judged-commit.ts scripts/check-${check}.ts >> "$GITHUB_ENV"`,
+    env,
+  });
+  const step = (check: string) => `node scripts/check-${check}.ts "$BASE" HEAD`;
 
   expect(Object.keys(workflow.on ?? {})).toEqual(["schedule", "workflow_dispatch"]);
   expect(workflow.on?.schedule?.some(({ cron }) => firesEveryDay(cron))).toBe(true);
@@ -125,14 +132,18 @@ test(`${workflowFile} runs every day and by hand, and has one read-only gate job
   ]);
   expect([
     ...gateJobProblems(workflow, "fails-first", step("fails-first"), {
-      env,
       setsUpJava: true,
       runsBeforeTheGate: [
         "vp install",
         `vp exec playwright install --with-deps ${engineNames.join(" ")}`,
+        base("fails-first"),
       ],
     }),
-    ...gateJobProblems(workflow, "fixes-carry-tests", step("fixes-carry-tests"), { env }),
-    ...gateJobProblems(workflow, "raised-timeouts", step("raised-timeouts"), { env }),
+    ...gateJobProblems(workflow, "fixes-carry-tests", step("fixes-carry-tests"), {
+      runsBeforeTheGate: [base("fixes-carry-tests")],
+    }),
+    ...gateJobProblems(workflow, "raised-timeouts", step("raised-timeouts"), {
+      runsBeforeTheGate: [base("raised-timeouts")],
+    }),
   ]).toEqual([]);
 });

@@ -26,12 +26,12 @@ import { pointerCommands } from "#/tests/support/pointer-command.ts";
 import { formalCommands } from "#/tests/support/state-graph-command.ts";
 import { memoryCommands } from "#/tests/support/collect-garbage.ts";
 
-const filesOwnedByOtherTools = [".agents/**", ".claude/**", "skills-lock.json"];
+const vendoredFiles = [".claude/**", "skills-lock.json"];
+const filesOwnedByOtherTools = [".agents/**", ...vendoredFiles];
 const lintIgnoresOfOtherTools = [
   ".agents/skills/*/*",
   "!.agents/skills/*/checks.ts",
-  ".claude/**",
-  "skills-lock.json",
+  ...vendoredFiles,
 ];
 const tablesKeptCompact = ["MIGRATION.md"];
 const e2eModules = [

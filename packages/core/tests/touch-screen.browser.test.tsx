@@ -8,10 +8,12 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Button, CloseButton, IconButton, PickerControl, Switch, Toggle } =
+const { Button, CloseButton, IconButton, PickerControl, Switch, TableOfContents, Toggle } =
   await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
+
+const thisPage = { selector: "body", getDepth: () => 1, getValue: () => "Guide" };
 
 const buttons: readonly (readonly [name: string, view: () => JSX.Element])[] = [
   ["filled Button", () => <Button>Save</Button>],
@@ -28,6 +30,13 @@ const buttons: readonly (readonly [name: string, view: () => JSX.Element])[] = [
   ],
   ["Toggle that is off", () => <Toggle>Bold</Toggle>],
   ["Toggle that is on", () => <Toggle defaultActive>Bold</Toggle>],
+  ...(["rail", "filled", "light"] as const).map(
+    (variant) =>
+      [
+        `TableOfContents control that is active in the ${variant} variant`,
+        () => <TableOfContents variant={variant} scrollSpyOptions={thisPage} />,
+      ] as const,
+  ),
   ["subtle CloseButton", () => <CloseButton aria-label="Close" />],
 ];
 
@@ -76,6 +85,20 @@ test.for(pressables)(
 
     expect(hovered).toEqual({ ...atRest, isHovered: true });
     expect(pressed).not.toEqual(hovered);
+  },
+);
+
+test.for(["xs", "sm", "md", "lg", "xl"] as const)(
+  "on a touch screen, a control of a TableOfContents of size %s is at least 44 pixels high",
+  async (size) => {
+    const host = mounted(() => <TableOfContents size={size} scrollSpyOptions={thisPage} />);
+    const { atRest } = await commands.looksOnATouchScreen(
+      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
+      "button",
+      "button",
+    );
+
+    expect(atRest.height).toBeGreaterThanOrEqual(44);
   },
 );
 

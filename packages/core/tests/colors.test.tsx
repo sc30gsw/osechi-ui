@@ -463,7 +463,7 @@ function tokenIn(name: string, scheme: Scheme): Oklch {
   return evaluated(`var(${name})`, {}, scheme);
 }
 
-const neutralVariants = ["default", "dot"];
+const neutralVariants = ["default", "dot", "none", "rail"];
 
 const documentedMixes: Record<string, (given: Given, scheme: Scheme) => Painted> = {
   filled: (given, scheme) => {

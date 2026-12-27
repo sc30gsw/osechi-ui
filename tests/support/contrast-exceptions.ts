@@ -305,6 +305,8 @@ const labelClasses = [
   stableClass("Switch", "trackLabel"),
 ];
 
+const activeControl = `.${stableClass("TableOfContents", "control")}[data-active]`;
+
 const inactiveText = [componentPart("Pill", "label", "[data-disabled]")];
 
 function textClassesIn(selector: string): string[] {
@@ -330,7 +332,7 @@ export const colorContrastRule = {
       (selector) =>
         `:not(${selector})${textClassesIn(selector)
           .map((label) => `:not(${selector} .${label})`)
-          .join("")}`,
+          .join("")}:not(${selector} ${activeControl})`,
     )
     .join("")}${inactiveText.map((part) => `:not(${part})`).join("")}`,
 };

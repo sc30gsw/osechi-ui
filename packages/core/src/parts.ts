@@ -132,6 +132,9 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly carried?: CarriedStyling;
   readonly hiddenByStyle?: () => boolean;
   readonly isPressable?: () => boolean;
+  readonly pressableParts?: {
+    readonly [Name in OtherPart<Styles>]?: (given: GivenLook | undefined) => boolean;
+  };
   readonly ring?: Interaction["ring"];
   readonly hiddenByAttribute?: () => boolean;
   readonly keptStyle?: () => JSX.CSSProperties;
@@ -436,9 +439,14 @@ export function createParts(
       () => attributesOfOption(name),
       () => givenAttributes(props, name, refusedOn(name)),
     ];
+    const isPressable: unknown = Reflect.get(options?.pressableParts ?? {}, name);
     const own = {
       get class() {
-        return partClass(styling, name);
+        return partClass(
+          styling,
+          name,
+          typeof isPressable === "function" ? () => isPressable(givenToPart?.()) : undefined,
+        );
       },
       get style() {
         return withConsumerStyle(partStyle(styling, name));

@@ -271,7 +271,7 @@ export function Checkbox(rawProps: CheckboxProps) {
   const groupValue = () => valueInAForm(props.value);
   const disabled = () => props.disabled === true || group?.locks(groupValue()) === true;
   const held = () => group?.has(groupValue()) ?? props.checked ?? undefined;
-  const { ref, showAfterTheEvent } = createHeldChecked(held);
+  const { ref, showAfterTheEvent } = createHeldChecked(held, () => props.readOnly);
   let control: HTMLInputElement | undefined;
   createEffect(
     createMemo(() => props.indeterminate === true),

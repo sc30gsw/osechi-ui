@@ -4,6 +4,7 @@ import { createHeldChecked } from "#/src/held-checked.ts";
 export function createShownChecked(
   held: () => boolean | undefined,
   defaultChecked: () => boolean | undefined,
+  isReadOnly: () => boolean | undefined,
 ) {
   let input: HTMLInputElement | undefined;
   const gone = new AbortController();
@@ -18,7 +19,7 @@ export function createShownChecked(
       .getRootNode()
       .addEventListener("reset", readAfterTheReset, { capture: true, signal: gone.signal });
   };
-  const { ref, showAfterTheEvent } = createHeldChecked(held, read);
+  const { ref, showAfterTheEvent } = createHeldChecked(held, isReadOnly, read);
   createEffect(defaultChecked, read);
   onCleanup(() => gone.abort());
   return {

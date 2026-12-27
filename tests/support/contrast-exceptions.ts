@@ -162,15 +162,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     bothSchemes,
     rootOf("CardSection"),
   ),
-  ...["control", "playControl"].flatMap((part) =>
-    excused(
-      "edge",
-      border,
-      "--osechi-color-surface",
-      bothSchemes,
-      componentPart("Carousel", part, "default"),
-    ),
-  ),
   ...[
     componentPart("Checkbox", "input", "default"),
     rootOf("CheckboxCard"),

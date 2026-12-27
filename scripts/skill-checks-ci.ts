@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { passedOn } from "#/scripts/branch-receipts.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { affectedSkills } from "#/scripts/run-skill-checks.ts";
-import { shardLoads } from "#/scripts/skill-check-costs.ts";
+import { costedTasks, shardLoads, tasksBesideTests } from "#/scripts/skill-check-costs.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { receiptLineOf, shardReceiptOf } from "#/scripts/skill-receipt.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
@@ -19,6 +19,7 @@ export async function legsOf(
   requested: string,
   base = "",
   passed: readonly string[] = [],
+  besideTests = false,
 ): Promise<Leg[]> {
   const known = checkSkillNames(root);
   const wanted = requestedSkills(requested);
@@ -35,10 +36,11 @@ export async function legsOf(
           (skill) => !passed.includes(skill),
         );
   const loaded = await Promise.all(
-    skills.map(async (skill) => ({
-      skill,
-      loads: shardLoads(skill, await importChecks(root, skill)),
-    })),
+    skills.map(async (skill) => {
+      const checks = await importChecks(root, skill);
+      const tasks = costedTasks(skill, checks);
+      return { skill, loads: shardLoads(besideTests ? tasksBesideTests(tasks, checks) : tasks) };
+    }),
   );
   return loaded
     .flatMap(({ skill, loads }) =>
@@ -80,11 +82,14 @@ export function mergedReceipts(texts: readonly string[]): { line: string; leftOu
 }
 
 async function main(argv: readonly string[]): Promise<void> {
-  const [command, value = "", base = "", branch = ""] = argv;
+  const besideTests = argv.includes("--beside-tests");
+  const [command, value = "", base = "", branch = ""] = argv.filter(
+    (argument) => argument !== "--beside-tests",
+  );
   if (command === "plan") {
     const passed =
       value.trim() === "" && base !== "" && branch !== "" ? passedOn(branch, base) : [];
-    const legs = await legsOf(repositoryRoot, value, base, passed);
+    const legs = await legsOf(repositoryRoot, value, base, passed, besideTests);
     console.log(`matrix=${JSON.stringify({ include: legs })}\ncount=${legs.length}`);
     return;
   }
@@ -98,7 +103,7 @@ async function main(argv: readonly string[]): Promise<void> {
     return;
   }
   console.error(
-    "Usage: node scripts/skill-checks-ci.ts plan <skills> [<base ref> [<branch>]] | node scripts/skill-checks-ci.ts merge <receipt directory>",
+    "Usage: node scripts/skill-checks-ci.ts plan <skills> [<base ref> [<branch>]] [--beside-tests] | node scripts/skill-checks-ci.ts merge <receipt directory>",
   );
   process.exitCode = 1;
 }

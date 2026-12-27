@@ -267,7 +267,9 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         ],
       ),
       assert: ({ container }) => {
-        const [box, paper, stack, button, description] = [...container.children];
+        const [box, paper, stack, button, description] = [
+          ...container.querySelectorAll(":scope > :not(style)"),
+        ];
         expect(computed(box, "padding-top"), "p").toBe("50px");
         expect(computed(box, "margin-top"), "a negative mt").toBe("-50px");
         expect(computed(box, "font-size"), "fz").toBe("40px");
@@ -295,9 +297,9 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         ],
       ),
       assert: ({ container }) => {
-        const [box, button, past, plain] = [...container.children].map((element) =>
-          computed(element, "background-color"),
-        );
+        const [box, button, past, plain] = [
+          ...container.querySelectorAll(":scope > :not(style)"),
+        ].map((element) => computed(element, "background-color"));
         expect(box, "bg").toBe("rgb(4, 5, 6)");
         expect(button, "color").toBe("rgb(1, 2, 3)");
         expect(past, "past the last").toBe(plain);

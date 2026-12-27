@@ -111,7 +111,7 @@ const styles = stylex.create({
     captionSide: "var(--table-caption-side)",
     clipPath: {
       default: null,
-      [`${onATray}:has(> thead[data-sticky])`]: { default: cutAtTheTop, [underACaption]: null },
+      [`${onATray}:has(> thead[data-sticky])`]: { default: cutAtTheTop, [underACaption]: "none" },
     },
     color: { default: tokens["--osechi-color-text"], [transparent]: "inherit" },
     fontSize: tokens["--osechi-font-size-sm"],

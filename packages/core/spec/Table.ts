@@ -77,7 +77,7 @@ const small = (testId: string) =>
     body(row([heading("Basil"), cell("60")]), row([cell("Mint"), cell("90")])),
   ]);
 
-const inAHeader = (testId: string) =>
+const unlined = (testId: string) =>
   table({ variant: "vertical", withRowBorders: false, "data-testid": testId }, [
     body(row([heading("Basil"), cell("60")]), unbuilt("TableTr", { unstyled: true }, [cell("90")])),
   ]);
@@ -612,6 +612,19 @@ const entries: readonly TableEntry[] = [
     status: "holds",
   },
   {
+    id: "Table.sticky-header.caption",
+    says: "a caption over a header that stays keeps its corners",
+    about: "prop captionSide",
+    fixture: garden({ stickyHeader: true, captionSide: "top" }),
+    assert: ({ at }) => {
+      const caption = at({ part: "caption" });
+      const { left, right, top } = caption.getBoundingClientRect();
+      const corners = [left + 1, right - 1].map((x) => document.elementFromPoint(x, top + 1));
+      expect(corners, "at the start and at the end").toEqual([caption, caption]);
+    },
+    status: "holds",
+  },
+  {
     id: "Table.sticky-header.offset",
     says: "stickyHeaderOffset is a number of pixels, written in rem, or a CSS length, and sets nothing without stickyHeader",
     about: "prop stickyHeaderOffset",
@@ -700,14 +713,14 @@ const entries: readonly TableEntry[] = [
   },
   {
     id: "Table.header.corners",
-    says: "with variant transparent the header is one rounded bar: a header of one row has four round corners, and one of two rows its two at the top",
+    says: "with variant transparent the header is one rounded bar: a header of one row has four round corners, and one of two rows its two at the top, on a heading or a cell",
     about: "part thead",
     fixture: table({ variant: "transparent" }, [
-      head(row([heading("Crop"), heading("Days")]), row([heading("Name"), heading("Number")])),
+      head(row([heading("Crop"), cell("Days")]), row([heading("Name"), cell("Number")])),
       body(...cropRows),
     ]),
-    assert: ({ all }) => {
-      const corners = all({ part: "th" }).map((each) =>
+    assert: ({ at }) => {
+      const corners = cellsOf(at({ part: "thead" })).map((each) =>
         ["top-left", "top-right", "bottom-right", "bottom-left"].map(
           (corner) => computed(each, `border-${corner}-radius`) !== "0px",
         ),
@@ -766,11 +779,11 @@ const entries: readonly TableEntry[] = [
   },
   {
     id: "Table.nested.in-a-header",
-    says: "a table in the header of a transparent one has its own corners, lines and fills",
+    says: "a table in the header or in a later row of a transparent one has its own corners, lines and fills",
     about: "every part",
     fixture: table({ variant: "transparent" }, [
-      head(row([unbuilt("TableTh", {}, [inAHeader("inner")])])),
-      body(...cropRows),
+      head(row([unbuilt("TableTh", {}, [unlined("in-the-header")])])),
+      body(...cropRows, row([unbuilt("TableTd", {}, [unlined("in-a-row")])])),
     ]),
     assert: ({ root, beside }) => {
       const read = (each: Element | null) =>
@@ -779,12 +792,12 @@ const entries: readonly TableEntry[] = [
             computed(one, name),
           ),
         );
-      const other = beside(inAHeader("alone"));
+      const other = beside(unlined("alone"));
       const expected = read(document.querySelector('[data-testid="alone"]'));
       other.unmount();
-      expect(read(root.querySelector('[data-testid="inner"]')), "the inner table").toEqual(
-        expected,
-      );
+      for (const where of ["in-the-header", "in-a-row"]) {
+        expect(read(root.querySelector(`[data-testid="${where}"]`)), where).toEqual(expected);
+      }
     },
     status: "holds",
   },

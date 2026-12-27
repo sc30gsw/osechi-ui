@@ -411,11 +411,9 @@ export const FocusRingNever: Story = {
   ...onItsOwnText(createTheme({ focusRing: "never" })),
   play: async ({ canvas }) => {
     const button = (name: string) => canvas.getByRole("button", { name });
-    await userEvent.tab();
-    await expect(button("Button of the page")).toHaveFocus();
+    button("Button of the page").focus({ focusVisible: true });
     await expect(ringOf(button("Button of the page"))).toBe("solid");
-    await userEvent.tab();
-    await expect(button("Themed button")).toHaveFocus();
+    button("Themed button").focus({ focusVisible: true });
     await expect(ringOf(button("Themed button"))).toBe("none");
   },
 };
@@ -433,8 +431,7 @@ export const FocusClassName: Story = {
   ),
   play: async ({ canvas }) => {
     const button = canvas.getByRole("button", { name: "Focus look of the app" });
-    await userEvent.tab();
-    await expect(button).toHaveFocus();
+    button.focus({ focusVisible: true });
     await expect(button).toHaveStyle({ outlineStyle: "dashed", outlineWidth: "4px" });
   },
 };

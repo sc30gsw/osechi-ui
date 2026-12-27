@@ -111,6 +111,8 @@ export function editableValueSuccessors(
 
 const inTheFocus = "EditableFocus";
 
+type Step = Successor & { readonly when: boolean };
+
 type FocusKernel = { readonly submitsOn: typeof submitsOn };
 
 export function editableFocusSuccessors(
@@ -135,39 +137,37 @@ export function editableFocusSuccessors(
   const pressed = (press: PreviewPress) =>
     startsEdit(press, preview) ? entered : moved(takesPresses(preview) ? "preview" : "nowhere");
 
-  if (!editing) {
-    return [
-      { label: "click_preview", to: pressed("click") },
-      ...(takesPresses(preview) && focus !== "preview"
-        ? [{ label: "tab_to_preview", to: pressed("focus") }]
-        : []),
-      ...(startsEdit("dblclick", preview) ? [{ label: "dblclick_preview", to: entered }] : []),
-      ...(focus === "preview" ? [{ label: "key_on_preview", to: pressed("key") }] : []),
-      ...(locked ? [] : [{ label: "press_edit", to: entered }]),
-    ];
-  }
-  return [
-    ...(focus === "field"
-      ? [
-          { label: "tab_to_trigger", to: moved("trigger") },
-          {
-            label: "key_enter",
-            to: kernel.submitsOn("enter", submitMode) ? exited("submit") : moved("field"),
-          },
-          { label: "key_escape", to: exited("cancel") },
-        ]
-      : [{ label: "tab_to_field", to: moved("field") }]),
-    ...(focus === "field" || focus === "trigger"
-      ? [
-          {
-            label: "leave",
-            to: kernel.submitsOn("blur", submitMode)
-              ? { ...vars, editing: false, focus: "outside", ended: "submit" }
-              : moved("outside"),
-          },
-        ]
-      : []),
-    { label: "press_submit", to: exited("submit") },
-    { label: "press_cancel", to: exited("cancel") },
+  const whileShown = (): Step[] => [
+    { label: "click_preview", when: true, to: pressed("click") },
+    {
+      label: "tab_to_preview",
+      when: takesPresses(preview) && focus !== "preview",
+      to: pressed("focus"),
+    },
+    { label: "dblclick_preview", when: startsEdit("dblclick", preview), to: entered },
+    { label: "key_on_preview", when: focus === "preview", to: pressed("key") },
+    { label: "press_edit", when: !locked, to: entered },
   ];
+  const whileEdited = (): Step[] => [
+    { label: "tab_to_trigger", when: focus === "field", to: moved("trigger") },
+    {
+      label: "key_enter",
+      when: focus === "field",
+      to: kernel.submitsOn("enter", submitMode) ? exited("submit") : moved("field"),
+    },
+    { label: "key_escape", when: focus === "field", to: exited("cancel") },
+    { label: "tab_to_field", when: focus !== "field", to: moved("field") },
+    {
+      label: "leave",
+      when: ["field", "trigger"].includes(focus),
+      to: kernel.submitsOn("blur", submitMode)
+        ? { ...vars, editing: false, focus: "outside", ended: "submit" }
+        : moved("outside"),
+    },
+    { label: "press_submit", when: true, to: exited("submit") },
+    { label: "press_cancel", when: true, to: exited("cancel") },
+  ];
+  return (editing ? whileEdited() : whileShown())
+    .filter(({ when }) => when)
+    .map(({ label, to }) => ({ label, to }));
 }

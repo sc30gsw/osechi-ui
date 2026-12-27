@@ -40,26 +40,34 @@ function pathsFrom(graph: ModelGraph, start: string): ReadonlyMap<string, readon
   return paths;
 }
 
+function differenceAfter(graph: ModelGraph, edge: GraphEdge, page: Page): string[] {
+  page.take(edge.label);
+  const got = JSON.stringify(page.shows());
+  const says = JSON.stringify(page.modelled(varsOf(graph, edge.to)));
+  return got === says
+    ? []
+    : [
+        `from ${keyOf(varsOf(graph, edge.from))}, ${edge.label}: got ${got}, the model says ${says}`,
+      ];
+}
+
 function replayed(graph: ModelGraph, open: (start: Vars) => Page): string[] {
   const left = new Map([...graph.out].map(([id, edges]) => [id, [...edges]]));
+  const next = (id: string) => left.get(id)?.pop();
+  const walk = (page: Page, first: GraphEdge): string[] => {
+    const wrong: string[] = [];
+    for (let edge: GraphEdge | undefined = first; edge !== undefined; edge = next(edge.to)) {
+      wrong.push(...differenceAfter(graph, edge, page));
+    }
+    return wrong;
+  };
   const wrong: string[] = [];
   for (const start of graph.initial) {
     for (const [id, path] of pathsFrom(graph, start.id)) {
-      while ((left.get(id) ?? []).length > 0) {
+      for (let edge = next(id); edge !== undefined; edge = next(id)) {
         const page = open(start.vars);
         for (const { label } of path) page.take(label);
-        for (let at = id, edge = left.get(at)?.pop(); edge !== undefined;) {
-          page.take(edge.label);
-          const got = JSON.stringify(page.shows());
-          const says = JSON.stringify(page.modelled(varsOf(graph, edge.to)));
-          if (got !== says) {
-            wrong.push(
-              `from ${keyOf(varsOf(graph, edge.from))}, ${edge.label}: got ${got}, the model says ${says}`,
-            );
-          }
-          at = edge.to;
-          edge = left.get(at)?.pop();
-        }
+        wrong.push(...walk(page, edge));
         page.dispose();
       }
     }

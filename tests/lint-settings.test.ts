@@ -39,8 +39,14 @@ test("a rule that two files set under two of its names is refused, since oxlint 
         { "a.ts": { rules: { [name]: "error" } }, "b.ts": { rules: { [alias]: "off" } } },
         [],
       ),
-    ).toThrow(`a.ts and b.ts both set ${alias}`);
+    ).toThrow(`a.ts and b.ts both set ${alias.split("/").at(-1)}`);
   }
+});
+
+test("one file may set two rules that share a name but not a plugin", () => {
+  const rules = { "import/no-namespace": "error", "typescript/no-namespace": "error" } as const;
+
+  expect(mergedSettings({ "a.ts": { rules } }, []).rules).toEqual(rules);
 });
 
 test("a rule of the repository's own that no file sets is refused, so a new rule is never left out of lint", () => {

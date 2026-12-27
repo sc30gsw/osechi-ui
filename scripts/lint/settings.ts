@@ -25,14 +25,14 @@ export function mergedSettings(
 ): Required<LintSettings> {
   const setBy = new Map<string, string>();
   for (const [file, settings] of Object.entries(parts)) {
-    for (const rule of rulesOf(settings)) {
-      const other = setBy.get(nameWithoutPlugin(rule));
-      if (other !== undefined) {
+    for (const name of [...rulesOf(settings)].map(nameWithoutPlugin)) {
+      const other = setBy.get(name) ?? file;
+      if (other !== file) {
         throw new Error(
-          `${other} and ${file} both set ${rule}, and the later one would win. Set a rule in one file of scripts/lint/settings.`,
+          `${other} and ${file} both set ${name}. When oxlint reads the two as one rule, as it does eslint/${name} and ${name}, the later file wins. Set them in one file of scripts/lint/settings.`,
         );
       }
-      setBy.set(nameWithoutPlugin(rule), file);
+      setBy.set(name, file);
     }
   }
   const all = Object.values(parts);

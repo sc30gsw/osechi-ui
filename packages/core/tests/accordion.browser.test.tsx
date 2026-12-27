@@ -424,7 +424,7 @@ for (const controlled of [false, true]) {
       () => (
         <Accordion
           keepMounted={false}
-          transitionDuration={400}
+          transitionDuration={endsByHand}
           {...(controlled ? { value: value(), onChange: setValue } : {})}
         >
           <Accordion.Item value="shipping">
@@ -442,15 +442,11 @@ for (const controlled of [false, true]) {
       expect(panel.childElementCount, "the closed panel's children").toBe(0);
       host.querySelector<HTMLButtonElement>("button")?.click();
       flush();
-      await expect
-        .poll(
-          () => {
-            const { height } = panel.getBoundingClientRect();
-            return height > 0 && height < 100;
-          },
-          { interval: 10, timeout: 400, message: "a height on the way to the content's" },
-        )
-        .toBe(true);
+      await heldPartway(panel);
+      const { height } = panel.getBoundingClientRect();
+      expect(height, "on the way to the content's").toBeGreaterThan(0);
+      expect(height, "on the way to the content's").toBeLessThan(100);
+      await ended(panel);
       await expect
         .poll(() => panel.getBoundingClientRect().height, { timeout: 5000 })
         .toBeGreaterThanOrEqual(100);

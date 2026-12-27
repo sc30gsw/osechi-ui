@@ -265,6 +265,15 @@ test("bindSlot adds no prop of its own but the id, ref, class and style, and no 
   expect(bound["data-onTop"]).toBe("yes");
 });
 
+test("bindSlot tells the behaviour the component's id when the consumer's is undefined", () => {
+  const told: unknown[] = [];
+  bindSlot({ id: undefined }, { id: "own" }, (attributes) => {
+    told.push(attributes.id);
+    return {};
+  });
+  expect(told).toEqual(["own"]);
+});
+
 test("partId names a part after the base id and the value, and gives none without a base id", () => {
   expect(partId("list", "tab", "one")).toBe("list-tab-one");
   expect(partId(undefined, "tab", "one")).toBeUndefined();

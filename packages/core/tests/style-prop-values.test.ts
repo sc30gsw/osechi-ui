@@ -277,3 +277,41 @@ test.each([
   const root = rootElementOf(render("Box", { bg: value, p: value, bd: value }));
   expect(root).not.toContain("--sx-");
 });
+
+test.each([
+  [{ lightHidden: true }, "var(--sx-light-hidden,flex)"],
+  [{ darkHidden: true }, "var(--sx-dark-hidden,flex)"],
+  [{ hiddenFrom: "md" }, "var(--sx-hidden,flex)"],
+  [{ hiddenFrom: "md", visibleFrom: "xs" }, "var(--sx-hidden,flex)"],
+  [{ lightHidden: false }, "flex"],
+] satisfies [BoxProps, string][])(
+  "%j hides over the display a style gives, as an object or as text",
+  (props, display) => {
+    expect(written({ ...props, style: { display: "flex", color: "red" } })).toEqual({
+      display,
+      color: "red",
+    });
+    expect(written({ ...props, style: "color: red; display: flex" })).toEqual({
+      display,
+      color: "red",
+    });
+  },
+);
+
+test("a style whose display is blank stays as it is beside a prop that hides", () => {
+  expect(written({ lightHidden: true, style: { display: " ", color: "red" } }).color).toBe("red");
+  expect(render("Box", { lightHidden: true, style: { display: " " } })).not.toContain("var(");
+  expect(render("Box", { lightHidden: true, style: { display: "" } })).not.toContain("var(");
+  expect(render("Box", { lightHidden: true, style: { color: "red" } })).not.toContain("var(");
+});
+
+test("a breakpoint of a Grid.Col that is given nothing writes nothing", () => {
+  const style = (span: object) =>
+    Object.fromEntries(
+      declarationsIn(
+        valuesOf(partElementOf(render("GridCol", { span }), "osechi-GridCol-root"), "style")[0],
+      ),
+    );
+  expect(style({ base: 6, md: undefined })).toEqual(style({ base: 6 }));
+  expect(style({ base: 6, md: 3 })).not.toEqual(style({ base: 6 }));
+});

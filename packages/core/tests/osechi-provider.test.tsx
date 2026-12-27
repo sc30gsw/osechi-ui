@@ -223,10 +223,10 @@ function expectedDeclarations({ theme: given }: Pick<Drawn, "theme">): string[] 
       : [],
   );
   return [
+    ...defaultRadiusDeclarations(given),
     ...scales,
     ...tokenDeclarations(given),
     ...smoothingDeclarations(given.fontSmoothing),
-    ...defaultRadiusDeclarations(given),
     ...thresholdDeclarations(given.luminanceThreshold),
   ];
 }

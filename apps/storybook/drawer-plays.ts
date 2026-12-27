@@ -7,7 +7,7 @@ type Play = (context: { readonly canvas: Canvas }) => Promise<void>;
 
 type Point = readonly [x: number, y: number];
 
-export function partOf(dialog: HTMLElement, part: string): HTMLElement {
+function partOf(dialog: HTMLElement, part: string): HTMLElement {
   const found = dialog.querySelector<HTMLElement>(`.osechi-DrawerContent-${part}`);
   if (found === null) throw new Error(`the Drawer drew no ${part}`);
   return found;
@@ -23,7 +23,7 @@ async function pointer(on: Element, type: string, [clientX, clientY]: Point): Pr
   await fireEvent(on, new PointerEvent(type, { ...init, clientX, clientY }));
 }
 
-export async function pull(on: Element, by: Point, waits = 150): Promise<void> {
+async function pull(on: Element, by: Point, waits = 150): Promise<void> {
   const [x, y] = middleOf(on);
   const [byX, byY] = by;
   await pointer(on, "pointerdown", [x, y]);

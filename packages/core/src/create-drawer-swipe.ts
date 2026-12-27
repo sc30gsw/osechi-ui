@@ -11,7 +11,7 @@ import { cssRestOf, largestOf, restOf, type SnapPoint } from "#/src/drawer-snap-
 import { openedIn } from "#/src/modal-base.ts";
 import { type SwipeMove, swipeEnd, swipeMoved, swipeStart } from "#/src/drawer-states.ts";
 
-export type DrawerSwipeProps = {
+type DrawerSwipeProps = {
   readonly opened: boolean;
   readonly withSwipe: boolean;
   readonly swipeThreshold: number;

@@ -182,7 +182,7 @@ test("a theme's defaultProps and withProps give no value, defaultValue or onChan
   );
 });
 
-test("a theme's defaultProps and withProps fill Accordion chevron, which holds no element", () => {
+test("a theme's defaultProps and withProps fill Accordion chevron, which holds no element, and no defaultValue", () => {
   const item = () =>
     createComponent(library.AccordionItem, {
       value: "a",
@@ -207,6 +207,10 @@ test("a theme's defaultProps and withProps fill Accordion chevron, which holds n
     under([themeOf("Accordion", { defaultProps: { chevron: "+" } })], fromTheme),
     "theme",
   ).toContain("+");
+  expect(
+    under([themeOf("Accordion", { defaultProps: { defaultValue: "a" } })], fromTheme),
+    "a theme's defaultValue beside it",
+  ).not.toContain('aria-expanded="true"');
   expect(under([], fromWithProps), "withProps").toContain("+");
   expect(
     under([], () =>
@@ -232,16 +236,15 @@ test("a theme's defaultProps and withProps give Accordion.Control no chevron, wh
         });
       },
     });
-  const fromWithProps = () =>
+  const fromWithProps = (Control: typeof library.AccordionControl.withProps) => () =>
     createComponent(library.Accordion, {
       get children() {
         return createComponent(library.AccordionItem, {
           value: "a",
           get children() {
-            return createComponent(
-              Object(library.AccordionControl.withProps(Object({ chevron: "FromControl" }))),
-              { children: "A" },
-            );
+            return createComponent(Object(Control(Object({ chevron: "FromControl" }))), {
+              children: "A",
+            });
           },
         });
       },
@@ -251,7 +254,11 @@ test("a theme's defaultProps and withProps give Accordion.Control no chevron, wh
     under([themeOf("AccordionControl", { defaultProps: { chevron: "FromControl" } })], fromTheme),
     "theme",
   ).not.toContain("FromControl");
-  expect(under([], fromWithProps), "withProps").not.toContain("FromControl");
+  const { withProps } = library.AccordionControl;
+  expect(under([], fromWithProps(withProps)), "withProps").not.toContain("FromControl");
+  expect(under([], fromWithProps(withProps({}).withProps)), "chained withProps").not.toContain(
+    "FromControl",
+  );
 });
 
 test("a theme's defaultProps and withProps give Alert a title of text, and no title that is an element", () => {

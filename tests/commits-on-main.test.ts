@@ -147,3 +147,25 @@ test(`${workflowFile} runs every day and by hand, and has one read-only gate job
     }),
   ]).toEqual([]);
 });
+
+test("each check of the commits finds its own step by the name GitHub gives it, and no other job's", () => {
+  const { jobs: written = {} } = workflowAt(workflowFile);
+  const judgedBy = (check: string) =>
+    Object.keys(written).filter((job) =>
+      hasJudged(
+        {
+          jobs: [
+            {
+              steps: (written[job]?.steps ?? []).map(({ name, run: command, uses }) => ({
+                name: name ?? `Run ${command ?? uses}`,
+                conclusion: "success",
+              })),
+            },
+          ],
+        },
+        `scripts/check-${check}.ts`,
+      ),
+    );
+
+  expect(Object.keys(written).map(judgedBy)).toEqual(Object.keys(written).map((job) => [job]));
+});

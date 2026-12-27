@@ -38,7 +38,7 @@ export function isFilled(cells: PinCells): boolean {
   return cells.every((cell) => cell !== "");
 }
 
-const putIn = (cells: PinCells, index: number, character: string): PinCells =>
+export const putIn = (cells: PinCells, index: number, character: string): PinCells =>
   index < cells.length ? cells.map((cell, at) => (at === index ? character : cell)) : cells;
 
 const movedTo = (cells: PinCells, index: number, { manageFocus }: PinRules): PinStep =>
@@ -106,7 +106,7 @@ export function keyStep(
 }
 
 export function pasteStep(cells: PinCells, pasted: string, rules: PinRules): PinStep {
-  const text = pasted.replace(/\s+/g, "");
+  const text = pasted.replace(/\s/g, "");
   if (rules.readOnly || !accepts(rules.type, text)) return {};
   const filled = pinCells(cells.length, text);
   return { cells: filled, focus: firstFreeOrLast(filled) };

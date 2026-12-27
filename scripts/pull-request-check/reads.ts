@@ -77,6 +77,40 @@ function namesTakenIn(text: string, clause: string): readonly string[] | "all" {
   return taken.every((name) => name !== undefined) ? taken : "all";
 }
 
+type Reexports = {
+  readonly sources: ReadonlyMap<string, { readonly local: string; readonly specifier: string }>;
+  readonly rest: string;
+};
+
+function reexportsIn(text: string): Reexports {
+  const sources = [...text.matchAll(reexport)].flatMap(([, clause = "", specifier = ""]) =>
+    clause.split(",").flatMap((each) => {
+      const [local = "", name = local] = each
+        .trim()
+        .replace(/^type\s+/, "")
+        .split(/\s+as\s+/);
+      return name === "" ? [] : [[name, { local, specifier }] as const];
+    }),
+  );
+  return {
+    sources: new Map(sources),
+    rest: text
+      .replace(reexport, "")
+      .replace(/[\s;]+/g, " ")
+      .trim(),
+  };
+}
+
+function takesFromElsewhere(before: Reexports, now: Reexports, names: readonly string[]): boolean {
+  const sourceIn = ({ sources }: Reexports, name: string) => {
+    const { local, specifier } = sources.get(name) ?? {};
+    return `${local} from ${specifier}`;
+  };
+  return (
+    before.rest !== now.rest || names.some((name) => sourceIn(before, name) !== sourceIn(now, name))
+  );
+}
+
 function memoized<T>(compute: (file: string) => T): (file: string) => T {
   const known = new Map<string, T>();
   return (file) => {
@@ -122,6 +156,7 @@ function listsEverySource(text: string): boolean {
 
 function importGraphOf(
   root: string,
+  base: string,
   changed: readonly string[],
   imports: "at run time" | "and of types" = "at run time",
 ) {
@@ -132,13 +167,12 @@ function importGraphOf(
   const packages = [...workspaceAt(root)].flatMap(([directory, { name }]) =>
     name === undefined ? [] : [{ name, directory: posix(directory) }],
   );
+  const readImportsOf = (text: string) =>
+    imports === "at run time" ? withoutTypeImports(text) : text.replace(typesOfAWholeModule, "");
   const textOf = memoized((file) => {
     const path = join(root, file);
     if (!readable.has(extname(file)) || !existsSync(path)) return "";
-    const text = readFileSync(path, "utf8");
-    return imports === "at run time"
-      ? withoutTypeImports(text)
-      : text.replace(typesOfAWholeModule, "");
+    return readImportsOf(readFileSync(path, "utf8"));
   });
   const codeOf = memoized((file) => {
     const text = textOf(file);
@@ -171,20 +205,16 @@ function importGraphOf(
     return sourceOf(directory, module) ?? file;
   };
 
+  const reexportsNow = memoized((file) => reexportsIn(textOf(file)));
+  const reexportsBefore = memoized((file) =>
+    reexportsIn(readImportsOf(gitRun(["show", `${base}:${file}`], { cwd: root }).stdout)),
+  );
   const modulesOf = memoized(
     (entry) =>
       new Map(
-        [...textOf(entry).matchAll(reexport)].flatMap(([, clause = "", from = ""]) => {
-          const module = fileOf(entry, from);
-          return clause.split(",").flatMap((each) => {
-            const name =
-              each
-                .trim()
-                .replace(/^type\s+/, "")
-                .split(/\s+as\s+/)
-                .at(-1) ?? "";
-            return name === "" || module === undefined ? [] : [[name, module] as const];
-          });
+        [...reexportsNow(entry).sources].flatMap(([name, { specifier }]) => {
+          const module = fileOf(entry, specifier);
+          return module === undefined ? [] : [[name, module] as const];
         }),
       ),
   );
@@ -200,7 +230,10 @@ function importGraphOf(
     return targets.flatMap(({ file: target, names }) => {
       if (names === "all" || !librarySource.test(target)) return [target];
       const modules = names.map((name) => modulesOf(target).get(name));
-      return modules.every((module) => module !== undefined) ? modules : [target];
+      const isMoved =
+        changed.includes(target) &&
+        takesFromElsewhere(reexportsBefore(target), reexportsNow(target), names);
+      return !isMoved && modules.every((module) => module !== undefined) ? modules : [target];
     });
   };
 
@@ -370,8 +403,8 @@ export function unreachedIn(
 ): readonly string[] {
   const readByAll = readByEveryTestIn(root, base, changed);
   if (changed.some((file) => readByAll.includes(file))) return [];
-  const graph = importGraphOf(root, changed);
-  const graphWithTypes = importGraphOf(root, changed, "and of types");
+  const graph = importGraphOf(root, base, changed);
+  const graphWithTypes = importGraphOf(root, base, changed, "and of types");
   const cases = globSync(
     [
       "packages/core/{tests/fixtures,spec/registry}/*.ts",
@@ -387,8 +420,8 @@ export function unreachedIn(
 }
 
 export function factsOf(root: string, base: string, changed: readonly string[]): Facts {
-  const graph = importGraphOf(root, changed);
-  const graphWithTypes = importGraphOf(root, changed, "and of types");
+  const graph = importGraphOf(root, base, changed);
+  const graphWithTypes = importGraphOf(root, base, changed, "and of types");
   const files = globSync(testFiles, {
     cwd: root,
     exclude: (entry) => notTests.has(basename(entry)),

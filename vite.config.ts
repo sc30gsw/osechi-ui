@@ -19,6 +19,7 @@ import {
   uiSdkStrict,
 } from "#/tests/support/project-setups.ts";
 import { unreachedComponentsVariable } from "#/scripts/repository.ts";
+import { runsVariable } from "#/tests/support/property-runs.ts";
 import { seedNotice, seedVariable } from "#/tests/support/property-seed.ts";
 import { anyFreePort } from "#/tests/support/server-process.ts";
 import { specCommands } from "#/packages/core/spec/commands.ts";
@@ -259,7 +260,10 @@ function restrictedImports({
 }
 
 const givenToTheTests = Object.fromEntries(
-  [seedVariable, unreachedComponentsVariable].map((name) => [name, process.env[name] ?? ""]),
+  [seedVariable, runsVariable, unreachedComponentsVariable].map((name) => [
+    name,
+    process.env[name] ?? "",
+  ]),
 );
 const seedNoticeShown = `${seedVariable}_NOTICE_SHOWN`;
 const seedNoticeText = seedNotice(process.env[seedVariable]);

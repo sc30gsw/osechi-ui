@@ -8,7 +8,7 @@ import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
 export type PortalProps = PortalNodeOptions & {
   /** Where the children are rendered: an element, or a selector for the first element that matches it. A selector that matches nothing renders nothing, also once an element that matches comes, until `target` changes. A string that is not a valid selector falls back to a node the portal creates and appends to the body. Unless given, or given an empty string, the children go to a node the portal creates. A portal that needs a body waits for one, and a portal given an element or a valid selector does not. Changing it to another node renders the children again there, so their state starts over. */
   target?: HTMLElement | string;
-  /** When `target` is not given, or is an empty string, every portal shares one node in the body, marked `data-osechi-shared-portal-node`; `false` gives each portal a node of its own and removes it with the portal. */
+  /** When `target` is not given, or is an empty string, every portal shares one node in the body, marked `data-osechi-shared-portal-node`, which takes no `class`, `style` or `id`; `false` gives each portal a node of its own and removes it with the portal. */
   reuseTargetNode?: boolean;
   /** Receives the node the children are rendered in, each time it is a new one. */
   ref?: (node: HTMLElement) => void;

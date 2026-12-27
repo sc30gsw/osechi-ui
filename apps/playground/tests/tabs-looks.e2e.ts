@@ -47,7 +47,7 @@ describe("the Tabs looks section in a freshly hydrated page", () => {
       const tabs = section.getByRole("tablist", { name: linkTabList, exact: true });
       const link = tabs.getByRole("tab", { name: third, exact: true });
 
-      await choose(how === "a press" ? link : tabs.getByRole("tab", { name: first, exact: true }));
+      await choose(how === "a press" ? link : tabs.getByRole("tab", { name: second, exact: true }));
 
       await expect.poll(() => link.getAttribute("aria-selected")).toBe("true");
       await expect.poll(() => new URL(page.url()).hash).toBe("#tabs-link");

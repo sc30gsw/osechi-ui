@@ -118,7 +118,6 @@ function coloursIn(scheme: Scheme): LookEntry[] {
   return [
     entry(selected, "border-bottom-color", tokens.border, atList, scheme),
     entry(selected, "color", tokens.foreground, undefined, scheme),
-    entry(linked, "color", tokens.foreground, undefined, scheme),
     entry(resting, "color", tokens.muted, undefined, scheme),
     entry(selected, "border-bottom-color", tokens.accent, undefined, scheme),
     entry(indicated, "border-bottom-color", "transparent", undefined, scheme),
@@ -209,7 +208,6 @@ export const tabsLook: LookSpec = [
     entry(selectedDisabled, "opacity", statuses.disabledOpacity, { state: "hover" }, scheme),
   ),
   entry(linked, "text-decoration-line", "none"),
-  entry(disabledLink, "opacity", statuses.disabledOpacity),
   entry(disabledLink, "cursor", "not-allowed"),
   entry(selected, "transition-property", tabsReference.transition.property),
   entry(selected, "transition-duration", tabsReference.transition.duration),

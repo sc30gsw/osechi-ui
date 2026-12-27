@@ -6,7 +6,8 @@ import type { OsechiColor } from "#/src/colors.ts";
 import { booleanAttribute } from "#/src/css-syntax.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { notBlank, partId } from "#/src/headless.ts";
-import { opensElsewhere } from "#/src/opens-elsewhere.ts";
+import { followLink, isLink, opensElsewhere } from "#/src/tab-link.ts";
+import { callHandler } from "#/src/call-handler.ts";
 import {
   createParts,
   defaultsOf,
@@ -204,6 +205,7 @@ export function TabsTab(rawProps: TabsTabProps) {
   let pressLandedInside = false;
   const { root, part } = tabs.behaviour.bind(
     createParts("TabsTab", styles, props, {
+      owns: (key: PropertyKey) => key === "onClick",
       keep: ["value", "variant", "leftSection", "rightSection", "color", "disabled", "children"],
       color: {
         filled: { color: "--tabs-color", text: "--tabs-text-color" },
@@ -237,6 +239,11 @@ export function TabsTab(rawProps: TabsTabProps) {
             pressLandedInside = false;
           },
           onKeyDown: (event: KeyboardEvent & { currentTarget: HTMLElement }) => {
+            if (event.key === " " && !event.defaultPrevented && isLink(event.currentTarget)) {
+              event.preventDefault();
+              followLink(event.currentTarget);
+              return;
+            }
             if (!pressLandedInside || event.key !== "Tab" || !event.shiftKey) return;
             pressLandedInside = false;
             const tab = event.currentTarget;
@@ -244,6 +251,11 @@ export function TabsTab(rawProps: TabsTabProps) {
             tab.focus({ preventScroll: true });
           },
           onClick: (event: MouseEvent & { currentTarget: HTMLElement }) => {
+            if (props.disabled) {
+              event.preventDefault();
+              return;
+            }
+            callHandler(props.onClick, event);
             if (event.defaultPrevented || !tabs.allowTabDeactivation()) return;
             if (tabs.pressedByAStep() || opensElsewhere(event)) return;
             if (tabs.behaviour.api.getValue() !== value()) return;

@@ -16,7 +16,7 @@ import {
 import type { VariableProp } from "#/src/style-props.ts";
 import type { TabsChangeDetails } from "#/src/tabs-change.ts";
 import { stepOverDisabled } from "#/src/step-over-disabled.ts";
-import { link } from "#/src/opens-elsewhere.ts";
+import { followLink, isLink, leavesTheWindow } from "#/src/tab-link.ts";
 import { reachesTheApp, requestOfAKeyThatStays } from "#/src/tabs-request.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import {
@@ -143,24 +143,25 @@ export function Tabs(rawProps: TabsProps) {
   const steps = stepOverDisabled({
     items: tab,
     loop,
-    claims: (items) =>
-      items.some((item) => item.matches(link)) ? "everyMove" : "exceptPlainMoves",
+    claims: (items) => (items.some(isLink) ? "everyMove" : "exceptPlainMoves"),
     activate: (reached: string, event, focusStays, item) => {
       if (!activateTabWithKeyboard()) return;
-      if (!focusStays && item.matches(link)) {
-        pressedByAStep = true;
-        try {
-          item.click();
-        } finally {
-          pressedByAStep = false;
-        }
-        return;
-      }
       const { getValue, setValue } = behaviour.api;
       const request = focusStays
         ? requestOfAKeyThatStays(reached, getValue(), event.key, props.allowTabDeactivation)
         : reached;
-      setValue(request, { reason: "list-navigation", event });
+      const follows = request !== null && !(focusStays && request === getValue()) && isLink(item);
+      if (!follows) {
+        setValue(request, { reason: "list-navigation", event });
+        return;
+      }
+      if (leavesTheWindow(item)) return;
+      pressedByAStep = true;
+      try {
+        followLink(item);
+      } finally {
+        pressedByAStep = false;
+      }
     },
   });
   const { root } = behaviour.bind(

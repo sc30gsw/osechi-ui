@@ -712,16 +712,14 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       fixture: closed({ transitionProps: { duration: 60_000 } }),
       assert: async ({ at, update }) => {
         update({ opened: true });
-        await vi.waitFor(() =>
-          expect(endsOfTheMove(at({ part: "content" })), "entering").toEqual([
-            "scale(1.05)",
-            "none",
-          ]),
+        const content = at({ part: "content" });
+        await drawnUntil(
+          () => !content.hasAttribute("data-starting-style"),
+          "the content still stands where it starts",
         );
+        expect(endsOfTheMove(content), "entering").toEqual(["scale(1.05)", "none"]);
         update({ opened: false });
-        await vi.waitFor(() =>
-          expect(endsOfTheMove(at({ part: "content" }))[1], "leaving").toBe("scale(0.95)"),
-        );
+        await vi.waitFor(() => expect(endsOfTheMove(content)[1], "leaving").toBe("scale(0.95)"));
       },
       status: "holds",
     },

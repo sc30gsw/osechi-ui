@@ -1,6 +1,6 @@
 import { type Context, useContext } from "solid-js";
 
-export function contextOf<Value extends object>(
+export function requiredContext<Value extends object>(
   context: Context<Value | null>,
   parent: string,
 ): (part: string) => Value {

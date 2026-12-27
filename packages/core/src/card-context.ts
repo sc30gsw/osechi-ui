@@ -1,6 +1,6 @@
 import { createContext } from "solid-js";
 import type { CarriedStyling } from "#/src/carried-styling.ts";
-import { contextOf } from "#/src/parent-context.ts";
+import { requiredContext } from "#/src/parent-context.ts";
 
 export type CardOrientation = "horizontal" | "vertical";
 
@@ -11,4 +11,4 @@ type CardContextValue = {
 
 export const CardContext = createContext<CardContextValue | null>(null);
 
-export const useCard = contextOf(CardContext, "Card");
+export const useCard = requiredContext(CardContext, "Card");

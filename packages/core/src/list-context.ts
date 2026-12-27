@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { createContext } from "solid-js";
 import type { CarriedStyling } from "#/src/carried-styling.ts";
-import { contextOf } from "#/src/parent-context.ts";
+import { requiredContext } from "#/src/parent-context.ts";
 
 type ListContextValue = {
   center: () => boolean | undefined;
@@ -12,4 +12,4 @@ type ListContextValue = {
 
 export const ListContext = createContext<ListContextValue | null>(null);
 
-export const useList = contextOf(ListContext, "List");
+export const useList = requiredContext(ListContext, "List");

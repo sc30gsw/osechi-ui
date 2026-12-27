@@ -1,6 +1,6 @@
 import { createContext } from "solid-js";
 import type { Carrier } from "#/src/carried-styling.ts";
-import { contextOf } from "#/src/parent-context.ts";
+import { requiredContext } from "#/src/parent-context.ts";
 
 export type ProgressOrientation = "horizontal" | "vertical";
 
@@ -16,4 +16,4 @@ type ProgressContextValue = {
 
 export const ProgressContext = createContext<ProgressContextValue | null>(null);
 
-export const useProgress = contextOf(ProgressContext, "Progress.Root");
+export const useProgress = requiredContext(ProgressContext, "Progress.Root");

@@ -1,7 +1,7 @@
 import { createContext } from "solid-js";
 import type { CarriedStyling } from "#/src/carried-styling.ts";
 import type { ContainerQueries } from "#/src/query-container.ts";
-import { contextOf } from "#/src/parent-context.ts";
+import { requiredContext } from "#/src/parent-context.ts";
 
 type GridContextValue = {
   columns: () => number;
@@ -12,4 +12,4 @@ type GridContextValue = {
 
 export const GridContext = createContext<GridContextValue | null>(null);
 
-export const useGrid = contextOf(GridContext, "Grid");
+export const useGrid = requiredContext(GridContext, "Grid");

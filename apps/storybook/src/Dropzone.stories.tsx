@@ -1,3 +1,4 @@
+import { Stack } from "@osechi/core";
 import { Dropzone, type DropzoneProps } from "@osechi/dropzone";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, waitFor } from "storybook/test";
@@ -80,14 +81,37 @@ export const RejectsLargeFiles: Story = {
 };
 
 export const Loading: Story = {
-  args: { loading: true, loaderProps: { type: "dots" } },
+  args: { loading: true },
   play: async ({ args, canvas, canvasElement }) => {
     await expect(canvas.getByRole("status", { name: "Loading" })).toHaveAttribute(
       "data-type",
-      "dots",
+      "oval",
     );
     await dropOn(rootIn(canvasElement), [photo]);
     await expect(args.onDrop).not.toHaveBeenCalled();
+  },
+};
+
+export const LoadingWithAnotherLoader: Story = {
+  args: { loading: true },
+  render: (args: DropzoneProps) => (
+    <Stack>
+      <Dropzone {...args} loaderProps={{ type: "bars" }}>
+        Drag photos here
+      </Dropzone>
+      <Dropzone {...args} loaderProps={{ type: "dots" }}>
+        Drag songs here
+      </Dropzone>
+      <Dropzone {...args} loaderProps={{ children: "Reading the files", style: { width: "auto" } }}>
+        Drag letters here
+      </Dropzone>
+    </Stack>
+  ),
+  play: async ({ canvas }) => {
+    const [bars, dots, own] = canvas.getAllByRole("status", { name: "Loading" });
+    await expect(bars).toHaveAttribute("data-type", "bars");
+    await expect(dots).toHaveAttribute("data-type", "dots");
+    await expect(own).toHaveTextContent("Reading the files");
   },
 };
 

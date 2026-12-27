@@ -44,6 +44,18 @@ onEveryTemporal(() => {
     expect([before, written, after].toSorted()).toEqual([before, written, after]);
   });
 
+  test("puts the time on today in UTC where the machine names no time zone", () => {
+    vi.stubEnv("TZ", "");
+    vi.useFakeTimers({ now: Date.UTC(2022, 4, 17, 23, 30) });
+    onTestFinished(() => {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    });
+
+    expect(assignTime(null, "12:34:56")).toBe("2022-05-17 12:34:56");
+    expect(assignTime(null, "")).toBe("2022-05-17 23:30:00");
+  });
+
   test.each([
     ["America/New_York", "skips", 3],
     ["Asia/Tokyo", "has", 2],

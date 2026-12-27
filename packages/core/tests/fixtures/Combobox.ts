@@ -39,6 +39,7 @@ export const comboboxFixtures = {
       "--layer-enter-duration": "0ms",
       "--layer-exit-duration": "0ms",
       "--layer-from-transform": "initial",
+      "--layer-from-transform-origin": "initial",
       "--layer-in-transform": "initial",
       "--layer-in-transform-origin": "initial",
       "--layer-out-transform": "initial",

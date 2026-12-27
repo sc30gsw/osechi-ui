@@ -678,7 +678,7 @@ function PicksSeveral(props: ComboboxProps) {
   return (
     <Combobox {...props} store={combobox} onOptionSubmit={(value) => flip(String(value))}>
       <Combobox.DropdownTarget>
-        <div style={{ width: "20rem" }}>
+        <div style={{ display: "grid", gap: "0.5rem", width: "20rem" }}>
           <Pill.Group>
             <For each={picked()}>
               {(fruit) => (

@@ -194,6 +194,9 @@ export const Visibility: Story = {
       <Box visibleFrom="md">visibleFrom md</Box>
       <Box lightHidden>lightHidden: shown in the dark scheme</Box>
       <Box darkHidden>darkHidden: shown in the light scheme</Box>
+      <Box lightHidden darkHidden>
+        lightHidden and darkHidden: shown in neither scheme
+      </Box>
     </Stack>
   ),
 };

@@ -682,11 +682,6 @@ function isTheLineOfAField(outlines: ReadonlyMap<string, ts.Expression>): boolea
   const { default: color, ...statuses } = valuesByCondition(outlines.get("outlineColor"));
   const offset = outlines.get("outlineOffset");
   const { default: restingOffset = offset?.getText(), ...offsets } = valuesByCondition(offset);
-  const {
-    default: resting,
-    ":focus-visible": focused,
-    ...widths
-  } = valuesByCondition(outlines.get("outlineWidth"));
   return (
     outlines.size === 4 &&
     outlines.get("outlineStyle")?.getText() === '"solid"' &&
@@ -700,16 +695,33 @@ function isTheLineOfAField(outlines: ReadonlyMap<string, ts.Expression>): boolea
         statusColors.includes(value) ||
         (value === "focusRing.color" && when.startsWith(focusWithNoError)),
     ) &&
+    areWidthsOfAField(outlines.get("outlineWidth"), ":focus-visible")
+  );
+}
+
+function areWidthsOfAField(
+  written: ts.Expression | undefined,
+  focus: ":focus-visible" | ":focus" | undefined,
+): boolean {
+  const { default: resting, ...given } = valuesByCondition(written);
+  const others = Object.entries(given).filter(([when]) => when !== focus);
+  const lines =
+    focus === undefined
+      ? thinLines
+      : thinLines.map((thin) => `{default:${thin},"${focus}":focusRing.width}`);
+  return (
     resting === '"0px"' &&
-    focused === "focusRing.width" &&
-    Object.values(widths).length > 0 &&
-    Object.values(widths).every((value) =>
-      thinLines.some(
-        (thin) =>
-          value.replace(/\s+/g, "").replace(",}", "}") ===
-          `{default:${thin},":focus-visible":focusRing.width}`,
-      ),
-    )
+    (focus === undefined || given[focus] === "focusRing.width") &&
+    others.length > 0 &&
+    others.every(([, value]) => lines.includes(value.replace(/\s+/g, "").replace(",}", "}")))
+  );
+}
+
+function isTheLineUnderAFocusSetting(outlines: ReadonlyMap<string, ts.Expression>): boolean {
+  const widths = outlines.get("outlineWidth");
+  return (
+    outlines.size === 1 &&
+    ([":focus", undefined] as const).some((focus) => areWidthsOfAField(widths, focus))
   );
 }
 
@@ -760,6 +772,7 @@ function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] 
       }),
     );
     if (written.size === 0 || isTheLineOfAField(written)) return [];
+    if (isTheLineUnderAFocusSetting(written)) return [];
     const outlines = new Map(
       [...written].map(([name, value]) => [
         name,
@@ -836,6 +849,22 @@ test.each([
   [
     "a field's error line that stands off its box",
     theFieldLine.replaceAll("focusRing.flush", "focusRing.outside"),
+    1,
+  ],
+  [
+    "the widths of a field's line for a ring at every focus",
+    `outlineWidth: { default: "0px", ":focus": focusRing.width,
+      "[data-error]": { default: "1px", ":focus": focusRing.width } }`,
+    0,
+  ],
+  [
+    "the widths of a field's line for no ring",
+    'outlineWidth: { default: "0px", "[data-error]": "1px" }',
+    0,
+  ],
+  [
+    "a ring of its own width at every focus",
+    'outlineWidth: { default: "0px", ":focus": "3px", "[data-error]": "1px" }',
     1,
   ],
   ["the whole ring", theRing, 0],

@@ -54,7 +54,7 @@ export const Default: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Previous" }));
     await expect(args.onPrevious).toHaveBeenCalledOnce();
     await expect(args.onDateChange).toHaveBeenLastCalledWith("2026-01-12");
-    await userEvent.click(canvas.getByRole("button", { name: "Jan 14, 2026-01-14" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Jan 14, 14 January 2026" }));
     await expect(args.onChange).toHaveBeenCalledExactlyOnceWith("2026-01-14");
   },
 };
@@ -76,7 +76,7 @@ export const Selectable: Story = {
   },
   play: async ({ args, canvas }) => {
     await expect(canvas.getByRole("button", { pressed: true })).toHaveTextContent("Jan 13");
-    await userEvent.click(canvas.getByRole("button", { name: "Jan 16, 2026-01-16" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Jan 16, 16 January 2026" }));
     await expect(args.onChange).toHaveBeenCalledExactlyOnceWith("2026-01-16");
     await expect(canvas.getByRole("button", { pressed: true })).toHaveTextContent("Jan 16");
   },
@@ -88,6 +88,13 @@ export const HeldByTheApp: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Next" }));
     await expect(args.onDateChange).toHaveBeenCalledExactlyOnceWith("2026-03-05");
     await expect(texts(canvas.getAllByRole("button"))[0]).toBe("Feb 26");
+  },
+};
+
+export const OwnNames: Story = {
+  args: { getDayAriaLabel: (date) => `Choose ${date}` },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Choose 2026-01-14" })).toBeVisible();
   },
 };
 

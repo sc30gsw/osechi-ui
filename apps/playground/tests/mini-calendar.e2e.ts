@@ -1,7 +1,6 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import {
-  miniCalendarDates,
   miniCalendarNames,
   miniCalendarSectionId,
   miniCalendarSettings,
@@ -26,25 +25,25 @@ describe("the MiniCalendar section in a freshly hydrated page", () => {
     const calendar = inSection(playwrightPage(hydrated), miniCalendarSectionId).getByRole("group", {
       name: miniCalendarNames.chosen,
     });
-    const first = () => calendar.locator(day).first().getAttribute("aria-label");
+    const first = () => calendar.locator(day).first().textContent();
     const chosen = calendar.getByRole("button", { pressed: true });
 
     await caption(browser, component, "Before: seven days from February 26, the 27th is chosen.");
-    expect(await first()).toContain(miniCalendarDates.first);
+    expect(await first()).toBe("Feb 26");
     expect(await chosen.allTextContents()).toEqual(["Feb 27"]);
 
-    await calendar.locator(`${day}[aria-label$="${miniCalendarDates.other}"]`).click();
+    await calendar.getByRole("button", { name: "Mar 2, 2 March 2026", exact: true }).click();
     await expect.poll(() => chosen.allTextContents()).toEqual(["Mar 2"]);
     await caption(browser, component, "After: a press on March 2 chooses it.");
 
     await calendar.getByRole("button", { name: "Next", exact: true }).click();
-    await expect.poll(first).toContain(miniCalendarDates.after);
+    await expect.poll(first).toBe("Mar 5");
     await caption(browser, component, "After: the right arrow goes seven days on, to March 5.");
 
     const previous = calendar.getByRole("button", { name: "Previous", exact: true });
     await previous.click();
     await previous.click();
-    await expect.poll(first).toContain(miniCalendarDates.before);
+    await expect.poll(first).toBe("Feb 19");
     await caption(browser, component, "After: the left arrow, twice, goes back to February 19.");
   });
 
@@ -68,9 +67,7 @@ describe("the MiniCalendar section in a freshly hydrated page", () => {
 
     await calendar.getByRole("button", { name: "Next", exact: true }).focus();
     await page.keyboard.press("Enter");
-    await expect
-      .poll(() => calendar.locator(day).first().getAttribute("aria-label"))
-      .toContain(miniCalendarDates.after);
+    await expect.poll(() => calendar.locator(day).first().textContent()).toBe("Mar 5");
     await caption(browser, component, "After: Enter on the right arrow turns seven days on.");
   });
 
@@ -185,7 +182,7 @@ describe("the MiniCalendar section in a freshly hydrated page", () => {
           (node, property) =>
             property === "text"
               ? (node.textContent ?? "")
-              : getComputedStyle(node).getPropertyValue(property),
+              : (node.getAttribute(property) ?? getComputedStyle(node).getPropertyValue(property)),
           changes,
         );
 

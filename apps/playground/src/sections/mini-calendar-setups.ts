@@ -4,8 +4,6 @@ export const miniCalendarSectionId = "a-few-days-in-a-row";
 
 export const miniCalendarDates = {
   first: "2026-02-26",
-  after: "2026-03-05",
-  before: "2026-02-19",
   chosen: "2026-02-27",
   other: "2026-03-02",
 } as const;
@@ -53,6 +51,12 @@ export const miniCalendarSettings: readonly {
     given: { getDayProps: () => ({ style: { "letter-spacing": "2px" } }) },
     of: "day",
     changes: "letter-spacing",
+  },
+  {
+    name: "own names of the days",
+    given: { getDayAriaLabel: (date) => `Choose ${date}` },
+    of: "day",
+    changes: "aria-label",
   },
   {
     name: "own previous button",

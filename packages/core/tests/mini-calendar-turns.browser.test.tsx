@@ -82,6 +82,7 @@ function mounted(keeper: Keeper, first: Settings) {
         date={isHeldByTheApp ? given().date : undefined}
         defaultDate={isHeldByTheApp ? undefined : first.date}
         numberOfDays={given().numberOfDays}
+        getDayAriaLabel={(date) => date}
         minDate={given().minDate}
         maxDate={given().maxDate}
         onPrevious={() => heard.push("previous")}
@@ -98,7 +99,7 @@ function mounted(keeper: Keeper, first: Settings) {
   flush();
   const buttons = () => [...host.querySelectorAll("button")];
   const written = (button: HTMLButtonElement) =>
-    `${button.dataset.direction ?? button.ariaLabel?.split(", ").at(-1)}${button.disabled ? " off" : ""}`;
+    `${button.dataset.direction ?? button.ariaLabel}${button.disabled ? " off" : ""}`;
   return {
     buttons,
     heard,
@@ -186,16 +187,17 @@ test("the first day stays the day it was at first when midnight passes, and a tu
   vi.spyOn(Temporal.Now, "zonedDateTimeISO").mockImplementation(() => now);
   const host = document.createElement("div");
   document.body.append(host);
-  const dispose = render(() => <MiniCalendar numberOfDays={2} />, host);
+  const dispose = render(
+    () => <MiniCalendar numberOfDays={2} getDayAriaLabel={(date) => date} />,
+    host,
+  );
   onTestFinished(() => {
     dispose();
     host.remove();
   });
   const dates = () => {
     flush();
-    return [...host.querySelectorAll("button[aria-pressed]")].map((day) =>
-      day.ariaLabel?.split(", ").at(-1),
-    );
+    return [...host.querySelectorAll("button[aria-pressed]")].map((day) => day.ariaLabel);
   };
   expect(dates(), "at first").toEqual(["2026-12-31", "2027-01-01"]);
 

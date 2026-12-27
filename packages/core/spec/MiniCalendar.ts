@@ -22,6 +22,7 @@ const reference = {
     "minDate",
     "numberOfDays",
     "monthLabelFormat",
+    "getDayAriaLabel",
     "onNext",
     "onPrevious",
     "getDayProps",
@@ -57,7 +58,11 @@ type Shown = Pick<Rendered, "all">;
 const buttonsIn = ({ all }: Shown, part: "control" | "day"): HTMLButtonElement[] =>
   all({ part }).filter((button) => button instanceof HTMLButtonElement);
 
-const dateOf = (day: HTMLButtonElement) => day.ariaLabel?.split(", ").at(-1);
+const dateOf = (day: HTMLButtonElement) => {
+  const written = day.ariaLabel?.split(", ").at(-1);
+  const read = new Date(`${written} UTC`);
+  return Number.isNaN(read.getTime()) ? written : read.toISOString().slice(0, 10);
+};
 
 const datesIn = (rendered: Shown) => buttonsIn(rendered, "day").map(dateOf);
 
@@ -192,13 +197,42 @@ export const miniCalendarSpec: FunctionSpec<typeof reference> = {
       fixture: calendar({ numberOfDays: 1, monthLabelFormat: "MMMM" }),
       assert: (rendered) => {
         const day = () => rendered.at(dayPart);
-        expect(day().ariaLabel, "tokens").toBe("January 1, 2025-01-01");
+        expect(day().ariaLabel, "tokens").toBe("January 1, 1 January 2025");
         expect(day().textContent, "the text it shows").toBe("January 1");
         rendered.update({ monthLabelFormat: () => document.createElement("b") });
-        expect(day().ariaLabel, "an element").toBe("2025-01-01");
+        expect(day().ariaLabel, "an element").toBe("1 January 2025");
       },
       status: "holds",
       decision: "Q117",
+    },
+    {
+      id: "MiniCalendar.get-day-aria-label.name",
+      says: "getDayAriaLabel names each day, and a day it gives no text keeps its own name",
+      about: "prop getDayAriaLabel",
+      fixture: calendar({
+        numberOfDays: 2,
+        getDayAriaLabel: (date) => (date === "2025-01-01" ? `Pick ${date}` : undefined),
+      }),
+      assert: (rendered) => {
+        expect(buttonsIn(rendered, "day").map((day) => day.ariaLabel)).toEqual([
+          "Pick 2025-01-01",
+          "Jan 2, 2 January 2025",
+        ]);
+      },
+      status: "holds",
+    },
+    {
+      id: "MiniCalendar.day.today",
+      says: "the day the clock gives has aria-current=date, and no other day",
+      about: "part day",
+      fixture: calendar(),
+      assert: (rendered) => {
+        const current = () => datesWhere(rendered, (day) => day.ariaCurrent === "date");
+        expect(current(), "other days").toEqual([]);
+        rendered.update({ date: todayNow() });
+        expect(current(), "from today").toEqual([todayNow()]);
+      },
+      status: "holds",
     },
     {
       id: "MiniCalendar.date.controlled",
@@ -317,15 +351,15 @@ export const miniCalendarSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "MiniCalendar.value.pressed",
-      says: "aria-pressed is true on the selected day and false on the others",
+      says: "aria-pressed is true on the selected day, and false on the others and once the limits exclude it",
       about: "prop value",
       fixture: calendar({ value: "2025-01-02" }),
       assert: (rendered) => {
-        expect(buttonsIn(rendered, "day").map((day) => day.getAttribute("aria-pressed"))).toEqual([
-          "false",
-          "true",
-          "false",
-        ]);
+        const pressed = () => buttonsIn(rendered, "day").map((day) => day.ariaPressed);
+        expect(pressed()).toEqual(["false", "true", "false"]);
+        rendered.update({ minDate: "2025-01-03" });
+        expect(pressed(), "excluded").toEqual(["false", "false", "false"]);
+        expect(selectedIn(rendered), "still marked").toEqual(["2025-01-02"]);
       },
       status: "holds",
       decision: "Q117",

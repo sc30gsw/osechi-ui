@@ -24,11 +24,11 @@ import * as stylex from "@stylexjs/stylex";
 import { children, createMemo, For, Show, untrack } from "solid-js";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { isOutOfBounds } from "#/src/internal-bounds.ts";
-import { dateLabel } from "#/src/internal-labels.ts";
+import { dateLabel, defaultLabelFormats } from "#/src/internal-labels.ts";
 import { pagesPerTurn, type Turn } from "#/src/internal-pages.ts";
 import { addPeriods, isSamePeriod } from "#/src/internal-periods.ts";
 import { createRedrawAfterHydration } from "#/src/internal-redraw.ts";
-import { readToday } from "#/src/internal-today.ts";
+import { createToday, readToday } from "#/src/internal-today.ts";
 import { miniCalendarVariables } from "#/src/MiniCalendar.variables.ts";
 import { toDateString } from "#/src/to-date-string.ts";
 import type { DateLabelFormat, DateStringValue, DateValue } from "#/src/types.ts";
@@ -196,8 +196,10 @@ export type MiniCalendarProps = ElementProps<
     maxDate?: DateValue;
     /** How many days are shown, and how many a turn moves by. */
     numberOfDays?: number;
-    /** How the month over each day is written: format tokens, or a function that gets the day as `YYYY-MM-DD`. The day is named by this text, its number and its date, such as `Jan 1, 2025-01-01`, and by its date alone when the function gives an element. */
+    /** How the month over each day is written: format tokens, or a function that gets the day as `YYYY-MM-DD`. */
     monthLabelFormat?: DateLabelFormat<JSX.Element>;
+    /** Names the button of a day, which gets the day as `YYYY-MM-DD`. Without it a day is named by the text it shows and its date, such as `Jan 1, 1 January 2025`, and by its date alone when `monthLabelFormat` gives an element. */
+    getDayAriaLabel?: (date: DateStringValue) => string | undefined;
     /** Called when the next button is pressed, before `onDateChange`. */
     onNext?: () => void;
     /** Called when the previous button is pressed, before `onDateChange`. */
@@ -241,6 +243,7 @@ export function MiniCalendar(rawProps: MiniCalendarProps): JSX.Element {
       "maxDate",
       "numberOfDays",
       "monthLabelFormat",
+      "getDayAriaLabel",
       "onNext",
       "onPrevious",
       "getDayProps",
@@ -274,6 +277,7 @@ export function MiniCalendar(rawProps: MiniCalendarProps): JSX.Element {
     const chosen = chosenDay();
     return !!chosen && isSamePeriod(date, chosen, "day");
   };
+  const today = createToday(firstDay);
   const drawnDates = () => [firstDay(), chosenDay(), minDate(), maxDate()].join(" ");
   const { drawing, mark } = createRedrawAfterHydration(drawnDates);
 
@@ -312,25 +316,25 @@ export function MiniCalendar(rawProps: MiniCalendarProps): JSX.Element {
     </button>
   );
 
+  const locale = () => dates.getLocale(props.locale);
   const createDay = (date: DateStringValue) => ({
     number: Number(date.slice(-2)),
     given: createMemo(() => props.getDayProps?.(date)),
-    month: createMemo(() =>
-      dateLabel(date, {
-        format: props.monthLabelFormat,
-        locale: dates.getLocale(props.locale),
-      }),
-    ),
+    month: createMemo(() => dateLabel(date, { format: props.monthLabelFormat, locale: locale() })),
   });
   const dayName = (date: DateStringValue, { month, number }: ReturnType<typeof createDay>) => {
+    const given = props.getDayAriaLabel?.(date);
+    if (given) return given;
+    const fullDate = dateLabel(date, { format: defaultLabelFormats.dayName, locale: locale() });
     const label = month();
-    return typeof label === "string" ? `${label} ${number}, ${date}` : date;
+    return typeof label === "string" ? `${label} ${number}, ${fullDate}` : fullDate;
   };
   const drawDay = (date: DateStringValue, day: ReturnType<typeof createDay>) => (
     <button
       type="button"
       aria-label={dayName(date, day)}
-      aria-pressed={isSelected(date) ? "true" : "false"}
+      aria-current={date === today() ? "date" : undefined}
+      aria-pressed={isSelected(date) && !isDisabled(date) ? "true" : "false"}
       data-disabled={isDisabled(date) ? "" : undefined}
       data-selected={isSelected(date) ? "" : undefined}
       disabled={isDisabled(date)}

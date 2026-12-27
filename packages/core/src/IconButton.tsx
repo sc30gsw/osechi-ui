@@ -26,6 +26,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { raised } from "#/src/raised.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
@@ -70,6 +71,10 @@ const styles = stylex.create({
     "border-block": `var(--ai-bd, ${variantBorder.inIconGroup})`,
     "border-inline": `var(--ai-bd, ${variantBorder.inIconGroup})`,
     borderRadius: `var(--ai-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`,
+    boxShadow: {
+      default: null,
+      '[data-variant="default"]': raised.shadow,
+    },
     boxSizing: "border-box",
     color: {
       default: "var(--ai-color, var(--osechic-variant-color))",

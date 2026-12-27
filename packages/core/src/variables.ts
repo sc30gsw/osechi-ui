@@ -23,6 +23,10 @@ export const joinedNeighbours: readonly ChildRule[] = [
     set: () => ({ position: "relative", transform: "none" }),
   },
   {
+    path: [`${joinedParts}[data-variant="default"]:not(:first-child, :focus-visible)`],
+    set: () => ({ "clip-path": "var(--joined-clip)" }),
+  },
+  {
     when: '[data-orientation="horizontal"]',
     path: ["*:not(:last-child)"],
     set: (own) => ({

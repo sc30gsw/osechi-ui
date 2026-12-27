@@ -8,16 +8,26 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { raised } from "#/src/raised.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
+import { writingDirection } from "#/src/writing-direction.stylex.ts";
+
+const inAColumn = '[data-orientation="vertical"]';
+const fromTheRight = `:is(${writingDirection.rightToLeft}):not(${inAColumn})`;
 
 const styles = stylex.create({
   root: {
     "--button-border-width": "0.0625rem",
+    "--joined-clip": {
+      default: raised.clippedAtTheLeft,
+      [fromTheRight]: raised.clippedAtTheRight,
+      [inAColumn]: raised.clippedAtTheTop,
+    },
     display: "inline-flex",
     flexDirection: {
       default: "row",
-      '[data-orientation="vertical"]': "column",
+      [inAColumn]: "column",
     },
   },
 });

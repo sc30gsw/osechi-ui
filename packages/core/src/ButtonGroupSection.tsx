@@ -15,6 +15,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import type { VariableProp } from "#/src/style-props.ts";
+import { raised } from "#/src/raised.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
@@ -40,6 +41,10 @@ const styles = stylex.create({
     "border-block": `var(--section-bd, ${variantBorder.whole})`,
     "border-inline": `var(--section-bd, ${variantBorder.whole})`,
     borderRadius: `var(--section-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`,
+    boxShadow: {
+      default: null,
+      '[data-variant="default"]': raised.shadow,
+    },
     boxSizing: "border-box",
     color: "var(--section-color, var(--osechic-variant-color))",
     display: "inline-flex",

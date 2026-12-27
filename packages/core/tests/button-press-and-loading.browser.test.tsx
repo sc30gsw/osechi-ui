@@ -1,7 +1,7 @@
 import { type JSX, render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { afterEach, beforeAll, expect, onTestFinished, test } from "vite-plus/test";
-import { commands } from "vite-plus/test/browser";
+import { commands, page } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
@@ -9,7 +9,10 @@ const { Button, CloseButton, IconButton, LoadingOverlay, Skeleton } =
   (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(linkLibraryStylesheets);
-afterEach(() => commands.releasePress());
+afterEach(async () => {
+  await commands.releasePress();
+  await commands.takePointerAway();
+});
 
 function mounted(view: () => JSX.Element) {
   const host = document.createElement("div");
@@ -59,6 +62,73 @@ test.for(groups)("a pressed %s shrinks, and in a group it keeps its size", async
   await expect.poll(() => host.querySelector("#joined:active")).not.toBeNull();
   expect(lookOf(host, "#joined").transform).toBe("none");
 });
+
+async function lightnessIn(element: HTMLElement) {
+  const base64 = await page.screenshot({ element, base64: true, save: false });
+  const image = new Image();
+  image.src = `data:image/png;base64,${base64}`;
+  await image.decode();
+  const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
+  if (context === null) throw new Error("The browser gives no canvas to read the picture with.");
+  context.drawImage(image, 0, 0);
+  const scale = image.width / element.offsetWidth;
+  return (x: number, y: number) =>
+    context.getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data[0] ?? 0;
+}
+
+const onWhite = (dir: "ltr" | "rtl", view: () => JSX.Element) =>
+  mounted(() => (
+    <div
+      id="card"
+      dir={dir}
+      style={{ background: "white", padding: "20px", width: "fit-content", "line-height": 0 }}
+    >
+      {view()}
+    </div>
+  )).querySelector("#card") as HTMLElement;
+
+const margin = 20;
+const white = 255;
+const leastStepFromWhite = 12;
+
+test("in light mode a default Button is white, and its edge shows all the way round on a white card", async () => {
+  const card = onWhite("ltr", () => <Button variant="default" w={80} />);
+  const at = await lightnessIn(card);
+  const { width, height } = (card.firstElementChild as HTMLElement).getBoundingClientRect();
+  const darkestNear = (points: readonly (readonly [x: number, y: number])[]) =>
+    Math.min(...points.map(([x, y]) => at(x, y)));
+  const steps = [-1, 0, 1];
+
+  expect(at(margin + width / 4, margin + height / 2), "its face").toBe(white);
+  for (const [side, points] of Object.entries({
+    top: steps.map((step) => [margin + width / 2, margin + step] as const),
+    bottom: steps.map((step) => [margin + width / 2, margin + height + step] as const),
+    left: steps.map((step) => [margin + step, margin + height / 2] as const),
+    right: steps.map((step) => [margin + width + step, margin + height / 2] as const),
+  })) {
+    expect(white - darkestNear(points), side).toBeGreaterThanOrEqual(leastStepFromWhite);
+  }
+});
+
+test.for(["ltr", "rtl"] as const)(
+  "in %s, no shadow of a default Button falls on the one it is joined to",
+  async (dir) => {
+    const card = onWhite(dir, () => (
+      <Button.Group>
+        <Button variant="default" w={60} />
+        <Button variant="default" w={60} />
+      </Button.Group>
+    ));
+    const at = await lightnessIn(card);
+    const { height } = (card.firstElementChild as HTMLElement).getBoundingClientRect();
+    const seam = margin + 60;
+    const besideTheSeam = Array.from({ length: 13 }, (_, step) => seam - 6 + step);
+
+    expect(besideTheSeam.map((x) => at(x, margin + height / 8))).toEqual(
+      besideTheSeam.map(() => white),
+    );
+  },
+);
 
 test("a LoadingOverlay in a group covers it, and a Skeleton in a group hides the button in it", () => {
   const host = mounted(() => (

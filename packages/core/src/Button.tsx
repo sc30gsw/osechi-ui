@@ -27,6 +27,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { raised } from "#/src/raised.stylex.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
@@ -74,6 +75,10 @@ const styles = stylex.create({
     "border-block": `var(--button-bd, ${variantBorder.whole})`,
     "border-inline": `var(--button-bd, ${variantBorder.whole})`,
     borderRadius: `var(--button-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`,
+    boxShadow: {
+      default: null,
+      '[data-variant="default"]': raised.shadow,
+    },
     boxSizing: "border-box",
     color: {
       default: "var(--button-color, var(--osechic-variant-color))",

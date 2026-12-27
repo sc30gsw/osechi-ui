@@ -52,6 +52,10 @@ export const formalModels = {
   timers: "formal/timers/Timers.tla",
   transition: "formal/transition/Transition.tla",
   transitionStop: "formal/transition-stop/TransitionStop.tla",
+  treeDrag: "formal/tree/TreeDrag.tla",
+  treeKeys: "formal/tree/TreeKeys.tla",
+  treeLoad: "formal/tree/TreeLoad.tla",
+  treeMove: "formal/tree/TreeMove.tla",
   validationMoves: "formal/validation-moves/ValidationMoves.tla",
   validationTiming: "formal/validation-timing/ValidationTiming.tla",
 } as const;

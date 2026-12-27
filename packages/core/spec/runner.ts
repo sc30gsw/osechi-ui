@@ -63,13 +63,13 @@ import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import type { Named } from "#/spec/registry.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
-import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
+import { accessibilityRules } from "../../../tests/support/accessibility-rules.ts";
 import {
   openSolidDiagnosticsGate,
   solidDevelopmentBuildLoaded,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-axe.configure({ rules: [colorContrastRule] });
+axe.configure({ rules: accessibilityRules });
 
 type Cleanup = () => void | Promise<void>;
 

@@ -1563,6 +1563,9 @@ const classesOfRule = (rule: RegExp): ReadonlySet<string> =>
   );
 
 const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-style:solid\}/g);
+const ringOnItsRow = classesOfRule(
+  /\.([\w-]+):is\(\[role="treeitem"\]:focus-visible > \*\)\{outline-style:solid\}/g,
+);
 const alwaysSolid = classesOfRule(/\.([\w-]+)\{outline-style:solid\}/g);
 const wideOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-width:0\.125rem\}/g);
 
@@ -1574,8 +1577,12 @@ const takesTheFocus = classesOfRule(/\.([\w-]+)\{outline-style:var\(--switch-out
 const carries = (element: Element, rule: ReadonlySet<string>) =>
   classesOf(element).some((found) => rule.has(found));
 
-const drawsTheRing = (element: Element) =>
-  carries(element, ringOnFocus) || (carries(element, alwaysSolid) && carries(element, wideOnFocus));
+const drawsTheRing = (element: Element, next: Element | undefined) =>
+  carries(element, ringOnFocus) ||
+  (carries(element, alwaysSolid) && carries(element, wideOnFocus)) ||
+  (next !== undefined &&
+    valuesOf(element, "role").includes("treeitem") &&
+    carries(next, ringOnItsRow));
 
 const drawsTheRingOfItsInput = (elements: readonly Element[]) =>
   [passesTheFocusOn, takesTheFocus].every((rule) =>
@@ -1601,8 +1608,12 @@ test.each(components)(
     const elements = elementsOf(render(name));
     const ringed = drawsTheRingOfItsInput(elements);
     const withoutARing = elements
-      .filter(tabReaches)
-      .filter((element) => !(drawsTheRing(element) || (ringed && element.tag === "input")))
+      .filter(
+        (element, at) =>
+          tabReaches(element) &&
+          !drawsTheRing(element, elements[at + 1]) &&
+          !(ringed && element.tag === "input"),
+      )
       .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
 
     expect(

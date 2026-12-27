@@ -17,7 +17,7 @@ import {
   openEveryGroup,
 } from "#/tests/support/mount.tsx";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
-import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
+import { accessibilityRules } from "../../../tests/support/accessibility-rules.ts";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
@@ -186,7 +186,11 @@ test.for(configuredComponents)(
         element.focus({ focusVisible: true });
         if (document.activeElement !== element) return [];
         const around = element.parentElement ?? element;
-        const drawnFor = element.matches("input") ? element.nextElementSibling : null;
+        const drawnFor = element.matches("input")
+          ? element.nextElementSibling
+          : element.matches('[role="treeitem"]')
+            ? element.firstElementChild
+            : null;
         return [
           outlineOf(element),
           outlineOf(around, "::after"),
@@ -194,7 +198,7 @@ test.for(configuredComponents)(
         ].includes("solid 2px")
           ? []
           : [
-              `${name}: ${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, the ::after of the part around it, or the part right after an input, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
+              `${name}: ${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, the ::after of the part around it, the part right after an input, or the row of a treeitem, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
             ];
       });
 
@@ -403,7 +407,7 @@ test("the preview's scheme switch sets the scheme on the preview alone, never on
 for (const scheme of ["light", "dark"] as const) {
   for (const name of configuredComponents) {
     test(`axe finds no violation of WCAG 2 A or AA in the configurator of ${name}, every group open, in the ${scheme} scheme`, async () => {
-      axe.configure({ rules: [colorContrastRule] });
+      axe.configure({ rules: accessibilityRules });
       try {
         const host = mount(name, scheme);
         openEveryGroup(host);

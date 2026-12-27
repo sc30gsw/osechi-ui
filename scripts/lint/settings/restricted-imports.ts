@@ -41,6 +41,7 @@ const specNodeModules = [
   "modal-*",
   "carousel-slide",
   "dropzone-*",
+  "tree-*",
   "fixtures",
   "commands",
   "look/reference",
@@ -95,6 +96,7 @@ const functionSpecDocumentImports = [
   "\\#/spec/popover-*.ts",
   "\\#/spec/carousel-slide.ts",
   "\\#/spec/dropzone-*.ts",
+  "\\#/spec/tree-*.ts",
 ];
 const lookSpecDocumentImports = [
   ...functionSpecDocumentImports,

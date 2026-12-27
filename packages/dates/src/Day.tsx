@@ -47,6 +47,7 @@ const styles = stylex.create({
       '[data-size="xl"]': "3.375rem",
     },
     WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: { default: "none", "[data-static]": "auto" },
     alignItems: "center",
     appearance: "none",
     aspectRatio: { default: null, "[data-full-width]": "1" },

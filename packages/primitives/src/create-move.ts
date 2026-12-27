@@ -38,7 +38,7 @@ function positionIn(element: Element, point: Point): MovePosition | undefined {
  * is caught by the `<Errored>` around the hook, and any other reaches the window.
  *
  * The element's touches do not scroll the page, and a drag selects no text. A press of any mouse
- * button starts a drag, and moves no focus to the element: call `focus()` in `onScrubStart` if it
+ * button starts a drag, unless `shouldStart` refuses it, and moves no focus to the element: call `focus()` in `onScrubStart` if it
  * takes keys. `dir` counts as `ltr` while it loads. `active` is `false` on the server.
  *
  * It answers the pointer only. Give the element a role, a value and arrow keys, or put a native

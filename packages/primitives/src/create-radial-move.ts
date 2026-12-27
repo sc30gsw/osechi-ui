@@ -46,7 +46,7 @@ function angleOf(point: Point, element: Element): number {
  * is caught by the `<Errored>` around the hook, and any other reaches the window.
  *
  * The element's touches do not scroll the page, and a drag selects no text. A press of any mouse
- * button starts a drag, and still moves focus as it would without the drag. `active` is `false` on
+ * button starts a drag, unless `shouldStart` refuses it, and still moves focus as it would without the drag. `active` is `false` on
  * the server.
  *
  * It answers the pointer only. Give the element the `slider` role, its value and arrow keys, so

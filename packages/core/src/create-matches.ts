@@ -1,7 +1,12 @@
 import { createMediaQuery } from "@osechi/primitives";
 import { type Accessor, createMemo, mapArray } from "solid-js";
 import { access, type MaybeAccessor } from "#/src/access.ts";
-import { type Breakpoint, breakpointWidths } from "#/src/style-prop-table.ts";
+import {
+  type Breakpoint,
+  breakpointWidths,
+  isBreakpoint,
+  pixelsPerRem,
+} from "#/src/style-prop-table.ts";
 
 type Width = number | `${number}${"px" | "em" | "rem"}`;
 
@@ -11,11 +16,9 @@ export type MatchesValues<T> = {
   readonly base?: T;
 } & { readonly [Name in Breakpoint]?: T } & { readonly [Own in Width]: T | undefined };
 
-const pixelsPerEm = 16;
-
 function emOf(key: string): number {
-  const width = Object.hasOwn(breakpointWidths, key) ? breakpointWidths[key as Breakpoint] : key;
-  return Number.parseFloat(width) / (width.endsWith("em") ? 1 : pixelsPerEm);
+  const width = isBreakpoint(key) ? breakpointWidths[key] : key;
+  return Number.parseFloat(width) / (width.endsWith("em") ? 1 : pixelsPerRem);
 }
 
 function breakpointsIn(values: object): readonly string[] {
@@ -31,7 +34,7 @@ function breakpointsIn(values: object): readonly string[] {
  * use, and any width of your own: `1200` or `"1200px"`, `"50em"` or `"50rem"`. A width in pixels
  * counts at a text size of 16 pixels, so every breakpoint moves with the text size that a reader
  * sets in the browser. Where two are the same width, the later key wins, and JavaScript puts a
- * plain number before every other key.
+ * whole number before every other key.
  *
  * A breakpoint listed with `undefined` gives `undefined`, where a style prop skips it. So the value
  * is typed without `undefined` only when there is a `base` and no value listed may be `undefined`.

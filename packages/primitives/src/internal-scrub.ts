@@ -15,7 +15,9 @@ export type ScrubReturn<E extends Element> = {
 export type ShouldStart = {
   /**
    * Called with the press, before anything else. Return `false` to leave the press alone: no drag
-   * starts, the browser does what it does with it, and a touch scrolls the page.
+   * starts, the browser does what it does with it, and a touch scrolls the page. After a tap the
+   * browser sends a `mousedown` too, so tell a finger from a mouse by more than the event's type.
+   * A value that still loads throws, and no drag starts.
    */
   shouldStart?: (event: MouseEvent | TouchEvent) => boolean;
 };
@@ -144,11 +146,13 @@ export function createScrub<E extends Element, Call>(
               }),
             );
           };
-          const isIgnored = (event: MouseEvent | TouchEvent) =>
-            isOver() || untrack(() => way.options?.shouldStart?.(event)) === false;
+          const mayStart = (event: MouseEvent | TouchEvent) =>
+            !isOver() &&
+            untrack(() => way.options?.shouldStart?.(event)) !== false &&
+            state.attached;
           const stopWatching = disposeAll([
             watchEvents<Element, "mousedown">(element, ["mousedown"], (event) => {
-              if (isIgnored(event)) return;
+              if (!mayStart(event)) return;
               if (way.takesTheMousePress) refuse(event);
               take("press", pointAt(event));
             }),
@@ -156,7 +160,7 @@ export function createScrub<E extends Element, Call>(
               element,
               ["touchstart"],
               (event) => {
-                if (isIgnored(event)) return;
+                if (!mayStart(event)) return;
                 refuse(event);
                 take("press", pointAt(way.heldTouch(event)));
               },

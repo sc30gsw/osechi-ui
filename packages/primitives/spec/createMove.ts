@@ -311,6 +311,33 @@ export const createMoveSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createMove.handlers.shouldStart-removes",
+      says: "starts no drag when shouldStart itself takes the element away",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const element = placedArea();
+        const { calls, onChange, handlers } = recorded();
+        const { ref, active } = env.mount(() =>
+          env.library.createMove<HTMLElement>(onChange, {
+            ...handlers,
+            shouldStart: () => {
+              ref(placedArea());
+              env.flush();
+              return true;
+            },
+          }),
+        );
+        ref(element);
+        env.flush();
+        mouse(element, "mousedown", inArea(0.5, 0.5));
+        env.flush();
+        expect(selectionStarts(document.body).defaultPrevented).toBe(false);
+        await taskAfterFrame();
+        expect({ active: active(), calls }).toEqual({ active: false, calls: [] });
+      },
+    },
+    {
       id: "createMove.handlers.throw",
       says: "still ends the drag and calls onScrubEnd when a callback before it throws, and the window hears the error",
       status: "holds",

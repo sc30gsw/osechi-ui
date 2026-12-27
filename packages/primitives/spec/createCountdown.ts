@@ -213,11 +213,11 @@ export const createCountdownSpec: PrimitiveSpec = {
     },
     {
       id: "createCountdown.complete.stop-in-the-last-tick",
-      says: "stop in the onTick of a last tick that comes early leaves the count at 0, and onComplete is called once",
+      says: "stop in the onTick of the last tick leaves the count at 0, and onComplete is called once",
       status: "holds",
       env: "browser",
       check: (env) =>
-        atNewYear(env, ({ counted, passes, clockJumps }) => {
+        atNewYear(env, ({ counted, passes }) => {
           const held: { stop: () => void } = { stop: () => undefined };
           const countdown = counted({
             targetDate: newYear + 1500,
@@ -227,13 +227,103 @@ export const createCountdownSpec: PrimitiveSpec = {
             },
           });
           held.stop = countdown.stop;
-          passes(500);
-          clockJumps(300);
-          passes(500);
+          passes(1500);
           expect([countdown.read(), countdown.calls]).toEqual([
             [0, false],
-            ["1000", "0", "complete"],
+            ["1000", "500", "0", "complete"],
           ]);
+        }),
+    },
+    {
+      id: "createCountdown.complete.new-target-in-the-last-tick",
+      says: "an onTick that gives it another targetDate in the last tick goes on to that date, with onComplete called there alone, and another interval changes nothing of that",
+      status: "holds",
+      env: "browser",
+      check: (env) =>
+        atNewYear(env, ({ counted, passes }) => {
+          const [date, setDate] = env.createSignal(newYear + 1000);
+          const [interval, setInterval] = env.createSignal(1000);
+          const moved = counted({
+            targetDate: date,
+            onTick: () => {
+              setDate(newYear + 3000);
+              env.flush();
+            },
+          });
+          const retimed = counted({
+            countStart: 1000,
+            autoStart: true,
+            interval,
+            onTick: () => {
+              setInterval(500);
+              env.flush();
+            },
+          });
+          passes(1000);
+          expect([moved.read(), moved.calls]).toEqual([[2000, true], ["0"]]);
+          expect(retimed.calls).toEqual(["0", "complete"]);
+          passes(2000);
+          expect(moved.calls).toEqual(["0", "1000", "0", "complete"]);
+        }),
+    },
+    {
+      id: "createCountdown.tick.late-near-the-end",
+      says: "a late tick whose nearest interval is the end gives one interval more, and it completes at the end and not before",
+      status: "holds",
+      env: "browser",
+      check: (env) =>
+        atNewYear(env, ({ counted, passes, clockJumps }) => {
+          const toDate = counted({ targetDate: newYear + 2000 });
+          const fromStart = counted({ countStart: 1800, autoStart: true });
+          clockJumps(600);
+          passes(1000);
+          expect([toDate.read(), fromStart.read()]).toEqual([
+            [1000, true],
+            [800, true],
+          ]);
+          passes(200);
+          expect(fromStart.calls).toEqual(["800", "0", "complete"]);
+          expect(toDate.calls).toEqual(["1000"]);
+          passes(200);
+          expect(toDate.calls).toEqual(["1000", "0", "complete"]);
+        }),
+    },
+    {
+      id: "createCountdown.interval.long",
+      says: "waits a whole interval that is longer than one timer can hold, 2147483647 ms, and on when the clock was set back in it",
+      status: "holds",
+      env: "browser",
+      check: (env) =>
+        atNewYear(env, ({ counted, passes, clockJumps }) => {
+          const longest = 2_147_483_647;
+          const interval = longest + 5000;
+          const countdown = counted({ countStart: 2 * interval, interval, autoStart: true });
+          passes(interval - 1);
+          expect(countdown.calls).toEqual([]);
+          passes(1);
+          expect(countdown.calls).toEqual([`${interval}`]);
+          passes(longest);
+          clockJumps(-500);
+          passes(5499);
+          expect(countdown.calls).toEqual([`${interval}`]);
+          passes(1);
+          expect(countdown.calls).toEqual([`${interval}`, "0", "complete"]);
+        }),
+    },
+    {
+      id: "createCountdown.interval.not-finite",
+      says: "takes an interval of NaN or Infinity as 1000 ms, and waits for the end with one longer than the whole time",
+      status: "holds",
+      env: "browser",
+      check: (env) =>
+        atNewYear(env, ({ counted, passes }) => {
+          const each = [Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_VALUE].map((interval) =>
+            counted({ countStart: 2000, autoStart: true, interval }),
+          );
+          passes(1999);
+          expect(each.map(({ calls }) => calls)).toEqual([["1000"], ["1000"], []]);
+          passes(1);
+          expect(each[2].calls).toEqual(["0", "complete"]);
         }),
     },
     {

@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { children, createUniqueId, Show } from "solid-js";
+import { callHandler } from "#/src/call-handler.ts";
 import { InputDescription } from "#/src/InputDescription.tsx";
 import { InputError } from "#/src/InputError.tsx";
 import {
@@ -49,6 +50,37 @@ export function createInlineField(props: InlineFieldProps): InlineField {
       return [...own, textId(props["aria-describedby"])].filter(Boolean).join(" ") || undefined;
     },
     isInvalid: () => given(error()),
+  };
+}
+
+export const inlineFieldKeys = [
+  "checked",
+  "children",
+  "defaultChecked",
+  "description",
+  "disabled",
+  "error",
+  "label",
+  "labelPosition",
+  "readOnly",
+  "readonly",
+  "rootRef",
+  "size",
+  "type",
+  "wrapperProps",
+] as const;
+
+export const valueInAForm = <Value,>(value: Value) => value ?? "on";
+
+type PressedProps = {
+  readonly readOnly?: boolean;
+  readonly onClick?: unknown;
+};
+
+export function clickUnlessReadOnly(props: PressedProps) {
+  return (event: MouseEvent) => {
+    if (props.readOnly) event.preventDefault();
+    callHandler(props.onClick, event);
   };
 }
 

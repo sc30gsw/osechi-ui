@@ -48,7 +48,7 @@ const styles = stylex.create({
     },
     transformOrigin: {
       default: "var(--layer-in-transform-origin, center)",
-      "[data-starting-style]": "var(--layer-out-transform-origin, center)",
+      "[data-starting-style]": "var(--layer-from-transform-origin, center)",
       "[data-ending-style]": "var(--layer-out-transform-origin, center)",
     },
     transitionDelay: {

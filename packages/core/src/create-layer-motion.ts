@@ -61,24 +61,27 @@ export function createLayerTiming(
   });
 }
 
-export function createStartsShown(shown: () => boolean): () => boolean {
-  return createMemo<boolean>((startsShown = true) => startsShown && shown());
+export function createOpenSinceMount(shown: () => boolean): () => boolean {
+  return createMemo<boolean>((wasOpen = true) => wasOpen && shown());
 }
 
 export function createLayerMotion(
   transition: () => LayerTransition,
-  startsShown: () => boolean,
+  openSinceMount: () => boolean,
   timing = createLayerTiming(transition),
 ): () => JSX.CSSProperties {
   return () =>
-    layerMotion(transition().transition, {
-      startsShown: startsShown(),
-      enter: timing.durationOf(true),
-      exit: timing.durationOf(false),
-      enterDelay: timing.delayOf(true),
-      exitDelay: timing.delayOf(false),
-      timingFunction: transition().timingFunction ?? tokens["--osechi-ease-smooth"],
-    });
+    layerMotion(
+      transition().transition,
+      {
+        enter: timing.durationOf(true),
+        exit: timing.durationOf(false),
+        enterDelay: timing.delayOf(true),
+        exitDelay: timing.delayOf(false),
+        timingFunction: transition().timingFunction ?? tokens["--osechi-ease-smooth"],
+      },
+      openSinceMount(),
+    );
 }
 
 const startOf = {

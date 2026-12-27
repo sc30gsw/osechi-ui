@@ -19,6 +19,7 @@ export const popoverFixtures = {
       "--layer-in-opacity": "1",
       "--layer-from-opacity": "1",
       "--layer-from-transform": "none",
+      "--layer-from-transform-origin": "var(--transform-origin, center)",
       "--layer-in-transform": "none",
       "--layer-in-transform-origin": "var(--transform-origin, center)",
       "--layer-out-opacity": "0",

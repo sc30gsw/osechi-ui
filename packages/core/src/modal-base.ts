@@ -15,7 +15,7 @@ import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import {
   createLayerMotion,
-  createStartsShown,
+  createOpenSinceMount,
   layerTransitionWith,
   whenSettled,
 } from "#/src/create-layer-motion.ts";
@@ -97,7 +97,6 @@ const contentTransition = {
 } as const satisfies ModalTransitionProps;
 
 const overlayTransition = {
-  transition: "fade",
   duration: 150,
   exitDuration,
   timingFunction: tokens["--osechi-ease-out"],
@@ -242,7 +241,7 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
       escaped: () => closeAsked("escape-key"),
     });
   });
-  const startsShown = createStartsShown(opened);
+  const openSinceMount = createOpenSinceMount(opened);
   const contentTransitionWith = (part?: ModalPartTransitionProps) =>
     layerTransitionWith(
       { ...contentTransition, transition: props.fullScreen ? "fade" : settlesInPlace },
@@ -302,9 +301,9 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
       scrollArea: props.scrollAreaComponent !== undefined,
       ...layoutMod(),
     }),
-    motion: createLayerMotion(contentTransitionWith, startsShown),
+    motion: createLayerMotion(contentTransitionWith, openSinceMount),
     createContentMotion: (given) => {
-      const motion = createLayerMotion(() => contentTransitionWith(given()), startsShown);
+      const motion = createLayerMotion(() => contentTransitionWith(given()), openSinceMount);
       return () => {
         const own = given();
         return own === undefined ? {} : motion();
@@ -313,12 +312,14 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     createOverlayMotion: (given) =>
       createLayerMotion(() => {
         const stackId = stacked();
-        const timing = layerTransitionWith(
-          overlayTransition,
-          props.transitionProps,
-          given() ?? (stackId === undefined ? undefined : atOnce),
-        );
-        return { ...timing, transition: "fade" };
-      }, startsShown),
+        return {
+          ...layerTransitionWith(
+            overlayTransition,
+            props.transitionProps,
+            given() ?? (stackId === undefined ? undefined : atOnce),
+          ),
+          transition: "fade",
+        };
+      }, openSinceMount),
   };
 }

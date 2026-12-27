@@ -608,6 +608,47 @@ test("an indicator that waits, mounted before the page takes it in, is shown onc
   await expect.poll(shown).toBe(true);
 });
 
+test("in a panel that is kept and shown later it lies on its target, and hears of a resize, of the page's direction and of a transition around it", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const [open, setOpen] = createSignal(false);
+  function Page() {
+    const [parent, setParent] = createSignal<HTMLElement>();
+    const [over, setOver] = createSignal<HTMLElement>();
+    const panel = (
+      <div ref={setParent} style={{ position: "relative", padding: "20px" }}>
+        <button ref={setOver} style={{ display: "block", width: "80px", height: "30px" }}>
+          x
+        </button>
+        <FloatingIndicator target={over()} parent={parent()} displayAfterTransitionEnd />
+      </div>
+    );
+    return <section>{open() ? panel : null}</section>;
+  }
+  const dispose = render(() => <Page />, host);
+  flush();
+  onTestFinished(() => {
+    dispose();
+    host.remove();
+    document.documentElement.removeAttribute("dir");
+  });
+  await framesDrawn();
+  setOpen(true);
+  flush();
+  await framesDrawn();
+  const button = host.querySelector<HTMLElement>("button") as HTMLElement;
+  const indicator = host.querySelector<HTMLElement>(
+    ".osechi-FloatingIndicator-root",
+  ) as HTMLElement;
+  host.dispatchEvent(new TransitionEvent("transitionend", { bubbles: true }));
+  await expect.poll(() => indicator.checkVisibility({ visibilityProperty: true })).toBe(true);
+  expect(liesOver(indicator, button), "at first").toBe(true);
+  button.style.width = "200px";
+  await expect.poll(() => liesOver(indicator, button), { message: "a resize" }).toBe(true);
+  document.documentElement.dir = "rtl";
+  await expect.poll(() => liesOver(indicator, button), { message: "a direction" }).toBe(true);
+});
+
 test("in the document of a frame it lies on its target, slides, reports the end and follows", async () => {
   const frame = document.createElement("iframe");
   frame.style.cssText = "width: 600px; height: 300px";

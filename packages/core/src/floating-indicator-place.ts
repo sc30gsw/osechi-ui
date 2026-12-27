@@ -15,10 +15,14 @@ export function isAround(node: EventTarget | null, element: Element): boolean {
   return elementsUpFrom(element).some((each) => each === node);
 }
 
+export function windowOf(element: Element): Window & typeof globalThis {
+  return element.ownerDocument.defaultView ?? window;
+}
+
 export function rootsAround(element: Element): ReadonlySet<Node> {
   return new Set([
     ...elementsUpFrom(element).map((each) => each.getRootNode()),
-    element.ownerDocument,
+    windowOf(element).document,
   ]);
 }
 

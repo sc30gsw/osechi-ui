@@ -2,7 +2,7 @@ import { createReducedMotion } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
 import { type Accessor, createEffect, createMemo, createSignal, untrack } from "solid-js";
 import { afterAll, transitionsOf } from "#/src/after-transitions.ts";
-import { isAround, placeOver, rootsAround } from "#/src/floating-indicator-place.ts";
+import { isAround, placeOver, rootsAround, windowOf } from "#/src/floating-indicator-place.ts";
 import {
   callAfter,
   indicatorAfter,
@@ -27,9 +27,9 @@ type FloatingIndicatorOptions = {
 type Observers = Partial<Pick<typeof globalThis, "ResizeObserver">>;
 
 function watchSizes({ target, parent }: Followed, look: () => boolean): (() => void) | undefined {
-  const view = parent.ownerDocument.defaultView;
-  const { ResizeObserver }: Observers = view ?? {};
-  if (view === null || ResizeObserver === undefined) return undefined;
+  const view = windowOf(parent);
+  const { ResizeObserver }: Observers = view;
+  if (ResizeObserver === undefined) return undefined;
   let frame = 0;
   const follow = () => {
     if (!look()) return;
@@ -104,8 +104,7 @@ export function createFloatingIndicator(options: FloatingIndicatorOptions) {
     const order = new MutationObserver(() => look("order"));
     order.observe(now.parent, { childList: true, subtree: true });
     const direction = new MutationObserver(() => look("box"));
-    const [page] = now.parent.ownerDocument.children;
-    if (page) direction.observe(page, { attributeFilter: ["dir"] });
+    direction.observe(windowOf(now.parent).document.documentElement, { attributeFilter: ["dir"] });
     return () => {
       stopWatching?.();
       order.disconnect();

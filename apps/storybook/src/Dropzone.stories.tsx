@@ -23,6 +23,7 @@ const meta = {
       <Dropzone.Accept>Drop to add the files</Dropzone.Accept>
       <Dropzone.Reject>These files cannot be added</Dropzone.Reject>
       <Dropzone.Idle>Drag files here, or press to pick them</Dropzone.Idle>
+      <Dropzone.Uploading>Uploading the files</Dropzone.Uploading>
     </Dropzone>
   ),
 } satisfies ComponentMeta<typeof Dropzone>;
@@ -84,6 +85,20 @@ export const Loading: Story = {
     await expect(canvas.getByRole("status", { name: "Loading" })).toHaveAttribute(
       "data-type",
       "dots",
+    );
+    await dropOn(rootIn(canvasElement), [photo]);
+    await expect(args.onDrop).not.toHaveBeenCalled();
+  },
+};
+
+export const Uploading: Story = {
+  args: { progress: 40, progressProps: { "aria-label": "Photos sent" } },
+  play: async ({ args, canvas, canvasElement }) => {
+    await expect(canvas.getByText("Uploading the files")).toBeVisible();
+    await expect(canvas.queryByText("Drag files here, or press to pick them")).toBeNull();
+    await expect(canvas.getByRole("progressbar", { name: "Photos sent" })).toHaveAttribute(
+      "aria-valuenow",
+      "40",
     );
     await dropOn(rootIn(canvasElement), [photo]);
     await expect(args.onDrop).not.toHaveBeenCalled();

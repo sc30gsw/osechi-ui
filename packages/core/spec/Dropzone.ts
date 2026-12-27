@@ -22,7 +22,7 @@ const pdf = new File(["x"], "a.pdf", { type: "application/pdf" });
 
 const dragged = { accept: [png()], reject: [pdf] };
 
-const statuses = ["Accept", "Reject", "Idle"] as const;
+const statuses = ["Accept", "Reject", "Idle", "Uploading"] as const;
 
 const besidePage = vi.fn();
 
@@ -132,10 +132,10 @@ const looks: readonly DropzoneEntry[] = [
 const content: readonly DropzoneEntry[] = [
   onDropzone({
     id: "Dropzone.status.parts",
-    says: "Dropzone.Accept, Dropzone.Reject and Dropzone.Idle each show their children in their own state alone, text in a span",
+    says: "Dropzone.Accept, Dropzone.Reject, Dropzone.Idle and Dropzone.Uploading each show their children in their own state alone, text in a span",
     about: "export DropzoneAccept",
     given: { accept: ["image/png"] },
-    act: async ({ root, at }) => {
+    act: async ({ root, at, update }) => {
       const inner = at({ part: "inner" });
       expect(inner.textContent, "before").toBe("idle");
       for (const [status, files] of Object.entries(dragged)) {
@@ -146,23 +146,26 @@ const content: readonly DropzoneEntry[] = [
         drag(root, "dragleave", files);
         await settledEvents();
       }
+      update({ progress: 0 });
+      expect(inner.textContent, "with a progress").toBe("uploading");
+      expect(inner.querySelector("span")?.textContent, "its span").toBe("uploading");
     },
   }),
-  ...(["DropzoneReject", "DropzoneIdle"] as const).map((name): DropzoneEntry => ({
-    id: `Dropzone.status.${name === "DropzoneReject" ? "reject" : "idle"}-outside`,
-    says: `${name} rendered outside a Dropzone throws an error that names both`,
-    about: `export ${name}`,
+  ...(["Reject", "Idle", "Uploading"] as const).map((status): DropzoneEntry => ({
+    id: `Dropzone.status.${status.toLowerCase()}-outside`,
+    says: `Dropzone${status} rendered outside a Dropzone throws an error that names both`,
+    about: `export Dropzone${status}`,
     fixture: fixture("Box", {}),
     assert: (rendered) =>
-      expectRefusedOutside(rendered, name, {
-        member: name.replace("Dropzone", "Dropzone."),
+      expectRefusedOutside(rendered, `Dropzone${status}`, {
+        member: `Dropzone.${status}`,
         root: "Dropzone",
       }),
     status: "holds",
   })),
   {
     id: "Dropzone.statics.members",
-    says: "Dropzone carries DropzoneAccept, DropzoneReject, DropzoneIdle and DropzoneFullScreen as Accept, Reject, Idle and FullScreen",
+    says: "Dropzone carries DropzoneAccept, DropzoneReject, DropzoneIdle, DropzoneUploading and DropzoneFullScreen as Accept, Reject, Idle, Uploading and FullScreen",
     about: "export DropzoneFullScreen",
     fixture: dropzone(),
     assert: ({ exports }) => {
@@ -267,12 +270,89 @@ const inputs: readonly DropzoneEntry[] = [
     status: "holds",
   },
   {
+    id: "Dropzone.progress.bar",
+    says: "progress draws a Progress with its value, named Upload progress, and undefined takes it away",
+    about: "prop progress",
+    fixture: dropzone({ progress: 0 }),
+    assert: ({ root, all, update }) => {
+      const bar = () => root.querySelector('[role="progressbar"]');
+      expect([bar()?.ariaValueNow, bar()?.ariaLabel], "at 0").toEqual(["0", "Upload progress"]);
+      update({ progress: 40 });
+      expect(bar()?.ariaValueNow, "at 40").toBe("40");
+      update({ progress: undefined });
+      expect(all({ part: "progressWrapper" }), "not given").toEqual([]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Dropzone.progress.props",
+    says: "progressProps reach the Progress that progress shows, and class and style join those of its part",
+    about: "prop progressProps",
+    fixture: dropzone({
+      progress: 40,
+      progressProps: { "aria-label": "Photos", size: 9, class: "mine", style: { opacity: 0.5 } },
+    }),
+    assert: ({ root, at }) => {
+      const progress = at({ part: "progress" });
+      expect(root.querySelector('[role="progressbar"]')?.ariaLabel, "its name").toBe("Photos");
+      expect(computed(progress, "height"), "its size").toBe("9px");
+      expect(computed(progress, "opacity"), "its style").toBe("0.5");
+      expect([...progress.classList], "its class").toContain("mine");
+    },
+    status: "holds",
+  },
+  {
+    id: "Dropzone.role.button",
+    says: "the root is a button while a click and a key open the file dialog, one that aria-disabled marks when disabled, and its input then takes no focus and is hidden",
+    about: "part root",
+    fixture: dropzone(),
+    assert: ({ root, container, update }) => {
+      const told = () => [root.role, root.ariaDisabled, inputIn(container).checkVisibility()];
+      expect(told(), "at rest").toEqual(["button", null, false]);
+      update({ disabled: true });
+      expect(told(), "disabled").toEqual(["button", "true", false]);
+      for (const given of [
+        { disabled: undefined, activateOnClick: false },
+        { activateOnClick: undefined, activateOnKeyboard: false },
+        { activateOnKeyboard: undefined, loading: true },
+        { loading: undefined, progress: 40 },
+      ]) {
+        update(given);
+        expect(told(), JSON.stringify(given)).toEqual(["presentation", null, true]);
+      }
+      update({ progress: undefined, role: "group" });
+      expect(told(), "given").toEqual(["group", null, true]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Dropzone.busy.root",
+    says: "the root is aria-busy while it loads or uploads, and not otherwise",
+    about: "part root",
+    fixture: dropzone(),
+    assert: ({ root, update }) => {
+      expect(root.ariaBusy, "at rest").toBeNull();
+      update({ loading: true });
+      expect(root.ariaBusy, "loading").toBe("true");
+      update({ loading: false, progress: 40 });
+      expect(root.ariaBusy, "uploading").toBe("true");
+      update({ progress: undefined });
+      expect(root.ariaBusy, "at rest again").toBeNull();
+    },
+    status: "holds",
+  },
+  {
     id: "Dropzone.a11y.axe",
-    says: "it breaks no WCAG 2 A or AA rule of axe, at rest, disabled and loading",
+    says: "it breaks no WCAG 2 A or AA rule of axe, at rest, uploading, disabled and loading",
     about: "part root",
     fixture: dropzone(),
     assert: async ({ axe, update }) => {
-      for (const given of [{}, { disabled: true }, { disabled: false, loading: true }]) {
+      for (const given of [
+        {},
+        { progress: 40 },
+        { progress: undefined, disabled: true },
+        { disabled: false, loading: true },
+      ]) {
         update(given);
         expect(await axe(), JSON.stringify(given)).toEqual([]);
       }

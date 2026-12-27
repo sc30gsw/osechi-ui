@@ -117,6 +117,17 @@ describe("Dropzone in a freshly hydrated page", () => {
     expect(await added.textContent()).toBe("Added: picked.png");
     await toggle("Loading");
 
+    const bar = zone.getByRole("progressbar", { name: "Upload progress", exact: true });
+    await caption(browser, "Dropzone", "Uploading: before (off). No bar.");
+    expect(await bar.count()).toBe(0);
+    await toggle("Uploading");
+    await shows("Uploading the files");
+    expect(await bar.getAttribute("aria-valuenow")).toBe("40");
+    await caption(browser, "Dropzone", "Uploading: after (on). A bar shows 40 percent.");
+    await drag(zone, [...over, "drop"], [photo]);
+    expect(await added.textContent()).toBe("Added: picked.png");
+    await toggle("Uploading");
+
     await toggle("Disabled");
     await caption(browser, "Dropzone", "Disabled: after (on). It takes no file and no focus.");
     expect(await zone.getAttribute("tabindex")).toBeNull();

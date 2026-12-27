@@ -9,6 +9,7 @@ const toggles = [
   "One file at most",
   "Filled colours",
   "Loading",
+  "Uploading",
   "Disabled",
   "Cover the page",
 ] as const;
@@ -38,6 +39,7 @@ export function DropzoneSection() {
         {...rules()}
         variant={has("Filled colours") ? "filled" : "light"}
         loading={has("Loading")}
+        progress={has("Uploading") ? 40 : undefined}
         disabled={has("Disabled")}
         inputProps={{ "aria-label": "Files to add" }}
         onDrop={() => undefined}
@@ -46,6 +48,7 @@ export function DropzoneSection() {
         <Dropzone.Accept>Drop to add the files</Dropzone.Accept>
         <Dropzone.Reject>These files cannot be added</Dropzone.Reject>
         <Dropzone.Idle>Drag files here, or press to pick them</Dropzone.Idle>
+        <Dropzone.Uploading>Uploading the files</Dropzone.Uploading>
       </Dropzone>
       <p data-testid="dropzone-added">Added: {listed(added())}</p>
       <p data-testid="dropzone-refused">Refused: {listed(refused())}</p>

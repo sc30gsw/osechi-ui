@@ -232,8 +232,12 @@ function libraryClassesOf(name: string, part: string): string[] {
 }
 
 function writesItsVariable(component: string, className: string): boolean {
-  return variableRows.some(
-    ({ of, name }) => of.component === component && variableClass(name, baseKey) === className,
+  const wrapped = wrappedBy(component);
+  return (
+    variableRows.some(
+      ({ of, name }) => of.component === component && variableClass(name, baseKey) === className,
+    ) ||
+    (wrapped !== undefined && writesItsVariable(wrapped, className))
   );
 }
 

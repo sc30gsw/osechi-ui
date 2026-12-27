@@ -29,6 +29,7 @@ test(
         library.DropzoneAccept,
         library.DropzoneReject,
         library.DropzoneIdle,
+        library.DropzoneUploading,
       ]),
     );
   },

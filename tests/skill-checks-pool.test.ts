@@ -256,12 +256,12 @@ test.for<[string, Break["steps"][number], Run]>([
     { tool: "e2e", files: ["tests/a.e2e.ts"], seed: 7, grep: RegExp.escape("opens") },
   ],
   [
-    "a run that must show every other test passing stays whole",
+    "a run that must show the tests of another file passing stays whole",
     {
-      run: { tool: "vitest", files: ["tests/a.test.ts"] },
+      run: { tool: "vitest", files: ["tests/a.test.ts", "tests/b.test.ts"] },
       expect: { fail: [{ file: "tests/a.test.ts", test: "opens" }], othersPass: true },
     },
-    { tool: "vitest", files: ["tests/a.test.ts"] },
+    { tool: "vitest", files: ["tests/a.test.ts", "tests/b.test.ts"] },
   ],
   [
     "a run with a file no law names stays whole, since the law can read what that file leaves",

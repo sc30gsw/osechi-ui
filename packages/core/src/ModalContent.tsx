@@ -21,6 +21,8 @@ const styles = stylex.create({
   root: {
     "--modal-content-radius": "initial",
     "--modal-content-shadow": "initial",
+    "--osechi-field-fill": "initial",
+    "--osechi-field-shadow": "initial",
     backgroundColor: tokens["--osechi-color-body"],
     borderColor: tokens["--osechi-color-border"],
     borderRadius: {

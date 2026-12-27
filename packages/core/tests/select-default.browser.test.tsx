@@ -51,6 +51,35 @@ test("an Input with component select starts at the option of defaultValue, sends
   expect(sent(), "after the user's choice and another default").toBe("uji");
   form.reset();
   expect(sent(), "after a reset").toBe("nara");
+  expect(seen, "the ref after the changes").toEqual([select]);
   dispose();
   form.remove();
+});
+
+test("a change of the value of an Input with component select calls its ref no second time", () => {
+  const [city, setCity] = createSignal("nara");
+  const seen: Element[] = [];
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <Input
+        component="select"
+        aria-label="City"
+        value={city()}
+        ref={(element: HTMLSelectElement) => seen.push(element)}
+      >
+        <option value="kobe">Kobe</option>
+        <option value="nara">Nara</option>
+      </Input>
+    ),
+    host,
+  );
+  flush();
+  setCity("kobe");
+  flush();
+  expect(host.querySelector("select")?.value).toBe("kobe");
+  expect(seen).toEqual([host.querySelector("select")]);
+  dispose();
+  host.remove();
 });

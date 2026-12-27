@@ -1,5 +1,6 @@
 import { isServer } from "@solidjs/web";
 import { createEffect, untrack } from "solid-js";
+import { giveRef } from "#/src/give-ref.ts";
 import { type NativeSelectValue, ownValue, showDefaultValue } from "#/src/native-select-value.ts";
 
 type SelectProps = {
@@ -21,13 +22,13 @@ export function createDefaultOption(
       if (select !== undefined && value !== undefined) showDefaultValue(select, value);
     },
   );
+  const ref = (element: HTMLSelectElement) => {
+    select = element;
+    giveRef(props.ref, element);
+  };
   return () => {
     if (!isSelect()) return {};
-    const value = first();
-    return {
-      defaultValue: undefined,
-      ...(isServer && value !== undefined ? { value } : {}),
-      ref: [props.ref, (element: HTMLSelectElement) => (select = element)],
-    };
+    const value = isServer ? first() : undefined;
+    return { defaultValue: undefined, ...(value === undefined ? {} : { value }), ref };
   };
 }

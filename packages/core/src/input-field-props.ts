@@ -71,7 +71,7 @@ export type InputControlProps<T extends ValidComponent> = {
   children?: [T] extends ["input"] ? never : JSX.Element;
 } & ([T] extends ["select"]
   ? {
-      /** The value of the option a `select` starts at and goes back to when its form is reset. */
+      /** The value of the option a `select` starts at, among the options there then, and goes back to when its form is reset. */
       defaultValue?: NativeSelectValue;
     }
   : unknown);

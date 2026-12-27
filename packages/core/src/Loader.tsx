@@ -18,6 +18,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { compiledClass } from "#/src/part-sources.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -102,7 +103,11 @@ export function Loader(rawProps: LoaderProps) {
       root={root}
       loader={loader()}
       content={hasChildren() ? resolved() : undefined}
-      drawing={{ unstyled: props.unstyled, size: props.size }}
+      drawing={{
+        unstyled: props.unstyled,
+        size: props.size,
+        rootClass: compiledClass(styles.root),
+      }}
     />
   );
 }

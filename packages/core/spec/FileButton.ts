@@ -234,37 +234,71 @@ export const fileButtonSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
+    {
+      id: "FileButton.child.one-click",
+      says: "a press of the control reaches the onClick of an element around the FileButton once, and the click that opens the dialog does not",
+      about: "prop children",
+      fixture: fixture("Box", {}),
+      assert: ({ beside, container }) => {
+        const pressed: unknown[] = [];
+        const onClick = (event: Event) => {
+          pressed.push(event.target);
+          event.preventDefault();
+        };
+        beside(fixture("Box", { onClick }, [fileButton()]));
+        const { control } = partsIn(container);
+        control.click();
+        expect(pressed).toEqual([control]);
+      },
+      status: "holds",
+    },
+    {
+      id: "FileButton.lifecycle.after-dispose",
+      says: "onClick called after the FileButton left opens nothing, and a pick in a dialog still open then calls no onChange, also when a prop came from the accessor of the <Show> that removed it",
+      about: "prop onChange",
+      fixture: fixture("Box", {}),
+      assert: ({ beside, container }) => {
+        picked.length = 0;
+        const { update } = beside({
+          ...fileButton({ multiple: true, onChange: (files: unknown) => picked.push(files) }),
+          givenThroughShow: "multiple",
+        });
+        const { input, control } = partsIn(container);
+        update({ multiple: undefined });
+        expect(container.contains(control), "still on the page").toBe(false);
+        expect(opensOf(input, () => control.click())).toBe(0);
+        pick(input, [menu()]);
+        expect(picked).toEqual([]);
+      },
+      status: "holds",
+    },
     onTheInput("accept", "image/png,image/jpeg"),
     onTheInput("name", "photo"),
     onTheInput("form", "order"),
     onTheInput("capture", "environment"),
     {
       id: "FileButton.input-props.win",
-      says: "inputProps land on the input over the props FileButton gives it, while a ref among them keeps the control opening the dialog",
+      says: "inputProps land on the input over the props FileButton gives it, while a ref among them is called once beside ref and keeps the control opening the dialog",
       about: "prop inputProps",
       fixture: fixture("Box", {}),
       assert: ({ beside, container }) => {
-        let own: unknown;
-        let given: unknown;
+        const own: unknown[] = [];
+        const given: unknown[] = [];
         beside(
           fileButton({
             accept: "image/png",
-            ref: (element: unknown) => {
-              own = element;
-            },
+            ref: (element: unknown) => own.push(element),
             inputProps: {
               accept: "text/csv",
               "aria-label": "Photo",
-              ref: (element: unknown) => {
-                given = element;
-              },
+              ref: (element: unknown) => given.push(element),
             },
           }),
         );
         const { input, control } = partsIn(container);
         expect(input.accept).toBe("text/csv");
         expect(input.getAttribute("aria-label")).toBe("Photo");
-        expect([own, given], "both refs").toEqual([input, input]);
+        expect([own, given], "each ref, once").toEqual([[input], [input]]);
         expect(opensOf(input, () => control.click())).toBe(1);
       },
       status: "holds",

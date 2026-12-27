@@ -1,13 +1,13 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
-import { createEffect, merge, omit, untrack } from "solid-js";
+import { createEffect, merge, omit, onCleanup, untrack } from "solid-js";
 import { ifLoaded } from "#/src/if-loaded.ts";
 import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
 
 /** @public */
 export type FileButtonProps<Multiple extends boolean = false> = {
-  /** Called with the file the user picked, or with `null` when the pick was emptied. With `multiple` it is called with an array of files. */
+  /** Called with the file the user picked, or with `null` when the pick was emptied. With `multiple` it is called with an array of files, empty when the pick was emptied. */
   onChange: (picked: Multiple extends true ? File[] : File | null) => void;
-  /** Renders the control from `onClick`, which opens the browser's file dialog, and from every prop `FileButton` does not read. */
+  /** Renders the control from `onClick`, which opens the browser's file dialog, and from every prop `FileButton` does not read. It does not run again when a signal it reads changes, so read signals in its JSX. */
   children: (payload: { onClick: () => void }) => JSX.Element;
   /** Lets the user pick more than one file. */
   multiple?: Multiple;
@@ -23,7 +23,7 @@ export type FileButtonProps<Multiple extends boolean = false> = {
   disabled?: boolean;
   /** The camera a phone opens instead of the dialog: `user` for the one at the front, `environment` for the one at the back. */
   capture?: ComponentProps<"input">["capture"];
-  /** The props of the hidden file input. They win over the ones `FileButton` gives it. */
+  /** The props of the hidden file input. They win over the ones `FileButton` gives it, so an `onChange` here replaces its own. A `ref` runs beside its own. */
   inputProps?: ComponentProps<"input">;
   /** Receives the hidden file input. */
   ref?: ComponentProps<"input">["ref"];
@@ -40,7 +40,10 @@ export function FileButton<Multiple extends boolean = false>(
 ): JSX.Element;
 export function FileButton(rawProps: FileButtonProps<boolean>): JSX.Element {
   const props = withDefaults(defaults, rawProps);
-  const held: { input?: HTMLInputElement } = {};
+  const held: { input: HTMLInputElement | undefined } = { input: undefined };
+  onCleanup(() => {
+    held.input = undefined;
+  });
   createEffect(
     () => props.resetRef,
     (resetRef) => {
@@ -50,6 +53,11 @@ export function FileButton(rawProps: FileButtonProps<boolean>): JSX.Element {
     },
   );
   const payload = merge(
+    {
+      onClick: () => {
+        if (held.input && !ifLoaded(() => props.disabled)) held.input.click();
+      },
+    },
     omit(
       props,
       "accept",
@@ -64,11 +72,6 @@ export function FileButton(rawProps: FileButtonProps<boolean>): JSX.Element {
       "ref",
       "resetRef",
     ),
-    {
-      onClick: () => {
-        if (!ifLoaded(() => props.disabled)) held.input?.click();
-      },
-    },
   );
   const control = () => {
     const render = props.children;
@@ -84,7 +87,9 @@ export function FileButton(rawProps: FileButtonProps<boolean>): JSX.Element {
         name={props.name}
         form={props.form}
         capture={props.capture}
+        onClick={(event) => event.stopPropagation()}
         onChange={({ currentTarget }) => {
+          if (!held.input) return;
           const files = [...(currentTarget.files ?? [])];
           props.onChange(props.multiple ? files : (files[0] ?? null));
         }}
@@ -94,7 +99,6 @@ export function FileButton(rawProps: FileButtonProps<boolean>): JSX.Element {
             held.input = input;
           },
           untrack(() => props.ref) ?? [],
-          untrack(() => props.inputProps?.ref) ?? [],
         ]}
       />
       {control()}

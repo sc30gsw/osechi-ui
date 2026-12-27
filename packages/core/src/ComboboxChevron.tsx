@@ -24,8 +24,11 @@ const styles = stylex.create({
     height: "var(--combobox-chevron-size)",
     stroke: {
       default: `var(--combobox-chevron-color, ${tokens["--osechi-color-muted"]})`,
-      "[data-error]": `var(--combobox-chevron-color, ${tokens["--osechi-color-error"]})`,
       "@media (forced-colors: active)": "currentColor",
+      "[data-error]": {
+        default: `var(--combobox-chevron-color, ${tokens["--osechi-color-error"]})`,
+        "@media (forced-colors: active)": "currentColor",
+      },
     },
     width: "var(--combobox-chevron-size)",
   },

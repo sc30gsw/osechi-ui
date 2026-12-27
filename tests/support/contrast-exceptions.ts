@@ -167,13 +167,33 @@ export const contrastExceptions: readonly ContrastException[] = [
     rootOf("CheckboxCard"),
     rootOf("CheckboxIndicator"),
   ].flatMap((part) => excused("edge", border, "--osechi-color-body", bothSchemes, part)),
-  ...[rootOf("ComboboxEmpty"), componentPart("ComboboxGroup", "label", "default")].flatMap((part) =>
-    excused("text", "--osechi-color-muted", "--osechi-color-body", ["light"], part).map(
-      (exception) => ({ ...exception, checkedByAxe: true as const }),
-    ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    rootOf("ComboboxEmpty"),
+  ).map((exception) => ({ ...exception, checkedByAxe: true as const })),
+  ...excused(
+    "edge",
+    "--osechi-color-separator",
+    "--osechi-color-body",
+    bothSchemes,
+    rootOf("ComboboxFooter"),
   ),
-  ...[rootOf("ComboboxFooter"), rootOf("ComboboxHeader")].flatMap((part) =>
-    excused("edge", "--osechi-color-separator", "--osechi-color-body", bothSchemes, part),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart("ComboboxGroup", "label", "default"),
+  ).map((exception) => ({ ...exception, checkedByAxe: true as const })),
+  ...excused(
+    "edge",
+    "--osechi-color-separator",
+    "--osechi-color-body",
+    bothSchemes,
+    rootOf("ComboboxHeader"),
   ),
   ...excused(
     "text",

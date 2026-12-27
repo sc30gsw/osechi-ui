@@ -82,9 +82,12 @@ function inScheme(scheme: OsechiComputedColorScheme, declarations: Declarations)
   ];
 }
 
-export const schemeHidingRules: readonly string[] = hiddenInAScheme.map(
-  ({ className, property }) => `.${className}{display:var(${property},revert-layer)}`,
-);
+export const schemeHidingRules: readonly string[] = [
+  ...hiddenInAScheme.map(
+    ({ className, property }) => `.${className}{display:var(${property},revert-layer)}`,
+  ),
+  `${hiddenInAScheme.map(({ className }) => `.${className}`).join("")}{display:none}`,
+];
 
 export function colorSchemeRules(tokens: TokensPerScheme): string {
   return [
@@ -94,6 +97,5 @@ export function colorSchemeRules(tokens: TokensPerScheme): string {
       inScheme(scheme, [...tokens[scheme], ...hiding(scheme), ...toggles(scheme)]),
     ),
     ...schemeHidingRules,
-    `${hiddenInAScheme.map(({ className }) => `.${className}`).join("")}{display:none}`,
   ].join("\n");
 }

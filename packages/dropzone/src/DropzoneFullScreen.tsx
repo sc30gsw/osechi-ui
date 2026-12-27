@@ -27,7 +27,9 @@ import { createFilesOverPage } from "#/src/internal-full-screen.ts";
 
 const styles = stylex.create({
   root: {
-    backgroundColor: tokens["--osechi-color-body"],
+    WebkitBackdropFilter: "blur(8px)",
+    backdropFilter: "blur(8px)",
+    backgroundColor: `color-mix(in oklab, ${tokens["--osechi-color-body"]} 80%, transparent)`,
     boxSizing: "border-box",
     display: "grid",
     inset: 0,

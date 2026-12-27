@@ -23,45 +23,62 @@ import { createDropzone } from "#/src/internal-dropzone.ts";
 import { DropzoneCarrier, DropzoneContext } from "#/src/internal-dropzone-context.ts";
 import { dropzoneOwnKeys, type DropzoneOwnProps } from "#/src/internal-dropzone-props.ts";
 
-const opensOnClick = "[data-activate-on-click]:not([data-loading])";
+const opensOnClick = "[data-activate-on-click]:not([data-loading], [data-disabled])";
+const canPress = `${opensOnClick}:not([data-accept], [data-reject])`;
+const dragged = ":is([data-accept], [data-reject])";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 
 const corners = `var(--dropzone-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]})))`;
 
 const styles = stylex.create({
   root: {
+    WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
     backgroundColor: {
       default: tokens["--osechi-color-surface"],
-      [`${opensOnClick}:not([data-accept], [data-reject]):hover`]:
-        tokens["--osechi-color-surface-secondary"],
-      ":is([data-accept], [data-reject])": variantColors.background,
+      [`${canPress}:hover`]: {
+        default: null,
+        "@media (hover: hover)": tokens["--osechi-color-surface-secondary"],
+      },
+      [`${canPress}:active`]: tokens["--osechi-color-surface-secondary"],
+      [dragged]: variantColors.background,
     },
     borderColor: {
-      default: tokens["--osechi-color-border"],
-      ":is([data-accept], [data-reject])": "transparent",
+      default: "transparent",
+      '[data-accept][data-variant="light"]': variantColors.color,
     },
     borderRadius: corners,
-    borderStyle: "dashed",
+    borderStyle: "solid",
     borderWidth: "1px",
+    boxShadow: { default: tokens["--osechi-shadow-xs"], "[data-disabled]": "none" },
     boxSizing: "border-box",
     color: {
       default: tokens["--osechi-color-text"],
-      ":is([data-accept], [data-reject])": variantColors.color,
+      [dragged]: variantColors.color,
+      "[data-disabled]": tokens["--osechi-color-muted"],
     },
-    cursor: { default: "default", [opensOnClick]: "pointer" },
+    cursor: { default: "default", [opensOnClick]: "pointer", "[data-disabled]": "not-allowed" },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,
     outlineStyle: { default: "none", ":focus-visible": "solid" },
     outlineWidth: focusRing.width,
     padding: tokens["--osechi-spacing-md"],
     position: "relative",
-    transitionDuration: tokens["--osechi-duration-fast"],
-    transitionProperty: { default: "background-color, border-color", [reducedMotion]: "none" },
-    transitionTimingFunction: "ease",
+    transform: { default: null, [`${canPress}:active`]: "scale(0.985)" },
+    transitionDuration: `300ms, ${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
+    transitionProperty: {
+      default: "transform, background-color, border-color",
+      [reducedMotion]: "none",
+    },
+    transitionTimingFunction: `${tokens["--osechi-ease-out"]}, ease, ease`,
     userSelect: "none",
   },
   inner: {
+    WebkitUserSelect: "none",
+    opacity: { default: null, "[data-loading]:not(:has(:focus-visible))": 0 },
     pointerEvents: { default: "none", "[data-enable-pointer-events]": "auto" },
+    transitionDuration: tokens["--osechi-duration-fast"],
+    transitionProperty: { default: "opacity", [reducedMotion]: "none" },
     userSelect: "none",
   },
 });
@@ -164,6 +181,7 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
       <div
         {...part("inner")}
         data-enable-pointer-events={props.enablePointerEvents ? "" : undefined}
+        data-loading={props.loading ? "" : undefined}
       >
         <DropzoneContext value={shown}>
           <DropzoneCarrier value={null}>{props.children}</DropzoneCarrier>

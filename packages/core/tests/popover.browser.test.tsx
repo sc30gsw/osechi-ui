@@ -11,6 +11,12 @@ import {
 
 const { Modal, Popover } = library;
 
+const atRest = async (element: HTMLElement) => {
+  await expect.poll(() => element.hasAttribute("data-starting-style")).toBe(false);
+  await Promise.all(element.getAnimations().map(({ finished }) => finished));
+  return element.getBoundingClientRect();
+};
+
 let gate: SolidDiagnosticsGate;
 
 beforeEach(() => {
@@ -31,7 +37,7 @@ test("a press on the target opens the dropdown under it and the next one closes 
   await userEvent.click(page.get("target"));
   await page.opens();
   const target = page.get("target").getBoundingClientRect();
-  const dropdown = page.get("dropdown").getBoundingClientRect();
+  const dropdown = await atRest(page.get("dropdown"));
   expect(dropdown.top - target.bottom).toBeCloseTo(8, 0);
   expect(dropdown.left + dropdown.width / 2).toBeCloseTo(target.left + target.width / 2, 0);
   expect(page.get("dropdown").dataset.position).toBe("bottom");
@@ -318,7 +324,7 @@ test("the dropdown keeps the side it opened on, chooses again at the next openin
 test("flip and shift are switched apart, and shift stops 5 pixels from the edge", async () => {
   using shifted = basic({ defaultOpened: true }, { left: 2, top: 200 });
   await shifted.opens();
-  expect(shifted.get("dropdown").getBoundingClientRect().left).toBeCloseTo(5, 0);
+  expect((await atRest(shifted.get("dropdown"))).left).toBeCloseTo(5, 0);
   shifted.setProps({ middlewares: { shift: false } });
   await expect.poll(() => shifted.get("dropdown").getBoundingClientRect().left).toBeLessThan(0);
 });
@@ -373,10 +379,8 @@ test("keepMounted keeps the content, hidden, and keepMountedMode display-none hi
   await userEvent.click(page.get("target"));
   await page.opens();
   expect(page.get("dropdown").checkVisibility()).toBe(true);
-  expect(
-    page.get("dropdown").getBoundingClientRect().top -
-      page.get("target").getBoundingClientRect().bottom,
-  ).toBeCloseTo(8, 0);
+  const { top } = await atRest(page.get("dropdown"));
+  expect(top - page.get("target").getBoundingClientRect().bottom).toBeCloseTo(8, 0);
 });
 
 test("each transition end calls the callback of transitionProps, then the prop, once", async () => {

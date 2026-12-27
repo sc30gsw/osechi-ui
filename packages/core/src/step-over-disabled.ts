@@ -14,8 +14,10 @@ export type SteppedList<Value> = {
 type ListLayout = { vertical: boolean; rightToLeft: boolean };
 
 function layoutByOrientation(container: HTMLElement): ListLayout {
-  const isVertical = container.getAttribute(orientation) === vertical;
-  return { vertical: isVertical, rightToLeft: !isVertical && isRTL(container) };
+  return {
+    vertical: container.getAttribute(orientation) === vertical,
+    rightToLeft: isRTL(container),
+  };
 }
 
 export function isShown(item: HTMLElement): boolean {
@@ -59,17 +61,11 @@ export function stepOverDisabled<Value>(options: {
     );
     if (!step.handled) return;
     event.preventDefault();
+    if (disabled[step.to]) return;
     const next = items[step.to];
-    if (options.activate === undefined) {
-      next?.focus();
-      return;
-    }
-    if (next === undefined) return;
-    if (disabled[step.to] === true) return;
-    const focusStays = step.to === from;
-    if (!focusStays) next.focus();
+    next.focus();
     const value = valueOf.get(next);
-    if (value !== undefined) options.activate(value(), event, focusStays, next);
+    if (value !== undefined) options.activate?.(value(), event, step.to === from, next);
   };
   return {
     onKeyDown,

@@ -1,7 +1,7 @@
 import { Tabs } from "@osechi/core";
 import { merge } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 import { expectLook } from "#/story-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -50,10 +50,13 @@ export const WithItsOwnColor: Story = {
 
 export const DefaultVariant: Story = {
   args: { variant: "default" },
-  play: async ({ canvas }) => {
-    const security = canvas.getByRole("tab", { name: "Security" });
-    await userEvent.click(security);
-    await expectLook(security, {
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(canvas.getByRole("tab", { name: "Security" }));
+    await waitFor(() =>
+      expect(canvasElement.querySelector("[role='presentation']")).toHaveAttribute("data-visible"),
+    );
+    const mark = canvasElement.querySelector("[role='presentation']") as HTMLElement;
+    await expectLook(mark, {
       "background-color": "transparent",
       "border-block-end-color": "var(--osechi-color-primary-6)",
       "border-block-end-width": "2px",
@@ -69,8 +72,8 @@ export const OutlineVariant: Story = {
     await userEvent.click(security);
     await expectLook(security, {
       "background-color": "var(--osechi-color-surface)",
-      "border-inline-start-color": "var(--osechi-color-muted)",
-      "border-block-end-width": "0px",
+      "border-inline-start-color": "var(--osechi-color-border)",
+      "border-block-end-width": "1px",
       "border-inline-start-width": "1px",
     });
   },

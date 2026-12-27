@@ -63,8 +63,7 @@ export const OutlineVariant: Story = {
   play: async ({ canvas }) => {
     await expectLook(canvas.getByRole("tablist"), {
       "background-color": "transparent",
-      "border-block-end-color": "var(--osechi-color-muted)",
-      "border-block-end-width": "1px",
+      "border-block-end-width": "0px",
     });
   },
 };

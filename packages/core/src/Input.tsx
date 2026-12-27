@@ -60,6 +60,8 @@ const grey = `color-mix(in oklab, ${tokens["--osechi-color-fill"]} var(--input-g
 const greyUnderTheMouse = `color-mix(in oklab, ${tokens["--osechi-color-fill-hover"]} var(--input-grey), transparent)`;
 const fontSize = "var(--input-text-size, var(--input-fz))";
 
+const aboveABottomSection = "[data-with-bottom-section]:not([data-multiline])";
+
 const styles = stylex.create({
   root: {
     "--input-bottom-section-height": {
@@ -82,6 +84,18 @@ const styles = stylex.create({
     "--input-resize-grip": {
       default: "0px",
       ":has([data-resizable])": "16px",
+    },
+    alignContent: {
+      default: null,
+      [aboveABottomSection]: "start",
+    },
+    display: {
+      default: null,
+      [aboveABottomSection]: "grid",
+    },
+    gridTemplateColumns: {
+      default: null,
+      [aboveABottomSection]: "minmax(0, 1fr)",
     },
     minWidth: {
       default: "var(--input-min-width, auto)",
@@ -228,6 +242,7 @@ const styles = stylex.create({
     bottom: 0,
     color: tokens["--osechi-color-text"],
     display: "flex",
+    gridRow: "1 / 2",
     insetInlineEnd: {
       default: null,
       '[data-position="right"]': 0,

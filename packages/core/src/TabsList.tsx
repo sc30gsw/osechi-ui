@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { createSignal, onSettled, Show, untrack } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import {
   createParts,
   defaultsOf,
@@ -15,6 +15,7 @@ import { tabsListVariables } from "#/src/TabsList.variables.ts";
 import {
   memberLook,
   type TabsLineSelectors,
+  type TabsSelectedTab,
   type TabsVariant,
   type TabsVariantSelectors,
   useTabs,
@@ -88,23 +89,29 @@ export type TabsListProps = ElementProps<
   }
 >;
 
+type ListMark = { readonly on: TabsSelectedTab | undefined; readonly sliding: boolean };
+
 const defaults = defaultsOf<TabsListProps>(tabsListVariables)({});
 
 export function TabsList(rawProps: TabsListProps) {
   const props = withDefaults(defaults, rawProps);
   const tabs = useTabs("Tabs.List");
   const theMarkIsUnstyled = createMarkUnstyled();
-  let list: HTMLElement | undefined;
-  let from: HTMLElement | null | undefined;
-  const [restsOn, setRestsOn] = createSignal<string | null | undefined>(untrack(tabs.selected));
-  const comeToRest = () => {
-    from = list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
-    setRestsOn(tabs.selected());
-  };
-  onSettled(comeToRest);
-  const unstyled = () =>
-    tabs.unstyled() || props.unstyled || theMarkIsUnstyled() || tabs.selectedTab()?.unstyled;
-  const slides = () => restsOn() !== tabs.selected() && !tabs.markDrawnBy("app") && !unstyled();
+  const slidesTo = (tab: TabsSelectedTab) =>
+    !(
+      tabs.unstyled() ||
+      props.unstyled ||
+      theMarkIsUnstyled() ||
+      tabs.markDrawnBy("app") ||
+      tab.unstyled ||
+      tab.ownVariant
+    );
+  const [mark, setMark] = createSignal<ListMark>((before) => {
+    const tab = tabs.selectedTab();
+    const moves = before?.sliding || before?.on?.value !== tab?.value;
+    return before?.on && tab && moves && slidesTo(tab) ? before : { on: tab, sliding: false };
+  });
+  const slides = () => mark().sliding || mark().on?.value !== tabs.selectedTab()?.value;
   const { root } = tabs.behaviour.bind(
     createParts(tabsListVariables, styles, props, {
       variables: { "tabs-justify": "justify" },
@@ -115,7 +122,7 @@ export function TabsList(rawProps: TabsListProps) {
     {
       root: {
         slot: "list",
-        own: { ref: (element: HTMLElement) => (list = element), onKeyDown: tabs.steps.onKeyDown },
+        own: { onKeyDown: tabs.steps.onKeyDown },
       },
     },
   );
@@ -123,7 +130,11 @@ export function TabsList(rawProps: TabsListProps) {
     <div {...root}>
       {props.children}
       <Show when={slides()}>
-        <TabsListMark from={() => from} onStart={() => setRestsOn(undefined)} onRest={comeToRest} />
+        <TabsListMark
+          from={mark().on?.element()}
+          onStart={() => setMark(({ on }) => ({ on, sliding: true }))}
+          onRest={() => setMark({ on: tabs.selectedTab(), sliding: false })}
+        />
       </Show>
     </div>
   );

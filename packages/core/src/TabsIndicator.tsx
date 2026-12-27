@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { onSettled, Show } from "solid-js";
-import { afterTransitions } from "#/src/after-transitions.ts";
+import { onceStill, startPendingTransitions } from "#/src/after-transitions.ts";
 import { tabsIndicator } from "#/src/headless.ts";
 import {
   createParts,
@@ -115,7 +115,7 @@ function TabsMark(rawProps: TabsIndicatorProps) {
       color: { filled: { color: "--tabs-color" }, color: () => tabs.selectedTab()?.color },
       mod: () => [
         lookAttributes(tabs.look()),
-        { "self-marked": tabs.selectedTab()?.drawsOwnMark === true },
+        { "self-marked": tabs.selectedTab()?.ownVariant === true },
       ],
       carried: tabs.carried({}),
     }),
@@ -131,15 +131,22 @@ export function createMarkUnstyled() {
 }
 
 function placeOver(mark: HTMLElement, tab: HTMLElement) {
-  mark.style.setProperty("--active-tab-left", `${tab.offsetLeft}px`);
-  mark.style.setProperty("--active-tab-top", `${tab.offsetTop}px`);
-  mark.style.setProperty("--active-tab-width", `${tab.offsetWidth}px`);
-  mark.style.setProperty("--active-tab-height", `${tab.offsetHeight}px`);
-  mark.getBoundingClientRect();
+  const list = mark.offsetParent;
+  if (list === null) return;
+  const inside = list.getBoundingClientRect();
+  const over = tab.getBoundingClientRect();
+  const place: Partial<Record<(typeof indicatorMeasures)[number], number>> = {
+    "--active-tab-left": over.left - inside.left - list.clientLeft + list.scrollLeft,
+    "--active-tab-top": over.top - inside.top - list.clientTop + list.scrollTop,
+    "--active-tab-width": over.width,
+    "--active-tab-height": over.height,
+  };
+  for (const [name, length] of Object.entries(place)) mark.style.setProperty(name, `${length}px`);
+  startPendingTransitions(mark);
 }
 
 export function TabsListMark(props: {
-  from: () => HTMLElement | null | undefined;
+  from: HTMLElement | undefined;
   onStart: () => void;
   onRest: () => void;
 }) {
@@ -148,19 +155,13 @@ export function TabsListMark(props: {
   onSettled(() => {
     let gone = false;
     const release = tabs.drawMark({ drawnBy: "list" });
-    const from = props.from();
-    if (mark && from?.isConnected) placeOver(mark, from);
+    if (mark && props.from?.isConnected) placeOver(mark, props.from);
     props.onStart();
-    const restOnceStill = () => {
-      let still = true;
-      afterTransitions(mark, () => {
-        if (gone) return;
-        if (still) props.onRest();
-        else restOnceStill();
-      });
-      still = false;
-    };
-    const frame = requestAnimationFrame(restOnceStill);
+    const frame = requestAnimationFrame(() =>
+      onceStill(mark, () => {
+        if (!gone) props.onRest();
+      }),
+    );
     return () => {
       gone = true;
       cancelAnimationFrame(frame);

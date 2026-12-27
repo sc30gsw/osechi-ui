@@ -50,7 +50,9 @@ export function memberLook(look: TabsLook, variant: TabsVariant = look.variant) 
 export type TabsMarkSource = { readonly drawnBy: "app" | "list" };
 
 export type TabsSelectedTab = {
-  readonly drawsOwnMark: boolean;
+  readonly value: string;
+  readonly element: () => HTMLElement | undefined;
+  readonly ownVariant: boolean;
   readonly unstyled: boolean | undefined;
   readonly color: unknown;
 };

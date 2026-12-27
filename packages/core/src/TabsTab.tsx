@@ -176,9 +176,17 @@ export function TabsTab(rawProps: TabsTabProps) {
   const ownVariant = () => look().variant !== tabs.look().variant;
   const selected = () => tabs.selected() === value();
   const indicated = () => tabs.indicated() && !ownVariant();
+  let element: HTMLElement | undefined;
+  const joinSteps = tabs.steps.item(value);
   const selectedTab = createMemo(() =>
     selected()
-      ? { drawsOwnMark: ownVariant(), unstyled: props.unstyled, color: props.color }
+      ? {
+          value: value(),
+          element: () => element,
+          ownVariant: ownVariant(),
+          unstyled: props.unstyled,
+          color: props.color,
+        }
       : undefined,
   );
   onSettled(() => tabs.registerTab(selectedTab));
@@ -206,7 +214,10 @@ export function TabsTab(rawProps: TabsTabProps) {
           disabled: booleanAttribute(props.disabled),
         }),
         own: {
-          ref: tabs.steps.item(value),
+          ref: (tab: HTMLElement) => {
+            element = tab;
+            joinSteps(tab);
+          },
           onPointerDown: (event: PointerEvent & { currentTarget: HTMLButtonElement }) => {
             pressLandedInside = event.target !== event.currentTarget;
           },

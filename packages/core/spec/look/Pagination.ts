@@ -17,6 +17,7 @@ export const paginationLook: LookSpec = [
   looks(composed(), "border-top-width", "0px", undefined, page),
   looks(composed(), "height", "2rem", undefined, page),
   looks(composed(), "font-size", "0.875rem", undefined, page),
+  looks(composed(), "font-weight", "500", undefined, page),
   looks(composed(), "border-top-left-radius", "1.5rem", undefined, page),
   looks(composed(), "transition-property", "transform, background-color", undefined, page),
   looks(composed(), "transition-duration", "250ms, 100ms", undefined, page),

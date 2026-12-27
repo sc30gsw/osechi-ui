@@ -25,6 +25,7 @@ const {
   PinInput,
   Popover,
   Radio,
+  Switch,
   Tabs,
   Textarea,
   TextInput,
@@ -348,6 +349,31 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         target.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
         return userEvent.keyboard("{ArrowDown}");
       },
+    },
+  },
+  Switch: {
+    alone: {
+      view: holding(false, ({ given, changed }) => (
+        <Switch
+          checked={given()}
+          data-testid="target"
+          label="Switch"
+          onChange={(event) => changed(event.currentTarget.checked)}
+        />
+      )),
+      act: press,
+      state: (target) => (target as HTMLInputElement).checked,
+    },
+  },
+  SwitchGroup: {
+    alone: {
+      view: holding<string[]>([], ({ given, changed }) => (
+        <Switch.Group label="Group" value={given()} onChange={changed}>
+          <Switch data-testid="target" label="A" value="a" />
+        </Switch.Group>
+      )),
+      act: press,
+      state: (target) => (target as HTMLInputElement).checked,
     },
   },
   Tabs: {

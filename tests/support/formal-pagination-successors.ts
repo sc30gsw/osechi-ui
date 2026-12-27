@@ -77,7 +77,7 @@ export function paginationSuccessors(
     if (control === "first") return 1;
     if (control === "last") return last;
     if (control === "previous") return Math.min(held.page - 1, last);
-    if (control === "next") return held.page + 1;
+    if (control === "next") return Math.min(held.page + 1, last);
     return Number(control.slice(1));
   };
 

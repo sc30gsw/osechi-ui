@@ -56,6 +56,7 @@ const styles = stylex.create({
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: { default: null, [overUnstyledButton]: paginationLook.fontSize },
+    fontWeight: tokens["--osechi-font-weight-medium"],
     height: paginationLook.controlSize,
     justifyContent: "center",
     lineHeight: 1,
@@ -116,12 +117,13 @@ export function PaginationControl(rawProps: PaginationControlProps) {
   const props = withDefaults(defaults, rawProps);
   const context = usePagination("Pagination.Control");
   const disabled = () => props.disabled || context.disabled();
+  const marked = () => disabled() || disabledMark(props);
   const carried = context.carried(untrack(() => isWrapped(props)) ? {} : { root: "control" });
   const { root } = createParts("PaginationControl", styles, props, {
     keep: ["active", "children", "disabled", "onClick", "withPadding"],
     mod: () => ({
       active: props.active,
-      disabled: disabled() || disabledMark(props),
+      disabled: marked(),
       "with-padding": props.withPadding,
     }),
     own: {
@@ -130,6 +132,7 @@ export function PaginationControl(rawProps: PaginationControlProps) {
       },
     },
     carried,
+    isPressable: () => !marked(),
     wraps: [],
   });
   const onClick = (event: MouseEvent) => {

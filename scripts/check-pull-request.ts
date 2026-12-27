@@ -10,10 +10,13 @@ import {
   failedOnBaseIn,
 } from "#/scripts/pull-request-check/execute.ts";
 import {
+  type Earlier,
   keep,
+  keepOnlyStoryRecords,
   keepPassed,
   lastPassed,
   type PassedFiles,
+  storyRecordsOf,
 } from "#/scripts/pull-request-check/kept.ts";
 import {
   type Check,
@@ -37,6 +40,7 @@ import {
   recordProblems,
   type Seen,
 } from "#/scripts/pull-request-check/record.ts";
+import { storySpec } from "#/scripts/fails-first.ts";
 import { changedSince } from "#/scripts/story-spec-affected.ts";
 import { installIfNeeded } from "#/scripts/worktree-run.ts";
 
@@ -66,16 +70,18 @@ function planFrom(cwd: string, branchedAt: string) {
   return { changed, plan: checksFor(facts) };
 }
 
-function stillPassed(cwd: string): PassedFiles {
-  const earlier = lastPassed(cwd);
-  if (earlier === undefined) return {};
+function stillPassed(cwd: string, earlier: Earlier, head: string): PassedFiles {
   const reached = filesReached(factsOf(cwd, earlier.head, changedSince(earlier.head, cwd)));
-  return Object.fromEntries(
+  const passed: PassedFiles = Object.fromEntries(
     Object.entries(earlier.passed).map(([id, files]) => [
       id,
       narrowed.has(id) ? files.filter((file) => !reached.has(file)) : [],
     ]),
   );
+  const judged = passed["story spec"] ?? [];
+  const stories = judged.filter((file) => file !== storySpec);
+  const recorded = keepOnlyStoryRecords(cwd, { from: earlier.head, to: head }, stories);
+  return { ...passed, "story spec": recorded.length === stories.length ? judged : recorded };
 }
 
 function reusing(execute: Execute, cwd: string): Execute {
@@ -84,7 +90,8 @@ function reusing(execute: Execute, cwd: string): Execute {
     const now = checkoutAt(cwd);
     return now.head === head && now.dirty.length === 0;
   };
-  const before = stillPassed(cwd);
+  const earlier = lastPassed(cwd);
+  const before = earlier === undefined ? {} : stillPassed(cwd, earlier, head);
   let passed = before;
   keepPassed(cwd, head, passed);
   return async (check) => {
@@ -193,8 +200,8 @@ export async function repeatOnSource(
   return seen.flatMap((each) => problemsOf(each, known));
 }
 
-function machineIn(cwd: string, { ref }: Base): Machine {
-  return { execute: executeIn(cwd, ref), failedOnBase: failedOnBaseIn(cwd, ref) };
+function machineIn(cwd: string, { ref }: Base, records?: string): Machine {
+  return { execute: executeIn(cwd, ref, records), failedOnBase: failedOnBaseIn(cwd, ref) };
 }
 
 async function run(args: string[]): Promise<Problems> {
@@ -210,7 +217,8 @@ async function run(args: string[]): Promise<Problems> {
   if (positionals.join(" ") === "related") {
     if (!isBranchName(values.base)) return [`${values.base} is no branch this can compare with.`];
     const base = baseNamed(values.base, values.remote);
-    return checkRelated(cwd, base, machineIn(cwd, base));
+    const records = storyRecordsOf(cwd, checkoutAt(cwd).head);
+    return checkRelated(cwd, base, machineIn(cwd, base, records));
   }
   if (positionals.join(" ") !== "repeated") return [usage];
   return repeatOnSource(cwd, process.env.RECORD ?? "", (base) => {

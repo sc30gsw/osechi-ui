@@ -37,14 +37,70 @@ const japaneseNames = {
   last: "最後のページ",
 } as const;
 
+type Has = (toggle: Toggle) => boolean;
+
+const iconsOf = (has: Has) => (glyph: string) => (has("Own icons") ? glyph : undefined);
+
+function ComposedPaginations(props: { readonly has: Has }) {
+  const [composed, setComposed] = createSignal(1);
+  const icon = iconsOf((toggle) => props.has(toggle));
+  return (
+    <>
+      <Pagination.Root
+        ref={refOf("PaginationRoot")}
+        aria-label="Steps"
+        total={3}
+        value={composed()}
+        onChange={(page) => setComposed(page)}
+        layout="responsive"
+        w={360}
+      >
+        <Group gap={4}>
+          <Pagination.First
+            ref={refOf("PaginationFirst")}
+            icon={icon("«")}
+            disabled={props.has("Off") || undefined}
+          />
+          <Pagination.Previous ref={refOf("PaginationPrevious")} />
+          <Pagination.Items ref={refOf("PaginationItems")} />
+          <Pagination.Label
+            ref={refOf("PaginationLabel")}
+            formatLabel={
+              props.has("Own label")
+                ? ({ page: current, totalPages }) => `${current} / ${totalPages}`
+                : undefined
+            }
+          />
+          <Pagination.Next ref={refOf("PaginationNext")} />
+          <Pagination.Last ref={refOf("PaginationLast")} />
+          <Pagination.Dots ref={refOf("PaginationDots")} icon={icon("…")} />
+          <Pagination.Control
+            ref={refOf("PaginationControl")}
+            withPadding
+            disabled={props.has("Off")}
+            active={composed() === 3}
+            onClick={() => setComposed(3)}
+          >
+            Finish
+          </Pagination.Control>
+        </Group>
+      </Pagination.Root>
+      <Pagination.Root aria-label="Albums" total={20} defaultValue={10}>
+        <Group gap={4}>
+          <Pagination.Items dotsIcon={icon("…")} />
+        </Group>
+      </Pagination.Root>
+    </>
+  );
+}
+
 export function PaginationSection() {
   const { has, flip } = createToggles<Toggle>([]);
   const [page, setPage] = createSignal(1);
   const [heard, setHeard] = createSignal("nothing");
   const total = () => (has("One page") ? 1 : 20);
   const shared = createPagination({ total: 3, initialPage: 2 });
-  const [composed, setComposed] = createSignal(1);
-  const icon = (glyph: string) => (has("Own icons") ? glyph : undefined);
+  const icon = iconsOf(has);
   return (
     <section id="pagination" aria-label="Pagination">
       <h2>Pagination</h2>
@@ -94,50 +150,7 @@ export function PaginationSection() {
       </p>
       <Pagination controller={shared} aria-label="Chapters" />
       <p>Chapter {shared.active()}</p>
-      <Pagination.Root
-        ref={refOf("PaginationRoot")}
-        aria-label="Steps"
-        total={3}
-        value={composed()}
-        onChange={(page) => setComposed(page)}
-        layout="responsive"
-        w={360}
-      >
-        <Group gap={4}>
-          <Pagination.First
-            ref={refOf("PaginationFirst")}
-            icon={icon("«")}
-            disabled={has("Off") || undefined}
-          />
-          <Pagination.Previous ref={refOf("PaginationPrevious")} />
-          <Pagination.Items ref={refOf("PaginationItems")} />
-          <Pagination.Label
-            ref={refOf("PaginationLabel")}
-            formatLabel={
-              has("Own label")
-                ? ({ page: current, totalPages }) => `${current} / ${totalPages}`
-                : undefined
-            }
-          />
-          <Pagination.Next ref={refOf("PaginationNext")} />
-          <Pagination.Last ref={refOf("PaginationLast")} />
-          <Pagination.Dots ref={refOf("PaginationDots")} icon={icon("…")} />
-          <Pagination.Control
-            ref={refOf("PaginationControl")}
-            withPadding
-            disabled={has("Off")}
-            active={composed() === 3}
-            onClick={() => setComposed(3)}
-          >
-            Finish
-          </Pagination.Control>
-        </Group>
-      </Pagination.Root>
-      <Pagination.Root aria-label="Albums" total={20} defaultValue={10}>
-        <Group gap={4}>
-          <Pagination.Items dotsIcon={icon("…")} />
-        </Group>
-      </Pagination.Root>
+      <ComposedPaginations has={has} />
       <ToggleButtons names={toggles} has={has} flip={flip} />
     </section>
   );

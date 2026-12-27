@@ -5,7 +5,8 @@ export type OwnChanges = { files: readonly string[]; commits: readonly Commit[] 
 
 export function ownChangesBetween(base: string, head: string): OwnChanges | undefined {
   const diff = gitRun(["diff", "--name-only", "--no-renames", "-z", `${base}...${head}`]);
-  return diff.status === 0
-    ? { files: pathsIn(diff.stdout), commits: commitsBetween(base, head, mainRef) }
-    : undefined;
+  if (diff.status !== 0) return undefined;
+  const commits = commitsBetween(base, head, mainRef);
+  const changed = new Set(commits.flatMap(({ files }) => files));
+  return { files: pathsIn(diff.stdout).filter((file) => changed.has(file)), commits };
 }

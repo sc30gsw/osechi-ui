@@ -5,6 +5,7 @@ import { parseArgs } from "node:util";
 import { tmpdir } from "node:os";
 import { sharedSkills } from "#/scripts/agent-kit.ts";
 import { gitRun } from "#/scripts/git.ts";
+import { mainRef } from "#/scripts/pull-request-check/base.ts";
 import { ownChangesBetween } from "#/scripts/pull-request-check/own-changes.ts";
 import {
   featureMapIndex,
@@ -81,6 +82,8 @@ function changesOf({ baseBranch, head }: PullRequest): ChangesReading {
       "Fetch it, or check out the whole history with fetch-depth: 0.",
     );
   }
+  if (commitOf(mainRef) === undefined)
+    return cannotRead(`This clone has no ${mainRef}`, "Fetch it.");
   const own = ownChangesBetween(base, head);
   if (own === undefined) return cannotRead(`git cannot compare ${remote} with ${head}`);
   return { changes: { ...own, appSkills: appSkills() } };

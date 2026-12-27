@@ -70,20 +70,15 @@ function emptyCopyOf(target: object): object {
 
 function copyWith(target: object, key: string, value: unknown): object {
   const copy = emptyCopyOf(target);
+  const written = { value, writable: true, enumerable: true, configurable: true };
   for (const own of Reflect.ownKeys(target)) {
-    const descriptor = Reflect.getOwnPropertyDescriptor(target, own);
-    if (own !== key && descriptor !== undefined && !Object.hasOwn(copy, own)) {
+    const descriptor = own === key ? written : Reflect.getOwnPropertyDescriptor(target, own);
+    if (descriptor !== undefined && !Object.hasOwn(copy, own)) {
       Object.defineProperty(copy, own, descriptor);
     }
   }
   if (Array.isArray(copy)) Reflect.set(copy, key, value);
-  else
-    Object.defineProperty(copy, key, {
-      value,
-      writable: true,
-      enumerable: true,
-      configurable: true,
-    });
+  else Object.defineProperty(copy, key, written);
   return copy;
 }
 

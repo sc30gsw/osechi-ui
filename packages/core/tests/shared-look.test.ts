@@ -13,14 +13,18 @@ test("each part holds the declarations of the shared look and its own", () => {
   });
 });
 
-test("a component cannot set a property that the shared look sets, nor leave out a part it draws", () => {
+test("a part of the shared look that the component does not draw is left out", () => {
+  expect(withSharedLook(look, { root: { height: "c", $$css: true } } as const)).toEqual({
+    root: { opacity: "a", height: "c", $$css: true },
+  });
+});
+
+test("a component cannot set a property that the shared look sets", () => {
   type Styles = Record<string, Record<string, unknown>>;
   type OwnOf<Own extends Styles> = Parameters<typeof withSharedLook<typeof look, Own>>[1];
   type Tall = { root: { height: string }; icon: { color: string } };
   type Clear = { root: { opacity: string }; icon: { color: string } };
-  type WithoutIcon = { root: { height: string } };
 
   expectTypeOf<Tall>().toExtend<OwnOf<Tall>>();
   expectTypeOf<Clear>().not.toExtend<OwnOf<Clear>>();
-  expectTypeOf<WithoutIcon>().not.toExtend<OwnOf<WithoutIcon>>();
 });

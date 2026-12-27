@@ -13,6 +13,7 @@ import type * as QueryContainer from "#/src/query-container.ts";
 import { sharedLookCall } from "../../../tests/support/shared-look-call.ts";
 import type * as StableClass from "#/src/stable-class.ts";
 import type * as StyleProps from "#/src/style-props.ts";
+import type * as ThemeScales from "#/src/theme-scales.ts";
 import type { VariableRow, Variables } from "#/src/variables.ts";
 import {
   exportsReturningAJsxElement,
@@ -95,6 +96,9 @@ export const defaultColorClasses: ReadonlySet<string> = new Set(
 );
 
 export const themeModule = (await import(join(dist, "create-theme.js"))) as typeof CreateTheme;
+export const themeScalesModule = (await import(
+  join(dist, "theme-scales.js")
+)) as typeof ThemeScales;
 
 export const { panelMotionClass: builtPanelMotionClass } = (await import(
   join(dist, "panel-motion.js")
@@ -319,9 +323,11 @@ function classesIn(entry: ts.ObjectLiteralElementLike, where: string): string[] 
 export function compiledClassesOf(name: string): Record<string, string[]> {
   const file = builtFileOf(name);
   const where = relative(repositoryRoot, file);
+  const written = compiledStylesIn(parse(file), compiledStylesVariable, where);
+  const drawn = written.at(-1)?.properties.map((part) => keyOf(part, where)) ?? [];
   const classes = new Map<string, string[]>();
-  for (const styles of compiledStylesIn(parse(file), compiledStylesVariable, where)) {
-    for (const part of styles.properties) {
+  for (const styles of written) {
+    for (const part of styles.properties.filter((each) => drawn.includes(keyOf(each, where)))) {
       if (!ts.isPropertyAssignment(part) || !ts.isObjectLiteralExpression(part.initializer)) {
         throw new Error(`${where}: compile ${part.getText()} to an object of class names.`);
       }

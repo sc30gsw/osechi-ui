@@ -4,7 +4,7 @@ import { expect, fn } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
-import { clickedOnceWith, subtleLikeTransparent } from "#/story-plays.ts";
+import { clickedOnceWith } from "#/story-plays.ts";
 
 const meta = {
   component: CloseButton,
@@ -93,9 +93,7 @@ export const Disabled: Story = {
   },
 };
 
-const everyVariant = everyValueOf(meta, "variant", {
-  alike: [subtleLikeTransparent],
-});
+const everyVariant = everyValueOf(meta, "variant");
 export const EveryVariant: Story = { ...everyVariant, play: everyVariant.play };
 
 export const EveryDisabled: Story = {

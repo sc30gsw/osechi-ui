@@ -1,7 +1,8 @@
 import type { JSX } from "@solidjs/web";
-import { type Accessor, createContext, useContext } from "solid-js";
+import { type Accessor, createContext } from "solid-js";
 import type { Carrier } from "#/src/carried-styling.ts";
 import type { OsechiColor } from "#/src/colors.ts";
+import { requiredContext } from "#/src/parent-context.ts";
 
 /** @public */
 export type StepperFragment = JSX.Element | ((props: { readonly step: number }) => JSX.Element);
@@ -45,8 +46,4 @@ type StepperContextValue = {
 
 export const StepperContext = createContext<StepperContextValue | null>(null);
 
-export function useStepper(part: string): StepperContextValue {
-  const context = useContext(StepperContext);
-  if (context === null) throw new Error(`${part} must be rendered inside Stepper.`);
-  return context;
-}
+export const useStepper = requiredContext(StepperContext, "Stepper");

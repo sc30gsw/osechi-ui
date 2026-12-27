@@ -17,9 +17,11 @@ test("a transition that moves the transform origin on its out side writes it apa
       transitionProperty: "transform",
     },
     timing,
+    false,
   );
 
   expect(style["--layer-in-transform-origin"]).toBe("top left");
+  expect(style["--layer-from-transform-origin"]).toBe("bottom right");
   expect(style["--layer-out-transform-origin"]).toBe("bottom right");
 });
 
@@ -27,6 +29,7 @@ test("an origin both sides share is written for both", () => {
   const style = layerMotion(
     { in: {}, out: {}, common: { "transform-origin": "top" }, transitionProperty: "transform" },
     timing,
+    false,
   );
 
   expect(style["--layer-in-transform-origin"]).toBe("top");

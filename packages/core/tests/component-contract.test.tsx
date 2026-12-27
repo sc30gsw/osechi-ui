@@ -195,15 +195,13 @@ function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
 
-function keptByAMember(name: string, element: Element): [string, string][] {
+function keptStylesOfTheComponentsOn(element: Element): [string, string][] {
   const classes = classesOf(element);
-  return Object.entries(carriedComponents)
-    .filter(([, { carrier }]) => carrier === name)
-    .flatMap(([member]) =>
-      Object.keys(compiled[member])
-        .filter((part) => classes.includes(builtStableClass(member, part)))
-        .flatMap((part) => keptStyleOf(member, part)),
-    );
+  return Object.entries(compiled).flatMap(([name, parts]) =>
+    Object.keys(parts)
+      .filter((part) => classes.includes(builtStableClass(name, part)))
+      .flatMap((part) => keptStyleOf(name, part)),
+  );
 }
 
 function behaviourWrites(name: string, element: Element, unstyled: boolean): readonly string[] {
@@ -256,8 +254,12 @@ function libraryClassesOf(name: string, part: string): string[] {
 }
 
 function writesItsVariable(component: string, className: string): boolean {
-  return variableRows.some(
-    ({ of, name }) => of.component === component && variableClass(name, baseKey) === className,
+  const wrapped = wrappedBy(component);
+  return (
+    variableRows.some(
+      ({ of, name }) => of.component === component && variableClass(name, baseKey) === className,
+    ) ||
+    (wrapped !== undefined && writesItsVariable(wrapped, className))
   );
 }
 
@@ -588,7 +590,9 @@ test.for(builtComponents)(
           for (const element of elementsOf(html)) {
             const [part] = partsOn(name, element);
             const wanted = [
-              ...(part === undefined ? keptByAMember(name, element) : keptStyleOf(name, part)),
+              ...(part === undefined
+                ? keptStylesOfTheComponentsOn(element)
+                : keptStyleOf(name, part)),
               ...presentDeclarations((part === undefined ? undefined : byPart[part]) ?? []),
               ...(part === builtRootPart ? declaredBy(consumerStyle) : []),
             ];
@@ -609,7 +613,7 @@ test.for(builtComponents)(
                 ),
               ),
               part === undefined
-                ? `<${element.tag}>, which is no part, has no style but the one a member keeps`
+                ? `<${element.tag}>, which is no part, has no style but what the component it is a part of keeps`
                 : `the ${part} part's style holds styles.${part} without its undefined and null values${part === builtRootPart ? ", and then the consumer's style without its undefined and null values, which wins" : ""}`,
             ).toEqual(Object.fromEntries(wanted));
           }

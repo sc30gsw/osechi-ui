@@ -185,3 +185,22 @@ test("focusInput focuses the input a custom element was given, when its shadow h
 
   expect(focused()).toBe("given");
 });
+
+test("focusInput leaves the focus where it is when the custom element is hidden from assistive technology", () => {
+  const { form, focused } = rendered((form) => (
+    <div aria-hidden="true">
+      <div
+        id="custom"
+        ref={(element) => {
+          const shadow = element.attachShadow({ mode: "open", delegatesFocus: true });
+          shadow.append(document.createElement("input"));
+          refOf(form, "custom")?.(element);
+        }}
+      />
+    </div>
+  ));
+
+  form.focusInput("custom");
+
+  expect(focused()).toBe("before");
+});

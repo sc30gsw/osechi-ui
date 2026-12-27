@@ -3,12 +3,18 @@ const preferred = "[data-form-focus]";
 const controls =
   'input:not([type="hidden"]), textarea, select, button, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"])';
 
+function isReachable(element: HTMLElement): boolean {
+  return (
+    element.closest('[hidden], [inert], [aria-hidden="true"]') === null &&
+    element.checkVisibility({ visibilityProperty: true })
+  );
+}
+
 function takesFocus(element: HTMLElement): boolean {
   return (
     element.matches(`${controls}, [tabindex]`) &&
     !element.matches(":disabled") &&
-    element.closest('[hidden], [inert], [aria-hidden="true"]') === null &&
-    element.checkVisibility({ visibilityProperty: true })
+    isReachable(element)
   );
 }
 
@@ -26,21 +32,14 @@ function sharesChoice(node: HTMLElement, other: HTMLElement): boolean {
   );
 }
 
-function shadowTakesFocus(node: HTMLElement, options: FocusOptions | undefined): boolean {
-  if (node.shadowRoot?.delegatesFocus !== true || node.querySelector(preferred) !== null) {
-    return false;
-  }
-  node.focus(options);
-  return node.matches(":focus");
-}
-
 export function focusFieldOf(
   node: HTMLElement,
   bound: readonly HTMLElement[],
   options: FocusOptions | undefined,
 ): void {
-  if (shadowTakesFocus(node, options)) return;
   const target =
-    focusTargetIn(node) ?? bound.find((other) => sharesChoice(node, other) && takesFocus(other));
+    focusTargetIn(node) ??
+    bound.find((other) => sharesChoice(node, other) && takesFocus(other)) ??
+    (isReachable(node) ? node : undefined);
   target?.focus(options);
 }

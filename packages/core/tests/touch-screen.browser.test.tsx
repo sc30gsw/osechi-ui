@@ -29,7 +29,9 @@ const buttons: readonly (readonly [name: string, view: () => JSX.Element])[] = [
   ["Toggle that is off", () => <Toggle>Bold</Toggle>],
   ["Toggle that is on", () => <Toggle defaultActive>Bold</Toggle>],
   ["subtle CloseButton", () => <CloseButton aria-label="Close" />],
-  ...(["default", "outline", "pills"] as const).map(
+  ...(
+    ["default", "outline", "pills", "inset", "pill-compact", "contained", "enclosed"] as const
+  ).map(
     (variant) =>
       [
         `${variant} Tabs.Tab that is not selected`,

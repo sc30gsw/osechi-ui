@@ -90,6 +90,10 @@ export const tabsReference = {
   border: "1px",
   pillsPadding: "0.25rem",
   pillRadius: "1.5rem",
+  cardRadius: "0.75rem",
+  insetHeight: "2.5rem",
+  insetLineHalf: "1.5px",
+  compact: { height: "1.625rem", paddingInline: "0.75rem" },
   transition: { property: "color, opacity", duration: "150ms" },
   slide: { duration: "250ms", ease: "cubic-bezier(0.32, 0.72, 0, 1)" },
 } as const;

@@ -42,6 +42,10 @@ const slides = [
   { list: "Default variant", mark: "The line" },
   { list: "Outline variant", mark: "The round edge" },
   { list: pillsList, mark: "The pill" },
+  { list: "Inset variant", mark: "The short line" },
+  { list: "Pill-compact variant", mark: "The small pill" },
+  { list: "Contained variant", mark: "The pill" },
+  { list: "Enclosed variant", mark: "The open edge" },
   { list: "Vertical on the left", mark: "The line" },
 ];
 

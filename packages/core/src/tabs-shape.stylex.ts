@@ -2,10 +2,13 @@ import * as stylex from "@stylexjs/stylex";
 
 export const tabsRadius = stylex.defineConsts({
   pill: "var(--tabs-radius, var(--osechi-radius-default, var(--osechi-radius-3xl)))",
+  card: "var(--tabs-radius, var(--osechi-radius-default, var(--osechi-radius-xl)))",
+  joinedCorner: "var(--tabs-joined-corner)",
 });
 
 export const tabsLengths = stylex.defineConsts({
   line: "0.125rem",
+  insetLine: "0.1875rem",
   edge: "1px",
   pillsPadding: "0.25rem",
 });

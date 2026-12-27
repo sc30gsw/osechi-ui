@@ -513,20 +513,23 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
       decision: "Q171",
     },
-    {
-      id: "Tabs.variant.pills",
-      says: 'variant="pills" puts data-variant="pills" on the root, the list and every tab',
-      about: "prop variant",
-      fixture: tabs({ root: { variant: "pills" } }),
-      assert: ({ root, at, all }) => {
-        expect(
-          dataOf([at(list), ...all(tab)], "data-variant"),
-          "the list's and tabs' data-variant",
-        ).toEqual(["pills", "pills", "pills"]);
-        expect(root.getAttribute("data-variant"), "the root's data-variant").toBe("pills");
-      },
-      status: "holds",
-    },
+    ...(["pills", "inset", "pill-compact", "contained", "enclosed"] as const).map(
+      (variant): TabsEntry => ({
+        id: `Tabs.variant.${variant}`,
+        says: `variant="${variant}" puts data-variant="${variant}" on the root, the list and every tab`,
+        about: "prop variant",
+        fixture: tabs({ root: { variant } }),
+        assert: ({ root, at, all }) => {
+          expect(dataOf([root, at(list), ...all(tab)], "data-variant"), "data-variant").toEqual([
+            variant,
+            variant,
+            variant,
+            variant,
+          ]);
+        },
+        status: "holds",
+      }),
+    ),
     {
       id: "Tabs.variant.default",
       says: 'with no variant, the root, the list and every tab carry data-variant="default"',

@@ -312,13 +312,55 @@ export const contrastExceptions: readonly ContrastException[] = [
     bothSchemes,
     componentPart("TabsIndicator", rootPart, '[data-variant="outline"]'),
   ),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-surface",
+    bothSchemes,
+    componentPart("TabsIndicator", rootPart, '[data-variant="enclosed"]'),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
   ...excused(
     "edge",
     border,
     "--osechi-color-surface",
     bothSchemes,
-    componentPart("TabsTab", rootPart, '[data-selected][data-variant="outline"]'),
+    componentPart("TabsPanel", rootPart, "[data-open]"),
+  ),
+  ...["outline", "enclosed"].flatMap((variant) =>
+    excused(
+      "edge",
+      border,
+      "--osechi-color-surface",
+      bothSchemes,
+      componentPart(
+        "TabsTab",
+        rootPart,
+        `[data-selected]:not([data-indicated])[data-variant="${variant}"]`,
+      ),
+    ),
+  ),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "6"),
+    bothSchemes,
+    componentPart(
+      "TabsTab",
+      rootPart,
+      '[data-selected]:not([data-indicated])[data-variant="pill-compact"]',
+    ),
+  ),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    "--osechi-color-body",
+    ["light"],
+    componentPart(
+      "TabsTab",
+      rootPart,
+      '[data-selected][data-indicated][data-variant="pill-compact"]',
+    ),
   ),
   ...excused(
     "text",

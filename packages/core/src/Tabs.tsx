@@ -33,14 +33,22 @@ import { TabsIndicator } from "#/src/TabsIndicator.tsx";
 import { TabsList } from "#/src/TabsList.tsx";
 import { TabsPanel } from "#/src/TabsPanel.tsx";
 import { TabsTab } from "#/src/TabsTab.tsx";
+import { tabsRadius } from "#/src/tabs-shape.stylex.ts";
 import { tabsVariables } from "#/src/Tabs.variables.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const tab = '[role="tab"]';
 
+const firstTabJoinsThePanel =
+  ':has(> [role="tablist"]:is(:not([data-justify]), [data-justify="flex-start"]) > [role="tab"]:first-child[data-selected])';
+
 const styles = stylex.create({
   root: {
+    "--tabs-joined-corner": {
+      default: tabsRadius.card,
+      [firstTabJoinsThePanel]: "0",
+    },
     display: "flex",
     flexDirection: {
       default: "column",
@@ -49,7 +57,7 @@ const styles = stylex.create({
         '[data-placement="right"]': "row-reverse",
       },
     },
-    gap: tokens["--osechi-spacing-md"],
+    gap: { default: tokens["--osechi-spacing-md"], '[data-variant="enclosed"]': 0 },
   },
 });
 
@@ -71,7 +79,7 @@ export type TabsProps = ElementProps<
     placement?: TabsPlacement;
     /** A horizontal list of the `default` variant draws its line, and that of the selected tab, above the tabs. */
     inverted?: boolean;
-    /** The selected tab's line, or its pill. */
+    /** The selected tab's line, or its pill. Does nothing for `outline`, `contained` and `enclosed`. */
     color?: OsechiColor;
     /** The theme's `autoContrast` unless given. On, the text of a selected pill in `color` is the one that meets its contrast; `false` makes it the theme's white. */
     autoContrast?: boolean;

@@ -6,7 +6,14 @@ import type { SteppedList } from "#/src/step-over-disabled.ts";
 
 export type TabsOrientation = "horizontal" | "vertical";
 
-export type TabsVariant = "default" | "outline" | "pills";
+export type TabsVariant =
+  | "default"
+  | "outline"
+  | "pills"
+  | "inset"
+  | "pill-compact"
+  | "contained"
+  | "enclosed";
 
 export type TabsPlacement = "left" | "right";
 
@@ -19,18 +26,26 @@ type TabsLook = {
   readonly inverted: boolean;
 };
 
-type TabsLineSide = "block-start" | "block-end" | "inline-start" | "inline-end";
+type TabsSide = "block-start" | "block-end" | "inline-start" | "inline-end";
 
-export type TabsLineSelectors = { readonly [Side in TabsLineSide]: `[data-line="${Side}"]` };
+export type TabsLineSelectors = { readonly [Side in TabsSide]: `[data-line="${Side}"]` };
+
+export type TabsOpenSelectors = { readonly [Side in TabsSide]: `[data-open="${Side}"]` };
 
 export type TabsVariantSelectors = {
   readonly [Variant in TabsVariant]: `[data-variant="${Variant}"]`;
 };
 
-function lineSide(look: TabsLook): TabsLineSide | undefined {
-  if (look.variant !== "default") return undefined;
+function lineSide(look: TabsLook): TabsSide | undefined {
+  if (look.variant !== "default" && look.variant !== "inset") return undefined;
   if (look.orientation !== "vertical") return look.inverted ? "block-start" : "block-end";
   return look.placement === "right" ? "inline-end" : "inline-start";
+}
+
+export function openSide(look: TabsLook): TabsSide | undefined {
+  if (look.variant !== "enclosed") return undefined;
+  if (look.orientation !== "vertical") return look.inverted ? "block-start" : "block-end";
+  return look.placement === "right" ? "inline-start" : "inline-end";
 }
 
 export function lookAttributes(look: TabsLook) {
@@ -40,6 +55,7 @@ export function lookAttributes(look: TabsLook) {
     placement: vertical ? look.placement : undefined,
     inverted: !vertical && look.inverted,
     line: lineSide(look),
+    open: openSide(look),
   };
 }
 

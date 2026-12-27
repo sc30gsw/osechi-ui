@@ -10,11 +10,32 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { useTabs } from "#/src/tabs-context.ts";
+import { openSide, type TabsOpenSelectors, useTabs } from "#/src/tabs-context.ts";
+import { tabsLengths, tabsRadius } from "#/src/tabs-shape.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+
+const joinsItsTab = "[data-open]";
+const openAt = {
+  "block-start": '[data-open="block-start"]',
+  "block-end": '[data-open="block-end"]',
+  "inline-start": '[data-open="inline-start"]',
+  "inline-end": '[data-open="inline-end"]',
+} as const satisfies TabsOpenSelectors;
 
 const styles = stylex.create({
   root: {
+    backgroundColor: { default: "transparent", [joinsItsTab]: tokens["--osechi-color-surface"] },
+    borderColor: { default: null, [joinsItsTab]: tokens["--osechi-color-border"] },
+    borderRadius: { default: null, [joinsItsTab]: tabsRadius.card },
+    borderStartStartRadius: {
+      default: null,
+      [openAt["block-end"]]: tabsRadius.joinedCorner,
+      [openAt["inline-end"]]: tabsRadius.joinedCorner,
+    },
+    borderStartEndRadius: { default: null, [openAt["inline-start"]]: tabsRadius.joinedCorner },
+    borderEndStartRadius: { default: null, [openAt["block-start"]]: tabsRadius.joinedCorner },
+    borderStyle: { default: null, [joinsItsTab]: "solid" },
+    borderWidth: { default: null, [joinsItsTab]: tabsLengths.edge },
     color: tokens["--osechi-color-text"],
     flexGrow: {
       default: 0,
@@ -29,6 +50,7 @@ const styles = stylex.create({
       ":focus-visible": "solid",
     },
     outlineWidth: focusRing.width,
+    padding: { default: null, [joinsItsTab]: tokens["--osechi-spacing-md"] },
   },
 });
 
@@ -58,6 +80,7 @@ export function TabsPanel(rawProps: TabsPanelProps) {
           return partId(tabs.baseId(), "panel", value());
         },
       },
+      mod: () => ({ open: openSide(tabs.look()) }),
       carried: tabs.carried({ root: "panel" }),
       hiddenByStyle: () => tabs.keepMountedMode() === "display-none" && !isShown(),
     }),

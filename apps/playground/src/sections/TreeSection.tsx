@@ -93,21 +93,27 @@ function FileTree() {
     </div>
   );
   return (
-    <Stack data-testid="tree-files">
+    <Stack data-testid="tree-project">
       <Tree
         ref={refOf("Tree")}
-        aria-label="Files"
+        aria-label="Project"
         data={data()}
         store={tree}
         renderNode={renderFile}
         withLines={has("Lines")}
+        labels={{ dragDropCancel: (name) => `${name} stays where it was` }}
+        expandOnClick={!has("Checkboxes")}
         selectOnClick={has("Select on press")}
+        allowRangeSelection={has("Select on press")}
         clearSelectionOnOutsideClick={false}
         checkOnSpace={has("Checkboxes")}
         expandOnSpace={!has("Checkboxes")}
         withDragHandle={has("Drag by a handle")}
         keepMounted={has("Keep closed nodes")}
         levelOffset={has("Wide levels") ? 48 : "lg"}
+        allowDrop={({ targetNode, position }) =>
+          !(targetNode === "node_modules" && position === "inside")
+        }
         onDragDrop={(payload) => setData((before) => moveTreeNode(before, payload))}
       />
       <Group>
@@ -152,6 +158,13 @@ const logs: TreeNodeData[] = Array.from({ length: 100 }, (_, day) => ({
   })),
 }));
 
+const renderLog: RenderTreeNode = (row) => (
+  <div {...row.elementProps}>
+    <span aria-hidden="true">{row.hasChildren ? (row.expanded ? "▾" : "▸") : "·"}</span>
+    <span>{row.node.label}</span>
+  </div>
+);
+
 function LongTree() {
   const tree = createTree();
   onSettled(() => tree.initialize(logs));
@@ -180,7 +193,17 @@ function LongTree() {
           >
             {(row, index) => (
               <FlatTreeNode
-                {...row()}
+                node={row().node}
+                level={row().level}
+                parent={row().parent}
+                hasChildren={row().hasChildren}
+                expanded={row().expanded}
+                linesPath={row().linesPath}
+                renderNode={renderLog}
+                expandOnClick
+                expandOnSpace
+                checkOnSpace={false}
+                selectOnClick
                 ref={refOf("FlatTreeNode")}
                 store={tree}
                 flatData={rows()}

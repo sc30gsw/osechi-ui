@@ -320,6 +320,7 @@ const labelClasses = [
   stableClass("Button", "label"),
   stableClass("IconButton", "icon"),
   stableClass("ProgressLabel", "root"),
+  stableClass("Switch", "trackLabel"),
 ];
 
 const inactiveText = [componentPart("Pill", "label", "[data-disabled]")];

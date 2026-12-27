@@ -42,6 +42,9 @@ export type TreeDragDropPayload = {
 };
 
 /** @public */
+export type TreeAllowDrop = (payload: TreeDragDropPayload) => boolean;
+
+/** @public */
 export type FlatTreeLineState = "continuing" | "closing" | "none";
 
 /** @public */

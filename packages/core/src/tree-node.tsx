@@ -19,7 +19,10 @@ export type TreeNodeState = {
 
 export type TreeParts = {
   readonly store: TreeStore;
-  readonly settings: () => TreeItemSettings & { readonly renderNode?: RenderTreeNode };
+  readonly settings: () => TreeItemSettings & {
+    readonly renderNode?: RenderTreeNode;
+    readonly withDragHandle?: boolean;
+  };
   readonly itemProps: (
     given: () => Readonly<Record<string, string | undefined>>,
     state: TreeNodeState,

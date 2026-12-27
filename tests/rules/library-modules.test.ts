@@ -375,6 +375,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads how far a closing layer has faded as it opens again, so that it enters from there",
   },
   {
+    file: "packages/core/src/create-tree-drag.ts",
+    reason:
+      "it reads the row under the pointer at each step of a drag, to tell whether the drop goes before it, after it or inside it",
+  },
+  {
     file: "packages/core/src/create-text-fit.ts",
     reason:
       "it measures the text at each change of the field, its text, its width or the fonts, in an engine whose stylesheet cannot size a field to its text or its placeholder",
@@ -388,6 +393,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/measured-style.ts",
     reason:
       "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",
+  },
+  {
+    file: "packages/core/src/tree-item.ts",
+    reason:
+      "it reads at each arrow key which way the tree runs, so that the key opens towards the text",
   },
   {
     file: "packages/core/src/radio-arrows.ts",
@@ -672,17 +682,13 @@ function valuesByCondition(node: ts.Expression | undefined): Readonly<Record<str
 }
 
 const focusWithNoError = ":focus-visible:not(:user-invalid, [data-error]";
+const errorStates = [":user-invalid", "[data-error]"];
 const thinLines = ['"1px"', "inlineControlLengths.border"];
 
 function isTheLineOfAField(outlines: ReadonlyMap<string, ts.Expression>): boolean {
   const { default: color, ...statuses } = valuesByCondition(outlines.get("outlineColor"));
   const offset = outlines.get("outlineOffset");
   const { default: restingOffset = offset?.getText(), ...offsets } = valuesByCondition(offset);
-  const {
-    default: resting,
-    ":focus-visible": focused,
-    ...widths
-  } = valuesByCondition(outlines.get("outlineWidth"));
   return (
     outlines.size === 4 &&
     outlines.get("outlineStyle")?.getText() === '"solid"' &&
@@ -696,16 +702,36 @@ function isTheLineOfAField(outlines: ReadonlyMap<string, ts.Expression>): boolea
         statusColors.includes(value) ||
         (value === "focusRing.color" && when.startsWith(focusWithNoError)),
     ) &&
+    areWidthsOfAField(outlines.get("outlineWidth"), ":focus-visible")
+  );
+}
+
+function areWidthsOfAField(
+  written: ts.Expression | undefined,
+  focus: ":focus-visible" | ":focus" | undefined,
+): boolean {
+  const { default: resting, ...given } = valuesByCondition(written);
+  const others = Object.entries(given).filter(([when]) => when !== focus);
+  const lines =
+    focus === undefined
+      ? thinLines
+      : thinLines.map((thin) => `{default:${thin},"${focus}":focusRing.width}`);
+  return (
     resting === '"0px"' &&
-    focused === "focusRing.width" &&
-    Object.values(widths).length > 0 &&
-    Object.values(widths).every((value) =>
-      thinLines.some(
-        (thin) =>
-          value.replace(/\s+/g, "").replace(",}", "}") ===
-          `{default:${thin},":focus-visible":focusRing.width}`,
-      ),
+    (focus === undefined || given[focus] === "focusRing.width") &&
+    others.length > 0 &&
+    others.every(
+      ([when, value]) =>
+        errorStates.includes(when) && lines.includes(value.replace(/\s+/g, "").replace(",}", "}")),
     )
+  );
+}
+
+function isTheLineUnderAFocusSetting(outlines: ReadonlyMap<string, ts.Expression>): boolean {
+  const widths = outlines.get("outlineWidth");
+  return (
+    outlines.size === 1 &&
+    ([":focus", undefined] as const).some((focus) => areWidthsOfAField(widths, focus))
   );
 }
 
@@ -713,6 +739,7 @@ type OtherOutline = {
   readonly file: string;
   readonly property: string;
   readonly value: string;
+  readonly color?: string;
   readonly alone: boolean;
   readonly reason: string;
 };
@@ -740,6 +767,75 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     alone: false,
     reason: "the root draws the ring while its viewport holds the keyboard's focus",
   },
+  {
+    file: "packages/core/src/Switch.tsx",
+    property: "outlineStyle",
+    value: '"var(--switch-outline)"',
+    alone: false,
+    reason:
+      "its input lies unseen over the track, so the track takes the ring while the input has the focus of the keyboard",
+  },
+  {
+    file: "packages/core/src/FlatTreeNode.tsx",
+    property: "outline",
+    value: '{default:null,":focus":"none"}',
+    alone: true,
+    reason: "the row of the node draws its ring, so that the ring leaves out the nodes in it",
+  },
+  {
+    file: "packages/core/src/FlatTreeNode.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[focused]:"solid"}',
+    color: '{default:focusRing.color,[selected]:primaryColors["9"]}',
+    alone: false,
+    reason:
+      "the row takes the ring while the node around it has the focus of the keyboard, in a colour that stands out from the background of a selected one",
+  },
+  {
+    file: "packages/core/src/FlatTreeNode.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[everyFocus]:"solid"}',
+    alone: true,
+    reason: "a theme shows the ring at every focus, which the node around the row takes",
+  },
+  {
+    file: "packages/core/src/FlatTreeNode.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "a theme shows no ring",
+  },
+  {
+    file: "packages/core/src/Tree.tsx",
+    property: "outline",
+    value: '{default:null,":focus":"none"}',
+    alone: true,
+    reason: "the row of the node draws its ring, so that the ring leaves out the nodes in it",
+  },
+  {
+    file: "packages/core/src/Tree.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[focused]:"solid",[dropInside]:"solid"}',
+    color:
+      '{default:focusRing.color,[selected]:primaryColors["9"],[dropInside]:primaryColors["9"]}',
+    alone: false,
+    reason:
+      "the row takes the ring while the node around it has the focus of the keyboard, and marks the node that a drop goes into, in a colour that stands out from the background of a selected one",
+  },
+  {
+    file: "packages/core/src/Tree.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[everyFocus]:"solid",[dropInside]:"solid"}',
+    alone: true,
+    reason: "a theme shows the ring at every focus, which the node around the row takes",
+  },
+  {
+    file: "packages/core/src/Tree.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[dropInside]:"solid"}',
+    alone: true,
+    reason: "a theme shows no ring, but the node that a drop goes into keeps its mark",
+  },
 ];
 
 function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] {
@@ -756,6 +852,7 @@ function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] 
       }),
     );
     if (written.size === 0 || isTheLineOfAField(written)) return [];
+    if (isTheLineUnderAFocusSetting(written)) return [];
     const outlines = new Map(
       [...written].map(([name, value]) => [
         name,
@@ -771,6 +868,7 @@ function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] 
     const wrong = [...new Set([...needed, ...outlines.keys()])].filter(
       (name) =>
         name !== other?.property &&
+        !(name === "outlineColor" && other?.color === outlines.get(name)) &&
         !focusRingDeclarations[name]?.includes(outlines.get(name) ?? ""),
     );
     if (wrong.length === 0) return [];
@@ -832,6 +930,28 @@ test.each([
   [
     "a field's error line that stands off its box",
     theFieldLine.replaceAll("focusRing.flush", "focusRing.outside"),
+    1,
+  ],
+  [
+    "the widths of a field's line for a ring at every focus",
+    `outlineWidth: { default: "0px", ":focus": focusRing.width,
+      "[data-error]": { default: "1px", ":focus": focusRing.width } }`,
+    0,
+  ],
+  [
+    "the widths of a field's line for no ring",
+    'outlineWidth: { default: "0px", "[data-error]": "1px" }',
+    0,
+  ],
+  [
+    "a ring of its own width at every focus",
+    'outlineWidth: { default: "0px", ":focus": "3px", "[data-error]": "1px" }',
+    1,
+  ],
+  ["a thin ring at every focus", 'outlineWidth: { default: "0px", ":focus": "1px" }', 1],
+  [
+    "a thin ring at the keyboard's focus",
+    'outlineWidth: { default: "0px", ":focus-visible": inlineControlLengths.border }',
     1,
   ],
   ["the whole ring", theRing, 0],

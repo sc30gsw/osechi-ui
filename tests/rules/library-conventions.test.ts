@@ -13,7 +13,9 @@ import {
   openLibraryProgram,
   sharedDefaults,
 } from "#/scripts/component-props.ts";
+import { withSharedLook } from "#/packages/core/src/shared-look.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
+import { sharedLookCall } from "#/tests/support/shared-look-call.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import {
   calledDeclaration,
@@ -179,7 +181,7 @@ function rootAfterItsRules(fragment: ts.JsxFragment): JsxTag[] {
   return root && intrinsicElement.test(root.tagName.getText()) ? [root] : [];
 }
 
-const placements = ["OptionalPortal", "Show"];
+const placements = ["OptionalPortal", "Show", "TreeMoveTexts"];
 
 function hasFallback({ attributes }: JsxTag): boolean {
   return attributes.properties.some(
@@ -899,6 +901,14 @@ function parameterProblems(name: string, fn: ts.FunctionDeclaration): string[] {
   ];
 }
 
+const makesStyles = (node: ts.Expression | undefined): boolean =>
+  node !== undefined && ts.isCallExpression(node) && node.expression.getText() === stylesFactory;
+
+function sharesALook(source: ts.SourceFile, node: ts.Expression | undefined): boolean {
+  const own = sharedLookCall(node)?.own.getText();
+  return own !== undefined && makesStyles(variableNamed(source, own)?.initializer);
+}
+
 function stylesProblems(source: ts.SourceFile, shape: PropsShape): string[] {
   const initializer = variableNamed(source, stylesVariable)?.initializer;
   return [
@@ -907,12 +917,10 @@ function stylesProblems(source: ts.SourceFile, shape: PropsShape): string[] {
       : [
           `pass ${stylesApiTypeArgument} as the second type argument of ${shape.kind}, so classes and styles name exactly the parts of ${stylesVariable}.`,
         ]),
-    ...(initializer !== undefined &&
-    ts.isCallExpression(initializer) &&
-    initializer.expression.getText() === stylesFactory
+    ...(makesStyles(initializer) || sharesALook(source, initializer)
       ? []
       : [
-          `declare the styles once, as \`const ${stylesVariable} = ${stylesFactory}({ ... })\`, keyed by part.`,
+          `declare the styles once, as \`const ${stylesVariable} = ${stylesFactory}({ ... })\`, keyed by part, or as \`const ${stylesVariable} = ${withSharedLook.name}(look, own)\` where two components draw the same look, with \`const own = ${stylesFactory}({ ... })\`.`,
         ]),
   ];
 }
@@ -1046,6 +1054,11 @@ function problemsWith({ name, file, source }: Component): string[] {
 }
 
 const bindsWithoutParts: readonly { file: string; reason: string }[] = [
+  {
+    file: "packages/core/src/bind-tree-nodes.ts",
+    reason:
+      "Tree draws an element of each part for every node, at any depth, so each node binds its parts as it is drawn, and a row that shows a load takes the look of one without the behaviour",
+  },
   {
     file: "packages/core/src/popover-target.tsx",
     reason:

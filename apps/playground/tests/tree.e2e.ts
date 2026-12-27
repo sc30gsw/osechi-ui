@@ -31,8 +31,8 @@ describe("Tree in a freshly hydrated page", () => {
     hydrated,
   }) => {
     await focusOn(browser, "tree", name);
-    const card = inSection(playwrightPage(hydrated), "tree").getByTestId("tree-files");
-    const tree = card.getByRole("tree", { name: "Files", exact: true });
+    const card = inSection(playwrightPage(hydrated), "tree").getByTestId("tree-project");
+    const tree = card.getByRole("tree", { name: "Project", exact: true });
     const src = nodeIn(tree, "src");
 
     await caption(browser, name, "Before: src is open, components is closed.");
@@ -64,8 +64,8 @@ describe("Tree in a freshly hydrated page", () => {
 
   test("a file moves with the pointer and with the keys", async ({ browser, hydrated }) => {
     await focusOn(browser, "tree", name);
-    const card = inSection(playwrightPage(hydrated), "tree").getByTestId("tree-files");
-    const tree = card.getByRole("tree", { name: "Files", exact: true });
+    const card = inSection(playwrightPage(hydrated), "tree").getByTestId("tree-project");
+    const tree = card.getByRole("tree", { name: "Project", exact: true });
 
     await rowIn(tree, "readme.md").dragTo(rowIn(tree, "src"), { targetPosition: { x: 40, y: 2 } });
     await expect.poll(async () => (await valuesIn(tree))[0]).toBe("readme.md");
@@ -89,8 +89,8 @@ describe("Tree in a freshly hydrated page", () => {
     hydrated,
   }) => {
     await focusOn(browser, "tree", name);
-    const card = inSection(playwrightPage(hydrated), "tree").getByTestId("tree-files");
-    const tree = card.getByRole("tree", { name: "Files", exact: true });
+    const card = inSection(playwrightPage(hydrated), "tree").getByTestId("tree-project");
+    const tree = card.getByRole("tree", { name: "Project", exact: true });
     const toggle = (setting: string) =>
       card.getByRole("button", { name: setting, exact: true }).click();
     const told = (label: string) => card.getByLabel(label, { exact: true }).textContent();

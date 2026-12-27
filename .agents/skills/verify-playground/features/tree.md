@@ -4,7 +4,7 @@ A `Tree` shows nested data. `createTree` makes the store that holds which nodes 
 
 ## Sub-features
 
-- `tree-files`: files that open, load, move and get selected, with buttons that open all, close all and scroll to one. Six switches change its lines, selection, checkboxes, drag handle, closed nodes and indent.
+- `tree-project`: files that open, load, move and get selected, with buttons that open all, close all and scroll to one. Six switches change its lines, selection, checkboxes, drag handle, closed nodes and indent.
 - `tree-filter`: a search field that keeps the files that match and the folders above them.
 - `tree-long`: 10,100 rows of `FlatTreeNode` that render only the ones in view.
 

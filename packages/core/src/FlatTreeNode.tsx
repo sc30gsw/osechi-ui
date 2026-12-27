@@ -1,7 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
-import { createEffect, createMemo, For, merge, onSettled, Show, untrack } from "solid-js";
+import { createEffect, createMemo, onSettled, Show, untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
+import { FlatTreeLines, flatRowProps } from "#/src/flat-tree-row.tsx";
 import { joinFlatTree, placeInSet } from "#/src/flat-tree-root.ts";
 import {
   createParts,
@@ -11,6 +12,8 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
+import { treeRowLook } from "#/src/tree-row-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -34,12 +37,13 @@ import type { TreeStore } from "#/src/tree-store.ts";
 const nestedInLines = ':is([data-with-lines] *):not([data-level="1"])';
 const mouse = "@media (hover: hover)";
 const focused = ':is([role="treeitem"]:focus-visible > *)';
+const everyFocus = ':is([role="treeitem"]:focus > *)';
 const selected = ":is([data-selected])";
 const plainHover = ":hover:not([data-selected])";
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
-    outline: "none",
+    outline: { default: null, ":focus": "none" },
     position: { default: null, ":is([data-with-lines] *)": "relative" },
     "::before": {
       borderBlockStartColor: tokens["--osechi-color-border"],
@@ -67,34 +71,23 @@ const styles = stylex.create({
     zIndex: 1,
   },
   label: {
-    alignItems: "center",
     backgroundColor: {
       default: "transparent",
       [plainHover]: { default: null, [mouse]: tokens["--osechi-color-default"] },
       [selected]: primaryColors["1"],
     },
-    borderRadius: tokens["--osechi-radius-2xl"],
-    boxSizing: "border-box",
-    color: tokens["--osechi-color-text"],
-    cursor: tokens["--osechi-cursor-type"],
-    display: "flex",
-    fontSize: tokens["--osechi-font-size-sm"],
-    gap: "0.75rem",
-    lineHeight: 1.43,
-    minHeight: treeLines.row,
     outlineColor: { default: focusRing.color, [selected]: primaryColors["9"] },
     outlineOffset: focusRing.inside,
     outlineStyle: { default: "none", [focused]: "solid" },
     outlineWidth: focusRing.width,
-    overflowWrap: "anywhere",
-    paddingBlock: "0.375rem",
-    paddingInlineEnd: treeLines.edge,
-    paddingInlineStart: treeLines.start,
-    position: "relative",
-    userSelect: "none",
-    WebkitTapHighlightColor: "transparent",
-    WebkitUserSelect: "none",
   },
+});
+
+const styles = withSharedLook(treeRowLook, own);
+
+const rings = stylex.create({
+  always: { outlineStyle: { default: "none", [everyFocus]: "solid" } },
+  never: { outlineStyle: "none" },
 });
 
 export type FlatTreeNodeProps = ElementProps<
@@ -185,6 +178,7 @@ export function FlatTreeNode(rawProps: FlatTreeNodeProps) {
   );
 
   const { root, part } = createParts("FlatTreeNode", styles, props, {
+    ring: rings,
     keep: [
       "node",
       "children",
@@ -205,18 +199,14 @@ export function FlatTreeNode(rawProps: FlatTreeNodeProps) {
     mod: () => ({ value: value(), level: props.level, selected: selected() }),
     keptStyle: () => ({ "--tree-level": props.level }),
   });
-  const elementProps = merge(
-    part("label", () => ({
-      "data-value": value(),
-      "data-selected": selected() ? "" : undefined,
-    })),
-    {
-      onClick: (event: MouseEvent) => {
-        pressTreeItem(event, item(), rows);
-        element?.focus();
-      },
+  const elementProps = flatRowProps(part, {
+    value,
+    selected,
+    press: (event) => {
+      pressTreeItem(event, item(), rows);
+      element?.focus();
     },
-  );
+  });
   const payload = treeNodePayload({
     node: () => props.node,
     level: () => props.level,
@@ -259,19 +249,7 @@ export function FlatTreeNode(rawProps: FlatTreeNodeProps) {
         member?.focused();
       }}
     >
-      <For each={props.linesPath}>
-        {(state, index) => (
-          <Show when={state !== "none"}>
-            <span
-              {...part("line", () => ({
-                "data-line": state,
-                style: { "--tree-level": index() + 2 },
-              }))}
-              aria-hidden="true"
-            />
-          </Show>
-        )}
-      </For>
+      <FlatTreeLines path={props.linesPath} part={part} />
       <Show
         keyed
         when={props.renderNode}

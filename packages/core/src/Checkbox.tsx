@@ -99,7 +99,7 @@ const styles = stylex.create({
   },
   body: {
     "--checkbox-cursor": {
-      default: "pointer",
+      default: tokens["--osechi-cursor-type"],
       [holdsADisabledInput]: "not-allowed",
     },
     "--checkbox-opacity": {
@@ -216,7 +216,7 @@ const styles = stylex.create({
   label: {
     color: tokens["--osechi-color-text"],
     cursor: "var(--checkbox-cursor)",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     marginInlineEnd: "calc(var(--checkbox-gap-end) * -1)",
     marginInlineStart: "calc(var(--checkbox-gap-start) * -1)",
     opacity: "var(--checkbox-opacity)",

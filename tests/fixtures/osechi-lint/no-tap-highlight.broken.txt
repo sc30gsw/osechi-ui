@@ -14,4 +14,5 @@ export const styles = stylex.create({
   laterCursor: { ...still, cursor: "pointer" },
   laterHighlight: { ...press, cursor: "pointer", WebkitTapHighlightColor: "grey" },
   nested: { cursor: { default: "default", "[data-link]": { default: null, ":enabled": pressable } } },
+  token: { cursor: tokens["--osechi-cursor-type"] },
 });

@@ -1,3 +1,4 @@
+import type { BrowserCallback } from "#/src/internal-actions.ts";
 import { isElement } from "#/src/internal-input.ts";
 
 const formName = "form";
@@ -52,7 +53,10 @@ function isForm(node: Element | undefined): node is HTMLFormElement {
   return node?.localName === formName;
 }
 
-function submitNatively(root: Element | undefined, submitter: unknown): void {
+const submitNatively: BrowserCallback<[root: Element | undefined, submitter: unknown], void> = (
+  root,
+  submitter,
+) => {
   if (!isForm(root)) return;
   const { prototype } = HTMLFormElement;
   if (typeof prototype.requestSubmit !== "function") {
@@ -61,7 +65,7 @@ function submitNatively(root: Element | undefined, submitter: unknown): void {
   }
   const canSubmit = isSubmitControl(submitter) && Reflect.get(submitter, formName) === root;
   prototype.requestSubmit.call(root, canSubmit ? submitter : null);
-}
+};
 
 export function createResumes() {
   const waiting: { timer?: ReturnType<typeof setTimeout> } = {};

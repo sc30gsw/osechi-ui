@@ -11,7 +11,7 @@ import {
 } from "node:path";
 import { storySpec } from "#/scripts/fails-first.ts";
 import { everyRunReads, reachOf, workspaceAt } from "#/scripts/apps-reached.ts";
-import { importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
+import { globsIn, importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
 import { opensThePage, runsThePlayground, sectionReachOf } from "#/scripts/section-reach.ts";
 import { gitRun } from "#/scripts/git.ts";
 import { fileNamedBy, posix } from "#/scripts/subpath.ts";
@@ -218,16 +218,19 @@ function importGraphOf(
     ...foundByWholeName.filter((path) => textOf(file).includes(path)),
   ];
 
-  const listedBy = (file: string): string[] =>
-    textOf(file).includes("modulesIn(")
-      ? [...textOf(file).matchAll(folderBeside)].flatMap(([, name = ""]) => {
-          const listed = posixPath.join(posixPath.dirname(file), name, "*.ts");
-          return [
-            ...globSync(listed, { cwd: root }).map(posix),
-            ...changed.filter((path) => matchesGlob(path, listed)),
-          ];
-        })
+  const listedBy = (file: string): string[] => {
+    const text = textOf(file);
+    const listed = text.includes("modulesIn(")
+      ? [...text.matchAll(folderBeside)].map(([, name = ""]) => `${name}/*.ts`)
       : [];
+    return [...listed, ...globsIn(text)].flatMap((pattern) => {
+      const beside = posixPath.join(posixPath.dirname(file), pattern);
+      return [
+        ...globSync(beside, { cwd: root }).map(posix),
+        ...changed.filter((path) => matchesGlob(path, beside)),
+      ];
+    });
+  };
 
   const readBy = memoized((file): readonly string[] => {
     const [, directory] = librarySource.exec(file) ?? [];

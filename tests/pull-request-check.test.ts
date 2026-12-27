@@ -65,6 +65,9 @@ const sources: Record<string, string> = {
   "tests/support/listed/one.ts": "export const one = 1;",
   "tests/support/listed.ts": `const folder = join(import.meta.dirname, "listed");\nmodulesIn(folder);`,
   "tests/listed.test.ts": `import "#/tests/support/listed.ts";`,
+  "tests/support/globbed/one.ts": "export const one = 1;",
+  "tests/support/globbed.ts": `import.meta.glob<Readonly<Record<string, Row>>>("./globbed/*.ts", {\n  eager: true,\n});`,
+  "tests/globbed.test.ts": `import "#/tests/support/globbed.ts";`,
   "tests/names.test.ts": `const named = ["formal/card/Card.tla", "notes.json", ".vite-hooks/pre-push"];`,
 };
 const changedCard = {
@@ -522,6 +525,16 @@ describe("the check of a pull request", () => {
       ["tests/listed.test.ts"],
     ],
     [
+      "a module that another one loads by a pattern",
+      { "tests/support/globbed/one.ts": "export const one = 2;" },
+      ["tests/globbed.test.ts"],
+    ],
+    [
+      "a new module that a pattern takes in",
+      { "tests/support/globbed/two.ts": "export const two = 2;" },
+      ["tests/globbed.test.ts"],
+    ],
+    [
       "the settings beside a model that a test names",
       { "formal/card/Card.cfg": "two" },
       ["tests/names.test.ts"],
@@ -545,11 +558,17 @@ describe("the check of a pull request", () => {
     },
   );
 
-  test("a deleted module that another one loaded by listing its folder reaches the test", async () => {
-    git("rm", "--quiet", "tests/support/listed/one.ts");
-    commit({});
-    expect(await relatedFiles()).toEqual(["tests/listed.test.ts"]);
-  });
+  test.for([
+    ["by listing its folder", "tests/support/listed/one.ts", "tests/listed.test.ts"],
+    ["by a pattern", "tests/support/globbed/one.ts", "tests/globbed.test.ts"],
+  ] as const)(
+    "a deleted module that another one loaded %s reaches the test",
+    async ([, deleted, reached]) => {
+      git("rm", "--quiet", deleted);
+      commit({});
+      expect(await relatedFiles()).toEqual([reached]);
+    },
+  );
 
   test(
     "a test that fails in more engines than on the base is not excused",

@@ -47,6 +47,7 @@ export function growsFromTheTarget(side: FloatingSide): DefaultLayerTransition {
 }
 
 export type LayerMotionTiming = {
+  readonly startsShown: boolean;
   readonly enter: number;
   readonly exit: number;
   readonly enterDelay: number | undefined;
@@ -78,12 +79,14 @@ export function layerMotion(transition: unknown, timing: LayerMotionTiming): JSX
   const hidden: JSX.CSSProperties = { ...styles?.common, ...styles?.out };
   const entersAtOnce = timing.enter === 0 && timing.enterDelay === undefined;
   const start = isDefault(styles) ? styles[enterFrom] : hidden.transform;
+  const { startsShown } = timing;
   return written({
     "--layer-transition-property": styles?.transitionProperty,
     "--layer-in-opacity": shown.opacity,
+    "--layer-from-opacity": startsShown ? shown.opacity : hidden.opacity,
     "--layer-out-opacity": hidden.opacity,
     "--layer-in-transform": shown.transform,
-    "--layer-from-transform": entersAtOnce ? shown.transform : start,
+    "--layer-from-transform": startsShown || entersAtOnce ? shown.transform : start,
     "--layer-out-transform": hidden.transform,
     "--layer-in-transform-origin": shown["transform-origin"],
     "--layer-out-transform-origin": hidden["transform-origin"],

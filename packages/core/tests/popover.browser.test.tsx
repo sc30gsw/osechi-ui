@@ -906,3 +906,39 @@ test("the overlay of a Popover inside a Modal covers the Modal under the dropdow
   await expect.poll(() => page.find("dropdown")).toBe(null);
   expect(log.said).toEqual(["popover"]);
 });
+
+const partsAtRest = (selector: string) =>
+  [...document.querySelectorAll<HTMLElement>(selector)].map((part) => {
+    const { opacity, transform } = getComputedStyle(part);
+    return { opacity, transform, moves: part.getAnimations().length };
+  });
+
+const atItsLook = { opacity: "1", transform: "none", moves: 0 };
+
+test("a Popover and a Modal that mount open are at their full look before the page draws a frame, and move when they open again", async () => {
+  const drawsNoFrame = vi.spyOn(window, "requestAnimationFrame").mockReturnValue(0);
+  onTestFinished(() => drawsNoFrame.mockRestore());
+  const [opened, setOpened] = createSignal(true);
+  using _page = shown(() => (
+    <>
+      <Popover opened={opened()} withinPortal={false}>
+        <Popover.Target>
+          <button type="button">Target</button>
+        </Popover.Target>
+        <Popover.Dropdown>Dropdown</Popover.Dropdown>
+      </Popover>
+      <Modal onClose={() => {}} opened={opened()} withinPortal={false}>
+        Body
+      </Modal>
+    </>
+  ));
+  const parts = ".osechi-Popover-dropdown, .osechi-Modal-content, .osechi-Modal-overlay";
+  await expect.poll(() => partsAtRest(parts)).toEqual([atItsLook, atItsLook, atItsLook]);
+  drawsNoFrame.mockRestore();
+  setOpened(false);
+  await expect.poll(() => partsAtRest(".osechi-Popover-dropdown")).toEqual([]);
+  setOpened(true);
+  await expect
+    .poll(() => partsAtRest(parts).filter(({ moves }) => moves > 0), { interval: 5 })
+    .toHaveLength(3);
+});

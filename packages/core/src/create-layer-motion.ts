@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createEffect, untrack } from "solid-js";
+import { createEffect, createMemo, untrack } from "solid-js";
 import { isGiven } from "#/src/is-given.ts";
 import { layerMotion } from "#/src/layer-motion.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -61,12 +61,18 @@ export function createLayerTiming(
   });
 }
 
+export function createStartsShown(shown: () => boolean): () => boolean {
+  return createMemo<boolean>((startsShown = true) => startsShown && shown());
+}
+
 export function createLayerMotion(
   transition: () => LayerTransition,
+  startsShown: () => boolean,
   timing = createLayerTiming(transition),
 ): () => JSX.CSSProperties {
   return () =>
     layerMotion(transition().transition, {
+      startsShown: startsShown(),
       enter: timing.durationOf(true),
       exit: timing.durationOf(false),
       enterDelay: timing.delayOf(true),

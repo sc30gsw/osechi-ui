@@ -13,7 +13,12 @@ import type { BoxMod } from "#/src/box-mod.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
-import { createLayerMotion, layerTransitionWith, whenSettled } from "#/src/create-layer-motion.ts";
+import {
+  createLayerMotion,
+  createStartsShown,
+  layerTransitionWith,
+  whenSettled,
+} from "#/src/create-layer-motion.ts";
 import type { ModalPartTransitionProps, ModalTransitionProps } from "#/src/modal-motion.ts";
 import { addOpenModal, escapeOpenModals } from "#/src/modal-escape.ts";
 import { ModalStackContext } from "#/src/modal-stack-context.ts";
@@ -237,6 +242,7 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
       escaped: () => closeAsked("escape-key"),
     });
   });
+  const startsShown = createStartsShown(opened);
   const contentTransitionWith = (part?: ModalPartTransitionProps) =>
     layerTransitionWith(
       { ...contentTransition, transition: props.fullScreen ? "fade" : settlesInPlace },
@@ -296,9 +302,9 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
       scrollArea: props.scrollAreaComponent !== undefined,
       ...layoutMod(),
     }),
-    motion: createLayerMotion(contentTransitionWith),
+    motion: createLayerMotion(contentTransitionWith, startsShown),
     createContentMotion: (given) => {
-      const motion = createLayerMotion(() => contentTransitionWith(given()));
+      const motion = createLayerMotion(() => contentTransitionWith(given()), startsShown);
       return () => {
         const own = given();
         return own === undefined ? {} : motion();
@@ -307,11 +313,12 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     createOverlayMotion: (given) =>
       createLayerMotion(() => {
         const stackId = stacked();
-        return layerTransitionWith(
+        const timing = layerTransitionWith(
           overlayTransition,
           props.transitionProps,
           given() ?? (stackId === undefined ? undefined : atOnce),
         );
-      }),
+        return { ...timing, transition: "fade" };
+      }, startsShown),
   };
 }

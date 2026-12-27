@@ -33,7 +33,7 @@ const styles = stylex.create({
     opacity: {
       default: "var(--layer-in-opacity, 1)",
       "[data-ending-style]": "var(--layer-out-opacity, 1)",
-      "[data-starting-style]": "var(--layer-start-opacity, var(--layer-out-opacity, 1))",
+      "[data-starting-style]": "var(--layer-start-opacity, var(--layer-from-opacity, 1))",
     },
     outline: {
       default: null,

@@ -2,6 +2,7 @@ import { expect, test } from "vite-plus/test";
 import { layerMotion } from "#/src/layer-motion.ts";
 
 const timing = {
+  startsShown: false,
   enter: 200,
   exit: 200,
   enterDelay: undefined,

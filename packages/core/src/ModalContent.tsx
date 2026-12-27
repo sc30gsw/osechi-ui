@@ -80,7 +80,7 @@ const styles = stylex.create({
     opacity: {
       default: "var(--layer-in-opacity, 1)",
       "[data-hidden]": 0,
-      "[data-starting-style]": "var(--layer-out-opacity, 1)",
+      "[data-starting-style]": "var(--layer-from-opacity, 1)",
       "[data-ending-style]": "var(--layer-out-opacity, 1)",
     },
     overflow: "auto",

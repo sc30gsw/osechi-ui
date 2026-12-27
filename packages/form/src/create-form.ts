@@ -66,11 +66,10 @@ type FormState<Values> = {
   touched: FormStatus;
   dirty: DirtyState;
   initialized: boolean;
-  formKey: number;
   timing: Timing;
 };
 
-type FormView<Values> = Pick<FormState<Values>, "values" | "errors" | "initialized" | "formKey"> & {
+type FormView<Values> = Pick<FormState<Values>, "values" | "errors" | "initialized"> & {
   validating: boolean;
   submitting: boolean;
 };
@@ -93,7 +92,6 @@ function viewOf<Values>(state: FormState<Values>): FormView<Values> {
     values: state.values,
     errors: state.errors,
     initialized: state.initialized,
-    formKey: state.formKey,
     validating: validatingAt(state.timing),
     submitting: state.timing.submitting,
   };
@@ -126,8 +124,7 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * accessor `watchValue()` returns read the same stores, so they too show a write after the next
  * flush. Each option but the `initial*` ones is read when it is used. `mode` and the
  * `forceUpdate` of `setFieldValue` are accepted and change nothing: an input bound with
- * `getInputProps` always gets a live `value` or `checked`, and `form.key(path)` changes only on
- * `reset` and the first `initialize`.
+ * `getInputProps` always gets a live `value` or `checked`.
  *
  * `isDirty(path)` answers with the flag set for exactly that path, dotted paths included, by a
  * write, `setDirty` or `initialDirty`. With no such flag it compares the value with the initial
@@ -202,7 +199,6 @@ export function createForm<Values extends object, TransformedValues>(
       touched: options.initialTouched ?? {},
       dirty: givenDirty(options.initialDirty ?? {}),
       initialized: false,
-      formKey: 0,
       timing: idleTiming(),
     },
     viewOf,
@@ -395,7 +391,6 @@ export function createForm<Values extends object, TransformedValues>(
         values: initialized,
         snapshot: values,
         dirty: refreshedDirty(state().dirty, initialized, values),
-        formKey: state().formKey + 1,
       });
       valuesChanged(previous);
     }
@@ -413,7 +408,6 @@ export function createForm<Values extends object, TransformedValues>(
       errors: {},
       dirty: givenDirty({}),
       touched: {},
-      formKey: state().formKey + 1,
       timing: timingAfter(state().timing, { kind: "reset" }).timing,
     });
     valuesChanged(previous);
@@ -670,7 +664,6 @@ export function createForm<Values extends object, TransformedValues>(
     },
     getInputProps: getInputProps as FormReturn["getInputProps"],
     getInputNode: nodes.first,
-    key: (path) => `${staged.view().formKey}-${path}`,
     watch: (path, subscriber) => {
       watchers.add(path, subscriber as FormFieldSubscriber<unknown>);
     },

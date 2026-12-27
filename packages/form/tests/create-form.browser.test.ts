@@ -258,21 +258,6 @@ describe("initialize", () => {
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith({ a: 2 }, { a: 1 });
   });
-
-  test("changes the key only the first time", () => {
-    const form = mountForm({ initialValues: { a: 1 } });
-    const before = form.key("a");
-
-    form.initialize({ a: 2 });
-    flush();
-    const initialized = form.key("a");
-    form.initialize({ a: 3 });
-    form.setFieldValue("a", 4);
-    flush();
-
-    expect(initialized).not.toBe(before);
-    expect(form.key("a")).toBe(initialized);
-  });
 });
 
 describe("reset", () => {
@@ -342,16 +327,6 @@ describe("reset", () => {
     flush();
 
     expect(form.values.tags).toStrictEqual(["", "a"]);
-  });
-
-  test("changes the key of every path", () => {
-    const form = mountForm({ initialValues: { a: 1 } });
-    const before = form.key("a");
-
-    form.reset();
-    flush();
-
-    expect(form.key("a")).not.toBe(before);
   });
 });
 
@@ -582,24 +557,6 @@ describe("dirty", () => {
     expect(form.isDirty("a")).toBe(false);
     expect(form.isDirty()).toBe(false);
   });
-});
-
-test("key gives a path another key at the first initialize and at each reset, and never one it had", () => {
-  const form = mountForm<{ a: string }>({ initialValues: { a: "" } });
-  const keyNow = () => {
-    flush();
-    return form.key("a");
-  };
-
-  const keys = [keyNow()];
-  form.initialize({ a: "b" });
-  keys.push(keyNow());
-  form.reset();
-  keys.push(keyNow());
-  form.reset();
-  keys.push(keyNow());
-
-  expect(new Set(keys).size).toBe(4);
 });
 
 test("resetField leaves no dirty flag of its field, whether or not the initial values hold it", () => {

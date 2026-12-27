@@ -87,6 +87,36 @@ function ScrollingModal() {
   );
 }
 
+function NamedStack() {
+  const [draft, drafts] = createDisclosure(false);
+  const [question, questions] = createDisclosure(false);
+  return (
+    <>
+      <Button onClick={drafts.open}>Open the draft</Button>
+      <Modal.Stack>
+        <Modal
+          stackId="draft"
+          opened={draft()}
+          onClose={drafts.close}
+          label="Draft"
+          withinPortal={false}
+        >
+          <Button onClick={questions.open}>Throw it away</Button>
+        </Modal>
+        <Modal
+          stackId="question"
+          opened={question()}
+          onClose={questions.close}
+          label="Throw the draft away?"
+          withinPortal={false}
+        >
+          <Button onClick={questions.close}>Keep the draft</Button>
+        </Modal>
+      </Modal.Stack>
+    </>
+  );
+}
+
 export function ModalLooksSection() {
   return (
     <Box component="section" id="modal-looks" aria-label="Modal looks">
@@ -95,6 +125,7 @@ export function ModalLooksSection() {
       <GrowingModal />
       <PhoneModal />
       <ScrollingModal />
+      <NamedStack />
     </Box>
   );
 }

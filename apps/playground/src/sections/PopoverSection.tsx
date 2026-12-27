@@ -1,5 +1,6 @@
 import { Button, type FloatingPosition, Mark, Popover, TextInput } from "@osechi/core";
-import { createSignal } from "solid-js";
+import { createDisclosure } from "@osechi/primitives";
+import { createSignal, Show } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { popoverAnswers, popoverLooks } from "#/src/sections/popover-setups.ts";
@@ -155,6 +156,27 @@ function WordPopover() {
   );
 }
 
+function TipPopover() {
+  const [shown, { toggle }] = createDisclosure(false);
+  return (
+    <div data-testid="popover-tip" style={{ padding: "1rem 1rem 6rem" }}>
+      <Button aria-pressed={shown() ? "true" : "false"} onClick={toggle}>
+        Show the new feature
+      </Button>
+      <Show when={shown()}>
+        <Popover defaultOpened position="bottom-start" withinPortal={false}>
+          <Popover.Target class="outlined">
+            <Button>Share</Button>
+          </Popover.Target>
+          <Popover.Dropdown data-testid="popover-tip-dropdown">
+            You can share a file from here.
+          </Popover.Dropdown>
+        </Popover>
+      </Show>
+    </div>
+  );
+}
+
 export function PopoverSection() {
   return (
     <section id="popover" aria-label="Popover">
@@ -164,6 +186,7 @@ export function PopoverSection() {
       <SearchPopovers />
       <FilterPopover />
       <WordPopover />
+      <TipPopover />
     </section>
   );
 }

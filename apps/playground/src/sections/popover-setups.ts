@@ -12,6 +12,8 @@ export const popoverLooks = {
   "As wide as its target": { width: "target" },
   "Large round arrow": { withArrow: true, arrowSize: 20, arrowRadius: 6 },
   "Arrow near the corner": { position: "bottom-start", withArrow: true, arrowOffset: 40 },
+  "Arrow on the corner": { position: "bottom-start", withArrow: true, arrowPosition: "merge" },
+  "Closed by display": { keepMounted: true, keepMountedMode: "display-none" },
   "Red blurred overlay": {
     withOverlay: true,
     overlayProps: { color: "rgb(255, 0, 0)", backgroundOpacity: 0.3, blur: 4 },

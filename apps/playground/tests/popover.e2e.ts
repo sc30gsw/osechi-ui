@@ -236,11 +236,25 @@ describe("Popover in a freshly hydrated page", () => {
     await closes();
     await flip("Arrow near the corner");
 
+    await flip("Arrow on the corner");
+    await opens();
+    await caption(browser, name, "Arrow on the corner: after (on). It is part of the corner.");
+    expect(await styleOf("border-top-left-radius")).toBe("0px");
+    await closes();
+    await flip("Arrow on the corner");
+
+    await flip("Closed by display");
+    await expect.poll(() => dropdown.count()).toBe(1);
+    expect(await dropdown.evaluate((element) => element.style.display)).toBe("none");
+    await flip("Closed by display");
+
     await flip("Stays on a press outside");
     await flip("Stays on Escape");
     await opens();
     await field.press("Escape");
-    await inSection(page, "popover").getByRole("heading", { name, exact: true }).click();
+    const beside = await target.boundingBox();
+    if (beside === null) throw new Error("The target has no box.");
+    await page.mouse.click(8, beside.y + beside.height / 2);
     await settled(page);
     await caption(
       browser,
@@ -302,5 +316,25 @@ describe("Popover in a freshly hydrated page", () => {
     await shows();
     await caption(browser, name, "Beside one line: after (on). Above the first line.");
     expect(await isAboveItsFirstLine()).toBe(true);
+  });
+
+  test("a Popover that starts open closes by a press on its target, which has the class it is given", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "popover", name, ["[data-osechi-shared-portal-node]"]);
+    const page = playwrightPage(hydrated);
+    const card = inSection(page, "popover").getByTestId("popover-tip");
+    const dropdown = card.getByTestId("popover-tip-dropdown");
+    await caption(browser, name, "Before: the new feature is not on the page.");
+    await card.getByRole("button", { name: "Show the new feature", exact: true }).click();
+    await dropdown.waitFor();
+    await settled(page);
+    await caption(browser, name, "After: its Popover came with it, open.");
+    const share = card.getByRole("button", { name: "Share", exact: true });
+    expect(await share.getAttribute("aria-expanded")).toBe("true");
+    expect(await share.evaluate((node) => node.classList.contains("outlined"))).toBe(true);
+    await share.click();
+    await dropdown.waitFor({ state: "hidden" });
   });
 });

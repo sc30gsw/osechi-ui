@@ -1,3 +1,4 @@
+import type { JSX } from "@solidjs/web";
 import type { SplitterPanel, SplitterPaneSize, SplitterResolvedPanel } from "#/src/types.ts";
 
 export type SplitterSizes = readonly SplitterPaneSize[];
@@ -16,6 +17,10 @@ function magnitude(size: SplitterPaneSize): number {
 
 export function isCollapsed(size: SplitterPaneSize): boolean {
   return magnitude(size) === 0;
+}
+
+export function collapsedPanes(panels: readonly SplitterPanel[], sizes: SplitterSizes): boolean[] {
+  return sizes.map((size, index) => panels[index]?.collapsible === true && isCollapsed(size));
 }
 
 export function usesPixels(
@@ -37,12 +42,13 @@ export function resolvedSize(size: SplitterPaneSize, ruler: Ruler | undefined): 
   return String(size).endsWith("rem") ? value * ruler.rem : value;
 }
 
-export function resolvedPanel(
+function resolvedPanel(
   panel: SplitterPanel,
+  defaultSize: number,
   ruler: Ruler | undefined,
 ): SplitterResolvedPanel {
   return {
-    defaultSize: resolvedSize(panel.defaultSize, ruler),
+    defaultSize,
     min: resolvedSize(panel.min ?? 0, ruler),
     max: resolvedSize(panel.max ?? "100%", ruler),
     collapsible: panel.collapsible ?? false,
@@ -58,7 +64,7 @@ function fixedTotal(sizes: SplitterSizes, ruler: Ruler): number {
   return totalOf(sizes.filter(isFixed).map((size) => resolvedSize(size, ruler)));
 }
 
-export function shrinkToFit(sizes: SplitterSizes, ruler: Ruler): number {
+function shrinkToFit(sizes: SplitterSizes, ruler: Ruler): number {
   const fixed = fixedTotal(sizes, ruler);
   return fixed > ruler.container ? ruler.container / fixed : 1;
 }
@@ -72,6 +78,28 @@ export function shownSizes(sizes: SplitterSizes, ruler: Ruler | undefined): numb
     if (isFixed(size)) return resolvedSize(size, ruler) * shrink;
     return weight > 0 ? (magnitude(size) / weight) * left : 0;
   });
+}
+
+export type ShownPanes = {
+  readonly sizes: readonly number[];
+  readonly panels: readonly SplitterResolvedPanel[];
+  readonly collapsed: readonly boolean[];
+};
+
+export function shownPanes(
+  sizes: SplitterSizes,
+  panels: readonly SplitterPanel[],
+  ruler: Ruler | undefined,
+): ShownPanes {
+  const defaults = shownSizes(
+    panels.map(({ defaultSize }) => defaultSize),
+    ruler,
+  );
+  return {
+    sizes: shownSizes(sizes, ruler),
+    panels: panels.map((panel, index) => resolvedPanel(panel, defaults[index], ruler)),
+    collapsed: collapsedPanes(panels, sizes),
+  };
 }
 
 type Scale = { readonly shrink: number; readonly whole: number };
@@ -132,6 +160,13 @@ export function zeroIn(size: SplitterPaneSize): SplitterPaneSize {
   return size.endsWith("rem") ? "0rem" : "0px";
 }
 
+export function paneStyle(size: SplitterPaneSize, inPixels: boolean): JSX.CSSProperties {
+  if (!inPixels) return { "flex-basis": `${magnitude(size)}%` };
+  return isFixed(size)
+    ? { "flex-grow": 0, "flex-shrink": 1, "flex-basis": String(size) }
+    : { "flex-grow": magnitude(size), "flex-shrink": 1, "flex-basis": "0" };
+}
+
 export type PanesResize = {
   readonly from: SplitterSizes;
   readonly current: SplitterSizes;
@@ -140,19 +175,9 @@ export type PanesResize = {
   readonly ruler: Ruler | undefined;
 };
 
-function defaultShare(before: number, after: number): number {
-  return before + after === 0 ? 1 / 2 : before / (before + after);
-}
-
-export function deltaToDefault(resize: PanesResize): number {
-  const shown = shownSizes(resize.from, resize.ruler);
-  const defaults = resize.panels.map((panel) => resolvedSize(panel.defaultSize, resize.ruler));
-  const share = defaultShare(defaults[resize.handle], defaults[resize.handle + 1]);
-  return (shown[resize.handle] + shown[resize.handle + 1]) * share - shown[resize.handle];
-}
-
 type SplitterKey =
   | { readonly kind: "resize"; readonly delta: number }
+  | { readonly kind: "end"; readonly end: "first" | "last" }
   | { readonly kind: "toggle"; readonly index: number };
 
 export type KeySettings = {
@@ -171,22 +196,27 @@ function arrowDelta(settings: KeySettings): number | undefined {
   return settings.key === (settings.rtl ? "ArrowRight" : "ArrowLeft") ? -settings.step : undefined;
 }
 
-function toggledByEnter(resize: PanesResize, shown: readonly number[]): SplitterKey | undefined {
-  const beforeCollapses = resize.panels[resize.handle].collapsible === true;
-  const isSmaller = shown[resize.handle] <= shown[resize.handle + 1];
-  if (resize.panels[resize.handle + 1].collapsible === true && !(beforeCollapses && isSmaller)) {
-    return { kind: "toggle", index: resize.handle + 1 };
+function farEnoughToOpen({ panels, collapsed }: ShownPanes, handle: number, delta: number): number {
+  const opened = delta > 0 ? handle : handle + 1;
+  const least = collapsed[opened] ? panels[opened].collapseThreshold : 0;
+  return Math.sign(delta) * Math.max(Math.abs(delta), least);
+}
+
+function toggledByEnter({ sizes, panels }: ShownPanes, handle: number): SplitterKey | undefined {
+  const isSmaller = sizes[handle] <= sizes[handle + 1];
+  if (panels[handle + 1].collapsible && !(panels[handle].collapsible && isSmaller)) {
+    return { kind: "toggle", index: handle + 1 };
   }
-  return beforeCollapses ? { kind: "toggle", index: resize.handle } : undefined;
+  return panels[handle].collapsible ? { kind: "toggle", index: handle } : undefined;
 }
 
 export function keyOnHandle(settings: KeySettings, resize: PanesResize): SplitterKey | undefined {
+  const panes = shownPanes(resize.from, resize.panels, resize.ruler);
   const arrow = arrowDelta(settings);
-  if (arrow !== undefined) return { kind: "resize", delta: arrow };
-  const shown = shownSizes(resize.from, resize.ruler);
-  if (settings.key === "Enter") return toggledByEnter(resize, shown);
-  const before = resolvedPanel(resize.panels[resize.handle], resize.ruler);
-  if (settings.key === "Home") return { kind: "resize", delta: before.min - shown[resize.handle] };
-  if (settings.key === "End") return { kind: "resize", delta: before.max - shown[resize.handle] };
-  return undefined;
+  if (arrow !== undefined) {
+    return { kind: "resize", delta: farEnoughToOpen(panes, resize.handle, arrow) };
+  }
+  if (settings.key === "Enter") return toggledByEnter(panes, resize.handle);
+  if (settings.key === "Home") return { kind: "end", end: "first" };
+  return settings.key === "End" ? { kind: "end", end: "last" } : undefined;
 }

@@ -3,14 +3,17 @@ import type { SplitterOptions, SplitterReturn } from "#/src/types.ts";
 
 /**
  * Panes a user resizes by the handles between them: by dragging one, with the keyboard, or from
- * code. It renders nothing. Put `ref` on the element that holds the panes, spread `getHandleProps`
- * on each handle, and size each pane from `sizes()`.
+ * code. It renders nothing. Put `ref` on the flex container that holds the panes and the handles,
+ * spread `getHandleProps` on each handle, and give each pane its `getPaneStyle`.
  *
- * Arrow keys move a focused handle by `step`, and by `shiftStep` with Shift. Home and End move it
- * to the `min` and the `max` of the pane before it, and Enter collapses or expands the smaller
- * `collapsible` pane beside it. A double click gives the two panes their default ratio.
+ * Arrow keys move a focused handle by `step`, and by `shiftStep` with Shift. One that grows a
+ * collapsed pane opens it. Home and End move the handle as far as the panes let it go, which are
+ * also the least and the greatest value it tells assistive technology, and Enter collapses or
+ * expands the smaller `collapsible` pane beside it. A double click gives the two panes their default
+ * ratio.
  *
- * A drag resizes at most once per animation frame. It belongs to the pointer that pressed the
+ * A drag resizes at most once per animation frame, and only once the pointer has moved. It opens a
+ * collapsed pane when it reaches its `collapseThreshold`. It belongs to the pointer that pressed the
  * handle, which the handle captures, so another finger or a frame under the pointer does not
  * disturb it, and the pointer keeps the handle's `cursor`. A pointer that pressed an element inside
  * the handle is captured once it leaves the handle, so a button there gets its click. The drag
@@ -18,6 +21,9 @@ import type { SplitterOptions, SplitterReturn } from "#/src/types.ts";
  * a pointer once the handle has left the page, and when the owner is disposed, which calls
  * `onResizeEnd` a microtask later. No text is selected meanwhile. Give the handle a name, and
  * `touch-action: none`, or a touch scrolls the page instead.
+ *
+ * With a size in `px` or `rem`, a container that changes its size puts the open panes back within
+ * their `min` and `max`, which calls `onSizeChange`.
  *
  * Each request decides on the sizes staged by the requests before it in the same tick, and one that
  * changes nothing calls nothing. A change of the number of panes gives every pane its `defaultSize`,
@@ -34,9 +40,9 @@ import type { SplitterOptions, SplitterReturn } from "#/src/types.ts";
  * });
  * return (
  *   <div ref={splitter.ref} style={{ display: "flex" }}>
- *     <nav style={{ width: `${splitter.sizes()[0]}%` }} />
+ *     <nav style={splitter.getPaneStyle(0)} />
  *     <div aria-label="Sidebar" {...splitter.getHandleProps({ index: 0 })} class="handle" />
- *     <main style={{ width: `${splitter.sizes()[1]}%` }} />
+ *     <main style={splitter.getPaneStyle(1)} />
  *   </div>
  * );
  * ```

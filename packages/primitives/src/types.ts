@@ -426,29 +426,32 @@ export type SplitterOptions = {
   sizes?: Accessor<readonly SplitterPaneSize[] | undefined>;
   /** Called with the requested sizes, in the units that `sizes` of the splitter describes. */
   onSizeChange?: (sizes: readonly SplitterPaneSize[]) => void;
-  /** Called when a drag of a handle starts. */
+  /** Called when a drag of a handle first moves it. A press alone calls nothing. */
   onResizeStart?: (handleIndex: number) => void;
   /** Called when the drag ends, with the sizes it leaves. */
   onResizeEnd?: (handleIndex: number, sizes: readonly SplitterPaneSize[]) => void;
   /**
-   * Called for each pane that a resize or an `expand` collapses or expands. `collapse` tells only
-   * the pane asked for.
+   * Called for each `collapsible` pane that a change of the splitter's own collapses or expands,
+   * before `onSizeChange`. A size given by `setSizes` or `sizes` calls nothing.
    */
   onCollapseChange?: (panelIndex: number, collapsed: boolean) => void;
   /**
    * Where a growing pane takes space from. Only its neighbour gives by default. `nearest` goes on
    * to the panes behind the neighbour once it is at its `min`, and `equal` takes the same amount
-   * from each pane on that side. With either, a `collapsible` neighbour left under its
-   * `collapseThreshold` collapses first, if the `max` of the growing pane leaves room for all of
-   * it. A function returns the new sizes itself. It is read at each
-   * resize, so pass a getter, `get redistribute() { return props.redistribute; }`, to change it.
+   * from each pane on that side. Both collapse a `collapsible` neighbour asked to go under its
+   * `collapseThreshold`, and take what the handle still asks for from the panes behind it. A
+   * function returns the new sizes itself. It is read at each resize, so pass a getter,
+   * `get redistribute() { return props.redistribute; }`, to change it.
    */
   redistribute?: SplitterRedistribute;
   /** How far an arrow key moves a handle, `1` by default, a percentage of the container. */
   step?: MaybeAccessor<SplitterPaneSize | undefined>;
   /** How far an arrow key moves it while Shift is pressed, `10` by default. */
   shiftStep?: MaybeAccessor<SplitterPaneSize | undefined>;
-  /** The text direction, `ltr` by default. With `rtl` a horizontal splitter grows leftwards. */
+  /**
+   * The text direction, by default the one the element of `ref` has on the page. With `rtl` a
+   * horizontal splitter grows leftwards.
+   */
   dir?: MaybeAccessor<"ltr" | "rtl" | undefined>;
   /** Whether a double click on a handle resets its two panes, `true` by default. */
   resetOnDoubleClick?: MaybeAccessor<boolean | undefined>;
@@ -466,6 +469,7 @@ export type SplitterHandleInput = {
 export type SplitterHandleProps = {
   ref: RefSetter<HTMLElement>;
   role: "separator";
+  /** The way the handle's own line runs: `vertical` between panes that lie side by side. */
   "aria-orientation": "horizontal" | "vertical";
   "aria-valuenow": number;
   "aria-valuemin": number;
@@ -494,7 +498,7 @@ export type SplitterReturn<E extends Element> = {
    * `rem`. A flexible pane is then a share of the space left, so give it `flex-grow`, not a width.
    */
   pixelMode: Accessor<boolean>;
-  /** Whether each pane is collapsed. */
+  /** Whether each pane is collapsed: a `collapsible` one whose size is `0`. */
   collapsed: Accessor<readonly boolean[]>;
   /** The handle that is dragged, or `-1`. */
   activeHandle: Accessor<number>;
@@ -504,14 +508,22 @@ export type SplitterReturn<E extends Element> = {
    * kept in a variable does not change.
    */
   getHandleProps: (input: SplitterHandleInput) => SplitterHandleProps;
+  /**
+   * The flex styles that give the pane at this index its size, in either mode. Put them on the pane
+   * inside a flex container, as in `<div style={splitter.getPaneStyle(0)} />`.
+   */
+  getPaneStyle: (panelIndex: number) => JSX.CSSProperties;
   /** Asks for these sizes, one for each pane. */
   setSizes: (sizes: readonly SplitterPaneSize[]) => void;
-  /** Collapses a `collapsible` pane and gives its space to the pane before it, or after the first. */
+  /**
+   * Collapses a `collapsible` pane. Its space goes to the nearest open panes, the one before it
+   * first, each up to its `max`. Nothing changes when they cannot hold all of it.
+   */
   collapse: (panelIndex: number) => void;
   /**
    * Gives a collapsed pane the size it had, or its `defaultSize`, within its `min` and `max`. The
-   * space comes from the pane that got it and then from the panes on both sides, each down to its
-   * `min`. In pixels a flexible pane first takes the room that no pane uses. Nothing changes when
+   * space comes from the panes that got it and then from the nearest ones, each down to its `min`.
+   * In pixels a flexible pane first takes the room that no pane uses. Nothing changes when
    * all of that is less than the `min` of the pane.
    */
   expand: (panelIndex: number) => void;

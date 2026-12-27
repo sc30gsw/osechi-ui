@@ -5,7 +5,7 @@ import { userEvent } from "vite-plus/test/browser";
 import { tellingCalls } from "#/spec/splitter-calls.ts";
 import { createSplitter, type SplitterPanel, type SplitterPaneSize } from "#/src/index.ts";
 import { flush, mount, record } from "#/tests/support/browser-harness.ts";
-import { attached, nextTask } from "#/tests/support/dom.ts";
+import { attached, nextTask, settled } from "#/tests/support/dom.ts";
 import { halves, logged, pointerAt, pressed } from "#/tests/support/splitter-panes.tsx";
 
 function handleIn(host: Element): Element {
@@ -140,11 +140,12 @@ test("a pressed child that leaves the page with its handle ends the drag at the 
   const errors = record(window, "error");
 
   await userEvent.pointer([{ target: grip, keys: "[MouseLeft>]" }]);
+  flush();
+  expect(splitter.activeHandle()).toBe(0);
   pressed.remove();
   await userEvent.pointer([{ target: elsewhere }, { target: elsewhere, coords: { x: 9, y: 9 } }]);
-  await expect.poll(() => calls.map(([kind]) => kind)).toEqual(["start", "end"]);
-  flush();
-  expect(splitter.activeHandle()).toBe(-1);
+  await expect.poll(() => (flush(), splitter.activeHandle())).toBe(-1);
+  expect(calls).toEqual([]);
   expect(errors).toEqual([]);
   await userEvent.pointer([{ keys: "[/MouseLeft]" }]);
 });
@@ -160,9 +161,8 @@ test("a handle that its own press takes off the page ends the drag at the next m
   const errors = record(window, "error");
 
   await userEvent.pointer([{ target: pressed, keys: "[MouseLeft>]" }, { target: elsewhere }]);
-  await expect.poll(() => calls.map(([kind]) => kind)).toEqual(["start", "end"]);
-  flush();
-  expect(splitter.activeHandle()).toBe(-1);
+  await expect.poll(() => (flush(), splitter.activeHandle())).toBe(-1);
+  expect(calls).toEqual([]);
   expect(errors).toEqual([]);
   await userEvent.pointer([{ keys: "[/MouseLeft]" }]);
 });
@@ -193,7 +193,7 @@ test("while an answer that the next container waits for loads, the one still on 
       createSplitter({ panels: [{ defaultSize }, { defaultSize: 70 }], onSizeChange: resizing }),
     );
     const host = attached(document.createElement("div"));
-    const style = { width: "1000px", height: "50px" };
+    const style = { display: "flex", width: "1000px", height: "50px" };
     onTestFinished(
       render(() => {
         const answered = createMemo(() =>
@@ -268,7 +268,7 @@ test("a handle or a command used while a Show takes the splitter away reads no o
       quietly(() => splitter.reset(0));
     });
     return (
-      <div ref={splitter.ref}>
+      <div ref={splitter.ref} style={{ display: "flex", width: "1000px", height: "50px" }}>
         <div {...splitter.getHandleProps({ index: 0 })} />
       </div>
     );
@@ -284,6 +284,8 @@ test("a handle or a command used while a Show takes the splitter away reads no o
   );
   flush();
   pointerAt("pointerdown", handleIn(host), 500);
+  pointerAt("pointermove", document, 600);
+  await settled();
 
   setSetup(null);
   flush();
@@ -292,6 +294,7 @@ test("a handle or a command used while a Show takes the splitter away reads no o
   expect(thrown).toEqual([]);
   expect(calls).toEqual([
     ["start", 0],
-    ["end", 0, 50, 50],
+    ["sizes", 60, 40],
+    ["end", 0, 60, 40],
   ]);
 });

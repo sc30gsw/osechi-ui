@@ -3,7 +3,6 @@ import {
   expandedPane,
   gripAfter,
   type GripSignal,
-  type PaneMemory,
   type PanesChange,
   resizedPanes,
 } from "#/packages/primitives/src/internal-splitter-decisions.ts";
@@ -24,8 +23,6 @@ const pointers = [1, 2] as const;
 const handles = [0, 1] as const;
 const deltas = [-6, -2, -1, 1, 2, 6] as const;
 const noPointer = 0;
-
-const firstTaker = [2, 1, 2] as const;
 
 const modelledPanes: readonly (readonly SplitterPanel[])[] = [
   [
@@ -49,29 +46,27 @@ export function splitterPanesSuccessors(vars: Vars): Successor[] {
   const panels = modelledPanes[numberIn(vars.list, inPanes) - 1];
   const sizes = numbersIn(vars.sizes, inPanes);
   const before = numbersIn(vars.before, inPanes);
-  const taker = numbersIn(vars.taker, inPanes);
+  const takers = panels.map((_panel, pane) =>
+    numbersIn(Object.values(vars.takers ?? {})[pane], inPanes),
+  );
   const redistribute = stringIn(vars.sharing, inPanes) === "nearest" ? "nearest" : undefined;
   const taken = (label: string, change: PanesChange | undefined): Successor => {
     if (change === undefined) return { label, to: { ...vars, told: [] } };
     const told = change.toggled.map(({ index, collapsed }): TlaValue => [index + 1, collapsed]);
-    const isOpen = (pane: number) => change.sizes[pane] !== 0;
-    const to = {
-      sizes: [...change.sizes],
-      before: before.map((size, pane) => (isOpen(pane) ? Number(panels[pane].defaultSize) : size)),
-      taker: taker.map((held, pane) => (isOpen(pane) ? firstTaker[pane] : held)),
-      told,
-    };
-    for (const memory of change.remembered) {
-      to.before[memory.pane] = Number(memory.from[memory.pane]);
-      to.taker[memory.pane] = memory.taker + 1;
+    const to = { sizes: [...change.sizes], before: [...before], takers: [...takers], told };
+    for (const toggle of change.toggled) {
+      const { index } = toggle;
+      to.before[index] = Number(
+        toggle.collapsed ? toggle.memory.from[index] : panels[index].defaultSize,
+      );
+      to.takers[index] = toggle.collapsed ? toggle.memory.receivers.map((pane) => pane + 1) : [];
     }
     return { label, to: { ...vars, ...to } };
   };
-  const memoryOf = (pane: number): PaneMemory => ({
-    pane,
+  const memoryOf = (pane: number) => ({
     from: sizes.with(pane, before[pane]),
-    pixels: undefined,
-    taker: taker[pane] - 1,
+    wasShown: true,
+    receivers: takers[pane].map((taker) => taker - 1),
   });
 
   return [
@@ -96,43 +91,42 @@ export function splitterPanesSuccessors(vars: Vars): Successor[] {
 
 export function splitterDragSuccessors(vars: Vars, step = gripAfter): Successor[] {
   const holder = numberIn(vars.holder, inDrag);
-  const moved = booleanIn(vars.moved, inDrag);
+  const from = numberIn(vars.from, inDrag);
+  const resizing = booleanIn(vars.resizing, inDrag);
+  const waits = booleanIn(vars.waits, inDrag);
   const at = numbersIn(vars.at, inDrag);
   const last = numberIn(vars.last, inDrag);
   const shown = numberIn(vars.shown, inDrag);
-  const grip = holder === noPointer ? undefined : { pointer: holder, moved };
+  const grip = holder === noPointer ? undefined : { pointer: holder, resizing, waits };
 
-  const stepped = (label: string, signal: GripSignal, places = at): Successor => {
-    const next = step(grip, signal);
-    const pointer = "pointer" in signal ? signal.pointer : undefined;
-    const isHoldersMove = signal.kind === "move" && pointer === holder;
-    const lastMove = isHoldersMove ? places[signal.pointer - 1] : last;
-    const position = { nothing: shown, lastMove: last, thisEvent: places[(pointer ?? 1) - 1] };
+  const stepped = (kind: GripSignal["kind"], pointer = noPointer): Successor => {
+    const places = kind === "move" ? at.with(pointer - 1, 1 - at[pointer - 1]) : at;
+    const place = kind === "frame" ? last : (places[pointer - 1] ?? from);
+    const signalled = { kind, pointer: kind === "frame" ? holder : pointer };
+    const next = step(grip, { ...signalled, isAway: place !== from });
+    const isPressed = kind === "press" && next.grip !== grip;
+    const held = { from: isPressed ? place : from, last: isPressed ? place : last };
+    if (kind === "move" && pointer === holder) held.last = place;
     return {
-      label,
+      label: pointer === noPointer ? kind : `${kind}_${pointer}`,
       to: {
         holder: next.grip?.pointer ?? noPointer,
-        moved: next.grip?.moved ?? false,
+        ...(next.grip ? held : { from: 0, last: 0 }),
+        resizing: next.grip?.resizing ?? false,
+        waits: next.grip?.waits ?? false,
         at: places,
-        last: next.starts || next.ends ? 0 : lastMove,
-        shown: position[next.resizesTo],
-        ends: next.ends,
+        shown: next.resizes ? place : shown,
         starts: next.starts,
+        ends: next.ends,
       },
     };
   };
 
   return [
-    ...pointers.flatMap((pointer) => {
-      const places = at.with(pointer - 1, 1 - at[pointer - 1]);
-      return [
-        stepped(`press_${pointer}`, { kind: "press", pointer }),
-        stepped(`move_${pointer}`, { kind: "move", pointer }, places),
-        stepped(`release_${pointer}`, { kind: "release", pointer }),
-        stepped(`cancel_${pointer}`, { kind: "cancel", pointer }),
-      ];
-    }),
-    ...(moved ? [stepped("frame", { kind: "frame" })] : []),
-    stepped("letGo", { kind: "letGo" }),
+    ...(["press", "move", "release", "cancel"] as const).flatMap((kind) =>
+      pointers.map((pointer) => stepped(kind, pointer)),
+    ),
+    ...(waits ? [stepped("frame")] : []),
+    stepped("letGo"),
   ];
 }

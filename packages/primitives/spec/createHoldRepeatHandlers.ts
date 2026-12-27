@@ -289,6 +289,22 @@ export const createHoldRepeatHandlersSpec: PrimitiveSpec = {
         }),
     },
     {
+      id: "createHoldRepeatHandlers.keyboard.meta-ends",
+      says: "Meta going up ends a hold, for macOS tells no page that a key went up while Command is down",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        for (const keys of [undefined, ["ArrowUp"]]) {
+          holdable(env, { ...repeats, events: ["keyboard"], keys }, ({ element, waiting }) => {
+            key(element, "keydown", "Meta");
+            key(element, "keydown", "ArrowUp");
+            key(element, "keyup", "Meta");
+            expect(waiting()).toBe(0);
+          });
+        }
+      },
+    },
+    {
       id: "createHoldRepeatHandlers.keyboard.focus-leaves-a-child",
       says: "a hold ends when focus leaves the element from a child, and not when it moves between two children",
       status: "holds",

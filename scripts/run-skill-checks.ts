@@ -411,29 +411,30 @@ type CliArguments = {
   readonly planned?: readonly string[];
 };
 
-const switches: Readonly<Record<string, Partial<CliArguments>>> = {
-  "--run": { mode: "run" },
-  "--breaks": { mode: "breaks" },
-  "--beside-tests": { besideTests: true },
-};
+const switches = new Map<string, Partial<CliArguments>>([
+  ["--run", { mode: "run" }],
+  ["--breaks", { mode: "breaks" }],
+  ["--beside-tests", { besideTests: true }],
+]);
 
-const valued: Readonly<Record<string, (value: string) => Partial<CliArguments>>> = {
-  "--affected": (value) => ({ affected: affectedRefOf(value) }),
-  "--jobs": (value) => ({ jobs: jobCountOf(value) }),
-  "--shard": (value) => ({ shard: shardOf(value) }),
-  "--planned": (value) => ({ planned: value.split(",").filter(Boolean) }),
-};
+const valued = new Map<string, (value: string) => Partial<CliArguments>>([
+  ["--affected", (value) => ({ affected: affectedRefOf(value) })],
+  ["--jobs", (value) => ({ jobs: jobCountOf(value) })],
+  ["--shard", (value) => ({ shard: shardOf(value) })],
+  ["--planned", (value) => ({ planned: value.split(",").filter(Boolean) })],
+]);
 
 function parseCliArguments(argv: readonly string[]): CliArguments {
   const skills: string[] = [];
   let given: Partial<CliArguments> = {};
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index] ?? "";
-    const read = valued[arg];
+    const read = valued.get(arg);
+    const switched = switches.get(arg);
     if (read !== undefined) {
       given = { ...given, ...read(flagValue(argv, index, arg)) };
       index += 1;
-    } else if (switches[arg] !== undefined) given = { ...given, ...switches[arg] };
+    } else if (switched !== undefined) given = { ...given, ...switched };
     else if (arg.startsWith("-")) throw new Error(`Unknown flag: ${arg}`);
     else skills.push(arg);
   }

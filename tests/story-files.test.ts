@@ -104,12 +104,12 @@ test(
   },
 );
 
-test.each(["chromium", "firefox", "webkit"])(
+test.each(["stories (chromium)", "stories in*(chromium)", "stories*(firefox)", "stories*(webkit)"])(
   "the runs that the story skills share open every story file in %s",
   { tags: ["rule:check-skills-run-every-story"] },
-  (engine) => {
+  (project) => {
     const opened = everyStoryRuns
-      .filter(({ projects }) => projects.some((project) => project.includes(`(${engine})`)))
+      .filter(({ projects }) => projects.includes(project))
       .flatMap(({ files }) => files);
 
     expect(storyFiles.filter((file) => !opened.includes(file))).toEqual([]);

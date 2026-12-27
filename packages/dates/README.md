@@ -84,6 +84,20 @@ import { DatesProvider, WeekdaysRow } from "@osechi/dates";
 
 A component of your own reads the same settings with `useDatesContext`. Read each one from the object it returns, such as `dates.locale`: a setting taken out of the object misses later changes.
 
+## Sending dates with a form
+
+`HiddenDatesInput` puts picked dates into the data of a form, under its `name`. `type` says how much is picked, and `withTime` sends the time too.
+
+```tsx
+import { HiddenDatesInput } from "@osechi/dates";
+
+<form>
+  <HiddenDatesInput type="range" value={["2026-03-14", "2026-03-20"]} name="stay" />
+</form>;
+```
+
+The form sends `2026-03-14 – 2026-03-20` as `stay`. Several dates are parted by `, `, and no date sends an empty text.
+
 ## Temporal
 
 The package calls the global `Temporal` and bundles no polyfill. In a browser or a server without it, load `temporal-polyfill` 0.3.0 or later, or `@js-temporal/polyfill` 0.5.0 or later, as the global before any date is read. Without either, the first call throws an error that names both.

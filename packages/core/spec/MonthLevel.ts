@@ -9,7 +9,7 @@ type MonthSetting = {
   readonly prop: string;
   readonly says: string;
   readonly value: unknown;
-  readonly month?: string;
+  readonly month?: () => string;
   readonly read: (rendered: Rendered) => unknown;
   readonly unset: unknown;
   readonly given: unknown;
@@ -81,7 +81,7 @@ const monthSettings = [
     prop: "highlightToday",
     says: "highlightToday paints today",
     value: true,
-    month: Temporal.Now.plainDateISO().toString(),
+    month: () => Temporal.Now.plainDateISO().toString(),
     read: (rendered) => daysThat(rendered, "[data-today][data-highlight-today]").length,
     unset: 0,
     given: 1,
@@ -108,7 +108,11 @@ const settingEntry = (setting: MonthSetting): FunctionEntry => ({
   id: `MonthLevel.${setting.prop.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}.reaches`,
   says: setting.says,
   about: `prop ${setting.prop}`,
-  fixture: fixture("MonthLevel", { month: setting.month ?? levelPage }),
+  fixture: fixture("MonthLevel", {
+    get month() {
+      return setting.month?.() ?? levelPage;
+    },
+  }),
   assert: (rendered) => {
     expect(setting.read(rendered), "unset").toEqual(setting.unset);
     rendered.update({ [setting.prop]: setting.value });

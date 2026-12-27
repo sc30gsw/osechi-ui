@@ -1,7 +1,6 @@
 import { expect } from "vite-plus/test";
 import { computed, testColours, unbuilt } from "#/spec/fixtures.ts";
 import {
-  type AnyNode,
   type Children,
   type Fixture,
   type FunctionEntry,
@@ -13,7 +12,7 @@ import {
   Reread,
 } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
-import { type MemberEntry, memberSuite, rootPromises, seenFrom } from "#/spec/system-props.ts";
+import { memberSuite, onMember, rootPromises } from "#/spec/system-props.ts";
 
 const reference = {
   props: [
@@ -75,16 +74,6 @@ const iconsOf = ({ all }: Rendered) =>
     return each.hasAttribute("data-with-icon") ? (drawn?.textContent ?? "no part") : null;
   });
 
-const fixedOnTheItem = (list: Fixture): Fixture => {
-  const { withProps, children } = list;
-  if (withProps === undefined || !Array.isArray(children)) return list;
-  const items: readonly AnyNode[] = children;
-  return Object.assign({}, list, {
-    withProps: undefined,
-    children: items.map((each) => Object.assign({}, each, { withProps })),
-  });
-};
-
 const sharedByTheItem = memberSuite({
   component: "ListItem",
   id: (area) => `List.item.${area.replace(".", "-")}`,
@@ -97,11 +86,7 @@ const sharedByTheItem = memberSuite({
   },
   fixture: (props) => listOf({}, [itemOf({ icon: "+", ...props })]),
   statuses: { ...layoutStatuses, "static classes": "holds" },
-}).map((entry): MemberEntry => ({
-  ...entry,
-  fixture: fixedOnTheItem(entry.fixture),
-  assert: (rendered) => entry.assert(seenFrom("ListItem", 1, rendered)),
-}));
+}).map((entry) => onMember("ListItem", ["ListItem"], entry));
 
 const itemEntries: readonly FunctionEntry<typeof reference>[] = [
   ...sharedByTheItem,

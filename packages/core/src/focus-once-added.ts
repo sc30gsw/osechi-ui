@@ -17,10 +17,15 @@ export function focusOnceAdded<Part extends object>(props: object, part: Part): 
   onSettled(() => {
     if (added !== undefined && asked(props)) added.focus();
   });
+  let joined: readonly [given: unknown, both: unknown] = [undefined, receive];
+  const joinedWith = (given: unknown) => {
+    if (joined[0] !== given) joined = [given, [given, receive]];
+    return joined[1];
+  };
   return merge(part, {
     get ref() {
       const given: unknown = Reflect.get(part, "ref");
-      return "autofocus" in props ? [given ?? [], receive] : given;
+      return "autofocus" in props ? joinedWith(given) : given;
     },
   }) as Part;
 }

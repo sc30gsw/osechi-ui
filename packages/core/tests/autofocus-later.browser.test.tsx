@@ -124,11 +124,22 @@ test("a control leaves the focus where it is with autofocus false, and when auto
   expect(document.activeElement).toBe(page.opener);
 });
 
-test("the ref given to a control still receives it once beside autofocus", () => {
+test("the ref given to a control still receives it once beside autofocus, though another prop changes", () => {
   const given: Element[] = [];
+  const [title, setTitle] = createSignal("First");
   using page = opened(() => (
-    <TextInput label="Name" autofocus ref={(element: Element) => given.push(element)} />
+    <TextInput
+      label="Name"
+      autofocus
+      title={title()}
+      ref={(element: Element) => given.push(element)}
+    />
   ));
+  setTitle("Second");
+  flush();
+  expect(page.inForm("input")?.getAttribute("title")).toBe("Second");
+  setTitle("Third");
+  flush();
   expect(given).toEqual([page.inForm("input")]);
 });
 

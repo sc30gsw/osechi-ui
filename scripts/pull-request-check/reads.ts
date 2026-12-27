@@ -2,7 +2,7 @@ import { existsSync, globSync, readFileSync } from "node:fs";
 import { basename, dirname, extname, join, posix as posixPath, relative, resolve } from "node:path";
 import { storySpec } from "#/scripts/fails-first.ts";
 import { everyRunReads, reachOf, workspaceAt } from "#/scripts/apps-reached.ts";
-import { importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
+import { globsIn, importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
 import { opensThePage, runsThePlayground, sectionReachOf } from "#/scripts/section-reach.ts";
 import { gitRun } from "#/scripts/git.ts";
 import { fileNamedBy, posix } from "#/scripts/subpath.ts";
@@ -60,7 +60,6 @@ const builtModule = /^(packages\/[^/]+)\/dist\/(.+?)\.jsx?$/;
 const librarySource = /^(packages\/[^/]+)\/src\//;
 const storyFile = /^apps\/storybook\/src\/(\w+)\.stories\.tsx$/;
 const componentModule = /^packages\/[^/]+\/src\/([A-Z]\w*)\.tsx$/;
-const globImport = /\bimport\.meta\.glob(?:<[^(]*>)?\(\s*["']([^"']+)["']/g;
 const libraryEntry = /^packages\/[^/]+\/src\/index\.ts$/;
 const namedFile = /["'`]([^"'`\s${}\\]+\.[A-Za-z][A-Za-z0-9]*)["'`]/g;
 const folderBeside = /\bjoin\(import\.meta\.dirname,\s*["']([^"']+)["']\)/g;
@@ -329,9 +328,7 @@ function importGraphOf(
 
   const globbedBy = memoized((file): readonly string[] =>
     filesMatching(
-      [...textOf(file).matchAll(globImport)]
-        .map(([, pattern = ""]) => posixPath.join(posixPath.dirname(file), pattern))
-        .filter((pattern) => !pattern.includes("/dist/")),
+      globsIn(textOf(file)).map((pattern) => posixPath.join(posixPath.dirname(file), pattern)),
     ),
   );
 
@@ -475,6 +472,7 @@ function reachedByBuild(
     app: "apps/playground",
     sections: "apps/playground/src/sections",
     base,
+    changed,
   });
   const everyPlaygroundTest = playground.reachingEveryTest(changed) !== undefined;
   const reachesApp = memoized(
@@ -483,6 +481,7 @@ function reachedByBuild(
         projectRoot: root,
         configFile,
         apps: [configFile === storybookConfig ? "apps/storybook" : "apps/stylex-consumer"],
+        changed,
       }).firstReaching(changed) !== undefined,
   );
   const reachesConfig = memoized((configFile) =>

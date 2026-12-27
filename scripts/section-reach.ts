@@ -108,12 +108,14 @@ export function sectionReachOf({
   app,
   sections,
   base,
+  changed,
 }: {
   readonly projectRoot: string;
   readonly configFile: string;
   readonly app: string;
   readonly sections: string;
   readonly base: string;
+  readonly changed: readonly string[];
 }): TestReach {
   const workspace = workspaceAt(projectRoot);
   const directories = [...directoriesBuiltInto(workspace, [app])];
@@ -151,12 +153,13 @@ export function sectionReachOf({
     while (next.length > 0) {
       const found = importClosure(next, {
         atRunTime: true,
+        changed: changed.map((file) => join(projectRoot, file)),
         ...(leavesOut ? { leavesOut } : {}),
         ...(literals ? { literalsFrom: projectRoot } : {}),
       }).filter((file) => !reached.has(file));
       for (const file of found) reached.add(file);
       next = found
-        .filter((file) => sourceExtensions.includes(extname(file)))
+        .filter((file) => sourceExtensions.includes(extname(file)) && existsSync(file))
         .flatMap((file) => importsOf(withoutTypeImports(read(file))).flatMap(modulesOf))
         .filter((file) => !reached.has(file));
     }

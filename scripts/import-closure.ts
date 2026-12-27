@@ -1,10 +1,11 @@
 import { existsSync, globSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, extname, join, resolve } from "node:path";
+import { dirname, extname, join, matchesGlob, resolve } from "node:path";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 
 const moduleSpecifier = /(?:\bimport\s*\(\s*|\bfrom\s*|\bimport\s+)(["'])([^"']+)\1/g;
 const bundlerGlob = /\bimport\.meta\.glob(?:<[^;()]*>)?\(\s*(["'])([^"']+)\1/g;
-const globFromTheRoot = /\bglobSync\(\s*(["'])([^"'$]+)\1\s*,\s*\{\s*cwd:\s*repositoryRoot\b/g;
+const folderFromTheRoot =
+  /\bglobSync\(\s*(["'])([^"'$*]+\/\*\.\w+)\1\s*,\s*\{\s*cwd:\s*repositoryRoot\b/g;
 const builtOutput = "/dist/";
 const fileLiteral = /(["'`])([^"'`\s${}\\]+\.[A-Za-z][A-Za-z0-9]*)\1/g;
 
@@ -15,6 +16,7 @@ interface Options {
   readonly onMissing?: (file: string) => void;
   readonly literalsFrom?: string;
   readonly atRunTime?: boolean;
+  readonly changed?: readonly string[];
   readonly leavesOut?: (file: string) => boolean;
 }
 
@@ -30,12 +32,24 @@ export function globsIn(source: string): string[] {
     .filter((pattern) => !pattern.includes(builtOutput));
 }
 
-function filesGlobbedBy(file: string, source: string, root: string | undefined): string[] {
-  const fromTheRoot = root === undefined ? [] : [...source.matchAll(globFromTheRoot)];
+export function filesMatching(
+  pattern: string,
+  changed: readonly string[],
+  root?: string,
+): string[] {
   return [
-    ...globsIn(source).map((pattern) => join(dirname(file), pattern)),
-    ...fromTheRoot.map(([, , pattern = ""]) => join(root ?? "", pattern)),
-  ].flatMap((pattern) => globSync(pattern));
+    ...globSync(pattern, root === undefined ? {} : { cwd: root }),
+    ...changed.filter((path) => matchesGlob(path, pattern)),
+  ];
+}
+
+function patternsIn(file: string, source: string, root: string | undefined): string[] {
+  const besideIt = globsIn(source).map((pattern) => join(dirname(file), pattern));
+  if (root === undefined) return besideIt;
+  const fromTheRoot = [...source.matchAll(folderFromTheRoot)].map(([, , pattern = ""]) =>
+    join(root, pattern),
+  );
+  return [...besideIt, ...fromTheRoot];
 }
 
 function filesNamedBy(file: string, source: string, root: string): string[] {
@@ -62,6 +76,7 @@ export function importClosure(entries: readonly string[], options: Options = {})
     onMissing = () => {},
     literalsFrom,
     atRunTime = false,
+    changed = [],
     leavesOut = () => false,
   } = options;
   const seen = new Map<string, boolean>();
@@ -80,8 +95,13 @@ export function importClosure(entries: readonly string[], options: Options = {})
       const target = fileNamedBy(file, specifier);
       if (target !== undefined) visit(target, byLiteral);
     }
-    for (const target of filesGlobbedBy(file, source, literalsFrom)) {
-      if (!leavesOut(target)) visit(target, byLiteral);
+    const globbed = patternsIn(file, source, literalsFrom).flatMap((pattern) =>
+      filesMatching(pattern, changed),
+    );
+    for (const target of globbed) {
+      if (leavesOut(target)) continue;
+      if (existsSync(target)) visit(target, byLiteral);
+      else seen.set(target, byLiteral);
     }
     if (literalsFrom === undefined || byLiteral) return;
     for (const target of filesNamedBy(file, source, literalsFrom)) visit(target, true);

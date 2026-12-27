@@ -160,6 +160,12 @@ test.for<[what: string, changed: string[], kept: string[]]>([
     ["apps/web/tests/support/globbed/one.ts"],
     [testFiles[5]],
   ],
+  ["a deleted file a test took in by a pattern", ["tests/support/rows/gone.ts"], [testFiles[5]]],
+  [
+    "a deleted file a test took in by a pattern of the bundler",
+    ["apps/web/tests/support/globbed/gone.ts"],
+    [testFiles[5]],
+  ],
   ["a model file no test names", ["unrelated/Other.tla"], []],
   ["one test", ["apps/web/tests/b.e2e.ts"], [testFiles[1]]],
   ["a Vitest test of a package the app depends on", ["packages/lib/tests/lib.test.ts"], []],

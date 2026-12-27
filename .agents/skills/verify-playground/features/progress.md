@@ -4,7 +4,7 @@ A `Progress` draws how much of a task is done as a bar, and `Progress.Root` with
 
 ## Sub-features
 
-- `progress-upload`: one bar. `Fill 80%`, `Striped`, `Animated`, `Large`, `Small corners`, `Green` and `Slow` each change one prop of it.
+- `progress-upload`: one bar. `Fill 80%`, `Shine`, `Animated`, `Large`, `Small corners`, `Green` and `Slow` each change one prop of it.
 - `progress-storage`: two sections with labels. `White text` turns `autoContrast` off.
 - `Stand up` and `Right to left` turn both bars.
 
@@ -19,7 +19,7 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 
 - **Each prop, off and on.** `apps/playground/tests/progress.e2e.ts` drives "the buttons after it hydrate, and each one changes the bars, checked with its prop off and then on": it captions each switch and measures the filled part against its track.
-- **Reduced motion.** The same file drives "the stripes stand still and a new value shows at once for a user who asks for reduced motion", lying down and standing up.
+- **Reduced motion.** The same file drives "the light rests and a new value shows at once for a user who asks for reduced motion", lying down and standing up.
 
 ## Gotchas
 

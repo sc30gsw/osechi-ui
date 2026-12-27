@@ -59,10 +59,16 @@ const styles = stylex.create({
       "[data-has-variant]": variantColors.color,
     },
     "--button-padding-x": tokens["--osechi-control-padding-sm"],
+    WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
     alignItems: "center",
     backgroundColor: {
       default: "var(--button-bg, var(--osechic-variant-background))",
-      ":hover": "var(--button-hover, var(--osechic-variant-hover))",
+      ":hover": {
+        default: null,
+        "@media (hover: hover)": "var(--button-hover, var(--osechic-variant-hover))",
+      },
+      ":active": "var(--button-hover, var(--osechic-variant-hover))",
     },
     backgroundImage: variantColors.image,
     "border-block": `var(--button-bd, ${variantBorder.whole})`,
@@ -71,7 +77,12 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: {
       default: "var(--button-color, var(--osechic-variant-color))",
-      ":hover": "var(--button-hover-color, var(--button-color, var(--osechic-variant-color)))",
+      ":hover": {
+        default: null,
+        "@media (hover: hover)":
+          "var(--button-hover-color, var(--button-color, var(--osechic-variant-color)))",
+      },
+      ":active": "var(--button-hover-color, var(--button-color, var(--osechic-variant-color)))",
     },
     cursor: {
       default: tokens["--osechi-cursor-type"],
@@ -100,7 +111,11 @@ const styles = stylex.create({
       default: null,
       ":disabled": statuses.disabledOpacity,
       "[data-disabled]": statuses.disabledOpacity,
-      '[data-variant="transparent"]:hover': "0.7",
+      '[data-variant="transparent"]:hover': {
+        default: null,
+        "@media (hover: hover)": "0.7",
+      },
+      '[data-variant="transparent"]:active': "0.7",
     },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,
@@ -130,6 +145,7 @@ const styles = stylex.create({
       "@media (prefers-reduced-motion: reduce)": "none",
     },
     transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}, ${tokens["--osechi-ease-out"]}`,
+    userSelect: "none",
     width: {
       default: null,
       "[data-block]": "100%",

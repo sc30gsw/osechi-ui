@@ -195,7 +195,7 @@ export async function compileLibrarySource({ filename, source, packageRoot, styl
         {
           dev: false,
           runtimeInjection: false,
-          treeshakeCompensation: true,
+          propertyValidationMode: "throw",
           ...stylex,
         },
       ],

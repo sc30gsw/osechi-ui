@@ -19,7 +19,6 @@ const styles = stylex.create({
     "--overlay-color": tokens["--osechi-color-backdrop"],
     "--overlay-opacity": "1",
     "--overlay-z-index": "var(--mb-z-index)",
-    border: 0,
     height: "100%",
     margin: 0,
     opacity: {

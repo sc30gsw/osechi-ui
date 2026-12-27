@@ -146,14 +146,13 @@ export function isUnstyled(
   return props.unstyled || (carrier?.passesUnstyled && carrier.from.unstyled);
 }
 
-function libraryClasses(
-  { compiled, theme }: PartStyling,
+export function libraryClass(
+  { compiled, props, theme, carried }: PartStyling,
   name: string,
-  isPressable: (() => boolean) | undefined,
+  isPressable?: () => boolean,
 ): JSX.ClassValue {
-  const part = compiled[name];
-  if (part === undefined) return undefined;
-  const { look, classes } = withInteractionClasses(part, theme(), isPressable);
+  if (isUnstyled(props, carried()) || !Object.hasOwn(compiled, name)) return undefined;
+  const { look, classes } = withInteractionClasses(compiled[name], theme(), isPressable);
   return [compiledClass(look), ...classes];
 }
 
@@ -162,11 +161,10 @@ export function partClass(
   name: string,
   isPressable?: () => boolean,
 ): JSX.ClassValue {
-  const { component, props, carried, staticClasses } = styling;
-  const carrier = carried();
-  const as = carriedAs(carrier, name);
+  const { component, carried, staticClasses } = styling;
+  const as = carriedAs(carried(), name);
   return [
-    isUnstyled(props, carrier) ? undefined : libraryClasses(styling, name, isPressable),
+    libraryClass(styling, name, isPressable),
     staticClassesOf(staticClasses(), [
       [component, name],
       ...(as === undefined ? [] : [[as.component, as.as] as const]),

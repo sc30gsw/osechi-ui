@@ -17,14 +17,36 @@ const separator = {
   opacity: "0.15",
 };
 
+const joinedRaised = `${joinedParts}[data-variant="default"]:not(:only-child)`;
+
 export const joinedNeighbours: readonly ChildRule[] = [
   {
     path: [joinedParts],
     set: () => ({ position: "relative", transform: "none" }),
   },
   {
-    path: [`${joinedParts}[data-variant="default"]:not(:first-child, :focus-visible)`],
-    set: () => ({ "clip-path": "var(--joined-clip)" }),
+    path: [joinedRaised],
+    set: () => ({ "box-shadow": "none" }),
+  },
+  {
+    path: [`${joinedRaised}::after`],
+    set: (own) => ({
+      content: '""',
+      position: "absolute",
+      inset: `calc(${own} * -1)`,
+      "border-radius": "inherit",
+      "box-shadow": "var(--joined-shadow)",
+      "clip-path": "var(--joined-shadow-between)",
+      "pointer-events": "none",
+    }),
+  },
+  {
+    path: [`${joinedRaised}:first-child::after`],
+    set: () => ({ "clip-path": "var(--joined-shadow-first)" }),
+  },
+  {
+    path: [`${joinedRaised}:last-child::after`],
+    set: () => ({ "clip-path": "var(--joined-shadow-last)" }),
   },
   {
     when: '[data-orientation="horizontal"]',

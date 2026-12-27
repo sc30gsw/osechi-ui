@@ -19,10 +19,20 @@ const fromTheRight = `:is(${writingDirection.rightToLeft}):not(${inAColumn})`;
 const styles = stylex.create({
   root: {
     "--ai-border-width": "0.0625rem",
-    "--joined-clip": {
-      default: raised.clippedAtTheLeft,
-      [fromTheRight]: raised.clippedAtTheRight,
-      [inAColumn]: raised.clippedAtTheTop,
+    "--joined-shadow": raised.shadow,
+    "--joined-shadow-between": {
+      default: raised.onlyAtTheTopAndBottom,
+      [inAColumn]: raised.onlyAtTheSides,
+    },
+    "--joined-shadow-first": {
+      default: raised.exceptAtTheRight,
+      [fromTheRight]: raised.exceptAtTheLeft,
+      [inAColumn]: raised.exceptAtTheBottom,
+    },
+    "--joined-shadow-last": {
+      default: raised.exceptAtTheLeft,
+      [fromTheRight]: raised.exceptAtTheRight,
+      [inAColumn]: raised.exceptAtTheTop,
     },
     display: "inline-flex",
     flexDirection: {

@@ -110,23 +110,69 @@ test("in light mode a default Button is white, and its edge shows all the way ro
   }
 });
 
-test.for(["ltr", "rtl"] as const)(
-  "in %s, no shadow of a default Button falls on the one it is joined to",
-  async (dir) => {
-    const card = onWhite(dir, () => (
-      <Button.Group>
-        <Button variant="default" w={60} />
-        <Button variant="default" w={60} />
-      </Button.Group>
-    ));
-    const at = await lightnessIn(card);
-    const { height } = (card.firstElementChild as HTMLElement).getBoundingClientRect();
-    const seam = margin + 60;
-    const besideTheSeam = Array.from({ length: 13 }, (_, step) => seam - 6 + step);
+const besideARaisedOne = {
+  default: { variant: "default" },
+  "disabled default": { variant: "default", disabled: true },
+  subtle: { variant: "subtle" },
+} as const;
+type JoinedProps = {
+  w: number;
+  h: number;
+  variant: "default" | "subtle";
+  disabled?: boolean;
+};
+const families = {
+  Button: { Group: Button.Group, Member: (props: JoinedProps) => <Button {...props} /> },
+  IconButton: {
+    Group: IconButton.Group,
+    Member: (props: JoinedProps) => <IconButton aria-label="Star" {...props} />,
+  },
+};
+const joinedWays = Object.entries(families).flatMap(([name, family]) =>
+  Object.entries(besideARaisedOne).flatMap(([neighbour, props]) =>
+    (
+      [
+        ["ltr", "horizontal"],
+        ["rtl", "horizontal"],
+        ["ltr", "vertical"],
+      ] as const
+    ).map(([dir, orientation]) => ({ name, family, neighbour, props, dir, orientation })),
+  ),
+);
 
-    expect(besideTheSeam.map((x) => at(x, margin + height / 8))).toEqual(
-      besideTheSeam.map(() => white),
-    );
+test.for(joinedWays)(
+  "the shadow of a default $name in a $orientation $dir group stays off a $neighbour one before it, after it and at both sides",
+  async ({ family: { Group, Member }, props, dir, orientation }) => {
+    const side = 60.4;
+    const size = { w: side, h: side };
+    const raised = { variant: "default" } as const;
+
+    for (const members of [
+      [raised, props],
+      [props, raised],
+      [props, raised, props],
+    ]) {
+      const card = onWhite(dir, () => (
+        <Group orientation={orientation}>
+          {members.map((member) => (
+            <Member {...size} {...member} />
+          ))}
+        </Group>
+      ));
+      const at = await lightnessIn(card);
+      const seams = members.slice(1).map((_, index) => margin + (index + 1) * side - index);
+      const besideTheSeams = seams.flatMap((seam) =>
+        Array.from({ length: 13 }, (_, step) => seam - 6 + step),
+      );
+      const across = margin + side / 8;
+
+      expect(
+        besideTheSeams.map((along) =>
+          orientation === "horizontal" ? at(along, across) : at(across, along),
+        ),
+        members.map(({ variant }) => variant).join(", "),
+      ).toEqual(besideTheSeams.map(() => white));
+    }
   },
 );
 

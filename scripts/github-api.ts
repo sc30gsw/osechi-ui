@@ -18,6 +18,18 @@ export function ghApiJson(endpoint: string, options: GhOptions = {}): unknown {
   return JSON.parse(ghApiText(endpoint, options));
 }
 
+const escapeFlag = "--allow-escape-sequences";
+
+export function ghApiLog(job: number): string {
+  const endpoint = `repos/{owner}/{repo}/actions/jobs/${job}/logs`;
+  try {
+    return ghApiText(endpoint, { flags: [escapeFlag] });
+  } catch (error) {
+    if (!String(error).includes(`unknown flag: ${escapeFlag}`)) throw error;
+    return ghApiText(endpoint);
+  }
+}
+
 export function ghApiPages(endpoint: string): unknown[] {
   const pages = ghApiJson(endpoint, { flags: ["--paginate", "--slurp"] });
   if (!Array.isArray(pages)) throw new Error(`gh api ${endpoint} gave no list of pages.`);

@@ -741,13 +741,15 @@ describe("the check of a pull request", () => {
         "apps/playground/tests/first.e2e.ts",
         `${storybook}/tests/interface.e2e.ts`,
       ];
+      const helper = `${storybook}/tests/support/opened.ts`;
       const [first, second] = ["First", "Second"].map(
         (name) => `apps/playground/src/sections/${name}Section.tsx`,
       );
       commitOnBase("main", "origin", {
         [whole]: `test("the page", () => {});`,
         [ofFirst]: `const test = base.extend(showsOnly("../src/sections/FirstSection.tsx"));`,
-        [ofStorybook]: `test("the sidebar", () => {});`,
+        [ofStorybook]: `import { opened } from "./support/opened.ts";\nvoid opened;`,
+        [helper]: "export const opened = 1;",
         [first]: `import { Card } from "@scratch/core";\nvoid Card;`,
         [second]: "",
         [`${storybook}/main.ts`]: "",
@@ -769,6 +771,7 @@ describe("the check of a pull request", () => {
       ]);
       expect(await e2eRunFor({ [second]: "void 0;" })).toEqual([whole]);
       expect(await e2eRunFor({ [`${storybook}/main.ts`]: "void 0;" })).toEqual([ofStorybook]);
+      expect(await e2eRunFor({ [helper]: "export const opened = 2;" })).toEqual([ofStorybook]);
       expect(await e2eRunFor({ [whole]: "void 0;" })).toBeUndefined();
     },
   );

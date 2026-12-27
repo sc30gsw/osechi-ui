@@ -519,13 +519,15 @@ function reachedByBuild(
     base,
   });
   const everyPlaygroundTest = playground.reachingEveryTest(changed) !== undefined;
+  const reachOfConfig = memoized((configFile) =>
+    reachOf({
+      projectRoot: root,
+      configFile,
+      apps: [configFile === storybookConfig ? "apps/storybook" : "apps/stylex-consumer"],
+    }),
+  );
   const reachesApp = memoized(
-    (configFile) =>
-      reachOf({
-        projectRoot: root,
-        configFile,
-        apps: [configFile === storybookConfig ? "apps/storybook" : "apps/stylex-consumer"],
-      }).firstReaching(changed) !== undefined,
+    (configFile) => reachOfConfig(configFile).firstReaching(changed) !== undefined,
   );
   const reachesConfig = memoized((configFile) =>
     importClosure([join(root, configFile)], { literalsFrom: root }).some((file) =>
@@ -534,7 +536,11 @@ function reachedByBuild(
   );
   return files.filter((file) => {
     if (changed.includes(file) || reachesConfig(configOf(file))) return true;
-    if (/^apps\/(?!playground\/)/.test(file)) return reachesApp(configOf(file));
+    if (/^apps\/(?!playground\/)/.test(file)) {
+      const configFile = configOf(file);
+      const imported = reachOfConfig(configFile).closureOf([join(root, file)]);
+      return reachesApp(configFile) || imported.some((path) => changed.includes(path));
+    }
     return everyPlaygroundTest || playground.reaches(file, changed);
   });
 }

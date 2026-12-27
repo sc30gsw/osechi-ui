@@ -12,7 +12,10 @@ import {
   inlineControlSizes,
 } from "#/src/inline-control.stylex.ts";
 import {
+  clickUnlessReadOnly,
   createInlineField,
+  inlineFieldKeys,
+  valueInAForm,
   InlineFieldMessages,
   type InlineMessagePart,
 } from "#/src/inline-field.tsx";
@@ -236,6 +239,30 @@ const styles = stylex.create({
   },
 });
 
+const rings = stylex.create({
+  always: {
+    outlineWidth: {
+      default: "0px",
+      ":focus": focusRing.width,
+      "[data-with-error-styles]:user-invalid": {
+        default: inlineControlLengths.border,
+        ":focus": focusRing.width,
+      },
+      "[data-with-error-styles][data-error]": {
+        default: inlineControlLengths.border,
+        ":focus": focusRing.width,
+      },
+    },
+  },
+  never: {
+    outlineWidth: {
+      default: "0px",
+      "[data-with-error-styles]:user-invalid": inlineControlLengths.border,
+      "[data-with-error-styles][data-error]": inlineControlLengths.border,
+    },
+  },
+});
+
 export type RadioProps = ElementProps<
   "input",
   typeof styles,
@@ -277,7 +304,6 @@ export type RadioProps = ElementProps<
 >;
 
 const isTheType = (key: PropertyKey) => key === "type";
-const valueInAForm = (value: RadioProps["value"]) => value ?? "on";
 const unlistedVariant = "filled";
 const defaults = defaultsOf<RadioProps>(radioVariables)({
   labelPosition: "right",
@@ -297,29 +323,12 @@ export function Radio(rawProps: RadioProps) {
   const { ref, showAfterTheEvent } = createHeldChecked(held);
   const { root, part } = createParts(radioVariables, styles, props, {
     control: "radio",
+    ring: rings,
     owns: isTheType,
     fallback: {
       "aria-invalid": () => (field.isInvalid() ? ("true" as const) : undefined),
     },
-    keep: [
-      "checked",
-      "children",
-      "defaultChecked",
-      "description",
-      "disabled",
-      "error",
-      "icon",
-      "label",
-      "labelPosition",
-      "readOnly",
-      "readonly",
-      "rootRef",
-      "size",
-      "type",
-      "value",
-      "withErrorStyles",
-      "wrapperProps",
-    ],
+    keep: [...inlineFieldKeys, "icon", "value", "withErrorStyles"],
     variables: {
       "radio-icon-color": "iconColor",
       "radio-label-size": size,
@@ -331,10 +340,6 @@ export function Radio(rawProps: RadioProps) {
   });
   const radio = part("radio");
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
-  const handleClick = (event: MouseEvent) => {
-    if (props.readOnly) event.preventDefault();
-    callHandler(props.onClick, event);
-  };
   const handleChange = (event: Event & { currentTarget: HTMLInputElement }) => {
     const onChange = props.onChange;
     showEveryRadioAgain(event.currentTarget);
@@ -360,7 +365,7 @@ export function Radio(rawProps: RadioProps) {
             disabled={disabled()}
             name={props.name ?? group?.name()}
             onChange={handleChange}
-            onClick={handleClick}
+            onClick={clickUnlessReadOnly(props)}
             readonly={props.readOnly}
             value={
               props.value === undefined || props.value === null ? undefined : String(props.value)

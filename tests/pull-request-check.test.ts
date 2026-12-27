@@ -738,6 +738,18 @@ esac
       expect(checked()).toContain("owes skill receipts for verify-card");
       standInForGh("exit 1");
       expect(checked()).toContain("Which skill receipts this commit owes is unknown");
+      standInForGh("echo '{}'");
+      const judge = ["--base", "main", "--head", "HEAD", "--branch", "work"];
+      const digest = /receipt at (?<digest>\w+)/.exec(script("check-receipts-fresh.ts", judge).said)
+        ?.groups?.digest;
+      standInForGh(`case "$*" in
+  *event=workflow_dispatch*) echo '{"workflow_runs":[{"id":5,"conclusion":"success"}]}' ;;
+  *runs/5/jobs*) echo '{"jobs":[{"id":6,"name":"receipts","conclusion":"success"}]}' ;;
+  *jobs/6/logs*) echo '- Skill checks: verify-card ${digest}' ;;
+  *) echo '{}' ;;
+esac`);
+      expect(checked()).not.toContain("skill receipts");
+      standInForGh("echo '{}'");
       git("commit", "--quiet", "--allow-empty", "--message", "change\n\nSkill-Checks: run");
       expect(checked()).not.toContain("skill receipts");
     },

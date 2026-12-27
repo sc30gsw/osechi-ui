@@ -59,10 +59,10 @@ export function owedAt(base: string, head: string): Receipt[] {
   );
 }
 
-export const runsOfBranch = (branch: string) => `branch=${branch}`;
-export const runsStartedByHand = "event=workflow_dispatch";
+const runsOfBranch = (branch: string) => `branch=${branch}`;
+const runsStartedByHand = "event=workflow_dispatch";
 
-export function stillOwedAfterReading(
+function stillOwedAfterReading(
   owed: readonly Receipt[],
   filters: readonly string[],
 ): { left: readonly Receipt[]; unreadable: string[] } {
@@ -82,6 +82,10 @@ export function stillOwedAfterReading(
   return { left, unreadable };
 }
 
+export function unprinted(owed: readonly Receipt[], branch: string) {
+  return stillOwedAfterReading(owed, [runsOfBranch(branch), runsStartedByHand]);
+}
+
 export function passedOn(branch: string, base: string): string[] {
   try {
     const owed = owedAt(base, "HEAD");
@@ -99,13 +103,11 @@ export function passedOn(branch: string, base: string): string[] {
 export function unaskedReceiptsNote(branch: string, base: string): string | undefined {
   if (git(["log", "-1", "--format=%B"]).includes(askForSkillChecks)) return undefined;
   try {
-    const { left, unreadable } = stillOwedAfterReading(owedAt(base, "HEAD"), [
-      runsOfBranch(branch),
-    ]);
+    const { left, unreadable } = unprinted(owedAt(base, "HEAD"), branch);
     if (left.length === 0) return undefined;
     return [
       ...unreadable,
-      `This commit owes skill receipts for ${left.map(({ skill }) => skill).join(", ")}, no finished run on ${branch} printed them, and its message has no ${askForSkillChecks} line. When the reviews are done and the commit is not pushed yet, end its message with that line and run this again. The checks go on.`,
+      `This commit owes skill receipts for ${left.map(({ skill }) => skill).join(", ")}, no finished run on ${branch} or started by hand printed them, and its message has no ${askForSkillChecks} line. Before the merge, end the message of the next commit you push with that line, a merge of main too, or run ${skillChecksWorkflow} by hand with the branch as its ref input. Do not amend a reviewed commit, because its review records would no longer count. The checks go on.`,
     ].join("\n");
   } catch (error) {
     return `Which skill receipts this commit owes is unknown: ${error instanceof Error ? error.message : String(error)}`;

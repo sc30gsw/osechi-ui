@@ -4,7 +4,7 @@ import { expect, waitFor } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { everyValueOf } from "#/every-value.tsx";
+import { everyValueOf, keywordGroupsOfAPropertySetByAVariable } from "#/every-value.tsx";
 
 const meta = {
   component: Table,
@@ -204,7 +204,7 @@ export const TransparentInACard: Story = {
 };
 
 export const StickyHeader: Story = {
-  args: { stickyHeader: true },
+  args: { stickyHeader: true, stickyHeaderOffset: 8 },
   render: (args: TableProps) => (
     <Table.ScrollContainer minWidth={300} maxHeight={120}>
       <Table {...args}>
@@ -231,10 +231,15 @@ export const StickyHeader: Story = {
     viewport.scrollTop = 200;
     const heading = canvas.getByRole("columnheader", { name: "Number" });
     await expect(Math.round(heading.getBoundingClientRect().top)).toBe(
-      Math.round(viewport.getBoundingClientRect().top),
+      Math.round(viewport.getBoundingClientRect().top) + 8,
     );
   },
 };
+
+const everyLayout = everyValueOf(meta, "layout", {
+  alike: keywordGroupsOfAPropertySetByAVariable("auto", "auto"),
+});
+export const EveryLayout: Story = { ...everyLayout, play: everyLayout.play };
 
 const everyCaptionSide = everyValueOf(meta, "captionSide");
 export const EveryCaptionSide: Story = { ...everyCaptionSide, play: everyCaptionSide.play };

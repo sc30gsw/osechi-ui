@@ -1,15 +1,8 @@
-import { basename, extname } from "node:path";
-
-const playsEachComponent: readonly string[] = [
-  "apps/configurator/tests/configurator.browser.test.tsx",
-  "apps/configurator/tests/round-trip.browser.test.tsx",
-  "packages/core/tests/component-contract.test.tsx",
-  "packages/core/tests/component-spec.browser.test.ts",
-  "packages/core/tests/visual-spec.browser.test.ts",
-];
+import { basename, extname, posix } from "node:path";
 
 type ComponentReads = {
   readonly components: ReadonlyMap<string, string>;
+  readonly playedByComponent: readonly string[];
   readonly cases: readonly string[];
   readonly textOf: (file: string) => string;
   readonly closureOf: (file: string) => ReadonlySet<string>;
@@ -17,22 +10,36 @@ type ComponentReads = {
   readonly besideTheCases: (test: string) => ReadonlySet<string>;
 };
 
-const casesFolder =
-  /^(?:packages\/core\/(?:tests\/fixtures|spec\/registry)|apps\/configurator\/(?:scenes|tests\/support\/initials))\/\w+\.tsx?$/;
+const asksWhatIsReached = /^import [^;]* from "[^"]*\/reached-components\.ts";/m;
+export const scenes = "apps/configurator/scenes";
+export const caseFiles: readonly string[] = [
+  "packages/core/tests/fixtures/*.ts",
+  "packages/core/spec/registry/*.ts",
+  `${scenes}/*.tsx`,
+  "apps/configurator/tests/support/initials/*.ts",
+];
 const tables = /^(?:tests\/support\/contrast-exceptions\.ts$|packages\/core\/spec\/gaps\/)/;
 const source = /^packages\/[^/]+\/src\//;
 const componentName = /\b[A-Z]\w*(?:\.[A-Z]\w*)*\b/g;
 
 export function isCase(file: string): boolean {
-  return casesFolder.test(file);
+  return caseFiles.some((pattern) => posix.matchesGlob(file, pattern));
 }
 
-export function isPlayedByComponent(test: string): boolean {
-  return playsEachComponent.includes(test);
+export function isPlayedByComponent(text: string): boolean {
+  return asksWhatIsReached.test(text);
 }
 
 export function unreachedComponents(
-  { components, cases, textOf, closureOf, closureWithTypesOf, besideTheCases }: ComponentReads,
+  {
+    components,
+    playedByComponent,
+    cases,
+    textOf,
+    closureOf,
+    closureWithTypesOf,
+    besideTheCases,
+  }: ComponentReads,
   changed: readonly string[],
 ): readonly string[] {
   const holdsAChange = (files: ReadonlySet<string>) => changed.some((file) => files.has(file));
@@ -55,7 +62,7 @@ export function unreachedComponents(
     );
   const isExplained = (file: string) =>
     !source.test(file) || closures.some(({ reads }) => reads.has(file));
-  const shared = playsEachComponent.map((test) => ({ test, files: besideTheCases(test) }));
+  const shared = playedByComponent.map((test) => ({ test, files: besideTheCases(test) }));
   if (
     !changed.every(isExplained) ||
     shared.some(

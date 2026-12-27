@@ -212,6 +212,8 @@ describe("the check of a pull request", () => {
       const lists = {
         "packages/sample/tests/folders.test.ts": `readdirSync(join(directory, "src"));`,
         "packages/sample/tests/sheets.test.ts": `exports?.["./styles.css"];`,
+        "tests/tracked.test.ts":
+          "const source = /^packages\\/[\\w-]+\\/src\\/.+\\.tsx?$/;\ntrackedFiles().filter((file) => source.test(file));",
         "tests/glob.test.ts": `globSync(["packages/*/src/C*.ts"], { cwd: root });`,
         "tests/other-glob.test.ts": `globSync("apps/*/src/**/*.css", { cwd: root });`,
       };
@@ -222,6 +224,7 @@ describe("the check of a pull request", () => {
       expect(Object.keys(lists).filter((file) => read.includes(file))).toEqual([
         "packages/sample/tests/folders.test.ts",
         "packages/sample/tests/sheets.test.ts",
+        "tests/tracked.test.ts",
         "tests/glob.test.ts",
       ]);
     },
@@ -262,6 +265,7 @@ describe("the check of a pull request", () => {
       const held = `const library = (await import("#/dist/index.js")) as typeof Library;`;
       const holding = {
         "packages/sample/tests/exports-it.test.ts": `export ${held}\nvoid library.P1;`,
+        "packages/sample/tests/only-loads-it.test.ts": held,
         "packages/sample/tests/other-part.test.ts": `${held}\nvoid library.P1;`,
         "packages/sample/tests/passes-it-on.test.ts": `${held}\nvoid library.P1;\nshow(library);`,
         "packages/sample/tests/this-part.test.ts": `${held}\nvoid library.Card;`,
@@ -272,6 +276,7 @@ describe("the check of a pull request", () => {
       const read = await relatedFiles();
       expect(Object.keys(holding).filter((file) => read.includes(file))).toEqual([
         "packages/sample/tests/exports-it.test.ts",
+        "packages/sample/tests/only-loads-it.test.ts",
         "packages/sample/tests/passes-it-on.test.ts",
         "packages/sample/tests/this-part.test.ts",
       ]);
@@ -298,11 +303,20 @@ describe("the check of a pull request", () => {
         [`${core}/src/unread.ts`]: "export const unread = 1;",
         [`${core}/tests/fixtures/Inner.ts`]: `export const rows = { Inner: { within: "Outer" } };`,
         [`${core}/tests/fixtures.ts`]: `import.meta.glob("./fixtures/*.ts", { eager: true });`,
-        [contract]: `import "#/tests/fixtures.ts";\nread("packages/*/dist/index.js");`,
+        [contract]: `import { isReached } from "../../../tests/support/reached-components.ts";\nimport "#/tests/fixtures.ts";\nread("packages/*/dist/index.js");`,
       };
       commitOnBase("main", "origin", files);
       git("merge", "--quiet", "main");
       const start = git("rev-parse", "HEAD");
+      const leftOut = async () => {
+        let checked: Check | undefined;
+        await related("main", (check) => {
+          if (check.id === "related tests") checked = check;
+          return executing().execute(check);
+        });
+        expect(checked?.files).toContain(contract);
+        return checked?.unreachedComponents;
+      };
       const leftOutBy = async (...changed: (keyof typeof files)[]) => {
         git(
           "switch",
@@ -312,13 +326,7 @@ describe("the check of a pull request", () => {
           start,
         );
         commit(Object.fromEntries(changed.map((file) => [file, `${files[file]}\nvoid 0;`])));
-        let checked: Check | undefined;
-        await related("main", (check) => {
-          if (check.id === "related tests") checked = check;
-          return executing().execute(check);
-        });
-        expect(checked?.files).toContain(contract);
-        return checked?.unreachedComponents;
+        return leftOut();
       };
       expect(await leftOutBy(`${core}/src/Alone.tsx`)).toEqual(["Inner", "Outer"]);
       expect(await leftOutBy(`${core}/src/Outer.tsx`)).toEqual(["Alone", "Unused"]);
@@ -331,11 +339,38 @@ describe("the check of a pull request", () => {
       expect(again).not.toContain(contract);
       await leftOutBy(`${core}/src/Outer.tsx`, `${core}/tests/fixtures/Inner.ts`);
       expect(await relatedFiles()).toEqual([contract]);
+      git("switch", "--quiet", "--create", "deleted", start);
+      git("rm", "--quiet", `${core}/tests/fixtures/Inner.ts`);
+      commit({});
+      expect(await leftOut()).toBeUndefined();
     },
   );
 
   test(
-    "a test that imports every file of a folder with import.meta.glob reads each of them",
+    "a test reads the file it names in its own package too, and every file of its own folder that it walks",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const inItsPackage = "packages/sample/tests/names-a-config.test.ts";
+      const walks = "packages/sample/tests/walks.test.ts";
+      commitOnBase("main", "origin", {
+        "settings.json": "{}",
+        "packages/sample/settings.json": "{}",
+        "packages/sample/tests/support/press.ts": "export const press = 1;",
+        [inItsPackage]: `join(root, "settings.json");`,
+        [walks]: `readdirSync(new URL("./", import.meta.url), { recursive: true });`,
+      });
+      git("merge", "--quiet", "main");
+      const start = git("rev-parse", "HEAD");
+      commit({ "packages/sample/settings.json": "[]" });
+      expect(await relatedFiles()).toEqual([inItsPackage]);
+      git("reset", "--quiet", "--hard", start);
+      commit({ "packages/sample/tests/support/press.ts": "export const press = 2;" });
+      expect(await relatedFiles()).toEqual([walks]);
+    },
+  );
+
+  test(
+    "a test that imports every file of a folder with import.meta.glob reads each of them, and one that is deleted",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
       commitOnBase("main", "origin", {
@@ -345,6 +380,10 @@ describe("the check of a pull request", () => {
       });
       git("merge", "--quiet", "main");
       commit({ "tests/rows/card.ts": "export const card = 2;" });
+      expect(await relatedFiles()).toEqual(["tests/every-row.test.ts"]);
+      git("reset", "--quiet", "--hard", "HEAD~1");
+      git("rm", "--quiet", "tests/rows/card.ts");
+      commit({});
       expect(await relatedFiles()).toEqual(["tests/every-row.test.ts"]);
     },
   );
@@ -809,9 +848,10 @@ describe("the check of a pull request", () => {
         "apps/shown/package.json": `{ "name": "@scratch/shown" }`,
         "apps/shown/src/index.ts": "export const shown = 1;",
         "apps/configurator/scenes/Card.tsx": `import { P2 } from "@scratch/core";\nvoid P2;`,
+        "apps/configurator/src/scenes.ts": `export const demos = import.meta.glob("../scenes/*.tsx");`,
         "apps/configurator/scenes/Gone.tsx": "export const gone = 1;",
         [cardStory]: `import { Card } from "@scratch/core";\nvoid Card;`,
-        [otherStory]: `import { P1 } from "@scratch/core";\nvoid P1;`,
+        [otherStory]: `import { P1 } from "@scratch/core";\nimport { demos } from "../../configurator/src/scenes.ts";\nvoid P1;`,
       });
       git("push", "--quiet", "source", "main");
       git("switch", "--quiet", "work");

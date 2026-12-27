@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { git, gitRun } from "#/scripts/git.ts";
@@ -70,7 +70,9 @@ function planFrom(cwd: string, branchedAt: string) {
     say(`shared code: ${reached.length} of ${facts.parts.size} public modules read ${file}.`);
   const checks = checksFor(facts);
   const plays = checks.some(
-    ({ id, files }) => id === "related tests" && files.some((file) => isPlayedByComponent(file)),
+    ({ id, files }) =>
+      id === "related tests" &&
+      files.some((file) => isPlayedByComponent(readFileSync(join(cwd, file), "utf8"))),
   );
   const unreachedComponents = plays ? unreachedIn(cwd, branchedAt, changed) : [];
   if (unreachedComponents.length === 0) return { changed, plan: checks };
@@ -121,7 +123,9 @@ function reusing(execute: Execute, cwd: string): Execute {
         [check.id]: [
           ...kept,
           ...filesPassedIn({ ...ended, check: { ...check, files } }).filter(
-            (file) => check.unreachedComponents === undefined || !isPlayedByComponent(file),
+            (file) =>
+              check.unreachedComponents === undefined ||
+              !isPlayedByComponent(readFileSync(join(cwd, file), "utf8")),
           ),
         ],
       };

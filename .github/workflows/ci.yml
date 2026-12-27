@@ -61,6 +61,7 @@ jobs:
       - run: OSECHI_PACKAGES_BUILT=production vp test --shard=${{ matrix.shard }}/6
         env:
           OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
+          OSECHI_PROPERTY_RUNS: "1000"
           OSECHI_STORIES_ELSEWHERE: "1"
           DEBUG: vitest:browser:pool,vitest:browser:playwright,vitest:browser:api
           VITEST_PW_DEBUG: "1"

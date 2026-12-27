@@ -109,9 +109,9 @@ export type FieldsetProps = ElementProps<
   "fieldset",
   typeof styles,
   {
-    /** Names the group. It renders in a native `legend` before the children, and is left out when it renders nothing. It takes a full line in a flex or grid layout of the root, and a flex root wraps while it has one. Put the children in a `Group`, a `Stack` or a `SimpleGrid` to lay them out without it. A control in it stays enabled while the fieldset is `disabled`. */
+    /** Names the group. It renders in a native `legend` before the children, and is left out when it renders nothing. `inside` the card it takes a full line in a flex or grid layout of the root, and a flex root wraps while it has one. Put the children in a `Group`, a `Stack` or a `SimpleGrid` to lay them out without it. A control in it stays enabled while the fieldset is `disabled`. */
     legend?: JSX.Element;
-    /** Where the legend stands. `inside` is over the children, within the padding. `border` is on the top line of the card, which then shows, and the legend takes no place in a flex or grid layout of the root. The `unstyled` variant has no line, so its legend is always `inside`. */
+    /** `inside` puts the legend over the children, within the padding. `border` puts it on the top line of the card, shows that line on every side, and takes the legend out of a flex or grid layout of the root. The `unstyled` variant has no line, so its legend is always `inside`. */
     legendPlacement?: FieldsetLegendPlacement;
     /** Sets `--fieldset-radius` on the root; a number is pixels. Unless given, the theme's `defaultRadius`, and the `3xl` radius when the theme has none, inside another Fieldset too. The `unstyled` variant has square corners. */
     radius?: VariableProp<typeof fieldsetVariables, "fieldset-radius">;
@@ -129,18 +129,16 @@ const defaults = defaultsOf<FieldsetProps>(fieldsetVariables)({
 export function Fieldset(rawProps: FieldsetProps) {
   const props = withDefaults(defaults, rawProps);
   const legend = children(() => props.legend);
+  const placement = () => (props.variant === "unstyled" ? "inside" : props.legendPlacement);
   const { root, part } = createParts(fieldsetVariables, styles, props, {
     keep: ["children", "legend", "legendPlacement", "variant"],
     variables: { "fieldset-radius": "radius" },
-    mod: () => ({ "legend-placement": props.legendPlacement, variant: props.variant }),
+    mod: () => ({ "legend-placement": placement(), variant: props.variant }),
   });
   return (
     <fieldset {...root}>
       <Show when={rendersSomething(legend())}>
-        <FieldsetLegend
-          placement={props.variant === "unstyled" ? "inside" : props.legendPlacement}
-          unstyled={props.unstyled}
-        >
+        <FieldsetLegend placement={placement()} unstyled={props.unstyled}>
           <span {...part("legend")}>{legend()}</span>
         </FieldsetLegend>
       </Show>

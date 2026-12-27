@@ -1,9 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { compiledClass } from "#/src/part-sources.ts";
-import { tokens } from "#/src/tokens.stylex.ts";
 
-const gapInTheLine = tokens["--osechi-spacing-xs"];
+const gapInTheLine = "0.25rem";
 
 const styles = stylex.create({
   inside: { display: "contents" },

@@ -298,6 +298,7 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
             const { left, top, width } = element.getBoundingClientRect();
             return { left, top, width };
           });
+        Object.assign(root.style, { display: "flex", inlineSize: "300px" });
         const inside = places();
         update({ legendPlacement: "border" });
         expect(places()).toEqual(inside);

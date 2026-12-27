@@ -2,7 +2,7 @@ import { createMemo, createSignal, createStore, Errored, flush, Loading } from "
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { PopoverProps, TransitionName } from "#/src/index.ts";
-import { framesDrawn } from "#/tests/moments.ts";
+import { ended, framesDrawn, heldPartway } from "#/tests/moments.ts";
 import { basic, library, listeners, logged, shown } from "#/tests/popover-pages.tsx";
 import {
   openSolidDiagnosticsGate,
@@ -895,3 +895,96 @@ test("the overlay of a Popover inside a Modal covers the Modal under the dropdow
   await expect.poll(() => page.find("dropdown")).toBe(null);
   expect(log.said).toEqual(["popover"]);
 });
+
+test("a kept dropdown with keepMountedMode display-none leaves with its exit transition, which ends after onChange and onClose", async () => {
+  const log = logged();
+  using page = basic({
+    ...listeners(log),
+    keepMounted: true,
+    keepMountedMode: "display-none",
+    onExitTransitionEnd: log.say("exit end"),
+  });
+  await userEvent.click(page.get("target"));
+  await page.opens();
+  await ended(page.get("dropdown"));
+  await userEvent.click(page.get("target"));
+  await heldPartway(page.get("dropdown"));
+  expect(page.get("dropdown").checkVisibility()).toBe(true);
+  await ended(page.get("dropdown"));
+  await expect.poll(() => page.get("dropdown").style.display).toBe("none");
+  expect(log.said).toEqual(["change:true", "open", "change:false", "close", "exit end"]);
+});
+
+for (const trapFocus of [false, true]) {
+  test(`returnFocus gives focus back to the target after a press on the blank page, and leaves it on a button pressed instead, with trapFocus ${trapFocus}`, async () => {
+    using page = basic({ returnFocus: true, trapFocus });
+    await userEvent.click(page.get("target"));
+    await page.opens();
+    page.get("input").focus();
+    await userEvent.click(document.documentElement, { position: { x: 5, y: 400 } });
+    await page.closes();
+    await framesDrawn();
+    expect(document.activeElement).toBe(page.get("target"));
+    await userEvent.click(page.get("target"));
+    await page.opens();
+    page.get("input").focus();
+    await userEvent.click(page.get("after"));
+    await page.closes();
+    await framesDrawn();
+    expect(document.activeElement).toBe(page.get("after"));
+  });
+}
+
+test("a press on the blank page that the app refuses to close for leaves focus where the press put it", async () => {
+  using page = basic({ opened: true, returnFocus: true });
+  await page.opens();
+  page.get("input").focus();
+  await userEvent.click(document.documentElement, { position: { x: 5, y: 400 } });
+  await framesDrawn();
+  expect(page.isOpen()).toBe(true);
+  expect(document.activeElement).toBe(document.body);
+});
+
+test("disabled hides and shows an open dropdown without a word to the transition callbacks", async () => {
+  const log = logged();
+  using page = basic({
+    onEnterTransitionEnd: log.say("enter end"),
+    onExitTransitionEnd: log.say("exit end"),
+  });
+  await userEvent.click(page.get("target"));
+  await expect.poll(() => log.said).toEqual(["enter end"]);
+  page.setProps({ disabled: true });
+  await expect.poll(() => page.find("dropdown")).toBe(null);
+  page.setProps({ disabled: false });
+  await page.opens();
+  await ended(page.get("dropdown"));
+  expect(log.said).toEqual(["enter end"]);
+  await userEvent.click(page.get("target"));
+  await expect.poll(() => log.said).toEqual(["enter end", "exit end"]);
+});
+
+for (const closes of [true, false]) {
+  test(`a press on the overlay of a Modal ${closes ? "closes" : "with closeOnClickOutside false closes"} the Popover inside it${closes ? ", then asks the Modal" : " alone"}`, async () => {
+    const log = logged();
+    using page = shown(() => (
+      <Modal
+        label="Modal"
+        opened
+        closeOnClickOutside={closes}
+        overlayProps={{ "data-testid": "overlay" }}
+        onClose={log.say("modal")}
+      >
+        <Popover defaultOpened {...listeners(log)}>
+          <Popover.Target>
+            <button type="button">Target</button>
+          </Popover.Target>
+          <Popover.Dropdown data-testid="dropdown">Text</Popover.Dropdown>
+        </Popover>
+      </Modal>
+    ));
+    await expect.poll(() => page.find("dropdown")?.matches(":popover-open")).toBe(true);
+    await userEvent.click(page.get("overlay"), { position: { x: 5, y: 5 } });
+    await expect.poll(() => page.find("dropdown")).toBe(null);
+    expect(log.said).toEqual(["change:false", "dismiss", "close", ...(closes ? ["modal"] : [])]);
+  });
+}

@@ -29,6 +29,7 @@ import { settlesInPlace } from "#/src/layer-motion.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import type { WithDefaults } from "#/src/defaults.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
+import { tellSwallowedPress } from "#/src/swallowed-press.ts";
 
 export const modalParts = ["overlay", "content", "header", "title", "close", "body"] as const;
 
@@ -262,6 +263,7 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     onOpenChange: (open, details) => {
       if (open) return;
       details.cancel();
+      if (details.reason === "outside-press") tellSwallowedPress(details.event);
       if (details.reason !== "escape-key") closeAsked(details.reason);
       else escapeOpenModals(details.event);
     },

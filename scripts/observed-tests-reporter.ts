@@ -29,6 +29,10 @@ function isThrownError(value: unknown): value is ThrownError {
   );
 }
 
+function reasonOf({ message }: ThrownError): string {
+  return message.replace(storybookLink, "");
+}
+
 function causesOf(error: ThrownError, seen: readonly ThrownError[] = []): ThrownError[] {
   const chain = [...seen, error];
   return isThrownError(error.cause) && !chain.includes(error.cause)
@@ -41,12 +45,13 @@ export function threwOf(errors: readonly ThrownError[]): string | undefined {
   if (first === undefined) return undefined;
   const cause = causesOf(first).at(-1) ?? first;
   if (cause.name === undefined || !errorsTheEngineThrows.has(cause.name)) return undefined;
-  const [line = ""] = cause.message.split("\n");
+  const [line = ""] = reasonOf(cause).split("\n");
   return `${cause.name}: ${line}`;
 }
 
-function described({ name = "Error", message: shown, stack }: ThrownError): string {
-  const message = shown.replace(storybookLink, "");
+function described(error: ThrownError): string {
+  const { name = "Error", stack } = error;
+  const message = reasonOf(error);
   if (!stack) return message;
   return stack.includes(`${name}: ${message}`) ? stack : `${name}: ${message}\n${stack}`;
 }

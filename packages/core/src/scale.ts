@@ -15,8 +15,9 @@ export function isScale(value: unknown): value is number {
 }
 
 export function pixelsInRem(written: string): string {
-  const pixels = written.trim() === "" ? Number.NaN : Number(written.replace("px", ""));
-  return Number.isNaN(pixels) ? written : remOf(pixels);
+  const digits = written.trim().replace(/px$/, "");
+  const pixels = Number(digits);
+  return digits === "" || Number.isNaN(pixels) ? written : remOf(pixels);
 }
 
 export function remOf(pixels: number): string {

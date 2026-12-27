@@ -39,7 +39,7 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: "inherit",
     cursor: {
-      default: "pointer",
+      default: tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
     },
     display: "flex",
@@ -49,7 +49,7 @@ const styles = stylex.create({
     },
     fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-sm"],
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     gap: tokens["--osechi-spacing-sm"],
     lineHeight: tokens["--osechi-line-height-sm"],
     margin: 0,

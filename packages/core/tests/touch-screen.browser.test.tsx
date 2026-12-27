@@ -8,7 +8,7 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Button, CalendarHeader, CloseButton, Day, IconButton, PickerControl, Toggle } =
+const { Button, CalendarHeader, CloseButton, Day, IconButton, PickerControl, Switch, Toggle } =
   await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
@@ -39,6 +39,22 @@ const buttons: readonly (readonly [name: string, view: () => JSX.Element])[] = [
   ],
 ];
 
+const pressables: readonly (readonly [
+  name: string,
+  view: () => JSX.Element,
+  drawn: string,
+  pressable: string,
+])[] = [
+  ...buttons.map(([name, view]) => [name, view, "button", "button"] as const),
+  ["Switch that is off", () => <Switch label="Wi-Fi" />, ".osechi-Switch-track", "input"],
+  [
+    "Switch that is on",
+    () => <Switch label="Wi-Fi" defaultChecked />,
+    ".osechi-Switch-track",
+    "input",
+  ],
+];
+
 const stylesOfThePage = () =>
   [...document.styleSheets]
     .flatMap((sheet) => [...sheet.cssRules])
@@ -56,13 +72,14 @@ function mounted(view: () => JSX.Element) {
   return host;
 }
 
-test.for(buttons)(
+test.for(pressables)(
   "on a touch screen, a %s that keeps :hover after a tap looks as at rest, and it changes while it is pressed",
-  async ([, view]) => {
+  async ([, view, drawn, pressable]) => {
     const host = mounted(view);
     const { atRest, hovered, pressed } = await commands.looksOnATouchScreen(
       `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
-      "button",
+      drawn,
+      pressable,
     );
 
     expect(hovered).toEqual({ ...atRest, isHovered: true });

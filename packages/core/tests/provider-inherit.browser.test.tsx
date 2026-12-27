@@ -308,24 +308,30 @@ test("a scale inside a provider keeps the outer theme's sizes, and leaves the pa
 });
 
 test.each([
-  ["a shadow", { shadows: { card: "0 0 var(--osechi-spacing-md) red" } }, "--osechi-shadow-card"],
+  [
+    "a shadow that reads a space",
+    { shadows: { card: "0 0 var(--osechi-spacing-md) red" } },
+    "--osechi-shadow-card",
+  ],
   [
     "a size with a fallback",
     { spacing: { gutter: "calc(var( --osechi-spacing-md , 1rem) * 2)" } },
     "--osechi-spacing-gutter",
   ],
-])(
-  "a scale inside a provider sizes %s under the app's own name that reads a size of the library's",
-  (_, outer, token) => {
-    const inside = (inner: Library.OsechiTheme) => {
-      using live = nested({ outer, inner });
-      return getComputedStyle(live.wrapper).getPropertyValue(token);
-    };
+  [
+    "a size that reads the default radius",
+    { defaultRadius: 16, spacing: { corner: "calc(var(--osechi-radius-default) * 2)" } },
+    "--osechi-spacing-corner",
+  ],
+])("a scale inside a provider sizes %s, under a name of the app's own", (_, outer, token) => {
+  const inside = (inner: Library.OsechiTheme) => {
+    using live = nested({ outer, inner });
+    return getComputedStyle(live.wrapper).getPropertyValue(token);
+  };
 
-    expect(inside({ scale: 2 })).toBe(inside({ scale: 2, ...outer }));
-    expect(inside({ scale: 2 })).not.toBe(inside({}));
-  },
-);
+  expect(inside({ scale: 2 })).toBe(inside({ scale: 2, ...outer }));
+  expect(inside({ scale: 2 })).not.toBe(inside({}));
+});
 
 test(
   "inherit follows its signal both ways and keeps the children, and undefined inherits as true does",

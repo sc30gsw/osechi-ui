@@ -111,7 +111,6 @@ export function RadioSection() {
         <Radio
           label={radioNames.table}
           description="For four people"
-          defaultChecked
           disabled={looks.has("Disable the seat and the mark")}
           readOnly={looks.has("Lock the seat")}
           error={looks.has("Give the seat an error") ? "The table is taken" : undefined}

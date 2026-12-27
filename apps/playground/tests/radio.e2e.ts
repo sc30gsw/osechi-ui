@@ -180,14 +180,26 @@ describe("the radios of the playground", () => {
     expect(await message("For four people").isVisible()).toBe(true);
     await caption(browser, component, "Looks: before. A seat, a mark and two berths.");
 
-    const icon = () => titled(radioTitles.table).locator("svg");
-    const drawn = () => icon().innerHTML();
-    const dot = await drawn();
+    await flipLook("Lock the seat");
+    await seat.click();
+    expect(await seat.isChecked()).toBe(false);
+    await caption(browser, component, "Lock: a press on the locked seat chooses nothing.");
+    await flipLook("Lock the seat");
+    await seat.click();
+    await expect.poll(() => seat.isChecked()).toBe(true);
+    await caption(browser, component, "Lock: after it is off, a press chooses the seat.");
+
+    const icons = [titled(radioTitles.table).locator("svg"), mark.locator("svg")];
+    const drawn = () => Promise.all(icons.map((icon) => icon.innerHTML()));
+    const colours = () => Promise.all(icons.map((icon) => styleOf(icon, "color")));
+    const changedFrom = async (read: () => Promise<string[]>, before: string[]) =>
+      (await read()).map((now, index) => now !== before[index]);
+    const dots = await drawn();
     await flipLook("Tick them");
-    await expect.poll(drawn).not.toBe(dot);
-    const colour = await styleOf(icon(), "color");
+    await expect.poll(() => changedFrom(drawn, dots)).toEqual([true, true]);
+    const plain = await colours();
     await flipLook("Make the ticks yellow");
-    await expect.poll(() => styleOf(icon(), "color")).not.toBe(colour);
+    await expect.poll(() => changedFrom(colours, plain)).toEqual([true, true]);
     await caption(browser, component, "Icon: a yellow tick took the place of the dot.");
 
     await flipLook("Square them");
@@ -213,12 +225,10 @@ describe("the radios of the playground", () => {
     await caption(browser, component, "Error: the message stays, and the line is gone.");
     await flipLook("Give the seat an error");
 
-    await flipLook("Lock the seat");
-    await seat.click();
-    expect(await seat.isChecked()).toBe(true);
     await flipLook("Disable the seat and the mark");
     await expect.poll(() => seat.isDisabled()).toBe(true);
     await expect.poll(() => mark.getAttribute("data-disabled")).not.toBeNull();
+    expect(await mark.getAttribute("data-checked")).not.toBeNull();
     await flipLook("Clear the mark");
     await expect.poll(() => mark.getAttribute("data-checked")).toBeNull();
     await caption(browser, component, "Disabled: the seat and the mark, which is clear now.");
@@ -228,8 +238,10 @@ describe("the radios of the playground", () => {
     await page.keyboard.press("ArrowUp");
     await expect.poll(() => chosen(["Upper berth", "Lower berth"])).toEqual(["Upper berth"]);
     await caption(browser, component, "Berths: the arrow goes to the card of the same name.");
+    const border = await styleOf(upper, "border-top-width");
+    expect(border).not.toBe("0px");
     await flipLook("Take the lines off the berths");
-    await expect.poll(() => upper.getAttribute("data-with-border")).toBeNull();
+    await expect.poll(() => styleOf(upper, "border-top-width")).toBe("0px");
     await caption(browser, component, "Berths: the cards have no line.");
   });
 

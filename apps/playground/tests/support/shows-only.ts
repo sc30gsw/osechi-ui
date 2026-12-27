@@ -12,8 +12,16 @@ export function showsOnly(...files: [SectionFile, ...SectionFile[]]): PagePath {
   return showsSections(files.map(sectionFileName));
 }
 
+export function urlOfSections(url: string, ...files: [SectionFile, ...SectionFile[]]): string {
+  return new URL(pathOfSections(files.map(sectionFileName)), url).href;
+}
+
+function pathOfSections(names: readonly string[]): string {
+  return `${wholePage}?${new URLSearchParams(names.map((name) => [sectionParameter, name]))}`;
+}
+
 export function showsSections(names: readonly string[]): PagePath {
-  const path = `${wholePage}?${new URLSearchParams(names.map((name) => [sectionParameter, name]))}`;
+  const path = pathOfSections(names);
   return {
     pagePath: async ({ app: _app }, use) => {
       await use(path);

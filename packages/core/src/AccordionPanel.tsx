@@ -24,11 +24,11 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
+    color: tokens["--osechi-color-muted"],
     overflow: "clip",
     overflowWrap: "break-word",
   },
   content: {
-    color: tokens["--osechi-color-muted"],
     fontSize: tokens["--osechi-font-size-sm"],
     lineHeight: tokens["--osechi-line-height-sm"],
     paddingBlockEnd: tokens["--osechi-spacing-md"],

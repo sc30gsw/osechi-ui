@@ -104,42 +104,51 @@ const radioCards = () => (
 
 const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
   accordion: {
-    Accordion: { builtBy: ["core/Accordion.tsx"], view: accordion(false) },
-    "Accordion with multiple": { builtBy: ["core/Accordion.tsx"], view: accordion(true) },
+    Accordion: { builtBy: ["packages/core/src/Accordion.tsx"], view: accordion(false) },
+    "Accordion with multiple": {
+      builtBy: ["packages/core/src/Accordion.tsx"],
+      view: accordion(true),
+    },
   },
   alertdialog: noComponentYet,
   checkbox: {
-    Checkbox: { builtBy: ["core/Checkbox.tsx"], view: () => <Checkbox label="Agree" /> },
+    Checkbox: {
+      builtBy: ["packages/core/src/Checkbox.tsx"],
+      view: () => <Checkbox label="Agree" />,
+    },
     "Checkbox.Card": {
-      builtBy: ["core/CheckboxCard.tsx"],
+      builtBy: ["packages/core/src/CheckboxCard.tsx"],
       view: () => <Checkbox.Card>Agree</Checkbox.Card>,
     },
   },
   combobox: noComponentYet,
   dialog: {
-    Modal: { builtBy: ["core/modal-base.ts"], view: modal, opensFirst: true },
+    Modal: { builtBy: ["packages/core/src/modal-base.ts"], view: modal, opensFirst: true },
     "Popover with trapFocus": {
-      builtBy: ["core/popover-base.ts"],
+      builtBy: ["packages/core/src/popover-base.ts"],
       view: popover(true),
       opensFirst: true,
     },
   },
-  disclosure: { Popover: { builtBy: ["core/popover-base.ts"], view: popover(false) } },
+  disclosure: { Popover: { builtBy: ["packages/core/src/popover-base.ts"], view: popover(false) } },
   listbox: noComponentYet,
   menu: noComponentYet,
   menubar: noComponentYet,
   "radio-group": {
-    "Radio.Group": { builtBy: ["core/Radio.tsx", "core/RadioGroup.tsx"], view: radios },
+    "Radio.Group": {
+      builtBy: ["packages/core/src/Radio.tsx", "packages/core/src/RadioGroup.tsx"],
+      view: radios,
+    },
     "Radio.Group of cards": {
-      builtBy: ["core/RadioCard.tsx", "core/RadioGroup.tsx"],
+      builtBy: ["packages/core/src/RadioCard.tsx", "packages/core/src/RadioGroup.tsx"],
       view: radioCards,
     },
   },
   slider: noComponentYet,
   switch: noComponentYet,
   tabs: {
-    Tabs: { builtBy: ["core/Tabs.tsx"], view: tabs("horizontal") },
-    "vertical Tabs": { builtBy: ["core/Tabs.tsx"], view: tabs("vertical") },
+    Tabs: { builtBy: ["packages/core/src/Tabs.tsx"], view: tabs("horizontal") },
+    "vertical Tabs": { builtBy: ["packages/core/src/Tabs.tsx"], view: tabs("vertical") },
   },
   toolbar: noComponentYet,
   tree: noComponentYet,
@@ -154,61 +163,6 @@ const cases = Object.entries(casesOf).flatMap(([pattern, views]) =>
         ...given,
       })),
 );
-
-const withoutPattern: Readonly<Record<string, string>> = {
-  "core/button-behaviour.ts": "a button is one control, and the SDK has no pattern for it",
-  "core/Toggle.tsx":
-    "a button that stays pressed is one control, and the SDK has no pattern for it",
-  "core/Collapse.tsx": "it is the region alone, and the app gives the button",
-  "core/Divider.tsx": "a separator takes no focus",
-  "core/ProgressSection.tsx": "a progress bar takes no focus",
-  "core/ScrollArea.tsx": "the browser scrolls it, and the SDK has no pattern for it",
-  "core/TabsIndicator.tsx": "it is a mark beside the tabs, which Tabs checks",
-  "carousel/Carousel.tsx":
-    "its indicators are tabs whose slides have the role group, and the tabs pattern wants a tabpanel",
-};
-
-const sources = Object.entries(
-  import.meta.glob<string>("../../*/src/**/*.{ts,tsx}", {
-    eager: true,
-    query: "?raw",
-    import: "default",
-  }),
-).map(([path, source]) => ({
-  path,
-  name: path.replace("../../", "").replace("../src/", "core/").replace("/src/", "/"),
-  source,
-}));
-
-const seam = sources.find(({ path }) => path.endsWith("/src/headless.ts"))?.source ?? "";
-
-const primitives = [
-  ...seam.matchAll(/^export \{ ([^}]+) \} from "@ui-sdk\/core\/[^"]+";$/gm),
-].flatMap(([, names]) => (names ?? "").split(", "));
-
-const patternRoles =
-  /(?<!\[)\b(?:role|type)["']?\s*[=:]\s*\{?["'](?:alertdialog|checkbox|combobox|dialog|listbox|menu|menubar|radio|radiogroup|range|slider|switch|tab|tablist|toolbar|tree)["']/;
-
-const importedFromTheSeam =
-  /import \{([^}]*)\} from "(?:#\/src\/headless\.ts|@osechi\/core\/[^"]+)"/g;
-
-const buildsAControl = (source: string) =>
-  patternRoles.test(source.replaceAll(/^\s*\*.*$/gm, "")) ||
-  [...source.matchAll(importedFromTheSeam)].some(([, names]) =>
-    (names ?? "").split(",").some((name) => primitives.includes(name.trim())),
-  );
-
-test("every file that builds on a control of the SDK, or writes the role of one, has a case or a reason", () => {
-  expect(primitives).toContain("tabs");
-  const built = sources
-    .filter(({ source, path }) => !path.endsWith("/src/headless.ts") && buildsAControl(source))
-    .map(({ name }) => name);
-  const known = [...cases.flatMap(({ builtBy }) => builtBy), ...Object.keys(withoutPattern)];
-  expect({
-    withNoCase: built.filter((name) => !known.includes(name)),
-    namedForNothing: known.filter((name) => !built.includes(name)),
-  }).toEqual({ withNoCase: [], namedForNothing: [] });
-});
 
 const back = "{Shift>}{Tab}{/Shift}";
 

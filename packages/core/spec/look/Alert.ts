@@ -17,7 +17,8 @@ export const alertLook: LookSpec = [
   looks(alert(), "padding-inline-start", "1rem"),
   looks(alert({ variant: "white" }), "box-shadow", surfaceShadow),
   looks(alert({ variant: "default" }), "box-shadow", surfaceShadow),
-  looks(alert(), "box-shadow", "none"),
+  looks(alert(), "box-shadow", surfaceShadow),
+  looks(alert({ variant: "outline" }), "box-shadow", "none"),
   atPart("wrapper", "column-gap", "1rem"),
   atPart("icon", "width", "24px"),
   atPart("icon", "height", "24px"),
@@ -27,11 +28,11 @@ export const alertLook: LookSpec = [
   atPart("message", "font-size", "0.875rem"),
   atPart("message", "height", "20px"),
   ...schemes.flatMap((scheme) => {
-    const { accent, accentForeground, border, foreground, muted, soft, softForeground, surface } =
+    const { accent, accentForeground, border, foreground, muted, softForeground, surface } =
       visualReference[scheme];
     const at = (part: string) => ({ at: { part }, scheme });
     return [
-      looks(alert(), "background-color", mix(accent, soft, "transparent"), undefined, { scheme }),
+      looks(alert(), "background-color", surface, undefined, { scheme }),
       looks(
         alert(),
         "color",
@@ -39,7 +40,8 @@ export const alertLook: LookSpec = [
         undefined,
         at("title"),
       ),
-      looks(alert(), "color", foreground, undefined, at("message")),
+      looks(alert(), "color", muted, undefined, at("message")),
+      looks(alert({ variant: "outline" }), "color", foreground, undefined, at("message")),
       looks(alert({ variant: "filled" }), "background-color", accent, undefined, { scheme }),
       looks(alert({ variant: "filled" }), "color", accentForeground, undefined, at("message")),
       ...["default", "white"].flatMap((variant) => [

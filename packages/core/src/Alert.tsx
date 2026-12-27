@@ -34,6 +34,7 @@ const styles = stylex.create({
     "--alert-bg": {
       default: variantColors.background,
       '[data-variant="default"]': tokens["--osechi-color-surface"],
+      '[data-variant="light"]': tokens["--osechi-color-surface"],
     },
     "--alert-color": variantColors.color,
     "--alert-radius": `var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]}))`,
@@ -44,6 +45,7 @@ const styles = stylex.create({
     boxShadow: {
       default: null,
       '[data-variant="default"]': tokens["--osechi-shadow-sm"],
+      '[data-variant="light"]': tokens["--osechi-shadow-sm"],
       '[data-variant="white"]': tokens["--osechi-shadow-sm"],
     },
     boxSizing: "border-box",
@@ -90,6 +92,7 @@ const styles = stylex.create({
       default: tokens["--osechi-color-text"],
       '[data-variant="default"]': tokens["--osechi-color-muted"],
       '[data-variant="filled"]': "inherit",
+      '[data-variant="light"]': tokens["--osechi-color-muted"],
       '[data-variant="white"]': tokens["--osechi-color-muted"],
     },
     fontSize: tokens["--osechi-font-size-sm"],

@@ -1,6 +1,6 @@
 import { createMutationObserverTarget } from "@osechi/primitives";
 import { isServer, type JSX } from "@solidjs/web";
-import { flush } from "solid-js";
+import { flush, onSettled } from "solid-js";
 import { createBehaviour, input, textarea } from "#/src/headless.ts";
 
 const primitives = { input, textarea };
@@ -40,5 +40,6 @@ export function createAgentText<Drawn extends Kind>(
   const tellTheSdk = behaviour.refOf("root");
   if (!isServer) tellTheSdk(element);
   createMutationObserverTarget(tellWhatIsShown, whereAFirstTextIs, () => element);
+  onSettled(tellWhatIsShown);
   return control;
 }

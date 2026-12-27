@@ -1,5 +1,5 @@
 import { createComponent, render } from "@solidjs/web";
-import { createSignal, flush, merge, Show } from "solid-js";
+import { createMemo, createSignal, flush, Loading, merge, Show } from "solid-js";
 import { afterEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 
@@ -21,7 +21,9 @@ async function mount(view: () => ReturnType<typeof createComponent>) {
     dispose();
     host.remove();
   });
-  const control = host.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea");
+  const drawn = () => host.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea");
+  await expect.poll(drawn).not.toBeNull();
+  const control = drawn();
   if (control === null) throw new Error("No control was drawn.");
   return {
     control,
@@ -170,6 +172,28 @@ for (const [kind, drawn] of fields) {
     }
     expect((await probe.act("clear")).ok).toBe(true);
     expect(probe.control.value).toBe("");
+  });
+
+  test(`an agent sees and clears a first text of a ${kind} that its page waited for`, async () => {
+    const probe = await mount(() => {
+      const user = createMemo(async () => {
+        await new Promise((resolve) => setTimeout(resolve));
+        return "Ann";
+      });
+      return (
+        <Loading>
+          {drawn({
+            get defaultValue() {
+              return user();
+            },
+          })}
+        </Loading>
+      );
+    });
+    expect(probe.control.value).toBe("Ann");
+    await expect.poll(() => probe.seen()?.value).toBe("Ann");
+    expect((await probe.act("clear")).ok).toBe(true);
+    expect(probe.host.querySelector(kind)?.value).toBe("");
   });
 
   test(`an agent sees what a user types in a ${kind}, what code writes and what a reset brings back`, async () => {

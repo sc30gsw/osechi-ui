@@ -19,7 +19,6 @@ const listParts = [
 
 const reference = {
   props: [
-    "controller",
     "level",
     "defaultLevel",
     "onLevelChange",

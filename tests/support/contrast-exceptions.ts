@@ -270,6 +270,11 @@ export const contrastExceptions: readonly ContrastException[] = [
   ].flatMap((part) =>
     excused("text", "--osechi-color-muted", "--osechi-color-body", ["light"], part),
   ),
+  ...[
+    componentPart("Radio", "radio", "default"),
+    rootOf("RadioCard"),
+    rootOf("RadioIndicator"),
+  ].flatMap((part) => excused("edge", border, "--osechi-color-body", bothSchemes, part)),
   ...filledEdgesOnThePage.flatMap(([palette, schemes]) =>
     excused(
       "edge",

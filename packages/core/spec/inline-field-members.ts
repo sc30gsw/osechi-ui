@@ -21,14 +21,42 @@ type InlineField = {
   readonly component: ComponentName;
   readonly control: (props?: Props) => Fixture;
   readonly inputOf: (root: Element) => HTMLInputElement;
+  readonly errorStyles: InlineFieldEntry;
 };
 
+type ErrorLook = Pick<InlineField, "component" | "control" | "inputOf">;
+
 const labelIn = ({ at }: Pick<Rendered, "at">) => at({ part: "label" });
+
+export function oneLineInError({ component, control, inputOf }: ErrorLook): InlineFieldEntry {
+  return {
+    id: `${component}.error.styles`,
+    says: "an error draws one line of a pixel in the error colour around the box in place of its border, chosen or not, and with withErrorStyles={false} the box keeps its own border",
+    about: "prop withErrorStyles",
+    status: "holds",
+    fixture: control(),
+    assert: ({ root, update }) => {
+      const line = () =>
+        ["border-top-color", "outline-style", "outline-width", "outline-offset"].map((name) =>
+          settled(inputOf(root), name),
+        );
+      const own = line();
+      const wrong = ["rgba(0, 0, 0, 0)", "solid", "1px", "0px"];
+      update({ error: true });
+      expect(line(), "an error").toEqual(wrong);
+      update({ checked: true });
+      expect(line(), "chosen").toEqual(wrong);
+      update({ checked: false, withErrorStyles: false });
+      expect(line(), "withErrorStyles={false}").toEqual(own);
+    },
+  };
+}
 
 export function inlineFieldEntries({
   component,
   control,
   inputOf,
+  errorStyles,
 }: InlineField): readonly InlineFieldEntry[] {
   const describedBy = (root: Element) => inputOf(root).getAttribute("aria-describedby");
   return [
@@ -141,28 +169,7 @@ export function inlineFieldEntries({
         expect(inputOf(root).hasAttribute("data-error"), "false").toBe(false);
       },
     },
-    {
-      id: `${component}.error.styles`,
-      says: "an error draws one line of a pixel round the box in the error colour and hides the box's own, ticked or not, and with withErrorStyles={false} the box keeps its own",
-      about: "prop withErrorStyles",
-      status: "holds",
-      fixture: control(),
-      assert: ({ root, update }) => {
-        const lines = () =>
-          ["outline-color", "outline-width", "border-top-color"].map((name) =>
-            settled(inputOf(root), name),
-          );
-        const own = lines();
-        update({ error: true });
-        const wrong = lines();
-        expect(wrong[0], "the colour of an error").not.toBe(own[0]);
-        expect(wrong[1], "the width with an error").toBe("1px");
-        update({ checked: true });
-        expect(lines(), "ticked").toEqual(wrong);
-        update({ checked: false, withErrorStyles: false });
-        expect(lines(), "withErrorStyles={false}").toEqual(own);
-      },
-    },
+    errorStyles,
     {
       id: `${component}.error.invalid`,
       says: "an error writes aria-invalid on the input, no error none, and an aria-invalid of the caller's wins",

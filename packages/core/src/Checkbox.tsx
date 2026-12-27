@@ -6,8 +6,12 @@ import { callHandler } from "#/src/call-handler.ts";
 import { checkboxVariables } from "#/src/Checkbox.variables.ts";
 import { useCheckboxGroup } from "#/src/checkbox-context.ts";
 import { CheckboxIcon } from "#/src/checkbox-icon.tsx";
-import { checkboxLengths, checkboxSizes } from "#/src/checkbox-shape.stylex.ts";
-import { inlineControlLengths, inlineControlMotion } from "#/src/inline-control.stylex.ts";
+import { checkboxLengths } from "#/src/checkbox-shape.stylex.ts";
+import {
+  inlineControlLengths,
+  inlineControlMotion,
+  inlineControlSizes,
+} from "#/src/inline-control.stylex.ts";
 import { isGiven } from "#/src/is-given.ts";
 import { isNamedSize } from "#/src/named-size.ts";
 import {
@@ -21,6 +25,7 @@ import { CheckboxGroup } from "#/src/CheckboxGroup.tsx";
 import { CheckboxIndicator } from "#/src/CheckboxIndicator.tsx";
 import type { ColorOption, ColorProps, OsechiColor } from "#/src/colors.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { fieldGround } from "#/src/field-ground.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { createHeldChecked } from "#/src/held-checked.ts";
 import {
@@ -56,8 +61,6 @@ const labelAtTheLeft = '[data-label-position="left"]';
 const drawn = "[data-drawn]";
 const holdsADisabledInput = ":has(> * > :disabled)";
 
-const grey = `color-mix(in oklab, ${tokens["--osechi-color-fill"]} var(--osechi-field-fill, 0%), transparent)`;
-
 const styles = stylex.create({
   root: {
     "--checkbox-bg": variantColors.background,
@@ -89,11 +92,11 @@ const styles = stylex.create({
       "max(var(--checkbox-size), calc(var(--checkbox-label-size) * 10 / 7))",
     "--checkbox-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-md"]})`,
     "--checkbox-size": {
-      default: checkboxSizes.sm,
-      '[data-size="xs"]': checkboxSizes.xs,
-      '[data-size="md"]': checkboxSizes.md,
-      '[data-size="lg"]': checkboxSizes.lg,
-      '[data-size="xl"]': checkboxSizes.xl,
+      default: inlineControlSizes.sm,
+      '[data-size="xs"]': inlineControlSizes.xs,
+      '[data-size="md"]': inlineControlSizes.md,
+      '[data-size="lg"]': inlineControlSizes.lg,
+      '[data-size="xl"]': inlineControlSizes.xl,
     },
     WebkitTapHighlightColor: "transparent",
   },
@@ -144,7 +147,7 @@ const styles = stylex.create({
       "[data-indeterminate]": "var(--checkbox-fill)",
     },
     backgroundImage: {
-      default: `linear-gradient(${grey}, ${grey})`,
+      default: fieldGround.grey,
       ":checked": "none",
       "[data-indeterminate]": "none",
     },
@@ -158,7 +161,7 @@ const styles = stylex.create({
     borderRadius: "var(--checkbox-radius)",
     borderStyle: "solid",
     borderWidth: inlineControlLengths.border,
-    boxShadow: `var(--osechi-field-shadow, ${tokens["--osechi-shadow-xs"]})`,
+    boxShadow: fieldGround.shadow,
     boxSizing: "border-box",
     cursor: "var(--checkbox-cursor)",
     display: "block",

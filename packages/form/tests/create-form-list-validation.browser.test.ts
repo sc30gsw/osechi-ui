@@ -177,7 +177,7 @@ test(
   async (context) => {
     await assertProperty(
       context,
-      fc.asyncProperty(
+      fc.property(
         fc.integer({ min: 1, max: 3 }),
         fc.array(step, { maxLength: 10 }),
         async (count, steps) => {

@@ -32,7 +32,7 @@ function problemOf(
   const rule = declaration.parent;
   if (!declaration.prop.startsWith("--")) return "is not the value of a custom property";
   if (schemeValues(declaration.value) === undefined) {
-    return "is not one light-dark(<light>, <dark>) and nothing else";
+    return "holds a light-dark() with other than two values, or inside another function";
   }
   if (declaration.important) {
     return "is !important, which the rule of each scheme could not outrank";
@@ -58,7 +58,7 @@ export function tokensPerScheme(css: string, defaultScheme: keyof SchemeValues):
     const values = schemeValues(declaration.value);
     if (problem !== undefined || values === undefined) {
       throw new Error(
-        `${declaration.prop}: its value, ${declaration.value}, ${problem}. Write the token as a custom property on ${pageRoot} as light-dark(<light>, <dark>).`,
+        `${declaration.prop}: its value, ${declaration.value}, ${problem}. Write the token as a custom property on ${pageRoot}, with each part that differs by scheme as light-dark(<light>, <dark>).`,
       );
     }
     seen.add(declaration.prop);

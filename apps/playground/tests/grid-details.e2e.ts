@@ -15,7 +15,7 @@ import { styleOf } from "#/tests/support/style-of.ts";
 const test = base.extend(showsOnly("../src/sections/GridDetailsSection.tsx"));
 
 describe("the details of the grids of the playground", () => {
-  test("a grid takes a gap between its columns and a place for one column, and a simple grid fills its row and takes a height for its rows", async ({
+  test("a grid takes a gap between its columns and a place for one column, a column with no span takes the whole row, and a simple grid fills its row and takes a height for its rows", async ({
     browser,
     hydrated,
   }) => {
@@ -45,6 +45,23 @@ describe("the details of the grids of the playground", () => {
       Math.round((await low()).y + (await low()).height - (await tall()).y - (await tall()).height);
     await expect.poll(ends).toBe(0);
     await caption(browser, component, "Align: the low cell stands at the bottom of its row.");
+
+    const wide = async (name: string) => Math.round((await place(name)).width);
+    expect(await wide(gridDetailsNames.whole)).toBe(560);
+    expect(await wide(gridDetailsNames.six)).toBe(276);
+    await caption(
+      browser,
+      component,
+      "Columns: before. The grid counts 12, and a column with no span takes the whole row.",
+    );
+    await flip("Count 24 columns");
+    await expect.poll(() => wide(gridDetailsNames.six)).toBe(134);
+    expect(await wide(gridDetailsNames.whole)).toBe(560);
+    await caption(
+      browser,
+      component,
+      "Columns: after. The grid counts 24. The column of 6 is narrower, and the one with no span still takes the whole row.",
+    );
 
     expect(
       await styleOf(

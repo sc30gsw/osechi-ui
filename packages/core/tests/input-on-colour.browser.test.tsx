@@ -54,42 +54,58 @@ function contrast(one: readonly number[], other: readonly number[]): number {
 
 const cases = (["light", "dark"] as const).flatMap((scheme) =>
   [
-    { behind: "black", variant: "default" as const },
-    { behind: "white", variant: "default" as const },
-    { behind: "var(--osechi-color-body)", variant: "filled" as const },
+    { behind: "black", over: "transparent", variant: "default" as const },
+    { behind: "white", over: "transparent", variant: "default" as const },
+    ...["body", "surface"].flatMap((behind) =>
+      ["transparent", "var(--osechi-color-fill)"].map((over) => ({
+        behind: `var(--osechi-color-${behind})`,
+        over,
+        variant: "filled" as const,
+      })),
+    ),
   ].map((each) => ({ ...each, scheme })),
 );
 
 test.for(cases)(
-  "a grey field, $variant on $behind, keeps its text and its placeholder readable, at rest and under the mouse, in the $scheme scheme",
-  async ({ behind, scheme, variant }) => {
+  "a grey field, $variant on $over over $behind, keeps its text and its placeholder readable, at rest and under the mouse, in the $scheme scheme",
+  async ({ behind, over, scheme, variant }) => {
     const host = document.createElement("div");
     host.setAttribute(colorSchemeAttribute, scheme);
     host.style.cssText = `background: ${behind}; padding: 40px; --osechi-field-fill: 100%; --osechi-field-shadow: none`;
+    const ground = document.createElement("div");
+    ground.style.background = over;
+    host.append(ground);
     document.body.append(host);
     const dispose = render(
       () =>
-        createComponent(library.Input, { "aria-label": "Email", placeholder: "you@site", variant }),
-      host,
+        createComponent(library.Input, {
+          "aria-label": "Email",
+          placeholder: "you@site",
+          rightSection: createComponent(library.Input.Placeholder, { children: "optional" }),
+          variant,
+        }),
+      ground,
     );
     flush();
     const field = host.querySelector("input") as HTMLInputElement;
     field.style.transition = "none";
-    const ground = () => {
+    const optional = host.querySelector("span") as HTMLElement;
+    const layers = () => {
       const { backgroundColor, backgroundImage } = getComputedStyle(field);
       return [
         getComputedStyle(host).backgroundColor,
+        getComputedStyle(ground).backgroundColor,
         backgroundColor,
         ...(backgroundImage.match(oneColour)?.slice(0, 1) ?? []),
       ];
     };
     const readable = (state: string) => {
-      const under = ground();
-      for (const [name, pseudo] of [
-        ["text", undefined],
-        ["placeholder", "::placeholder"],
+      const under = layers();
+      for (const [name, { color }] of [
+        ["text", getComputedStyle(field)],
+        ["placeholder", getComputedStyle(field, "::placeholder")],
+        ["Input.Placeholder", getComputedStyle(optional)],
       ] as const) {
-        const { color } = getComputedStyle(field, pseudo);
         expect(
           contrast(painted([...under, color]), painted(under)),
           `the ${name} ${state}`,

@@ -72,6 +72,7 @@ const styles = stylex.create({
     "--input-height": tokens["--osechi-control-height-sm"],
     "--input-left-section-pointer-events": "none",
     "--input-left-section-width": "var(--input-height)",
+    "--input-placeholder-color": `color-mix(in oklab, ${tokens["--osechi-color-text"]} calc(var(--input-grey, 0%) / 4), ${tokens["--osechi-color-muted"]})`,
     "--input-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-xl"]})`,
     "--input-right-section-pointer-events": "none",
     "--input-right-section-width": "var(--input-height)",
@@ -221,10 +222,7 @@ const styles = stylex.create({
     },
     transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}`,
     width: "100%",
-    "::placeholder": {
-      color: `color-mix(in oklab, ${tokens["--osechi-color-text"]} calc(var(--input-grey, 0%) / 8), ${tokens["--osechi-color-muted"]})`,
-      opacity: 1,
-    },
+    "::placeholder": { color: "var(--input-placeholder-color)", opacity: 1 },
   },
   section: {
     alignItems: "center",

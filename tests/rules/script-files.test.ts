@@ -1,13 +1,15 @@
 import { mkdirSync, readFileSync, realpathSync, symlinkSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, expect, test } from "vite-plus/test";
 import {
   declarationsOf,
   descendants,
   fileOf,
+  findAncestor,
   firstLine,
   isFileOfPackage,
+  isPackageFile,
   isTypeOnlyImport,
   isValueReference,
   memberRead,
@@ -36,6 +38,7 @@ import {
   scriptFilesInDotDirectories,
   trackedFiles,
 } from "#/tests/support/workspace.ts";
+import { scriptFilesInDotDirectoriesIn } from "#/scripts/repository.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import config from "#/vite.config.ts";
 
@@ -132,10 +135,24 @@ function importedNames(nodes: readonly ts.Node[]): ts.Identifier[] {
   });
 }
 
-function usedWhole(program: Program, nodes: readonly ts.Node[]): ts.Node[] {
+function canGiveARunner(
+  program: Program,
+  name: ts.Identifier,
+  reaching: ReadonlySet<string>,
+): boolean {
+  const statement = findAncestor(name, ts.isImportDeclaration);
+  const modules = statement ? declarationsOf(program, statement.moduleSpecifier).map(fileOf) : [];
+  return modules.length === 0 || modules.some((file) => isPackageFile(file) || reaching.has(file));
+}
+
+function usedWhole(
+  program: Program,
+  nodes: readonly ts.Node[],
+  reaching: ReadonlySet<string>,
+): ts.Node[] {
   const holders = new Set(
     importedNames(nodes)
-      .filter((name) => holdsARunner(program, name))
+      .filter((name) => canGiveARunner(program, name, reaching) && holdsARunner(program, name))
       .map(({ text }) => text),
   );
   return nodes
@@ -169,7 +186,7 @@ function waysRoundTheRunner(
           `this call is given ${runners.name}'s name, or loads a file of it, so what it gets cannot be followed.`,
         ),
       ),
-    ...usedWhole(program, readers).map((node) =>
+    ...usedWhole(program, readers, reaching).map((node) =>
       found(
         node,
         `this uses what holds ${runners.name}'s runners as a whole, or by a name the type checker does not know, so a runner can be reached through it unseen.`,
@@ -354,13 +371,15 @@ test.for(allowed)("the rule passes %s", ([, file]) => {
   expect(waysRoundTheRunner(spellings, file, spellingsReachTheRunners)).toEqual([]);
 });
 
-test(
-  `no script file captures an image or a recording through Playwright: it reaches none of ${captures.join(", ")} as a member the type checker resolves, as an option it gives, or by name on a value typed any`,
+const checkedFolders = Map.groupBy(checkedFiles, (file) =>
+  dirname(file).split("/").slice(0, 3).join("/"),
+);
+
+test.for([...checkedFolders])(
+  `no script file in %s captures an image or a recording through Playwright: it reaches none of ${captures.join(", ")} as a member the type checker resolves, as an option it gives, or by name on a value typed any`,
   { tags: ["rule:script-file-captures-image"] },
-  () => {
-    expect(checkedFiles.flatMap((file) => capturesIn(program, join(repositoryRoot, file)))).toEqual(
-      [],
-    );
+  ([, files]) => {
+    expect(files.flatMap((file) => capturesIn(program, join(repositoryRoot, file)))).toEqual([]);
   },
 );
 
@@ -373,3 +392,14 @@ test.for(allowedCaptures)("the capture rule passes %s", ([, file]) => {
 });
 
 definePropertyRunnerTests();
+
+test("the copy of the repository that a stopped mutation run leaves in .stryker-tmp adds no file to the files the rules read", async () => {
+  const tree = {
+    ".agents/skills/kept.ts": "",
+    ".stryker-tmp/sandbox-a/scripts/copied.ts": "",
+    ".stryker-tmp/sandbox-a/.agents/skills/copied.ts": "",
+  };
+  expect(await inTemporaryTree(tree, scriptFilesInDotDirectoriesIn)).toEqual([
+    ".agents/skills/kept.ts",
+  ]);
+});

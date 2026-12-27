@@ -214,7 +214,6 @@ export function Tree(rawProps: TreeProps) {
   const store = untrack(() => props.store) ?? ownStore;
   const instructionsId = createUniqueId();
   const elements = new Map<string, HTMLElement>();
-  let refocus: string | undefined;
 
   const rows = (): TreeRow[] =>
     untrack(() => flattenTreeData(props.data, store.getExpandedState()).map(rowOf));
@@ -240,7 +239,6 @@ export function Tree(rawProps: TreeProps) {
     rows,
     allows,
     onDrop: (payload) => {
-      refocus = payload.draggedNode;
       if (payload.position === "inside") store.expand(payload.targetNode);
       drops(payload);
     },
@@ -432,16 +430,16 @@ export function Tree(rawProps: TreeProps) {
     },
   };
 
+  const focusedValue = () =>
+    [...elements].find(([, item]) => item === item.ownerDocument.activeElement)?.[0];
+
   createEffect(
-    () => ({ data: props.data, shape: shapeOf(props.data) }),
-    ({ data }) => {
+    () => ({ data: props.data, shape: shapeOf(props.data), focused: focusedValue() }),
+    ({ data, focused }) => {
       store.initialize(data);
-      if (refocus === undefined) return;
-      const moved = elements.get(refocus);
       const { activeElement, body } = document;
-      if (activeElement === moved) return;
-      refocus = undefined;
-      if (activeElement === null || activeElement === body) moved?.focus();
+      if (focused === undefined || (activeElement !== null && activeElement !== body)) return;
+      elements.get(focused)?.focus();
     },
   );
   createEffect(

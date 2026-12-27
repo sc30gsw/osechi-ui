@@ -294,6 +294,10 @@ test("a node dropped by the keyboard keeps the focus when the app moves it later
   await page.setProps({ data: library.moveTreeNode(files, payload) });
   expect(page.get("package.json").getAttribute("aria-level")).toBe("2");
   expect(page.focused()).toBe("package.json");
+  page.get("package.json").blur();
+  await page.settled();
+  await page.setProps({ data: structuredClone(files) });
+  expect(page.focused()).toBeNull();
 });
 
 test("a node dropped by its handle needs the handle for the next drag", async () => {

@@ -26,10 +26,12 @@ function nameOf(element: HTMLElement | undefined, value: string): string {
   if (element === undefined) return value;
   const label = element.getAttribute("aria-label");
   if (label) return label;
-  const read = element.cloneNode(true) as HTMLElement;
-  for (const hidden of read.querySelectorAll(':scope > [role="group"], [aria-hidden="true"]')) {
-    hidden.remove();
+  const read = document.createElement("div");
+  for (const node of element.childNodes) {
+    const isGroup = node instanceof Element && node.getAttribute("role") === "group";
+    if (!isGroup) read.append(node.cloneNode(true));
   }
+  for (const hidden of read.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
   return read.textContent.trim();
 }
 

@@ -46,11 +46,16 @@ const styles = stylex.create({
       '[data-size="xl"]': "2.75rem",
     },
     WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
     alignItems: "center",
     appearance: "none",
     backgroundColor: {
       default: "transparent",
-      '[data-variant="subtle"]:hover': tokens["--osechi-color-surface"],
+      '[data-variant="subtle"]:hover': {
+        default: null,
+        "@media (hover: hover)": tokens["--osechi-color-surface"],
+      },
+      '[data-variant="subtle"]:active': tokens["--osechi-color-surface"],
     },
     borderStyle: "none",
     borderWidth: 0,

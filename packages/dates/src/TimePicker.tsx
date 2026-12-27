@@ -67,7 +67,7 @@ const control = {
   borderWidth: 0,
   boxSizing: "border-box",
   color: { default: tokens["--osechi-color-text"], "[data-active]": primaryColors.contrast },
-  cursor: "pointer",
+  cursor: tokens["--osechi-cursor-type"],
   display: "flex",
   flexShrink: 0,
   fontFamily: tokens["--osechi-font-family"],
@@ -133,7 +133,7 @@ const styles = stylex.create({
     color: tokens["--osechi-color-muted"],
     display: "flex",
     fontSize: `calc(${controlFontSize} - 2px)`,
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     marginBottom: 4,
     paddingInlineStart: 7,
     "::after": {

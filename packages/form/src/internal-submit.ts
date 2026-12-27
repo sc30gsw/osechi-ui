@@ -1,3 +1,4 @@
+import type { BrowserCallback } from "#/src/internal-actions.ts";
 import { isElement } from "#/src/internal-input.ts";
 
 const formName = "form";
@@ -8,38 +9,25 @@ function formAround(target: EventTarget | null | undefined): Element | undefined
   if (!isElement(target)) return undefined;
   if (target.localName === formName) return target;
   const owner: unknown = Reflect.get(target, formName);
-  return isElement(owner) && owner.localName === formName ? owner : target;
+  return isElement(owner) ? owner : target;
 }
 
 export function formOf(event: Event | undefined): Element | undefined {
   return formAround(event?.currentTarget ?? event?.target);
 }
 
-function call(node: Element, method: string): void {
-  const run: unknown = Reflect.get(node, method);
-  if (typeof run === "function") Reflect.apply(run, node, []);
-}
-
 export function focusFirstOf(root: Element | undefined, dataPaths: ReadonlySet<string>): void {
-  if (root === undefined || dataPaths.size === 0) return;
-  const first = Array.from(root.querySelectorAll(dataPathSelector)).find((node) =>
-    dataPaths.has(node.getAttribute("data-path") ?? ""),
-  );
-  if (first !== undefined) call(first, "focus");
+  Array.from(root?.querySelectorAll<HTMLElement>(dataPathSelector) ?? [])
+    .find((node) => dataPaths.has(node.getAttribute("data-path") ?? ""))
+    ?.focus();
 }
 
 const submitControls = "button, input";
 
 const submitTypes: readonly unknown[] = ["submit", "image"] as const;
 
-function submitControlOf(node: unknown, root: Element | undefined): Element | undefined {
-  return isElement(node) &&
-    submitTypes.includes(Reflect.get(node, "type")) &&
-    (root === undefined
-      ? isElement(Reflect.get(node, formName))
-      : Reflect.get(node, formName) === root)
-    ? node
-    : undefined;
+function isSubmitControl(node: unknown): node is HTMLElement {
+  return isElement(node) && submitTypes.includes(Reflect.get(node, "type"));
 }
 
 function clickedControl(event: Event): Element | null {
@@ -48,42 +36,44 @@ function clickedControl(event: Event): Element | null {
 
 export function wouldSubmit(event: Event | undefined): boolean {
   if (event === undefined || event.defaultPrevented) return false;
+  if (event.type === "submit") return true;
+  const control = clickedControl(event);
   return (
-    event.type === "submit" ||
-    (event.type === "click" && submitControlOf(clickedControl(event), undefined) !== undefined)
+    event.type === "click" && isSubmitControl(control) && isElement(Reflect.get(control, formName))
   );
 }
 
-export function submitterOf(
-  event: Event | undefined,
-  root: Element | undefined,
-): Element | undefined {
-  if (event === undefined || root === undefined) return undefined;
-  const control = event.type === "submit" ? Reflect.get(event, "submitter") : clickedControl(event);
-  return submitControlOf(control, root);
+export function submitterOf(event: Event | undefined): unknown {
+  return event?.type === "submit"
+    ? Reflect.get(event, "submitter")
+    : event && clickedControl(event);
 }
 
-function fromPrototype(node: Element, method: string): unknown {
-  const prototype = Reflect.getPrototypeOf(node);
-  return prototype === null ? undefined : Reflect.get(prototype, method);
+function isForm(node: Element | undefined): node is HTMLFormElement {
+  return node?.localName === formName;
 }
 
-function submitNatively(root: Element | undefined, submitter: Element | undefined): void {
-  if (root?.localName !== formName) return;
-  const requestSubmit = fromPrototype(root, "requestSubmit");
-  if (typeof requestSubmit === "function") {
-    const control = submitControlOf(submitter, root);
-    Reflect.apply(requestSubmit, root, control === undefined ? [] : [control]);
+const submitNatively: BrowserCallback<[root: Element | undefined, submitter: unknown], void> = (
+  root,
+  submitter,
+) => {
+  if (!isForm(root)) return;
+  const { prototype } = HTMLFormElement;
+  if (typeof prototype.requestSubmit !== "function") {
+    prototype.submit.call(root);
     return;
   }
-  const submit = fromPrototype(root, "submit");
-  if (typeof submit === "function") Reflect.apply(submit, root, []);
-}
+  const canSubmit = isSubmitControl(submitter) && Reflect.get(submitter, formName) === root;
+  prototype.requestSubmit.call(root, canSubmit ? submitter : null);
+};
 
 export function createResumes() {
-  const timers = new Set<ReturnType<typeof setTimeout>>();
-  const resuming = new Set<Element>();
-  const resume = (root: Element, submitter: Element | undefined) => {
+  const waiting: { timer?: ReturnType<typeof setTimeout> } = {};
+  const resuming = new Set<Element | undefined>();
+  const drop = () => {
+    if (waiting.timer !== undefined) clearTimeout(waiting.timer);
+  };
+  const resume = (root: Element | undefined, submitter: unknown) => {
     resuming.add(root);
     try {
       submitNatively(root, submitter);
@@ -92,18 +82,13 @@ export function createResumes() {
     }
   };
   return {
-    skips: (root: Element | undefined) => root !== undefined && resuming.delete(root),
-    later: (root: Element | undefined, submitter: Element | undefined, current: () => boolean) => {
-      if (root === undefined) return;
-      const timer = setTimeout(() => {
-        timers.delete(timer);
+    skips: (root: Element | undefined) => resuming.delete(root),
+    later: (root: Element | undefined, submitter: unknown, current: () => boolean) => {
+      drop();
+      waiting.timer = setTimeout(() => {
         if (current()) resume(root, submitter);
       }, 0);
-      timers.add(timer);
     },
-    drop: () => {
-      for (const timer of timers) clearTimeout(timer);
-      timers.clear();
-    },
+    drop,
   };
 }

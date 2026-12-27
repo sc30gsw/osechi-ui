@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { type CarriedStyling, carriedAs, wrappedThemeOf } from "#/src/carried-styling.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { type ThemeEntry, themeEntryOf } from "#/src/theme-entry.ts";
-import { stableClass } from "#/src/stable-class.ts";
+import { type StaticClasses, staticClassesOf } from "#/src/static-classes.ts";
 import { classesOf, inOrder, partsOf, stylesOf, varsOf } from "#/src/styles-api.ts";
 
 export type CompiledPart = Readonly<Record<string, unknown>>;
@@ -15,6 +15,7 @@ export type PartStyling = {
   readonly props: Given & { readonly unstyled?: boolean };
   readonly theme: () => OsechiTheme;
   readonly carried: () => CarriedStyling | undefined;
+  readonly staticClasses: () => StaticClasses;
 };
 
 type Source = {
@@ -154,12 +155,14 @@ export function libraryClass(
 }
 
 export function partClass(styling: PartStyling, name: string): JSX.ClassValue {
-  const { component, carried } = styling;
+  const { component, carried, staticClasses } = styling;
   const as = carriedAs(carried(), name);
   return [
     libraryClass(styling, name),
-    stableClass(component, name),
-    as === undefined ? undefined : stableClass(as.component, as.as),
+    staticClassesOf(staticClasses(), [
+      [component, name],
+      ...(as === undefined ? [] : [[as.component, as.as] as const]),
+    ]),
     sourceClasses(styling, name),
   ];
 }

@@ -1,6 +1,10 @@
 import { type Browser, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import { calendarNames, calendarSectionId } from "#/src/sections/calendar-setups.ts";
+import {
+  calendarNames,
+  calendarSectionId,
+  periodControls,
+} from "#/src/sections/calendar-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
@@ -152,6 +156,69 @@ describe("the calendar section in a freshly hydrated page", () => {
       component,
       "November 2028 is past the last date, so it shows August 2028.",
     );
+  });
+
+  test("an app picks a whole week, shown under the pointer first", async ({
+    browser,
+    hydrated: _hydrated,
+  }) => {
+    await focusOn(browser, calendarSectionId, component);
+    const { group, shows, press } = calendarOf(browser, "week");
+    const told = () => group.getByLabel(calendarNames.weekTold).textContent();
+    const inRange = () =>
+      group
+        .locator("[data-in-range]")
+        .evaluateAll((days) => days.map((day) => day.getAttribute("aria-label")));
+    const week = [16, 17, 18, 19, 20, 21, 22].map((day) => `${day} March 2026`);
+
+    await shows("Mar 2026");
+    await group.getByRole("button", { name: "18 March 2026", exact: true }).hover();
+    await expect.poll(inRange).toEqual(week);
+    await caption(browser, component, "The pointer is on 18 March: its week is shown.");
+    await press("18 March 2026");
+    await group.getByLabel(calendarNames.weekTold).hover();
+    await expect.poll(inRange).toEqual(week);
+    expect(await group.getByRole("button", { pressed: true }).count()).toBe(7);
+    expect(await told()).toBe("the week of 2026-03-16");
+    await caption(browser, component, "The week of 16 March is picked, and stays.");
+    await press("Next");
+    await expect.poll(told).toBe("on to 2026-04-12");
+    await press("Previous");
+    await expect.poll(told).toBe("back to 2026-03-12");
+  });
+
+  test("a calendar of years and months never shows days, and tells the app each step", async ({
+    browser,
+    hydrated: _hydrated,
+  }) => {
+    await focusOn(browser, calendarSectionId, component);
+    const { group, shows, press } = calendarOf(browser, "periods");
+    const tells = (text: string) =>
+      expect.poll(() => group.getByLabel(calendarNames.periodsTold).textContent()).toBe(text);
+
+    await shows("Year 2026");
+    await press(periodControls.nextYear);
+    await tells("a year on to 2027-03-12");
+    await press(periodControls.previousYear);
+    await tells("a year back to 2026-03-12");
+    await group.getByRole("button", { name: "May", exact: true }).hover();
+    await tells("over the month of 2026-05-01");
+    await press("May");
+    await tells("the month of 2026-05-01");
+    await shows("Year 2026");
+    await caption(browser, component, "May was picked. The months stay, for days are left out.");
+    await press("Year 2026");
+    await shows("2020 to 2029");
+    await press(periodControls.nextDecade);
+    await tells("ten years on to 2036-05-01");
+    await press(periodControls.previousDecade);
+    await tells("ten years back to 2026-05-01");
+    await group.getByRole("button", { name: "2024", exact: true }).hover();
+    await tells("over the year of 2024-01-01");
+    await press("2024");
+    await tells("the year of 2024-01-01");
+    await shows("Year 2024");
+    await caption(browser, component, "2024 was picked, and its months are shown.");
   });
 
   test("the app's class and style prop win over the look of the calendar", async ({

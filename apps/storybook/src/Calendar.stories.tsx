@@ -127,6 +127,38 @@ export const Picks: Story = {
   },
 };
 
+export const UpToThreeDays: Story = {
+  render: (args) => {
+    const [chosen, setChosen] = createSignal<readonly string[]>([]);
+    const toggle = (date: string) =>
+      setChosen((days) => {
+        if (days.includes(date)) return days.filter((day) => day !== date);
+        return days.length < 3 ? [...days, date] : days;
+      });
+    return (
+      <Calendar
+        {...args}
+        getDayProps={(date) => ({
+          selected: chosen().includes(date),
+          onClick: () => toggle(date),
+        })}
+      />
+    );
+  },
+  play: async ({ canvas, userEvent }) => {
+    const pressed = () =>
+      canvas
+        .queryAllByRole("button", { pressed: true })
+        .map((day) => day.getAttribute("aria-label"));
+    for (const day of [10, 11, 12, 13]) {
+      await userEvent.click(canvas.getByRole("button", { name: `${day} March 2026` }));
+    }
+    await expect(pressed()).toEqual(["10 March 2026", "11 March 2026", "12 March 2026"]);
+    await userEvent.click(canvas.getByRole("button", { name: "11 March 2026" }));
+    await expect(pressed()).toEqual(["10 March 2026", "12 March 2026"]);
+  },
+};
+
 export const HeldByTheApp: Story = {
   render: (args) => {
     const [level, setLevel] = createSignal<NonNullable<CalendarProps["level"]>>("year");

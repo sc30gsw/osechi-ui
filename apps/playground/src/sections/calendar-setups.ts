@@ -11,11 +11,22 @@ export const calendarNames = {
   shown: "The day of the page shown",
   refuses: "The app refuses every request",
   asked: "What the held calendar asked for",
+  week: "A calendar that picks a week",
+  weekTold: "The week picked",
+  periods: "A calendar of years and months only",
+  periodsTold: "What the years and months told the app",
 } as const;
 
 export type HeldPage = { readonly level: CalendarLevel; readonly date: string };
 
 export const heldFirst = { level: "month", date: "2026-03-12" } as const satisfies HeldPage;
+
+export const periodControls = {
+  nextYear: "Next year",
+  previousYear: "Previous year",
+  nextDecade: "Next ten years",
+  previousDecade: "Previous ten years",
+} as const;
 
 export const calendarBounds = { minDate: "2019-12-10", maxDate: "2028-08-20" } as const;
 

@@ -5,9 +5,7 @@ export type TableStripes = "odd" | "even";
 
 export type TableCaptionSide = "top" | "bottom";
 
-export const tableParts = ["thead", "tbody", "tfoot", "tr", "th", "td", "caption"] as const;
-
-export type TablePart = (typeof tableParts)[number];
+export type TablePart = "thead" | "tbody" | "tfoot" | "tr" | "th" | "td" | "caption";
 
 type TableContextValue = {
   captionSide: () => TableCaptionSide | undefined;

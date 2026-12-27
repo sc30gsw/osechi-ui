@@ -19,7 +19,7 @@ export const body = (...rows: readonly AnyNode[]): Node<"TableTbody"> =>
 export const foot = (...rows: readonly AnyNode[]): Node<"TableTfoot"> =>
   unbuilt("TableTfoot", {}, rows);
 
-export const caption = (text: string): Node<"TableCaption"> => unbuilt("TableCaption", {}, text);
+const caption = (text: string): Node<"TableCaption"> => unbuilt("TableCaption", {}, text);
 
 export const table = (props: Props, children?: Children): Node<"Table"> =>
   unbuilt("Table", props, children);

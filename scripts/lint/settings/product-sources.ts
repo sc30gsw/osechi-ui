@@ -12,6 +12,7 @@ export const settings: LintSettings = {
         "osechi/no-module-scope-jsx": "error",
         "osechi/no-module-scope-reactive": "error",
         "osechi/no-module-scope-let": "error",
+        "osechi/no-partial-equals": "error",
         "osechi/no-prop-seeded-state": "error",
         "osechi/no-browser-global-in-render": "error",
         "osechi/no-signal-write-in-component-body": "error",

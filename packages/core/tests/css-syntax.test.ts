@@ -19,6 +19,8 @@ test.each([
   " ",
   "a;b",
   "a<b",
+  "a!b",
+  "a\u0000b",
   "a\\",
   "/*",
   "(a]",
@@ -30,7 +32,7 @@ test.each([
   "url(a\u000bb)",
   "url(a\u001fb)",
   "url(a\u007fb)",
-])("%j would reach past its declaration in a stylesheet", (text) => {
+])("%j cannot stand in a stylesheet as a value", (text) => {
   expect(isWritable(text)).toBe(false);
 });
 
@@ -42,6 +44,8 @@ test("only text can be written into a stylesheet", () => {
 
 test.each([
   ["red", "red"],
+  ["a{b", undefined],
+  ["a}b", undefined],
   [" ", undefined],
   ["'a", "'a"],
   ["a;b", undefined],
@@ -57,9 +61,12 @@ test.each([
   [5, 5],
   [null, undefined],
   [undefined, undefined],
-])("declarable keeps %j only when no part of it ends the declaration", (value, kept) => {
-  expect(declarable(value)).toBe(kept);
-});
+])(
+  "declarable takes %j and gives %j, as it drops a blank and what may end its declaration",
+  (value, kept) => {
+    expect(declarable(value)).toBe(kept);
+  },
+);
 
 test("a boolean attribute is on for true and for an empty string", () => {
   expect(
@@ -94,12 +101,14 @@ test.each([
   ["a:<!--url(b'", "a:<!--url(b')"],
   ["a:-\\75rl(b'", "a:-\\75rl(b'')"],
   ["a:\\75 rl(b'", "a:\\75 rl(b')"],
-  ["a:\u0080url(b'", "a:\u0080url(b'')"],
+  ["a:\u00e9url(b'", "a:\u00e9url(b'')"],
+  ["a:_url(b'", "a:_url(b'')"],
+  ["a:\u0000url(b'", "a:\u0000url(b'')"],
   ["a:#url(b'", "a:#url(b'')"],
   ["a:#\\75rl(b'", "a:#\\75rl(b'')"],
   ["a:#(url(b'", "a:#(url(b'))"],
   ["a:@url(b'", "a:@url(b'')"],
-])("%j is written as %j, with all it left open closed", (text, written) => {
+])("%j is written as %j, with what is still open at its end closed", (text, written) => {
   expect(writtenStyle(text)).toBe(written);
 });
 
@@ -161,6 +170,7 @@ test.each([
 });
 
 test.each([
+  ["a\tb\fc", "<a> <b> <c>"],
   ["a  \n b,c", "<a> <b>,<c>"],
   ["a (b c) , 'd e'", "<a> <(b c)> , <'d e'>"],
   ["a\\ ", "<a\\ >"],
@@ -177,7 +187,7 @@ test.each([
   ['a"b', 'url("a\\22 b")'],
   [' "a" ', 'url( "a" )'],
   ["a\\", 'url("a\\5c ")'],
-  ["a\\\n", 'url("a\\5c \\a ")'],
+  ["a\\\n\r\f", 'url("a\\5c \\a \\d \\c ")'],
   ['"a" "b"', 'url("\\22 a\\22  \\22 b\\22 ")'],
 ])("the address %j is written as %s", (address, url) => {
   expect(urlOf(address)).toBe(url);

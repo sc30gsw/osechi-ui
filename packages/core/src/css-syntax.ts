@@ -18,7 +18,7 @@ const lineBreaks = ["\n", "\r", "\f"];
 
 const whitespace = [" ", "\t", ...lineBreaks];
 
-const hexDigit = /[0-9a-f]/i;
+const hexDigits = /^[0-9a-f]+/i;
 
 const startOfNumber = /^[+-]?\.?\d/;
 
@@ -61,7 +61,7 @@ type Token = {
   readonly end: number;
   readonly text: string;
   readonly name?: string;
-  readonly open: boolean;
+  readonly unclosed: boolean;
 };
 
 function isNameStart(character: string): boolean {
@@ -82,35 +82,25 @@ function afterWhitespace(text: string, at: number): number {
   return end;
 }
 
-function hexDecoded(hex: string): string {
-  const code = Number.parseInt(hex, 16);
-  if (code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return replacement;
-  return String.fromCodePoint(code);
-}
-
-function afterHexWhitespace(text: string, at: number): number {
+function afterLineBreakOrSpace(text: string, at: number): number {
   if (text[at] === "\r" && text[at + 1] === "\n") return at + 2;
   if (whitespace.includes(text.charAt(at))) return at + 1;
   return at;
 }
 
-function afterHexEscape(
-  text: string,
-  at: number,
-): { readonly end: number; readonly decoded: string } {
-  let end = at + 1;
-  let hex = "";
-  while (hex.length < 6 && hexDigit.test(text.charAt(end))) {
-    hex += text[end];
-    end += 1;
-  }
-  return { end: afterHexWhitespace(text, end), decoded: hexDecoded(hex) };
+function characterOf(code: number): string {
+  if (code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return replacement;
+  return String.fromCodePoint(code);
 }
 
 function afterEscape(text: string, at: number): { readonly end: number; readonly decoded: string } {
   const next = at + 1;
-  if (hexDigit.test(text.charAt(next))) return afterHexEscape(text, at);
-  return { end: next + 1, decoded: text[next] ?? replacement };
+  const hex = hexDigits.exec(text.slice(next, next + 6))?.[0];
+  if (hex === undefined) return { end: next + 1, decoded: text[next] ?? replacement };
+  return {
+    end: afterLineBreakOrSpace(text, next + hex.length),
+    decoded: characterOf(Number.parseInt(hex, 16)),
+  };
 }
 
 function afterName(text: string, at: number): { readonly end: number; readonly decoded: string } {
@@ -138,13 +128,13 @@ function startsIdent(text: string, at: number): boolean {
   return next === "-" || isNameStart(next) || isValidEscape(text, at + 1);
 }
 
-function token(kind: TokenKind, text: string, start: number, end: number, open = false): Token {
-  return { kind, start, end, text: text.slice(start, end), open };
+function token(kind: TokenKind, text: string, start: number, end: number, unclosed = false): Token {
+  return { kind, start, end, text: text.slice(start, end), unclosed };
 }
 
 function afterStringEscape(text: string, at: number): number {
   return lineBreaks.includes(text.charAt(at + 1))
-    ? afterHexWhitespace(text, at + 1)
+    ? afterLineBreakOrSpace(text, at + 1)
     : afterEscape(text, at).end;
 }
 
@@ -197,9 +187,9 @@ function scanIdentOrUrl(text: string, at: number): Token {
 }
 
 function scanNumber(text: string, at: number): Token | undefined {
-  const digits = startOfNumber.exec(text.slice(at))?.[0];
-  if (digits === undefined) return undefined;
-  const end = at + digits.length;
+  const begun = startOfNumber.exec(text.slice(at))?.[0];
+  if (begun === undefined) return undefined;
+  const end = at + begun.length;
   return token("other", text, at, startsIdent(text, end) ? afterName(text, end).end : end);
 }
 
@@ -240,7 +230,7 @@ function bracketsMatch(tokens: readonly Token[]): boolean {
 }
 
 function tokenIsClosed(each: Token): boolean {
-  return !each.open && each.kind !== "bad-url";
+  return !each.unclosed && each.kind !== "bad-url";
 }
 
 function isFiller({ kind }: Token): boolean {
@@ -282,8 +272,8 @@ export function urlOf(address: string): string {
   return `url("${escaped}")`;
 }
 
-function closerOfOpen({ kind, text, open }: Token): string {
-  if (!open || kind === "bad-string") return "";
+function closerOfOpen({ kind, text, unclosed }: Token): string {
+  if (!unclosed || kind === "bad-string") return "";
   if (kind === "comment") return "*/";
   return kind === "string" ? text.slice(0, 1) : ")";
 }
@@ -292,7 +282,7 @@ export function writtenStyle(text: string): string {
   const kept = escapeAtEnd.test(text) ? text.slice(0, -1) : text;
   const tokens = scan(kept);
   const open: string[] = [];
-  for (const each of tokens) afterBracket(open, each);
+  for (const each of tokens) trackBracket(open, each);
   return kept + tokens.map(closerOfOpen).join("") + open.toReversed().join("");
 }
 
@@ -314,7 +304,7 @@ function withoutImportant(value: string): string {
     : value;
 }
 
-function afterBracket(open: string[], each: Token): void {
+function trackBracket(open: string[], each: Token): void {
   if (each.kind === "open") open.push(closerOf[each.text] ?? "");
   else if (open.at(-1) === each.text) open.pop();
 }
@@ -328,7 +318,7 @@ export function mapWords(text: string, write: (word: string) => string): string 
     word = "";
   };
   for (const each of scan(text)) {
-    afterBracket(open, each);
+    trackBracket(open, each);
     if (open.length === 0 && (each.kind === "whitespace" || each.text === ",")) {
       writeWord();
       mapped += each.kind === "whitespace" ? " " : ",";
@@ -342,7 +332,7 @@ function groupsOf(tokens: readonly Token[]): Token[][] {
   const groups: Token[][] = [[]];
   const open: string[] = [];
   for (const each of tokens) {
-    afterBracket(open, each);
+    trackBracket(open, each);
     if (each.kind === "semicolon" && open.length === 0) groups.push([]);
     else groups.at(-1)?.push(each);
   }

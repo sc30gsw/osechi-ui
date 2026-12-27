@@ -204,3 +204,33 @@ test("focusInput leaves the focus where it is when the custom element is hidden 
 
   expect(focused()).toBe("before");
 });
+
+test("focusInput leaves the focus where it is when a disabled fieldset holds the custom element", () => {
+  const tag = "osechi-test-field";
+  if (customElements.get(tag) === undefined) {
+    customElements.define(
+      tag,
+      class extends HTMLElement {
+        static formAssociated = true;
+      },
+    );
+  }
+  const { form, focused } = rendered((form) => (
+    <fieldset
+      disabled
+      ref={(fieldset) => {
+        const element = document.createElement(tag);
+        element.id = "custom";
+        element
+          .attachShadow({ mode: "open", delegatesFocus: true })
+          .append(document.createElement("input"));
+        fieldset.append(element);
+        refOf(form, "custom")?.(element);
+      }}
+    />
+  ));
+
+  form.focusInput("custom");
+
+  expect(focused()).toBe("before");
+});

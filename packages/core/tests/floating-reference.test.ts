@@ -10,10 +10,10 @@ import type { FloatingPosition } from "#/src/floating-position.ts";
 
 type Box = readonly [x: number, y: number, width: number, height: number];
 
-type Placed = {
-  readonly says: string;
+type Given = {
   readonly target: readonly Box[];
   readonly size: readonly [width: number, height: number];
+  readonly viewport: Box;
   readonly position: FloatingPosition;
   readonly offset?: Wanted["offset"];
   readonly middlewares: FloatingMiddlewares;
@@ -21,11 +21,224 @@ type Placed = {
   readonly asWideAsTarget?: boolean;
   readonly keepsSide?: boolean;
   readonly rightToLeft?: boolean;
+};
+
+type Expected = {
   readonly place: readonly [position: FloatingPosition, x: number, y: number];
   readonly room?: Size;
 };
 
-const placedByReference: readonly Placed[] = [
+const rectOf = ([x, y, width, height]: Box): Rect => ({ x, y, width, height });
+
+function boxAround(lines: readonly Rect[]): Rect {
+  const [left, top] = [Math.min(...lines.map(({ x }) => x)), Math.min(...lines.map(({ y }) => y))];
+  return {
+    x: left,
+    y: top,
+    width: Math.max(...lines.map(({ x, width }) => x + width)) - left,
+    height: Math.max(...lines.map(({ y, height }) => y + height)) - top,
+  };
+}
+
+function expectPlaced(given: Given, { place, room }: Expected) {
+  const lines = given.target.map(rectOf);
+  const [width, height] = given.size;
+  const placed = placementOf({
+    anchor: boxAround(lines),
+    ...(lines.length > 1 && { lines }),
+    size: { width, height },
+    inner: { width, height },
+    viewport: rectOf(given.viewport),
+    position: given.position,
+    offset: given.offset ?? { mainAxis: 0, crossAxis: 0 },
+    flip: flippingOf(given.middlewares.flip, given.keepsSide ?? true),
+    shift: shiftingOf(given.middlewares.shift, given.asWideAsTarget ?? false),
+    room: roomOf(given.middlewares.size),
+    ...(given.arrow && { arrow: given.arrow }),
+    rightToLeft: given.rightToLeft ?? false,
+  });
+  expect([placed.position, placed.x, placed.y]).toEqual(place);
+  expect(placed.room).toEqual(room);
+}
+
+const tall = [180, 360] as const;
+
+type PlacedByOption = Expected &
+  Pick<Given, "position" | "middlewares"> & {
+    readonly option: string;
+    readonly target: readonly [x: number, y: number];
+    readonly size?: Given["size"];
+  };
+
+const eachOption: readonly PlacedByOption[] = [
+  {
+    option: "the default",
+    target: [200, 350],
+    position: "bottom",
+    middlewares: {},
+    place: ["top", 140, 222],
+  },
+  {
+    option: "flip mainAxis false",
+    target: [200, 350],
+    position: "bottom",
+    middlewares: { flip: { mainAxis: false } },
+    place: ["bottom", 140, 398],
+  },
+  {
+    option: "flip crossAxis false",
+    target: [420, 150],
+    position: "bottom-start",
+    middlewares: { flip: { crossAxis: false }, shift: false },
+    place: ["bottom-start", 420, 198],
+  },
+  {
+    option: "flip flipAlignment false",
+    target: [420, 150],
+    position: "bottom-start",
+    middlewares: { flip: { flipAlignment: false }, shift: false },
+    place: ["bottom-start", 420, 198],
+  },
+  {
+    option: "flip crossAxis true",
+    target: [60, 360],
+    position: "right",
+    middlewares: { flip: { crossAxis: true, fallbackPlacements: ["top"] } },
+    place: ["top", 5, 232],
+  },
+  {
+    option: "flip crossAxis alignment",
+    target: [60, 360],
+    position: "right",
+    middlewares: { flip: { crossAxis: "alignment", fallbackPlacements: ["top"] } },
+    place: ["right", 148, 275],
+  },
+  {
+    option: "flip fallbackPlacements, in order",
+    target: [250, 350],
+    position: "bottom",
+    middlewares: { flip: { fallbackPlacements: ["left-end", "top"] } },
+    place: ["left-end", 42, 270],
+  },
+  {
+    option: "flip fallbackPlacements, none",
+    target: [200, 350],
+    position: "bottom",
+    middlewares: { flip: { fallbackPlacements: [] } },
+    place: ["bottom", 140, 398],
+  },
+  {
+    option: "flip fallbackStrategy initialPlacement",
+    target: [200, 250],
+    position: "bottom",
+    middlewares: { flip: { fallbackStrategy: "initialPlacement" } },
+    size: tall,
+    place: ["bottom", 150, 298],
+  },
+  {
+    option: "flip fallbackStrategy bestFit",
+    target: [200, 250],
+    position: "bottom",
+    middlewares: { flip: { fallbackStrategy: "bestFit" } },
+    size: tall,
+    place: ["top", 150, -118],
+  },
+  {
+    option: "flip fallbackAxisSideDirection start",
+    target: [200, 180],
+    position: "bottom",
+    middlewares: { flip: { fallbackAxisSideDirection: "start" } },
+    size: tall,
+    place: ["left", 12, 20],
+  },
+  {
+    option: "flip fallbackAxisSideDirection end",
+    target: [200, 180],
+    position: "bottom",
+    middlewares: { flip: { fallbackAxisSideDirection: "end" } },
+    size: tall,
+    place: ["right", 288, 20],
+  },
+  {
+    option: "flip padding on the edge it meets",
+    target: [200, 220],
+    position: "bottom",
+    middlewares: { flip: { padding: { bottom: 20 } } },
+    place: ["top", 140, 92],
+  },
+  {
+    option: "flip padding on another edge",
+    target: [200, 220],
+    position: "bottom",
+    middlewares: { flip: { padding: { top: 20 } } },
+    place: ["bottom", 140, 268],
+  },
+  {
+    option: "shift padding on the edge it meets",
+    target: [10, 150],
+    position: "bottom",
+    middlewares: { shift: { padding: { left: 30 } } },
+    place: ["bottom", 30, 198],
+  },
+  {
+    option: "shift padding on another edge",
+    target: [10, 150],
+    position: "bottom",
+    middlewares: { shift: { padding: { right: 30 } } },
+    place: ["bottom", 0, 198],
+  },
+  {
+    option: "shift mainAxis false",
+    target: [10, 150],
+    position: "bottom",
+    middlewares: { shift: { mainAxis: false } },
+    place: ["bottom", -50, 198],
+  },
+  {
+    option: "shift crossAxis",
+    target: [200, 330],
+    position: "bottom",
+    middlewares: { flip: false, shift: { crossAxis: true } },
+    place: ["bottom", 140, 275],
+  },
+  {
+    option: "size padding for each edge",
+    target: [200, 150],
+    position: "bottom",
+    middlewares: { size: { padding: { bottom: 10, left: 20 } } },
+    place: ["bottom", 140, 198],
+    room: { width: 480, height: 192 },
+  },
+  {
+    option: "size with shift crossAxis",
+    target: [200, 150],
+    position: "bottom",
+    middlewares: { shift: { crossAxis: true }, size: true },
+    place: ["bottom", 140, 198],
+    room: { width: 500, height: 400 },
+  },
+];
+
+test.each(eachOption)(
+  "middlewares place a panel where the reference does, $option",
+  ({ target: [x, y], position, middlewares, size = [200, 120], ...expected }) => {
+    expectPlaced(
+      {
+        target: [[x, y, 80, 40]],
+        size,
+        viewport: [0, 0, 500, 400],
+        position,
+        middlewares,
+        offset: { mainAxis: 8, crossAxis: 0 },
+      },
+      expected,
+    );
+  },
+);
+
+type Placed = Expected & Omit<Given, "viewport"> & { readonly says: string };
+
+const fewestThatNoticeEveryChange: readonly Placed[] = [
   {
     says: "left-start, beside two lines, with an arrow, no shift, size",
     target: [
@@ -229,39 +442,31 @@ const placedByReference: readonly Placed[] = [
     middlewares: { flip: { crossAxis: "alignment", fallbackPlacements: ["bottom"] }, shift: false },
     place: ["right", 410, -20],
   },
+  {
+    says: "left-start, with an arrow",
+    target: [[400, 0, 100, 20]],
+    size: [200, 100],
+    position: "left-start",
+    middlewares: {},
+    arrow: { size: 16, padding: 20 },
+    place: ["left-start", 200, 20],
+  },
+  {
+    says: "right, flip crossAxis and fallbackPlacements, no shift",
+    target: [[300, 20, 20, 40]],
+    size: [100, 120],
+    position: "right",
+    middlewares: {
+      flip: { crossAxis: "alignment", fallbackPlacements: ["bottom", "right-start"] },
+      shift: false,
+    },
+    place: ["right", 320, -20],
+  },
 ];
 
-const rectOf = ([x, y, width, height]: Box): Rect => ({ x, y, width, height });
-
-function boxAround(lines: readonly Rect[]): Rect {
-  const [left, top] = [Math.min(...lines.map(({ x }) => x)), Math.min(...lines.map(({ y }) => y))];
-  return {
-    x: left,
-    y: top,
-    width: Math.max(...lines.map(({ x, width }) => x + width)) - left,
-    height: Math.max(...lines.map(({ y, height }) => y + height)) - top,
-  };
-}
-
-test.each(placedByReference)(
-  "a panel is where the reference places it: $says",
-  ({ target, size: [width, height], position, middlewares, place, room, ...given }) => {
-    const lines = target.map(rectOf);
-    const placed = placementOf({
-      anchor: boxAround(lines),
-      ...(lines.length > 1 && { lines }),
-      size: { width, height },
-      inner: { width, height },
-      viewport: { x: 10, y: 20, width: 500, height: 400 },
-      position,
-      offset: given.offset ?? { mainAxis: 0, crossAxis: 0 },
-      flip: flippingOf(middlewares.flip, given.keepsSide ?? true),
-      shift: shiftingOf(middlewares.shift, given.asWideAsTarget ?? false),
-      room: roomOf(middlewares.size),
-      ...(given.arrow && { arrow: given.arrow }),
-      rightToLeft: given.rightToLeft ?? false,
-    });
-    expect([placed.position, placed.x, placed.y]).toEqual(place);
-    expect(placed.room).toEqual(room);
+test.each(fewestThatNoticeEveryChange)(
+  "a panel is where the reference places it in each of the fewest cases that notice every change to the code: $says",
+  ({ place, room, ...given }) => {
+    expectPlaced({ ...given, viewport: [10, 20, 500, 400] }, { place, ...(room && { room }) });
   },
 );

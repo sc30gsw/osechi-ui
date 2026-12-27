@@ -28,6 +28,7 @@ import {
   consumerClasses,
   consumerStyle,
   givenPartStyles,
+  libraryClass,
   partClass,
   partStyle,
   type PartStyling,
@@ -313,6 +314,7 @@ export function createParts(
               wrappedParts().map((name) => [
                 name,
                 [
+                  libraryClass(styling, name),
                   staticClassesOf(styling.staticClasses(), [[component, name]]),
                   consumerClasses(styling, name),
                 ],

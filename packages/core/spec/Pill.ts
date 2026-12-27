@@ -294,16 +294,17 @@ const pillEntries: Entry[] = [
   },
   {
     id: "Pill.remove.default",
-    says: "the remove button is a transparent CloseButton of type button, out of the tab order and hidden from assistive technology",
+    says: "the remove button is a transparent CloseButton of type button, in the tab order and named Remove",
     about: "part remove",
     fixture: removable(),
     assert: ({ at }) => {
       const remove = at(removePart);
       expect(
-        ["type", "data-variant", "tabindex", "aria-hidden"].map((name) =>
+        ["type", "data-variant", "aria-label", "aria-hidden"].map((name) =>
           remove.getAttribute(name),
         ),
-      ).toEqual(["button", "transparent", "-1", "true"]);
+      ).toEqual(["button", "transparent", "Remove", null]);
+      expect(remove.tabIndex, "in the tab order").toBe(0);
       expect(at({ of: "CloseButton", part: "root" }), "the same element").toBe(remove);
     },
     status: "holds",
@@ -365,8 +366,8 @@ const pillEntries: Entry[] = [
       styles: { remove: { "outline-color": salmon } },
       removeButtonProps: {
         "aria-label": "Remove Solid",
-        "aria-hidden": "false",
-        tabindex: 0,
+        "aria-hidden": "true",
+        tabindex: -1,
         radius: "sm",
         icon: "x",
         class: "given-remove",
@@ -377,7 +378,7 @@ const pillEntries: Entry[] = [
       const remove = at(removePart);
       expect(
         ["aria-label", "aria-hidden", "tabindex"].map((name) => remove.getAttribute(name)),
-      ).toEqual(["Remove Solid", "false", "0"]);
+      ).toEqual(["Remove Solid", "true", "-1"]);
       expect(remove.classList).toContain(classOf(removePart));
       expect(remove.classList).toContain("from-classes");
       expect(remove.classList).toContain("given-remove");
@@ -676,12 +677,12 @@ const groupEntries: Entry[] = [
   },
   {
     id: "Pill.group.disabled-mark",
-    says: "a removable pill in a disabled Pill.Group keeps data-with-remove, and its button is not shown",
+    says: "a removable pill in a disabled Pill.Group has no data-with-remove, and its button is not shown",
     about: "prop disabled",
     fixture: groupOf({ disabled: true }, [{ withRemoveButton: true }]),
     assert: ({ at }) => {
       const root = at({ of: "Pill", part: "root" });
-      expect(root.hasAttribute("data-with-remove"), "data-with-remove").toBe(true);
+      expect(root.hasAttribute("data-with-remove"), "data-with-remove").toBe(false);
       expect(hidden(at({ of: "Pill", part: "remove" })), "the button").toBe(true);
     },
     status: "holds",

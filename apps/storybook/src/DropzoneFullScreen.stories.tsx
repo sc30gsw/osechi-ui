@@ -187,7 +187,7 @@ export const Loading: Story = {
   args: { loading: true, loadingLabel: "Reading the photos", loaderProps: { type: "dots" } },
   play: async ({ args }) => {
     await afterDragging(coverOnThePage(), [photo]);
-    await expect(within(coverOnThePage()).getByRole("status")).toHaveTextContent(
+    await expect(await within(coverOnThePage()).findByRole("status")).toHaveTextContent(
       /^Reading the photos$/u,
     );
     await expect(coverOnThePage().querySelector('[data-type="dots"]')).toBeInTheDocument();

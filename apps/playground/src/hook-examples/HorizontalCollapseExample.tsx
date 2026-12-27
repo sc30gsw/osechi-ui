@@ -24,7 +24,7 @@ export function HorizontalCollapseExample() {
         </Button>
       </Group>
       <Group>
-        <div {...getCollapseProps()}>
+        <div data-testid="horizontal-collapse-panel" {...getCollapseProps()}>
           <Paper p="md" w={240} withBorder>
             This panel is 240 pixels wide.
           </Paper>

@@ -2,7 +2,11 @@ import type { CalendarController } from "#/src/create-calendar.ts";
 import { createMemo, createSignal, createTrackedEffect, untrack } from "solid-js";
 import type { Period } from "#/src/internal-periods.ts";
 import type { PickerSettings } from "#/src/internal-picker-settings.ts";
-import { selectedDates, type SelectedDates } from "#/src/internal-selected-dates.ts";
+import {
+  selectedDates,
+  type SelectedDates,
+  type WriteDate,
+} from "#/src/internal-selected-dates.ts";
 import { type Selection, selectionAfter, type SelectionEvent } from "#/src/internal-selection.ts";
 import { dateMarks } from "#/src/internal-selection-marks.ts";
 import { createStagedValue } from "#/src/internal-staged-value.ts";
@@ -22,23 +26,28 @@ const isSeveral = (
 function datesOf(
   type: DatePickerType,
   value: DatePickerValue<DatePickerType> | undefined,
+  write?: WriteDate,
 ): SelectedDates {
   switch (type) {
     case "default":
-      return selectedDates({ type, value: isSeveral(value) ? null : value });
+      return selectedDates({ type, value: isSeveral(value) ? null : value }, write);
     case "multiple":
-      return selectedDates({ type, value: isSeveral(value) ? value : [] });
+      return selectedDates({ type, value: isSeveral(value) ? value : [] }, write);
     case "range":
-      return selectedDates({
-        type,
-        value: isSeveral(value) ? [value[0] ?? null, value[1] ?? null] : [null, null],
-      });
+      return selectedDates(
+        {
+          type,
+          value: isSeveral(value) ? [value[0] ?? null, value[1] ?? null] : [null, null],
+        },
+        write,
+      );
   }
 }
 
 export function createPickerSelection(
   props: PickerSettings<DatePickerType> & { readonly type: DatePickerType },
   period: Period,
+  writePreset?: WriteDate,
 ) {
   const given = createMemo(() =>
     props.value === undefined ? undefined : datesOf(props.type, props.value),
@@ -100,15 +109,13 @@ export function createPickerSelection(
       calendar: CalendarController,
       level: CalendarLevel,
     ) => {
-      const dates = datesOf(
-        untrack(() => props.type),
-        value,
-      );
+      const type = untrack(() => props.type);
+      const dates = datesOf(type, value);
       const [firstDate = null] = [dates.value].flat();
       if (dates.type === "multiple" && firstDate === null) return;
       if (firstDate !== null) calendar.setDate(firstDate);
       calendar.setLevel(level);
-      take({ kind: "preset", selected: dates });
+      take({ kind: "preset", selected: datesOf(type, value, writePreset) });
     },
     marksOf: (date: DateStringValue) => {
       const { autofocus, ...marks } = dateMarks(selection(), date, period);

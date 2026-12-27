@@ -22,6 +22,8 @@ type ListPart<List extends string> = List | `${List}${"Row" | "Cell" | "Control"
 
 export type MonthsListPart = ListPart<"monthsList">;
 
+export type QuartersListPart = ListPart<"quartersList">;
+
 export type YearsPart = "levelsGroup" | "calendarHeaderSelect" | HeaderPart | ListPart<"yearsList">;
 
 export type LevelPart = YearsPart | MonthPart | MonthsListPart;

@@ -1,6 +1,6 @@
 import type { DatePickerProps } from "@osechi/dates";
 
-export const datePickersSectionId = "pickers-of-days-months-and-years";
+export const datePickersSectionId = "pickers-of-dates";
 
 export const pickerNames = {
   day: "A picker of one day",
@@ -8,6 +8,8 @@ export const pickerNames = {
   stay: "A picker of a stay, with ready ranges",
   held: "A picker whose day the app holds",
   month: "A picker of months from and to",
+  quarters: "A picker of quarters",
+  laterQuarter: "A picker of one quarter that starts at the years",
   year: "A picker of one year",
 } as const;
 
@@ -17,11 +19,14 @@ export const pickedNames = {
   stay: "The stay picked",
   held: "What the held picker asked for",
   month: "The months picked",
+  quarters: "The quarters picked",
+  laterQuarter: "The quarter picked",
   year: "The year picked",
 } as const satisfies Readonly<Record<keyof typeof pickerNames, string>>;
 
 export const pickersFrom = { defaultDate: "2026-03-14" } as const;
 
+export const lastQuarterName = "The last quarter pointed at or pressed";
 export const singleSetting = "One day alone is a stay";
 export const deselectSetting = "A second press takes the day back";
 

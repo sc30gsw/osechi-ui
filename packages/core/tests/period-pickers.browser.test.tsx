@@ -6,7 +6,8 @@ import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
-const { MonthPicker, YearPicker, createCalendar } = await builtLibraries<LibraryExports>();
+const { MonthPicker, QuarterPicker, YearPicker, createCalendar } =
+  await builtLibraries<LibraryExports>();
 
 function mounted(view: () => JSX.Element) {
   const host = document.createElement("div");
@@ -52,7 +53,16 @@ const pickers = [
     dates: ["2022-02-01", "2022-03-01", "2022-04-01", "2022-05-01"],
     inside: "2022-03-20",
     label: "2022",
-    elsewhere: { date: "2030-06-12", name: "Jun", label: "2030" },
+    elsewhere: { date: "2030-06-12", asked: "2030-06-12", name: "Jun", label: "2030" },
+  },
+  {
+    name: "QuarterPicker",
+    draw: (props: Given) => <QuarterPicker defaultDate="2022-04-11" {...(props as object)} />,
+    names: ["Q1", "Q2", "Q3", "Q4"],
+    dates: ["2022-01-01", "2022-04-01", "2022-07-01", "2022-10-01"],
+    inside: "2022-05-20",
+    label: "2022",
+    elsewhere: { date: "2030-06-12", asked: "2030-04-01", name: "Q2", label: "2030" },
   },
   {
     name: "YearPicker",
@@ -61,7 +71,7 @@ const pickers = [
     dates: ["2021-01-01", "2022-01-01", "2023-01-01", "2024-01-01"],
     inside: "2022-03-20",
     label: "2020 – 2029",
-    elsewhere: { date: "2035-06-12", name: "2035", label: "2030 – 2039" },
+    elsewhere: { date: "2035-06-12", asked: "2035-06-12", name: "2035", label: "2030 – 2039" },
   },
 ] as const;
 
@@ -148,7 +158,7 @@ test.each(pickers)(
       draw({ onChange, presets: [{ label: "Later", value: elsewhere.date }] }),
     );
     await page.press("Later");
-    expect(onChange).toHaveBeenLastCalledWith(elsewhere.date);
+    expect(onChange).toHaveBeenLastCalledWith(elsewhere.asked);
     expect(page.label()).toBe(elsewhere.label);
     expect(page.marked("selected")).toEqual([elsewhere.name]);
   },
@@ -185,4 +195,27 @@ test("one month marks its year among the years, and a year of getYearControlProp
     />
   ));
   expect(given.marked("selected")).toEqual(["2021"]);
+});
+
+test("the quarters tell the app of a press and of the pointer, and turn the year from an arrow key", async () => {
+  const told: string[] = [];
+  using page = mounted(() => (
+    <QuarterPicker
+      defaultDate="2022-04-11"
+      onChange={(date) => told.push(`change ${date}`)}
+      onQuarterSelect={(date) => told.push(`select ${date}`)}
+      onQuarterMouseEnter={(_, date) => told.push(`enter ${date}`)}
+      onDateChange={(date) => told.push(`date ${date}`)}
+    />
+  ));
+  await page.press("Q4");
+  expect(told).toEqual(["enter 2022-10-01", "change 2022-10-01", "select 2022-10-01"]);
+  expect(page.label()).toBe("2022");
+  await userEvent.keyboard("{ArrowRight}");
+  expect(page.label()).toBe("2023");
+  expect(document.activeElement).toBe(page.named("Q1"));
+  await page.press("2023");
+  await page.press("2021");
+  expect(page.label()).toBe("2021");
+  expect(page.marked("selected")).toEqual([]);
 });

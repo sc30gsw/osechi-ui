@@ -6,6 +6,7 @@ export { MiniCalendar, type MiniCalendarProps } from "#/src/MiniCalendar.tsx";
 export { Month, type MonthProps } from "#/src/Month.tsx";
 export { MonthPicker, type MonthPickerProps } from "#/src/MonthPicker.tsx";
 export { PickerControl, type PickerControlProps } from "#/src/PickerControl.tsx";
+export { QuarterPicker, type QuarterPickerProps } from "#/src/QuarterPicker.tsx";
 export { TimeInput, type TimeInputProps } from "#/src/TimeInput.tsx";
 export { WeekdaysRow, type WeekdaysRowProps } from "#/src/WeekdaysRow.tsx";
 export { YearPicker, type YearPickerProps } from "#/src/YearPicker.tsx";

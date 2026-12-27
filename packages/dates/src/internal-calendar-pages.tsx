@@ -13,7 +13,7 @@ import { dateLabel, defaultLabelFormats } from "#/src/internal-labels.ts";
 import { createGroupFocus, type KeyMoves, LevelFocusContext } from "#/src/internal-level-focus.tsx";
 import { SelectPageContext } from "#/src/internal-level-select.ts";
 import { moveInList } from "#/src/internal-list-focus.ts";
-import { decadeRange, type ListedPeriod } from "#/src/internal-lists.ts";
+import { decadeRange } from "#/src/internal-lists.ts";
 import { isTurnDisabled, pageDates, type Turn } from "#/src/internal-pages.ts";
 import {
   type CalendarHeaderSettings,
@@ -22,6 +22,7 @@ import {
   type MonthsListSettings,
   type YearsListSettings,
 } from "#/src/internal-shared-settings.ts";
+import { type ListPartRole, type ShownList, useListOfAYear } from "#/src/internal-shown-list.tsx";
 import { invalidDate } from "#/src/internal-values.ts";
 import { Month } from "#/src/Month.tsx";
 import { toDateString } from "#/src/to-date-string.ts";
@@ -100,16 +101,14 @@ type ShownSettings = CalendarPagesSettings &
     readonly unstyled?: boolean;
   };
 
-const listsOfLevels = {
+const partsOfLists = {
   year: {
-    period: "month",
     table: "monthsList",
     row: "monthsListRow",
     cell: "monthsListCell",
     control: "monthsListControl",
   },
   decade: {
-    period: "year",
     table: "yearsList",
     row: "yearsListRow",
     cell: "yearsListCell",
@@ -117,8 +116,8 @@ const listsOfLevels = {
   },
 } as const;
 
-type ListLevel = keyof typeof listsOfLevels;
-type ListPart = (typeof listsOfLevels)[ListLevel]["table" | "row" | "cell" | "control"];
+type ListLevel = keyof typeof partsOfLists;
+type ListPart = (typeof partsOfLists)[ListLevel][ListPartRole];
 
 type CalendarPagesProps = {
   level: CalendarLevel;
@@ -144,8 +143,34 @@ const boundsOf = (settings: ShownSettings): DateBounds => ({
   maxDate: toDateString(settings.maxDate),
 });
 
-const controlPropsOf = (settings: ShownSettings, period: ListedPeriod) =>
-  period === "month" ? settings.getMonthControlProps : settings.getYearControlProps;
+function createShownList(
+  props: Pick<CalendarPagesProps, "settings" | "part">,
+  shownLevel: () => ListLevel,
+): () => ShownList {
+  const calendar = useCalendarLink();
+  const listOfAYear = useListOfAYear();
+  return () => {
+    const settings = props.settings;
+    const level = shownLevel();
+    if (level === "year" && listOfAYear !== undefined) return listOfAYear;
+    return {
+      ...(level === "year"
+        ? {
+            period: "month",
+            format: settings.monthsListFormat,
+            controlProps: settings.getMonthControlProps,
+          }
+        : {
+            period: "year",
+            format: settings.yearsListFormat,
+            controlProps: settings.getYearControlProps,
+          }),
+      part: (role) => props.part(partsOfLists[level][role]),
+      pick: (date) => calendar?.pick(date),
+      point: (event, date) => calendar?.point(event, date),
+    };
+  };
+}
 
 function createDayKeys(props: CalendarPagesProps): KeyMoves<ReturnType<typeof dayCommandOf> & {}> {
   const calendar = useCalendarLink();
@@ -183,13 +208,13 @@ function createDayKeys(props: CalendarPagesProps): KeyMoves<ReturnType<typeof da
 
 function listKeys(
   props: CalendarPagesProps,
-  period: ListedPeriod,
+  list: () => ShownList,
 ): KeyMoves<ReturnType<typeof directionOf> & {}> {
   return {
     commandOf: (event, isRtl) => (isHeld(event) ? undefined : directionOf(event.key, isRtl)),
     move: (from, direction, pages) => {
       const bounds = boundsOf(props.settings);
-      const controlProps = controlPropsOf(props.settings, period);
+      const { period, controlProps } = list();
       return moveInList(from.date, direction, {
         ...pages,
         period,
@@ -207,24 +232,15 @@ type PageBodyProps = Pick<CalendarPagesProps, "settings" | "part"> & {
 };
 
 function ListPage(props: PageBodyProps & { level: ListLevel }): JSX.Element {
-  const list = () => listsOfLevels[props.level];
-  const format = () =>
-    props.level === "year" ? props.settings.monthsListFormat : props.settings.yearsListFormat;
+  const list = createShownList(props, () => props.level);
   return (
     <table
-      {...props.part(list().table)}
+      {...list().part("table")}
       {...sizeAttributes(props.settings)}
       aria-label={props.name}
       role="grid"
     >
-      <DateListBody
-        period={list().period}
-        page={props.page}
-        format={format()}
-        controlProps={controlPropsOf(props.settings, list().period)}
-        settings={props.settings}
-        part={(name) => props.part(list()[name])}
-      />
+      <DateListBody list={list()} page={props.page} settings={props.settings} />
     </table>
   );
 }
@@ -259,6 +275,7 @@ function PageBody(props: PageBodyProps): JSX.Element {
 
 export function CalendarPages(props: CalendarPagesProps): JSX.Element {
   const calendar = useCalendarLink();
+  const listOfAYear = useListOfAYear();
   const dates = useDatesContext();
   const pages = createMemo(() =>
     pageDates(props.date, props.level, props.settings.numberOfColumns),
@@ -292,7 +309,12 @@ export function CalendarPages(props: CalendarPagesProps): JSX.Element {
   const focusOf =
     level === "month"
       ? focusWith(createDayKeys(props))
-      : focusWith(listKeys(props, listsOfLevels[level].period));
+      : focusWith(
+          listKeys(
+            props,
+            createShownList(props, () => level),
+          ),
+        );
 
   const locale = () => dates.getLocale(props.settings.locale);
   const labelOf = (page: DateStringValue): JSX.Element => {
@@ -327,7 +349,9 @@ export function CalendarPages(props: CalendarPagesProps): JSX.Element {
               <div
                 {...modAttributes([
                   sizeMod(props.settings.size),
-                  { [`${props.level}Level`]: true },
+                  {
+                    [`${listOfAYear && props.level === "year" ? listOfAYear.period : props.level}Level`]: true,
+                  },
                 ])}
               >
                 <SelectPageContext

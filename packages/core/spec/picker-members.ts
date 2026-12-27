@@ -3,7 +3,7 @@ import { computed, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionEntry, Props, Rendered } from "#/spec/format.ts";
 import { still } from "#/spec/shared.ts";
 
-type PickerName = "DatePicker" | "MonthPicker" | "YearPicker";
+type PickerName = "DatePicker" | "MonthPicker" | "QuarterPicker" | "YearPicker";
 
 export const pickerProps = [
   "type",
@@ -41,6 +41,13 @@ export const monthsListParts = [
   "monthsListRow",
   "monthsListCell",
   "monthsListControl",
+] as const;
+
+export const quartersListParts = [
+  "quartersList",
+  "quartersListRow",
+  "quartersListCell",
+  "quartersListControl",
 ] as const;
 
 type Shown = Pick<Rendered, "root">;

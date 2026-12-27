@@ -3,6 +3,7 @@ import { expect } from "e2e";
 import {
   datePickersSectionId,
   deselectSetting,
+  lastQuarterName,
   pickedNames,
   pickerNames,
   singleSetting,
@@ -94,16 +95,16 @@ describe("the date pickers section in a freshly hydrated page", () => {
   }) => {
     await focusOn(browser, datePickersSectionId, component);
     const { button, group, press, selected, inRange, tells } = pickerOf(browser, "stay");
-    await press("17 March 2026");
-    await tells(["2026-03-17", null]);
+    await press("15 March 2026");
+    await tells(["2026-03-15", null]);
     await button("19 March 2026").hover();
-    await inRange("18 March 2026", "19 March 2026");
+    await inRange("16 March 2026", "17 March 2026", "18 March 2026", "19 March 2026");
     await caption(browser, component, "The pointer is on 19 March: the range up to it is shown.");
     await group.getByRole("button", { name: "20 March 2026", exact: true }).hover({ force: true });
-    await inRange("18 March 2026", "19 March 2026");
+    await inRange("16 March 2026", "17 March 2026", "18 March 2026", "19 March 2026");
     await press("22 March 2026");
-    await selected("17 March 2026", "22 March 2026");
-    await tells(["2026-03-17", "2026-03-22"]);
+    await selected("15 March 2026", "22 March 2026");
+    await tells(["2026-03-15", "2026-03-22"]);
     await caption(browser, component, "The second press ended the range on 22 March.");
   });
 
@@ -113,16 +114,16 @@ describe("the date pickers section in a freshly hydrated page", () => {
   }) => {
     await focusOn(browser, datePickersSectionId, component);
     const { group, press, selected, tells } = pickerOf(browser, "stay");
-    await press("17 March 2026");
-    await press("17 March 2026");
+    await press("15 March 2026");
+    await press("15 March 2026");
     await tells([null, null]);
     await selected();
     await caption(browser, component, "Off: the second press took the start back.");
     await group.getByLabel(singleSetting).check();
-    await press("17 March 2026");
-    await press("17 March 2026");
-    await tells(["2026-03-17", "2026-03-17"]);
-    await selected("17 March 2026");
+    await press("15 March 2026");
+    await press("15 March 2026");
+    await tells(["2026-03-15", "2026-03-15"]);
+    await selected("15 March 2026");
     await caption(browser, component, "On: one day alone is a range.");
   });
 
@@ -164,6 +165,38 @@ describe("the date pickers section in a freshly hydrated page", () => {
     await tells(null);
     await selected();
     await caption(browser, component, "On: a press on the picked day takes it back.");
+  });
+
+  test("quarters are added one by one, and one that is off is not", async ({
+    browser,
+    hydrated: _hydrated,
+  }) => {
+    await focusOn(browser, datePickersSectionId, component);
+    const { button, group, press, selected, tells } = pickerOf(browser, "quarters");
+    const last = () => group.getByLabel(lastQuarterName).textContent();
+    await button("Quarter 3").hover();
+    await expect.poll(last).toBe("pointed at 2026-07-01");
+    await press("Quarter 3");
+    await expect.poll(last).toBe("pressed 2026-07-01");
+    await press("Quarter 1");
+    await selected("Quarter 1", "Quarter 3");
+    await tells(["2026-07-01", "2026-01-01"]);
+    expect(await button("Quarter 4").isDisabled()).toBe(true);
+    await caption(browser, "QuarterPicker", "The third and the first quarter are picked.");
+  });
+
+  test("a picker that starts at the years goes on to the quarters of the year that is pressed", async ({
+    browser,
+    hydrated: _hydrated,
+  }) => {
+    await focusOn(browser, datePickersSectionId, component);
+    const { button, press, selected, tells } = pickerOf(browser, "laterQuarter");
+    await press("2027");
+    await press("Q2");
+    await selected("Q2");
+    await tells("2027-04-01");
+    expect(await button("2027").isDisabled()).toBe(false);
+    await caption(browser, "QuarterPicker", "The second quarter of 2027 is picked.");
   });
 
   test("months are picked from and to, and a year goes on to no months", async ({

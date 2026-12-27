@@ -66,6 +66,7 @@ The package exports each component below with its props type, such as `CalendarP
 - `Month`, with `MonthProps`
 - `MonthPicker`, with `MonthPickerProps`
 - `PickerControl`, with `PickerControlProps`
+- `QuarterPicker`, with `QuarterPickerProps`
 - `TimeInput`, with `TimeInputProps`
 - `WeekdaysRow`, with `WeekdaysRowProps`
 - `YearPicker`, with `YearPickerProps`
@@ -88,9 +89,9 @@ import { DatesProvider, WeekdaysRow } from "@osechi/dates";
 
 A component of your own reads the same settings with `useDatesContext`. Read each one from the object it returns, such as `dates.locale`: a setting taken out of the object misses later changes.
 
-## Picking days, months and years
+## Picking days, months, quarters and years
 
-`DatePicker`, `MonthPicker` and `YearPicker` are a `Calendar` that holds what is picked. `type` says how much: one date, several with `multiple`, or a `range`. Give `value` and `onChange` to hold it yourself, or `defaultValue` to start from.
+`DatePicker`, `MonthPicker`, `QuarterPicker` and `YearPicker` are a `Calendar` that holds what is picked. `type` says how much: one date, several with `multiple`, or a `range`. Give `value` and `onChange` to hold it yourself, or `defaultValue` to start from.
 
 ```tsx
 <DatePicker defaultValue="2026-03-14" onChange={(day) => save(day)} />;

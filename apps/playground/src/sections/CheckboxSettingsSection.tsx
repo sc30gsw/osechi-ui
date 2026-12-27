@@ -62,7 +62,7 @@ export function CheckboxSettingsSection() {
           <Checkbox.Card
             aria-label={checkboxSettingsNames.card}
             checked={insured()}
-            onChange={setInsured}
+            onChange={(chosen) => setInsured(chosen)}
             indeterminate={has("Choose it partly")}
             withBorder={!has("Take its line away")}
             p="sm"

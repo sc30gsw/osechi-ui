@@ -27,5 +27,10 @@ export function createLiveTable<Data extends RowData>(
   );
   return Object.assign(table, {
     options: liveOptions(table.options, [sources.given, sources.passed]),
+    setOptions: () => {
+      throw new Error(
+        "A data grid's table follows the options of createDataGrid. Change the value that `tableOptions` reads instead of calling `setOptions`.",
+      );
+    },
   });
 }

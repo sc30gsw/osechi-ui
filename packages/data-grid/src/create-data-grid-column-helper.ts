@@ -3,7 +3,8 @@ import type { DataGridColumnHelper, DataGridFeatures } from "#/src/types.ts";
 
 /**
  * Functions that write the columns of one type of record, so that each `cell` and `getValue()` has
- * the type of its field.
+ * the type of its field. Give the columns of a group through `column.columns([...])`, which keeps
+ * the type of each.
  *
  * ```ts
  * const column = createDataGridColumnHelper<{ name: string; price: number }>();

@@ -6,6 +6,7 @@ import {
   createStore,
   flush,
   For,
+  Loading,
   merge,
   untrack,
 } from "solid-js";
@@ -229,6 +230,44 @@ test("columns written as a getter that makes a new array keep the rows and the c
   expect(grid.table.getColumn("name")).toBe(cell?.column);
 });
 
+test("the functions and the default column that an app gives anew take effect with the same records", () => {
+  const [changed, setChanged] = createSignal(false);
+  const { grid } = peopleGrid({
+    get getRowId() {
+      return changed() ? (person: Person) => person.name : idOf;
+    },
+    tableOptions: {
+      get defaultColumn() {
+        return { size: changed() ? 50 : 100 };
+      },
+      get getSubRows() {
+        return changed() ? ({ id }: Person) => (id === "a" ? people().slice(1) : []) : undefined;
+      },
+    },
+  });
+  const now = () => ({
+    rows: grid.table.getRowModel().rows.map((row) => `${row.id}:${row.subRows.length}`),
+    size: grid.table.getColumn("name")?.getSize(),
+  });
+  expect(now()).toEqual({ rows: ["a:0", "b:0", "c:0"], size: 100 });
+
+  setChanged(true);
+  flush();
+
+  expect(now()).toEqual({ rows: ["Ada:2", "Bo:0", "Cy:0"], size: 50 });
+});
+
+test("a table read before a change keeps the rows it had", () => {
+  const { grid, setData } = peopleGrid();
+  const before = grid.table.getRowModel();
+
+  setData((all) => all.map((person) => (person.id === "a" ? { ...person, name: "Ann" } : person)));
+  flush();
+
+  expect(grid.table.getRow("a").getValue("name")).toBe("Ann");
+  expect(before.rowsById["a"]).toBe(before.rows[0]);
+});
+
 test("two toggles of a row in one event leave it as it was", () => {
   const { grid } = peopleGrid();
   const row = grid.table.getRow("a");
@@ -307,6 +346,63 @@ test("the table starts from the initial state and its options follow the app", (
   flush();
 
   expect(row.getCanSelect()).toBe(false);
+});
+
+test("while a change of the records waits, a click selects in the rows on the page and the selection stays", async () => {
+  const [data, setData] = createSignal(people());
+  const loads: (() => void)[] = [];
+  const container = page();
+  const grid = mount(() => {
+    const store = createDataGrid({ data, columns, getRowId: idOf });
+    const total = createMemo(async () => {
+      const count = data().length;
+      if (loads.length > 0 || data()[0]?.name !== "Ada")
+        await new Promise<void>((resolve) => loads.push(resolve));
+      return count;
+    });
+    render(
+      () => (
+        <Loading fallback="loading">
+          <p>{total()}</p>
+          <For each={store.table.getRowModel().rows} keyed={(row) => row.id}>
+            {(row) => <b>{row().getValue<string>("name")}</b>}
+          </For>
+        </Loading>
+      ),
+      container,
+    );
+    return store;
+  });
+  await settleMicrotasks();
+  flush();
+  const names = () => [...container.querySelectorAll("b")].map((name) => name.textContent);
+  expect(names()).toEqual(["Ada", "Bo", "Cy"]);
+
+  setData((all) => all.map((person) => (person.id === "a" ? { ...person, name: "Ann" } : person)));
+  flush();
+  expect(names()).toEqual(["Ada", "Bo", "Cy"]);
+  expect(grid.table.getRow("a").getValue("name")).toBe("Ada");
+  const heldRows = grid.table.getRowModel().rows;
+  expect(heldRows[0]).toBe(grid.table.getRow("a"));
+  grid.table.setCellSelection([
+    { anchorRowId: "b", anchorColumnId: "name", focusRowId: "b", focusColumnId: "name" },
+  ]);
+  await settleMicrotasks();
+  expect(grid.table.atoms.cellSelection.get()).toHaveLength(1);
+
+  for (const load of loads.splice(0)) load();
+  await settleMicrotasks();
+  flush();
+  expect(names()).toEqual(["Ann", "Bo", "Cy"]);
+  expect(grid.table.getRow("a")).toBe(grid.table.getRowModel().rows[0]);
+});
+
+test("a row's table refuses options, which would no longer follow the grid's", () => {
+  const { grid } = peopleGrid();
+
+  expect(() => grid.table.getRow("a").table.setOptions((options) => options)).toThrow(
+    "tableOptions",
+  );
 });
 
 test("a subscriber of a part of the state hears each change until it leaves", () => {

@@ -1,26 +1,43 @@
+import { untrack } from "solid-js";
 import {
   constructRow,
   type Row,
   type RowData,
   type RowModel,
-  type Table,
   type StockFeatures,
+  type Table,
 } from "#/src/internal-table-core.ts";
-import { untrack } from "solid-js";
 
 type AnyRow = Row<StockFeatures, RowData>;
 type AnyRowModel = RowModel<StockFeatures, RowData>;
 type AnyTable = Table<StockFeatures, RowData>;
-type Inputs = { data: readonly RowData[]; columns: unknown; getRowId: unknown };
+type RowsById = AnyRowModel["rowsById"];
+type Inputs = {
+  data: readonly RowData[];
+  columns: unknown;
+  getRowId: unknown;
+  getSubRows: unknown;
+};
 type Built = { inputs: Inputs; model: AnyRowModel };
 type Place = { index: number; depth: number; parent: AnyRow | undefined };
+
+const buildsKept = 2;
 
 function inputsOf(table: AnyTable): Inputs {
   return {
     data: table.options.data,
     columns: table.options.columns,
-    getRowId: untrack(() => table.options.getRowId),
+    getRowId: table.options.getRowId,
+    getSubRows: table.options.getSubRows,
   };
+}
+
+function sameSettings(inputs: Inputs, before: Inputs): boolean {
+  return (
+    inputs.columns === before.columns &&
+    inputs.getRowId === before.getRowId &&
+    inputs.getSubRows === before.getSubRows
+  );
 }
 
 function sameRows(rows: readonly AnyRow[], before: readonly AnyRow[]): boolean {
@@ -36,11 +53,7 @@ function keepsItsPlace(row: AnyRow, record: unknown, place: Place): boolean {
   );
 }
 
-function walk(
-  table: AnyTable,
-  data: readonly RowData[],
-  before: AnyRowModel["rowsById"],
-): AnyRowModel {
+function walk(table: AnyTable, data: readonly RowData[], before: RowsById): AnyRowModel {
   const model: AnyRowModel = { rows: [], flatRows: [], rowsById: Object.create(null) };
   const rowsOf = (records: readonly RowData[], depth: number, parent?: AnyRow): AnyRow[] =>
     records.map((record, index) => {
@@ -70,62 +83,59 @@ function walk(
   return model;
 }
 
+function flatModel(rows: AnyRow[]): AnyRowModel {
+  const found: { byId?: RowsById } = {};
+  return {
+    rows,
+    flatRows: rows,
+    get rowsById() {
+      found.byId ??= rows.reduce<RowsById>((byId, row) => {
+        byId[row.id] = row;
+        return byId;
+      }, Object.create(null));
+      return found.byId;
+    },
+  };
+}
+
 function replaceChanged(
   table: AnyTable,
   data: readonly RowData[],
   built: Built,
 ): AnyRowModel | undefined {
-  const flat =
-    table.options.getSubRows === undefined &&
-    built.model.flatRows.length === built.model.rows.length;
-  if (!flat || data.length !== built.inputs.data.length) return undefined;
+  if (table.options.getSubRows !== undefined || data.length !== built.inputs.data.length)
+    return undefined;
   const next = built.model.rows.slice();
-  const replaced: AnyRow[] = [];
   const inPlace = data.every((record, index) => {
     if (record === built.inputs.data[index]) return true;
     const row = built.model.rows[index];
-    if (
-      row === undefined ||
-      built.model.rowsById[row.id] !== row ||
-      table.getRowId(record, index) !== row.id
-    )
-      return false;
-    const replacement = constructRow(table, row.id, record, index, 0);
-    next[index] = replacement;
-    replaced.push(replacement);
+    if (row === undefined || table.getRowId(record, index) !== row.id) return false;
+    next[index] = constructRow(table, row.id, record, index, 0);
     return true;
   });
-  if (!inPlace) return undefined;
-  for (const row of replaced) built.model.rowsById[row.id] = row;
-  return { rows: next, flatRows: next, rowsById: built.model.rowsById };
+  return inPlace ? flatModel(next) : undefined;
 }
 
-function rebuilt(table: AnyTable, inputs: Inputs, built: Built | undefined): AnyRowModel {
-  if (built === undefined || built.inputs.columns !== inputs.columns)
+function modelFrom(table: AnyTable, inputs: Inputs, last: Built | undefined): AnyRowModel {
+  if (last === undefined || last.inputs.columns !== inputs.columns)
     return walk(table, inputs.data, Object.create(null));
-  const replaced =
-    built.inputs.getRowId === inputs.getRowId
-      ? replaceChanged(table, inputs.data, built)
-      : undefined;
-  return replaced ?? walk(table, inputs.data, built.model.rowsById);
+  const replaced = sameSettings(inputs, last.inputs)
+    ? replaceChanged(table, inputs.data, last)
+    : undefined;
+  return replaced ?? walk(table, inputs.data, last.model.rowsById);
 }
 
 export function createReusingRowModel(table: AnyTable): () => AnyRowModel {
-  const last: { built?: Built } = {};
+  const builds: Built[] = [];
   return () => {
-    const { built } = last;
     const inputs = inputsOf(table);
-    if (built?.inputs.data === inputs.data && built.inputs.columns === inputs.columns)
-      return built.model;
-    const model = untrack(() => rebuilt(table, inputs, built));
-    last.built = { inputs, model };
-    if (built !== undefined && built.inputs.data !== inputs.data)
-      table._reactivity.schedule(() => {
-        table.autoResetExpanded();
-        table.autoResetPageIndex();
-        table.autoResetSorting();
-        table.autoResetCellSelection();
-      });
-    return model;
+    const at = builds.findIndex(
+      (built) => built.inputs.data === inputs.data && sameSettings(inputs, built.inputs),
+    );
+    const [found] = at === -1 ? [] : builds.splice(at, 1);
+    const built = found ?? { inputs, model: untrack(() => modelFrom(table, inputs, builds[0])) };
+    builds.unshift(built);
+    builds.length = Math.min(builds.length, buildsKept);
+    return built.model;
   };
 }

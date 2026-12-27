@@ -41,6 +41,7 @@ const at =
     items.flatMap((item, position) => (position === index % items.length ? change(item) : [item]));
 
 const edit: fc.Arbitrary<Edit> = fc.oneof(
+  fc.constant<Edit>((items) => items as Item[]),
   fc.tuple(place, value).map(([index, next]) => at(index, (item) => [{ ...item, value: next }])),
   place.map((index) => at(index, () => [])),
   place.map((index) =>

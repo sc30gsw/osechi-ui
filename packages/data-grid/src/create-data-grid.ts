@@ -1,5 +1,5 @@
 import type { RowData } from "#/src/internal-table-core.ts";
-import { createMemo } from "solid-js";
+import { createEffect, createMemo } from "solid-js";
 import { createPlainRecords } from "#/src/internal-records.ts";
 import { createLiveTable } from "#/src/internal-table.ts";
 import type { DataGridOptions, DataGridStore } from "#/src/types.ts";
@@ -21,7 +21,8 @@ function read<Value extends object>(value: Value | (() => Value)): Value {
  * A store of many records takes longer to show at first than an array of them.
  *
  * An event handler reads its own writes at once: two calls of `row.toggleSelected()` leave the row as
- * it was. State that `tableOptions.state` holds changes only when the app changes it.
+ * it was. State that `tableOptions.state` holds changes only when the app changes it, and a handler
+ * reads it as it was when the event started.
  *
  * ```tsx
  * const [people, setPeople] = createSignal([{ id: "1", name: "Ada" }]);
@@ -41,7 +42,14 @@ export function createDataGrid<Data extends RowData>(
   options: DataGridOptions<Data>,
 ): DataGridStore<Data> {
   const data = createPlainRecords(() => read(options.data));
-  const columns = createMemo(() => read(options.columns));
+  const defaultColumn = createMemo(() => options.tableOptions?.defaultColumn);
+  const columns = createMemo(() => {
+    const shared = defaultColumn();
+    const written = read(options.columns);
+    return shared === undefined ? written : [...written];
+  });
+  const getRowId = createMemo(() => options.getRowId);
+  const getSubRows = createMemo(() => options.tableOptions?.getSubRows);
   const given = {
     get data() {
       return data();
@@ -50,13 +58,25 @@ export function createDataGrid<Data extends RowData>(
       return columns();
     },
     get getRowId() {
-      return options.getRowId;
+      return getRowId();
+    },
+    get getSubRows() {
+      return getSubRows();
     },
   };
-  return {
-    table: createLiveTable<Data>({
-      given: () => given,
-      passed: () => options.tableOptions,
-    }),
-  };
+  const table = createLiveTable<Data>({
+    given: () => given,
+    passed: () => options.tableOptions,
+  });
+  createEffect(
+    data,
+    () => {
+      table.autoResetExpanded();
+      table.autoResetPageIndex();
+      table.autoResetSorting();
+      table.autoResetCellSelection();
+    },
+    { defer: true },
+  );
+  return { table };
 }

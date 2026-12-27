@@ -43,7 +43,10 @@ export type DataGridColumn<Data extends RowData, Value = unknown> = Column<
 /** The table under a data grid. Its options follow the grid's, so it has no `setOptions`. */
 export type DataGridTable<Data extends RowData> = Omit<Table<DataGridFeatures, Data>, "setOptions">;
 
-/** Options passed to the table as they are. Give a member as a getter when it changes. */
+/**
+ * Options passed to the table as they are. Give a member as a getter when it changes. Only
+ * `initialState` and the `debug` options are read once.
+ */
 export type DataGridTableOptions<Data extends RowData> = Partial<
   Omit<
     TableOptions<DataGridFeatures, Data>,

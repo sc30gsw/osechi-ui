@@ -26,7 +26,8 @@ function recordsOfAStore<Data>(source: Accessor<readonly Data[]>): Accessor<read
 export function createPlainRecords<Data>(
   source: Accessor<readonly Data[]>,
 ): Accessor<readonly Data[]> {
-  const inAStore = createMemo(() => isInAStore(source()) || source().some(isInAStore));
-  const records = createMemo(() => (inAStore() ? recordsOfAStore(source) : source));
-  return createMemo(() => records()());
+  const given = createMemo(source);
+  const inAStore = createMemo(() => isInAStore(given()) || given().some(isInAStore));
+  const plain = createMemo(() => (inAStore() ? recordsOfAStore(given) : given));
+  return createMemo(() => plain()());
 }

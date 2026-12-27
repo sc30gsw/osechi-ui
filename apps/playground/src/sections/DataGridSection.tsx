@@ -18,7 +18,9 @@ const columns = [
 ];
 
 function PartCell(props: { cell: DataGridCell<Part>; onDrawn: () => void }) {
-  onSettled(() => props.onDrawn());
+  onSettled(() => {
+    props.onDrawn();
+  });
   return <td>{String(props.cell.getValue())}</td>;
 }
 

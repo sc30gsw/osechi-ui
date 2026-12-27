@@ -2,7 +2,7 @@ import { type FormActionName, type FormMembers } from "#/src/types.ts";
 
 type Detail = "argument" | readonly string[];
 
-type BrowserCallback<Args extends unknown[], Result> = (...args: Args) => Result;
+export type BrowserCallback<Args extends unknown[], Result> = (...args: Args) => Result;
 
 const eventPrefix = "osechi-form";
 

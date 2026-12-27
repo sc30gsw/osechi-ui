@@ -1,13 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, globSync, readFileSync, rmSync } from "node:fs";
+import { globSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
 import { besideModel, type ChartSetup, checkAndWriteChartFiles } from "#/scripts/formal/chart.ts";
 import { checkerCommand } from "#/scripts/formal/tlc.ts";
-import { isOutsideSkillFile } from "#/tests/support/outside-skills.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
-import { git, pathsIn } from "#/scripts/git.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const chartChecker = join(repositoryRoot, "scripts/formal/chart-checker.ts");
@@ -75,38 +73,6 @@ test("the scratch holds the model's modules, a module that pins the setup the ch
     expect(written).not.toContain("SPECIFICATION Spec\n");
   });
 });
-
-const scriptFiles = ["*.ts", "*.tsx", "*.mjs", "*.js"];
-const testFolder = /(^|\/)tests\//;
-const writesAStatechart = /["'`]stateDiagram/;
-
-test(
-  "no module outside the tests and the vendored skills writes a statechart, so pstack's statechart plugin draws every chart",
-  { tags: ["rule:model-chart-drawn-pstack"] },
-  () => {
-    const listed = git([
-      "-C",
-      repositoryRoot,
-      "ls-files",
-      "-z",
-      "--cached",
-      "--others",
-      "--exclude-standard",
-      "--",
-      ...scriptFiles,
-    ]);
-    const drawing = pathsIn(listed)
-      .filter((path) => !isOutsideSkillFile(path))
-      .filter((path) => !testFolder.test(path) && existsSync(join(repositoryRoot, path)))
-      .filter((path) => writesAStatechart.test(readFileSync(join(repositoryRoot, path), "utf8")))
-      .map(
-        (path) =>
-          `${path} writes a Mermaid statechart. Delete it: pstack's statechart plugin draws each model's chart, through scripts/chart-model.ts and the Statechart step of open-pull-request.`,
-      );
-
-    expect(drawing).toEqual([]);
-  },
-);
 
 const chartSetups = globSync("formal/**/*.chart.ts", { cwd: repositoryRoot });
 

@@ -6,8 +6,9 @@ import {
   paletteClass,
   paletteToken,
   primaryName,
+  type ShadeCountOf,
   shadeNumbers,
-  shades,
+  shadesOfTheLibrary,
 } from "#/src/color-table.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isCssColorKeyword } from "#/src/css-colors.ts";
@@ -114,9 +115,7 @@ function parsedPalette(
 }
 
 function namesItself(name: string, given: readonly string[]): boolean {
-  const ownToken = new RegExp(
-    `(?:${shades.map((shade) => paletteToken(name, shade)).join("|")})(?![\\w-])`,
-  );
+  const ownToken = new RegExp(`${paletteToken(name, "0").slice(0, -1)}(?:\\d+|contrast)(?![\\w-])`);
   return given.some((value) => ownToken.test(value));
 }
 
@@ -159,6 +158,19 @@ export function primaryPaletteOf(
     primaryColor !== primaryName
     ? primaryColor
     : undefined;
+}
+
+export function shadeCountsOf(theme: OsechiTheme): ShadeCountOf {
+  const palettes = themePalettesOf(theme);
+  const primary = primaryPaletteOf(
+    theme.primaryColor,
+    (name) => isPalette(name) || palettes.has(name),
+  );
+  return (name) => {
+    const palette = palettes.get(name === primaryName ? (primary ?? name) : name);
+    if (palette === undefined) return shadesOfTheLibrary(name);
+    return palette.kind === "shades" ? palette.shades.length : shadeNumbers.length;
+  };
 }
 
 export function isPaletteOf(theme: OsechiTheme): (name: string) => boolean {

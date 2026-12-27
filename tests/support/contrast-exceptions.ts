@@ -332,6 +332,7 @@ export const contrastExceptions: readonly ContrastException[] = [
 ];
 
 const labelParts = [
+  componentPart("AccordionPanel", "content", "default"),
   componentPart("Alert", "label", "default"),
   componentPart("Badge", "label", "default"),
   componentPart("Button", "label", "default"),

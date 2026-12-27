@@ -166,6 +166,31 @@ export const createHoldRepeatHandlersSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createHoldRepeatHandlers.touch.then-mouse-elsewhere",
+      says: "the mouse events after a tap start nothing either when the tap changed events or moved the ref to another element",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        clockOf(env);
+        const [events, setEvents] = env.createSignal<readonly ("mouse" | "touch")[]>([
+          "mouse",
+          "touch",
+        ]);
+        holdable(env, { events }, ({ element, calls, ref }) => {
+          touch(element, "touchstart");
+          touch(element, "touchend", [], [[0, 0]]);
+          setEvents(["mouse"]);
+          env.flush();
+          mouse(element, "mousedown");
+          const other = placed({}, "button");
+          ref(other);
+          env.flush();
+          mouse(other, "mousedown");
+          expect(calls).toEqual(["start", "run", "stop"]);
+        });
+      },
+    },
+    {
       id: "createHoldRepeatHandlers.keyboard.hold",
       says: "with keyboard, starts once at keydown whatever the keyboard repeats, and stops at keyup or when focus leaves",
       status: "holds",

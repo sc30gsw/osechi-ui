@@ -75,13 +75,13 @@ export function createHoldRepeatHandlers<E extends Element = Element>(
     prevent(event);
     start();
   };
+  const touch = { lastAt: Number.NEGATIVE_INFINITY };
   const ref = createElementAttachment<E, readonly HoldRepeatEvent[]>(
     (element: Element, events) => {
       const isKeyOfHold = ({ key }: KeyboardEvent) =>
         optionIfLoaded(() => holdsWith(access(options?.keys), key)) ?? false;
-      const touch = { endsAt: Number.NEGATIVE_INFINITY };
       const touched = (then: () => void) => () => {
-        touch.endsAt = Date.now();
+        touch.lastAt = Date.now();
         then();
       };
       const watch: Readonly<Record<HoldRepeatEvent, () => () => void>> = {
@@ -93,7 +93,7 @@ export function createHoldRepeatHandlers<E extends Element = Element>(
         mouse: () =>
           disposeAll([
             watchEvents(element, ["mousedown"], (event) => {
-              if (Date.now() - touch.endsAt >= emulatedMouseWithin) startBy(event);
+              if (Date.now() - touch.lastAt >= emulatedMouseWithin) startBy(event);
             }),
             watchEvents(element, ["mouseup", "mouseleave"], stop),
           ]),

@@ -78,5 +78,10 @@ export function createDataGrid<Data extends RowData>(
       }),
     { defer: true },
   );
-  return { table };
+  return {
+    table,
+    get size() {
+      return options.size ?? "sm";
+    },
+  };
 }

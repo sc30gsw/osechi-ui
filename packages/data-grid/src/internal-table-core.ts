@@ -10,6 +10,7 @@ export type {
   Cell,
   Column,
   ColumnHelper,
+  Header,
   Row,
   RowData,
   RowModel,

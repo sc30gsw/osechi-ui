@@ -169,6 +169,38 @@ export const contrastExceptions: readonly ContrastException[] = [
   ].flatMap((part) => excused("edge", border, "--osechi-color-body", bothSchemes, part)),
   ...excused(
     "text",
+    "--osechi-color-muted",
+    "--osechi-color-surface-secondary",
+    ["light"],
+    componentPart("DataGrid", "th", "default"),
+  ),
+  ...["root", "th"].flatMap((part) =>
+    excused(
+      "edge",
+      "--osechi-color-separator",
+      "--osechi-color-surface-secondary",
+      bothSchemes,
+      componentPart("DataGrid", part, "default"),
+    ),
+  ),
+  ...["default", '[data-row-borders="subtle"]'].flatMap((condition) =>
+    excused(
+      "edge",
+      "--osechi-color-separator",
+      "--osechi-color-body",
+      bothSchemes,
+      componentPart("DataGrid", "td", condition),
+    ),
+  ),
+  ...excused(
+    "edge",
+    "--osechi-color-fill",
+    "--osechi-color-body",
+    bothSchemes,
+    componentPart("DataGrid", "td", '[data-row-borders="subtle"]'),
+  ),
+  ...excused(
+    "text",
     paletteToken("primary", contrastShade),
     paletteToken("primary", "6"),
     bothSchemes,

@@ -1,6 +1,6 @@
 # @osechi/data-grid
 
-The state of a data grid for Solid 2.0: rows, columns and cells made from your records, which you draw yourself. `src/index.ts` exports every function and type, and each one's doc comment, in `src/<file>.ts` and in your editor, says what it does. This page covers what the doc comments leave out.
+A data grid for Solid 2.0: `DataGrid` shows your records in a table, and `createDataGrid` gives the rows, columns and cells to one you draw yourself. `src/index.ts` exports every function and type, and each one's doc comment, in `src/<file>.ts` and in your editor, says what it does. This page covers what the doc comments leave out.
 
 ## Quickstart
 
@@ -10,6 +10,42 @@ From the repository root, with the Vite+ CLI (`vp`). Without a global `vp`, put 
 vp install
 vp run -r build
 ```
+
+```tsx
+import "@osechi/core/styles.css";
+import "@osechi/data-grid/styles.css";
+import { createDataGridColumnHelper, DataGrid } from "@osechi/data-grid";
+
+type Part = { id: string; name: string; stock: number };
+
+const column = createDataGridColumnHelper<Part>();
+const columns = [
+  column.accessor("name", { header: "Name", size: 200 }),
+  column.accessor("stock", { header: "In stock", meta: { align: "end" } }),
+];
+
+function Parts(props: { parts: Part[] }) {
+  return <DataGrid<Part> data={props.parts} columns={columns} striped highlightOnHover />;
+}
+```
+
+## Components
+
+The package exports each component below with its props type, such as `DataGridProps`.
+
+- `DataGrid`, with `DataGridProps`
+
+## A store of your own
+
+Make the store yourself to give the grid more options, such as `getRowId`, or to read its state elsewhere on the page. `DataGrid` takes it as `store`, in place of `data` and `columns`.
+
+```tsx
+const store = createDataGrid({ data: parts, columns, getRowId: (part) => part.id });
+
+<DataGrid<Part> store={store} />;
+```
+
+## A table you draw yourself
 
 ```tsx
 import { createDataGrid, createDataGridColumnHelper } from "@osechi/data-grid";

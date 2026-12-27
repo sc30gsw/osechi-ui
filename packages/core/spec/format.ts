@@ -178,6 +178,7 @@ export const lookProperties = {
   "border-start-end-radius": "text",
   "border-start-start-radius": "text",
   "border-top-color": "colour",
+  "border-top-style": "text",
   "border-top-width": "text",
   "border-top-left-radius": "text",
   "box-shadow": "shadow",

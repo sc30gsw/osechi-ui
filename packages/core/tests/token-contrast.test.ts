@@ -96,6 +96,12 @@ const drawnOverAPart: readonly {
   { component: "Switch", name: "trackLabel", part: "track", shownIn: switchIsOn, isText: true },
 ];
 
+const drawsAnIconAlone = (component: string, name: string, condition: string) =>
+  component === "CloseButton" &&
+  name === "root" &&
+  condition.startsWith('[data-variant="subtle"]') &&
+  !condition.includes(":has(> :nth-child(2))");
+
 const repositoryRoot = join(import.meta.dirname, "../../..");
 const sourceDirectory = dirname(tokensFile);
 const variantColorsFile = join(repositoryRoot, sourceDirectory, "variant-colors.stylex.ts");
@@ -291,7 +297,7 @@ function minimumFor(property: string): Minimum | undefined {
   return minimumContrast.find(([pattern]) => pattern.test(property))?.[1];
 }
 
-const simpleSelector = /\[[^\]]+\]|:(?:not|has)\([^)]*\)|:[\w-]+(?!\()/g;
+const simpleSelector = /\[[^\]]+\]|:not\([^)]*\)|:has\((?:[^()]|\([^)]*\))*\)|:[\w-]+(?!\()/g;
 
 function selectorsOf(condition: string): string[] | undefined {
   const selectors = condition.match(simpleSelector);
@@ -394,23 +400,29 @@ function constantReadBy(value: ts.Expression, file: string): string | undefined 
   return readProperty.exec(constantValue(value, file) ?? "")?.[1];
 }
 
+function tokenForAWord(word: string, property: string | undefined): string | undefined {
+  if (property === "backgroundColor" && word === "transparent") return pageBackground;
+  if (property === "color" && word === "inherit") return "--osechi-color-text";
+  return Object.hasOwn(namedColours, word) ? word : undefined;
+}
+
 function tokenReferencedBy(
   value: ts.Expression | undefined,
   property?: string,
 ): string | undefined {
   if (value === undefined) return undefined;
-  if (ts.isStringLiteral(value)) {
-    if (property === "backgroundColor" && value.text === "transparent") return pageBackground;
-    if (property === "color" && value.text === "inherit") return "--osechi-color-text";
-    if (Object.hasOwn(namedColours, value.text)) return value.text;
-  }
+  if (ts.isStringLiteral(value)) return tokenForAWord(value.text, property);
   const read = [primaryColorsFile, focusRingFile, tabsColorsFile]
     .map((file) => constantReadBy(value, file))
     .find((name) => name !== undefined);
   if (read !== undefined) return read;
+  const border = tokenOfABorder.exec(constantValue(value, variantBorderFile) ?? "")?.[1];
+  if (border !== undefined) return border;
   const key = ts.isElementAccessExpression(value) ? keyOf(value) : undefined;
   return key !== undefined && key in tokens ? key : undefined;
 }
+
+const tokenOfABorder = / var\((--osechi-color-[\w-]+)\)$/;
 
 const fallbackVariantSlot =
   /^var\(--[\w-]+,\s*(?:var\(--[\w-]+,\s*)?var\((--osechic-variant-[\w-]+)\)\)?\)$/;
@@ -444,6 +456,9 @@ function isInherit(value: ts.Expression | undefined): boolean {
   return value !== undefined && ts.isStringLiteral(value) && value.text === "inherit";
 }
 
+const inheritsWhereUnset = (property: string, values: Conditional): boolean =>
+  property === "color" && [...values.values()].every((value) => isNull(value) || isInherit(value));
+
 function side(
   property: string,
   values: Conditional,
@@ -460,7 +475,9 @@ function side(
     property,
     slot: slotReferencedBy(resolved),
     shade: shadeReferencedBy(resolved),
-    token: tokenReferencedBy(resolved, property),
+    token: inheritsWhereUnset(property, values)
+      ? "--osechi-color-text"
+      : tokenReferencedBy(resolved, property),
     transparent:
       resolved !== undefined && ts.isStringLiteral(resolved) && resolved.text === "transparent",
     written:
@@ -673,7 +690,10 @@ function pairingsIn(
               background && !drawnOutside(property, offset && valueUnder(offset, condition))
                 ? orThePage(side("backgroundColor", background, condition, root))
                 : thePage,
-            minimum,
+            minimum:
+              property === "color" && drawsAnIconAlone(component, name, condition)
+                ? graphicMinimum
+                : minimum,
           }))
           .filter(
             ({ foreground }) => !isTransparent(foreground) && !pickedInTheBrowser(file, foreground),
@@ -899,6 +919,15 @@ test("each graphic the contrast check compares with the part under it names that
   });
 
   expect(unknown).toEqual([]);
+});
+
+test("the contrast check measures a colour null by default as inherited where every other one inherits", () => {
+  const inherits = `color: { default: null, "[data-x]": "inherit" }`;
+
+  expect(violationsOf(`${inherits}, backgroundColor: ${body}`)).toEqual([]);
+  expect(violationsOf(`${inherits}, backgroundColor: ${text}`)).toContainEqual(
+    expect.stringContaining("styles.root (default): color --osechi-color-text on"),
+  );
 });
 
 test("the contrast check leaves out a border colour null by default, which is the browser's", () => {

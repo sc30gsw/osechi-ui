@@ -12,6 +12,7 @@ const light = [
   'staysRed == light = "red"',
   'neverTurns == [][light\' = "red"]_light',
   'turnsGreen == light = "red" ~> light = "green"',
+  'leavesRed == <>(light # "red")',
   "====",
   "",
 ].join("\n");
@@ -20,6 +21,11 @@ test.each([
   ["an invariant", "CHECK_DEADLOCK FALSE\nINVARIANTS\n  staysRed\n", "staysRed"],
   ["a property of a step", "CHECK_DEADLOCK FALSE\nPROPERTIES\n  neverTurns\n", "neverTurns"],
   ["a property over time", "CHECK_DEADLOCK FALSE\nPROPERTIES\n  turnsGreen\n", "turnsGreen"],
+  [
+    "two properties over time at once",
+    "CHECK_DEADLOCK FALSE\nPROPERTIES\n  turnsGreen\n  leavesRed\n",
+    "turnsGreen",
+  ],
   ["a state with no step out", "", "deadlock"],
 ])(
   "a model that breaks %s is refused by the name of the rule it breaks",

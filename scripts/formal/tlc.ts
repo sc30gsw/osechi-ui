@@ -50,7 +50,7 @@ const passed = "Model checking completed. No error has been found.";
 const counts = /([\d,]+) states generated, ([\d,]+) distinct states found/;
 const brokenRule =
   /^Error: (?:Invariant|Action property) (\w+) is violated(?: by the initial state)?[.:]/m;
-const brokenTemporal = /^Error: Temporal property (\w+) was violated\./m;
+const brokenTemporal = /^Error: Temporal propert(?:y|ies) (\w+)\b.* (?:was|were) violated\./m;
 const deadlocked = /^Error: Deadlock reached\./m;
 const errorLine = /^Error: .*$/m;
 

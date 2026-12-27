@@ -435,15 +435,27 @@ function side(
   };
 }
 
-function withInherited(values: Conditional, fromRoot: Conditional | undefined): Conditional {
+function showsTheRoot(property: string, value: ts.Expression): boolean {
+  return (
+    isInherit(value) ||
+    (property === "backgroundColor" && ts.isStringLiteral(value) && value.text === "transparent")
+  );
+}
+
+function overTheRoot(
+  property: string,
+  values: Conditional,
+  fromRoot: Conditional | undefined,
+): Conditional {
   if (fromRoot === undefined) return values;
-  const own = [...values].filter(([, value]) => !isInherit(value));
-  const inherited = [...values]
-    .filter(([, value]) => isInherit(value))
+  const own = new Map([...values].filter(([, value]) => !showsTheRoot(property, value)));
+  const behind = [...values]
+    .filter(([, value]) => showsTheRoot(property, value))
     .flatMap(([condition]) =>
       [...fromRoot].map(([within, value]) => [together(condition, within), value] as const),
-    );
-  return new Map([...inherited, ...own]);
+    )
+    .filter(([condition]) => !own.has(condition));
+  return new Map([...own, ...behind]);
 }
 
 function conditionsOf(values: Conditional, root: Block | undefined): string[] {
@@ -638,7 +650,7 @@ function pairingsIn(
           property,
           name === "root" || !written.has("backgroundColor")
             ? values
-            : withInherited(values, root?.properties.get(property)),
+            : overTheRoot(property, values, root?.properties.get(property)),
         ];
       }),
     );
@@ -916,24 +928,34 @@ test("a condition on the variant that a part fixes on the component it draws hol
   ]);
 });
 
-test("a part that inherits the root's background is measured on the variable the root writes it with", () => {
-  const root = `"--bg": ${body}, backgroundColor: "var(--bg)"`;
-  expect(violationsOf(root, `color: ${text}, backgroundColor: "inherit"`)).toEqual([]);
-  expect(
-    violationsOf(`${root}, color: ${text}`, `color: "inherit", backgroundColor: "inherit"`),
-  ).toEqual([]);
-  for (const underX of [
-    `"--bg": { default: ${body}, "[data-x]": ${text} }, backgroundColor: "var(--bg)"`,
-    `backgroundColor: { default: ${body}, "[data-x]": ${text} }`,
-  ]) {
-    expect(violationsOf(underX, `color: ${text}, backgroundColor: "inherit"`)).toContainEqual(
-      expect.stringContaining("styles.part ([data-x]): color --osechi-color-text on"),
-    );
-  }
-  expect(violationsOf(root, `color: ${body}, backgroundColor: "inherit"`)).toEqual([
-    expect.stringContaining("styles.part (default): color --osechi-color-body on"),
-    expect.stringContaining("styles.part (default): color --osechi-color-body on"),
-  ]);
+test.each(["inherit", "transparent"])(
+  "a part whose background is %s is measured on the background the root gives it",
+  (shown) => {
+    const root = `"--bg": ${body}, backgroundColor: "var(--bg)"`;
+    const over = `backgroundColor: "${shown}"`;
+    expect(violationsOf(root, `color: ${text}, ${over}`)).toEqual([]);
+    expect(violationsOf(`${root}, color: ${text}`, `color: "inherit", ${over}`)).toEqual([]);
+    for (const underX of [
+      `"--bg": { default: ${body}, "[data-x]": ${text} }, backgroundColor: "var(--bg)"`,
+      `backgroundColor: { default: ${body}, "[data-x]": ${text} }`,
+    ]) {
+      expect(violationsOf(underX, `color: ${text}, ${over}`)).toContainEqual(
+        expect.stringContaining("styles.part ([data-x]): color --osechi-color-text on"),
+      );
+    }
+    expect(violationsOf(`backgroundColor: ${text}`, `color: ${text}, ${over}`)).toEqual([
+      expect.stringContaining("styles.part (default): color --osechi-color-text on"),
+      expect.stringContaining("styles.part (default): color --osechi-color-text on"),
+    ]);
+  },
+);
+
+test("a part's own background under a condition wins over the root's under another", () => {
+  const root = `backgroundColor: { default: ${body}, "[data-x]": ${body} }`;
+  const part = `color: { default: ${text}, "[data-x]:hover": ${text} }, backgroundColor: { default: "inherit", ":hover": ${text} }`;
+  expect(violationsOf(root, part)).toContainEqual(
+    expect.stringContaining("styles.part ([data-x]:hover): color --osechi-color-text on"),
+  );
 });
 
 test("contrastExceptions lists the pairs of a palette first, then those of each component in alphabetical order, so that two pull requests that each add a component seldom change the same lines", () => {

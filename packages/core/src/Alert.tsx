@@ -23,7 +23,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
-const overCloseButtonColor = '[data-variant="transparent"]';
+const closeButtonVariant = '[data-variant="transparent"]';
 
 const styles = stylex.create({
   root: {
@@ -99,16 +99,16 @@ const styles = stylex.create({
   closeButton: {
     backgroundColor: {
       default: null,
-      [overCloseButtonColor]: "inherit",
-      '[data-variant="transparent"]:hover': {
+      [closeButtonVariant]: "transparent",
+      [`${closeButtonVariant}:hover`]: {
         default: null,
         "@media (hover: hover)": variantColors.hover,
       },
-      '[data-variant="transparent"]:active': variantColors.hover,
+      [`${closeButtonVariant}:active`]: variantColors.hover,
     },
     color: {
       default: null,
-      [overCloseButtonColor]: "inherit",
+      [closeButtonVariant]: "inherit",
     },
     flexShrink: 0,
   },

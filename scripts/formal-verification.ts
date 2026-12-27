@@ -50,6 +50,7 @@ export const kernelModules = [
   "packages/primitives/src/internal-floating-window-decisions.ts",
   "packages/primitives/src/internal-focus-decisions.ts",
   "packages/primitives/src/internal-focus-within-decisions.ts",
+  "packages/primitives/src/internal-hold-repeat-decisions.ts",
   "packages/primitives/src/internal-long-press-decisions.ts",
   "packages/primitives/src/internal-mask-decisions.ts",
   "packages/primitives/src/internal-pace-decisions.ts",

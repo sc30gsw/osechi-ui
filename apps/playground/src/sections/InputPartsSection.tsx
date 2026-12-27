@@ -107,7 +107,10 @@ export function InputPartsSection() {
         <Checkbox
           label={
             <>
-              I accept the <Link href={`#${inputPartsSectionId}`}>{inputPartsNames.link}</Link>
+              I accept the{" "}
+              <Link inherit href={`#${inputPartsSectionId}`}>
+                {inputPartsNames.link}
+              </Link>
             </>
           }
         />

@@ -53,6 +53,33 @@ function virtualPath(name: string): string {
   return normalised(resolve(import.meta.dirname, `virtual-${virtualCount}-${name}`));
 }
 
+type Method = (...given: unknown[]) => unknown;
+
+function remembering(checker: Checker, method: Method): Method {
+  const known = new WeakMap<object, unknown>();
+  return (...given) => {
+    const [about, ...rest] = given;
+    if (typeof about !== "object" || about === null || Array.isArray(about) || rest.length > 0) {
+      return Reflect.apply(method, checker, given);
+    }
+    if (!known.has(about)) known.set(about, Reflect.apply(method, checker, given));
+    return known.get(about);
+  };
+}
+
+function rememberingAnswers(checker: Checker): Checker {
+  const methods = new Map<PropertyKey, Method>();
+  return new Proxy(checker, {
+    get(target, name) {
+      const member: unknown = Reflect.get(target, name, target);
+      if (typeof member !== "function") return member;
+      const method = methods.get(name) ?? remembering(target, member as Method);
+      methods.set(name, method);
+      return method;
+    },
+  });
+}
+
 function openProject(rootFiles: readonly string[], compilerOptions: CompilerOptions): Program {
   const config = virtualPath("tsconfig.json");
   virtualFiles.set(
@@ -64,7 +91,7 @@ function openProject(rootFiles: readonly string[], compilerOptions: CompilerOpti
   if (!project) throw new Error(`${rootFiles.join(", ")}: TypeScript opened no program for these.`);
   return {
     sourceFile: (file) => project.program.getSourceFile(normalised(file)),
-    checker: project.checker,
+    checker: rememberingAnswers(project.checker),
     errorsIn: (file) => {
       const read = normalised(file);
       if (!project.program.getSourceFile(read)) {

@@ -6,8 +6,12 @@ import { callHandler } from "#/src/call-handler.ts";
 import { checkboxVariables } from "#/src/Checkbox.variables.ts";
 import { useCheckboxGroup } from "#/src/checkbox-context.ts";
 import { CheckboxIcon } from "#/src/checkbox-icon.tsx";
-import { checkboxLengths, checkboxSizes } from "#/src/checkbox-shape.stylex.ts";
-import { inlineControlLengths, inlineControlMotion } from "#/src/inline-control.stylex.ts";
+import { checkboxLengths } from "#/src/checkbox-shape.stylex.ts";
+import {
+  inlineControlLengths,
+  inlineControlMotion,
+  inlineControlSizes,
+} from "#/src/inline-control.stylex.ts";
 import { isNamedSize } from "#/src/named-size.ts";
 import {
   type CheckboxIconComponent,
@@ -85,11 +89,11 @@ const styles = stylex.create({
       "max(var(--checkbox-size), calc(var(--checkbox-label-size) * 10 / 7))",
     "--checkbox-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-md"]})`,
     "--checkbox-size": {
-      default: checkboxSizes.sm,
-      '[data-size="xs"]': checkboxSizes.xs,
-      '[data-size="md"]': checkboxSizes.md,
-      '[data-size="lg"]': checkboxSizes.lg,
-      '[data-size="xl"]': checkboxSizes.xl,
+      default: inlineControlSizes.sm,
+      '[data-size="xs"]': inlineControlSizes.xs,
+      '[data-size="md"]': inlineControlSizes.md,
+      '[data-size="lg"]': inlineControlSizes.lg,
+      '[data-size="xl"]': inlineControlSizes.xl,
     },
     WebkitTapHighlightColor: "transparent",
   },

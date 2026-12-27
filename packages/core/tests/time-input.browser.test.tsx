@@ -202,3 +202,19 @@ test("data-empty stays while the app refuses each time", async () => {
   await expect.poll(() => input.value, { message: "shown" }).toBe("");
   await expect.poll(() => input.hasAttribute("data-empty")).toBe(true);
 });
+
+test("the app hears each second typed into a time it holds with seconds", async () => {
+  const [time, setTime] = createSignal("12:30:15");
+  const { input } = mounted(() => (
+    <TimeInput
+      label="Visit"
+      value={time()}
+      onInput={(event) => setTime(event.currentTarget.value)}
+    />
+  ));
+  input.value = "12:30:00";
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  flush();
+  expect(time(), "as the first digit is typed").toBe("12:30:00");
+  expect(input.step, "the browser still asks for seconds").toBe("1");
+});

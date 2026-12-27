@@ -17,7 +17,7 @@ function layoutByOrientation(container: HTMLElement): ListLayout {
   return { vertical: isVertical, rightToLeft: !isVertical && isRTL(container) };
 }
 
-function isShown(item: HTMLElement): boolean {
+export function isShown(item: HTMLElement): boolean {
   return (
     item.closest("[inert]") === null &&
     (item.checkVisibility?.({ visibilityProperty: true }) ?? item.closest("[hidden]") === null)

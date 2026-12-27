@@ -1537,13 +1537,23 @@ test.for(builtComponents)(
   },
 );
 
-const ringClasses = new Set(
-  libraryOutputs.flatMap(({ stylesheet }) =>
-    [...stylesheet.matchAll(/\.([\w-]+):focus-visible\{outline-style:solid\}/g)].map(
-      ([, className]) => className,
+function classesWith(rule: RegExp): ReadonlySet<string> {
+  return new Set(
+    libraryOutputs.flatMap(({ stylesheet }) =>
+      [...stylesheet.matchAll(rule)].map(([, className]) => className),
     ),
-  ),
-);
+  );
+}
+
+const ringClasses = classesWith(/\.([\w-]+):focus-visible\{outline-style:solid\}/g);
+const solidLineClasses = classesWith(/\.([\w-]+)\{outline-style:solid\}/g);
+const wideOnFocusClasses = classesWith(/\.([\w-]+):focus-visible\{outline-width:(?!0\})[^}]+\}/g);
+
+function drawsTheRing(element: Element): boolean {
+  const classes = classesOf(element);
+  const has = (wanted: ReadonlySet<string>) => classes.some((found) => wanted.has(found));
+  return has(ringClasses) || (has(solidLineClasses) && has(wideOnFocusClasses));
+}
 
 function tabReaches(element: Element): boolean {
   const has = (name: string) => valuesOf(element, name).length > 0;
@@ -1563,7 +1573,7 @@ test.each(components)(
   (name) => {
     const withoutARing = elementsOf(render(name))
       .filter(tabReaches)
-      .filter((element) => !classesOf(element).some((found) => ringClasses.has(found)))
+      .filter((element) => !drawsTheRing(element))
       .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
 
     expect(

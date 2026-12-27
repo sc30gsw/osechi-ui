@@ -7,7 +7,6 @@ export const pinInputDefaults = {
     length: "4",
     manageFocus: "true",
     oneTimeCode: "true",
-    placeholder: '"○"',
     size: '"sm"',
     type: '"alphanumeric"',
   },

@@ -263,12 +263,12 @@ export const contrastExceptions: readonly ContrastException[] = [
       componentPart("Carousel", part, "default"),
     ),
   ),
-  ...excused(
-    "edge",
-    border,
-    "--osechi-color-body",
-    bothSchemes,
-    componentPart("Input", "input", "default"),
+  ...[
+    componentPart("Input", "input::placeholder", "default"),
+    rootOf("InputDescription"),
+    rootOf("InputPlaceholder"),
+  ].flatMap((part) =>
+    excused("text", "--osechi-color-muted", "--osechi-color-body", ["light"], part),
   ),
   ...[
     componentPart("Checkbox", "input", "default"),
@@ -295,20 +295,6 @@ export const contrastExceptions: readonly ContrastException[] = [
       rootPart,
       "[data-activate-on-click]:not([data-loading]):not([data-accept], [data-reject]):hover",
     ),
-  ),
-  ...excused(
-    "edge",
-    border,
-    "--osechi-color-body",
-    bothSchemes,
-    componentPart("Fieldset", rootPart, '[data-variant="default"]'),
-  ),
-  ...excused(
-    "edge",
-    border,
-    "--osechi-color-surface",
-    bothSchemes,
-    componentPart("Fieldset", rootPart, '[data-variant="filled"]'),
   ),
 ];
 

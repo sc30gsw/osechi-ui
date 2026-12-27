@@ -143,6 +143,11 @@ export async function expectedValues(
         ["pinnedMargin", "margin-top", playgroundValue(":root", "--playground-pinned-margin")],
         ["partBackground", "color", playgroundValue(":root", "--playground-part-background")],
         ["partText", "color", playgroundValue(":root", "--playground-part-text")],
+        [
+          "fieldSurface",
+          "color",
+          "color-mix(in oklab, transparent 0%, var(--osechi-color-surface))",
+        ],
         ["zero", "margin-top", "0"],
         ["themedSpacingMd", "padding-top", themedSpacing.md],
         ["themedFontFamily", "font-family", themedFontFamily],

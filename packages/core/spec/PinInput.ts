@@ -285,11 +285,11 @@ const cellEntries: readonly Entry[] = [
   {
     ...holds,
     id: "PinInput.cells.placeholder",
-    says: "every cell has the placeholder ○ unless one is given",
+    says: "no cell has a placeholder unless one is given",
     about: "prop placeholder",
     fixture: pin(),
     assert: ({ root, update }) => {
-      expect(attributeOf(root, "placeholder"), "default").toEqual(each(root, "○"));
+      expect(attributeOf(root, "placeholder"), "default").toEqual(each(root, null));
       update({ placeholder: "-" });
       expect(attributeOf(root, "placeholder"), "given").toEqual(each(root, "-"));
     },
@@ -299,7 +299,7 @@ const cellEntries: readonly Entry[] = [
     id: "PinInput.cells.placeholder-focus",
     says: "the cell with the focus shows no placeholder, and shows it again once it loses the focus",
     about: "prop placeholder",
-    fixture: pin(),
+    fixture: pin({ placeholder: "○" }),
     assert: async ({ root }) => {
       inputsIn(root)[1].focus();
       await expect.poll(() => attributeOf(root, "placeholder")).toEqual(["○", "", "○", "○"]);
@@ -1098,13 +1098,13 @@ const rootEntries: readonly Entry[] = [
   {
     ...holds,
     id: "PinInput.radius.scale",
-    says: "radius rounds every cell by a step of the scale or a number of pixels, and by the md step unless it is given",
+    says: "radius rounds every cell by a step of the scale or a number of pixels, and by the xl step unless it is given",
     about: "prop radius",
     fixture: pin(),
     assert: ({ root, update }) => {
       const corners = () =>
         inputsIn(root).map((input) => computed(input, "border-top-left-radius"));
-      expect(corners(), "no radius").toEqual(each(root, radiusLengths.md));
+      expect(corners(), "no radius").toEqual(each(root, radiusLengths.xl));
       for (const [radius, length] of Object.entries(radiusLengths)) {
         update({ radius });
         expect(corners(), radius).toEqual(each(root, length));

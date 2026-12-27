@@ -52,15 +52,10 @@ const openAt = {
   "inline-start": '[data-open="inline-start"]',
   "inline-end": '[data-open="inline-end"]',
 } as const satisfies TabsOpenSelectors;
-const filled = `:is(${variant.pills}, ${variant["pill-compact"]}, ${variant.contained})`;
+const forcedColors = "@media (forced-colors: active)";
 const drawnInForcedColors = {
   default: "solid",
-  "@media (forced-colors: active)": { default: "none", "[data-selected]": "solid" },
-} as const;
-
-const edgeInForcedColors = {
-  default: 0,
-  "@media (forced-colors: active)": tabsLengths.edge,
+  [forcedColors]: { default: "none", "[data-selected]": "solid" },
 } as const;
 
 const drawsItsMark = "[data-selected]:not([data-indicated])";
@@ -85,11 +80,9 @@ const styles = stylex.create({
       [`${drawsItsMark}${variant.enclosed}`]: tokens["--osechi-color-border"],
     },
     borderRadius: {
-      default: 0,
-      [variant.outline]: tabsRadius.pill,
-      [variant.pills]: tabsRadius.pill,
-      [variant["pill-compact"]]: tabsRadius.pill,
-      [variant.contained]: tabsRadius.pill,
+      default: tabsRadius.pill,
+      [variant.default]: 0,
+      [variant.inset]: 0,
       [variant.enclosed]: tabsRadius.card,
     },
     borderStartStartRadius: {
@@ -131,31 +124,43 @@ const styles = stylex.create({
     borderStyle: drawnInForcedColors,
     borderBlockEndWidth: {
       default: 0,
-      [filled]: edgeInForcedColors,
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-end"]}`]: tabsLengths.line,
+      [forcedColors]: {
+        default: tabsLengths.edge,
+        [`${variant.default}${lineAt["block-end"]}`]: tabsLengths.line,
+      },
     },
     borderBlockStartWidth: {
       default: 0,
-      [filled]: edgeInForcedColors,
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-start"]}`]: tabsLengths.line,
+      [forcedColors]: {
+        default: tabsLengths.edge,
+        [`${variant.default}${lineAt["block-start"]}`]: tabsLengths.line,
+      },
     },
     borderInlineEndWidth: {
       default: 0,
-      [filled]: edgeInForcedColors,
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-end"]}`]: tabsLengths.line,
+      [forcedColors]: {
+        default: tabsLengths.edge,
+        [`${variant.default}${lineAt["inline-end"]}`]: tabsLengths.line,
+      },
     },
     borderInlineStartWidth: {
       default: 0,
-      [filled]: edgeInForcedColors,
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-start"]}`]: tabsLengths.line,
+      [forcedColors]: {
+        default: tabsLengths.edge,
+        [`${variant.default}${lineAt["inline-start"]}`]: tabsLengths.line,
+      },
     },
     boxShadow: {
       default: null,
@@ -232,18 +237,15 @@ const styles = stylex.create({
       borderWidth: `calc(${tabsLengths.insetLine} / 2)`,
       content: { default: null, [`${drawsItsMark}${variant.inset}`]: '""' },
       insetBlock: {
-        default: "auto",
-        [`${variant.inset}${lineAt["block-start"]}`]: "0 auto",
-        [`${variant.inset}${lineAt["block-end"]}`]: "auto 0",
-        [`${variant.inset}${lineAt["inline-start"]}`]: tokens["--osechi-spacing-xs"],
-        [`${variant.inset}${lineAt["inline-end"]}`]: tokens["--osechi-spacing-xs"],
+        default: "auto 0",
+        [lineAt["block-start"]]: "0 auto",
+        [lineAt["inline-start"]]: tokens["--osechi-spacing-xs"],
+        [lineAt["inline-end"]]: tokens["--osechi-spacing-xs"],
       },
       insetInline: {
-        default: "auto",
-        [`${variant.inset}${lineAt["block-start"]}`]: tokens["--osechi-spacing-md"],
-        [`${variant.inset}${lineAt["block-end"]}`]: tokens["--osechi-spacing-md"],
-        [`${variant.inset}${lineAt["inline-start"]}`]: "0 auto",
-        [`${variant.inset}${lineAt["inline-end"]}`]: "auto 0",
+        default: tokens["--osechi-spacing-md"],
+        [lineAt["inline-start"]]: "0 auto",
+        [lineAt["inline-end"]]: "auto 0",
       },
       pointerEvents: "none",
       position: "absolute",

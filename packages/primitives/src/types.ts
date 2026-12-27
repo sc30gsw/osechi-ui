@@ -213,6 +213,18 @@ export type StorageReadOptions<T> = {
   deserialize?: (text: string) => T;
 };
 
+export type StorageWriteOptions<T> = {
+  key: string;
+  /** The value to store. An `undefined` removes the entry. */
+  value: T;
+  /** Turns the value into the text that is stored. Default `JSON.stringify`. */
+  serialize?: (value: T) => string;
+};
+
+export type StorageRemoveOptions = {
+  key: string;
+};
+
 export type StorageOptions<T> = {
   /**
    * The key the value is stored under. A change of it moves to the value of the new key. While it
@@ -506,4 +518,26 @@ export type SplitterReturn<E extends Element> = {
   toggleCollapse: (panelIndex: number) => void;
   /** Gives the two panes of a handle their default ratio, within the space they have together. */
   reset: (handleIndex: number) => void;
+};
+
+/**
+ * How long to wait between two repeats, in milliseconds, or a function of how many times the hold
+ * has run its callback.
+ */
+export type HoldRepeatInterval = number | ((count: number) => number | undefined);
+
+/**
+ * A hold repeats only while both `delay` and `interval` give a number. Both are read after each
+ * run, so a change of them counts from the next wait. While one is loading, the hold does not
+ * repeat.
+ */
+export type HoldRepeatOptions = {
+  /** How long to wait after the first run before the second one, in milliseconds. */
+  delay?: MaybeAccessor<number | undefined>;
+  /** How long to wait between the runs that follow. */
+  interval?: HoldRepeatInterval;
+  /** Called before the first run. A `stop` in it prevents that run. */
+  onStart?: () => void;
+  /** Not called when the owner is disposed or a new `start` replaces the hold. */
+  onStop?: () => void;
 };

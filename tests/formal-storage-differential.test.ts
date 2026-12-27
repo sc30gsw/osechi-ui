@@ -15,10 +15,10 @@ let checked: Promise<StateGraph> | undefined;
 const graph = () => (checked ??= checkedGraph(model));
 
 test(
-  "TLC passes Storage and reaches 2514 states: two hooks of one page and one of another on one key, started in any order, each set and removed at any time, with the storage refused or not, the second hook following or not and with a default of its own or none",
+  "TLC passes Storage and reaches 3620 states: two hooks of one page and one of another on one key, started in any order, each set and removed at any time, by a hook or a function with none, with the storage refused or not, the second hook following or not and with a default of its own or none",
   { tags: ["rule:restated-model-storage-tied"] },
   async () => {
-    expect((await graph()).states.size).toBe(2514);
+    expect((await graph()).states.size).toBe(3620);
   },
 );
 

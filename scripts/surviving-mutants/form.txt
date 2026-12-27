@@ -5,6 +5,8 @@ packages/form/src/create-field.ts: run.asked += 1; | run.asked += 1 => run.asked
 packages/form/src/create-form.ts: () => options.name ?? "", | "" => "Stryker was here!"
 packages/form/src/create-form.ts: if (at !== undefined) setFieldError(at, result.error); | at !== undefined => true
 packages/form/src/create-form.ts: if (event?.type === "submit" && resumes.skips(root)) return; | event?.type === "submit" => true
+packages/form/src/create-form.ts: if (kept.length < Object.keys(errors).length) | kept.length < Object.keys(errors).length => kept.length <= Object.keys(errors).length
+packages/form/src/create-form.ts: if (kept.length < Object.keys(errors).length) | kept.length < Object.keys(errors).length => true
 packages/form/src/internal-input.ts: (nodes.get(path) ?? []).flatMap((bound) => bound.deref() ?? []); | [] => ["Stryker was here"]
 packages/form/src/internal-input.ts: return isContainer(value) && Reflect.get(value, "nodeType") === elementNode; | Reflect.get(value, "nodeType") === elementNode => true
 packages/form/src/internal-lists.ts: const [segment, ...rest] = splitPath(key.slice(path.length + 1)) ?? [""]; | "" => "Stryker was here!"
@@ -49,3 +51,4 @@ packages/form/src/internal-values.ts: verdicts.known.get(later.left)?.delete(lat
 packages/form/src/internal-values.ts: } catch { | { … => {}
 packages/form/src/internal-watch.ts: (registry.get(path) ?? []).filter((registered) => registered !== subscriber), | [] => ["Stryker was here"]
 packages/form/src/is-in-range.ts: typeof value === "number" && | typeof value === "number" => true
+packages/form/src/schema-resolver.ts: const places: number[] = []; | [] => ["Stryker was here"]

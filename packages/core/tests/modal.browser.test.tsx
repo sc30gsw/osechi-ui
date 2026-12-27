@@ -417,34 +417,29 @@ function buttonBehind(style = "") {
 }
 
 test.each([
-  { given: "no background", props: {}, color: "oklch(1 0 0)" },
-  {
-    given: "a background colour",
-    props: { styles: { header: { "background-color": "rgb(255, 0, 0)" } } },
-    color: "rgb(255, 0, 0)",
-  },
+  { padding: undefined, room: 4, between: 12 },
+  { padding: 4, room: 2, between: 2 },
+  { padding: 0, room: 0, between: 0 },
 ])(
-  "with $given, the header paints up to 4 pixels above its end, where the first field has its focus ring",
-  async ({ props, color }) => {
+  "with padding $padding, the header paints nothing in the $room pixels above the first field, where its focus ring is, and stays $between pixels above it",
+  async ({ padding, room, between }) => {
     using page = mounted(true, {
-      ...props,
+      padding,
       get children() {
         return createComponent(library.TextInput, { "aria-label": "Name" });
       },
     });
     await atRest();
     const header = page.host.querySelector("header") as HTMLElement;
+    const close = header.querySelector("button") as HTMLElement;
     const field = page.host.querySelector("input") as HTMLElement;
-    expect(field.getBoundingClientRect().top).toBe(header.getBoundingClientRect().bottom);
-    expect(getComputedStyle(header).backgroundClip, "of the header itself").toBe("text");
-    const painted = getComputedStyle(header, "::after");
-    expect(painted.backgroundColor).toBe(color);
-    expect([painted.top, painted.right, painted.bottom, painted.left]).toEqual([
-      "0px",
-      "0px",
-      "4px",
-      "0px",
-    ]);
+    const end = field.getBoundingClientRect().top;
+    expect(end - close.getBoundingClientRect().bottom, "between").toBeCloseTo(between, 1);
+    const { top } = header.getBoundingClientRect();
+    expect(end - top - header.clientTop - header.clientHeight, "unpainted").toBe(room);
+    const style = getComputedStyle(header);
+    expect(style.backgroundClip).toBe("padding-box");
+    expect(style.borderBottomColor).toBe("rgba(0, 0, 0, 0)");
   },
 );
 

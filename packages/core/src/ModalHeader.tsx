@@ -19,8 +19,14 @@ const roomForFocusRing = `min(${focusRing.width} + ${focusRing.outside}, ${space
 const styles = stylex.create({
   root: {
     alignItems: "center",
-    backgroundClip: "text",
+    backgroundClip: "padding-box",
     backgroundColor: tokens["--osechi-color-overlay"],
+    borderBlockEndColor: {
+      default: "transparent",
+      "@media (forced-colors: active)": "Canvas",
+    },
+    borderBlockEndStyle: "solid",
+    borderBlockEndWidth: roomForFocusRing,
     borderEndEndRadius: 0,
     borderEndStartRadius: 0,
     borderStartEndRadius: "inherit",
@@ -29,7 +35,7 @@ const styles = stylex.create({
     fontFamily: tokens["--osechi-font-family"],
     justifyContent: "space-between",
     padding: "var(--mb-padding, 1.5rem)",
-    paddingBlockEnd: spaceBelow,
+    paddingBlockEnd: `calc(${spaceBelow} - ${roomForFocusRing})`,
     position: "sticky",
     top: 0,
     zIndex: 1000,
@@ -45,15 +51,6 @@ const styles = stylex.create({
       clipPath: `inset(0 0 ${clippedEdge})`,
       pointerEvents: "none",
       position: "absolute",
-    },
-    "::after": {
-      backgroundColor: "inherit",
-      borderRadius: "inherit",
-      content: '""',
-      inset: 0,
-      bottom: roomForFocusRing,
-      position: "absolute",
-      zIndex: -1,
     },
   },
 });

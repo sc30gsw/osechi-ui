@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
@@ -92,7 +92,7 @@ test(
 );
 
 test(
-  "the pool starts the tasks that cost most first, so a long run does not start last",
+  "the pool starts the quick runs before the breaks, and of each the ones that cost most first",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
     await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
@@ -174,6 +174,53 @@ test(
 );
 
 test(
+  "what the quick runs built is in the task cache of every worktree before the first break starts",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const files = {
+      "src/code.ts": "export const value = 1;\n",
+      "node_modules/installed.js": "",
+      ".gitignore": ".vite\n",
+    };
+    await inTemporaryTree(files, async (directory) => {
+      const git = (args: readonly string[]) => gitInScratchRepository(directory, args);
+      git(["init"]);
+      git(["add", "."]);
+      git(["commit", "-m", "chore: init"]);
+      const cached = new Map<string, boolean>();
+
+      await runSkillsInWorktrees({
+        repoRoot: directory,
+        skills: [
+          {
+            skill: "verify-cache",
+            checks: skillChecks({
+              run: [{ tool: "check" }],
+              breaks: [breakOf("a"), breakOf("b")],
+            }),
+          },
+        ],
+        mode: "all",
+        jobs: 2,
+        execute: async (run, worktree) => {
+          const cache = join(worktree, "node_modules", ".vite", "task-cache");
+          if (run.tool === "check") {
+            mkdirSync(cache, { recursive: true });
+            writeFileSync(join(cache, "built"), "x");
+            return passed;
+          }
+          cached.set(worktree, existsSync(join(cache, "built")));
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          return failed;
+        },
+      });
+
+      expect([...cached.values()]).toEqual([true, true]);
+    });
+  },
+);
+
+test(
   "the default number of worktrees is half the processors, at least 1 and at most 4",
   { tags: ["rule:skill-checks-data-runner"] },
   () => {
@@ -184,7 +231,7 @@ test(
 );
 
 test(
-  "a run with no task adds no worktree, and the first task that throws stops the other workers from starting more",
+  "a run with no task adds no worktree, quick runs alone add one, and the first task that throws stops the other workers from starting more",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
     await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
@@ -205,6 +252,20 @@ test(
         execute: () => passed,
       });
       expect(existsSync(added)).toBe(false);
+
+      await runSkillsInWorktrees({
+        repoRoot: directory,
+        skills: [
+          {
+            skill: "verify-runs",
+            checks: skillChecks({ run: [{ tool: "check" }, { tool: "check" }], breaks: [] }),
+          },
+        ],
+        mode: "all",
+        jobs: 2,
+        execute: () => passed,
+      });
+      expect(readFileSync(added, "utf8").trim().split("\n")).toHaveLength(1);
 
       let started = 0;
       const crashing = runSkillsInWorktrees({

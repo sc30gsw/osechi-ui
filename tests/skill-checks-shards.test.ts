@@ -62,7 +62,7 @@ test(
 );
 
 test(
-  "a skill is split into one shard per target seconds of its checks, at least one and never more than its tasks",
+  "a skill is split into one shard per target seconds of the machine time its checks take, at least one and never more than its tasks",
   { tags: ["rule:skill-checks-data-runner"] },
   () => {
     expect(shardCountOf(costedTasks("verify-cost", skillChecks({ run: [], breaks: [] })))).toBe(1);

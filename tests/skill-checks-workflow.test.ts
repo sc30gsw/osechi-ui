@@ -129,7 +129,7 @@ test(
 );
 
 test(
-  "each leg runs one shard of one skill's checks with one worktree and uploads the shard receipt line it printed",
+  "each leg runs one shard of one skill's checks, as many breaks at once as the plan counts on, and uploads the shard receipt line it printed",
   { tags: ["rule:job-daily-skill-checks"] },
   () => {
     const checks = workflow.jobs?.checks;

@@ -246,7 +246,8 @@ export async function runSkillsInWorktrees({
     .sort((left, right) => right.cost - left.cost);
   const runs = queue.filter(({ quick }) => quick);
   const breaks = queue.filter(({ quick }) => !quick);
-  const worktreeCount = Math.min(jobs, Math.max(breaks.length, Math.sign(runs.length)));
+  const worktreeCount =
+    breaks.length > 0 ? Math.min(jobs, breaks.length) : Math.min(1, runs.length);
   const found = skills.map((): string[][] => []);
   const parentDirectory = realpathSync(mkdtempSync(join(tmpdir(), "osechi-skill-wt-")));
   const worktreeDirectories = Array.from({ length: worktreeCount }, (_, index) =>
@@ -274,8 +275,11 @@ export async function runSkillsInWorktrees({
         throw error;
       }
     }
-    const [first] = worktreeDirectories;
-    if (first !== undefined) await worker(first, runs);
+    const [first, ...others] = worktreeDirectories;
+    if (runs.length > 0) {
+      await worker(first, runs);
+      for (const other of others) seedTaskCache(first, other);
+    }
     const settled = await Promise.allSettled(
       worktreeDirectories.map((directory) => worker(directory, breaks)),
     );

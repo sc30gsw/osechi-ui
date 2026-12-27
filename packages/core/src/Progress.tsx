@@ -35,7 +35,7 @@ const defaults = defaultsOf<ProgressProps>("Progress")({});
 export function Progress(rawProps: ProgressProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts("Progress", styles, props, {
-    keep: ["children", "value", "color", "striped", "animated", "aria-label", "size"],
+    keep: ["children", "value", "color", "shine", "animated", "aria-label", "size"],
     wraps: progressParts,
   });
   return (
@@ -43,7 +43,7 @@ export function Progress(rawProps: ProgressProps) {
       <ProgressSection
         value={props.value}
         color={props.color}
-        striped={props.striped}
+        shine={props.shine}
         animated={props.animated}
         aria-label={props["aria-label"]}
       />

@@ -402,7 +402,7 @@ export function unreachedIn(
   changed: readonly string[],
 ): readonly string[] {
   const readByAll = readByEveryTestIn(root, base, changed);
-  if (changed.some((file) => readByAll.includes(file))) return [];
+  if (changed.some((file) => readByAll.includes(file) || libraryEntry.test(file))) return [];
   const graph = importGraphOf(root, base, changed);
   const graphWithTypes = importGraphOf(root, base, changed, "and of types");
   const cases = globSync(

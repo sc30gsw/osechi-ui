@@ -293,7 +293,7 @@ describe("the check of a pull request", () => {
         [`${core}/src/Alone.tsx`]: "export const Alone = 1;",
         [`${core}/src/Inner.tsx`]: `import "#/src/size.ts";`,
         [`${core}/src/Outer.tsx`]: "export const Outer = 1;",
-        [`${core}/src/Unused.tsx`]: `import "#/src/size.ts";`,
+        [`${core}/src/Unused.tsx`]: `import "#/src/size.ts";\nimport { Alone } from "#/src/index.ts";`,
         [`${core}/src/size.ts`]: "export const size = 1;",
         [`${core}/src/unread.ts`]: "export const unread = 1;",
         [`${core}/tests/fixtures/Inner.ts`]: `export const rows = { Inner: { within: "Outer" } };`,
@@ -320,7 +320,7 @@ describe("the check of a pull request", () => {
         expect(checked?.files).toContain(contract);
         return checked?.unreachedComponents;
       };
-      expect(await leftOutBy(`${core}/src/Alone.tsx`)).toEqual(["Inner", "Outer", "Unused"]);
+      expect(await leftOutBy(`${core}/src/Alone.tsx`)).toEqual(["Inner", "Outer"]);
       expect(await leftOutBy(`${core}/src/Outer.tsx`)).toEqual(["Alone", "Unused"]);
       expect(await leftOutBy(`${core}/src/size.ts`)).toEqual(["Alone"]);
       expect(await leftOutBy(`${core}/tests/fixtures/Inner.ts`)).toEqual(["Alone", "Unused"]);
@@ -329,7 +329,7 @@ describe("the check of a pull request", () => {
       expect(await leftOutBy(`${core}/src/Alone.tsx`, `${core}/src/unread.ts`)).toBeUndefined();
       const again = await relatedFiles();
       expect(again).not.toContain(contract);
-      await leftOutBy(`${core}/src/Outer.tsx`, `${core}/src/Alone.tsx`);
+      await leftOutBy(`${core}/src/Outer.tsx`, `${core}/tests/fixtures/Inner.ts`);
       expect(await relatedFiles()).toEqual([contract]);
     },
   );
@@ -821,7 +821,7 @@ describe("the check of a pull request", () => {
       writeFileSync(join(recordsHereOf(cardStory), "old.json"), "");
       writeFileSync(join(recordsHereOf(otherStory), "old.json"), "");
 
-      const entry = join(cwd, "packages/core/src/index.ts");
+      const entry = join(cwd, "packages/sample/src/index.ts");
       if (typeof changed === "function") writeFileSync(entry, changed(readFileSync(entry, "utf8")));
       else if (changed.endsWith("Gone.tsx")) rmSync(join(cwd, changed));
       else appendFileSync(join(cwd, changed), "\n");

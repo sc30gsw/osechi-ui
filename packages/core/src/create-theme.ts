@@ -514,32 +514,33 @@ const defaultDeclarations = {
   filledShades: primaryShadeDeclarationsOf(defaultPrimaryShade),
 } as const;
 
-function dependents(declarations: readonly string[], on: string): readonly string[] {
-  const read = new Set([on]);
-  const found = new Set<string>();
-  const isNew = (declaration: string) =>
-    !found.has(declaration) && [...read].some((token) => declaration.includes(`var(${token})`));
-  for (let next = declarations.filter(isNew); next.length > 0; next = declarations.filter(isNew)) {
-    for (const declaration of next) {
-      found.add(declaration);
-      read.add(propertyOf(declaration));
-    }
-  }
-  return declarations.filter((declaration) => found.has(declaration));
-}
-
 const propertyOf = (declaration: string) => declaration.slice(0, declaration.indexOf(":"));
 
-function rescaledDeclarationsOf(
-  scheme: "everyScheme" | "perScheme",
-  given: readonly string[],
-): readonly string[] {
-  const rescaled = dependents([...tokenDefaults[scheme], ...given], scaleToken);
-  const properties = new Set(rescaled.map(propertyOf));
-  return [
-    ...rescaled.filter((declaration) => !given.includes(declaration)),
-    ...given.filter((declaration) => properties.has(propertyOf(declaration))),
+const tokensReadBy = (declaration: string) =>
+  Array.from(declaration.matchAll(/var\(\s*(--[^\s,)]+)/gi), ([, token]) => token);
+
+function propertiesThatRead(token: string, declarations: readonly string[]): ReadonlySet<string> {
+  const read = new Set([token]);
+  const isNew = (declaration: string) =>
+    !read.has(propertyOf(declaration)) && tokensReadBy(declaration).some((each) => read.has(each));
+  for (let next = declarations.filter(isNew); next.length > 0; next = declarations.filter(isNew)) {
+    for (const declaration of next) read.add(propertyOf(declaration));
+  }
+  return read;
+}
+
+type DeclarationsByScheme = Readonly<Record<"everyScheme" | "perScheme", readonly string[]>>;
+
+function rescaledDeclarationsOf(merged: OsechiTheme): DeclarationsByScheme {
+  const everyScheme = [
+    ...tokenDefaults.everyScheme,
+    ...scaleDeclarationsOf(merged, "everyScheme"),
+    ...tokenDeclarationsOf(merged),
   ];
+  const perScheme = [...tokenDefaults.perScheme, ...scaleDeclarationsOf(merged, "perScheme")];
+  const rescaled = propertiesThatRead(scaleToken, [...everyScheme, ...perScheme]);
+  const isRescaled = (declaration: string) => rescaled.has(propertyOf(declaration));
+  return { everyScheme: everyScheme.filter(isRescaled), perScheme: perScheme.filter(isRescaled) };
 }
 
 type ThemeStyleSheetOptions = {
@@ -564,6 +565,7 @@ export function themeStyleSheet(
   const resets = resetsOuterTheme && !isPage;
   const defaults = resets ? defaultDeclarations : noDeclarations;
   const rescales = isScale(theme.scale) && !isPage;
+  const rescaled = rescales ? rescaledDeclarationsOf(merged) : noDeclarations;
   const isPaletteName = isPaletteOf(merged);
   const own = ownPalettesOf(theme, merged);
   const redeclared = redeclaredPalettesOf(theme, own, merged);
@@ -572,12 +574,7 @@ export function themeStyleSheet(
       (block) => `:where(${selector})${block}`,
       [
         ...defaults.everyScheme,
-        ...(rescales
-          ? rescaledDeclarationsOf("everyScheme", [
-              ...scaleDeclarationsOf(merged, "everyScheme"),
-              ...tokenDeclarationsOf(merged),
-            ])
-          : []),
+        ...rescaled.everyScheme,
         ...scaleDeclarationsOf(theme, "everyScheme"),
         ...tokenDeclarationsOf(theme),
         ...fontSmoothingDeclarationsOf(theme.fontSmoothing),
@@ -595,9 +592,7 @@ export function themeStyleSheet(
       (block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`,
       [
         ...defaults.perScheme,
-        ...(rescales
-          ? rescaledDeclarationsOf("perScheme", scaleDeclarationsOf(merged, "perScheme"))
-          : []),
+        ...rescaled.perScheme,
         ...scaleDeclarationsOf(theme, "perScheme"),
         ...primaryDeclarationsOf(
           theme,

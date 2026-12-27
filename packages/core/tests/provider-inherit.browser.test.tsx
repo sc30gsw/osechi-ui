@@ -307,6 +307,26 @@ test("a scale inside a provider keeps the outer theme's sizes, and leaves the pa
   expect(read.getPropertyValue("--osechi-font-family")).toBe("monospace");
 });
 
+test.each([
+  ["a shadow", { shadows: { card: "0 0 var(--osechi-spacing-md) red" } }, "--osechi-shadow-card"],
+  [
+    "a size with a fallback",
+    { spacing: { gutter: "calc(var( --osechi-spacing-md , 1rem) * 2)" } },
+    "--osechi-spacing-gutter",
+  ],
+])(
+  "a scale inside a provider sizes %s under the app's own name that reads a size of the library's",
+  (_, outer, token) => {
+    const inside = (inner: Library.OsechiTheme) => {
+      using live = nested({ outer, inner });
+      return getComputedStyle(live.wrapper).getPropertyValue(token);
+    };
+
+    expect(inside({ scale: 2 })).toBe(inside({ scale: 2, ...outer }));
+    expect(inside({ scale: 2 })).not.toBe(inside({}));
+  },
+);
+
 test(
   "inherit follows its signal both ways and keeps the children, and undefined inherits as true does",
   { tags: ["rule:provider-inherit-starts-from-defaults"] },

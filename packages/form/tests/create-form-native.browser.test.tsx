@@ -165,6 +165,15 @@ describe("createForm bound to native controls", () => {
     expect(form.getInputNode("name")).toBe(name);
   });
 
+  test("getInputNode gives the first in the document, also when it was bound last", () => {
+    const form = profileForm();
+    const host = renderInto(() => <input id="bound-first" {...form.getInputProps("name")} />);
+    const other = renderInto(() => <input id="bound-last" {...form.getInputProps("name")} />);
+    host.before(other);
+
+    expect(form.getInputNode("name")).toBe(elementOf(other, "input"));
+  });
+
   test("getInputNode tells apart two forms with no name and the same path", () => {
     const first = profileForm();
     const second = profileForm();
@@ -593,6 +602,17 @@ describe("one input that loses the focus", () => {
         () => close(),
       ),
     ).toBe(2);
+  });
+
+  test("is not touched by its focus when the app gives it an onFocus in place of the form's", () => {
+    const form = mountForm({ initialValues: { name: "" } });
+    const host = renderInto(() => (
+      <input {...form.getInputProps("name")} onFocus={() => undefined} />
+    ));
+
+    elementOf<HTMLInputElement>(host, "input").focus();
+
+    expect(form.isTouched("name")).toBe(false);
   });
 
   test("is not validated when the app gives it an onBlur in place of the form's", () => {

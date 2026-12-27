@@ -106,7 +106,7 @@ export function keyStep(
 }
 
 export function pasteStep(cells: PinCells, pasted: string, rules: PinRules): PinStep {
-  const text = pasted.replace(/\s+/g, "");
+  const text = pasted.replace(/\s/g, "");
   if (rules.readOnly || !accepts(rules.type, text)) return {};
   const filled = pinCells(cells.length, text);
   return { cells: filled, focus: firstFreeOrLast(filled) };

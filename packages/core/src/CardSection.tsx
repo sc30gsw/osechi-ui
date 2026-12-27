@@ -100,7 +100,7 @@ export function CardSection<T extends ValidComponent = "div">(
 export function CardSection(props: CardSectionProps): JSX.Element;
 export function CardSection<T extends ValidComponent = "div">(rawProps: CardSectionProps<T>) {
   const props = withDefaults(defaults, rawProps);
-  const card = useCard();
+  const card = useCard("Card.Section");
   const { root } = createParts("CardSection", styles, props, {
     keep: ["inheritPadding", "withBorder"],
     mod: () => ({

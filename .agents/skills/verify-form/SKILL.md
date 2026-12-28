@@ -46,7 +46,7 @@ It runs `vp check`, then every test of `packages/form/tests`: the node tests, th
 
 ## The tool and why
 
-No model checker runs on a Solid store, so the agreement with a model is checked on the real code with generated inputs: fast-check's `fc.commands` draws sequences and `fc.modelRun` or `fc.asyncModelRun` runs them against `createForm` and `createField` under a Solid root, beside a plain model that holds what each command should leave. The timing of validations is a kernel that the TLA+ model `formal/validation-timing/ValidationTiming.tla` specifies and `tests/formal-differential.test.ts` replays. What the DOM and Solid's renderer do is held by browser tests in three engines, and what the server sees by a test that traps every browser global.
+No model checker runs on a Solid store, so the agreement with a model is checked on the real code with generated inputs: fast-check's `fc.commands` draws sequences and `fc.modelRun` or `fc.asyncModelRun` runs them against `createForm` and `createField` under a Solid root, beside a plain model that holds what each command should leave. The timing of validations is a kernel that the model `formal/validation-timing/ValidationTiming.tla.ts` calls and checks. What the DOM and Solid's renderer do is held by browser tests in three engines, and what the server sees by a test that traps every browser global.
 
 ## What a pass covers
 
@@ -58,7 +58,7 @@ No model checker runs on a Solid store, so the agreement with a model is checked
 
 - An action called on the server: it needs `window`, and the server test only creates the actions.
 - The validators, `schemaResolver`, `FORM_INDEX` and `formRootRule` on the server: the server test renders none of them.
-- The kernel's state space: `tests/formal-differential.test.ts` replays the TLA+ model of validation timing, and `tests/formal-moves-differential.test.ts` the model of validations across a list change, both outside this skill.
+- The kernel's state space: `formal/validation-timing/ValidationTiming.tla.ts` checks the validation timing, and `tests/formal-moves-differential.test.ts` replays the model of validations across a list change, both outside this skill.
 - Osechi's input components bound with `getInputProps`: they come later, with the typed fit of the props to each input.
 - A user typing with a keyboard: the tests set a control's value and dispatch `input` or `change`, and click with `click()`.
 - More than the generated sequences of one run.

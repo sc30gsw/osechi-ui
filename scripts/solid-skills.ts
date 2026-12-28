@@ -1,8 +1,13 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { git, gitFailure, gitRun } from "#/scripts/git.ts";
-import { lockedSkills, skillsLockFile, vendorScript } from "#/scripts/package-skills.ts";
+import { git } from "#/scripts/git.ts";
+import {
+  lockedSkills,
+  lockHashOf,
+  skillsLockFile,
+  vendorScript,
+} from "#/scripts/package-skills.ts";
 
 export const solidSkillsSource = "lxsmnsyc/solid-skills";
 
@@ -20,21 +25,19 @@ export function solidSkillsBehind(
   }
   const clone = mkdtempSync(join(tmpdir(), "solid-skills-"));
   try {
-    git(["clone", "--quiet", "--no-checkout", repository, clone]);
+    git(["clone", "--quiet", "--depth=1", repository, clone]);
     const newest = git(["rev-parse", "HEAD"], { cwd: clone }).trim();
-    return pinned.flatMap(({ name, commit, skillPath }) => {
-      const comparison = ["diff", "--quiet", commit, newest, "--", dirname(skillPath)];
-      const compared = gitRun(comparison, { cwd: clone });
-      if (compared.status === 0) return [];
-      if (compared.status !== 1) throw gitFailure(comparison, compared, { cwd: clone });
+    return pinned.flatMap(({ name, commit, skillPath, computedHash }) => {
       const compare = `https://github.com/${solidSkillsSource}/compare/${commit}...${newest}`;
-      if (git(["ls-tree", "--name-only", newest, "--", skillPath], { cwd: clone }) === "") {
+      const vendor = `record ${newest} as its commit in ${skillsLockFile}, then run node ${vendorScript} ${name}.`;
+      if (!existsSync(join(clone, skillPath))) {
         return [
-          `${name}: ${solidSkillsSource} no longer has ${skillPath}. Read ${compare}. If the skill moved, record its new path and commit in ${skillsLockFile}. Otherwise remove it from there, .agents/skills and .claude/skills.`,
+          `${name}: ${solidSkillsSource} no longer has ${skillPath}. Read ${compare}. If the skill moved, record its new skillPath and ${vendor} Otherwise remove it from ${skillsLockFile}, .agents/skills and .claude/skills.`,
         ];
       }
+      if (lockHashOf(join(clone, dirname(skillPath))) === computedHash) return [];
       return [
-        `${name}: ${solidSkillsSource} changed this skill after ${commit}, the commit ${skillsLockFile} records. Read ${compare}, record ${newest} as its commit, then run node ${vendorScript} ${name}.`,
+        `${name}: the newest ${solidSkillsSource} has other files for this skill than ${skillsLockFile} records. Read ${compare}, ${vendor}`,
       ];
     });
   } finally {

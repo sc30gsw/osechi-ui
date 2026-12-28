@@ -1,67 +1,77 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
+import { vendorSkill } from "#/scripts/package-skills.ts";
 import { solidSkillsBehind, solidSkillsSource } from "#/scripts/solid-skills.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { weeklyWorkflow } from "#/tests/support/weekly-workflow.ts";
 import { gateJobProblems, workflowAt } from "#/tests/support/workflows.ts";
 
-const lockOf = (source: string, commit: string, names: readonly string[]) =>
-  JSON.stringify({
-    skills: Object.fromEntries(
-      names.map((name) => [
-        name,
-        { source, commit, skillPath: `skills/${name}/SKILL.md`, computedHash: "0" },
-      ]),
-    ),
-  });
+type Locked = { source?: string; commit: string; folder?: string };
 
-test(`a skill vendored from ${solidSkillsSource} is behind once a later commit there changes its folder, and one whose folder no later commit changes is not`, async () => {
-  await inTemporaryTree(
-    { "upstream/skills/changed/SKILL.md": "Before.", "upstream/skills/kept/SKILL.md": "Kept." },
-    (root) => {
-      const upstream = join(root, "upstream");
-      gitInScratchRepository(upstream, ["init", "-q"]);
-      gitInScratchRepository(upstream, ["add", "."]);
-      gitInScratchRepository(upstream, ["commit", "-q", "-m", "Before"]);
-      const pinned = gitInScratchRepository(upstream, ["rev-parse", "HEAD"]).trim();
-      const lock = join(root, "skills-lock.json");
-      writeFileSync(lock, lockOf(solidSkillsSource, pinned, ["changed", "kept"]));
+function record(root: string, { source = solidSkillsSource, commit, folder = "kept" }: Locked) {
+  const entry = { source, commit, skillPath: `skills/${folder}/SKILL.md`, computedHash: "0" };
+  writeFileSync(join(root, "skills-lock.json"), JSON.stringify({ skills: { kept: entry } }));
+}
 
-      expect(solidSkillsBehind(root, upstream)).toEqual([]);
+function commitAll(upstream: string): string {
+  gitInScratchRepository(upstream, ["add", "--all"]);
+  gitInScratchRepository(upstream, ["commit", "-q", "-m", "A commit"]);
+  return gitInScratchRepository(upstream, ["rev-parse", "HEAD"]).trim();
+}
 
-      writeFileSync(join(upstream, "skills/changed/SKILL.md"), "After.");
-      gitInScratchRepository(upstream, ["commit", "-q", "-am", "After"]);
-      const newest = gitInScratchRepository(upstream, ["rev-parse", "HEAD"]).trim();
+const upstreamTree = { "upstream/skills/kept/SKILL.md": "Before.", "upstream/README.md": "Read." };
 
-      expect(solidSkillsBehind(root, upstream)).toEqual([
-        expect.stringMatching(new RegExp(`^changed: .*${pinned}.*record ${newest} as its commit`)),
-      ]);
-
-      writeFileSync(lock, lockOf(solidSkillsSource, "0".repeat(40), ["kept"]));
-      expect(() => solidSkillsBehind(root, upstream)).toThrow("git diff");
-
-      writeFileSync(lock, lockOf("someone/skills", pinned, ["changed"]));
-      expect(() => solidSkillsBehind(root, upstream)).toThrow("vendors no skill");
-    },
-  );
-});
-
-test("a vendored skill whose folder a later commit moves or removes is reported as gone, with no advice to vendor it from the commit that lacks it", async () => {
-  await inTemporaryTree({ "upstream/skills/moved/SKILL.md": "Moved." }, (root) => {
+test(`a skill vendored from ${solidSkillsSource} is behind once its files there change, and stays behind until its files are vendored again, whatever commit the lock records`, async () => {
+  await inTemporaryTree(upstreamTree, (root) => {
     const upstream = join(root, "upstream");
     gitInScratchRepository(upstream, ["init", "-q"]);
-    gitInScratchRepository(upstream, ["add", "."]);
-    gitInScratchRepository(upstream, ["commit", "-q", "-m", "Before"]);
-    const pinned = gitInScratchRepository(upstream, ["rev-parse", "HEAD"]).trim();
-    writeFileSync(join(root, "skills-lock.json"), lockOf(solidSkillsSource, pinned, ["moved"]));
-    gitInScratchRepository(upstream, ["mv", "skills/moved", "skills/renamed"]);
-    gitInScratchRepository(upstream, ["commit", "-q", "-m", "Rename"]);
+    record(root, { commit: commitAll(upstream) });
+    vendorSkill(root, "kept", upstream);
+    writeFileSync(join(upstream, "README.md"), "Read more.");
+    commitAll(upstream);
+
+    expect(solidSkillsBehind(root, upstream)).toEqual([]);
+
+    writeFileSync(join(upstream, "skills/kept/SKILL.md"), "After.");
+    const newest = commitAll(upstream);
+    const behind = [expect.stringContaining(`record ${newest} as its commit`)];
+
+    expect(solidSkillsBehind(root, upstream)).toEqual(behind);
+    record(root, { commit: newest });
+    expect(solidSkillsBehind(root, upstream)).toEqual(behind);
+    vendorSkill(root, "kept", upstream);
+    expect(solidSkillsBehind(root, upstream)).toEqual([]);
+  });
+});
+
+test("a vendored skill that moved upstream is reported as gone from its path, and passes once its new path and commit are recorded and it is vendored again", async () => {
+  await inTemporaryTree(upstreamTree, (root) => {
+    const upstream = join(root, "upstream");
+    gitInScratchRepository(upstream, ["init", "-q"]);
+    record(root, { commit: commitAll(upstream) });
+    vendorSkill(root, "kept", upstream);
+    gitInScratchRepository(upstream, ["mv", "skills/kept", "skills/moved"]);
+    writeFileSync(join(upstream, "skills/moved/SKILL.md"), "After.");
+    const newest = commitAll(upstream);
 
     expect(solidSkillsBehind(root, upstream)).toEqual([
-      expect.stringMatching(/^moved: .*no longer has skills\/moved\/SKILL\.md(?!.*as its commit)/),
+      expect.stringContaining("no longer has skills/kept/SKILL.md"),
     ]);
+    record(root, { commit: newest, folder: "moved" });
+    expect(solidSkillsBehind(root, upstream)).toHaveLength(1);
+    vendorSkill(root, "kept", upstream);
+    expect(solidSkillsBehind(root, upstream)).toEqual([]);
+  });
+});
+
+test(`the check refuses a lock that vendors no skill of ${solidSkillsSource}, and a repository it cannot read`, async () => {
+  await inTemporaryTree({}, (root) => {
+    record(root, { source: "someone/skills", commit: "0".repeat(40) });
+    expect(() => solidSkillsBehind(root)).toThrow("vendors no skill");
+    record(root, { commit: "0".repeat(40) });
+    expect(() => solidSkillsBehind(root, join(root, "missing"))).toThrow("git clone");
   });
 });
 

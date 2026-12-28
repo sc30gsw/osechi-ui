@@ -1,5 +1,6 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { omit } from "solid-js";
+import { agentField } from "#/src/agent-fields.ts";
 import { createTextFit } from "#/src/create-text-fit.ts";
 import type { AnyProps } from "#/src/headless.ts";
 import { inOrder, type Style, withConsumerStyle } from "#/src/styles-api.ts";
@@ -61,7 +62,8 @@ export function createTextareaSize(props: Sizing) {
 export function TextareaControl(props: Sizing & { readonly autosize: boolean }) {
   const given = omit(props.control, "children", "ref", "rows", "style") as Control;
   const { fit, size } = createTextareaSize(props);
-  return (
+  return agentField(
+    "textarea",
     <textarea
       {...given}
       {...size}
@@ -70,6 +72,6 @@ export function TextareaControl(props: Sizing & { readonly autosize: boolean }) 
       data-resizable={(props.resize ?? "none") === "none" ? undefined : ""}
     >
       {props.control.children as JSX.Element}
-    </textarea>
+    </textarea>,
   );
 }

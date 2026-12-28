@@ -24,7 +24,7 @@ import { writingDirection } from "@osechi/core/authoring/writing-direction.style
 import * as stylex from "@stylexjs/stylex";
 import { children, createMemo, For, Show, untrack } from "solid-js";
 import { useDatesContext } from "#/src/dates-provider.tsx";
-import { miniCalendarLook } from "#/src/internal-arrow-look.ts";
+import { miniCalendarLook } from "#/src/internal-arrow-look.tsx";
 import { isOutOfBounds } from "#/src/internal-bounds.ts";
 import { dateLabel, defaultLabelFormats } from "#/src/internal-labels.ts";
 import { pagesPerTurn, type Turn } from "#/src/internal-pages.ts";

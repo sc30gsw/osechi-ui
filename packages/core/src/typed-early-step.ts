@@ -6,7 +6,6 @@ function typedOneByOne(cells: PinCells, from: number, text: string, rules: PinRu
   let next = cells;
   let end = from;
   for (const character of text) {
-    if (end === cells.length) break;
     const typed = typedStep(next, end, character, rules, false)?.cells;
     if (typed?.[end] !== character) continue;
     next = typed;
@@ -21,8 +20,6 @@ export function typedEarlyStep(
   focused: number,
   rules: PinRules,
 ): PinStep {
-  const emptied = (row: PinCells, index: number) =>
-    typedStep(row, index, "", rules, false)?.cells ?? row;
   let next = cells;
   let free = 0;
   let focus: number | undefined;
@@ -31,7 +28,7 @@ export function typedEarlyStep(
     const from = Math.max(free, index);
     const alone = text.length < 2;
     const typed = typedOneByOne(
-      alone && from === index ? emptied(next, index) : next,
+      alone && from === index ? next.map((cell, at) => (at === index ? "" : cell)) : next,
       from,
       alone ? text : text.replace(given, ""),
       rules,
@@ -41,8 +38,5 @@ export function typedEarlyStep(
     if (index === focused && free > from) focus = Math.min(free, cells.length - 1);
   }
   const changed = next.some((cell, index) => cell !== cells[index]);
-  return {
-    ...(changed && { cells: next }),
-    ...(focus !== undefined && rules.manageFocus && { focus }),
-  };
+  return { cells: changed ? next : undefined, focus: rules.manageFocus ? focus : undefined };
 }

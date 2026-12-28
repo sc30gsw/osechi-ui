@@ -45,7 +45,7 @@ node scripts/run-skill-checks.ts verify-formal-validation-timing
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The model has no values. `packages/form/tests/create-form-submit.browser.test.tsx` holds that `onSubmit` gives the values it validated, and `verify-form` holds `createForm` with timers.
 
 ## What this does not check

@@ -1,6 +1,6 @@
 import { Dropzone, type DropzoneFullScreenProps } from "@osechi/dropzone";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, fn } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 import {
@@ -184,9 +184,22 @@ export const Disabled: Story = {
 };
 
 export const Loading: Story = {
-  args: { loading: true, loaderProps: { type: "dots" } },
+  args: { loading: true, loadingLabel: "Reading the photos", loaderProps: { type: "dots" } },
   play: async ({ args }) => {
+    await afterDragging(coverOnThePage(), [photo]);
+    await expect(await within(coverOnThePage()).findByRole("status")).toHaveTextContent(
+      /^Reading the photos$/u,
+    );
     await expect(coverOnThePage().querySelector('[data-type="dots"]')).toBeInTheDocument();
+    await dropOn(rootIn(coverOnThePage()), [photo]);
+    await expect(args.onDrop).not.toHaveBeenCalled();
+  },
+};
+
+export const Uploading: Story = {
+  args: { progress: 40, progressProps: { color: "teal" } },
+  play: async ({ args }) => {
+    await expect(rootIn(coverOnThePage())).toHaveAttribute("data-uploading");
     await dropOn(rootIn(coverOnThePage()), [photo]);
     await expect(args.onDrop).not.toHaveBeenCalled();
   },

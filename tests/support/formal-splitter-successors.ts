@@ -78,7 +78,7 @@ export function splitterPanesSuccessors(vars: Vars): Successor[] {
     ...handles.flatMap((handle) =>
       deltas.map((delta) =>
         taken(
-          "resize",
+          `resize(${handle + 1},${delta})`,
           resizedPanes(
             { from: sizes, current: sizes, panels, handle, ruler: undefined },
             delta,
@@ -88,8 +88,8 @@ export function splitterPanesSuccessors(vars: Vars): Successor[] {
       ),
     ),
     ...panels.flatMap((_panel, index) => [
-      taken("collapse", collapsedPane(sizes, panels, index, undefined)),
-      taken("expand", expandedPane(sizes, panels, index, undefined, memoryOf(index))),
+      taken(`collapse(${index + 1})`, collapsedPane(sizes, panels, index, undefined)),
+      taken(`expand(${index + 1})`, expandedPane(sizes, panels, index, undefined, memoryOf(index))),
     ]),
   ];
 }

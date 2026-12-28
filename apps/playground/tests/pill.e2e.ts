@@ -26,12 +26,31 @@ describe("Pills that can be removed", () => {
     await caption(browser, component, "Before: one plain pill and three that can be removed.");
     expect(await shown()).toEqual(["In the box", "Green tea", "Rice cakes", "Seaweed"]);
 
+    const colourOf = (item: string) =>
+      group
+        .getByText(item, { exact: true })
+        .evaluate((label) => getComputedStyle(label.parentElement ?? label).backgroundColor);
+    const atRest = await colourOf("Rice cakes");
+    await remove("Rice cakes").hover();
+    await caption(browser, component, "Hover: the pill of Rice cakes is a darker grey.");
+    await expect.poll(() => colourOf("Rice cakes")).not.toBe(atRest);
+    expect(await colourOf("Seaweed")).toBe(atRest);
+
     await remove("Rice cakes").click();
     await caption(browser, component, "After: the button of Rice cakes is pressed. It is gone.");
     expect(await shown()).toEqual(["In the box", "Green tea", "Seaweed"]);
 
+    await section.getByRole("checkbox", { name: "Lock the box", exact: true }).press("Shift+Tab");
+    await caption(browser, component, "By keyboard, before: Shift+Tab stops on Seaweed's button.");
+    expect(await remove("Seaweed").evaluate((button) => button.matches(":focus"))).toBe(true);
+    await remove("Seaweed").press("Shift+Tab");
+    expect(await remove("Green tea").evaluate((button) => button.matches(":focus"))).toBe(true);
     await remove("Green tea").press("Enter");
-    await caption(browser, component, "By keyboard: Enter on the button of Green tea.");
+    await caption(
+      browser,
+      component,
+      "By keyboard, after: Enter on Green tea's button removes it.",
+    );
     expect(await shown()).toEqual(["In the box", "Seaweed"]);
 
     await section.getByRole("checkbox", { name: "Lock the box", exact: true }).click();

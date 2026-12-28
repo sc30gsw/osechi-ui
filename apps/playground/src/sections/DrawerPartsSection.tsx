@@ -24,6 +24,7 @@ export function DrawerPartsSection() {
       <Drawer.Root
         opened={opened()}
         onClose={() => setOpened(false)}
+        keepMounted
         position="bottom"
         snapPoints={[half, whole]}
         defaultActiveSnapPoint={half}

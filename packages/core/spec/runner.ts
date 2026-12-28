@@ -573,7 +573,10 @@ export async function enter(scope: Scope, state: State, target: HTMLElement): Pr
   await commands.pressOn(`[${targetMark}]`);
 }
 
-async function under(scope: Scope, media: LookEntry["media"]): Promise<void> {
+async function under(
+  scope: Scope,
+  media: (NonNullable<LookEntry["media"]> & { readonly forcedColors?: true }) | undefined,
+): Promise<void> {
   if (media?.width !== undefined) {
     scope.defer(() => page.viewport(startingViewport.width, startingViewport.height));
     await page.viewport(breakpoints[media.width], startingViewport.height);
@@ -581,6 +584,10 @@ async function under(scope: Scope, media: LookEntry["media"]): Promise<void> {
   if (media?.reducedMotion === true) {
     scope.defer(() => commands.emulateReducedMotion(false));
     await commands.emulateReducedMotion(true);
+  }
+  if (media?.forcedColors === true) {
+    scope.defer(() => commands.emulateForcedColors(false));
+    await commands.emulateForcedColors(true);
   }
 }
 

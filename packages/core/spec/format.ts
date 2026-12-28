@@ -153,7 +153,7 @@ export type FunctionEntry<R extends Reference = Reference> = {
   readonly says: string;
   readonly about: About<R>;
   readonly fixture: Fixture;
-  readonly media?: { readonly reducedMotion: true };
+  readonly media?: { readonly reducedMotion: true } | { readonly forcedColors: true };
   readonly assert: (rendered: Rendered) => void | Promise<void>;
   readonly status: FunctionStatus;
   readonly decision?: `Q${number}`;

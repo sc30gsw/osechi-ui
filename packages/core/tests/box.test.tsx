@@ -33,10 +33,10 @@ const resolvedCases: [
     {},
   ],
   [
-    "inherit on an inherited property and initial on another are unset, so each passes through its custom property and needs no class",
-    { c: "inherit", ta: "inherit", pos: "initial" },
-    ["sx-c", "sx-pos", "sx-ta"],
-    { "--sx-c": "unset", "--sx-ta": "unset", "--sx-pos": "unset" },
+    "initial on a property that is not inherited passes through its custom property and needs no class",
+    { pos: "initial", w: { md: "-moz-initial" } },
+    ["sx-pos", "sx-w-md"],
+    { "--sx-w-md": "initial", "--sx-pos": "initial" },
   ],
   [
     "-moz-initial is initial, and a keyword in any case and with spaces around it is the keyword",

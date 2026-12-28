@@ -2,11 +2,7 @@ import { createComponent, render } from "@solidjs/web";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
-import {
-  canonicalStylePropNames,
-  keywordThatUnsets,
-  stylePropTable,
-} from "#/src/style-prop-table.ts";
+import { canonicalStylePropNames, stylePropTable, takesAClass } from "#/src/style-prop-table.ts";
 import { flexVariables } from "#/src/Flex.variables.ts";
 import { spaceVariables } from "#/src/Space.variables.ts";
 
@@ -302,7 +298,7 @@ const samples =
   );
 
 test.for(readProperties)(
-  "the keyword that a style prop writes as unset gives %s what unset gives it",
+  "initial on %s takes a class exactly when unset gives it another value, since a property that reads no value is unset",
   { tags: ["rule:component-takes-style-prop"] },
   (property) => {
     const parent = document.createElement("div");
@@ -321,7 +317,7 @@ test.for(readProperties)(
 
     try {
       expect(sample, `a value whose inherit and initial differ for ${property}`).toBeDefined();
-      expect(childWith(keywordThatUnsets(property))).toBe(childWith("unset"));
+      expect(childWith("initial") !== childWith("unset")).toBe(takesAClass(property, "initial"));
     } finally {
       parent.remove();
     }

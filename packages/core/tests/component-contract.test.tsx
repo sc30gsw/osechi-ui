@@ -14,7 +14,7 @@ import {
   canonicalOf,
   keywordClass,
   keywordsWithAClass,
-  keywordThatUnsets,
+  takesAClass,
   libraryStyleMark,
   canonicalStylePropNames,
   type DisplayPropName,
@@ -541,7 +541,7 @@ test.for(playedBuiltComponents)(
 );
 
 test.for(playedBuiltComponents)(
-  "%s puts the declarations styles names for a part in exactly that part's style, beside the custom property of each of its own variables and of a style prop it unsets, leaves out an undefined or null one, and puts the consumer's style after styles.root, where an undefined or null one replaces nothing",
+  "%s puts the declarations styles names for a part in exactly that part's style, beside the custom property of each of its own variables, leaves out an undefined or null one, and puts the consumer's style after styles.root, where an undefined or null one replaces nothing",
   { tags: ["rule:exported-component-puts-consumer"] },
   async (name, context) => {
     await assertProperty(
@@ -572,12 +572,9 @@ test.for(playedBuiltComponents)(
               ...presentDeclarations((part === undefined ? undefined : byPart[part]) ?? []),
               ...(part === builtRootPart ? declaredBy(consumerStyle) : []),
             ];
-            const written = new Map(declarationsIn(valuesOf(element, "style")[0]));
             const ownVariables = classesOf(element)
               .filter((found) => found.startsWith(`${LIBRARY_CLASS_PREFIX}-`))
-              .filter(
-                (found) => !stylePropClasses.has(found) || written.get(`--${found}`) === "unset",
-              )
+              .filter((found) => !stylePropClasses.has(found))
               .map((found) => `--${found}`);
             const named = wanted.map(([property]) => property);
             const ofTheBehaviour = behaviourWrites(name, element, unstyled).filter(
@@ -755,7 +752,7 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
           if (given === undefined) return [];
           const className = stylePropClass(canonicalOf(prop), key);
           const { property } = stylePropTable[canonicalOf(prop)];
-          const hasAClass = given !== "value" && given !== keywordThatUnsets(property);
+          const hasAClass = given !== "value" && takesAClass(property, given);
           return [[className, hasAClass ? keywordClass(className, given) : undefined]];
         }),
       ),
@@ -780,7 +777,7 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
   expect(styleText, "no value that holds a brace reaches style").not.toMatch(/[{}]/);
   expect(
     readByAClass.length,
-    "one class and one custom property for each kept value of a style prop at a breakpoint that is not a CSS-wide keyword or is the one that unsets the property, and none for null, an empty or blank string or a value that holds ;, { or } outside a string or a URL that it closes",
+    "one class and one custom property for each kept value of a style prop at a breakpoint that is not a CSS-wide keyword or is initial on a property that is not inherited, and none for null, an empty or blank string or a value that holds ;, { or } outside a string or a URL that it closes",
   ).toBe(keptPairs.size - keywordClasses.length);
   expect(
     givenKeywords.toSorted(),
@@ -1359,7 +1356,7 @@ test.each(playedBuiltComponents)(
   },
 );
 
-test("every variable drops null, an empty or blank string and a value that holds ;, { or } outside a string or a URL that it closes, writes each value it keeps as one class and the custom property that class reads, and, when its row names the property it feeds, writes a CSS-wide keyword that does not unset the property as that keyword's class alone", async (context) => {
+test("every variable drops null, an empty or blank string and a value that holds ;, { or } outside a string or a URL that it closes, writes each value it keeps as one class and the custom property that class reads, and, when its row names the property it feeds, writes each CSS-wide keyword but initial on a property that is not inherited as that keyword's class alone", async (context) => {
   await assertProperty(
     context,
     fc.property(
@@ -1379,8 +1376,9 @@ test("every variable drops null, an empty or blank string and a value that holds
         const keywordAt = (key: ResponsiveKey) => {
           const given = declared.kept[key];
           return row.property === undefined ||
+            given === undefined ||
             given === "value" ||
-            given === keywordThatUnsets(row.property)
+            !takesAClass(row.property, given)
             ? undefined
             : given;
         };

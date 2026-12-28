@@ -8,7 +8,7 @@ import {
   containerVariableClass,
   cssWideKeywordOf,
   keywordClass,
-  keywordThatUnsets,
+  takesAClass,
   hidingProperties,
   type PropertyRow,
   pixelsPerRem,
@@ -193,13 +193,12 @@ function declare(
   property: string | undefined,
 ): void {
   const keyword = property === undefined ? undefined : cssWideKeywordOf(value);
-  const unsets = property !== undefined && keyword === keywordThatUnsets(property);
-  if (keyword !== undefined && !unsets) {
+  if (property !== undefined && keyword !== undefined && takesAClass(property, keyword)) {
     into.classes.push(keywordClass(className, keyword));
     return;
   }
   into.classes.push(className);
-  into.properties[`--${className}`] = unsets ? "unset" : value;
+  into.properties[`--${className}`] = keyword ?? value;
 }
 
 function pixelsInRem(word: string): string {

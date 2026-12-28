@@ -138,12 +138,12 @@ const inheritedProperties: ReadonlySet<string> = new Set([
   "text-transform",
 ]);
 
-export function keywordThatUnsets(property: string): CssWideKeyword {
-  return inheritedProperties.has(property) ? "inherit" : "initial";
+export function takesAClass(property: string, keyword: CssWideKeyword): boolean {
+  return keyword !== "initial" || inheritedProperties.has(property);
 }
 
 export function keywordsWithAClass(property: string): CssWideKeyword[] {
-  return cssWideKeywords.filter((keyword) => keyword !== keywordThatUnsets(property));
+  return cssWideKeywords.filter((keyword) => takesAClass(property, keyword));
 }
 
 const keywordAliases = new Map<string, CssWideKeyword>([["-moz-initial", "initial"]]);

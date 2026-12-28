@@ -7,7 +7,7 @@ import {
   canonicalStylePropNames,
   cssWideKeywords,
   keywordClass,
-  keywordThatUnsets,
+  takesAClass,
   responsiveKeys,
   stylePropClass,
   stylePropNames,
@@ -116,7 +116,7 @@ const stylePropSelectors = new Set(
 );
 
 test(
-  "each style prop, and each variable whose row names the property it feeds, has at its base and at each breakpoint it takes one class for each CSS-wide keyword but the one its custom property expresses as unset, which sets that property to the keyword in the media query of the class that reads its custom property",
+  "each style prop, and each variable whose row names the property it feeds, has at its base and at each breakpoint it takes one class for each CSS-wide keyword but initial on a property that is not inherited, which its custom property expresses, and that class sets that property to the keyword in the media query of the class that reads its custom property",
   { tags: ["rule:component-takes-style-prop"] },
   () => {
     const { inside } = stylePropLayerRules();
@@ -140,7 +140,7 @@ test(
           const selector = `${stylePropSelectorPrefix}${suffix}-${keyword}`;
           const wanted = `${selector} in ${media ?? "no media query"} declares ${property}:${keyword}`;
           const written = inside.filter((rule) => rule.selector === selector).map(shown);
-          const expected = keyword === keywordThatUnsets(property) ? [] : [wanted];
+          const expected = takesAClass(property, keyword) ? [wanted] : [];
           return JSON.stringify(written) === JSON.stringify(expected)
             ? []
             : [

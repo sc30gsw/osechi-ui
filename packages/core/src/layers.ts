@@ -22,3 +22,10 @@ export const libraryLayers = [
 ] as const;
 export const outerLayerOrder = `@layer ${outerLayers.join(", ")};`;
 export const libraryLayerOrder = `@layer ${libraryLayers.join(", ")};`;
+
+export function inLibraryLayers(
+  layers: readonly (readonly [layer: (typeof libraryLayers)[number], rules: string])[],
+): string {
+  const written = layers.map(([layer, rules]) => `@layer ${layer}{${rules}}`).join("");
+  return `${outerLayerOrder}@layer ${libraryCascadeLayer}{${libraryLayerOrder}${written}}`;
+}

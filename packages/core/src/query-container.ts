@@ -1,5 +1,6 @@
 import { createMemo } from "solid-js";
 import type { OsechiTheme } from "#/src/create-theme.ts";
+import { breakpointLayer, inLibraryLayers } from "#/src/layers.ts";
 import { isQueryWidth, pixelsOf, widthOf } from "#/src/query-width.ts";
 import {
   containerVariableClass,
@@ -68,7 +69,8 @@ function rulesFor(queries: ContainerQueries, used: readonly Used[]): string | un
     );
     return [`@${queries.query} (min-width: ${width}){${read.join("")}}`];
   });
-  return [...registrations, ...readers].join("");
+  const rules = [...registrations, ...readers].join("");
+  return queries.query === "media" ? inLibraryLayers([[breakpointLayer, rules]]) : rules;
 }
 
 function uniqueUsed(used: readonly Used[]): Used[] {

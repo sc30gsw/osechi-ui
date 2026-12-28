@@ -5,6 +5,7 @@ import { disabledMark, isNativeButton } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { isWrapped } from "#/src/carried-styling.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { giveRef } from "#/src/give-ref.ts";
 import { usePagination } from "#/src/pagination-context.ts";
 import { paginationLook } from "#/src/pagination-look.stylex.ts";
 import { unlessGivenOnRoot } from "#/src/part-attributes.ts";
@@ -136,15 +137,24 @@ export function PaginationControl(rawProps: PaginationControlProps) {
     isPressable: () => !marked(),
     wraps: [],
   });
+  const refuseWhileDisabled = (event: Event) => {
+    if (!disabled()) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  const ref = (element: HTMLElement) => {
+    element.addEventListener("click", refuseWhileDisabled);
+    element.addEventListener("auxclick", refuseWhileDisabled);
+    giveRef(root.ref, element);
+  };
   const onClick = (event: MouseEvent) => {
-    if (disabled()) {
-      event.preventDefault();
-      event.stopPropagation();
-    } else callHandler(props.onClick, event);
+    refuseWhileDisabled(event);
+    if (!disabled()) callHandler(props.onClick, event);
   };
   return (
     <UnstyledButton
       {...root}
+      ref={ref}
       component={props.component}
       renderRoot={props.renderRoot}
       disabled={isNativeButton(props) && disabled()}

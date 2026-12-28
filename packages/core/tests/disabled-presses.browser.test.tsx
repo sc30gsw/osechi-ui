@@ -104,3 +104,51 @@ test("the pointer over a disabled field shows that it takes no text", async () =
   expect(getComputedStyle(field).cursor).toBe("not-allowed");
   expect(entered).toEqual(["in"]);
 });
+
+test("a disabled Pagination.Control that is a link keeps every button of the mouse from its address and from a listener on the page", () => {
+  const heard: string[] = [];
+  const listener = (event: Event) => heard.push(event.type);
+  for (const type of ["click", "auxclick"]) window.addEventListener(type, listener);
+  onTestFinished(() => {
+    for (const type of ["click", "auxclick"]) window.removeEventListener(type, listener);
+  });
+  const link = shown(
+    () => (
+      <Pagination.Root total={3}>
+        <Pagination.Control component="a" href="#one" disabled>
+          1
+        </Pagination.Control>
+      </Pagination.Root>
+    ),
+    "a",
+  );
+  const press = (type: string, button: number) => {
+    const event = new MouseEvent(type, { bubbles: true, button, cancelable: true });
+    link.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  expect([press("click", 0), press("auxclick", 1)], "prevented").toEqual([true, true]);
+  expect(heard, "what the page hears").toEqual([]);
+});
+
+test("a component of the app's own that calls the ref it is given draws each edge of a Pagination", () => {
+  const given: string[] = [];
+  const Edge = (props: { ref: (element: HTMLAnchorElement) => void; children?: JSX.Element }) => (
+    <a href="#page" ref={(element) => props.ref(element)}>
+      {props.children}
+    </a>
+  );
+  const ref = (element: HTMLElement) => given.push(element.tagName);
+  shown(
+    () => (
+      <Pagination.Root total={3}>
+        <Pagination.First component={Edge} ref={ref} />
+        <Pagination.Previous component={Edge} ref={ref} />
+        <Pagination.Next component={Edge} ref={ref} />
+        <Pagination.Last component={Edge} ref={ref} />
+      </Pagination.Root>
+    ),
+    "a",
+  );
+  expect(given).toEqual(["A", "A", "A", "A"]);
+});

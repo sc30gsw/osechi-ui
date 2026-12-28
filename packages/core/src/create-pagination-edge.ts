@@ -1,5 +1,6 @@
 import { createEffect } from "solid-js";
 import type { StylesApiInput } from "#/src/carried-styling.ts";
+import { giveRef } from "#/src/give-ref.ts";
 import { usePagination } from "#/src/pagination-context.ts";
 import { enabledControls, focusedNear, focusFrom } from "#/src/pagination-focus.ts";
 import {
@@ -59,8 +60,9 @@ export function createPaginationEdge(
         return unlessGivenOnRoot(props, "aria-label", name);
       },
     },
-    ref: (element: HTMLElement) => {
+    ref: (element: HTMLElement, given: unknown) => {
       control = element;
+      giveRef(given, element);
     },
     press: () => {
       if (control !== undefined && focusFrom(control) === "control") {

@@ -1,6 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX, ValidComponent } from "@solidjs/web";
-import { untrack } from "solid-js";
 import { createPaginationEdge } from "#/src/create-pagination-edge.ts";
 import { edgeLook } from "#/src/pagination-edge-look.ts";
 import { EdgeIcon } from "#/src/pagination-glyphs.tsx";
@@ -48,7 +47,7 @@ export function PaginationFirst(rawProps: PaginationFirstProps) {
       withPadding={false}
       onClick={edge.press}
       {...root}
-      ref={[edge.ref, untrack(() => root.ref) ?? []]}
+      ref={(element: HTMLElement) => edge.ref(element, root.ref)}
       component={props.component}
       renderRoot={props.renderRoot}
       disabled={edge.disabled()}

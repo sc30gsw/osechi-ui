@@ -7,8 +7,9 @@ import {
   plansOf,
   repeatsATest,
   shardLoads,
+  shardSecondsTarget,
 } from "#/scripts/skill-check-costs.ts";
-import { legsOf, mergedReceipts } from "#/scripts/skill-checks-ci.ts";
+import { legsOf, machinesOf, mergedReceipts, type Leg } from "#/scripts/skill-checks-ci.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 import { catalogVitePlus, workflowAt } from "#/tests/support/workflows.ts";
@@ -129,7 +130,7 @@ test(
 );
 
 test(
-  "each leg runs one shard of one skill's checks, as many breaks at once as the plan counts on, and uploads the shard receipt line it printed",
+  "each machine runs the legs the plan gives it, as many breaks at once as the plan counts on, and uploads the shard receipt line of each leg that passed, a failed one beside it or not",
   { tags: ["rule:job-daily-skill-checks"] },
   () => {
     const checks = workflow.jobs?.checks;
@@ -180,21 +181,24 @@ test(
     });
     expect(run).toEqual({
       shell: "bash",
-      run: `node scripts/run-skill-checks.ts \${{ matrix.skill }} --shard \${{ matrix.shard }}/\${{ matrix.shards }} --jobs ${breaksAtOnce} $PLANNED $BESIDE_TESTS | tee skill-checks.log`,
+      run: `node scripts/run-skill-checks.ts \${{ matrix.legs }} --jobs ${breaksAtOnce} $PLANNED $BESIDE_TESTS | tee skill-checks.log`,
       env: {
         PLANNED:
           "${{ needs.plan.outputs.planned && format('--planned {0}', needs.plan.outputs.planned) || '' }}",
       },
     });
-    expect(receipt?.run).toBe(
-      "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt",
-    );
+    expect(receipt).toEqual({
+      if: "${{ !cancelled() }}",
+      run: "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ strategy.job-index }}.txt",
+    });
     expect(upload).toEqual({
+      if: "${{ !cancelled() }}",
       uses: "actions/upload-artifact@v7",
       with: {
-        name: "receipt-${{ needs.plan.outputs.attempt }}-${{ matrix.skill }}-${{ matrix.shard }}",
-        path: "receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt",
+        name: "receipt-${{ needs.plan.outputs.attempt }}-${{ strategy.job-index }}",
+        path: "receipt-${{ strategy.job-index }}.txt",
         "if-no-files-found": "error",
+        overwrite: true,
         "retention-days": 14,
       },
     });
@@ -264,7 +268,9 @@ test(
       "verify-modal-protocol, verify-formal-tabs verify-modal-protocol",
     );
     expect(named).toHaveLength(loads.length + 1);
-    expect(named).toContainEqual({ skill: "verify-modal-protocol", shard: 1, shards: 1 });
+    expect(named).toContainEqual(
+      expect.objectContaining({ skill: "verify-modal-protocol", shard: 1, shards: 1 }),
+    );
   },
 );
 
@@ -274,7 +280,7 @@ test(
   async () => {
     expect(await legsOf(repositoryRoot, "", "HEAD")).toEqual([]);
     expect(await legsOf(repositoryRoot, "verify-modal-protocol", "HEAD")).toEqual([
-      { skill: "verify-modal-protocol", shard: 1, shards: 1 },
+      expect.objectContaining({ skill: "verify-modal-protocol", shard: 1, shards: 1 }),
     ]);
   },
 );
@@ -410,6 +416,34 @@ test(
         shardLoads(plans.find((plan) => plan.skill === skill)?.tasks ?? [])[shard - 1],
     );
     expect(seconds).toEqual([...seconds].sort((a, b) => (b ?? 0) - (a ?? 0)));
+  },
+);
+
+test(
+  "the plan puts each leg on one machine, fills a machine up to the target time, and gives a longer leg a machine of its own",
+  { tags: ["rule:job-daily-skill-checks"] },
+  async () => {
+    const leg = (skill: string, share: number): Leg => ({
+      skill,
+      shard: 1,
+      shards: 1,
+      seconds: share * shardSecondsTarget,
+    });
+    const long = leg("verify-long", 1.4);
+    const [half, third, sixth, last] = [0.5, 0.35, 0.15, 0.1].map((share, index) =>
+      leg(`verify-${index}`, share),
+    ) as [Leg, Leg, Leg, Leg];
+    expect(machinesOf([long, half, third, sixth, last]).map(({ legs }) => legs)).toEqual([
+      [long],
+      [half, third, sixth],
+      [last],
+    ]);
+    const planned = await legsOf(repositoryRoot, "", "", [], true);
+    const machines = machinesOf(planned);
+    expect(machines.flatMap(({ legs }) => legs)).toHaveLength(planned.length);
+    expect(new Set(machines.flatMap(({ legs }) => legs))).toEqual(new Set(planned));
+    const seconds = planned.reduce((sum, each) => sum + each.seconds, 0);
+    expect(machines.length).toBeLessThan((2 * seconds) / shardSecondsTarget + 1);
   },
 );
 

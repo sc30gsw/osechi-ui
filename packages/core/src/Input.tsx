@@ -40,7 +40,6 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { given, rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
@@ -52,17 +51,18 @@ import { wrappedRoot } from "#/src/wrapped-root.ts";
 const focusedDatetime =
   ':focus:where([type="date"], [type="datetime-local"], [type="month"], [type="time"])';
 
-const withoutStatus = ":not(:user-invalid, [data-error], [data-success])";
-
-const focusedValidDatetime = `${focusedDatetime}${withoutStatus}`;
-
 const fieldBox = "[data-field-box]";
 
 const fieldInside = `${fieldBox}:has(input:focus-visible)`;
 
-const focusedField = `${fieldInside}${withoutStatus}:not([data-variant="unstyled"])`;
-
 const disabledInside = `${fieldBox}:has(input:disabled)`;
+
+const mouse = "@media (hover: hover)";
+const notInUse = `:hover:not(:focus, :disabled, [data-disabled], ${fieldBox}:has(input:is(:focus, :disabled)))`;
+const filled = '[data-variant="filled"]';
+const unstyled = '[data-variant="unstyled"]';
+const phoneFontSize = "@media (max-width: 39.99rem)";
+const fontSize = "var(--input-text-size, var(--input-fz))";
 
 const styles = stylex.create({
   root: {
@@ -71,10 +71,16 @@ const styles = stylex.create({
       "[data-multiline][data-with-bottom-section]": "28px",
     },
     "--input-fz": tokens["--osechi-font-size-sm"],
+    "--input-grey": {
+      default: "var(--osechi-field-fill, 0%)",
+      [filled]: "100%",
+      [unstyled]: "0%",
+    },
     "--input-height": tokens["--osechi-control-height-sm"],
     "--input-left-section-pointer-events": "none",
     "--input-left-section-width": "var(--input-height)",
-    "--input-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-md"]})`,
+    "--input-placeholder-color": `color-mix(in oklab, ${tokens["--osechi-color-text"]} calc(var(--input-grey, 0%) / 4), ${tokens["--osechi-color-muted"]})`,
+    "--input-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-xl"]})`,
     "--input-right-section-pointer-events": "none",
     "--input-right-section-width": "var(--input-height)",
     "--input-resize-grip": {
@@ -91,53 +97,44 @@ const styles = stylex.create({
   input: {
     "--input-border-width": {
       default: "1px",
-      '[data-error]:not([data-variant="unstyled"])': "2px",
-      ':user-invalid:not([data-variant="unstyled"])': "2px",
-      '[data-variant="unstyled"]': "0px",
+      [unstyled]: "0px",
     },
     "--input-padding-y": {
       default: "0px",
-      '[data-multiline]:not([data-variant="unstyled"])':
+      [`[data-multiline]:not(${unstyled})`]:
         "max(0px, (var(--input-height) - 1.5em) / 2 - var(--input-border-width))",
-      [`${fieldBox}:not([data-variant="unstyled"])`]:
+      [`${fieldBox}:not(${unstyled})`]:
         "max(0px, (var(--input-height) - 1.6em) / 2 - var(--input-border-width))",
     },
     alignContent: {
       default: "center",
       "[data-multiline]": "normal",
     },
+    WebkitTapHighlightColor: "transparent",
     appearance: "none",
     backgroundColor: {
-      default: tokens["--osechi-color-body"],
-      '[data-variant="filled"]': tokens["--osechi-color-surface"],
-      '[data-variant="unstyled"]': "transparent",
-    },
-    borderColor: {
-      default: tokens["--osechi-color-border"],
-      [focusedValidDatetime]: primaryColors["6"],
-      ":focus-visible": primaryColors["6"],
-      [focusedField]: primaryColors["6"],
-      ":user-invalid": tokens["--osechi-color-error"],
-      '[data-variant="unstyled"]': "transparent",
-      '[data-variant="filled"]': {
-        default: "transparent",
-        [focusedValidDatetime]: primaryColors["6"],
-        [`:focus-visible${withoutStatus}`]: primaryColors["6"],
-        [focusedField]: primaryColors["6"],
-        ":user-invalid": tokens["--osechi-color-error"],
+      default: `color-mix(in oklch, ${tokens["--osechi-color-default"]} var(--input-grey, 0%), ${tokens["--osechi-color-surface"]})`,
+      [unstyled]: "transparent",
+      [`${notInUse}:not(${unstyled})`]: {
+        default: null,
+        [mouse]: `color-mix(in oklab, ${tokens["--osechi-color-default-hover"]} var(--input-grey, 0%), ${tokens["--osechi-color-field-hover"]})`,
       },
-      "[data-error]": tokens["--osechi-color-error"],
-      "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
     },
+    borderColor: "transparent",
     borderRadius: {
       default: "var(--input-radius)",
-      '[data-variant="unstyled"]': 0,
+      [unstyled]: 0,
     },
     borderStyle: {
       default: "solid",
-      '[data-variant="unstyled"]': "none",
+      [unstyled]: "none",
     },
     borderWidth: "var(--input-border-width)",
+    boxShadow: {
+      default: `var(--osechi-field-shadow, ${tokens["--osechi-shadow-xs"]})`,
+      [filled]: "none",
+      [unstyled]: "none",
+    },
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
     cursor: {
@@ -150,7 +147,7 @@ const styles = stylex.create({
     },
     display: "block",
     fontFamily: tokens["--osechi-font-family"],
-    fontSize: "var(--input-text-size, var(--input-fz))",
+    fontSize: { default: fontSize, [phoneFontSize]: `max(1rem, ${fontSize})` },
     fontWeight: "var(--input-fw, revert-layer)",
     height: {
       default: "var(--input-box-height, var(--input-height))",
@@ -166,15 +163,38 @@ const styles = stylex.create({
       "[data-disabled]": statuses.disabledOpacity,
       [disabledInside]: statuses.disabledOpacity,
     },
-    outlineColor: focusRing.color,
-    outlineOffset: focusRing.flush,
-    outlineStyle: {
-      default: "none",
-      [focusedDatetime]: "solid",
-      ":focus-visible": "solid",
-      [fieldInside]: "solid",
+    outlineColor: {
+      default: "transparent",
+      ":focus-visible:not(:user-invalid, [data-error], [data-success])": focusRing.color,
+      [`${focusedDatetime}:not(:user-invalid, [data-error], [data-success])`]: focusRing.color,
+      [`${fieldInside}:not(:user-invalid, [data-error], [data-success])`]: focusRing.color,
+      ":user-invalid": tokens["--osechi-color-error"],
+      "[data-error]": tokens["--osechi-color-error"],
+      "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
     },
-    outlineWidth: focusRing.width,
+    outlineOffset: {
+      default: focusRing.overTheLine,
+      "@media (forced-colors: active)": focusRing.flush,
+    },
+    outlineStyle: "solid",
+    outlineWidth: {
+      default: "0px",
+      ":focus-visible": focusRing.width,
+      [focusedDatetime]: focusRing.width,
+      [fieldInside]: focusRing.width,
+      [`:user-invalid:not(${unstyled})`]: {
+        default: "0.0625rem",
+        ":focus-visible": focusRing.width,
+        [focusedDatetime]: focusRing.width,
+        [fieldInside]: focusRing.width,
+      },
+      [`:is([data-error], [data-success]):not(${unstyled})`]: {
+        default: "0.0625rem",
+        ":focus-visible": focusRing.width,
+        [focusedDatetime]: focusRing.width,
+        [fieldInside]: focusRing.width,
+      },
+    },
     overflow: {
       default: null,
       "[data-no-overflow]": "hidden",
@@ -183,17 +203,24 @@ const styles = stylex.create({
     paddingBlockStart: "var(--input-padding-y)",
     paddingInlineEnd: {
       default: "var(--input-padding-x, 0.75rem)",
-      '[data-variant="unstyled"]': 0,
+      [unstyled]: 0,
       "[data-with-right-section]": "var(--input-right-section-width)",
     },
     paddingInlineStart: {
       default: "var(--input-padding-x, 0.75rem)",
-      '[data-variant="unstyled"]': 0,
+      [unstyled]: 0,
       "[data-with-left-section]": "var(--input-left-section-width)",
     },
     resize: "var(--input-resize, none)",
     textAlign: "var(--input-text-align, start)",
+    transitionDuration: "150ms",
+    transitionProperty: {
+      default: "background-color, box-shadow, outline-color, outline-width",
+      "@media (prefers-reduced-motion: reduce)": "none",
+    },
+    transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}`,
     width: "100%",
+    "::placeholder": { color: "var(--input-placeholder-color)", opacity: 1 },
   },
   section: {
     alignItems: "center",

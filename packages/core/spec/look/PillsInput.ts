@@ -29,7 +29,7 @@ export const pillsInputLook: LookSpec = [
     ),
   ]),
   looks(pillsInput(), "border-top-width", "1px", undefined, frame),
-  looks(pillsInput({ error: "Required" }), "border-top-width", "2px", undefined, frame),
+  looks(pillsInput({ error: "Required" }), "outline-width", "1px", undefined, frame),
   looks(pillsInput({ disabled: true }), "opacity", statuses.disabledOpacity, undefined, frame),
   looks(pillsInput({}, { disabled: true }), "opacity", statuses.disabledOpacity, undefined, frame),
   looks(pillsInput(), "height", "40px", undefined, frame),

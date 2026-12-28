@@ -45,5 +45,5 @@ node scripts/run-skill-checks.ts verify-formal-scrub
 ## What this does not check
 
 - The owner leaving by a rerun of the computation the primitive was called in, a press during its disposal, and a callback that throws, which the `lifecycle`, `handlers` and `options` contracts of the two hold. The model's `dispose` step disposes a root.
-- The numbers that `onChange` gets, the direction, the step and the defaults that a press prevents, which the contracts and tests of `verify-primitives` hold.
+- The numbers that `onChange` gets, the direction, the step, the defaults that a press prevents, and `shouldStart`, which can keep a press from being the model's `press` step, which the contracts and tests of `verify-primitives` hold.
 - A drag by two fingers or by a finger and the mouse at once. The model has one pointer.

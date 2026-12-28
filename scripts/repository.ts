@@ -7,6 +7,11 @@ export { repositoryRoot };
 export const installedVp = join(repositoryRoot, "node_modules/.bin/vp");
 export const keptStoryRecords = "OSECHI_STORY_RECORDS";
 export const unreachedComponentsVariable = "OSECHI_UNREACHED_COMPONENTS";
+export const playedStoriesVariable = "OSECHI_PLAYED_STORIES";
+
+export function onlyTheStories(files: readonly string[]): string {
+  return files.length === 0 ? "none" : files.join(" ");
+}
 
 export function recordsOfStoryFile(directory: string, file: string): string {
   return join(directory, encodeURIComponent(file));

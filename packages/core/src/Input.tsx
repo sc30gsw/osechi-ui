@@ -169,12 +169,12 @@ const styles = stylex.create({
       ":focus-visible": focusRing.width,
       [focusedDatetime]: focusRing.width,
       [`:user-invalid:not(${unstyled})`]: {
-        default: "1px",
+        default: "0.0625rem",
         ":focus-visible": focusRing.width,
         [focusedDatetime]: focusRing.width,
       },
       [`:is([data-error], [data-success]):not(${unstyled})`]: {
-        default: "1px",
+        default: "0.0625rem",
         ":focus-visible": focusRing.width,
         [focusedDatetime]: focusRing.width,
       },

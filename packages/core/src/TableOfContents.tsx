@@ -55,33 +55,22 @@ const lineFrom = (start: "left" | "right") =>
 
 const styles = stylex.create({
   root: {
+    "--osechic-size-step": {
+      default: "0rem",
+      '[data-size="xs"]': "-0.125rem",
+      '[data-size="md"]': "0.125rem",
+      '[data-size="lg"]': "0.25rem",
+      '[data-size="xl"]': "0.375rem",
+    },
     "--toc-bg": variantColors.background,
     "--toc-line": {
       default: null,
       [withGuideline]: { default: lineFrom("left"), [onRightToLeft]: lineFrom("right") },
     },
     "--toc-color": variantColors.color,
-    "--toc-depth-offset": {
-      default: "0.75rem",
-      '[data-size="xs"]': "0.625rem",
-      '[data-size="md"]': "0.875rem",
-      '[data-size="lg"]': "1rem",
-      '[data-size="xl"]': "1.125rem",
-    },
-    "--toc-padding-x": {
-      default: "0.75rem",
-      '[data-size="xs"]': "0.625rem",
-      '[data-size="md"]': "0.875rem",
-      '[data-size="lg"]': "1rem",
-      '[data-size="xl"]': "1.125rem",
-    },
-    "--toc-padding-y": {
-      default: "0.3125rem",
-      '[data-size="xs"]': "0.25rem",
-      '[data-size="md"]': "0.375rem",
-      '[data-size="lg"]': "0.4375rem",
-      '[data-size="xl"]': "0.5rem",
-    },
+    "--toc-depth-offset": "calc(0.75rem + var(--osechic-size-step))",
+    "--toc-padding-x": "calc(0.75rem + var(--osechic-size-step))",
+    "--toc-padding-y": "calc(0.3125rem + var(--osechic-size-step) / 2)",
     "--toc-rail-color": "var(--osechic-shade-filled)",
     "--toc-size": {
       default: tokens["--osechi-font-size-sm"],
@@ -124,7 +113,7 @@ const styles = stylex.create({
         default: null,
         [mouse]: tokens["--osechi-color-default"],
       },
-      [`:active${resting}`]: tokens["--osechi-color-gray-7"],
+      [`:active${resting}`]: tokens["--osechi-color-default-hover"],
       [active]: "var(--toc-bg)",
       [`${active}:hover`]: { default: null, [mouse]: variantColors.hover },
       [`${active}:active${enabled}`]: variantColors.hover,

@@ -5,7 +5,7 @@ import { isOutOfBounds } from "#/src/internal-bounds.ts";
 import { dateLabel } from "#/src/internal-labels.ts";
 import { type ListedPeriod, listRows } from "#/src/internal-lists.ts";
 import { isSamePeriod } from "#/src/internal-periods.ts";
-import { dateInTabOrder } from "#/src/internal-tab-order.ts";
+import { createTabStop } from "#/src/internal-tab-stop.ts";
 import { createToday } from "#/src/internal-today.ts";
 import { PickerControl, type PickerControlProps } from "#/src/PickerControl.tsx";
 import { toDateString } from "#/src/to-date-string.ts";
@@ -59,7 +59,6 @@ type DateListBodyProps = {
 
 export function DateListBody(props: DateListBodyProps): JSX.Element {
   const context = useDatesContext();
-  const today = createToday(() => props.page);
   const rows = createMemo(() => listRows(props.page, props.period));
   const controls = createMemo(() => {
     const bounds = {
@@ -75,17 +74,14 @@ export function DateListBody(props: DateListBodyProps): JSX.Element {
         }),
     );
   });
-  const inTabOrder = createMemo(() => {
-    const now = today();
-    return dateInTabOrder({
-      dates: [...controls().keys()],
-      isDisabled: (date) => Boolean(controls().get(date)?.disabled),
-      isSelected: (date) => Boolean(controls().get(date)?.selected),
-      isCurrent: (date) => now !== undefined && isSamePeriod(date, now, props.period),
-    });
+  const tabStop = createTabStop({
+    dates: () => [...controls().keys()],
+    controls,
+    today: createToday(() => props.page),
+    period: () => props.period,
   });
   const isInTabOrder = (date: DateStringValue) => {
-    const stop = inTabOrder() ?? (props.period === "quarter" ? undefined : today());
+    const stop = tabStop();
     return stop !== undefined && isSamePeriod(date, stop, props.period);
   };
   const label = (date: DateStringValue) =>

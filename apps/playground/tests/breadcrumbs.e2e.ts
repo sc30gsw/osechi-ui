@@ -29,7 +29,7 @@ describe("Breadcrumbs in a freshly hydrated page", () => {
           const icon = separator.querySelector("svg");
           return {
             text: separator.textContent,
-            icon: icon === null ? 0 : icon.getBoundingClientRect().width,
+            icon: Math.round((icon?.getBoundingClientRect().width ?? 0) * 100) / 100,
             margins: [marginInlineStart, marginInlineEnd],
           };
         }),

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { type Browser, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import {
@@ -10,9 +11,12 @@ import {
 } from "#/src/sections/date-lists-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { sizeOf } from "#/tests/support/size-of.ts";
 
+const test = base.extend(showsOnly("../src/sections/DateListsSection.tsx"));
 const title = "MonthsList, QuartersList and YearsList";
 
 function listsIn(hydrated: Browser) {
@@ -23,14 +27,7 @@ function listsIn(hydrated: Browser) {
     table,
     setting: (name: string) => section.getByRole("checkbox", { name, exact: true }),
     boxes: () =>
-      Promise.all(
-        dateLists.map(({ component }) =>
-          table(dateListNames[component]).evaluate((list) => {
-            const { width, height } = list.getBoundingClientRect();
-            return `${width} x ${height}`;
-          }),
-        ),
-      ),
+      Promise.all(dateLists.map(({ component }) => sizeOf(table(dateListNames[component])))),
   };
 }
 
@@ -147,7 +144,7 @@ describe("the section of the three date lists in a freshly hydrated page", () =>
       await caption(browser, title, `Before: ${name} is off.`);
       await setting(name).check();
       await expect
-        .poll(async () => (await boxes()).filter((box, at) => box === before[at]))
+        .poll(async () => (await boxes()).filter((box, at) => isDeepStrictEqual(box, before[at])))
         .toEqual([]);
       await caption(browser, title, `After: ${name} is on.`);
       await setting(name).uncheck();

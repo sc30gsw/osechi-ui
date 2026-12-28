@@ -1,11 +1,16 @@
 import { optionIfLoaded } from "#/src/internal-access.ts";
 import { radialMoveAfter } from "#/src/internal-scrub-decisions.ts";
-import { createScrub, type Point, type ScrubReturn } from "#/src/internal-scrub.ts";
+import {
+  createScrub,
+  type Point,
+  type ScrubReturn,
+  type ShouldStart,
+} from "#/src/internal-scrub.ts";
 import { normalizeRadialValue } from "#/src/normalize-radial-value.ts";
 import type { MaybeAccessor } from "#/src/types.ts";
 
 /** The callbacks are read when they are called. */
-export type RadialMoveOptions = {
+export type RadialMoveOptions = ShouldStart & {
   /**
    * The angle between two values, in degrees. `0` counts as `1`. Default `0.01`, also while it
    * loads.
@@ -41,8 +46,8 @@ function angleOf(point: Point, element: Element): number {
  * is caught by the `<Errored>` around the hook, and any other reaches the window.
  *
  * The element's touches do not scroll the page, and a drag selects no text. A press of any mouse
- * button starts a drag, and still moves focus as it would without the drag. `active` is `false` on
- * the server.
+ * button starts a drag, unless `shouldStart` refuses it, and still moves focus as it would
+ * without the drag. `active` is `false` on the server.
  *
  * It answers the pointer only. Give the element the `slider` role, its value and arrow keys, so
  * that the keyboard can do the same.
@@ -60,6 +65,7 @@ export function createRadialMove<E extends Element = Element>(
   const last: { value?: number } = {};
   return createScrub(
     {
+      options,
       after: radialMoveAfter,
       takesTheMousePress: false,
       heldTouch: (event) => event.touches[0],

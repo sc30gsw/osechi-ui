@@ -7,7 +7,7 @@ export const title = "What Slider tells its app as its user drags and presses ke
 type Vars = { drag: TlaValue; isOff: TlaValue; changed: TlaValue; ended: TlaValue };
 
 const steps: Readonly<Record<string, string>> = {
-  press: "the user presses the track",
+  press: "the pointer goes down on the track",
   dragTo: "the pointer gives a value",
   key: "the user presses a key",
   release: "the user lets go",

@@ -54,6 +54,13 @@ export function SliderSection() {
           color="green"
           variant="white"
           size="sm"
+          step={0.5}
+          largeStep={2}
+          precision={1}
+          radius="sm"
+          thumbSize="1.25rem"
+          showLabelOnHover={false}
+          labelTransitionProps={{ transition: "pop", duration: 150 }}
         />
       </div>
       <Slider
@@ -62,7 +69,9 @@ export function SliderSection() {
         defaultValue={40}
         variant="filled"
         size="xl"
+        autoContrast
         thumbChildren="♨"
+        thumbProps={{ title: "Drag it, or press an arrow key" }}
         labelAlwaysOn
       />
       <form
@@ -76,6 +85,7 @@ export function SliderSection() {
         <Input.Wrapper label={sliderNames.tin} description="Twice the tea at each step">
           <Slider
             name="tin"
+            hiddenInputProps={{ "data-unit": "power" }}
             max={4}
             defaultValue={1}
             scale={gramsOf}

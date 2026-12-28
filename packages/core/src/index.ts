@@ -240,7 +240,6 @@ export {
   DirectionProvider,
   type DirectionProviderProps,
 } from "#/src/direction.tsx";
-export { type SliderMark } from "#/src/slider-marks.tsx";
 export { type EditablePlaceholder } from "#/src/editable-context.ts";
 export {
   type EditableActivationMode,
@@ -296,6 +295,7 @@ export {
   type RadioVariant,
 } from "#/src/radio-types.ts";
 export { type ScrollAreaAxis, type ScrollAreaPosition } from "#/src/scroll-area-props.ts";
+export { type SliderMark } from "#/src/slider-marks.tsx";
 export { type SwitchSize, type SwitchValue, type SwitchVariant } from "#/src/switch-types.ts";
 export { type TabsChangeDetails, type TabsChangeReason } from "#/src/tabs-change.ts";
 export {

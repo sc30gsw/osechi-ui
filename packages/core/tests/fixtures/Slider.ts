@@ -7,8 +7,20 @@ export const sliderFixtures = {
     booleanAttribute: "hidden",
     takesDisplay: true,
     polymorphic: false,
-    elementProps: { label: true, thumbChildren: true },
-    props: { labelAlwaysOn: true, marks: [{ value: 0, label: "Off" }], thumbLabel: "Volume" },
+    elementProps: { label: "removable", thumbChildren: true },
+    namesAPart: true,
+    behaviourWrites: {
+      bar: ["--slider-bar-offset", "--slider-bar-width"],
+      thumb: ["--slider-thumb-offset"],
+      markWrapper: ["--mark-offset"],
+    },
+    props: {
+      label: "Quiet",
+      labelAlwaysOn: true,
+      marks: [{ value: 0, label: "Off" }],
+      thumbChildren: "♪",
+      thumbLabel: "Volume",
+    },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

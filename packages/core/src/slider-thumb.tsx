@@ -1,6 +1,7 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
-import { createSignal, Show } from "solid-js";
+import { children, createSignal, Show } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
+import type { GivenToPart } from "#/src/parts.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { type TransitionProps, TransitionWithoutThemeDefaults } from "#/src/transition.tsx";
 
@@ -15,19 +16,25 @@ type ThumbProps = {
   readonly given: SliderThumbProps | undefined;
   readonly children: JSX.Element;
   readonly label: JSX.Element;
-  readonly labelPart: (style: () => JSX.CSSProperties) => object;
   readonly labelShown: boolean;
   readonly labelTransition: SliderLabelTransition | undefined;
   readonly orientation: "horizontal" | "vertical";
   readonly onElement: (element: HTMLDivElement) => void;
+  readonly offset: number;
   readonly onKey: (event: KeyboardEvent) => void;
+  readonly part: (name: "thumb" | "label", given: GivenToPart) => object;
 };
 
 export function SliderThumb(props: ThumbProps): JSX.Element {
   const [focused, setFocused] = createSignal(false);
+  const own = props.part("thumb", () => ({
+    class: props.given?.class,
+    style: [props.given?.style, { "--slider-thumb-offset": `${props.offset}%` }],
+  }));
   return (
     <div
       {...props.given}
+      {...own}
       {...props.attributes}
       role="slider"
       ref={[props.given?.ref ?? [], props.onElement]}
@@ -56,11 +63,12 @@ export function SliderThumb(props: ThumbProps): JSX.Element {
         mounted={props.labelShown || focused()}
       >
         {(style) => {
-          const own = props.labelPart(style);
+          const label = children(() => props.label);
+          const own = props.part("label", () => ({ style: style() }));
           return (
-            <Show when={rendersSomething(props.label)}>
+            <Show when={rendersSomething(label())}>
               <div {...own} data-orientation={props.orientation}>
-                {props.label}
+                {label()}
               </div>
             </Show>
           );

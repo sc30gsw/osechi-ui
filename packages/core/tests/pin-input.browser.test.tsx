@@ -203,8 +203,8 @@ test("a PinInput that goes away in the middle of a change raises nothing", async
   ));
   await expect.poll(() => document.activeElement === cells()[0]).toBe(true);
   await keyboard("1234");
+  await expect.poll(() => host.textContent).toBe("Thank you");
   await settled();
-  expect(host.textContent).toBe("Thank you");
   window.removeEventListener("error", hear);
   expect(errors).toEqual([]);
 });

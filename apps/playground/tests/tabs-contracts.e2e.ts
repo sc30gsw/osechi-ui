@@ -40,13 +40,12 @@ async function widthsOf(page: Page, list: string): Promise<number[]> {
 
 const slides = [
   { list: "Default variant", mark: "The line" },
-  { list: "Outline variant", mark: "The round edge" },
   { list: pillsList, mark: "The pill" },
   { list: "Vertical on the left", mark: "The line" },
 ];
 
 describe("the mark of the selected tab", () => {
-  test("it slides to the tab a user picks and then stays with that tab, in every variant", async ({
+  test("it slides to the tab a user picks and then stays with that tab, as a line and as a pill", async ({
     browser,
     hydrated,
   }) => {

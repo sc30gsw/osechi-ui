@@ -1,4 +1,4 @@
-import type { LoaderProps, OsechiColor } from "@osechi/core";
+import type { LoaderProps, OsechiColor, ProgressProps } from "@osechi/core";
 import type { VariableProp } from "@osechi/core/authoring";
 import type { JSX } from "@solidjs/web";
 import type { dropzoneVariables } from "#/src/Dropzone.variables.ts";
@@ -19,6 +19,10 @@ export type DropzoneOwnProps = {
   loading?: boolean;
   /** The props of the `Loader` that `loading` shows. */
   loaderProps?: LoaderProps;
+  /** How much of an upload is done, from 0 to 100. While it is a number, the `Dropzone` takes no files, shows `Dropzone.Uploading` in place of `Dropzone.Idle`, and draws a `Progress` along its bottom edge. */
+  progress?: number;
+  /** The props of the `Progress` that `progress` shows. Its `aria-label` is "Upload progress" and its `size` is `sm` unless given. */
+  progressProps?: Omit<ProgressProps, "value">;
   /** Called with every drop, paste and pick: first the files that passed, then those that did not. */
   onDropAny?: (files: FileWithPath[], rejections: FileRejection[]) => void;
   /** Called with the files that passed, when there is one. */
@@ -75,6 +79,8 @@ export const dropzoneOwnKeys = [
   "disabled",
   "loading",
   "loaderProps",
+  "progress",
+  "progressProps",
   "onDropAny",
   "onDrop",
   "onReject",

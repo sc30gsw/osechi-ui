@@ -9,6 +9,7 @@ export function Demo(props: DropzoneProps) {
         <Dropzone.Accept>Drop to add the files</Dropzone.Accept>
         <Dropzone.Reject>These files cannot be added</Dropzone.Reject>
         <Dropzone.Idle>Drag files here, or press to pick them</Dropzone.Idle>
+        <Dropzone.Uploading>Uploading the files</Dropzone.Uploading>
       </Dropzone>
       <p>Added: {names().join(", ") || "nothing yet"}</p>
     </>

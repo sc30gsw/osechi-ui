@@ -30,7 +30,7 @@ if (missed.length > 0) {
 }
 if (unfinished.length > 0) {
   console.log(
-    `${unfinished.length} gave no verdict, so nothing is known of them. Run them on an idle machine, or read what the checker says:\n  ${unfinished.join("\n  ")}`,
+    `${unfinished.length} gave no verdict, so nothing is known of them. Run them again on an idle machine:\n  ${unfinished.join("\n  ")}`,
   );
 }
 process.exitCode = missed.length + unfinished.length === 0 ? 0 : 1;

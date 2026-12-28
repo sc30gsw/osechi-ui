@@ -66,7 +66,10 @@ export async function guardedBy(
     );
   if (pending.length === 0) throw new Error(`${model} calls none of kernelModules.`);
 
-  const verdictOn = async (kernel: string, broken: KernelBreak): Promise<Verdict> => {
+  const verdictOn = async (
+    kernel: string,
+    broken: KernelBreak,
+  ): Promise<{ verdict: Verdict; why?: string }> => {
     const copy = copyOf(root, files);
     try {
       writeFileSync(join(copy, kernel), broken.source);
@@ -75,11 +78,11 @@ export async function guardedBy(
         keepGraph: true,
         timeoutMs: longestCheckMs,
       });
-      if (rule !== undefined) return "refused";
-      if (graph === undefined) return "unfinished";
-      return stepsIn(graph) === steps ? "unchanged" : "missed";
-    } catch {
-      return "unfinished";
+      if (rule !== undefined) return { verdict: "refused" };
+      if (graph === undefined) return { verdict: "unfinished", why: "it gave no graph" };
+      return { verdict: stepsIn(graph) === steps ? "unchanged" : "missed" };
+    } catch (error) {
+      return { verdict: "unfinished", why: String(error).split("\n", 1)[0] };
     } finally {
       rmSync(copy, { recursive: true, force: true });
     }
@@ -89,8 +92,11 @@ export async function guardedBy(
   const left = pending.values();
   const work = async () => {
     for (const { kernel, ...broken } of left) {
-      const verdict = await verdictOn(kernel, broken);
-      verdicts.push({ name: `${kernel}, ${broken.name}`, verdict });
+      const { verdict, why } = await verdictOn(kernel, broken);
+      verdicts.push({
+        name: [`${kernel}, ${broken.name}`, ...(why === undefined ? [] : [why])].join(": "),
+        verdict,
+      });
     }
   };
   await Promise.all(Array.from({ length: availableParallelism() }, work));

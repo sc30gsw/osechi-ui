@@ -27,8 +27,14 @@ export function solidSkillsBehind(
       const compared = gitRun(comparison, { cwd: clone });
       if (compared.status === 0) return [];
       if (compared.status !== 1) throw gitFailure(comparison, compared, { cwd: clone });
+      const compare = `https://github.com/${solidSkillsSource}/compare/${commit}...${newest}`;
+      if (git(["ls-tree", "--name-only", newest, "--", skillPath], { cwd: clone }) === "") {
+        return [
+          `${name}: ${solidSkillsSource} no longer has ${skillPath}. Read ${compare}. If the skill moved, record its new path and commit in ${skillsLockFile}. Otherwise remove it from there, .agents/skills and .claude/skills.`,
+        ];
+      }
       return [
-        `${name}: ${solidSkillsSource} changed this skill after ${commit}, the commit ${skillsLockFile} records. Read https://github.com/${solidSkillsSource}/compare/${commit}...${newest}, record ${newest} as its commit, then run node ${vendorScript} ${name}.`,
+        `${name}: ${solidSkillsSource} changed this skill after ${commit}, the commit ${skillsLockFile} records. Read ${compare}, record ${newest} as its commit, then run node ${vendorScript} ${name}.`,
       ];
     });
   } finally {

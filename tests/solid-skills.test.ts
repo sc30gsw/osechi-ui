@@ -48,6 +48,23 @@ test(`a skill vendored from ${solidSkillsSource} is behind once a later commit t
   );
 });
 
+test("a vendored skill whose folder a later commit moves or removes is reported as gone, with no advice to vendor it from the commit that lacks it", async () => {
+  await inTemporaryTree({ "upstream/skills/moved/SKILL.md": "Moved." }, (root) => {
+    const upstream = join(root, "upstream");
+    gitInScratchRepository(upstream, ["init", "-q"]);
+    gitInScratchRepository(upstream, ["add", "."]);
+    gitInScratchRepository(upstream, ["commit", "-q", "-m", "Before"]);
+    const pinned = gitInScratchRepository(upstream, ["rev-parse", "HEAD"]).trim();
+    writeFileSync(join(root, "skills-lock.json"), lockOf(solidSkillsSource, pinned, ["moved"]));
+    gitInScratchRepository(upstream, ["mv", "skills/moved", "skills/renamed"]);
+    gitInScratchRepository(upstream, ["commit", "-q", "-m", "Rename"]);
+
+    expect(solidSkillsBehind(root, upstream)).toEqual([
+      expect.stringMatching(/^moved: .*no longer has skills\/moved\/SKILL\.md(?!.*as its commit)/),
+    ]);
+  });
+});
+
 test("the solid-skills job is a gate job that runs the check of the skills vendored from solid-skills", () => {
   expect(
     gateJobProblems(

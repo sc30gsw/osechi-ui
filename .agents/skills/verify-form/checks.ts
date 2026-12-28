@@ -9,6 +9,8 @@ const formTests = [
   "packages/form/tests/create-form-async.browser.test.ts",
   "packages/form/tests/create-form-context.browser.test.tsx",
   "packages/form/tests/create-form-fields.browser.test.ts",
+  "packages/form/tests/create-form-focus-input.browser.test.tsx",
+  "packages/form/tests/create-form-get-field.browser.test.ts",
   "packages/form/tests/create-form-histories.browser.test.ts",
   "packages/form/tests/create-form-instances.browser.test.ts",
   "packages/form/tests/create-form-list-validation.browser.test.ts",
@@ -44,6 +46,7 @@ const formTests = [
   "packages/form/tests/matches.test.ts",
   "packages/form/tests/schema-resolver.test.ts",
   "packages/form/tests/server-render.test.ts",
+  "packages/form/tests/when.test.ts",
 ];
 
 const fieldModel = "packages/form/tests/create-field-model.browser.test.ts";

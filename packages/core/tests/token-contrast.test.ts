@@ -137,10 +137,16 @@ function constantNamed(source: ts.SourceFile, name: string): ts.Expression | und
     .find((declaration) => declaration.name.getText() === name)?.initializer;
 }
 
+function withoutItsType(expression: ts.Expression): ts.Expression {
+  return ts.isAsExpression(expression) || ts.isSatisfiesExpression(expression)
+    ? withoutItsType(expression.expression)
+    : expression;
+}
+
 function memberOf(expression: ts.PropertyAccessExpression): ts.Expression | undefined {
   if (!ts.isIdentifier(expression.expression)) return undefined;
   const constant = constantNamed(expression.getSourceFile(), expression.expression.text);
-  const members = constant && ts.isAsExpression(constant) ? constant.expression : constant;
+  const members = constant && withoutItsType(constant);
   return members && ts.isObjectLiteralExpression(members)
     ? members.properties
         .filter(ts.isPropertyAssignment)

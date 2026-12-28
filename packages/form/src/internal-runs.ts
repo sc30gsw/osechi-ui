@@ -33,7 +33,8 @@ type Validation<Result, Given> = {
 type Runs = {
   advance: (event: TimingEvent, unseen?: boolean) => boolean;
   run: <Result, Given>(validation: Validation<Result, Given>) => Given | Promise<Given>;
-  move: (errors: Follow, unjudged: string | undefined, scopes?: Follow) => void;
+  wait: (path: string) => void;
+  move: (errors: Follow, unjudged: string | undefined, fields?: Follow, waiting?: Follow) => void;
   stop: () => void;
   disposed: () => boolean;
 };
@@ -68,7 +69,14 @@ export function createRuns(
     running.clear();
   };
 
-  const move: Runs["move"] = (errors, unjudged, scopes = errors) => {
+  const wait = (path: string) => {
+    advance({ kind: "wait", path });
+    const replaced = running.get(path);
+    running.delete(path);
+    replaced?.controller.abort();
+  };
+
+  const move: Runs["move"] = (errors, unjudged, fields = errors, waiting = fields) => {
     const dropped: AbortController[] = [];
     const before = Array.from(running.values());
     running.clear();
@@ -78,7 +86,7 @@ export function createRuns(
         const at = earlier(key);
         return at === undefined ? undefined : errors(at);
       };
-      const path = run.path === undefined ? undefined : scopes(run.path);
+      const path = run.path === undefined ? undefined : fields(run.path);
       if (run.path !== undefined && path === undefined) {
         dropped.push(run.controller);
         continue;
@@ -90,7 +98,7 @@ export function createRuns(
       run.path = path;
       running.set(path, run);
     }
-    advance({ kind: "move", follow: scopes });
+    advance({ kind: "move", fields, waiting });
     for (const controller of dropped) controller.abort();
   };
 
@@ -137,5 +145,5 @@ export function createRuns(
     });
   };
 
-  return { advance, run, move, stop, disposed: () => lifetime.disposed };
+  return { advance, run, wait, move, stop, disposed: () => lifetime.disposed };
 }

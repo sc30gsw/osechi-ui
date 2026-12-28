@@ -301,7 +301,9 @@ export const stackSpec: FunctionSpec<typeof reference> = {
         expect(computed(root, "--stack-gap"), "--stack-gap").toBe("2rem");
         expect(topsOf(root), "children 2rem apart").toEqual([0, 42, 84]);
         update({ gap: 8 });
-        expect(computed(root, "--stack-gap"), "--stack-gap of a number").toBe("0.5rem");
+        expect(computedAs("width", computed(root, "--stack-gap")), "--stack-gap of a number").toBe(
+          "8px",
+        );
         expect(topsOf(root), "children 8 pixels apart").toEqual([0, 18, 36]);
       },
       status: "holds",

@@ -35,6 +35,21 @@ export { ComboboxOptions, type ComboboxOptionsProps } from "#/src/ComboboxOption
 export { ComboboxSearch, type ComboboxSearchProps } from "#/src/ComboboxSearch.tsx";
 export { Container, type ContainerProps } from "#/src/Container.tsx";
 export { Divider, type DividerProps } from "#/src/Divider.tsx";
+export { Editable, type EditableProps } from "#/src/Editable.tsx";
+export { EditableArea, type EditableAreaProps } from "#/src/EditableArea.tsx";
+export {
+  EditableCancelTrigger,
+  type EditableCancelTriggerProps,
+} from "#/src/EditableCancelTrigger.tsx";
+export { EditableControl, type EditableControlProps } from "#/src/EditableControl.tsx";
+export { EditableEditTrigger, type EditableEditTriggerProps } from "#/src/EditableEditTrigger.tsx";
+export { EditableInput, type EditableInputProps } from "#/src/EditableInput.tsx";
+export { EditablePreview, type EditablePreviewProps } from "#/src/EditablePreview.tsx";
+export {
+  EditableSubmitTrigger,
+  type EditableSubmitTriggerProps,
+} from "#/src/EditableSubmitTrigger.tsx";
+export { EditableTextarea, type EditableTextareaProps } from "#/src/EditableTextarea.tsx";
 export { Fieldset, type FieldsetProps } from "#/src/Fieldset.tsx";
 export { Flex, type FlexProps } from "#/src/Flex.tsx";
 export { Grid, type GridProps } from "#/src/Grid.tsx";
@@ -95,6 +110,18 @@ export { Space, type SpaceProps } from "#/src/Space.tsx";
 export { Stack, type StackProps } from "#/src/Stack.tsx";
 export { Switch, type SwitchProps } from "#/src/Switch.tsx";
 export { SwitchGroup, type SwitchGroupProps } from "#/src/SwitchGroup.tsx";
+export { Table, type TableProps } from "#/src/Table.tsx";
+export { TableCaption, type TableCaptionProps } from "#/src/TableCaption.tsx";
+export {
+  TableScrollContainer,
+  type TableScrollContainerProps,
+} from "#/src/TableScrollContainer.tsx";
+export { TableTbody, type TableTbodyProps } from "#/src/TableTbody.tsx";
+export { TableTd, type TableTdProps } from "#/src/TableTd.tsx";
+export { TableTfoot, type TableTfootProps } from "#/src/TableTfoot.tsx";
+export { TableTh, type TableThProps } from "#/src/TableTh.tsx";
+export { TableThead, type TableTheadProps } from "#/src/TableThead.tsx";
+export { TableTr, type TableTrProps } from "#/src/TableTr.tsx";
 export { Tabs, type TabsProps } from "#/src/Tabs.tsx";
 export { TabsIndicator, type TabsIndicatorProps } from "#/src/TabsIndicator.tsx";
 export { TabsList, type TabsListProps } from "#/src/TabsList.tsx";
@@ -195,6 +222,11 @@ export {
   type DelayedHoverHandlers,
   type DelayedHoverOptions,
 } from "#/src/create-delayed-hover.ts";
+export {
+  createEditable,
+  type EditableController,
+  type EditableOptions,
+} from "#/src/create-editable.ts";
 export { createHovered, type HoveredHandlers } from "#/src/create-hovered.ts";
 export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
@@ -219,6 +251,11 @@ export {
   DirectionProvider,
   type DirectionProviderProps,
 } from "#/src/direction.tsx";
+export { type EditablePlaceholder } from "#/src/editable-context.ts";
+export {
+  type EditableActivationMode,
+  type EditableSubmitMode,
+} from "#/src/editable-focus-states.ts";
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
 export { FileButton, type FileButtonProps } from "#/src/file-button.tsx";
 export { FileSize, type FileSizeProps } from "#/src/file-size.tsx";
@@ -269,7 +306,13 @@ export {
   type RadioVariant,
 } from "#/src/radio-types.ts";
 export { type ScrollAreaAxis, type ScrollAreaPosition } from "#/src/scroll-area-props.ts";
+export { type OsechiBreakpoints } from "#/src/style-prop-table.ts";
 export { type SwitchSize, type SwitchValue, type SwitchVariant } from "#/src/switch-types.ts";
+export {
+  type TableData,
+  TableDataRenderer,
+  type TableDataRendererProps,
+} from "#/src/table-data-renderer.tsx";
 export { type TabsChangeDetails, type TabsChangeReason } from "#/src/tabs-change.ts";
 export {
   isVirtualColor,

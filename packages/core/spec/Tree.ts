@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { computed, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, pixelsInRem, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, PropsOf, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -114,7 +114,7 @@ const entries: readonly Entry[] = [
     about: "variable --tree-level-offset",
     fixture: tree({ levelOffset: 10 }),
     assert: ({ root }) => {
-      expect(computed(root, "--tree-level-offset")).toBe("0.625rem");
+      expect(computed(root, "--tree-level-offset")).toBe(pixelsInRem(10));
     },
     status: "holds",
   },

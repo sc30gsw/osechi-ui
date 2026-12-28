@@ -140,6 +140,7 @@ type TakesAnError = {
 const named = { "aria-label": "Field" } as const;
 
 const fields = {
+  Checkbox: () => createComponent(library.Checkbox, { ...named, error: true }),
   ComboboxSearch: () =>
     createComponent(library.Combobox, {
       store: library.createCombobox(),
@@ -159,7 +160,6 @@ const fields = {
   readonly [
     Name in keyof LibraryExports as Name extends Exclude<
       TakesAnError,
-      | "Checkbox"
       | "CheckboxGroup"
       | "ComboboxChevron"
       | "InputPlaceholder"

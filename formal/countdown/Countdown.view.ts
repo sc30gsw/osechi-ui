@@ -1,4 +1,5 @@
 import { numberIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stepWords, wordsFor } from "#/scripts/formal/view-words.ts";
 
 const where = "the countdown view";
 const invalid = -2;
@@ -12,9 +13,9 @@ const steps: Readonly<Record<string, string>> = {
   start: "you set it running",
   stop: "you pause it",
   reset: "you put it back",
-  target: "the page changes the date",
-  from: "the page changes countStart",
-  interval: "the page changes the interval",
+  changeTarget: "the page changes the date",
+  changeFrom: "the page changes countStart",
+  changeInterval: "the page changes the interval",
 };
 
 const callbacks: Readonly<Record<string, string>> = {
@@ -41,10 +42,6 @@ export function state({ target, count, running, completed, called }: CountdownVa
 }
 
 export function step(action: string, _from: CountdownVars, to: CountdownVars): string {
-  const told = steps[action.split("_")[0]];
-  const callback = callbacks[stringIn(to.called, where)];
-  if (told === undefined || callback === undefined) {
-    throw new Error(`${action} is no action of the countdown model.`);
-  }
-  return `${told}${callback}`;
+  const callback = wordsFor(callbacks, stringIn(to.called, where), where);
+  return `${stepWords(steps, action, where)}${callback}`;
 }

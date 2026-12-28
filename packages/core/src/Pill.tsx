@@ -175,6 +175,7 @@ export function Pill(rawProps: PillProps) {
       "variant",
       "withRemoveButton",
     ],
+    drawnByComponents: ["remove"],
     variables: {
       "pill-fz": () => pillLength(size(), "fontSize"),
       "pill-height": () => pillLength(size(), "height"),

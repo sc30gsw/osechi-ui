@@ -1,6 +1,7 @@
 import { expect, test } from "vite-plus/test";
 import { renderBuilt } from "#/tests/built-library.ts";
-import { rootElementOf } from "#/tests/markup.ts";
+import { components, fixtures } from "#/tests/fixtures.ts";
+import { elementsOf, rootElementOf, valuesOf } from "#/tests/markup.ts";
 
 const withoutKeys = (html: string) => html.replace(/ class="[^"]*"/g, "").replace(/ _hk=\w+/g, "");
 
@@ -39,4 +40,52 @@ test("an attributes value that is a string, a number or a boolean is written", (
       attributes: { root: { "data-text": "v", "data-number": 1, hidden: true, title: "" } },
     }),
   ).toEqual({ "data-text": "v", "data-number": "1", hidden: true, title: true });
+});
+
+const propsOf = (name: string) => fixtures[name as keyof typeof fixtures].props;
+
+const partsDrawnByAComponent = [
+  ...components.flatMap(([name, fixture]) =>
+    Object.keys(fixture.drawnBy ?? {}).map((part) => [name, part] as const),
+  ),
+  ["TableScrollContainer", "root"] as const,
+];
+
+test.each(partsDrawnByAComponent)(
+  "an attributes entry named like a prop of the component that draws the part is an attribute, on the %s part %s",
+  (name, part) => {
+    const given = { "data-given": "v", c: false, p: "5", component: "b" };
+    const html = renderBuilt(name, { ...propsOf(name), attributes: { [part]: given } });
+    const drawn = elementsOf(html).filter((element) => valuesOf(element, "data-given").length > 0);
+    expect(drawn).not.toEqual([]);
+    for (const { attributes } of drawn) {
+      expect(Object.fromEntries(attributes)).toMatchObject({ p: "5", component: "b" });
+    }
+  },
+);
+
+test("an attributes entry named like a prop leaves the attributes that the props of the part give", () => {
+  const html = renderBuilt("TableScrollContainer", {
+    minWidth: 300,
+    attributes: { root: { p: "5" } },
+    scrollAreaProps: {
+      attributes: { root: { "data-root": "v" }, viewport: { "data-viewport": "v" } },
+    },
+  });
+  expect(Object.fromEntries(rootElementOf(html).attributes)).toMatchObject({
+    p: "5",
+    "data-root": "v",
+  });
+  expect(html).toContain('data-viewport="v"');
+});
+
+test("an attributes entry named like a prop is an attribute on a native Table.ScrollContainer", () => {
+  const html = renderBuilt("TableScrollContainer", {
+    minWidth: 300,
+    type: "native",
+    attributes: { root: { p: "5", "data-given": "v" } },
+  });
+  const written = Object.fromEntries(rootElementOf(html).attributes);
+  expect(written).toMatchObject({ p: "5", "data-given": "v" });
+  expect(written).not.toHaveProperty("attributes");
 });

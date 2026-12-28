@@ -1,7 +1,7 @@
 import { ChildProperties } from "@solidjs/web";
 import { isAttributeName, isRecord } from "#/src/box-mod.ts";
 import { type CarriedStyling, carriedAs, type StylesApiInput } from "#/src/carried-styling.ts";
-import type { PartAttributes } from "#/src/part-props.ts";
+import { handledKeys, type PartAttributes } from "#/src/part-props.ts";
 
 export const unwritable = (key: PropertyKey) => typeof key === "string" && !isAttributeName(key);
 
@@ -59,4 +59,27 @@ export function carriedAttributes(
 
 export function dataOf(attributes: PartAttributes): PartAttributes {
   return Object.fromEntries(Object.entries(attributes).filter(([key]) => key.startsWith("data-")));
+}
+
+const handled = new Set<string>(handledKeys);
+
+export function underRoot(given: unknown, attributes: unknown): object {
+  const parts = isRecord(given) ? given : {};
+  return {
+    ...parts,
+    root: {
+      ...(isRecord(parts.root) ? parts.root : {}),
+      ...(isRecord(attributes) ? attributes : {}),
+    },
+  };
+}
+
+export function givenToAComponent(attributes: PartAttributes, props: unknown): object {
+  const entries = Object.entries(attributes);
+  const read = entries.filter(([key]) => handled.has(key));
+  if (read.length === 0) return attributes;
+  return {
+    ...Object.fromEntries(entries.filter(([key]) => !handled.has(key))),
+    attributes: underRoot(isRecord(props) ? props.attributes : undefined, Object.fromEntries(read)),
+  };
 }

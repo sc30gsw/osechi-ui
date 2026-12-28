@@ -1622,7 +1622,7 @@ const wideOnFocus = classesOfRule(
 );
 
 const wideAroundAFocusedField = classesOfRule(
-  /\.([\w-]+)\[data-field-box\]:has\(input:focus-visible\)\{outline-width:0\.125rem\}/g,
+  /\.([\w-]+)\[data-field-box\]:has\(input:focus-visible\)\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,
 );
 
 const passesTheFocusOn = classesOfRule(

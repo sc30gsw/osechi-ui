@@ -38,7 +38,7 @@ const styles = stylex.create({
     flexGrow: 1,
     flexShrink: 1,
     fontFamily: "inherit",
-    fontSize: "inherit",
+    fontSize: "1em",
     height: {
       default: "1.6em",
       [outOfSight]: "1px",

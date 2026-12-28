@@ -8,7 +8,7 @@ export function Demo(props: TimeGridProps) {
   return (
     <>
       <TimeGrid {...props} data={times} onChange={(chosen) => setTime(chosen)} />
-      <p>Chosen: {time() ?? "nothing yet"}</p>
+      <p>The last press asked for: {time() ?? "nothing yet"}</p>
     </>
   );
 }

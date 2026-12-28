@@ -214,7 +214,7 @@ function plainList(
   keys: Accessor<readonly string[]>,
   heightOf: (key: string) => number,
   options: Partial<Library.VirtualRowsOptions> = {},
-  textOf: (index: number) => string | undefined = () => undefined,
+  textOf: (key: string) => string | undefined = () => undefined,
 ) {
   let virtual!: Library.VirtualRows;
   function List() {
@@ -233,7 +233,7 @@ function plainList(
                   data-key={entry.key}
                   style={{ height: `${heightOf(entry.key)}px` }}
                 >
-                  {textOf(entry.index)}
+                  {textOf(entry.key)}
                 </div>
               )
             }
@@ -253,6 +253,8 @@ function plainList(
   const drawn = () => [...host.querySelectorAll<HTMLElement>("[data-key]")];
   return { host, scroller, drawn, virtual };
 }
+
+const textsOf = (rows: readonly HTMLElement[]) => rows.map(({ textContent }) => textContent);
 
 const nextFrames = () =>
   new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done))));
@@ -326,11 +328,15 @@ test("rows whose keys are fetched again stay in view while the list scrolls, unt
         : numbers,
     );
   });
+  const texts = createRoot((dispose) => {
+    cleanups.push(dispose);
+    return createMemo(() => new Map(keys().map((key) => [key, `Row ${key}`])));
+  });
   const { scroller, drawn, virtual } = plainList(
     keys,
     () => 45,
     {},
-    (index) => latest(keys)[index],
+    (key) => latest(texts).get(key),
   );
   await nextFrames();
   setBackwards(true);
@@ -343,7 +349,47 @@ test("rows whose keys are fetched again stay in view while the list scrolls, unt
   await expect.poll(() => drawn().map(keyOf)).toContain("1001");
   come(numbers.toReversed());
   await expect.poll(() => drawn().map(keyOf)).toContain(String(count - 1 - 1001));
-  expect(drawn().map(({ textContent }) => textContent)).toEqual(drawn().map(keyOf));
+  expect(textsOf(drawn())).toEqual(drawn().map((row) => `Row ${keyOf(row)}`));
+});
+
+test("a row found by its key shows its own text while a new order waits for another fetch", async () => {
+  const [backwards, setBackwards] = createSignal(false);
+  let come!: (text: string) => void;
+  const { keys, texts, panel } = createRoot((dispose) => {
+    cleanups.push(dispose);
+    const sorted = createMemo(() => (backwards() ? numbers.toReversed() : numbers));
+    return {
+      keys: sorted,
+      texts: createMemo(() => new Map(sorted().map((key) => [key, `Row ${key}`]))),
+      panel: createMemo((): string | Promise<string> =>
+        backwards()
+          ? new Promise((resolve) => {
+              come = resolve;
+            })
+          : "Forwards",
+      ),
+    };
+  });
+  const beside = document.createElement("p");
+  document.body.append(beside);
+  const disposePanel = render(() => <Loading fallback="Loading">{panel()}</Loading>, beside);
+  cleanups.push(() => {
+    disposePanel();
+    beside.remove();
+  });
+  const { drawn } = plainList(
+    keys,
+    () => 45,
+    {},
+    (key) => latest(texts).get(key),
+  );
+  await nextFrames();
+  setBackwards(true);
+  await nextFrames();
+  expect(textsOf(drawn())).toEqual(drawn().map((row) => `Row ${keyOf(row)}`));
+  come("Backwards");
+  await expect.poll(() => drawn().map(keyOf)).toContain(String(count - 1));
+  expect(textsOf(drawn())).toEqual(drawn().map((row) => `Row ${keyOf(row)}`));
 });
 
 test("as many other rows below the view give the list their own height at once", async () => {

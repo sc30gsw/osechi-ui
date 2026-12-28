@@ -326,15 +326,6 @@ export const LinesBetweenTheRows: Story = {
   },
 };
 
-export const LinesBetweenTheColumns: Story = {
-  render: (args) => oneForEach(args, [{ withColumnBorders: true }, { withColumnBorders: false }]),
-  play: async ({ canvasElement }) => {
-    await expect(
-      ofEachGrid(canvasElement, (grid) => styleOf(grid, secondCell).borderRightWidth),
-    ).toEqual(["1px", "0px"]);
-  },
-};
-
 export const StripesOnOddOrEvenRows: Story = {
   render: (args) =>
     oneForEach(args, [
@@ -569,6 +560,15 @@ export const SelectsRowsWithAClick: Story = {
   },
 };
 
+export const ClicksLeaveTheRowsAlone: Story = {
+  args: { selectOnRowClick: false },
+  render: (args) => selecting(args),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("cell", { name: "Leeds" }));
+    await expect(selectedOf(canvas.getByRole("table"))).toBe("");
+  },
+};
+
 export const SelectsOneRow: Story = {
   render: (args) => selecting(args, { enableMultiRowSelection: false }),
   play: async ({ canvas }) => {
@@ -631,6 +631,22 @@ export const RowNumbers: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Name" }));
     const numbers = [...canvasElement.querySelectorAll("tbody .osechi-DataGrid-rowNumber")];
     await expect(numbers.map((number) => number.textContent).join(" ")).toBe("1 2 3 4 5");
+  },
+};
+
+export const LinesBetweenTheColumns: Story = {
+  render: (args) => (
+    <Stack gap="lg">
+      <For each={[true, "data", false] as const}>
+        {(withColumnBorders) => selecting({ ...args, withColumnBorders }, { withRowNumbers: true })}
+      </For>
+    </Stack>
+  ),
+  play: async ({ canvasElement }) => {
+    const lineAfter = (cell: string) =>
+      ofEachGrid(canvasElement, (grid) => styleOf(grid, `${secondRow} ${cell}`).borderRightWidth);
+    await expect(lineAfter('[data-utility="select"]')).toEqual(["1px", "0px", "0px"]);
+    await expect(lineAfter('[data-column-id="name"]')).toEqual(["1px", "1px", "0px"]);
   },
 };
 

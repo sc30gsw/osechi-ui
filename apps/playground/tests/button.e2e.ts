@@ -146,7 +146,7 @@ describe("a Button", { tags: ["ported"] }, () => {
         await email.focus();
         await browser.keyboard.press("ArrowRight");
         await expect
-          .poll(() => styleThroughTheNumber(browser, email, "border-top-color"))
+          .poll(() => styleThroughTheNumber(browser, email, "outline-color"))
           .toBe(shade("6"));
       } finally {
         await browser.evaluate(removePrimaryOverride);

@@ -37,7 +37,7 @@ node scripts/run-skill-checks.ts verify-formal-direction
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The browser tells a `MutationObserver` of a change in a microtask, so the code that wrote `dir` ends first. The model lets any other step come between the two.
 
 ## What this does not check

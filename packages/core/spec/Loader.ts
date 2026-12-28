@@ -391,6 +391,21 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Loader.a11y.presentational",
+      says: 'role="presentation" and role="none" take the default name away, and a role that has a name keeps it',
+      about: "every part",
+      fixture: fixture("Loader", { role: "presentation" }),
+      assert: ({ root, update }) => {
+        const heard = () => ["role", "aria-label"].map((name) => root.getAttribute(name));
+        expect(heard(), "presentation").toEqual(["presentation", null]);
+        update({ role: "none" });
+        expect(heard(), "none").toEqual(["none", null]);
+        update({ role: "img" });
+        expect(heard(), "img").toEqual(["img", "Loading"]);
+      },
+      status: "holds",
+    },
+    {
       id: "Loader.type.default",
       says: "a Loader with no type draws the oval",
       about: "prop type",

@@ -101,6 +101,31 @@ export const Still: Story = {
   },
 };
 
+export const Indeterminate: Story = {
+  args: { indeterminate: true },
+  play: async ({ canvas }) => {
+    const passing = bar(canvas);
+    await expect(passing).not.toHaveAttribute("aria-valuenow");
+    await expect(passing.offsetWidth / trackOf(passing).clientWidth).toBeCloseTo(0.4, 2);
+    await expect(lookOf(passing).animationName).not.toBe("none");
+  },
+};
+
+export const IndeterminateWithAText: Story = {
+  args: { indeterminate: true, "aria-valuetext": "Counting the files" },
+  play: async ({ canvas }) => {
+    await expect(bar(canvas)).toHaveAttribute("aria-valuetext", "Counting the files");
+  },
+};
+
+export const Determinate: Story = {
+  args: { indeterminate: false },
+  play: async ({ canvas }) => {
+    await expect(bar(canvas)).toHaveAttribute("aria-valuenow", "40");
+    await expect(lookOf(bar(canvas)).animationName).toBe("none");
+  },
+};
+
 export const Vertical: Story = {
   args: { orientation: "vertical", h: 160 },
   play: async ({ canvas }) => {
@@ -144,6 +169,11 @@ export const EveryShine: Story = {
 export const EveryAnimated: Story = {
   ...everyValueOf(meta, "animated"),
   play: everyValueOf(meta, "animated").play,
+};
+
+export const EveryIndeterminate: Story = {
+  ...everyValueOf(meta, "indeterminate"),
+  play: everyValueOf(meta, "indeterminate").play,
 };
 
 const everyOrientation = everyValueOf(meta, "orientation", { args: { mih: 120 } });

@@ -39,7 +39,7 @@ node scripts/run-skill-checks.ts verify-formal-pace
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The wait is 2 ticks and `maxWait` is none, 1 or 3. The kernel compares no lengths, so other lengths only order the same signals.
 - A timer that ends is one step, and two that end in the same tick may come in either order.
 

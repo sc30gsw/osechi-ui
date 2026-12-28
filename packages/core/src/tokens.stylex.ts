@@ -199,6 +199,7 @@ export const tokens = stylex.defineVars({
   "--osechi-color-orange-9": "light-dark(oklch(0.408 0.123 38.172), oklch(0.901 0.0757 70.697))",
   "--osechi-color-orange-contrast":
     "light-dark(oklch(0.2103 0.0059 285.89), oklch(0.2103 0.0059 285.89))",
+  "--osechi-scale": "1",
   "--osechi-radius-xs": "0.125rem",
   "--osechi-radius-sm": "0.25rem",
   "--osechi-radius-md": "0.375rem",

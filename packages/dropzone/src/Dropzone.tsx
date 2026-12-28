@@ -63,7 +63,7 @@ const styles = stylex.create({
     },
     borderRadius: corners,
     borderStyle: { default: "dashed", [dragged]: "solid" },
-    borderWidth: "1px",
+    borderWidth: "0.0625rem",
     boxShadow: { default: tokens["--osechi-shadow-xs"], "[data-disabled]": "none" },
     boxSizing: "border-box",
     color: {

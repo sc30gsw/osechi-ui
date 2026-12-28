@@ -11,6 +11,7 @@ import { everyKeyOf } from "#/src/every-key.ts";
 import type { DrawerTransitionProps } from "#/src/drawer-motion.ts";
 import type { ModalTransitionStyles } from "#/src/modal-motion.ts";
 import { createModalBase, modalRootDefaults, type ModalRootOwnProps } from "#/src/modal-base.ts";
+import { scaled } from "#/src/scale.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
 
 export const drawerParts = [
@@ -78,7 +79,7 @@ export type DrawerRootOwnProps = SharedWithModal & {
   zIndex?: VariableProp<typeof drawerRootVariables, "mb-z-index", number | string>;
   /** The Drawer covers the page, with square corners and `data-full-screen` on the root and the content; `size`, `offset` and `radius` then do nothing. A Drawer with `snapPoints` ignores it. */
   fullScreen?: boolean;
-  /** The width of the page under which the Drawer is as with `fullScreen`: a breakpoint's name, a number of pixels or any CSS length. The server knows no width, so it writes the Drawer of a wide page. */
+  /** The width of the page under which the Drawer is as with `fullScreen`: the name of a breakpoint of the theme, a number of pixels or any CSS length. The server knows no width, so it writes the Drawer of a wide page. */
   fullScreenBelow?: BelowWidth;
   /** On unless `false`: the header stays in view while the body scrolls. */
   stickyHeader?: boolean;
@@ -156,7 +157,7 @@ const motion = {
   timingFunction: "cubic-bezier(0.32, 0.72, 0, 1)",
 } as const;
 
-const beyond = "100% + var(--drawer-offset, 0px) + 0.5rem";
+const beyond = scaled("100% + var(--drawer-offset, 0px) + 0.5rem");
 
 const slides = (axis: "X" | "Y", way: 1 | -1): ModalTransitionStyles => ({
   in: { transform: `translate${axis}(0)` },

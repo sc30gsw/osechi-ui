@@ -7,7 +7,7 @@ import {
   drawerMember as member,
   drawerReference as reference,
 } from "#/spec/drawer-reference.ts";
-import { computed, drawnUntil, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { computed, drawnUntil, fixture, pixelsInRem, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Props } from "#/spec/format.ts";
 import { isOpen } from "#/spec/modal-actions.ts";
 
@@ -73,7 +73,7 @@ const layout: readonly DrawerEntry[] = [
     about: "prop size",
     fixture: drawer({ size: 300 }),
     assert: ({ root, at, update }) => {
-      expect(computed(root, "--drawer-size"), "--drawer-size of 300").toBe("18.75rem");
+      expect(computed(root, "--drawer-size"), "--drawer-size of 300").toBe(pixelsInRem(300));
       expect(box(at({ part: "content" })).width, "the width of 300").toBe(300);
       update({ size: "15rem" });
       expect(box(at({ part: "content" })).width, "the width of 15rem").toBe(240);
@@ -89,7 +89,7 @@ const layout: readonly DrawerEntry[] = [
       const reaches = ["xs", "sm", "md", "lg", "xl"].map((size) => {
         update({ size });
         expect(root.dataset.size, "data-size").toBe(size);
-        return Number.parseFloat(computed(root, "--drawer-size"));
+        return Number.parseFloat(computed(root, "--drawer-size").replace("calc(", ""));
       });
       expect(reaches, "in order").toEqual(reaches.toSorted((one, other) => one - other));
       expect(new Set(reaches).size, "steps").toBe(5);
@@ -134,7 +134,7 @@ const layout: readonly DrawerEntry[] = [
     about: "prop offset",
     fixture: drawer({ offset: 16, size: 200 }),
     assert: ({ root, at }) => {
-      expect(computed(root, "--drawer-offset"), "--drawer-offset of 16").toBe("1rem");
+      expect(computed(root, "--drawer-offset"), "--drawer-offset of 16").toBe(pixelsInRem(16));
       const { left, top, bottom, width } = box(at({ part: "content" }));
       expect([left, top, window.innerHeight - bottom, width], "left, top, below, width").toEqual([
         16, 16, 16, 200,
@@ -171,7 +171,7 @@ const layout: readonly DrawerEntry[] = [
     about: "prop radius",
     fixture: drawer({ radius: 12 }),
     assert: ({ root, at }) => {
-      expect(computed(root, "--drawer-radius"), "--drawer-radius of 12").toBe("0.75rem");
+      expect(computed(root, "--drawer-radius"), "--drawer-radius of 12").toBe(pixelsInRem(12));
       expect(corners(at({ part: "content" })), "the corners").toEqual(
         Array.from({ length: 4 }, () => "12px"),
       );
@@ -192,7 +192,7 @@ const layout: readonly DrawerEntry[] = [
     about: "prop padding",
     fixture: drawerOfParts({ root: { padding: 10 } }),
     assert: ({ root, at }) => {
-      expect(computed(root, "--mb-padding"), "--mb-padding of 10").toBe("0.625rem");
+      expect(computed(root, "--mb-padding"), "--mb-padding of 10").toBe(pixelsInRem(10));
       for (const part of [member.header, member.body, member.footer]) {
         expect(computed(at(part), "padding-left"), part.of).toBe("10px");
       }

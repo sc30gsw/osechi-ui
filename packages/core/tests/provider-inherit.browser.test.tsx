@@ -21,7 +21,8 @@ beforeAll(async () => {
 
 afterAll(() => stylesheet.remove());
 
-const themeSetTokens = /^--osechi-(?:color|spacing|radius|font|line-height|shadow|text-wrap)-/;
+const themeSetTokens =
+  /^--osechi-(?:color|spacing|radius|font|line-height|shadow|text-wrap|cursor)-/;
 
 function tokensIn(rules: CSSRuleList): string[] {
   return [...rules].flatMap((rule) => {
@@ -48,6 +49,9 @@ const outerTheme = {
   shadows: { sm: "0 0 1px red" },
   fontFamily: "serif",
   fontFamilyMonospace: "serif",
+  fontWeights: { regular: "1", medium: "1", bold: "1" },
+  fontSmoothing: true,
+  cursorType: "default",
   headings: {
     fontFamily: "serif",
     fontWeight: "1",
@@ -161,6 +165,9 @@ const lookOfAButton = [
   "color",
   "border-radius",
   "font-family",
+  "font-weight",
+  "-webkit-font-smoothing",
+  "cursor",
   "font-size",
   "padding-left",
   "letter-spacing",
@@ -259,6 +266,22 @@ test("a theme's shadow reaches an element of its own colour scheme inside the pr
     "0 0 1px red",
     "0 0 1px red",
   ]);
+});
+
+test("a shadow of the app's own name takes the colours of the scheme of the element that reads it", () => {
+  using live = nested({
+    outer: {
+      shadows: { sm: "0 0 1px var(--osechi-color-text)", card: "0 0 1px var(--osechi-color-text)" },
+    },
+    scheme: "light",
+  });
+  const shadows = [live.wrapper, live.island].map((element) => {
+    const read = getComputedStyle(element);
+    return ["sm", "card"].map((name) => read.getPropertyValue(`--osechi-shadow-${name}`));
+  });
+
+  expect(shadows.map(([library, own]) => own === library)).toEqual([true, true]);
+  expect(shadows[0]).not.toEqual(shadows[1]);
 });
 
 test(

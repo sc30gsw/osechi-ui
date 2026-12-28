@@ -8,6 +8,7 @@ export { Alert, type AlertProps } from "#/src/Alert.tsx";
 export { BackgroundImage, type BackgroundImageProps } from "#/src/BackgroundImage.tsx";
 export { Badge, type BadgeProps } from "#/src/Badge.tsx";
 export { Box, type BoxProps } from "#/src/Box.tsx";
+export { Burger, type BurgerProps } from "#/src/Burger.tsx";
 export { Button, type ButtonProps } from "#/src/Button.tsx";
 export { ButtonGroup, type ButtonGroupProps } from "#/src/ButtonGroup.tsx";
 export { ButtonGroupSection, type ButtonGroupSectionProps } from "#/src/ButtonGroupSection.tsx";
@@ -60,6 +61,7 @@ export { ModalOverlay, type ModalOverlayProps } from "#/src/ModalOverlay.tsx";
 export { ModalRoot, type ModalRootProps } from "#/src/ModalRoot.tsx";
 export { ModalTitle, type ModalTitleProps } from "#/src/ModalTitle.tsx";
 export { NativeSelect, type NativeSelectProps } from "#/src/NativeSelect.tsx";
+export { NumberFormatter, type NumberFormatterProps } from "#/src/NumberFormatter.tsx";
 export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { Paper, type PaperProps } from "#/src/Paper.tsx";
 export { Pill, type PillProps } from "#/src/Pill.tsx";
@@ -81,6 +83,8 @@ export { SimpleGrid, type SimpleGridProps } from "#/src/SimpleGrid.tsx";
 export { Skeleton, type SkeletonProps } from "#/src/Skeleton.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";
 export { Stack, type StackProps } from "#/src/Stack.tsx";
+export { Switch, type SwitchProps } from "#/src/Switch.tsx";
+export { SwitchGroup, type SwitchGroupProps } from "#/src/SwitchGroup.tsx";
 export { Tabs, type TabsProps } from "#/src/Tabs.tsx";
 export { TabsIndicator, type TabsIndicatorProps } from "#/src/TabsIndicator.tsx";
 export { TabsList, type TabsListProps } from "#/src/TabsList.tsx";
@@ -150,7 +154,12 @@ export {
 export { createHovered, type HoveredHandlers } from "#/src/create-hovered.ts";
 export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
-export { createTheme, type OsechiTheme, type OsechiThemedComponents } from "#/src/create-theme.ts";
+export {
+  createTheme,
+  type OsechiTheme,
+  type OsechiThemedComponents,
+  type OsechiThemeOther,
+} from "#/src/create-theme.ts";
 export {
   type OsechiCssVariables,
   type OsechiCssVariablesResolver,
@@ -162,6 +171,8 @@ export {
   type DirectionProviderProps,
 } from "#/src/direction.tsx";
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
+export { FileButton, type FileButtonProps } from "#/src/file-button.tsx";
+export { FileSize, type FileSizeProps } from "#/src/file-size.tsx";
 export { type FloatingArrowPosition } from "#/src/floating-arrow.ts";
 export {
   type FloatingFlip,
@@ -178,6 +189,7 @@ export {
   type FocusTrapInitialFocusProps,
   type FocusTrapProps,
 } from "#/src/focus-trap.tsx";
+export { formatBytes, type FormatBytesOptions } from "#/src/format-bytes.ts";
 export { osechiHtmlProps } from "#/src/html-props.ts";
 export {
   type BuiltInLoader,
@@ -208,6 +220,7 @@ export {
   type RadioVariant,
 } from "#/src/radio-types.ts";
 export { type ScrollAreaAxis, type ScrollAreaPosition } from "#/src/scroll-area-props.ts";
+export { type SwitchSize, type SwitchValue, type SwitchVariant } from "#/src/switch-types.ts";
 export { type TabsChangeDetails, type TabsChangeReason } from "#/src/tabs-change.ts";
 export {
   isVirtualColor,

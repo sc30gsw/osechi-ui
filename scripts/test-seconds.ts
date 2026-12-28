@@ -196,6 +196,7 @@ export const testSeconds: Readonly<Record<string, Readonly<Record<string, number
     "tests/vitest-projects.test.ts": 44,
   },
   rules: {
+    "tests/property-runner.test.ts": 37,
     "tests/rules/component-props.test.ts": 65,
     "tests/rules/library-conventions.test.ts": 33,
     "tests/rules/library-declarations.test.ts": 9,
@@ -203,7 +204,7 @@ export const testSeconds: Readonly<Record<string, Readonly<Record<string, number
     "tests/rules/osechi-lint.test.ts": 9,
     "tests/rules/playground-verification-conventions.test.ts": 10,
     "tests/rules/primitive-conventions.test.ts": 30,
-    "tests/rules/script-files.test.ts": 92,
+    "tests/rules/script-files.test.ts": 55,
     "tests/rules/subpath-imports.test.ts": 7,
     "tests/rules/workspace-rules.test.ts": 10,
   },

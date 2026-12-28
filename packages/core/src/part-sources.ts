@@ -7,7 +7,8 @@ import {
 } from "#/src/carried-styling.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { type ThemeEntry, themeEntryOf } from "#/src/theme-entry.ts";
-import { stableClass } from "#/src/stable-class.ts";
+import { type Interaction, withInteractionClasses } from "#/src/interaction-classes.ts";
+import { type StaticClasses, staticClassesOf } from "#/src/static-classes.ts";
 import { classesOf, inOrder, partsOf, stylesOf, varsOf } from "#/src/styles-api.ts";
 
 export type CompiledPart = Readonly<Record<string, unknown>>;
@@ -20,6 +21,8 @@ export type PartStyling = {
   readonly props: Given & { readonly unstyled?: boolean };
   readonly theme: () => OsechiTheme;
   readonly carried: () => CarriedStyling | undefined;
+  readonly staticClasses: () => StaticClasses;
+  readonly ring: Interaction["ring"];
 };
 
 type Source = {
@@ -143,20 +146,30 @@ export function isUnstyled(
 }
 
 export function libraryClass(
-  { compiled, props, carried }: PartStyling,
+  { compiled, props, theme, carried, ring }: PartStyling,
   name: string,
-): string | undefined {
-  return isUnstyled(props, carried()) || !Object.hasOwn(compiled, name)
-    ? undefined
-    : compiledClass(compiled[name]);
+  isPressable?: Interaction["isPressable"],
+): JSX.ClassValue {
+  if (isUnstyled(props, carried()) || !Object.hasOwn(compiled, name)) return undefined;
+  const { look, classes } = withInteractionClasses(compiled[name], theme(), {
+    isPressable,
+    ring,
+  });
+  return [compiledClass(look), ...classes];
 }
 
-export function partClass(styling: PartStyling, name: string): JSX.ClassValue {
-  const { component, carried } = styling;
+export function partClass(
+  styling: PartStyling,
+  name: string,
+  isPressable?: Interaction["isPressable"],
+): JSX.ClassValue {
+  const { component, carried, staticClasses } = styling;
   return [
-    libraryClass(styling, name),
-    stableClass(component, name),
-    carriersOf(carried(), name).map((as) => stableClass(as.component, as.as)),
+    libraryClass(styling, name, isPressable),
+    staticClassesOf(staticClasses(), [
+      [component, name],
+      ...carriersOf(carried(), name).map((as) => [as.component, as.as] as const),
+    ]),
     sourceClasses(styling, name),
   ];
 }

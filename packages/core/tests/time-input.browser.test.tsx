@@ -162,9 +162,9 @@ test("a required time that a submit found missing keeps the border of an error w
   expect(await borderOf(() => <TimeInput label="Visit" required />)).toBe(text);
 });
 
-test("data-empty follows a form's reset, to a first time and to none", async () => {
+test("data-empty follows a form's reset, to a first time and to none, also when the form keeps the event to itself", async () => {
   const { host } = mounted(() => (
-    <form>
+    <form onReset={(event) => event.stopPropagation()}>
       <TimeInput label="Visit" defaultValue="09:15" />
       <TimeInput label="Leave" />
     </form>

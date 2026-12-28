@@ -10,12 +10,12 @@ const styles = stylex.create({
   root: {},
   box: {
     "--preset-font-size": {
-      default: "calc(var(--picker-control-size, 2.25rem) * 7 / 18 - 2px)",
-      '[data-size="xs"]': `calc(${tokens["--osechi-font-size-xs"]} - 2px)`,
-      '[data-size="sm"]': `calc(${tokens["--osechi-font-size-sm"]} - 2px)`,
-      '[data-size="md"]': `calc(${tokens["--osechi-font-size-md"]} - 2px)`,
-      '[data-size="lg"]': `calc(${tokens["--osechi-font-size-lg"]} - 2px)`,
-      '[data-size="xl"]': `calc(${tokens["--osechi-font-size-xl"]} - 2px)`,
+      default: "calc(var(--picker-control-size, 2.25rem) * 7 / 18 - 0.125rem)",
+      '[data-size="xs"]': `calc(${tokens["--osechi-font-size-xs"]} - 0.125rem)`,
+      '[data-size="sm"]': `calc(${tokens["--osechi-font-size-sm"]} - 0.125rem)`,
+      '[data-size="md"]': `calc(${tokens["--osechi-font-size-md"]} - 0.125rem)`,
+      '[data-size="lg"]': `calc(${tokens["--osechi-font-size-lg"]} - 0.125rem)`,
+      '[data-size="xl"]': `calc(${tokens["--osechi-font-size-xl"]} - 0.125rem)`,
     },
     display: "flex",
     fontSize: "var(--preset-font-size)",
@@ -23,7 +23,7 @@ const styles = stylex.create({
   presetsList: {
     borderInlineEndColor: tokens["--osechi-color-border"],
     borderInlineEndStyle: "solid",
-    borderInlineEndWidth: "1px",
+    borderInlineEndWidth: "0.0625rem",
     display: "flex",
     flexDirection: "column",
     flexShrink: 0,
@@ -69,10 +69,10 @@ const styles = stylex.create({
   },
   quartersListRow: {},
   quartersListCell: {
-    padding: { default: 0, "[data-with-spacing]": "0.5px" },
+    padding: { default: 0, "[data-with-spacing]": "0.03125rem" },
   },
   quartersListControl: {
-    "--dpc-width": "calc(var(--dpc-size) * 7 / 4 + 1.125px)",
+    "--dpc-width": "calc(var(--dpc-size) * 7 / 4 + 0.0703125rem)",
   },
 });
 

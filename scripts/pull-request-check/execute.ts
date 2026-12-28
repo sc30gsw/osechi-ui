@@ -2,7 +2,14 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { engineNames } from "#/scripts/browser-engines.mjs";
+import { storySpec } from "#/scripts/fails-first.ts";
 import { git } from "#/scripts/git.ts";
+import {
+  keptStoryRecords,
+  onlyTheStories,
+  playedStoriesVariable,
+  unreachedComponentsVariable,
+} from "#/scripts/repository.ts";
 import type { Run } from "#/scripts/skill-checks.ts";
 import {
   cleanEnvironment,
@@ -23,6 +30,7 @@ export type FailedOnBase = (
   failed: readonly string[],
 ) => Promise<readonly KnownRed[]>;
 
+const playgroundConfig = "e2e.config.ts";
 const minute = 60_000;
 const longest = 60 * minute;
 type Command = readonly [string, ...string[]];
@@ -35,6 +43,7 @@ const commandsAgainst = (base: string): Partial<Record<CheckId, readonly Command
     ["vp", "run", "check:fallow"],
     ["node", "scripts/check-fixes-carry-tests.ts", base, "HEAD", mainRef],
     ["node", "scripts/check-fallow-audit.ts", base],
+    ["node", "scripts/check-stylesheet-growth.ts", base],
   ],
   "fix proofs": [
     ["node", "scripts/check-raised-timeouts.ts", base, "HEAD", mainRef],
@@ -44,13 +53,21 @@ const commandsAgainst = (base: string): Partial<Record<CheckId, readonly Command
 
 const engines: Partial<Record<CheckId, string>> = {
   "related tests": "chromium",
+  "related e2e": "chromium",
   "story spec": "chromium",
   "shared code": "webkit",
 };
 
-function runsOf({ id, files }: Check): Run[] {
+function runsOf({ id, files }: Check, storyRecords: string | undefined): Run[] {
   if (id === "story spec")
-    return [{ tool: "vitest", files: [], projects: ["stories", "story spec"], timeoutMs: longest }];
+    return [
+      {
+        tool: "vitest",
+        files: storyRecords === undefined ? [] : [...new Set([...files, storySpec])],
+        projects: ["stories", "story spec"],
+        timeoutMs: longest,
+      },
+    ];
   const e2e = Map.groupBy(
     files.filter((file) => file.endsWith(".e2e.ts")),
     configOf,
@@ -59,28 +76,49 @@ function runsOf({ id, files }: Check): Run[] {
   return [
     ...(vitest.length > 0 ? [{ tool: "vitest", files: vitest, timeoutMs: longest } as const] : []),
     ...[...e2e].map(
-      ([config, own]) => ({ tool: "e2e", config, files: own, timeoutMs: longest }) as const,
+      ([config, own]) =>
+        ({
+          tool: "e2e",
+          ...(config === playgroundConfig ? {} : { config }),
+          files: own,
+          timeoutMs: longest,
+        }) as const,
     ),
   ];
 }
 
-export function executeIn(root: string, base: string): Execute {
+function environmentOf(check: Check, root: string, storyRecords: string | undefined) {
+  return withTheTreesOwnBin(
+    {
+      ...cleanEnvironment(),
+      CI: "1",
+      OSECHI_ENGINES: engines[check.id] ?? engineNames.join(" "),
+      ...(storyRecords === undefined || check.id !== "story spec"
+        ? {}
+        : {
+            [keptStoryRecords]: storyRecords,
+            ...(check.playedStories === undefined
+              ? {}
+              : { [playedStoriesVariable]: onlyTheStories(check.playedStories) }),
+          }),
+      ...(check.unreachedComponents === undefined
+        ? {}
+        : { [unreachedComponentsVariable]: check.unreachedComponents.join(" ") }),
+    },
+    root,
+  );
+}
+
+export function executeIn(root: string, base: string, storyRecords?: string): Execute {
   const commands = commandsAgainst(base);
   return async (check) => {
-    const env = withTheTreesOwnBin(
-      {
-        ...cleanEnvironment(),
-        CI: "1",
-        OSECHI_ENGINES: engines[check.id] ?? engineNames.join(" "),
-      },
-      root,
-    );
+    const env = environmentOf(check, root, storyRecords);
     const steps = [
       ...(commands[check.id] ?? []).map(([command, ...args]) => async () => ({
         ...(await runCommand(command, args, root, env, longest)),
         tests: [],
       })),
-      ...runsOf(check).map((run) => () => defaultExecute(run, root, env)),
+      ...runsOf(check, storyRecords).map((run) => () => defaultExecute(run, root, env)),
     ];
     const seen: Seen["tests"][number][] = [];
     let exit: number | undefined = 0;

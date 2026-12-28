@@ -36,9 +36,10 @@ async function heardAround({ root }: Zone, run: () => void): Promise<string[]> {
 async function ignoresEveryWayIn(zone: Zone, open: (() => void) | undefined): Promise<void> {
   const { root, input, calls, shown } = zone;
   const dialogs = nativeDialogs(input);
+  const before = shown();
   drag(root, "dragenter");
   await settledEvents();
-  expect(shown(), "while files are over it").toBe("idle");
+  expect(shown(), "while files are over it").toBe(before);
   drag(root, "drop");
   paste(root, dataOf([png()]));
   pick(input, [png()]);
@@ -252,6 +253,18 @@ export const dropzoneDrags: readonly DropzoneEntry[] = [
       zone.update({ loading: false });
       await vi.waitFor(() => expect(overlays(), "loading={false}").toBe(0));
       expect(zone.root.dataset.loading, "data-loading").toBeUndefined();
+    },
+  }),
+  onDropzone({
+    id: "Dropzone.progress.ignores",
+    says: "with a progress, 0 too, it is uploading and takes files in no way, and it is idle again without one",
+    about: "prop progress",
+    given: { progress: 0, openRef: (open: () => void) => (opener.open = open) },
+    act: async (zone) => {
+      expect(zone.shown(), "at 0").toBe("uploading");
+      await ignoresEveryWayIn(zone, opener.open);
+      zone.update({ progress: undefined });
+      expect(zone.shown(), "without").toBe("idle");
     },
   }),
   onDropzone({

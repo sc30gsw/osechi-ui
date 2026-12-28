@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import { storySpec } from "#/scripts/fails-first.ts";
 import { git } from "#/scripts/git.ts";
-import { keptStoryRecords } from "#/scripts/repository.ts";
+import { keptStoryRecords, unreachedComponentsVariable } from "#/scripts/repository.ts";
 import type { Run } from "#/scripts/skill-checks.ts";
 import {
   cleanEnvironment,
@@ -37,6 +37,7 @@ const commandsAgainst = (base: string): Partial<Record<CheckId, readonly Command
     ["vp", "run", "check:fallow"],
     ["node", "scripts/check-fixes-carry-tests.ts", base, "HEAD", mainRef],
     ["node", "scripts/check-fallow-audit.ts", base],
+    ["node", "scripts/check-stylesheet-growth.ts", base],
   ],
   "fix proofs": [
     ["node", "scripts/check-raised-timeouts.ts", base, "HEAD", mainRef],
@@ -73,20 +74,27 @@ function runsOf({ id, files }: Check, storyRecords: string | undefined): Run[] {
   ];
 }
 
+function environmentOf(check: Check, root: string, storyRecords: string | undefined) {
+  return withTheTreesOwnBin(
+    {
+      ...cleanEnvironment(),
+      CI: "1",
+      OSECHI_ENGINES: engines[check.id] ?? engineNames.join(" "),
+      ...(storyRecords === undefined || check.id !== "story spec"
+        ? {}
+        : { [keptStoryRecords]: storyRecords }),
+      ...(check.unreachedComponents === undefined
+        ? {}
+        : { [unreachedComponentsVariable]: check.unreachedComponents.join(" ") }),
+    },
+    root,
+  );
+}
+
 export function executeIn(root: string, base: string, storyRecords?: string): Execute {
   const commands = commandsAgainst(base);
   return async (check) => {
-    const env = withTheTreesOwnBin(
-      {
-        ...cleanEnvironment(),
-        CI: "1",
-        OSECHI_ENGINES: engines[check.id] ?? engineNames.join(" "),
-        ...(storyRecords === undefined || check.id !== "story spec"
-          ? {}
-          : { [keptStoryRecords]: storyRecords }),
-      },
-      root,
-    );
+    const env = environmentOf(check, root, storyRecords);
     const steps = [
       ...(commands[check.id] ?? []).map(([command, ...args]) => async () => ({
         ...(await runCommand(command, args, root, env, longest)),

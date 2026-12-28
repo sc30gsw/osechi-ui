@@ -1,5 +1,10 @@
 import { expect, test } from "vite-plus/test";
-import { draggedTo, keptInRoom, positionAsked } from "#/src/internal-floating-window-decisions.ts";
+import {
+  askedByKey,
+  keptInRoom,
+  movedTo,
+  positionAsked,
+} from "#/src/internal-floating-window-decisions.ts";
 
 const room = {
   viewport: { width: 800, height: 600 },
@@ -15,10 +20,10 @@ test("keptInRoom keeps a position the offset away from each edge, and leaves one
   expect(keptInRoom(outside, free)).toEqual(outside);
 });
 
-test("keptInRoom keeps the far edge inside when the size leaves no room", () => {
+test("keptInRoom keeps the near edge the offset away when the size leaves no room", () => {
   const size = { width: 900, height: 50 };
 
-  expect(keptInRoom({ x: 0, y: 20 }, { ...room, size })).toEqual({ x: -110, y: 20 });
+  expect(keptInRoom({ x: 0, y: 20 }, { ...room, size })).toEqual({ x: 10, y: 20 });
 });
 
 test("positionAsked takes left and top before right and bottom, and what it is not asked from the position before", () => {
@@ -28,17 +33,16 @@ test("positionAsked takes left and top before right and bottom, and what it is n
   expect(positionAsked({ right: 6, bottom: 7 }, before, free)).toEqual({ x: 694, y: 543 });
 });
 
-test("draggedTo keeps the point that was grabbed under the pointer, along its axis", () => {
-  const grab = { position: { x: 1, y: 2 }, hold: { x: 5, y: 5 } };
-  const pointer = { x: 25, y: 45 };
+test("movedTo moves along its axis alone", () => {
+  const from = { x: 1, y: 2 };
+  const asked = { x: 20, y: 40 };
 
-  expect(draggedTo(grab, pointer, undefined, free)).toEqual({ x: 20, y: 40 });
-  expect(draggedTo(grab, pointer, "x", free)).toEqual({ x: 20, y: 2 });
-  expect(draggedTo(grab, pointer, "y", free)).toEqual({ x: 1, y: 40 });
+  expect(movedTo(from, asked, undefined, free)).toEqual(asked);
+  expect(movedTo(from, asked, "x", free)).toEqual({ x: 20, y: 2 });
+  expect(movedTo(from, asked, "y", free)).toEqual({ x: 1, y: 40 });
 });
 
-test("draggedTo brings the axis a drag holds inside too, when the room shrank", () => {
-  const grab = { position: { x: 20, y: 500 }, hold: { x: 5, y: 5 } };
+test("movedTo brings the axis that does not move inside too, when the room shrank", () => {
   const small = {
     viewport: { width: 1000, height: 300 },
     size: { width: 100, height: 100 },
@@ -46,5 +50,17 @@ test("draggedTo brings the axis a drag holds inside too, when the room shrank", 
     constrained: true,
   };
 
-  expect(draggedTo(grab, { x: 35, y: 505 }, "x", small)).toEqual({ x: 30, y: 200 });
+  expect(movedTo({ x: 20, y: 500 }, { x: 30, y: 500 }, "x", small)).toEqual({ x: 30, y: 200 });
+});
+
+test("askedByKey asks for 10 pixels along an arrow, 50 with Shift, and nothing for another key", () => {
+  const from = { x: 100, y: 200 };
+  const alone = { altKey: false, ctrlKey: false, metaKey: false };
+  const asked = (key: string, shiftKey = false) => askedByKey(from, { ...alone, key, shiftKey });
+
+  expect(asked("ArrowLeft")).toEqual({ x: 90, y: 200 });
+  expect(asked("ArrowRight", true)).toEqual({ x: 150, y: 200 });
+  expect(asked("ArrowUp", true)).toEqual({ x: 100, y: 150 });
+  expect(asked("ArrowDown")).toEqual({ x: 100, y: 210 });
+  expect(asked("Home")).toBe(undefined);
 });

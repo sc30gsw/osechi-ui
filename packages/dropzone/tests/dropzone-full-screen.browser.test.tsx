@@ -76,12 +76,20 @@ test("Dropzone.FullScreen renders in place without a portal, takes a zIndex, and
   const { page, root, zone } = shown({
     withinPortal: false,
     zIndex: 5,
-    classes: { root: "own-root", dropzone: "own-zone", inner: "own-inner" },
+    progress: 40,
+    classes: {
+      root: "own-root",
+      dropzone: "own-zone",
+      inner: "own-inner",
+      progressWrapper: "own-wrapper",
+      progress: "own-progress",
+    },
     styles: { inner: { color: "red" } },
   });
   expect(page.contains(root)).toBe(true);
   expect(getComputedStyle(root).zIndex).toBe("5");
   expect([root.matches(".own-root"), zone.matches(".own-zone")]).toEqual([true, true]);
+  expect(zone.querySelector(".own-wrapper > .own-progress")).not.toBeNull();
   const inner = zone.querySelector<HTMLElement>(".own-inner");
   expect(inner?.style.color).toBe("red");
   expect(inner?.matches(".osechi-Dropzone-inner")).toBe(true);

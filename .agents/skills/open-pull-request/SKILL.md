@@ -71,7 +71,7 @@ Start two reviewers, each an agent of its own. The first instruction of one is t
 
 ## 6. Statechart
 
-For each TLA+ model the branch adds or changes, a file that `modelFilePatterns` in `scripts/formal-verification.ts` matches, follow the method of pstack `statechart`, with TLC as its checker:
+For each TLA+ model the branch adds or changes, a file that `modelFilePatterns` in `scripts/formal-verification.ts` matches, follow the method of pstack `statechart`, with tla-ts as its checker:
 
 ```bash
 node scripts/chart-model.ts formal/tabs/RovingList.tla

@@ -127,8 +127,10 @@ test("the value given under an attribute's name is the last one written in any c
   expect(givenUnder(undefined, "aria-busy")).toBeUndefined();
 });
 
+const themeOf = (name: string, entry: object) => ({ components: { [name]: entry } });
+
 test("the wrapperProps in a theme's defaultProps for Input reach the outermost element of a TextInput, and the TextInput's own win", () => {
-  const theme = { components: { Input: { defaultProps: { wrapperProps: { title: "Theme" } } } } };
+  const theme = themeOf("Input", { defaultProps: { wrapperProps: { title: "Theme" } } });
   const titled = (props: Record<string, unknown>) =>
     valuesOf(
       partElementOf(renderUnderTheme("TextInput", theme, props), "osechi-TextInput-root"),
@@ -140,7 +142,7 @@ test("the wrapperProps in a theme's defaultProps for Input reach the outermost e
 });
 
 test("the styles that a theme gives the parts of a TextInput reach them through the component it wraps", () => {
-  const theme = { components: { TextInput: { styles: { label: { color: "red" } } } } };
+  const theme = themeOf("TextInput", { styles: { label: { color: "red" } } });
   const html = renderUnderTheme("TextInput", theme, { label: "Name" });
 
   expect(valuesOf(partElementOf(html, "osechi-TextInput-label"), "style")).toEqual([

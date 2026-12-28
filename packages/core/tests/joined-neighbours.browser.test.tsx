@@ -12,28 +12,29 @@ const round = "16px";
 const thin = { "--button-bd": "1px solid", "--ai-bd": "1px solid" };
 const corners = ["start-start", "start-end", "end-end", "end-start"] as const;
 
-const groups = {
-  Button: (orientation: "horizontal" | "vertical") => (
-    <Button.Group orientation={orientation} borderWidth={4}>
-      <Button radius={16} style={thin}>
-        One
-      </Button>
-      <Button radius={16} style={thin}>
-        Two
-      </Button>
-      <Button radius={16} style={thin}>
-        Three
-      </Button>
-    </Button.Group>
-  ),
-  IconButton: (orientation: "horizontal" | "vertical") => (
-    <IconButton.Group orientation={orientation} borderWidth={4}>
-      <IconButton radius={16} style={thin} aria-label="One" />
-      <IconButton radius={16} style={thin} aria-label="Two" />
-      <IconButton radius={16} style={thin} aria-label="Three" />
-    </IconButton.Group>
-  ),
-};
+type Orientation = "horizontal" | "vertical";
+
+const joinedButtons = (orientation: Orientation) => (
+  <Button.Group orientation={orientation} borderWidth={4}>
+    <Button radius={16} style={thin}>
+      One
+    </Button>
+    <Button radius={16} style={thin}>
+      Two
+    </Button>
+    <Button radius={16} style={thin}>
+      Three
+    </Button>
+  </Button.Group>
+);
+
+const joinedIconButtons = (orientation: Orientation) => (
+  <IconButton.Group orientation={orientation} borderWidth={4}>
+    <IconButton radius={16} style={thin} aria-label="One" />
+    <IconButton radius={16} style={thin} aria-label="Two" />
+    <IconButton radius={16} style={thin} aria-label="Three" />
+  </IconButton.Group>
+);
 
 const joins = {
   horizontal: {
@@ -49,15 +50,15 @@ const joins = {
 } as const;
 
 test.each([
-  ["Button", "horizontal"],
-  ["Button", "vertical"],
-  ["IconButton", "horizontal"],
-  ["IconButton", "vertical"],
+  ["Button.Group", "horizontal", joinedButtons],
+  ["Button.Group", "vertical", joinedButtons],
+  ["IconButton.Group", "horizontal", joinedIconButtons],
+  ["IconButton.Group", "vertical", joinedIconButtons],
 ] as const)(
-  "the neighbours in a %s.Group that is %s share one border and are round only at the group's ends, and the focused one is on top",
-  (name, orientation) => {
+  "the neighbours in a %s that is %s share one border and are round only at the group's ends, and the focused one is on top",
+  (_name, orientation, joined) => {
     const host = portalHost();
-    const dispose = render(() => groups[name](orientation), host);
+    const dispose = render(() => joined(orientation), host);
     const { axis, first, last } = joins[orientation];
     const buttons = [...host.querySelectorAll("button")];
     const shown = buttons.map((button) => {

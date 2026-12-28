@@ -64,7 +64,9 @@ const roundingRoom = 1e-6;
 
 function sliderEnd(min: number, max: number, step: number): number {
   const steps = toMillionths((max - min) / step);
-  return steps % 1 > 0 ? toMillionths(min + Math.ceil(steps) * step + roundingRoom) : max;
+  const isExact = steps % 1 === 0 && toMillionths(step) === step;
+  if (isExact || !(steps > 0 && Number.isFinite(steps))) return max;
+  return toMillionths(min + Math.ceil(steps) * step + roundingRoom);
 }
 
 type ActionProps = {

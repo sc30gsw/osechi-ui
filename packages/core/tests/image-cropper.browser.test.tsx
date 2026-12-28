@@ -904,6 +904,7 @@ test.for([
   { minZoom: 1.2, maxZoom: 2, zoomStep: 0.3, before: 1.8 },
   { minZoom: 1, maxZoom: 5, zoomStep: 0.3, before: 4.9 },
   { minZoom: 1, maxZoom: 4, zoomStep: 2 / 3, before: 3.667 },
+  { minZoom: 1, maxZoom: 5, zoomStep: 1 / 15, before: 4.933 },
   { minZoom: 1, maxZoom: 2, zoomStep: 5, before: 1 },
 ])(
   "the slider ends at $maxZoom and goes back one stop, from $minZoom by $zoomStep",

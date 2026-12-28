@@ -86,7 +86,9 @@ export function TimeInput(rawProps: TimeInputProps): JSX.Element {
       type="time"
       defaultValue={props.value ?? props.defaultValue}
       step={props.step ?? (props.withSeconds ? 1 : 60)}
-      renderRoot={(control) => agentField("input", <input {...control} />, keepToTheLimits)}
+      renderRoot={(control) =>
+        agentField("input", <input {...control} />, { onFilled: keepToTheLimits })
+      }
       size={props.size}
       variant={props.variant}
       onBlur={(event) => {

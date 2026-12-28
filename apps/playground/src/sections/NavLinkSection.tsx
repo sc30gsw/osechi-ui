@@ -85,7 +85,7 @@ export function NavLinkSection() {
           {link("today", "Today")}
         </NavLink>
         <NavLink href="#bento" label={bento} noWrap={has("One line")} {...look()} />
-        <NavLink href="#archive" label="Archive" disabled {...look()} />
+        <NavLink href="#archive" label="Shipped" disabled {...look()} />
       </nav>
       <p>
         Orders are {opened() ? "open" : "closed"}, and Reports heard {clicks()} clicks. The menu

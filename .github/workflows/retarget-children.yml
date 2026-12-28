@@ -32,3 +32,4 @@ jobs:
           MERGED_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
           MERGED_HEAD: ${{ github.event.pull_request.head.ref }}
           MERGED_BASE: ${{ github.event.pull_request.base.ref }}
+          MERGED_AT: ${{ github.event.pull_request.merged_at }}

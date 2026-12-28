@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import type { Browser } from "@e2e-dev/web";
@@ -17,7 +17,6 @@ import { upstreamExceptions } from "../../../../tests/support/upstream-diagnosti
 import { diagnosticProbeMessage, diagnosticProbeParameter } from "#/src/diagnostic-probe.tsx";
 import { modalValues } from "#/src/sections/modal-setups.ts";
 import { modelledAccordion, accordionPanelOf } from "#/src/sections/accordion-setups.ts";
-import { sectionFileName, sectionParameter } from "#/src/section-order.ts";
 import {
   consoleProblems,
   diagnosticsInConsole,
@@ -28,22 +27,14 @@ import {
   unexpectedInConsole,
 } from "#/tests/support/e2e-playground.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { wholePage, withParameter } from "#/tests/support/shows-only.ts";
+import { pathOfSections, wholePageInParts, withParameter } from "#/tests/support/shows-only.ts";
 import { account, optional, panelOf, tabNames } from "#/tests/support/tabs.ts";
 
 const configuredTest = baseTest.extend<{}, {}, typeof config>({});
-const sectionsAtOnce = 28;
 const lateWarningWait = 2_500;
-const everySection = readdirSync(join(repositoryRoot, "apps/playground/src/sections"))
-  .filter((file) => file.endsWith("Section.tsx"))
-  .map(sectionFileName);
-const wholePageInParts = Array.from(
-  { length: Math.ceil(everySection.length / sectionsAtOnce) },
-  (_, part) => pathShowing(everySection.slice(part * sectionsAtOnce, (part + 1) * sectionsAtOnce)),
-);
 const test = configuredTest.extend({
   pagePath: async ({ app: _app }, use) => {
-    await use(pathShowing(["ModalSection"]));
+    await use(pathOfSections(["ModalSection"]));
   },
   hydrated: [
     async ({ app, browser, pagePath, reportsToTheConsole, services }, use) => {
@@ -75,10 +66,6 @@ type ServerProblems = {
   readonly diagnostics: readonly SolidDiagnostic[];
   readonly otherErrors: readonly string[];
 };
-
-function pathShowing(sections: readonly string[]): string {
-  return `${wholePage}?${new URLSearchParams(sections.map((name) => [sectionParameter, name]))}`;
-}
 
 async function useThePage(browser: Browser): Promise<void> {
   const { mouse, keyboard } = playwrightPage(browser);
@@ -161,7 +148,7 @@ test("the page reports no console error or warning, nor a diagnostic of Solid's 
     reported.push({ page, problems: await consoleProblems(hydrated) });
   }
 
-  const pressedPage = pathShowing([
+  const pressedPage = pathOfSections([
     "AccordionSection",
     "ModalSection",
     "TextInputSection",

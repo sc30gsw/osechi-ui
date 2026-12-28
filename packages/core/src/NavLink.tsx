@@ -34,6 +34,7 @@ import { variantColors } from "#/src/variant-colors.stylex.ts";
 import { writingDirection } from "#/src/writing-direction.stylex.ts";
 
 const active = ':is([data-active], [aria-current="page"])';
+const inactive = ':not([data-active], [aria-current="page"])';
 const enabled = ":not([data-disabled])";
 const touch = "@media (pointer: coarse)";
 const hover = ':hover:not(:active, [data-active], [aria-current="page"], [data-disabled])';
@@ -101,15 +102,15 @@ const styles = stylex.create({
       [hover]: { default: null, [mouse]: tokens["--osechi-color-default"] },
       [active]: "var(--nl-bg)",
       [`${active}:hover${enabled}`]: { default: null, [mouse]: "var(--nl-hover)" },
-      [`:active${enabled}:not([data-active], [aria-current="page"])`]:
-        tokens["--osechi-color-default-hover"],
+      [`:active${enabled}${inactive}`]: tokens["--osechi-color-default-hover"],
       [`${active}:active${enabled}`]: "var(--nl-hover)",
     },
     borderRadius: `var(--nl-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-2xl"]}))`,
     borderEndStartRadius: { default: null, [rail]: 0 },
     borderStartStartRadius: { default: null, [rail]: 0 },
     color: {
-      default: tokens["--osechi-color-text"],
+      default: "inherit",
+      [inactive]: tokens["--osechi-color-text"],
       [active]: "var(--nl-color)",
       [`${active}:hover${enabled}`]: { default: null, [mouse]: "var(--nl-color)" },
       [`${active}:active${enabled}`]: "var(--nl-color)",

@@ -27,7 +27,13 @@ import { pointerCommands } from "#/tests/support/pointer-command.ts";
 import { formalCommands } from "#/tests/support/state-graph-command.ts";
 import { memoryCommands } from "#/tests/support/collect-garbage.ts";
 
-const filesOwnedByOtherTools = [".agents/**", ".claude/**", "skills-lock.json"];
+const vendoredFiles = [".claude/**", "skills-lock.json"];
+const filesOwnedByOtherTools = [".agents/**", ...vendoredFiles];
+const lintIgnoresOfOtherTools = [
+  ".agents/skills/*/*",
+  "!.agents/skills/*/checks.ts",
+  ...vendoredFiles,
+];
 const tablesKeptCompact = ["MIGRATION.md"];
 const ruleFixtures = ["tests/fixtures/**"];
 const mutationInputsKeptAsWritten = ["apps/storybook/fixtures/mutation-inputs/**"];
@@ -278,7 +284,7 @@ export default defineConfig({
     ],
   },
   lint: {
-    ignorePatterns: [...filesOwnedByOtherTools, ...ruleFixtures],
+    ignorePatterns: [...lintIgnoresOfOtherTools, ...ruleFixtures],
     plugins: ["typescript", "unicorn", "oxc", "import"],
     jsPlugins: [
       { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },

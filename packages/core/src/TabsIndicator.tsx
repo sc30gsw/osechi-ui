@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { onSettled } from "solid-js";
+import { onSettled, Show, useContext } from "solid-js";
 import { tabsIndicator } from "#/src/headless.ts";
 import {
   createParts,
@@ -9,11 +9,13 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { tabMeasures } from "#/src/place-over-tab.ts";
 import { tabsColors } from "#/src/tabs-colors.stylex.ts";
 import { tabsLengths, tabsRadius } from "#/src/tabs-shape.stylex.ts";
 import {
   lookAttributes,
   type TabsLineSelectors,
+  TabsMarkSource,
   type TabsVariantSelectors,
   useTabs,
 } from "#/src/tabs-context.ts";
@@ -59,6 +61,7 @@ const styles = stylex.create({
       [`${variant.default}${lineAt["inline-start"]}`]: tabsLengths.line,
     },
     borderRadius: { default: 0, [variant.pills]: tabsRadius.pill },
+    boxShadow: { default: null, [variant.pills]: tokens["--osechi-shadow-xs"] },
     boxSizing: "border-box",
     height: "var(--active-tab-height)",
     left: "var(--active-tab-left)",
@@ -74,7 +77,7 @@ const styles = stylex.create({
       default: "left, top, width, height",
       "@media (prefers-reduced-motion: reduce)": "none",
     },
-    transitionTimingFunction: tokens["--osechi-ease-out"],
+    transitionTimingFunction: "cubic-bezier(0.32, 0.72, 0, 1)",
     width: "var(--active-tab-width)",
     zIndex: 0,
   },
@@ -82,31 +85,31 @@ const styles = stylex.create({
 
 export type TabsIndicatorProps = ElementProps<"span", typeof styles>;
 
-const indicatorMeasures = [
-  "--active-tab-left",
-  "--active-tab-right",
-  "--active-tab-top",
-  "--active-tab-bottom",
-  "--active-tab-width",
-  "--active-tab-height",
-] as const;
-
 const defaults = defaultsOf<TabsIndicatorProps>("TabsIndicator")({});
 
 export function TabsIndicator(rawProps: TabsIndicatorProps) {
   const props = withDefaults(defaults, rawProps);
   const tabs = useTabs("Tabs.Indicator");
+  const drawnBy = useContext(TabsMarkSource);
   tabs.behaviour.use(tabsIndicator);
-  onSettled(() => tabs.indicate());
+  onSettled(() => tabs.drawMark({ drawnBy }));
   const { root } = tabs.behaviour.bind(
     createParts("TabsIndicator", styles, props, {
       keep: ["children"],
-      mod: () => [lookAttributes(tabs.look()), { "self-marked": tabs.selectedTabDrawsOwnMark() }],
+      color: { filled: { color: "--tabs-color" }, color: () => tabs.selectedTab()?.color },
+      mod: () => [
+        lookAttributes(tabs.look()),
+        { "self-marked": tabs.selectedTab()?.ownVariant === true },
+      ],
       carried: tabs.carried({}),
     }),
-    { root: { slot: "indicator", measures: indicatorMeasures } },
+    { root: { slot: "indicator", measures: tabMeasures } },
   );
-  return <span {...root}>{props.children}</span>;
+  return (
+    <Show when={drawnBy === "list" || !tabs.markDrawnBy("list")}>
+      <span {...root}>{props.children}</span>
+    </Show>
+  );
 }
 
 TabsIndicator.extend = extend<TabsIndicatorProps>;

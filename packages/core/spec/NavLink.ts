@@ -5,6 +5,7 @@ import {
   elementRoot,
   hidden,
   paletteNames,
+  pixelsInRem,
   testColours,
   unbuilt,
 } from "#/spec/fixtures.ts";
@@ -837,7 +838,7 @@ const lookEntries: NavLinkEntry[] = [
       update({ size: "xl" });
       expect(computed(root, variable), "xl").not.toBe(unset);
       update({ size: 20 });
-      expect(computed(root, variable), "20").toBe("1.25rem");
+      expect(computed(root, variable), "20").toBe(pixelsInRem(20));
     },
     status: "holds",
   })),

@@ -120,6 +120,14 @@
       "skillPath": "thermos/skills/thermos/SKILL.md",
       "computedHash": "aad6fd22c9524ba7cb9fd5ccf3523a2caac126e849cac27af09d2335964da116"
     },
+    "tla": {
+      "source": "aidenybai/tla-ts",
+      "ref": "59456309db93cf7a9149266b3320a1c02b095780",
+      "commit": "59456309db93cf7a9149266b3320a1c02b095780",
+      "sourceType": "github",
+      "skillPath": "skills/tla/SKILL.md",
+      "computedHash": "ca5c2843b17c2902e59b7f789dfb3bb7a5edb7305bf0e9102d38e3e0de7a3436"
+    },
     "ui-sdk": {
       "source": "vercel-labs/ui",
       "commit": "8ddf4aae9c4e351243c0a06894121adeec8836e1",

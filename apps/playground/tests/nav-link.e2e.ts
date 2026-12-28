@@ -171,7 +171,7 @@ describe("NavLink in a freshly hydrated page", () => {
     const isHydrated = () =>
       page.evaluate((mark) => document.documentElement.hasAttribute(mark), hydratedMark);
     const press = (name: RegExp) => section.getByText(name).click();
-    await press(/^Archive$/);
+    await press(/^Shipped$/);
     await press(/^Reports$/);
     expect(await isHydrated(), "hydrated").toBe(false);
     scripts.resolve();
@@ -184,9 +184,9 @@ describe("NavLink in a freshly hydrated page", () => {
     await caption(
       browser,
       component,
-      "Pressed before the page was ready: Reports counts, and the disabled Archive does not.",
+      "Pressed before the page was ready: Reports counts, and the disabled Shipped does not.",
     );
-    await press(/^Archive$/);
+    await press(/^Shipped$/);
     expect(await section.getByText(/The menu heard/).textContent()).toContain(
       "The menu heard 1 clicks.",
     );

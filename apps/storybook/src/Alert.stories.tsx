@@ -36,7 +36,9 @@ export const Variants: Story = {
   render: () => (
     <Stack>
       {variants.map((variant) => (
-        <Alert variant={variant}>{variant}</Alert>
+        <Alert variant={variant} title="Payment failed">
+          {variant}
+        </Alert>
       ))}
     </Stack>
   ),
@@ -113,7 +115,9 @@ const givenColour = "oklch(0.45 0.15 260)";
 export const GivenColors: Story = {
   render: () => (
     <Stack>
-      <Alert color="teal">Teal</Alert>
+      <Alert color="teal" title="Teal">
+        A light alert colours its title and its icon.
+      </Alert>
       <Alert variant="filled" color="violet.8">
         Given shade
       </Alert>

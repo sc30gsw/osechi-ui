@@ -19,7 +19,7 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 
 - **Follow, open, close, then each setting off and on.** `apps/playground/tests/nav-link.e2e.ts` drives "a press opens and closes nested links, a page link becomes the active one, and each setting changes the menu": it hides the rest of the page, captions the state before and after each step, and reads the attributes, colours, sizes and text that change.
-- **Press before the page is ready.** The same file drives "a press on a disabled link before the page hydrates does not reach the menu that holds it": it holds the scripts back, presses the disabled `Archive` and the button `Reports`, and reads the counts once the page is hydrated.
+- **Press before the page is ready.** The same file drives "a press on a disabled link before the page hydrates does not reach the menu that holds it": it holds the scripts back, presses the disabled `Shipped` and the button `Reports`, and reads the counts once the page is hydrated.
 
 ## Gotchas
 

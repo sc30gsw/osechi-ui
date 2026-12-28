@@ -18,6 +18,8 @@ export const slowRuleFiles = [
   "tests/rules/workspace-rules.test.ts",
 ];
 
+export const slowRuleFileSeconds = 8;
+
 const packageBuild = packagesBuiltFirst.filter((file) => file.endsWith("build-packages.ts"));
 
 type RulesProject = {

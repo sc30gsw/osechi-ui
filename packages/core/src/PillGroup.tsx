@@ -14,14 +14,21 @@ import { pillGroupVariables } from "#/src/PillGroup.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 
+const onOneLine = "[data-no-wrap]";
+
 const styles = stylex.create({
   root: {
     "--pg-gap": "0.5rem",
+    "--pg-edge-line": { default: "-0.25rem", [onOneLine]: "0px" },
+    "--pg-pill-min-width": { default: "auto", [onOneLine]: "3rem" },
     alignItems: "center",
     boxSizing: "border-box",
     display: "flex",
-    flexWrap: "wrap",
+    flexWrap: { default: "wrap", [onOneLine]: "nowrap" },
     gap: "var(--pg-gap)",
+    marginBlock: { default: null, [onOneLine]: "-0.25rem" },
+    overflow: { default: null, [onOneLine]: "hidden" },
+    paddingBlock: { default: null, [onOneLine]: "0.25rem" },
   },
 });
 
@@ -35,6 +42,8 @@ export type PillGroupProps = ElementProps<
     size?: PillSize;
     /** Disables every `Pill` in the group. */
     disabled?: boolean;
+    /** Lets the pills go on to the next line, `true` unless given. `false` keeps them on one line: each is at least 3rem wide and shrinks no further, with an ellipsis in a text that is cut, and the group hides what still does not fit. */
+    wrap?: boolean;
   }
 >;
 
@@ -43,9 +52,9 @@ const defaults = defaultsOf<PillGroupProps>(pillGroupVariables)({});
 export function PillGroup(rawProps: PillGroupProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(pillGroupVariables, styles, props, {
-    keep: ["children", "disabled", "gap", "size"],
+    keep: ["children", "disabled", "gap", "size", "wrap"],
     variables: { "pg-gap": ({ gap, size }) => pillLength(gap ?? size, "gap") },
-    mod: () => sizeMod(props.size),
+    mod: () => [sizeMod(props.size), { noWrap: props.wrap === false }],
   });
   return (
     <div {...root}>

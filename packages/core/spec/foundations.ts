@@ -358,6 +358,26 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "a theme's scale multiplies the lengths that a Combobox writes for its size",
+      about: "prop theme.scale",
+      fixture: fixture("OsechiProvider", { theme: { scale: 2 } }, [
+        fixture("Combobox", {}, [
+          fixture("Combobox.Options", {}, [fixture("Combobox.Empty", {}, "None")]),
+          fixture("Combobox.Chevron", { size: "md" }),
+        ]),
+      ]),
+      assert: ({ container }) => {
+        const styleOf = (selector: string) => {
+          const element = container.querySelector(selector);
+          if (element === null) throw new Error(`Nothing matches ${selector}.`);
+          return getComputedStyle(element);
+        };
+        expect(styleOf("[role=listbox] > *").padding).toBe("12px 20px");
+        expect(styleOf("[data-combobox-chevron]").height).toBe("40px");
+      },
+      status: "holds",
+    },
+    {
       says: "a theme's breakpoints give the library's names other widths and add names of the app's own, in a style prop, a component's responsive prop, a grid that follows its container, hiddenFrom and visibleFrom, in the order of the widths",
       about: "prop theme.breakpoints",
       fixture: fixture("OsechiProvider", { theme: { breakpoints: ownBreakpoints } }, [

@@ -48,12 +48,22 @@ export const sdkHiddenRuleSource = {
 
 export const VARIABLES_MODULE = /^[A-Z][A-Za-z0-9]*\.variables\.[jt]s$/;
 
-export async function definedVariables(directory) {
+export async function variablesByModule(directory) {
   const files = readdirSync(directory)
     .filter((entry) => VARIABLES_MODULE.test(entry))
     .sort();
-  const modules = await Promise.all(files.map((file) => import(join(directory, file))));
-  return modules.flatMap((module) => Object.values(module).filter(isVariables));
+  return new Map(
+    await Promise.all(
+      files.map(async (file) => {
+        const module = await import(join(directory, file));
+        return [file, Object.values(module).filter(isVariables)];
+      }),
+    ),
+  );
+}
+
+export async function definedVariables(directory) {
+  return [...(await variablesByModule(directory)).values()].flat();
 }
 
 export function componentLibraryLayout(packageRoot) {

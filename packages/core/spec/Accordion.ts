@@ -656,6 +656,19 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Accordion.aria.role",
+      says: "a role given to a panel takes the place of region, as a page of more than six items needs",
+      about: "export AccordionPanel",
+      fixture: accordion({ firstPanel: { role: "group" } }),
+      assert: ({ all }) => {
+        expect(
+          all(panel).map((each) => each.getAttribute("role")),
+          "role",
+        ).toEqual(["group", "region", "region"]);
+      },
+      status: "holds",
+    },
+    {
       id: "Accordion.aria.ids",
       says: "under a root id, a control's id is <id>-control-<value> and its panel's <id>-panel-<value>",
       about: "export AccordionControl",

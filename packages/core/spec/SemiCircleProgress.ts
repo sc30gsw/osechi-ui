@@ -236,7 +236,7 @@ export const semiCircleProgressSpec: FunctionSpec<typeof reference> = {
           );
         const cut = { r: "0", "stroke-width": "40" };
         expect(drawn(), "60 of 80").toEqual([cut, cut]);
-        expect(computed(root, "--scp-thickness"), "60 of 80").toBe("2.5rem");
+        expect(computed(root, "--scp-thickness"), "60 of 80").toBe("calc(2.5rem * 1)");
         update({ size: 200 });
         expect(attributes(at(emptySegment), "r", "stroke-width"), "60 of 200").toEqual({
           r: "40",

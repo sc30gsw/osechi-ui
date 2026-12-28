@@ -19,6 +19,11 @@ test.each([
     "Error: no\nf@http://localhost:4001/a.ts?v=ab12:12:3",
     "Error: no\nf@http://localhost:4002/a.ts?v=ff12:10:3",
   ],
+  [
+    "a frame of WebKit below an await",
+    "Error: no\nasync f@http://localhost:4001/a.ts:12:3\nmodule code@http://localhost:4001/a.ts:20:1",
+    "Error: no\nasync f@http://localhost:4002/a.ts:10:3\nmodule code@http://localhost:4002/a.ts:18:1",
+  ],
   ["a port", "no answer at http://127.0.0.1:4001/", "no answer at http://127.0.0.1:4002/"],
   ["a time", "timed out after 2401 ms, or 2.4s", "timed out after 2399 ms, or 2.3s"],
   [

@@ -10,7 +10,7 @@ type ThrownError = {
   readonly name?: string;
   readonly message: string;
   readonly stack?: string;
-  readonly diff?: string;
+  readonly diff?: unknown;
   readonly cause?: unknown;
 };
 
@@ -53,10 +53,11 @@ export function threwOf(errors: readonly ThrownError[]): string | undefined {
 function described(error: ThrownError): string {
   const { name = "Error", stack, diff } = error;
   const message = reasonOf(error);
-  const compared = diff === undefined ? "" : `\n${stripVTControlCharacters(diff)}`;
+  const compared = typeof diff === "string" ? `\n${stripVTControlCharacters(diff)}` : "";
   if (!stack) return `${message}${compared}`;
-  const thrown = stack.includes(`${name}: ${message}`) ? stack : `${name}: ${message}\n${stack}`;
-  return `${thrown}${compared}`;
+  return compared === "" && stack.includes(`${name}: ${message}`)
+    ? stack
+    : `${name}: ${message}${compared}\n${stack}`;
 }
 
 export function messagesOf(errors: readonly unknown[]): string[] {

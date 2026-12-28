@@ -151,7 +151,7 @@ function isPassed(value: unknown): value is Passed {
 }
 
 function isKnownRed(value: unknown): value is KnownRed {
-  return ["check", "file", "name", "why"].every((key) => typeof field(value, key) === "string");
+  return ["check", "file", "name"].every((key) => typeof field(value, key) === "string");
 }
 
 export function recordIn(text: string): PullRequestRecord | undefined {

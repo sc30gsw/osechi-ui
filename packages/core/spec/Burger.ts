@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, testColours, unbuilt, pixelsInRem } from "#/spec/fixtures.ts";
 import type { FunctionSpec, PropsOf, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -315,7 +315,7 @@ export const burgerSpec: FunctionSpec<typeof reference> = {
       about: "variable --burger-size",
       fixture: burger({ size: 40 }),
       assert: ({ root, at, update }) => {
-        expect(computed(root, "--burger-size"), "variable").toBe("2.5rem");
+        expect(computed(root, "--burger-size"), "variable").toBe(pixelsInRem(40));
         expect(ofEveryLine(at(middle), "width"), "number").toEqual(["40px"]);
         update({ size: "3rem" });
         expect(ofEveryLine(at(middle), "width"), "length").toEqual(["48px"]);
@@ -351,7 +351,7 @@ export const burgerSpec: FunctionSpec<typeof reference> = {
       about: "prop lineSize",
       fixture: burger({ lineSize: 4 }),
       assert: ({ root, at, update }) => {
-        expect(computed(root, "--burger-line-size"), "variable").toBe("0.25rem");
+        expect(computed(root, "--burger-line-size"), "variable").toBe(pixelsInRem(4));
         expect(ofEveryLine(at(middle), "height"), "number").toEqual(["4px"]);
         update({ lineSize: "0.5rem" });
         expect(ofEveryLine(at(middle), "height"), "length").toEqual(["8px"]);
@@ -484,7 +484,7 @@ export const burgerSpec: FunctionSpec<typeof reference> = {
         expect(root.getAttribute("type"), "type").toBe("button");
         expect(at(middle).hasAttribute("data-opened"), "data-opened").toBe(true);
         expect(root.classList.contains(classOf({ part: "root" })), "the root's class").toBe(true);
-        expect(computed(root, "--burger-size"), "--burger-size").toBe("2.5rem");
+        expect(computed(root, "--burger-size"), "--burger-size").toBe(pixelsInRem(40));
         expect(computed(root, "--burger-color"), "--burger-color").toBe(salmon);
       },
       status: "holds",

@@ -36,6 +36,7 @@ export const kernelModules = [
   "packages/core/src/scroll-area-states.ts",
   "packages/core/src/seam-states.ts",
   "packages/core/src/tabs-request.ts",
+  "packages/core/src/timer-states.ts",
   "packages/core/src/tooltip-group-states.ts",
   "packages/core/src/tooltip-states.ts",
   "packages/core/src/transition-states.ts",

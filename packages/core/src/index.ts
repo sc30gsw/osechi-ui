@@ -94,6 +94,10 @@ export { TabsTab, type TabsTabProps } from "#/src/TabsTab.tsx";
 export { Text, type TextProps } from "#/src/Text.tsx";
 export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
 export { Textarea, type TextareaProps } from "#/src/Textarea.tsx";
+export { Timer, type TimerProps } from "#/src/Timer.tsx";
+export { TimerControl, type TimerControlProps } from "#/src/TimerControl.tsx";
+export { TimerSegment, type TimerSegmentProps } from "#/src/TimerSegment.tsx";
+export { TimerSeparator, type TimerSeparatorProps } from "#/src/TimerSeparator.tsx";
 export { Title, type TitleProps } from "#/src/Title.tsx";
 export { Toggle, type ToggleProps } from "#/src/Toggle.tsx";
 export { Tooltip, type TooltipProps } from "#/src/Tooltip.tsx";
@@ -164,6 +168,7 @@ export {
   type OsechiThemedComponents,
   type OsechiThemeOther,
 } from "#/src/create-theme.ts";
+export { createTimer, type TimerController, type TimerOptions } from "#/src/create-timer.ts";
 export { createTree } from "#/src/create-tree.ts";
 export {
   type OsechiCssVariables,
@@ -233,6 +238,13 @@ export {
   type OsechiVirtualColor,
   virtualColor,
 } from "#/src/theme-palettes.ts";
+export {
+  formatTimerValue,
+  getTimerValue,
+  parseDuration,
+  type TimerDuration,
+  type TimerValue,
+} from "#/src/timer-value.ts";
 export { type TooltipEvents, type TooltipMiddlewares } from "#/src/tooltip-base.ts";
 export { TooltipGroup, type TooltipGroupProps } from "#/src/tooltip-group.tsx";
 export { type TooltipTransitionProps } from "#/src/tooltip-motion.ts";

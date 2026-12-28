@@ -63,6 +63,34 @@ export function reachedFrom(graph: ModelGraph, start: string): string[] {
   return reached;
 }
 
+type Case = {
+  readonly start: GraphState;
+  readonly steps: readonly GraphEdge[];
+  readonly edge: GraphEdge;
+};
+
+export async function takeEveryStepFromAStart(
+  graph: ModelGraph,
+  take: (each: Case) => Promise<void>,
+): Promise<number> {
+  const routes = new Map(
+    graph.initial.map((start) => [start.id, { start, path: [] as readonly GraphEdge[] }]),
+  );
+  let taken = 0;
+  for (const [from, { start, path }] of routes) {
+    const cases = (graph.out.get(from) ?? []).map((edge) => ({
+      start,
+      steps: [...path, edge],
+      edge,
+    }));
+    for (const { edge, steps } of cases)
+      if (!routes.has(edge.to)) routes.set(edge.to, { start, path: steps });
+    await Promise.all(cases.map(take));
+    taken += cases.length;
+  }
+  return taken;
+}
+
 export async function takeEveryStep(
   graph: ModelGraph,
   start: GraphState,

@@ -114,7 +114,7 @@ export default skillChecks({
           file: groupModel,
           replace:
             '  /\\ IF ~opened[m] /\\ openDelays /\\ ~warm THEN WaitsFor(m, "open") ELSE Shows(m)',
-          with: '  /\\ IF ~opened[m] /\\ openDelays THEN WaitsFor(m, "open") ELSE Shows(m)',
+          with: '  /\\ IF ~opened[m] /\\ openDelays /\\ (~warm \\/ current = None) THEN WaitsFor(m, "open") ELSE Shows(m)',
         },
       ],
       steps: [

@@ -11,8 +11,9 @@ import {
 } from "#/src/sections/color-scheme-setups.ts";
 import { opened } from "#/tests/support/opening.ts";
 import { computed, inEveryEngine } from "#/tests/support/playground.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = inject("playgroundUrl");
+const url = urlOfSections(inject("playgroundUrl"), "../src/sections/ColorSchemeSection.tsx");
 const ownerAttribute = "data-osechi-color-scheme";
 const schemes = ["light", "dark"] as const;
 type Scheme = (typeof schemes)[number];

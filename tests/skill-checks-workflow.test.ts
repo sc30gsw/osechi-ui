@@ -144,7 +144,6 @@ test(
     const [
       firstCheckout,
       firstSetUp,
-      java,
       install,
       keptPackages,
       aptReadsThem,
@@ -160,7 +159,6 @@ test(
       with: { "fetch-depth": 0, ref: "${{ needs.plan.outputs.sha }}" },
     });
     expect(firstSetUp).toEqual(setUp());
-    expect(java?.uses).toMatch(/^actions\/setup-java@/);
     expect(install?.run).toBe("vp install");
     const packages = {
       path: "/tmp/browser-packages/*.deb",

@@ -24,7 +24,7 @@ const styles = stylex.create({
     backgroundColor: "transparent",
     borderRadius: tokens["--osechi-radius-xl"],
     borderStyle: "none",
-    color: tokens["--osechi-color-text"],
+    color: `var(--link-color, ${tokens["--osechi-color-text"]})`,
     cursor: tokens["--osechi-cursor-type"],
     display: { default: null, ":not([data-line-clamp])": "inline" },
     fontWeight: { default: null, ":not([data-inherit])": tokens["--osechi-font-weight-medium"] },

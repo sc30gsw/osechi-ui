@@ -204,7 +204,9 @@ function LongTree() {
                 expandOnSpace
                 checkOnSpace={false}
                 selectOnClick
-                ref={refOf("FlatTreeNode")}
+                ref={(element) => {
+                  if (index() === 0) refOf("FlatTreeNode")(element);
+                }}
                 store={tree}
                 flatData={rows()}
                 onScrollToIndex={(to) => list?.scrollTo({ top: to * rowHeight })}

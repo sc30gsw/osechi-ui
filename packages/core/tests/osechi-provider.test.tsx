@@ -272,17 +272,19 @@ function defaultRadiusDeclarations({
   if (typeof radius === "object" && radius !== null) {
     if (isWritten(Object.getOwnPropertyDescriptor(radius, "default")?.value)) return [];
   }
+  if (typeof given === "string") {
+    const token = `--osechi-radius-${given}`;
+    const ownSize =
+      typeof radius === "object" && radius !== null && isSizeName(given)
+        ? Object.getOwnPropertyDescriptor(radius, given)?.value
+        : undefined;
+    if (tokens.includes(token) || isWritten(ownSize)) return [`${property}:var(${token})`];
+  }
   const bareNumber = typeof given === "string" && given.trim() !== "" ? Number(given) : given;
   if (typeof bareNumber === "number" && Number.isFinite(bareNumber)) {
     return [`${property}:${bareNumber === 0 ? "0rem" : inRem(bareNumber / 16)}`];
   }
-  if (!isWritten(given)) return [];
-  const token = `--osechi-radius-${given}`;
-  const ownSize =
-    typeof radius === "object" && radius !== null && isSizeName(given)
-      ? Object.getOwnPropertyDescriptor(radius, given)?.value
-      : undefined;
-  return [`${property}:${tokens.includes(token) || isWritten(ownSize) ? `var(${token})` : given}`];
+  return isWritten(given) ? [`${property}:${given}`] : [];
 }
 
 function render(drawn: Drawn): string {
@@ -343,6 +345,14 @@ test("on the server, the provider writes its theme as one marked style with the 
         [
           {
             theme: { radius: { default: "8px" }, defaultRadius: 0 },
+            selector: ":root",
+            nonce: undefined,
+            withCssVariables: true,
+          },
+        ],
+        [
+          {
+            theme: { radius: { "1": "." }, defaultRadius: "1" },
             selector: ":root",
             nonce: undefined,
             withCssVariables: true,

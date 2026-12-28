@@ -44,7 +44,6 @@ export function HighlightSection() {
         <For each={dishes}>
           {(dish) => (
             <Highlight
-              ref={refOf("Highlight")}
               data-dish={dish}
               highlight={search()}
               color={has("Teal marks") ? "teal" : undefined}
@@ -62,6 +61,7 @@ export function HighlightSection() {
         </For>
         <div style={{ width: "14rem", border: "1px solid", font: "italic 1.25rem/2rem serif" }}>
           <Highlight
+            ref={refOf("Highlight")}
             data-testid="highlight-terms"
             lineClamp={layout.has("Clamp to one line") ? 1 : undefined}
             truncate={layout.has("Cut at the end")}

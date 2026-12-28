@@ -11,6 +11,7 @@ type SeenTest = {
 type FailedTest = Extract<SeenTest, { state: "failed" }>;
 
 export type KnownRed = Pick<FailedTest, "file" | "name" | "why"> & { readonly check: CheckId };
+type Excused = Omit<KnownRed, "why">;
 
 export type Seen = {
   readonly check: Check;
@@ -30,7 +31,7 @@ export type PullRequestRecord = {
   readonly base: string;
   readonly branchedAt: string;
   readonly checks: readonly Passed[];
-  readonly redOnBase: readonly KnownRed[];
+  readonly redOnBase: readonly Excused[];
 };
 
 export type Checkout = { readonly head: string; readonly dirty: readonly string[] };
@@ -137,7 +138,7 @@ export function recordOf(run: {
           base,
           branchedAt,
           checks: seen.map(({ check }) => passedOf(check)),
-          redOnBase,
+          redOnBase: redOnBase.map(({ check, file, name }) => ({ check, file, name })),
         },
       };
 }
@@ -150,7 +151,7 @@ function isPassed(value: unknown): value is Passed {
   );
 }
 
-function isKnownRed(value: unknown): value is KnownRed {
+function isExcused(value: unknown): value is Excused {
   return ["check", "file", "name"].every((key) => typeof field(value, key) === "string");
 }
 
@@ -169,7 +170,7 @@ export function recordIn(text: string): PullRequestRecord | undefined {
     Array.isArray(checks) &&
     checks.every(isPassed) &&
     Array.isArray(redOnBase) &&
-    redOnBase.every(isKnownRed)
+    redOnBase.every(isExcused)
     ? (value as PullRequestRecord)
     : undefined;
 }

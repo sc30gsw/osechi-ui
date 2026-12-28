@@ -1093,6 +1093,26 @@ describe("the check of a pull request", () => {
   );
 
   test(
+    "Source excuses a red structure test that is red on its base, and refuses one that only the local base had red",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const conventions = "tests/repository-conventions.test.ts";
+      commitOnBase("main", "origin", { [conventions]: "" });
+      git("push", "--quiet", "source", "main");
+      git("merge", "--quiet", "--no-edit", "main");
+      commit({ "packages/sample/src/shared.ts": "export const shared = 3;" });
+      const { execute } = executing([conventions]);
+      expect(await related()).toEqual([]);
+      expect(await repeated(recordHere(), execute, [conventions])).toEqual([]);
+      const record = recordHere();
+      const redHere = { check: "structure", file: conventions, name: "test 0" };
+      expect(await repeated({ ...record, redOnBase: [redHere] }, execute)).toEqual([
+        `structure: ${conventions} failed.`,
+      ]);
+    },
+  );
+
+  test(
     "a story spec that passed is run again with only the stories that read the change, or alone when a story is deleted",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {

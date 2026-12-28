@@ -6,7 +6,7 @@ test("a container keeps its queries while the same widths are given again, and f
   const [widths, setWidths] = createSignal<ContainerQueries["widths"]>([["a", "10px"]]);
   const [used, setUsed] = createSignal<readonly Used[]>([["p", 0]]);
   const { container, dispose } = createRoot((dispose) => {
-    const container = createQueryContainer("a", widths);
+    const container = createQueryContainer("a", () => ({ query: "container", widths: widths() }));
     container.report(used);
     return { container, dispose };
   });

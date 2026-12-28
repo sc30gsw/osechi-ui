@@ -11,6 +11,6 @@ export const tabsRadius = stylex.defineConsts({
 export const tabsLengths = stylex.defineConsts({
   line: "0.125rem",
   insetLine: "0.1875rem",
-  edge: "1px",
+  edge: "0.0625rem",
   pillsPadding: "0.25rem",
 });

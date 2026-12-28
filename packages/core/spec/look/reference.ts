@@ -76,6 +76,13 @@ export const visualReference: Record<Scheme, Tokens> = {
   },
 };
 
+export const fieldReference = {
+  light: { danger: "oklch(0.6532 0.2328 25.74)", softDanger: [70, 40] },
+  dark: { danger: "oklch(0.594 0.1967 24.63)", softDanger: [80, 30] },
+  radius: "12px",
+  duration: "150ms",
+} as const;
+
 export const statuses = {
   disabledOpacity: "0.5",
   pressedScale: "scale(0.97)",

@@ -61,7 +61,7 @@ const styles = stylex.create({
   root: {
     "--input-bottom-section-height": {
       default: "0px",
-      "[data-multiline][data-with-bottom-section]": "28px",
+      "[data-multiline][data-with-bottom-section]": "1.75rem",
     },
     "--input-fz": tokens["--osechi-font-size-sm"],
     "--input-grey": {
@@ -78,7 +78,7 @@ const styles = stylex.create({
     "--input-right-section-width": "var(--input-height)",
     "--input-resize-grip": {
       default: "0px",
-      ":has([data-resizable])": "16px",
+      ":has([data-resizable])": "1rem",
     },
     minWidth: {
       default: "var(--input-min-width, auto)",
@@ -89,7 +89,7 @@ const styles = stylex.create({
   },
   input: {
     "--input-border-width": {
-      default: "1px",
+      default: "0.0625rem",
       [unstyled]: "0px",
     },
     "--input-padding-y": {
@@ -241,7 +241,7 @@ const styles = stylex.create({
     },
     bottom: {
       default: null,
-      "[data-multiline]": 1,
+      "[data-multiline]": "0.0625rem",
     },
     boxSizing: {
       default: null,
@@ -266,11 +266,11 @@ const styles = stylex.create({
     },
     insetInlineEnd: {
       default: null,
-      "[data-multiline]": "calc(1px + var(--input-resize-grip))",
+      "[data-multiline]": "calc(0.0625rem + var(--input-resize-grip))",
     },
     insetInlineStart: {
       default: null,
-      "[data-multiline]": 1,
+      "[data-multiline]": "0.0625rem",
     },
     paddingInline: {
       default: null,

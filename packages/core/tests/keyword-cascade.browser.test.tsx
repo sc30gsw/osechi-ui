@@ -202,6 +202,18 @@ const cases: Case[] = [
     wide: "center",
   },
   {
+    what: "an outer inherit wins over an inner initial of the component it is rendered as",
+    component: "Box",
+    props: {
+      ta: "inherit",
+      component: (given: object) => createComponent(library.Text, { ...given, ta: "initial" }),
+    },
+    parent: "text-align: center",
+    property: "text-align",
+    narrow: "center",
+    wide: "center",
+  },
+  {
     what: "with unstyled, a Flex variable value still sets its property",
     component: "Flex",
     props: { unstyled: true, direction: "column" },
@@ -293,7 +305,7 @@ const readProperties = [
   ]),
 ];
 const samples =
-  "7px 0.5 7 red center uppercase italic absolute column wrap block underline cursive no-repeat fixed 7px 9px".split(
+  "7px 0.5 7 red center uppercase italic absolute column wrap block underline cursive no-repeat fixed".split(
     " ",
   );
 

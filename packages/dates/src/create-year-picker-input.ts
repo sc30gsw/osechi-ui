@@ -8,5 +8,5 @@ import {
 export function createYearPickerInput(
   options: CreatePickerInputOptions = {},
 ): PickerInputController {
-  return createPickerInput(options, "decade");
+  return createPickerInput(options, { firstLevel: "decade" });
 }

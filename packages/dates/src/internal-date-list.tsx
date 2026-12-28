@@ -8,6 +8,7 @@ import { useLevelFocus } from "#/src/internal-level-focus.tsx";
 import { listRows } from "#/src/internal-lists.ts";
 import { isSamePeriod } from "#/src/internal-periods.ts";
 import type { ShownList } from "#/src/internal-shown-list.tsx";
+import { useTabIndex } from "#/src/internal-tab-index.tsx";
 import { createTabStop } from "#/src/internal-tab-stop.ts";
 import { createToday } from "#/src/internal-today.ts";
 import { PickerControl, type PickerControlProps } from "#/src/PickerControl.tsx";
@@ -62,6 +63,7 @@ export function DateListBody(props: DateListBodyProps): JSX.Element {
     today: createToday(() => props.page),
     period: () => props.list.period,
   });
+  const tabIndex = useTabIndex();
   const isInTabOrder = (date: DateStringValue) => {
     const stop = tabStop();
     return stop !== undefined && isSamePeriod(date, stop, props.list.period);
@@ -88,7 +90,7 @@ export function DateListBody(props: DateListBodyProps): JSX.Element {
                     unstyled={props.settings.unstyled}
                     {...props.list.part("control")}
                     {...controls().get(date())}
-                    tabindex={isInTabOrder(date()) ? 0 : -1}
+                    tabindex={tabIndex(isInTabOrder(date()))}
                     onClick={(event) => {
                       callHandler(controls().get(date())?.onClick, event);
                       props.list.pick(date());

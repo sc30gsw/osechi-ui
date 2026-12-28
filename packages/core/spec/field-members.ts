@@ -18,6 +18,7 @@ type Field =
   | "InputBase"
   | "NativeSelect"
   | "Textarea"
+  | "DateInput"
   | "TimeInput"
   | PickerInputName;
 
@@ -542,7 +543,7 @@ export function fieldEntries(
 type OwnDefaults = { readonly size?: string; readonly rightSectionPointerEvents?: string };
 
 export function entriesOverInputBase(
-  component: "TextInput" | "NativeSelect" | "TimeInput" | PickerInputName,
+  component: "TextInput" | "NativeSelect" | "DateInput" | "TimeInput" | PickerInputName,
   id: IdOf,
   own: OwnDefaults = {},
 ): readonly MemberEntry<"shared attributes" | "prop success" | "variable --input-height">[] {

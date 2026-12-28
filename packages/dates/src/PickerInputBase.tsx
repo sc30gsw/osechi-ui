@@ -13,12 +13,12 @@ import {
   withDefaults,
   withProps,
 } from "@osechi/core/authoring";
-import { tokens } from "@osechi/core/authoring/tokens.stylex";
-import * as stylex from "@stylexjs/stylex";
 import { children, createEffect, Show, untrack } from "solid-js";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { HiddenDatesInput } from "#/src/hidden-dates-input.tsx";
 import { ClearSection } from "#/src/internal-clear-section.tsx";
+import { withDropdownRoom } from "#/src/internal-dropdown-room.ts";
+import { dropdownStyles } from "#/src/internal-dropdown-styles.tsx";
 import { createPickerInputName } from "#/src/internal-picker-input-name.ts";
 import type { PickerInputSharedProps } from "#/src/internal-picker-input-shared.ts";
 import { datesOf } from "#/src/internal-selected-dates.ts";
@@ -26,17 +26,12 @@ import { toDateString } from "#/src/to-date-string.ts";
 import { toDateTimeString } from "#/src/to-date-time-string.ts";
 import type { DatePickerType, DatePickerValue } from "#/src/types.ts";
 
-const styles = stylex.create({
-  root: {},
-  input: {},
-  dropdownContent: {
-    margin: "-4px",
-    maxHeight: "calc(var(--dates-dropdown-room, 100dvh) - 1.625rem + 8px)",
-    overflow: "auto",
-    padding: "4px",
-  },
-  submitButton: { marginTop: tokens["--osechi-spacing-md"] },
-});
+const styles = {
+  root: dropdownStyles.root,
+  input: dropdownStyles.input,
+  dropdownContent: dropdownStyles.dropdownContent,
+  submitButton: dropdownStyles.submitButton,
+};
 
 type InputPart = Exclude<keyof typeof InputBase.classes, "root" | "input">;
 
@@ -172,6 +167,7 @@ export function PickerInputBase(rawProps: PickerInputBaseProps): JSX.Element {
       trapFocus
       unstyled={props.unstyled}
       {...props.popoverProps}
+      middlewares={withDropdownRoom(props.popoverProps?.middlewares)}
       id={id()}
       opened={isOpen()}
       disabled={isOff() || !isPopover() || props.popoverProps?.disabled}

@@ -86,6 +86,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Core hooks](./core-hooks.md)
 - [CSS variables resolver](./css-variables.md)
 - [Date functions](./date-functions.md)
+- [Date input](./date-input.md)
 - [Date pickers](./date-pickers.md)
 - [Day](./day.md)
 - [Direction](./direction.md)

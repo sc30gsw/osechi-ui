@@ -8,5 +8,5 @@ import {
 export function createQuarterPickerInput(
   options: CreatePickerInputOptions = {},
 ): PickerInputController {
-  return createPickerInput(options, "year");
+  return createPickerInput(options, { firstLevel: "year" });
 }

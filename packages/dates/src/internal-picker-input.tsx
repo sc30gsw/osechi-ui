@@ -109,7 +109,22 @@ type PickerInputRootProps = {
 const firstOf = (value: DatePickerValue<DatePickerType> | undefined) =>
   toDateString(Array.isArray(value) ? value[0] : value);
 
-function createOwnController(props: PickerInputRootProps): PickerInputController {
+type OwnControllerProps = Pick<PickerInputRootProps, "create"> & {
+  settings: Pick<
+    PickerInputRootSettings,
+    | "date"
+    | "defaultDate"
+    | "defaultLevel"
+    | "defaultValue"
+    | "level"
+    | "onDateChange"
+    | "onLevelChange"
+    | "popoverProps"
+    | "value"
+  >;
+};
+
+export function createOwnController(props: OwnControllerProps): PickerInputController {
   return props.create({
     date: () => props.settings.date,
     get defaultDate() {

@@ -10,6 +10,7 @@ export const formalModels = {
   colorScheme: "formal/color-scheme/ColorScheme.tla",
   controlledTabs: "formal/tabs/ControlledTabs.tla",
   countdown: "formal/countdown/Countdown.tla",
+  dateInput: "formal/date-input/DateInput.tla",
   datesSelection: "formal/dates-selection/DatesSelection.tla",
   delayedHover: "formal/delayed-hover/DelayedHover.tla",
   direction: "formal/direction/Direction.tla",

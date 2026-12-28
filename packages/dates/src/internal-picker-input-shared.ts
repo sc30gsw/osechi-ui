@@ -4,18 +4,10 @@ import type { ClearSectionMode } from "#/src/internal-clear-section.tsx";
 
 export type PickerDropdownType = "popover" | "modal";
 
-/** What every picker input takes of its dropdown and its button. */
-export type PickerInputSharedProps = Omit<InputBaseOwnProps, "inputSize" | "multiline"> & {
-  /** Where the calendar opens: beside the input, or in a modal over the page. */
-  dropdownType?: PickerDropdownType;
+/** What every input with a dropdown of dates takes. */
+export type DatesInputSharedProps = {
   /** The props of the `Popover` of the dropdown. */
   popoverProps?: Omit<PopoverProps, "children">;
-  /** The props of the `Modal` of the dropdown. */
-  modalProps?: Omit<ModalProps, "children" | "opened">;
-  /** What the button says that takes the dates picked in a modal, that of the `DatesProvider` unless given. */
-  submitButtonLabel?: string;
-  /** The props of that button. */
-  submitButtonProps?: ButtonProps;
   /** Shows a button that empties the input, while it has a value. */
   clearable?: boolean;
   /** What the right section shows: the clear button and `rightSection`, or only one of them. */
@@ -30,6 +22,19 @@ export type PickerInputSharedProps = Omit<InputBaseOwnProps, "inputSize" | "mult
   name?: string;
   /** The `form` of the hidden input. */
   form?: string;
-  /** Called each time the dropdown closes. */
-  onDropdownClose?: () => void;
 };
+
+/** What every picker input takes of its dropdown and its button. */
+export type PickerInputSharedProps = Omit<InputBaseOwnProps, "inputSize" | "multiline"> &
+  DatesInputSharedProps & {
+    /** Where the calendar opens: beside the input, or in a modal over the page. */
+    dropdownType?: PickerDropdownType;
+    /** The props of the `Modal` of the dropdown. */
+    modalProps?: Omit<ModalProps, "children" | "opened">;
+    /** What the button says that takes the dates picked in a modal, that of the `DatesProvider` unless given. */
+    submitButtonLabel?: string;
+    /** The props of that button. */
+    submitButtonProps?: ButtonProps;
+    /** Called each time the dropdown closes. */
+    onDropdownClose?: () => void;
+  };

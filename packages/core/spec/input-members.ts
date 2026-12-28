@@ -319,6 +319,7 @@ export function fieldPartProps(
     | "NativeSelect"
     | "TextInput"
     | "Textarea"
+    | "DateInput"
     | "TimeInput"
     | PickerInputName,
   id: IdOf,

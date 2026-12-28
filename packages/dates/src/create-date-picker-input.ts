@@ -20,5 +20,5 @@ import {
 export function createDatePickerInput(
   options: CreatePickerInputOptions = {},
 ): PickerInputController {
-  return createPickerInput(options, "month");
+  return createPickerInput(options, { firstLevel: "month" });
 }

@@ -39,6 +39,7 @@ export const kernelModules = [
   "packages/core/src/transition-states.ts",
   "packages/core/src/transition-stop.ts",
   "packages/dates/src/internal-calendar.ts",
+  "packages/dates/src/internal-date-input-states.ts",
   "packages/dates/src/internal-picker-input-states.ts",
   "packages/dates/src/internal-selection.ts",
   "packages/dropzone/src/internal-drag-targets.ts",

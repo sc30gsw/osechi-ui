@@ -26,11 +26,18 @@ export function fixture<C extends ComponentPath>(
   };
 }
 
+type Unbuilt<C extends ComponentPath> = {
+  readonly component: C;
+  readonly unbuilt: Props;
+  readonly props?: never;
+  readonly children?: Children;
+};
+
 export function unbuilt<C extends ComponentPath>(
   component: C,
   props: Props,
   children?: Children,
-): Node<C> {
+): Unbuilt<C> {
   return { component, unbuilt: props, ...(children === undefined ? {} : { children }) };
 }
 

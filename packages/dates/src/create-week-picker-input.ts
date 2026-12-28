@@ -8,5 +8,5 @@ import {
 export function createWeekPickerInput(
   options: CreatePickerInputOptions = {},
 ): PickerInputController {
-  return createPickerInput(options, "month");
+  return createPickerInput(options, { firstLevel: "month" });
 }

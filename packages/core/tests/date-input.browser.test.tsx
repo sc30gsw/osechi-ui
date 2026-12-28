@@ -1,0 +1,266 @@
+import type { JSX } from "@solidjs/web";
+import { render } from "@solidjs/web";
+import { createSignal, flush } from "solid-js";
+import { afterAll, beforeAll, expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { builtLibraries } from "../../../tests/support/built-libraries.ts";
+
+const { createDateInput, DateInput } = await builtLibraries<LibraryExports>();
+
+const sheets = ["../dist/styles.css", "../../dates/dist/styles.css"].map((path) => {
+  const sheet = document.createElement("link");
+  sheet.rel = "stylesheet";
+  sheet.href = new URL(path, import.meta.url).href;
+  return sheet;
+});
+
+beforeAll(() =>
+  Promise.all(
+    sheets.map(
+      (sheet) =>
+        new Promise<void>((resolve, reject) => {
+          sheet.addEventListener("load", () => resolve());
+          sheet.addEventListener("error", () => reject(new Error(`no ${sheet.href}`)));
+          document.head.append(sheet);
+        }),
+    ),
+  ),
+);
+
+afterAll(() => {
+  for (const sheet of sheets) sheet.remove();
+});
+
+function found<T>(thing: T | null | undefined): T {
+  if (thing === null || thing === undefined) throw new Error("the page does not hold it");
+  return thing;
+}
+
+function mounted(view: () => JSX.Element) {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(view, host);
+  flush();
+  const input = () => found(host.querySelector<HTMLInputElement>("[data-dates-input]"));
+  const dropdown = () =>
+    document.querySelector<HTMLElement>("[data-dates-dropdown]:not([hidden], [data-closed])");
+  const button = (name: string) =>
+    found(
+      [...document.querySelectorAll<HTMLButtonElement>("[data-dates-dropdown] button")].find(
+        (each) => (each.getAttribute("aria-label") ?? each.textContent) === name,
+      ),
+    );
+  return {
+    host,
+    input,
+    dropdown,
+    button,
+    level: () => dropdown()?.querySelector("[data-level-control]")?.textContent,
+    sent: () => host.querySelector<HTMLInputElement>('input[type="hidden"]')?.value,
+    open: async () => {
+      await userEvent.click(input());
+      await expect.poll(dropdown).not.toBeNull();
+    },
+    write: (text: string) => userEvent.fill(input(), text),
+    closed: () => expect.poll(dropdown).toBeNull(),
+    [Symbol.dispose]() {
+      dispose();
+      host.remove();
+    },
+  };
+}
+
+test("focus opens the calendar on the month of the value, and leaving closes it", async () => {
+  using shown = mounted(() => (
+    <>
+      <button type="button">Before</button>
+      <DateInput label="Visit" defaultValue="2026-03-14" />
+    </>
+  ));
+  expect(shown.input().value).toBe("March 14, 2026");
+  await userEvent.tab();
+  await userEvent.tab();
+  await expect.poll(shown.level).toBe("March 2026");
+  await userEvent.click(shown.input());
+  expect(shown.dropdown()).not.toBeNull();
+  await userEvent.click(found(shown.host.querySelector<HTMLElement>(":scope > button")));
+  await shown.closed();
+});
+
+test("a typed date is told and its month shown, a text without one asks for nothing, and leaving writes the value again", async () => {
+  const told: unknown[] = [];
+  using shown = mounted(() => (
+    <DateInput label="Visit" name="visit" onChange={(date) => told.push(date)} />
+  ));
+  await shown.open();
+  await shown.write("April 2, 2026");
+  expect(told).toEqual(["2026-04-02"]);
+  await expect.poll(shown.level).toBe("April 2026");
+  await shown.write("soon");
+  expect(told).toEqual(["2026-04-02"]);
+  expect(shown.input().value).toBe("soon");
+  await userEvent.tab();
+  await expect.poll(() => shown.input().value).toBe("April 2, 2026");
+  expect(shown.sent()).toBe("2026-04-02");
+  await shown.closed();
+});
+
+test("a pressed day is written, closes the calendar and leaves the focus in the input", async () => {
+  const told: unknown[] = [];
+  using shown = mounted(() => (
+    <DateInput label="Visit" defaultValue="2026-03-14" onChange={(date) => told.push(date)} />
+  ));
+  await shown.open();
+  await shown.write("soon");
+  const outOfTabOrder = [...found(shown.dropdown()).querySelectorAll("button")];
+  expect(outOfTabOrder.every((button) => button.tabIndex === -1)).toBe(true);
+  await userEvent.click(shown.button("Next"));
+  expect(document.activeElement).toBe(shown.input());
+  await userEvent.click(shown.button("20 April 2026"));
+  await shown.closed();
+  expect(document.activeElement).toBe(shown.input());
+  expect(shown.input().value).toBe("April 20, 2026");
+  expect(told).toEqual(["2026-04-20"]);
+});
+
+test("only an input that can be empty is emptied by its text, by the picked day and by its button", async () => {
+  const told: unknown[] = [];
+  using shown = mounted(() => (
+    <DateInput
+      label="Visit"
+      clearable
+      clearButtonProps={{ "aria-label": "Clear" }}
+      defaultValue="2026-03-14"
+      onChange={(date) => told.push(date)}
+    />
+  ));
+  const clear = () => shown.host.querySelector<HTMLElement>('[aria-label="Clear"]');
+  await shown.open();
+  await shown.write("");
+  expect(told).toEqual([null]);
+  await expect.poll(clear).toBeNull();
+  await shown.write("2026-03-20");
+  await userEvent.click(shown.button("20 March 2026"));
+  expect(told.at(-1)).toBeNull();
+  await shown.closed();
+  expect(shown.input().value).toBe("");
+  await shown.write("2026-03-21");
+  await userEvent.click(found(clear()));
+  expect(told.at(-1)).toBeNull();
+  expect(shown.input().value).toBe("");
+
+  told.length = 0;
+  using kept = mounted(() => (
+    <DateInput label="Stay" defaultValue="2026-03-14" onChange={(date) => told.push(date)} />
+  ));
+  await userEvent.fill(kept.input(), "");
+  expect(told).toEqual([]);
+  await userEvent.tab();
+  await expect.poll(() => kept.input().value).toBe("March 14, 2026");
+});
+
+test("a held value changes only from outside, and a value from elsewhere replaces the text", async () => {
+  const told: unknown[] = [];
+  const [date, setDate] = createSignal<string | null>("2026-03-14");
+  using shown = mounted(() => (
+    <DateInput
+      label="Visit"
+      value={date()}
+      fixOnBlur={false}
+      onChange={(next) => told.push(next)}
+    />
+  ));
+  await shown.open();
+  await shown.write("May 1, 2026");
+  expect(told).toEqual(["2026-05-01"]);
+  expect(shown.input().value).toBe("May 1, 2026");
+  setDate("2025-12-24");
+  flush();
+  expect(shown.input().value).toBe("December 24, 2025");
+  await expect.poll(shown.level).toBe("December 2025");
+  setDate(null);
+  flush();
+  expect(shown.input().value).toBe("");
+});
+
+test("Escape closes the calendar and keeps the text, and a text typed after it opens it again", async () => {
+  using shown = mounted(() => <DateInput label="Visit" defaultDate="2026-03-01" />);
+  await shown.open();
+  await shown.write("mar");
+  await userEvent.keyboard("{Escape}");
+  await shown.closed();
+  expect(shown.input().value).toBe("mar");
+  await userEvent.keyboard("x");
+  await expect.poll(shown.dropdown).not.toBeNull();
+});
+
+test("the calendar opens again on the page the user left, at the days", async () => {
+  using shown = mounted(() => <DateInput label="Visit" defaultValue="2026-03-14" />);
+  await shown.open();
+  await userEvent.click(shown.button("Next"));
+  await expect.poll(shown.level).toBe("April 2026");
+  await userEvent.click(found(shown.dropdown()?.querySelector("[data-level-control]")));
+  await expect.poll(shown.level).toBe("2026");
+  await userEvent.keyboard("{Escape}");
+  await shown.closed();
+  await shown.open();
+  expect(shown.level()).toBe("April 2026");
+});
+
+test("a controller opens the calendar at the value and hears what the input does", async () => {
+  const heard: boolean[] = [];
+  const controller = createDateInput({ onDropdownOpenedChange: (opened) => heard.push(opened) });
+  using shown = mounted(() => (
+    <DateInput label="Visit" controller={controller} defaultValue="2024-06-15" />
+  ));
+  controller.openDropdown();
+  flush();
+  await expect.poll(shown.level).toBe("June 2024");
+  await userEvent.click(shown.button("20 June 2024"));
+  await shown.closed();
+  expect(heard).toEqual([true, false]);
+  expect(shown.input().value).toBe("June 20, 2024");
+});
+
+test("a disabled and a read-only input open nothing", async () => {
+  using shown = mounted(() => <DateInput label="Visit" readOnly defaultValue="2026-03-14" />);
+  await userEvent.click(shown.input());
+  expect(shown.dropdown()).toBeNull();
+  using off = mounted(() => <DateInput label="Visit" disabled defaultValue="2026-03-14" />);
+  off.input().focus();
+  expect(off.dropdown()).toBeNull();
+});
+
+test("the level select of the header takes the focus without closing the calendar", async () => {
+  using shown = mounted(() => (
+    <>
+      <button type="button">Before</button>
+      <DateInput label="Visit" defaultValue="2026-03-14" withNativeLevelSelect />
+    </>
+  ));
+  await shown.open();
+  const select = found(shown.dropdown()?.querySelector("select"));
+  select.focus();
+  await userEvent.selectOptions(select, select.options[4]);
+  expect(shown.dropdown()).not.toBeNull();
+  await userEvent.click(found(shown.host.querySelector<HTMLElement>(":scope > button")));
+  await shown.closed();
+});
+
+test("a preset is written with its date, and the box around the presets has its own class", async () => {
+  using shown = mounted(() => (
+    <DateInput
+      label="Visit"
+      classes={{ presetsRoot: "mine" }}
+      presets={[{ value: "2026-07-01", label: "Summer" }]}
+    />
+  ));
+  await shown.open();
+  expect(
+    found(shown.dropdown()).querySelector(".osechi-DateInput-presetsRoot.mine"),
+  ).not.toBeNull();
+  await userEvent.click(shown.button("Summer"));
+  await shown.closed();
+  expect(shown.input().value).toBe("July 1, 2026");
+});

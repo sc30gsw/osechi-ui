@@ -18,6 +18,7 @@ export function decide(changed: readonly string[], projectRoot = repositoryRoot)
     configReadsFiles: false,
     testsAreInputs: true,
     decidedBy: [thisScript],
+    changed,
   }).firstReaching(changed);
   return reaching === undefined
     ? {

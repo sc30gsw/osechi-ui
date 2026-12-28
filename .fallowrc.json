@@ -25,6 +25,7 @@
     "scripts/check-stylesheet-growth.ts",
     "scripts/build-mutated-package.ts",
     "scripts/stylex-ignorer.mjs",
+    "scripts/formal/chart-checker.ts",
     "scripts/open-checked-pull-request.ts",
     "scripts/check-pull-request.ts",
     "scripts/upload-summary.ts",

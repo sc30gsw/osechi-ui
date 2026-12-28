@@ -26,6 +26,16 @@ describe("Pills that can be removed", () => {
     await caption(browser, component, "Before: one plain pill and three that can be removed.");
     expect(await shown()).toEqual(["In the box", "Green tea", "Rice cakes", "Seaweed"]);
 
+    const colourOf = (item: string) =>
+      group
+        .getByText(item, { exact: true })
+        .evaluate((label) => getComputedStyle(label.parentElement ?? label).backgroundColor);
+    const atRest = await colourOf("Rice cakes");
+    await remove("Rice cakes").hover();
+    await caption(browser, component, "Hover: the pill of Rice cakes is a darker grey.");
+    await expect.poll(() => colourOf("Rice cakes")).not.toBe(atRest);
+    expect(await colourOf("Seaweed")).toBe(atRest);
+
     await remove("Rice cakes").click();
     await caption(browser, component, "After: the button of Rice cakes is pressed. It is gone.");
     expect(await shown()).toEqual(["In the box", "Green tea", "Seaweed"]);

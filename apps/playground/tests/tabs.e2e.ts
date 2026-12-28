@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import type { Locator } from "playwright";
-import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
+import { ruleReadFromDisk } from "../../../tests/support/contrast-rule-on-disk.ts";
 import { paletteToken, primaryPalette } from "../../../packages/core/src/color-table.ts";
 import { builtRootPart, builtStableClass } from "../../../packages/core/tests/built-library.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
@@ -482,7 +482,7 @@ describe("Tabs", () => {
               `${id}: ${help} (${nodes.map(({ target, failureSummary }) => `${target.join(" ")}: ${failureSummary}`).join(", ")})`,
           );
         },
-        [tabsRegion, wcag2AAndAATags, colorContrastRule] as const,
+        [tabsRegion, wcag2AAndAATags, ruleReadFromDisk] as const,
       );
 
       expect(found).toEqual([]);

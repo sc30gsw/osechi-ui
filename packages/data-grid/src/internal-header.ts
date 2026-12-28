@@ -1,7 +1,7 @@
 import type { RowData } from "#/src/internal-table-core.ts";
 import type { DataGridHeader } from "#/src/types.ts";
 
-export function isGroup<Data extends RowData>(header: DataGridHeader<Data>): boolean {
+function isGroup<Data extends RowData>(header: DataGridHeader<Data>): boolean {
   return header.subHeaders.length > 0;
 }
 

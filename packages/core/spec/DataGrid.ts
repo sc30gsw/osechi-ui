@@ -801,7 +801,7 @@ const selectionEntries: GridEntry[] = [
     about: "variable --data-grid-selection-hit-area",
     fixture: grid({ selectionHitArea: 16 }),
     assert: ({ root }) => {
-      expect(computed(root, "--data-grid-selection-hit-area")).toBe("1rem");
+      expect(computed(root, "--data-grid-selection-hit-area")).toBe(pixelsInRem(16));
     },
     status: "holds",
   },

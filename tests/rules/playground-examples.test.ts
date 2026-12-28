@@ -8,10 +8,7 @@ import {
 } from "#/scripts/component-props.ts";
 import { composedPackages } from "#/scripts/libraries.ts";
 import { parseAll, parseText } from "#/scripts/syntax.ts";
-import {
-  creatorsAwaitingAnExample,
-  propsAwaitingAnExample,
-} from "#/tests/rules/fixtures/playground-examples.ts";
+import { propsAwaitingAnExample } from "#/tests/rules/fixtures/playground-examples.ts";
 import {
   creatorsExportedBy,
   creatorsWithoutExample,
@@ -56,7 +53,7 @@ test(
 );
 
 test(
-  "a file of the playground other than the one that only prints values calls every create function a package exports from its main entry, but for the functions in the list of the ones that wait, which holds no function that is called",
+  "a file of the playground other than the one that only prints values calls every create function a package exports from its main entry",
   { tags: ["rule:playground-calls-every-creator"] },
   () => {
     const mainEntries = globSync("packages/*/src/index.ts", { cwd: repositoryRoot });
@@ -66,8 +63,8 @@ test(
         creatorsExportedBy(parseAll(mainEntries.map((entry) => join(repositoryRoot, entry)))),
         page,
       ),
-      `Call a new function in a section of apps/playground/src/sections with a control that changes what it gives. PrimitivesSection.tsx prints a value only, so a call there does not count. Take a function that now has one out of ${fixtures}, and never add one there.`,
-    ).toEqual(creatorsAwaitingAnExample);
+      "Call a new function in a section of apps/playground/src/sections with a control that changes what it gives. PrimitivesSection.tsx prints a value only, so a call there does not count.",
+    ).toEqual([]);
   },
 );
 

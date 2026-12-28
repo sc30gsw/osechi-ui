@@ -6,10 +6,17 @@ import { groupsAreOpen, openEveryGroup } from "#/tests/support/mount.tsx";
 import { wcag2AAndAATags } from "../../../../tests/support/browser-gates.ts";
 import { colorContrastRule } from "../../../../tests/support/contrast-exceptions.ts";
 
-export function everyConfiguratorPassesAxeIn(scheme: "light" | "dark"): void {
+export function everyConfiguratorPassesAxeIn(
+  scheme: "light" | "dark",
+  components: readonly (typeof configuredComponents)[number][],
+): void {
   const { mount } = mountsOfEachTest();
 
-  for (const name of configuredComponents) {
+  test("axe is given configurators to scan", () => {
+    expect(configuredComponents.length).toBeGreaterThan(0);
+  });
+
+  for (const name of components) {
     test(`axe finds no violation of WCAG 2 A or AA in the configurator of ${name}, every group open, in the ${scheme} scheme`, async () => {
       axe.configure({ rules: [colorContrastRule] });
       try {

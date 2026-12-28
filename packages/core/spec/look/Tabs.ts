@@ -81,7 +81,10 @@ const indicatedTabColouredPill = tabs({
   indicator: true,
 });
 const outline = tabs({ root: { variant: "outline" } });
-const indicatedOutline = tabs({ root: { variant: "outline" }, indicator: true });
+const indicatedInvertedOutline = tabs({
+  root: { variant: "outline", inverted: true },
+  indicator: true,
+});
 const restingOutline = tabs({ root: { variant: "outline", defaultValue: "b" } });
 const invertedOutline = tabs({ root: { variant: "outline", inverted: true } });
 const verticalOutline = tabs({ root: { variant: "outline", orientation: "vertical" } });
@@ -159,9 +162,9 @@ function coloursIn(scheme: Scheme): LookEntry[] {
     entry(outline, "background-color", tokens.surface, undefined, scheme),
     entry(outline, "border-top-color", tokens.muted, undefined, scheme),
     entry(outline, "border-bottom-color", tokens.muted, atList, scheme),
-    entry(indicatedOutline, "background-color", tokens.surface, undefined, scheme),
-    entry(indicatedOutline, "border-top-color", tokens.muted, undefined, scheme),
-    entry(indicatedOutline, "background-color", "transparent", atIndicator, scheme),
+    entry(indicatedInvertedOutline, "background-color", tokens.surface, undefined, scheme),
+    entry(indicatedInvertedOutline, "border-bottom-color", tokens.muted, undefined, scheme),
+    entry(indicatedInvertedOutline, "background-color", "transparent", atIndicator, scheme),
     entry(restingOutline, "color", tokens.foreground, undefined, scheme),
     entry(defaultTabInPills, "border-bottom-color", tokens.accent, undefined, scheme),
     entry(defaultListInPills, "border-bottom-color", tokens.border, atList, scheme),
@@ -251,7 +254,7 @@ export const tabsLook: LookSpec = [
     media: { reducedMotion: true },
   }),
   entry(outline, "border-top-width", border),
-  entry(indicatedOutline, "border-top-width", "0px", atIndicator),
+  entry(indicatedInvertedOutline, "border-bottom-width", "0px", atIndicator),
   entry(outline, "border-bottom-width", "0px"),
   entry(outline, "border-top-left-radius", tabsReference.radius),
   entry(outline, "border-bottom-width", border, atList),

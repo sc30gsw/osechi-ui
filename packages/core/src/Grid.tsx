@@ -77,13 +77,12 @@ export function Grid(rawProps: GridProps) {
     createUniqueId(),
     () => {
       if (props.type !== "container") return undefined;
-      const given = new Map<string, string>(Object.entries(props.breakpoints ?? {}));
       return {
         query: "container",
-        widths: containerBreakpointsOf(theme()).map(([name, width]) => [
-          name,
-          given.get(name) ?? width,
-        ]),
+        widths: Object.entries({
+          ...Object.fromEntries(containerBreakpointsOf(theme())),
+          ...props.breakpoints,
+        }),
       };
     },
     gridColVariables,

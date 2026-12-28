@@ -24,7 +24,11 @@ describe("an image in an AspectRatio", () => {
     const image = () =>
       section.getByRole("img", { name: aspectRatioImageName }).evaluate((node) => {
         const { width, height } = node.getBoundingClientRect();
-        return { width, height: Math.round(height), fit: getComputedStyle(node).objectFit };
+        return {
+          width: Math.round(width),
+          height: Math.round(height),
+          fit: getComputedStyle(node).objectFit,
+        };
       });
 
     await caption(

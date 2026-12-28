@@ -1,8 +1,14 @@
 import { expect, inject, test } from "vite-plus/test";
 import { themeNames } from "#/src/sections/theme-setups.ts";
 import { computed, inEveryEngine, openPage } from "#/tests/support/playground.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = inject("playgroundUrl");
+const url = urlOfSections(
+  inject("playgroundUrl"),
+  "../src/sections/ButtonSection.tsx",
+  "../src/sections/TextInputSection.tsx",
+  "../src/sections/ThemeSection.tsx",
+);
 
 inEveryEngine((browser) => {
   test(

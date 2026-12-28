@@ -35,11 +35,12 @@ node scripts/run-skill-checks.ts verify-formal-click-outside
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Two pointers stand for any number: each rule speaks of one pointer and the rest.
 - One region stands for any number, since a region reads nothing of another.
 
 ## What this does not check
 
 - A list of `events`, `capture`, and `enabled` or `nodes` that change in the middle of a press, which the tests and contracts of `verify-primitives` and `verify-component-spec` hold in part.
+- A frame outside that takes focus. The primitive looks once after the window's `blur` and holds nothing between two looks, so the spec of `createClickOutside` and a real press in the browser test hold it.
 - Real pointer input: the replay sends pointer events. The other tests of the same file press with a real pointer.

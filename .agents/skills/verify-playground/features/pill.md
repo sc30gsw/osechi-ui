@@ -5,6 +5,7 @@ A `Pill` shows one short value, such as a chosen item, and can hold a button tha
 ## Sub-features
 
 - `pill-remove`: the remove button calls `onRemove`, by pointer and by keyboard.
+- `pill-remove-hover`: a pill takes its hover colour while the pointer is on its remove button.
 - `pill-group-disabled`: a disabled group dims its pills and shows no remove button.
 
 ## How to get to it (user POV)
@@ -17,9 +18,9 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Removing pills.** Press the button of `Rice cakes`, press Enter on the one of `Green tea`, check `Lock the box`, then uncheck it and press `Put everything back`, and read the pills. `apps/playground/tests/pill.e2e.ts` drives "a remove button takes its pill away, by pointer and by keyboard, and a disabled group shows no remove button".
+- **Removing pills.** Point at the button of `Rice cakes` and read the colour of its pill. Press the button of `Rice cakes`, reach the one of `Seaweed` with Shift+Tab from `Lock the box`, press Enter on the one of `Green tea`, check `Lock the box`, then uncheck it and press `Put everything back`, and read the pills. `apps/playground/tests/pill.e2e.ts` drives "a remove button takes its pill away, by pointer and by keyboard, and a disabled group shows no remove button".
 
 ## Gotchas
 
-- The remove button is out of the tab order and hidden from assistive technology unless `removeButtonProps` say otherwise. The section gives each one a name and a tab stop.
+- Each remove button is a tab stop named `Remove`. The section names each after its pill with `removeButtonProps`.
 - `verify-component-spec` holds each prop. This drive proves the removal on the hydrated page.

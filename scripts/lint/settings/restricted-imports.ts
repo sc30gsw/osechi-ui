@@ -41,6 +41,7 @@ const specNodeModules = [
   "modal-*",
   "carousel-slide",
   "dropzone-*",
+  "timer-clock",
   "fixtures",
   "commands",
   "look/reference",
@@ -95,6 +96,7 @@ const functionSpecDocumentImports = [
   "\\#/spec/popover-*.ts",
   "\\#/spec/carousel-slide.ts",
   "\\#/spec/dropzone-*.ts",
+  "\\#/spec/timer-clock.ts",
 ];
 const lookSpecDocumentImports = [
   ...functionSpecDocumentImports,
@@ -132,6 +134,13 @@ const librarySourcesFromAnApp = {
   regex: "(^|/)packages/[^/]+/(src|dist)(/|$)",
   message:
     "An app takes a library by its package name, such as @osechi/core, as a user of the library does.",
+};
+
+const everyTableFeature = {
+  group: ["@tanstack/table-core"],
+  importNames: ["aggregationFns", "filterFns", "sortFns", "stockFeatures"],
+  message:
+    "It puts every feature or function of the table in each app. Export by name from packages/data-grid/src/internal-table-core.ts the ones that the grid uses, and register them in internal-features.ts.",
 };
 
 const openProgramsOnlyInTheirOwn = {
@@ -201,6 +210,12 @@ export const settings: LintSettings = {
       files: ["apps/*/src/**"],
       rules: {
         "no-restricted-imports": restrictedImports({ patterns: [librarySourcesFromAnApp] }),
+      },
+    },
+    {
+      files: ["packages/data-grid/**"],
+      rules: {
+        "no-restricted-imports": restrictedImports({ patterns: [everyTableFeature] }),
       },
     },
     {

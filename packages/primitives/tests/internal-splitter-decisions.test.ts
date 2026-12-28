@@ -3,15 +3,27 @@ import { expect, test } from "vite-plus/test";
 import {
   collapsedPane,
   expandedPane,
+  fittedPanes,
   gripAfter,
+  type GripSignal,
   type PaneMemory,
   type PaneToggle,
+  panesAtEnd,
+  reachOfHandle,
+  resetPanes,
   resizedPanes,
 } from "#/src/internal-splitter-decisions.ts";
+import type { HandleEnd } from "#/src/internal-splitter-sizes.ts";
 import type { SplitterPanel, SplitterPaneSize, SplitterRedistribute } from "#/src/types.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
 const free: SplitterPanel = { defaultSize: 25 };
+
+const states = (toggled: readonly PaneToggle[]) =>
+  toggled.map(({ index, collapsed }) => ({ index, collapsed }));
+
+const rulerOf = (container: number | undefined) =>
+  container === undefined ? undefined : { container, rem: 16 };
 
 function resized(
   sizes: readonly SplitterPaneSize[],
@@ -20,13 +32,12 @@ function resized(
   settings: { handle?: number; redistribute?: SplitterRedistribute; container?: number } = {},
 ) {
   const { handle = 0, redistribute, container } = settings;
-  const ruler = container === undefined ? undefined : { container, rem: 16 };
   const { sizes: next, toggled } = resizedPanes(
-    { from: sizes, current: sizes, panels, handle, ruler },
+    { from: sizes, current: sizes, panels, handle, ruler: rulerOf(container) },
     delta,
     redistribute,
   );
-  return { sizes: next, toggled };
+  return { sizes: next, toggled: states(toggled) };
 }
 
 test("a handle moves space between its two panes, within the min and the max of both", () => {
@@ -45,10 +56,41 @@ test("a pane collapses under its threshold, gives its space to its neighbour, an
     sizes: [0, 100],
     toggled: [{ index: 0, collapsed: true }],
   });
-  expect(resized([0, 100], panels, 1)).toEqual({
+  expect(resized([0, 100], panels, 9)).toEqual({ sizes: [0, 100], toggled: [] });
+  expect(resized([0, 100], panels, -5)).toEqual({ sizes: [0, 100], toggled: [] });
+  expect(resized([0, 100], panels, 10)).toEqual({
     sizes: [20, 80],
     toggled: [{ index: 0, collapsed: false }],
   });
+});
+
+test("a pane that collapses gives its space to the nearest panes, each up to its max, and stays open when they cannot hold it", () => {
+  const closable: SplitterPanel = { defaultSize: 20, min: 10, collapsible: true };
+  const panels = (max: number) => [
+    { defaultSize: 40, max: 50 },
+    closable,
+    { defaultSize: 40, max },
+  ];
+  const collapsed = (max: number) => collapsedPane([40, 20, 40], panels(max), 1, undefined)?.sizes;
+
+  expect(resized([40, 20, 40], panels(100), 50).sizes).toEqual([50, 0, 50]);
+  expect(collapsed(100)).toEqual([50, 0, 50]);
+  expect(resized([40, 20, 40], panels(40), 50).sizes).toEqual([50, 10, 40]);
+  expect(collapsed(40)).toBeUndefined();
+  expect(collapsedPane([0, 50, 50], [closable, closable, free], 1, undefined)?.sizes).toEqual([
+    0, 0, 100,
+  ]);
+});
+
+test("a collapsed pane does not open by taking a pane under its min", () => {
+  const panels = [
+    { defaultSize: 20, min: 12, max: 50 },
+    { defaultSize: 32, min: 10, collapsible: true },
+    { defaultSize: 48, min: 10 },
+  ];
+
+  expect(resized([20, 0, 80], panels, -15).sizes).toEqual([20, 0, 80]);
+  expect(resized([30, 0, 70], panels, -10).sizes).toEqual([20, 10, 70]);
 });
 
 test("nearest takes from the neighbour first and then from the pane behind it, and equal from both alike", () => {
@@ -64,7 +106,7 @@ test("nearest takes from the neighbour first and then from the pane behind it, a
   ]);
 });
 
-test("nearest and equal shut a collapsible neighbour asked for space under its threshold, and take the rest from the panes behind it", () => {
+test("nearest and equal shut a collapsible neighbour asked to go under its threshold, and take what is still asked from the panes behind it", () => {
   const [side, middle] = [
     { defaultSize: 30, min: 10 },
     { defaultSize: 40, min: 20, collapsible: true },
@@ -73,26 +115,37 @@ test("nearest and equal shut a collapsible neighbour asked for space under its t
   const to = (redistribute: SplitterRedistribute, delta: number, panes: SplitterPanel[] = panels) =>
     resized([30, 40, 30], panes, delta, { redistribute }).sizes;
 
-  expect(resized([30, 40, 30], panels, 25, { redistribute: "nearest" })).toEqual({
-    sizes: [70, 0, 30],
-    toggled: [{ index: 1, collapsed: true }],
-  });
+  for (const redistribute of ["nearest", "equal"] as const) {
+    expect(resized([30, 40, 30], panels, 25, { redistribute })).toEqual({
+      sizes: [70, 0, 30],
+      toggled: [{ index: 1, collapsed: true }],
+    });
+    expect(to(redistribute, 55)).toEqual([85, 0, 15]);
+  }
   expect(to("nearest", 20)).toEqual([50, 20, 30]);
-  expect(to("nearest", 55)).toEqual([85, 0, 15]);
-  expect(to("equal", 50)).toEqual([80, 0, 20]);
-  expect(to("nearest", 25, [{ ...side, max: 60 }, middle, side])).toEqual([55, 20, 25]);
+  expect(to("nearest", 25, [{ ...side, max: 60 }, middle, side])).toEqual([60, 0, 40]);
   expect(to("nearest", 25, [side, { ...middle, collapseThreshold: 10 }, side])).toEqual([
     55, 20, 25,
   ]);
-  expect(
-    resized([40, 60], [{ defaultSize: 40, min: 5, collapsible: true }, side], -36, {
-      redistribute: "nearest",
-    }).sizes,
-  ).toEqual([0, 100]);
+});
+
+test("nearest and equal open a shut neighbour at its min, and go on past it when the handle asks it for space", () => {
+  const panels = [
+    free,
+    { defaultSize: 30, min: 15, collapsible: true },
+    { defaultSize: 30, min: 10 },
+  ];
+  const shut = [50, 0, 50];
+  for (const redistribute of ["nearest", "equal"] as const) {
+    expect(resized(shut, panels, 20, { redistribute }).sizes).toEqual([70, 0, 30]);
+    expect(resized(shut, panels, -10, { redistribute }).sizes).toEqual(shut);
+    expect(resized(shut, panels, -15, { redistribute }).sizes).toEqual([35, 15, 50]);
+  }
+  expect(resized(shut, panels, 20).sizes).toEqual(shut);
 });
 
 test("every pane that a resize shuts or opens is told, in the order of the panes", () => {
-  const panels = [free, free, free];
+  const panels = [free, free, free].map((panel) => ({ ...panel, collapsible: true }));
   const told = (redistribute: SplitterRedistribute) =>
     resized([30, 30, 40], panels, 70, { redistribute });
   const expected = {
@@ -103,7 +156,11 @@ test("every pane that a resize shuts or opens is told, in the order of the panes
     ],
   };
 
-  expect(told("nearest")).toEqual(expected);
+  const shutsBehind = resized([40, 30, 30], [free, { defaultSize: 30, min: 10 }, panels[2]], 60, {
+    redistribute: "nearest",
+  });
+
+  expect(shutsBehind).toEqual({ sizes: [90, 10, 0], toggled: [{ index: 2, collapsed: true }] });
   expect(told(() => [100, 0, 0])).toEqual(expected);
   expect(resized([50, 0, 50], panels, 1, { redistribute: () => [0, 40, 60] }).toggled).toEqual([
     { index: 0, collapsed: true },
@@ -113,37 +170,33 @@ test("every pane that a resize shuts or opens is told, in the order of the panes
 
 test("a pane that a resize leaves only a rounding error is shut and told, and the panes still fill the container", () => {
   const thirds = [33.333333333333336, 25, "41.666666666666664%"] as const;
-  const panels = thirds.map((defaultSize) => ({ defaultSize, collapsible: true }));
-  const equal = resized(thirds, panels, -70, { handle: 1, redistribute: "equal" });
+  const open = thirds.map((defaultSize) => ({ defaultSize }));
+  const [first, , last] = open;
+  const closable = { defaultSize: 25, collapsible: true };
 
-  expect(equal).toEqual({
-    sizes: [0, 0, "100%"],
-    toggled: [
-      { index: 0, collapsed: true },
-      { index: 1, collapsed: true },
-    ],
-  });
-  const nearlyEqual = [33.333, 33.333, 33.334];
-  expect(resized(nearlyEqual, panels, 100, { redistribute: "equal" })).toEqual({
-    sizes: [100, 0, 0],
-    toggled: [
-      { index: 1, collapsed: true },
-      { index: 2, collapsed: true },
-    ],
-  });
-  expect(resized([30, 70], [free, free], -30 + 1e-7)).toEqual({
+  expect(
+    resized(thirds, [{ ...first, collapsible: true }, open[1], last], -70, {
+      handle: 1,
+      redistribute: "equal",
+    }),
+  ).toEqual({ sizes: [0, 0, "100%"], toggled: [{ index: 0, collapsed: true }] });
+  expect(
+    resized([33.333, 33.333, 33.334], [free, free, closable], 100, { redistribute: "equal" }),
+  ).toEqual({ sizes: [100, 0, 0], toggled: [{ index: 2, collapsed: true }] });
+  expect(resized([30, 70], [closable, free], -30 + 1e-7)).toEqual({
     sizes: [0, 100],
     toggled: [{ index: 0, collapsed: true }],
   });
   const fixed = ["25rem", "600px"] as const;
-  expect(resized(fixed, [free, free], -400 + 1e-7, { container: 1000 })).toEqual({
+  expect(resized(fixed, [closable, free], -400 + 1e-7, { container: 1000 })).toEqual({
     sizes: ["0rem", "1000px"],
     toggled: [{ index: 0, collapsed: true }],
   });
 });
 
 test("a flexible pane that fixed ones leave no room keeps its weight, and is not told as collapsed", () => {
-  const panels = [{ defaultSize: "600px" }, { defaultSize: "600px" }, free] as const;
+  const closable = { ...free, collapsible: true };
+  const panels = [{ defaultSize: "600px" }, { defaultSize: "600px" }, closable] as const;
 
   expect(resized(["600px", "600px", 25], panels, 50, { container: 1000 }).toggled).toEqual([]);
 });
@@ -156,9 +209,10 @@ test.each(["nearest", "equal"] as const)(
     expect(resized([50, 50, 0], [free, free, closable], 5, { redistribute }).sizes).toEqual([
       55, 45, 0,
     ]);
-    expect(resized([0, 50, 50], [closable, free, free], 1, { redistribute }).sizes[0]).toBe(20);
+    expect(resized([0, 50, 50], [closable, free, free], 20, { redistribute }).sizes[0]).toBe(20);
+    expect(resized([0, 50, 50], [closable, free, free], 19, { redistribute }).sizes[0]).toBe(0);
     const full = { defaultSize: 50, min: 45 };
-    expect(resized([0, 50, 50], [closable, full, full], 1, { redistribute })).toEqual({
+    expect(resized([0, 50, 50], [closable, full, full], 20, { redistribute })).toEqual({
       sizes: [0, 50, 50],
       toggled: [],
     });
@@ -171,7 +225,36 @@ test("a collapsed pane stays closed when its neighbour has no space to open it w
     { defaultSize: 80, min: 85 },
   ];
 
-  expect(resized([0, 100], panels, 5)).toEqual({ sizes: [0, 100], toggled: [] });
+  expect(resized([0, 100], panels, 25)).toEqual({ sizes: [0, 100], toggled: [] });
+});
+
+test("a neighbour that shuts to open a pane gives its space to the pane on its other side", () => {
+  const panels = [
+    { defaultSize: 0, collapsible: true },
+    { defaultSize: 25, collapsible: true, min: 20 },
+    { defaultSize: 75 },
+  ];
+
+  expect(resized([0, 25, 75], panels, 10)).toEqual({
+    sizes: [0, 0, 100],
+    toggled: [{ index: 1, collapsed: true }],
+  });
+});
+
+test("a collapsed pane whose min in pixels is past its max in shares stays closed", () => {
+  const panels = [
+    { defaultSize: "200px", min: "200px", max: 30, collapsible: true },
+    { defaultSize: 70 },
+  ] as const;
+  const shut = ["0px", 100] as const;
+  const ruler = { container: 400, rem: 16 };
+  const resize = { from: shut, current: shut, panels, handle: 0, ruler };
+
+  for (const redistribute of [undefined, "nearest", "equal"] as const) {
+    expect(resizedPanes(resize, 220, redistribute)).toEqual({ sizes: shut, toggled: [] });
+    expect(panesAtEnd(resize, "last", redistribute)).toEqual({ sizes: shut, toggled: [] });
+  }
+  expect(expandedPane(shut, panels, 0, ruler, undefined)).toBeUndefined();
 });
 
 test("a function gets copies of the sizes and the resolved panes, and its answer is taken", () => {
@@ -205,7 +288,7 @@ function afterAll(
   asks: readonly Ask[],
   { container, sizes }: { container?: number; sizes?: readonly SplitterPaneSize[] } = {},
 ) {
-  const ruler = container === undefined ? undefined : { container, rem: 16 };
+  const ruler = rulerOf(container);
   const memories = new Map<number, PaneMemory>();
   let current = sizes ?? panels.map(({ defaultSize }) => defaultSize);
   let toggled: readonly PaneToggle[] = [];
@@ -219,11 +302,14 @@ function afterAll(
   };
   for (const ask of asks) {
     const change = answerTo(ask);
-    for (const memory of change?.remembered ?? []) memories.set(memory.pane, memory);
+    for (const toggle of change?.toggled ?? []) {
+      if (toggle.collapsed) memories.set(toggle.index, toggle.memory);
+      else memories.delete(toggle.index);
+    }
     current = change?.sizes ?? current;
     toggled = change?.toggled ?? [];
   }
-  return { sizes: current, toggled };
+  return { sizes: current, toggled: states(toggled) };
 }
 
 const closable = (defaultSize: SplitterPaneSize, min?: SplitterPaneSize): SplitterPanel => ({
@@ -285,9 +371,7 @@ test("each pane keeps its own size from before it shut, and an expand tells ever
     afterAll(panels, [{ handle: 0, by: -10 }, { collapse: 0 }, { collapse: 2 }, { expand: 0 }])
       .sizes,
   ).toEqual([20, 80, 0]);
-  expect(
-    afterAll([{ defaultSize: 20 }, closable(0, 20), { defaultSize: 80 }], [{ expand: 1 }]),
-  ).toEqual({
+  expect(afterAll([closable(20), closable(0, 20), { defaultSize: 80 }], [{ expand: 1 }])).toEqual({
     sizes: [0, 20, 80],
     toggled: [
       { index: 0, collapsed: true },
@@ -311,13 +395,14 @@ test("a flexible pane takes the space no pane uses before it takes from a fixed 
 
   expect(
     expandedPane(["400px", 0], panels, 1, { container: 1000, rem: 16 }, undefined)?.sizes,
-  ).toEqual(["400px", 50]);
+  ).toEqual(["400px", 60]);
 });
 
 test("a size remembered with no container to measure is given back once there is one", () => {
   const panels = [closable("240px"), { defaultSize: 60 }];
   const sizes = ["300px", 60] as const;
-  const memory = collapsedPane(sizes, panels, 0, { container: 0, rem: 16 })?.remembered[0];
+  const shut = collapsedPane(sizes, panels, 0, { container: 0, rem: 16 })?.toggled[0];
+  const memory = shut?.collapsed ? shut.memory : undefined;
 
   expect(expandedPane(["0px", 60], panels, 0, { container: 1000, rem: 16 }, memory)?.sizes[0]).toBe(
     "300px",
@@ -348,26 +433,124 @@ test("with no container to measure, only the pane itself collapses and expands",
   ]);
 });
 
-test("a drag belongs to the pointer that pressed, and takes the release position or the last move", () => {
-  const held = { pointer: 1, moved: true };
-  const nothing = { ends: false, starts: false, resizesTo: "nothing" };
+test("the reach of a handle is where its neighbours, or with sharing the panes behind them, let it go, and Home and End go there", () => {
+  const panels = [30, 30, 40].map((defaultSize) => ({ defaultSize, min: 10 }));
+  const reached = (redistribute: SplitterRedistribute | undefined, handle: number) => {
+    const sizes = [30, 30, 40];
+    const { min, max } = reachOfHandle(
+      { sizes, panels: panels.map(resolved), collapsed: [false, false, false] },
+      handle,
+      redistribute,
+    );
+    const at = (end: HandleEnd) =>
+      panesAtEnd(
+        { from: sizes, current: sizes, panels, handle, ruler: undefined },
+        end,
+        redistribute,
+      ).sizes[handle];
+    expect([at("first"), at("last")]).toEqual([min, max]);
+    return [min, max];
+  };
+  const resolved = ({ defaultSize, min }: { defaultSize: number; min: number }) => ({
+    defaultSize,
+    min,
+    max: 100,
+    collapsible: false,
+    collapseThreshold: min,
+  });
 
-  expect(gripAfter(undefined, { kind: "press", pointer: 1 })).toEqual({
-    grip: { pointer: 1, moved: false },
-    ends: false,
-    starts: true,
-    resizesTo: "nothing",
+  expect(reached(undefined, 0)).toEqual([10, 50]);
+  expect(reached("nearest", 0)).toEqual([10, 80]);
+  expect(reached("equal", 1)).toEqual([10, 60]);
+});
+
+test("Home does not collapse a pane or open one, and a function is asked for the end of the pane's own range", () => {
+  const panels = [{ defaultSize: 30, min: 20, collapsible: true }, free];
+  const at = (from: number[], end: HandleEnd, redistribute?: SplitterRedistribute) =>
+    panesAtEnd({ from, current: from, panels, handle: 0, ruler: undefined }, end, redistribute)
+      .sizes;
+  const asked: number[] = [];
+
+  expect(at([30, 70], "first")).toEqual([20, 80]);
+  expect(at([0, 100], "first")).toEqual([0, 100]);
+  expect(at([0, 100], "last")).toEqual([100, 0]);
+  for (const end of ["first", "last"] as const) {
+    at([30, 70], end, ({ sizes, delta }) => {
+      asked.push(delta);
+      return sizes;
+    });
+  }
+  expect(asked).toEqual([-10, 70]);
+});
+
+test("a reset shares what the two panes have in the ratio of their defaults, and does nothing when they cannot hold it", () => {
+  const reset = (from: number[], panels: readonly SplitterPanel[]) =>
+    resetPanes({ from, current: from, panels, handle: 0, ruler: undefined }).sizes;
+  const [thirty, ten, sixty] = [30, 10, 60].map((defaultSize) => ({ defaultSize }));
+
+  expect(reset([20, 60, 20], [thirty, ten, sixty])).toEqual([60, 20, 20]);
+  expect(reset([20, 60, 20], [{ defaultSize: 0 }, { defaultSize: 0 }, sixty])).toEqual([
+    40, 40, 20,
+  ]);
+  const capped = { defaultSize: 50, max: 30 };
+  expect(reset([40, 60], [capped, capped])).toEqual([40, 60]);
+});
+
+test("panes that a smaller container puts past their limits take or give the space of the others, but for a collapsed one", () => {
+  const fitted = (sizes: SplitterPaneSize[], panels: readonly SplitterPanel[], container: number) =>
+    fittedPanes(sizes, panels, { container, rem: 16 });
+  const capped = { defaultSize: "240px", min: "160px", max: "50%" } as const;
+
+  expect(fitted(["240px", 100], [capped, { defaultSize: 100 }], 400)).toEqual(["200px", 50]);
+  expect(fitted(["240px", 100], [capped, { defaultSize: 100 }], 1000)).toEqual(["240px", 100]);
+  const least = { defaultSize: 100, min: "100px" } as const;
+  expect(fitted(["300px", 100], [{ defaultSize: "300px" }, least], 300)[0]).toBe("200px");
+  expect(
+    fitted(["240px", 0], [capped, { defaultSize: 50, min: 40, collapsible: true }], 400),
+  ).toEqual(["200px", 0]);
+});
+
+test("a container that shrinks past every min and widens again leaves the sizes it found there", () => {
+  const side = { defaultSize: "240px", min: "160px" } as const;
+  const panels = [side, { defaultSize: 100 }, side];
+  let sizes: readonly SplitterPaneSize[] = ["240px", 100, "240px"];
+  for (let container = 400; container >= 240; container -= 1) {
+    sizes = fittedPanes(sizes, panels, { container, rem: 16 });
+  }
+  expect(sizes.map(String).map(Number.parseFloat)).toEqual([240, 100, 240]);
+});
+
+test("a drag belongs to the pointer that pressed, and resizes from the first event away from the press", () => {
+  const held = { pointer: 1, resizing: true, waits: true };
+  const nothing = { starts: false, resizes: false, ends: false };
+  const after = (grip: typeof held | undefined, kind: GripSignal["kind"], isAway = true) =>
+    gripAfter(grip, { kind, pointer: 1, isAway });
+  const pressed = { ...held, resizing: false };
+
+  expect(after(undefined, "press")).toEqual({
+    ...nothing,
+    grip: { pointer: 1, resizing: false, waits: false },
   });
   for (const kind of ["press", "move", "release", "cancel"] as const) {
-    expect(gripAfter(held, { kind, pointer: 2 })).toEqual({ grip: held, ...nothing });
+    expect(gripAfter(held, { kind, pointer: 2, isAway: true })).toEqual({ ...nothing, grip: held });
   }
-  expect(gripAfter(held, { kind: "release", pointer: 1 }).resizesTo).toBe("thisEvent");
-  expect(gripAfter(held, { kind: "cancel", pointer: 1 }).resizesTo).toBe("lastMove");
-  expect(gripAfter(held, { kind: "letGo" })).toEqual({
-    ...nothing,
+  expect(after(pressed, "release", false)).toEqual({ ...nothing, grip: undefined });
+  expect(after(pressed, "release")).toEqual({
     grip: undefined,
+    starts: true,
+    resizes: true,
     ends: true,
   });
+  expect(after(held, "release", false)).toEqual({
+    grip: undefined,
+    starts: false,
+    resizes: true,
+    ends: true,
+  });
+  for (const kind of ["cancel", "letGo"] as const) {
+    expect(after(held, kind)).toEqual({ ...nothing, grip: undefined, ends: true });
+    expect(after(pressed, kind)).toEqual({ ...nothing, grip: undefined });
+  }
 });
 
 const pane = fc.record({
@@ -376,7 +559,7 @@ const pane = fc.record({
   weight: fc.integer({ min: 0, max: 30 }),
 });
 
-test("a resize keeps the container full, takes no pane under its min unless it collapses, and leaves the other side of the handle alone", async (context) => {
+test("a resize keeps the container full, takes no pane under its min unless it collapses, and leaves the panes behind an open one alone", async (context) => {
   await assertProperty(
     context,
     fc.property(
@@ -410,8 +593,17 @@ test("a resize keeps the container full, takes no pane under its min unless it c
           all
             .filter((_size, index) => (delta > 0 ? index < handle : index > handle + 1))
             .map((size) => (container === undefined ? size : Number(size.toFixed(6))));
-        expect(kept(after)).toEqual(kept(sizes));
+        const isOpened = panels[grower].collapsible && sizes[grower] === 0;
+        if (!isOpened) expect(kept(after)).toEqual(kept(sizes));
         expect(after[grower]).toBeGreaterThan(sizes[grower] - 0.01);
+        const isShut = (index: number) => panels[index].collapsible && after[index] === 0;
+        expect(next.toggled).toEqual(
+          panels.flatMap((panel, index) =>
+            panel.collapsible && isShut(index) !== (sizes[index] === 0)
+              ? [{ index, collapsed: isShut(index) }]
+              : [],
+          ),
+        );
       },
     ),
   );

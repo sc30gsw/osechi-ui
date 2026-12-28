@@ -89,7 +89,7 @@ import "@osechi/core/styles/Tabs.css";
 - Import `base.css` first. It holds the tokens, the colours, the colour schemes, the style props, `Box` and `UnstyledButton`, which other components often render as, and the settings of `Flex` and `Space` that work as style props do. Every app needs it.
 - A component's file has the name of its export, and holds the CSS of the components it is made of too. `Modal.css` holds the CSS of its overlay and its close button. Import a file for each component that your own code names.
 - After the base, the files can load in any order, and one can load later, with a page that needs it.
-- One case needs an order: a component that renders as another, such as `<Paper component={Link}>`. Import the file of the inner component first, here `Link.css`. `Box` and `UnstyledButton` are in the base, so they need nothing.
+- An app that renders one component of the library as another, such as `<Button component={Link}>`, imports `styles.css`. The styles of both meet on one element there, and a file that loads later can change which one wins. Rendering as an element, such as `component="a"`, or as `Box` or `UnstyledButton`, whose rules are in the base, has no such limit.
 - In a Tailwind v4 app, use `@osechi/core/tailwind.css`, which takes the whole stylesheet.
 - Take either these files or `styles.css`, not both.
 - Other libraries of this repository, such as `@osechi/dates`, use components of this one without a list of them. With one of those, import `styles.css`.

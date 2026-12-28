@@ -1,6 +1,6 @@
 ---
 name: verify-formal-press-drag
-description: Model-checks with tla-ts, on models in TypeScript that call the kernels in packages/primitives/src/internal-long-press-decisions.ts, internal-drag-decisions.ts, internal-hold-repeat-decisions.ts and internal-floating-window-decisions.ts, which callbacks createLongPress calls as a mouse and a finger press, move, wait and let go, what createDrag tells its handler of a gesture with a threshold, an axis and taps, when createHoldRepeat runs its callback again as a hold starts, waits and stops, also inside that callback, and where createFloatingWindow keeps a window as the user drags it or presses an arrow key, code moves it and its size, its viewport or its constraint changes,, and replays every step of each model's state graph against the primitives themselves in the browser project. Use when a change edits createLongPress, createDrag, createFloatingWindow, createHoldRepeat, createHoldRepeatHandlers, one of those kernels, formal/press-drag, packages/primitives/spec/gestures.ts, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
+description: Model-checks with tla-ts, on models in TypeScript that call the kernels in packages/primitives/src/internal-long-press-decisions.ts, internal-drag-decisions.ts, internal-hold-repeat-decisions.ts and internal-floating-window-decisions.ts, which callbacks createLongPress calls as a mouse and a finger press, move, wait and let go, what createDrag tells its handler of a gesture with a threshold, an axis and taps, when createHoldRepeat runs its callback again as a hold starts, waits and stops, also inside that callback, and where createFloatingWindow keeps a window as the user drags it or presses an arrow key, code moves it and its size, its viewport or its constraint changes, and replays every step of each model's state graph against the primitives themselves in the browser project. Use when a change edits createLongPress, createDrag, createFloatingWindow, createHoldRepeat, createHoldRepeatHandlers, one of those kernels, formal/press-drag, packages/primitives/spec/gestures.ts, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
 ---
 
 # Verify formal press and drag
@@ -21,7 +21,7 @@ description: Model-checks with tla-ts, on models in TypeScript that call the ker
 | `packages/primitives/src/internal-hold-repeat-decisions.ts`: `holdAfter`, `notHeld` | The pure kernel that decides what a hold calls and which wait comes next. |
 | `packages/primitives/src/internal-hold-repeat.ts`: `createHeldRepeat`, `packages/primitives/src/create-hold-repeat.ts`: `createHoldRepeat`, `packages/primitives/src/create-long-press.ts`: `createLongPress`, `packages/primitives/src/create-drag.ts`: `createDrag`, `packages/primitives/src/create-floating-window.ts`: `createFloatingWindow` | The primitives that step the kernels, which the browser replays drive. |
 | `formal/press-drag` | The models `LongPress.tla.ts`, `Drag.tla.ts`, `FloatingWindow.tla.ts` and `HoldRepeat.tla.ts` with their chart setups and views. |
-| `tests/formal-typescript-models.test.ts` | The number of states pinned, 80, 505, 2702 and 30. |
+| `tests/formal-typescript-models.test.ts` | The check that each model reaches the starts and the states its `.chart.ts` gives. |
 | `packages/primitives/tests/create-long-press.browser.test.ts`, `packages/primitives/tests/create-drag.browser.test.ts`, `packages/primitives/tests/create-floating-window.browser.test.ts`, `packages/primitives/tests/create-hold-repeat.browser.test.ts`, `packages/primitives/spec/gestures.ts`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replays of every step of the graphs, from each setup. |
 
 ## Run it
@@ -54,7 +54,7 @@ When a kernel or a model changes, run `node scripts/check-model-guards.ts formal
 ## What this does not check
 
 - Time. The threshold of a long press, the speed of a drag and the 100 milliseconds a speed lasts are held by the entries of `packages/primitives/spec/createLongPress.ts` and `createDrag.ts`.
-- The fields of a drag's report other than `movement` and its flags, and the position `onPositionChange` gets, which the entries of the specs hold.
+- The `delta`, `direction` and `velocity` of a drag's report, and the position `onPositionChange` gets, which the entries of the specs hold.
 - A threshold for each axis, `axisThreshold` and `tapThreshold` of other sizes, the handle selectors, and Shift with an arrow key, which the entries of the specs hold.
 - A ref that moves and an element that leaves the page in the middle of a press, but for a floating window whose element another replaces, and a widget that stops an event, which the contracts and tests of `verify-primitives` hold.
 - `createHoldRepeatHandlers`, so which input starts and stops a hold on an element, an `interval` that depends on the count or stops the hold, an `onStart` that starts another hold, a callback that throws and an owner that goes, which the entries of `packages/primitives/spec/createHoldRepeat.ts` and `createHoldRepeatHandlers.ts` hold.

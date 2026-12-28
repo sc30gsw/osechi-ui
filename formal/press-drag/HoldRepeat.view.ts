@@ -1,4 +1,5 @@
 import { booleanIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stepWords, wordsFor } from "#/scripts/formal/view-words.ts";
 
 const where = "the hold repeat view";
 
@@ -25,13 +26,9 @@ type Vars = { held: TlaValue; waiting: TlaValue };
 
 export function state({ held, waiting }: Vars): string {
   if (!booleanIn(held, where)) return "Nothing is held";
-  const told = waits[stringIn(waiting, where)];
-  if (told === undefined) throw new Error(`${where} knows no such wait.`);
-  return told;
+  return wordsFor(waits, stringIn(waiting, where), where);
 }
 
 export function step(action: string): string {
-  const told = steps[action];
-  if (told === undefined) throw new Error(`${action} is no action of the hold repeat model.`);
-  return told;
+  return stepWords(steps, action, where);
 }

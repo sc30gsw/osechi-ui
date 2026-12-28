@@ -20,13 +20,13 @@ const leftAfter = (from: number, signal: TimerSignal, wait: number = delay) => {
   return work === "schedule" ? wait : 0;
 };
 
-const leave = (next: number, calls = false) => {
+const setLeft = (next: number, calls = false) => {
   left = next as 0 | Delay;
   if (hook === "interval" && !gone) value = next > 0;
   called = calls;
 };
 
-const command = (signal: TimerSignal) => leave(gone ? left : leftAfter(left, signal));
+const command = (signal: TimerSignal) => setLeft(gone ? left : leftAfter(left, signal));
 
 export const start = () => {
   if (hook === "idle") return;
@@ -55,12 +55,11 @@ export const changeDelay = () => {
   const waited = left;
   const next = delay === 1 ? 2 : 1;
   delay = next;
-  if (hook === "interval") leave(leftAfter(left, "retime", next));
-  else leave(auto ? leftAfter(leftAfter(left, "stop"), "start", next) : left);
-  if (
-    left !==
-    (hook === "timeout" && !auto ? waited : waited > 0 || (auto && hook !== "interval") ? next : 0)
-  ) {
+  if (hook === "interval") setLeft(leftAfter(left, "retime", next));
+  else setLeft(auto ? leftAfter(leftAfter(left, "stop"), "start", next) : left);
+  const keeps = hook === "timeout" && !auto;
+  const waitsAgain = waited > 0 || (auto && hook === "timeout") || hook === "idle";
+  if (left !== (keeps ? waited : waitsAgain ? next : 0)) {
     throw new Error("aChangedDelayStartsWhatFollowsItAgain");
   }
 };
@@ -71,7 +70,7 @@ export const act = () => {
     called = false;
     return;
   }
-  leave(leftAfter(left, "restart"));
+  setLeft(leftAfter(left, "restart"));
   value = false;
   if (left !== delay) throw new Error("anActionStartsTheWaitAgain");
 };
@@ -82,16 +81,16 @@ export const wait = () => {
   const ends = waited === 1;
   if (hook === "idle") {
     value = value || ends;
-    leave(waited - 1);
+    setLeft(waited - 1);
     return;
   }
-  leave(ends && hook === "interval" ? delay : waited - 1, ends);
+  setLeft(ends && hook === "interval" ? delay : waited - 1, ends);
   if (ends && hook === "timeout" && left !== 0) throw new Error("aTimeoutCallsOnce");
 };
 
 const waitAndCall = (signal: TimerSignal) => {
   if (hook === "idle" || left !== 1) return;
-  leave(leftAfter(hook === "interval" ? delay : 0, signal), true);
+  setLeft(leftAfter(hook === "interval" ? delay : 0, signal), true);
   if (left !== (signal === "start" ? delay : 0)) throw new Error("aCallbackHasTheLastWord");
 };
 
@@ -102,7 +101,7 @@ export const waitAndStopInTheCallback = () => waitAndCall("stop");
 export const dispose = () => {
   if (gone) return;
   gone = true;
-  leave(leftAfter(left, "stop"));
+  setLeft(leftAfter(left, "stop"));
 };
 
 export const anIntervalIsActiveWhileItTicks = () =>

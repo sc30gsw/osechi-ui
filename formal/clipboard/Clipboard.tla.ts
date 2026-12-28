@@ -20,8 +20,11 @@ const outcomeNow = (): CopyOutcome =>
 
 const take = (asked: number, event: CopyEvent): number => {
   const next = copyAfter({ latest: asked, outcome: outcomeNow() }, event);
-  if (next.outcome.kind === "failed" && event.kind === "refused" && event.copy === latest) {
-    if (next.outcome.error !== event.error) throw new Error("aRefusedCopyShowsItsOwnError");
+  if (next.outcome.kind === "failed") {
+    const refused = event.kind === "refused" && event.copy === latest ? event.copy : by;
+    if (next.outcome.error.message !== String(refused)) {
+      throw new Error("anErrorIsThatOfTheCopyItShows");
+    }
   }
   outcome = next.outcome.kind;
   return next.latest;

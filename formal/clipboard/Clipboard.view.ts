@@ -1,4 +1,6 @@
+import { parseAction } from "#/scripts/formal/state-graph.ts";
 import { numberIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { wordsFor } from "#/scripts/formal/view-words.ts";
 
 const where = "the clipboard view";
 
@@ -18,15 +20,14 @@ function phasesOf({ writes }: Vars): string[] {
 }
 
 export function state(vars: Vars): string[] {
-  const outcome = shown[stringIn(vars.outcome, where)];
-  if (outcome === undefined) throw new Error(`${where} knows no such outcome.`);
+  const outcome = wordsFor(shown, stringIn(vars.outcome, where), where);
   const latest = numberIn(vars.latest, where);
   const waits = phasesOf(vars)[latest - 1] === "pending";
   return [outcome, waits ? "the latest copy is on its way" : "no copy that counts is on its way"];
 }
 
 export function step(action: string, from: Vars, to: Vars): string {
-  const [verb] = action.split("(");
+  const { action: verb } = parseAction(action);
   const after = phasesOf(to);
   const settled = phasesOf(from).findIndex((phase, at) => phase !== after[at]) + 1;
   const counts = settled === numberIn(from.latest, where);

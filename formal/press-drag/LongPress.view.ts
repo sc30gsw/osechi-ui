@@ -1,5 +1,5 @@
 import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
-import { wordsFor } from "#/scripts/formal/view-words.ts";
+import { stepWords, wordsFor } from "#/scripts/formal/view-words.ts";
 
 const where = "the long press view";
 
@@ -27,7 +27,7 @@ export function state({ phase }: Vars): string {
 }
 
 export function step(action: string, _: Vars, to: Vars): string {
-  const told = wordsFor(steps, action.split("(")[0], where);
+  const told = stepWords(steps, action, where);
   const called = stringIn(to.called, where);
   return called === "none" ? `${told}, and nothing runs` : `${told}, and ${called} runs`;
 }

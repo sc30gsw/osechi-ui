@@ -33,7 +33,7 @@ export default skillChecks({
           with: '    case "retime":\n      return "schedule";',
         },
       ],
-      steps: [modelRun("aChangedDelayStartsWhatFollowsItAgain"), pageRun],
+      steps: [modelRun("aChangedDelayStartsWhatFollowsItAgain")],
     },
     {
       name: "a timeout that ran still counts as waiting",

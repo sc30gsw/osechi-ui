@@ -13,13 +13,7 @@ type Point = readonly [x: number, y: number];
 const tapThreshold = 2;
 const axisThreshold = 1;
 
-let axis!: "free" | "x" | "lock";
-let threshold!: 0 | 2;
-let filterTaps!: boolean;
-let phase: Phase = "up";
-let at: Point = [0, 0];
-let locked: Lock = "none";
-let called = {
+const untold = {
   told: false,
   first: false,
   last: false,
@@ -29,16 +23,16 @@ let called = {
   movement: [0, 0] as Point,
 };
 
+let axis!: "free" | "x" | "lock";
+let threshold!: 0 | 2;
+let filterTaps!: boolean;
+let phase: Phase = "up";
+let at: Point = [0, 0];
+let locked: Lock = "none";
+let called = untold;
+
 const nothing = () => {
-  called = {
-    told: false,
-    first: false,
-    last: false,
-    active: false,
-    tap: false,
-    canceled: false,
-    movement: [0, 0],
-  };
+  called = untold;
 };
 
 const gestureNow = (): DragGesture | undefined =>

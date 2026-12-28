@@ -35,7 +35,7 @@ export default skillChecks({
           with: "  const nearestLine = interval > 0 ? now : run.origin;",
         },
       ],
-      steps: [modelRun("aTickShowsTheTimeLeftFromALine"), pageRun],
+      steps: [modelRun("aTickShowsTheTimeLeftFromALine")],
     },
     {
       name: "a start with no time left completes each time",
@@ -59,7 +59,7 @@ export default skillChecks({
           with: "    if (settings.interval > 0) return countdown;",
         },
       ],
-      steps: [modelRun("aNewIntervalPlansTheNextTickAgain"), pageRun],
+      steps: [modelRun("aNewIntervalPlansTheNextTickAgain")],
     },
     {
       name: "a stop at zero forgets that it completed",

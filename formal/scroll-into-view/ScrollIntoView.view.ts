@@ -1,5 +1,5 @@
 import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
-import { wordsFor } from "#/scripts/formal/view-words.ts";
+import { stepWords, wordsFor } from "#/scripts/formal/view-words.ts";
 
 const where = "the scroll into view view";
 
@@ -33,5 +33,5 @@ export function state({ phase }: Vars): string {
 }
 
 export function step(action: string, _from: Vars, to: Vars): string {
-  return `${wordsFor(steps, action, where)}${wordsFor(callbacks, stringIn(to.called, where), where)}`;
+  return `${stepWords(steps, action, where)}${wordsFor(callbacks, stringIn(to.called, where), where)}`;
 }

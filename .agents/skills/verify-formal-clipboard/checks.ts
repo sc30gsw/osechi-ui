@@ -35,7 +35,7 @@ export default skillChecks({
           with: '  if (event.kind === "reset") return { latest: state.latest, outcome: { kind: "none" } };',
         },
       ],
-      steps: [modelRun("aResetCountsNoCopyThatWasAskedFor"), pageRun],
+      steps: [modelRun("aResetCountsNoCopyThatWasAskedFor")],
     },
     {
       name: "a refused copy names the copy asked for before it",

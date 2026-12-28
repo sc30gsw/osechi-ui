@@ -24,7 +24,7 @@ let from!: Start;
 let interval!: Interval;
 let auto!: boolean;
 let now = 0;
-let count!: 0 | 3;
+let count!: 0 | 1 | 2 | 3 | 4 | 5 | 6;
 let running = false;
 let end = 0;
 let origin = 0;
@@ -65,7 +65,11 @@ const take = (step: CountdownStep) => hold(step(countdownNow(), now, settingsNow
 
 const startShown = () => (from === invalid ? 0 : from);
 
-const leftTo = (time: Target) => (time === invalid ? 0 : Math.max(0, time - now));
+const leftUntil = (time: number) => Math.max(0, time - now);
+
+const timeGiven = () => (target === none ? startShown() : leftUntil(target));
+
+const wholeCount = (left: number) => Math.ceil(left / interval) * interval;
 
 const isLine = (time: number) => (time - origin) % interval === 0;
 
@@ -79,6 +83,7 @@ export const mount = () => {
     throw new Error("theFirstPageShowsTheStartAndRunsNothing");
   }
   hold(begun(idle, now, settingsNow()), false);
+  if (running !== (auto && timeGiven() > 0)) throw new Error("itStartsByItselfOnlyWithAutoStart");
 };
 
 export const wait = () => {
@@ -104,35 +109,56 @@ export const start = () => {
   if (called === "unmounted") return;
   const isValid = target === none ? from !== invalid : target !== invalid;
   const finishes = completed || isValid;
+  const ran = running;
+  const left = target === none && count > 0 ? count : timeGiven();
+  const before = { count, end, origin, due };
   take(started);
+  if (ran) {
+    if (
+      count !== before.count ||
+      end !== before.end ||
+      origin !== before.origin ||
+      due !== before.due
+    ) {
+      throw new Error("aStartLeavesARunAsItIs");
+    }
+    return;
+  }
+  if (running !== left > 0) throw new Error("aStartRunsWhileTimeIsLeft");
+  if (running && (end !== now + left || count !== (target === none ? left : wholeCount(left)))) {
+    throw new Error("aStartRunsTheTimeThatIsLeft");
+  }
   if (!running && completed !== finishes) throw new Error("aStartWithNoTimeLeftCompletes");
 };
 
 export const stop = () => {
   if (called === "unmounted") return;
+  const left = running ? leftUntil(end) : count;
   take(stopped);
+  if (count !== left) throw new Error("aStopShowsTheExactTimeLeft");
   if (running) throw new Error("aStopStops");
 };
 
 export const reset = () => {
   if (called === "unmounted") return;
   take(restored);
+  if (count !== timeGiven()) throw new Error("aResetShowsTheTimeGiven");
   if (running) throw new Error("aResetStops");
 };
 
 export const changeTarget = (to: Target) => {
   if (called === "unmounted" || to === target) return;
   const before = settingsNow();
-  const left = to === none ? startShown() : leftTo(to);
+  const left = to === none ? startShown() : leftUntil(to);
   const starts = to !== none && left > 0 && (running || auto);
   const finishes = completed || (to !== none && to !== invalid && left === 0);
   target = to;
   take(changedFrom(before));
   if (running !== starts) throw new Error("aNewTargetGoesOnOnlyIfItRanOrStartsByItself");
-  if (count !== (starts ? Math.ceil(left / interval) * interval : left)) {
+  if (count !== (starts ? wholeCount(left) : left)) {
     throw new Error("aNewTargetShowsItsTimeLeft");
   }
-  if (completed !== (starts ? false : finishes)) throw new Error("aTargetThatHasPassedCompletes");
+  if (completed !== (!starts && finishes)) throw new Error("aNewTargetCompletesOnlyIfItHasPassed");
 };
 
 export const changeFrom = (to: Start) => {
@@ -161,7 +187,6 @@ export const changeInterval = (to: Interval) => {
 const isMounted = () => called !== "unmounted";
 const hasTicked = () => called === "onTick" || called === "onTickThenOnComplete";
 const hasCompleted = () => called === "onComplete" || called === "onTickThenOnComplete";
-const leftUntil = (time: number) => Math.max(0, time - now);
 
 export const theCountIsNeverNegative = () => count >= 0;
 

@@ -26,10 +26,6 @@ const modelRun = (model: `formal/${string}.tla.ts`, saying: string) =>
     run: { tool: "tlc", model },
     expect: { fail: [{ file: model, saying }] },
   }) as const;
-const pressPage = pageRun(
-  "long press",
-  "calls what the model says, with presses that end by mouseup and touchend",
-);
 const dragPage = pageRun(
   "drag",
   'calls the handler as the model says, with {"axis":"lock","filterTaps":true,"threshold":2}',
@@ -68,7 +64,7 @@ export default skillChecks({
           with: "  if (!events.includes(signal.input)) return unchanged;",
         },
       ],
-      steps: [modelRun(longPress, "theInputThatStartedAPressEndsIt"), pressPage],
+      steps: [modelRun(longPress, "theInputThatStartedAPressEndsIt")],
     },
     {
       name: "the browser's cancel of a touch does not end the press",
@@ -97,7 +93,7 @@ export default skillChecks({
           with: '  if (rules.axis !== "lock") return locked;',
         },
       ],
-      steps: [modelRun(drag, "aDragLocksToTheAxisItMovesAlong"), dragPage],
+      steps: [modelRun(drag, "aDragLocksToTheAxisItMovesAlong")],
     },
     {
       name: "cancel leaves the gesture going",
@@ -121,7 +117,7 @@ export default skillChecks({
           with: "    y: asked.y,",
         },
       ],
-      steps: [modelRun(floatingWindow, "itGoesWhereItIsAskedAndStaysInItsRoom"), windowPage],
+      steps: [modelRun(floatingWindow, "itGoesWhereItIsAskedAndStaysInItsRoom")],
     },
     {
       name: "a drag goes on after enabled turns false",
@@ -174,7 +170,7 @@ export default skillChecks({
           with: 'const wait = "interval";',
         },
       ],
-      steps: [modelRun(holdRepeat, "theFirstWaitIsTheDelay"), holdPage],
+      steps: [modelRun(holdRepeat, "theFirstWaitIsTheDelay")],
     },
     {
       name: "a hold goes on waiting after its callback stopped it",

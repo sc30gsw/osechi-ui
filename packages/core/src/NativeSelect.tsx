@@ -98,6 +98,10 @@ export function NativeSelect(rawProps: NativeSelectProps) {
   let started = false;
   let onPage = false;
   let tellAgentWhatIsShown = () => {};
+  const show = (element: HTMLSelectElement, value: NativeSelectValue | undefined) => {
+    showValue(element, value);
+    tellAgentWhatIsShown();
+  };
   const showNewest = () => {
     if (select === undefined || !onPage) return;
     const pending = newestOf(
@@ -106,8 +110,7 @@ export function NativeSelect(rawProps: NativeSelectProps) {
     );
     if (pending === undefined) return;
     const { value: newest } = pending;
-    showValue(select, newest === undefined || hasOptionOf(select, newest) ? newest : committed);
-    tellAgentWhatIsShown();
+    show(select, newest === undefined || hasOptionOf(select, newest) ? newest : committed);
   };
   const observed = createMutationObserver<HTMLSelectElement>(showNewest, optionChanges);
   createEffect(
@@ -119,8 +122,7 @@ export function NativeSelect(rawProps: NativeSelectProps) {
       committed = value;
       if (select !== undefined) {
         if (!started && initial !== undefined) showDefaultValue(select, initial);
-        showValue(select, value);
-        tellAgentWhatIsShown();
+        show(select, value);
       }
       started = true;
       onPage = true;

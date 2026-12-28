@@ -1,23 +1,29 @@
 import { isServer } from "@solidjs/web";
 import { onSettled } from "solid-js";
-import type { AgentFieldHooks } from "#/src/agent-fields.ts";
+import type { ChoiceFieldHooks } from "#/src/agent-fields.ts";
 import { createBehaviour, createChange, definePrimitive } from "#/src/headless.ts";
 
 type Choice = string | readonly string[];
 
-type Options = {
-  readonly onValueChange?: (
-    value: Choice,
-    details: { readonly reason: "imperative" | "input-change" | "reset" },
-  ) => void;
-};
-
 const isSelect = (element: Element | null | undefined) => element instanceof HTMLSelectElement;
+
+const isOption = (value: unknown) => typeof value === "string" || typeof value === "number";
+
+function choiceIn(select: HTMLSelectElement, asked: unknown): Choice | undefined {
+  if (!select.multiple) return isOption(asked) ? String(asked) : undefined;
+  const values = [asked].flat();
+  return values.every(isOption) ? values.map(String) : undefined;
+}
 
 function shownIn(select: HTMLSelectElement): Choice {
   return select.multiple
     ? Array.from(select.selectedOptions, (option) => option.value)
     : select.value;
+}
+
+function isSameChoice(one: Choice, other: Choice): boolean {
+  if (typeof one === "string" || typeof other === "string") return one === other;
+  return new Set(one).symmetricDifference(new Set(other)).size === 0;
 }
 
 function choose(select: HTMLSelectElement, choice: Choice): void {
@@ -29,20 +35,28 @@ function choose(select: HTMLSelectElement, choice: Choice): void {
 
 const nativeSelect = definePrimitive({
   name: "native-select",
-  options: { onValueChange: "callback" },
+  options: {},
   formField: true,
-  state: (_options: Options): { value: Choice } => ({ value: "" }),
+  state: (_options: object): { value: Choice } => ({ value: "" }),
   api: (context) => {
     const change = createChange(context);
     const drawn = () => {
       const element = context.element("root");
       return isSelect(element) ? element : undefined;
     };
+    const tell = (select: HTMLSelectElement, reason: "input-change" | "reset", event?: Event) => {
+      const shown = shownIn(select);
+      if (!isSameChoice(shown, context.store.get().value))
+        change("value", shown, { reason, event });
+    };
     return {
-      setValue: (value: Choice) => {
+      setValue: (asked: unknown) => {
         const select = drawn();
-        if (select === undefined || !change("value", value, { reason: "imperative" })) return false;
-        choose(select, value);
+        const choice = select && choiceIn(select, asked);
+        if (select === undefined || choice === undefined) return false;
+        tell(select, "reset");
+        if (!change("value", choice, { reason: "imperative" })) return false;
+        if (!isSameChoice(choice, shownIn(select))) choose(select, choice);
         return true;
       },
       optionsShown: () =>
@@ -51,8 +65,7 @@ const nativeSelect = definePrimitive({
           label: option.label,
           disabled: option.matches(":disabled"),
         })),
-      tell: (select: HTMLSelectElement, reason: "input-change" | "reset", event?: Event) =>
-        change("value", shownIn(select), { reason, event }),
+      tell,
     };
   },
   slots: (slot) => ({
@@ -65,10 +78,10 @@ const nativeSelect = definePrimitive({
           if (event.target === element.form) setTimeout(() => api.tell(element, "reset"));
         };
         element.addEventListener("change", afterChange);
-        page.addEventListener("reset", afterReset);
+        page.addEventListener("reset", afterReset, true);
         return () => {
           element.removeEventListener("change", afterChange);
-          page.removeEventListener("reset", afterReset);
+          page.removeEventListener("reset", afterReset, true);
         };
       },
     }),
@@ -76,16 +89,11 @@ const nativeSelect = definePrimitive({
   agent: { actions: ["setValue"], closed: true, items: (api) => api.optionsShown() },
 });
 
-export function tellAgentOfChoice(
-  select: HTMLSelectElement,
-  { onTold }: AgentFieldHooks<HTMLSelectElement>,
-): void {
+export function tellAgentOfChoice(select: HTMLSelectElement, { onTold }: ChoiceFieldHooks): void {
   const behaviour = createBehaviour(nativeSelect, () => ({}));
   const tellTheSdk = behaviour.refOf("root");
   if (!isServer) tellTheSdk(select);
-  const tellWhatIsShown = () => {
-    behaviour.api.tell(select, "reset");
-  };
-  onTold?.(tellWhatIsShown);
+  const tellWhatIsShown = () => behaviour.api.tell(select, "reset");
+  onTold(tellWhatIsShown);
   onSettled(tellWhatIsShown);
 }

@@ -1,29 +1,32 @@
 import type { JSX } from "@solidjs/web";
 import { createContext, useContext } from "solid-js";
 
-type AgentFieldElements = Pick<HTMLElementTagNameMap, "input" | "select" | "textarea">;
+export type TextFieldHooks<Element> = { readonly onFilled?: (element: Element) => void };
 
-export type AgentFieldKind = keyof AgentFieldElements;
-
-export type AgentFieldHooks<Element> = {
-  readonly onFilled?: (element: Element) => void;
-  readonly onTold?: (tellWhatIsShown: () => void) => void;
+export type ChoiceFieldHooks = {
+  readonly onTold: (tellWhatIsShown: () => void) => void;
 };
 
+type AgentFields = {
+  input: [element: HTMLInputElement, hooks?: TextFieldHooks<HTMLInputElement>];
+  textarea: [element: HTMLTextAreaElement, hooks?: TextFieldHooks<HTMLTextAreaElement>];
+  select: [element: HTMLSelectElement, hooks: ChoiceFieldHooks];
+};
+
+type HooksOf<Field extends unknown[]> = Field extends [unknown, ...infer Hooks] ? Hooks : never;
+
 export type TellAgent = {
-  readonly [Kind in AgentFieldKind]: (
-    element: AgentFieldElements[Kind],
-    hooks: AgentFieldHooks<AgentFieldElements[Kind]>,
-  ) => void;
+  readonly [Kind in keyof AgentFields]: (...field: AgentFields[Kind]) => void;
 };
 
 export const TellAgentContext = createContext<TellAgent | null>(null);
 
-export function agentField<Kind extends AgentFieldKind>(
+export function agentField<Kind extends keyof AgentFields>(
   kind: Kind,
   control: JSX.Element,
-  hooks: AgentFieldHooks<AgentFieldElements[Kind]> = {},
+  ...hooks: HooksOf<AgentFields[Kind]>
 ): JSX.Element {
-  useContext(TellAgentContext)?.[kind](control as unknown as AgentFieldElements[Kind], hooks);
+  const field = [control, ...hooks] as unknown as AgentFields[Kind];
+  useContext(TellAgentContext)?.[kind](...field);
   return control;
 }

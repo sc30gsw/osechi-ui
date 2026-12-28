@@ -178,6 +178,84 @@ test("the agent sees a first choice that comes after the page has waited for it"
   await expect.poll(() => probe.seen()?.value).toBe("osa");
 });
 
+const years = ["2023", "2024", "2025"];
+
+test("an agent chooses by a number as by its text, alone and in a list", async () => {
+  const one = await mount(() => <NativeSelect label="City" data={years} />);
+  expect((await one.choose(2024)).ok).toBe(true);
+  expect([one.select.value, one.seen()?.value]).toEqual(["2024", "2024"]);
+  open.pop()?.();
+
+  const some = await mount(() => (
+    <NativeSelect label="City" data={years} multiple defaultValue={["2025"]} />
+  ));
+  expect((await some.choose([2023, 2024])).ok).toBe(true);
+  expect([...some.select.selectedOptions].map(({ value }) => value)).toEqual(["2023", "2024"]);
+});
+
+for (const multiple of [false, true])
+  test(`an agent that asks for no option at all changes nothing of a NativeSelect ${multiple ? "with" : "without"} multiple`, async () => {
+    const heard: string[] = [];
+    const probe = await mount(() => (
+      <NativeSelect
+        label="City"
+        data={years}
+        multiple={multiple}
+        defaultValue={multiple ? ["2023"] : "2023"}
+        onChange={(event) => heard.push(event.currentTarget.value)}
+      />
+    ));
+    const before = probe.seen()?.value;
+    expect((await probe.choose(null)).ok).toBe(false);
+    expect([probe.select.value, probe.seen()?.value]).toEqual(["2023", before]);
+    expect(heard).toEqual([]);
+  });
+
+test("an agent chooses what it asks for after the app has changed the select in a way that no event tells", async () => {
+  const [second, setSecond] = createSignal(false);
+  const probe = await mount(() => (
+    <NativeSelect label="City">
+      <option value="a">A</option>
+      <option value="b" selected={second()}>
+        B
+      </option>
+    </NativeSelect>
+  ));
+  setSecond(true);
+  flush();
+  expect(probe.select.value).toBe("b");
+  expect((await probe.choose("a")).ok).toBe(true);
+  expect([probe.select.value, probe.seen()?.value]).toEqual(["a", "a"]);
+});
+
+test("the agent sees a reset of a form whose app stops the event", async () => {
+  const probe = await mount(() => (
+    <form onReset={(event) => event.stopPropagation()}>
+      <NativeSelect label="City" data={years} defaultValue="2023" />
+    </form>
+  ));
+  await probe.choose("2024");
+  probe.host.querySelector("form")?.reset();
+  await expect.poll(() => probe.seen()?.value).toBe("2023");
+});
+
+test("an agent that asks for the shown list in another order, or for a value twice, changes nothing and is told that it holds", async () => {
+  const heard: string[] = [];
+  const probe = await mount(() => (
+    <NativeSelect
+      label="City"
+      data={years}
+      multiple
+      defaultValue={["2023", "2024"]}
+      onChange={() => heard.push("change")}
+    />
+  ));
+  expect((await probe.choose(["2024", "2023"])).ok).toBe(true);
+  expect((await probe.choose(["2023", "2024", "2024"])).ok).toBe(true);
+  expect(heard).toEqual([]);
+  expect([...probe.select.selectedOptions].map(({ value }) => value)).toEqual(["2023", "2024"]);
+});
+
 test("an agent does not see a NativeSelect outside AgentFields", async () => {
   const host = document.createElement("div");
   document.body.append(host);

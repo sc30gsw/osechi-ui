@@ -126,7 +126,7 @@ export const test = base.extend<{
 }>({
   pagePath: async ({ platform: _platform }) => {
     throw new Error(
-      "this test names no section of the playground, and the whole page takes Firefox longer to hydrate with each section it gains. Name the sections the test uses, as base.extend(showsOnly(...)), or open every section with wholePageInParts, both in apps/playground/tests/support/shows-only.ts.",
+      "this test names no section of the playground, and the whole page takes Firefox longer to hydrate with each section it gains. Name the sections the test uses, as base.extend(showsOnly(...)) from apps/playground/tests/support/shows-only.ts, or open every section with inEveryPart from apps/playground/tests/support/e2e-playground.ts.",
     );
   },
   reportsToTheConsole: async ({ platform: _platform }, use) => {

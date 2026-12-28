@@ -278,6 +278,7 @@ export {
 } from "#/src/focus-trap.tsx";
 export { formatBytes, type FormatBytesOptions } from "#/src/format-bytes.ts";
 export { osechiHtmlProps } from "#/src/html-props.ts";
+export { em, px, rem } from "#/src/length-units.ts";
 export {
   type BuiltInLoader,
   type LoaderComponent,
@@ -286,7 +287,6 @@ export {
   type LoaderType,
 } from "#/src/loader-types.ts";
 export { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
-export { em, px, rem } from "#/src/length-units.ts";
 export { mergeThemes } from "#/src/merge-themes.ts";
 export { ModalStack, type ModalStackProps } from "#/src/modal-stack-provider.tsx";
 export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.tsx";

@@ -12,6 +12,7 @@ import { createDisclosure } from "@osechi/primitives";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const opener = "Edit profile";
@@ -46,11 +47,9 @@ const field = () => screen.getByLabelText("Name", { selector: "input" });
 const part = (name: "arrow" | "overlay") =>
   document.querySelector<HTMLElement>(`.osechi-Popover-${name}`);
 
-const settling = { timeout: 3000 };
-
 async function shown(): Promise<HTMLElement> {
   const found = await screen.findByTestId("dropdown");
-  await waitFor(() => expect(found).toBeVisible(), settling);
+  await drawnIn(found);
   return found;
 }
 
@@ -622,7 +621,7 @@ export const InAModalThatStaysOpen: Story = {
     );
   },
   play: async ({ args }) => {
-    await waitFor(() => expect(target()).toBeVisible(), settling);
+    await drawnIn(target());
     await pressesTheTarget();
     const overlay = document.querySelector<HTMLElement>(".osechi-Modal-overlay");
     if (overlay === null) throw new Error("The Modal has no overlay.");

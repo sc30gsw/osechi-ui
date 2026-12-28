@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { createMove } from "@osechi/primitives";
 import type { ComponentProps, JSX } from "@solidjs/web";
-import { createSignal, untrack } from "solid-js";
+import { createMemo, createSignal, untrack } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import type { OsechiColor } from "#/src/colors.ts";
@@ -54,13 +54,13 @@ export type SliderProps = ElementProps<
     value?: number;
     /** The value at the start when no `value` is given, the one nearest to 0 unless given. */
     defaultValue?: number;
-    /** Called with the value each time the user changes it. */
+    /** Called with the value the user moves to. With `value` given, a drag or a key that comes to the value it already has calls it too. */
     onChange?: (value: number) => void;
-    /** Called with the value when a drag ends, after its last `onChange`, and after the `onChange` of each key. */
+    /** Called with the value when a drag ends, after its last `onChange`, and at each key that moves the thumb, also when it is at the end already. */
     onChangeEnd?: (value: number) => void;
     /** The least value the user can reach. */
     min?: number;
-    /** The greatest value the user can reach. The user reaches it even when `step` does not land on it. */
+    /** The greatest value the user can reach. Where `step` does not land on it, End and the arrow keys reach it, and a drag stops at the last step before it. */
     max?: number;
     /** The values the ends of the track stand for, `[min, max]` unless given. The user stays within both it and `min` to `max`. */
     domain?: [min: number, max: number];
@@ -82,7 +82,7 @@ export type SliderProps = ElementProps<
     inverted?: boolean;
     /** `vertical` counts from the bottom up. The slider is then `12.5rem` high unless `h` is given. */
     orientation?: "horizontal" | "vertical";
-    /** Keeps the user from changing the value and the thumb from taking focus. The form still sends the value: give `hiddenInputProps={{ disabled: true }}` to leave it out. A disabled `fieldset` around the slider does the same. */
+    /** Keeps the user from changing the value and takes the thumb out of the tab order. The form still sends the value: give `hiddenInputProps={{ disabled: true }}` to leave it out. A disabled `fieldset` around the slider keeps the user out too, hides what stands in the thumb, and leaves the value out of the form. */
     disabled?: boolean;
     /** The colour of the bar and the thumb, the theme's primary one unless given. */
     color?: OsechiColor;
@@ -98,7 +98,7 @@ export type SliderProps = ElementProps<
     thumbSize?: VariableProp<typeof sliderVariables, "slider-thumb-size">;
     /** Shown inside the thumb. */
     thumbChildren?: JSX.Element;
-    /** The props of the thumb. A handler here runs before the component's own work, and `preventDefault` in `onKeyDown` skips that work. */
+    /** The props of the thumb. A handler here runs before the component's own work, and `preventDefault` in `onKeyDown` skips that work. A name, a description or a value text here counts only where no prop of the slider or `Input.Wrapper` gives one. */
     thumbProps?: SliderThumbProps;
     /** The accessible name of the thumb, over `aria-label`, `aria-labelledby` and the label of an `Input.Wrapper`. */
     thumbLabel?: string;
@@ -405,7 +405,7 @@ export function Slider(rawProps: SliderProps) {
       autoContrast: () => props.autoContrast,
     },
   });
-  const ruler = () => rulerOf(props);
+  const ruler = createMemo(() => rulerOf(props));
   const bounds = () => ({ from: props.min, to: props.max });
   const [held, setHeld] = createShownValue<number>({
     value: () => props.value,
@@ -434,7 +434,7 @@ export function Slider(rawProps: SliderProps) {
       if (to !== undefined) take({ name: "drag", to });
     },
     {
-      shouldStart: () => !isOff(),
+      shouldStart: (event) => !isOff() && !("button" in event && event.button !== 0),
       onScrubStart: () => {
         elements.root?.focus({ preventScroll: true });
         take({ name: "press" });
@@ -486,10 +486,13 @@ export function Slider(rawProps: SliderProps) {
     props.thumbLabel
       ? { "aria-label": props.thumbLabel }
       : {
-          "aria-label": props["aria-label"],
+          "aria-label": props["aria-label"] ?? props.thumbProps?.["aria-label"],
           "aria-labelledby":
             props["aria-labelledby"] ??
-            (props["aria-label"] === undefined ? labelled()?.labelledBy() : undefined),
+            props.thumbProps?.["aria-labelledby"] ??
+            (props["aria-label"] === undefined && props.thumbProps?.["aria-label"] === undefined
+              ? labelled()?.labelledBy()
+              : undefined),
         };
   const valueText = () =>
     typeof props.thumbValueText === "function"
@@ -546,13 +549,16 @@ export function Slider(rawProps: SliderProps) {
               ...names(),
               id: labelled()?.id() ?? props.thumbProps?.id,
               tabindex: props.disabled ? -1 : 0,
-              "aria-describedby": props["aria-describedby"] ?? labelled()?.describedBy(),
+              "aria-describedby":
+                props["aria-describedby"] ??
+                labelled()?.describedBy() ??
+                props.thumbProps?.["aria-describedby"],
               "aria-disabled": props.disabled ? "true" : undefined,
               "aria-orientation": props.orientation,
               "aria-valuemax": scale(ruler().shown.to),
               "aria-valuemin": scale(ruler().shown.from),
               "aria-valuenow": scaled(),
-              "aria-valuetext": valueText(),
+              "aria-valuetext": valueText() ?? props.thumbProps?.["aria-valuetext"],
               "data-dragging": flag(active()),
             }}
             label={label()}

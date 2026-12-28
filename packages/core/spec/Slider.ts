@@ -102,8 +102,13 @@ const now = (rendered: Pick<Rendered, "at">) => Number(aria(rendered, "valuenow"
 
 const settled = () => new Promise((resolve) => setTimeout(resolve));
 
-async function press(element: Element, key: string, shiftKey = false) {
-  const event = new KeyboardEvent("keydown", { key, shiftKey, bubbles: true, cancelable: true });
+async function press(element: Element, key: string, modifiers: KeyboardEventInit = {}) {
+  const event = new KeyboardEvent("keydown", {
+    key,
+    bubbles: true,
+    cancelable: true,
+    ...modifiers,
+  });
   element.dispatchEvent(event);
   await settled();
   return event.defaultPrevented;
@@ -111,11 +116,13 @@ async function press(element: Element, key: string, shiftKey = false) {
 
 const later = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 
-async function dragTo({ at }: Pick<Rendered, "at">, share: number) {
+async function dragTo({ at }: Pick<Rendered, "at">, share: number, button = 0) {
   const area = at(part("trackContainer"));
   const { left, top, width, height } = area.getBoundingClientRect();
   const place = { clientX: left + width * share, clientY: top + height / 2 };
-  area.dispatchEvent(new MouseEvent("mousedown", { ...place, bubbles: true, cancelable: true }));
+  area.dispatchEvent(
+    new MouseEvent("mousedown", { ...place, button, bubbles: true, cancelable: true }),
+  );
   await later();
   document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
   await later();
@@ -358,6 +365,48 @@ const valueEntries: readonly Entry[] = [
   },
   {
     ...holds,
+    id: "Slider.value.shortcuts",
+    says: "an arrow key with Alt, Control or Meta is left to the browser, and with Shift moves by largeStep",
+    about: "prop largeStep",
+    fixture: slider({ defaultValue: 40, ...hears }),
+    assert: async (rendered) => {
+      heard.length = 0;
+      for (const modifier of ["altKey", "ctrlKey", "metaKey"]) {
+        const taken = await press(thumbOf(rendered), "ArrowLeft", { [modifier]: true });
+        expect(taken, modifier).toBe(false);
+      }
+      expect(heard, "with a modifier").toEqual([]);
+      await press(thumbOf(rendered), "ArrowLeft", { shiftKey: true });
+      expect(heard, "with Shift").toEqual(["change 30", "end 30"]);
+    },
+  },
+  {
+    ...holds,
+    id: "Slider.value.off-the-grid",
+    says: "a drag to the end stops at the last step before a max that step does not land on",
+    about: "prop max",
+    fixture: slider({ step: 30, ...hears }),
+    assert: async (rendered) => {
+      heard.length = 0;
+      await dragTo(rendered, 1);
+      expect(heard).toEqual(["change 90", "end 90"]);
+    },
+  },
+  {
+    ...holds,
+    id: "Slider.value.other-buttons",
+    says: "a press of another button than the main one moves nothing",
+    about: "part trackContainer",
+    fixture: slider(hears),
+    assert: async (rendered) => {
+      heard.length = 0;
+      await dragTo(rendered, 0.5, 2);
+      await dragTo(rendered, 0.5, 1);
+      expect(heard).toEqual([]);
+    },
+  },
+  {
+    ...holds,
     id: "Slider.value.scale",
     says: "scale changes what the label, the form and assistive technology get, and not what onChange gets",
     about: "prop scale",
@@ -406,7 +455,7 @@ const valueEntries: readonly Entry[] = [
   {
     ...holds,
     id: "Slider.value.told-of-a-change",
-    says: "onChange gets each new value and is not called for the value the slider has",
+    says: "onChange gets each new value, and where the slider keeps the value itself is not called for the one it has",
     about: "prop onChange",
     fixture: slider({ defaultValue: 99, onChange: hears.onChange }),
     assert: async (rendered) => {
@@ -826,6 +875,21 @@ const thumbEntries: readonly Entry[] = [
       expect([thumb.id, thumb.title]).toEqual(["handle", "Drag"]);
       expect(thumb.classList.contains("mine"), "its class").toBe(true);
       expect(computed(thumb, "z-index"), "its style").toBe("7");
+    },
+  },
+  {
+    ...holds,
+    id: "Slider.thumb.given-names",
+    says: "a name, a description and a value text in thumbProps stand where the slider has none of its own",
+    about: "prop thumbProps",
+    fixture: fixture("Slider", {
+      thumbProps: { "aria-label": "Volume", "aria-describedby": "hint", "aria-valuetext": "Quiet" },
+    }),
+    assert: ({ at, update }) => {
+      const read = () => ["label", "describedby", "valuetext"].map((name) => aria({ at }, name));
+      expect(read(), "given").toEqual(["Volume", "hint", "Quiet"]);
+      update({ thumbLabel: "Loudness", "aria-describedby": "own", thumbValueText: "Loud" });
+      expect(read(), "its own").toEqual(["Loudness", "own", "Loud"]);
     },
   },
   {

@@ -100,9 +100,10 @@ export function valueAfter(
 }
 
 export function moveOf(
-  { key, shiftKey }: Pick<KeyboardEvent, "key" | "shiftKey">,
+  { key, shiftKey, altKey, ctrlKey, metaKey }: KeyboardEvent,
   isRtl: boolean,
 ): SliderMove | undefined {
+  if (altKey || ctrlKey || metaKey) return undefined;
   const by = shiftKey ? "largeStep" : "step";
   const moves: Readonly<Record<string, SliderMove>> = {
     ArrowUp: { by, toward: 1 },

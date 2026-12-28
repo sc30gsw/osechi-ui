@@ -131,7 +131,7 @@ test.each(["Box", "UnstyledButton"])(
 const propertyOf = propertiesByClass({ dist, stylesheet: builtStylesheet });
 
 test.each(played)(
-  "in %s, the style of a component that wraps another, or renders as an UnstyledButton, wins, whichever file loads last after the base",
+  "in %s, also rendered as an UnstyledButton, no file that loads after the base changes which style wins",
   (name, { drawings = [] }) => {
     const asAButton = polymorphicComponents.includes(name) ? [{ component: UnstyledButton }] : [];
     const met = [{}, ...drawings, ...asAButton]

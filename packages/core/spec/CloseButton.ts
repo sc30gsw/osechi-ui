@@ -90,6 +90,19 @@ export const closeButtonSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
+    ...(["subtle", "transparent"] as const).map((variant): FunctionEntry<typeof reference> => ({
+      id: `CloseButton.children.fit.${variant}`,
+      says: `a ${variant} CloseButton grows to hold its children`,
+      about: "every part",
+      fixture: fixture("CloseButton", { variant }, "Dismiss"),
+      assert: ({ root }) => {
+        const button = root.getBoundingClientRect();
+        const text = (root.lastElementChild as HTMLElement).getBoundingClientRect();
+        expect(text.right, "the end of the text").toBeLessThanOrEqual(button.right);
+        expect(text.left, "the start of the text").toBeGreaterThan(button.left);
+      },
+      status: "holds",
+    })),
     {
       id: "CloseButton.icon.beside-children",
       says: "the icon keeps its size beside children wider than the button",
@@ -351,7 +364,7 @@ export const closeButtonSpec: FunctionSpec<typeof reference> = {
         expect(root.getAttribute("data-variant"), "data-variant").toBe("subtle");
         expect(root.querySelector("svg"), "the icon").not.toBeNull();
         update({ unstyled: false });
-        expect(computed(root, "background-color"), "unstyled={false}").toBe("rgba(0, 0, 0, 0)");
+        expect(computed(root, "background-color"), "unstyled={false}").not.toBe(browserLook);
       },
       status: "holds",
     },

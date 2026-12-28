@@ -12,8 +12,10 @@ import {
 } from "#/tests/support/opening.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { playgroundUrl, playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test, test as playgroundTest } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 
+const test = base.extend(showsOnly("../src/sections/PrimitivesSection.tsx"));
 const probe = "output[data-hydration-probe]";
 const revealWait = { timeout: 5_000 };
 const headroomCalls = '[data-case-calls="createHeadroom"]';
@@ -196,10 +198,15 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
     await page.evaluate(() => document.querySelector("h1")?.focus());
     return { expected: '"body"', restore: async () => undefined };
   },
+  createBroadcastChannel: async () => ({
+    expected: '[true,null,"undefined",null]',
+    restore: async () => undefined,
+  }),
   createBrowserLanguage: async (page) => {
     await languageSet(page, "language", "ja-JP");
     return { expected: '"ja-JP"', restore: () => languageRestored(page, "language") };
   },
+  createClipboard: async () => ({ expected: "[false,null,true]", restore: async () => undefined }),
   createDocumentVisibility: async (page) => {
     await page.evaluate(() => {
       Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
@@ -557,6 +564,7 @@ describe("primitives hydration", () => {
   test("two components whose effects add to one stored count while the page hydrates both show the sum, over a reload too", async ({
     app,
     hydrated,
+    pagePath,
   }) => {
     const page = playwrightPage(hydrated);
     const counted = async () => ({
@@ -564,7 +572,7 @@ describe("primitives hydration", () => {
       shown: await inSection(page, "primitives").getByTestId("hydration-visits").allTextContents(),
     });
     await expect.poll(counted).toEqual({ stored: "2", shown: ["2", "2"] });
-    await opened(page, playgroundUrl(app), "hydrated");
+    await opened(page, playgroundUrl(app, pagePath), "hydrated");
     await expect.poll(counted).toEqual({ stored: "4", shown: ["4", "4"] });
   });
 
@@ -600,12 +608,12 @@ describe("primitives hydration", () => {
   );
 
   for (const { what, html, failure, said } of stylesheetFailures()) {
-    const test = playgroundTest.extend({
+    const testOfAFailure = test.extend({
       reportsToTheConsole: async ({ platform: _platform }, use) => {
         await use(said);
       },
     });
-    test(
+    testOfAFailure(
       `opening until stylesheetsLoaded ${what}`,
       { tags: ["rule:opening-playground-page-until"] },
       async ({ app, browser, pagePath }) => {

@@ -114,14 +114,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     ["9", "2", ["light"]],
   ]),
   ...inVariant("green", "subtle", [["9", "1", ["light"]]]),
-  ...excused(
-    "edge",
-    border,
-    "--osechi-color-surface",
-    bothSchemes,
-    variantPart(undefined, "default"),
-  ),
-  ...excused("edge", border, "--osechi-color-body", bothSchemes, variantPart(undefined, "default")),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, variantPart(undefined, "dot")),
   ...filledEdgesOnThePage.flatMap(([palette, schemes]) =>
     excused(
@@ -149,6 +141,13 @@ export const contrastExceptions: readonly ContrastException[] = [
       rootPart,
       ':is([data-variant="default"], [data-variant="contained"]):not(:last-child)',
     ),
+  ),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-surface",
+    bothSchemes,
+    componentPart("Alert", rootPart, '[data-variant="default"]'),
   ),
   ...["default", "white"].flatMap((variant) =>
     excused(
@@ -223,18 +222,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     ["light"],
     componentPart("Divider", "label", "default"),
   ),
-  ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Dropzone")),
-  ...excused(
-    "edge",
-    border,
-    "--osechi-color-surface-secondary",
-    bothSchemes,
-    componentPart(
-      "Dropzone",
-      rootPart,
-      "[data-activate-on-click]:not([data-loading]):not([data-accept], [data-reject]):hover",
-    ),
-  ),
   ...excused(
     "edge",
     border,
@@ -276,7 +263,13 @@ export const contrastExceptions: readonly ContrastException[] = [
       ),
     ),
   ),
-  ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    rootOf("ModalBody"),
+  ).map((exception) => ({ ...exception, checkedByAxe: true as const })),
   ...excused(
     "text",
     "--osechi-color-muted",
@@ -298,15 +291,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     paletteToken("primary", "7"),
     bothSchemes,
     componentPart("PickerControl", rootPart, "[data-selected]:hover"),
-  ),
-  ...[rootPart, "arrow"].flatMap((part) =>
-    excused(
-      "edge",
-      border,
-      "--osechi-color-overlay",
-      bothSchemes,
-      componentPart("PopoverDropdown", part, "default"),
-    ),
   ),
   ...(["primary", "blue", "red"] as const).flatMap((palette) =>
     excused(
@@ -349,6 +333,7 @@ const labelClasses = [
   stableClass("ProgressLabel", "root"),
   stableClass("MiniCalendar", "dayMonth"),
   stableClass("MiniCalendar", "dayNumber"),
+  stableClass("Switch", "trackLabel"),
 ];
 
 const inactiveText = [

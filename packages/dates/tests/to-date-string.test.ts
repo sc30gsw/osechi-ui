@@ -48,6 +48,14 @@ onEveryTemporal(() => {
     const earlyOnTheThirteenth = new Date(2021, 8, 13, 0, 1);
 
     expect(toDateString(earlyOnTheThirteenth.toISOString())).toBe("2021-09-13");
+    vi.stubEnv("TZ", "Asia/Tokyo");
+    expect(toDateString("2021-09-13T20:00:00Z")).toBe("2021-09-14");
+  });
+
+  test("reads a year alone as its first day, also west of Greenwich", () => {
+    vi.stubEnv("TZ", "America/New_York");
+
+    expect(toDateString("2021")).toBe("2021-01-01");
   });
 
   test("gives an empty value back as it is", () => {

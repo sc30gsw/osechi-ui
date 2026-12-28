@@ -27,8 +27,14 @@ const overCloseButtonColor = '[data-variant="transparent"]';
 
 const styles = stylex.create({
   root: {
-    "--alert-bd": variantBorder.plain,
-    "--alert-bg": variantColors.background,
+    "--alert-bd": {
+      default: variantBorder.plain,
+      '[data-variant="default"]': variantBorder.onASurface,
+    },
+    "--alert-bg": {
+      default: variantColors.background,
+      '[data-variant="default"]': tokens["--osechi-color-surface"],
+    },
     "--alert-color": variantColors.color,
     "--alert-radius": `var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]}))`,
     backgroundColor: "var(--alert-bg)",
@@ -71,7 +77,7 @@ const styles = stylex.create({
   },
   title: {
     fontSize: tokens["--osechi-font-size-sm"],
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     lineHeight: "1.5rem",
   },
   label: {
@@ -93,7 +99,7 @@ const styles = stylex.create({
   },
   closeButton: {
     color: {
-      default: tokens["--osechi-color-text"],
+      default: null,
       [overCloseButtonColor]: "inherit",
     },
     flexShrink: 0,

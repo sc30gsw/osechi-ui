@@ -13,7 +13,9 @@ import {
   openLibraryProgram,
   sharedDefaults,
 } from "#/scripts/component-props.ts";
+import { withSharedLook } from "#/packages/core/src/shared-look.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
+import { sharedLookCall } from "#/tests/support/shared-look-call.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import {
   calledDeclaration,
@@ -902,6 +904,9 @@ function parameterProblems(name: string, fn: ts.FunctionDeclaration): string[] {
   ];
 }
 
+const makesStyles = (node: ts.Expression | undefined): boolean =>
+  node !== undefined && ts.isCallExpression(node) && node.expression.getText() === stylesFactory;
+
 function takesEachPartFromSharedStyles(initializer: ts.Expression | undefined): boolean {
   if (initializer === undefined || !ts.isObjectLiteralExpression(initializer)) return false;
   const owners = initializer.properties.map((property) =>
@@ -917,9 +922,14 @@ function takesEachPartFromSharedStyles(initializer: ts.Expression | undefined): 
     (declaration) =>
       ts.isVariableDeclaration(declaration) &&
       descendants(declaration.getSourceFile()).some(
-        (node) => ts.isCallExpression(node) && node.expression.getText() === stylesFactory,
+        (node) => ts.isExpression(node) && makesStyles(node),
       ),
   );
+}
+
+function sharesALook(source: ts.SourceFile, node: ts.Expression | undefined): boolean {
+  const own = sharedLookCall(node)?.own.getText();
+  return own !== undefined && makesStyles(variableNamed(source, own)?.initializer);
 }
 
 function stylesProblems(source: ts.SourceFile, shape: PropsShape): string[] {
@@ -930,13 +940,12 @@ function stylesProblems(source: ts.SourceFile, shape: PropsShape): string[] {
       : [
           `pass ${stylesApiTypeArgument} as the second type argument of ${shape.kind}, so classes and styles name exactly the parts of ${stylesVariable}.`,
         ]),
-    ...((initializer !== undefined &&
-      ts.isCallExpression(initializer) &&
-      initializer.expression.getText() === stylesFactory) ||
+    ...(makesStyles(initializer) ||
+    sharesALook(source, initializer) ||
     takesEachPartFromSharedStyles(initializer)
       ? []
       : [
-          `declare the styles once, as \`const ${stylesVariable} = ${stylesFactory}({ ... })\`, keyed by part, or name for each part the style that one module shares among components, as { root: sharedStyles.root }.`,
+          `declare the styles once, as \`const ${stylesVariable} = ${stylesFactory}({ ... })\`, keyed by part, or as \`const ${stylesVariable} = ${withSharedLook.name}(look, own)\` where two components draw the same look, with \`const own = ${stylesFactory}({ ... })\`, or name for each part the style that one module shares among components, as { root: sharedStyles.root }.`,
         ]),
   ];
 }

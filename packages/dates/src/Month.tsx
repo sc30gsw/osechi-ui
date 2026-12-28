@@ -54,7 +54,7 @@ const styles = stylex.create({
     width: { default: null, "[data-full-width]": "100%" },
   },
   monthCell: {
-    padding: { default: 0, "[data-with-spacing]": "0.5px" },
+    padding: { default: 0, "[data-with-spacing]": "0.03125rem" },
   },
   monthRow: {},
   monthTbody: {
@@ -69,7 +69,7 @@ const styles = stylex.create({
     color: tokens["--osechi-color-muted"],
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "calc(var(--wn-size) / 2.8)",
-    fontWeight: 400,
+    fontWeight: tokens["--osechi-font-weight-regular"],
     padding: 0,
     textAlign: "center",
     width: "var(--wn-size)",

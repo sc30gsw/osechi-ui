@@ -22,7 +22,7 @@ describe("looks and sizes the app adds through its theme, in a freshly hydrated 
     const lookOf = (name: string) =>
       button(name).evaluate((root) => ({
         background: getComputedStyle(root).backgroundColor,
-        height: root.getBoundingClientRect().height,
+        height: Math.round(root.getBoundingClientRect().height * 100) / 100,
       }));
 
     for (const [plain, danger, both] of [

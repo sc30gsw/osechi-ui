@@ -17,7 +17,14 @@ const reads = {
 };
 
 export const semiCircleProgressFontFamily: FontFamilySection = {
-  markup: () => <SemiCircleProgress data-testid="SemiCircleProgress" value={40} label="40%" />,
+  markup: () => (
+    <SemiCircleProgress
+      data-testid="SemiCircleProgress"
+      value={40}
+      label="40%"
+      aria-label="Storage"
+    />
+  ),
   reads,
 };
 

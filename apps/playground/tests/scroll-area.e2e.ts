@@ -2,8 +2,13 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { styleOf } from "#/tests/support/style-of.ts";
+import { sizeOf } from "#/tests/support/size-of.ts";
+
+const test = base.extend(showsOnly("../src/sections/ScrollAreaSection.tsx"));
 
 const component = "ScrollArea";
 
@@ -80,10 +85,10 @@ describe("ScrollArea in a freshly hydrated page", () => {
     const scrollbars = area.locator(".osechi-ScrollArea-scrollbar");
     const vertical = area.locator('.osechi-ScrollArea-scrollbar[data-orientation="vertical"]');
     const toggle = (name: string) => section.getByRole("button", { name, exact: true }).click();
-    const opacity = () => vertical.evaluate((element) => getComputedStyle(element).opacity);
+    const opacity = () => styleOf(vertical, "opacity");
 
     await caption(browser, component, "Always show scrollbars: before (on). Both show at rest.");
-    expect(await opacity()).toBe("1");
+    await expect.poll(opacity).toBe("1");
     await toggle("Always show scrollbars");
     await expect.poll(opacity).toBe("0");
     await caption(browser, component, "Always show scrollbars: after (off). None shows at rest.");
@@ -113,10 +118,10 @@ describe("ScrollArea in a freshly hydrated page", () => {
     expect(await room()).toBe("12px");
 
     await caption(browser, component, "Thick scrollbars: before (off). They are 12 px thick.");
-    expect((await vertical.evaluate(boxOf)).width).toBe(12);
+    expect((await sizeOf(vertical)).width).toBe(12);
     await toggle("Thick scrollbars");
     await caption(browser, component, "Thick scrollbars: after (on). They are 20 px thick.");
-    expect((await vertical.evaluate(boxOf)).width).toBe(20);
+    expect((await sizeOf(vertical)).width).toBe(20);
 
     await caption(browser, component, "Scrollbar on the left: before (off). It is on the right.");
     expect((await vertical.evaluate(boxOf)).right).toBe((await area.evaluate(boxOf)).right);
@@ -139,7 +144,7 @@ describe("ScrollArea in a freshly hydrated page", () => {
     const section = inSection(playwrightPage(hydrated), "scroll-area");
     const area = section.getByTestId("scroll-area-autosize");
     const overflows = section.getByTestId("scroll-area-overflows");
-    const height = async () => (await area.evaluate(boxOf)).height;
+    const height = async () => (await sizeOf(area)).height;
     const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
 
     await caption(browser, component, "Two messages: the area is as tall as they are.");
@@ -188,8 +193,13 @@ describe("ScrollArea in a freshly hydrated page", () => {
     const position = section.getByTestId("scroll-area-position");
     const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
     const scrollTop = () => viewport.evaluate((element) => Math.round(element.scrollTop));
+    const leftToScroll = () =>
+      viewport.evaluate((element) =>
+        Math.round(element.scrollHeight - element.clientHeight - element.scrollTop),
+      );
 
     await press("Go to the first release");
+    await expect.poll(leftToScroll).toBe(0);
     await expect.poll(() => section.getByTestId("scroll-area-edge").textContent()).toBe("bottom");
     await viewport.evaluate((element) => element.scrollTo({ top: 200 }));
     await expect.poll(() => position.textContent()).toBe("200");

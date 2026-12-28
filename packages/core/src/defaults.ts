@@ -40,8 +40,11 @@ export type ElementKey =
   | "label"
   | "leftSection"
   | "legend"
+  | "offLabel"
+  | "onLabel"
   | "rightSection"
   | "success"
+  | "thumbIcon"
   | "title";
 
 const unfilled = {
@@ -56,9 +59,12 @@ const unfilled = {
   label: true,
   leftSection: true,
   legend: true,
+  offLabel: true,
+  onLabel: true,
   rightSection: true,
   chevron: true,
   success: true,
+  thumbIcon: true,
   title: true,
 } satisfies Record<ControlledKey | ElementKey, true>;
 
@@ -71,8 +77,7 @@ const fillable = (key: string, value: unknown, fillChevron: boolean) =>
 
 const fillsChevronMark = Symbol("fillsChevron");
 
-const fillsChevron = (component: object) =>
-  fillsChevronMark in component && Reflect.get(component, fillsChevronMark) === true;
+const fillsChevron = (component: object) => Reflect.get(component, fillsChevronMark) === true;
 
 export function markChevronFill(component: object) {
   Object.assign(component, { [fillsChevronMark]: true });

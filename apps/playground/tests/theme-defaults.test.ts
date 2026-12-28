@@ -2,8 +2,9 @@ import type { Locator } from "playwright";
 import { describe, expect, inject, test } from "vite-plus/test";
 import { themeDefaultsNames, themeDefaultsValues } from "#/src/sections/theme-defaults-setups.ts";
 import { computed, type Expected, inEveryEngine, openPage } from "#/tests/support/playground.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = inject("playgroundUrl");
+const url = urlOfSections(inject("playgroundUrl"), "../src/sections/ThemeDefaultsSection.tsx");
 
 const heightOf = (expected: Expected, size: string) => expected(`--osechi-control-height-${size}`);
 

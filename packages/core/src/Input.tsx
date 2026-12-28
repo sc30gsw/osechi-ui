@@ -42,6 +42,7 @@ import {
 import { given, rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
+import { takeOfferedProps } from "#/src/target-field.ts";
 import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { wrappedRoot } from "#/src/wrapped-root.ts";
@@ -311,8 +312,11 @@ export function Input<T extends ValidComponent = "input">(props: InputProps<T>):
 export function Input(props: InputProps): JSX.Element;
 export function Input(rawProps: InputProps) {
   const props = withDefaults(defaults, rawProps);
+  const offered = takeOfferedProps(() => props);
+  const idFromItsTarget = () => textId(offered.id());
   const wrapper = useInputWrapper();
   const claim = wrapper?.claim({
+    idFromItsTarget,
     id: () => textId(props.id),
     required: () => props.required,
     withAria: () => props.withAria,
@@ -402,8 +406,9 @@ export function Input(rawProps: InputProps) {
       return;
     }
     callHandler(props.onClick, event);
+    offered.clicked(event);
   };
-  const heldText = createHeldText(props);
+  const heldText = createHeldText(props, offered.handlers);
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
   const Control = dynamic(() => props.renderRoot ?? props.component);
   return (
@@ -417,10 +422,11 @@ export function Input(rawProps: InputProps) {
       </Show>
       <Control
         {...part("input")}
+        {...offered.onTheField()}
         {...givenDir()}
         {...heldText()}
         onClick={handleClick}
-        id={field()?.id() ?? props.id}
+        id={field()?.id() ?? idFromItsTarget() ?? props.id}
         size={takes("size") ? props.inputSize : undefined}
         disabled={takes("disabled") ? props.disabled : undefined}
         required={takes("required") ? wiring().required : undefined}

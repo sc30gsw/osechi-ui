@@ -21,6 +21,16 @@ The package exports each component below with its props type, such as `Accordion
 - `Code`, with `CodeProps`
 - `Collapse`, with `CollapseProps`
 - `ColorSwatch`, with `ColorSwatchProps`
+- `ComboboxChevron`, with `ComboboxChevronProps`
+- `ComboboxClearButton`, with `ComboboxClearButtonProps`
+- `ComboboxDropdown`, with `ComboboxDropdownProps`
+- `ComboboxEmpty`, with `ComboboxEmptyProps`
+- `ComboboxFooter`, with `ComboboxFooterProps`
+- `ComboboxGroup`, with `ComboboxGroupProps`
+- `ComboboxHeader`, with `ComboboxHeaderProps`
+- `ComboboxOption`, with `ComboboxOptionProps`
+- `ComboboxOptions`, with `ComboboxOptionsProps`
+- `ComboboxSearch`, with `ComboboxSearchProps`
 - `Container`, with `ContainerProps`
 - `Divider`, with `DividerProps`
 - `Fieldset`, with `FieldsetProps`

@@ -140,6 +140,13 @@ type TakesAnError = {
 const named = { "aria-label": "Field" } as const;
 
 const fields = {
+  ComboboxSearch: () =>
+    createComponent(library.Combobox, {
+      store: library.createCombobox(),
+      get children() {
+        return createComponent(library.ComboboxSearch, { ...named, error: true });
+      },
+    }),
   Input: () => createComponent(library.Input, { ...named, error: true }),
   InputBase: () => createComponent(library.InputBase, { ...named, error: "Wrong" }),
   NativeSelect: () => createComponent(library.NativeSelect, { ...named, data: ["a"], error: true }),
@@ -154,6 +161,7 @@ const fields = {
       TakesAnError,
       | "Checkbox"
       | "CheckboxGroup"
+      | "ComboboxChevron"
       | "InputPlaceholder"
       | "InputWrapper"
       | "RadioGroup"

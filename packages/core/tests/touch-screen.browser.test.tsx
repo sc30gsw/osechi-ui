@@ -8,8 +8,18 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Burger, Button, CloseButton, Day, IconButton, PickerControl, Switch, Toggle } =
-  await builtLibraries<LibraryExports>();
+const {
+  Burger,
+  Button,
+  CloseButton,
+  Combobox,
+  createCombobox,
+  Day,
+  IconButton,
+  PickerControl,
+  Switch,
+  Toggle,
+} = await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
 
@@ -79,6 +89,32 @@ test.for(pressables)(
     expect(pressed).not.toEqual(hovered);
   },
 );
+
+test("on a touch screen, a Combobox.Option that keeps :hover after a tap looks as at rest, and it changes while it is pressed", async () => {
+  const host = mounted(() => {
+    const store = createCombobox({ opened: true });
+    return (
+      <Combobox store={store} withinPortal={false}>
+        <Combobox.Target>
+          <button type="button">Pick</button>
+        </Combobox.Target>
+        <Combobox.Dropdown>
+          <Combobox.Options aria-label="Fruit">
+            <Combobox.Option value="lemon">Lemon</Combobox.Option>
+          </Combobox.Options>
+        </Combobox.Dropdown>
+      </Combobox>
+    );
+  });
+  const { atRest, hovered, pressed } = await commands.looksOnATouchScreen(
+    `<!doctype html><style>${stylesOfThePage()}</style>${host.querySelector('[role="option"]')?.outerHTML}`,
+    '[role="option"]',
+    '[role="option"]',
+  );
+
+  expect(hovered).toEqual({ ...atRest, isHovered: true });
+  expect(pressed).not.toEqual(hovered);
+});
 
 test.for([
   ...buttons,

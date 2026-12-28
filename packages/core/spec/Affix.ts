@@ -5,7 +5,7 @@ import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
 
 const reference = {
-  props: ["position", "zIndex", "withinPortal", "portalProps", "children"],
+  props: ["position", "withSafeArea", "zIndex", "withinPortal", "portalProps", "children"],
   parts: ["root"],
   variables: ["--affix-z-index", "--affix-top", "--affix-left", "--affix-bottom", "--affix-right"],
   exports: [],
@@ -252,6 +252,20 @@ export const affixSpec: FunctionSpec<typeof reference> = {
         expect(gapsOf(inner), "gaps").toMatchObject({ bottom: 0, right: 0 });
         expect(gapsOf(inner).top, "gap above").toBeGreaterThan(40);
         expect(gapsOf(inner).left, "gap before").toBeGreaterThan(40);
+      },
+      status: "holds",
+    },
+    {
+      id: "Affix.safe-area.none",
+      says: "withSafeArea on a screen that nothing covers moves no side, and a side let go stays so",
+      about: "prop withSafeArea",
+      fixture: affix({ position: { top: 0, left: "md", right: "auto" }, withSafeArea: true }),
+      assert: ({ root, update }) => {
+        expect(gapsOf(root), "top and left").toMatchObject({ top: 0, left: 16 });
+        expect(gapsOf(root).right, "right").toBeGreaterThan(16);
+        update({ position: undefined });
+        expect(gapsOf(root), "no position").toMatchObject({ bottom: 0, right: 0 });
+        expect(gapsOf(root).top, "gap above").toBeGreaterThan(0);
       },
       status: "holds",
     },

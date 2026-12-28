@@ -5,7 +5,7 @@ import { importClosure } from "../../scripts/import-closure.ts";
 import { variablesByModule } from "#/build-pipeline.mjs";
 import { classesOfVariable } from "#/src/style-prop-table.ts";
 
-const baseComponents = ["Box.jsx", "UnstyledButton.jsx"];
+export const baseComponents = ["Box.jsx", "UnstyledButton.jsx"];
 const baseStylesheet = "base";
 const exportedComponent = /export \{([^}]+)\} from "\.\/([^"]+\.jsx)"/g;
 const className = /\.([\w-]+)/g;

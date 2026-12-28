@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import postcss from "postcss";
 import { expect, test } from "vite-plus/test";
+import { baseComponents } from "#/component-stylesheets.mjs";
 import { builtNamed, builtStylesheet, componentExports, dist } from "#/tests/built-library.ts";
 import { enclosingAtRules } from "#/tests/cascade-layers.ts";
 import {
@@ -121,7 +122,7 @@ test("the condition of a property that is written last wins, whichever file load
   expect(conditionsOutOfLoadOrder(dist, everyRule, classesHeldBy)).toEqual([]);
 });
 
-test.each(["Box", "UnstyledButton"])(
+test.each(baseComponents.map((file) => file.replace(/\.jsx$/, "")))(
   "the base holds every rule of %s, so a component that renders as one wins over it",
   (name) => {
     expect(rulesIn(sheetOf(name))).toEqual(layerStatements(builtStylesheet));

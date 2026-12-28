@@ -86,12 +86,14 @@ import "@osechi/core/styles/Button.css";
 import "@osechi/core/styles/Tabs.css";
 ```
 
-- `base.css` holds the tokens, the colours, the colour schemes, the style props and `Box`. Every app needs it.
+- Import `base.css` first. It holds the tokens, the colours, the colour schemes, the style props, `Box` and `UnstyledButton`, which other components often render as, and the settings of `Flex` and `Space` that work as style props do. Every app needs it.
 - A component's file has the name of its export, and holds the CSS of the components it is made of too. `Modal.css` holds the CSS of its overlay and its close button. Import a file for each component that your own code names.
-- The files can load in any order, and one can load later, with a page that needs it. Each states the order of the layers, and no component relies on the order of the rules inside a layer.
+- After the base, the files can load in any order, and one can load later, with a page that needs it.
+- One case needs an order: a component that renders as another, such as `<Paper component={Link}>`. Import the file of the inner component first, here `Link.css`. `Box` and `UnstyledButton` are in the base, so they need nothing.
+- In a Tailwind v4 app, use `@osechi/core/tailwind.css`, which takes the whole stylesheet.
 - Take either these files or `styles.css`, not both.
 - Other libraries of this repository, such as `@osechi/dates`, use components of this one without a list of them. With one of those, import `styles.css`.
-- Measured with gzip: one `Button` needs 59% of the whole stylesheet, five components 72%, ten 77% and twenty 97%. So an app that uses about twenty components or more takes `styles.css`.
+- Measured with the files joined and gzipped: one `Button` needs 59% of the whole stylesheet, `Button`, `TextInput`, `Modal`, `Tabs` and `Text` together 72%, ten 77% and twenty 97%. So an app that uses about twenty components or more takes `styles.css`.
 
 ## How it is built
 

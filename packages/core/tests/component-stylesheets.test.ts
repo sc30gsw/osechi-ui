@@ -2,14 +2,23 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import postcss from "postcss";
 import { expect, test } from "vite-plus/test";
-import { builtComponents, builtStylesheet, dist, isBuiltComponent } from "#/tests/built-library.ts";
+import { builtNamed, builtStylesheet, componentExports, dist } from "#/tests/built-library.ts";
 import { enclosingAtRules } from "#/tests/cascade-layers.ts";
+import {
+  atomicRules,
+  conditionsALaterFileOvertakes,
+  conditionsOutOfLoadOrder,
+  propertiesByClass,
+  rulesWithFirst,
+} from "#/tests/condition-order.ts";
 import { render } from "#/tests/fixture-markup.ts";
+import { components, polymorphicComponents } from "#/tests/fixtures.ts";
 import { classesOf, elementsOf } from "#/tests/markup.ts";
 
 const folder = join(dist, "styles");
 const files = readdirSync(folder).map((file) => file.replace(/\.css$/, ""));
 const sheetOf = (name: string) => readFileSync(join(folder, `${name}.css`), "utf8");
+const UnstyledButton = builtNamed("UnstyledButton");
 const index = await import(join(dist, "index.js"));
 
 function rulesIn(css: string): string[] {
@@ -32,9 +41,9 @@ const layerStatements = (css: string) =>
   rulesIn(css).filter((rule) => /@layer [^{]*,[^{]*$/.test(rule));
 
 test("the build writes a base stylesheet and one for each component the library exports", () => {
-  const exported = Object.keys(index).filter((name) => isBuiltComponent(index[name]));
+  const exported = componentExports().filter((name) => name in index);
 
-  expect(exported.length).toBeGreaterThan(50);
+  expect(exported).toEqual(expect.arrayContaining(["Popover", "Button"]));
   expect(files).toEqual(expect.arrayContaining(["base", ...exported]));
 });
 
@@ -61,10 +70,33 @@ test("no component stylesheet repeats a rule of the base", () => {
   }
 });
 
-test.each(builtComponents.filter((name) => files.includes(name)))(
-  "the base and the stylesheet of %s hold every rule for each class it renders",
-  (name) => {
-    const classes = new Set(elementsOf(render(name, {})).flatMap(classesOf));
+const exportedAs = new Map(files.map((name) => [index[name], name]));
+const members = files.flatMap((name) =>
+  Object.values(index[name] ?? {}).flatMap((value) => {
+    const member = typeof value === "function" ? exportedAs.get(value) : undefined;
+    return member === undefined || member === name ? [] : [{ name, member }];
+  }),
+);
+
+test("the stylesheet of a component holds every rule of the components it carries, as Popover carries its dropdown", () => {
+  expect(members).toContainEqual({ name: "Popover", member: "PopoverDropdown" });
+  for (const { name, member } of members) {
+    const held = new Set(rulesIn(sheetOf(name)));
+    expect(
+      rulesIn(sheetOf(member)).filter((rule) => !held.has(rule)),
+      `${name}.css, for ${member}`,
+    ).toEqual([]);
+  }
+});
+
+const played = components.filter(([name]) => files.includes(name));
+
+test.each(played)(
+  "the base and the stylesheet of %s hold every rule for each class its fixture renders",
+  (name, { drawings = [] }) => {
+    const classes = new Set(
+      [{}, ...drawings].flatMap((drawing) => elementsOf(render(name, drawing)).flatMap(classesOf)),
+    );
     const read = (css: string) =>
       rulesIn(css).filter((rule) =>
         [...rule.matchAll(/\.([\w-]+)/g)].some(([, found]) => classes.has(found ?? "")),
@@ -72,5 +104,47 @@ test.each(builtComponents.filter((name) => files.includes(name)))(
     const loaded = new Set([...rulesIn(sheetOf("base")), ...rulesIn(sheetOf(name))]);
 
     expect(read(builtStylesheet).filter((rule) => !loaded.has(rule))).toEqual([]);
+  },
+);
+
+const filesAfterTheBase = files.filter((name) => name !== "base");
+const everyRule = rulesWithFirst(builtStylesheet, sheetOf("base"));
+const everyFileAfterTheBase = "every file after the base";
+const classesHeldBy = new Map(
+  [
+    ...filesAfterTheBase.map((name): [string, string] => [`${name}.css`, sheetOf(name)]),
+    [everyFileAfterTheBase, filesAfterTheBase.map(sheetOf).join("\n")] as const,
+  ].map(([name, css]) => [name, new Set(atomicRules(css).keys())]),
+);
+
+test("the condition of a property that is written last wins, whichever file loads last after the base", () => {
+  expect(conditionsOutOfLoadOrder(dist, everyRule, classesHeldBy)).toEqual([]);
+});
+
+test.each(["Box", "UnstyledButton"])(
+  "the base holds every rule of %s, so a component that renders as one wins over it",
+  (name) => {
+    expect(rulesIn(sheetOf(name))).toEqual(layerStatements(builtStylesheet));
+  },
+);
+
+const propertyOf = propertiesByClass({ dist, stylesheet: builtStylesheet });
+
+test.each(played)(
+  "in %s, the style of a component that wraps another, or renders as an UnstyledButton, wins, whichever file loads last after the base",
+  (name, { drawings = [] }) => {
+    const asAButton = polymorphicComponents.includes(name) ? [{ component: UnstyledButton }] : [];
+    const met = [{}, ...drawings, ...asAButton]
+      .flatMap((drawing) => elementsOf(render(name, drawing)))
+      .flatMap((element) => [
+        ...Map.groupBy(
+          classesOf(element).filter((given) => propertyOf.has(given)),
+          (given) => propertyOf.get(given),
+        ).values(),
+      ]);
+
+    expect(
+      met.flatMap((classes) => conditionsALaterFileOvertakes(everyRule, classesHeldBy, classes)),
+    ).toEqual([]);
   },
 );

@@ -14,7 +14,6 @@ import {
   extensionStylex,
   tailwindEntry,
 } from "#/build-pipeline.mjs";
-import { writeComponentStylesheets } from "#/component-stylesheets.mjs";
 import { shortClassNames, withShortNames, writeShortNames } from "#/short-class-names.mjs";
 
 const stylesheet = "styles.css";
@@ -22,7 +21,7 @@ const coreRoot = dirname(fileURLToPath(import.meta.url));
 
 export async function buildComponentLibrary(
   buildScriptUrl,
-  { stylex, partTypeFrom, stylesheetOf, splitByComponent = false },
+  { stylex, partTypeFrom, stylesheetOf, splitStylesheet = async () => {} },
 ) {
   const buildScript = fileURLToPath(buildScriptUrl);
   const packageRoot = dirname(buildScript);
@@ -40,9 +39,7 @@ export async function buildComponentLibrary(
     const shortened = withShortNames(css, names);
     await writeFile(join(layout.outputDirectory, stylesheet), shortened);
     await writeShortNames(layout.outputDirectory, names);
-    if (splitByComponent) {
-      await writeComponentStylesheets(layout.outputDirectory, shortened, new Set(names.values()));
-    }
+    await splitStylesheet(layout.outputDirectory, shortened, new Set(names.values()));
     buildDeclarations(packageRoot, partTypeFrom);
   });
 }

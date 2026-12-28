@@ -33,7 +33,8 @@ const styles = stylex.create({
     opacity: {
       default: "var(--layer-in-opacity, 1)",
       "[data-ending-style]": "var(--layer-out-opacity, 1)",
-      "[data-starting-style]": "var(--layer-start-opacity, var(--layer-from-opacity, 1))",
+      "[data-starting-style]:not([data-ending-style])":
+        "var(--layer-start-opacity, var(--layer-from-opacity, 1))",
     },
     outline: {
       default: null,
@@ -44,7 +45,8 @@ const styles = stylex.create({
     transform: {
       default: "var(--layer-in-transform, none)",
       "[data-ending-style]": "var(--layer-out-transform, none)",
-      "[data-starting-style]": "var(--layer-start-transform, var(--layer-from-transform, none))",
+      "[data-starting-style]:not([data-ending-style])":
+        "var(--layer-start-transform, var(--layer-from-transform, none))",
     },
     transformOrigin: {
       default: "var(--layer-in-transform-origin, center)",

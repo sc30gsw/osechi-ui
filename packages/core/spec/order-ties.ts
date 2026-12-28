@@ -1,10 +1,14 @@
+import { componentLayer } from "#/src/layers.ts";
+import { stylePropClassPrefix } from "#/src/style-prop-table.ts";
+
 interface Declared {
   readonly className: string;
   readonly place: string;
   readonly value: string;
 }
 
-const compiledClass = /\.(sx[\w-]+)/g;
+const compiledClass = new RegExp(`\\.(${stylePropClassPrefix}[\\w-]+)`, "g");
+const componentLayerBlock = `@layer ${componentLayer}`;
 
 function declaredIn(rules: CSSRuleList, around: string): Declared[] {
   return [...rules].flatMap((rule) => {
@@ -14,7 +18,7 @@ function declaredIn(rules: CSSRuleList, around: string): Declared[] {
     if (rule instanceof CSSMediaRule) {
       return declaredIn(rule.cssRules, `${around} @media ${rule.conditionText}`);
     }
-    if (!(rule instanceof CSSStyleRule) || !around.includes("@layer components")) return [];
+    if (!(rule instanceof CSSStyleRule) || !around.includes(componentLayerBlock)) return [];
     const [className, ...others] = new Set(
       [...rule.selectorText.matchAll(compiledClass)].flatMap(([, name]) => name ?? []),
     );
@@ -49,7 +53,7 @@ function tiesOn(element: Element): string[] {
     .filter(({ values }) => values.size > 1)
     .map(
       ({ place, values }) =>
-        `<${element.localName} class="${element.className}"> takes ${[...values].join(" and ")} from${place}. Only the order of the rules picks one, and an app that loads a stylesheet for each component can change that order. Give the value through a prop or a variable instead.`,
+        `<${element.localName} class="${element.className}"> takes ${[...values].join(" and ")} from${place}. Only the order of the rules picks one, and an app that loads a stylesheet for each component can change that order. Give one of them a more specific condition, or pass the value through a prop.`,
     );
 }
 

@@ -60,8 +60,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/core/component-stylesheets.mjs",
-          replace: "      if (scripts.has(imported)) reached.add(imported);",
-          with: "      if (scripts.has(imported) && !imported.endsWith(\".jsx\")) reached.add(imported);",
+          replace: "importClosure(entries.map((file) => join(directory, file)))",
+          with: "entries.map((file) => join(directory, file))",
         },
       ],
       steps: [
@@ -71,7 +71,7 @@ export default skillChecks({
             fail: [
               {
                 file: "packages/core/tests/component-stylesheets.test.ts",
-                test: "the base and the stylesheet of TextInput hold every rule for each class it renders",
+                test: "the base and the stylesheet of TextInput hold every rule for each class its fixture renders",
               },
             ],
           },

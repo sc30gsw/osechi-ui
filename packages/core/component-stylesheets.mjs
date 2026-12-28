@@ -1,38 +1,17 @@
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import postcss from "postcss";
-import { VARIABLES_MODULE } from "#/build-pipeline.mjs";
+import { importClosure } from "../../scripts/import-closure.ts";
+import { variablesByModule } from "#/build-pipeline.mjs";
 
-const baseComponent = "Box";
-export const baseStylesheet = "base";
-export const componentStylesheetFolder = "styles";
-
-const importedFile = /(?:from|import)\s*\(?["']\.\/([^"']+)["']/g;
+const baseComponents = ["Box.jsx", "UnstyledButton.jsx"];
+const baseStylesheet = "base";
 const exportedComponent = /export \{([^}]+)\} from "\.\/([^"]+\.jsx)"/g;
 const className = /\.([\w-]+)/g;
 const word = /[\w-]+/g;
 
-const matches = (text, pattern) => [...text.matchAll(pattern)].map(([, found]) => found);
-
-async function builtScripts(directory) {
-  const files = (await readdir(directory)).filter((file) => /\.jsx?$/.test(file));
-  return new Map(
-    await Promise.all(
-      files.map(async (file) => [file, await readFile(join(directory, file), "utf8")]),
-    ),
-  );
-}
-
-function filesBehind(scripts, entry) {
-  const reached = new Set([entry]);
-  for (const file of reached) {
-    for (const imported of matches(scripts.get(file), importedFile)) {
-      if (scripts.has(imported)) reached.add(imported);
-    }
-  }
-  return reached;
-}
+const classesIn = (selector) => [...selector.matchAll(className)].map(([, name]) => name);
 
 function componentsIn(index) {
   return [...index.matchAll(exportedComponent)].flatMap(([, names, file]) =>
@@ -46,9 +25,8 @@ function componentsIn(index) {
 
 function withoutEmptyBlocks(root) {
   root.walkAtRules((rule) => {
-    if (rule.nodes === undefined) rule.parent.raws.semicolon = true;
     let block = rule;
-    while (block.type === "atrule" && block.name !== "property" && block.nodes?.length === 0) {
+    while (block.type === "atrule" && block.nodes?.length === 0) {
       const { parent } = block;
       block.remove();
       block = parent;
@@ -57,11 +35,17 @@ function withoutEmptyBlocks(root) {
   return root;
 }
 
+function endEachStatementWithASemicolon(root) {
+  root.walkAtRules((rule) => {
+    if (rule.nodes === undefined) rule.parent.raws.semicolon = true;
+  });
+  return root;
+}
+
 function sheetOf(css, keeps) {
   const root = postcss.parse(css);
   root.walkRules((rule) => {
-    if (rule.parent.name !== "keyframes" && !keeps(matches(rule.selector, className)))
-      rule.remove();
+    if (rule.parent.name !== "keyframes" && !keeps(classesIn(rule.selector))) rule.remove();
   });
   root.walkAtRules("property", (rule) => {
     if (!keeps([rule.params.slice(2)])) rule.remove();
@@ -72,57 +56,55 @@ function sheetOf(css, keeps) {
   root.walkAtRules("keyframes", (rule) => {
     if (!read.has(rule.params)) rule.remove();
   });
-  return withoutEmptyBlocks(root).toString();
+  return endEachStatementWithASemicolon(withoutEmptyBlocks(root)).toString();
 }
 
-export function componentStylesheets({ css, scripts, compiled, variableClasses }) {
-  const ownedBy = (entry) => {
-    const files = filesBehind(scripts, entry);
-    const words = [...files].flatMap((file) => scripts.get(file).match(word) ?? []);
-    const variables = [...files].flatMap((file) => variableClasses.get(file) ?? []);
-    return new Set([...words.filter((name) => compiled.has(name)), ...variables]);
-  };
-  const everyComponents = new Set([...compiled, ...[...variableClasses.values()].flat()]);
-  const inBase = ownedBy(`${baseComponent}.jsx`);
-  const ofAComponent = (name) => everyComponents.has(name) && !inBase.has(name);
-  const sheets = componentsIn(scripts.get("index.js")).map(([name, file]) => {
-    const owned = ownedBy(file);
-    const keeps = (names) =>
-      names.some(ofAComponent) && names.filter(ofAComponent).every((each) => owned.has(each));
-    return [name, sheetOf(css, keeps)];
-  });
-  return new Map([[baseStylesheet, sheetOf(css, (names) => !names.some(ofAComponent))], ...sheets]);
-}
-
-async function variableClassesIn(directory, files) {
-  const built = (file) => import(pathToFileURL(join(directory, file)).href);
-  const { baseKey, responsiveKeys, variableClass } = await built("style-prop-table.js");
-  const { isVariables } = await built("variables.js");
-  const classesOf = ([name, { property, responsive }]) => {
-    if (property !== undefined && !property.startsWith("--")) return [];
-    return (responsive ? responsiveKeys : [baseKey]).map((key) => variableClass(name, key));
-  };
+async function variableClassesIn(directory) {
+  const { classesOfVariable } = await import(
+    pathToFileURL(join(directory, "style-prop-table.js")).href
+  );
+  const isASettingOfTheRoot = ([, { property }]) => property !== undefined;
   return new Map(
-    await Promise.all(
-      files
-        .filter((file) => VARIABLES_MODULE.test(file))
-        .map(async (file) => [
-          file,
-          Object.values(await built(file))
-            .filter(isVariables)
-            .flatMap(({ rows }) => Object.entries(rows).flatMap(classesOf)),
-        ]),
-    ),
+    [...(await variablesByModule(directory))].map(([file, groups]) => [
+      file,
+      groups.flatMap(({ rows }) =>
+        Object.entries(rows)
+          .filter((row) => !isASettingOfTheRoot(row))
+          .flatMap(([name, row]) => classesOfVariable(name, row)),
+      ),
+    ]),
   );
 }
 
 export async function writeComponentStylesheets(directory, css, compiled) {
-  const scripts = await builtScripts(directory);
-  const variableClasses = await variableClassesIn(directory, [...scripts.keys()]);
-  const sheets = componentStylesheets({ css, scripts, compiled, variableClasses });
-  const folder = join(directory, componentStylesheetFolder);
+  const variableClasses = await variableClassesIn(directory);
+  const everyComponents = new Set([...compiled, ...[...variableClasses.values()].flat()]);
+  const classesInFile = new Map();
+  const classesOf = async (file) => {
+    if (!classesInFile.has(file)) {
+      const words = (await readFile(file, "utf8")).match(word) ?? [];
+      const variables = variableClasses.get(basename(file)) ?? [];
+      classesInFile.set(file, [...words.filter((name) => compiled.has(name)), ...variables]);
+    }
+    return classesInFile.get(file);
+  };
+  const ownedBy = async (...entries) => {
+    const files = importClosure(entries.map((file) => join(directory, file)));
+    return new Set((await Promise.all(files.map(classesOf))).flat());
+  };
+
+  const inBase = await ownedBy(...baseComponents);
+  const ofAComponent = (name) => everyComponents.has(name) && !inBase.has(name);
+  const folder = join(directory, "styles");
+  const write = (name, keeps) => writeFile(join(folder, `${name}.css`), sheetOf(css, keeps));
+
   await mkdir(folder);
-  await Promise.all(
-    [...sheets].map(([name, sheet]) => writeFile(join(folder, `${name}.css`), sheet)),
-  );
+  await write(baseStylesheet, (names) => !names.some(ofAComponent));
+  for (const [name, file] of componentsIn(await readFile(join(directory, "index.js"), "utf8"))) {
+    const owned = await ownedBy(file);
+    await write(name, (names) => {
+      const own = names.filter(ofAComponent);
+      return own.length > 0 && own.every((each) => owned.has(each));
+    });
+  }
 }

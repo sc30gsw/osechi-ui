@@ -306,8 +306,15 @@ function stylePropReaderGroups(): Reader[][] {
   );
 }
 
-function keysOf({ responsive }: Reader): ResponsiveKey[] {
+function keysOf({ responsive }: Pick<Reader, "responsive">): ResponsiveKey[] {
   return responsive ? responsiveKeys : [baseKey];
+}
+
+export function classesOfVariable(
+  name: string,
+  { responsive }: Pick<VariableRow, "responsive">,
+): string[] {
+  return keysOf({ responsive }).map((key) => variableClass(name, key));
 }
 
 function readersAtEveryBreakpoint(group: Reader[]): string[] {

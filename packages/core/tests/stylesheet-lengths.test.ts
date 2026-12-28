@@ -56,16 +56,17 @@ function ancestorsOf(node: SyntaxNode): SyntaxNode[] {
   return node.parent ? [node.parent, ...ancestorsOf(node.parent)] : [];
 }
 
-function buildsTheStylesheet(node: SyntaxNode): boolean {
+function goesThroughTheScale(node: SyntaxNode): boolean {
   return ancestorsOf(node).some(
-    (around) => ts.isCallExpression(around) && around.expression.getText().startsWith("stylex."),
+    (around) =>
+      ts.isCallExpression(around) && /^(?:stylex\.\w+|scaled)$/.test(around.expression.getText()),
   );
 }
 
 function runTimeRemIn(file: string): string[] {
   const nodes = descendants(parse(file));
   const reachesRunTime = (node: SyntaxNode): boolean => {
-    if (buildsTheStylesheet(node)) return false;
+    if (goesThroughTheScale(node)) return false;
     const holder = ancestorsOf(node).find(
       (around) =>
         ts.isVariableDeclaration(around) ||
@@ -103,12 +104,13 @@ test("a length that code writes at run time is a number of pixels, which the the
   expect(files.flatMap((file) => remWrittenIn(join(packages, file)))).toEqual([]);
 });
 
-test("a length in rem that reaches the markup is found, by a constant too, and one that stylex takes is not", () => {
+test("a length in rem that reaches the markup is found, by a constant too, and one that stylex or scaled takes is not", () => {
   const source = `
     const gap = "0.5rem";
     const corners = \`min(2rem, \${gap})\`;
     const styles = stylex.create({ root: { gap, width: "3rem" } });
-    export const Part = () => <Icon size="1.5rem" style={{ "border-radius": corners }} {...styles.root} />;
+    const mark = scaled("inset 0.25rem white");
+    export const Part = () => <Icon size="1.5rem" style={{ "border-radius": corners, "box-shadow": mark }} {...styles.root} />;
   `;
   expect(runTimeRemIn(virtualFile(source, ".tsx")).map((found) => found.split(": ")[1])).toEqual([
     "0.5rem",
@@ -117,7 +119,7 @@ test("a length in rem that reaches the markup is found, by a constant too, and o
   ]);
 });
 
-test("a component's length in rem goes through stylex, which the build scales, and not to its markup", () => {
+test("a component's length in rem goes through stylex or scaled, and not to its markup as written", () => {
   const files = globSync("*/src/**/*.tsx", { cwd: packages });
   expect(files).toContain("dropzone/src/Dropzone.tsx");
   expect(files.flatMap((file) => runTimeRemIn(join(packages, file)))).toEqual([]);

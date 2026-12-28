@@ -258,6 +258,12 @@ describe("the Form section in a freshly hydrated page", () => {
     await timing.silent("Four characters");
     await timing.field("On leaving").focus();
     await timing.says("Four characters");
+    await timing.field("PinInput 1 of 4").pressSequentially("1234");
+    await timing.field("On leaving").focus();
+    await timing.silent("Four characters");
+    await timing.field("PinInput 2 of 4").press("Delete");
+    await timing.field("On leaving").focus();
+    await timing.says("Four characters");
     await caption(
       browser,
       "@osechi/form",

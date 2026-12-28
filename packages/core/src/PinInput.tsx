@@ -62,7 +62,7 @@ export type PinInputProps = ElementProps<
     value?: string;
     /** The code at the start when no `value` is given, read as `value` is: `type` does not test it, and a reset of the form does not bring it back. */
     defaultValue?: string;
-    /** Called with the characters of all the cells, joined, each time the user changes a cell. A space stands for an empty cell before a filled one, and none is left at the end, so test a full code with `onComplete` or without its spaces. Delete in an empty cell, a refused character typed there and a paste of the same code call it too, with the same text. */
+    /** Called with the characters of all the cells, joined, each time the user changes a cell. A space stands for an empty cell before a filled one, and none is left at the end. To know a full code, use `onComplete` or count without the spaces. Delete in an empty cell, a refused character typed there and a paste of the same code call it too, with the same text. */
     onChange?: (value: string) => void;
     /** Called after `onChange` with the code once every cell is filled, when the form has the code and the focus has moved, and again only after a cell was empty in between. A code that `defaultValue` or `value` fills does not call it, so the first character then typed over one of its own does. */
     onComplete?: (value: string) => void;
@@ -91,7 +91,7 @@ export type PinInputProps = ElementProps<
     success?: boolean;
     /** Shown in every empty cell but the one with the focus. */
     placeholder?: string;
-    /** What the name of each cell starts with, before its place: `Digit` gives `Digit 1 of 4`. Without it the name starts with `aria-label`, or with `PinInput`. For a name in another language, name each cell through `getInputProps`. `aria-label` names the group too, which the label of an `Input.Wrapper` names otherwise. */
+    /** What the name of each cell starts with, before its place: `Digit` gives `Digit 1 of 4`. Without it the name starts with `aria-label`, or with `PinInput`. For a name in another language, name each cell through `getInputProps`. `aria-label` also names the group, which the label of an `Input.Wrapper` names otherwise. */
     ariaLabel?: string;
     variant?: InputFieldProps["variant"];
     /** A step, a number of pixels or any CSS length: the height of the cells, which are 2px less wide. Sets `--pin-input-size` on the root. */

@@ -11,6 +11,7 @@ import {
   typedStep,
 } from "#/packages/core/src/pin-input-states.ts";
 import type { Successor } from "#/scripts/formal/differential.ts";
+import { writtenCodes } from "#/tests/support/formal-pin-input-codes.ts";
 import { booleanIn, numberIn, stringIn, type Vars } from "#/scripts/formal/tla-value.ts";
 
 const where = "PinInput";
@@ -53,7 +54,7 @@ export function pinInputSuccessors(
     completed: false,
   });
   const writes = holds
-    ? Object.entries({ 0: "", 2: "ab", 3: "aba", gap: " ba" })
+    ? Object.entries(writtenCodes)
         .map(([name, code]) => ({ name, next: pinCells(3, code) }))
         .filter(({ next }) => next.some((cell, at) => cell !== cells[at]))
         .map(({ name, next }) => ({

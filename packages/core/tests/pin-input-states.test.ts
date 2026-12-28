@@ -54,6 +54,14 @@ describe("text typed in one cell", () => {
     });
   });
 
+  test("loses its spaces when it fills the cells", () => {
+    const spaced = { ...digits, type: /[0-9]/ };
+    expect(typedStep(row("_____"), 0, " 12 34", spaced, false)).toEqual({
+      cells: row("1234_"),
+      focus: 4,
+    });
+  });
+
   test("that is refused empties the cell alone, or changes nothing beside a character it shows", () => {
     expect(typedStep(row("12"), 0, "a", digits, false)).toEqual({ cells: row("_2") });
     expect(typedStep(row("12"), 0, "1a", digits, false)).toEqual({});

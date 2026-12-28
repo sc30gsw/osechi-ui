@@ -311,7 +311,7 @@ export const NamedOneByOne: Story = {
   },
 };
 
-export const NamedAlike: Story = {
+export const NamedByPlace: Story = {
   args: { ariaLabel: "One character of the code" },
   play: async ({ canvas }) => {
     await expect(canvas.getByLabelText("One character of the code 4 of 4")).toBeInTheDocument();

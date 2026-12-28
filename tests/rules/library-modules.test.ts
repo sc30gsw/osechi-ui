@@ -689,7 +689,7 @@ const focusesOfAField = {
 } as const;
 const statesOfAField = [":user-invalid", "[data-error]", "[data-success]"];
 const errorStates = [":user-invalid", "[data-error]"];
-const thinLines = ['"1px"', "inlineControlLengths.border"];
+const thinLines = ['"0.0625rem"', "inlineControlLengths.border"];
 const offsetsOnTheBox = ["focusRing.flush", "focusRing.overTheLine"];
 
 function statesIn(condition: string): readonly string[] {
@@ -869,8 +869,8 @@ const theFieldLine = `outlineColor: {
   }, outlineStyle: "solid", outlineWidth: {
     default: "0px",
     ":focus-visible": focusRing.width,
-    "[data-with-error-styles]:user-invalid": { default: "1px", ":focus-visible": focusRing.width },
-    "[data-with-error-styles][data-error]": { default: "1px", ":focus-visible": focusRing.width },
+    "[data-with-error-styles]:user-invalid": { default: "0.0625rem", ":focus-visible": focusRing.width },
+    "[data-with-error-styles][data-error]": { default: "0.0625rem", ":focus-visible": focusRing.width },
   }`;
 
 const theDateFieldLine = `outlineColor: {
@@ -887,8 +887,8 @@ const theDateFieldLine = `outlineColor: {
     default: "0px",
     ":focus-visible": focusRing.width,
     [focusedDatetime]: focusRing.width,
-    ":user-invalid": { default: "1px", ":focus-visible": focusRing.width, [focusedDatetime]: focusRing.width },
-    ":is([data-error], [data-success])": { default: "1px", ":focus-visible": focusRing.width, [focusedDatetime]: focusRing.width },
+    ":user-invalid": { default: "0.0625rem", ":focus-visible": focusRing.width, [focusedDatetime]: focusRing.width },
+    ":is([data-error], [data-success])": { default: "0.0625rem", ":focus-visible": focusRing.width, [focusedDatetime]: focusRing.width },
   }`;
 
 test.each([
@@ -909,7 +909,7 @@ test.each([
   [
     "a field's line that is missing where the browser finds the value invalid",
     theFieldLine.replace(
-      '"[data-with-error-styles]:user-invalid": { default: "1px", ":focus-visible": focusRing.width },',
+      '"[data-with-error-styles]:user-invalid": { default: "0.0625rem", ":focus-visible": focusRing.width },',
       "",
     ),
     1,
@@ -932,7 +932,7 @@ test.each([
   ],
   [
     "a field's error line that the focus leaves thin",
-    theFieldLine.replaceAll('"1px", ":focus-visible": focusRing.width', '"1px"'),
+    theFieldLine.replaceAll('"0.0625rem", ":focus-visible": focusRing.width', '"0.0625rem"'),
     1,
   ],
   [
@@ -970,20 +970,20 @@ test.each([
   [
     "the widths of a field's line for a ring at every focus",
     `outlineWidth: { default: "0px", ":focus": focusRing.width,
-      "[data-error]": { default: "1px", ":focus": focusRing.width } }`,
+      "[data-error]": { default: "0.0625rem", ":focus": focusRing.width } }`,
     0,
   ],
   [
     "the widths of a field's line for no ring",
-    'outlineWidth: { default: "0px", "[data-error]": "1px" }',
+    'outlineWidth: { default: "0px", "[data-error]": "0.0625rem" }',
     0,
   ],
   [
     "a ring of its own width at every focus",
-    'outlineWidth: { default: "0px", ":focus": "3px", "[data-error]": "1px" }',
+    'outlineWidth: { default: "0px", ":focus": "3px", "[data-error]": "0.0625rem" }',
     1,
   ],
-  ["a thin ring at every focus", 'outlineWidth: { default: "0px", ":focus": "1px" }', 1],
+  ["a thin ring at every focus", 'outlineWidth: { default: "0px", ":focus": "0.0625rem" }', 1],
   [
     "a thin ring at the keyboard's focus",
     'outlineWidth: { default: "0px", ":focus-visible": inlineControlLengths.border }',

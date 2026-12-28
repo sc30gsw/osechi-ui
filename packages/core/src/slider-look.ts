@@ -118,8 +118,9 @@ export const sliderLook = stylex.create({
     color: { default: "var(--slider-pill-color)", [forcedColors]: "Canvas" },
     cursor: {
       default: "grab",
-      "[data-dragging]:not([data-disabled])": "grabbing",
+      [`[data-dragging]:not([data-disabled]):not(${inAnOffFieldset})`]: "grabbing",
       "[data-disabled]": "not-allowed",
+      [inAnOffFieldset]: "not-allowed",
     },
     display: "flex",
     height: { default: "var(--slider-thumb-size)", [vertical]: "var(--slider-thumb-length)" },

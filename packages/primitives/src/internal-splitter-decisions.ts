@@ -111,7 +111,8 @@ function neighboursAsked({ sizes }: ShownPanes, { handle, delta }: Move) {
   ];
 }
 
-function betweenNeighbours({ sizes, panels }: ShownPanes, move: Move): readonly number[] {
+function betweenNeighbours(panes: ShownPanes, move: Move): readonly number[] {
+  const { sizes, panels, collapsed } = panes;
   const [before, after] = [panels[move.handle], panels[move.handle + 1]];
   const total = sizes[move.handle] + sizes[move.handle + 1];
   if (total < before.min + after.min - sizeTolerance) return sizes;
@@ -120,7 +121,12 @@ function betweenNeighbours({ sizes, panels }: ShownPanes, move: Move): readonly 
     Math.max(before.min, total - after.max),
     Math.min(before.max, total - after.min),
   );
-  return sizes.with(move.handle, size).with(move.handle + 1, total - size);
+  const next = sizes.with(move.handle, size).with(move.handle + 1, total - size);
+  const opens = next.some((to, index) => collapsed[index] && to > 0);
+  const breaksMin = next.some(
+    (to, index) => to !== sizes[index] && to < panels[index].min - sizeTolerance,
+  );
+  return opens && breaksMin ? sizes : next;
 }
 
 type Strategy = Exclude<SplitterRedistribute, (...args: never) => unknown> | undefined;

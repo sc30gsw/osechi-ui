@@ -7,7 +7,7 @@ const primitive = "packages/primitives/src/internal-splitter.ts";
 const differential = "tests/formal-splitter-differential.test.ts";
 const page = "packages/primitives/tests/create-splitter.browser.test.tsx";
 const panesReplay =
-  "the splitter panes model takes, from each state it reaches, the sizes and the collapses that resizedPanes, collapsedPane and expandedPane give";
+  "the splitter panes model takes, from each state it reaches, the sizes and the collapses that each function deciding sizes gives";
 const dragReplay =
   "the splitter drag model takes, from each state it reaches, the step that gripAfter gives for each press, move, frame, release, cancel and loss of the handle";
 const spec = "packages/primitives/tests/primitive-spec.browser.test.ts";

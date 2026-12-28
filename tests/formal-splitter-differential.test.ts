@@ -15,7 +15,7 @@ const { splitterDrag, splitterPanes } = formalModels;
 const graphs = { drag: checkedGraph(splitterDrag), panes: checkedGraph(splitterPanes) };
 
 test(
-  "TLC passes SplitterPanes and SplitterDrag and reaches 811 and 142 states: three lists of three panes resized, collapsed and expanded in any order, and two pointers that press, move, release and cancel over one handle",
+  "TLC passes SplitterPanes and SplitterDrag and reaches 811 and 142 states: three lists of three panes resized, reset, fitted, collapsed and expanded in any order, and two pointers that press, move, release and cancel over one handle",
   { tags: ["rule:restated-model-splitter-tied"] },
   async () => {
     expect((await graphs.panes).states.size).toBe(811);
@@ -24,7 +24,7 @@ test(
 );
 
 test(
-  "the splitter panes model takes, from each state it reaches, the sizes and the collapses that resizedPanes, collapsedPane and expandedPane give",
+  "the splitter panes model takes, from each state it reaches, the sizes and the collapses that each function deciding sizes gives",
   { tags: ["rule:restated-model-splitter-tied"] },
   async () => {
     expect(disagreementsOf(await graphs.panes, splitterPanes, splitterPanesSuccessors)).toEqual([]);

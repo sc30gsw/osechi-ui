@@ -241,6 +241,22 @@ test("a neighbour that shuts to open a pane gives its space to the pane on its o
   });
 });
 
+test("a collapsed pane whose min in pixels is past its max in shares stays closed", () => {
+  const panels = [
+    { defaultSize: "200px", min: "200px", max: 30, collapsible: true },
+    { defaultSize: 70 },
+  ] as const;
+  const shut = ["0px", 100] as const;
+  const ruler = { container: 400, rem: 16 };
+  const resize = { from: shut, current: shut, panels, handle: 0, ruler };
+
+  for (const redistribute of [undefined, "nearest", "equal"] as const) {
+    expect(resizedPanes(resize, 220, redistribute)).toEqual({ sizes: shut, toggled: [] });
+    expect(panesAtEnd(resize, "last", redistribute)).toEqual({ sizes: shut, toggled: [] });
+  }
+  expect(expandedPane(shut, panels, 0, ruler, undefined)).toBeUndefined();
+});
+
 test("a function gets copies of the sizes and the resolved panes, and its answer is taken", () => {
   const seen: unknown[] = [];
   const { sizes } = resized([50, 50], [{ defaultSize: 50, min: 10 }, free], 5, {

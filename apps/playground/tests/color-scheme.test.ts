@@ -11,8 +11,9 @@ import {
 } from "#/src/sections/color-scheme-setups.ts";
 import { opened } from "#/tests/support/opening.ts";
 import { computed, inEveryEngine } from "#/tests/support/playground.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = inject("playgroundUrl");
+const url = urlOfSections(inject("playgroundUrl"), "../src/sections/ColorSchemeSection.tsx");
 const ownerAttribute = "data-osechi-color-scheme";
 const schemes = ["light", "dark"] as const;
 type Scheme = (typeof schemes)[number];
@@ -76,9 +77,9 @@ async function expectTheScheme(page: Page, scheme: Scheme): Promise<void> {
   expect(await computed(input, "color"), "a component's text").toBe(
     await colourOf(page, written("--osechi-color-text", scheme)),
   );
-  expect(await computed(input, "border-top-color"), "a component's border").toBe(
-    await colourOf(page, written("--osechi-color-border", scheme)),
-  );
+  await expect
+    .poll(() => computed(input, "background-color"), { message: "a component's surface" })
+    .toBe(await colourOf(page, written("--osechi-color-surface", scheme)));
   expect(await computed(input, "color-scheme"), "a native control follows").toContain(scheme);
   expect(await section.getByText(schemeTexts.shownInDark).isVisible()).toBe(scheme === "dark");
   expect(await section.getByText(schemeTexts.shownInLight).isVisible()).toBe(scheme === "light");

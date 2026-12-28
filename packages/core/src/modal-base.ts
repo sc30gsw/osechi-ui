@@ -10,6 +10,7 @@ import {
 } from "solid-js";
 import { isServer, type JSX, type ValidComponent } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
+import { callEach } from "#/src/call-each.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
@@ -34,6 +35,7 @@ import { settlesInPlace } from "#/src/layer-motion.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import type { WithDefaults } from "#/src/defaults.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
+import { tellSwallowedPress } from "#/src/swallowed-press.ts";
 
 export const modalParts = ["overlay", "content", "header", "title", "close", "body"] as const;
 
@@ -267,8 +269,9 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     onOpenChange: (open, details) => {
       if (open) return;
       details.cancel();
-      if (details.reason !== "escape-key") closeAsked(details.reason);
-      else escapeOpenModals(details.event);
+      const { reason, event } = details;
+      if (reason === "escape-key") escapeOpenModals(event);
+      else callEach([() => tellSwallowedPress(event), () => closeAsked(reason)]);
     },
   }));
   const shown = () => behaviour.present("content");

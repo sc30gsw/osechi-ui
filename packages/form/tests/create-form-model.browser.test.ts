@@ -253,6 +253,35 @@ const commands = [
       tagsChanged(model, previous);
     }),
   ),
+  fc.boolean().map((asField) =>
+    command(asField ? "getField name reset" : "resetField name", always, (model, { form }) => {
+      if (asField) form.getField("name").reset();
+      else form.resetField("name");
+      const previous = model.values;
+      if (previous.name !== model.snapshot.name) {
+        model.values = { ...previous, name: model.snapshot.name };
+      }
+      model.nameError = undefined;
+      if (asField) model.nameTouched = false;
+      model.nameDirty = undefined;
+      model.nameDirtyGiven = false;
+      nameChanged(model, previous);
+    }),
+  ),
+  fc.constant(
+    command("resetField tags", always, (model, { form }) => {
+      form.resetField("tags");
+      const previous = model.values;
+      model.values = { ...previous, tags: model.snapshot.tags };
+      model.tagErrors = model.values.tags.map(() => undefined);
+      model.tagsTouched = Array.from(
+        { length: Math.max(model.tagsTouched.length, model.values.tags.length) },
+        (_touched, index) => model.tagsTouched[index] ?? false,
+      );
+      model.tagsDirty = undefined;
+      tagsChanged(model, previous);
+    }),
+  ),
   fc.tuple(text, tagList).map(([name, tags]) =>
     command(`initialize ${name} ${tags.join(",")}`, always, (model, { form }) => {
       const given = { name, tags };

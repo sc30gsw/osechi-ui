@@ -754,6 +754,23 @@ test("a UI SDK pin follows the release the latest dist-tag names, once it is old
   );
 });
 
+test("the pin of tla follows its latest dist-tag, not the higher versions another package published under that name before", () => {
+  const document: RegistryDocument = {
+    ...registryDocument([
+      ["3.0.0", 2000],
+      ["0.0.28", 3],
+      ["0.0.29", 2],
+    ]),
+    "dist-tags": { latest: "0.0.29" },
+  };
+  const statusOf = (pinned: string) =>
+    check({ pins: pinsOf(manifest, { tla: pinned }), documents: { ...documents, tla: document } })
+      .comparisons[0];
+
+  expect(statusOf("^0.0.28")).toMatchObject({ status: "behind", eligible: "0.0.29" });
+  expect(statusOf("^0.0.29")).toMatchObject({ status: "current", newest: "0.0.29" });
+});
+
 test("on any channel, a pin ahead of the newest release published on it fails by name, whatever that release's age, and a pin whose package has no registry document says so", () => {
   expect(checkOf("a-package", "2.0.0", [["1.9.0", 10]]).problems[0]).toBe(
     "a-package: 2.0.0 is ahead of 1.9.0, the newest release on its channel (its newest stable release). Pin 1.9.0.",

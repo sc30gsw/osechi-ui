@@ -38,7 +38,7 @@ node scripts/run-skill-checks.ts verify-formal-color-scheme
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Contrast, the built stylesheet, the pre-paint script and the playground stay with `verify-color-scheme`.
 - The transition stop while a scheme changes stays with `verify-formal-transition-stop`.
 

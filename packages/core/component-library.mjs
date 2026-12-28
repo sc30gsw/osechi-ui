@@ -21,7 +21,7 @@ const coreRoot = dirname(fileURLToPath(import.meta.url));
 
 export async function buildComponentLibrary(
   buildScriptUrl,
-  { stylex, partTypeFrom, stylesheetOf },
+  { stylex, partTypeFrom, stylesheetOf, splitStylesheet = async () => {} },
 ) {
   const buildScript = fileURLToPath(buildScriptUrl);
   const packageRoot = dirname(buildScript);
@@ -36,8 +36,10 @@ export async function buildComponentLibrary(
     await writeFile(join(layout.outputDirectory, "tailwind.css"), tailwindEntry(stylesheet));
     const css = await stylesheetOf(rules, layout.outputDirectory);
     const names = shortClassNames(stylex.classNamePrefix, rules, css);
-    await writeFile(join(layout.outputDirectory, stylesheet), withShortNames(css, names));
+    const shortened = withShortNames(css, names);
+    await writeFile(join(layout.outputDirectory, stylesheet), shortened);
     await writeShortNames(layout.outputDirectory, names);
+    await splitStylesheet(layout.outputDirectory, shortened, new Set(names.values()));
     buildDeclarations(packageRoot, partTypeFrom);
   });
 }

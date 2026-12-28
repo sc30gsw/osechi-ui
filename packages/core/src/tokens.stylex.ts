@@ -22,6 +22,8 @@ export const tokens = stylex.defineVars({
     "light-dark(oklch(0.2103 0.0059 285.89 / 0.045), oklch(0.9911 0 0 / 0.09))",
   "--osechi-color-segment": "light-dark(oklch(1 0 0), oklch(0.3964 0.01 285.93))",
   "--osechi-color-segment-foreground": "light-dark(oklch(0.2103 0.0059 285.89), oklch(0.9911 0 0))",
+  "--osechi-color-tooltip": "light-dark(oklch(0.2621 0.0095 248.19), oklch(0.9417 0.0052 247.88))",
+  "--osechi-color-tooltip-foreground": "light-dark(oklch(1 0 0), oklch(0 0 0))",
   "--osechi-color-separator": "light-dark(oklch(0.92 0.004 286.32), oklch(0.25 0.006 286.03))",
   "--osechi-color-error": "light-dark(oklch(0.6532 0.2328 25.74), oklch(0.594 0.1967 24.63))",
   "--osechi-color-backdrop": "light-dark(oklch(0 0 0 / 0.5), oklch(0 0 0 / 0.6))",

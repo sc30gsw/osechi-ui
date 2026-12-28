@@ -173,6 +173,10 @@ const styles = stylex.create({
     transitionDuration: "150ms",
     transitionProperty: {
       default: "color, opacity",
+      [variant.outline]: {
+        default: "color, opacity, background-color",
+        "@media (prefers-reduced-motion: reduce)": "none",
+      },
       "@media (prefers-reduced-motion: reduce)": "none",
     },
     transitionTimingFunction: tokens["--osechi-ease-smooth"],

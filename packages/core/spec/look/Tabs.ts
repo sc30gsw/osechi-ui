@@ -209,6 +209,11 @@ export const tabsLook: LookSpec = [
   ),
   entry(selected, "transition-property", tabsReference.transition.property),
   entry(selected, "transition-duration", tabsReference.transition.duration),
+  entry(outline, "transition-property", tabsReference.outlineTransition),
+  looks(outline, "transition-property", "none", undefined, {
+    at: firstTab,
+    media: { reducedMotion: true },
+  }),
   entry(vertical, "border-left-width", border, atList),
   entry(vertical, "border-right-width", "0px", atList),
   entry(vertical, "border-left-width", line),

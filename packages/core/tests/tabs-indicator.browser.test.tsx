@@ -558,6 +558,23 @@ for (const [name, render] of Object.entries(drawnByTheTab)) {
   });
 }
 
+test("a list that turns to the outline variant during a slide gives the drawing to the tab", async () => {
+  const [variant, setVariant] = createSignal<"pills" | "outline">("pills");
+  const page = plainTabs({
+    get variant() {
+      return variant();
+    },
+  });
+  slow(page.host);
+  page.two.click();
+  flush();
+  await expect.poll(() => page.marks().length).toBe(1);
+  setVariant("outline");
+  flush();
+  await expect.poll(page.marks).toEqual([]);
+  expect(page.two.hasAttribute("data-indicated")).toBe(false);
+});
+
 test("no mark slides to an unstyled tab, and a Tabs.Indicator of the app still lies over it", async () => {
   const bare = () => (
     <library.Tabs.Tab value="bare" unstyled>

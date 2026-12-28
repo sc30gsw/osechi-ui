@@ -1,4 +1,4 @@
-import { FieldBox } from "#/src/field-box.tsx";
+import { FieldBox } from "#/src/field-box.ts";
 
 export type ControlAttribute = "disabled" | "required" | "size";
 

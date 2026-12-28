@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
-import { children, Show, untrack } from "solid-js";
+import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { createHeldText } from "#/src/create-held-text.ts";
@@ -16,7 +16,6 @@ import {
   inputFieldKeys,
   type InputFieldProps,
 } from "#/src/input-field-props.ts";
-import { FieldBox } from "#/src/field-box.tsx";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { inputLook, unheldInputWiring } from "#/src/input-states.ts";
 import { useInputStyling, useInputWrapper } from "#/src/input-wrapper-context.ts";
@@ -43,7 +42,7 @@ import {
 import { given, rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
-import { nothingOffered, takeOfferedProps } from "#/src/target-field.ts";
+import { takeOfferedProps } from "#/src/target-field.ts";
 import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { wrappedRoot } from "#/src/wrapped-root.ts";
@@ -328,19 +327,16 @@ export function Input<T extends ValidComponent = "input">(props: InputProps<T>):
 export function Input(props: InputProps): JSX.Element;
 export function Input(rawProps: InputProps) {
   const props = withDefaults(defaults, rawProps);
-  const holdsAField = untrack(() => componentOf(props) === FieldBox);
-  const offered = holdsAField ? nothingOffered : takeOfferedProps(() => props);
+  const offered = takeOfferedProps(() => props);
   const idFromItsTarget = () => textId(offered.id());
   const wrapper = useInputWrapper();
-  const claim = holdsAField
-    ? undefined
-    : wrapper?.claim({
-        idFromItsTarget,
-        id: () => textId(props.id),
-        required: () => props.required,
-        withAria: () => props.withAria,
-        labelable: () => isLabelable(componentOf(props)),
-      });
+  const claim = wrapper?.claim({
+    idFromItsTarget,
+    id: () => textId(props.id),
+    required: () => props.required,
+    withAria: () => props.withAria,
+    labelable: () => isLabelable(componentOf(props)),
+  });
   const field = () => (claim?.held() ? claim : undefined);
   const styling = useInputStyling();
   const carried = wrapper?.field({
@@ -401,7 +397,7 @@ export function Input(rawProps: InputProps) {
       "input-right-section-width": "rightSectionWidth",
     },
     get carried() {
-      return styling ?? (holdsAField || claim?.held() === true ? carried : undefined);
+      return styling ?? (claim?.holdsAField || claim?.held() === true ? carried : undefined);
     },
     mod: () => [
       sizeMod(props.size),

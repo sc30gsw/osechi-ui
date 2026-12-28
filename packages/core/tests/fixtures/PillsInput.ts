@@ -41,6 +41,7 @@ export const pillsInputFixtures = {
     elementProps: {},
     props: { pointer: true },
     standalone: true,
+    ringDrawnBy: "PillsInput",
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

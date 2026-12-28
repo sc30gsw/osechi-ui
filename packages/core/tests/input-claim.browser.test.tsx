@@ -144,3 +144,24 @@ test("an InputBase that is a div without its own ARIA is named by its label and 
   dispose();
   host.remove();
 });
+
+test("a TextInput in a section of a PillsInput keeps its own label, and the field of the PillsInput takes the other", () => {
+  using field = mounted(() => (
+    <library.PillsInput
+      label="Tastes"
+      leftSection={<library.TextInput label="Search" />}
+      aria-labelleDby="outer"
+    >
+      <library.PillsInput.Field />
+    </library.PillsInput>
+  ));
+  const inputOf = (label: string) =>
+    [...field.host.querySelectorAll("label")].find((each) => each.textContent === label)?.control;
+
+  expect(inputOf("Search")?.closest(".osechi-TextInput-root")).not.toBeNull();
+  expect(inputOf("Tastes")?.classList).toContain("osechi-PillsInputField-root");
+  expect(field.host.querySelectorAll("[data-field-box]")).toHaveLength(1);
+  expect(field.host.querySelector("[data-field-box]")?.getAttribute("aria-labelledby")).toBe(
+    "outer",
+  );
+});

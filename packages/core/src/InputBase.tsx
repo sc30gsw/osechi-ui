@@ -18,7 +18,6 @@ import { InputWrapperContent } from "#/src/input-wrapper-content.tsx";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import {
   carrierOf,
-  componentOf,
   createParts,
   defaultsOf,
   extend,
@@ -26,7 +25,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { FieldBox } from "#/src/field-box.tsx";
+import { createTicket, takesTheFieldBox } from "#/src/field-box.ts";
 import { given } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { textId } from "#/src/text-id.ts";
@@ -63,6 +62,7 @@ export function InputBase<T extends ValidComponent = "input">(
 export function InputBase(props: InputBaseProps): JSX.Element;
 export function InputBase(rawProps: InputBaseProps) {
   const props = withDefaults(defaults, rawProps);
+  const box = takesTheFieldBox() ? createTicket() : undefined;
   const theme = useTheme();
   const generatedId = createUniqueId();
   const label = children(() => props.label);
@@ -90,11 +90,12 @@ export function InputBase(rawProps: InputBaseProps) {
         wrapper={ownWrapperProps(props)}
         id={textId(props.wrapperProps?.id) ?? textId(props.id)}
         generatedId={generatedId}
+        box={box}
         label={label()}
         description={description()}
         error={error()}
         success={success()}
-        withAria={props.withAria || componentOf(props) === FieldBox}
+        withAria={props.withAria || box !== undefined}
         size={props.size}
         variant={props.variant}
       >

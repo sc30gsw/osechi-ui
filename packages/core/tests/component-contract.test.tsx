@@ -1618,6 +1618,10 @@ const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-style:solid
 const alwaysSolid = classesOfRule(/\.([\w-]+)\{outline-style:solid\}/g);
 const wideOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-width:0\.125rem\}/g);
 
+const wideAroundAFocusedField = classesOfRule(
+  /\.([\w-]+)\[data-field-box\]:has\(input:focus-visible\)\{outline-width:0\.125rem\}/g,
+);
+
 const passesTheFocusOn = classesOfRule(
   /\.([\w-]+):has\(> \* > :focus-visible\)\{--switch-outline:solid\}/g,
 );
@@ -1651,7 +1655,14 @@ test.each(playedComponents)(
   "%s draws the focus ring on each element that Tab reaches in the server's markup",
   (name) => {
     const elements = elementsOf(render(name));
-    const ringed = drawsTheRingOfItsInput(elements);
+    const { ringDrawnBy } = fixtureOf(name) ?? {};
+    const drawsTheRingAroundIt = (element: Element) =>
+      valuesOf(element, "data-field-box").length > 0 &&
+      carries(element, alwaysSolid) &&
+      carries(element, wideAroundAFocusedField);
+    const ringed =
+      drawsTheRingOfItsInput(elements) ||
+      (ringDrawnBy !== undefined && elementsOf(render(ringDrawnBy)).some(drawsTheRingAroundIt));
     const withoutARing = elements
       .filter(tabReaches)
       .filter((element) => !(drawsTheRing(element) || (ringed && element.tag === "input")))

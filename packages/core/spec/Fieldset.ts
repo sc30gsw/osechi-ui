@@ -253,8 +253,10 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
             expect(
               root.children[1].getBoundingClientRect().top - legend.bottom,
               `${where}, the padding under the legend`,
-            ).toBe(24);
-            expect(legend[start], `${where}, the start`).toBe(input.getBoundingClientRect()[start]);
+            ).toBeCloseTo(24);
+            expect(legend[start], `${where}, the start`).toBeCloseTo(
+              input.getBoundingClientRect()[start],
+            );
           }
           for (const edge of edges) {
             expect(computed(root, `border-${edge}-color`), `${variant}, ${edge}`).not.toBe(

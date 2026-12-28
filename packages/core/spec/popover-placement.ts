@@ -79,6 +79,18 @@ const rooms: FloatingRoom[] = [];
 
 const roomSeen = (room: FloatingRoom) => void rooms.push(room);
 
+const mostCallsWithoutAFrame = 200;
+
+const callsOf = { sinceAFrame: 0, most: 0 };
+
+function tallerThanTheRoom({ availableHeight, elements }: FloatingRoom): void {
+  callsOf.sinceAFrame += 1;
+  callsOf.most = Math.max(callsOf.most, callsOf.sinceAFrame);
+  if (callsOf.sinceAFrame > mostCallsWithoutAFrame) return;
+  requestAnimationFrame(() => (callsOf.sinceAFrame = 0));
+  elements.floating.style.height = `${availableHeight + 16}px`;
+}
+
 const small = { content: [sized(60, 30)] };
 
 const nearTheBottom = { at: { left: 150, top: 5000 } };
@@ -339,6 +351,22 @@ const placed: readonly PopoverEntry[] = [
         expect(room?.availableWidth, "its width").toEqual(near(window.innerWidth));
       });
       expect(getComputedStyle(dropdownOf(rendered)).maxHeight).toBe("none");
+    },
+  }),
+  held({
+    id: "Popover.position.size-apply-overflows",
+    says: "apply that makes the dropdown taller than its room, where the other side has a little more, leaves it on one side, and the page goes on drawing",
+    about: "prop middlewares",
+    fixture: opened({ middlewares: { size: { apply: tallerThanTheRoom } } }, small),
+    assert: async (rendered) => {
+      const { root } = rendered;
+      root.style.top = `${(window.innerHeight - root.offsetHeight) / 2 + 10}px`;
+      await reopen(rendered);
+      await atRest();
+      expect(callsOf.most, "calls before the page draws").toBeLessThan(50);
+      const { position } = dropdownOf(rendered).dataset;
+      await atRest();
+      expect(dropdownOf(rendered).dataset.position, "its side").toBe(position);
     },
   }),
   held({

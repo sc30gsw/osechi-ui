@@ -60,6 +60,8 @@ export type Floating = {
 
 const placedByUsAlone = -100_000;
 
+const mostTurnsInAFrame = 10;
+
 const pixels = (value: string) => Number.parseFloat(value) || 0;
 
 function boxOf(element: Element): Rect {
@@ -137,6 +139,8 @@ export function createFloating(input: FloatingInput): Floating {
 
   let kept: Kept | undefined;
   let frame = 0;
+  let turns = 0;
+  let turnsFrame = 0;
   let latest:
     | {
         readonly placed: Placed;
@@ -151,7 +155,18 @@ export function createFloating(input: FloatingInput): Floating {
   onCleanup(() => {
     disposed = true;
     if (frame !== 0) cancelAnimationFrame(frame);
+    if (turnsFrame !== 0) cancelAnimationFrame(turnsFrame);
   });
+
+  const turnsFrom = (before: FloatingPosition | undefined, position: FloatingPosition) => {
+    if (before === undefined || before === position) return;
+    turns += 1;
+    if (turnsFrame !== 0) return;
+    turnsFrame = requestAnimationFrame(() => {
+      turnsFrame = 0;
+      turns = 0;
+    });
+  };
 
   const keepSideSoon = (position: FloatingPosition) => {
     if (kept?.wanted === position || frame !== 0) return;
@@ -191,7 +206,13 @@ export function createFloating(input: FloatingInput): Floating {
     const rightToLeft = style.direction === "rtl";
     const box = boxOf(anchor);
     const size = sizeOf(floating, style);
-    const held = now.keepsSide && kept?.wanted === now.position ? kept.position : undefined;
+    const side = latest?.placed.position;
+    const held =
+      now.keepsSide && kept?.wanted === now.position
+        ? kept.position
+        : turns < mostTurnsInAFrame
+          ? undefined
+          : side;
     const placement = placementOf({
       ...now,
       anchor: box,
@@ -205,6 +226,7 @@ export function createFloating(input: FloatingInput): Floating {
     });
     const at = anchoredOffsets({ anchor: box, size, rightToLeft }, placement);
     const { position, room, x, y } = placement;
+    turnsFrom(side, position);
     latest = {
       placed: { position, room: now.apply === undefined ? room : undefined, rightToLeft },
       at,

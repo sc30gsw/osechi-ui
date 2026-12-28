@@ -16,7 +16,6 @@ import { floatingLayerLook } from "#/src/floating-layer-look.ts";
 import { attachedOnce, attachProps, Panel, soleOf } from "#/src/sole-element.ts";
 import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { tokens } from "#/src/tokens.stylex.ts";
 import { createTooltipBase, tooltipDefaults, type TooltipOwnProps } from "#/src/tooltip-base.ts";
 import { TooltipGroup } from "#/src/tooltip-group.tsx";
 import { type PlacedByTheTooltip, tooltipLook, wrappedWidth } from "#/src/tooltip-look.ts";
@@ -29,9 +28,6 @@ const parts = stylex.create({
   },
   arrow: {
     backgroundColor: "var(--tooltip-bg)",
-    borderColor: tokens["--osechi-color-border"],
-    borderStyle: "solid",
-    borderWidth: "1px",
     boxSizing: "border-box",
     zIndex: 1,
   },

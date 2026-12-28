@@ -284,13 +284,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     componentPart("TimeInput", "input::-webkit-datetime-edit-text", "default"),
   ),
   ...excused(
-    "edge",
-    border,
-    "--osechi-color-overlay",
-    bothSchemes,
-    componentPart("Tooltip", "arrow", "default"),
-  ),
-  ...excused(
     "text",
     "--osechi-color-muted",
     "--osechi-color-body",

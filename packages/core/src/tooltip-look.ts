@@ -4,8 +4,8 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 export const tooltipLook = stylex.create({
   root: {
-    "--tooltip-bg": tokens["--osechi-color-overlay"],
-    "--tooltip-color": tokens["--osechi-color-text"],
+    "--tooltip-bg": tokens["--osechi-color-tooltip"],
+    "--tooltip-color": tokens["--osechi-color-tooltip-foreground"],
     "--tooltip-radius": "initial",
     backgroundColor: "var(--tooltip-bg)",
     borderRadius: `var(--tooltip-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-xl"]})))`,

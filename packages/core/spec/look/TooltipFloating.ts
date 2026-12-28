@@ -10,10 +10,10 @@ const floating = fixture(
 const inTheDark = { scheme: "dark" } as const;
 
 export const tooltipFloatingLook: LookSpec = [
-  looks(floating, "background-color", "rgb(255, 255, 255)"),
-  looks(floating, "background-color", "oklch(21.03% 0.0059 285.89)", undefined, inTheDark),
-  looks(floating, "color", "oklch(21.03% 0.0059 285.89)"),
-  looks(floating, "color", "oklch(99.11% 0 0)", undefined, inTheDark),
+  looks(floating, "background-color", "oklch(26.21% 0.0095 248.19)"),
+  looks(floating, "background-color", "oklch(94.17% 0.0052 247.88)", undefined, inTheDark),
+  looks(floating, "color", "rgb(255, 255, 255)"),
+  looks(floating, "color", "rgb(0, 0, 0)", undefined, inTheDark),
   looks(floating, "border-top-left-radius", "12px"),
   looks(floating, "padding-top", "8px"),
   looks(floating, "font-size", "12px"),

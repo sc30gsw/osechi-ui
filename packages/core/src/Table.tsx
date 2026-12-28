@@ -52,7 +52,7 @@ const styles = stylex.create({
     },
     "--table-border-color": tokens["--osechi-color-separator"],
     "--table-caption-side": "bottom",
-    "--table-foot-border-width": { default: "0px", [transparent]: "1px" },
+    "--table-foot-border-width": { default: "0px", [transparent]: "0.0625rem" },
     "--table-head-background": {
       default: "transparent",
       [transparent]: tokens["--osechi-color-surface-secondary"],
@@ -104,7 +104,7 @@ const styles = stylex.create({
     },
     borderSpacing: 0,
     borderStyle: { default: "none", [bordered]: "solid" },
-    borderWidth: "1px",
+    borderWidth: "0.0625rem",
     boxSizing: "border-box",
     captionSide: "var(--table-caption-side)",
     clipPath: {

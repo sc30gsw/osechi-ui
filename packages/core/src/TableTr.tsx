@@ -30,7 +30,7 @@ const styles = stylex.create({
     "--table-row-border-width": {
       default: "0px",
       "[data-with-row-border]": {
-        default: "1px",
+        default: "0.0625rem",
         ":first-child": {
           default: "0px",
           ":is(tfoot > *)": "var(--table-foot-border-width)",

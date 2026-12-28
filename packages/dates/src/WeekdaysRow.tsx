@@ -44,7 +44,7 @@ const styles = stylex.create({
     color: tokens["--osechi-color-muted"],
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--wr-fz)",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     lineHeight: "calc(4 / 3)",
     minWidth: 0,
     overflow: "hidden",

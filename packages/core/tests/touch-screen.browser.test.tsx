@@ -9,6 +9,7 @@ import {
 } from "../../../tests/support/built-libraries.ts";
 
 const {
+  Burger,
   Button,
   CalendarHeader,
   CloseButton,
@@ -16,6 +17,7 @@ const {
   IconButton,
   MiniCalendar,
   PickerControl,
+  Switch,
   Toggle,
 } = await builtLibraries<LibraryExports>();
 
@@ -38,6 +40,7 @@ const buttons: readonly ButtonCase[] = [
   ],
   ["Toggle that is off", () => <Toggle>Bold</Toggle>],
   ["Toggle that is on", () => <Toggle defaultActive>Bold</Toggle>],
+  ["closed Burger", () => <Burger aria-label="Menu" />],
   ["subtle CloseButton", () => <CloseButton aria-label="Close" />],
   [
     "arrow of a CalendarHeader",
@@ -60,6 +63,22 @@ const buttons: readonly ButtonCase[] = [
   ],
 ];
 
+const pressables: readonly (readonly [
+  name: string,
+  view: () => JSX.Element,
+  drawn: string,
+  pressable: string,
+])[] = [
+  ...buttons.map(([name, view, selector = "button"]) => [name, view, selector, selector] as const),
+  ["Switch that is off", () => <Switch label="Wi-Fi" />, ".osechi-Switch-track", "input"],
+  [
+    "Switch that is on",
+    () => <Switch label="Wi-Fi" defaultChecked />,
+    ".osechi-Switch-track",
+    "input",
+  ],
+];
+
 const stylesOfThePage = () =>
   [...document.styleSheets]
     .flatMap((sheet) => [...sheet.cssRules])
@@ -77,13 +96,14 @@ function mounted(view: () => JSX.Element) {
   return host;
 }
 
-test.for(buttons)(
+test.for(pressables)(
   "on a touch screen, a %s that keeps :hover after a tap looks as at rest, and it changes while it is pressed",
-  async ([, view, selector = "button"]) => {
+  async ([, view, drawn, pressable]) => {
     const host = mounted(view);
     const { atRest, hovered, pressed } = await commands.looksOnATouchScreen(
       `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
-      selector,
+      drawn,
+      pressable,
     );
 
     expect(hovered).toEqual({ ...atRest, isHovered: true });

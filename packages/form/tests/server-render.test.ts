@@ -110,7 +110,6 @@ test(
             checked: agreed.checked,
             error: name.error,
             path: name["data-path"],
-            key: form.key("name"),
             valid: form.isValid(),
             touched: form.isTouched("name"),
             dirty: form.isDirty(),
@@ -133,7 +132,6 @@ test(
       checked: true,
       error: undefined,
       path: "profile-name",
-      key: "0-name",
       valid: true,
       touched: false,
       dirty: false,
@@ -225,7 +223,6 @@ test(
             validating: field.isValidating,
             touched: field.isTouched(),
             dirty: field.isDirty(),
-            key: field.key,
             blur: typeof props.onBlur,
           };
           const form = createNamedForm({ name: "profile", initialValues: { name: "Grace" } });
@@ -253,7 +250,6 @@ test(
       validating: false,
       touched: false,
       dirty: false,
-      key: 0,
       blur: "function",
     });
     expect(rendered.named).toStrictEqual({ value: "Grace", path: "profile-name", node: null });

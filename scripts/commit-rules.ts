@@ -5,6 +5,7 @@ import { packagesBuiltFirst } from "#/tests/support/project-setups.ts";
 import root from "#/vite.config.ts";
 
 export const slowRuleFiles = [
+  "tests/property-runner.test.ts",
   "tests/rules/component-props.test.ts",
   "tests/rules/library-conventions.test.ts",
   "tests/rules/library-declarations.test.ts",

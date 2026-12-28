@@ -24,7 +24,10 @@ import { variantColors } from "#/src/variant-colors.stylex.ts";
 const styles = stylex.create({
   root: {
     "--badge-bd": variantBorder.plain,
-    "--badge-bg": variantColors.background,
+    "--badge-bg": {
+      default: variantColors.background,
+      '[data-variant="default"]': tokens["--osechi-color-default"],
+    },
     "--badge-color": variantColors.color,
     "--badge-dot-color": {
       default: null,
@@ -56,7 +59,7 @@ const styles = stylex.create({
     },
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--badge-fz)",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     gridAutoFlow: "column",
     gridTemplateColumns: {
       default: "1fr",

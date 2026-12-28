@@ -150,7 +150,7 @@ export type FunctionEntry<R extends Reference = Reference> = {
   readonly says: string;
   readonly about: About<R>;
   readonly fixture: Fixture;
-  readonly media?: { readonly reducedMotion: true };
+  readonly media?: { readonly reducedMotion: true } | { readonly forcedColors: true };
   readonly assert: (rendered: Rendered) => void | Promise<void>;
   readonly status: FunctionStatus;
   readonly decision?: `Q${number}`;
@@ -178,6 +178,7 @@ export const lookProperties = {
   "border-start-end-radius": "text",
   "border-start-start-radius": "text",
   "border-top-color": "colour",
+  "border-top-style": "text",
   "border-top-width": "text",
   "border-top-left-radius": "text",
   "box-shadow": "shadow",

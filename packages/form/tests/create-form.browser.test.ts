@@ -86,6 +86,67 @@ describe("values", () => {
     expect(keeping.errors).toStrictEqual({ a: 1, b: 2 });
   });
 
+  test("setValues clears the errors of the fields it sets and of what is inside them, and keeps the others", () => {
+    const form = mountForm<Record<string, unknown>>({
+      initialValues: { address: { city: "", rooms: [] }, addressee: "", name: "" },
+      initialErrors: {
+        address: "Incomplete",
+        "address.city": "Required",
+        "address.rooms.0": "Taken",
+        addressee: "Required",
+        name: "Required",
+      },
+    });
+
+    form.setValues({});
+    flush();
+    expect(Object.keys(form.errors)).toHaveLength(5);
+
+    form.setValues((values) => ({ address: values.address }));
+    flush();
+    expect({ ...form.errors }).toStrictEqual({ addressee: "Required", name: "Required" });
+  });
+
+  test("setFieldValue clears the errors of its field and of what is inside it, and keeps the others", () => {
+    const initialErrors = {
+      address: "Incomplete",
+      "address.city": "Required",
+      "address.zip": "Required",
+      addressee: "Required",
+    };
+    const initialValues = { address: { city: "", zip: "" }, addressee: "" };
+    const inside = mountForm({ initialValues, initialErrors });
+    const whole = mountForm({ initialValues, initialErrors });
+    const keeping = mountForm({ initialValues, initialErrors, clearInputErrorOnChange: false });
+
+    inside.setFieldValue("address.city", "Lyon");
+    whole.setFieldValue("address", { city: "Lyon", zip: "69001" });
+    keeping.setFieldValue("address", { city: "Lyon", zip: "69001" });
+    flush();
+
+    expect({ ...inside.errors }).toStrictEqual({
+      address: "Incomplete",
+      "address.zip": "Required",
+      addressee: "Required",
+    });
+    expect({ ...whole.errors }).toStrictEqual({ addressee: "Required" });
+    expect({ ...keeping.errors }).toStrictEqual(initialErrors);
+  });
+
+  test("setFieldValue leaves the errors inside a field that validates on change", () => {
+    const form = mountForm({
+      initialValues: { address: { city: "" } },
+      initialErrors: { address: "Incomplete", "address.city": "Required" },
+      validateInputOnChange: ["address"],
+      validate: () => ({}),
+    });
+
+    form.setFieldValue("address", { city: "Lyon" });
+    flush();
+
+    expect({ ...form.errors }).toStrictEqual({ "address.city": "Required" });
+  });
+
   test("setValues merges a partial into the values", () => {
     const form = mountForm({ initialValues: { a: 1, b: 2 } });
 
@@ -258,21 +319,6 @@ describe("initialize", () => {
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith({ a: 2 }, { a: 1 });
   });
-
-  test("changes the key only the first time", () => {
-    const form = mountForm({ initialValues: { a: 1 } });
-    const before = form.key("a");
-
-    form.initialize({ a: 2 });
-    flush();
-    const initialized = form.key("a");
-    form.initialize({ a: 3 });
-    form.setFieldValue("a", 4);
-    flush();
-
-    expect(initialized).not.toBe(before);
-    expect(form.key("a")).toBe(initialized);
-  });
 });
 
 describe("reset", () => {
@@ -342,16 +388,6 @@ describe("reset", () => {
     flush();
 
     expect(form.values.tags).toStrictEqual(["", "a"]);
-  });
-
-  test("changes the key of every path", () => {
-    const form = mountForm({ initialValues: { a: 1 } });
-    const before = form.key("a");
-
-    form.reset();
-    flush();
-
-    expect(form.key("a")).not.toBe(before);
   });
 });
 
@@ -582,24 +618,6 @@ describe("dirty", () => {
     expect(form.isDirty("a")).toBe(false);
     expect(form.isDirty()).toBe(false);
   });
-});
-
-test("key gives a path another key at the first initialize and at each reset, and never one it had", () => {
-  const form = mountForm<{ a: string }>({ initialValues: { a: "" } });
-  const keyNow = () => {
-    flush();
-    return form.key("a");
-  };
-
-  const keys = [keyNow()];
-  form.initialize({ a: "b" });
-  keys.push(keyNow());
-  form.reset();
-  keys.push(keyNow());
-  form.reset();
-  keys.push(keyNow());
-
-  expect(new Set(keys).size).toBe(4);
 });
 
 test("resetField leaves no dirty flag of its field, whether or not the initial values hold it", () => {

@@ -7,11 +7,11 @@ const styles = stylex.create({
   input: {},
   dropdownContent: {
     boxSizing: "border-box",
-    margin: "-4px",
-    marginInlineStart: { default: "-4px", ":is([data-with-presets])": "-12px" },
-    maxHeight: `calc(var(--dates-dropdown-room, 100dvh) - 2 * ${tokens["--osechi-spacing-md"]} + 6px)`,
+    margin: "-0.25rem",
+    marginInlineStart: { default: "-0.25rem", ":is([data-with-presets])": "-0.75rem" },
+    maxHeight: `calc(var(--dates-dropdown-room, 100dvh) - 2 * ${tokens["--osechi-spacing-md"]} + 0.375rem)`,
     overflow: "auto",
-    padding: "4px",
+    padding: "0.25rem",
   },
   submitButton: { marginTop: tokens["--osechi-spacing-md"] },
 });

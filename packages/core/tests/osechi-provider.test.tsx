@@ -264,6 +264,12 @@ function thresholdDeclarations(given: unknown): string[] {
     : [];
 }
 
+function namesARadius(name: string, radius: unknown): boolean {
+  if (tokens.includes(`--osechi-radius-${name}`)) return true;
+  if (typeof radius !== "object" || radius === null || !isSizeName(name)) return false;
+  return isWritten(Object.getOwnPropertyDescriptor(radius, name)?.value);
+}
+
 function defaultRadiusDeclarations({
   defaultRadius: given,
   radius,
@@ -272,13 +278,8 @@ function defaultRadiusDeclarations({
   if (typeof radius === "object" && radius !== null) {
     if (isWritten(Object.getOwnPropertyDescriptor(radius, "default")?.value)) return [];
   }
-  if (typeof given === "string") {
-    const token = `--osechi-radius-${given}`;
-    const ownSize =
-      typeof radius === "object" && radius !== null && isSizeName(given)
-        ? Object.getOwnPropertyDescriptor(radius, given)?.value
-        : undefined;
-    if (tokens.includes(token) || isWritten(ownSize)) return [`${property}:var(${token})`];
+  if (typeof given === "string" && namesARadius(given, radius)) {
+    return [`${property}:var(--osechi-radius-${given})`];
   }
   const bareNumber = typeof given === "string" && given.trim() !== "" ? Number(given) : given;
   if (typeof bareNumber === "number" && Number.isFinite(bareNumber)) {

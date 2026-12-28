@@ -84,6 +84,30 @@ export const Japanese: Story = {
   },
 };
 
+const saturday = 6;
+
+export const JapaneseWeekendColors: Story = {
+  args: {
+    locale: "ja",
+    firstDayOfWeek: 0,
+    getDayProps: (date) => {
+      const selected = date === "2026-01-17";
+      const isSaturday = new Date(`${date}T00:00:00`).getDay() === saturday;
+      const isBlue = isSaturday && !selected && date.startsWith("2026-01");
+      return { selected, style: isBlue ? { color: "var(--osechi-color-blue-9)" } : undefined };
+    },
+  },
+  play: async ({ canvas }) => {
+    const colorOf = (name: string) => getComputedStyle(canvas.getByRole("button", { name })).color;
+    const [weekday, sunday, blue] = ["9 1月 2026", "11 1月 2026", "10 1月 2026"].map(colorOf);
+    await expect(new Set([weekday, sunday, blue]).size).toBe(3);
+    await expect(colorOf("24 1月 2026")).toBe(blue);
+    await expect(colorOf("17 1月 2026")).not.toBe(blue);
+    await expect(canvas.getByRole("button", { pressed: true })).toHaveAccessibleName("17 1月 2026");
+    await expect(colorOf("7 2月 2026")).not.toBe(blue);
+  },
+};
+
 export const WeekNumbers: Story = {
   args: { withWeekNumbers: true },
   play: async ({ canvas }) => {

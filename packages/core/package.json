@@ -82,6 +82,7 @@
       "default": "./dist/writing-direction.stylex.js"
     },
     "./styles.css": "./dist/styles.css",
+    "./styles/*.css": "./dist/styles/*.css",
     "./tailwind.css": "./dist/tailwind.css"
   },
   "scripts": {

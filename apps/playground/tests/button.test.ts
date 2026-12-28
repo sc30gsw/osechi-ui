@@ -19,8 +19,15 @@ import {
   openPage,
   type OpenPage,
 } from "#/tests/support/playground.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = inject("playgroundUrl");
+const url = urlOfSections(
+  inject("playgroundUrl"),
+  "../src/sections/ButtonSection.tsx",
+  "../src/sections/TextInputSection.tsx",
+  "../src/sections/TabsSection.tsx",
+  "../src/sections/StylesApiSection.tsx",
+);
 
 inEveryEngine((browser) => {
   describe("a Button with scripts off", () => {

@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
+import { buttonLook } from "#/src/button-look.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import {
   buttonAttributes,
@@ -12,12 +13,11 @@ import { type IconButtonSize, iconButtonSizeLengths } from "#/src/button-size.ts
 import { variantsOfButton } from "#/src/button-variants.ts";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
-import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { hasVariant } from "#/src/has-variant.ts";
 import { iconButtonVariables } from "#/src/IconButton.variables.ts";
 import { IconButtonGroup } from "#/src/IconButtonGroup.tsx";
 import { IconButtonGroupSection } from "#/src/IconButtonGroupSection.tsx";
-import { Loader, type LoaderProps } from "#/src/Loader.tsx";
+import type { LoaderProps } from "#/src/Loader.tsx";
 import {
   createParts,
   defaultsOf,
@@ -26,17 +26,15 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { raised } from "#/src/raised.stylex.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
-import { TransitionSpan } from "#/src/transition.tsx";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
     "--ai-bd": {
       default: null,
@@ -56,9 +54,6 @@ const styles = stylex.create({
       "[data-has-variant]": variantColors.color,
     },
     "--ai-size": tokens["--osechi-control-height-sm"],
-    WebkitTapHighlightColor: "transparent",
-    WebkitUserSelect: "none",
-    alignItems: "center",
     backgroundColor: {
       default: "var(--ai-bg, var(--osechic-variant-background))",
       ":hover:not(:disabled, [data-disabled])": {
@@ -67,19 +62,9 @@ const styles = stylex.create({
       },
       ":active:not(:disabled, [data-disabled])": "var(--ai-hover, var(--osechic-variant-hover))",
     },
-    backgroundImage: variantColors.image,
     "border-block": `var(--ai-bd, ${variantBorder.inIconGroup})`,
     "border-inline": `var(--ai-bd, ${variantBorder.inIconGroup})`,
     borderRadius: `var(--ai-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`,
-    "--joined-shadow": {
-      default: null,
-      '[data-variant="default"]': raised.shadow,
-    },
-    boxShadow: {
-      default: null,
-      '[data-variant="default"]': raised.shadow,
-    },
-    boxSizing: "border-box",
     color: {
       default: "var(--ai-color, var(--osechic-variant-color))",
       ":hover:not(:disabled, [data-disabled])": {
@@ -90,44 +75,13 @@ const styles = stylex.create({
       ":active:not(:disabled, [data-disabled])":
         "var(--ai-hover-color, var(--ai-color, var(--osechic-variant-color)))",
     },
-    cursor: {
-      default: tokens["--osechi-cursor-type"],
-      ":disabled": "not-allowed",
-      "[data-disabled]": "not-allowed",
-    },
     display: "inline-flex",
-    fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-sm"],
-    fontWeight: tokens["--osechi-font-weight-medium"],
     height: "var(--ai-size)",
-    justifyContent: "center",
     lineHeight: 1,
     minHeight: `max(${targetSize.minimum}, var(--ai-size))`,
     minWidth: `max(${targetSize.minimum}, var(--ai-size))`,
-    opacity: {
-      default: null,
-      ":disabled": statuses.disabledOpacity,
-      "[data-disabled]": statuses.disabledOpacity,
-      '[data-variant="transparent"]:hover:not(:disabled, [data-disabled])': {
-        default: null,
-        "@media (hover: hover)": "0.7",
-      },
-      '[data-variant="transparent"]:active:not(:disabled, [data-disabled])': "0.7",
-    },
-    outlineColor: focusRing.color,
-    outlineOffset: focusRing.outside,
-    outlineStyle: {
-      default: "none",
-      ":focus-visible": "solid",
-    },
-    outlineWidth: focusRing.width,
     padding: 0,
-    pointerEvents: {
-      default: null,
-      "[data-loading]": "none",
-    },
-    position: "relative",
-    textDecorationLine: "none",
     transform: {
       default: null,
       ":active:not(:disabled, [data-disabled])": "scale(0.97)",
@@ -136,13 +90,6 @@ const styles = stylex.create({
       ':is([data-size="md"], [data-size="input-md"]):active:not(:disabled, [data-disabled])':
         "scale(0.96)",
     },
-    transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
-    transitionProperty: {
-      default: "transform, background-color, box-shadow",
-      "@media (prefers-reduced-motion: reduce)": "none",
-    },
-    transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}, ${tokens["--osechi-ease-out"]}`,
-    userSelect: "none",
     width: "var(--ai-size)",
   },
   icon: {
@@ -162,15 +109,10 @@ const styles = stylex.create({
     transitionTimingFunction: tokens["--osechi-ease-smooth"],
     width: "100%",
   },
-  loader: {
-    alignItems: "center",
-    display: "inline-flex",
-    inset: 0,
-    justifyContent: "center",
-    pointerEvents: "none",
-    position: "absolute",
-  },
+  loader: {},
 });
+
+const styles = withSharedLook(buttonLook, own);
 
 export type IconButtonProps<T extends ValidComponent = "button"> = PolymorphicProps<
   T,
@@ -216,6 +158,7 @@ export function IconButton(rawProps: IconButtonProps) {
           disabled: focusAttrs().dataDisabled && disabledMark(props),
           loading: focusAttrs().dataLoading,
           "has-variant": isPainted(),
+          joins: true,
         },
       ],
       isPressable: () => !disabledMark(props) && !props.loading,
@@ -226,18 +169,16 @@ export function IconButton(rawProps: IconButtonProps) {
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return (
     <Root {...root} {...buttonAttributes(props, buttonType(props), focusAttrs())}>
-      <ButtonLoading loading={Boolean(props.loading)}>
-        {(motion) => (
+      <ButtonLoading
+        loading={Boolean(props.loading)}
+        color="var(--ai-color)"
+        size="calc(var(--ai-size) * 0.55)"
+        unstyled={isUnstyled()}
+        loaderProps={props.loaderProps}
+      >
+        {(loader) => (
           <span {...part("loader")} aria-hidden="true">
-            <TransitionSpan transitionStyle={motion()}>
-              <Loader
-                aria-hidden="true"
-                color="var(--ai-color)"
-                size="calc(var(--ai-size) * 0.55)"
-                unstyled={isUnstyled()}
-                {...(props.loaderProps as Record<string, unknown> | undefined)}
-              />
-            </TransitionSpan>
+            {loader()}
           </span>
         )}
       </ButtonLoading>

@@ -22,30 +22,46 @@ export type ProgressProps = ElementProps<
   "div",
   typeof styles,
   ProgressRootOwnProps &
-    ProgressFillProps & {
+    Omit<ProgressFillProps, "value"> & {
+      /** The share of the track the section fills, from 0 to 100, and 0 unless given. Not read while `indeterminate`. */
+      value?: number;
       children?: never;
-      /** Names the filled section, which is the `progressbar`. Every other attribute goes to the track: to name the section by `aria-labelledby` or give it an `aria-valuetext`, write a `Progress.Section` in a `Progress.Root`. */
+      /** Names the filled section, which is the `progressbar`. Every other attribute but `aria-valuetext` goes to the track: to name the section by `aria-labelledby`, write a `Progress.Section` in a `Progress.Root`. */
       "aria-label"?: string;
+      /** What a screen reader reads as the value of the filled section, in place of its percentage, or of nothing while `indeterminate`. */
+      "aria-valuetext"?: string;
     },
   ProgressPart
 >;
 
-const defaults = defaultsOf<ProgressProps>("Progress")({});
+const defaults = defaultsOf<ProgressProps>("Progress")({ value: 0 });
 
 export function Progress(rawProps: ProgressProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts("Progress", styles, props, {
-    keep: ["children", "value", "color", "shine", "animated", "aria-label", "size"],
+    keep: [
+      "children",
+      "value",
+      "indeterminate",
+      "color",
+      "shine",
+      "animated",
+      "aria-label",
+      "aria-valuetext",
+      "size",
+    ],
     wraps: progressParts,
   });
   return (
     <ProgressRoot {...root} size={props.size}>
       <ProgressSection
         value={props.value}
+        indeterminate={props.indeterminate}
         color={props.color}
         shine={props.shine}
         animated={props.animated}
         aria-label={props["aria-label"]}
+        aria-valuetext={props["aria-valuetext"]}
       />
     </ProgressRoot>
   );

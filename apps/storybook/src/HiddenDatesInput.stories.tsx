@@ -32,7 +32,7 @@ const meta = {
   argTypes: argTypesOf(HiddenDatesInput),
   args: { type: "default", value: "2026-03-14", name: "visit" },
   render: (args) => (
-    <Sender name={args.name}>
+    <Sender id={args.form} name={args.name}>
       <HiddenDatesInput {...args} />
     </Sender>
   ),
@@ -78,7 +78,7 @@ export const OutsideOfTheForm: Story = {
   render: (args) => (
     <>
       <HiddenDatesInput {...args} />
-      <Sender id="booking" name={args.name} />
+      <Sender id={args.form} name={args.name} />
     </>
   ),
   play: sends("2026-03-14"),

@@ -107,7 +107,7 @@ export function splitterPanesSuccessors(vars: Vars): Successor[] {
         `The ${end} end is at ${change.sizes[handle]}, but the handle tells ${told}.`,
       );
     }
-    return taken("toEnd", change);
+    return taken(`toEnd(${handle + 1},"${end}")`, change);
   };
   const pixels = (size: SplitterPaneSize | undefined) => `${Number(size)}px` as const;
   const inPixels = panels.map(({ defaultSize, min, max, collapsible }) => ({
@@ -120,17 +120,19 @@ export function splitterPanesSuccessors(vars: Vars): Successor[] {
 
   return [
     ...handles.flatMap((handle) => [
-      ...deltas.map((delta) => taken("resize", resizedPanes(at(handle), delta, redistribute))),
+      ...deltas.map((delta) =>
+        taken(`resize(${handle + 1},${delta})`, resizedPanes(at(handle), delta, redistribute)),
+      ),
       ...ends.map((end) => toEnd(handle, end)),
-      ...(hasWholeShare(handle) ? [taken("reset", resetPanes(at(handle)))] : []),
+      ...(hasWholeShare(handle) ? [taken(`reset(${handle + 1})`, resetPanes(at(handle)))] : []),
     ]),
     {
       label: "fit",
       to: { ...vars, sizes: fitted.map((size) => Number.parseFloat(String(size))), told: [] },
     },
     ...panels.flatMap((_panel, index) => [
-      taken("collapse", collapsedPane(sizes, panels, index, undefined)),
-      taken("expand", expandedPane(sizes, panels, index, undefined, memoryOf(index))),
+      taken(`collapse(${index + 1})`, collapsedPane(sizes, panels, index, undefined)),
+      taken(`expand(${index + 1})`, expandedPane(sizes, panels, index, undefined, memoryOf(index))),
     ]),
   ];
 }

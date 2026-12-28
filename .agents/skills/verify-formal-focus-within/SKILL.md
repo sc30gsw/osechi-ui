@@ -36,7 +36,7 @@ node scripts/run-skill-checks.ts verify-formal-focus-within
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The second look comes from a microtask or from a `MutationObserver`. The model gives both one step, since either looks at the page in the same way.
 - The browser replay silences the `focusout` of a removal, so an engine that sends one takes the step of an engine that sends none too.
 

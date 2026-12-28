@@ -2,11 +2,14 @@ import { type JSX, render } from "@solidjs/web";
 import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
 import { commands } from "vite-plus/test/browser";
 import { merged, tablesIn } from "#/spec/collected.ts";
+import { library } from "#/tests/font-family.ts";
 import type { TouchCases } from "#/tests/touch-screen.ts";
 import {
   libraryStylesheets,
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
+
+const { Day } = library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -75,3 +78,16 @@ test.for(casesOf("tap"))(
     );
   },
 );
+
+test("the text of a static day can be selected, by the prefixed property too", async () => {
+  const root = mounted(() => <Day date="2026-01-15" static />).firstElementChild as HTMLElement;
+  const sheets = Object.values(libraryStylesheets).map(async (url) =>
+    (await fetch(url, { headers: { Accept: "text/css" } })).text(),
+  );
+  const css = (await Promise.all(sheets)).join("\n");
+
+  expect(getComputedStyle(root).userSelect).toBe("auto");
+  expect(
+    [...root.classList].map((name) => `.${name}[data-static]{-webkit-user-select:auto}`),
+  ).toSatisfy((rules: string[]) => rules.some((rule) => css.includes(rule)));
+});

@@ -29,12 +29,12 @@ const styles = stylex.create({
     "--bq-icon-size": "1.5rem",
     borderInlineStartColor: "var(--bq-bd)",
     borderInlineStartStyle: "solid",
-    borderInlineStartWidth: 4,
+    borderInlineStartWidth: "0.25rem",
     color: tokens["--osechi-color-text"],
     fontSize: tokens["--osechi-font-size-lg"],
     lineHeight: tokens["--osechi-line-height-lg"],
     margin: 0,
-    paddingBlock: 4,
+    paddingBlock: "0.25rem",
     paddingInlineStart: tokens["--osechi-spacing-md"],
     textWrap: "var(--bq-text-wrap, wrap)",
   },
@@ -46,7 +46,7 @@ const styles = stylex.create({
     height: "1em",
     justifyContent: "center",
     lineHeight: 1,
-    marginBottom: 8,
+    marginBottom: "0.5rem",
     width: "1em",
   },
   cite: {
@@ -55,7 +55,7 @@ const styles = stylex.create({
     fontSize: tokens["--osechi-font-size-sm"],
     fontStyle: "normal",
     lineHeight: tokens["--osechi-line-height-sm"],
-    marginTop: 8,
+    marginTop: "0.5rem",
   },
 });
 

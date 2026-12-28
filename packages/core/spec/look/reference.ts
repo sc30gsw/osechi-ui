@@ -76,6 +76,13 @@ export const visualReference: Record<Scheme, Tokens> = {
   },
 };
 
+export const fieldReference = {
+  light: { danger: "oklch(0.6532 0.2328 25.74)", softDanger: [70, 40] },
+  dark: { danger: "oklch(0.594 0.1967 24.63)", softDanger: [80, 30] },
+  radius: "12px",
+  duration: "150ms",
+} as const;
+
 export const statuses = {
   disabledOpacity: "0.5",
   pressedScale: "scale(0.97)",
@@ -94,7 +101,9 @@ export const tabsReference = {
   pillsPadding: "0.25rem",
   pillRadius: "1.5rem",
   radius: "0.5rem",
-  transition: { property: "color, background-color, box-shadow, opacity", duration: "150ms" },
+  transition: { property: "color, opacity", duration: "150ms" },
+  outlineTransition: "color, opacity, background-color",
+  slide: { duration: "250ms", ease: "cubic-bezier(0.32, 0.72, 0, 1)" },
 } as const;
 
 export const separatorReference = {

@@ -1,13 +1,15 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import { lookPanelOf, tabsLooksNames } from "#/src/sections/tabs-looks-setups.ts";
+import type { Locator } from "playwright";
+import { linkTabList, lookPanelOf, tabsLooksNames } from "#/src/sections/tabs-looks-setups.ts";
+import { inSection } from "#/tests/support/in-section.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 
 const test = base.extend(showsOnly("../src/sections/TabsLooksSection.tsx"));
 
-const { first, second } = tabsLooksNames;
+const { first, second, third } = tabsLooksNames;
 
 describe("the Tabs looks section in a freshly hydrated page", () => {
   test("with keepMountedMode display-none a hidden panel keeps its content and is hidden by its style, and the panel a click selects is shown", async ({
@@ -32,6 +34,28 @@ describe("the Tabs looks section in a freshly hydrated page", () => {
     expect(await inline(first)).toBe("none");
     expect(await panel(first).count()).toBe(1);
   });
+
+  for (const [how, from, choose] of [
+    ["a press", third, (tab: Locator) => tab.click()],
+    ["the End key", second, (tab: Locator) => tab.press("End")],
+  ] as const) {
+    test(`${how} on a tab that is a link selects it and follows its address`, async ({
+      hydrated,
+    }) => {
+      const page = playwrightPage(hydrated);
+      const section = inSection(page, "tabs-looks");
+      const tabs = section.getByRole("tablist", { name: linkTabList, exact: true });
+      const link = tabs.getByRole("tab", { name: third, exact: true });
+
+      await choose(tabs.getByRole("tab", { name: from, exact: true }));
+
+      await expect.poll(() => link.getAttribute("aria-selected")).toBe("true");
+      await expect.poll(() => new URL(page.url()).hash).toBe("#tabs-link");
+      expect(
+        await section.getByText(lookPanelOf(linkTabList, third), { exact: true }).isVisible(),
+      ).toBe(true);
+    });
+  }
 
   test("in a list of the default keepMountedMode, a hidden panel keeps its content with no style of its own", async ({
     hydrated,

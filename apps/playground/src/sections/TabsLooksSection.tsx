@@ -18,8 +18,9 @@ export function TabsLooksSection() {
         <a href={tabsLooksValues.href}>{tabsLooksNames.link}</a>: the default, outline and pills
         variants, pills in {tabsLooksValues.color} with and without autoContrast, an inverted list,
         vertical lists on either side, a grown and a centred list, a tab in its own colour, one in
-        its own variant and one with its own tab stop, an unstyled list, tab sections before and
-        after a label, and panels kept hidden by display none.
+        its own variant, one with its own tab stop, one at the end of its list and one that is a
+        link, an unstyled list, tab sections before and after a label, and panels kept hidden by
+        display none.
       </p>
       <For each={tabsLooks}>
         {(setup) => (

@@ -183,7 +183,7 @@ test.each(inputComponents)(
     const around = labelledInputComponents.includes(name) ? "wrapper" : "root";
     const directions = (props: object) =>
       picked(
-        renderBuilt(name, {
+        render(name, {
           attributes: { [around]: { dir: "rtl" }, input: { dir: "rtl" } },
           ...props,
         }),

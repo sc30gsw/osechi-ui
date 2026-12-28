@@ -42,7 +42,7 @@ It runs TLC on the three models, the kernel replay, and the browser replays in e
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Two nested traps and one beside them stand for any number: the rule speaks of the innermost trap around focus and the rest. Two documents need no model, since a trap asks only the traps on the path of the focused element.
 - A click and a script are one step, since the trap reads neither. The browser replay moves focus with a script; `verify-primitives` clicks.
 - A trap that turns on takes focus, on the next task, as one step. A move of focus before that task is part of the step. Three such moves stand for all: into the trap, out of it, and into the trap around it. The model tells no two elements of one trap apart, so the contract `createFocusTrap.initial.moved-meanwhile` holds a move between them.

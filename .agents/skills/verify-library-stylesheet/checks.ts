@@ -4,6 +4,8 @@ const quickFiles = [
   "packages/core/tests/stylesheet-properties.test.ts",
   "packages/core/tests/build-output.test.ts",
   "packages/core/tests/style-prop-output.test.ts",
+  "packages/core/tests/short-class-names.test.ts",
+  "packages/core/tests/component-stylesheets.test.ts",
   "packages/core/tests/page-rules.test.ts",
   "apps/playground/tests/behaviour-seam.test.ts",
   "apps/playground/tests/font-family.test.ts",
@@ -49,6 +51,30 @@ export default skillChecks({
         {
           run: { tool: "e2e", files: ["apps/playground/tests/behaviour-seam.e2e.ts"] },
           expect: { fail: [{ file: "apps/playground/tests/behaviour-seam.e2e.ts", test: "the linked stylesheet orders the SDK's layer before the library's" }] },
+        },
+      ],
+    },
+    {
+      name: "a component's stylesheet leaves out the components it is made of",
+      why: "An app that imports the base and one file for each component it names must see each of them whole.",
+      edits: [
+        {
+          file: "packages/core/component-stylesheets.mjs",
+          replace: "importClosure(entries.map((file) => join(directory, file)))",
+          with: "entries.map((file) => join(directory, file))",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["packages/core/tests/component-stylesheets.test.ts"] },
+          expect: {
+            fail: [
+              {
+                file: "packages/core/tests/component-stylesheets.test.ts",
+                test: "the base and the stylesheet of TextInput hold every rule for each class its fixture renders",
+              },
+            ],
+          },
         },
       ],
     },

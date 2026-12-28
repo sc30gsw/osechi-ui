@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { atRest, computed, fixture, tabs, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, computed, fixture, tabs, unbuilt, pixelsInRem } from "#/spec/fixtures.ts";
 import type {
   Fixture,
   FunctionEntry,
@@ -673,7 +673,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
       about: "prop radius",
       fixture: tabs({ root: { radius: 8 } }),
       assert: ({ root, update }) => {
-        expect(computed(root, "--tabs-radius"), "--tabs-radius").toBe("0.5rem");
+        expect(computed(root, "--tabs-radius"), "--tabs-radius").toBe(pixelsInRem(8));
         update({ radius: "xs" });
         expect(computed(root, "--tabs-radius"), "--tabs-radius from a key").not.toBe("0.5rem");
       },

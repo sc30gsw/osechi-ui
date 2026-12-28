@@ -1,6 +1,6 @@
 import { parseAction } from "#/scripts/formal/state-graph.ts";
 import { recordIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
-import { wordsFor } from "#/scripts/formal/view-words.ts";
+import { stepWords, wordsFor } from "#/scripts/formal/view-words.ts";
 
 const where = "the click outside view";
 
@@ -25,8 +25,12 @@ const ends = new Set(["upInside", "upOutside", "upStopped", "cancel"]);
 
 type Vars = { start: TlaValue; called: TlaValue };
 
+function startOfFirst(start: TlaValue): string {
+  return stringIn(recordIn(start, where).first, where);
+}
+
 export function state({ start }: Vars): string {
-  return wordsFor(starts, stringIn(recordIn(start, where).first, where), where);
+  return wordsFor(starts, startOfFirst(start), where);
 }
 
 function endOf(from: Vars, to: Vars): string {
@@ -37,10 +41,6 @@ function endOf(from: Vars, to: Vars): string {
 }
 
 export function step(action: string, from: Vars, to: Vars): string {
-  const {
-    action: verb,
-    parameters: [pointer],
-  } = parseAction(action);
-  if (pointer !== "first") return "the other pointer moves";
-  return ends.has(verb) ? endOf(from, to) : wordsFor(steps, verb, where);
+  if (startOfFirst(from.start) === startOfFirst(to.start)) return "the other pointer moves";
+  return ends.has(parseAction(action).action) ? endOf(from, to) : stepWords(steps, action, where);
 }

@@ -3,7 +3,7 @@ import { stepWords } from "#/scripts/formal/view-words.ts";
 
 const where = "the tab hold view";
 
-export const title = "Two nested focus traps and one beside them: who moves Tab";
+export const title = "Which of two nested focus traps and one beside them moves Tab";
 
 type HoldVars = { on: TlaValue; focus: TlaValue };
 

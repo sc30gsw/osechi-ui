@@ -23,7 +23,7 @@ const steps: Readonly<Record<string, string>> = {
   pinchOut: "two fingers come together",
   panLeft: "the user moves the image",
   panRight: "the user moves the image",
-  turn: "the user turns the image",
+  turn: "the user rotates the image",
   resize: "the cropper changes its width",
   load_A: "an image loads",
   load_B: "an image loads",

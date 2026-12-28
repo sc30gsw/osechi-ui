@@ -278,7 +278,7 @@ test("pnpm overrides @e2e-dev/web's playwright-core exactly while the package pi
     ];
 
   expect(
-    Object.hasOwn(pnpmSettings().overrides ?? {}, "@e2e-dev/web>playwright-core"),
+    Object.hasOwn(pnpmSettings().overrides, "@e2e-dev/web>playwright-core"),
     "Keep the @e2e-dev/web>playwright-core override and the playwright-core pin in pnpm-workspace.yaml while the two pins differ, and delete both once they are the same.",
   ).toBe(coreOf("@e2e-dev/web") !== coreOf("playwright"));
 });

@@ -31,9 +31,10 @@ export function SliderMarks(props: SliderMarksProps): JSX.Element {
         const wrapper = props.part("markWrapper", () => ({
           style: { "--mark-offset": `${props.percentOf(mark().value)}%` },
         }));
+        const dot = props.part("mark");
         return (
           <div {...wrapper} {...props.flags}>
-            <div {...props.part("mark")} {...props.flags} data-filled={filled(mark())} />
+            <div {...dot} {...props.flags} data-filled={filled(mark())} />
             <Show when={rendersSomething(label())}>
               <div {...props.part("markLabel")} {...props.flags} data-filled={filled(mark())}>
                 {label()}

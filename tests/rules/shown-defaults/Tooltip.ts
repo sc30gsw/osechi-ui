@@ -1,0 +1,36 @@
+import type * as Library from "#/packages/core/src/index.ts";
+
+export const tooltipDefaults = {
+  Tooltip: {
+    arrowOffset: "5",
+    arrowPosition: '"side"',
+    arrowRadius: "0",
+    arrowSize: "4",
+    closeDelay: "0",
+    closeOnClickOutside: "true",
+    closeOnEscape: "true",
+    defaultOpened: "false",
+    disabled: "false",
+    hideDetached: "true",
+    inline: "false",
+    interactive: "true",
+    keepMounted: "false",
+    multiline: "false",
+    offset: "5",
+    openDelay: "0",
+    position: '"top"',
+    withArrow: "false",
+    withinPortal: "true",
+    zIndex: "300",
+  },
+  TooltipFloating: {
+    defaultOpened: "false",
+    disabled: "false",
+    multiline: "false",
+    offset: "10",
+    position: '"right"',
+    withinPortal: "true",
+    zIndex: "300",
+  },
+  TooltipGroup: { closeDelay: "0", openDelay: "0" },
+} satisfies { readonly [Name in keyof typeof Library]?: Readonly<Record<string, string>> };

@@ -13,6 +13,7 @@ export const settings: LintSettings = {
         "e2e.agents.config.ts",
         "e2e.storybook.config.ts",
         ".source/workflows/*.ts",
+        ".agents/skills/*/checks.ts",
         "e2e.stylex.config.ts",
         "apps/*/vite.config.ts",
         "apps/*/src/App.tsx",

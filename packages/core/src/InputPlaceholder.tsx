@@ -13,7 +13,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    color: tokens["--osechi-color-text"],
+    color: `var(--input-placeholder-color, ${tokens["--osechi-color-muted"]})`,
     fontFamily: tokens["--osechi-font-family"],
     overflow: "hidden",
     textOverflow: "ellipsis",

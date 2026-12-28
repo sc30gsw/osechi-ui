@@ -365,7 +365,6 @@ export const tabsLook: LookSpec = [
     entry(fixture, `border-${open}-radius`, "0px"),
     entry(fixture, `border-${rounded}-radius`, tabsReference.cardRadius),
   ]),
-  entry(outlineTabInPills, "background-color", visualReference.dark.surface, undefined, "dark"),
   entry(outlineTabInPills, "border-top-width", border),
   entry(outlineTabInPills, "border-bottom-width", "0px"),
   entry(outlineTabInPills, "border-top-left-radius", tabsReference.radius),

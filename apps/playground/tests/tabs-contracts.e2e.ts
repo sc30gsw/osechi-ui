@@ -221,7 +221,7 @@ describe("a member of Tabs with its own props", () => {
         }),
       );
 
-    for (const { list } of slides) {
+    for (const { list } of [...slides, { list: "Outline variant" }]) {
       await tabList(page, list).scrollIntoViewIfNeeded();
       await caption(browser, component, `Forced colours, ${list}: only ${first} draws a line.`);
       expect(await lines(list)).toEqual([true, false, false]);

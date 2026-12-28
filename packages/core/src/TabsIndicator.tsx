@@ -98,6 +98,7 @@ const styles = stylex.create({
     borderRadius: {
       default: tabsRadius.pill,
       [variant.default]: 0,
+      [variant.outline]: 0,
       [variant.inset]: 0,
       [variant.enclosed]: tabsRadius.card,
     },

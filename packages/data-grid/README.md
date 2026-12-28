@@ -51,8 +51,8 @@ Give a column `enableSorting: true`, and its header becomes a button that sorts 
 
 ```tsx
 const columns = [
-  column.accessor("name", { header: "Name", enableSorting: true }),
-  column.accessor("stock", { header: "In stock", enableSorting: true, sortFn: "basic" }),
+  column.accessor("name", { header: "Name", enableSorting: true, sortFn: "textCaseSensitive" }),
+  column.accessor("stock", { header: "In stock", enableSorting: true }),
 ];
 ```
 
@@ -74,7 +74,7 @@ const store = createDataGrid({
 });
 ```
 
-`DataGrid` shows the icon of a column that does not sort yet under the pointer and with keyboard focus. `sortIndicator="always"` keeps it, and `sortIndicatorPosition="inline"` puts it beside the label. A header that can sort is a button, so do not put a control in its `header`.
+The icon of a column that is not sorted shows only while the pointer or keyboard focus is on its header. `sortIndicator="always"` shows it all the time, and `sortIndicatorPosition="inline"` puts it beside the label. A header that can sort is a button, so do not put a control in its `header`.
 
 ## Rows by keyboard
 

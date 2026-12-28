@@ -1,7 +1,7 @@
 import type { LibraryExports } from "../../../../scripts/library-exports.ts";
 import type { FixtureOf } from "#/tests/fixtures.ts";
 
-const columns = [{ id: "name", accessorKey: "name", header: "Name" }] as never;
+const columns = [{ id: "name", accessorKey: "name", header: "Name", enableSorting: true }] as never;
 
 export const dataGridFixtures = {
   DataGrid: {

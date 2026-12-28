@@ -59,14 +59,19 @@ test("the rows follow the sorting, and a column without enableSorting leaves the
   expect(grid.sorting).toEqual([{ id: "age", desc: true }]);
 });
 
-test("sorting is on when a column asks for it, also inside a group, and withSorting decides over it", () => {
-  const plain = [column.accessor("name", {})];
-  const grouped = [column.group({ id: "all", columns })];
-  expect(gridOf().grid.withSorting).toBe(true);
-  expect(gridOf({ columns: plain }).grid.withSorting).toBe(false);
-  expect(gridOf({ columns: grouped }).grid.withSorting).toBe(true);
-  expect(gridOf({ columns: plain, withSorting: true }).grid.withSorting).toBe(true);
-  expect(gridOf({ withSorting: false }).grid.withSorting).toBe(false);
+test("a column sorts when it asks for it, also inside a group or through defaultColumn, unless withSorting is false", () => {
+  const canSort = (options: Partial<DataGridOptions<Person>>) =>
+    gridOf(options)
+      .grid.table.getAllLeafColumns()
+      .filter((each) => each.getCanSort())
+      .map(({ id }) => id);
+  const everyColumn = { defaultColumn: { enableSorting: true } };
+  expect(canSort({})).toEqual(["name", "age"]);
+  expect(canSort({ columns: [column.group({ id: "all", columns })] })).toEqual(["name", "age"]);
+  expect(canSort({ tableOptions: everyColumn })).toEqual(["name", "age", "team"]);
+  expect(canSort({ withSorting: false })).toEqual([]);
+  const undecided = [...columns.slice(0, 1), column.accessor("team", { enableSorting: undefined })];
+  expect(canSort({ columns: undecided })).toEqual(["name"]);
 });
 
 test("the sorting that is held sorts at once when sorting is turned on, and not before", () => {
@@ -184,15 +189,38 @@ test("an edit of the sorted value moves its row, for an array and for a store", 
   expect(order(held)).toBe("acb");
 });
 
-test("new records keep the sorting, unless the app asks for a reset", () => {
+test("new records keep the sorting, unless the app asks for a reset", async () => {
   const after = (tableOptions: DataGridOptions<Person>["tableOptions"]) => {
     const { grid, setData } = gridOf({ tableOptions });
     press(grid, "age");
     setData((all) => all.slice(1));
-    flush();
-    flush();
-    return grid.getSorting();
+    return grid;
   };
-  expect(after({})).toEqual([{ id: "age", desc: true }]);
-  expect(after({ autoResetSorting: true })).toEqual([]);
+  const kept = after({});
+  const reset = after({ autoResetSorting: true });
+  await expect
+    .poll(() => {
+      flush();
+      return reset.sorting;
+    })
+    .toEqual([]);
+  expect(kept.sorting).toEqual([{ id: "age", desc: true }]);
+});
+
+test("a sorting in a store of the app sorts the rows as it is written in place", () => {
+  const { grid, write } = mount(() => {
+    const [sorting, setSorting] = createStore<DataGridSorting>([{ id: "age", desc: false }]);
+    const getRowId = ({ id }: Person) => id;
+    return {
+      grid: createDataGrid<Person>({ data: people, columns, getRowId, sorting }),
+      write: setSorting,
+    };
+  });
+  expect(order(grid)).toBe("bac");
+  write((sorting) => {
+    const [first] = sorting;
+    if (first) first.desc = true;
+  });
+  flush();
+  expect([order(grid), grid.sorting]).toEqual(["cab", [{ id: "age", desc: true }]]);
 });

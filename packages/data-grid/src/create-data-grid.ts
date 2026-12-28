@@ -1,7 +1,7 @@
 import type { RowData } from "#/src/internal-table-core.ts";
 import { createEffect, createMemo, merge, untrack } from "solid-js";
 import { createPlainRecords } from "#/src/internal-records.ts";
-import { createSortingOptions } from "#/src/internal-sorting.ts";
+import { createSortingOptions, sortedOnlyWhenAsked } from "#/src/internal-sorting.ts";
 import { createLiveTable } from "#/src/internal-table.ts";
 import type { DataGridOptions, DataGridStore } from "#/src/types.ts";
 
@@ -46,14 +46,11 @@ export function createDataGrid<Data extends RowData>(
 ): DataGridStore<Data> {
   const data = createPlainRecords(() => read(options.data));
   const defaultColumn = createMemo(() => options.tableOptions?.defaultColumn);
-  const columns = createMemo(() => {
-    const shared = defaultColumn();
-    const written = read(options.columns);
-    return shared === undefined ? written : [...written];
-  });
+  const columns = createMemo(() =>
+    sortedOnlyWhenAsked(read(options.columns), defaultColumn()?.enableSorting ?? false),
+  );
   const getRowId = createMemo(() => options.getRowId);
   const getSubRows = createMemo(() => options.tableOptions?.getSubRows);
-  const { withSorting, forTheTable } = createSortingOptions(options, columns);
   const given = {
     get data() {
       return data();
@@ -68,7 +65,10 @@ export function createDataGrid<Data extends RowData>(
       return getSubRows();
     },
   };
-  const table = createLiveTable<Data>(merge(given, forTheTable), () => options.tableOptions);
+  const table = createLiveTable<Data>(
+    merge(given, createSortingOptions(options)),
+    () => options.tableOptions,
+  );
   createEffect(
     data,
     () => {
@@ -76,18 +76,13 @@ export function createDataGrid<Data extends RowData>(
     },
     { defer: true },
   );
-  const getSorting = () => table.atoms.sorting.get();
   return {
     table,
     get size() {
       return options.size ?? "sm";
     },
-    get withSorting() {
-      return withSorting();
-    },
     get sorting() {
-      return getSorting();
+      return table.atoms.sorting.get();
     },
-    getSorting,
   };
 }

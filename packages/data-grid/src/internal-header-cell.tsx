@@ -58,7 +58,7 @@ function drawn(icon: Icon): JSX.Element {
 
 export function HeaderCell<Data extends RowData>(props: HeaderCellProps<Data>): JSX.Element {
   const sort = createMemo(() => sortOf(props.header));
-  let key: KeyboardEvent | undefined;
+  let pressedWith: KeyboardEvent | undefined;
   const label = () => (
     <span {...props.part("headerLabel")}>
       <HeaderContent header={props.header} />
@@ -71,11 +71,13 @@ export function HeaderCell<Data extends RowData>(props: HeaderCellProps<Data>): 
           type="button"
           {...props.part("headerCell")}
           onKeyDown={(event) => {
-            key = event.key === "Enter" || event.key === " " ? event : undefined;
+            pressedWith = event.key === "Enter" || event.key === " " ? event : undefined;
           }}
           onClick={(event) => {
-            props.header.column.getToggleSortingHandler()?.(key ?? event);
-            key = undefined;
+            props.header.column.getToggleSortingHandler()?.(
+              event.detail === 0 && pressedWith ? pressedWith : event,
+            );
+            pressedWith = undefined;
           }}
         >
           {label()}

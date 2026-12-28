@@ -215,6 +215,7 @@ const styles = stylex.create({
     },
   },
   headerCell: {
+    "--data-grid-label-room": { default: "0.375rem", ":is(button)": "0rem" },
     "--data-grid-sort-icon-opacity": {
       default: "var(--data-grid-idle-sort-icon-opacity)",
       ":focus-visible": 1,
@@ -255,8 +256,10 @@ const styles = stylex.create({
   },
   headerLabel: {
     flexGrow: "var(--data-grid-label-grow)",
+    margin: "calc(-1 * var(--data-grid-label-room))",
     minWidth: 0,
     overflow: "hidden",
+    padding: "var(--data-grid-label-room)",
     textOverflow: "ellipsis",
   },
   sortIcon: {

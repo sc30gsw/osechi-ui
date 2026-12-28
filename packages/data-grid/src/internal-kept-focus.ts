@@ -1,18 +1,27 @@
-import { type Accessor, createEffect } from "solid-js";
+import { type Accessor, createEffect, createRenderEffect } from "solid-js";
+
+function deepestFocusIn(region: HTMLElement): Element | null {
+  const root = region.getRootNode() as Document | ShadowRoot;
+  if (!region.contains(root.activeElement)) return null;
+  let focused = root.activeElement;
+  while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement;
+  return focused;
+}
 
 export function createKeptFocus(
   region: Accessor<HTMLElement | undefined>,
-  order: Accessor<unknown>,
+  whatMovesElements: Accessor<unknown>,
 ): void {
-  createEffect(
-    () => {
-      order();
-      const active = region()?.ownerDocument.activeElement;
-      return region()?.contains(active ?? null) ? (active as HTMLElement) : undefined;
-    },
-    (before) => {
-      const page = before?.ownerDocument;
-      if (page?.activeElement === page?.body) before?.focus({ preventScroll: true });
-    },
-  );
+  let focused: Element | null = null;
+  createRenderEffect(whatMovesElements, () => {
+    const within = region();
+    focused = within ? deepestFocusIn(within) : null;
+  });
+  createEffect(whatMovesElements, () => {
+    const page = focused?.ownerDocument;
+    if (page?.activeElement === page?.body) {
+      (focused as HTMLElement | null)?.focus({ preventScroll: true });
+    }
+    focused = null;
+  });
 }

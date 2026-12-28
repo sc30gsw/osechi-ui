@@ -1,47 +1,41 @@
-import { type Accessor, createMemo } from "solid-js";
+import { createMemo, merge } from "solid-js";
 import type { RowData, TableOptions } from "#/src/internal-table-core.ts";
 import type { DataGridColumnDef, DataGridFeatures, DataGridOptions } from "#/src/types.ts";
 
-type SortingOptions<Data extends RowData> = Partial<TableOptions<DataGridFeatures, Data>>;
-
-function asksForSorting<Data extends RowData>(
+export function sortedOnlyWhenAsked<Data extends RowData>(
   columns: readonly DataGridColumnDef<Data>[],
-): boolean {
-  return columns.some(
-    (column) =>
-      column.enableSorting === true ||
-      ("columns" in column && asksForSorting(column.columns ?? [])),
-  );
+  byDefault: boolean,
+): DataGridColumnDef<Data>[] {
+  return columns.map((column) => {
+    const enableSorting = column.enableSorting ?? byDefault;
+    const nested = "columns" in column ? column.columns : undefined;
+    return nested === undefined
+      ? { ...column, enableSorting }
+      : { ...column, enableSorting, columns: sortedOnlyWhenAsked(nested, byDefault) };
+  }) as DataGridColumnDef<Data>[];
 }
 
 export function createSortingOptions<Data extends RowData>(
   options: DataGridOptions<Data>,
-  columns: Accessor<readonly DataGridColumnDef<Data>[]>,
-) {
-  const withSorting = createMemo(() => options.withSorting ?? asksForSorting(columns()));
-  const defaultColumn = createMemo(() => ({
-    enableSorting: false,
-    ...options.tableOptions?.defaultColumn,
-  }));
+): Partial<TableOptions<DataGridFeatures, Data>> {
+  const isOn = () => options.withSorting ?? true;
   const state = createMemo(() => {
     const held = options.tableOptions?.state;
-    return options.sorting === undefined ? held : { ...held, sorting: options.sorting };
+    const sorting = options.sorting?.map(({ id, desc }) => ({ id, desc }));
+    return sorting === undefined ? held : merge(held ?? {}, { sorting });
   });
-  const forTheTable: SortingOptions<Data> = {
-    get defaultColumn() {
-      return defaultColumn();
-    },
+  return {
     get enableMultiSort() {
       return options.enableMultiSort;
     },
     get enableSorting() {
-      return withSorting() ? undefined : false;
+      return isOn();
     },
     get enableSortingRemoval() {
       return options.enableSortingRemoval;
     },
     get manualSorting() {
-      return withSorting() ? options.manualSorting : true;
+      return isOn() ? options.manualSorting : true;
     },
     get maxMultiSortColCount() {
       return options.maxMultiSortColCount;
@@ -56,5 +50,4 @@ export function createSortingOptions<Data extends RowData>(
       return state();
     },
   };
-  return { withSorting, forTheTable };
 }

@@ -68,13 +68,25 @@ export type DataGridSortFn<Data extends RowData> = SortFn<DataGridFeatures, Data
 export type DataGridTable<Data extends RowData> = Omit<Table<DataGridFeatures, Data>, "setOptions">;
 
 /**
- * Options passed to the table as they are. Give a member as a getter when it changes. Only
+ * More options of the table. Give a member as a getter when it changes. Only
  * `initialState` and the `debug` options are read once.
  */
 export type DataGridTableOptions<Data extends RowData> = Partial<
   Omit<
     TableOptions<DataGridFeatures, Data>,
-    "atoms" | "columns" | "data" | "features" | "getRowId" | "mergeOptions"
+    | "atoms"
+    | "columns"
+    | "data"
+    | "enableMultiSort"
+    | "enableSorting"
+    | "enableSortingRemoval"
+    | "features"
+    | "getRowId"
+    | "manualSorting"
+    | "maxMultiSortColCount"
+    | "mergeOptions"
+    | "onSortingChange"
+    | "sortDescFirst"
   >
 >;
 
@@ -85,17 +97,17 @@ export type DataGridOptions<Data extends RowData> = {
   columns: readonly DataGridColumnDef<Data>[] | Accessor<readonly DataGridColumnDef<Data>[]>;
   /** Gives a record the id its row keeps while records move. Default: its index, after its parent's id. */
   getRowId?: ((record: Data, index: number, parent?: DataGridRow<Data>) => string) | undefined;
-  /** Sorts the rows by the columns that have `enableSorting: true`. Default: whether a column has it. */
+  /** Turns sorting off with `false`. A column sorts the rows only when it has `enableSorting: true`. */
   withSorting?: boolean | undefined;
   /** The columns to sort by, when the app holds them. */
   sorting?: DataGridSorting | undefined;
-  /** Receives each change of the sorting, as a new value or as a function of the old one. The app then holds it. */
+  /** Receives each change of the sorting, as a new value or as a function of the old one. Give `sorting` too, or a press on a header changes nothing. */
   onSortingChange?: OnChangeFn<DataGridSorting> | undefined;
   /** Leaves the order of the rows to the app, such as one that sorts on a server. */
   manualSorting?: boolean | undefined;
   /** Lets a third press on a header take the sorting away, on unless `false`. */
   enableSortingRemoval?: boolean | undefined;
-  /** Sorts from high to low at the first press. Default: only a column whose values are not text. */
+  /** Sorts from high to low at the first press. Default: only a column whose values are not text. The `sortDescFirst` of a column wins over it. */
   sortDescFirst?: boolean | undefined;
   /** Lets a press with Shift add a column to the sorting, on unless `false`. */
   enableMultiSort?: boolean | undefined;
@@ -111,10 +123,8 @@ export type DataGridStore<Data extends RowData> = {
   /** The table: its rows, columns, state and the functions that change it. */
   readonly table: DataGridTable<Data>;
   readonly size: DataGridSize;
-  readonly withSorting: boolean;
   /** The columns that the rows are sorted by. Reads of it are tracked. */
   readonly sorting: DataGridSorting;
-  getSorting: () => DataGridSorting;
 };
 
 type DataAttributes = { [Name in `data-${string}`]?: string | number | boolean | undefined };

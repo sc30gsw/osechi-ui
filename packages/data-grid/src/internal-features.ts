@@ -2,6 +2,9 @@ import {
   columnPinningFeature,
   columnSizingFeature,
   columnVisibilityFeature,
+  createSortedRowModel,
+  type RowData,
+  type RowModel,
   rowSelectionFeature,
   rowSortingFeature,
   sortFn_alphanumeric,
@@ -10,11 +13,17 @@ import {
   sortFn_datetime,
   sortFn_text,
   sortFn_textCaseSensitive,
+  type Table,
 } from "#/src/internal-table-core.ts";
 import { solidReactivity } from "#/src/internal-reactivity.ts";
 import { createReusingRowModel } from "#/src/internal-reusing-row-model.ts";
-import { createSortedRows } from "#/src/internal-sorted-row-model.ts";
-import type { DataGridColumnMeta } from "#/src/types.ts";
+import type { DataGridColumnMeta, DataGridFeatures } from "#/src/types.ts";
+
+function createSortedRows(
+  table: Table<DataGridFeatures, RowData>,
+): () => RowModel<DataGridFeatures, RowData> {
+  return createSortedRowModel<DataGridFeatures, RowData>()(table);
+}
 
 export const dataGridFeatures = {
   coreReactivityFeature: solidReactivity,

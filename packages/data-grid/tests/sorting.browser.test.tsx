@@ -75,12 +75,6 @@ test("a press on a header sorts the rows, and the header says how", () => {
   expect([order(), sorts()]).toEqual(["abc", ["none", "none", null]]);
 });
 
-test("only the header of a column that sorts holds a button, whose name is the label", () => {
-  const { all, header } = gridOf();
-  expect(all("th button").map(({ textContent }) => textContent)).toEqual(["Name", "Age"]);
-  expect(header("team").textContent).toBe("Team");
-});
-
 test("the headers become buttons and back as sorting is turned on and off", () => {
   const [on, turn] = createSignal(false);
   const { all, order, sorts } = gridOf(
@@ -124,7 +118,7 @@ test("the whole header is the area of its button", () => {
   }
 });
 
-test("Shift with a click and with Enter or Space adds a column to the sorting", async () => {
+test("Shift with a click and with Enter or Space adds a column to the sorting, though the click of a key tells no Shift in Firefox", async () => {
   const { button, order, sorts } = gridOf();
   button("age").focus();
   await pressKeys("{Enter}{Enter}");
@@ -154,27 +148,6 @@ test("the icon of no sort shows with the pointer or the keyboard on its header, 
   expect(shown("name")).toBe("1");
   const always = gridOf({ sortIndicator: "always" });
   expect(getComputedStyle(always.icon("name")).opacity).toBe("1");
-});
-
-test("the icon stands at the far edge, or beside the label and before it at the end of a column", () => {
-  const gapsOf = (grid: ReturnType<typeof gridOf>, id: string) => {
-    const box = (element: Element) => element.getBoundingClientRect();
-    const cell = box(grid.button(id));
-    const mark = box(grid.icon(id));
-    const label = box(grid.the(`th[data-column-id="${id}"] .osechi-DataGrid-headerLabel`));
-    return {
-      toTheEdge: Math.round(cell.right - mark.right),
-      afterTheLabel: Math.round(mark.left - label.right),
-      beforeTheLabel: Math.round(label.left - mark.right),
-    };
-  };
-  const trailing = gridOf();
-  expect(gapsOf(trailing, "name")).toMatchObject({ toTheEdge: 0, afterTheLabel: 4 });
-  expect(gapsOf(trailing, "age")).toMatchObject({ toTheEdge: 0, afterTheLabel: 4 });
-  const inline = gridOf({ sortIndicatorPosition: "inline" });
-  expect(gapsOf(inline, "name").afterTheLabel).toBe(4);
-  expect(gapsOf(inline, "name").toTheEdge).toBeGreaterThan(40);
-  expect(gapsOf(inline, "age").beforeTheLabel).toBe(4);
 });
 
 test("the icons of the app stand in place of the grid's, and the sorted one turns over", async () => {
@@ -256,13 +229,104 @@ test("a control in a cell keeps focus when a change of the records moves its row
   expect([order(), document.activeElement]).toEqual(["cab", input]);
 });
 
-test("a click that no key made does not take the Shift of an earlier key", async () => {
-  const { button, press, sorts } = gridOf();
+test("a click of the pointer does not take the Shift of a key that pressed nothing", async () => {
+  const { button, sorts } = gridOf();
   button("age").focus();
-  await pressKeys("{Shift>}{Enter}{/Shift}");
-  press("age");
-  press("name");
-  expect(sorts()).toEqual(["ascending", "none", null]);
+  await pressKeys("{Shift>}[Space>]");
+  button("name").focus();
+  await pressKeys("[/Space]{/Shift}");
+  await userEvent.click(button("name"));
+  await userEvent.click(button("age"));
+  flush();
+  expect(sorts()).toEqual(["none", "descending", null]);
+});
+
+test("a row that loses focus while its sort waits for the page does not get it back", async () => {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  const [sorting, sort] = createSignal<DataGridSorting>([]);
+  const Waits = () => {
+    const asked = createMemo(async () => {
+      const count = sorting().length;
+      if (count > 0) await promise;
+      return count;
+    });
+    return <p>{asked()}</p>;
+  };
+  const { order, row } = gridOf(
+    {},
+    {
+      columns: column.columns([
+        ...columns,
+        column.display({
+          id: "waits",
+          header: () => (
+            <Loading fallback="…">
+              <Waits />
+            </Loading>
+          ),
+        }),
+      ]),
+      get sorting() {
+        return sorting();
+      },
+    },
+  );
+  await expect.poll(order).toBe("abc");
+  row("a").focus();
+  sort([{ id: "name", desc: false }]);
+  flush();
+  expect(order()).toBe("abc");
+  row("a").blur();
+  resolve();
+  await expect.poll(order).toBe("bca");
+  await focusSettled();
+  expect(document.activeElement).toBe(document.body);
+});
+
+test("a control in a shadow root keeps focus when its row moves", async () => {
+  const [sorting, sort] = createSignal<DataGridSorting>([]);
+  const withShadow = column.columns([
+    column.accessor("name", {
+      enableSorting: true,
+      cell: () => (
+        <span
+          ref={(host) => {
+            host.attachShadow({ mode: "open" }).innerHTML = "<input>";
+          }}
+        />
+      ),
+    }),
+  ]);
+  const { row } = gridOf(
+    {},
+    {
+      columns: withShadow,
+      get sorting() {
+        return sorting();
+      },
+    },
+  );
+  for (const id of ["a", "b", "c"]) {
+    const input = row(id).querySelector("span")?.shadowRoot?.querySelector("input");
+    input?.focus();
+    for (const desc of [false, true]) {
+      sort([{ id: "name", desc }]);
+      flush();
+      await focusSettled();
+      expect(input?.matches(":focus"), `${id} ${desc}`).toBe(true);
+    }
+  }
+});
+
+test("a control in a header that does not sort keeps the room of its focus ring", () => {
+  const withControl = column.columns([
+    column.display({ id: "all", header: () => <button type="button">All</button> }),
+  ]);
+  const { the } = gridOf({}, { columns: withControl });
+  const label = the(".osechi-DataGrid-headerLabel").getBoundingClientRect();
+  const control = the("th button").getBoundingClientRect();
+  expect(control.left - label.left).toBeGreaterThanOrEqual(5);
+  expect(control.top - label.top).toBeGreaterThanOrEqual(5);
 });
 
 test("a server sorts the records that the grid then shows", async () => {

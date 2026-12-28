@@ -11,17 +11,18 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { basename, dirname, join } from "node:path";
 import { formalScratchRoot } from "#/scripts/formal/paths.ts";
 import { parseStateGraph, type StateGraph } from "#/scripts/formal/state-graph.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 
-export const tlcRelease = {
-  version: "1.7.4",
-  sha256: "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88",
-  url: "https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar",
-  minimumJava: 11,
-} as const;
+const require = createRequire(import.meta.url);
+const checkerPackage: { version: string; bin: { tla: string } } = require("tla/package.json");
+export const checkerCommand = join(
+  dirname(require.resolve("tla/package.json")),
+  checkerPackage.bin.tla,
+);
 
 type TlcRun = {
   spec: string;
@@ -39,10 +40,9 @@ type RunOptions = {
   root?: string;
 };
 
-type Collected = { stdout: string; stderr: string; missing: boolean };
+type Collected = { stdout: string; stderr: string };
 
-const javaOptions = ["-XX:+UseParallelGC"];
-const checkOptions = ["-workers", "1"];
+const checkOptions = ["-workers", "1", "-noTE"];
 const dumpOptions = ["-dump", "dot,actionlabels"];
 const givenConfigName = "check.cfg";
 const stagedFile = /\.(?:tla|cfg)$/;
@@ -50,67 +50,21 @@ const passed = "Model checking completed. No error has been found.";
 const counts = /([\d,]+) states generated, ([\d,]+) distinct states found/;
 const brokenRule =
   /^Error: (?:Invariant|Action property) (\w+) is violated(?: by the initial state)?[.:]/m;
-const temporalBroke = /^Error: Temporal properties were violated\./m;
+const brokenTemporal = /^Error: Temporal propert(?:y|ies) (\w+)\b.* (?:was|were) violated\./m;
 const deadlocked = /^Error: Deadlock reached\./m;
 const errorLine = /^Error: .*$/m;
 
-export function javaBinary(): string {
-  return process.env.JAVA ?? "java";
-}
-
-function sha256Of(file: string): string {
-  return createHash("sha256").update(readFileSync(file)).digest("hex");
-}
-
-function verified(file: string): string {
-  const found = sha256Of(file);
-  if (found !== tlcRelease.sha256) {
-    throw new Error(
-      `${file} is not TLC ${tlcRelease.version}: its SHA-256 is ${found}, not ${tlcRelease.sha256}. Point TLA2TOOLS at the release's tla2tools.jar, or remove the file so it is fetched again.`,
-    );
-  }
-  return file;
-}
-
-export async function tlcJar(): Promise<string> {
-  const named = process.env.TLA2TOOLS;
-  if (named !== undefined && named !== "") return verified(named);
-  const cached = join(formalScratchRoot, `tla2tools-${tlcRelease.version}.jar`);
-  if (existsSync(cached)) return verified(cached);
-  mkdirSync(formalScratchRoot, { recursive: true });
-  const response = await fetch(tlcRelease.url).catch((error: unknown) => {
-    throw new Error(
-      `could not fetch TLC ${tlcRelease.version} from ${tlcRelease.url}: ${String(error)}. Download it, or set TLA2TOOLS to a tla2tools.jar with SHA-256 ${tlcRelease.sha256}.`,
-    );
-  });
-  if (!response.ok) {
-    throw new Error(`fetching ${tlcRelease.url} answered ${response.status}.`);
-  }
-  const partial = join(formalScratchRoot, `tla2tools-${tlcRelease.version}.${process.pid}.part`);
-  writeFileSync(partial, Buffer.from(await response.arrayBuffer()));
-  try {
-    verified(partial);
-  } catch (error) {
-    rmSync(partial, { force: true });
-    throw error;
-  }
-  renameSync(partial, cached);
-  return cached;
-}
-
-function collect(command: string, args: string[], cwd: string): Promise<Collected> {
+function collect(args: string[], cwd: string): Promise<Collected> {
   return new Promise((resolve, reject) => {
     execFile(
-      command,
-      args,
+      process.execPath,
+      [checkerCommand, ...args],
       { cwd, encoding: "utf8", maxBuffer: Number.POSITIVE_INFINITY },
       (error, stdout, stderr) => {
-        if (error !== null && "code" in error && error.code === "ENOENT") {
-          resolve({ stdout, stderr, missing: true });
-        } else if (error !== null && !("code" in error && typeof error.code === "number")) {
+        if (error !== null && !("code" in error && typeof error.code === "number")) {
           reject(error);
         } else {
-          resolve({ stdout, stderr, missing: false });
+          resolve({ stdout, stderr });
         }
       },
     );
@@ -132,15 +86,6 @@ export function rulesOf(config: string, section: "INVARIANTS" | "PROPERTIES"): s
     .filter((line) => line !== "");
 }
 
-function withProperty(config: string, property: string): string {
-  const names = rulesOf(config, "PROPERTIES");
-  return config
-    .split("\n")
-    .filter((line) => !names.includes(line.trim()))
-    .join("\n")
-    .replace("PROPERTIES", `PROPERTIES\n  ${property}`);
-}
-
 function configBeside(module: string): string {
   return module.replace(/\.tla$/, ".cfg");
 }
@@ -158,9 +103,8 @@ function stageIn(scratch: string, spec: string, options: RunOptions): string {
 }
 
 function brokenRuleIn(stdout: string): string | undefined {
-  const name = brokenRule.exec(stdout)?.[1];
+  const name = (brokenRule.exec(stdout) ?? brokenTemporal.exec(stdout))?.[1];
   if (name !== undefined) return name;
-  if (temporalBroke.test(stdout)) return "temporal";
   return deadlocked.test(stdout) ? "deadlock" : undefined;
 }
 
@@ -169,8 +113,7 @@ function countsIn(stdout: string): { generated: number; distinct: number } {
   return { generated: numberOf(ranCounts?.[1] ?? "0"), distinct: numberOf(ranCounts?.[2] ?? "0") };
 }
 
-async function execute(spec: string, options: RunOptions): Promise<TlcRun> {
-  const jar = await tlcJar();
+export async function runTlc(spec: string, options: RunOptions = {}): Promise<TlcRun> {
   mkdirSync(formalScratchRoot, { recursive: true });
   const scratch = mkdtempSync(join(formalScratchRoot, "tlc-"));
   try {
@@ -178,11 +121,6 @@ async function execute(spec: string, options: RunOptions): Promise<TlcRun> {
     const dumpFile = dumpFileOf(scratch, basename(spec));
     const graphFile = join(scratch, "graph.dot");
     const args = [
-      ...javaOptions,
-      `-Djava.io.tmpdir=${scratch}`,
-      "-cp",
-      jar,
-      "tlc2.TLC",
       ...checkOptions,
       "-metadir",
       join(scratch, "states"),
@@ -191,17 +129,12 @@ async function execute(spec: string, options: RunOptions): Promise<TlcRun> {
       config,
       basename(spec),
     ];
-    const { stdout, stderr, missing } = await collect(javaBinary(), args, scratch);
-    if (missing) {
-      throw new Error(
-        `TLC needs Java ${tlcRelease.minimumJava} or later, and ${javaBinary()} was not found. Install one, or set JAVA to its binary.`,
-      );
-    }
+    const { stdout, stderr } = await collect(args, scratch);
     const output = `${stdout}${stderr}`.replaceAll(scratch, "<scratch>");
     const rule = brokenRuleIn(stdout);
     if (rule === undefined && !stdout.includes(passed)) {
-      const message = errorLine.exec(stdout)?.[0] ?? "TLC did not finish";
-      throw new Error(`TLC could not check ${spec}: ${message}\n${output}`);
+      const message = errorLine.exec(stdout)?.[0] ?? "tla-ts did not finish";
+      throw new Error(`tla-ts could not check ${spec}: ${message}\n${output}`);
     }
     const graph =
       options.keepGraph && rule === undefined && existsSync(graphFile)
@@ -217,44 +150,13 @@ async function execute(spec: string, options: RunOptions): Promise<TlcRun> {
   }
 }
 
-export async function runTlc(spec: string, options: RunOptions = {}): Promise<TlcRun> {
-  const run = await execute(spec, options);
-  if (run.rule !== "temporal") return run;
-  const config =
-    options.config ??
-    readFileSync(
-      join(dirname(join(options.root ?? repositoryRoot, spec)), configBeside(basename(spec))),
-      "utf8",
-    );
-  for (const property of rulesOf(config, "PROPERTIES")) {
-    const alone = await execute(spec, {
-      ...options,
-      keepGraph: false,
-      config: withProperty(config, property),
-    });
-    if (alone.rule === "temporal") {
-      return {
-        ...run,
-        rule: property,
-        output: run.output.replace(
-          "Error: Temporal properties were violated.",
-          `Error: Temporal property ${property} was violated.`,
-        ),
-      };
-    }
-  }
-  return run;
-}
-
 function dumpFileOf(folder: string, module: string): string {
   const staged = readdirSync(folder)
     .filter((file) => stagedFile.test(file))
     .sort()
     .map((file) => [file, readFileSync(join(folder, file), "utf8")]);
   const key = createHash("sha256")
-    .update(
-      JSON.stringify([tlcRelease.sha256, javaOptions, checkOptions, dumpOptions, module, staged]),
-    )
+    .update(JSON.stringify([checkerPackage.version, checkOptions, dumpOptions, module, staged]))
     .digest("hex");
   return join(formalScratchRoot, "graphs", `${key}.dot`);
 }
@@ -268,11 +170,11 @@ export async function checkedGraph(
   const run = await runTlc(spec, { keepGraph: true, root });
   if (run.rule !== undefined) {
     throw new Error(
-      `TLC did not pass ${spec}, so it has no state graph to replay: ${run.rule} broke.`,
+      `tla-ts did not pass ${spec}, so it has no state graph to replay: ${run.rule} broke.`,
     );
   }
   if (run.graph === undefined || run.graph.states.size === 0) {
-    throw new Error(`TLC passed ${spec} but dumped no state graph to replay.`);
+    throw new Error(`tla-ts passed ${spec} but dumped no state graph to replay.`);
   }
   return run.graph;
 }

@@ -34,6 +34,16 @@ export const progressLook: LookSpec = [
     undefined,
     { at: { of: "Progress.Label", part: "root" } },
   ),
+  looks(progress({ indeterminate: true }), "animation-duration", "1.5s, 2.2s", undefined, {
+    at: section,
+  }),
+  looks(
+    progress({ indeterminate: true }),
+    "animation-timing-function",
+    "cubic-bezier(0.65, 0, 0.35, 1), linear",
+    undefined,
+    { at: section },
+  ),
   looks(progress(), "transition-property", "none", undefined, {
     at: section,
     media: { reducedMotion: true },

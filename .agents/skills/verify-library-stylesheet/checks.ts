@@ -66,7 +66,7 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: ["packages/core/tests/component-stylesheets.test.ts"], seed: 1953358219 },
+          run: { tool: "vitest", files: ["packages/core/tests/component-stylesheets.test.ts"] },
           expect: {
             fail: [
               {

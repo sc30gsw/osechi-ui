@@ -65,7 +65,7 @@ const own = stylex.create({
     "::before": {
       borderBlockStartColor: tokens["--osechi-color-border"],
       borderBlockStartStyle: "solid",
-      borderBlockStartWidth: "1px",
+      borderBlockStartWidth: "0.0625rem",
       content: { default: null, [nestedInLines]: '""' },
       insetBlockStart: treeLines.middle,
       insetInlineStart: treeLines.column,
@@ -77,7 +77,7 @@ const own = stylex.create({
     "::after": {
       borderInlineStartColor: tokens["--osechi-color-border"],
       borderInlineStartStyle: "solid",
-      borderInlineStartWidth: "1px",
+      borderInlineStartWidth: "0.0625rem",
       content: { default: null, [nestedInLines]: '""' },
       height: { default: "100%", [lastInLines]: treeLines.middle },
       insetBlockStart: 0,

@@ -2,6 +2,7 @@ import { globSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
+import { parse } from "yaml";
 import { besideModel, type ChartSetup, modelOfChart } from "#/scripts/formal/chart.ts";
 import { checkedGraph } from "#/scripts/formal/tlc.ts";
 import { edgesFrom, type StateGraph } from "#/scripts/formal/state-graph.ts";
@@ -137,13 +138,13 @@ async function chartStepsOfModel(model: string): Promise<ChartStep[]> {
 }
 
 test.each(chartModels)(
-  "the title of %s holds no colon that ends the title in the chart's settings",
+  "the title of %s is one title in the chart's settings, where a colon or a hash would end it",
   async (model) => {
     const view: { title: string } = await import(
       pathToFileURL(join(repositoryRoot, besideModel(model, ".view.ts"))).href
     );
 
-    expect(view.title).not.toMatch(/: |:$/);
+    expect(parse(`title: ${view.title}`)).toEqual({ title: view.title });
   },
 );
 

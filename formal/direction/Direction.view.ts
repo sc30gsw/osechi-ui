@@ -1,3 +1,4 @@
+import { parseAction } from "#/scripts/formal/state-graph.ts";
 import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 
 const where = "the direction view";
@@ -26,22 +27,19 @@ const steps: Readonly<Record<string, (page: string, held: string) => string>> = 
     page === "rtl"
       ? "it goes on the page and reads rtl"
       : "it goes on the page and reads ltr or none",
-  write_none: () => "the page changes dir",
-  write_ltr: () => "the page changes dir",
-  write_rtl: () => "the page changes dir",
-  write_auto: () => "the page changes dir",
+  write: () => "the page changes dir",
   look: (page, held) =>
     page === held ? `it hears ${held}` : "it hears a value that is no direction",
-  set_ltr: (_, held) => `your code asks for ${held}`,
-  set_rtl: (_, held) => `your code asks for ${held}`,
+  set: (_, held) => `your code asks for ${held}`,
   toggle: (_, held) => `your code asks for ${held}`,
   detectOn: () => "detectDirection is turned on",
   detectOff: () => "detectDirection is turned off",
 };
 
-const controls = ["set_ltr", "set_rtl", "toggle"];
+const controls = ["set", "toggle"];
 
-export function step(action: string, _: Vars, to: Vars): string {
+export function step(label: string, _: Vars, to: Vars): string {
+  const { action } = parseAction(label);
   const told = steps[action];
   if (told === undefined) throw new Error(`${action} is no action of the direction model.`);
   const said = told(stringIn(to.page, where), stringIn(to.held, where));

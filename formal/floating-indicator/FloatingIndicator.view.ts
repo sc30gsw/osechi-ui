@@ -1,6 +1,6 @@
 import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 
-export const title = "Where one FloatingIndicator sits as its app chooses another target";
+export const title = "What one FloatingIndicator does as its app chooses another target";
 
 type FloatingIndicatorVars = {
   target: TlaValue;

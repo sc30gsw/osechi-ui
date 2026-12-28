@@ -49,5 +49,6 @@ node scripts/run-skill-checks.ts verify-formal-floating-indicator
 - A resize that comes in the same frame after a report, such as from another `ResizeObserver`, is followed one frame late: the observers wait for the next frame, which keeps a loop error off the page.
 - The exact place at the end of a slide while the target is still transformed. It can be off by less than a pixel until the next change that is heard.
 - A browser without `ResizeObserver`. The indicator lies on its target when it is chosen, and does not hear of a resize.
+- A panel that is kept out of the page and shown later inside a shadow tree or an iframe. Its place is read when it is shown and follows a resize. It does not hear a transition of an element around the panel, or another `dir` on the `<html>` of the iframe.
 - An indicator with `unstyled` takes part in the layout, so it can move its own target. It follows once in a frame, and where it lies is the caller's choice.
 - The states are replayed against the kernel only. The browser test takes chosen paths, and not every step of the graph.

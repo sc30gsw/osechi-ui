@@ -57,6 +57,7 @@ import {
   workflowFiles,
   workspaceFile,
 } from "#/tests/support/workspace.ts";
+import { isOutsideSkillFile } from "#/tests/support/outside-skills.ts";
 
 const vitePlusCommandFor: Record<string, string> = {
   vitest: "vp test",
@@ -607,10 +608,12 @@ function markupComments(file: string): string[] {
 }
 
 test(
-  "source code carries no comment except a doc comment on a public API",
+  "source code outside the vendored skills carries no comment except a doc comment on a public API",
   { tags: ["rule:source-carries-no-comment"] },
   () => {
-    const files = [...scriptFiles, ...scriptFilesInDotDirectories];
+    const files = [...scriptFiles, ...scriptFilesInDotDirectories].filter(
+      (file) => !isOutsideSkillFile(file),
+    );
     const sources = parseAll(files.map((file) => join(repositoryRoot, file)));
     const comments = files.flatMap((file, index) =>
       commentsOtherThanDocComments(file, sources[index]),

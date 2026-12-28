@@ -38,7 +38,7 @@ node scripts/run-skill-checks.ts verify-formal-countdown
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The model's clock takes whole steps and only goes forward. A timer fires at any instant from the one it is due.
 - One option changes at a time. The primitive's own tests change two at once.
 

@@ -264,3 +264,20 @@ test("a preset is written with its date, and the box around the presets has its 
   await shown.closed();
   expect(shown.input().value).toBe("July 1, 2026");
 });
+
+test("the presets are one tab stop, where the days and the arrows are none", async () => {
+  using shown = mounted(() => (
+    <DateInput
+      label="Visit"
+      presets={[
+        { value: "2026-07-01", label: "Summer" },
+        { value: "2026-12-01", label: "Winter" },
+      ]}
+    />
+  ));
+  await shown.open();
+  const stops = [...found(shown.dropdown()).querySelectorAll<HTMLButtonElement>("button")]
+    .filter((button) => button.tabIndex === 0)
+    .map((button) => button.textContent);
+  expect(stops).toEqual(["Summer"]);
+});

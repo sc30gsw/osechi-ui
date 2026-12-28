@@ -35,10 +35,12 @@ export function state(vars: TimingVars): string[] {
 
 function arrivalWords(from: TimingVars, to: TimingVars): string {
   const after = runsOf(to.runs);
-  const run = runsOf(from.runs).find(({ phase }, at) => phase !== after[at].phase);
-  if (run === undefined) throw new Error("A result arrives, but no run changes its phase.");
+  const before = runsOf(from.runs);
+  const at = before.findIndex(({ phase }, index) => phase !== after[index].phase);
+  if (at === -1) throw new Error("A result arrives, but no run changes its phase.");
+  const run = before[at];
   if (run.submit === true) {
-    return anyIn(to, "handling")
+    return after[at].phase === "handling"
       ? "the submit's result arrives valid"
       : "the submit fails: its result arrives invalid";
   }

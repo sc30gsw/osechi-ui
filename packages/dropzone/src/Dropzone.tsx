@@ -197,6 +197,8 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
     <div {...root} {...bound}>
       <LoadingOverlay
         visible={props.loading}
+        aria-busy="false"
+        loadingLabel={props.loadingLabel}
         overlayProps={{ radius: corners }}
         unstyled={props.unstyled}
         loaderProps={props.loaderProps}

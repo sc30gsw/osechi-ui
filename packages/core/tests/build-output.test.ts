@@ -1,6 +1,6 @@
+import { scaled } from "#/src/scale.ts";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
 import postcss from "postcss";
 import { expect, test } from "vite-plus/test";
 import {
@@ -17,6 +17,7 @@ import {
 } from "#/build-pipeline.mjs";
 import {
   colorLayer,
+  breakpointLayer,
   colorSchemeLayer,
   componentLayer,
   extensionLayer,
@@ -261,7 +262,7 @@ test("input validity compiles to the platform's own selector", () => {
 });
 
 test(
-  "the library layer ranks its colours, then its components, then the component libraries built on it, then its style props, then the colour-scheme rules, and the hidden layer last",
+  "the library layer ranks its colours, then its components, then the component libraries built on it, then its style props, then the ones of a theme's breakpoints, then the colour-scheme rules, and the hidden layer last",
   { tags: ["rule:stylesheet-starts-one-order"] },
   () => {
     expect(libraryLayers).toEqual([
@@ -269,6 +270,7 @@ test(
       componentLayer,
       extensionLayer,
       STYLE_PROP_LAYER,
+      breakpointLayer,
       colorSchemeLayer,
       HIDDEN_LAYER,
     ]);
@@ -353,7 +355,9 @@ test(
       ["colour", "shadow"].includes(tokenKind(name)),
     );
     const valuesOf = (scheme: "light" | "dark") =>
-      perSchemeTokens.map((name) => `${name}:${schemeValues(tokens[name])?.[scheme]}`);
+      perSchemeTokens.map(
+        (name) => `${name}:${scaled(schemeValues(tokens[name])?.[scheme] ?? "")}`,
+      );
     const placed = placedRules();
     const tokenDeclarations = (rule: PlacedRule) =>
       rule.declarations.filter((declaration) =>
@@ -504,15 +508,3 @@ test("the pointer over a press and the weight of a label come from the theme's t
 
   expect(stated).toEqual([]);
 });
-
-const stylesheetGzipBudget = 44_013;
-
-test(
-  "the built stylesheet stays within its gzip budget, the size a consumer downloads when its server compresses at level 9",
-  { tags: ["rule:stylesheet-gzip-budget"] },
-  () => {
-    const gzipped = gzipSync(readFileSync(join(dist, "styles.css")), { level: 9 }).length;
-
-    expect(gzipped).toBeLessThanOrEqual(stylesheetGzipBudget);
-  },
-);

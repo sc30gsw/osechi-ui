@@ -20,18 +20,18 @@ The work comes in this order. Each step has a status: not started, in progress o
    - Hooks: `createCollapse`, `createDrawersStack`, `createHorizontalCollapse` and `createReducedMotion`.
 8. **Combobox and the inputs on it** (in progress): Combobox, Select, Autocomplete, MultiSelect, Cascader, ComboboxPopover, Pill, PillsInput, TagsInput, FileInput.
    - Hooks: `createCombobox`, `createComboboxTargetProps`, `createPillsReorder` and `createVirtualizedCombobox`.
-9. **Navigation** (not started): Breadcrumbs, Burger, NavLink, Pagination, Stepper, TableOfContents, FloatingIndicator.
+9. **Navigation** (in progress): Breadcrumbs, Burger, NavLink, Pagination, Stepper, TableOfContents, FloatingIndicator.
 10. **Feedback and data** (in progress): Alert, EmptyState, Progress, Skeleton, Table, ScrollArea, Scroller.
 11. **AppShell and Splitter** (not started): AppShell, Splitter.
     - Hooks: `createAppShellResize`.
 12. **More display and data** (in progress): AspectRatio, Blockquote, Kbd, Mark, Typography, ThemeIcon, ColorSwatch, DataList, Timeline, Tree, FlatTreeNode, Marquee, RollingNumber, OverflowList, RingProgress, SemiCircleProgress, Stat, QRCode, Tilt, CompareSlider, Timer.
     - Hooks: `createTimer` and `createTree`.
-13. **More inputs** (not started): SegmentedControl, Rating, ColorInput, ColorPicker, AlphaSlider, HueSlider, AngleSlider, JsonInput, MaskInput, PhoneInput, Mentions, TreeSelect, ColorWheel, Editable, ImageCropper.
+13. **More inputs** (in progress): SegmentedControl, Rating, ColorInput, ColorPicker, AlphaSlider, HueSlider, AngleSlider, JsonInput, MaskInput, PhoneInput, Mentions, TreeSelect, ColorWheel, Editable, ImageCropper.
     - Hooks: `createEditable` and `createImageCropper`.
 14. **More overlays and layers** (in progress): HoverCard, Notification, Affix, FloatingWindow, Tour, ActionBar, Menubar, Toolbar.
 15. **Right-to-left** (merged): DirectionProvider.
     - Hooks: `createDirection`.
-16. **Hooks that need no component** (in progress).
+16. **Hooks that need no component** (merged).
     - Hooks: `createBroadcastChannel`, `createBrowserLanguage`, `createClipboard`, `createCountdown`, `createDebouncedCallback`, `createDebouncedEffect`, `createDebouncedState`, `createDebouncedValue`, `createDelayedHover`, `createDocumentTitle`, `createDrag`, `createEyeDropper`, `createFavicon`, `createFileDialog`, `createFloatingWindow`, `createFullscreenDocument`, `createFullscreenElement`, `createHash`, `createHoldRepeat`, `createHoldRepeatHandlers`, `createHovered`, `createIdle`, `createInterval`, `createLocalStorage`, `createLogger`, `createLongPress`, `createMask`, `createMatches`, `createMouse`, `createMousePosition`, `createMove`, `createNetwork`, `createOrientation`, `createOs`, `createPagination`, `createPreferredColorScheme`, `createPreferredLanguages`, `createRadialMove`, `createRovingIndex`, `createScroller`, `createScrollIntoView`, `createScrollSpy`, `createSelection`, `createSessionStorage`, `createSplitter`, `createThrottledCallback`, `createThrottledEffect`, `createThrottledState`, `createThrottledValue`, `createTilt` and `createTimeout`.
 17. **Dates** (in progress): DatesProvider, Day, WeekdaysRow, Month, PickerControl, YearsList, MonthsList, QuartersList, CalendarHeader, DecadeLevel, YearLevel, QuarterLevel, MonthLevel, LevelsGroup, DecadeLevelGroup, YearLevelGroup, QuarterLevelGroup, MonthLevelGroup, Calendar, DatePicker, WeekPicker, MonthPicker, QuarterPicker, YearPicker, MiniCalendar, HiddenDatesInput, TimeValue, TimeGrid, TimeInput, TimePicker, PickerInputBase, DateInput, MaskedDateInput, DatePickerInput, WeekPickerInput, MonthPickerInput, QuarterPickerInput, YearPickerInput, DateTimePicker, InlineDateTimePicker.
 18. **Modals manager** (merged): ModalsProvider.
@@ -82,7 +82,7 @@ A finding is fixed so that the mistake cannot come back: by design first, then b
 Each component that a step adds is built in a pull request of its own, and so is each hook or group of hooks that share a purpose, from the reference's source and tests and the visual reference's design. Every one meets the same standard:
 
 - Every behaviour of the reference becomes a scenario (one situation and what the user sees in it), a contract (one sentence that states the behaviour so that a test can check it), and a test of the built library that passes.
-- Behaviour that changes over time, such as which item is open or where focus goes, is a TLA+ model. The TLC model checker visits every state the model can reach, and a test replays those states against the code. A fact that holds at any moment, such as the attributes a part renders, is a spec entry: one row that a test checks in Chromium, Firefox and WebKit.
+- Behaviour that changes over time, such as which item is open or where focus goes, is a TLA+ model. The tla-ts model checker visits every state the model can reach, and a test replays those states against the code. A fact that holds at any moment, such as the attributes a part renders, is a spec entry: one row that a test checks in Chromium, Firefox and WebKit.
 - A component has every feature of the reference. When UI SDK or StyleX practice builds a feature differently from the reference, the component follows UI SDK and StyleX, and its pull request records the difference.
 - The default look is measured against the visual reference, not compared by eye.
 
@@ -116,7 +116,7 @@ These packages will ship with v1.0:
 - `@osechi/modals`, which opens a modal from a function call, such as a confirmation or a modal that the app registered. It waits for no other component.
 - `@osechi/carousel`, on UI SDK's carousel.
 - `@osechi/dropzone`, an area that takes dropped files, with a full-screen form and lists of file types. It waits for no other component.
-- `@osechi/data-grid`, a table that sorts, filters, groups and edits its rows, and can render only the rows on the screen. Its toolbar, filters, column menu, footer and cell editing wait for Menu, Select, NumberInput, SegmentedControl, Tooltip and Pagination. Its rows, sorting, grouping and row selection wait for no other component.
+- `@osechi/data-grid`, a table that sorts, filters, groups and edits its rows, and can render only the rows on the screen. Its toolbar, filters, column menu, footer and cell editing wait for Menu, Select, NumberInput, SegmentedControl and Pagination. Its rows, sorting, grouping and row selection wait for no other component.
 
 The packages that add components build them on `@osechi/core/authoring`, an entry that gives a component its default props from the theme and its styles API. The first of these packages to land adds that entry, and an app can build its own components with it.
 

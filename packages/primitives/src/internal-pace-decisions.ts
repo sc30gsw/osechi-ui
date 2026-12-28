@@ -12,7 +12,7 @@ export type PaceSignal =
   | { readonly kind: "flushed" }
   | { readonly kind: "cancelled" };
 
-export type PaceStep = {
+type PaceStep = {
   readonly pace: Pace;
   readonly runs: boolean;
   readonly startsQuiet: boolean;

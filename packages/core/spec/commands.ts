@@ -18,7 +18,7 @@ declare module "vite-plus/test/browser" {
     pressOn: (selector: string) => Promise<void>;
     releasePress: () => Promise<void>;
     emulateReducedMotion: (reduce: boolean) => Promise<void>;
-    emulateForcedColors: (forced: boolean) => Promise<void>;
+    emulateForcedColors: (force: boolean) => Promise<void>;
     emulateColorScheme: (scheme: "light" | "dark" | null) => Promise<void>;
     looksOnATouchScreen: (html: string, drawn: string, pressable: string) => Promise<TouchLooks>;
   }
@@ -37,8 +37,8 @@ const emulateReducedMotion: BrowserCommand<[reduce: boolean]> = async ({ page },
   await page.emulateMedia({ reducedMotion: reduce ? "reduce" : null });
 };
 
-const emulateForcedColors: BrowserCommand<[forced: boolean]> = async ({ page }, forced) => {
-  await page.emulateMedia({ forcedColors: forced ? "active" : null });
+const emulateForcedColors: BrowserCommand<[force: boolean]> = async ({ page }, force) => {
+  await page.emulateMedia({ forcedColors: force ? "active" : null });
 };
 
 const emulateColorScheme: BrowserCommand<[scheme: "light" | "dark" | null]> = async (

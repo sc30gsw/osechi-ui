@@ -43,6 +43,7 @@ import {
 import { given, rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
+import { takeOfferedProps } from "#/src/target-field.ts";
 import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { wrappedRoot } from "#/src/wrapped-root.ts";
@@ -61,7 +62,7 @@ const styles = stylex.create({
   root: {
     "--input-bottom-section-height": {
       default: "0px",
-      "[data-multiline][data-with-bottom-section]": "28px",
+      "[data-multiline][data-with-bottom-section]": "1.75rem",
     },
     "--input-fz": tokens["--osechi-font-size-sm"],
     "--input-grey": {
@@ -78,7 +79,7 @@ const styles = stylex.create({
     "--input-right-section-width": "var(--input-height)",
     "--input-resize-grip": {
       default: "0px",
-      ":has([data-resizable])": "16px",
+      ":has([data-resizable])": "1rem",
     },
     minWidth: {
       default: "var(--input-min-width, auto)",
@@ -89,7 +90,7 @@ const styles = stylex.create({
   },
   input: {
     "--input-border-width": {
-      default: "1px",
+      default: "0.0625rem",
       [unstyled]: "0px",
     },
     "--input-padding-y": {
@@ -169,12 +170,12 @@ const styles = stylex.create({
       ":focus-visible": focusRing.width,
       [focusedDatetime]: focusRing.width,
       [`:user-invalid:not(${unstyled})`]: {
-        default: "1px",
+        default: "0.0625rem",
         ":focus-visible": focusRing.width,
         [focusedDatetime]: focusRing.width,
       },
       [`:is([data-error], [data-success]):not(${unstyled})`]: {
-        default: "1px",
+        default: "0.0625rem",
         ":focus-visible": focusRing.width,
         [focusedDatetime]: focusRing.width,
       },
@@ -241,7 +242,7 @@ const styles = stylex.create({
     },
     bottom: {
       default: null,
-      "[data-multiline]": 1,
+      "[data-multiline]": "0.0625rem",
     },
     boxSizing: {
       default: null,
@@ -266,11 +267,11 @@ const styles = stylex.create({
     },
     insetInlineEnd: {
       default: null,
-      "[data-multiline]": "calc(1px + var(--input-resize-grip))",
+      "[data-multiline]": "calc(0.0625rem + var(--input-resize-grip))",
     },
     insetInlineStart: {
       default: null,
-      "[data-multiline]": 1,
+      "[data-multiline]": "0.0625rem",
     },
     paddingInline: {
       default: null,
@@ -312,8 +313,11 @@ export function Input<T extends ValidComponent = "input">(props: InputProps<T>):
 export function Input(props: InputProps): JSX.Element;
 export function Input(rawProps: InputProps) {
   const props = withDefaults(defaults, rawProps);
+  const offered = takeOfferedProps(() => props);
+  const idFromItsTarget = () => textId(offered.id());
   const wrapper = useInputWrapper();
   const claim = wrapper?.claim({
+    idFromItsTarget,
     id: () => textId(props.id),
     required: () => props.required,
     withAria: () => props.withAria,
@@ -403,8 +407,9 @@ export function Input(rawProps: InputProps) {
       return;
     }
     callHandler(props.onClick, event);
+    offered.clicked(event);
   };
-  const heldText = createHeldText(props);
+  const heldText = createHeldText(props, offered.handlers);
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
   const Control = dynamic(() => props.renderRoot ?? props.component);
   return (
@@ -418,10 +423,11 @@ export function Input(rawProps: InputProps) {
       </Show>
       <Control
         {...part("input")}
+        {...offered.onTheField()}
         {...givenDir()}
         {...heldText()}
         onClick={handleClick}
-        id={field()?.id() ?? props.id}
+        id={field()?.id() ?? idFromItsTarget() ?? props.id}
         size={takes("size") ? props.inputSize : undefined}
         disabled={takes("disabled") ? props.disabled : undefined}
         required={takes("required") ? wiring().required : undefined}

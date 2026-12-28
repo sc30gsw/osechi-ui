@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 
 export const inlineControlLengths = stylex.defineConsts({
-  border: "1px",
+  border: "0.0625rem",
   gap: "0.75rem",
 });
 

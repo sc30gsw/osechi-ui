@@ -88,13 +88,14 @@ export function createDrawerSwipe({ props, edge, swipedAway }: DrawerSwipeInput)
     const gone = new AbortController();
     gesture = { pointer: event.pointerId, gone };
     let last: SwipeMove | undefined;
+    let before = { toward: 0, at: event.timeStamp };
     const show = (move: SwipeMove, dragging = true) => {
       const way = place.size - place.offset;
       const progress = way > 0 ? Math.min(1, Math.max(0, move.offset - place.offset) / way) : 0;
       setPulled({ dragging, offset: move.offset, progress });
     };
-    const start = (at: number) => {
-      last = { offset: place.offset, at, speed: 0 };
+    const start = () => {
+      last = { offset: Math.max(0, place.offset + before.toward), at: before.at, speed: 0 };
       getSelection()?.removeAllRanges();
       show(last);
     };
@@ -114,8 +115,11 @@ export function createDrawerSwipe({ props, edge, swipedAway }: DrawerSwipeInput)
         place = placed();
         const next = swipeStart(toward, across, place.offset > 0);
         if (next === "gives-up") letGo();
-        if (next !== "starts") return;
-        start(move.timeStamp);
+        if (next !== "starts") {
+          before = { toward, at: move.timeStamp };
+          return;
+        }
+        start();
       }
       if (last === undefined) return;
       last = swipeMoved(last, place.offset, toward, move.timeStamp);
@@ -169,7 +173,7 @@ export function createDrawerSwipe({ props, edge, swipedAway }: DrawerSwipeInput)
     window.addEventListener("pointerup", released, { signal });
     window.addEventListener("pointercancel", cancelled, { signal });
     element.addEventListener("touchmove", keepsThePageStill, { signal, passive: false });
-    if (atOnce) start(event.timeStamp);
+    if (atOnce) start();
   };
 
   const takesAPress = (event: PointerEvent) =>
@@ -182,10 +186,7 @@ export function createDrawerSwipe({ props, edge, swipedAway }: DrawerSwipeInput)
       if (event.defaultPrevented || !takesAPress(event)) return;
       if (event.target instanceof Node && handle?.contains(event.target)) {
         begin(event, element, true);
-      } else if (
-        !movesASelection(event, element) &&
-        canPullFrom(element, event.target, untrack(edge))
-      ) {
+      } else if (!movesASelection(event, element) && canPullFrom(element, event, untrack(edge))) {
         begin(event, element, false);
       }
     };

@@ -109,6 +109,20 @@ const closings: readonly DrawerEntry[] = [
     },
   }),
   closing({
+    id: "Drawer.swipe.flick-in-one-move",
+    says: "a quick flick that the page hears of in one move calls onClose, and a slow press that jumps as far does not",
+    about: "prop withSwipe",
+    calls: 1,
+    act: ({ at }) => {
+      const slow = pullOn(at({ part: "body" }));
+      slow.to(-20, 0, 500);
+      slow.letGo(8);
+      const quick = pullOn(at({ part: "body" }));
+      quick.to(-20, 0, 16);
+      quick.letGo(8);
+    },
+  }),
+  closing({
     id: "Drawer.swipe.away",
     says: "a pull away from its side, or along it, calls nothing",
     about: "prop withSwipe",
@@ -221,6 +235,23 @@ const closings: readonly DrawerEntry[] = [
         ),
       );
       pulledOn("handle", 0, 0)(rendered);
+    },
+  }),
+  closing({
+    id: "Drawer.swipe.shadow",
+    says: "a press on a field inside a web component pulls nothing",
+    about: "prop withSwipe",
+    children: [unbuilt("Box", { "data-host": "" })],
+    calls: 0,
+    act: ({ at }) => {
+      const host = at({ part: "body" }).querySelector("[data-host]");
+      if (host === null) throw new Error("the body holds no host");
+      const field = document.createElement("input");
+      field.style.width = "50px";
+      host.attachShadow({ mode: "open" }).append(field);
+      const pull = pullOn(field);
+      pull.to(-300, 0);
+      pull.letGo();
     },
   }),
   closing({

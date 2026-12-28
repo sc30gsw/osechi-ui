@@ -59,12 +59,9 @@ function claimsTheAxis(element: Element, axis: Axis): boolean {
   return !["", "auto", "manipulation"].includes(touchAction) && !panAlong[axis].test(touchAction);
 }
 
-function* upTo(boundary: Element, from: EventTarget | null): Generator<Element> {
-  let element = from instanceof Element ? from : null;
-  while (element !== null && element !== boundary) {
-    yield element;
-    element = element.parentElement;
-  }
+function pressedWithin(boundary: Element, press: Event): Element[] {
+  const path = press.composedPath();
+  return path.slice(0, path.indexOf(boundary)).filter((node) => node instanceof Element);
 }
 
 function scrollsAlong(element: Element, axis: Axis): boolean {
@@ -88,9 +85,9 @@ function isAtItsEdge(element: Element, edge: Edge): boolean {
   return edge === "right" ? passed < 1 : hidden - passed < 1;
 }
 
-export function canPullFrom(boundary: Element, target: EventTarget | null, edge: Edge): boolean {
+export function canPullFrom(boundary: Element, press: Event, edge: Edge): boolean {
   const axis = axisOf(edge);
-  const between = [...upTo(boundary, target)];
+  const between = pressedWithin(boundary, press);
   if (between.some((element) => element.matches(keepsItsPress) || claimsTheAxis(element, axis))) {
     return false;
   }

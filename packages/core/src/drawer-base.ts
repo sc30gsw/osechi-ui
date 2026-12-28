@@ -197,7 +197,9 @@ export function createDrawerBase(props: DrawerBaseInput) {
     overlay: motion,
     layoutMod,
     scrollAreaStyle: () =>
-      layoutMod().autoSize ? { "max-height": "var(--drawer-most)" } : { height: "100%" },
+      layoutMod().autoSize
+        ? { display: "flex", "flex-direction": "column", "max-height": "var(--drawer-most)" }
+        : { height: "100%" },
   });
   return {
     ...base,

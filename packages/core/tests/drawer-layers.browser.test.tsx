@@ -101,3 +101,28 @@ test("the scrollbar of a Drawer's own scroll area is over its header and its foo
   expect(innerBar.getBoundingClientRect().top).toBeLessThan(inTheHeader);
   expect(isDrawnAt(innerBar, inTheHeader), "a scroll area of the body").toBe(false);
 });
+
+test.each([
+  { name: "ScrollArea", area: ScrollArea },
+  { name: "ScrollArea.Autosize", area: ScrollArea.Autosize },
+])(
+  "a Drawer as tall as its content scrolls to the end of a long list with $name",
+  async ({ area }) => {
+    shown(() => (
+      <Drawer
+        opened
+        label="Drawer"
+        onClose={() => undefined}
+        position="bottom"
+        size="auto"
+        scrollAreaComponent={area}
+      >
+        <div style={{ height: "3000px" }} />
+        <p data-testid="end">End</p>
+      </Drawer>
+    ));
+    await atRest();
+    one("[role=dialog] [class*=ScrollArea-viewport]").scrollTop = 10_000;
+    expect(box("[data-testid=end]").bottom).toBeLessThanOrEqual(box("[role=dialog]").bottom);
+  },
+);

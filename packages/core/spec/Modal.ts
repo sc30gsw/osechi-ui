@@ -264,6 +264,20 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.header.forced-colors",
+      says: "with forced colours, which would draw a transparent border, Modal.Header has no border and leaves the same room for a focus ring in its margin",
+      about: "export ModalHeader",
+      fixture: compoundModal({}),
+      media: { forcedColors: true },
+      assert: ({ at }) => {
+        const header = at(member.header);
+        expect(header.offsetHeight - header.clientHeight, "the border").toBe(0);
+        expect(computed(header, "padding-bottom"), "the space it paints").toBe("8px");
+        expect(computed(header, "margin-bottom"), "the space it leaves").toBe("4px");
+      },
+      status: "holds",
+    },
+    {
       id: "Modal.title.attributes-id",
       says: "attributes cannot move Modal.Title's id, which the dialog's aria-labelledby names",
       about: "export ModalTitle",

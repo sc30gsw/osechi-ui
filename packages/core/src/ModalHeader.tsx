@@ -22,11 +22,11 @@ const styles = stylex.create({
     alignItems: "center",
     backgroundClip: "padding-box",
     backgroundColor: tokens["--osechi-color-overlay"],
-    borderBlockEndColor: {
-      default: "transparent",
-      "@media (forced-colors: active)": "Canvas",
+    borderBlockEndColor: "transparent",
+    borderBlockEndStyle: {
+      default: "solid",
+      "@media (forced-colors: active)": "none",
     },
-    borderBlockEndStyle: "solid",
     borderBlockEndWidth: roomForFocusRing,
     borderEndEndRadius: 0,
     borderEndStartRadius: 0,
@@ -35,6 +35,10 @@ const styles = stylex.create({
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
     justifyContent: "space-between",
+    marginBlockEnd: {
+      default: null,
+      "@media (forced-colors: active)": roomForFocusRing,
+    },
     padding,
     paddingBlockEnd: `calc(${spaceBelow} - ${roomForFocusRing})`,
     position: "sticky",

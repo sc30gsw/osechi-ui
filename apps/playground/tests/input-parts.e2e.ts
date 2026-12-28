@@ -7,6 +7,7 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
+import { sizeOf, toHundredths } from "#/tests/support/size-of.ts";
 
 const test = base.extend(showsOnly("../src/sections/InputPartsSection.tsx"));
 
@@ -20,9 +21,8 @@ describe("the input parts of the playground", () => {
     await focusOn(browser, inputPartsSectionId, component);
     const section = inSection(playwrightPage(hydrated), inputPartsSectionId);
     const boxOf = async (locator: ReturnType<typeof section.getByText>) => {
-      const box = await locator.boundingBox();
-      expect(box).not.toBeNull();
-      return { y: box?.y, height: box?.height };
+      const { y = Number.NaN } = (await locator.boundingBox()) ?? {};
+      return { y: toHundredths(y), height: (await sizeOf(locator)).height };
     };
     const field = section.getByRole("textbox", { name: inputPartsNames.price, exact: true });
 
@@ -52,7 +52,7 @@ describe("the input parts of the playground", () => {
     await focusOn(browser, inputPartsSectionId, component);
     const section = inSection(playwrightPage(hydrated), inputPartsSectionId);
     const height = async (name: string) =>
-      (await section.getByRole("textbox", { name, exact: true }).boundingBox())?.height ?? 0;
+      (await sizeOf(section.getByRole("textbox", { name, exact: true }))).height;
 
     await caption(
       browser,

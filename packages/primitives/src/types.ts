@@ -437,8 +437,9 @@ export type SplitterOptions = {
   /** Called when the drag ends, with the sizes it leaves. */
   onResizeEnd?: (handleIndex: number, sizes: readonly SplitterPaneSize[]) => void;
   /**
-   * Called for each `collapsible` pane that a change of the splitter's own collapses or expands,
-   * before `onSizeChange`. A size given by `setSizes` or `sizes` calls nothing.
+   * Called for each `collapsible` pane that a drag, a key or a command collapses or expands, before
+   * `onSizeChange`. A size given by `setSizes` or `sizes` calls nothing, and neither does a container
+   * too narrow to leave the pane any room.
    */
   onCollapseChange?: (panelIndex: number, collapsed: boolean) => void;
   /**

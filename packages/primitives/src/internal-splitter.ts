@@ -57,7 +57,6 @@ type Drag = {
   readonly unitsPerPixel: number;
   grip: Grip;
   asked: SplitterSizes;
-  hasStarted: boolean;
   owesFit: boolean;
   lastMove?: PointerEvent;
   stop: () => void;
@@ -191,21 +190,21 @@ export function createSplitterPanes<E extends Element>(
     },
     () => true,
   );
-  const measure = () => {
+  const measure = (onlyChanges: boolean) => {
     const { element } = container;
-    if (leaving() || element === undefined || !newest(pixelMode)) return;
+    if (leaving() || element === undefined || !optionIfLoaded(() => pixelMode)) return;
     const ruler = rulerOn(element, orientationNow());
-    if (measured.update(() => ruler).changed) fitTo(ruler);
+    if (measured.update(() => ruler).changed || !onlyChanges) fitTo(ruler);
   };
   const watchContainer = createElementAttachmentWhen<E, Orientation>(
-    (element) => observe("ResizeObserver", element, undefined, measure),
+    (element) => observe("ResizeObserver", element, undefined, () => measure(false)),
     () => (pixelMode() ? orientation() : undefined),
   );
-  createEffect(layout, measure);
+  createEffect(layout, () => measure(false));
   const holdHandle = (index: number, element: Element) => {
     if (handles.get(index) === element) return;
     handles.set(index, element);
-    whenThePageShowsThis(measure);
+    whenThePageShowsThis(() => measure(true));
   };
 
   const rulerFor = (used: readonly (SplitterPaneSize | undefined)[]): Ruler | undefined => {
@@ -306,10 +305,12 @@ export function createSplitterPanes<E extends Element>(
 
   const resizeTo = (drag: Drag, delta: number) => {
     if (drag.layout !== newest(layout).id) return;
-    const current = drag.asked;
+    const { resize, asked: current } = drag;
+    const declared = newest(panels);
+    const isMeasured = resize.ruler !== undefined || !usesPixels(declared, []);
     const change = untrack(() =>
       resizedPanes(
-        { ...drag.resize, current, panels: newest(panels) },
+        { ...resize, current, panels: isMeasured ? declared : resize.panels },
         delta,
         options.redistribute,
       ),
@@ -336,13 +337,11 @@ export function createSplitterPanes<E extends Element>(
     const delta = (position - drag.start) * drag.unitsPerPixel;
     const pointer = at?.pointerId ?? noPointer;
     const next = gripAfter(drag.grip, { kind, pointer, isAway: delta !== 0 });
-    if (next.grip) drag.grip = next.grip;
-    if (next.starts) {
-      drag.hasStarted = true;
-      untrack(() => options.onResizeStart?.(drag.resize.handle));
-    }
-    if (next.resizes && !leaving()) resizeTo(drag, delta);
-    if (next.grip === undefined && state.drag === drag) letGoOf(drag, next.ends);
+    drag.grip = next.grip ?? { ...drag.grip, resizing: next.ends };
+    if (next.starts) untrack(() => options.onResizeStart?.(drag.resize.handle));
+    const isHeld = () => state.drag === drag;
+    if (next.resizes && !leaving() && isHeld()) resizeTo(drag, delta);
+    if (next.grip === undefined && isHeld()) letGoOf(drag, next.ends);
   };
 
   const followPointer = (drag: Drag, pressed: PointerEvent): (() => void) => {
@@ -400,7 +399,6 @@ export function createSplitterPanes<E extends Element>(
       unitsPerPixel: isMirroredNow() ? -perPixel : perPixel,
       grip,
       asked: resize.from,
-      hasStarted: false,
       owesFit: false,
       stop: () => undefined,
     };
@@ -433,7 +431,7 @@ export function createSplitterPanes<E extends Element>(
     const { drag } = state;
     state.drag = undefined;
     drag?.stop();
-    if (drag?.hasStarted) endWithoutOwner(drag);
+    if (drag?.grip.resizing) endWithoutOwner(drag);
   });
 
   const collapsed = createMemo(() => collapsedPanes(panels(), sizes()), { equals: sameItems });

@@ -110,6 +110,92 @@ test("a limit that changes during a drag holds for the rest of it", () => {
   expect(splitter.sizes()).toEqual([60, 40]);
 });
 
+test("a limit that turns to pixels during a drag waits for the next one", () => {
+  const [min, setMin] = createSignal<SplitterPaneSize>(10);
+  const { splitter, handle } = logged({
+    panels: () => [{ defaultSize: 50, min: min() }, { defaultSize: 50 }],
+  });
+
+  pointerAt("pointerdown", handle(), 100);
+  setMin("200px");
+  flush();
+  pointerAt("pointerup", document, 300);
+  flush();
+  expect(splitter.sizes()).toEqual([70, 30]);
+});
+
+test("a handle disabled as its drag starts ends the drag there, once, when the release started it", () => {
+  const [disabled, setDisabled] = createSignal(false);
+  const { handle, calls } = logged(
+    {
+      panels: halves,
+      onResizeStart: () => {
+        setDisabled(true);
+        flush();
+      },
+    },
+    disabled,
+  );
+
+  pointerAt("pointerdown", handle(), 100);
+  pointerAt("pointerup", document, 300);
+  flush();
+  expect(calls).toEqual([["end", 0, 50, 50]]);
+});
+
+test("panes that turn from shares to pixels are fitted in a container that kept its size", async () => {
+  const fixed: readonly SplitterPanel[] = [
+    { defaultSize: "200px", min: "200px" },
+    { defaultSize: 100 },
+  ];
+  const [panels, setPanels] = createSignal(fixed);
+  const { splitter, value } = logged({ panels });
+  await expect.poll(() => value()).toBe("200");
+
+  setPanels(halves);
+  splitter.setSizes([5, 95]);
+  flush();
+  setPanels(fixed);
+  flush();
+  await expect.poll(() => value()).toBe("200");
+});
+
+test("panes in a new number are fitted when the handles take no room", async () => {
+  const [panels, setPanels] = createSignal<readonly SplitterPanel[]>([
+    { defaultSize: "400px" },
+    { defaultSize: 100 },
+  ]);
+  const { value } = logged({ panels });
+  await expect.poll(() => value()).toBe("400");
+
+  setPanels([{ defaultSize: "200px", min: "300px" }, { defaultSize: 50 }, { defaultSize: 50 }]);
+  flush();
+  await expect.poll(() => value()).toBe("300");
+});
+
+test("the panes show once the sizes that a Loading beside the handle waits for are there", async () => {
+  const answer = Promise.withResolvers<readonly SplitterPaneSize[]>();
+  const host = attached(document.createElement("div"));
+  const Panes = () => {
+    const sizes = createMemo(() => answer.promise);
+    const splitter = createSplitter<HTMLDivElement>({ panels: halves, sizes });
+    return (
+      <div ref={splitter.ref}>
+        <Loading fallback="loading">
+          <div>{splitter.sizes().join(" and ")}</div>
+          <div {...splitter.getHandleProps({ index: 0 })} />
+        </Loading>
+      </div>
+    );
+  };
+  onTestFinished(render(() => <Panes />, host));
+  flush();
+  expect(host.textContent).toBe("loading");
+
+  answer.resolve([40, 60]);
+  await expect.poll(() => host.textContent).toBe("40 and 60");
+});
+
 test("each handle on the page takes its room once, as panes come, go and change places", async () => {
   const names = ["one", "two", "three"];
   const [shown, setShown] = createSignal(names);

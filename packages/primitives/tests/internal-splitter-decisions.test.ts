@@ -228,6 +228,19 @@ test("a collapsed pane stays closed when its neighbour has no space to open it w
   expect(resized([0, 100], panels, 25)).toEqual({ sizes: [0, 100], toggled: [] });
 });
 
+test("a neighbour that shuts to open a pane gives its space to the pane on its other side", () => {
+  const panels = [
+    { defaultSize: 0, collapsible: true },
+    { defaultSize: 25, collapsible: true, min: 20 },
+    { defaultSize: 75 },
+  ];
+
+  expect(resized([0, 25, 75], panels, 10)).toEqual({
+    sizes: [0, 0, 100],
+    toggled: [{ index: 1, collapsed: true }],
+  });
+});
+
 test("a function gets copies of the sizes and the resolved panes, and its answer is taken", () => {
   const seen: unknown[] = [];
   const { sizes } = resized([50, 50], [{ defaultSize: 50, min: 10 }, free], 5, {
@@ -530,7 +543,7 @@ const pane = fc.record({
   weight: fc.integer({ min: 0, max: 30 }),
 });
 
-test("a resize keeps the container full, takes no pane under its min unless it collapses, and leaves the other side of the handle alone", async (context) => {
+test("a resize keeps the container full, takes no pane under its min unless it collapses, and leaves the panes behind an open one alone", async (context) => {
   await assertProperty(
     context,
     fc.property(
@@ -564,7 +577,8 @@ test("a resize keeps the container full, takes no pane under its min unless it c
           all
             .filter((_size, index) => (delta > 0 ? index < handle : index > handle + 1))
             .map((size) => (container === undefined ? size : Number(size.toFixed(6))));
-        expect(kept(after)).toEqual(kept(sizes));
+        const isOpened = panels[grower].collapsible && sizes[grower] === 0;
+        if (!isOpened) expect(kept(after)).toEqual(kept(sizes));
         expect(after[grower]).toBeGreaterThan(sizes[grower] - 0.01);
         const isShut = (index: number) => panels[index].collapsible && after[index] === 0;
         expect(next.toggled).toEqual(

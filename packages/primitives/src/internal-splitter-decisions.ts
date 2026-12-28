@@ -398,7 +398,7 @@ export function fittedPanes(
 ): SplitterSizes {
   const { panes, laid } = laidOut({ from: sizes, current: sizes, panels, ruler });
   const least = panes.panels.map(({ min }, index) => (panes.collapsed[index] ? 0 : min));
-  if (totalOf(least) > ruler.container) return sizes;
+  if (totalOf(least) > ruler.container + sizeTolerance) return sizes;
   const clamped = panes.sizes.map((size, index) =>
     panes.collapsed[index] ? size : clamp(size, panes.panels[index].min, panes.panels[index].max),
   );

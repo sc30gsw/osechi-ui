@@ -84,7 +84,7 @@ export default skillChecks({
       edits: [
         {
           file: primitive,
-          replace: "    if (next.grip === undefined && state.drag === drag) letGoOf(drag, next.ends);",
+          replace: "    if (next.grip === undefined && isHeld()) letGoOf(drag, next.ends);",
           with: "    if (next.grip === undefined) letGoOf(drag, next.ends);",
         },
       ],

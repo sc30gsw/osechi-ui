@@ -6,11 +6,12 @@ import type { SplitterOptions, SplitterReturn } from "#/src/types.ts";
  * code. It renders nothing. Put `ref` on the flex container that holds the panes and the handles,
  * spread `getHandleProps` on each handle, and give each pane its `getPaneStyle`.
  *
- * Arrow keys move a focused handle by `step`, and by `shiftStep` with Shift. Home and
- * End move it as far as the panes let it go. The handle tells assistive technology those two sizes,
- * or the `min` and the `max` of the pane before it when `redistribute` is a function. Enter
- * collapses or expands the smaller `collapsible` pane beside it. A double click gives the two panes
- * their default ratio.
+ * Arrow keys move a focused handle by `step`, and by `shiftStep` with Shift. An arrow that grows a
+ * collapsed pane moves at least its `collapseThreshold`. Home and End move the handle as far as the
+ * panes let it go. It tells assistive technology the sizes of the pane before it at those two ends,
+ * or the `min` and the `max` of that pane when `redistribute` is a function. Enter collapses or
+ * expands the smaller `collapsible` pane beside it. A double click gives the two panes their default
+ * ratio.
  *
  * A drag resizes at most once per animation frame, and only once the pointer has moved. It opens a
  * collapsed pane when it reaches its `collapseThreshold`. It belongs to the pointer that pressed the
@@ -23,9 +24,9 @@ import type { SplitterOptions, SplitterReturn } from "#/src/types.ts";
  * `touch-action: none`, or a touch scrolls the page instead.
  *
  * With a size in `px` or `rem`, the open panes are put back within their `min` and `max` when the
- * container is first measured and each time its size or its handles change, or once a drag that is going
- * on has ended. That calls `onSizeChange`. A container too small for every `min` changes
- * nothing.
+ * container is first measured, and again when it changes size, a handle gets a new element or the
+ * number of panes changes. During a drag, that waits until the drag ends. It calls `onSizeChange`.
+ * Nothing changes when the container cannot hold the `min` of every open pane together.
  *
  * Each request decides on the sizes staged by the requests before it in the same tick, and one that
  * changes nothing calls nothing. A change of the number of panes gives every pane its `defaultSize`,

@@ -3,6 +3,7 @@ import { createMemo, createSignal, flush, Loading, merge, Show } from "solid-js"
 import { afterEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 
+const { AgentFields } = await import("#/dist/agent.jsx");
 const { createAgent } = await import("#/dist/headless.js");
 const library = (await import("#/dist/index.js")) as typeof Library;
 
@@ -16,7 +17,7 @@ async function mount(view: () => ReturnType<typeof createComponent>) {
   const host = document.createElement("div");
   document.body.append(host);
   const agent = await createAgent();
-  const dispose = render(view, host);
+  const dispose = render(() => <AgentFields>{view()}</AgentFields>, host);
   open.push(() => {
     dispose();
     host.remove();
@@ -288,4 +289,27 @@ test("a field that the app takes away while an agent fills it sends nothing more
   await probe.act("setValue", "Bo");
   expect(probe.host.querySelector("input")).toBeNull();
   expect(heard).toEqual([]);
+});
+
+test("an agent does not see a field outside AgentFields", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const agent = await createAgent();
+  const dispose = render(
+    () => (
+      <>
+        <library.TextInput label="Outside" />
+        <AgentFields>
+          <library.TextInput label="Inside" />
+        </AgentFields>
+      </>
+    ),
+    host,
+  );
+  open.push(() => {
+    dispose();
+    host.remove();
+  });
+  const seen = agent.snapshot().filter((entry) => entry.offPage !== true);
+  expect(seen.map((entry) => entry.label)).toEqual(["Inside"]);
 });

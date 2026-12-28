@@ -516,3 +516,11 @@ test(
     expect(gzipped).toBeLessThanOrEqual(stylesheetGzipBudget);
   },
 );
+
+test("only the entry for an agent brings the code that tells an agent of the native fields, so an app without an agent does not load it", () => {
+  const importers = readdirSync(dist)
+    .filter((file) => /\.jsx?$/.test(file))
+    .filter((file) => readFileSync(join(dist, file), "utf8").includes("tell-agent-of-text.js"));
+
+  expect(importers).toEqual(["agent.jsx"]);
+});

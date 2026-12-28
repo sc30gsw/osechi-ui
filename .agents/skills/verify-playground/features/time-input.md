@@ -22,7 +22,7 @@ Preconditions:
 
 - **Each setting off, then on.** `apps/playground/tests/time-input.e2e.ts` drives "a typed time reaches the app, a time outside the limits turns into the limit when the input is left, and each setting changes the input".
 - **First time, reset and theme.** `apps/playground/tests/time-input.e2e.ts` drives "a form reset brings the first time back, and the app's theme gives the size and the seconds".
-- **Agent.** On the development page, ask an agent to set `Opening time`, without a limit and past one. `apps/playground/tests/dev/agent-text-inputs.e2e.ts` drives "fills a time, and is told the limit that a later time turns into".
+- **Agent.** On the development page, whose sections `AgentFields` holds, ask an agent to set `Opening time`, without a limit and past one. `apps/playground/tests/dev/agent-text-inputs.e2e.ts` drives "fills a time, and is told the limit that a later time turns into".
 
 ## Gotchas
 

@@ -31,7 +31,7 @@ Preconditions:
 - **Focus.** Tab into the input. `apps/playground/tests/text-input.e2e.ts` drives "takes the primary border while it has keyboard focus".
 - **Disabled.** Try to type into the disabled input. `apps/playground/tests/text-input.e2e.ts` drives "looks disabled and cannot be typed in when disabled".
 - **Scripts off.** `apps/playground/tests/text-input.test.ts` drives "a text input has the library's border with scripts turned off". It stays in Vitest, because e2e's `web()` takes no `javaScriptEnabled`.
-- **Agent.** On the development page, ask an agent to fill `Email`, then `Disabled input`. `apps/playground/tests/dev/agent-text-inputs.e2e.ts` drives "fills the text input it finds by its label, and cannot fill the disabled one".
+- **Agent.** On the development page, whose sections `AgentFields` holds, ask an agent to fill `Email`, then `Disabled input`. `apps/playground/tests/dev/agent-text-inputs.e2e.ts` drives "fills the text input it finds by its label, and cannot fill the disabled one".
 
 ## Gotchas
 

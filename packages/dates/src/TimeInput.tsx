@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { InputBase } from "@osechi/core";
 import {
   callHandler,
-  createAgentText,
+  agentField,
   createParts,
   defaultsOf,
   type ElementProps,
@@ -86,7 +86,7 @@ export function TimeInput(rawProps: TimeInputProps): JSX.Element {
       type="time"
       defaultValue={props.value ?? props.defaultValue}
       step={props.step ?? (props.withSeconds ? 1 : 60)}
-      renderRoot={(control) => createAgentText("input", <input {...control} />, keepToTheLimits)}
+      renderRoot={(control) => agentField("input", <input {...control} />, keepToTheLimits)}
       size={props.size}
       variant={props.variant}
       onBlur={(event) => {

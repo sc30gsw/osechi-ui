@@ -1,6 +1,6 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { omit } from "solid-js";
-import { createAgentText } from "#/src/create-agent-text.ts";
+import { agentField } from "#/src/agent-fields.ts";
 import { createTextFit } from "#/src/create-text-fit.ts";
 import type { AnyProps } from "#/src/headless.ts";
 import { inOrder, type Style, withConsumerStyle } from "#/src/styles-api.ts";
@@ -53,7 +53,7 @@ export function TextareaControl(
       ]),
       props.control.style as Style | undefined,
     );
-  return createAgentText(
+  return agentField(
     "textarea",
     <textarea
       {...given}

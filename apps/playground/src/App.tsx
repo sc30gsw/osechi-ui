@@ -1,5 +1,6 @@
 import "temporal-polyfill/global";
 import { createTheme, DirectionProvider, OsechiProvider } from "@osechi/core";
+import { AgentFields } from "@osechi/core/agent";
 import { createEffect, For } from "solid-js";
 import { DiagnosticProbe } from "#/src/diagnostic-probe.tsx";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
@@ -45,7 +46,9 @@ export default function App() {
       <DirectionProvider>
         <main>
           <h1>Osechi playground</h1>
-          <For each={sections}>{(Section) => <Section />}</For>
+          <AgentFields>
+            <For each={sections}>{(Section) => <Section />}</For>
+          </AgentFields>
           <DiagnosticProbe />
         </main>
       </DirectionProvider>

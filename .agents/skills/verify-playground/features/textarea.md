@@ -22,7 +22,7 @@ Preconditions:
 
 - **Height.** Type four lines into the field without `autosize`, then into the one with it, type six lines into the one with two to four rows, and press `Clear the textareas`. `apps/playground/tests/textarea.e2e.ts` drives "keep their height without autosize, and with it follow the text between their least and greatest rows".
 - **Count and drag.** Type into the field that counts, then drag the corner of the field without `resize` and of the one with it. `apps/playground/tests/textarea.e2e.ts` drives "shows the count of the characters inside the border, and is dragged to another height only with resize".
-- **Agent.** On the development page, ask an agent to fill `Counts its characters`. `apps/playground/tests/dev/agent-text-inputs.e2e.ts` drives "fills a textarea whose text the app holds, and the app counts the characters".
+- **Agent.** On the development page, whose sections `AgentFields` holds, ask an agent to fill `Counts its characters`. `apps/playground/tests/dev/agent-text-inputs.e2e.ts` drives "fills a textarea whose text the app holds, and the app counts the characters".
 
 ## Gotchas
 

@@ -6,6 +6,7 @@ import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 import { createForm } from "../../form/src/index.ts";
 
+const { AgentFields } = await import("#/dist/agent.jsx");
 const { createAgent } = await import("#/dist/headless.js");
 const { TextInput, TimeInput } = await builtLibraries<LibraryExports>();
 
@@ -72,12 +73,14 @@ test("an agent fills a time by its label, held to the limit, and is told that no
   const agent = await createAgent();
   const heard: string[] = [];
   const { input } = mounted(() => (
-    <TimeInput
-      label="Visit"
-      defaultValue="12:00"
-      maxTime="18:00"
-      onChange={(event) => heard.push(event.currentTarget.value)}
-    />
+    <AgentFields>
+      <TimeInput
+        label="Visit"
+        defaultValue="12:00"
+        maxTime="18:00"
+        onChange={(event) => heard.push(event.currentTarget.value)}
+      />
+    </AgentFields>
   ));
   const seen = () => agent.snapshot().find((entry) => entry.offPage !== true);
   const fill = (time: string) =>

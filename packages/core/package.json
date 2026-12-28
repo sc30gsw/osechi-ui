@@ -21,6 +21,12 @@
       "solid": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./agent": {
+      "osechi-source": "./src/agent.tsx",
+      "types": "./dist/agent.d.ts",
+      "solid": "./dist/agent.jsx",
+      "default": "./dist/agent.jsx"
+    },
     "./authoring": {
       "osechi-source": "./src/authoring.ts",
       "types": "./dist/authoring.d.ts",

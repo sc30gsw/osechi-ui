@@ -5,7 +5,6 @@ import { vendorSkill } from "#/scripts/package-skills.ts";
 import { solidSkillsBehind, solidSkillsSource } from "#/scripts/solid-skills.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
-import { weeklyWorkflow } from "#/tests/support/weekly-workflow.ts";
 import { gateJobProblems, workflowAt } from "#/tests/support/workflows.ts";
 
 type Locked = { source?: string; commit: string; folder?: string };
@@ -78,7 +77,7 @@ test(`the check refuses a lock that vendors no skill of ${solidSkillsSource}, an
 test("the solid-skills job is a gate job that runs the check of the skills vendored from solid-skills", () => {
   expect(
     gateJobProblems(
-      workflowAt(weeklyWorkflow),
+      workflowAt(".github/workflows/newest-releases.yml"),
       "solid-skills",
       "node scripts/check-solid-skills.ts",
     ),

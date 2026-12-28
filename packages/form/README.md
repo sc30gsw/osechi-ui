@@ -43,7 +43,7 @@ A list command also moves a validation in flight with its rows, so each error la
 
 `getInputProps`' handler reads `currentTarget.value` only from an `input`, a `textarea` or a `select`: a custom element that fires `change` does not update the field. From a native radio bound with `getInputProps(path, { type: "radio", value })` the handler stores that `value`, so a number stays a number and its radio stays checked; the reference stores the radio's string `value`, which unchecks a radio whose option is not a string.
 
-`resetField(path)` returns a field whose initial value is an own `undefined` to `undefined`, and leaves a path the initial values do not hold as it is. The reference leaves both, since it cannot tell them apart.
+`resetField(path)` returns a field whose initial value is an own `undefined` to `undefined`, and leaves the value of a path the initial values do not hold as it is. The reference leaves both, since it cannot tell them apart.
 
 `isDirty(path)` answers with the dirty flag of exactly that path, so after `setDirty({ "address.city": true })` both `isDirty()` and `isDirty("address.city")` are `true`, while `isDirty("address")` compares the values. A write sets the flag of its path. `setInitialValues` and the first `initialize` compare the values with the new initial ones and set each flag again. A flag you set through `setDirty` or `initialDirty` stays until that path, or one above or under it, is written.
 
@@ -76,6 +76,20 @@ Give `getInputProps` to the root of a group of inputs, such as `Checkbox.Group` 
 ## Inputs, fields, context and actions
 
 `getInputProps` also gives a `ref`, and `getInputNode(path)` returns the element of the form bound to that path through it, the first in document order when several are, or `null`. It finds an element only while it is in the document, and again once it is put back, so two forms with no `name` and the same path, or a path a CSS selector cannot hold, find their own. It holds each element weakly, so a form that outlives its inputs keeps none of them alive. The reference queries the document for the `data-path`. A value that is a class instance with no property of its own, such as one that holds all its state in `#private` fields, is served as it is by `form.values`, `watchValue`, `getInputProps` and `createField`. The form marks such an instance raw for every Solid store of the page, so do not share it with a store of your own that should track it. A write at a path into it, as `setFieldValue("price.cents", 5)`, is not supported: set the instance as a whole. An instance with public and `#private` fields is served as a copy, as any other object, and its methods then throw on a private field: give its class to `markRaw` from `solid-js`, once, and the form serves each instance as it is and writes nothing at a path into it, so set it as a whole. The reference serves the instance itself until the first write, and a copy with no private fields from then on.
+
+`getField(path)` gives a field of the form with the members of `createField`, so one component takes either:
+
+```tsx
+function MailInput(props: { field: CreateFieldReturn<string> }) {
+  return <TextInput label="Mail" {...props.field.getInputProps()} />;
+}
+
+<MailInput field={form.getField("contact.mail")} />;
+```
+
+`FormPath<Values, string>` is the type of the paths that hold a string, for a component that takes the form and a path. A field of a form resolves `validate()` with `null` when a newer validation, a reset or the removal of its row supersedes it, where a field of `createField` resolves with the newest error.
+
+`focusInput(path, options)` focuses the element `getInputNode(path)` finds. When that element cannot take the focus, as the root of a `Radio.Group`, it focuses the first `input`, `textarea`, `select`, `button`, editable element or element with a `tabindex` other than `-1` inside that can. One of those marked with `data-form-focus` comes before all others. For a native radio that is disabled, it focuses the next one of its group that can take the focus. A custom element with none of these inside is asked to take the focus itself, which a shadow root with `delegatesFocus` does. Nothing in a hidden or inert part gets the focus.
 
 An object or list value reaches an input as a plain copy, so a `<select multiple>` bound to a list reads it without a Solid diagnostic. A `<select multiple>` writes its chosen values, as a new list, on its `change` event alone, so one choice, which a browser reports with an `input` and a `change` event, writes the value once; a direct `setValue` or `setFieldValue` still writes every new list it is given. The reference reads a select's `value`, its first chosen option, on its `onChange` alone.
 

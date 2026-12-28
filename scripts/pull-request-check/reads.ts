@@ -2,7 +2,7 @@ import { existsSync, globSync, readFileSync } from "node:fs";
 import { basename, dirname, extname, join, posix as posixPath, relative, resolve } from "node:path";
 import { storySpec } from "#/scripts/fails-first.ts";
 import { everyRunReads, reachOf, workspaceAt } from "#/scripts/apps-reached.ts";
-import { importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
+import { globsIn, importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
 import { opensThePage, runsThePlayground, sectionReachOf } from "#/scripts/section-reach.ts";
 import { sharedPropTypes } from "#/scripts/component-props.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
@@ -67,7 +67,7 @@ const storyFile = /^apps\/storybook\/src\/(\w+)\.stories\.tsx$/;
 const componentName = /^[A-Z]/;
 const sharedProps = posix(relative(repositoryRoot, sharedPropTypes));
 const componentModule = /^packages\/[^/]+\/src\/([A-Z]\w*)\.tsx$/;
-const globImport = /\bimport\.meta\.glob(?:<[^(]*>)?\(\s*["']([^"']+)["']/g;
+const bundlerGlob = /\bimport\.meta\.glob\b/;
 const libraryEntry = /^packages\/[^/]+\/src\/index\.ts$/;
 const namedFile = /["'`]([^"'`\s${}\\]+\.[A-Za-z][A-Za-z0-9]*)["'`]/g;
 const folderBeside = /\bjoin\(import\.meta\.dirname,\s*["']([^"']+)["']\)/g;
@@ -350,9 +350,7 @@ function importGraphOf(
 
   const globbedBy = memoized((file): readonly string[] =>
     filesMatching(
-      [...textOf(file).matchAll(globImport)]
-        .map(([, pattern = ""]) => posixPath.join(posixPath.dirname(file), pattern))
-        .filter((pattern) => !pattern.includes("/dist/")),
+      globsIn(textOf(file)).map((pattern) => posixPath.join(posixPath.dirname(file), pattern)),
     ),
   );
 
@@ -367,7 +365,7 @@ function importGraphOf(
   );
 
   const onlyViteRuns = memoized(
-    (file) => extname(file) === ".tsx" || textOf(file).search(globImport) !== -1,
+    (file) => extname(file) === ".tsx" || textOf(file).search(bundlerGlob) !== -1,
   );
   const runsWhatItNames = (file: string, named: string) =>
     !test.test(named) && !(testOfTheTools.test(file) && onlyViteRuns(named));
@@ -529,6 +527,7 @@ function reachedByBuild(
     app: "apps/playground",
     sections: "apps/playground/src/sections",
     base,
+    changed,
   });
   const everyPlaygroundTest = playground.reachingEveryTest(changed) !== undefined;
   const reachOfConfig = memoized((configFile) =>
@@ -536,6 +535,7 @@ function reachedByBuild(
       projectRoot: root,
       configFile,
       apps: [configFile === storybookConfig ? "apps/storybook" : "apps/stylex-consumer"],
+      changed,
     }),
   );
   const reachesApp = memoized(

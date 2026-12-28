@@ -250,6 +250,7 @@ const styles = stylex.create({
       outlineStyle: { default: "none", ":focus-visible": "solid" },
       outlineWidth: focusRing.width,
       position: "absolute",
+      zIndex: { default: null, ":focus-visible": 1 },
     },
   },
   headerLabel: {

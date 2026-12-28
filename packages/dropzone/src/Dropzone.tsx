@@ -1,4 +1,4 @@
-import { LoadingOverlay, type OsechiColor, VisuallyHidden } from "@osechi/core";
+import { LoadingOverlay, type OsechiColor, Progress, VisuallyHidden } from "@osechi/core";
 import {
   bindSlot,
   createParts,
@@ -11,19 +11,30 @@ import {
 } from "@osechi/core/authoring";
 import { defaultRadius } from "@osechi/core/authoring/default-radius.stylex";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
+import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import { variantColors } from "@osechi/core/authoring/variant-colors.stylex";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
-import { merge, onSettled, runWithOwner, untrack, useContext } from "solid-js";
+import { merge, onSettled, runWithOwner, Show, untrack, useContext } from "solid-js";
 import { dropzoneVariables } from "#/src/Dropzone.variables.ts";
 import { DropzoneFullScreen } from "#/src/DropzoneFullScreen.tsx";
-import { DropzoneAccept, DropzoneIdle, DropzoneReject } from "#/src/dropzone-status.tsx";
+import {
+  DropzoneAccept,
+  DropzoneIdle,
+  DropzoneReject,
+  DropzoneUploading,
+} from "#/src/dropzone-status.tsx";
 import { createDropzone } from "#/src/internal-dropzone.ts";
-import { DropzoneCarrier, DropzoneContext } from "#/src/internal-dropzone-context.ts";
+import {
+  DropzoneCarrier,
+  DropzoneContext,
+  type DropzoneShown,
+} from "#/src/internal-dropzone-context.ts";
 import { dropzoneOwnKeys, type DropzoneOwnProps } from "#/src/internal-dropzone-props.ts";
 
-const opensOnClick = "[data-activate-on-click]:not([data-loading], [data-disabled])";
+const opensOnClick =
+  "[data-activate-on-click]:not([data-loading], [data-uploading], [data-disabled])";
 const canPress = `${opensOnClick}:not([data-accept], [data-reject])`;
 const loadsWithoutFocusInside = "[data-loading]:not(:has(:focus-visible))";
 const dragged = ":is([data-accept], [data-reject])";
@@ -47,6 +58,7 @@ const styles = stylex.create({
     borderColor: {
       default: tokens["--osechi-color-muted"],
       [dragged]: "transparent",
+      "[data-uploading]": primaryColors["6"],
       '[data-accept][data-variant="light"]': variantColors.color,
     },
     borderRadius: corners,
@@ -79,6 +91,13 @@ const styles = stylex.create({
     transitionProperty: { default: "opacity", [reducedMotion]: "none" },
     userSelect: "none",
   },
+  progressWrapper: {
+    bottom: "0.375rem",
+    insetInline: tokens["--osechi-spacing-md"],
+    pointerEvents: "none",
+    position: "absolute",
+  },
+  progress: {},
 });
 
 export type DropzoneProps = ElementProps<
@@ -104,7 +123,10 @@ const defaults = defaultsOf<DropzoneProps>(dropzoneVariables)({
 
 export function Dropzone(rawProps: DropzoneProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
-  const takesFiles = () => !props.disabled && !props.loading;
+  const upload = () => (typeof props.progress === "number" ? { value: props.progress } : undefined);
+  const uploading = () => typeof props.progress === "number";
+  const works = () => props.loading === true || uploading();
+  const takesFiles = () => !props.disabled && !works();
   const zone = createDropzone(
     merge(props, {
       get takesFiles() {
@@ -112,7 +134,11 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
       },
     }),
   );
-  const { shown } = zone;
+  const shown = (): DropzoneShown => (uploading() ? "uploading" : zone.shown());
+  const needsAFile = () => (props.inputProps?.required ?? false) !== false;
+  const isAButton = () =>
+    !works() && !needsAFile() && props.activateOnClick && props.activateOnKeyboard;
+  const role = () => props.role ?? (isAButton() ? "button" : "presentation");
   const givesOpen = untrack(() => props.openRef);
   runWithOwner(null, () => givesOpen?.(zone.open));
   const { root, part } = createParts(dropzoneVariables, styles, props, {
@@ -127,7 +153,17 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
     carried: useContext(DropzoneCarrier) ?? undefined,
     keep: [...dropzoneOwnKeys, "autoFocus", "variant", "children"],
     variables: { "dropzone-radius": "radius" },
-    own: { role: "presentation" },
+    own: {
+      get role() {
+        return role();
+      },
+      get "aria-busy"() {
+        return works() ? "true" : undefined;
+      },
+      get "aria-disabled"() {
+        return props.disabled && role() === "button" ? "true" : undefined;
+      },
+    },
     mod: () => ({
       [shown()]: true,
       disabled: props.disabled,
@@ -146,7 +182,8 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
         element = given;
       },
       get tabindex() {
-        return takesFiles() && props.activateOnKeyboard ? 0 : undefined;
+        if (props.disabled || !props.activateOnKeyboard) return undefined;
+        return works() ? -1 : 0;
       },
     }),
     (attributes) => attributes,
@@ -169,6 +206,7 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
           type="file"
           tabindex="-1"
           aria-label="file upload"
+          hidden={role() === "button" && !needsAFile()}
           accept={zone.accept()}
           multiple={props.multiple}
           disabled={!takesFiles()}
@@ -185,6 +223,19 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
           <DropzoneCarrier value={null}>{props.children}</DropzoneCarrier>
         </DropzoneContext>
       </div>
+      <Show when={upload()}>
+        {(shownUpload) => (
+          <div {...part("progressWrapper")}>
+            <Progress
+              aria-label="Upload progress"
+              size="sm"
+              unstyled={props.unstyled}
+              {...part("progress", () => props.progressProps)}
+              value={shownUpload().value}
+            />
+          </div>
+        )}
+      </Show>
     </div>
   );
 }
@@ -192,10 +243,13 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
 Dropzone.Accept = DropzoneAccept;
 Dropzone.Reject = DropzoneReject;
 Dropzone.Idle = DropzoneIdle;
+Dropzone.Uploading = DropzoneUploading;
 Dropzone.FullScreen = DropzoneFullScreen;
 Dropzone.classes = {
   root: stableClass("Dropzone", "root"),
   inner: stableClass("Dropzone", "inner"),
+  progressWrapper: stableClass("Dropzone", "progressWrapper"),
+  progress: stableClass("Dropzone", "progress"),
 };
 Dropzone.extend = extend<DropzoneProps>;
 Dropzone.withProps = withProps(Dropzone);

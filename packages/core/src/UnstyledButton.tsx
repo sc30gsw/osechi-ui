@@ -57,8 +57,12 @@ export function UnstyledButton<T extends ValidComponent = "button">(
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts("UnstyledButton", styles, props);
   const Root = dynamic(() => props.renderRoot ?? props.component);
-  const own = createMemo(() => buttonAttributes(props, "type" in root ? root.type : undefined), {
-    equals: (before, after) => before.type === after.type,
+  const type = createMemo(
+    () => buttonAttributes(props, "type" in root ? root.type : undefined).type,
+  );
+  const own = createMemo(() => {
+    const given = type();
+    return given === undefined ? {} : { type: given };
   });
   return <Root {...root} {...own()} />;
 }

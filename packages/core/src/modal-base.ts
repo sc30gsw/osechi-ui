@@ -10,10 +10,16 @@ import {
 } from "solid-js";
 import { isServer, type JSX, type ValidComponent } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
+import { callEach } from "#/src/call-each.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
-import { createLayerMotion, layerTransitionWith, whenSettled } from "#/src/create-layer-motion.ts";
+import {
+  createLayerMotion,
+  createOpenSinceMount,
+  layerTransitionWith,
+  whenSettled,
+} from "#/src/create-layer-motion.ts";
 import type { ModalPartTransitionProps, ModalTransitionProps } from "#/src/modal-motion.ts";
 import { addOpenModal, escapeOpenModals } from "#/src/modal-escape.ts";
 import { ModalStackContext } from "#/src/modal-stack-context.ts";
@@ -29,6 +35,7 @@ import { settlesInPlace } from "#/src/layer-motion.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import type { WithDefaults } from "#/src/defaults.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
+import { tellSwallowedPress } from "#/src/swallowed-press.ts";
 
 export const modalParts = ["overlay", "content", "header", "title", "close", "body"] as const;
 
@@ -92,7 +99,6 @@ const contentTransition = {
 } as const satisfies ModalTransitionProps;
 
 const overlayTransition = {
-  transition: "fade",
   duration: 150,
   exitDuration,
   timingFunction: tokens["--osechi-ease-out"],
@@ -237,6 +243,7 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
       escaped: () => closeAsked("escape-key"),
     });
   });
+  const openSinceMount = createOpenSinceMount(opened);
   const contentTransitionWith = (part?: ModalPartTransitionProps) =>
     layerTransitionWith(
       { ...contentTransition, transition: props.fullScreen ? "fade" : settlesInPlace },
@@ -262,8 +269,9 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     onOpenChange: (open, details) => {
       if (open) return;
       details.cancel();
-      if (details.reason !== "escape-key") closeAsked(details.reason);
-      else escapeOpenModals(details.event);
+      const { reason, event } = details;
+      if (reason === "escape-key") escapeOpenModals(event);
+      else callEach([() => tellSwallowedPress(event), () => closeAsked(reason)]);
     },
   }));
   const shown = () => behaviour.present("content");
@@ -296,9 +304,9 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
       scrollArea: props.scrollAreaComponent !== undefined,
       ...layoutMod(),
     }),
-    motion: createLayerMotion(contentTransitionWith),
+    motion: createLayerMotion(contentTransitionWith, openSinceMount),
     createContentMotion: (given) => {
-      const motion = createLayerMotion(() => contentTransitionWith(given()));
+      const motion = createLayerMotion(() => contentTransitionWith(given()), openSinceMount);
       return () => {
         const own = given();
         return own === undefined ? {} : motion();
@@ -307,11 +315,14 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     createOverlayMotion: (given) =>
       createLayerMotion(() => {
         const stackId = stacked();
-        return layerTransitionWith(
-          overlayTransition,
-          props.transitionProps,
-          given() ?? (stackId === undefined ? undefined : atOnce),
-        );
-      }),
+        return {
+          ...layerTransitionWith(
+            overlayTransition,
+            props.transitionProps,
+            given() ?? (stackId === undefined ? undefined : atOnce),
+          ),
+          transition: "fade",
+        };
+      }, openSinceMount),
   };
 }

@@ -6,7 +6,11 @@ import { libraryStyleMark } from "../../../packages/core/src/style-prop-table.ts
 import { policyHeader } from "#/src/middleware.ts";
 import { themedByTheProvider, themedSpacing, themeNames } from "#/src/sections/theme-setups.ts";
 import { type Expected } from "../../../scripts/expected-values.ts";
-import { type StyleOf, test } from "#/tests/support/e2e-playground.ts";
+import { playgroundUrl } from "#/tests/support/e2e-page.ts";
+import { inEveryPart, type StyleOf, test as base } from "#/tests/support/e2e-playground.ts";
+import { showsSections } from "#/tests/support/shows-only.ts";
+
+const test = base.extend(showsSections(["TabsSection", "ThemeSection"]));
 
 const sdkHiddenRule = behaviourSdkHiddenRule(join(import.meta.dirname, "../../../packages/core"));
 
@@ -114,16 +118,30 @@ describe("style nonce", () => {
     await expectThemeSpacing({ browser: hydrated, expected: expectedLiteral, styleOf });
   });
 
+  test("every <style> that any section of the playground adds carries the nonce of its page", async ({
+    app,
+    browser,
+  }) => {
+    await inEveryPart(app, browser, async (part) => {
+      const { metaNonce, uniqueStyleNonces } = await browser.evaluate(inspectNonceStyles, [
+        libraryStyleMark,
+        themedByTheProvider,
+      ]);
+      expect(metaNonce, part).toEqual(expect.any(String));
+      expect(uniqueStyleNonces, part).toEqual([metaNonce]);
+    });
+  });
+
   test("a hydrated page without a meta nonce still nonces every runtime style", async ({
     app,
     browser,
     expectedLiteral,
     hydrated,
+    pagePath,
     styleOf,
   }) => {
-    if (app.baseUrl === undefined) throw new Error("the playground target has no base URL");
     let nonce: string | undefined;
-    await browser.route(`${app.baseUrl}/`, async (route) => {
+    await browser.route(playgroundUrl(app, pagePath), async (route) => {
       const response = await route.fetch();
       const header = response.headers[policyHeader.toLowerCase()] ?? "";
       nonce = /style-src[^;]*'nonce-([^']+)'/.exec(header)?.[1];

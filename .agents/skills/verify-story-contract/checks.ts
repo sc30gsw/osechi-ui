@@ -205,13 +205,13 @@ export default skillChecks({
       ],
     },
     {
-      name: "a scale named like the breakpoints counts as a breakpoint",
-      why: "A prop that takes a key of a scale whose keys share the breakpoints' names, as the Modal's shadow does, takes no breakpoint, so it needs no story at each width.",
+      name: "a prop whose values are named like the breakpoints counts as a breakpoint",
+      why: "A prop whose values share the breakpoints' names, as the Modal's shadow and the size of a Stepper do, takes no breakpoint, so it needs no story at each width.",
       edits: [
         {
           file: "apps/storybook/tests/every-value-stories.test.ts",
-          replace: "        scale === undefined &&\n",
-          with: "",
+          replace: "({ name, breakpoint }) => (breakpoint ? [name] : [])",
+          with: "({ name, literals }) => (breakpointNames.every((each) => literals.includes(each)) ? [name] : [])",
         },
       ],
       steps: [

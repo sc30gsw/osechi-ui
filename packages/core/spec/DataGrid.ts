@@ -578,23 +578,40 @@ const sortEntries: GridEntry[] = [
     status: "holds",
   },
   {
+    id: "DataGrid.sort.ring",
+    says: "the focus ring of a sortable header lies over the line between two headers",
+    about: "part headerCell",
+    fixture: grid({ columns: sortable }),
+    assert: (rendered) => {
+      const button = rendered.all({ part: "headerCell" })[1];
+      if (button === undefined) throw new Error("It has no second header.");
+      button.focus({ focusVisible: true } as FocusOptions);
+      const { outlineStyle, position, zIndex } = getComputedStyle(button);
+      expect({ outlineStyle, position, zIndex }).toEqual({
+        outlineStyle: "solid",
+        position: "relative",
+        zIndex: "1",
+      });
+    },
+    status: "holds",
+  },
+  {
     id: "DataGrid.sort.position",
     says: "sortIndicatorPosition puts the icon at the far edge or, with inline, beside the label, before it in a column aligned to the end",
     about: "prop sortIndicatorPosition",
     fixture: grid({ columns: sortable }),
     assert: (rendered) => {
-      const box = (part: "headerCell" | "headerLabel" | "sortIcon", index: number) => {
+      const drawn = (part: "headerCell" | "headerLabel" | "sortIcon", index: number) => {
         const element = rendered.all({ part })[index];
         if (element === undefined) throw new Error(`It has no ${part}.`);
-        return element.getBoundingClientRect();
+        return element;
       };
+      const box = (...of: Parameters<typeof drawn>) => drawn(...of).getBoundingClientRect();
       const toTheEdge = (index: number) => {
-        const cell = rendered.all({ part: "headerCell" })[index];
-        if (cell === undefined) throw new Error("It has no headerCell.");
-        const inside =
-          cell.getBoundingClientRect().right -
-          Number.parseFloat(getComputedStyle(cell).paddingRight);
-        return Math.round(inside - box("sortIcon", index).right);
+        const padding = Number.parseFloat(
+          getComputedStyle(drawn("headerCell", index)).paddingRight,
+        );
+        return Math.round(box("headerCell", index).right - padding - box("sortIcon", index).right);
       };
       expect(rendered.root.dataset.sortIndicatorPosition).toBe("trailing");
       expect([toTheEdge(0), toTheEdge(1)]).toEqual([0, 0]);

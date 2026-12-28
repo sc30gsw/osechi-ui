@@ -261,6 +261,83 @@ export const createMoveSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createMove.handlers.shouldStart",
+      says: "asks shouldStart with the press, and while it returns false leaves the press its default and calls nothing, before a drag, during one and with onScrubEnd still to come",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const element = placedArea();
+        const { calls, onChange, handlers } = recorded();
+        const asked: { events: string[]; answer: boolean } = { events: [], answer: false };
+        const { ref, active } = env.mount(() =>
+          env.library.createMove<HTMLElement>(onChange, {
+            ...handlers,
+            shouldStart: (event) => {
+              asked.events.push(event.type);
+              return asked.answer;
+            },
+          }),
+        );
+        ref(element);
+        env.flush();
+        const at = inArea(0.25, 0.5);
+        const press = () => mouse(element, "mousedown", at).defaultPrevented;
+        const finger = () => touch(element, "touchstart", { changed: [at] }).defaultPrevented;
+        expect([press(), finger()]).toEqual([false, false]);
+        mouse(document, "mousemove", inArea(0.5, 0.5));
+        await taskAfterFrame();
+        env.flush();
+        expect({ active: active(), calls }).toEqual({ active: false, calls: [] });
+        asked.answer = true;
+        expect(press()).toBe(true);
+        await taskAfterFrame();
+        expect(calls.splice(0)).toEqual(["start", "change 0.25 0.5"]);
+        asked.answer = false;
+        expect(press()).toBe(false);
+        await taskAfterFrame();
+        expect(calls).toEqual([]);
+        mouse(document, "mouseup");
+        expect(press()).toBe(false);
+        expect(calls).toEqual([]);
+        await taskAfterFrame();
+        expect(calls).toEqual(["end"]);
+        expect(asked.events).toEqual([
+          "mousedown",
+          "touchstart",
+          "mousedown",
+          "mousedown",
+          "mousedown",
+        ]);
+      },
+    },
+    {
+      id: "createMove.handlers.shouldStart-removes",
+      says: "starts no drag when shouldStart itself takes the element away",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const element = placedArea();
+        const { calls, onChange, handlers } = recorded();
+        const { ref, active } = env.mount(() =>
+          env.library.createMove<HTMLElement>(onChange, {
+            ...handlers,
+            shouldStart: () => {
+              ref(placedArea());
+              env.flush();
+              return true;
+            },
+          }),
+        );
+        ref(element);
+        env.flush();
+        mouse(element, "mousedown", inArea(0.5, 0.5));
+        env.flush();
+        expect(selectionStarts(document.body).defaultPrevented).toBe(false);
+        await taskAfterFrame();
+        expect({ active: active(), calls }).toEqual({ active: false, calls: [] });
+      },
+    },
+    {
       id: "createMove.handlers.throw",
       says: "still ends the drag and calls onScrubEnd when a callback before it throws, and the window hears the error",
       status: "holds",
@@ -307,7 +384,10 @@ export const createMoveSpec: PrimitiveSpec = {
         const element = placedArea();
         const tell = () => read.push(value());
         const { ref } = env.mount(() =>
-          env.library.createMove<HTMLElement>(tell, { onScrubStart: tell }),
+          env.library.createMove<HTMLElement>(tell, {
+            shouldStart: () => tell() > 0,
+            onScrubStart: tell,
+          }),
         );
         ref(element);
         env.flush();
@@ -315,7 +395,7 @@ export const createMoveSpec: PrimitiveSpec = {
           mouse(element, "mousedown", inArea(0.5, 0.5));
           mouse(document, "mouseup");
         });
-        expect(read).toEqual([8, 8]);
+        expect(read).toEqual([8, 8, 8]);
         await taskAfterFrame();
       },
     },

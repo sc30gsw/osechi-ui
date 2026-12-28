@@ -1,14 +1,19 @@
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import type { StoryIndexEntry } from "storybook/internal/types";
 import { beforeAll, expect, inject, test } from "vite-plus/test";
 import type { Option } from "../../../scripts/component-props.ts";
-import { judgedComponents, repositoryRoot } from "../../../scripts/repository.ts";
+import { repositoryRoot } from "../../../scripts/repository.ts";
 import { type RecordedStory, recordedStories } from "#/story-records-command.ts";
 import {
   openSpecProgram,
   type SpecComponent,
   type SpecProp,
 } from "../../../scripts/component-spec.ts";
+import {
+  everyStoryIsPlayed,
+  isPlayed,
+  isReached,
+} from "../../../tests/support/reached-components.ts";
 import { storyFileOf, storyIndex } from "#/tests/support/stories.ts";
 
 type Holder = { readonly kind: "component"; readonly name: string } | { readonly kind: "shared" };
@@ -21,10 +26,10 @@ type Received = {
 
 const indexTimeout = 120_000;
 const playFunctionTag = "play-fn";
-const asked = process.env[judgedComponents]?.split(" ");
-const fewest = asked === undefined ? 1 : 0;
 let components: SpecComponent[] = [];
+let judged: SpecComponent[] = [];
 let stories: StoryIndexEntry[] = [];
+let playedStories: StoryIndexEntry[] = [];
 let records: RecordedStory[] = [];
 let received: Received[] = [];
 let played: Received[] = [];
@@ -36,10 +41,9 @@ beforeAll(async () => {
       "No directory for the stories' records was provided. The story spec project's global setup, apps/storybook/story-records-command.ts, provides it; list it in that project's globalSetup.",
     );
   }
-  stories = (await storyIndex()).filter(
-    (story) => asked?.includes(basename(storyFileOf(story), ".stories.tsx")) ?? true,
-  );
-  const indexed = new Set(stories.map(({ id }) => id));
+  stories = await storyIndex();
+  playedStories = stories.filter((story) => isPlayed(storyFileOf(story)));
+  const indexed = new Set(playedStories.map(({ id }) => id));
   records = recordedStories(directory).filter(({ storyId }) => indexed.has(storyId));
   received = records.flatMap(({ mounts }) =>
     mounts.flatMap(({ component, given, values }) =>
@@ -54,16 +58,17 @@ beforeAll(async () => {
     ),
   );
   const opened = openSpecProgram();
-  components = opened.components.filter(({ name }) => asked?.includes(name) ?? true);
+  components = opened.components;
+  judged = everyStoryIsPlayed ? components : components.filter(({ name }) => isReached(name));
   opened.program.dispose();
 }, indexTimeout);
 
-function held(keep: (prop: SpecProp) => boolean): Held[] {
+function held(keep: (prop: SpecProp) => boolean, among: readonly SpecComponent[] = judged): Held[] {
   const shared = new Set<string>();
-  return components.flatMap((component) =>
+  return among.flatMap((component) =>
     component.props.filter(keep).flatMap((prop): Held[] => {
       if (!prop.common) return [{ holder: { kind: "component", name: component.name }, prop }];
-      if (asked !== undefined || shared.has(prop.name)) return [];
+      if (shared.has(prop.name) || (among === judged && !everyStoryIsPlayed)) return [];
       shared.add(prop.name);
       return [{ holder: { kind: "shared" }, prop }];
     }),
@@ -88,7 +93,7 @@ function where({ holder }: Held): string {
 }
 
 test("every indexed story ran in the stories projects of this run and sent a record of the library components it mounted", () => {
-  const unrecorded = stories
+  const unrecorded = playedStories
     .filter(({ id }) => !records.some(({ storyId }) => storyId === id))
     .map(
       ({ id }) =>
@@ -100,7 +105,7 @@ test("every indexed story ran in the stories projects of this run and sent a rec
 });
 
 test("every indexed story ran again in Chromium, in the light scheme, with each value of a behaviour prop it gives substituted, unless an earlier story of its file played that value", () => {
-  const unsubstituted = stories
+  const unsubstituted = playedStories
     .filter(({ id }) => !records.some(({ storyId, substituted }) => storyId === id && substituted))
     .map(
       ({ id }) =>
@@ -137,12 +142,12 @@ test("every indexed story whose module gives it a play function carries the play
         `${id}: its play function runs, but Storybook's index gives it no ${playFunctionTag} tag, because the index reads play only from the object literal a story file exports. Export the story as an object literal that names play.`,
     );
 
-  expect(withPlay.length).toBeGreaterThanOrEqual(fewest);
+  expect(withPlay.length).toBeGreaterThan(0);
   expect(untagged, untagged.join("\n")).toEqual([]);
 });
 
 test("every prop with behaviour has another value to substitute for it, which its type gives", () => {
-  const unplayable = held(({ behaviour }) => behaviour)
+  const unplayable = held(({ behaviour }) => behaviour, components)
     .filter(({ prop }) => prop.substitute === undefined)
     .map(
       (entry) =>
@@ -194,6 +199,6 @@ test("every prop with behaviour, which its type tells, played: a component in it
         `No story's play function failed when ${named(entry)}, received by a component mounted in its canvas, was substituted with another value, while it passed as written. Give it in ${where(entry)} whose play function checks what it does, so another value fails it; give the default value as an arg in the story whose play checks it.`,
     );
 
-  expect(behaviour.length).toBeGreaterThanOrEqual(fewest);
+  expect(held(({ behaviour }) => behaviour, components).length).toBeGreaterThan(0);
   expect(unplayed, unplayed.join("\n")).toEqual([]);
 });

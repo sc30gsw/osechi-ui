@@ -22,6 +22,7 @@
     "scripts/check-pushed-fixes.ts",
     "scripts/check-push-merged-branch.ts",
     "scripts/check-pushed-records.ts",
+    "scripts/check-stylesheet-growth.ts",
     "scripts/build-mutated-package.ts",
     "scripts/stylex-ignorer.mjs",
     "scripts/open-checked-pull-request.ts",

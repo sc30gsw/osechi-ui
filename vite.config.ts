@@ -2,6 +2,7 @@ import "#/scripts/supported-node.ts";
 import solid from "@solidjs/vite-plugin";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import type { BrowserCommand } from "vite-plus/test/node";
+import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { storiesProject } from "#/apps/storybook/stories-project.ts";
 import { storiesServers } from "#/apps/storybook/tests/support/test-servers.ts";
@@ -17,7 +18,7 @@ import {
   pointerAway,
   uiSdkStrict,
 } from "#/tests/support/project-setups.ts";
-import { unreachedComponentsVariable } from "#/scripts/repository.ts";
+import { playedStoriesVariable, unreachedComponentsVariable } from "#/scripts/repository.ts";
 import { runsVariable } from "#/tests/support/property-runs.ts";
 import { seedNotice, seedVariable } from "#/tests/support/property-seed.ts";
 import { anyFreePort } from "#/tests/support/server-process.ts";
@@ -45,7 +46,7 @@ const configuratorTests = "apps/configurator/tests/**/*.browser.test.{ts,tsx}";
 const specRoot = join(import.meta.dirname, "packages/core");
 const specTestsInTheirRoot = "tests/**/*.browser.test.{ts,tsx}";
 const specTests = `packages/core/${specTestsInTheirRoot}`;
-const checkerRules = "tests/rules/**/*.test.ts";
+const rulesTests = ["tests/rules/**/*.test.ts", "tests/property-runner.test.ts"];
 const storybookConfigDirectory = join(import.meta.dirname, "apps/storybook/.storybook");
 const preBundledForBrowserTests = ["axe-core", "fast-check", "vite-plus/test/browser"];
 const preBundledForSpecTests = [
@@ -55,7 +56,7 @@ const preBundledForSpecTests = [
   "vite-plus/test/browser",
 ];
 const givenToTheTests = Object.fromEntries(
-  [seedVariable, runsVariable, unreachedComponentsVariable].map((name) => [
+  [seedVariable, runsVariable, unreachedComponentsVariable, playedStoriesVariable].map((name) => [
     name,
     process.env[name] ?? "",
   ]),
@@ -166,7 +167,8 @@ const projects = [
     test: {
       name: "rules",
       environment: "node",
-      include: [checkerRules],
+      maxWorkers: availableParallelism(),
+      include: rulesTests,
     },
   },
   inGroup(sequenceGroup.browser)(
@@ -202,7 +204,7 @@ const projects = [
           configuratorTests,
           specTests,
           ...ruleFixtures,
-          checkerRules,
+          ...rulesTests,
           storySpec,
         ],
         globalSetup: ["tests/support/global-setup.ts"],

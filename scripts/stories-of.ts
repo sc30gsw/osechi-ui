@@ -1,15 +1,18 @@
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, globSync } from "node:fs";
+import { basename, join } from "node:path";
 import {
   installedVp,
-  judgedComponents,
   keptStoryRecords,
+  onlyTheStories,
+  playedStoriesVariable,
   repositoryRoot,
+  unreachedComponentsVariable,
 } from "#/scripts/repository.ts";
 
 const names = process.argv.slice(2);
-const files = names.map((name) => `apps/storybook/src/${name}.stories.tsx`);
+const suffix = ".stories.tsx";
+const files = names.map((name) => `apps/storybook/src/${name}${suffix}`);
 const missing = files.filter((file) => !existsSync(join(repositoryRoot, file)));
 if (names.length === 0 || missing.length > 0) {
   process.stderr.write(
@@ -17,6 +20,9 @@ if (names.length === 0 || missing.length > 0) {
   );
   process.exit(2);
 }
+const others = globSync(`apps/storybook/src/*${suffix}`, { cwd: repositoryRoot })
+  .map((file) => basename(file, suffix))
+  .filter((name) => !names.includes(name));
 process.stdout.write(
   `Judging the own props of ${names.join(", ")} only. vp run stories-loop judges every component and the props they share.\n`,
 );
@@ -38,7 +44,8 @@ const { status } = spawnSync(
     env: {
       ...process.env,
       OSECHI_ENGINES: "chromium",
-      [judgedComponents]: names.join(" "),
+      [playedStoriesVariable]: onlyTheStories(files),
+      [unreachedComponentsVariable]: others.join(" "),
       [keptStoryRecords]: undefined,
     },
   },

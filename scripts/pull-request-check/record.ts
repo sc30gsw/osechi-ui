@@ -1,15 +1,17 @@
 import { createHash } from "node:crypto";
+import { stripVTControlCharacters } from "node:util";
 import { field } from "#/scripts/github-api.ts";
 import { type Check, type CheckId, onlyOnSource } from "#/scripts/pull-request-check/plan.ts";
 
 type SeenTest = {
   readonly file: string;
   readonly name: string;
-  readonly state: "passed" | "failed" | "skipped";
   readonly besideAnError?: true;
-};
+} & ({ readonly state: "passed" | "skipped" } | { readonly state: "failed"; readonly why: string });
 
-export type KnownRed = Pick<SeenTest, "file" | "name"> & { readonly check: CheckId };
+type FailedTest = Extract<SeenTest, { state: "failed" }>;
+
+export type KnownRed = Pick<FailedTest, "file" | "name" | "why"> & { readonly check: CheckId };
 
 export type Seen = {
   readonly check: Check;
@@ -46,19 +48,40 @@ function digestOf(files: readonly string[]): string {
   return createHash("sha256").update(files.toSorted().join("\n")).digest("hex").slice(0, 16);
 }
 
+const stackLine = /^\s*(?:at |❯ )/;
+const changesWithEachRun =
+  /(?<=(?:localhost|127\.0\.0\.1):)\d+|\b\d+(?:\.\d+)?\s?m?s\b|(?<=[?&]\w+=)\d+/g;
+
+export function whyIn(messages: readonly string[], root: string): string {
+  const said = messages.map((message) =>
+    stripVTControlCharacters(message)
+      .replaceAll(root, "")
+      .split("\n")
+      .filter((line) => !stackLine.test(line))
+      .join("\n")
+      .replaceAll(changesWithEachRun, ""),
+  );
+  return digestOf([...new Set(said)]);
+}
+
 export function isBranchName(name: string): boolean {
   return branchName.test(name);
 }
 
-function timesIn(tests: readonly Pick<SeenTest, "file" | "name">[], test: SeenTest): number {
-  return tests.filter(({ file, name }) => file === test.file && name === test.name).length;
+function timesIn(
+  tests: readonly Pick<FailedTest, "file" | "name" | "why">[],
+  test: FailedTest,
+): number {
+  return tests.filter(
+    ({ file, name, why }) => file === test.file && name === test.name && why === test.why,
+  ).length;
 }
 
 export function problemsOf(
   { check, exit, tests, passedBefore = [] }: Seen,
   known: readonly KnownRed[] = [],
 ): string[] {
-  const allFailed = tests.filter(({ state }) => state === "failed");
+  const allFailed = tests.filter((test) => test.state === "failed");
   const knownHere = known.filter((each) => each.check === check.id);
   const failed = new Set(
     allFailed
@@ -67,7 +90,11 @@ export function problemsOf(
   );
   const ran = new Set([...tests.map(({ file }) => file), ...passedBefore]);
   return [
-    ...[...failed].map((file) => `${check.id}: ${file} failed.`),
+    ...[...failed].map((file) =>
+      knownHere.some((each) => each.file === file)
+        ? `${check.id}: ${file} failed more often, or with another message, than on the base.`
+        : `${check.id}: ${file} failed.`,
+    ),
     ...check.files
       .filter((file) => !ran.has(file))
       .map((file) => `${check.id}: ${file} did not run.`),
@@ -141,7 +168,7 @@ function isPassed(value: unknown): value is Passed {
 }
 
 function isKnownRed(value: unknown): value is KnownRed {
-  return ["check", "file", "name"].every((key) => typeof field(value, key) === "string");
+  return ["check", "file", "name", "why"].every((key) => typeof field(value, key) === "string");
 }
 
 export function recordIn(text: string): PullRequestRecord | undefined {

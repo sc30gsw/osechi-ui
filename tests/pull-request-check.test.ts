@@ -19,7 +19,7 @@ import type { Execute, FailedOnBase } from "#/scripts/pull-request-check/execute
 import { storySpec } from "#/scripts/fails-first.ts";
 import { keptFor, storyRecordsOf } from "#/scripts/pull-request-check/kept.ts";
 import type { Check, CheckId } from "#/scripts/pull-request-check/plan.ts";
-import type { PullRequestRecord } from "#/scripts/pull-request-check/record.ts";
+import { type PullRequestRecord, whyIn } from "#/scripts/pull-request-check/record.ts";
 import { reviewLines } from "#/scripts/pull-request-text.ts";
 import { summaryParts } from "#/scripts/upload-summary.ts";
 import { recordsOfStoryFile } from "#/scripts/repository.ts";
@@ -134,7 +134,9 @@ function executing(failing: readonly string[] = [], testsInAFile = 3) {
         Array.from({ length: testsInAFile }, (_, at) => ({
           file,
           name: `test ${at}`,
-          state: failing.includes(file) ? ("failed" as const) : ("passed" as const),
+          ...(failing.includes(file)
+            ? { state: "failed" as const, why: "as before" }
+            : { state: "passed" as const }),
         })),
       );
     const failed = check.files.some((file) => failing.includes(file));
@@ -158,7 +160,14 @@ function redOnBase(red: readonly string[]): FailedOnBase {
     Promise.resolve(
       files
         .filter((file) => red.includes(file))
-        .flatMap((file) => [0, 1, 2].map((at) => ({ check: id, file, name: `test ${at}` }))),
+        .flatMap((file) =>
+          [0, 1, 2].map((at) => ({
+            check: id,
+            file,
+            name: `test ${at}`,
+            why: "as before",
+          })),
+        ),
     );
 }
 
@@ -899,6 +908,44 @@ describe("the check of a pull request", () => {
     expect(await relatedFiles()).toEqual(["tests/listed.test.ts"]);
   });
 
+  const saysOfRefs = (root: string, wrong: readonly string[]) =>
+    whyIn(
+      [
+        `AssertionError: expected [ ${wrong.join(", ")} ] to deeply equal []\n    at http://localhost:${root.length}000/consumer.e2e.ts:${root.length}`,
+        `Timed out after ${root.length}00ms in ${root}/apps/playground`,
+      ],
+      root,
+    );
+
+  test(
+    "a test that fails on the base with another message is not excused, so a second wrong component is seen behind the first",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      commit({ "packages/sample/src/shared.ts": "export const shared = 3;" });
+      const wrongHere = (wrong: readonly string[]) =>
+        checkRelated(cwd, baseNamed("main", "source"), {
+          async execute(check) {
+            const { exit, tests } = await executing([everyPartTest]).execute(check);
+            const why = saysOfRefs("/work", wrong);
+            return {
+              check,
+              exit,
+              tests: tests.map((each) => (each.state === "failed" ? { ...each, why } : each)),
+            };
+          },
+          failedOnBase: async (check, files) =>
+            (await redOnBase([everyPartTest])(check, files)).map((each) => ({
+              ...each,
+              why: saysOfRefs("/tmp/the-base", ["NumberFormatter"]),
+            })),
+        });
+      expect(await wrongHere(["NumberFormatter", "Tooltip"])).toEqual([
+        `related tests: ${everyPartTest} failed more often, or with another message, than on the base.`,
+      ]);
+      expect(await wrongHere(["NumberFormatter"])).toEqual([]);
+    },
+  );
+
   test(
     "a test that fails in more engines than on the base is not excused",
     { tags: ["rule:pull-request-record-repeated"] },
@@ -909,7 +956,7 @@ describe("the check of a pull request", () => {
         return { ...seen, tests: [...seen.tests, ...seen.tests] };
       };
       expect((await related("main", inTwoEngines, [everyPartTest])).join()).toContain(
-        `${everyPartTest} failed.`,
+        `${everyPartTest} failed more often, or with another message, than on the base.`,
       );
     },
   );
@@ -950,7 +997,12 @@ describe("the check of a pull request", () => {
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
       commit(changedCard);
-      const story = { file: "Card.stories.tsx", name: "Dark", state: "failed" as const };
+      const story = {
+        file: "Card.stories.tsx",
+        name: "Dark",
+        state: "failed" as const,
+        why: "as before",
+      };
       const besideARedStory: Execute = async (check) => {
         const seen = await executing().execute(check);
         return check.id === "changed tests"

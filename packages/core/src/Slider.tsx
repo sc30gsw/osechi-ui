@@ -60,7 +60,7 @@ export type SliderProps = ElementProps<
     onChangeEnd?: (value: number) => void;
     /** The least value the user can reach. */
     min?: number;
-    /** The greatest value the user can reach. Where `step` does not land on it, End and the arrow keys reach it, and a drag stops at the last step before it. */
+    /** The greatest value the user can reach. End and the arrow keys reach it even where `step` does not land on it. A drag goes to the step nearest to the pointer, and no further than this. */
     max?: number;
     /** The values the ends of the track stand for, `[min, max]` unless given. The user stays within both it and `min` to `max`. */
     domain?: [min: number, max: number];
@@ -98,7 +98,7 @@ export type SliderProps = ElementProps<
     thumbSize?: VariableProp<typeof sliderVariables, "slider-thumb-size">;
     /** Shown inside the thumb. */
     thumbChildren?: JSX.Element;
-    /** The props of the thumb. A handler here runs before the component's own work, and `preventDefault` in `onKeyDown` skips that work. A name, a description or a value text here counts only where no prop of the slider or `Input.Wrapper` gives one. */
+    /** The props of the thumb. An `onKeyDown` here runs before the component's own work, and `preventDefault` in it skips that work. A name, a description or a value text here counts only where no prop of the slider or `Input.Wrapper` gives one. */
     thumbProps?: SliderThumbProps;
     /** The accessible name of the thumb, over `aria-label`, `aria-labelledby` and the label of an `Input.Wrapper`. */
     thumbLabel?: string;
@@ -482,18 +482,13 @@ export function Slider(rawProps: SliderProps) {
       return props.orientation;
     },
   };
-  const names = (): ComponentProps<"div"> =>
-    props.thumbLabel
-      ? { "aria-label": props.thumbLabel }
-      : {
-          "aria-label": props["aria-label"] ?? props.thumbProps?.["aria-label"],
-          "aria-labelledby":
-            props["aria-labelledby"] ??
-            props.thumbProps?.["aria-labelledby"] ??
-            (props["aria-label"] === undefined && props.thumbProps?.["aria-label"] === undefined
-              ? labelled()?.labelledBy()
-              : undefined),
-        };
+  const names = (): ComponentProps<"div"> => {
+    if (props.thumbLabel) return { "aria-label": props.thumbLabel, "aria-labelledby": undefined };
+    const named = [props, { "aria-labelledby": labelled()?.labelledBy() }, props.thumbProps].find(
+      (given) => given?.["aria-label"] !== undefined || given?.["aria-labelledby"] !== undefined,
+    );
+    return { "aria-label": named?.["aria-label"], "aria-labelledby": named?.["aria-labelledby"] };
+  };
   const valueText = () =>
     typeof props.thumbValueText === "function"
       ? props.thumbValueText(scaled())

@@ -383,13 +383,15 @@ const valueEntries: readonly Entry[] = [
   {
     ...holds,
     id: "Slider.value.off-the-grid",
-    says: "a drag to the end stops at the last step before a max that step does not land on",
+    says: "a drag to the end goes to the step nearest to it, which need not be max, and no further than max",
     about: "prop max",
     fixture: slider({ step: 30, ...hears }),
     assert: async (rendered) => {
       heard.length = 0;
       await dragTo(rendered, 1);
-      expect(heard).toEqual(["change 90", "end 90"]);
+      rendered.update({ step: 40 });
+      await dragTo(rendered, 1);
+      expect(heard).toEqual(["change 90", "end 90", "change 100", "end 100"]);
     },
   },
   {
@@ -890,6 +892,8 @@ const thumbEntries: readonly Entry[] = [
       expect(read(), "given").toEqual(["Volume", "hint", "Quiet"]);
       update({ thumbLabel: "Loudness", "aria-describedby": "own", thumbValueText: "Loud" });
       expect(read(), "its own").toEqual(["Loudness", "own", "Loud"]);
+      update({ thumbProps: { "aria-labelledby": "title" } });
+      expect(aria({ at }, "labelledby"), "beside thumbLabel").toBeNull();
     },
   },
   {

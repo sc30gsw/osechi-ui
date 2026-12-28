@@ -42,12 +42,12 @@ export function SliderThumb(props: ThumbProps): JSX.Element {
       role="slider"
       ref={[props.given?.ref ?? [], props.onElement]}
       onFocus={(event) => {
-        callHandler(props.given?.onFocus, event);
         setFocused(true);
+        callHandler(props.given?.onFocus, event);
       }}
       onBlur={(event) => {
-        callHandler(props.given?.onBlur, event);
         setFocused(false);
+        callHandler(props.given?.onBlur, event);
       }}
       onKeyDown={(event) => {
         callHandler(props.given?.onKeyDown, event);

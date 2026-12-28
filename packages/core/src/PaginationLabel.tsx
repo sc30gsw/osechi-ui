@@ -18,7 +18,7 @@ const styles = stylex.create({
     alignItems: "center",
     display: { default: "none", [paginationLook.whileNarrow]: "flex" },
     fontFamily: tokens["--osechi-font-family"],
-    fontSize: paginationLook.fontSize,
+    fontSize: { default: null, ":nth-child(n)": paginationLook.fontSize },
     height: paginationLook.controlSize,
     justifyContent: "center",
     whiteSpace: "nowrap",

@@ -37,7 +37,14 @@ export function EdgeIcon(props: {
 
 export function DotsGlyph(): JSX.Element {
   return (
-    <svg width="1em" height="1em" viewBox="0 0 15 15" fill="currentColor" aria-hidden="true">
+    <svg
+      width="1em"
+      height="1em"
+      viewBox="0 0 15 15"
+      fill="currentColor"
+      aria-hidden="true"
+      data-dots
+    >
       <circle cx="3.5" cy="7.5" r="1.1" />
       <circle cx="7.5" cy="7.5" r="1.1" />
       <circle cx="11.5" cy="7.5" r="1.1" />

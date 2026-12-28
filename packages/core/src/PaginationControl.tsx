@@ -25,8 +25,9 @@ import { UnstyledButton } from "#/src/UnstyledButton.tsx";
 
 const overUnstyledButton = ":nth-child(n)";
 
-const beyondAControlUnder = (side: string) =>
-  `min(0px, calc((${paginationLook.controlSize} - ${side}) / 2))`;
+const halfTheGapTo = (side: string) => `calc((${paginationLook.controlSize} - ${side}) / 2)`;
+
+const beyondAControlUnder = (side: string) => `min(0px, ${halfTheGapTo(side)})`;
 
 const forcedColors = "@media (forced-colors: active)";
 
@@ -35,18 +36,18 @@ const styles = stylex.create({
     WebkitUserSelect: "none",
     alignItems: "center",
     backgroundColor: {
-      default: null,
+      default: "transparent",
       ":hover:not([data-disabled], [data-active])": {
         default: null,
-        "@media (hover: hover)": tokens["--osechi-color-gray-7"],
+        "@media (hover: hover)": tokens["--osechi-color-default-hover"],
       },
-      ":active:not([data-disabled], [data-active])": tokens["--osechi-color-gray-7"],
-      "[data-active]": `var(--pagination-active-bg, ${tokens["--osechi-color-default"]})`,
-      "[data-active]:active:not([data-disabled])": `var(--pagination-active-bg, ${tokens["--osechi-color-gray-7"]})`,
+      ":active:not([data-disabled], [data-active])": tokens["--osechi-color-default-hover"],
+      "[data-active]": paginationLook.activeBackground,
+      "[data-active]:active:not([data-disabled])": paginationLook.activePressed,
     },
     borderStyle: { default: null, "[data-active]": { default: null, [forcedColors]: "solid" } },
-    borderWidth: { default: null, "[data-active]": { default: null, [forcedColors]: 2 } },
-    borderColor: { default: null, "[data-active]": { default: null, [forcedColors]: "Highlight" } },
+    borderWidth: { default: null, [forcedColors]: 2 },
+    borderColor: { default: null, [forcedColors]: "Highlight" },
     borderRadius: `var(--pagination-control-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`,
     color: {
       default: null,
@@ -66,7 +67,6 @@ const styles = stylex.create({
       default: null,
       "[data-with-padding]": `calc(${paginationLook.controlSize} / 4)`,
     },
-    pointerEvents: { default: null, "[data-disabled]": "none" },
     position: "relative",
     transform: { default: null, ":active:not([data-disabled])": "scale(0.97)" },
     transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}`,
@@ -78,13 +78,14 @@ const styles = stylex.create({
     userSelect: "none",
     "::after": {
       content: '""',
+      inset: beyondAControlUnder(targetSize.minimum),
       insetBlock: {
-        default: beyondAControlUnder(targetSize.minimum),
+        default: null,
         [paginationLook.onATouchScreen]: beyondAControlUnder(paginationLook.fingerSize),
       },
       insetInline: {
-        default: beyondAControlUnder(targetSize.minimum),
-        [paginationLook.onATouchScreen]: `min(-2px, ${beyondAControlUnder(targetSize.minimum)})`,
+        default: null,
+        [paginationLook.onATouchScreen]: `min(-2px, ${halfTheGapTo(targetSize.minimum)})`,
       },
       position: "absolute",
     },
@@ -136,8 +137,10 @@ export function PaginationControl(rawProps: PaginationControlProps) {
     wraps: [],
   });
   const onClick = (event: MouseEvent) => {
-    if (disabled()) event.preventDefault();
-    else callHandler(props.onClick, event);
+    if (disabled()) {
+      event.preventDefault();
+      event.stopPropagation();
+    } else callHandler(props.onClick, event);
   };
   return (
     <UnstyledButton

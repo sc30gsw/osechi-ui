@@ -97,10 +97,11 @@ const drawnOverAPart: readonly {
 ];
 
 const drawsAnIconAlone = (component: string, name: string, condition: string) =>
-  component === "CloseButton" &&
   name === "root" &&
-  condition.startsWith('[data-variant="subtle"]') &&
-  !condition.includes(":has(> :nth-child(2))");
+  ((component === "CloseButton" &&
+    condition.startsWith('[data-variant="subtle"]') &&
+    !condition.includes(":has(> :nth-child(2))")) ||
+    (component === "PaginationDots" && condition === ":has(> [data-dots])"));
 
 const repositoryRoot = join(import.meta.dirname, "../../..");
 const sourceDirectory = dirname(tokensFile);
@@ -109,6 +110,7 @@ const variantBorderFile = join(repositoryRoot, sourceDirectory, "variant-border.
 const primaryColorsFile = join(repositoryRoot, sourceDirectory, "primary-colors.stylex.ts");
 const focusRingFile = join(repositoryRoot, sourceDirectory, "focus-ring.stylex.ts");
 const tabsColorsFile = join(repositoryRoot, sourceDirectory, "tabs-colors.stylex.ts");
+const paginationLookFile = join(repositoryRoot, sourceDirectory, "pagination-look.stylex.ts");
 
 const remLength = /^\d+(?:\.\d+)?rem$/;
 const schemes = ["light", "dark"] as const;
@@ -417,7 +419,7 @@ function tokenReferencedBy(
 ): string | undefined {
   if (value === undefined) return undefined;
   if (ts.isStringLiteral(value)) return tokenForAWord(value.text, property);
-  const read = [primaryColorsFile, focusRingFile, tabsColorsFile]
+  const read = [primaryColorsFile, focusRingFile, tabsColorsFile, paginationLookFile]
     .map((file) => constantReadBy(value, file))
     .find((name) => name !== undefined);
   if (read !== undefined) return read;
@@ -457,8 +459,10 @@ function shadeReferencedBy(value: ts.Expression | undefined): Shade | undefined 
   return value && ts.isStringLiteral(value) ? shadeReads.get(value.text) : undefined;
 }
 
+const inherits = /^(?:inherit|var\(--[\w-]+, inherit\))$/;
+
 function isInherit(value: ts.Expression | undefined): boolean {
-  return value !== undefined && ts.isStringLiteral(value) && value.text === "inherit";
+  return value !== undefined && ts.isStringLiteral(value) && inherits.test(value.text);
 }
 
 const inheritsWhereUnset = (property: string, values: Conditional): boolean =>
@@ -642,6 +646,18 @@ function orThePage(background: Side): Side {
   return isTransparent(background) ? thePage : background;
 }
 
+const systemColours: ReadonlySet<string> = new Set(["CanvasText", "GrayText", "Highlight"]);
+
+const isTheUsersOwn = (condition: string, values: Conditional): boolean => {
+  const written = values.get(condition);
+  return (
+    condition.startsWith("@media (forced-colors: active)") &&
+    written !== undefined &&
+    ts.isStringLiteral(written) &&
+    systemColours.has(written.text)
+  );
+};
+
 const pickedInTheBrowser = (file: string, { written }: Side) =>
   file === "packages/core/src/Mark.tsx" && written === `"var(--mark-text)"`;
 
@@ -685,7 +701,11 @@ function pairingsIn(
       )
       .flatMap((condition) =>
         foregrounds
-          .filter(({ property, values }) => !isTheBrowsersBorder(property, values, condition))
+          .filter(
+            ({ property, values }) =>
+              !isTheBrowsersBorder(property, values, condition) &&
+              !isTheUsersOwn(condition, values),
+          )
           .map(({ property, values, minimum }) => ({
             where: `${file} styles.${name} (${condition})`,
             part: componentPart(component, name, condition),
@@ -904,6 +924,16 @@ test.for([
     `borderColor: tokens["--osechi-color-gray-1"], backgroundColor: tokens["--osechi-color-gray-1"]`,
     "styles.root (default): borderColor --osechi-color-gray-1 on the page --osechi-color-body",
   ],
+  [
+    "a system colour is drawn while the user forces none",
+    `borderColor: "GrayText"`,
+    'styles.root (default): borderColor is "GrayText", which is not a token',
+  ],
+  [
+    "a colour that is no system colour is drawn over the user's own",
+    `borderColor: { default: ${text}, "@media (forced-colors: active)": "red" }`,
+    'styles.root (@media (forced-colors: active)): borderColor is "red", which is not a token',
+  ],
 ] as const)("the contrast check fails when %s", ([, styles, message]) => {
   const found = violationsOf(styles);
 
@@ -926,14 +956,17 @@ test("each graphic the contrast check compares with the part under it names that
   expect(unknown).toEqual([]);
 });
 
-test("the contrast check measures a colour null by default as inherited where every other one inherits", () => {
-  const inherits = `color: { default: null, "[data-x]": "inherit" }`;
+test.for(["inherit", "var(--set-by-an-app, inherit)"])(
+  "the contrast check measures a colour null by default as inherited where every other one is %s",
+  (inherited) => {
+    const unset = `color: { default: null, "[data-x]": "${inherited}" }`;
 
-  expect(violationsOf(`${inherits}, backgroundColor: ${body}`)).toEqual([]);
-  expect(violationsOf(`${inherits}, backgroundColor: ${text}`)).toContainEqual(
-    expect.stringContaining("styles.root (default): color --osechi-color-text on"),
-  );
-});
+    expect(violationsOf(`${unset}, backgroundColor: ${body}`)).toEqual([]);
+    expect(violationsOf(`${unset}, backgroundColor: ${text}`)).toContainEqual(
+      expect.stringContaining("styles.root (default): color --osechi-color-text on"),
+    );
+  },
+);
 
 test("the contrast check leaves out a border colour null by default, which is the browser's", () => {
   expect(violationsOf(`borderColor: { default: null, "[data-x]": ${text} }`)).toEqual([]);

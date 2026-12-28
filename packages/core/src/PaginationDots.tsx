@@ -19,7 +19,10 @@ import { tokens } from "#/src/tokens.stylex.ts";
 const styles = stylex.create({
   root: {
     alignItems: "center",
-    color: tokens["--osechi-color-muted"],
+    color: {
+      default: tokens["--osechi-color-gray-8"],
+      ":has(> [data-dots])": tokens["--osechi-color-muted"],
+    },
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: paginationLook.iconSize,

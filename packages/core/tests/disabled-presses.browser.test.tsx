@@ -9,7 +9,7 @@ import {
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const { Button, CloseButton, IconButton, NativeSelect, PinInput, Textarea, TextInput } =
+const { Button, CloseButton, IconButton, NativeSelect, Pagination, PinInput, Textarea, TextInput } =
   await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
@@ -47,6 +47,27 @@ test.each<[string, () => JSX.Element, string]>([
   ["Button", () => <Button disabled>Save</Button>, "button"],
   ["IconButton", () => <IconButton aria-label="Save" disabled />, "button"],
   ["CloseButton", () => <CloseButton aria-label="Close" disabled />, "button"],
+  ["Pagination", () => <Pagination total={3} disabled />, '[aria-label="Next page"]'],
+  [
+    "Pagination.Control",
+    () => (
+      <Pagination.Root total={3}>
+        <Pagination.Control disabled>1</Pagination.Control>
+      </Pagination.Root>
+    ),
+    "button",
+  ],
+  [
+    "Pagination.Control that is a link",
+    () => (
+      <Pagination.Root total={3}>
+        <Pagination.Control component="a" href="#one" disabled>
+          1
+        </Pagination.Control>
+      </Pagination.Root>
+    ),
+    "a",
+  ],
 ])("a press on a disabled %s does not press the row that holds it", async (_, field, selector) => {
   let presses = 0;
   const element = shown(() => <div onClick={() => presses++}>{field()}</div>, selector);
@@ -56,6 +77,21 @@ test.each<[string, () => JSX.Element, string]>([
   expect(element.contains(document.elementFromPoint(left + width / 2, top + height / 2))).toBe(
     true,
   );
+});
+
+test("a double click on the next control that reaches the last page presses the row that holds it once", async () => {
+  let presses = 0;
+  const next = shown(
+    () => (
+      <div onClick={() => presses++}>
+        <Pagination total={2} />
+      </div>
+    ),
+    '[aria-label="Next page"]',
+  );
+  await userEvent.dblClick(next, { force: true });
+  await expect.poll(() => next.matches(":disabled")).toBe(true);
+  expect(presses).toBe(1);
 });
 
 test("the pointer over a disabled field shows that it takes no text", async () => {

@@ -26,10 +26,9 @@ const styles = stylex.create({
   root: {
     "--pagination-control-fz": {
       default: tokens["--osechi-font-size-sm"],
-      ':is([data-size="xs"], [data-size="input-xs"])': tokens["--osechi-font-size-xs"],
-      ':is([data-size="sm"], [data-size="input-sm"])': tokens["--osechi-font-size-xs"],
-      ':is([data-size="lg"], [data-size="input-lg"])': tokens["--osechi-font-size-md"],
-      ':is([data-size="xl"], [data-size="input-xl"])': tokens["--osechi-font-size-lg"],
+      ':is([data-size$="xs"], [data-size$="sm"])': tokens["--osechi-font-size-xs"],
+      '[data-size$="lg"]': tokens["--osechi-font-size-md"],
+      '[data-size$="xl"]': tokens["--osechi-font-size-lg"],
     },
     "--pagination-control-size": {
       default: "2rem",
@@ -37,20 +36,17 @@ const styles = stylex.create({
       '[data-size="sm"]': "1.625rem",
       '[data-size="lg"]': "2.375rem",
       '[data-size="xl"]': "2.75rem",
-      '[data-size="input-xs"]': tokens["--osechi-control-height-xs"],
-      '[data-size="input-sm"]': tokens["--osechi-control-height-sm"],
-      '[data-size="input-md"]': tokens["--osechi-control-height-md"],
-      '[data-size="input-lg"]': tokens["--osechi-control-height-lg"],
-      '[data-size="input-xl"]': tokens["--osechi-control-height-xl"],
     },
     color: tokens["--osechi-color-text"],
-    containerName: { default: null, '[data-layout="responsive"]': "osechi-pagination" },
-    containerType: { default: null, '[data-layout="responsive"]': "inline-size" },
+    container: { default: null, '[data-layout="responsive"]': "osechi-pagination / inline-size" },
   },
 });
 
-const isAKeyOfTheStylesheet = (size: PaginationRootOwnProps["size"]) =>
-  typeof size === "string" && isNamedSize(size.replace(/^input-/, ""));
+const sizeBeyondTheStylesheet = (size: PaginationRootOwnProps["size"]) => {
+  if (isNamedSize(size)) return undefined;
+  const input = typeof size === "string" && size.startsWith("input-") ? size.slice(6) : undefined;
+  return isNamedSize(input) ? `var(--osechi-control-height-${input})` : size;
+};
 
 export type PaginationRootProps = ElementProps<
   "nav",
@@ -110,7 +106,7 @@ export function PaginationRoot(rawProps: PaginationRootProps) {
     color: { filled: { color: "--pagination-active-bg", text: "--pagination-active-color" } },
     variables: {
       "pagination-control-radius": "radius",
-      "pagination-control-size": () => (isAKeyOfTheStylesheet(props.size) ? undefined : props.size),
+      "pagination-control-size": () => sizeBeyondTheStylesheet(props.size),
     },
     keep: [
       "autoContrast",

@@ -36,7 +36,7 @@ export default skillChecks({
           with: "walk(from + 1, 1, after);",
         },
       ],
-      steps: [modelRun("aKeyGoesToTheNearestItemOfItsMove")],
+      steps: [modelRun("nextAndPreviousUndoEachOtherInALoop")],
     },
     {
       name: "a grid's row runs on into the next row",

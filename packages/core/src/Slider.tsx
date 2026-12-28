@@ -233,7 +233,7 @@ const styles = stylex.create({
     color: { default: "var(--slider-pill-color)", [forcedColors]: "Canvas" },
     cursor: {
       default: "grab",
-      "[data-dragging]": "grabbing",
+      "[data-dragging]:not([data-disabled])": "grabbing",
       "[data-disabled]": "not-allowed",
     },
     display: "flex",

@@ -8,7 +8,7 @@ export const sliderFixtures = {
     takesDisplay: true,
     polymorphic: false,
     elementProps: { label: "removable", thumbChildren: true },
-    namesAPart: true,
+    namesAPart: ["aria-label", "aria-labelledby", "aria-describedby"],
     behaviourWrites: {
       bar: ["--slider-bar-offset", "--slider-bar-width"],
       thumb: ["--slider-thumb-offset"],

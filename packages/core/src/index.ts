@@ -279,6 +279,7 @@ export {
 } from "#/src/focus-trap.tsx";
 export { formatBytes, type FormatBytesOptions } from "#/src/format-bytes.ts";
 export { osechiHtmlProps } from "#/src/html-props.ts";
+export { type IndicatorOffset, type IndicatorPosition } from "#/src/indicator-place.ts";
 export {
   type BuiltInLoader,
   type LoaderComponent,

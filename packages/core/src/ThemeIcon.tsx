@@ -92,12 +92,12 @@ const defaults = defaultsOf<ThemeIconProps>(themeIconVariables)({ variant: defau
 export function ThemeIcon(rawProps: ThemeIconProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(themeIconVariables, styles, props, {
-    keep: ["size"],
+    keep: ["size", "children"],
     variables: { "ti-radius": "radius", "ti-size": () => lengthOf(props.size) },
     mod: () => sizeMod(props.size),
     color: { variants: variantsOfThemeIcon, default: defaultVariant } satisfies ColorOption,
   });
-  return <div {...root} />;
+  return <div {...root}>{props.children}</div>;
 }
 
 ThemeIcon.classes = { root: stableClass("ThemeIcon", "root") };

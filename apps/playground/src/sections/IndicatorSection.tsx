@@ -17,9 +17,15 @@ export function IndicatorSection() {
         inline
         m="md"
         color="red"
-        label={has("Many") ? 120 : 3}
+        label={has("Zero") ? 0 : has("Many") ? 120 : 3}
         maxValue={99}
         position={has("Bottom start") ? "bottom-start" : undefined}
+        showZero={!has("Zero")}
+        size={has("Square") ? 32 : undefined}
+        radius={has("Square") ? "sm" : undefined}
+        offset={has("Square") ? 8 : undefined}
+        zIndex={has("Square") ? 5 : undefined}
+        autoContrast={has("Square") ? false : undefined}
         withBorder={has("Border")}
         processing={has("Processing")}
         disabled={has("Disabled")}

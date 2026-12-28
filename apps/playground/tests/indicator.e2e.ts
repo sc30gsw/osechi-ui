@@ -16,7 +16,7 @@ const test = base.extend(showsOnly("../src/sections/IndicatorSection.tsx"));
 const component = "Indicator";
 
 describe("a count on a button", () => {
-  test("shows a plus sign over its highest number, moves to another corner, takes a border and a pulse, and goes away when it is disabled", async ({
+  test("shows a plus sign over its highest number, moves to another corner, turns square, takes a border and a pulse, and goes away when it is 0 or disabled", async ({
     browser,
     hydrated,
   }) => {
@@ -32,6 +32,8 @@ describe("a count on a button", () => {
         const box = button.getBoundingClientRect();
         return {
           text: mark.textContent,
+          height: Math.round(own.height * 100) / 100,
+          corner: getComputedStyle(mark).borderTopLeftRadius,
           onTheRight: own.x + own.width / 2 > box.x + box.width / 2,
           below: own.y + own.height / 2 > box.y + box.height / 2,
           border: getComputedStyle(mark).borderTopWidth,
@@ -41,6 +43,8 @@ describe("a count on a button", () => {
       });
     const first = {
       text: "3",
+      height: 20,
+      corner: "9999px",
       onTheRight: true,
       below: false,
       border: "0px",
@@ -69,6 +73,16 @@ describe("a count on a button", () => {
     expect(await drawn()).toEqual({ ...first, onTheRight: false, below: true });
 
     await flip("Bottom start");
+    await flip("Square");
+    await caption(browser, component, "After: a size of 32 and a small radius make it a square.");
+    expect(await drawn()).toEqual({ ...first, height: 32, corner: "4px" });
+
+    await flip("Square");
+    await flip("Zero");
+    await caption(browser, component, "After: the label is 0 and showZero is off, so it is gone.");
+    expect(await drawn()).toBeUndefined();
+
+    await flip("Zero");
     await flip("Border");
     await caption(browser, component, "After: withBorder draws a line around it.");
     expect(await drawn()).toEqual({ ...first, border: "2px" });

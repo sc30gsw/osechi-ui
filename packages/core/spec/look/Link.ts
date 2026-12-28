@@ -36,6 +36,10 @@ export const linkLook: LookSpec = [
     return [
       looks(link(), "color", visualReference[scheme].foreground, undefined, { scheme }),
       looks(link(), "text-decoration-color", visualReference[scheme].muted, undefined, { scheme }),
+      looks(link(), "text-decoration-color", visualReference[scheme].foreground, undefined, {
+        scheme,
+        state: "hover",
+      }),
       looks(link(), "outline-style", "solid", undefined, focused),
       looks(link(), "outline-width", statuses.focusRingWidth, undefined, focused),
       looks(link(), "outline-offset", statuses.focusRingOffset, undefined, focused),

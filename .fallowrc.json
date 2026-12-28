@@ -36,6 +36,7 @@
     "scripts/spec-ledger.ts",
     "scripts/vitest-project-scopes.ts",
     "scripts/chart-model.ts",
+    "scripts/stories-of.ts",
     "scripts/check-model.ts",
     "scripts/check-model-guards.ts",
     "scripts/write-migration.ts",

@@ -4,7 +4,7 @@ import { createMemo, createSignal, Loading } from "solid-js";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { closedPanelDisplay } from "#/story-plays.ts";
+import { closedPanelDisplay, expectLook } from "#/story-plays.ts";
 
 const meta = {
   component: Accordion,
@@ -247,7 +247,7 @@ export const DefaultVariant: Story = {
 };
 
 export const ContainedVariant: Story = {
-  args: { variant: "contained", radius: "md" },
+  args: { variant: "contained" },
   play: rootCarries("data-variant", "contained"),
 };
 
@@ -259,6 +259,15 @@ export const FilledVariant: Story = {
 export const SeparatedVariant: Story = {
   args: { variant: "separated" },
   play: rootCarries("data-variant", "separated"),
+};
+
+export const SmallRadius: Story = {
+  args: { variant: "contained", radius: "md" },
+  play: async ({ canvasElement }) => {
+    const root = canvasElement.querySelector<HTMLElement>("[data-accordion]");
+    if (root === null) throw new Error("The story draws no accordion.");
+    await expectLook(root, { "border-top-left-radius": "var(--osechi-radius-md)" });
+  },
 };
 
 const pageLoadTime = 1000;

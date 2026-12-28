@@ -30,6 +30,8 @@ type ProbeProps = {
   shape?: { width: number };
   propsBag?: { size?: string; onClick?: () => void };
   callbacks?: { get: () => void; set: () => void };
+  holder?: { size: string; methods: { get: () => void } };
+  partialHolder?: { size: string; methods?: { get: () => void } };
   tag?: "div" | "span" | ((props: object) => JSX.Element) | (string & {});
   handler?: () => void;
 };
@@ -64,6 +66,8 @@ test("a prop's control is a select only for a closed union of literals or litera
     shape: { type: "object" },
     propsBag: { type: false },
     callbacks: { type: false },
+    holder: { type: false },
+    partialHolder: { type: "object" },
     tag: select("div", "span"),
     handler: { type: false },
   });

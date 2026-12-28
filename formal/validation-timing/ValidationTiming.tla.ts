@@ -92,9 +92,19 @@ const startField = () => {
   begin("field", false, false);
 };
 
+const theFieldsResultGoes = () => {
+  shown = { form: shown.form, field: 0 };
+};
+
 const change = () => {
-  if (debounce) take({ kind: "wait", path });
-  else startField();
+  if (debounce) {
+    take({ kind: "wait", path });
+    runs = runs.map((run) => superseded(run, "field"));
+  } else {
+    if (issued === 3) return;
+    startField();
+  }
+  theFieldsResultGoes();
 };
 
 export const validate = (isValid: boolean) => {
@@ -119,6 +129,7 @@ export const fire = () => {
   if (!waiting || issued === 3) return;
   if (!take({ kind: "fire", path })) throw new Error("aWaitingDebounceFires");
   startField();
+  theFieldsResultGoes();
 };
 
 /** @fair */
@@ -178,6 +189,9 @@ export const theSubmitsInFlightAreCounted = () =>
   submits === runs.filter((run) => run.submit && isInFlight(run)).length;
 
 export const aDebounceWaitsOnlyWhenOneIsSet = () => !waiting || debounce;
+
+export const aFieldThatWaitsHasNoRunAndShowsNoResultOfOne = () =>
+  !waiting || (field === 0 && shown.field === 0);
 
 export const anAnswerComesFromAFormValidationInFlight = () =>
   tickets.every((ticket) => {

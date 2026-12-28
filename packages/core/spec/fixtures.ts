@@ -292,6 +292,10 @@ export function computed(element: Element, property: string): string {
   return getComputedStyle(element).getPropertyValue(property).trim();
 }
 
+export function pixelsInRem(pixels: number): string {
+  return `calc(${pixels / 16}rem * 1)`;
+}
+
 export function computedAs(property: string, value: string): string {
   const probe = document.createElement("div");
   probe.style.setProperty("display", "flex");

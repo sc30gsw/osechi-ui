@@ -83,8 +83,7 @@ function paintOf(props: Pick<OverlayProps, "color" | "backgroundOpacity" | "grad
 function filterOf(blur: number | string | undefined): string | undefined {
   const given = declarable(blur);
   if (given === undefined || given === 0) return undefined;
-  const pixels = Number(given);
-  return `blur(${Number.isNaN(pixels) ? given : cssValue({ kind: "length" }, pixels)})`;
+  return `blur(${cssValue({ kind: "length" }, given)})`;
 }
 
 export function Overlay<T extends ValidComponent = "div">(props: OverlayProps<T>): JSX.Element;

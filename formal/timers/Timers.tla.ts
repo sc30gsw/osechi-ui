@@ -58,7 +58,7 @@ export const changeDelay = () => {
   if (hook === "interval") setLeft(leftAfter(left, "retime", next));
   else setLeft(auto ? leftAfter(leftAfter(left, "stop"), "start", next) : left);
   const keeps = hook === "timeout" && !auto;
-  const waitsAgain = waited > 0 || (auto && hook === "timeout") || hook === "idle";
+  const waitsAgain = waited > 0 || hook !== "interval";
   if (left !== (keeps ? waited : waitsAgain ? next : 0)) {
     throw new Error("aChangedDelayStartsWhatFollowsItAgain");
   }

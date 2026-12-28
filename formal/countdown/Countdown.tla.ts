@@ -76,6 +76,21 @@ const isLine = (time: number) => (time - origin) % interval === 0;
 const tickComesAtTheNextLineOrTheEnd = () =>
   due === Math.min(end, isLine(now + 1) ? now + 1 : now + 2);
 
+const judgeStart = (left: number, wasCompleted: boolean) => {
+  if (running !== left > 0) throw new Error("aStartRunsWhileTimeIsLeft");
+  if (!running) {
+    const isValid = target === none ? from !== invalid : target !== invalid;
+    if (completed !== (wasCompleted || isValid)) throw new Error("aStartWithNoTimeLeftCompletes");
+    return;
+  }
+  if (end !== now + left || count !== (target === none ? left : wholeCount(left))) {
+    throw new Error("aStartRunsTheTimeThatIsLeft");
+  }
+  if (origin !== (target === none ? now : target) || !tickComesAtTheNextLineOrTheEnd()) {
+    throw new Error("aStartPlansItsFirstTick");
+  }
+};
+
 export const mount = () => {
   if (called !== "unmounted") return;
   const idle = idleCountdown(settingsNow());
@@ -83,7 +98,10 @@ export const mount = () => {
     throw new Error("theFirstPageShowsTheStartAndRunsNothing");
   }
   hold(begun(idle, now, settingsNow()), false);
-  if (running !== (auto && timeGiven() > 0)) throw new Error("itStartsByItselfOnlyWithAutoStart");
+  if (auto) judgeStart(timeGiven(), false);
+  else if (running || completed || count !== timeGiven()) {
+    throw new Error("itStartsByItselfOnlyWithAutoStart");
+  }
 };
 
 export const wait = () => {
@@ -105,7 +123,7 @@ export const tick = () => {
   }
 };
 
-const startARun = () => {
+const startWhileRunning = () => {
   const before = { count, end, origin, due };
   take(started);
   if (
@@ -120,19 +138,14 @@ const startARun = () => {
 
 const startAtRest = () => {
   const left = target === none && count > 0 ? count : timeGiven();
-  const isValid = target === none ? from !== invalid : target !== invalid;
-  const finishes = completed || isValid;
+  const wasCompleted = completed;
   take(started);
-  if (running !== left > 0) throw new Error("aStartRunsWhileTimeIsLeft");
-  if (running && (end !== now + left || count !== (target === none ? left : wholeCount(left)))) {
-    throw new Error("aStartRunsTheTimeThatIsLeft");
-  }
-  if (!running && completed !== finishes) throw new Error("aStartWithNoTimeLeftCompletes");
+  judgeStart(left, wasCompleted);
 };
 
 export const start = () => {
   if (called === "unmounted") return;
-  if (running) startARun();
+  if (running) startWhileRunning();
   else startAtRest();
 };
 

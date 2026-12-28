@@ -19,12 +19,12 @@ const outcomeNow = (): CopyOutcome =>
   outcome === "failed" ? { kind: "failed", error: refusalOf(by) } : { kind: outcome };
 
 const take = (asked: number, event: CopyEvent): number => {
-  const next = copyAfter({ latest: asked, outcome: outcomeNow() }, event);
+  const shown = outcomeNow();
+  const next = copyAfter({ latest: asked, outcome: shown }, event);
   if (next.outcome.kind === "failed") {
-    const refused = event.kind === "refused" && event.copy === latest ? event.copy : by;
-    if (next.outcome.error.message !== String(refused)) {
-      throw new Error("anErrorIsThatOfTheCopyItShows");
-    }
+    const kept = shown.kind === "failed" ? shown.error : undefined;
+    const error = event.kind === "refused" && event.copy === latest ? event.error : kept;
+    if (next.outcome.error !== error) throw new Error("theErrorShownIsOfTheCopyThatFailed");
   }
   outcome = next.outcome.kind;
   return next.latest;

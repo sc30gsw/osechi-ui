@@ -23,8 +23,8 @@ export function state(vars: TableOfContentsVars): Record<string, string> {
 
 const steps: Readonly<Record<string, string>> = {
   firstRead: "The headings are read for the first time.",
-  reinitialize: "The app calls the function that reinitializeRef was given.",
-  scroll: "The page scrolls to the other heading.",
+  reinitialize: "The app asks for the headings to be read again.",
+  scroll: "The other heading comes to the top of the window.",
   appearA: "Heading a comes onto the page.",
   appearB: "Heading b comes onto the page.",
   leaveA: "Heading a leaves the page.",

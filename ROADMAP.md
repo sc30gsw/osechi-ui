@@ -26,7 +26,7 @@ The work comes in this order. Each step has a status: not started, in progress o
     - Hooks: `createAppShellResize`.
 12. **More display and data** (in progress): AspectRatio, Blockquote, Kbd, Mark, Typography, ThemeIcon, ColorSwatch, DataList, Timeline, Tree, FlatTreeNode, Marquee, RollingNumber, OverflowList, RingProgress, SemiCircleProgress, Stat, QRCode, Tilt, CompareSlider, Timer.
     - Hooks: `createTimer` and `createTree`.
-13. **More inputs** (not started): SegmentedControl, Rating, ColorInput, ColorPicker, AlphaSlider, HueSlider, AngleSlider, JsonInput, MaskInput, PhoneInput, Mentions, TreeSelect, ColorWheel, Editable, ImageCropper.
+13. **More inputs** (in progress): SegmentedControl, Rating, ColorInput, ColorPicker, AlphaSlider, HueSlider, AngleSlider, JsonInput, MaskInput, PhoneInput, Mentions, TreeSelect, ColorWheel, Editable, ImageCropper.
     - Hooks: `createEditable` and `createImageCropper`.
 14. **More overlays and layers** (in progress): HoverCard, Notification, Affix, FloatingWindow, Tour, ActionBar, Menubar, Toolbar.
 15. **Right-to-left** (merged): DirectionProvider.
@@ -116,7 +116,7 @@ These packages will ship with v1.0:
 - `@osechi/modals`, which opens a modal from a function call, such as a confirmation or a modal that the app registered. It waits for no other component.
 - `@osechi/carousel`, on UI SDK's carousel.
 - `@osechi/dropzone`, an area that takes dropped files, with a full-screen form and lists of file types. It waits for no other component.
-- `@osechi/data-grid`, a table that sorts, filters, groups and edits its rows, and can render only the rows on the screen. Its toolbar, filters, column menu, footer and cell editing wait for Menu, Select, NumberInput, SegmentedControl, Tooltip and Pagination. Its rows, sorting, grouping and row selection wait for no other component.
+- `@osechi/data-grid`, a table that sorts, filters, groups and edits its rows, and can render only the rows on the screen. Its toolbar, filters, column menu, footer and cell editing wait for Menu, Select, NumberInput, SegmentedControl and Pagination. Its rows, sorting, grouping and row selection wait for no other component.
 
 The packages that add components build them on `@osechi/core/authoring`, an entry that gives a component its default props from the theme and its styles API. The first of these packages to land adds that entry, and an app can build its own components with it.
 

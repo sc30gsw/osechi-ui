@@ -64,11 +64,15 @@ export function createTextFit(
 ) {
   let element: HTMLTextAreaElement | undefined;
   let written: number | undefined;
-  const [area, setArea] = createSignal<HTMLTextAreaElement>();
+  const [area, setArea] = createSignal<HTMLTextAreaElement | undefined>(undefined, {
+    ownedWrite: true,
+  });
   const size = createElementSize<HTMLTextAreaElement>();
   let sizesText = true;
+  let settled = false;
   onSettled(() => {
     sizesText = globalThis.CSS?.supports("field-sizing", "content") ?? true;
+    settled = true;
     if (element !== undefined) setArea(element);
   });
   const measured = createMemo(() => {
@@ -136,5 +140,6 @@ export function createTextFit(
 
   return (textarea: HTMLTextAreaElement) => {
     element = textarea;
+    if (settled) setArea(textarea);
   };
 }

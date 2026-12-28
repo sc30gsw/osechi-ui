@@ -5,6 +5,7 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
+import { sizeOf } from "#/tests/support/size-of.ts";
 
 const test = base.extend(showsOnly("../src/sections/ScrollAreaSearchSection.tsx"));
 
@@ -22,7 +23,7 @@ describe("a searched ScrollArea in a freshly hydrated page", () => {
     const list = section.getByRole("listbox", { name: "Groceries", exact: true });
     const active = section.getByRole("option", { selected: true });
     const chosen = section.getByRole("status", { name: "Chosen grocery", exact: true });
-    const height = () => list.evaluate((root) => root.getBoundingClientRect().height);
+    const height = async () => (await sizeOf(list)).height;
     const isInView = () =>
       active.evaluate((option) => {
         const own = option.getBoundingClientRect();

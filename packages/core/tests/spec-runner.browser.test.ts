@@ -463,6 +463,19 @@ specTest(
 );
 
 specTest(
+  "the keyboard reaches a part after the page around the test has taken the focus",
+  async ({ scope }) => {
+    const { root } = mount(scope, fixture("Button", {}, "Save"), "light", "look");
+    window.parent.focus();
+    expect(document.hasFocus()).toBe(false);
+
+    await enter(scope, "focus-visible", root);
+
+    expect(document.activeElement).toBe(root);
+  },
+);
+
+specTest(
   "a fixture with a nested object prop mounts without untracked store reads",
   ({ scope }) => {
     const readsNested = (p: { nested?: { label: string } }) => {

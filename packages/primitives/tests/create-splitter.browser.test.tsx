@@ -58,7 +58,7 @@ test("a handle shows its state and its limits, and a disabled one leaves the tab
         .map((name) => [name, handle().getAttribute(name)]),
     );
   const always = {
-    "aria-orientation": "horizontal",
+    "aria-orientation": "vertical",
     "aria-valuenow": "30",
     "aria-valuemin": "10",
     "aria-valuemax": "60",
@@ -83,7 +83,7 @@ test("a handle shows its state and its limits, and a disabled one leaves the tab
   expect(calls).toEqual([]);
 });
 
-test("a drag resizes once a frame, tells its start and its end, and marks the handle while it lasts", async () => {
+test("a drag resizes once a frame, tells its start when it first moves and its end, and marks the handle while it lasts", async () => {
   const { handle, value, calls } = logged({ panels: halves });
 
   pointerAt("pointerdown", handle(), 500);
@@ -91,7 +91,7 @@ test("a drag resizes once a frame, tells its start and its end, and marks the ha
   expect(handle().getAttribute("data-active")).toBe("");
   pointerAt("pointermove", document, 520);
   pointerAt("pointermove", document, 540);
-  expect(calls).toEqual([["start", 0]]);
+  expect(calls).toEqual([]);
   await settled();
   flush();
   expect(value()).toBe("54");
@@ -152,23 +152,23 @@ test("a handle that is disabled during a drag ends it and drops the move that wa
   flush();
   expect(value()).toBe("50");
   expect(handle().getAttribute("data-active")).toBeNull();
-  expect(calls).toEqual([
-    ["start", 0],
-    ["end", 0, 50, 50],
-  ]);
+  expect(calls).toEqual([]);
 });
 
-test("a handle that leaves the page during a drag ends it at the next event of a pointer", () => {
+test("a handle that leaves the page during a drag ends it at the next event of a pointer", async () => {
   const { handle, calls, removeHandles } = logged({ panels: halves });
 
   pointerAt("pointerdown", handle(), 500);
+  pointerAt("pointermove", document, 600);
+  await settled();
   removeHandles();
   flush();
   pointerAt("pointermove", document, 700);
   pointerAt("pointerup", document, 700);
   expect(calls).toEqual([
     ["start", 0],
-    ["end", 0, 50, 50],
+    ["sizes", 60, 40],
+    ["end", 0, 60, 40],
   ]);
 });
 
@@ -180,13 +180,18 @@ test("an owner disposed during a drag ends it, and a signal its onResizeEnd writ
   });
 
   pointerAt("pointerdown", handle(), 500);
+  pointerAt("pointermove", document, 600);
+  await settled();
   pointerAt("pointermove", document, 700);
   unmount();
   pointerAt("pointerup", document, 700);
   await nextTask();
   flush();
-  expect(calls).toEqual([["start", 0]]);
-  expect(ended()).toEqual([50, 50]);
+  expect(calls).toEqual([
+    ["start", 0],
+    ["sizes", 60, 40],
+  ]);
+  expect(ended()).toEqual([60, 40]);
 });
 
 test("a double click gives the two panes their default ratio, unless resetOnDoubleClick is false", () => {
@@ -406,28 +411,23 @@ function modelledDrag(frames: ReturnType<typeof heldFrames>) {
 }
 
 function expectedAlong(edges: readonly GraphEdge[]) {
-  const drag = { start: 0, from: 50, size: 50 };
+  const drag = { from: 50, size: 50 };
   let expected: unknown;
   for (const edge of edges) {
     const from = varsOf(dragModel, edge.from);
     const to = varsOf(dragModel, edge.to);
     const [starts, ends] = [booleanIn(to.starts, inDrag), booleanIn(to.ends, inDrag)];
-    const resizes =
-      edge.label === "frame" ||
-      (ends && edge.label.startsWith("release")) ||
-      (ends && edge.label.startsWith("cancel") && booleanIn(from.moved, inDrag));
-    if (resizes) {
-      drag.size = drag.from + (numberIn(to.shown, inDrag) - drag.start) * placeSize;
+    const isFrame = edge.label === "frame";
+    if (isFrame ? booleanIn(to.resizing, inDrag) : ends && edge.label.startsWith("release")) {
+      const moved = numberIn(to.shown, inDrag) - numberIn(from.from, inDrag);
+      drag.size = drag.from + moved * placeSize;
     }
     const holder = numberIn(to.holder, inDrag);
-    if (starts) {
-      drag.start = numbersIn(to.at, inDrag)[holder - 1];
-      drag.from = drag.size;
-    }
+    if (edge.label === `press_${holder}`) drag.from = drag.size;
     expected = {
-      calls: [...(ends ? ["end"] : []), ...(starts ? ["start"] : [])],
+      calls: [...(starts ? ["start"] : []), ...(ends ? ["end"] : [])],
       isActive: holder !== 0,
-      waits: booleanIn(to.moved, inDrag),
+      waits: booleanIn(to.waits, inDrag),
       size: drag.size,
     };
   }

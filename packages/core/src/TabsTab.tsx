@@ -45,6 +45,8 @@ const drawnInForcedColors = {
 
 const styles = stylex.create({
   root: {
+    WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
     alignItems: "center",
     backgroundColor: {
       default: "transparent",
@@ -107,9 +109,15 @@ const styles = stylex.create({
       [`${variant.outline}${lineAt["block-start"]}`]: tabsRadius.corner,
       [`${variant.outline}${lineAt["inline-start"]}`]: tabsRadius.corner,
     },
+    boxShadow: {
+      default: null,
+      [`[data-selected]${variant.pills}`]: tokens["--osechi-shadow-xs"],
+      [`[data-selected]${variant.pills}[data-indicated]`]: "none",
+    },
     boxSizing: "border-box",
     color: {
       default: tokens["--osechi-color-text"],
+      [`:not([data-selected]):not(${variant.outline})`]: tokens["--osechi-color-muted"],
       [`[data-selected]${variant.pills}`]: tabsColors.pillText,
     },
     cursor: {
@@ -148,7 +156,8 @@ const styles = stylex.create({
     },
     opacity: {
       default: 1,
-      ":hover:not(:disabled)": { default: 0.7, "[data-selected]": 1 },
+      ":hover:not(:disabled):not([data-selected])": { default: null, "@media (hover: hover)": 0.7 },
+      ":active:not(:disabled):not([data-selected])": 0.7,
       ":disabled": statuses.disabledOpacity,
     },
     outlineColor: focusRing.color,
@@ -163,10 +172,15 @@ const styles = stylex.create({
     position: "relative",
     transitionDuration: "150ms",
     transitionProperty: {
-      default: "color, background-color, box-shadow, opacity",
+      default: "color, opacity",
+      [variant.outline]: {
+        default: "color, opacity, background-color",
+        "@media (prefers-reduced-motion: reduce)": "none",
+      },
       "@media (prefers-reduced-motion: reduce)": "none",
     },
-    transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}, ${tokens["--osechi-ease-smooth"]}`,
+    transitionTimingFunction: tokens["--osechi-ease-smooth"],
+    userSelect: "none",
     zIndex: 1,
   },
   tabSection: {
@@ -186,7 +200,7 @@ export type TabsTabProps = ElementProps<
     value: string;
     leftSection?: JSX.Element;
     rightSection?: JSX.Element;
-    /** This tab's line, or its pill, in place of the colour of the `Tabs`; a `Tabs.Indicator` draws the colour of the `Tabs` instead, for a tab of the same `variant`. */
+    /** This tab's line, or its pill, in place of the colour of the `Tabs`. */
     color?: OsechiColor;
     /** The tab's own look, in place of the `variant` of the `Tabs`. */
     variant?: TabsVariant;
@@ -203,8 +217,20 @@ export function TabsTab(rawProps: TabsTabProps) {
   const ownVariant = () => look().variant !== tabs.look().variant;
   const selected = () => tabs.selected() === value();
   const indicated = () => tabs.indicated() && !ownVariant();
-  const selfMarked = createMemo(() => selected() && ownVariant());
-  onSettled(() => tabs.registerSelfMarkedTab(selfMarked));
+  let element: HTMLElement | undefined;
+  const joinSteps = tabs.steps.item(value);
+  const selectedTab = createMemo(() =>
+    selected()
+      ? {
+          value: value(),
+          element: () => element,
+          ownVariant: ownVariant(),
+          unstyled: props.unstyled,
+          color: props.color,
+        }
+      : undefined,
+  );
+  onSettled(() => tabs.registerTab(selectedTab));
   let pressLandedInside = false;
   const { root, part } = tabs.behaviour.bind(
     createParts("TabsTab", styles, props, {
@@ -212,7 +238,6 @@ export function TabsTab(rawProps: TabsTabProps) {
       color: {
         filled: { color: "--tabs-color", text: "--tabs-text-color" },
         autoContrast: tabs.autoContrast,
-        unless: indicated,
       },
       own: {
         get id() {
@@ -230,7 +255,10 @@ export function TabsTab(rawProps: TabsTabProps) {
           disabled: booleanAttribute(props.disabled),
         }),
         own: {
-          ref: tabs.steps.item(value),
+          ref: (tab: HTMLElement) => {
+            element = tab;
+            joinSteps(tab);
+          },
           onPointerDown: (event: PointerEvent & { currentTarget: HTMLButtonElement }) => {
             pressLandedInside = event.target !== event.currentTarget;
           },

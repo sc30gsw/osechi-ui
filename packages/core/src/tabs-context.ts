@@ -54,6 +54,20 @@ export function memberLook(look: TabsLook, variant: TabsVariant = look.variant) 
   return { ...own, line: own.line && lineTowardsTheList(look, own.line) };
 }
 
+type MarkSource = "app" | "list";
+
+export type TabsMark = { readonly drawnBy: MarkSource };
+
+export const TabsMarkSource = createContext<MarkSource>("app");
+
+export type TabsSelectedTab = {
+  readonly value: string;
+  readonly element: () => HTMLElement | undefined;
+  readonly ownVariant: boolean;
+  readonly unstyled: boolean | undefined;
+  readonly color: unknown;
+};
+
 type TabsContextValue = {
   behaviour: Behaviour<typeof tabs>;
   selected: () => string | null;
@@ -65,10 +79,12 @@ type TabsContextValue = {
   look: () => TabsLook;
   autoContrast: () => boolean | undefined;
   carried: Carrier<TabsCarriedPart>;
+  unstyled: () => boolean | undefined;
   indicated: () => boolean;
-  indicate: () => () => void;
-  selectedTabDrawsOwnMark: () => boolean;
-  registerSelfMarkedTab: (selfMarked: () => boolean) => () => void;
+  markDrawnBy: (source: MarkSource) => boolean;
+  drawMark: (mark: TabsMark) => () => void;
+  selectedTab: () => TabsSelectedTab | undefined;
+  registerTab: (selectedTab: () => TabsSelectedTab | undefined) => () => void;
 };
 
 export const TabsContext = createContext<TabsContextValue | null>(null);

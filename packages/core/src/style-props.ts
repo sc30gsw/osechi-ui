@@ -8,6 +8,7 @@ import {
   containerVariableClass,
   cssWideKeywordOf,
   keywordClass,
+  takesAClass,
   hidingProperties,
   type PropertyRow,
   pixelsPerRem,
@@ -185,14 +186,19 @@ export function cssValue(
 
 type Declared = { classes: string[]; properties: Record<`--${string}`, string> };
 
-function declare(into: Declared, className: string, value: string, takesKeywords: boolean): void {
-  const keyword = takesKeywords ? cssWideKeywordOf(value) : undefined;
-  if (keyword !== undefined) {
+function declare(
+  into: Declared,
+  className: string,
+  value: string,
+  property: string | undefined,
+): void {
+  const keyword = property === undefined ? undefined : cssWideKeywordOf(value);
+  if (property !== undefined && keyword !== undefined && takesAClass(property, keyword)) {
     into.classes.push(keywordClass(className, keyword));
     return;
   }
   into.classes.push(className);
-  into.properties[`--${className}`] = value;
+  into.properties[`--${className}`] = keyword ?? value;
 }
 
 function pixelsInRem(word: string): string {
@@ -279,16 +285,21 @@ function stylePropValue(
 }
 
 export function resolveStyleProps(props: StyleProps, theme: OsechiTheme): Resolved {
-  const values = new Map<string, string>();
+  const values = new Map<string, { value: string; property: string }>();
   for (const name of stylePropNames) {
     const canonical = canonicalOf(name);
     for (const [key, written] of keyedEntries(props[name], breakpoints)) {
-      const value = stylePropValue(stylePropTable[canonical], written, theme);
-      if (value !== undefined) values.set(stylePropClass(canonical, key), value);
+      const row = stylePropTable[canonical];
+      const value = stylePropValue(row, written, theme);
+      if (value !== undefined) {
+        values.set(stylePropClass(canonical, key), { value, property: row.property });
+      }
     }
   }
   const declared: Declared = { classes: [], properties: {} };
-  for (const [className, value] of values) declare(declared, className, value, true);
+  for (const [className, { value, property }] of values) {
+    declare(declared, className, value, property);
+  }
   for (const name of visibilityPropNames) {
     const className = visibilityClass(name, props[name]);
     if (className !== undefined) declared.classes.push(className);
@@ -414,7 +425,7 @@ export function resolveVariables(
     const value = values[name];
     const keyed = isVariableValue(value) ? value : undefined;
     for (const [className, written, slot] of placed(name, row, keyed, queries)) {
-      declare(declared, className, variableValue(row, written, theme), row.property !== undefined);
+      declare(declared, className, variableValue(row, written, theme), row.property);
       if (slot !== undefined) used.push([name, slot]);
     }
   }

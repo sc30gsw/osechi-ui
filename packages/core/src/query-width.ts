@@ -32,6 +32,10 @@ export function isQueryWidth(written: string): boolean {
   return widthOf(written) !== undefined;
 }
 
+export function ownWidthOf(key: string): string | undefined {
+  return [key, `${key}px`].find(isQueryWidth);
+}
+
 export function pixelsOf(width: string): number {
   const { amount = 0, unit = "px" } = widthOf(width) ?? {};
   return amount * (unit === "px" ? 1 : pixelsPerRem);

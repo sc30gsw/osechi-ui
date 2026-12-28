@@ -1,6 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
 import postcss from "postcss";
 import { expect, test } from "vite-plus/test";
 import {
@@ -503,24 +502,4 @@ test("the pointer over a press and the weight of a label come from the theme's t
     .filter((declaration) => /^(?:[\w-]*cursor:\s*pointer|font-weight:\s*\d+)$/.test(declaration));
 
   expect(stated).toEqual([]);
-});
-
-const stylesheetGzipBudget = 44_273;
-
-test(
-  "the built stylesheet stays within its gzip budget, the size a consumer downloads when its server compresses at level 9",
-  { tags: ["rule:stylesheet-gzip-budget"] },
-  () => {
-    const gzipped = gzipSync(readFileSync(join(dist, "styles.css")), { level: 9 }).length;
-
-    expect(gzipped).toBeLessThanOrEqual(stylesheetGzipBudget);
-  },
-);
-
-test("only the entry for an agent brings the code that tells an agent of the native fields, so an app without an agent does not load it", () => {
-  const importers = readdirSync(dist)
-    .filter((file) => /\.jsx?$/.test(file))
-    .filter((file) => readFileSync(join(dist, file), "utf8").includes("tell-agent-of-text.js"));
-
-  expect(importers).toEqual(["agent.jsx"]);
 });

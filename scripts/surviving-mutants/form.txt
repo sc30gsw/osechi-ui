@@ -22,6 +22,7 @@ packages/form/src/internal-paths.ts: return typeof value === "number" && isWhole
 packages/form/src/internal-paths.ts: { isOwn: false, value: values }, | false => true
 packages/form/src/internal-runs.ts: const lifetime = { disposed: false }; | { disposed: false } => {}
 packages/form/src/internal-runs.ts: running.clear(); | running.clear(); => ;
+packages/form/src/internal-runs.ts: running.delete(path); | running.delete(path); => ;
 packages/form/src/internal-staged.ts: cell.revision += 1; | cell.revision += 1 => cell.revision -= 1
 packages/form/src/internal-staged.ts: configurable: true, | true => false
 packages/form/src/internal-staged.ts: const id = typeof prior === "number" ? prior : (rows.next += 1); | rows.next += 1 => rows.next -= 1
@@ -34,14 +35,15 @@ packages/form/src/internal-submissions.ts: else if (replaced !== undefined) end(
 packages/form/src/internal-submissions.ts: if (isThenable(handled.outcome)) { | isThenable(handled.outcome) => true
 packages/form/src/internal-submit.ts: .find((node) => dataPaths.has(node.getAttribute("data-path") ?? "")) | "" => "Stryker was here!"
 packages/form/src/internal-submit.ts: return node?.localName === formName; | node?.localName => node.localName
-packages/form/src/internal-timing.ts: const waiting = Array.from(timing.waiting).flatMap((path) => follow(path) ?? []); | [] => ["Stryker was here"]
+packages/form/src/internal-timing.ts: const waiting = Array.from(timing.waiting).flatMap((path) => followWaiting(path) ?? []); | [] => ["Stryker was here"]
 packages/form/src/internal-timing.ts: current: true, | true => false
 packages/form/src/internal-timing.ts: current: true, | true => false
 packages/form/src/internal-timing.ts: current: true, | true => false
-packages/form/src/internal-timing.ts: return { timing: moved(timing, event.follow), current: true }; | true => false
+packages/form/src/internal-timing.ts: return { timing: moved(timing, event.fields, event.waiting), current: true }; | true => false
 packages/form/src/internal-timing.ts: return { timing: submitted(timing), current: true }; | true => false
 packages/form/src/internal-timing.ts: return { timing: timingWith(timing, { submitting: event.submitting }), current: true }; | true => false
 packages/form/src/internal-validate.ts: const segment = segments.at(depth) ?? ""; | "" => "Stryker was here!"
+packages/form/src/internal-validate.ts: if (isRule(rule)) return inScope ? [[rulePath, runRule(rule, rulePath, validation)]] : []; | [] => ["Stryker was here"]
 packages/form/src/internal-validate.ts: segment === segments[at] || (segment === FORM_INDEX && isIndexSegment(segments[at] ?? "")), | "" => "Stryker was here!"
 packages/form/src/internal-values.ts: const alike = candidates.get(shapeOf(key)) ?? []; | [] => ["Stryker was here"]
 packages/form/src/internal-values.ts: if (Array.isArray(left) && Array.isArray(right) && left.length !== right.length) return false; | Array.isArray(left) && Array.isArray(right) => Array.isArray(left) || Array.isArray(right)

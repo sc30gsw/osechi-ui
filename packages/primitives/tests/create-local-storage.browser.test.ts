@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
-import { booleanIn, keyOf, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
+import {
+  booleanIn,
+  keyOf,
+  recordIn,
+  stringIn,
+  type Vars,
+} from "../../../scripts/formal/tla-value.ts";
 import {
   createLocalStorage,
   removeLocalStorageValue,
@@ -39,7 +45,7 @@ type Move = { edge: GraphEdge; to: string };
 type Way = { from: string; path: readonly Move[]; move: Move };
 
 function member(vars: Vars, record: string, name: string): string {
-  return stringIn(Reflect.get(Object(vars[record]), name), inStorage);
+  return stringIn(recordIn(vars[record], inStorage)[name], inStorage);
 }
 
 function movesFrom(id: string): Move[] {

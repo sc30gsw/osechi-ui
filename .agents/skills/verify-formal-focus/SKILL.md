@@ -19,7 +19,7 @@ A focus trap that is on holds Tab only while focus is inside it, and of nested t
 | `packages/primitives/src/internal-tabbable.ts`: `tabTargetsFrom` | The function that lists the stops of the page for `tabTargets`; the tab step replay runs it on real stops. |
 | `packages/primitives/src/create-focus-trap.ts`, `packages/primitives/src/create-focus-return.ts` | The primitives that call the kernel, which the browser replays drive. |
 | `formal/focus` | The models `TabHold.tla.ts`, `TabStep.tla.ts` and `FocusReturn.tla.ts`, each with its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that each model reaches the starts and the states its `.chart.ts` gives. |
+| `tests/formal-typescript-models.test.ts` | The check that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/primitives/tests/internal-focus-decisions.test.ts` | What the kernel does that no model state shows: `firstTaking` tries no candidate after the one that takes, and `returnsFocus` reads `shouldReturnFocus` only where a close may return focus. |
 | `packages/primitives/tests/create-focus-trap.browser.test.tsx`, `packages/primitives/tests/create-focus-return.browser.test.ts`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of each graph. |
 
@@ -29,9 +29,9 @@ A focus trap that is on holds Tab only while focus is inside it, and of nested t
 node scripts/run-skill-checks.ts verify-formal-focus
 ```
 
-When the kernel or a model changes, run `node scripts/check-model-guards.ts formal/focus/TabHold.tla.ts`, `node scripts/check-model-guards.ts formal/focus/TabStep.tla.ts` and `node scripts/check-model-guards.ts formal/focus/FocusReturn.tla.ts` too. It breaks the kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
-
 It runs tla-ts on the three models and the browser replays in each installed engine, then applies each break of `checks.ts` and expects its check to fail.
+
+When the kernel or a model changes, run `node scripts/check-model-guards.ts formal/focus/TabHold.tla.ts`, `node scripts/check-model-guards.ts formal/focus/TabStep.tla.ts` and `node scripts/check-model-guards.ts formal/focus/FocusReturn.tla.ts` too. Each breaks the kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
 
 ## What holds
 

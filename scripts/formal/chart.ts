@@ -59,6 +59,19 @@ function noStateMatches(model: string): Error {
   );
 }
 
+function differsFrom(name: string, value: TlaValue): string[] {
+  if (Array.isArray(value)) {
+    return [
+      `${name}.length !== ${value.length}`,
+      ...value.flatMap((item, index) => differsFrom(`${name}[${index}]`, item)),
+    ];
+  }
+  if (typeof value === "object" && value !== null) {
+    return Object.entries(value).flatMap(([key, held]) => differsFrom(`${name}.${key}`, held));
+  }
+  return [`${name} !== ${JSON.stringify(value)}`];
+}
+
 export async function checkAndWriteTypeScriptChart(
   model: string,
   setup: ChartSetup,
@@ -66,7 +79,7 @@ export async function checkAndWriteTypeScriptChart(
 ): Promise<string> {
   const names = pinnedBy(basename(besideModel(model, "")), setup);
   const chart = besideModel(model, `Chart${typeScriptModelSuffix}`);
-  const pinned = names.map((name) => `${name} !== ${JSON.stringify(setup[name])}`).join(" || ");
+  const pinned = names.flatMap((name) => differsFrom(name, setup[name])).join(" || ");
   const file = join(root, chart);
   writeFileSync(
     file,

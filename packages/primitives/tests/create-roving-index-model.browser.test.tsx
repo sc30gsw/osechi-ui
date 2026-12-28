@@ -4,7 +4,7 @@ import { expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import {
-  booleanIn,
+  booleansIn,
   keyOf,
   numberIn,
   stringIn,
@@ -38,8 +38,7 @@ function keyOfPress(name: string, group: string): KeyboardEventInit {
 }
 
 function disabledIn(vars: Vars): number[] {
-  if (!Array.isArray(vars.disabled)) throw new Error(`${where} reads a flag for each item.`);
-  return vars.disabled.flatMap((isOff, index) => (booleanIn(isOff, where) ? [index] : []));
+  return booleansIn(vars.disabled, where).flatMap((isOff, index) => (isOff ? [index] : []));
 }
 
 function modelledGroup(group: string) {
@@ -88,18 +87,19 @@ function modelledGroup(group: string) {
           ...keyOfPress(stringIn(name, where), group),
         }),
       ),
-    focusOn: (place) => focusOn(Number(place)),
-    click: (place) => {
-      focusOn(Number(place));
-      items()[Number(place)].click();
+    focusOn: (place) => focusOn(numberIn(place, where)),
+    click: (value) => {
+      const place = numberIn(value, where);
+      focusOn(place);
+      items()[place].click();
     },
-    setTotal: (count) => setTotal(Number(count)),
-    switchItem: (place) =>
+    setTotal: (count) => setTotal(numberIn(count, where)),
+    switchItem: (value) => {
+      const place = numberIn(value, where);
       setDisabled((held) =>
-        held.includes(Number(place))
-          ? held.filter((kept) => kept !== Number(place))
-          : [...held, Number(place)],
-      ),
+        held.includes(place) ? held.filter((kept) => kept !== place) : [...held, place],
+      );
+    },
   };
   return {
     startAt: (vars: Vars) => {

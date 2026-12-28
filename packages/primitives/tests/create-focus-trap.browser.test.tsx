@@ -31,6 +31,7 @@ import { assertProperty } from "../../../tests/support/properties.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import {
   booleanIn,
+  booleansIn,
   keyOf,
   numberIn,
   stringIn,
@@ -759,6 +760,11 @@ test("Shift+Tab from the container keeps focus in the trap with the document sel
 
 const tabHold = await modelGraph("formal/focus/TabHold.tla.ts");
 const inTabHold = "the tab hold replay";
+const turns: Readonly<Record<string, boolean>> = {
+  turnOn: true,
+  turnOnAsFocusMoves: true,
+  turnOff: false,
+};
 const lastStops: Record<string, string> = {
   outer: "outer-2",
   inner: "inner-2",
@@ -818,9 +824,13 @@ test(
         return { expected: holder === "browser" ? holder : nextStopIn(holder, place), seen };
       }
       const { action, parameters } = edge;
-      if (action.startsWith("turn")) {
+      if (action !== "moveTo" && action !== "focusedElementGoes") {
         const [trap, movedTo] = parameters.map((parameter) => stringIn(parameter, inTabHold));
-        switches.get(trap)?.(action !== "turnOff");
+        const turn = switches.get(trap);
+        if (turn === undefined || !(action in turns)) {
+          throw new Error(`the page takes no step ${edge.label}.`);
+        }
+        turn(turns[action]);
         flush();
         if (movedTo !== undefined) putFocus(movedTo);
       } else {
@@ -852,8 +862,7 @@ const tabStep = await modelGraph("formal/focus/TabStep.tla.ts");
 const inTabStep = "the tab step replay";
 
 function stopsIn(vars: Vars): boolean[] {
-  if (!Array.isArray(vars.stops)) throw new Error(`${keyOf(vars.stops)} is no list of stops.`);
-  return vars.stops.map((takes) => booleanIn(takes, inTabStep));
+  return booleansIn(vars.stops, inTabStep);
 }
 
 function placeIn(vars: Vars): string {

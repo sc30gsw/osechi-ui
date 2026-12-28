@@ -1,5 +1,5 @@
 import { parseAction } from "#/scripts/formal/state-graph.ts";
-import { booleanIn, numberIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { booleansIn, numberIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 import { wordsFor } from "#/scripts/formal/view-words.ts";
 
 const where = "the roving index view";
@@ -59,8 +59,7 @@ function actOf(label: string, to: Vars): string | undefined {
   if (action === "click") return `you click ${itemAt(to.focus)}`;
   if (action === "setTotal") return `the group has ${numberIn(to.total, where)} items`;
   if (action !== "switchItem") return undefined;
-  if (!Array.isArray(to.disabled)) throw new Error(`${where} reads a flag for each item.`);
-  const isOff = booleanIn(to.disabled[numberIn(value, where)], where);
+  const isOff = booleansIn(to.disabled, where)[numberIn(value, where)];
   return `${itemAt(value)} is ${isOff ? "disabled" : "enabled"}`;
 }
 

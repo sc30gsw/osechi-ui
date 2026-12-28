@@ -4,4 +4,4 @@ export const setup = {
   total: 3,
   disabled: [false, true, false, false],
 };
-export const reached = { starts: 480, states: 3027 };
+export const reached = { starts: 480, states: 3027, steps: 40670 };

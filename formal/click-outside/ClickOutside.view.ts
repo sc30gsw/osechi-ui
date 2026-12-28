@@ -1,5 +1,5 @@
 import { parseAction } from "#/scripts/formal/state-graph.ts";
-import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { recordIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 import { wordsFor } from "#/scripts/formal/view-words.ts";
 
 const where = "the click outside view";
@@ -26,10 +26,7 @@ const ends = new Set(["upInside", "upOutside", "upStopped", "cancel"]);
 type Vars = { start: TlaValue; called: TlaValue };
 
 export function state({ start }: Vars): string {
-  if (typeof start !== "object" || start === null || Array.isArray(start)) {
-    throw new Error(`${where} reads a start for each pointer.`);
-  }
-  return wordsFor(starts, stringIn(start["first"], where), where);
+  return wordsFor(starts, stringIn(recordIn(start, where).first, where), where);
 }
 
 function endOf(from: Vars, to: Vars): string {

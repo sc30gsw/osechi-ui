@@ -32,12 +32,14 @@ export const turnOn = (trap: Trap) => {
   turnOnAt(trap, focus);
 };
 
+const isModelledMove = (trap: Trap, place: Place) =>
+  trap === "outer" ? place !== "outer" : place === "outer";
+
 export const turnOnAsFocusMoves = (
   trap: "outer" | "inner",
   place: "outer" | "inner" | "outside",
 ) => {
-  if (on.has(trap) || trap === place || place === focus) return;
-  if (trap === "inner" && place === "outside") return;
+  if (on.has(trap) || place === focus || !isModelledMove(trap, place)) return;
   turnOnAt(trap, place);
 };
 
@@ -64,7 +66,7 @@ export const pressTab = () => {
   const around = trapsAround(focus).filter((trap) => on.has(trap));
   const holders = traps.filter((trap) => holdsTab(trap, around));
   if (holders.length > 1) throw new Error("oneTrapAtMostHoldsTab");
-  tabHeldBy = holders.length === 0 ? "browser" : holders[0];
+  tabHeldBy = holders.at(0) ?? "browser";
 };
 
 const isTrap = (holder: typeof tabHeldBy): holder is Trap =>

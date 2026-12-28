@@ -24,7 +24,7 @@ const leaveUnseen = () => {
   if (focus !== "inside") return;
   focus = "nothing";
   waiting = true;
-  become(inside);
+  called = "none";
 };
 
 export const enter = () => {
@@ -51,7 +51,7 @@ export const removedWithNoEvent = () => leaveUnseen();
 export const moveElsewhere = () => {
   if (focus !== "nothing") return;
   focus = "outside";
-  become(inside);
+  called = "none";
 };
 
 export const settle = () => {

@@ -25,11 +25,9 @@ let asked: Place | -1 = none;
 
 const enabled = () => [0, 1, 2, 3].filter((place) => place < total && !disabled[place]);
 
-const firstOf = (places: readonly number[], otherwise: number) =>
-  places.length === 0 ? otherwise : places[0];
+const firstOf = (places: readonly number[], otherwise: number) => places.at(0) ?? otherwise;
 
-const lastOf = (places: readonly number[], otherwise: number) =>
-  places.length === 0 ? otherwise : places[places.length - 1];
+const lastOf = (places: readonly number[], otherwise: number) => places.at(-1) ?? otherwise;
 
 if (active !== firstOf(enabled(), 0)) process.exit();
 

@@ -1,5 +1,5 @@
 import { parseAction } from "#/scripts/formal/state-graph.ts";
-import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { recordIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 import { wordsFor } from "#/scripts/formal/view-words.ts";
 
 const where = "the storage view";
@@ -9,7 +9,7 @@ export const title = "What one hook shows beside another on its page and one in 
 type StorageVars = { stored: TlaValue; phase: TlaValue; held: TlaValue };
 
 function ofFirst(record: TlaValue): string {
-  return stringIn(Reflect.get(Object(record), "first"), where);
+  return stringIn(recordIn(record, where).first, where);
 }
 
 export function state({ stored, phase, held }: StorageVars): string {

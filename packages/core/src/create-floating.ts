@@ -48,12 +48,14 @@ export type Floating = {
   readonly target: () => HTMLElement | undefined;
   readonly dropdown: () => HTMLElement | undefined;
   readonly setTarget: (element: HTMLElement) => void;
+  readonly setTargetWithoutTrigger: (element: HTMLElement) => void;
   readonly setDropdown: (element: HTMLElement) => void;
   readonly position: () => FloatingPosition;
   readonly room: () => Size | undefined;
   readonly rightToLeft: () => boolean;
   readonly detached: () => boolean;
   readonly contentProps: () => AnchoredAt & {
+    readonly anchor: HTMLElement | undefined;
     readonly collisionPadding: number;
     readonly arrowPadding: number;
   };
@@ -104,6 +106,9 @@ function offsetsOf(offset: number | FloatingOffsets, arrow: FloatingArrow | unde
 
 export function createFloating(input: FloatingInput): Floating {
   const [target, setTargetElement] = createSignal<HTMLElement | undefined>(undefined, {
+    ownedWrite: true,
+  });
+  const [anchor, setAnchor] = createSignal<HTMLElement | undefined>(undefined, {
     ownedWrite: true,
   });
   const [dropdown, setDropdown] = createSignal<HTMLElement | undefined>(undefined, {
@@ -246,12 +251,18 @@ export function createFloating(input: FloatingInput): Floating {
     kept = undefined;
   });
 
+  const setTarget = (element: HTMLElement) => {
+    setTargetElement(element);
+    intersection.ref(element);
+  };
+
   return {
     target,
     dropdown,
-    setTarget: (element) => {
-      setTargetElement(element);
-      intersection.ref(element);
+    setTarget,
+    setTargetWithoutTrigger: (element) => {
+      setTarget(element);
+      setAnchor(element);
     },
     setDropdown,
     position: () => placed().position,
@@ -260,6 +271,9 @@ export function createFloating(input: FloatingInput): Floating {
     detached: () =>
       input.opened() && input.hidesDetached() && intersection.entry()?.isIntersecting === false,
     contentProps: () => ({
+      get anchor() {
+        return anchor();
+      },
       get side() {
         return place().side;
       },

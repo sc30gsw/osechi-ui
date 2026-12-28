@@ -18,6 +18,9 @@ const { createAgent } = await import("#/dist/headless.js");
 const {
   Accordion,
   Checkbox,
+  Combobox,
+  createCombobox,
+  createVirtualizedCombobox,
   createImageCropper,
   ImageCropper,
   Input,
@@ -43,7 +46,7 @@ type ExportWithADefault = {
     : never;
 }[keyof typeof Library];
 
-type NotPressed = "ColorSchemeScript" | "OsechiProvider" | "createTheme";
+type NotPressed = "ColorSchemeScript" | "ComboboxHiddenInput" | "OsechiProvider" | "createTheme";
 type ValueHolder = Exclude<ExportWithADefault, NotPressed>;
 
 type Held<Value> = {
@@ -141,6 +144,51 @@ const popoverOf = (act: Case["act"]): Case => ({
   }),
 });
 
+type HeldDropdown = Pick<Library.ComboboxStoreOptions, "opened" | "onOpenedChange">;
+
+const comboboxOf = (
+  storeOf: (held: HeldDropdown) => Library.ComboboxStore,
+  act: Case["act"],
+): Case => ({
+  view: holding(false, ({ given, changed }) => {
+    const store = storeOf({ opened: given, onOpenedChange: changed });
+    return (
+      <Combobox store={store}>
+        <Combobox.Target targetType="button">
+          <button data-testid="target" type="button" onClick={() => store.toggleDropdown()}>
+            Target
+          </button>
+        </Combobox.Target>
+        <Combobox.Dropdown>
+          <Combobox.Options aria-label="Options">
+            <Combobox.Option value="a">A</Combobox.Option>
+          </Combobox.Options>
+        </Combobox.Dropdown>
+      </Combobox>
+    );
+  }),
+  act,
+  state: (target) => ({
+    said: target.getAttribute("aria-expanded"),
+    open: document.querySelector(":popover-open") !== null,
+  }),
+});
+
+const virtualized = (held: HeldDropdown) =>
+  createVirtualizedCombobox({
+    ...held,
+    totalOptionsCount: 1,
+    getOptionId: () => null,
+    selectedOptionIndex: -1,
+    setSelectedOptionIndex: () => {},
+    onSelectedOptionSubmit: () => {},
+  });
+
+const arrowThenEscape: Case["act"] = async (target, round) => {
+  target.focus();
+  await userEvent.keyboard(round % 2 === 1 ? "{ArrowDown}" : "{Escape}");
+};
+
 const chosenOf = (selector: string): Pick<Case, "act" | "state"> => ({
   act: (target, round) =>
     userEvent.click(target.querySelectorAll<HTMLElement>('[role="radio"], input')[round % 2]),
@@ -215,6 +263,34 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       act: press,
       state: attribute("aria-checked"),
     },
+  },
+  ComboboxSearch: {
+    alone: typed(({ given, changed }) => {
+      const store = createCombobox({ opened: true });
+      return (
+        <Combobox store={store}>
+          <Combobox.Target>
+            <button type="button">Target</button>
+          </Combobox.Target>
+          <Combobox.Dropdown>
+            <Combobox.Search
+              aria-label="Search"
+              data-testid="target"
+              value={given()}
+              onInput={(event) => changed(event.currentTarget.value)}
+            />
+          </Combobox.Dropdown>
+        </Combobox>
+      );
+    }),
+  },
+  createCombobox: {
+    "pressed on its target": comboboxOf(createCombobox, press),
+    "opened and closed by the keys": comboboxOf(createCombobox, arrowThenEscape),
+  },
+  createVirtualizedCombobox: {
+    "pressed on its target": comboboxOf(virtualized, press),
+    "opened and closed by the keys": comboboxOf(virtualized, arrowThenEscape),
   },
   createImageCropper: {
     "of a cropper": cropperOf(

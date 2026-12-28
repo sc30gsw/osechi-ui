@@ -74,9 +74,9 @@ function wrappedThemeSource(
   given: object,
   part: string,
   theme: () => OsechiTheme,
-): Source | undefined {
+): readonly Source[] {
   const wrapped = wrappedThemeOf(given);
-  return wrapped === undefined ? undefined : givenSource(wrapped, part, theme);
+  return wrapped === undefined ? [] : [givenSource(wrapped, part, theme)];
 }
 
 function themeSourcesOf(
@@ -84,20 +84,16 @@ function themeSourcesOf(
   name: string,
 ): readonly Source[] {
   const as = carriedAs(carried(), name);
-  const wrappedFrom = as === undefined ? undefined : wrappedThemeOf(as.from);
-  const wrapped =
-    as === undefined
-      ? wrappedThemeSource(props, name, theme)
-      : wrappedFrom === undefined
-        ? undefined
-        : givenSource(wrappedFrom, as.as, as.theme);
-  const own = themeSource(component, name, props, theme);
+  const own = [
+    themeSource(component, name, props, theme),
+    ...wrappedThemeSource(props, name, theme),
+  ];
   return as === undefined
-    ? [own, ...(wrapped === undefined ? [] : [wrapped])]
+    ? own
     : [
         themeSource(as.component, as.as, as.from, as.theme),
-        ...(wrapped === undefined ? [] : [wrapped]),
-        own,
+        ...wrappedThemeSource(as.from, as.as, as.theme),
+        ...own,
       ];
 }
 
@@ -147,6 +143,17 @@ export function isUnstyled(
   return props.unstyled || (carrier?.passesUnstyled && carrier.from.unstyled);
 }
 
+export function staticPartClasses(
+  { component, carried, staticClasses }: PartStyling,
+  name: string,
+): JSX.ClassValue {
+  const as = carriedAs(carried(), name);
+  return staticClassesOf(staticClasses(), [
+    [component, name],
+    ...(as === undefined ? [] : [[as.component, as.as] as const]),
+  ]);
+}
+
 export function libraryClass(
   { compiled, props, theme, carried, ring }: PartStyling,
   name: string,
@@ -165,14 +172,9 @@ export function partClass(
   name: string,
   isPressable?: Interaction["isPressable"],
 ): JSX.ClassValue {
-  const { component, carried, staticClasses } = styling;
-  const as = carriedAs(carried(), name);
   return [
     libraryClass(styling, name, isPressable),
-    staticClassesOf(staticClasses(), [
-      [component, name],
-      ...(as === undefined ? [] : [[as.component, as.as] as const]),
-    ]),
+    staticPartClasses(styling, name),
     sourceClasses(styling, name),
   ];
 }

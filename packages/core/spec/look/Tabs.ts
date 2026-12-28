@@ -81,6 +81,7 @@ const indicatedTabColouredPill = tabs({
   indicator: true,
 });
 const outline = tabs({ root: { variant: "outline" } });
+const indicatedOutline = tabs({ root: { variant: "outline" }, indicator: true });
 const restingOutline = tabs({ root: { variant: "outline", defaultValue: "b" } });
 const invertedOutline = tabs({ root: { variant: "outline", inverted: true } });
 const verticalOutline = tabs({ root: { variant: "outline", orientation: "vertical" } });
@@ -95,6 +96,10 @@ const outlineTabInPills = tabs({ root: { variant: "pills" }, firstTab: { variant
 const outlineTabInVertical = tabs({
   root: { orientation: "vertical" },
   firstTab: { variant: "outline" },
+});
+const defaultTabInVerticalOutline = tabs({
+  root: { variant: "outline", orientation: "vertical" },
+  firstTab: { variant: "default" },
 });
 const defaultListInPills = tabs({ root: { variant: "pills" }, list: { variant: "default" } });
 const pillsListInDefault = tabs({ list: { variant: "pills" } });
@@ -154,6 +159,9 @@ function coloursIn(scheme: Scheme): LookEntry[] {
     entry(outline, "background-color", tokens.surface, undefined, scheme),
     entry(outline, "border-top-color", tokens.muted, undefined, scheme),
     entry(outline, "border-bottom-color", tokens.muted, atList, scheme),
+    entry(indicatedOutline, "background-color", tokens.surface, undefined, scheme),
+    entry(indicatedOutline, "border-top-color", tokens.muted, undefined, scheme),
+    entry(indicatedOutline, "background-color", "transparent", atIndicator, scheme),
     entry(restingOutline, "color", tokens.foreground, undefined, scheme),
     entry(defaultTabInPills, "border-bottom-color", tokens.accent, undefined, scheme),
     entry(defaultListInPills, "border-bottom-color", tokens.border, atList, scheme),
@@ -243,6 +251,7 @@ export const tabsLook: LookSpec = [
     media: { reducedMotion: true },
   }),
   entry(outline, "border-top-width", border),
+  entry(indicatedOutline, "border-top-width", "0px", atIndicator),
   entry(outline, "border-bottom-width", "0px"),
   entry(outline, "border-top-left-radius", tabsReference.radius),
   entry(outline, "border-bottom-width", border, atList),
@@ -270,6 +279,8 @@ export const tabsLook: LookSpec = [
   entry(outlineTabInPills, "border-top-left-radius", tabsReference.radius),
   entry(outlineTabInVertical, "border-left-width", "0px"),
   entry(outlineTabInVertical, "border-right-width", border),
+  entry(defaultTabInVerticalOutline, "border-right-width", line),
+  entry(defaultTabInVerticalOutline, "border-left-width", "0px"),
   entry(defaultListInPills, "border-bottom-width", border, atList),
   entry(pillsListInDefault, "border-bottom-width", "0px", atList),
   entry(grown, "flex-grow", "1"),

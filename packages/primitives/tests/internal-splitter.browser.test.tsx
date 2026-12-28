@@ -1,11 +1,11 @@
 import { render } from "@solidjs/web";
-import { createMemo, createSignal, Loading, onCleanup, Show, untrack } from "solid-js";
+import { createMemo, createSignal, For, Loading, onCleanup, Show, untrack } from "solid-js";
 import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { tellingCalls } from "#/spec/splitter-calls.ts";
 import { createSplitter, type SplitterPanel, type SplitterPaneSize } from "#/src/index.ts";
 import { flush, mount, record } from "#/tests/support/browser-harness.ts";
-import { attached, nextTask } from "#/tests/support/dom.ts";
+import { attached, nextTask, settled } from "#/tests/support/dom.ts";
 import { halves, logged, pointerAt, pressed } from "#/tests/support/splitter-panes.tsx";
 
 function handleIn(host: Element): Element {
@@ -56,6 +56,180 @@ test("another number of panes gives each its default size, and a drag across the
     ["start", 0],
     ["end", 0, 20, 20, 60],
   ]);
+});
+
+test("an app that refuses an expand gets the same size asked for at the next one", () => {
+  const [sizes, setSizes] = createSignal<readonly SplitterPaneSize[]>([40, 60]);
+  const asked: (readonly SplitterPaneSize[])[] = [];
+  const { splitter } = logged({
+    panels: [{ defaultSize: 30, collapsible: true }, { defaultSize: 70 }],
+    sizes,
+    onSizeChange: (next) => asked.push(next),
+  });
+
+  splitter.collapse(0);
+  setSizes([0, 100]);
+  flush();
+  splitter.expand(0);
+  flush();
+  splitter.expand(0);
+  flush();
+  expect(asked).toEqual([
+    [0, 100],
+    [40, 60],
+    [40, 60],
+  ]);
+});
+
+test("sizes set in onCollapseChange are the ones the splitter takes", () => {
+  const { splitter } = logged({
+    panels: [{ defaultSize: 30, collapsible: true }, { defaultSize: 35 }, { defaultSize: 35 }],
+    onCollapseChange: (_index, collapsed) =>
+      splitter.setSizes(collapsed ? [0, 50, 50] : [20, 40, 40]),
+  });
+
+  splitter.collapse(0);
+  flush();
+  expect(splitter.sizes()).toEqual([0, 50, 50]);
+  splitter.expand(0);
+  flush();
+  expect(splitter.sizes()).toEqual([20, 40, 40]);
+});
+
+test("a limit that changes during a drag holds for the rest of it", () => {
+  const [max, setMax] = createSignal(80);
+  const { splitter, handle } = logged({
+    panels: () => [{ defaultSize: 50, max: max() }, { defaultSize: 50 }],
+  });
+
+  pointerAt("pointerdown", handle(), 100);
+  setMax(60);
+  flush();
+  pointerAt("pointerup", document, 900);
+  flush();
+  expect(splitter.sizes()).toEqual([60, 40]);
+});
+
+test("a limit that turns to pixels during a drag waits for the next one", () => {
+  const [min, setMin] = createSignal<SplitterPaneSize>(10);
+  const { splitter, handle } = logged({
+    panels: () => [{ defaultSize: 50, min: min() }, { defaultSize: 50 }],
+  });
+
+  pointerAt("pointerdown", handle(), 100);
+  setMin("200px");
+  flush();
+  pointerAt("pointerup", document, 300);
+  flush();
+  expect(splitter.sizes()).toEqual([70, 30]);
+});
+
+test("a handle disabled as its drag starts ends the drag there, once, when the release started it", () => {
+  const [disabled, setDisabled] = createSignal(false);
+  const { handle, calls } = logged(
+    {
+      panels: halves,
+      onResizeStart: () => {
+        setDisabled(true);
+        flush();
+      },
+    },
+    disabled,
+  );
+
+  pointerAt("pointerdown", handle(), 100);
+  pointerAt("pointerup", document, 300);
+  flush();
+  expect(calls).toEqual([["end", 0, 50, 50]]);
+});
+
+test("panes that turn from shares to pixels are fitted in a container that kept its size", async () => {
+  const fixed: readonly SplitterPanel[] = [
+    { defaultSize: "200px", min: "200px" },
+    { defaultSize: 100 },
+  ];
+  const [panels, setPanels] = createSignal(fixed);
+  const { splitter, value } = logged({ panels });
+  await expect.poll(() => value()).toBe("200");
+
+  setPanels(halves);
+  splitter.setSizes([5, 95]);
+  flush();
+  setPanels(fixed);
+  flush();
+  await expect.poll(() => value()).toBe("200");
+});
+
+test("panes in a new number are fitted when the handles take no room", async () => {
+  const [panels, setPanels] = createSignal<readonly SplitterPanel[]>([
+    { defaultSize: "400px" },
+    { defaultSize: 100 },
+  ]);
+  const { value } = logged({ panels });
+  await expect.poll(() => value()).toBe("400");
+
+  setPanels([{ defaultSize: "200px", min: "300px" }, { defaultSize: 50 }, { defaultSize: 50 }]);
+  flush();
+  await expect.poll(() => value()).toBe("300");
+});
+
+test("the panes show once the sizes that a Loading beside the handle waits for are there", async () => {
+  const answer = Promise.withResolvers<readonly SplitterPaneSize[]>();
+  const host = attached(document.createElement("div"));
+  const Panes = () => {
+    const sizes = createMemo(() => answer.promise);
+    const splitter = createSplitter<HTMLDivElement>({ panels: halves, sizes });
+    return (
+      <div ref={splitter.ref}>
+        <Loading fallback="loading">
+          <div>{splitter.sizes().join(" and ")}</div>
+          <div {...splitter.getHandleProps({ index: 0 })} />
+        </Loading>
+      </div>
+    );
+  };
+  onTestFinished(render(() => <Panes />, host));
+  flush();
+  expect(host.textContent).toBe("loading");
+
+  answer.resolve([40, 60]);
+  await expect.poll(() => host.textContent).toBe("40 and 60");
+});
+
+test("each handle on the page takes its room once, as panes come, go and change places", async () => {
+  const names = ["one", "two", "three"];
+  const [shown, setShown] = createSignal(names);
+  const host = attached(document.createElement("div"));
+  const Panes = () => {
+    const splitter = createSplitter<HTMLDivElement>({
+      panels: () => shown().map((_name, index) => ({ defaultSize: index === 0 ? "100px" : 50 })),
+    });
+    return (
+      <div ref={splitter.ref} style={{ display: "flex", width: "1000px" }}>
+        <For each={shown().slice(1)}>
+          {(_name, index) => (
+            <div
+              {...splitter.getHandleProps({ index: index() })}
+              style={{ flex: "none", width: "100px" }}
+            />
+          )}
+        </For>
+      </div>
+    );
+  };
+  const dispose = render(() => <Panes />, host);
+  onTestFinished(dispose);
+  const greatest = () => handleIn(host).getAttribute("aria-valuemax");
+
+  await expect.poll(greatest).toBe("450");
+  setShown(["one", "three"]);
+  flush();
+  await expect.poll(greatest).toBe("900");
+  setShown(names);
+  flush();
+  await expect.poll(greatest).toBe("450");
+  dispose();
+  flush();
 });
 
 test("a mouse that drags has its pointer captured by the handle, and selects no text meanwhile", async () => {
@@ -140,11 +314,12 @@ test("a pressed child that leaves the page with its handle ends the drag at the 
   const errors = record(window, "error");
 
   await userEvent.pointer([{ target: grip, keys: "[MouseLeft>]" }]);
+  flush();
+  expect(splitter.activeHandle()).toBe(0);
   pressed.remove();
   await userEvent.pointer([{ target: elsewhere }, { target: elsewhere, coords: { x: 9, y: 9 } }]);
-  await expect.poll(() => calls.map(([kind]) => kind)).toEqual(["start", "end"]);
-  flush();
-  expect(splitter.activeHandle()).toBe(-1);
+  await expect.poll(() => (flush(), splitter.activeHandle())).toBe(-1);
+  expect(calls).toEqual([]);
   expect(errors).toEqual([]);
   await userEvent.pointer([{ keys: "[/MouseLeft]" }]);
 });
@@ -160,9 +335,8 @@ test("a handle that its own press takes off the page ends the drag at the next m
   const errors = record(window, "error");
 
   await userEvent.pointer([{ target: pressed, keys: "[MouseLeft>]" }, { target: elsewhere }]);
-  await expect.poll(() => calls.map(([kind]) => kind)).toEqual(["start", "end"]);
-  flush();
-  expect(splitter.activeHandle()).toBe(-1);
+  await expect.poll(() => (flush(), splitter.activeHandle())).toBe(-1);
+  expect(calls).toEqual([]);
   expect(errors).toEqual([]);
   await userEvent.pointer([{ keys: "[/MouseLeft]" }]);
 });
@@ -193,7 +367,7 @@ test("while an answer that the next container waits for loads, the one still on 
       createSplitter({ panels: [{ defaultSize }, { defaultSize: 70 }], onSizeChange: resizing }),
     );
     const host = attached(document.createElement("div"));
-    const style = { width: "1000px", height: "50px" };
+    const style = { display: "flex", width: "1000px", height: "50px" };
     onTestFinished(
       render(() => {
         const answered = createMemo(() =>
@@ -268,7 +442,7 @@ test("a handle or a command used while a Show takes the splitter away reads no o
       quietly(() => splitter.reset(0));
     });
     return (
-      <div ref={splitter.ref}>
+      <div ref={splitter.ref} style={{ display: "flex", width: "1000px", height: "50px" }}>
         <div {...splitter.getHandleProps({ index: 0 })} />
       </div>
     );
@@ -284,6 +458,8 @@ test("a handle or a command used while a Show takes the splitter away reads no o
   );
   flush();
   pointerAt("pointerdown", handleIn(host), 500);
+  pointerAt("pointermove", document, 600);
+  await settled();
 
   setSetup(null);
   flush();
@@ -292,6 +468,7 @@ test("a handle or a command used while a Show takes the splitter away reads no o
   expect(thrown).toEqual([]);
   expect(calls).toEqual([
     ["start", 0],
-    ["end", 0, 50, 50],
+    ["sizes", 60, 40],
+    ["end", 0, 60, 40],
   ]);
 });

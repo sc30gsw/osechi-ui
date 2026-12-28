@@ -31,7 +31,6 @@ const styles = stylex.create({
     borderInlineStartStyle: "solid",
     borderInlineStartWidth: 4,
     color: tokens["--osechi-color-text"],
-    fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-lg"],
     lineHeight: tokens["--osechi-line-height-lg"],
     margin: 0,

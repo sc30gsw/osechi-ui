@@ -15,4 +15,6 @@ type CarouselContextValue = {
 
 export const CarouselContext = createContext<CarouselContextValue | null>(null);
 
-export const useCarousel = requiredContext(CarouselContext, "Carousel");
+export function useCarousel(part: string): CarouselContextValue {
+  return requiredContext(CarouselContext, "Carousel")(part);
+}

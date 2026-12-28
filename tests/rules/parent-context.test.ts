@@ -16,7 +16,7 @@ test(
 
     expect(
       written,
-      `write \`export const useCard = ${requiredContext.name}(CardContext, "Card")\` in a context file, or import ${requiredContext.name} from ${authoringEntry} outside the core, not the check and its error`,
+      `write \`export function useCard(part: string) { return ${requiredContext.name}(CardContext, "Card")(part); }\` in a context file, or import ${requiredContext.name} from ${authoringEntry} outside the core, not the check and its error`,
     ).toEqual(["packages/core/src/parent-context.ts"]);
   },
 );

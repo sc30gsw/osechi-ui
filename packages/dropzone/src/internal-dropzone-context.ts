@@ -6,6 +6,8 @@ export type DropzoneShown = DragShown | "uploading";
 
 export const DropzoneContext = createContext<(() => DropzoneShown) | null>(null);
 
-export const useShown = requiredContext(DropzoneContext, "Dropzone");
+export function useShown(part: string): () => DropzoneShown {
+  return requiredContext(DropzoneContext, "Dropzone")(part);
+}
 
 export const DropzoneCarrier = createContext<CarriedStyling | null>(null);

@@ -19,14 +19,16 @@ const onOneLine = "[data-no-wrap]";
 const styles = stylex.create({
   root: {
     "--pg-gap": "0.5rem",
-    "--pg-pill-min-width": { default: null, [onOneLine]: "3rem" },
+    "--pg-edge-line": { default: "-0.25rem", [onOneLine]: "0px" },
+    "--pg-pill-min-width": { default: "auto", [onOneLine]: "3rem" },
     alignItems: "center",
     boxSizing: "border-box",
     display: "flex",
     flexWrap: { default: "wrap", [onOneLine]: "nowrap" },
     gap: "var(--pg-gap)",
-    minWidth: { default: null, [onOneLine]: 0 },
+    marginBlock: { default: null, [onOneLine]: "-0.25rem" },
     overflow: { default: null, [onOneLine]: "hidden" },
+    paddingBlock: { default: null, [onOneLine]: "0.25rem" },
   },
 });
 
@@ -40,7 +42,7 @@ export type PillGroupProps = ElementProps<
     size?: PillSize;
     /** Disables every `Pill` in the group. */
     disabled?: boolean;
-    /** Lets the pills go on to the next line, `true` unless given. `false` keeps them on one line: they shrink to 48 pixels each, with an ellipsis in a text that is cut, and the group hides what still does not fit. */
+    /** Lets the pills go on to the next line, `true` unless given. `false` keeps them on one line: each is at least 3rem wide and shrinks no further, with an ellipsis in a text that is cut, and the group hides what still does not fit. */
     wrap?: boolean;
   }
 >;

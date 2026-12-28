@@ -84,7 +84,10 @@ const styles = stylex.create({
       backgroundColor: focusRing.color,
       content: { default: null, [dropBefore]: '""' },
       insetBlock: 0,
-      insetInlineStart: "-0.25rem",
+      insetInlineStart: {
+        default: "-0.25rem",
+        ":first-child": "var(--pg-edge-line, -0.25rem)",
+      },
       pointerEvents: "none",
       position: "absolute",
       width: "0.125rem",
@@ -93,7 +96,10 @@ const styles = stylex.create({
       backgroundColor: focusRing.color,
       content: { default: null, [dropAfter]: '""' },
       insetBlock: 0,
-      insetInlineEnd: "-0.25rem",
+      insetInlineEnd: {
+        default: "-0.25rem",
+        ":last-child": "var(--pg-edge-line, -0.25rem)",
+      },
       pointerEvents: "none",
       position: "absolute",
       width: "0.125rem",

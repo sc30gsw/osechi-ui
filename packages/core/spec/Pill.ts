@@ -695,6 +695,51 @@ const groupEntries: Entry[] = [
     status: "holds",
   },
   {
+    id: "Pill.group.wrap-press-area",
+    says: "with wrap={false} a press 11 pixels above or below the middle of a remove button still reaches it, though the group hides what does not fit",
+    about: "prop wrap",
+    fixture: unbuilt("Pill.Group", { wrap: false, size: "xs" }, [
+      unbuilt("Pill", { withRemoveButton: true }, "Tea"),
+    ]),
+    assert: ({ at, container }) => {
+      container.style.display = "flow-root";
+      expect(container.getBoundingClientRect().height, "the room the group takes").toBe(18);
+      container.style.paddingBlockStart = "20px";
+      const button = at({ of: "Pill", part: "remove" });
+      const { left, top, width, height: own } = button.getBoundingClientRect();
+      for (const away of [-11, 11]) {
+        const reached = document.elementFromPoint(left + width / 2, top + own / 2 + away);
+        expect(button.contains(reached), `${away} pixels away`).toBe(true);
+      }
+    },
+    status: "holds",
+  },
+  {
+    id: "Pill.group.wrap-drag-line",
+    says: "with wrap={false} the lines before the first pill and after the last one are drawn inside the group",
+    about: "prop wrap",
+    fixture: unbuilt("Pill.Group", { wrap: false }, [
+      unbuilt("Pill", { mod: { "drag-over": "before" } }, "First"),
+      unbuilt("Pill", { mod: { "drag-over": "before" } }, "Second"),
+      unbuilt("Pill", { mod: { "drag-over": "after" } }, "Last"),
+    ]),
+    assert: ({ all, update }) => {
+      const lines = () => {
+        const [first, second, last] = pillsIn({ all });
+        if (!first || !second || !last) throw new Error("The group holds fewer than three pills.");
+        return [lineAt(first, "::before"), lineAt(second, "::before"), lineAt(last, "::after")];
+      };
+      expect(lines(), "on one line").toEqual([
+        ["2px", "0px"],
+        ["2px", "-4px"],
+        ["2px", "0px"],
+      ]);
+      update({ wrap: undefined });
+      expect(lines(), "without it").toEqual(Array.from({ length: 3 }, () => ["2px", "-4px"]));
+    },
+    status: "holds",
+  },
+  {
     id: "Pill.group.disabled",
     says: "disabled on a Pill.Group disables every pill in it, one given disabled={false} included, and marks no group",
     about: "prop disabled",

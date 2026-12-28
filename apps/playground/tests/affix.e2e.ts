@@ -92,7 +92,7 @@ describe("Affix in a freshly hydrated page", () => {
     const page = playwrightPage(hydrated);
     const covered =
       browser.name === "chromium"
-        ? { top: 0, left: 44, bottom: 34, right: 12 }
+        ? { top: 10, left: 44, bottom: 34, right: 12 }
         : { top: 0, left: 0, bottom: 0, right: 0 };
     if (browser.name === "chromium") {
       const session = await page.context().newCDPSession(page);
@@ -103,9 +103,10 @@ describe("Affix in a freshly hydrated page", () => {
     const pinned = inSection(page, "affix-portal").getByTestId("affix-in-window");
     const gaps = () =>
       pinned.evaluate((root) => {
-        const { left, bottom, right } = root.getBoundingClientRect();
+        const { top, left, bottom, right } = root.getBoundingClientRect();
         const { clientWidth, clientHeight } = document.documentElement;
         return {
+          belowTheMiddle: Math.round(top - clientHeight / 2),
           left: Math.round(left),
           bottom: Math.round(clientHeight - bottom),
           right: Math.round(clientWidth - right),
@@ -121,6 +122,15 @@ describe("Affix in a freshly hydrated page", () => {
     await page.evaluate(() => (document.documentElement.dir = "rtl"));
     await caption(browser, component, "Right to left: the button is at the left, past the notch.");
     expect(await gaps()).toMatchObject({ bottom: 20 + covered.bottom, left: 20 + covered.left });
+    await toggle("Halfway down on the left");
+    await caption(browser, component, "Its left is now the right edge, where less is covered.");
+    expect(await gaps()).toMatchObject({
+      belowTheMiddle: covered.top,
+      right: 16 + covered.right,
+    });
+    await page.evaluate(() => (document.documentElement.dir = "ltr"));
+    await caption(browser, component, "Left to right again: the button is past the notch.");
+    expect(await gaps()).toMatchObject({ belowTheMiddle: covered.top, left: 16 + covered.left });
   });
 
   test("an Affix rendered in place keeps to the corner of its card, and two opposite sides stretch it", async ({

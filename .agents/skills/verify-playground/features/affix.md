@@ -26,5 +26,6 @@ Preconditions:
 
 - `Back to top` scrolls smoothly, so poll the page's scroll after a press.
 - The pinned button is off on a fresh page, so that it covers nothing in the other sections. The one in the card gives the consumer's ref drive its element.
+- The page has no `viewport-fit=cover`, so on a real phone `Clear of the notch` moves nothing.
 - The card has `contain: paint`, which makes it the box a fixed element is placed in.
 - `verify-component-spec` holds the full `position`, `zIndex`, `withinPortal` and `portalProps` contract; this drive proves it live on the hydrated playground page.

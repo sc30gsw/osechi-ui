@@ -23,14 +23,25 @@ describe("Pills that can be removed", () => {
         (root) => new Set([...root.children].map((pill) => pill.getBoundingClientRect().top)).size,
       );
 
+    const cut = () =>
+      group.evaluate((root) =>
+        [...root.children]
+          .map((pill) => pill.firstElementChild)
+          .filter((label) => label !== null && label.scrollWidth > label.clientWidth)
+          .map((label) => label?.textContent),
+      );
+
     await caption(browser, component, "Keep it on one line: before (off). The pills wrap.");
     expect(await rows()).toBe(2);
     await section.getByRole("checkbox", { name: "Keep it on one line", exact: true }).click();
     await caption(browser, component, "Keep it on one line: after (on). The texts are cut.");
     expect(await rows()).toBe(1);
+    expect(await cut()).toContain("Green tea");
     await section.getByRole("button", { name: "Remove Seaweed", exact: true }).click();
     await caption(browser, component, "Seaweed is removed. The others take its room.");
-    expect(await group.evaluate((root) => root.children.length)).toBe(3);
+    expect(
+      await group.evaluate((root) => [...root.children].map((pill) => pill.textContent)),
+    ).toEqual(["In the box", "Green tea", "Rice cakes"]);
   });
 
   test("a remove button takes its pill away, by pointer and by keyboard, and a disabled group shows no remove button", async ({

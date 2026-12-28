@@ -17,7 +17,6 @@ import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { sectionParameter } from "#/src/section-order.ts";
 import { consoleProblemsSinceLastAsked } from "#/tests/support/opening.ts";
 import { hydrationTimeout, notReady, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
-import { wholePage } from "#/tests/support/shows-only.ts";
 import { styleThroughTheNumber, type Target } from "#/tests/support/targets.ts";
 
 export type StyleOf = (target: Target, property: string) => Promise<string>;
@@ -44,7 +43,7 @@ export function unexpectedConsoleProblems(problems: readonly string[]): string[]
   return problems.flatMap(unexpectedInConsole);
 }
 
-export async function openHydrated(app: App, browser: Browser, path = wholePage): Promise<void> {
+export async function openHydrated(app: App, browser: Browser, path: string): Promise<void> {
   const pageUrl = new URL(path, app.baseUrl).toString();
   const documentArrived = browser
     .waitForResponse((response) => response.url === pageUrl, { timeout: hydrationTimeout })
@@ -82,7 +81,7 @@ export async function openHydrated(app: App, browser: Browser, path = wholePage)
   }
 }
 
-export async function openedHydrated(app: App, browser: Browser, path = wholePage): Promise<void> {
+export async function openedHydrated(app: App, browser: Browser, path: string): Promise<void> {
   await browser.addInitScript(recordConsoleProblems, consoleProblemsKey);
   await openHydrated(app, browser, path);
 }
@@ -106,8 +105,10 @@ export const test = base.extend<{
   expectedLiteral: Expected;
   styleOf: StyleOf;
 }>({
-  pagePath: async ({ platform: _platform }, use) => {
-    await use(wholePage);
+  pagePath: async ({ platform: _platform }) => {
+    throw new Error(
+      "this test names no section of the playground, and the whole page takes Firefox longer to hydrate with each section it gains. Name the sections the test uses, as base.extend(showsOnly(...)), or open every section with wholePageInParts, both in apps/playground/tests/support/shows-only.ts.",
+    );
   },
   reportsToTheConsole: async ({ platform: _platform }, use) => {
     await use(undefined);

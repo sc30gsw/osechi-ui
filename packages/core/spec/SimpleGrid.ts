@@ -6,6 +6,7 @@ import {
   hidden,
   testColours,
   unbuilt,
+  pixelsInRem,
 } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite, stylePropEntries } from "#/spec/shared.ts";
@@ -390,7 +391,7 @@ export const simpleGridSpec: FunctionSpec<typeof reference> = {
       about: "prop spacing",
       fixture: grid({ cols: 2, spacing: 24 }),
       assert: ({ root }) => {
-        expect(computed(root, "--sg-spacing-x"), "--sg-spacing-x").toBe("1.5rem");
+        expect(computed(root, "--sg-spacing-x"), "--sg-spacing-x").toBe(pixelsInRem(24));
         expect(gaps(root), "gaps").toEqual({ column: "24px", row: "24px" });
       },
       status: "holds",
@@ -605,7 +606,7 @@ export const simpleGridSpec: FunctionSpec<typeof reference> = {
       about: "prop minColWidth",
       fixture: grid({ minColWidth: 160 }),
       assert: ({ root }) => {
-        expect(computed(root, "--sg-min-col-width"), "--sg-min-col-width").toBe("10rem");
+        expect(computed(root, "--sg-min-col-width"), "--sg-min-col-width").toBe(pixelsInRem(160));
       },
       status: "holds",
     },

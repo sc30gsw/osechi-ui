@@ -424,7 +424,7 @@ export function createParts(
             options?.keptStyle?.() ?? {},
             ...resolvers.map(({ resolved }) => resolved().properties),
             outerStyleProps().reduce(
-              hiddenOverStyles,
+              (themed, given) => hiddenOverStyles(themed, given, theme()),
               themedUnder(rootStyleProps, themeStyle(styling, rootPart), theme()),
             ),
             consumerStyle(styling, rootPart),
@@ -432,7 +432,7 @@ export function createParts(
           styleOf(props.style, theme()),
           options?.winningStyle?.(),
         );
-        const given = hiddenOverDisplay(styled, rest);
+        const given = hiddenOverDisplay(styled, rest, theme());
         const hiddenByStyle = options?.hiddenByStyle?.() === true;
         if (!hiddenByStyle && !options?.hiddenByAttribute?.()) return given;
         const yielding = typeof given === "string" ? withoutImportantOn("display", given) : given;

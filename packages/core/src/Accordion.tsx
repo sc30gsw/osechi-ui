@@ -209,7 +209,7 @@ export function Accordion(rawProps: AccordionProps) {
   const steps = stepOverDisabled({
     items: controlSelector,
     loop: () => props.loop,
-    claims: "everyMove",
+    claims: () => "everyMove",
     disabled: ":disabled",
     itemsOf: controlsBeside,
     layoutOf: () => ({ vertical: true, rightToLeft: false }),

@@ -33,7 +33,7 @@ const styles = stylex.create({
     "--input-padding-x": 0,
     "--input-text-align": "center",
     "--input-text-size": "calc(var(--pin-input-size) * 0.45)",
-    "--input-width": "calc(var(--pin-input-size) - 2px)",
+    "--input-width": "calc(var(--pin-input-size) - 0.125rem)",
     "--pin-input-size": {
       default: "2.5rem",
       '[data-size="xs"]': "2.125rem",
@@ -94,7 +94,7 @@ export type PinInputProps = ElementProps<
     /** The accessible name of every cell. To tell them apart, name each through `getInputProps`. `aria-label` names the group, which the label of an `Input.Wrapper` names otherwise. */
     ariaLabel?: string;
     variant?: InputFieldProps["variant"];
-    /** A step, a number of pixels or any CSS length: the height of the cells, which are 2px less wide. Sets `--pin-input-size` on the root. */
+    /** A step, a number of pixels or any CSS length: the height of the cells, which are a little less wide. Sets `--pin-input-size` on the root. */
     size?: VariableProp<
       typeof pinInputVariables,
       "pin-input-size",

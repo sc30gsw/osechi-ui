@@ -1,5 +1,5 @@
 import { Input, Slider } from "@osechi/core";
-import { createSignal, For } from "solid-js";
+import { createSignal } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import {
@@ -9,13 +9,13 @@ import {
   sliderSectionId,
   waterMarks,
 } from "#/src/sections/slider-setups.ts";
+import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
-const switches = ["onlyMarks", "inverted", "locked"] as const;
+const toggles = ["restrictToMarks", "inverted", "disabled"] as const;
 const grams = (weight: number) => `${weight} g`;
 
 export function SliderSection() {
-  const [on, setOn] = createSignal<readonly (typeof switches)[number][]>([]);
-  const given = (name: (typeof switches)[number]) => on().includes(name);
+  const { has, flip } = createToggles<(typeof toggles)[number]>([]);
   const [water, setWater] = createSignal(firstWater);
   const [told, setTold] = createSignal("");
   const [ordered, setOrdered] = createSignal("");
@@ -36,31 +36,13 @@ export function SliderSection() {
           value={water()}
           onChange={(degrees) => setWater(degrees)}
           onChangeEnd={(degrees) => setTold(`Chosen: ${degrees} °C`)}
-          restrictToMarks={given("onlyMarks")}
-          inverted={given("inverted")}
-          disabled={given("locked")}
+          restrictToMarks={has("restrictToMarks")}
+          inverted={has("inverted")}
+          disabled={has("disabled")}
         />
       </div>
       <output aria-label={sliderNames.told}>{told()}</output>
-      <div role="group" aria-label={sliderNames.settings}>
-        <For each={switches}>
-          {(name) => (
-            <label>
-              <input
-                type="checkbox"
-                checked={given(name)}
-                onChange={(event) => {
-                  const { checked } = event.currentTarget;
-                  setOn((held) =>
-                    checked ? [...held, name] : held.filter((each) => each !== name),
-                  );
-                }}
-              />
-              {sliderNames[name]}
-            </label>
-          )}
-        </For>
-      </div>
+      <ToggleButtons names={toggles} has={has} flip={flip} />
       <div style={{ "max-width": "24rem", padding: "2.5rem 1rem 2rem" }}>
         <Slider
           thumbLabel={sliderNames.taste}

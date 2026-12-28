@@ -18,7 +18,7 @@ export const sliderLook = stylex.create({
     "--slider-color": "var(--osechic-shade-filled)",
     "--slider-contrast-color": "var(--osechic-shade-contrast)",
     "--slider-fill": { default: "var(--slider-color)", [forcedColors]: "Highlight" },
-    "--slider-inset": "calc(var(--slider-thumb-length) / 2 - 2px)",
+    "--slider-inset": "calc(var(--slider-thumb-length) / 2 - 0.125rem)",
     "--slider-pill-bg": {
       default: "var(--slider-contrast-color)",
       '[data-variant="filled"]': "var(--slider-color)",
@@ -90,9 +90,9 @@ export const sliderLook = stylex.create({
       insetBlock: { default: 0, [vertical]: "calc(var(--slider-inset) * -1)" },
       insetInline: { default: "calc(var(--slider-inset) * -1)", [vertical]: 0 },
       outlineColor: "transparent",
-      outlineOffset: "-1px",
+      outlineOffset: "-0.0625rem",
       outlineStyle: "solid",
-      outlineWidth: "1px",
+      outlineWidth: "0.0625rem",
       position: "absolute",
     },
   },
@@ -141,10 +141,10 @@ export const sliderLook = stylex.create({
     width: { default: "var(--slider-thumb-length)", [vertical]: "var(--slider-thumb-size)" },
     "::before": {
       backgroundColor: { default: "var(--slider-pill-bg)", [forcedColors]: "CanvasText" },
-      borderRadius: "max(0px, var(--slider-radius) - 2px)",
+      borderRadius: "max(0rem, var(--slider-radius) - 0.125rem)",
       boxShadow: tokens["--osechi-shadow-xs"],
       content: '""',
-      inset: "2px",
+      inset: "0.125rem",
       position: "absolute",
       transform: {
         default: "none",
@@ -191,14 +191,16 @@ export const sliderLook = stylex.create({
     width: { default: 0, [vertical]: "100%" },
   },
   mark: {
-    backgroundColor: {
+    "--slider-dot": {
       default: `color-mix(in oklab, ${tokens["--osechi-color-muted"]} 25%, transparent)`,
       "[data-filled]": "color-mix(in oklab, var(--slider-contrast-color) 25%, transparent)",
     },
+    "--slider-forced-dot": { default: "CanvasText", "[data-filled]": "HighlightText" },
+    backgroundColor: { default: "var(--slider-dot)", [forcedColors]: "var(--slider-forced-dot)" },
     borderRadius: "50%",
     flexShrink: 0,
-    height: "3px",
-    width: "3px",
+    height: "0.1875rem",
+    width: "0.1875rem",
   },
   markLabel: {
     color: {
@@ -217,7 +219,5 @@ export const sliderLook = stylex.create({
     whiteSpace: "nowrap",
   },
 });
-
-export type SliderPart = Exclude<keyof typeof sliderLook, "root">;
 
 export const isInAnOffFieldset = (element: Element) => element.matches(inAnOffFieldset);

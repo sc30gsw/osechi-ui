@@ -31,7 +31,7 @@ const partsOf = (page: ReturnType<typeof playwrightPage>) => {
     told: textOf(sliderNames.told),
     ordered: textOf(sliderNames.ordered),
     order: section.getByRole("button", { name: sliderNames.order, exact: true }),
-    setting: (name: string) => section.getByRole("checkbox", { name, exact: true }),
+    toggle: (name: string) => section.getByRole("button", { name, exact: true }),
   };
 };
 
@@ -91,26 +91,26 @@ describe("the slider on a freshly hydrated page", () => {
     hydrated,
   }) => {
     await focusOn(browser, sliderSectionId, component);
-    const { keys, middleOf, mouse, setting, slider, valueOf } = partsOf(playwrightPage(hydrated));
+    const { keys, middleOf, mouse, slider, toggle, valueOf } = partsOf(playwrightPage(hydrated));
     const water = slider(sliderNames.water);
     const now = valueOf(sliderNames.water);
 
-    await setting(sliderNames.onlyMarks).check();
+    await toggle("restrictToMarks").click();
     await water.focus();
-    await caption(browser, component, "With only the marks: 80 °C, on Sencha.");
+    await caption(browser, component, "With restrictToMarks: 80 °C, on Sencha.");
     await keys.press("ArrowRight");
     await expect.poll(now).toBe("95");
     await caption(browser, component, "After ArrowRight: 95 °C, on Hojicha.");
     await keys.press("ArrowLeft");
     await expect.poll(now).toBe(String(firstWater));
-    await setting(sliderNames.onlyMarks).uncheck();
+    await toggle("restrictToMarks").click();
 
     await caption(browser, component, "Before: the bar fills the side before the thumb.");
-    await setting(sliderNames.inverted).check();
+    await toggle("inverted").click();
     await caption(browser, component, "Inverted: the bar fills the other side.");
-    await setting(sliderNames.inverted).uncheck();
+    await toggle("inverted").click();
 
-    await setting(sliderNames.locked).check();
+    await toggle("disabled").click();
     await expect.poll(() => water.getAttribute("aria-disabled")).toBe("true");
     const { x, y } = await middleOf(sliderNames.water);
     await mouse.move(x, y);
@@ -118,7 +118,7 @@ describe("the slider on a freshly hydrated page", () => {
     await mouse.move(x - 80, y, { steps: 4 });
     await mouse.up();
     expect(await now()).toBe(String(firstWater));
-    await caption(browser, component, "Switched off: a drag moves nothing.");
+    await caption(browser, component, "Disabled: a drag moves nothing.");
   });
 
   test("a scaled value is what the label, assistive technology and the form get", async ({

@@ -3,10 +3,6 @@ export const sliderSectionId = "brewing";
 export const sliderNames = {
   water: "Water temperature",
   told: "What the app was told",
-  settings: "How the temperature is chosen",
-  onlyMarks: "Only the marks",
-  inverted: "Fill the other side",
-  locked: "Kettle is off",
   taste: "Taste",
   strength: "Strength",
   tin: "Tin size",

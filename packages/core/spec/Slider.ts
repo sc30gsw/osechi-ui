@@ -384,20 +384,29 @@ const valueEntries: readonly Entry[] = [
 const lookEntries: readonly Entry[] = [
   {
     id: "Slider.inverted.forced-colors",
-    says: "with forced colours the filled side of the track takes the system's colour for what is selected, on the other side of the thumb when inverted",
+    says: "with forced colours the filled side of the track takes the system's colour for what is selected, on the other side of the thumb when inverted, and a mark the colour that shows on its side",
     about: "prop inverted",
-    fixture: slider({ defaultValue: 40 }),
+    fixture: slider({ defaultValue: 40, marks: [{ value: 20 }] }),
     media: { forcedColors: true },
     assert: ({ at, update }) => {
       const fills = () => ({
         bar: getComputedStyle(at(part("bar"))).backgroundColor,
         track: getComputedStyle(at(part("track")), "::before").backgroundColor,
+        mark: getComputedStyle(at(part("mark"))).backgroundColor,
       });
       const filled = systemColor("Highlight");
       const rest = systemColor("Canvas");
-      expect(fills(), "before the thumb").toEqual({ bar: filled, track: rest });
+      expect(fills(), "before the thumb").toEqual({
+        bar: filled,
+        track: rest,
+        mark: systemColor("HighlightText"),
+      });
       update({ inverted: true });
-      expect(fills(), "after the thumb").toEqual({ bar: rest, track: filled });
+      expect(fills(), "after the thumb").toEqual({
+        bar: rest,
+        track: filled,
+        mark: systemColor("CanvasText"),
+      });
     },
     ...holds,
   },

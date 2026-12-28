@@ -67,6 +67,21 @@ test(
   },
 );
 
+test.for([
+  'import type { CompiledPart } from "./part-sources.js";',
+  'import { type CompiledPart, createParts } from "./part-sources.js";',
+])(
+  "a file that imports the part type itself gets no second import of it: %s",
+  { tags: ["rule:library-dist-needs-no-stylex"] },
+  (own) => {
+    const written = withoutStylexTypes(`${own}\n${stylesDeclaration}`, {
+      partTypeFrom: "./parts.js",
+    });
+
+    expect(written.match(/^import .*$/gm)).toEqual([own]);
+  },
+);
+
 test(
   "a variable group becomes the plain object it is at run time",
   { tags: ["rule:library-dist-needs-no-stylex"] },

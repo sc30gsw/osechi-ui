@@ -114,6 +114,15 @@ export const LargeWithSections: Story = {
   },
 };
 
+export const IdOfTheField: Story = {
+  args: { id: "tastes" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("textbox", { name: "Tastes" })).toHaveAttribute("id", "tastes");
+    await expect(canvas.getByText("Tastes")).toHaveAttribute("for", "tastes");
+    await expect(canvas.getByRole("group")).not.toHaveAttribute("id");
+  },
+};
+
 export const InAContainer: Story = {
   args: { inputContainer: (frame) => <div data-testid="container">{frame}</div> },
   play: async ({ canvas }) => {

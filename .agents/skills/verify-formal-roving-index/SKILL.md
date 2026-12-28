@@ -38,7 +38,7 @@ node scripts/run-skill-checks.ts verify-formal-roving-index
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The group has up to four items, and the grid two columns.
 - An engine focuses a button that a script clicks only when the script focuses it, so the replay focuses each button before its click.
 

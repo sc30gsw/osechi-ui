@@ -4,6 +4,7 @@ const quickFiles = [
   "packages/core/tests/stylesheet-properties.test.ts",
   "packages/core/tests/build-output.test.ts",
   "packages/core/tests/style-prop-output.test.ts",
+  "packages/core/tests/short-class-names.test.ts",
   "packages/core/tests/page-rules.test.ts",
   "apps/playground/tests/behaviour-seam.test.ts",
   "apps/playground/tests/font-family.test.ts",

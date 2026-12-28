@@ -61,6 +61,16 @@ export const OnOneLine: Story = {
   },
 };
 
+export const OnSeveralLines: Story = {
+  args: { wrap: true, maw: 180 },
+  play: async ({ canvas }) => {
+    const tops = [...canvas.getByRole("group").children].map(
+      (pill) => pill.getBoundingClientRect().top,
+    );
+    await expect(new Set(tops).size).toBeGreaterThan(1);
+  },
+};
+
 const everyWrap = everyValueOf(meta, "wrap");
 export const EveryWrap: Story = { ...everyWrap, play: everyWrap.play };
 

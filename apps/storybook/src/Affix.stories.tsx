@@ -80,6 +80,14 @@ export const WithSafeArea: Story = {
   },
 };
 
+export const WithoutSafeArea: Story = {
+  args: { withSafeArea: false, position: { bottom: "md", right: "md" } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId("affix")).not.toHaveAttribute("data-with-safe-area");
+    await expect(gapsIn(canvas)).toMatchObject({ bottom: 16, right: 16 });
+  },
+};
+
 export const ZIndex: Story = {
   args: { zIndex: 10 },
   play: async ({ canvas }) => {

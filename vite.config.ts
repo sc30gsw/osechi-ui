@@ -17,6 +17,7 @@ import {
   pointerAway,
   uiSdkStrict,
 } from "#/tests/support/project-setups.ts";
+import { unreachedComponentsVariable } from "#/scripts/repository.ts";
 import { runsVariable } from "#/tests/support/property-runs.ts";
 import { seedNotice, seedVariable } from "#/tests/support/property-seed.ts";
 import { anyFreePort } from "#/tests/support/server-process.ts";
@@ -47,10 +48,12 @@ const preBundledForSpecTests = [
   "fast-check",
   "vite-plus/test/browser",
 ];
-const propertyVariables = {
-  [seedVariable]: process.env[seedVariable] ?? "",
-  [runsVariable]: process.env[runsVariable] ?? "",
-};
+const givenToTheTests = Object.fromEntries(
+  [seedVariable, runsVariable, unreachedComponentsVariable].map((name) => [
+    name,
+    process.env[name] ?? "",
+  ]),
+);
 const seedNoticeShown = `${seedVariable}_NOTICE_SHOWN`;
 const seedNoticeText = seedNotice(process.env[seedVariable]);
 if (seedNoticeText !== undefined && process.env[seedNoticeShown] === undefined) {
@@ -110,7 +113,7 @@ function withoutRefresh<P extends { test: object }>(project: P) {
       ...project.test,
       ...timeouts,
       strictTags: false,
-      env: propertyVariables,
+      env: givenToTheTests,
     },
   };
 }
@@ -283,7 +286,7 @@ export default defineConfig({
     options: { typeAware: true, typeCheck: true },
   },
   test: {
-    env: propertyVariables,
+    env: givenToTheTests,
     strictTags: false,
     ...timeouts,
     sequence: { sequencer: ShardSequencer },

@@ -26,9 +26,9 @@ export const setterMakers: ReadonlySet<string> = new Set([
   "createOptimisticStore",
 ]);
 
-type Func = ESTree.Function | ESTree.ArrowFunctionExpression;
+export type Func = ESTree.Function | ESTree.ArrowFunctionExpression;
 
-function isFunction(node: ESTree.Node): node is Func {
+export function isFunction(node: ESTree.Node): node is Func {
   return (
     node.type === "FunctionDeclaration" ||
     node.type === "FunctionExpression" ||

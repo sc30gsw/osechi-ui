@@ -9,6 +9,7 @@ import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { settled } from "#/tests/support/settled.ts";
 import { computed } from "#/tests/support/playground.ts";
+import { toHundredths } from "#/tests/support/size-of.ts";
 
 const test = base.extend(showsOnly("../src/sections/CollapseSection.tsx"));
 
@@ -18,8 +19,10 @@ function rootOf(page: Page | Locator, name: string): Locator {
   return page.getByText(name, { exact: true }).locator("..");
 }
 
-function sizeOf(root: Locator, side: "height" | "width"): Promise<number> {
-  return root.evaluate((node, read) => node.getBoundingClientRect()[read], side);
+async function sideOf(root: Locator, side: "height" | "width"): Promise<number> {
+  return toHundredths(
+    await root.evaluate((node, read) => node.getBoundingClientRect()[read], side),
+  );
 }
 
 function count(page: Page, name: string): Promise<string | null> {
@@ -50,7 +53,7 @@ describe("the Collapse section in a freshly hydrated page", () => {
     await caption(hydrated, collapseSection, "Before the toggle: each Collapse is expanded.");
     await toggle.click();
     const partway = async (root: Locator, side: "height" | "width") => {
-      const now = await sizeOf(root, side);
+      const now = await sideOf(root, side);
       return now > 0 && now < size;
     };
     await expect
@@ -79,8 +82,8 @@ describe("the Collapse section in a freshly hydrated page", () => {
       .toEqual([true, true]);
     await expect.poll(() => count(page, collapseNames.ended)).toBe("2");
     expect(await count(page, collapseNames.started)).toBe("2");
-    expect(await sizeOf(vertical, "height")).toBe(size);
-    expect(await sizeOf(horizontal, "width")).toBe(size);
+    expect(await sideOf(vertical, "height")).toBe(size);
+    expect(await sideOf(horizontal, "width")).toBe(size);
     await expect.poll(() => page.getByText(collapseNames.unmounted).isVisible()).toBe(true);
     await caption(hydrated, collapseSection, "After a second toggle: each is expanded again.");
   });
@@ -126,13 +129,13 @@ describe("the Collapse section in a freshly hydrated page", () => {
     await toggle.click();
     await expect
       .poll(async () => {
-        const width = await sizeOf(horizontal, "width");
+        const width = await sideOf(horizontal, "width");
         return width > 0 && width < collapseValues.contentSize;
       })
       .toBe(true);
     await expect.poll(() => computed(horizontal, "display")).toBe("flex");
     await caption(hydrated, collapseSection, "After: it grew to the width of its content.");
-    expect(await sizeOf(horizontal, "width")).toBe(collapseValues.contentSize);
+    expect(await sideOf(horizontal, "width")).toBe(collapseValues.contentSize);
   });
 
   test("where the user asks for reduced motion, each Collapse collapses and expands at once", async ({
@@ -159,7 +162,7 @@ describe("the Collapse section in a freshly hydrated page", () => {
     );
     await toggle.click();
     await expect.poll(() => vertical.isVisible(), { timeout: 200 }).toBe(true);
-    expect(await sizeOf(vertical, "height")).toBe(collapseValues.contentSize);
+    expect(await sideOf(vertical, "height")).toBe(collapseValues.contentSize);
   });
 
   test("a Collapse inside another opens on its own, and the outer one grows with it", async ({
@@ -178,12 +181,12 @@ describe("the Collapse section in a freshly hydrated page", () => {
     await expect.poll(() => outer.isVisible()).toBe(true);
     await settled(page);
     expect(await inner.isVisible()).toBe(false);
-    const closed = await sizeOf(outer, "height");
+    const closed = await sideOf(outer, "height");
     await caption(hydrated, collapseSection, "Before: the one inside it is closed.");
     await press(collapseNames.inner);
     await expect.poll(() => inner.isVisible()).toBe(true);
     await settled(page);
-    expect(await sizeOf(outer, "height")).toBeGreaterThan(closed);
+    expect(await sideOf(outer, "height")).toBeGreaterThan(closed);
     await caption(
       hydrated,
       collapseSection,

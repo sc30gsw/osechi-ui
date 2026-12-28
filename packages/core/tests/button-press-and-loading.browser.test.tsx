@@ -5,7 +5,7 @@ import { commands, page } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
-const { Button, CloseButton, IconButton, LoadingOverlay, Skeleton } =
+const { Button, CloseButton, IconButton, LoadingOverlay, OsechiProvider, Skeleton } =
   (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(linkLibraryStylesheets);
@@ -116,6 +116,7 @@ const besideARaisedOne = {
   subtle: { variant: "subtle" },
 } as const;
 type JoinedProps = {
+  id?: string;
   w: number;
   h: number;
   variant: "default" | "subtle";
@@ -124,10 +125,16 @@ type JoinedProps = {
   style?: JSX.CSSProperties;
 };
 const joinedFamilies = [
-  { name: "Button", Group: Button.Group, Member: (props: JoinedProps) => <Button {...props} /> },
+  {
+    name: "Button",
+    Group: Button.Group,
+    Section: Button.GroupSection,
+    Member: (props: JoinedProps) => <Button {...props} />,
+  },
   {
     name: "IconButton",
     Group: IconButton.Group,
+    Section: IconButton.GroupSection,
     Member: (props: JoinedProps) => <IconButton aria-label="Star" {...props} />,
   },
 ];
@@ -253,6 +260,47 @@ test.for(joinedFamilies)(
     expect(raised).toContain("0.12");
     expect(unstyled).toBe("none");
     expect(turnedOff?.match(/no colour/g)).toHaveLength(3);
+  },
+);
+
+const partNameSettings = [{ classNamesPrefix: "app" }, { withStaticClasses: false }] as const;
+
+test.for(
+  joinedFamilies.flatMap((family) =>
+    partNameSettings.map((setting) => ({ ...family, setting, given: JSON.stringify(setting) })),
+  ),
+)(
+  "a group of $name parts and a section joins them under $given as it does without it",
+  async ({ Group, Member, Section, setting }) => {
+    const size = { w: 60, h: 60 };
+    const members = (id: string) => (
+      <Group>
+        <Member {...size} variant="default" />
+        <Section variant="default">Two</Section>
+        <Member {...size} id={id} variant="default" />
+      </Group>
+    );
+    const host = mounted(() => [
+      members("named"),
+      <OsechiProvider {...setting}>{members("renamed")}</OsechiProvider>,
+    ]);
+    const joinsOf = (group: Element) =>
+      Array.from(group.children, (child) => ({
+        shadow: getComputedStyle(child).boxShadow,
+        line: getComputedStyle(child, "::before").content,
+        groupShadow: getComputedStyle(child, "::after").boxShadow,
+      }));
+    const [named, renamed] = Array.from(host.querySelectorAll('[role="group"]'), joinsOf);
+
+    expect(named?.map(({ shadow, line }) => [shadow, line])).toEqual([
+      ["none", "none"],
+      ["none", '""'],
+      ["none", '""'],
+    ]);
+    expect(renamed).toEqual(named);
+    await commands.pressOn("#renamed");
+    await expect.poll(() => host.querySelector("#renamed:active")).not.toBeNull();
+    expect(lookOf(host, "#renamed").transform).toBe("none");
   },
 );
 

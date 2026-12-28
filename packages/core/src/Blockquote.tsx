@@ -70,7 +70,7 @@ export type BlockquoteProps = ElementProps<
     iconSize?: VariableProp<typeof blockquoteVariables, "bq-icon-size">;
     /** The colour of the line and the icon: a palette, a palette's shade or any CSS colour, the primary palette unless given. A palette without a shade gives the icon its shade 9, which reads as text on the page. */
     color?: OsechiColor;
-    /** The source of the quote, in a `<cite>` under it, which renders only when this holds something to show. Give the element's own `cite` address in `attributes.root`. */
+    /** The source of the quote, in a `<cite>` under it, which renders only when this holds something to show. A theme's `defaultProps` and `withProps` take it only as text or `false`. Give the element's own `cite` address in `attributes.root`. */
     cite?: JSX.Element;
     /** The CSS `text-wrap` of the quote. */
     textWrap?: TextWrap;

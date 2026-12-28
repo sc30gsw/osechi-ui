@@ -1,12 +1,5 @@
 import { expect } from "vite-plus/test";
-import {
-  computed,
-  elementRoot,
-  givesBackItsEntry,
-  givenTo,
-  testColours,
-  unbuilt,
-} from "#/spec/fixtures.ts";
+import { computed, elementRoot, givesBackItsEntry, testColours, unbuilt } from "#/spec/fixtures.ts";
 import {
   type Fixture,
   type FunctionEntry,
@@ -17,7 +10,7 @@ import {
   type Reference,
   type Rendered,
 } from "#/spec/format.ts";
-import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
+import { givenTo, layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { type MemberEntry, memberSuite, rootPromises, seenFrom } from "#/spec/system-props.ts";
 
 const reference = {

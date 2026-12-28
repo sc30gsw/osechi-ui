@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, givenTo, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { computed, testColours, unbuilt } from "#/spec/fixtures.ts";
 import {
   type Children,
   type Fixture,
@@ -11,7 +11,7 @@ import {
   type Rendered,
   Reread,
 } from "#/spec/format.ts";
-import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
+import { givenTo, layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { memberSuite, onMember, rootPromises } from "#/spec/system-props.ts";
 
 const reference = {

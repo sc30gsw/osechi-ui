@@ -292,18 +292,6 @@ export function computed(element: Element, property: string): string {
   return getComputedStyle(element).getPropertyValue(property).trim();
 }
 
-export function givenTo(element: HTMLElement, sharedClass: string) {
-  return [
-    element.classList.contains(sharedClass),
-    element.classList.contains("own"),
-    computed(element, "color"),
-    computed(element, "outline-color"),
-    computed(element, "--spec-given"),
-    element.getAttribute("data-given"),
-    element.title,
-  ];
-}
-
 export function computedAs(property: string, value: string): string {
   const probe = document.createElement("div");
   probe.style.setProperty("display", "flex");

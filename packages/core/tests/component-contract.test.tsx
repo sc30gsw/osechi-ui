@@ -98,6 +98,7 @@ import {
   withoutLeadingRules,
 } from "#/tests/markup.ts";
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
+import { inRem } from "#/tests/in-rem.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 import { isReached } from "../../../tests/support/reached-components.ts";
 
@@ -1081,7 +1082,7 @@ test.each(playedPolymorphicComponents)(
     expect(Object.fromEntries(declarationsIn(valuesOf(root, "style")[0]))).toEqual({
       ...Object.fromEntries(bare.flatMap((own) => declarationsIn(valuesOf(own, "style")[0]))),
       "--sx-display": "flex",
-      "--sx-p": "0.25rem",
+      "--sx-p": inRem(0.25),
     });
     expect(
       [...root.attributes, ...control.attributes].filter(([attribute]) =>
@@ -1616,7 +1617,9 @@ const classesOfRule = (rule: RegExp): ReadonlySet<string> =>
 
 const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible(?::?:before)?\{outline-style:solid\}/g);
 const alwaysSolid = classesOfRule(/\.([\w-]+)\{outline-style:solid\}/g);
-const wideOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-width:0\.125rem\}/g);
+const wideOnFocus = classesOfRule(
+  /\.([\w-]+):focus-visible\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,
+);
 
 const passesTheFocusOn = classesOfRule(
   /\.([\w-]+):has\(> \* > :focus-visible\)\{--switch-outline:solid\}/g,

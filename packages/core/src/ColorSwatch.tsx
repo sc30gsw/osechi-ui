@@ -55,7 +55,7 @@ const styles = stylex.create({
         "repeating-conic-gradient(color-mix(in srgb, Canvas 85%, CanvasText) 0% 25%, Canvas 0% 50%)",
     },
     backgroundPosition: "50%",
-    backgroundSize: "16px 16px",
+    backgroundSize: "1rem 1rem",
     borderRadius: "var(--cs-radius)",
     forcedColorAdjust: "none",
     inset: 0,
@@ -63,7 +63,7 @@ const styles = stylex.create({
   },
   shadowOverlay: {
     borderRadius: "var(--cs-radius)",
-    boxShadow: "inset 0 0 0 1px rgba(0, 0, 0, 0.1)",
+    boxShadow: "inset 0 0 0 0.0625rem rgba(0, 0, 0, 0.1)",
     inset: 0,
     position: "absolute",
   },

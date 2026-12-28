@@ -5,26 +5,27 @@ import { messagesOf } from "#/scripts/observed-tests-reporter.ts";
 import { whyIn } from "#/scripts/pull-request-check/why.ts";
 
 const branch = "/work/branch";
+const [hereAt, thereAt] = [4001, 4002].map((port) => `:${port}`);
 const base = join(tmpdir(), "pull-request-check-base-a1B2c3");
 
 test.each([
   ["the checkout", `${branch}/scripts/a.ts is missing`, `${base}/scripts/a.ts is missing`],
   [
     "a frame of Chromium",
-    "Error: no\n    at f (http://localhost:4001/a.ts:12:3)",
-    "Error: no\n    at f (http://localhost:4002/a.ts:10:3)",
+    `Error: no\n    at f (http://localhost${hereAt}/a.ts:12:3)`,
+    `Error: no\n    at f (http://localhost${thereAt}/a.ts:10:3)`,
   ],
   [
     "a frame of WebKit and Firefox",
-    "Error: no\nf@http://localhost:4001/a.ts?v=ab12:12:3",
-    "Error: no\nf@http://localhost:4002/a.ts?v=ff12:10:3",
+    `Error: no\nf@http://localhost${hereAt}/a.ts?v=ab12:12:3`,
+    `Error: no\nf@http://localhost${thereAt}/a.ts?v=ff12:10:3`,
   ],
   [
     "a frame of WebKit below an await",
-    "Error: no\nasync f@http://localhost:4001/a.ts:12:3\nmodule code@http://localhost:4001/a.ts:20:1",
-    "Error: no\nasync f@http://localhost:4002/a.ts:10:3\nmodule code@http://localhost:4002/a.ts:18:1",
+    `Error: no\nasync f@http://localhost${hereAt}/a.ts:12:3\nmodule code@http://localhost${hereAt}/a.ts:20:1`,
+    `Error: no\nasync f@http://localhost${thereAt}/a.ts:10:3\nmodule code@http://localhost${thereAt}/a.ts:18:1`,
   ],
-  ["a port", "no answer at http://127.0.0.1:4001/", "no answer at http://127.0.0.1:4002/"],
+  ["a port", `no answer at http://127.0.0.1${hereAt}/`, `no answer at http://127.0.0.1${thereAt}/`],
   ["a time", "timed out after 2401 ms, or 2.4s", "timed out after 2399 ms, or 2.3s"],
   [
     "a temporary folder",

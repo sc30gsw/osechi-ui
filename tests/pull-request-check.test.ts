@@ -954,13 +954,13 @@ describe("the check of a pull request", () => {
           failedOnBase: async (check, files) =>
             (await redOnBase([everyPartTest])(check, files)).map((each) => ({
               ...each,
-              why: "NumberFormatter",
+              why: "the first component",
             })),
         });
-      expect(await wrongHere(["NumberFormatter", "Tooltip"])).toEqual([
+      expect(await wrongHere(["the first component", "the second component"])).toEqual([
         `related tests: ${everyPartTest} failed more often, or with another message, than on the base.`,
       ]);
-      expect(await wrongHere(["NumberFormatter"])).toEqual([]);
+      expect(await wrongHere(["the first component"])).toEqual([]);
     },
   );
 

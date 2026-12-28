@@ -198,7 +198,7 @@ export function createFloating(input: FloatingInput): Floating {
     const side = latest?.placed.position;
     const sideWithoutTurns = () =>
       now.apply !== undefined &&
-      turns.areSpentFor({ wanted: now.position, side, anchor: box, viewport, size })
+      turns.areSpentFor({ wanted: now.position, flip: now.flip, side, anchor: box, viewport, size })
         ? side
         : undefined;
     const held =

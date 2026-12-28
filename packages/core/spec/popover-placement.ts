@@ -122,6 +122,10 @@ const overflowing = (id: string, keeps: string, props: Props): PopoverEntry =>
       expect(dropdownOf(rendered).dataset.position, "its side").toBe(
         bottom < boxOf(root).top ? "top" : "bottom",
       );
+      const middlewares = props["middlewares"] ?? { size: tooTall };
+      rendered.update({ middlewares: { flip: false, size: tooTall } });
+      if (props["preventPositionChangeWhenVisible"] === false) await isOn(rendered, "bottom");
+      rendered.update({ middlewares });
       for (const top of [window.innerHeight - 60, 10]) {
         for (let left = 100; left < 110; left += 1) {
           root.style.top = `${top}px`;

@@ -1,10 +1,11 @@
-import type { Rect, Size } from "#/src/floating-placement.ts";
+import type { Flipping, Rect, Size } from "#/src/floating-placement.ts";
 import type { FloatingPosition } from "#/src/floating-position.ts";
 
 const mostTurns = 10;
 
 type Placing = {
   readonly wanted: FloatingPosition;
+  readonly flip: Flipping | undefined;
   readonly side: FloatingPosition | undefined;
   readonly anchor: Rect;
   readonly viewport: Rect;
@@ -40,9 +41,9 @@ export function createFloatingTurns(): FloatingTurns {
   };
 
   return {
-    areSpentFor: ({ wanted, side, anchor, viewport, size }) => {
+    areSpentFor: ({ wanted, flip, side, anchor, viewport, size }) => {
       if (wanted !== side) asked = wanted;
-      const from = JSON.stringify([asked, anchor, viewport]);
+      const from = JSON.stringify([asked, flip, anchor, viewport]);
       const sized = JSON.stringify(size);
       if ((from !== startedFrom && mayStartAgain) || (isAtRest && sized !== latestSize)) {
         turns = 0;

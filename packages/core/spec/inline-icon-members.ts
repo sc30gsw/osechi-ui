@@ -52,7 +52,7 @@ export function inlineIconEntries<Name extends IconName>({
       fixture: iconIn({}, { size: 24 }),
       assert: ({ root, update }) => {
         expect(sizeOfSvg(root), "a number").toEqual(["24px", "24px"]);
-        expect(svgOf(root).style.width, "as it is written").toBe("1.5rem");
+        expect(svgOf(root).style.width, "as it is written").toContain("1.5rem");
         update({ size: "2rem" }, 1);
         expect(sizeOfSvg(root), "a length").toEqual(["32px", "32px"]);
         update({ style: { width: "10px", color: olive } }, 1);

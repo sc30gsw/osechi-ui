@@ -325,14 +325,19 @@ function givenInlineBy(element: Element, property: string): string | undefined {
   return holder instanceof HTMLElement ? holder.style.getPropertyValue(property) : undefined;
 }
 
-export function pointerEventsOf(side: "left" | "right", value: PointerEvents, name = "Email") {
-  const variable = `--sx-input-${side}-section-pointer-events`;
+const pointerEventsVariable = {
+  left: "--sx-input-left-section-pointer-events",
+  right: "--sx-input-right-section-pointer-events",
+  bottom: "--sx-textarea-bottom-section-pointer-events",
+} as const;
+
+type PressedSection = keyof typeof pointerEventsVariable;
+
+export function pointerEventsOf(side: PressedSection, value: PointerEvents, name = "Email") {
+  const variable = pointerEventsVariable[side];
   return {
     tags: ["play-fn"],
-    args:
-      side === "left"
-        ? { leftSection: "L", leftSectionPointerEvents: value }
-        : { rightSection: "R", rightSectionPointerEvents: value },
+    args: { [`${side}Section`]: "S", [`${side}SectionPointerEvents`]: value },
     play: async ({ canvas }: CanvasContext) => {
       await expect(givenInlineBy(canvas.getByLabelText(name), variable)).toBe(value);
     },

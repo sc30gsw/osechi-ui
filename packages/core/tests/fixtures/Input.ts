@@ -98,6 +98,7 @@ export const inputFixtures = {
       description: "Hint",
       error: "Err",
       success: "Ok",
+      withBlockChildren: true,
       children: "Field",
     },
     hiddenBy: { success: "error" },

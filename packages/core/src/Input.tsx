@@ -276,6 +276,10 @@ const styles = stylex.create({
       default: null,
       "[data-multiline]": "0.75rem",
     },
+    pointerEvents: {
+      default: null,
+      "[data-multiline]": "var(--textarea-bottom-section-pointer-events, none)",
+    },
     position: {
       default: null,
       "[data-multiline]": "absolute",

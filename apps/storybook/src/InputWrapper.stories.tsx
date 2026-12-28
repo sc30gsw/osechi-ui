@@ -1,4 +1,4 @@
-import { Input, InputWrapper } from "@osechi/core";
+import { Button, Input, InputWrapper } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
 import {
@@ -130,6 +130,25 @@ export const InWrapperOrder: Story = {
 export const InAContainer: Story = {
   args: { inputContainer: (field) => <div data-testid="container">{field}</div> },
   play: inAContainer,
+};
+
+export const WithBlockChildren: Story = {
+  args: {
+    label: "Sizes",
+    labelElement: "div",
+    description: "Every size costs the same",
+    withBlockChildren: true,
+  },
+  render: (args) => (
+    <InputWrapper {...args}>
+      <Button variant="default">Small</Button> <Button variant="default">Large</Button>
+    </InputWrapper>
+  ),
+  play: async ({ canvas }) => {
+    const [small, large] = canvas.getAllByRole("button");
+    await expect(small.parentElement).toHaveClass("osechi-InputWrapper-childrenWrapper");
+    await expect(large.getBoundingClientRect().top).toBe(small.getBoundingClientRect().top);
+  },
 };
 
 export const Sized: Story = {

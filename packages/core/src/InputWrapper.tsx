@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, createUniqueId } from "solid-js";
+import { children, createUniqueId, merge } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import {
   inputWrapperDefaults,
@@ -31,6 +31,7 @@ const styles = stylex.create({
     lineHeight: 1.55,
     rowGap: "0.25rem",
   },
+  childrenWrapper: {},
 });
 
 export type InputWrapperProps = ElementProps<
@@ -40,9 +41,11 @@ export type InputWrapperProps = ElementProps<
     /** Names the input, over the `id` of the `Input` inside. The label's `for` and the ids of the label and the messages follow it, and the root has none. */
     id?: string;
     size?: ScaleValue<"font-size">;
+    /** Puts the content in one `<div>`, the part `childrenWrapper`, as far from the messages as an `Input` is. For content that is no `Input`, such as a group of buttons, whose elements the wrapper would lay out one below the other. */
+    withBlockChildren?: boolean;
     children?: JSX.Element;
   },
-  InputWrapperPart
+  InputWrapperPart | "childrenWrapper"
 >;
 
 const defaults = defaultsOf<InputWrapperProps>("InputWrapper")(inputWrapperDefaults);
@@ -55,12 +58,22 @@ export function InputWrapper(rawProps: InputWrapperProps) {
   const description = children(() => props.description);
   const error = children(() => props.error);
   const success = children(() => props.success);
-  const { root } = createParts("InputWrapper", styles, props, {
-    keep: [...inputWrapperKeys, "children", "id", "size"],
+  const { root, part } = createParts("InputWrapper", styles, props, {
+    keep: [...inputWrapperKeys, "children", "id", "size", "withBlockChildren"],
     mod: () => [
       sizeMod(props.size),
       { success: given(success()) && !given(error()), error: given(error()) },
     ],
+  });
+  const inOneBlock = (field: JSX.Element) => (
+    <div {...part("childrenWrapper")}>
+      {props.inputContainer ? props.inputContainer(field) : field}
+    </div>
+  );
+  const wrapper = merge(ownWrapperProps(props), {
+    get inputContainer() {
+      return props.withBlockChildren ? inOneBlock : props.inputContainer;
+    },
   });
   return (
     <div {...root}>
@@ -69,7 +82,7 @@ export function InputWrapper(rawProps: InputWrapperProps) {
           messages: carrierOf("InputWrapper", props, theme, { passesUnstyled: true }),
           field: () => undefined,
         }}
-        wrapper={ownWrapperProps(props)}
+        wrapper={wrapper}
         id={textId(props.id)}
         generatedId={generatedId}
         label={label()}
@@ -88,6 +101,7 @@ export function InputWrapper(rawProps: InputWrapperProps) {
 
 InputWrapper.classes = {
   root: stableClass("InputWrapper", "root"),
+  childrenWrapper: stableClass("InputWrapper", "childrenWrapper"),
   label: stableClass("InputWrapper", "label"),
   required: stableClass("InputWrapper", "required"),
   description: stableClass("InputWrapper", "description"),

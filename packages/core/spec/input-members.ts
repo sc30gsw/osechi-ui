@@ -452,15 +452,55 @@ const wrapperEntries: readonly MemberEntry[] = [
       expect(field?.id, "with none the Input's own").toBe("own");
     },
   },
+  {
+    ...holds,
+    id: "Input.wrapper-block.children",
+    says: "withBlockChildren puts the content, and what inputContainer puts around it, in one block as far from the messages as an Input is, with its own class, style and attributes; without it the wrapper lays out each element of the content itself",
+    fixture: unbuilt(
+      "InputWrapper",
+      {
+        label: "Sizes",
+        description: "Pick one",
+        error: "Pick a size",
+        classes: { childrenWrapper: "listed" },
+        styles: { childrenWrapper: { color: olive } },
+        attributes: { childrenWrapper: { title: "Hint" } },
+      },
+      [unbuilt("Button", {}, "Small"), unbuilt("Button", {}, "Large")],
+    ),
+    assert: ({ root, at, all, update }) => {
+      const buttons = [...root.querySelectorAll("button")];
+      const tops = () => buttons.map((button) => button.getBoundingClientRect().top);
+      const gaps = (content: Element) => [
+        content.getBoundingClientRect().top -
+          at({ part: "description" }).getBoundingClientRect().bottom,
+        at({ part: "error" }).getBoundingClientRect().top - content.getBoundingClientRect().bottom,
+      ];
+      expect(all({ part: "childrenWrapper" }), "without it").toEqual([]);
+      expect(tops()[1], "one below the other").toBeGreaterThan(tops()[0]);
+      update({ withBlockChildren: true });
+      const block = at({ part: "childrenWrapper" });
+      expect([...block.children], "the same buttons").toEqual(buttons);
+      expect(tops()[1], "side by side").toBe(tops()[0]);
+      expect(block.classList.contains("listed"), "classes").toBe(true);
+      expect(computed(block, "color"), "styles").toBe(olive);
+      expect(block.getAttribute("title"), "attributes").toBe("Hint");
+      expect(gaps(block), "the space above and below").toEqual([4, 4]);
+      update({ withBlockChildren: false });
+      expect(buttons[0].parentElement, "taken away").toBe(root);
+    },
+  },
   { ...successStylesApi(wrapper), id: "Input.wrapper-success.styles-api" },
   {
     ...holds,
     id: "Input.wrapper-statics.classes",
-    says: "InputWrapper.classes maps each part to its stable class, success among them",
+    says: "InputWrapper.classes maps each part to its stable class, success and childrenWrapper among them",
     fixture: wrapper(),
     assert: ({ exports, classOf }) => {
       expect(Reflect.get(Object(exports["InputWrapper"]), "classes"), "static classes").toEqual(
-        Object.fromEntries([...wrapperParts, "success"].map((part) => [part, classOf({ part })])),
+        Object.fromEntries(
+          [...wrapperParts, "success", "childrenWrapper"].map((part) => [part, classOf({ part })]),
+        ),
       );
     },
   },

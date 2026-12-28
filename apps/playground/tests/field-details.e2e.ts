@@ -3,6 +3,7 @@ import { expect } from "e2e";
 import type { Locator, Page } from "playwright";
 import {
   type clearButtonSettings,
+  type contentSettings,
   fieldDetailsSectionId,
   fieldNames,
   type fieldSettings,
@@ -33,7 +34,8 @@ function partsOf(page: Page) {
       await button(name).click();
       await price.evaluate((node) => node.scrollIntoView({ block: "center" }));
     },
-    press: (name: (typeof clearButtonSettings)[number]) => button(name).click(),
+    press: (name: (typeof clearButtonSettings | typeof contentSettings)[number]) =>
+      button(name).click(),
   };
 }
 
@@ -253,5 +255,39 @@ describe("the details of a field of the playground", () => {
     await clear.click();
     await expect.poll(() => highest.inputValue()).toBe("");
     await caption(browser, component, "On: a press on it cleared the field.");
+  });
+
+  test("a wrapper keeps two buttons in one block, and the note of a textarea takes a press or leaves it to the textarea", async ({
+    browser,
+    hydrated,
+  }) => {
+    const component = "Input.Wrapper";
+    await focusOn(browser, fieldDetailsSectionId, component);
+    const page = playwrightPage(hydrated);
+    const { section, button, text, press } = partsOf(page);
+    const topOf = async (part: Locator) => (await part.boundingBox())?.y;
+    const small = button("Small");
+    const large = button("Large");
+    await small.scrollIntoViewIfNeeded();
+    expect(await topOf(large)).toBeGreaterThan((await topOf(small)) ?? 0);
+    await caption(browser, component, "Block: before. The sizes stand one below the other.");
+    await press("Keep the sizes in one block");
+    await expect.poll(async () => (await topOf(large)) === (await topOf(small))).toBe(true);
+    await caption(browser, component, "Block: after. The sizes stand side by side.");
+
+    const notes = section.getByRole("textbox", { name: fieldNames.notes, exact: true });
+    const isFocused = () => notes.evaluate((node) => node === node.ownerDocument.activeElement);
+    const pressTheNote = async () => {
+      const box = await text(fieldNames.noteCount).boundingBox();
+      if (box === null) throw new Error("The note is not on the page.");
+      await page.mouse.click(box.x + box.width / 4, box.y + box.height / 2);
+    };
+    await caption(browser, component, "Note: before. A press on it will reach the textarea.");
+    await pressTheNote();
+    await expect.poll(isFocused).toBe(true);
+    await press("Let the note take the press");
+    await pressTheNote();
+    await expect.poll(isFocused).toBe(false);
+    await caption(browser, component, "Note: after. It takes the press, and the focus is gone.");
   });
 });

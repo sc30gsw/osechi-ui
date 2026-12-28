@@ -18,7 +18,7 @@ import { computed } from "#/tests/support/playground.ts";
 import { pageStyleRules } from "#/tests/support/page-styles.ts";
 import { runTimeWrites, writesOnceTheSdkHasMeasured } from "#/tests/support/run-time-writes.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test as onTheWholePage } from "#/tests/support/e2e-playground.ts";
+import { test as wholePageTest } from "#/tests/support/e2e-playground.ts";
 import { showsSections } from "#/tests/support/shows-only.ts";
 import {
   account,
@@ -39,8 +39,8 @@ const { inbox, drafts, locked } = tabNames.controlled;
 const { near, far } = tabNames.inAShadowRoot;
 const { overview, members, security } = tabNames.account;
 const { notes } = tabNames.optional;
-const test = onTheWholePage.extend(showsSections(["TabsSection"]));
-const besideABox = onTheWholePage.extend(showsSections(["BoxSection"]));
+const test = wholePageTest.extend(showsSections(["TabsSection"]));
+const boxTest = wholePageTest.extend(showsSections(["BoxSection"]));
 const generatedRuns = 25;
 const generatedTimeout = 30_000;
 
@@ -88,7 +88,7 @@ describe("behaviour seam", () => {
     },
   );
 
-  besideABox(
+  boxTest(
     "a hidden element that a style prop gives a display stays hidden, and one hidden until found is left to the browser",
     async ({ hydrated }) => {
       const page = playwrightPage(hydrated);
@@ -100,7 +100,7 @@ describe("behaviour seam", () => {
     },
   );
 
-  onTheWholePage(
+  wholePageTest(
     "before a script runs the page adds no style but the library's own, which it marks, and after it the page holds no rule, style, class or inert element but what the library, the SDK in its own layer, among them the hidden rule as the build reads it from the SDK, and the app give, and the linked stylesheet orders the SDK's layer before the library's",
     async ({ hydrated }) => {
       const page = playwrightPage(hydrated);

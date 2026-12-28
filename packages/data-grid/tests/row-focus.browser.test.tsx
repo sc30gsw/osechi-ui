@@ -191,3 +191,15 @@ test("the keys of a grid inside a cell stay in that grid", async () => {
   await pressed("{ArrowDown}");
   expect(document.activeElement).toBe(nested);
 });
+
+test("the arrow keys scroll a grid with the browser's own scrollbars sideways from a row", async () => {
+  const { host, row } = drawn();
+  host.style.width = "80px";
+  const scroller = host.querySelector<HTMLElement>("[data-native]");
+  if (scroller === null) throw new Error("It has no scroller of its own.");
+  scroller.style.overflow = "auto";
+  row("a").focus();
+  expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth);
+  await pressed("{ArrowRight}");
+  await expect.poll(() => scroller.scrollLeft).toBeGreaterThan(0);
+});

@@ -86,7 +86,7 @@ export type SliderProps = ElementProps<
     disabled?: boolean;
     /** The colour of the bar and the thumb, the theme's primary one unless given. */
     color?: OsechiColor;
-    /** The theme's `autoContrast` unless given. On, the light part of the thumb is the one that meets its contrast on `color`: a palette's own text, or black or white for a shade or any other colour. `false` makes it the theme's white, as `variant="white"` always is. */
+    /** The theme's `autoContrast` unless given. On, the light part of the thumb is the one that meets its contrast on `color`: a palette's own text, or black or white for a shade or any other colour. `false` makes it the theme's white. */
     autoContrast?: boolean;
     /** The thumb: `default` is light with a ring in `color`, `filled` is `color` with a light ring, and `white` is white with no ring. */
     variant?: "default" | "filled" | "white";

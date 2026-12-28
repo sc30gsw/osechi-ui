@@ -821,7 +821,7 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     reason: "the root draws the ring while its viewport holds the keyboard's focus",
   },
   {
-    file: "packages/core/src/Slider.tsx",
+    file: "packages/core/src/slider-look.ts",
     property: "outlineStyle",
     value: '"none"',
     alone: true,

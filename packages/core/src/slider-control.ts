@@ -1,0 +1,119 @@
+import { createMove } from "@osechi/primitives";
+import { type Accessor, createMemo, createSignal, untrack } from "solid-js";
+import { callHandler } from "#/src/call-handler.ts";
+import { createDirection } from "#/src/direction.tsx";
+import { isInAnOffFieldset } from "#/src/slider-look.ts";
+import type { SliderPair } from "#/src/slider-pair.ts";
+import type { SliderRootProps } from "#/src/slider-props.ts";
+import { afterSignal, type SliderDrag, type SliderSignal } from "#/src/slider-states.ts";
+import {
+  canMove,
+  type SliderMove,
+  type SliderRuler,
+  moveOf,
+  rulerOf,
+  valueAt,
+} from "#/src/slider-values.ts";
+
+type SliderAnswers<Value> = {
+  readonly onPress?: (target: EventTarget | null) => void;
+  readonly draggedTo: (at: number, ruler: SliderRuler) => Value;
+  readonly movedBy: (
+    move: SliderMove,
+    ruler: SliderRuler,
+    event: KeyboardEvent,
+  ) => Value | undefined;
+  readonly onChange: (value: Value) => void;
+  readonly onChangeEnd: (value: Value) => void;
+};
+
+export type SliderControl = {
+  readonly ruler: Accessor<SliderRuler>;
+  readonly active: Accessor<boolean>;
+  readonly hovered: Accessor<boolean>;
+  readonly setHovered: (hovered: boolean) => void;
+  readonly follow: (element: HTMLDivElement) => void;
+  readonly handleKey: (event: KeyboardEvent) => void;
+  readonly flags: {
+    readonly "data-disabled": "" | undefined;
+    readonly "data-orientation": "horizontal" | "vertical";
+  };
+  readonly rootHandlers: object;
+};
+
+export const flag = (given: boolean | undefined) => (given ? "" : undefined);
+
+export function createSliderControl<Value extends number | SliderPair>(
+  props: SliderRootProps,
+  answers: SliderAnswers<Value>,
+): SliderControl {
+  const { dir } = createDirection();
+  const ruler = createMemo(() => rulerOf(props));
+  const [hovered, setHovered] = createSignal(false);
+  const state: { root?: HTMLDivElement; drag: SliderDrag<Value> } = { drag: "resting" };
+  const isOff = () =>
+    props.disabled === true || (state.root !== undefined && isInAnOffFieldset(state.root));
+  const take = (signal: SliderSignal<Value>) => {
+    const { drag, change, end } = afterSignal(state.drag, signal, isOff());
+    state.drag = drag;
+    if (change !== undefined) answers.onChange(change);
+    if (end !== undefined) answers.onChangeEnd(end);
+  };
+  const { ref: follow, active } = createMove<HTMLDivElement>(
+    ({ x, y }) => {
+      const now = ruler();
+      const at = valueAt(props.orientation === "vertical" ? 1 - y : x, now);
+      if (at !== undefined) take({ name: "drag", to: answers.draggedTo(at, now) });
+    },
+    {
+      shouldStart: (event) => {
+        if (isOff() || ("button" in event && event.button !== 0)) return false;
+        answers.onPress?.(event.target);
+        return true;
+      },
+      onScrubStart: () => {
+        state.root?.focus({ preventScroll: true });
+        take({ name: "press" });
+      },
+      onScrubEnd: () => take({ name: "release" }),
+    },
+    dir,
+  );
+  const handleKey = (event: KeyboardEvent) => {
+    const move = moveOf(event, dir() === "rtl");
+    const now = ruler();
+    if (move === undefined || event.defaultPrevented || isOff() || !canMove(now)) return;
+    event.preventDefault();
+    const to = answers.movedBy(move, now, event);
+    if (to !== undefined) take({ name: "key", to });
+  };
+  return {
+    ruler,
+    active,
+    hovered,
+    setHovered,
+    follow,
+    handleKey,
+    flags: {
+      get "data-disabled"() {
+        return flag(props.disabled);
+      },
+      get "data-orientation"() {
+        return props.orientation;
+      },
+    },
+    rootHandlers: {
+      tabindex: -1,
+      ref: [
+        untrack(() => props.ref) ?? [],
+        (element: HTMLDivElement) => {
+          state.root = element;
+        },
+      ],
+      onKeyDown: (event: KeyboardEvent & { currentTarget: HTMLDivElement; target: Element }) => {
+        callHandler(props.onKeyDown, event);
+        handleKey(event);
+      },
+    },
+  };
+}

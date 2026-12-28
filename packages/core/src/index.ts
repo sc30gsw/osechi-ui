@@ -238,16 +238,16 @@ export {
 } from "#/src/create-theme.ts";
 export { createTimer, type TimerController, type TimerOptions } from "#/src/create-timer.ts";
 export {
-  createVirtualizedCombobox,
-  type VirtualizedComboboxStoreOptions,
-} from "#/src/create-virtualized-combobox.ts";
-export {
   createVirtualRows,
   type VirtualRow,
   type VirtualRows,
   type VirtualRowsOptions,
   type VirtualSpace,
 } from "#/src/create-virtual-rows.ts";
+export {
+  createVirtualizedCombobox,
+  type VirtualizedComboboxStoreOptions,
+} from "#/src/create-virtualized-combobox.ts";
 export {
   type OsechiCssVariables,
   type OsechiCssVariablesResolver,

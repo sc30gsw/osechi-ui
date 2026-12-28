@@ -67,7 +67,13 @@ test("a theme's components map names each exported component that has extend and
   expectTypeOf<Entries>().not.toHaveProperty("ModalStack");
 });
 
-type Partless = "CopyButton" | "FocusTrap" | "OptionalPortal" | "Portal" | "Transition";
+type Partless =
+  | "CopyButton"
+  | "FileButton"
+  | "FocusTrap"
+  | "OptionalPortal"
+  | "Portal"
+  | "Transition";
 
 test("a theme's entry for a component with no parts takes its defaultProps, and no classes, styles or vars", () => {
   expectTypeOf<DefaultsOf<"Portal">>().toEqualTypeOf<FixedBy<typeof Portal>>();

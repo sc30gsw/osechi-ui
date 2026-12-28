@@ -1,10 +1,6 @@
-import {
-  createDrag,
-  createFloatingWindow,
-  createLongPress,
-  type DragState,
-} from "@osechi/primitives";
+import { createDrag, createLongPress, type DragState } from "@osechi/primitives";
 import { createSignal, Show } from "solid-js";
+import { FloatingWindowExample } from "#/src/hook-examples/FloatingWindowExample.tsx";
 import { placeOnPage } from "#/src/section-order.ts";
 
 const step = 16;
@@ -128,83 +124,15 @@ function DragExample() {
   );
 }
 
-function FloatingWindowExample() {
-  const [opened, setOpened] = createSignal(false);
-  const [constrained, setConstrained] = createSignal(true);
-  const [place, setPlace] = createSignal("where it started");
-  const { ref, style, setPosition, isDragging } = createFloatingWindow<HTMLDivElement>({
-    initialPosition: { right: 40, bottom: 40 },
-    constrainToViewport: constrained,
-    constrainOffset: 16,
-    dragHandleSelector: "[data-handle]",
-    excludeDragHandleSelector: "button",
-    onPositionChange: ({ x, y }) => setPlace(`${Math.round(x)}, ${Math.round(y)}`),
-  });
-
-  return (
-    <div role="group" aria-label="createFloatingWindow">
-      <label>
-        <input
-          type="checkbox"
-          checked={constrained()}
-          onChange={(event) => setConstrained(event.currentTarget.checked)}
-        />
-        constrainToViewport
-      </label>
-      <button type="button" onClick={() => setOpened((shown) => !shown)}>
-        Show or hide the notes
-      </button>
-      <p>
-        The notes are at <output data-testid="press-drag-place">{place()}</output>
-      </p>
-      <Show when={opened()}>
-        <div
-          ref={ref}
-          role="region"
-          aria-label="Pinned notes"
-          style={{
-            position: "fixed",
-            width: "240px",
-            "z-index": "10",
-            border: "1px solid currentColor",
-            background: "Canvas",
-            color: "CanvasText",
-            ...style(),
-          }}
-        >
-          <div
-            data-handle
-            style={{
-              padding: "8px",
-              cursor: isDragging() ? "grabbing" : "grab",
-              "border-bottom": "1px solid currentColor",
-            }}
-          >
-            Notes{" "}
-            <button type="button" onClick={() => setOpened(false)}>
-              Close
-            </button>
-          </div>
-          <p style={{ padding: "8px", margin: "0" }}>Drag the bar above, not this text.</p>
-          <button type="button" onClick={() => setPosition({ left: 16 })}>
-            Move left
-          </button>
-          <button type="button" onClick={() => setPosition({ right: 16 })}>
-            Move right
-          </button>
-        </div>
-      </Show>
-    </div>
-  );
-}
-
 export function PressDragSection() {
   return (
     <section id="press-drag" aria-labelledby="press-drag-heading">
       <h2 id="press-drag-heading">Press and drag</h2>
       <LongPressExample />
       <DragExample />
-      <FloatingWindowExample />
+      <div role="group" aria-label="createFloatingWindow">
+        <FloatingWindowExample />
+      </div>
     </section>
   );
 }

@@ -243,6 +243,31 @@ describe("the check of a pull request", () => {
   );
 
   test(
+    "a test that names a built module reads its source, so a record from a built checkout holds on Source, which has built nothing",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const namesAModule = "tests/names-a-module.test.ts";
+      const namesAnotherOutput = "tests/names-another-output.test.ts";
+      commitOnBase("main", "origin", {
+        ".gitignore": "dist/",
+        [namesAModule]: `join(root, "packages/sample/dist/index.js");`,
+        [namesAnotherOutput]: `join(root, "packages/sample/dist/made.js");`,
+      });
+      git("merge", "--quiet", "main");
+      commit({ "packages/sample/src/Card.ts": "export const Card = 2;" });
+      write({
+        "packages/sample/dist/index.js": `export { Card } from "#/src/Card.ts";`,
+        "packages/sample/dist/made.js": `export { Card } from "#/src/Card.ts";`,
+      });
+      const read = await relatedFiles();
+      rmSync(join(cwd, "packages/sample/dist"), { recursive: true });
+      expect(await repeated(recordHere())).toEqual([]);
+      expect(read).toContain(namesAModule);
+      expect(read).not.toContain(namesAnotherOutput);
+    },
+  );
+
+  test(
     "a test that lists files anywhere in the repository, in its own package, through a helper or among the tracked ones is run when one is added there, and a model's setup brings the files beside it",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
@@ -368,7 +393,9 @@ describe("the check of a pull request", () => {
         [`${core}/src/unread.ts`]: "export const unread = 1;",
         [`${core}/tests/fixtures/Inner.ts`]: `export const rows = { Inner: { within: "Outer" } };`,
         [`${core}/tests/fixtures.ts`]: `import.meta.glob("./fixtures/*.ts", { eager: true });`,
-        [contract]: `import { isReached } from "../../../tests/support/reached-components.ts";\nimport "#/tests/fixtures.ts";\nread("packages/*/dist/index.js");`,
+        [contract]: `import { isReached } from "../../../tests/support/reached-components.ts";\nimport "#/tests/fixtures.ts";\nimport "../../../tests/support/contrast-exceptions.ts";\nread("packages/*/dist/index.js");`,
+        "tests/support/contrast-exceptions.ts": `import.meta.glob("./contrast-exceptions/*.ts", { eager: true });`,
+        "tests/support/contrast-exceptions/Alone.ts": `export const aloneContrast = rootOf("Alone");`,
       };
       commitOnBase("main", "origin", files);
       git("merge", "--quiet", "main");

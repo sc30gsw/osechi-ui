@@ -122,3 +122,29 @@ test("Tabs with unstyled drops the compiled classes of every member of Tabs", ()
     expect(compiledClassesOn(part, true), part).toEqual([]);
   }
 });
+
+test("on the server, a tab that is a link carries its address and no type", () => {
+  const html = renderToString(() =>
+    createComponent(library.Tabs, {
+      defaultValue: "one",
+      get children() {
+        return createComponent(library.Tabs.List, {
+          get children() {
+            return createComponent(library.Tabs.Tab<"a">, {
+              value: "one",
+              component: "a",
+              href: "#one",
+              children: "One",
+            });
+          },
+        });
+      },
+    }),
+  );
+  const [tab] = elementsOf(html).filter(({ tag }) => tag === "a");
+  expect(["role", "href", "type"].map((name) => valuesOf(tab, name))).toEqual([
+    ["tab"],
+    ["#one"],
+    [],
+  ]);
+});

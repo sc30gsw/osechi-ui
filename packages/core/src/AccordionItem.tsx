@@ -30,7 +30,7 @@ const styles = stylex.create({
     borderBlockEndStyle: "solid",
     borderBlockEndWidth: {
       default: 0,
-      ':is([data-variant="default"], [data-variant="contained"]):not(:last-child)': "1px",
+      ':is([data-variant="default"], [data-variant="contained"]):not(:last-child)': "0.0625rem",
     },
     borderRadius: {
       default: 0,

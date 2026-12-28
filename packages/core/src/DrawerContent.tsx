@@ -153,6 +153,7 @@ const styles = stylex.create({
     },
   },
   viewport: {
+    "--scrollarea-scrollbar-z-index": { default: "initial", "[data-scroll-area]": 1001 },
     borderRadius: "inherit",
     display: "flex",
     flexDirection: "column",
@@ -207,7 +208,7 @@ const styles = stylex.create({
       '[data-position="right"][data-handle-position="outside"]': "-0.5rem",
     },
     touchAction: "none",
-    zIndex: 1001,
+    zIndex: 1002,
     "::before": {
       content: '""',
       inset: "-1.25rem",

@@ -3,7 +3,7 @@ import { Table, type TableCaptionProps } from "@osechi/core";
 export function Demo(props: TableCaptionProps) {
   return (
     <Table>
-      <Table.Caption {...props} />
+      <Table.Caption {...props}>What grows in the garden</Table.Caption>
       <Table.Tbody>
         <Table.Tr>
           <Table.Td>Basil</Table.Td>

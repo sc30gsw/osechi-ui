@@ -5,7 +5,7 @@ export function Demo(props: TableTdProps) {
     <Table>
       <Table.Tbody>
         <Table.Tr>
-          <Table.Td {...props} />
+          <Table.Td {...props}>Basil</Table.Td>
           <Table.Td>3 March</Table.Td>
         </Table.Tr>
         <Table.Tr>

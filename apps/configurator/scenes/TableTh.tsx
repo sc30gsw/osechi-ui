@@ -5,7 +5,7 @@ export function Demo(props: TableThProps) {
     <Table>
       <Table.Thead>
         <Table.Tr>
-          <Table.Th {...props} />
+          <Table.Th {...props}>Crop</Table.Th>
           <Table.Th>Sown</Table.Th>
         </Table.Tr>
       </Table.Thead>

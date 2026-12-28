@@ -1,5 +1,5 @@
 import { Paper, Table, type TableProps } from "@osechi/core";
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 import { expect, waitFor } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -12,38 +12,47 @@ const meta = {
   args: {},
   render: (args: TableProps) => (
     <Table {...args} data-testid="shown">
-      <Table.Caption>What grows in the garden</Table.Caption>
-      <Table.Thead>
-        <Table.Tr>
-          <Table.Th>Crop</Table.Th>
-          <Table.Th>Sown</Table.Th>
-          <Table.Th>Kilograms</Table.Th>
-        </Table.Tr>
-      </Table.Thead>
-      <Table.Tbody>
-        <Table.Tr>
-          <Table.Th scope="row">Basil</Table.Th>
-          <Table.Td>3 March</Table.Td>
-          <Table.Td>1.1</Table.Td>
-        </Table.Tr>
-        <Table.Tr>
-          <Table.Th scope="row">Carrot</Table.Th>
-          <Table.Td>10 March</Table.Td>
-          <Table.Td>11.4</Table.Td>
-        </Table.Tr>
-        <Table.Tr>
-          <Table.Th scope="row">Mint</Table.Th>
-          <Table.Td>24 March</Table.Td>
-          <Table.Td>2.6</Table.Td>
-        </Table.Tr>
-      </Table.Tbody>
-      <Table.Tfoot>
-        <Table.Tr>
-          <Table.Th scope="row">Together</Table.Th>
-          <Table.Td />
-          <Table.Td>15.1</Table.Td>
-        </Table.Tr>
-      </Table.Tfoot>
+      <Show
+        when={args.data}
+        fallback={
+          <>
+            <Table.Caption>What grows in the garden</Table.Caption>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Crop</Table.Th>
+                <Table.Th>Sown</Table.Th>
+                <Table.Th>Kilograms</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              <Table.Tr>
+                <Table.Th scope="row">Basil</Table.Th>
+                <Table.Td>3 March</Table.Td>
+                <Table.Td>1.1</Table.Td>
+              </Table.Tr>
+              <Table.Tr>
+                <Table.Th scope="row">Carrot</Table.Th>
+                <Table.Td>10 March</Table.Td>
+                <Table.Td>11.4</Table.Td>
+              </Table.Tr>
+              <Table.Tr>
+                <Table.Th scope="row">Mint</Table.Th>
+                <Table.Td>24 March</Table.Td>
+                <Table.Td>2.6</Table.Td>
+              </Table.Tr>
+            </Table.Tbody>
+            <Table.Tfoot>
+              <Table.Tr>
+                <Table.Th scope="row">Together</Table.Th>
+                <Table.Td />
+                <Table.Td>15.1</Table.Td>
+              </Table.Tr>
+            </Table.Tfoot>
+          </>
+        }
+      >
+        {null}
+      </Show>
     </Table>
   ),
 } satisfies ComponentMeta<typeof Table>;
@@ -129,7 +138,6 @@ export const HighlightOnHover: Story = {
 };
 
 export const FromData: Story = {
-  render: (args: TableProps) => <Table {...args} />,
   args: {
     data: {
       caption: "The first harvest",

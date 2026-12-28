@@ -2,6 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { expect, onTestFinished, test } from "vite-plus/test";
+import { computedAs } from "#/spec/fixtures.ts";
 import { commands } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 
@@ -94,7 +95,10 @@ test("a custom loader is the root: it takes the ref, the class, the variables, t
   expect(root.localName, "the root").toBe("strong");
   expect(given, "the ref").toBe(root);
   expect(root.classList.contains("mine"), "the class").toBe(true);
-  expect(getComputedStyle(root).getPropertyValue("--loader-size"), "the size").toBe("2.5rem");
+  expect(
+    computedAs("width", getComputedStyle(root).getPropertyValue("--loader-size")),
+    "the size",
+  ).toBe("40px");
   expect(root.getAttribute("role"), "the role").toBe("status");
   expect(root.getAttribute("aria-label"), "the name").toBe("Loading");
   root.click();

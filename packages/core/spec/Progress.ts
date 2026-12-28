@@ -630,7 +630,9 @@ const entries: readonly ProgressEntry[] = [
     about: "variable --progress-size",
     fixture: progress({ size: 20 }),
     assert: ({ root, update }) => {
-      expect(computed(root, "--progress-size"), "--progress-size of 20").toBe("1.25rem");
+      expect(computedAs("width", computed(root, "--progress-size")), "--progress-size of 20").toBe(
+        "20px",
+      );
       expect(root.getBoundingClientRect().height, "20").toBe(20);
       update({ size: "2rem" });
       expect(root.getBoundingClientRect().height, "2rem").toBe(32);

@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { computed, computedAs, testColours, unbuilt } from "#/spec/fixtures.ts";
 import {
   type Children,
   type Fixture,
@@ -676,7 +676,7 @@ export const listSpec: FunctionSpec<typeof reference> = {
         expect(startOf(root), "padding").toBe("40px");
         expect(computed(root, "margin-top"), "margin").toBe("16px");
         expect(computed(root, "font-size"), "font size").toBe("16px");
-        expect(computed(root, "--list-fz"), "--list-fz").toBe("0.75rem");
+        expect(computedAs("width", computed(root, "--list-fz")), "--list-fz").toBe("12px");
         expect(markerOf(root), "marker").toBe("square");
         expect(root.hasAttribute("data-with-padding"), "data-with-padding").toBe(true);
       },

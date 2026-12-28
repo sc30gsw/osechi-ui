@@ -431,6 +431,9 @@ importers:
       '@osechi/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@osechi/data-grid':
+        specifier: workspace:*
+        version: link:../../packages/data-grid
       '@osechi/dates':
         specifier: workspace:*
         version: link:../../packages/dates
@@ -514,6 +517,9 @@ importers:
       '@osechi/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@osechi/data-grid':
+        specifier: workspace:*
+        version: link:../../packages/data-grid
       '@osechi/dates':
         specifier: workspace:*
         version: link:../../packages/dates
@@ -659,15 +665,15 @@ importers:
         specifier: 'catalog:'
         version: 9.3.8
     devDependencies:
-      '@babel/core':
-        specifier: 'catalog:'
-        version: 8.1.9
-      '@babel/preset-typescript':
-        specifier: 'catalog:'
-        version: 8.1.8(@babel/core@8.1.9)
+      '@osechi/core':
+        specifier: workspace:*
+        version: link:../core
       '@solidjs/web':
         specifier: 'catalog:'
         version: 2.0.6(solid-js@2.0.6)
+      '@stylexjs/stylex':
+        specifier: 'catalog:'
+        version: 0.19.2
       solid-js:
         specifier: 'catalog:'
         version: 2.0.6

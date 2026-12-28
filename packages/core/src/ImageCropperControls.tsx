@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
+import { untrack } from "solid-js";
 import { GivenOr } from "#/src/given-or.tsx";
 import { useImageCropper } from "#/src/image-cropper-context.ts";
 import {
@@ -59,9 +60,11 @@ const defaults = defaultsOf<ImageCropperControlsProps>("ImageCropperControls")({
 
 const quarterTurnBack = -90;
 
-function lastStop(min: number, max: number, step: number): number {
+const roundingRoom = 1e-6;
+
+function sliderEnd(min: number, max: number, step: number): number {
   const steps = toMillionths((max - min) / step);
-  return steps % 1 > 0 ? toMillionths(min + Math.ceil(steps) * step) : max;
+  return steps % 1 > 0 ? toMillionths(min + Math.ceil(steps) * step + roundingRoom) : max;
 }
 
 type ActionProps = {
@@ -94,9 +97,11 @@ export function ImageCropperControls(rawProps: ImageCropperControlsProps) {
     carried: context.carried({ root: "controls", zoomSlider: "zoomSlider" }),
   });
   const zoomSlider = part("zoomSlider");
+  const end = () => sliderEnd(controller.minZoom(), controller.maxZoom(), controller.zoomStep());
+  const placeOf = (zoom: number) => (zoom >= controller.maxZoom() ? end() : zoom);
   const zoomTo = (slider: HTMLInputElement) => {
     controller.setZoom(slider.valueAsNumber);
-    queueMicrotask(() => (slider.value = String(controller.getZoom())));
+    queueMicrotask(() => (slider.value = String(untrack(() => placeOf(controller.getZoom())))));
   };
   return (
     <div {...root}>
@@ -120,9 +125,9 @@ export function ImageCropperControls(rawProps: ImageCropperControlsProps) {
           aria-label="Zoom"
           aria-valuetext={`${controller.zoom().toFixed(1)}×`}
           min={controller.minZoom()}
-          max={lastStop(controller.minZoom(), controller.maxZoom(), controller.zoomStep())}
+          max={end()}
           step={controller.zoomStep()}
-          value={controller.zoom()}
+          value={placeOf(controller.zoom())}
           disabled={disabled()}
           onInput={(event) => wiring.handles(event, () => zoomTo(event.currentTarget))}
         />

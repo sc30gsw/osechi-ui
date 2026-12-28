@@ -1,4 +1,4 @@
-import { type Follow } from "#/src/internal-lists.ts";
+import type { Follow } from "#/src/internal-lists.ts";
 
 export type Timing = {
   readonly issued: number;

@@ -44,16 +44,16 @@ test("an attributes value that is a string, a number or a boolean is written", (
 
 const propsOf = (name: string) => fixtures[name as keyof typeof fixtures].props;
 
-const partsDrawnByAComponent = [
-  ...components.flatMap(([name, fixture]) =>
-    Object.keys(fixture.drawnBy ?? {}).map((part) => [name, part] as const),
-  ),
-  ["TableScrollContainer", "root"] as const,
-];
+const partsDrawnByAComponent = components.flatMap(([name, { drawnBy = {} }]) =>
+  Object.entries<string>(drawnBy).map(([part, drawer]) => ({ name, part, drawer })),
+);
+const rootsDrawnByAComponent = components.flatMap(([name, { wraps, carrier }]) =>
+  wraps === undefined || carrier !== undefined ? [] : [{ name, part: "root", drawer: wraps }],
+);
 
-test.each(partsDrawnByAComponent)(
-  "an attributes entry named like a prop of the component that draws the part is an attribute, on the %s part %s",
-  (name, part) => {
+test.each([...partsDrawnByAComponent, ...rootsDrawnByAComponent])(
+  "an attributes entry named like a prop of the component that draws the part is an attribute, on the $name part $part",
+  ({ name, part }) => {
     const given = { "data-given": "v", c: false, p: "5", component: "b" };
     const html = renderBuilt(name, { ...propsOf(name), attributes: { [part]: given } });
     const drawn = elementsOf(html).filter((element) => valuesOf(element, "data-given").length > 0);
@@ -91,17 +91,17 @@ test("an attributes entry named like a prop is an attribute on a native Table.Sc
   expect(written.class).toContain(builtStableClass("TableScrollContainer", "root"));
 });
 
-test.each([
-  ["ScrollArea", "TableScrollContainer", {}],
-  ["ScrollArea", "TableScrollContainer", { root: { p: "5" } }],
-  ["CloseButton", "Alert", { closeButton: { p: "5" } }],
-])(
-  "the attributes the theme gives %s stay when %s draws it with attributes %o",
-  (drawn, name, attributes) => {
+const tableScroller = { name: "TableScrollContainer", part: "root", drawer: "ScrollArea" };
+
+test.each([...partsDrawnByAComponent, tableScroller])(
+  "the attributes the theme gives $drawer stay when it draws the $name part $part, with and without an entry named like a prop",
+  ({ name, part, drawer }) => {
     const theme = {
-      components: { [drawn]: { defaultProps: { attributes: { root: { "data-theme": "v" } } } } },
+      components: { [drawer]: { defaultProps: { attributes: { root: { "data-theme": "v" } } } } },
     };
-    const html = renderBuiltUnder(theme, name, { ...propsOf(name), attributes }, undefined);
-    expect(html).toContain('data-theme="v"');
+    for (const attributes of [{}, { [part]: { p: "5" } }]) {
+      const html = renderBuiltUnder(theme, name, { ...propsOf(name), attributes }, undefined);
+      expect(html).toContain('data-theme="v"');
+    }
   },
 );

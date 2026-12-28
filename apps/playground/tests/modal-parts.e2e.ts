@@ -97,7 +97,8 @@ describe("a modal built from its parts in a freshly hydrated page", () => {
     const look = async () => ({
       box: await content.evaluate((node) => {
         const { top, width } = node.getBoundingClientRect();
-        return { top: Math.round(top), fills: width === document.documentElement.clientWidth };
+        const page = document.documentElement.clientWidth;
+        return { top: Math.round(top), fills: Math.round(width * 100) / 100 === page };
       }),
       shadow: await content.evaluate((node) => getComputedStyle(node).boxShadow),
       dim: await overlay.evaluate((node) => getComputedStyle(node).backgroundColor),

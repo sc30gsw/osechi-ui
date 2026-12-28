@@ -124,7 +124,7 @@ test(
     const options = commitRulesOptions();
 
     expect(options.config).toBe(false);
-    expect(options.include).toEqual(["tests/rules/**/*.test.ts"]);
+    expect(options.include).toEqual(["tests/rules/**/*.test.ts", "tests/property-runner.test.ts"]);
     expect(options.exclude).toEqual(slowRuleFiles);
     expect(
       [options.globalSetup ?? []].flat().map((file) => relative(repositoryRoot, file)),

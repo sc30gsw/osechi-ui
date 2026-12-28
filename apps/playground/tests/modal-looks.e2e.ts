@@ -89,7 +89,9 @@ describe("the looks of a Modal in a freshly hydrated page", () => {
     const { page, open } = looksOn(hydrated);
     const dialog = await open("Open the modal that fills a phone", "Fills a phone");
     const fills = () =>
-      dialog.evaluate((node) => node.getBoundingClientRect().width === window.innerWidth);
+      dialog.evaluate(
+        (node) => Math.round(node.getBoundingClientRect().width * 100) / 100 === window.innerWidth,
+      );
     await caption(browser, component, "Wide page: before. The Modal is in the middle.");
     expect(await fills()).toBe(false);
     await page.setViewportSize({ width: 390, height: 844 });

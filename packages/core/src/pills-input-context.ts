@@ -6,8 +6,7 @@ type PillsInputContextValue = {
   readonly isFilled: () => boolean;
   readonly isDisabled: () => boolean;
   readonly isInvalid: () => boolean;
-  /** Joins the fields a press on the frame focuses the first of, and gives what takes it out again. */
-  readonly join: (field: HTMLInputElement) => () => void;
+  readonly registerField: (field: HTMLInputElement) => () => void;
 };
 
 export const PillsInputContext = createContext<PillsInputContextValue | null>(null);

@@ -123,6 +123,19 @@ export const pillsInputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: id("statics.members"),
+      says: "PillsInput.Field is the PillsInputField the library exports",
+      about: "export PillsInputField",
+      fixture: pillsInput(),
+      assert: ({ exports }) => {
+        expect(exports["PillsInputField"], "PillsInputField").toBeInstanceOf(Function);
+        expect(Reflect.get(Object(exports["PillsInput"]), "Field"), "PillsInput.Field").toBe(
+          exports["PillsInputField"],
+        );
+      },
+      status: "holds",
+    },
+    {
       id: id("frame.element"),
       says: "the input part is a div that holds the pills and the field, and takes every attribute the component does not read",
       about: "every part",
@@ -185,7 +198,7 @@ export const pillsInputSpec: FunctionSpec<typeof reference> = {
     {
       id: id("field-wiring.id"),
       says: "the label names the field, which takes the id of the PillsInput, and neither the frame nor the root has one",
-      about: "every part",
+      about: "export PillsInput.Field",
       fixture: unbuilt("PillsInput", { label: "Skills" }, [field()]),
       assert: ({ root, at, update }) => {
         const read = () => [at({ part: "label" }).getAttribute("for"), at(fieldPart).id];
@@ -350,6 +363,26 @@ export const pillsInputSpec: FunctionSpec<typeof reference> = {
         update({ disabled: true });
         expect(inside, "in the fieldset").toBe(look());
         expect(inside, "enabled").not.toBe(enabled);
+      },
+      status: "holds",
+    },
+    {
+      id: id("field-wiring.first"),
+      says: "of two fields the first takes the label and the focus of a press on the frame, and a press on a field stays with it",
+      about: "every part",
+      fixture: unbuilt("PillsInput", { label: "Skills" }, [
+        field(),
+        field({ "aria-label": "More", pointer: true }),
+      ]),
+      assert: ({ at, all }) => {
+        const [first, second] = all(fieldPart);
+        if (first === undefined || second === undefined) throw new Error("A field is missing.");
+        expect(at({ part: "label" }).getAttribute("for"), "the label").toBe(first.id);
+        mouse(at(framePart), "mousedown");
+        expect(hasFocus(first), "a press on the frame").toBe(true);
+        mouse(second, "mousedown");
+        mouse(second, "click");
+        expect(hasFocus(second), "a press on the second").toBe(true);
       },
       status: "holds",
     },

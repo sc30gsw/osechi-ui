@@ -16,6 +16,7 @@ import {
   inputFieldKeys,
   type InputFieldProps,
 } from "#/src/input-field-props.ts";
+import { FieldBox } from "#/src/field-box.tsx";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { inputLook, unheldInputWiring } from "#/src/input-states.ts";
 import { useInputStyling, useInputWrapper } from "#/src/input-wrapper-context.ts";
@@ -55,9 +56,13 @@ const withoutStatus = ":not(:user-invalid, [data-error], [data-success])";
 
 const focusedValidDatetime = `${focusedDatetime}${withoutStatus}`;
 
-const fieldInside = ":has(input:focus-visible)";
+const fieldBox = "[data-field-box]";
 
-const disabledInside = ":has(input:disabled)";
+const fieldInside = `${fieldBox}:has(input:focus-visible)`;
+
+const focusedField = `${fieldInside}${withoutStatus}:not([data-variant="unstyled"])`;
+
+const disabledInside = `${fieldBox}:has(input:disabled)`;
 
 const styles = stylex.create({
   root: {
@@ -94,7 +99,7 @@ const styles = stylex.create({
       default: "0px",
       '[data-multiline]:not([data-variant="unstyled"])':
         "max(0px, (var(--input-height) - 1.5em) / 2 - var(--input-border-width))",
-      '[data-multiline][data-no-overflow]:is(div):not([data-variant="unstyled"])':
+      [`${fieldBox}:not([data-variant="unstyled"])`]:
         "max(0px, (var(--input-height) - 1.6em) / 2 - var(--input-border-width))",
     },
     alignContent: {
@@ -111,14 +116,14 @@ const styles = stylex.create({
       default: tokens["--osechi-color-border"],
       [focusedValidDatetime]: primaryColors["6"],
       ":focus-visible": primaryColors["6"],
-      [`${fieldInside}${withoutStatus}`]: primaryColors["6"],
+      [focusedField]: primaryColors["6"],
       ":user-invalid": tokens["--osechi-color-error"],
       '[data-variant="unstyled"]': "transparent",
       '[data-variant="filled"]': {
         default: "transparent",
         [focusedValidDatetime]: primaryColors["6"],
         [`:focus-visible${withoutStatus}`]: primaryColors["6"],
-        [`${fieldInside}${withoutStatus}`]: primaryColors["6"],
+        [focusedField]: primaryColors["6"],
         ":user-invalid": tokens["--osechi-color-error"],
       },
       "[data-error]": tokens["--osechi-color-error"],
@@ -137,7 +142,8 @@ const styles = stylex.create({
     color: tokens["--osechi-color-text"],
     cursor: {
       default: "text",
-      "[data-pointer]:not(:disabled, [data-disabled])": tokens["--osechi-cursor-type"],
+      [`[data-pointer]:not(:disabled, [data-disabled], ${disabledInside})`]:
+        tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
       "[data-disabled]": "not-allowed",
       [disabledInside]: "not-allowed",
@@ -295,7 +301,7 @@ export function Input<T extends ValidComponent = "input">(props: InputProps<T>):
 export function Input(props: InputProps): JSX.Element;
 export function Input(rawProps: InputProps) {
   const props = withDefaults(defaults, rawProps);
-  const holdsAField = untrack(() => !props.withAria && !isLabelable(componentOf(props)));
+  const holdsAField = untrack(() => componentOf(props) === FieldBox);
   const offered = holdsAField ? nothingOffered : takeOfferedProps(() => props);
   const idFromItsTarget = () => textId(offered.id());
   const wrapper = useInputWrapper();

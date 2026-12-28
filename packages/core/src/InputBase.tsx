@@ -14,7 +14,6 @@ import {
   inputWrapperKeys,
   ownWrapperProps,
 } from "#/src/input-field-props.ts";
-import { isLabelable } from "#/src/input-control-attributes.ts";
 import { InputWrapperContent } from "#/src/input-wrapper-content.tsx";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import {
@@ -27,6 +26,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { FieldBox } from "#/src/field-box.tsx";
 import { given } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { textId } from "#/src/text-id.ts";
@@ -94,7 +94,7 @@ export function InputBase(rawProps: InputBaseProps) {
         description={description()}
         error={error()}
         success={success()}
-        withAria={props.withAria || !isLabelable(componentOf(props))}
+        withAria={props.withAria || componentOf(props) === FieldBox}
         size={props.size}
         variant={props.variant}
       >

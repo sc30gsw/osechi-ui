@@ -2,7 +2,6 @@ import * as stylex from "@stylexjs/stylex";
 import { onSettled } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import { createHeldText } from "#/src/create-held-text.ts";
-import { giveRef } from "#/src/give-ref.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import {
   createParts,
@@ -32,7 +31,7 @@ const styles = stylex.create({
     color: "inherit",
     cursor: {
       default: null,
-      "[data-pointer]": tokens["--osechi-cursor-type"],
+      "[data-pointer]:not(:disabled)": tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
     },
     flexBasis: "0%",
@@ -48,7 +47,7 @@ const styles = stylex.create({
     minWidth: {
       default: "6.25rem",
       [onOneLine]: 0,
-      [`${onOneLine}:focus`]: "4rem",
+      [`${onOneLine}:focus:not([data-type="hidden"])`]: "4rem",
       [outOfSight]: 0,
     },
     opacity: { default: null, [outOfSight]: 0 },
@@ -66,9 +65,9 @@ export type PillsInputFieldProps = ElementProps<
   "input",
   typeof styles,
   {
-    /** `auto` shows the field only while it has focus, and `hidden` never does. Both keep taking focus and keys, so give the pills a way to show that. The element's own `type` is always `text`. */
+    /** `auto` shows the field only while it has focus, and `hidden` never does. Both still take focus and keys. The element's own `type` is always `text`. */
     type?: "visible" | "auto" | "hidden";
-    /** Shows the cursor of a button, and lets a press on the field reach the `PillsInput`, for a field that opens something. */
+    /** Shows the cursor of a button, and lets a `mousedown` on the field reach the `PillsInput`, for a field that opens something. */
     pointer?: boolean;
     disabled?: boolean;
     children?: never;
@@ -110,7 +109,7 @@ export function PillsInputField(rawProps: PillsInputFieldProps) {
   });
   const heldText = createHeldText(props, offered.handlers);
   let element: HTMLInputElement | undefined;
-  onSettled(() => (element === undefined ? undefined : pillsInput?.join(element)));
+  onSettled(() => (element === undefined ? undefined : pillsInput?.registerField(element)));
   return (
     <input
       {...root}
@@ -118,7 +117,6 @@ export function PillsInputField(rawProps: PillsInputFieldProps) {
       {...heldText()}
       ref={(input: HTMLInputElement) => {
         element = input;
-        giveRef(offered.onTheField()["ref"] ?? props.ref, input);
       }}
       type="text"
       id={field()?.id() ?? idFromItsTarget() ?? props.id}
@@ -129,7 +127,7 @@ export function PillsInputField(rawProps: PillsInputFieldProps) {
       }}
       onMouseDown={(event) => {
         if (!props.pointer) event.stopPropagation();
-        callHandler(props.onMouseDown, event);
+        callHandler(offered.handlers().onMouseDown ?? props.onMouseDown, event);
       }}
     />
   );

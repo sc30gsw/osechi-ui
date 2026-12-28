@@ -39,7 +39,7 @@ export const pillsInputFixtures = {
     takesDisplay: true,
     polymorphic: false,
     elementProps: {},
-    props: { "aria-label": "Field" },
+    props: { pointer: true },
     standalone: true,
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };

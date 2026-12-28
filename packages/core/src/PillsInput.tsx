@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, merge } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
+import { FieldBox } from "#/src/field-box.tsx";
 import { InputBase } from "#/src/InputBase.tsx";
 import {
   inputFamily,
@@ -32,9 +33,9 @@ export type PillsInputProps = ElementProps<
   "div",
   typeof styles,
   Omit<InputBaseOwnProps, "inputSize" | "multiline" | "withAria"> & {
-    /** Pills and one `PillsInput.Field`, in a `Pill.Group` that puts them in rows. */
+    /** Pills and one `PillsInput.Field`, in a `Pill.Group` that puts them in rows. `disabled` stops the field and not the buttons of the pills: give it to the `Pill.Group` too. */
     children?: JSX.Element;
-    /** Names the field inside, for its label too. */
+    /** Names the field inside. The `for` of the label and the ids of the label and the messages follow it, and the root has none. */
     id?: string;
   },
   InputWrapperPart | InputFieldPart
@@ -49,7 +50,18 @@ export function PillsInput(rawProps: PillsInputProps) {
   const props = withDefaults(defaults, rawProps);
   const error = children(() => props.error);
   const fields = new Set<HTMLInputElement>();
-  const focusTheField = () => fields.values().next().value?.focus();
+  const focusTheField = ({
+    currentTarget,
+    target,
+  }: {
+    currentTarget: Element;
+    target: unknown;
+  }) => {
+    const inside = [...currentTarget.querySelectorAll("input")].filter((input) =>
+      fields.has(input),
+    );
+    (inside.find((field) => field === target) ?? inside[0])?.focus();
+  };
   const { root } = createParts("PillsInput", styles, props, {
     keep: ["children", "error", "id", "wrapperProps"],
     wraps: Object.keys(InputBase.classes),
@@ -60,12 +72,12 @@ export function PillsInput(rawProps: PillsInputProps) {
     },
   });
   return (
-    <InputBase<"div">
+    <InputBase<typeof FieldBox>
+      aria-disabled={props.disabled ? "true" : undefined}
       {...root}
-      component="div"
+      component={FieldBox}
       multiline
       withAria={false}
-      aria-disabled={props.disabled ? "true" : undefined}
       data-no-overflow=""
       size={props.size}
       variant={props.variant}
@@ -74,12 +86,12 @@ export function PillsInput(rawProps: PillsInputProps) {
       onMouseDown={(event) => {
         event.preventDefault();
         callHandler(props.onMouseDown, event);
-        focusTheField();
+        focusTheField(event);
       }}
       onClick={(event) => {
         event.preventDefault();
         if (event.currentTarget.closest("fieldset:disabled") !== null) return;
-        focusTheField();
+        focusTheField(event);
         callHandler(props.onClick, event);
       }}
     >
@@ -89,7 +101,7 @@ export function PillsInput(rawProps: PillsInputProps) {
           isFilled: () => props.variant === "filled",
           isDisabled: () => props.disabled === true,
           isInvalid: () => given(error()),
-          join: (field) => {
+          registerField: (field) => {
             fields.add(field);
             return () => fields.delete(field);
           },

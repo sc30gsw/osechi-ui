@@ -16,7 +16,7 @@ function Tastes(props: PillsInputProps) {
   };
   return (
     <PillsInput {...props}>
-      <Pill.Group>
+      <Pill.Group disabled={props.disabled}>
         <For each={tastes()}>
           {(taste) => (
             <Pill

@@ -89,3 +89,15 @@ test(
     });
   },
 );
+
+test("a step of a TypeScript model that takes values gives its action's name and those values", async () => {
+  const stepsWith =
+    'export const paint = (to: "red" | "green", times: 1 | 2) => { light = to; waited = times === 2; };';
+  await inTemporaryTree(treeOf(stepsWith), async (root) => {
+    const { edges } = await checkedGraph(model, { root });
+    expect(edges.filter(({ label }) => label === 'paint("green",2)').at(0)).toMatchObject({
+      action: "paint",
+      parameters: ["green", 2],
+    });
+  });
+});

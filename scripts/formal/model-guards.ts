@@ -15,10 +15,19 @@ import { keyOf } from "#/scripts/formal/tla-value.ts";
 import { runTlc } from "#/scripts/formal/tlc.ts";
 import { importClosure } from "#/scripts/import-closure.ts";
 
-type Verdict = "refused" | "unchanged" | "missed";
-type Guarded = { readonly breaks: number; readonly unchanged: number; readonly missed: string[] };
+type Verdict = "refused" | "unchanged" | "missed" | "unfinished";
+type Guarded = {
+  readonly breaks: number;
+  readonly unchanged: number;
+  readonly missed: string[];
+  readonly unfinished: string[];
+};
 
 const longestCheckMs = 300_000;
+
+function ranOutOfTime(error: unknown): boolean {
+  return error instanceof Error && "killed" in error && error.killed === true;
+}
 
 function stepsIn(graph: StateGraph): string {
   const stateOf = (id: string) => keyOf(graph.states.get(id)?.vars);
@@ -48,12 +57,15 @@ export async function guardedBy(
   kernels: readonly string[],
   root: string,
 ): Promise<Guarded> {
-  const files = importClosure([join(root, model)]).map((file) => relative(root, file));
+  const filesOf = (options: { atRunTime: boolean }) =>
+    importClosure([join(root, model)], options).map((file) => relative(root, file));
+  const files = filesOf({ atRunTime: false });
+  const run = filesOf({ atRunTime: true });
   const intact = await runTlc(model, { root, keepGraph: true });
   if (intact.graph === undefined) throw new Error(`${model} breaks ${intact.rule} as it is.`);
   const steps = stepsIn(intact.graph);
   const pending = kernels
-    .filter((kernel) => files.includes(kernel))
+    .filter((kernel) => run.includes(kernel))
     .flatMap((kernel) =>
       breaksOf(readFileSync(join(root, kernel), "utf8")).map((each) => ({ kernel, ...each })),
     );
@@ -70,8 +82,8 @@ export async function guardedBy(
       });
       if (graph === undefined) return "refused";
       return stepsIn(graph) === steps ? "unchanged" : "missed";
-    } catch {
-      return "refused";
+    } catch (error) {
+      return ranOutOfTime(error) ? "unfinished" : "refused";
     } finally {
       rmSync(copy, { recursive: true, force: true });
     }
@@ -92,5 +104,6 @@ export async function guardedBy(
     breaks: pending.length,
     unchanged: named("unchanged").length,
     missed: named("missed").sort(),
+    unfinished: named("unfinished").sort(),
   };
 }

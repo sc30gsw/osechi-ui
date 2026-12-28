@@ -1,29 +1,23 @@
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
+import { besideModel } from "#/scripts/formal/chart.ts";
 import { checkedGraph } from "#/scripts/formal/tlc.ts";
-import { formalModels, type FormalModel } from "#/scripts/formal-verification.ts";
+import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 
-const reached: readonly (readonly [model: FormalModel, starts: number, states: number])[] = [
-  [formalModels.delayedHover, 4, 72],
-  [formalModels.pace, 15, 370],
-];
+const models = trackedFiles().filter((file) => /^formal\/.+\.tla\.ts$/.test(file));
 
-test.each(reached)(
-  "%s holds every rule from its %i starts and reaches %i states",
-  { tags: ["rule:tla-model-specification"] },
-  async (model, starts, states) => {
-    const graph = await checkedGraph(model);
-    expect([...graph.states.values()].filter(({ initial }) => initial)).toHaveLength(starts);
-    expect(graph.states.size).toBe(states);
-  },
-);
-
-test(
-  "each model in TypeScript has the number of its states pinned here",
-  { tags: ["rule:tla-model-specification"] },
-  () => {
-    const written = Object.values<FormalModel>(formalModels).filter((model) =>
-      model.endsWith(".tla.ts"),
+test.each(models)(
+  "%s holds every rule, and reaches the starts and the states that its .chart.ts gives",
+  { tags: ["rule:tla-model-specification"], timeout: 180_000 },
+  async (model) => {
+    const { reached } = await import(
+      pathToFileURL(join(repositoryRoot, besideModel(model, ".chart.ts"))).href
     );
-    expect(reached.map(([model]) => model)).toEqual(written);
+    const { states } = await checkedGraph(model);
+    expect({
+      starts: [...states.values()].filter(({ initial }) => initial).length,
+      states: states.size,
+    }).toEqual(reached);
   },
 );

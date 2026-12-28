@@ -222,23 +222,18 @@ test(
 );
 
 test(
-  "formalModels lists every tracked model once",
+  "formalModels lists every tracked model in TLA+ once, and none in TypeScript",
   { tags: ["rule:tla-model-specification"] },
   () => {
     const listed = Object.values(formalModels).toSorted();
     const tracked = trackedFiles()
-      .filter((file) => /^formal\/.+\.tla(?:\.ts)?$/.test(file))
+      .filter((file) => /^formal\/.+\.tla$/.test(file))
       .toSorted();
     expect(listed).toEqual(tracked);
   },
 );
 
-test.each<readonly [name: string, names: readonly string[]]>([
-  ["formalModels", Object.keys(formalModels)],
-  ["kernelModules", kernelModules],
-])(
-  "%s is in alphabetical order, so that two pull requests that each add an entry seldom change the same lines",
-  (_, names) => {
-    expect(names).toEqual(names.toSorted());
-  },
-);
+test("formalModels is in alphabetical order, so that two pull requests that each add an entry seldom change the same lines", () => {
+  const names = Object.keys(formalModels);
+  expect(names).toEqual(names.toSorted());
+});

@@ -1,7 +1,6 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.pace;
+const model = "formal/pace/Pace.tla.ts";
 const kernel = "packages/primitives/src/internal-pace-decisions.ts";
 const pace = "packages/primitives/src/internal-pace.ts";
 const page = "packages/primitives/tests/internal-pace.browser.test.ts";

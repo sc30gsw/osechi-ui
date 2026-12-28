@@ -13,14 +13,24 @@ if (positionals.length !== 1 || !model.endsWith(typeScriptModelSuffix)) {
   process.exit(2);
 }
 
-const { breaks, unchanged, missed } = await guardedBy(model, kernelModules, repositoryRoot);
-
-console.log(
-  missed.length === 0
-    ? `${model} refuses each of the ${breaks - unchanged} breaks that change a step. ${unchanged} more change none.`
-    : [
-        `${model} passes with its kernel broken in ${missed.length} ways that change a step. Add the rule each one breaks:`,
-        ...missed.map((each) => `  ${each}`),
-      ].join("\n"),
+const { breaks, unchanged, missed, unfinished } = await guardedBy(
+  model,
+  kernelModules,
+  repositoryRoot,
 );
-process.exitCode = missed.length === 0 ? 0 : 1;
+
+const refused = breaks - unchanged - missed.length - unfinished.length;
+console.log(
+  `${model} refuses ${refused} of the ${breaks} breaks of its kernel. ${unchanged} change no step.`,
+);
+if (missed.length > 0) {
+  console.log(
+    `${missed.length} change a step while each rule holds. Add the rule each one breaks:\n  ${missed.join("\n  ")}`,
+  );
+}
+if (unfinished.length > 0) {
+  console.log(
+    `${unfinished.length} ran out of time, so nothing is known of them. Run them on an idle machine:\n  ${unfinished.join("\n  ")}`,
+  );
+}
+process.exitCode = missed.length + unfinished.length === 0 ? 0 : 1;

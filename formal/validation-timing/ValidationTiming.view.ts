@@ -51,14 +51,14 @@ function arrivalWords(run: Run, to: Run): string {
 }
 
 export function step(action: string, from: TimingVars, to: TimingVars): string | null {
-  const [verb, ticket] = action.split("_");
+  const [verb, ticket] = action.split(/[()]/);
   if (verb === "arrive") return arrivalWords(runOf(from, ticket), runOf(to, ticket));
   if (verb === "handled") return "onSubmit settles";
-  if (action === "validate" || action === "validateField")
+  if (verb === "validate" || verb === "validateField")
     return "your code asks for a check of the form or a field";
-  if (action === "submit") return "you send the form";
-  if (action === "edit" || action === "blur") return "you type in a field or leave it";
-  if (action === "fire") return "the debounce ends";
-  if (action === "reset") return null;
+  if (verb === "submit") return "you send the form";
+  if (verb === "edit" || verb === "blur") return "you type in a field or leave it";
+  if (verb === "fire") return "the debounce ends";
+  if (verb === "reset") return null;
   throw new Error(`${action} is no action of the validation timing model.`);
 }

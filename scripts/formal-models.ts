@@ -10,7 +10,6 @@ export const formalModels = {
   controlledTabs: "formal/tabs/ControlledTabs.tla",
   countdown: "formal/countdown/Countdown.tla",
   datesSelection: "formal/dates-selection/DatesSelection.tla",
-  delayedHover: "formal/delayed-hover/DelayedHover.tla.ts",
   direction: "formal/direction/Direction.tla",
   drag: "formal/press-drag/Drag.tla",
   dropzone: "formal/dropzone/Dropzone.tla",
@@ -31,7 +30,6 @@ export const formalModels = {
   modalsManager: "formal/modals-manager/ModalsManager.tla",
   nativeSelect: "formal/native-select/NativeSelect.tla",
   nestedScheme: "formal/color-scheme/NestedScheme.tla",
-  pace: "formal/pace/Pace.tla.ts",
   pinInput: "formal/pin-input/PinInput.tla",
   popover: "formal/popover/Popover.tla",
   radioCards: "formal/radio-group/RadioCards.tla",
@@ -54,7 +52,8 @@ export const formalModels = {
   transition: "formal/transition/Transition.tla",
   transitionStop: "formal/transition-stop/TransitionStop.tla",
   validationMoves: "formal/validation-moves/ValidationMoves.tla",
-  validationTiming: "formal/validation-timing/ValidationTiming.tla",
 } as const;
 
-export type FormalModel = (typeof formalModels)[keyof typeof formalModels];
+type ListedModel = (typeof formalModels)[keyof typeof formalModels];
+
+export type FormalModel = ListedModel | `formal/${string}.tla.ts`;

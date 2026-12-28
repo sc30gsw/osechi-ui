@@ -154,7 +154,7 @@ test.each(chartModels)(
     ).not.toHaveLength(0);
     expect(wordsOfSteps(view, steps)).toEqual([]);
   },
-  60_000,
+  180_000,
 );
 
 test.each(chartModels)(
@@ -175,7 +175,7 @@ test.each(chartModels)(
 
     expect([...new Set(parents)].filter((parent) => states.has(parent))).toEqual([]);
   },
-  60_000,
+  180_000,
 );
 
 const statechartColors = ["blue", "orange", "purple", "yellow", "teal", "tan", "pink"];

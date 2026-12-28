@@ -1,7 +1,6 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.delayedHover;
+const model = "formal/delayed-hover/DelayedHover.tla.ts";
 const kernel = "packages/core/src/delayed-hover-states.ts";
 const hook = "packages/core/src/create-delayed-hover.ts";
 const page = "packages/core/tests/delayed-hover-model.browser.test.tsx";

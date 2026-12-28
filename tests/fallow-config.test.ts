@@ -8,7 +8,6 @@ import storybookE2eConfig from "#/e2e.storybook.config.ts";
 import stylexE2eConfig from "#/e2e.stylex.config.ts";
 import { copyScript } from "#/scripts/agent-kit.ts";
 import { modelSuffixes } from "#/scripts/formal/chart.ts";
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { manualEntryPointsIn, unusedFilesIn } from "#/scripts/fallow-audit.ts";
 import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
 import { exportsOf, parse } from "#/scripts/syntax.ts";
@@ -149,7 +148,7 @@ function isGlobbedSupportFile(file: string, setups: ReadonlySet<string>): boolea
   return (
     matchesAny(file, e2eTestGlobs) ||
     (file.startsWith("formal/") && isBesideItsModel(file)) ||
-    Object.values<string>(formalModels).includes(file) ||
+    matchesGlob(file, "formal/**/*.tla.ts") ||
     matchesGlob(file, readByLint) ||
     setups.has(file)
   );

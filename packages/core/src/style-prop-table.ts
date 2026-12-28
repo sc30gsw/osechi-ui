@@ -126,6 +126,26 @@ export const cssWideKeywords = ["initial", "inherit", "revert", "revert-layer"] 
 
 export type CssWideKeyword = (typeof cssWideKeywords)[number];
 
+const inheritedProperties: ReadonlySet<string> = new Set([
+  "color",
+  "font-family",
+  "font-size",
+  "font-style",
+  "font-weight",
+  "letter-spacing",
+  "line-height",
+  "text-align",
+  "text-transform",
+]);
+
+export function keywordThatUnsets(property: string): CssWideKeyword {
+  return inheritedProperties.has(property) ? "inherit" : "initial";
+}
+
+export function keywordsWithAClass(property: string): CssWideKeyword[] {
+  return cssWideKeywords.filter((keyword) => keyword !== keywordThatUnsets(property));
+}
+
 const keywordAliases = new Map<string, CssWideKeyword>([["-moz-initial", "initial"]]);
 
 type Rows = typeof stylePropTable;
@@ -319,7 +339,7 @@ function readersAtEveryBreakpoint(group: Reader[]): string[] {
         readerRule(className, property),
         ...(property.startsWith("--")
           ? []
-          : cssWideKeywords.map(
+          : keywordsWithAClass(property).map(
               (keyword) => `.${keywordClass(className, keyword)}{${property}:${keyword}}`,
             )),
       ];

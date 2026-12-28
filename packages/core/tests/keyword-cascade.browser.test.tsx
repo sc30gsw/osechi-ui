@@ -2,6 +2,13 @@ import { createComponent, render } from "@solidjs/web";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import {
+  canonicalStylePropNames,
+  keywordThatUnsets,
+  stylePropTable,
+} from "#/src/style-prop-table.ts";
+import { flexVariables } from "#/src/Flex.variables.ts";
+import { spaceVariables } from "#/src/Space.variables.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;
 
@@ -276,6 +283,47 @@ test.for(cases)(
     } finally {
       dispose();
       host.remove();
+    }
+  },
+);
+
+const propertiesOfVariables = [flexVariables, spaceVariables].flatMap(({ rows }) =>
+  Object.values(rows).flatMap((row) => ("property" in row ? [row.property] : [])),
+);
+const readProperties = [
+  ...new Set<string>([
+    ...canonicalStylePropNames.map((name) => stylePropTable[name].property),
+    ...propertiesOfVariables,
+  ]),
+];
+const samples =
+  "7px 0.5 7 red center uppercase italic absolute column wrap block underline cursive no-repeat fixed 7px 9px".split(
+    " ",
+  );
+
+test.for(readProperties)(
+  "the keyword that a style prop writes as unset gives %s what unset gives it",
+  { tags: ["rule:component-takes-style-prop"] },
+  (property) => {
+    const parent = document.createElement("div");
+    const child = document.createElement("div");
+    parent.style.cssText = "display: flex; align-items: start";
+    parent.append(child);
+    document.body.append(parent);
+    const childWith = (value: string) => {
+      child.style.setProperty(property, value);
+      return getComputedStyle(child).getPropertyValue(property);
+    };
+    const sample = samples.find((each) => {
+      parent.style.setProperty(property, each);
+      return childWith("inherit") !== childWith("initial");
+    });
+
+    try {
+      expect(sample, `a value whose inherit and initial differ for ${property}`).toBeDefined();
+      expect(childWith(keywordThatUnsets(property))).toBe(childWith("unset"));
+    } finally {
+      parent.remove();
     }
   },
 );

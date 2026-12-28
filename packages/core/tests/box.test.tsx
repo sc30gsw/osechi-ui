@@ -28,9 +28,15 @@ const resolvedCases: [
   ],
   [
     "a CSS-wide keyword sets the property itself, through a class of its own and no custom property",
-    { c: "inherit" },
-    ["sx-c-inherit"],
+    { c: "initial", pos: "inherit" },
+    ["sx-c-initial", "sx-pos-inherit"],
     {},
+  ],
+  [
+    "inherit on an inherited property and initial on another are unset, so each passes through its custom property and needs no class",
+    { c: "inherit", ta: "inherit", pos: "initial" },
+    ["sx-c", "sx-pos", "sx-ta"],
+    { "--sx-c": "unset", "--sx-ta": "unset", "--sx-pos": "unset" },
   ],
   [
     "-moz-initial is initial, and a keyword in any case and with spaces around it is the keyword",

@@ -26,12 +26,13 @@ const key = (name: string, held: { ctrlKey?: boolean; metaKey?: boolean } = {}) 
   ...held,
 });
 
-test("a code fills the cells in order, a space leaves one free, and spaces around it count for none", () => {
-  expect(pinCells(4, " 1 2 ")).toEqual(row("1_2_"));
+test("a code fills the cells in order, a space leaves one free, and the text of the cells keeps each free one but those at the end", () => {
+  expect(pinCells(4, " 1 2 ")).toEqual(row("_1_2"));
   expect(pinCells(2, "123")).toEqual(row("12"));
   expect(pinCells(2)).toEqual(row("__"));
   expect(pinCells(-1, "1")).toEqual([]);
-  expect(pinText(row("1_2"))).toBe("12");
+  expect(pinText(row("_1_2_"))).toBe(" 1 2");
+  expect(pinText(row("___"))).toBe("");
 });
 
 describe("text typed in one cell", () => {
@@ -112,10 +113,10 @@ describe("a key in a cell", () => {
     expect(keyStep(row("1__"), 1, key("Backspace"), digits)).toEqual({ focus: 0 });
   });
 
-  test("erases nothing in a readOnly field, and does not leave an empty cell", () => {
+  test("erases nothing in a readOnly field, where Backspace only goes back", () => {
     const locked = { ...digits, readOnly: true };
     expect(keyStep(row("123"), 1, key("Delete"), locked)).toEqual({});
-    expect(keyStep(row("1_3"), 1, key("Backspace"), locked)).toEqual({});
+    expect(keyStep(row("1_3"), 1, key("Backspace"), locked)).toEqual({ focus: 0 });
   });
 
   test("with the character the cell shows moves on, unless a modifier makes it a shortcut", () => {

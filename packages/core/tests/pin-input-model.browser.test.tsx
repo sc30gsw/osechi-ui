@@ -16,9 +16,10 @@ type Graph = Awaited<ReturnType<typeof modelGraph>>;
 
 const settled = () => new Promise((resolve) => setTimeout(resolve));
 
-const whole = "aba";
+const written: Record<string, string> = { 0: "", 2: "ab", 3: "aba", gap: " ba" };
 
-const codeIn = (row: TlaValue) => (row as string[]).filter((cell) => cell !== "none").join("");
+const codeIn = (row: TlaValue) =>
+  (row as string[]).map((cell) => (cell === "none" ? " " : cell)).join("");
 
 function mountedIn(vars: Vars) {
   const holds = vars.app === "holds";
@@ -76,7 +77,7 @@ function mountedIn(vars: Vars) {
     pasteAll: () => paste("abab"),
     blur: () => outside.focus(),
     press: (to) => inputs[Number(to) - 1].focus(),
-    write: (filled) => setCode(whole.slice(0, Number(filled))),
+    write: (name) => setCode(written[name as string]),
     resetTheForm: () => form.reset(),
     settle: settled,
     leave: () => setOnPage(false),

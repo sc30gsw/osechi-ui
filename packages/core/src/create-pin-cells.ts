@@ -52,6 +52,7 @@ export function createPinCells(props: PinCellsProps) {
     },
   });
   const cells = createMemo(() => ofLength(wholeLength(), value()));
+  const count = createMemo(() => cells().length);
   const newest = (): PinCells => newestOf(cells, cells) ?? cells();
   const code = createMemo(() => pinText(newest()));
   const rules = (): PinRules => ({
@@ -113,5 +114,5 @@ export function createPinCells(props: PinCellsProps) {
       onPasted: (text: string) => take(pasteStep(newest(), text, rules())),
     };
   };
-  return { cells, code, adopt: fields.adopt, eventsOf };
+  return { cells, count, code, adopt: fields.adopt, eventsOf };
 }

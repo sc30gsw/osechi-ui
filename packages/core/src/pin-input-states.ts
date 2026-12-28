@@ -24,14 +24,16 @@ function accepts(type: PinType, text: string): boolean {
 }
 
 export function pinCells(length: number, text = ""): PinCells {
-  const given = text.trim();
   return Array.from({ length: Math.max(0, length) }, (_, index) =>
-    (given[index] ?? "").replace(" ", ""),
+    (text[index] ?? "").replace(" ", ""),
   );
 }
 
 export function pinText(cells: PinCells): string {
-  return cells.join("");
+  return cells
+    .map((cell) => cell || " ")
+    .join("")
+    .trimEnd();
 }
 
 export function isFilled(cells: PinCells): boolean {
@@ -92,8 +94,7 @@ export function keyStep(
     case "Delete":
       return rules.readOnly ? {} : { cells: putIn(cells, index, "") };
     case "Backspace":
-      if (rules.readOnly) return {};
-      if (cells[index] === "") return movedTo(cells, index - 1, rules);
+      if (rules.readOnly || cells[index] === "") return movedTo(cells, index - 1, rules);
       return {
         cells: putIn(cells, index, ""),
         ...(index === cells.length - 1 ? {} : movedTo(cells, index - 1, rules)),

@@ -115,6 +115,15 @@ describe("the pin inputs of the playground", () => {
     expect(await told("Asked for")).toBe("482913");
     await caption(browser, component, "Paste: 482 913 fills every cell, and the code is complete.");
 
+    await live.nth(1).click();
+    await caption(browser, component, "Delete: before. The second cell shows an 8.");
+    await page.keyboard.press("Delete");
+    await expect.poll(shown).toEqual(["4", "", "2", "9", "1", "3"]);
+    expect(await told("Asked for")).toBe("4 2913");
+    await caption(browser, component, "Delete: after. The cell is empty, and no digit moved.");
+    await page.keyboard.press("8");
+    await expect.poll(shown).toEqual(["4", "8", "2", "9", "1", "3"]);
+
     await press("Refuse every change");
     await caption(browser, component, "Refuse: before. The app will keep 482913.");
     await live.first().click();

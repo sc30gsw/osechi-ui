@@ -29,8 +29,6 @@ const rowOf = (cells: PinCells) => cells.map((cell) => cell || "none");
 
 const pressed = (key: string) => ({ key, ctrlKey: false, metaKey: false });
 
-const whole = "aba";
-
 type Asked = {
   readonly name: string;
   readonly step: PinStep | undefined;
@@ -55,11 +53,11 @@ export function pinInputSuccessors(
     completed: false,
   });
   const writes = holds
-    ? [0, 2, 3]
-        .map((filled) => ({ filled, next: pinCells(3, whole.slice(0, filled)) }))
+    ? Object.entries({ 0: "", 2: "ab", 3: "aba", gap: " ba" })
+        .map(([name, code]) => ({ name, next: pinCells(3, code) }))
         .filter(({ next }) => next.some((cell, at) => cell !== cells[at]))
-        .map(({ filled, next }) => ({
-          label: `write_${filled}`,
+        .map(({ name, next }) => ({
+          label: `write_${name}`,
           to: { ...vars, cells: rowOf(next), shows: rowOf(next), completed: false },
         }))
     : [];

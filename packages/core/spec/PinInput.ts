@@ -87,6 +87,9 @@ const settled = () => new Promise((resolve) => setTimeout(resolve));
 
 const each = <Value>(root: Element, value: Value) => inputsIn(root).map(() => value);
 
+const placed = (name: string, length: number) =>
+  Array.from({ length }, (_, index) => `${name} ${index + 1} of ${length}`);
+
 function send(input: HTMLInputElement, text: string, composing = false) {
   input.value = text;
   input.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: composing }));
@@ -199,15 +202,20 @@ const cellEntries: readonly Entry[] = [
   {
     ...holds,
     id: "PinInput.cells.held-gap",
-    says: "a cell emptied between two others is closed up once the app takes the value",
+    says: "a cell emptied before a filled one is a space in the value, and stays empty once the app gives the value back",
     about: "prop value",
     fixture: pin({ value: "1234", ...hears }),
     assert: ({ root, update }) => {
       forget();
       press(root, 1, "Delete");
-      expect(heard.changes, "onChange").toEqual(["134"]);
-      update({ value: "134" });
-      expect(shown(root), "closed up").toEqual(["1", "3", "4", ""]);
+      expect(heard.changes, "onChange").toEqual(["1 34"]);
+      update({ value: "1 34" });
+      expect(shown(root), "the held value").toEqual(["1", "", "3", "4"]);
+      update({ value: " 234" });
+      expect(shown(root), "a space at the start").toEqual(["", "2", "3", "4"]);
+      forget();
+      press(root, 3, "Delete");
+      expect(heard.changes, "no space at the end").toEqual([" 23"]);
     },
   },
   {
@@ -320,7 +328,7 @@ const cellEntries: readonly Entry[] = [
   {
     ...holds,
     id: "PinInput.cells.read-only",
-    says: "readOnly makes every cell natively readonly; Delete, Backspace and a paste change nothing, and the arrows still move the focus",
+    says: "readOnly makes every cell natively readonly; Delete, Backspace and a paste change nothing, and Backspace and the arrows still move the focus",
     about: "prop readOnly",
     fixture: pin({ defaultValue: "12", readOnly: true, ...hears }),
     assert: ({ root }) => {
@@ -331,6 +339,7 @@ const cellEntries: readonly Entry[] = [
       ).toEqual(each(root, true));
       press(root, 1, "Delete");
       press(root, 1, "Backspace");
+      expect(focusedIn(root), "Backspace").toBe(0);
       paste(root, 1, "9999");
       expect(shown(root), "the cells").toEqual(["1", "2", "", ""]);
       expect(heard.changes, "onChange").toEqual([]);
@@ -547,7 +556,7 @@ const typingEntries: readonly Entry[] = [
       await settled();
       expect(shown(root), "the cells").toEqual(["1", "", "3", "4"]);
       expect(focusedIn(root), "the focus").toBe(1);
-      expect(heard.changes, "onChange").toEqual(["134"]);
+      expect(heard.changes, "onChange").toEqual(["1 34"]);
     },
   },
   {
@@ -810,7 +819,7 @@ const valueEntries: readonly Entry[] = [
   {
     ...holds,
     id: "PinInput.value.on-change",
-    says: "onChange is called with the characters of all the cells, joined, and with the same text for Delete in an empty cell and a paste of the same code",
+    says: "onChange is called with the characters of all the cells, joined, with a space for an empty cell before a filled one, and with the same text for Delete in an empty cell and a paste of the same code",
     about: "prop onChange",
     fixture: pin(hears),
     assert: ({ root }) => {
@@ -818,7 +827,7 @@ const valueEntries: readonly Entry[] = [
       typeIn(root, 0, "a");
       typeIn(root, 2, "c");
       typeIn(root, 1, "b");
-      expect(heard.changes, "onChange").toEqual(["a", "ac", "abc"]);
+      expect(heard.changes, "onChange").toEqual(["a", "a c", "abc"]);
       forget();
       press(root, 3, "Delete");
       paste(root, 0, "abc");
@@ -944,7 +953,9 @@ const formEntries: readonly Entry[] = [
       const group = root.querySelector("#code");
       expect(label?.id, "the label's id").not.toBe("");
       expect(group?.getAttribute("aria-labelledby"), "the group's name").toBe(label?.id);
-      expect(inputsIn(root)[0].getAttribute("aria-label"), "the first cell").toBe("PinInput");
+      expect(inputsIn(root)[0].getAttribute("aria-label"), "the first cell").toBe(
+        "PinInput 1 of 4",
+      );
       beside(
         fixture("Input.Wrapper", { label: "Code" }, [pin({ id: "named", "aria-label": "Own" })]),
       );
@@ -1003,13 +1014,15 @@ const rootEntries: readonly Entry[] = [
   {
     ...holds,
     id: "PinInput.name.default",
-    says: "every cell is named PinInput unless ariaLabel is given",
+    says: "each cell is named PinInput and its place, or with ariaLabel in place of PinInput",
     about: "prop ariaLabel",
     fixture: pin(),
     assert: ({ root, update }) => {
-      expect(attributeOf(root, "aria-label"), "default").toEqual(each(root, "PinInput"));
+      expect(attributeOf(root, "aria-label"), "default").toEqual(placed("PinInput", 4));
       update({ ariaLabel: "Digit" });
-      expect(attributeOf(root, "aria-label"), "given").toEqual(each(root, "Digit"));
+      expect(attributeOf(root, "aria-label"), "given").toEqual(placed("Digit", 4));
+      update({ length: 2 });
+      expect(attributeOf(root, "aria-label"), "another length").toEqual(placed("Digit", 2));
     },
   },
   {
@@ -1177,12 +1190,15 @@ const rootEntries: readonly Entry[] = [
   {
     ...holds,
     id: "PinInput.accessibility.names",
-    says: "aria-label names the group and leaves the names of the cells",
+    says: "aria-label names the group, and its cells with their places unless ariaLabel is given",
     about: "part root",
-    fixture: pin({ "aria-label": "Code", ariaLabel: "Digit" }),
-    assert: ({ root }) => {
+    fixture: pin({ "aria-label": "Code" }),
+    assert: ({ root, update }) => {
       expect(root.getAttribute("aria-label"), "the group").toBe("Code");
-      expect(attributeOf(root, "aria-label"), "the cells").toEqual(each(root, "Digit"));
+      expect(attributeOf(root, "aria-label"), "the cells").toEqual(placed("Code", 4));
+      update({ ariaLabel: "Digit" });
+      expect(root.getAttribute("aria-label"), "the group still").toBe("Code");
+      expect(attributeOf(root, "aria-label"), "ariaLabel").toEqual(placed("Digit", 4));
     },
   },
   {

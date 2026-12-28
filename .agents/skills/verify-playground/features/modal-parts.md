@@ -5,7 +5,7 @@ A user opens the `Profile` modal, which the app builds from `Modal.Root`, `Modal
 ## Sub-features
 
 - `modal-parts-open` opens a modal dialog named by its `Modal.Title`, with the overlay of its `Modal.Overlay` behind it.
-- `modal-parts-close` closes it from its `Modal.CloseButton`, a large transparent `CloseButton` named `Close profile`, and tells the app.
+- `modal-parts-close` closes it from its `Modal.CloseButton`, a large subtle `CloseButton` named `Close profile`, and tells the app.
 - `modal-parts-escape` closes it on Escape and tells the app.
 - `modal-parts-kept` keeps the closed modal's `Nickname` field in the page, hidden.
 - `modal-parts-settings` changes the modal with one switch for each setting of `Modal.Root`, of `Modal.Overlay`, of `Modal.Content` and of `Modal.CloseButton`. The page writes how often it finished opening and closing. The switches are the names in `apps/playground/src/sections/modal-look-setups.ts`.

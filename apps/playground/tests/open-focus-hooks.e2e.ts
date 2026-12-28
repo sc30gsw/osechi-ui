@@ -59,12 +59,12 @@ describe("the open and focus hooks on a freshly hydrated page", () => {
     expect(await shape()).toEqual(["block", 0]);
   });
 
-  test("createClickOutside closes on a press outside, not on one inside, and on focus that leaves when asked", async ({
+  test("createClickOutside closes on a press outside, in a frame too, not on one inside, and on focus that leaves when asked", async ({
     hydrated,
   }) => {
     const hook = "createClickOutside";
     await focusOn(hydrated, sectionId, hook);
-    const { page, press, reads, field, button } = hookExample(hydrated, sectionId, hook);
+    const { page, example, press, reads, field, button } = hookExample(hydrated, sectionId, hook);
     const focused = () => page.evaluate(() => document.activeElement?.textContent);
 
     await reads("Order", "closed");
@@ -94,6 +94,13 @@ describe("the open and focus hooks on a freshly hydrated page", () => {
     await reads("Order", "closed");
     await caption(hydrated, hook, "After focus went to a button outside: it is closed.");
     expect(await focused()).toBe("A button outside");
+
+    await field("Close when focus leaves too").uncheck();
+    await press("Sort by");
+    await reads("Order", "open");
+    await example.frameLocator("iframe").locator("p").click();
+    await reads("Order", "closed");
+    await caption(hydrated, hook, "After a press in a frame outside: it is closed.");
   });
 
   test("createFocusTrap moves focus into a form, keeps Tab there and lets it go", async ({

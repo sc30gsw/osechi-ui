@@ -130,6 +130,16 @@ describe("Divider in a freshly hydrated page", () => {
     expect(upright.wide).toBe(false);
     expect(upright.start).toBe("5px");
     expect(await divider.getAttribute("aria-orientation")).toBe("vertical");
+
+    await toggle("Label");
+    await caption(
+      browser,
+      "Divider",
+      "Upright, with Label on: the upright line stays, and shows no label.",
+    );
+    expect(await divider.textContent()).toBe("");
+    expect(await named.count()).toBe(0);
+    expect((await look()).start).toBe("5px");
   });
 
   test("a link on the line takes the focus, and its line is no separator", async ({

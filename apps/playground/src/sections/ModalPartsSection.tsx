@@ -54,7 +54,7 @@ export function ModalPartsSection() {
             <Modal.CloseButton
               aria-label="Close profile"
               size="lg"
-              variant="transparent"
+              variant="subtle"
               {...propsOf(modalPartsCloseButtons, closeButtons.has)}
               ref={refOf("ModalCloseButton")}
             />

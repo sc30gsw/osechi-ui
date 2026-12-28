@@ -22,6 +22,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { raised } from "#/src/raised.stylex.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
@@ -33,6 +34,9 @@ const sharesOfTheButton = (iconSize: string | number | null | undefined) =>
   typeof iconSize === "string" && iconSize.includes("%")
     ? `calc(${iconSize.replace(/([\d.]+)%/g, "(var(--cb-size) * $1 / 100)")})`
     : iconSize;
+
+const withText = ":has(> :nth-child(2))";
+const subtleWithText = `[data-variant="subtle"]${withText}`;
 
 const styles = stylex.create({
   root: {
@@ -51,18 +55,27 @@ const styles = stylex.create({
     appearance: "none",
     backgroundColor: {
       default: "transparent",
+      '[data-variant="subtle"]': tokens["--osechi-color-raised"],
       '[data-variant="subtle"]:hover:not(:disabled, [data-disabled])': {
         default: null,
-        "@media (hover: hover)": tokens["--osechi-color-surface"],
+        "@media (hover: hover)": tokens["--osechi-color-raised-hover"],
       },
       '[data-variant="subtle"]:active:not(:disabled, [data-disabled])':
-        tokens["--osechi-color-surface"],
+        tokens["--osechi-color-raised-hover"],
     },
     borderStyle: "none",
     borderWidth: 0,
     boxSizing: "border-box",
+    boxShadow: {
+      default: null,
+      '[data-variant="subtle"]': raised.shadow,
+    },
     borderRadius: `var(--cb-radius, var(${defaultRadius.property}, 9999px))`,
-    color: tokens["--osechi-color-text"],
+    color: {
+      default: tokens["--osechi-color-text"],
+      '[data-variant="subtle"]': tokens["--osechi-color-muted"],
+      [subtleWithText]: tokens["--osechi-color-text"],
+    },
     cursor: {
       default: tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
@@ -72,6 +85,7 @@ const styles = stylex.create({
     fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-md"],
     height: "var(--cb-size)",
+    flexShrink: { default: null, [withText]: 0 },
     justifyContent: "center",
     lineHeight: 1,
     minHeight: "var(--cb-size)",
@@ -88,21 +102,22 @@ const styles = stylex.create({
       ":focus-visible": "solid",
     },
     outlineWidth: focusRing.width,
-    padding: 0,
+    paddingBlock: 0,
+    paddingInline: { default: 0, [withText]: "0.5em" },
     position: "relative",
     textDecoration: "none",
     touchAction: "manipulation",
-    transitionDuration: `${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
+    transitionDuration: `${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-normal"]}`,
     transitionProperty: {
       default: "background-color, transform",
       "@media (prefers-reduced-motion: reduce)": "none",
     },
-    transitionTimingFunction: `${tokens["--osechi-ease-out"]}, ${tokens["--osechi-ease-smooth"]}`,
+    transitionTimingFunction: `${tokens["--osechi-ease-out"]}, cubic-bezier(0.165, 0.84, 0.44, 1)`,
     userSelect: "none",
-    width: "var(--cb-size)",
+    width: { default: "var(--cb-size)", [withText]: "auto" },
     transform: {
       default: null,
-      ":active:not(:disabled, [data-disabled])": "scale(0.95)",
+      ":active:not(:disabled, [data-disabled])": "scale(0.93)",
     },
     "::after": {
       content: '""',

@@ -21,6 +21,7 @@ export const kernelModules = [
   "packages/core/src/button-states.ts",
   "packages/core/src/collapse-states.ts",
   "packages/core/src/color-scheme-states.ts",
+  "packages/core/src/combobox-states.ts",
   "packages/core/src/delayed-hover-states.ts",
   "packages/core/src/direction-states.ts",
   "packages/core/src/editable-focus-states.ts",

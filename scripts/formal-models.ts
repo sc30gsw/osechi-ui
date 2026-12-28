@@ -7,6 +7,7 @@ export const formalModels = {
   clipboard: "formal/clipboard/Clipboard.tla",
   collapse: "formal/collapse/Collapse.tla",
   colorScheme: "formal/color-scheme/ColorScheme.tla",
+  combobox: "formal/combobox/Combobox.tla",
   controlledTabs: "formal/tabs/ControlledTabs.tla",
   countdown: "formal/countdown/Countdown.tla",
   datesSelection: "formal/dates-selection/DatesSelection.tla",

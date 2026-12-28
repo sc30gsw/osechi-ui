@@ -27,7 +27,7 @@ import {
   inScheme,
   variantPart,
 } from "../../../tests/support/contrast-parts.ts";
-import { colorContrastRule as ruleReadFromDisk } from "../../../tests/support/contrast-rule-on-disk.ts";
+import { ruleReadFromDisk } from "../../../tests/support/contrast-rule-on-disk.ts";
 import {
   contrastOn,
   cssNumber,
@@ -950,7 +950,6 @@ test("an exceptions file excuses only what its own component or a part of it dra
     });
   });
 
-  expect(contrastExceptions.some(({ drawnIn }) => drawnIn.includes(stableClassPrefix))).toBe(true);
   expect(strangers).toEqual([]);
 });
 

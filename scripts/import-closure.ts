@@ -72,6 +72,10 @@ export function importClosure(entries: readonly string[], options: Options = {})
     changed = [],
     leavesOut = () => false,
   } = options;
+  const globbedBy = (file: string, source: string): string[] =>
+    patternsIn(file, source, literalsFrom)
+      .flatMap((pattern) => filesMatching(pattern, changed))
+      .filter((target) => !leavesOut(target));
   const seen = new Map<string, boolean>();
   const visit = (file: string, byLiteral: boolean): void => {
     const known = seen.get(file);
@@ -88,11 +92,7 @@ export function importClosure(entries: readonly string[], options: Options = {})
       const target = fileNamedBy(file, specifier);
       if (target !== undefined) visit(target, byLiteral);
     }
-    const globbed = patternsIn(file, source, literalsFrom).flatMap((pattern) =>
-      filesMatching(pattern, changed),
-    );
-    for (const target of globbed) {
-      if (leavesOut(target)) continue;
+    for (const target of globbedBy(file, source)) {
       if (existsSync(target)) visit(target, byLiteral);
       else seen.set(target, byLiteral);
     }

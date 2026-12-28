@@ -16,7 +16,7 @@ export const contrastFolder = "tests/support/contrast-exceptions";
 export type Scheme = "light" | "dark";
 export type ContrastKind = "text" | "edge";
 
-export type ContrastException = {
+type ContrastException = {
   readonly foreground: string;
   readonly background: string;
   readonly scheme: Scheme;

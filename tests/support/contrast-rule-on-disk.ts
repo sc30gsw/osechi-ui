@@ -12,7 +12,7 @@ const modules: [path: string, module: Readonly<Record<string, PartContrast>>][] 
     .map(async (path) => [path, await import(pathToFileURL(join(repositoryRoot, path)).href)]),
 );
 
-export const colorContrastRule = colorContrastRuleOf(
+export const ruleReadFromDisk = colorContrastRuleOf(
   tablesIn<PartContrast>(contrastFolder, "Contrast", Object.fromEntries(modules)).map(
     ([, part]) => part,
   ),

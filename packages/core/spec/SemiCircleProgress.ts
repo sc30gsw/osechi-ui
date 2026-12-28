@@ -16,6 +16,7 @@ const reference = {
     "transitionDuration",
     "label",
     "labelPosition",
+    "withAria",
   ],
   parts: ["root", "svg", "emptySegment", "filledSegment", "label"],
   variables: [
@@ -33,7 +34,7 @@ const { salmon, olive } = testColours;
 const { renderRoot: _renderRoot, ...statuses } = layoutStatuses;
 
 const progress = (props: Props = {}): Node<"SemiCircleProgress"> =>
-  unbuilt("SemiCircleProgress", { value: 40, label: "40%", ...props });
+  unbuilt("SemiCircleProgress", { value: 40, label: "40%", "aria-label": "Storage", ...props });
 
 const still = (props: Props = {}) => progress({ transitionDuration: 0, ...props });
 
@@ -44,6 +45,11 @@ const label = { part: "label" } as const;
 
 const attributes = (element: Element, ...names: string[]) =>
   Object.fromEntries(names.map((name) => [name, element.getAttribute(name)]));
+
+const read = (element: Element) =>
+  ["role", "aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-valuetext"].map((name) =>
+    element.getAttribute(name),
+  );
 
 const offsetOf = (element: Element) => Number.parseFloat(computed(element, "stroke-dashoffset"));
 
@@ -215,6 +221,27 @@ export const semiCircleProgressSpec: FunctionSpec<typeof reference> = {
         update({ thickness: 20 });
         expect(drawn(), "20").toEqual(both("80", "20"));
         expect(computedAs("width", computed(root, "--scp-thickness")), "20").toBe("20px");
+      },
+      status: "holds",
+    },
+    {
+      id: "SemiCircleProgress.thickness.limit",
+      says: "a thickness over half the size is cut to half the size, which leaves the circle a radius of 0 and never a negative one, and --scp-thickness holds the cut",
+      about: "prop thickness",
+      fixture: progress({ size: 80, thickness: 60 }),
+      assert: ({ root, at, update }) => {
+        const drawn = () =>
+          [emptySegment, filledSegment].map((segment) =>
+            attributes(at(segment), "r", "stroke-width"),
+          );
+        const cut = { r: "0", "stroke-width": "40" };
+        expect(drawn(), "60 of 80").toEqual([cut, cut]);
+        expect(computed(root, "--scp-thickness"), "60 of 80").toBe("calc(2.5rem * 1)");
+        update({ size: 200 });
+        expect(attributes(at(emptySegment), "r", "stroke-width"), "60 of 200").toEqual({
+          r: "40",
+          "stroke-width": "60",
+        });
       },
       status: "holds",
     },
@@ -429,24 +456,54 @@ export const semiCircleProgressSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      id: "SemiCircleProgress.root.role",
-      says: "the root writes no role and no value attribute of its own, and takes the role, the name and the value a caller gives",
-      about: "every part",
+      id: "SemiCircleProgress.aria.value",
+      says: "the root is a progressbar from 0 to 100 at value, read as that many percent, and takes a name",
+      about: "prop withAria",
       fixture: progress(),
       assert: async ({ root, update, axe }) => {
-        const said = () => attributes(root, "role", "aria-label", "aria-valuenow");
-        expect(said(), "none given").toEqual({
-          role: null,
-          "aria-label": null,
-          "aria-valuenow": null,
-        });
-        update({ role: "progressbar", "aria-label": "Storage", "aria-valuenow": 40 });
-        expect(said(), "given").toEqual({
-          role: "progressbar",
-          "aria-label": "Storage",
-          "aria-valuenow": "40",
-        });
+        expect(read(root), "40").toEqual(["progressbar", "0", "100", "40", "40%"]);
+        expect(root.getAttribute("aria-label"), "its name").toBe("Storage");
         expect(await axe(), "axe").toEqual([]);
+        update({ value: 70 });
+        expect(read(root), "70").toEqual(["progressbar", "0", "100", "70", "70%"]);
+      },
+      status: "holds",
+    },
+    {
+      id: "SemiCircleProgress.aria.drawing",
+      says: "the drawing is hidden from assistive technology, whatever withAria is",
+      about: "part svg",
+      fixture: progress(),
+      assert: ({ at, update }) => {
+        expect(at(svg).getAttribute("aria-hidden"), "by default").toBe("true");
+        update({ withAria: false });
+        expect(at(svg).getAttribute("aria-hidden"), "without withAria").toBe("true");
+      },
+      status: "holds",
+    },
+    {
+      id: "SemiCircleProgress.aria.out-of-range",
+      says: "a value under 0 is read as 0, and one over 100 as 100",
+      about: "prop value",
+      fixture: progress({ value: -10 }),
+      assert: ({ root, update }) => {
+        expect(read(root), "-10").toEqual(["progressbar", "0", "100", "0", "0%"]);
+        update({ value: 150 });
+        expect(read(root), "150").toEqual(["progressbar", "0", "100", "100", "100%"]);
+      },
+      status: "holds",
+    },
+    {
+      id: "SemiCircleProgress.aria.given",
+      says: "a role and an aria-valuenow given to the root do not replace its own and an aria-valuetext does, and with withAria={false} the root has only what it is given",
+      about: "prop withAria",
+      fixture: progress({ role: "meter", "aria-valuenow": 7, "aria-valuetext": "seven" }),
+      assert: ({ root, update }) => {
+        expect(read(root), "with").toEqual(["progressbar", "0", "100", "40", "seven"]);
+        update({ withAria: false });
+        expect(read(root), "without").toEqual(["meter", null, null, "7", "seven"]);
+        update({ role: undefined, "aria-valuenow": undefined, "aria-valuetext": undefined });
+        expect(read(root), "nothing given").toEqual([null, null, null, null, null]);
       },
       status: "holds",
     },

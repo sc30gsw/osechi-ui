@@ -18,7 +18,15 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
     create: (raw) => primitives.createActiveElement({ deep: () => Math.round(raw()) < 1 }),
     live: true,
   }),
+  createBroadcastChannel: () => ({
+    create: (raw) => {
+      const { channel } = primitives.createBroadcastChannel(() => `contract-${Math.round(raw())}`);
+      return () => channel()?.name;
+    },
+    live: true,
+  }),
   createBrowserLanguage: () => ({ create: () => primitives.createBrowserLanguage() }),
+  createClipboard: () => ({ create: () => primitives.createClipboard().supported }),
   createDocumentVisibility: () => ({ create: () => primitives.createDocumentVisibility() }),
   createEyeDropper: () => ({ create: () => primitives.createEyeDropper().supported }),
   createFileDialog: () => ({ create: () => primitives.createFileDialog().files }),
@@ -119,7 +127,9 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
 
 const missingApis: { [K in PageValuePrimitive]: () => () => void } = {
   createActiveElement: () => replaced(document, "activeElement", undefined),
+  createBroadcastChannel: () => replaced(window, "BroadcastChannel", undefined),
   createBrowserLanguage: () => replaced(navigator, "language", undefined),
+  createClipboard: () => replaced(navigator, "clipboard", undefined),
   createDocumentVisibility: () => replaced(document, "visibilityState", undefined),
   createEyeDropper: () => replaced(window, "EyeDropper", undefined),
   createFileDialog: () => replaced(window, "DataTransfer", undefined),

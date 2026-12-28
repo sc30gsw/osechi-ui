@@ -12,14 +12,14 @@ export default skillChecks({
     {
       name: "Button's focus outline moves",
       why: "The visual spec must catch a change to the focus ring offset in every variant.",
-      edits: [{ file: "packages/core/src/Button.tsx", replace: 'outlineOffset: focusRing.outside,', with: 'outlineOffset: "0.25rem",' }],
+      edits: [{ file: "packages/core/src/button-look.ts", replace: 'outlineOffset: focusRing.outside,', with: 'outlineOffset: "0.25rem",' }],
       steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], test: "Button variant=filled, focus-visible" }] } }],
     },
     {
-      name: "Button's default background matches the visual reference",
+      name: "Button's white text matches the visual reference",
       why: "A look that newly matches its pending spec must fail as now holding so the ledger is moved.",
-      edits: [{ file: "packages/core/src/Button.tsx", replace: '      default: "var(--button-bg, var(--osechic-variant-background))",\n', with: '      default: "var(--button-bg, var(--osechic-variant-background))",\n      \'[data-variant="default"]\': "oklch(94% 0.001 286.375)",\n' }],
-      steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], saying: "now holds: mark it holds", test: "Button variant=default, rest, light: background-color is oklch(94% 0.001 286.375)" }] } }],
+      edits: [{ file: "packages/core/src/Button.tsx", replace: '      default: "var(--button-color, var(--osechic-variant-color))",\n', with: '      default: "var(--button-color, var(--osechic-variant-color))",\n      \'[data-variant="white"]\': "oklch(0.6204 0.195 253.83)",\n' }],
+      steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], saying: "now holds: mark it holds", test: "Button variant=white, rest, light: color is oklch(0.6204 0.195 253.83)" }] } }],
     },
     {
       name: "Button's radius prop is disconnected",
@@ -42,8 +42,8 @@ export default skillChecks({
     {
       name: "a waiting cell is removed early",
       why: "A waiting entry that starts holding must fail until its parity-gap pin is removed with intent.",
-      edits: [{ file: "packages/core/spec/look/button-family.ts", replace: '  [{ variant: "default", state: "rest", property: "background-color" }, "Button 22"],\n', with: "" }],
-      steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], saying: "background-color: expected", test: "Button variant=default, rest, light: background-color is" }] } }],
+      edits: [{ file: "packages/core/spec/look/button-family.ts", replace: '  [{ variant: "white", state: "rest", property: "color" }, "Button 22"],\n', with: "" }],
+      steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], saying: "color: expected", test: "Button variant=white, rest, light: color is" }] } }],
     },
     {
       name: "colour comparison rejects every equal colour",
@@ -55,7 +55,7 @@ export default skillChecks({
       name: "colour comparison accepts every colour",
       why: "The tolerance must be tight enough that a pending colour still differs from the reference.",
       edits: [{ file: "packages/core/spec/computed.ts", replace: "const channelTolerance = 2;", with: "const channelTolerance = 255;" }],
-      steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], saying: "now holds: mark it holds", test: "Button variant=default, rest, light: background-color is oklch(94% 0.001 286.375)" }] } }],
+      steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], saying: "now holds: mark it holds", test: "Button variant=white, rest, light: color is oklch(0.6204 0.195 253.83)" }] } }],
     },
     {
       name: "the reference accent is indirection",

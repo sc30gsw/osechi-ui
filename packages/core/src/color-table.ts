@@ -153,16 +153,19 @@ export type VariantRow = {
 };
 
 const neutral = {
-  "--osechic-variant-background": "--osechi-color-surface",
-  "--osechic-variant-hover": "--osechi-color-body",
+  "--osechic-variant-background": "--osechi-color-raised",
+  "--osechic-variant-hover": "--osechi-color-raised-hover",
   "--osechic-variant-color": "--osechi-color-text",
-  "--osechic-variant-border": "--osechi-color-border",
+  "--osechic-variant-border": "transparent",
   "--osechic-variant-image": "none",
 } as const;
 
-const neutralAtRest = {
-  ...neutral,
-  "--osechic-variant-hover": neutral["--osechic-variant-background"],
+const outlinedSurface = {
+  "--osechic-variant-background": "--osechi-color-surface",
+  "--osechic-variant-hover": "--osechi-color-surface",
+  "--osechic-variant-color": "--osechi-color-text",
+  "--osechic-variant-border": "--osechi-color-border",
+  "--osechic-variant-image": "none",
 } as const;
 
 const onTheSurface = {
@@ -172,7 +175,7 @@ const onTheSurface = {
 
 export const colorVariantTable = {
   default: { palette: neutral, color: neutral },
-  dot: { palette: neutralAtRest, color: neutralAtRest },
+  dot: { palette: outlinedSurface, color: outlinedSurface },
   filled: {
     palette: {
       "--osechic-variant-background": "filled",

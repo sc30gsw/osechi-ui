@@ -217,7 +217,7 @@ export type OsechiTheme = {
   >;
   fontFamily?: string | null;
   fontFamilyMonospace?: string | null;
-  /** `regular`, 400, is the weight of text, and `medium`, 500, the one of labels, buttons and the title of an `Alert`. `bold`, 700, is for an app's own styles, as `var(--osechi-font-weight-bold)`: no component reads it. The headings take theirs from `headings`. */
+  /** `regular`, 400, is the weight of text, and `medium`, 500, the one of labels, buttons and the titles of an `Alert` and a `Modal`. `bold`, 700, is for an app's own styles, as `var(--osechi-font-weight-bold)`: no component reads it. The headings take theirs from `headings`. */
   fontWeights?: {
     regular?: string | null;
     medium?: string | null;
@@ -225,7 +225,7 @@ export type OsechiTheme = {
   };
   /** Smooths the font of the library's parts, and of the text in them, in grayscale, for the browsers that take it on macOS. `false` gives them the browser's own smoothing. Unless it is given, they take the smoothing of the page around them. */
   fontSmoothing?: boolean | null;
-  /** How large the library draws everything: each length in rem of the library, each size of its own and each number of pixels an app gives, `16`, `"16"` or `"16px"`, is multiplied by it. 1 unless given. For a page whose `html` has a font size other than 16px: `scale: 1.6` with 10px, or `scale: 1 / 1.25` with 20px. A length an app writes in another unit, such as `"2rem"`, stays as written, and so do a length in a string that is written into the style as it is, such as one that `top`, `lh`, `flex`, `bg` or `shadow` takes, a number that places or draws, as a `Popover`'s `offset` and `arrowSize` and the `size` of a `SemiCircleProgress`, the distance a transition moves, a size of the theme and the width a style starts at. A provider with a `cssVariablesSelector` of its own writes the library's sizes again for its scale, over what a `cssVariablesResolver` around it set. */
+  /** How large the library draws everything: each length in rem of the library, each size of its own and each number of pixels an app gives, `16`, `"16"` or `"16px"`, is multiplied by it. 1 unless given. For a page whose `html` has a font size other than 16px: `scale: 1.6` with 10px, or `scale: 1 / 1.25` with 20px. A length an app writes in another unit, such as `"2rem"`, stays as written, and so do a length in a string that is written into the style as it is, such as one that `top`, `lh`, `flex`, `bg` or `shadow` takes, a number of pixels inside `calc()`, a number that places or draws, as a `Popover`'s `offset` and `arrowSize` and the `size` of a `SemiCircleProgress`, the distance a transition moves, a size of the theme and the width a style starts at. A provider with a `cssVariablesSelector` of its own writes the library's sizes again for its scale, over what a `cssVariablesResolver` around it set. */
   scale?: number | null;
   /** The cursor over an element that a press acts on: `pointer` unless given. A `Dropzone` keeps `pointer`. */
   cursorType?: "default" | "pointer" | null;
@@ -235,7 +235,7 @@ export type OsechiTheme = {
   focusRing?: FocusRing | null;
   /** A class of the app's own for each part that has the ring, in place of the ring and of `focusRing`. The part holds it at all times, a `Text` or a `Paper` that an app may make focusable too, so write its rules under `:focus-visible` or `:focus`. A field for text and a `ScrollArea` keep the library's ring. An empty string drops the class of an outer theme, so `focusRing` applies again. */
   focusClassName?: string | null;
-  /** A class of the app's own for each `Button`, `IconButton`, `CloseButton`, `Toggle` and `Day`, in place of the movement a press gives it. The button holds it unless it is disabled, loading or static, so write its rules under `:active`. An empty string leaves the movement out and adds no class. */
+  /** A class of the app's own for each `Button`, `IconButton`, `CloseButton`, `Burger`, `Toggle` and `Day`, in place of the movement a press gives it. The button holds it unless it is disabled, loading or static, so write its rules under `:active`. An empty string leaves the movement out and adds no class. */
   activeClassName?: string | null;
   /** The font of the headings: `fontFamily` is the theme's `fontFamily` unless given, and an inner theme's `fontFamily` replaces the one of an outer theme's headings too. `fontWeight` is 600 and `textWrap` is `wrap`. `sizes` gives `h1` to `h6` a font size, over the same key of `fontSizes`, a line height, over the one of `lineHeights`, and a weight, over `fontWeight`. */
   headings?: {

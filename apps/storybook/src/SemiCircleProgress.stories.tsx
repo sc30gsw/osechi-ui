@@ -9,7 +9,7 @@ import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 const meta = {
   component: SemiCircleProgress,
   argTypes: argTypesOf(SemiCircleProgress),
-  args: { value: 40, label: "40%" },
+  args: { value: 40, label: "40%", "aria-label": "Storage used" },
 } satisfies ComponentMeta<typeof SemiCircleProgress>;
 
 export default meta;
@@ -131,12 +131,19 @@ export const ChangesAtOnce: Story = {
 };
 
 export const NamedForAScreenReader: Story = {
-  args: { role: "progressbar", "aria-label": "Storage used", "aria-valuenow": 40 },
+  args: { withAria: true, label: "12 of 30 GB", "aria-valuetext": "12 of 30 GB" },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("progressbar", { name: "Storage used" })).toHaveAttribute(
-      "aria-valuenow",
-      "40",
-    );
+    const progress = canvas.getByRole("progressbar", { name: "Storage used" });
+    await expect(progress).toHaveAttribute("aria-valuenow", "40");
+    await expect(progress).toHaveAttribute("aria-valuetext", "12 of 30 GB");
+  },
+};
+
+export const WithoutAria: Story = {
+  args: { withAria: false, "aria-label": undefined },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("progressbar")).toBeNull();
+    await expect(canvas.getByText("40%")).toBeVisible();
   },
 };
 

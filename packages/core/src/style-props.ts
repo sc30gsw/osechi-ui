@@ -38,6 +38,8 @@ import { isTextColour, parseColor, textColours } from "#/src/color-table.ts";
 import { getThemeColor } from "#/src/color-functions.ts";
 import type { Style } from "#/src/styles-api.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
+import { ownValueOf } from "#/src/own-value.ts";
+import { covers, overlaps } from "#/src/property-overlap.ts";
 import { isPaletteOf, shadeCountsOf } from "#/src/theme-palettes.ts";
 import { tokenOf } from "#/src/theme-scales.ts";
 import { declarable, mapWords, rewrittenOn } from "#/src/css-syntax.ts";
@@ -201,10 +203,6 @@ function negatedTokenOf(written: string, theme: OsechiTheme): string | undefined
   return token === undefined ? undefined : `calc(var(${token}) * -1)`;
 }
 
-function ownValueOf(record: Readonly<Record<string, string>> | undefined, key: string) {
-  return record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;
-}
-
 function colourOf(written: string, theme: OsechiTheme): string {
   const token = tokenOf(colorScale, written, theme);
   if (token !== undefined) return `var(${token})`;
@@ -295,20 +293,61 @@ export function resolveStyleProps(props: StyleProps, theme: OsechiTheme): Resolv
   return { ...declared, mod: {} };
 }
 
+export function themedUnder(
+  givenProps: () => readonly StyleProps[],
+  themed: JSX.CSSProperties,
+  theme: OsechiTheme,
+): JSX.CSSProperties {
+  const names = Object.keys(themed);
+  if (names.length === 0) return themed;
+  const kept = new Set(names);
+  const over: JSX.CSSProperties = {};
+  for (const props of givenProps()) {
+    for (const name of stylePropNames) {
+      const row = stylePropTable[canonicalOf(name)];
+      const written = declarable<unknown>(props[name]);
+      if (typeof written !== "string" && typeof written !== "number") continue;
+      for (const covered of names.filter((under) => covers(row.property, under))) {
+        kept.delete(covered);
+      }
+      if ([...kept, ...Object.keys(over)].some((under) => overlaps(row.property, under))) {
+        Reflect.set(over, row.property, stylePropValue(row, written, theme));
+      }
+    }
+  }
+  return {
+    ...Object.fromEntries(Object.entries(themed).filter(([name]) => kept.has(name))),
+    ...over,
+  };
+}
+
+function hiddenOver(display: string, props: StyleProps, theme: OsechiTheme): string {
+  return hidingProperties(props, breakpointsOf(theme)).reduce(
+    (shown, property) => `var(${property},${shown})`,
+    display,
+  );
+}
+
+export function hiddenOverStyles(
+  style: JSX.CSSProperties,
+  props: StyleProps,
+  theme: OsechiTheme,
+): JSX.CSSProperties {
+  return typeof style.display === "string" && style.display.trim() !== ""
+    ? { ...style, display: hiddenOver(style.display, props, theme) }
+    : style;
+}
+
 export function hiddenOverDisplay(
   style: Style | undefined,
   props: StyleProps,
   theme: OsechiTheme,
 ): Style | undefined {
-  if (style === undefined) return style;
-  const properties = hidingProperties(props, breakpointsOf(theme));
-  if (properties.length === 0) return style;
-  const unlessHidden = (display: string) =>
-    properties.reduce((shown, property) => `var(${property},${shown})`, display);
-  if (typeof style === "string") return rewrittenOn("display", style, unlessHidden);
-  return typeof style.display === "string" && style.display.trim() !== ""
-    ? { ...style, display: unlessHidden(style.display) }
-    : style;
+  if (style === undefined || hidingProperties(props, breakpointsOf(theme)).length === 0)
+    return style;
+  return typeof style === "string"
+    ? rewrittenOn("display", style, (display) => hiddenOver(display, props, theme))
+    : hiddenOverStyles(style, props, theme);
 }
 
 export function stylePropResolver(props: StyleProps, theme: () => OsechiTheme): Resolver {

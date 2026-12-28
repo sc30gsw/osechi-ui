@@ -93,6 +93,20 @@ export const skeletonSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Skeleton.visible.busy",
+      says: "the root is aria-busy while it covers its children, and a given aria-busy wins",
+      about: "prop visible",
+      fixture: skeleton(),
+      assert: ({ root, update }) => {
+        expect(root.getAttribute("aria-busy"), "covered").toBe("true");
+        update({ visible: false });
+        expect(root.hasAttribute("aria-busy"), "shown").toBe(false);
+        update({ visible: true, "aria-busy": "false" });
+        expect(root.getAttribute("aria-busy"), "given").toBe("false");
+      },
+      status: "holds",
+    },
+    {
       id: "Skeleton.visible.off",
       says: "visible={false} writes no data-visible, draws no layer and clips nothing, in the size and the corners the other props give",
       about: "prop visible",

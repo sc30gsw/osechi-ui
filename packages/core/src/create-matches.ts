@@ -1,7 +1,7 @@
 import { createMediaQuery } from "@osechi/primitives";
 import { type Accessor, createMemo } from "solid-js";
 import { access, type MaybeAccessor } from "#/src/access.ts";
-import { baseKey, type Breakpoint } from "#/src/style-prop-table.ts";
+import { baseKey, type Breakpoint, type BreakpointSet } from "#/src/style-prop-table.ts";
 import { breakpointsOf } from "#/src/theme-breakpoints.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
@@ -45,8 +45,9 @@ export function createMatches<T, Name extends Breakpoint | "base">(
 export function createMatches<T>(values: MaybeAccessor<MatchesValues<T>>): Accessor<T | undefined>;
 export function createMatches<T>(values: MaybeAccessor<MatchesValues<T>>): Accessor<T | undefined> {
   const theme = useTheme();
-  const breakpoints = createMemo(() => breakpointsOf(theme()), {
-    equals: (before, after) => before.id === after.id,
+  const breakpoints = createMemo<BreakpointSet>((before) => {
+    const now = breakpointsOf(theme());
+    return before !== undefined && before.id === now.id ? before : now;
   });
   const reached = createMemo(() => {
     const { widths } = breakpoints();

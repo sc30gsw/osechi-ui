@@ -78,14 +78,11 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: 'the variant table paints variant="white" on the background the default variant paints, in the text colour the outline variant draws',
+      says: 'the variant table paints variant="white" in the text colour the outline variant draws',
       about: "prop color",
       fixture: fixture("Button", { variant: "white", color: "red" }, "Save"),
       assert: ({ root, update }) => {
-        const background = backgroundOf(root);
         const text = getComputedStyle(root).color;
-        update({ variant: "default" });
-        expect(backgroundOf(root), "the white background is the default's").toBe(background);
         update({ variant: "outline" });
         expect(getComputedStyle(root).color, "the white text is the outline's").toBe(text);
       },
@@ -718,13 +715,15 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "a theme's activeClassName is on a Button and a Day in place of the movement of a press, and on no disabled, loading or static one, and an empty one leaves the movement out",
+      says: "a theme's activeClassName is on a Button, a Burger and a Day in place of the movement of a press, and on no disabled, loading or static one, and an empty one leaves the movement out",
       about: "prop theme.activeClassName",
       fixture: fixture("OsechiProvider", { theme: { activeClassName: "own-active" } }, [
         fixture("Button", {}, "Save"),
         fixture("Button", { disabled: true }, "Off"),
         fixture("Button", { loading: true }, "Busy"),
         fixture("Button", { unstyled: true }, "Plain"),
+        fixture("Burger", {}, "Menu"),
+        fixture("Burger", { disabled: true }, "No menu"),
         fixture("Day", { date: "2022-02-03" }),
         fixture("Day", { date: "2022-02-03", disabled: true }),
         fixture("Day", { date: "2022-02-03", static: true }),
@@ -733,7 +732,7 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         const button = container.querySelector("button") ?? container;
         const plain = button.className;
         const pressed = [...container.querySelectorAll(".own-active")];
-        expect(pressed.map((element) => element.textContent)).toEqual(["Save", "3"]);
+        expect(pressed.map((element) => element.textContent)).toEqual(["Save", "Menu", "3"]);
         expect(button.classList.contains("own-active")).toBe(true);
         update({ theme: { activeClassName: "" } });
         expect(container.querySelectorAll(".own-active").length).toBe(0);

@@ -28,6 +28,7 @@ type Row = {
   readonly border?: string;
   readonly hover?: string;
   readonly hoverOpacity?: string;
+  readonly shadow?: string;
 };
 
 const variants = [
@@ -43,7 +44,22 @@ const variants = [
 
 type Variant = (typeof variants)[number];
 
-function rowsOf(tokens: Tokens): Record<Variant, Row> {
+type Raised = { readonly background: string; readonly hover: string; readonly shadow?: string };
+
+export const raised: Record<Scheme, Raised> = {
+  light: {
+    background: visualReference.light.surface,
+    hover: visualReference.light.neutral,
+    shadow:
+      "0 0 2px 0 oklch(0 0 0 / 0.12), 0 1px 2px 0 oklch(0 0 0 / 0.12), 0 2px 4px 0 oklch(0 0 0 / 0.12)",
+  },
+  dark: {
+    background: visualReference.dark.neutral,
+    hover: mix(visualReference.dark.neutral, 96, visualReference.dark.neutralForeground, 4),
+  },
+};
+
+function rowsOf(tokens: Tokens, scheme: Scheme): Record<Variant, Row> {
   const { defaultGradient } = functionalReference;
   return {
     filled: {
@@ -73,9 +89,8 @@ function rowsOf(tokens: Tokens): Record<Variant, Row> {
       hover: mix(tokens.accent, tokens.soft, "transparent"),
     },
     default: {
-      background: tokens.neutral,
+      ...raised[scheme],
       text: tokens.neutralForeground,
-      hover: mix(tokens.neutral, 96, tokens.neutralForeground, 4),
     },
     transparent: {
       background: "transparent",
@@ -106,9 +121,6 @@ const waiting: readonly (readonly [Partial<Cell>, GapItem])[] = [
   [{ variant: "outline", state: "pressed", property: "background-color" }, "Button 22"],
   [{ variant: "subtle", state: "rest", property: "color" }, "Button 22"],
   [{ variant: "transparent", state: "rest", property: "color" }, "Button 22"],
-  [{ variant: "default", state: "rest", property: "background-color" }, "Button 22"],
-  [{ variant: "default", state: "hover", property: "background-color" }, "Button 22"],
-  [{ variant: "default", state: "pressed", property: "background-color" }, "Button 22"],
   [{ variant: "white", state: "rest", property: "color" }, "Button 22"],
   [{ variant: "white", state: "hover", property: "background-color" }, "Button 22"],
   [{ variant: "white", state: "pressed", property: "background-color" }, "Button 22"],
@@ -146,7 +158,7 @@ function variantEntry(
 }
 
 function gridOf(member: Member, variant: Variant, scheme: Scheme): LookEntry[] {
-  const row = rowsOf(visualReference[scheme])[variant];
+  const row = rowsOf(visualReference[scheme], scheme)[variant];
   const at = (state: State, property: LookProperty, value: string | undefined, disabled = false) =>
     value === undefined
       ? []
@@ -154,6 +166,7 @@ function gridOf(member: Member, variant: Variant, scheme: Scheme): LookEntry[] {
   return [
     ...at("rest", "background-color", row.background),
     ...at("rest", "background-image", row.backgroundImage),
+    ...at("rest", "box-shadow", row.shadow),
     ...at("rest", "color", row.text),
     ...at("rest", "border-top-color", row.border),
     ...at("hover", "background-color", row.hover),
@@ -173,9 +186,33 @@ const statusEntriesOf = (member: Member) =>
     looks(member({ variant: "filled", disabled: true }), "cursor", "not-allowed", undefined, {
       scheme,
     }),
-    looks(member({ variant: "filled", disabled: true }), "pointer-events", "none", undefined, {
+    looks(member({ variant: "filled", disabled: true }), "pointer-events", "auto", undefined, {
       scheme,
     }),
+    ...[{ disabled: true }, { "data-disabled": true }].flatMap((disabled) => [
+      ...(["hover", "pressed"] as const).map((state) =>
+        looks(
+          member({ variant: "filled", ...disabled }),
+          "background-color",
+          visualReference[scheme].accent,
+          undefined,
+          { scheme, state },
+        ),
+      ),
+      ...(["hover", "pressed"] as const).map((state) =>
+        looks(
+          member({ variant: "transparent", ...disabled }),
+          "opacity",
+          statuses.disabledOpacity,
+          undefined,
+          { scheme, state },
+        ),
+      ),
+      looks(member({ variant: "filled", ...disabled }), "transform", "none", undefined, {
+        scheme,
+        state: "pressed",
+      }),
+    ]),
     looks(
       member({ variant: "filled", "data-disabled": true }),
       "opacity",

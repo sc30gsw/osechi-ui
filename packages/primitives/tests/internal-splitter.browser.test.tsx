@@ -217,7 +217,8 @@ test("each handle on the page takes its room once, as panes come, go and change 
       </div>
     );
   };
-  onTestFinished(render(() => <Panes />, host));
+  const dispose = render(() => <Panes />, host);
+  onTestFinished(dispose);
   const greatest = () => handleIn(host).getAttribute("aria-valuemax");
 
   await expect.poll(greatest).toBe("450");
@@ -227,6 +228,8 @@ test("each handle on the page takes its room once, as panes come, go and change 
   setShown(names);
   flush();
   await expect.poll(greatest).toBe("450");
+  dispose();
+  flush();
 });
 
 test("a mouse that drags has its pointer captured by the handle, and selects no text meanwhile", async () => {

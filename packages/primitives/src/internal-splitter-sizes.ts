@@ -202,18 +202,18 @@ function arrowDelta(settings: KeySettings): number | undefined {
   return settings.key === (settings.rtl ? "ArrowRight" : "ArrowLeft") ? -settings.step : undefined;
 }
 
-function farEnoughToOpen({ panels, collapsed }: ShownPanes, handle: number, delta: number): number {
-  const opened = delta > 0 ? handle : handle + 1;
-  const least = collapsed[opened] ? panels[opened].collapseThreshold : 0;
-  return Math.sign(delta) * Math.max(Math.abs(delta), least);
+function farEnoughToOpen(panes: ShownPanes, handle: number, delta: number): number {
+  const opened = handle + (delta > 0 ? 0 : 1);
+  if (!panes.collapsed[opened]) return delta;
+  return Math.sign(delta) * Math.max(Math.abs(delta), panes.panels[opened].collapseThreshold);
 }
 
-function toggledByEnter({ sizes, panels }: ShownPanes, handle: number): SplitterKey | undefined {
-  const isSmaller = sizes[handle] <= sizes[handle + 1];
-  if (panels[handle + 1].collapsible && !(panels[handle].collapsible && isSmaller)) {
+function toggledByEnter(panes: ShownPanes, handle: number): SplitterKey | undefined {
+  const isSmaller = panes.sizes[handle] <= panes.sizes[handle + 1];
+  if (panes.panels[handle + 1].collapsible && !(panes.panels[handle].collapsible && isSmaller)) {
     return { kind: "toggle", index: handle + 1 };
   }
-  return panels[handle].collapsible ? { kind: "toggle", index: handle } : undefined;
+  return panes.panels[handle].collapsible ? { kind: "toggle", index: handle } : undefined;
 }
 
 export function keyOnHandle(settings: KeySettings, resize: PanesResize): SplitterKey | undefined {

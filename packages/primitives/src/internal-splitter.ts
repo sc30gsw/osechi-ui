@@ -196,11 +196,10 @@ export function createSplitterPanes<E extends Element>(
     const ruler = rulerOn(element, orientationNow());
     if (measured.update(() => ruler).changed || !onlyChanges) fitTo(ruler);
   };
-  const watchContainer = createElementAttachmentWhen<E, Orientation>(
+  const watchContainer = createElementAttachmentWhen<E, string>(
     (element) => observe("ResizeObserver", element, undefined, () => measure(false)),
-    () => (pixelMode() ? orientation() : undefined),
+    () => (pixelMode() ? `${orientation()} ${layout().id}` : undefined),
   );
-  createEffect(layout, () => measure(false));
   const holdHandle = (index: number, element: Element) => {
     if (handles.get(index) === element) return;
     handles.set(index, element);

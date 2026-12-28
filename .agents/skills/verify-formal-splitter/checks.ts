@@ -47,7 +47,7 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: "  if (pointer !== grip.pointer) return stays;\n",
+          replace: "  if (signal.pointer !== grip.pointer) return stays;\n",
           with: "",
         },
       ],

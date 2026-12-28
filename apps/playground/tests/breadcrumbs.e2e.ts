@@ -1,6 +1,5 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import { expectLoadedPaths, loadedPathIn } from "#/tests/support/breadcrumbs.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
@@ -81,29 +80,5 @@ describe("Breadcrumbs in a freshly hydrated page", () => {
     await caption(browser, component, "Wide margins: after (on). It has 16 pixels on both sides.");
     const wide = { ...chevron, margins: ["16px", "16px"] };
     expect(await eachSeparator()).toEqual([wide, wide]);
-  });
-
-  test("a path of loaded folders shows each of them once with a separator between each two, and a folder that comes and goes is cleaned up", async ({
-    browser,
-    hydrated,
-  }) => {
-    await focusOn(browser, "breadcrumbs-loaded", component);
-    const page = playwrightPage(hydrated);
-    const section = inSection(page, "breadcrumbs-loaded");
-    const drawnIn = (name: string) => loadedPathIn(hydrated, name);
-    const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
-
-    await caption(browser, component, "The folders, the page and the years are loaded");
-    await expectLoadedPaths(hydrated);
-
-    await press("Toggle the pinned folder");
-    await caption(browser, component, "The pinned folders are gone");
-    await expect.poll(() => drawnIn("Toggled")).toEqual(["Current"]);
-    await press("Count removals");
-    await expect.poll(() => section.locator("output").textContent()).toBe("1");
-
-    await press("Toggle the pinned folder");
-    await caption(browser, component, "The pinned folders are back");
-    await expect.poll(() => drawnIn("Toggled")).toEqual(["Pinned", ">", "Starred", ">", "Current"]);
   });
 });

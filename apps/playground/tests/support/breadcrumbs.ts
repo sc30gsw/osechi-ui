@@ -12,6 +12,11 @@ export const loadedPaths = {
   "A link and a text before a button": ["Library", ">", "2026", ">", "More"],
 } as const;
 
+export const latePaths = {
+  "A late text beside a button": ["Home", ">", "2026", ">", "More"],
+  "A late page without a fallback": ["Home", ">", "Data", ">", "More"],
+} as const;
+
 export function loadedPathIn(browser: Browser, name: string): Promise<(string | null)[]> {
   return inSection(playwrightPage(browser), "breadcrumbs-loaded")
     .getByRole("navigation", { name, exact: true })
@@ -20,8 +25,11 @@ export function loadedPathIn(browser: Browser, name: string): Promise<(string | 
     );
 }
 
-export async function expectLoadedPaths(browser: Browser): Promise<void> {
-  for (const [name, path] of Object.entries(loadedPaths)) {
+export async function expectLoadedPaths(
+  browser: Browser,
+  paths: Readonly<Record<string, readonly string[]>> = loadedPaths,
+): Promise<void> {
+  for (const [name, path] of Object.entries(paths)) {
     await expect.poll(() => loadedPathIn(browser, name)).toEqual(path);
   }
 }

@@ -1,23 +1,24 @@
 import { Breadcrumbs, Button, Link, Text } from "@osechi/core";
-import { createMemo, createSignal, For, Loading, onCleanup, Show } from "solid-js";
+import { createMemo, createSignal, Errored, For, Loading, onCleanup, Show } from "solid-js";
+import { pageHasParameter } from "#/src/page-parameter.ts";
+import { lateFolders } from "#/src/sections/breadcrumbs-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 
 const loadMilliseconds = 20;
+const millisecondsPastHydration = 2_000;
 
 const parents = ["Home", "Library"] as const;
 
-const loaded = <Value,>(value: Value) =>
-  createMemo(
-    () => new Promise<Value>((arrive) => setTimeout(() => arrive(value), loadMilliseconds)),
-  );
+const loaded = <Value,>(value: Value, milliseconds = loadMilliseconds) =>
+  createMemo(() => new Promise<Value>((arrive) => setTimeout(() => arrive(value), milliseconds)));
 
 function LoadedParents() {
   const folders = loaded(parents);
   return <For each={folders()}>{(folder) => <Link href="#breadcrumbs-loaded">{folder}</Link>}</For>;
 }
 
-function LoadedPage() {
-  const page = loaded("Data");
+function LoadedPage(props: { readonly milliseconds?: number }) {
+  const page = loaded("Data", props.milliseconds);
   return (
     <Show when={page()}>
       {(name) => (
@@ -38,8 +39,8 @@ function LoadedNotice() {
   );
 }
 
-function LoadedText() {
-  const text = loaded("2026");
+function LoadedText(props: { readonly milliseconds?: number }) {
+  const text = loaded("2026", props.milliseconds);
   return <>{text()}</>;
 }
 
@@ -54,6 +55,29 @@ function LoadedLinkAndText() {
     <>
       <Link href="#breadcrumbs-loaded">Library</Link>
       {text()}
+    </>
+  );
+}
+
+function LateFolders() {
+  return (
+    <>
+      <Breadcrumbs aria-label="A late text beside a button">
+        <Errored fallback="Error">
+          <button type="button">Home</button>
+          <Loading>
+            <LoadedText milliseconds={millisecondsPastHydration} />
+          </Loading>
+        </Errored>
+        <button type="button">More</button>
+      </Breadcrumbs>
+      <Breadcrumbs aria-label="A late page without a fallback">
+        <button type="button">Home</button>
+        <Loading>
+          <LoadedPage milliseconds={millisecondsPastHydration} />
+        </Loading>
+        <button type="button">More</button>
+      </Breadcrumbs>
     </>
   );
 }
@@ -123,6 +147,9 @@ export function BreadcrumbsLoadedSection() {
         <Show when={isPinned()}>{kept}</Show>
         <span>Current</span>
       </Breadcrumbs>
+      <Show when={pageHasParameter(lateFolders)}>
+        <LateFolders />
+      </Show>
       <Button onClick={() => setIsPinned((last) => !last)}>Toggle the pinned folder</Button>
       <Button onClick={() => setRemovals(gone)}>Count removals</Button>
       <output>{removals()}</output>

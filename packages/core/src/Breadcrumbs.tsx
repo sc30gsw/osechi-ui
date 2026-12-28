@@ -1,8 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, createMemo, For, Show, untrack } from "solid-js";
+import { children, createSignal, For, isHydrating, onHydrationEnd, Show, untrack } from "solid-js";
 import { BreadcrumbsChevron } from "#/src/breadcrumbs-chevron.tsx";
-import { isCrumb, rowsInTheMarkup } from "#/src/breadcrumbs-rows.ts";
+import { createRows } from "#/src/breadcrumbs-rows.ts";
 import { breadcrumbsVariables } from "#/src/Breadcrumbs.variables.ts";
 import {
   createParts,
@@ -71,11 +71,9 @@ export function Breadcrumbs(rawProps: BreadcrumbsProps) {
   const props = withDefaults(defaults, rawProps);
   const resolved = children(() => props.children);
   let nav: HTMLElement | undefined;
-  const isHydrated = createMemo(() => true, { ssrSource: "client", loadingValue: false });
-  const items = () => {
-    const crumbs = resolved.toArray().filter(isCrumb);
-    return isHydrated() ? crumbs : rowsInTheMarkup(crumbs, nav);
-  };
+  const [holdsTheMarkup, setHoldsTheMarkup] = createSignal(isHydrating());
+  if (untrack(holdsTheMarkup)) onHydrationEnd(() => setHoldsTheMarkup(false));
+  const rows = createRows(() => nav);
   const { root, part } = createParts(breadcrumbsVariables, styles, props, {
     variables: {
       "bc-separator-margin": "separatorMargin",
@@ -88,8 +86,8 @@ export function Breadcrumbs(rawProps: BreadcrumbsProps) {
     typeof props.separator === "function" ? props.separator() : props.separator;
   return (
     <nav {...root} ref={[(element) => (nav = element), untrack(() => root.ref) ?? []]}>
-      <For each={items()}>
-        {(item, index) => (
+      <For each={rows(resolved.toArray(), holdsTheMarkup())} keyed={(row) => row.key}>
+        {(row, index) => (
           <>
             <Show when={index() > 0}>
               <div {...part("separator")} aria-hidden="true">
@@ -102,7 +100,7 @@ export function Breadcrumbs(rawProps: BreadcrumbsProps) {
               </div>
             </Show>
             <div {...part("breadcrumb")} data-breadcrumb="">
-              {item}
+              {row().content}
             </div>
           </>
         )}

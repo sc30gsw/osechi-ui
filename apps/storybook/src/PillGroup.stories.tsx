@@ -51,5 +51,18 @@ export const SizeAndGap: Story = {
   },
 };
 
+export const OnOneLine: Story = {
+  args: { wrap: false, maw: 180 },
+  play: async ({ canvas }) => {
+    const group = canvas.getByRole("group");
+    const tops = [...group.children].map((pill) => pill.getBoundingClientRect().top);
+    await expect(new Set(tops).size).toBe(1);
+    await expect(group.scrollWidth).toBe(180);
+  },
+};
+
+const everyWrap = everyValueOf(meta, "wrap");
+export const EveryWrap: Story = { ...everyWrap, play: everyWrap.play };
+
 const everyDisabled = everyValueOf(meta, "disabled");
 export const EveryDisabled: Story = { ...everyDisabled, play: everyDisabled.play };

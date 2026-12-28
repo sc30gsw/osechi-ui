@@ -57,6 +57,7 @@ const styles = stylex.create({
     height: "var(--pill-height)",
     lineHeight: 1,
     maxWidth: "100%",
+    minWidth: "var(--pg-pill-min-width, auto)",
     opacity: {
       default: null,
       [disabled]: statuses.disabledOpacity,

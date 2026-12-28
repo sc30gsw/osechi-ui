@@ -22,6 +22,7 @@ const reference = {
     "disabled",
     "variant",
     "gap",
+    "wrap",
   ],
   parts: ["root", "label", "remove"],
   variables: ["--pill-fz", "--pill-height", "--pill-radius", "--pg-gap"],
@@ -30,7 +31,7 @@ const reference = {
 } as const satisfies Reference;
 
 const groupReference = {
-  props: ["gap", "size", "disabled"],
+  props: ["gap", "size", "disabled", "wrap"],
   parts: ["root"],
   variables: ["--pg-gap"],
   exports: [],
@@ -657,6 +658,39 @@ const groupEntries: Entry[] = [
       }
       update({ gap: "xs", size: "xl" });
       expect(gapOf(root), "xs in a group of size xl").toBe(gapsBySize.xs);
+    },
+    status: "holds",
+  },
+  {
+    id: "Pill.group.wrap",
+    says: "with wrap={false} the pills of a narrow Pill.Group stay on one line and shrink with an ellipsis, to 48 pixels at the least, and the group hides the rest and is no wider than its box",
+    about: "prop wrap",
+    fixture: unbuilt("Pill.Group", { wrap: false }, [
+      unbuilt("Pill", {}, "Roasted green tea"),
+      unbuilt("Pill", { withRemoveButton: true }, "Salted rice cakes"),
+      unbuilt("Pill", {}, "Tea"),
+    ]),
+    assert: ({ root, all, update }) => {
+      const pills = pillsIn({ all });
+      const rows = () => new Set(pills.map((each) => each.getBoundingClientRect().top)).size;
+      const widths = () => pills.map((each) => Math.round(each.getBoundingClientRect().width));
+      const isCut = () => {
+        const [label] = all({ of: "Pill", part: "label" });
+        return label !== undefined && label.scrollWidth > label.clientWidth;
+      };
+      inABoxOf(root, "200px", () => {
+        expect([rows(), isCut()], "in 200 pixels").toEqual([1, true]);
+        expect(root.getBoundingClientRect().width, "the group").toBe(200);
+        expect(root.scrollWidth, "all of it is in view").toBe(200);
+      });
+      inABoxOf(root, "100px", () => {
+        expect([rows(), ...widths()], "in 100 pixels").toEqual([1, 48, 48, 48]);
+        expect([root.clientWidth, computed(root, "overflow")]).toEqual([100, "hidden"]);
+      });
+      update({ wrap: undefined });
+      inABoxOf(root, "200px", () => {
+        expect([rows() > 1, isCut()], "without it, in 200 pixels").toEqual([true, false]);
+      });
     },
     status: "holds",
   },

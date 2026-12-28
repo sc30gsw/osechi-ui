@@ -48,7 +48,6 @@ const styles = stylex.create({
   root: {
     backgroundColor: {
       default: "transparent",
-      [variant.outline]: tokens["--osechi-color-surface"],
       [variant.pills]: tabsColors.pill,
       [variant["pill-compact"]]: tabsColors.compactPill,
       [variant.contained]: tokens["--osechi-color-segment"],
@@ -56,7 +55,6 @@ const styles = stylex.create({
     },
     borderColor: {
       default: tabsColors.line,
-      [variant.outline]: tokens["--osechi-color-border"],
       [variant.pills]: "transparent",
       [variant.inset]: "transparent",
       [variant["pill-compact"]]: "transparent",
@@ -79,25 +77,21 @@ const styles = stylex.create({
     borderStyle: "solid",
     borderBlockEndWidth: {
       default: 0,
-      [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-end"]}`]: tabsLengths.line,
     },
     borderBlockStartWidth: {
       default: 0,
-      [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-start"]}`]: tabsLengths.line,
     },
     borderInlineEndWidth: {
       default: 0,
-      [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-end"]}`]: tabsLengths.line,
     },
     borderInlineStartWidth: {
       default: 0,
-      [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-start"]}`]: tabsLengths.line,
     },

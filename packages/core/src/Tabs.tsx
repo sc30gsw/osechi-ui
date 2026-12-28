@@ -77,7 +77,7 @@ export type TabsProps = ElementProps<
     variant?: TabsVariant;
     /** The side of its panels a vertical list sits on. */
     placement?: TabsPlacement;
-    /** For a horizontal list below its panels. `default` and `inset` draw their lines above the tabs, and `enclosed` opens the selected tab upwards. */
+    /** For a horizontal list below its panels. `default`, `inset` and `outline` draw their lines above the tabs, and `enclosed` opens the selected tab upwards. */
     inverted?: boolean;
     /** The selected tab's line, or its pill. Does nothing for `outline`, `contained` and `enclosed`. */
     color?: OsechiColor;

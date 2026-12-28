@@ -68,7 +68,7 @@ const styles = stylex.create({
     alignItems: "center",
     backgroundColor: {
       default: "transparent",
-      [`${drawsItsMark}${variant.outline}`]: tokens["--osechi-color-surface"],
+      [`[data-selected]${variant.outline}`]: tokens["--osechi-color-surface"],
       [`${drawsItsMark}${variant.pills}`]: tabsColors.pill,
       [`${drawsItsMark}${variant["pill-compact"]}`]: tabsColors.compactPill,
       [`${drawsItsMark}${variant.contained}`]: tokens["--osechi-color-segment"],
@@ -77,34 +77,43 @@ const styles = stylex.create({
     borderColor: {
       default: "transparent",
       [`${drawsItsMark}${variant.default}`]: tabsColors.line,
-      [`${drawsItsMark}${variant.outline}`]: tokens["--osechi-color-border"],
+      [`[data-selected]${variant.outline}`]: tokens["--osechi-color-muted"],
       [`${drawsItsMark}${variant.enclosed}`]: tokens["--osechi-color-border"],
     },
     borderRadius: {
       default: tabsRadius.pill,
       [variant.default]: 0,
       [variant.inset]: 0,
+      [variant.outline]: tabsRadius.corner,
       [variant.enclosed]: tabsRadius.card,
     },
     borderStartStartRadius: {
       default: null,
       [openAt["block-start"]]: 0,
+      [`${variant.outline}${lineAt["block-start"]}`]: 0,
       [openAt["inline-start"]]: 0,
+      [`${variant.outline}${lineAt["inline-start"]}`]: 0,
     },
     borderStartEndRadius: {
       default: null,
       [openAt["block-start"]]: 0,
+      [`${variant.outline}${lineAt["block-start"]}`]: 0,
       [openAt["inline-end"]]: 0,
+      [`${variant.outline}${lineAt["inline-end"]}`]: 0,
     },
     borderEndStartRadius: {
       default: null,
       [openAt["block-end"]]: 0,
+      [`${variant.outline}${lineAt["block-end"]}`]: 0,
       [openAt["inline-start"]]: 0,
+      [`${variant.outline}${lineAt["inline-start"]}`]: 0,
     },
     borderEndEndRadius: {
       default: null,
       [openAt["block-end"]]: 0,
+      [`${variant.outline}${lineAt["block-end"]}`]: 0,
       [openAt["inline-end"]]: 0,
+      [`${variant.outline}${lineAt["inline-end"]}`]: 0,
     },
     borderBlockEndColor: {
       default: null,
@@ -129,6 +138,7 @@ const styles = stylex.create({
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-end"]}`]: tabsLengths.line,
+      [`${variant.outline}${lineAt["block-end"]}`]: 0,
     },
     borderBlockStartWidth: {
       default: 0,
@@ -136,6 +146,7 @@ const styles = stylex.create({
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-start"]}`]: tabsLengths.line,
+      [`${variant.outline}${lineAt["block-start"]}`]: 0,
     },
     borderInlineEndWidth: {
       default: 0,
@@ -143,6 +154,7 @@ const styles = stylex.create({
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-end"]}`]: tabsLengths.line,
+      [`${variant.outline}${lineAt["inline-end"]}`]: 0,
     },
     borderInlineStartWidth: {
       default: 0,
@@ -150,6 +162,7 @@ const styles = stylex.create({
       [variant.outline]: tabsLengths.edge,
       [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-start"]}`]: tabsLengths.line,
+      [`${variant.outline}${lineAt["inline-start"]}`]: 0,
     },
     boxShadow: {
       default: null,
@@ -159,7 +172,7 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: {
       default: tokens["--osechi-color-text"],
-      ":not([data-selected])": tokens["--osechi-color-muted"],
+      [`:not([data-selected]):not(${variant.outline})`]: tokens["--osechi-color-muted"],
       [`[data-selected]${variant.pills}`]: tabsColors.pillText,
       [`[data-selected]${variant["pill-compact"]}`]: tabsColors.compactPillText,
       [`[data-selected]${variant.contained}`]: tokens["--osechi-color-segment-foreground"],
@@ -183,6 +196,22 @@ const styles = stylex.create({
     },
     justifyContent: "center",
     lineHeight: tokens["--osechi-line-height-sm"],
+    marginBlockEnd: {
+      default: 0,
+      [`${variant.outline}${lineAt["block-end"]}`]: `-${tabsLengths.edge}`,
+    },
+    marginBlockStart: {
+      default: 0,
+      [`${variant.outline}${lineAt["block-start"]}`]: `-${tabsLengths.edge}`,
+    },
+    marginInlineEnd: {
+      default: 0,
+      [`${variant.outline}${lineAt["inline-end"]}`]: `-${tabsLengths.edge}`,
+    },
+    marginInlineStart: {
+      default: 0,
+      [`${variant.outline}${lineAt["inline-start"]}`]: `-${tabsLengths.edge}`,
+    },
     minWidth: {
       default: "auto",
       [vertical]: { default: "auto", [variant.pills]: "5rem" },
@@ -214,6 +243,10 @@ const styles = stylex.create({
     transitionDuration: "150ms",
     transitionProperty: {
       default: "color, opacity",
+      [variant.outline]: {
+        default: "color, opacity, background-color",
+        "@media (prefers-reduced-motion: reduce)": "none",
+      },
       "@media (prefers-reduced-motion: reduce)": "none",
     },
     transitionTimingFunction: tokens["--osechi-ease-smooth"],

@@ -71,6 +71,7 @@ const styles = stylex.create({
     },
     borderColor: {
       default: tokens["--osechi-color-border"],
+      [variant.outline]: tokens["--osechi-color-muted"],
       [variant.pills]: "transparent",
       [variant.contained]: "transparent",
     },
@@ -90,7 +91,6 @@ const styles = stylex.create({
     flexWrap: "wrap",
     gap: {
       default: 0,
-      [variant.outline]: tabsLengths.pillsPadding,
       [variant["pill-compact"]]: tabsLengths.pillsPadding,
       [variant.contained]: tabsLengths.pillsPadding,
       [`${vertical}${variant.pills}`]: tabsLengths.pillsPadding,
@@ -133,6 +133,7 @@ export function TabsList(rawProps: TabsListProps) {
   const theme = useTheme();
   const slidesTo = (tab: TabsSelectedTab) =>
     !(
+      tabs.look().variant === "outline" ||
       tabs.unstyled() ||
       props.unstyled ||
       themeEntryOf(theme(), "TabsIndicator").defaultProps["unstyled"] ||

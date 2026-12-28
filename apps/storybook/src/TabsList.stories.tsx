@@ -88,7 +88,8 @@ export const OutlineVariant: Story = {
     await expect(canvas.getByRole("tablist")).toHaveAttribute("data-variant", "outline");
     await expectLook(canvas.getByRole("tablist"), {
       "background-color": "transparent",
-      "border-block-end-width": "0px",
+      "border-block-end-color": "var(--osechi-color-muted)",
+      "border-block-end-width": "1px",
     });
   },
 };

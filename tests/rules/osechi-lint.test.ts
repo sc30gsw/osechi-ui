@@ -187,6 +187,16 @@ test(
 );
 
 test(
+  "a comparator written in place that reads a field of what it compares is found on a memo and on a signal or a guess that is derived, and a named one, an optional read, a signal with a first value and a memo that keeps its value are not",
+  { tags: ["rule:no-partial-equals"] },
+  async () => {
+    const rule = "no-partial-equals";
+    expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([6, 9, 13, 16, 20]);
+    expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
+  },
+);
+
+test(
   "a browser global read in a component body, at module scope or in a static field is found, and a typeof in an expression or a type, a handler, an effect function, onSettled, a binding of that name and a lower-case function are not",
   { tags: ["rule:no-browser-global-in-render"] },
   async () => {
@@ -280,12 +290,13 @@ test(
 );
 
 test(
-  "the repository's lint configuration runs the nine osechi rules of the product sources over packages/*/src and apps/*/src, the two touch rules over packages/*/src, and none over a test",
+  "the repository's lint configuration runs the ten osechi rules of the product sources over packages/*/src and apps/*/src, the two touch rules over packages/*/src, and none over a test",
   {
     tags: [
       "rule:no-module-scope-state",
       "rule:no-effect-writes-signal",
       "rule:no-prop-seeded-state",
+      "rule:no-partial-equals",
       "rule:no-browser-global-in-render",
       "rule:no-signal-write-in-component-body",
       "rule:no-augment-solid-js",
@@ -298,6 +309,7 @@ test(
     const writable = fixture("no-module-scope-let.broken.txt");
     const writing = fixture("no-effect-writes-signal.broken.txt");
     const seeded = fixture("no-prop-seeded-state.broken.txt");
+    const partial = fixture("no-partial-equals.broken.txt");
     const browser = fixture("no-browser-global-in-render.broken.txt");
     const body = fixture("no-signal-write-in-component-body.broken.txt");
     const augment = fixture("no-augment-solid-js.broken.txt");
@@ -315,6 +327,8 @@ test(
       "packages/any/tests/reactive.tsx": reactive,
       "packages/any/src/writing.tsx": writing,
       "apps/any/src/seeded.tsx": seeded,
+      "packages/any/src/partial.tsx": partial,
+      "packages/any/tests/partial.tsx": partial,
       "packages/any/tests/writing.tsx": writing,
       "scripts/seeded.tsx": seeded,
       "scripts/writable.ts": writable,
@@ -360,6 +374,7 @@ test(
       "packages/any/src/dir.tsx",
       "packages/any/src/hover.tsx",
       "packages/any/src/lost-ref.tsx",
+      "packages/any/src/partial.tsx",
       "packages/any/src/reactive.tsx",
       "packages/any/src/tap.tsx",
       "packages/any/src/writing.tsx",

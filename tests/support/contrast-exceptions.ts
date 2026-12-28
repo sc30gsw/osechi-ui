@@ -128,13 +128,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     ),
   ),
   ...excused(
-    "text",
-    "--osechi-color-muted",
-    "--osechi-color-body",
-    ["light"],
-    componentPart("AccordionControl", "chevron", "default"),
-  ),
-  ...excused(
     "edge",
     "--osechi-color-separator",
     "--osechi-color-body",
@@ -144,13 +137,6 @@ export const contrastExceptions: readonly ContrastException[] = [
       rootPart,
       ':is([data-variant="default"], [data-variant="contained"]):not(:last-child)',
     ),
-  ),
-  ...excused(
-    "text",
-    "--osechi-color-muted",
-    "--osechi-color-body",
-    ["light"],
-    rootOf("AccordionPanel"),
   ),
   ...excused(
     "edge",
@@ -294,13 +280,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     border,
     "--osechi-color-surface",
     bothSchemes,
-    componentPart("TabsIndicator", rootPart, '[data-variant="outline"]'),
-  ),
-  ...excused(
-    "edge",
-    border,
-    "--osechi-color-surface",
-    bothSchemes,
     componentPart("TabsIndicator", rootPart, '[data-variant="enclosed"]'),
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
@@ -311,17 +290,15 @@ export const contrastExceptions: readonly ContrastException[] = [
     bothSchemes,
     componentPart("TabsPanel", rootPart, "[data-open]"),
   ),
-  ...["outline", "enclosed"].flatMap((variant) =>
-    excused(
-      "edge",
-      border,
-      "--osechi-color-surface",
-      bothSchemes,
-      componentPart(
-        "TabsTab",
-        rootPart,
-        `[data-selected]:not([data-indicated])[data-variant="${variant}"]`,
-      ),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-surface",
+    bothSchemes,
+    componentPart(
+      "TabsTab",
+      rootPart,
+      '[data-selected]:not([data-indicated])[data-variant="enclosed"]',
     ),
   ),
   ...excused(
@@ -347,7 +324,7 @@ export const contrastExceptions: readonly ContrastException[] = [
     "--osechi-color-muted",
     "--osechi-color-body",
     ["light"],
-    componentPart("TabsTab", rootPart, ":not([data-selected])"),
+    componentPart("TabsTab", rootPart, ':not([data-selected]):not([data-variant="outline"])'),
   ),
   ...excused(
     "text",
@@ -366,7 +343,6 @@ export const contrastExceptions: readonly ContrastException[] = [
 ];
 
 const labelParts = [
-  componentPart("AccordionPanel", "content", "default"),
   componentPart("Alert", "label", "default"),
   componentPart("Badge", "label", "default"),
   componentPart("Button", "label", "default"),

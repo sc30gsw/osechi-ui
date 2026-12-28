@@ -37,16 +37,20 @@ export type TabsVariantSelectors = {
   readonly [Variant in TabsVariant]: `[data-variant="${Variant}"]`;
 };
 
-function lineSide(look: TabsLook): TabsSide | undefined {
-  if (look.variant !== "default" && look.variant !== "inset") return undefined;
+function sideOfThePanels(look: TabsLook): TabsSide {
   if (look.orientation !== "vertical") return look.inverted ? "block-start" : "block-end";
+  return look.placement === "right" ? "inline-start" : "inline-end";
+}
+
+function lineSide(look: TabsLook): TabsSide | undefined {
+  if (look.variant === "outline") return sideOfThePanels(look);
+  if (look.variant !== "default" && look.variant !== "inset") return undefined;
+  if (look.orientation !== "vertical") return sideOfThePanels(look);
   return look.placement === "right" ? "inline-end" : "inline-start";
 }
 
 export function openSide(look: TabsLook): TabsSide | undefined {
-  if (look.variant !== "enclosed") return undefined;
-  if (look.orientation !== "vertical") return look.inverted ? "block-start" : "block-end";
-  return look.placement === "right" ? "inline-start" : "inline-end";
+  return look.variant === "enclosed" ? sideOfThePanels(look) : undefined;
 }
 
 export function lookAttributes(look: TabsLook) {
@@ -60,8 +64,13 @@ export function lookAttributes(look: TabsLook) {
   };
 }
 
+function lineTowardsTheList(look: TabsLook, own: TabsSide): TabsSide {
+  return lineSide(look) ?? own;
+}
+
 export function memberLook(look: TabsLook, variant: TabsVariant = look.variant) {
-  return lookAttributes({ ...look, variant });
+  const own = lookAttributes({ ...look, variant });
+  return { ...own, line: own.line && lineTowardsTheList(look, own.line) };
 }
 
 type MarkSource = "app" | "list";

@@ -134,6 +134,13 @@ const librarySourcesFromAnApp = {
     "An app takes a library by its package name, such as @osechi/core, as a user of the library does.",
 };
 
+const everyTableFeature = {
+  group: ["@tanstack/table-core"],
+  importNames: ["aggregationFns", "filterFns", "sortFns", "stockFeatures"],
+  message:
+    "It puts every feature or function of the table in each app. Export by name from packages/data-grid/src/internal-table-core.ts the ones that the grid uses, and register them in internal-features.ts.",
+};
+
 const openProgramsOnlyInTheirOwn = {
   group: programModules,
   importNames: ["openProgram"],
@@ -201,6 +208,12 @@ export const settings: LintSettings = {
       files: ["apps/*/src/**"],
       rules: {
         "no-restricted-imports": restrictedImports({ patterns: [librarySourcesFromAnApp] }),
+      },
+    },
+    {
+      files: ["packages/data-grid/**"],
+      rules: {
+        "no-restricted-imports": restrictedImports({ patterns: [everyTableFeature] }),
       },
     },
     {

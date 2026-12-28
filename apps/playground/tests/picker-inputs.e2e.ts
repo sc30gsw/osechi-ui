@@ -156,6 +156,30 @@ describe("the picker inputs section in a freshly hydrated page", () => {
     await caption(browser, component, "closeOnChange off: a ready range leaves it open.");
   });
 
+  test("in a low window the calendar scrolls inside its dropdown, which stays on the page", async ({
+    browser,
+    hydrated: _hydrated,
+  }) => {
+    const component = "DatePickerInput";
+    await browser.setViewport({ width: 1280, height: 320 });
+    await focusOn(browser, pickerInputsSectionId, component);
+    const picker = pickersOf(browser);
+    await picker.open("visit");
+    await expect
+      .poll(() =>
+        picker.dropdown.evaluate((element) => {
+          const { top, bottom } = element.getBoundingClientRect();
+          const content = element.querySelector(".osechi-PickerInputBase-dropdownContent");
+          return {
+            isOnThePage: top >= 0 && bottom <= innerHeight,
+            scrolls: content !== null && content.scrollHeight > content.clientHeight,
+          };
+        }),
+      )
+      .toEqual({ isOnThePage: true, scrolls: true });
+    await caption(browser, component, "A low window: the calendar scrolls inside its dropdown.");
+  });
+
   test("a modal takes the days with its button, in order, and drops them when it closes", async ({
     browser,
     hydrated,

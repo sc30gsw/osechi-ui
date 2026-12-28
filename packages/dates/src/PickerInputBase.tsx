@@ -19,6 +19,7 @@ import { children, createEffect, Show, untrack } from "solid-js";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { HiddenDatesInput } from "#/src/hidden-dates-input.tsx";
 import { ClearSection } from "#/src/internal-clear-section.tsx";
+import { withDropdownRoom } from "#/src/internal-dropdown-room.ts";
 import { createPickerInputName } from "#/src/internal-picker-input-name.ts";
 import type { PickerInputSharedProps } from "#/src/internal-picker-input-shared.ts";
 import { datesOf } from "#/src/internal-selected-dates.ts";
@@ -30,8 +31,10 @@ const styles = stylex.create({
   root: {},
   input: {},
   dropdownContent: {
+    boxSizing: "border-box",
     margin: "-4px",
-    maxHeight: "calc(var(--dates-dropdown-room, 100dvh) - 1.625rem + 8px)",
+    marginInlineStart: { default: "-4px", ":is([data-with-presets])": "-12px" },
+    maxHeight: `calc(var(--dates-dropdown-room, 100dvh) - 2 * ${tokens["--osechi-spacing-md"]} + 6px)`,
     overflow: "auto",
     padding: "4px",
   },
@@ -172,6 +175,7 @@ export function PickerInputBase(rawProps: PickerInputBaseProps): JSX.Element {
       trapFocus
       unstyled={props.unstyled}
       {...props.popoverProps}
+      middlewares={withDropdownRoom(props.popoverProps?.middlewares)}
       id={id()}
       opened={isOpen()}
       disabled={isOff() || !isPopover() || props.popoverProps?.disabled}

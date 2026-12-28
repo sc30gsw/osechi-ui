@@ -691,7 +691,9 @@ function PicksSeveral(props: ComboboxProps) {
       store={combobox}
       onOptionSubmit={(value) => {
         flip(String(value));
+        if (search() === "") return;
         setSearch("");
+        combobox.updateSelectedOptionIndex();
       }}
     >
       <Combobox.DropdownTarget>
@@ -767,6 +769,11 @@ export const SeveralValues: Story = {
     await expect(screen.getAllByRole("option")).toHaveLength(1);
     await userEvent.keyboard("{ArrowDown}{Enter}");
     await expect(field).toHaveValue("");
+    await expect(sent()).toBe("Apple,Banana,Cherry,Yuzu");
+    await expect(screen.getAllByRole("option")).toHaveLength(fruits.length);
+    await userEvent.keyboard("{Enter}");
+    await expect(sent()).toBe("Apple,Banana,Cherry");
+    await userEvent.keyboard("{Enter}");
     await expect(sent()).toBe("Apple,Banana,Cherry,Yuzu");
     await userEvent.keyboard("{Backspace}{Backspace}");
     await expect(sent()).toBe("Apple,Banana");

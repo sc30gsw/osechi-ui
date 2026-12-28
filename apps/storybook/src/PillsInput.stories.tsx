@@ -1,7 +1,7 @@
 import { Pill, PillsInput, type PillsInputProps } from "@osechi/core";
 import { createSignal, For } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, userEvent } from "storybook/test";
+import { expect, fireEvent, userEvent } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { fieldStoriesOf, inputStories, pointerEventsOf } from "#/input-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -33,6 +33,7 @@ function Tastes(props: PillsInputProps) {
           value={typed()}
           onInput={(event) => setTyped(event.currentTarget.value)}
           onKeyDown={(event) => {
+            if (event.isComposing || event.keyCode === 229) return;
             if (event.key === "Enter") {
               event.preventDefault();
               add();
@@ -65,7 +66,11 @@ export const Default: Story = {
     const field = canvas.getByRole("textbox", { name: "Tastes" });
     await userEvent.click(canvas.getByText("Dashi"));
     await expect(field).toHaveFocus();
-    await userEvent.keyboard("Miso{Enter}");
+    await userEvent.keyboard("Miso");
+    await fireEvent.keyDown(field, { key: "Enter", isComposing: true });
+    await fireEvent.keyDown(field, { key: "Enter", keyCode: 229 });
+    await expect(field).toHaveValue("Miso");
+    await userEvent.keyboard("{Enter}");
     await expect(canvas.getByText("Miso")).toBeVisible();
     await expect(field).toHaveValue("");
     await userEvent.keyboard("{Backspace}{Backspace}");

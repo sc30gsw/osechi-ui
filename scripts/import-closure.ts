@@ -32,15 +32,8 @@ export function globsIn(source: string): string[] {
     .filter((pattern) => !pattern.includes(builtOutput));
 }
 
-export function filesMatching(
-  pattern: string,
-  changed: readonly string[],
-  root?: string,
-): string[] {
-  return [
-    ...globSync(pattern, root === undefined ? {} : { cwd: root }),
-    ...changed.filter((path) => matchesGlob(path, pattern)),
-  ];
+function filesMatching(pattern: string, changed: readonly string[]): string[] {
+  return [...globSync(pattern), ...changed.filter((path) => matchesGlob(path, pattern))];
 }
 
 function patternsIn(file: string, source: string, root: string | undefined): string[] {

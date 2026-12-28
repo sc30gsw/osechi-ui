@@ -950,7 +950,7 @@ test("an exceptions file excuses only what its own component or a part of it dra
     });
   });
 
-  expect(contrastExceptions.some(({ drawnIn }) => componentIn.test(drawnIn))).toBe(true);
+  expect(contrastExceptions.some(({ drawnIn }) => drawnIn.includes(stableClassPrefix))).toBe(true);
   expect(strangers).toEqual([]);
 });
 

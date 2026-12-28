@@ -359,7 +359,9 @@ describe("the check of a pull request", () => {
         [`${core}/src/unread.ts`]: "export const unread = 1;",
         [`${core}/tests/fixtures/Inner.ts`]: `export const rows = { Inner: { within: "Outer" } };`,
         [`${core}/tests/fixtures.ts`]: `import.meta.glob("./fixtures/*.ts", { eager: true });`,
-        [contract]: `import { isReached } from "../../../tests/support/reached-components.ts";\nimport "#/tests/fixtures.ts";\nread("packages/*/dist/index.js");`,
+        [contract]: `import { isReached } from "../../../tests/support/reached-components.ts";\nimport "#/tests/fixtures.ts";\nimport "../../../tests/support/contrast-exceptions.ts";\nread("packages/*/dist/index.js");`,
+        "tests/support/contrast-exceptions.ts": `import.meta.glob("./contrast-exceptions/*.ts", { eager: true });`,
+        "tests/support/contrast-exceptions/Alone.ts": `export const aloneContrast = rootOf("Alone");`,
       };
       commitOnBase("main", "origin", files);
       git("merge", "--quiet", "main");

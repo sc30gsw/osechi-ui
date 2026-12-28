@@ -144,3 +144,12 @@ test("the wrapperProps in a theme's defaultProps for Input reach the outermost e
   expect(titled({})).toEqual(["Theme"]);
   expect(titled({ wrapperProps: { title: "Mine" } })).toEqual(["Mine"]);
 });
+
+test("the styles that a theme gives the parts of a TextInput reach them through the component it wraps", () => {
+  const theme = { components: { TextInput: { styles: { label: { color: "red" } } } } };
+  const html = renderUnderTheme("TextInput", theme, { label: "Name" });
+
+  expect(valuesOf(partElementOf(html, "osechi-TextInput-label"), "style")).toEqual([
+    expect.stringMatching(/;color:red$/),
+  ]);
+});

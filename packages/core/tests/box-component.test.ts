@@ -15,7 +15,7 @@ const given = {
   styles: { root: { color: "red" } },
   vars: () => ({ root: { "--mine": "1px" } }),
   unstyled: true,
-  attributes: { root: { "data-mine": "yes" } },
+  attributes: { root: { "data-mine": "yes", title: "mine" } },
   mod: { mine: true },
   variant: "filled",
   size: "md",
@@ -44,6 +44,20 @@ test("Box hands classes, styles, unstyled and attributes on to the component it 
     "data-variant": "filled",
     "data-size": "md",
   });
+  expect(received).not.toHaveProperty("title");
+});
+
+test("Box gives the component it is given an aria prop as it was written", () => {
+  let received: unknown;
+  const Probe = (handedOn: { readonly "aria-busy"?: unknown }) => {
+    received = handedOn["aria-busy"];
+    return undefined;
+  };
+  renderToString(() =>
+    createComponent(library.Box, Object({ "aria-busy": true, component: Probe })),
+  );
+
+  expect(received).toBe(true);
 });
 
 test.each([
@@ -72,6 +86,82 @@ test("createParts refuses a fallback beside a part that it forwards to another c
     "TextInput: a part that is forwarded to another component takes no fallback; that component writes its own attributes.",
   );
   expect(made({ forwards: "input" })).not.toThrow();
+});
+
+type MadeParts = {
+  readonly root: Readonly<Record<string, unknown>>;
+  readonly part: (name: string) => Readonly<Record<string, unknown>>;
+};
+
+function partsWith(props: object, options: object, read: (parts: MadeParts) => void) {
+  const compiled = { root: { $$css: true }, input: { $$css: true }, label: { $$css: true } };
+  let checked = false;
+  renderToString(() => {
+    read(createParts("TextInput", compiled, props, Object(options)) as unknown as MadeParts);
+    checked = true;
+    return undefined;
+  });
+  expect(checked).toBe(true);
+}
+
+test("the control alone takes the fallback", () => {
+  partsWith({}, { control: "input", fallback: { "aria-label": () => "a" } }, ({ root, part }) => {
+    expect(part("input")["aria-label"]).toBe("a");
+    expect(part("label")["aria-label"]).toBeUndefined();
+    expect(root["aria-label"]).toBeUndefined();
+  });
+});
+
+test("the forwarded part alone is handed on without a look", () => {
+  partsWith({ title: "mine" }, { forwards: "input" }, ({ part }) => {
+    expect(part("input")).toMatchObject({ title: "mine" });
+    expect(part("input")["class"]).toBeUndefined();
+    expect(part("label")["title"]).toBeUndefined();
+    expect(part("label")["class"]).toBeDefined();
+  });
+});
+
+test("attributes reach a key that the component owns on every part but the control", () => {
+  const given = { attributes: { input: { type: "given" }, label: { type: "given" } } };
+  const options = {
+    control: "input",
+    own: { type: "radio" },
+    owns: (key: PropertyKey) => key === "type",
+  };
+  partsWith(given, options, ({ part }) => {
+    expect(part("input")["type"]).toBe("radio");
+    expect(part("label")["type"]).toBe("given");
+  });
+});
+
+test("a prop of the consumer takes the place of a carried attribute in another case on the control alone", () => {
+  const options = {
+    control: "input",
+    carried: {
+      component: "Outer",
+      from: { attributes: { box: { tabIndex: 1 } } },
+      parts: { input: "box", label: "box" },
+      theme: () => ({}),
+      passesUnstyled: false,
+    },
+  };
+  partsWith({ tabindex: undefined, title: "mine" }, options, ({ part }) => {
+    expect(part("input")["tabIndex"]).toBe(1);
+  });
+  partsWith({ tabindex: 2 }, options, ({ part }) => {
+    expect(part("input")).toMatchObject({ tabindex: 2 });
+    expect(Object.keys(part("input"))).not.toContain("tabIndex");
+    expect(part("label")["tabIndex"]).toBe(1);
+  });
+});
+
+test("a data attribute that a component writes stays under a prop of its name that is undefined", () => {
+  partsWith({ mod: { active: true }, "data-active": undefined }, {}, ({ root }) => {
+    expect(root["data-active"]).toBe(true);
+  });
+  partsWith({ mod: { active: true }, "data-active": "mine" }, {}, ({ root }) => {
+    expect(root["data-active"]).toBe("mine");
+  });
 });
 
 test("compiledClass joins the classes of a compiled style, and leaves out the compiler's mark, as true or as a source position, and a property that is unset", () => {

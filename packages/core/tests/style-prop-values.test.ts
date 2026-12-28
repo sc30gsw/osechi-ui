@@ -1,7 +1,9 @@
+import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import type { BoxProps } from "#/src/index.ts";
+import type * as StyleProps from "#/src/style-props.ts";
 import type { VariableRow } from "#/src/variables.ts";
-import { builtResolveVariables } from "#/tests/built-library.ts";
+import { builtResolveVariables, dist } from "#/tests/built-library.ts";
 import { render, renderUnderTheme } from "#/tests/fixture-markup.ts";
 import { declarationsIn, partElementOf, rootElementOf, valuesOf } from "#/tests/markup.ts";
 
@@ -161,6 +163,11 @@ test("bd reads a palette whose name has a digit after its first letter as the co
   });
 });
 
+test.each(["", " "])("a blank length, %j, is not read as zero", async (blank) => {
+  const { cssValue } = (await import(join(dist, "style-props.js"))) as typeof StyleProps;
+  expect(cssValue({ kind: "length" }, blank)).toBe(blank);
+});
+
 function variable(row: Pick<VariableRow, "kind" | "scale">, value: unknown): unknown {
   const rows = { probe: { ...row, responsive: false } };
   const leaveOut = () => false;
@@ -180,6 +187,7 @@ test.each([
   [{ kind: "length" }, "16px", "16px"],
   [{ kind: "length" }, "auto", "auto"],
   [{ kind: "raw" }, "16", "16"],
+  [{ kind: "raw" }, "1e1", "1e1"],
   [{ kind: "raw" }, 16, "16"],
   [{ kind: "raw", scale: "color" }, 16, "16"],
   [{ kind: "raw", scale: "color" }, "dimmed", "var(--osechi-color-muted)"],

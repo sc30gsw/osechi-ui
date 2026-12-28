@@ -11,9 +11,9 @@ const isAnElement = (rendered: unknown) =>
   isServer ? typeof rendered === "object" : rendered instanceof Element;
 
 export function soleOf(rendered: unknown, refusal: string): unknown {
-  const found = [rendered].flat().filter(rendersSomething);
-  if (found.length !== 1 || !found.every(isAnElement)) throw new Error(refusal);
-  return found[0];
+  const [sole, ...others] = [rendered].flat().filter(rendersSomething);
+  if (!isAnElement(sole) || others.length > 0) throw new Error(refusal);
+  return sole;
 }
 
 const isHandler = (name: string) => /^on[A-Z]/.test(name);

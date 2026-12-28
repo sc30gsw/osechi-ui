@@ -24,9 +24,10 @@ import type { SplitterOptions, SplitterReturn } from "#/src/types.ts";
  * `touch-action: none`, or a touch scrolls the page instead.
  *
  * With a size in `px` or `rem`, the open panes are put back within their `min` and `max` when the
- * container is first measured, and again when it changes size, a handle gets a new element or the
- * number of panes changes. During a drag, that waits until the drag ends. It calls `onSizeChange`.
- * Nothing changes when the container cannot hold the `min` of every open pane together.
+ * container is first measured, and again when the space for the panes, their number or the
+ * `orientation` changes, or when sizes that were all shares turn to `px` or `rem`. During a drag, the
+ * fit waits until the drag ends. A fit that changes a size calls `onSizeChange`. Nothing changes when
+ * the container cannot hold the `min` of every open pane together.
  *
  * Each request decides on the sizes staged by the requests before it in the same tick, and one that
  * changes nothing calls nothing. A change of the number of panes gives every pane its `defaultSize`,

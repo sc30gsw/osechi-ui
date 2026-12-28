@@ -7,9 +7,7 @@ type ChildRule = {
   readonly set: (own: string) => Readonly<Record<string, string>>;
 };
 
-const joinedParts = `:is(${["Button", "ButtonGroupSection", "IconButton", "IconButtonGroupSection"]
-  .map((part) => `[class~="osechi-${part}-root"]`)
-  .join(", ")})`;
+const joinedParts = "[data-joins]";
 const separator = {
   content: '""',
   position: "absolute",

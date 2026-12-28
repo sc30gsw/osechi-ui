@@ -104,15 +104,18 @@ jobs:
           path: /tmp/browser-packages/*.deb
           key: browser-packages-${{ runner.arch }}-${{ github.run_id }}
       - shell: bash
-        run: node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 $PLANNED $BESIDE_TESTS | tee skill-checks.log
+        run: node scripts/run-skill-checks.ts ${{ matrix.legs }} --jobs 2 $PLANNED $BESIDE_TESTS | tee skill-checks.log
         env:
           PLANNED: ${{ needs.plan.outputs.planned && format('--planned {0}', needs.plan.outputs.planned) || '' }}
-      - run: "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt"
-      - uses: actions/upload-artifact@v7
+      - if: ${{ !cancelled() }}
+        run: "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ strategy.job-index }}.txt"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
         with:
-          name: receipt-${{ needs.plan.outputs.attempt }}-${{ matrix.skill }}-${{ matrix.shard }}
-          path: receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt
+          name: receipt-${{ needs.plan.outputs.attempt }}-${{ strategy.job-index }}
+          path: receipt-${{ strategy.job-index }}.txt
           if-no-files-found: error
+          overwrite: true
           retention-days: 14
   receipts:
     needs: [plan, checks]

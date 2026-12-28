@@ -10,7 +10,13 @@ import {
 import { expect } from "vite-plus/test";
 import type { PrimitiveBrowserEnv, PrimitiveEntry } from "#/spec/format.ts";
 import { readOnTheServer } from "#/spec/server.ts";
-import type { StorageOptions, StorageReadOptions, StorageReturn } from "#/src/types.ts";
+import type {
+  StorageOptions,
+  StorageReadOptions,
+  StorageRemoveOptions,
+  StorageReturn,
+  StorageWriteOptions,
+} from "#/src/types.ts";
 
 type Library = PrimitiveBrowserEnv["library"];
 
@@ -22,6 +28,8 @@ type Kind = {
     options: StorageOptions<T>,
   ) => StorageReturn<T | undefined>;
   readonly read: <T = string>(library: Library, options: StorageReadOptions<T>) => T | undefined;
+  readonly write: <T>(library: Library, options: StorageWriteOptions<T>) => void;
+  readonly remove: (library: Library, options: StorageRemoveOptions) => void;
 };
 
 type Subject = {
@@ -736,7 +744,7 @@ export function storageEntries(kind: Kind): readonly PrimitiveEntry[] {
           env.flush();
           expect([value() === large, other() === large]).toEqual([true, true]);
           expect(warnings).toEqual([
-            `[osechi] ${area} refused to be read or written. What a hook sets then lives only on this page.`,
+            `[osechi] ${area} refused to be read or written. What is set then lives only on this page.`,
           ]);
         });
         expect(storage.getItem(key)).toBe('"default"');
@@ -787,6 +795,97 @@ export function storageEntries(kind: Kind): readonly PrimitiveEntry[] {
         });
       },
     ),
+    inTheBrowser(
+      "write-value.stores-and-tells",
+      "the plain function stores a value as JSON, and every hook of the page that follows the key shows it",
+      ({ env, storage, hook }) => {
+        const [value] = hook<unknown>({ defaultValue: "default" });
+        const [alone] = hook<unknown>({ defaultValue: "default", sync: false });
+        const [stranger] = hook<unknown>({ key: "other", defaultValue: "other" });
+        for (const next of ["written", { name: "Ada" }, null, false]) {
+          kind.write(env.library, { key, value: next });
+          env.flush();
+          expect([value(), alone(), stranger()]).toEqual([next, "default", "other"]);
+          expect(storage.getItem(key)).toBe(JSON.stringify(next));
+        }
+      },
+    ),
+    inTheBrowser(
+      "write-value.serialize",
+      "the plain function stores what serialize gives, and what serialize throws reaches the caller and stores nothing",
+      ({ env, storage, hook }) => {
+        const [value] = hook({ defaultValue: "default" });
+        kind.write(env.library, { key, value: "next", ...upperCased });
+        env.flush();
+        expect([value(), storage.getItem(key)]).toEqual(["next", "NEXT"]);
+        const circular: { self?: unknown } = {};
+        circular.self = circular;
+        expect(() => kind.write(env.library, { key, value: circular })).toThrow(TypeError);
+        env.flush();
+        expect([value(), storage.getItem(key)]).toEqual(["next", "NEXT"]);
+      },
+    ),
+    inTheBrowser(
+      "write-value.undefined",
+      "the plain function removes the entry when it is given undefined, and a hook shows defaultValue",
+      ({ env, storage, hook }) => {
+        const [value] = hook({ defaultValue: "default" });
+        kind.write(env.library, { key, value: "written" });
+        kind.write(env.library, { key, value: undefined });
+        env.flush();
+        expect([value(), storage.getItem(key)]).toEqual(["default", null]);
+      },
+    ),
+    inTheBrowser(
+      "write-value.refused",
+      "where the storage is refused, the plain functions throw nothing and still change what the hooks of the page show",
+      ({ env, hook }) => {
+        silenced(env, () => {
+          const restore = env.replaced(window, area, undefined);
+          try {
+            const [value] = hook({ defaultValue: "default" });
+            kind.write(env.library, { key, value: "written" });
+            env.flush();
+            expect(value()).toBe("written");
+            kind.remove(env.library, { key });
+            env.flush();
+            expect(value()).toBe("default");
+          } finally {
+            restore();
+          }
+        });
+      },
+    ),
+    inTheBrowser(
+      "remove-value.removes-and-tells",
+      "the plain function removes the entry of its key alone, and every hook of the page that follows the key shows defaultValue, which is not stored again",
+      ({ env, storage, hook }) => {
+        storage.setItem("other", '"kept"');
+        const [value, setValue] = hook({ defaultValue: "default" });
+        const [bare] = hook();
+        const [alone, setAlone] = hook({ defaultValue: "default", sync: false });
+        setValue("set");
+        setAlone("own");
+        env.flush();
+        kind.remove(env.library, { key });
+        env.flush();
+        expect([value(), bare(), alone()]).toEqual(["default", undefined, "own"]);
+        expect([storage.getItem(key), storage.getItem("other")]).toEqual([null, '"kept"']);
+      },
+    ),
+    {
+      id: `${unit}.server.plain-functions`,
+      says: "on the server the plain functions that write and remove do nothing and read no browser resource",
+      status: "holds",
+      env: "server",
+      check: (env) => {
+        const { touched } = readOnTheServer(env, () => {
+          kind.write(env.library, { key, value: "written" });
+          kind.remove(env.library, { key });
+        });
+        expect(touched).toEqual([]);
+      },
+    },
     {
       id: `${unit}.server.loading-value`,
       says: "is defaultValue on the server, where the plain function gives it too, setValue and removeValue do nothing and no browser resource is read",

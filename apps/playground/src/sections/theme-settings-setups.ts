@@ -19,6 +19,8 @@ export const themeSettingsSwitches = {
   focusRingNever: "No focus ring",
   focusClassName: "Focus look of the app",
   activeClassName: "Press look of the app",
+  ownSizes: "Sizes under names of our own",
+  fontFamily: "Serif, headings too",
   other: "Taller hero, from the theme's other",
   classNamesPrefix: "Another prefix for the part names",
   withStaticClasses: "Leave the part names out",
@@ -28,6 +30,8 @@ export const themeSettingsNames = {
   button: "Save the menu",
   text: "Eight guests on New Year's Day",
   hero: "Hero",
+  heading: "Dishes for the first three days",
+  shade: "The twelfth shade of our palette",
   read: "Read the part names of the button above",
   partNames: "Part names",
 } as const;
@@ -38,3 +42,22 @@ export const themeSettingsClasses = {
   focus: "theme-settings-own-focus",
   press: "theme-settings-own-press",
 } as const;
+
+export const themeSettingsOwnSize = { name: "banquet", spacing: "50px", fontSize: "40px" } as const;
+
+export const themeSettingsFont = "Georgia, serif";
+
+export const themeSettingsPalette = [
+  "#fff0f0",
+  "#ffdede",
+  "#ffc2c2",
+  "#ff9b9b",
+  "#f76d6d",
+  "#e84848",
+  "#cf2f2f",
+  "#ad2424",
+  "#8c1d1d",
+  "#6f1717",
+  "#541111",
+  "#3a0b0b",
+] as const;

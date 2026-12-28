@@ -2,11 +2,13 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { sizeOf } from "#/tests/support/size-of.ts";
 
 const name = "Combobox";
+const test = base.extend(showsOnly("../src/sections/ComboboxSection.tsx"));
 const portals = ["[data-osechi-shared-portal-node]"];
 const chosen = "[data-combobox-selected]";
 

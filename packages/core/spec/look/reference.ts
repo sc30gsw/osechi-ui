@@ -94,7 +94,9 @@ export const tabsReference = {
   pillsPadding: "0.25rem",
   pillRadius: "1.5rem",
   radius: "0.5rem",
-  transition: { property: "color, background-color, box-shadow, opacity", duration: "150ms" },
+  transition: { property: "color, opacity", duration: "150ms" },
+  outlineTransition: "color, opacity, background-color",
+  slide: { duration: "250ms", ease: "cubic-bezier(0.32, 0.72, 0, 1)" },
 } as const;
 
 export const separatorReference = {
@@ -140,6 +142,12 @@ export const weekdaysReference = {
   fontWeight: "500",
   lineHeight: "1rem",
   paddingBottom: "0.5rem",
+} as const;
+
+export const monthReference = {
+  cellSpacing: "0.5px",
+  weekNumberFontSize: "calc(36px / 2.8)",
+  weekNumberFontWeight: "400",
 } as const;
 
 export const skeletonReference = {

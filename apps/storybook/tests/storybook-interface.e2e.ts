@@ -4,7 +4,7 @@ import type { StoryIndexEntry } from "storybook/internal/types";
 import { libraryComponentProps } from "../../../scripts/component-props.ts";
 import { variantAttribute } from "../../../packages/core/src/color-table.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
-import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
+import { ruleReadFromDisk } from "../../../tests/support/contrast-rule-on-disk.ts";
 import {
   interfaceTest as test,
   openInterface,
@@ -21,7 +21,7 @@ const storyWithATextArg = "button--default";
 const textArg = "children";
 const typedArg = "Saved again";
 const namingArg = "value";
-const componentsThatDrawNoValue = ["CopyButton"];
+const componentsThatDrawNoValue = ["ComboboxOption", "CopyButton"];
 const typedNamingArg = "elsewhere";
 const selectedProp = "variant";
 const configuratorStory = "button--configurator";
@@ -511,7 +511,7 @@ for (const mode of interfaceModes) {
 
         const violations = await browser.evaluate(axeViolationsInTheFrame, [
           wcag2AAndAATags,
-          colorContrastRule,
+          ruleReadFromDisk,
         ]);
         await browser.emulateMedia({ colorScheme: "no-preference" });
 

@@ -60,6 +60,7 @@ import {
   styledChild,
 } from "#/spec/format.ts";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { orderTiesIn } from "#/spec/order-ties.ts";
 import type { Named } from "#/spec/registry.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
@@ -399,7 +400,8 @@ function shownIn(
 
 function holdsALayer({ path, children }: Resolved): boolean {
   return (
-    /^(Modal|Drawer|Popover)/.test(path) || (Array.isArray(children) && children.some(holdsALayer))
+    /^(Combobox|Drawer|Modal|Popover|Tooltip)/.test(path) ||
+    (Array.isArray(children) && children.some(holdsALayer))
   );
 }
 
@@ -435,6 +437,10 @@ export function mount(
     fixture.provider,
     kind === "look" ? { forceColorScheme: scheme } : {},
   );
+  scope.defer(() => {
+    const ties = orderTiesIn(document.body);
+    if (ties.length > 0) throw new SpecError(ties.join("\n"));
+  });
   const classOf = ({ of, part }: Address) => stableClass(componentOf(of, fixture.component), part);
   const rendered = () =>
     host.querySelector<HTMLElement>(`.${classOf({ part: "root" })}`) ??
@@ -528,6 +534,7 @@ function blurred(): void {
 }
 
 async function tabbedTo(target: HTMLElement): Promise<void> {
+  window.focus();
   blurred();
   for (let tried = 0; tried < tabStopsTried && document.activeElement !== target; tried += 1) {
     await userEvent.tab();

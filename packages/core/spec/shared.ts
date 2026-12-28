@@ -423,7 +423,7 @@ const stylePropGroups: readonly (readonly [
       ["pb", 5, ["padding-bottom"], "5px"],
       ["pl", 26, ["padding-left"], "26px"],
       ["pr", 7, ["padding-right"], "7px"],
-      ["ps", 8, ["padding-left"], "8px"],
+      ["ps", 18, ["padding-left"], "18px"],
       ["pe", 9, ["padding-right"], "9px"],
       ["pis", 10, ["padding-left"], "10px"],
       ["pie", 11, ["padding-right"], "11px"],

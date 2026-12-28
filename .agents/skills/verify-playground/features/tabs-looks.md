@@ -1,6 +1,6 @@
 # Tabs looks
 
-Seventeen lists of three tabs show the looks a `Tabs` takes. The default variant underlines the selected tab, the outline variant draws its edge on three sides and rounds it by `radius`, and the pills variant fills it. Pills in yellow take the text that meets its contrast, or white with `autoContrast={false}`. An inverted list draws its line above the tabs, and a vertical list sits on the left or the right of its panels. A grown list gives its tabs one width, a centred one centres them, one tab takes its own colour, one its own variant, and one its own `tabindex`. Each first tab shows a section before and after its label. One list is `unstyled`. One list keeps its hidden panels by `display: none`.
+Nineteen lists of three tabs show the looks a `Tabs` takes. The default variant underlines the selected tab, the outline variant draws its edge on three sides and rounds it by `radius`, and the pills variant fills it. Pills in yellow take the text that meets its contrast, or white with `autoContrast={false}`. An inverted list draws its line above the tabs, and a vertical list sits on the left or the right of its panels. A grown list gives its tabs one width, a centred one centres them, one tab takes its own colour, one its own variant, and one its own `tabindex`. A third tab sits at the end of its list by `ml="auto"`, and another is a link. Each first tab shows a section before and after its label. One list is `unstyled`. One list keeps its hidden panels by `display: none`.
 
 ## Sub-features
 
@@ -25,7 +25,7 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Each look.** Read the section with scripts off and on. `apps/playground/tests/tabs-looks.test.ts` drives "each variant, placement and colour draws its own look, a tab's own colour wins with its own text on a pill, a grown list shares its width, a centred one centres its tabs, and each tab shows its sections before and after its label".
+- **Each look.** Read the section with scripts off and on. `apps/playground/tests/tabs-looks.test.ts` drives "each variant, placement and colour draws its own look, a tab's own colour wins with its own text on a pill, a grown list shares its width, a centred one centres its tabs, a third tab sits at the end of its list, and each tab shows its sections before and after its label".
 - **The mark slides.** Press `Third` in a list of the default and the pills variant. `apps/playground/tests/tabs-contracts.e2e.ts` drives "it slides to the tab a user picks and then stays with that tab, as a line and as a pill".
 - **keepMountedMode.** Press a tab in the hydrated page. `apps/playground/tests/tabs-looks.e2e.ts` drives "with keepMountedMode display-none a hidden panel keeps its content and is hidden by its style, and the panel a click selects is shown" and "in a list of the default keepMountedMode, a hidden panel keeps its content with no style of its own".
 - **A member's own props.** Read the lists `Grown` and `A pill tab among line tabs`, then press `Tab` from `First` in `A third tab with its own tab stop`. `apps/playground/tests/tabs-contracts.e2e.ts` drives "every tab of a grown list is as wide as the others, whatever its label", "a tab with its own variant is drawn as a pill while the other tabs keep the line" and "Tab goes from the selected tab to the tab whose own tabindex is 0".
@@ -33,7 +33,7 @@ Preconditions:
 
 ## Gotchas
 
-- A tab that is not selected takes the visual reference's muted colour, but for `outline`, which keeps the text colour. The muted colour is 4.43:1 on the light page; `tests/support/contrast-exceptions.ts` names the pair.
+- A tab that is not selected takes the visual reference's muted colour, but for `outline`, which keeps the text colour. The muted colour is 4.43:1 on the light page; `tests/support/contrast-exceptions/Tabs.ts` names the pair.
 - The selected tab draws its own mark at rest. While the mark slides, the tab is transparent and an element of the role `presentation` in the list draws it, so read a tab's look once that element is gone.
 - Under forced colours only the selected tab draws its edge.
 - `verify-visual-spec` and `verify-component-spec` hold every look and the Styles API reach from `Tabs`; this drive shows them on a page.

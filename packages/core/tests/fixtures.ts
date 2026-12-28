@@ -65,7 +65,11 @@ type Fixture<Component> = {
   wraps?: string;
   containerInsideRoot?: true;
   partsMissingFromServerMarkup?: readonly string[];
-  drawnBy?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: ComponentName };
+  drawnBy?: {
+    readonly [Part in OtherPartOf<PropsOf<Component>>]?:
+      | ComponentName
+      | { readonly component: ComponentName; readonly part: string };
+  };
   keptStyle?: Readonly<Record<string, string>>;
   behaviourWrites?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: readonly string[] };
   behaviourWritesUnstyled?: {

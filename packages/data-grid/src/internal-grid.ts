@@ -1,10 +1,11 @@
 import type { ComponentProps } from "@solidjs/web";
 import type { Accessor } from "solid-js";
 import type { RowData } from "#/src/internal-table-core.ts";
-import type { DataGridCell, DataGridRow, DataGridRowProps } from "#/src/types.ts";
+import type { DataGridCell, DataGridRow, DataGridRowProps, DataGridStore } from "#/src/types.ts";
 
 export type Grid<Data extends RowData, Props = object> = {
   readonly props: Props;
+  readonly store: Accessor<DataGridStore<Data>>;
   readonly rows: Accessor<readonly DataGridRow<Data>[]>;
 };
 

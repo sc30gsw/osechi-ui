@@ -25,6 +25,7 @@ export type {
   Row,
   RowData,
   RowModel,
+  RowSelectionState,
   SortFn,
   SortingState,
   Table,

@@ -27,9 +27,12 @@ import { GridScroller } from "#/src/internal-grid-scroller.tsx";
 import { createKeptFocus } from "#/src/internal-kept-focus.ts";
 import { MadeOnce } from "#/src/internal-made-once.tsx";
 import type { RowData } from "#/src/internal-table-core.ts";
+import { UtilityCell, UtilityHeader, type UtilityLook } from "#/src/internal-utility-cell.tsx";
+import { utilityOf, widthOf } from "#/src/internal-utility-columns.ts";
 import type {
   DataGridColumnDef,
   DataGridEmptyStatePayload,
+  DataGridLabels,
   DataGridSize,
   DataGridStore,
 } from "#/src/types.ts";
@@ -42,8 +45,8 @@ declare module "@osechi/core" {
 
 const canHover = "@media (hover: hover)";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
-const striped = "[data-striped]";
-const hovered = "[data-hover]:hover";
+const striped = "[data-striped]:not([data-selected])";
+const hovered = "[data-hover]:not([data-selected]):hover";
 const bodyRadius = "max(0px, var(--data-grid-radius) - 0.25rem)";
 const ringRadius = tokens["--osechi-radius-lg"];
 const trayRadius = `min(2rem, calc(${tokens["--osechi-radius-lg"]} * 2.5))`;
@@ -58,16 +61,33 @@ const ringAtTheBottom = {
   ":focus-visible": { default: ringRadius, ":last-child": bodyRadius },
 } as const;
 
+const utilityCell = {
+  any: "[data-utility]",
+  besideAnother: "[data-utility]:has(+ [data-utility])",
+  rowNumber: '[data-utility="rowNumber"]',
+} as const;
+
 const cellLook = {
   borderInlineEndColor: "var(--data-grid-border-color)",
   borderInlineEndStyle: "solid",
-  borderInlineEndWidth: { default: "var(--data-grid-column-border-width)", ":last-child": 0 },
+  borderInlineEndWidth: {
+    default: "var(--data-grid-column-border-width)",
+    ":last-child": 0,
+    [utilityCell.besideAnother]: "var(--data-grid-utility-border-width)",
+  },
   boxSizing: "border-box",
   height: "var(--data-grid-row-height)",
   overflow: "clip",
-  paddingInline: "var(--data-grid-cell-padding-x)",
+  paddingInlineEnd: {
+    default: "var(--data-grid-cell-padding-x)",
+    [utilityCell.any]: 0,
+    [utilityCell.rowNumber]: "var(--data-grid-cell-padding-x)",
+  },
+  paddingInlineStart: { default: "var(--data-grid-cell-padding-x)", [utilityCell.any]: 0 },
   textAlign: { default: "start", '[data-align="center"]': "center", '[data-align="end"]': "end" },
 } as const;
+
+const selectionBox = { display: "flex", justifyContent: "center" } as const;
 
 const styles = stylex.create({
   root: {
@@ -87,6 +107,13 @@ const styles = stylex.create({
       '[data-size="xl"]': "0.5rem",
     },
     "--data-grid-column-border-width": { default: "0px", "[data-with-column-borders]": "1px" },
+    "--data-grid-control-size": {
+      default: "0.875rem",
+      '[data-size="xs"]': "0.75rem",
+      '[data-size="md"]': "1rem",
+      '[data-size="lg"]': "1.125rem",
+      '[data-size="xl"]': "1.25rem",
+    },
     "--data-grid-height": "auto",
     "--data-grid-header-end-direction": {
       default: "row",
@@ -115,9 +142,14 @@ const styles = stylex.create({
       '[data-size="lg"]': "2.75rem",
       '[data-size="xl"]': "3.25rem",
     },
+    "--data-grid-selection-hit-area": "8px",
     "--data-grid-striped-color": tokens["--osechi-color-fill"],
     "--data-grid-text-overflow": { default: "ellipsis", '[data-text-overflow="clip"]': "clip" },
     "--data-grid-tick-size": { default: "1rem", "[data-with-column-borders]": 0 },
+    "--data-grid-utility-border-width": {
+      default: "var(--data-grid-column-border-width)",
+      '[data-with-column-borders="data"]': "0px",
+    },
     "--data-grid-white-space": { default: "nowrap", '[data-text-overflow="wrap"]': "normal" },
     backgroundColor: tokens["--osechi-color-surface-secondary"],
     borderColor: "var(--data-grid-border-color)",
@@ -175,6 +207,7 @@ const styles = stylex.create({
         default: null,
         [canHover]: `var(--data-grid-hover-color, color-mix(in oklab, ${tokens["--osechi-color-text"]} 5%, ${tokens["--osechi-color-fill"]}))`,
       },
+      "[data-selected]": `color-mix(in oklab, ${tokens["--osechi-color-surface"]} 10%, ${tokens["--osechi-color-surface-secondary"]})`,
     },
     borderEndEndRadius: ringAtTheBottom,
     borderEndStartRadius: ringAtTheBottom,
@@ -281,9 +314,20 @@ const styles = stylex.create({
     borderBlockStartStyle: "solid",
     borderBlockStartWidth: "var(--data-grid-line-width)",
     overflowWrap: "break-word",
-    paddingBlock: "var(--data-grid-cell-padding-y)",
+    paddingBlock: {
+      default: "var(--data-grid-cell-padding-y)",
+      '[data-utility="select"]': 0,
+    },
     textOverflow: "var(--data-grid-text-overflow)",
     whiteSpace: "var(--data-grid-white-space)",
+  },
+  selectAllCheckbox: selectionBox,
+  selectionCheckbox: selectionBox,
+  rowNumber: {
+    color: tokens["--osechi-color-muted"],
+    fontVariantNumeric: "tabular-nums",
+    textAlign: "end",
+    whiteSpace: "nowrap",
   },
   emptyState: {
     backgroundColor: tokens["--osechi-color-surface"],
@@ -311,8 +355,8 @@ export type DataGridProps<Data extends RowData = RowData> = ElementProps<
     withTableBorder?: boolean;
     /** Draws a line between the rows, on unless `false`. `subtle` draws a fainter one, which keeps its own colour. */
     withRowBorders?: boolean | "subtle";
-    /** Draws a line between the columns. */
-    withColumnBorders?: boolean;
+    /** Draws a line between the columns. `data` leaves it out between the columns of the grid itself, such as the boxes and the row numbers. */
+    withColumnBorders?: boolean | "data";
     /** The corners of the grid: a key of the `radius` scale, a number of pixels or any CSS length. */
     radius?: VariableProp<typeof dataGridVariables, "data-grid-radius">;
     /** The colour of every line of the grid, but the `subtle` ones between the rows: a palette, a palette's shade or any CSS colour. */
@@ -337,6 +381,10 @@ export type DataGridProps<Data extends RowData = RowData> = ElementProps<
     sortIndicator?: "hover" | "always";
     /** Where the sort icon stands: at the far edge of the header, or `inline` beside its label. */
     sortIndicatorPosition?: "trailing" | "inline";
+    /** How far a press beside the box of a row still counts, over it, under it and before it. `0` leaves the box and the least size that a finger needs. */
+    selectionHitArea?: VariableProp<typeof dataGridVariables, "data-grid-selection-hit-area">;
+    /** The texts of the grid itself, for another language. */
+    labels?: Partial<DataGridLabels>;
     /** The height of the rows and the header together, which then scroll inside the grid. `h` and `mah` cut the rows off instead. */
     height?: VariableProp<typeof dataGridVariables, "data-grid-height">;
     /** The least height of the rows and the header together. */
@@ -391,13 +439,14 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
     ...table().getCenterVisibleLeafColumns(),
     ...table().getEndVisibleLeafColumns(),
   ]);
+  const size = () => props.size ?? store().size;
   const isFixed = () => props.tableLayout !== "auto";
   const widthOfTheColumns = () =>
-    `${leaves().reduce((sum, column) => sum + column.getSize(), 0)}px`;
+    `${leaves().reduce((sum, column) => sum + widthOf(column, size()), 0)}px`;
   const rows = () => table().getRowModel().rows;
   let region: HTMLTableElement | undefined;
   createKeptFocus(() => region, rows);
-  const attributes = createGridAttributes<Data>({ props: own, rows });
+  const attributes = createGridAttributes<Data>({ props: own, rows, store });
   const hasRows = createMemo(() => rows().length > 0);
   const emptyState = children(() => {
     if (hasRows()) return undefined;
@@ -418,12 +467,15 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
       "height",
       "highlightOnHover",
       "highlightOnHoverColor",
+      "labels",
       "minHeight",
       "onCellClick",
       "onRowClick",
       "onRowDoubleClick",
       "radius",
       "scrollAreaProps",
+      "selectOnRowClick",
+      "selectionHitArea",
       "size",
       "sortIndicator",
       "sortIndicatorPosition",
@@ -446,10 +498,11 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
       "data-grid-hover-color": "highlightOnHoverColor",
       "data-grid-min-height": "minHeight",
       "data-grid-radius": "radius",
+      "data-grid-selection-hit-area": "selectionHitArea",
       "data-grid-striped-color": "stripedColor",
     },
     mod: () => [
-      sizeMod(props.size ?? store().size),
+      sizeMod(size()),
       {
         sortIndicator: props.sortIndicator,
         sortIndicatorPosition: props.sortIndicatorPosition,
@@ -461,6 +514,15 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
       },
     ],
   });
+  const utilityLook: UtilityLook = {
+    get labels() {
+      return props.labels;
+    },
+    part: (name) => part(name),
+    get unstyled() {
+      return props.unstyled;
+    },
+  };
   return (
     <div {...root}>
       <div {...part("scrollContainer")} data-native={props.withScrollArea ? undefined : ""}>
@@ -480,7 +542,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
             data-layout={props.tableLayout}
           >
             <Show when={isFixed()}>
-              <GridColumns columns={leaves()} />
+              <GridColumns columns={leaves()} size={size()} />
             </Show>
             <thead {...part("thead")}>
               <For each={table().getHeaderGroups()} keyed={(group) => group.id}>
@@ -494,7 +556,16 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
                           scope={isGroup(header()) ? "colgroup" : "col"}
                           colspan={header().colSpan}
                         >
-                          <HeaderCell header={header()} icons={props} part={part} />
+                          <Show
+                            when={utilityOf(header().column)}
+                            fallback={<HeaderCell header={header()} icons={props} part={part} />}
+                          >
+                            {(name) => (
+                              <Show when={!header().isPlaceholder}>
+                                <UtilityHeader {...utilityLook} name={name()} table={table()} />
+                              </Show>
+                            )}
+                          </Show>
                         </th>
                       )}
                     </For>
@@ -532,15 +603,30 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
                       >
                         <For each={row().getVisibleCells()} keyed={(cell) => cell.column.id}>
                           {(cell) => (
-                            <MadeOnce make={() => attributes.ofCell(cell)}>
+                            <MadeOnce
+                              make={() => ({
+                                attributes: attributes.ofCell(cell),
+                                utility: utilityOf(cell().column),
+                              })}
+                            >
                               {(ofCell) => (
                                 <td
                                   {...part("td")}
-                                  {...ofCell}
+                                  {...ofCell.attributes}
                                   data-column-id={cell().column.id}
+                                  data-utility={ofCell.utility}
                                   data-align={cell().column.columnDef.meta?.align}
                                 >
-                                  <CellContent cell={cell()} />
+                                  {ofCell.utility ? (
+                                    <UtilityCell
+                                      {...utilityLook}
+                                      name={ofCell.utility}
+                                      row={row()}
+                                      index={index()}
+                                    />
+                                  ) : (
+                                    <CellContent cell={cell()} />
+                                  )}
                                 </td>
                               )}
                             </MadeOnce>

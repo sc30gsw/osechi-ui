@@ -1,0 +1,137 @@
+import { Checkbox, type CheckboxProps, Radio } from "@osechi/core";
+import type { ComponentProps, JSX } from "@solidjs/web";
+import * as stylex from "@stylexjs/stylex";
+import { createMemo, Show } from "solid-js";
+import { selectRow } from "#/src/internal-row-selection.ts";
+import type { RowData } from "#/src/internal-table-core.ts";
+import type { UtilityColumn } from "#/src/internal-utility-columns.ts";
+import type { DataGridLabels, DataGridRow, DataGridTable } from "#/src/types.ts";
+
+const look = stylex.create({
+  hitArea: {
+    "::before": {
+      content: '""',
+      insetBlock: "calc(-1 * var(--data-grid-selection-hit-area))",
+      insetInlineEnd: 0,
+      insetInlineStart: "calc(-1 * var(--data-grid-selection-hit-area))",
+      position: "absolute",
+    },
+  },
+});
+
+export type UtilityLook = {
+  readonly labels: Partial<DataGridLabels> | undefined;
+  readonly part: (
+    name: "rowNumber" | "selectAllCheckbox" | "selectionCheckbox",
+  ) => Pick<ComponentProps<"div">, "class"> & { style?: JSX.CSSProperties | string | undefined };
+  readonly unstyled: boolean | undefined;
+};
+
+type UtilityHeaderProps<Data extends RowData> = UtilityLook & {
+  readonly name: UtilityColumn;
+  readonly table: DataGridTable<Data>;
+};
+
+type UtilityCellProps<Data extends RowData> = UtilityLook & {
+  readonly name: UtilityColumn;
+  readonly row: DataGridRow<Data>;
+  readonly index: number;
+};
+
+const controlSize = "var(--data-grid-control-size)";
+
+function hitAreaOf({ unstyled }: UtilityLook): string | undefined {
+  return unstyled ? undefined : stylex.props(look.hitArea).className;
+}
+
+function selectsSeveral<Data extends RowData>({
+  options,
+}: Pick<DataGridTable<Data>, "options">): boolean {
+  return options.enableMultiRowSelection !== false;
+}
+
+function SelectAllBox<Data extends RowData>(props: UtilityHeaderProps<Data>): JSX.Element {
+  const isAll = createMemo(() => props.table.getIsAllRowsSelected());
+  return (
+    <Checkbox
+      {...props.part("selectAllCheckbox")}
+      aria-label={props.labels?.selectAll ?? "Select all rows"}
+      checked={isAll()}
+      classes={{ input: hitAreaOf(props) }}
+      indeterminate={!isAll() && props.table.getIsSomeRowsSelected()}
+      onChange={(event) => props.table.toggleAllRowsSelected(event.currentTarget.checked)}
+      size={controlSize}
+      unstyled={props.unstyled}
+    />
+  );
+}
+
+function SelectRowBox<Data extends RowData>(props: UtilityCellProps<Data>): JSX.Element {
+  const isSelected = createMemo(() => props.row.getIsSelected());
+  let withShift = false;
+  const box = {
+    get "aria-label"() {
+      return props.labels?.selectRow ?? "Select row";
+    },
+    get checked() {
+      return isSelected();
+    },
+    get disabled() {
+      return !props.row.getCanSelect();
+    },
+    get unstyled() {
+      return props.unstyled;
+    },
+    onChange: ({ currentTarget }) => {
+      selectRow(props.row, { checked: currentTarget.checked, shiftKey: withShift });
+    },
+    onClick: (event) => {
+      event.stopPropagation();
+      withShift = event.shiftKey;
+    },
+    size: controlSize,
+  } satisfies CheckboxProps;
+  return (
+    <Show
+      when={selectsSeveral(props.row.table)}
+      fallback={
+        <Radio
+          {...props.part("selectionCheckbox")}
+          {...box}
+          classes={{ radio: hitAreaOf(props) }}
+        />
+      }
+    >
+      <Checkbox
+        {...props.part("selectionCheckbox")}
+        {...box}
+        classes={{ input: hitAreaOf(props) }}
+        indeterminate={!isSelected() && props.row.getIsSomeSelected()}
+      />
+    </Show>
+  );
+}
+
+export function UtilityHeader<Data extends RowData>(props: UtilityHeaderProps<Data>): JSX.Element {
+  return (
+    <Show
+      when={props.name === "select"}
+      fallback={<div {...props.part("rowNumber")}>{props.labels?.rowNumber ?? "#"}</div>}
+    >
+      <Show when={selectsSeveral(props.table)}>
+        <SelectAllBox {...props} />
+      </Show>
+    </Show>
+  );
+}
+
+export function UtilityCell<Data extends RowData>(props: UtilityCellProps<Data>): JSX.Element {
+  return (
+    <Show
+      when={props.name === "select"}
+      fallback={<div {...props.part("rowNumber")}>{props.index + 1}</div>}
+    >
+      <SelectRowBox {...props} />
+    </Show>
+  );
+}

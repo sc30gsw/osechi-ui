@@ -507,8 +507,22 @@ test(
   },
 );
 
+const elevenShades = [
+  "a",
+  "a",
+  "a",
+  "calc(1rem + 2px)",
+  "calc(1rem + 2px)",
+  "%",
+  "calc(1rem + 2px)",
+  "calc(1rem + 2px)",
+  "calc(1rem + 2px)",
+  "0",
+  "calc(1rem + 2px)",
+];
+
 test(
-  "a theme's colors writes the ten shades of a palette of ten or more writable colours as its tokens, and its contrast, in a scope rooted at the selector, after the primary's pointers when it replaces the palette the primary points at, and nothing for a palette with a shade isWritable refuses, fewer than ten shades, or a name that is primary, no identifier, a CSS colour keyword of no library palette or one whose class is the library's own, for generated palettes",
+  "a theme's colors writes every shade of a palette of ten or more writable colours as its tokens, and its contrast, in a scope rooted at the selector, after a pointer of the primary for each when it replaces the palette the primary points at, and nothing for a palette with a shade isWritable refuses, fewer than ten shades, or a name that is primary, no identifier, a CSS colour keyword of no library palette or one whose class is the library's own, for generated palettes",
   { tags: ["rule:osechiprovider-writes-generated", "rule:theme-colour-keys"] },
   async (context) => {
     await assertProperty(
@@ -556,27 +570,28 @@ test(
             `@scope (${selector})`,
             `:where(:scope,[${colorSchemeAttribute}])`,
           ]);
+          const numbered = given.map((_, shade) => `${shade}` as const);
           const pointers =
             name === primaryPalette
-              ? shades.map(
-                  (shade) =>
-                    `${paletteToken(primaryName, shade)}:var(${paletteToken(name, shade)})`,
+              ? [...shades, ...numbered.slice(10)].map((shade) =>
+                  [paletteToken(primaryName, shade), `var(${paletteToken(name, shade)})`].join(":"),
                 )
               : [];
           const written = scheme?.[2] ?? [];
-          expect(written.slice(0, pointers.length)).toEqual(pointers);
-          expect(written.slice(pointers.length, pointers.length + 10)).toEqual(
-            shades
-              .filter((shade) => shade !== "contrast")
-              .map((shade, index) => `${paletteToken(name, shade)}:${given[index]}`),
-          );
-          expect(written[pointers.length + 10]).toMatch(
-            new RegExp(`^${paletteToken(name, "contrast")}:.`),
-          );
-          expect(written).toHaveLength(pointers.length + 11);
+          expect(written.slice(0, -1)).toEqual([
+            ...pointers,
+            ...numbered.map((shade, index) => `${paletteToken(name, shade)}:${given[index]}`),
+          ]);
+          expect(written.at(-1)).toMatch(new RegExp(`^${paletteToken(name, "contrast")}:.`));
         },
       ),
-      { numRuns: generatedRuns },
+      {
+        numRuns: generatedRuns,
+        examples: [
+          ["brand", elevenShades, ":root"],
+          [primaryPalette, elevenShades, ":root"],
+        ],
+      },
     );
   },
 );

@@ -48,6 +48,7 @@ export const formalModels = {
   storage: "formal/storage/Storage.tla",
   tabHold: "formal/focus/TabHold.tla",
   tabStep: "formal/focus/TabStep.tla",
+  timerRun: "formal/timer-run/TimerRun.tla",
   timers: "formal/timers/Timers.tla",
   transition: "formal/transition/Transition.tla",
   transitionStop: "formal/transition-stop/TransitionStop.tla",

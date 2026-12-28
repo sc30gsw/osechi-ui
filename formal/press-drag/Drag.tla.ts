@@ -63,6 +63,63 @@ const lockFrom = (lock: Lock, x: number, y: number): Lock => {
   return Math.abs(x) >= Math.abs(y) ? "x" : "y";
 };
 
+type Report = NonNullable<ReturnType<typeof dragAfter>["report"]>;
+
+const judgePlaces = (type: DragSignal["type"], x: number, y: number, report: Report) => {
+  const { xy, initial, movement, distance, elapsedTime } = report;
+  const isDown = type === "down";
+  if (!isAt(xy, x, y)) throw new Error("aReportGivesThePointerOrTheLastPlace");
+  if (!isAt(initial, isDown ? x : 0, isDown ? y : 0)) throw new Error("aReportKeepsItsStart");
+  if (!isAt(distance, Math.abs(movement[0]), Math.abs(movement[1]))) {
+    throw new Error("theDistanceIsTheLengthOfTheMovement");
+  }
+  if (elapsedTime !== (isDown ? 0 : 1)) throw new Error("theTimeCountsFromThePress");
+  const along = axis === "x" ? "x" : lockFrom(locked, x, y);
+  if (!isAt(movement, along === "y" ? 0 : x, along === "x" ? 0 : y)) {
+    throw new Error("theMovementFollowsItsAxis");
+  }
+};
+
+const isShort = (vector: Point) =>
+  Math.abs(vector[0]) < tapThreshold && Math.abs(vector[1]) < tapThreshold;
+
+const judgeMoment = (type: DragSignal["type"], report: Report) => {
+  const ends = type === "up" || type === "cancel";
+  if (report.first !== (phase !== "dragging")) throw new Error("onlyTheFirstReportIsFirst");
+  if (report.last !== ends || report.active !== !ends) {
+    throw new Error("onlyTheReportOfAnEndIsLast");
+  }
+  if (report.canceled !== (type === "cancel")) throw new Error("onlyACancelIsCanceled");
+  if (report.tap !== (type === "up" && filterTaps && isShort(report.movement))) {
+    throw new Error("onlyAShortPressIsATap");
+  }
+};
+
+const judgeLock = (type: DragSignal["type"], x: number, y: number, next: Lock) => {
+  const lock = lockFrom(locked, x, y);
+  if (next !== (type === "move" ? lockFrom(lock, x - at[0], y - at[1]) : lock)) {
+    throw new Error("aDragLocksToTheAxisItMovesAlong");
+  }
+};
+
+const tell = (report: Report) => {
+  called = {
+    told: true,
+    first: report.first,
+    last: report.last,
+    active: report.active,
+    tap: report.tap,
+    canceled: report.canceled,
+    movement: [report.movement[0], report.movement[1]],
+  };
+};
+
+const letGo = () => {
+  phase = "up";
+  at = [0, 0];
+  locked = "none";
+};
+
 const take = (type: DragSignal["type"], x: number, y: number, pointer: number) => {
   const { gesture, report } = dragAfter(
     gestureNow(),
@@ -75,55 +132,18 @@ const take = (type: DragSignal["type"], x: number, y: number, pointer: number) =
       threshold,
     },
   );
+  const across = type === "cancel" ? at[0] : x;
+  const down = type === "cancel" ? at[1] : y;
   if (report === undefined) nothing();
   else {
-    const { xy, initial, movement, distance, elapsedTime } = report;
-    const isDown = type === "down";
-    const isCancel = type === "cancel";
-    if (!isAt(xy, isCancel ? at[0] : x, isCancel ? at[1] : y)) {
-      throw new Error("aReportGivesThePointerOrTheLastPlace");
-    }
-    if (!isAt(initial, isDown ? x : 0, isDown ? y : 0)) throw new Error("aReportKeepsItsStart");
-    if (!isAt(distance, Math.abs(movement[0]), Math.abs(movement[1]))) {
-      throw new Error("theDistanceIsTheLengthOfTheMovement");
-    }
-    if (elapsedTime !== (isDown ? 0 : 1)) throw new Error("theTimeCountsFromThePress");
-    const across = isCancel ? at[0] : x;
-    const down = isCancel ? at[1] : y;
-    const lock = lockFrom(locked, across, down);
-    const along = axis === "x" ? "x" : lock;
-    if (!isAt(movement, along === "y" ? 0 : across, along === "x" ? 0 : down)) {
-      throw new Error("theMovementFollowsItsAxis");
-    }
-    const ends = type === "up" || isCancel;
-    if (report.first !== (phase !== "dragging")) throw new Error("onlyTheFirstReportIsFirst");
-    if (report.last !== ends || report.active !== !ends) {
-      throw new Error("onlyTheReportOfAnEndIsLast");
-    }
-    if (report.canceled !== isCancel) throw new Error("onlyACancelIsCanceled");
-    const isShort = Math.abs(movement[0]) < tapThreshold && Math.abs(movement[1]) < tapThreshold;
-    if (report.tap !== (type === "up" && filterTaps && isShort)) {
-      throw new Error("onlyAShortPressIsATap");
-    }
-    const next = type === "move" ? lockFrom(lock, x - at[0], y - at[1]) : lock;
-    if (gesture !== undefined && (gesture.locked ?? "none") !== next) {
-      throw new Error("aDragLocksToTheAxisItMovesAlong");
-    }
-    called = {
-      told: true,
-      first: report.first,
-      last: report.last,
-      active: report.active,
-      tap: report.tap,
-      canceled: report.canceled,
-      movement: [movement[0], movement[1]],
-    };
+    judgePlaces(type, across, down, report);
+    judgeMoment(type, report);
+    if (gesture !== undefined) judgeLock(type, across, down, gesture.locked ?? "none");
+    tell(report);
   }
   if (gesture === undefined) {
     if (type === "down") throw new Error("aPressBeginsAGesture");
-    phase = "up";
-    at = [0, 0];
-    locked = "none";
+    letGo();
     return;
   }
   phase = gesture.active ? "dragging" : "held";
@@ -176,9 +196,7 @@ export const browserCancels = () => {
 export const pageCancels = () => {
   if (phase === "up") return;
   nothing();
-  phase = "up";
-  at = [0, 0];
-  locked = "none";
+  letGo();
 };
 
 export const onlyAThresholdHoldsAPress = () => phase !== "held" || threshold === 2;
@@ -187,11 +205,7 @@ export const aDragStaysOnItsAxis = () =>
   (axis !== "x" || called.movement[1] === 0) &&
   (locked === "none" || called.movement[0] === 0 || called.movement[1] === 0);
 
-export const aTapIsShort = () =>
-  !called.tap ||
-  (filterTaps &&
-    Math.abs(called.movement[0]) < tapThreshold &&
-    Math.abs(called.movement[1]) < tapThreshold);
+export const aTapIsShort = () => !called.tap || (filterTaps && isShort(called.movement));
 
 type Before = { phase: Phase; locked: Lock };
 

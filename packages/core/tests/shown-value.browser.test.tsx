@@ -18,6 +18,7 @@ const { createAgent } = await import("#/dist/headless.js");
 const {
   Accordion,
   Checkbox,
+  Editable,
   Combobox,
   createCombobox,
   createVirtualizedCombobox,
@@ -34,6 +35,7 @@ const {
   Textarea,
   TextInput,
   Toggle,
+  Tooltip,
 } = library;
 
 type DefaultsOf<Props> = Props extends unknown ? Extract<keyof Props, `default${string}`> : never;
@@ -47,7 +49,8 @@ type ExportWithADefault = {
 }[keyof typeof Library];
 
 type NotPressed = "ColorSchemeScript" | "ComboboxHiddenInput" | "OsechiProvider" | "createTheme";
-type ValueHolder = Exclude<ExportWithADefault, NotPressed>;
+type HeldByEditable = "EditableInput" | "EditableTextarea" | "createEditable";
+type ValueHolder = Exclude<ExportWithADefault, NotPressed | HeldByEditable>;
 
 type Held<Value> = {
   readonly given: () => Value | undefined;
@@ -77,6 +80,7 @@ function holding<Value>(first: Value, view: (held: Held<Value>) => JSX.Element):
 
 const press = (target: HTMLElement) => userEvent.click(target);
 const attribute = (name: string) => (target: HTMLElement) => target.getAttribute(name);
+const shownPopover = () => document.querySelector(":popover-open") !== null;
 const valueOf = (target: HTMLElement) => (target as HTMLInputElement).value;
 
 const typed = (view: (held: Held<string>) => JSX.Element): Case => ({
@@ -140,7 +144,7 @@ const popoverOf = (act: Case["act"]): Case => ({
   act,
   state: (target) => ({
     said: target.getAttribute("aria-expanded"),
-    open: document.querySelector(":popover-open") !== null,
+    open: shownPopover(),
   }),
 });
 
@@ -262,6 +266,41 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       )),
       act: press,
       state: attribute("aria-checked"),
+    },
+  },
+  Editable: {
+    "its text": {
+      view: holding("", ({ given, changed }) => (
+        <Editable
+          aria-label="Editable"
+          data-testid="target"
+          defaultEditing
+          submitMode="none"
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: (target, round) =>
+        userEvent.fill(target.querySelectorAll("input")[0], "a".repeat(round)),
+      state: (target) => target.querySelector("input")?.value,
+    },
+    "its edit": {
+      view: holding(false, ({ given, changed }) => (
+        <Editable
+          data-testid="target"
+          defaultValue="Text"
+          editing={given()}
+          onEditingChange={changed}
+        />
+      )),
+      act: (target, round) =>
+        round % 2 === 1
+          ? userEvent.click(target.querySelectorAll('[role="button"]')[0])
+          : userEvent.keyboard("{Escape}"),
+      state: (target) => [
+        target.querySelector("input") !== null,
+        document.activeElement?.localName,
+      ],
     },
   },
   ComboboxSearch: {
@@ -480,6 +519,47 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       )),
       act: press,
       state: attribute("aria-pressed"),
+    },
+  },
+  Tooltip: {
+    "pressed on its target": {
+      view: holding(false, ({ given, changed }) => (
+        <Tooltip
+          events={{ click: true }}
+          label="Tooltip"
+          opened={given()}
+          transitionProps={{ duration: 0 }}
+        >
+          <button data-testid="target" type="button" onClick={() => changed(given() !== true)}>
+            Target
+          </button>
+        </Tooltip>
+      )),
+      act: press,
+      state: shownPopover,
+    },
+  },
+  TooltipFloating: {
+    "the pointer on and off its target": {
+      view: holding(false, ({ changed }) => (
+        <Tooltip.Floating label="Tooltip">
+          <button
+            data-testid="target"
+            style={{ position: "absolute", left: "200px", top: "120px" }}
+            type="button"
+            onClick={() => changed(true)}
+          >
+            Target
+          </button>
+        </Tooltip.Floating>
+      )),
+      act: async (target, round) => {
+        if (round === 1) target.click();
+        await (round % 2 === 1
+          ? userEvent.hover(target)
+          : userEvent.hover(document.body, { position: { x: 1, y: 300 } }));
+      },
+      state: shownPopover,
     },
   },
 };

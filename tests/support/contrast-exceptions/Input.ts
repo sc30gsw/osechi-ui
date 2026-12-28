@@ -1,19 +1,16 @@
 import {
-  border,
-  bothSchemes,
   componentPart,
   excused,
+  rootOf,
   type PartContrast,
 } from "#/tests/support/contrast-parts.ts";
 
 export const inputContrast: PartContrast = {
   exceptions: [
-    ...excused(
-      "edge",
-      border,
-      "--osechi-color-body",
-      bothSchemes,
-      componentPart("Input", "input", "default"),
-    ),
-  ],
+    componentPart("Input", "input::placeholder", "default"),
+    rootOf("InputDescription"),
+    rootOf("InputPlaceholder"),
+  ].flatMap((part) =>
+    excused("text", "--osechi-color-muted", "--osechi-color-body", ["light"], part),
+  ),
 };

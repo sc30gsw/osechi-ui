@@ -35,6 +35,21 @@ export { ComboboxOptions, type ComboboxOptionsProps } from "#/src/ComboboxOption
 export { ComboboxSearch, type ComboboxSearchProps } from "#/src/ComboboxSearch.tsx";
 export { Container, type ContainerProps } from "#/src/Container.tsx";
 export { Divider, type DividerProps } from "#/src/Divider.tsx";
+export { Editable, type EditableProps } from "#/src/Editable.tsx";
+export { EditableArea, type EditableAreaProps } from "#/src/EditableArea.tsx";
+export {
+  EditableCancelTrigger,
+  type EditableCancelTriggerProps,
+} from "#/src/EditableCancelTrigger.tsx";
+export { EditableControl, type EditableControlProps } from "#/src/EditableControl.tsx";
+export { EditableEditTrigger, type EditableEditTriggerProps } from "#/src/EditableEditTrigger.tsx";
+export { EditableInput, type EditableInputProps } from "#/src/EditableInput.tsx";
+export { EditablePreview, type EditablePreviewProps } from "#/src/EditablePreview.tsx";
+export {
+  EditableSubmitTrigger,
+  type EditableSubmitTriggerProps,
+} from "#/src/EditableSubmitTrigger.tsx";
+export { EditableTextarea, type EditableTextareaProps } from "#/src/EditableTextarea.tsx";
 export { Fieldset, type FieldsetProps } from "#/src/Fieldset.tsx";
 export { Flex, type FlexProps } from "#/src/Flex.tsx";
 export { Grid, type GridProps } from "#/src/Grid.tsx";
@@ -119,6 +134,8 @@ export { TimerSegment, type TimerSegmentProps } from "#/src/TimerSegment.tsx";
 export { TimerSeparator, type TimerSeparatorProps } from "#/src/TimerSeparator.tsx";
 export { Title, type TitleProps } from "#/src/Title.tsx";
 export { Toggle, type ToggleProps } from "#/src/Toggle.tsx";
+export { Tooltip, type TooltipProps } from "#/src/Tooltip.tsx";
+export { TooltipFloating, type TooltipFloatingProps } from "#/src/TooltipFloating.tsx";
 export { UnstyledButton, type UnstyledButtonProps } from "#/src/UnstyledButton.tsx";
 export { VisuallyHidden, type VisuallyHiddenProps } from "#/src/VisuallyHidden.tsx";
 export {
@@ -203,6 +220,11 @@ export {
   type DelayedHoverHandlers,
   type DelayedHoverOptions,
 } from "#/src/create-delayed-hover.ts";
+export {
+  createEditable,
+  type EditableController,
+  type EditableOptions,
+} from "#/src/create-editable.ts";
 export { createHovered, type HoveredHandlers } from "#/src/create-hovered.ts";
 export {
   createImageCropper,
@@ -232,6 +254,11 @@ export {
   DirectionProvider,
   type DirectionProviderProps,
 } from "#/src/direction.tsx";
+export { type EditablePlaceholder } from "#/src/editable-context.ts";
+export {
+  type EditableActivationMode,
+  type EditableSubmitMode,
+} from "#/src/editable-focus-states.ts";
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
 export { FileButton, type FileButtonProps } from "#/src/file-button.tsx";
 export { FileSize, type FileSizeProps } from "#/src/file-size.tsx";
@@ -307,5 +334,9 @@ export {
   type TimerDuration,
   type TimerValue,
 } from "#/src/timer-value.ts";
+export { type TooltipEvents, type TooltipMiddlewares } from "#/src/tooltip-base.ts";
+export { TooltipGroup, type TooltipGroupProps } from "#/src/tooltip-group.tsx";
+export { type TooltipTransitionProps } from "#/src/tooltip-motion.ts";
+export { type TooltipTarget } from "#/src/tooltip-target.ts";
 export { Transition, type TransitionProps } from "#/src/transition.tsx";
 export { type TransitionName, type TransitionStyles } from "#/src/transitions.ts";

@@ -77,7 +77,8 @@ const itemOf = new Map<unknown, Untyped>([
 function standsAlone(component: Untyped, props: Record<string, unknown>): boolean {
   const host = document.createElement("div");
   try {
-    render(() => createComponent(component, props), host)();
+    const child = document.createElement("span");
+    render(() => createComponent(component, { children: child, ...props }), host)();
     return true;
   } catch {
     return false;
@@ -215,7 +216,11 @@ type WithoutParts = {
     : never;
 }[keyof LibraryExports];
 
-const followed: { readonly [Name in WithoutParts]: Followed } = {
+const followedInItsOwnTest = "TooltipGroup";
+
+const followed: {
+  readonly [Name in Exclude<WithoutParts, typeof followedInItsOwnTest>]: Followed;
+} = {
   Combobox: {
     prop: "withOverlay",
     unset: false,
@@ -288,7 +293,7 @@ const followed: { readonly [Name in WithoutParts]: Followed } = {
   },
 };
 
-test.for(themed.filter((name) => !Object.hasOwn(followed, name)))(
+test.for(themed.filter((name) => !Object.hasOwn(followed, name) && name !== followedInItsOwnTest))(
   "%s writes a default the provider's theme adds or changes after the first render, and drops one it removes",
   (name) => {
     const [theme, setTheme] = createSignal(firstTheme(name));

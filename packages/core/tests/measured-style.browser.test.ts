@@ -42,6 +42,13 @@ test.each([null, "", "until-found"])(
   },
 );
 
+test("a measure that the style gives stays until one is written on the element", () => {
+  const element = document.createElement("div");
+  using _part = laidOut(element, { "--size": "5px" });
+
+  expect(element.style.getPropertyValue("--size")).toBe("5px");
+});
+
 test("a measured part that its own style hides stays hidden", () => {
   using part = laidOut(document.createElement("div"), { display: "none" });
 

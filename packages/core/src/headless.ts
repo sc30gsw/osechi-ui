@@ -16,6 +16,7 @@ import {
   isHydrating,
   merge,
   omit,
+  onCleanup,
   onSettled,
   runWithOwner,
   untrack,
@@ -167,6 +168,11 @@ function boundInThePage(
   const refs = [given].flat(Number.POSITIVE_INFINITY).filter((ref) => typeof ref === "function");
   const scope = createRoot(() => getOwner());
   let waiting: Element | undefined;
+  if (!isServer) {
+    onCleanup(() => {
+      waiting = undefined;
+    });
+  }
   const bindIfInThePage = (element: Element) => {
     if (waiting !== element || !isInThePage(element)) return;
     waiting = undefined;
@@ -179,6 +185,7 @@ function boundInThePage(
       waiting = element;
       bindIfInThePage(element);
       if (waiting === undefined) return;
+      queueMicrotask(() => bindIfInThePage(element));
       runWithOwner(scope, () => onSettled(() => bindIfInThePage(element)));
     },
   ];

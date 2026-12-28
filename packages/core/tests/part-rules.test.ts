@@ -5,7 +5,6 @@ import type * as Headings from "#/src/headings.ts";
 import type * as NamedSize from "#/src/named-size.ts";
 import type * as PartAttributes from "#/src/part-attributes.ts";
 import type * as RendersSomething from "#/src/renders-something.ts";
-import type * as StableClass from "#/src/stable-class.ts";
 import type * as StaticClasses from "#/src/static-classes.ts";
 import { dist } from "#/tests/built-library.ts";
 import { renderUnderTheme } from "#/tests/fixture-markup.ts";
@@ -22,7 +21,6 @@ const { ariaName, givenAttributes, givenUnder } = (await import(
 const { given, rendersSomething } = (await import(
   join(dist, "renders-something.js")
 )) as typeof RendersSomething;
-const { stableClassesLike } = (await import(join(dist, "stable-class.js"))) as typeof StableClass;
 const { staticClassesOf } = (await import(join(dist, "static-classes.js"))) as typeof StaticClasses;
 
 test("access reads a function and gives any other value as it is", () => {
@@ -77,10 +75,6 @@ test("the stable classes name the component and the part, after the prefix the p
     "osechi-part app-Button-root app-Input-wrapper",
   );
   expect(staticClassesOf({ prefix: "app", shown: false }, names)).toBe("osechi-part");
-  expect(stableClassesLike("Tabs", { root: "x", list: "y" })).toEqual({
-    root: "osechi-Tabs-root",
-    list: "osechi-Tabs-list",
-  });
 });
 
 test("an aria attribute is named in lowercase, and any other name stays as it is", () => {

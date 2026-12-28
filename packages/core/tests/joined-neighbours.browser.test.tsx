@@ -1,24 +1,12 @@
 import { render } from "@solidjs/web";
-import { afterAll, beforeAll, expect, test } from "vite-plus/test";
+import { beforeAll, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { portalHost } from "#/tests/portal-host.ts";
+import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const { Button, IconButton } = (await import("#/dist/index.js")) as typeof Library;
 
-const stylesheet = document.createElement("link");
-
-beforeAll(async () => {
-  stylesheet.rel = "stylesheet";
-  stylesheet.href = new URL("../dist/styles.css", import.meta.url).href;
-  const loaded = new Promise((resolve, reject) => {
-    stylesheet.addEventListener("load", resolve);
-    stylesheet.addEventListener("error", reject);
-  });
-  document.head.append(stylesheet);
-  await loaded;
-});
-
-afterAll(() => stylesheet.remove());
+beforeAll(linkLibraryStylesheets);
 
 const round = "16px";
 const thin = { "--button-bd": "1px solid", "--ai-bd": "1px solid" };

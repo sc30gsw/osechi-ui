@@ -1,7 +1,8 @@
+import type { JSX } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
 import { classNamesIn } from "#/src/class-names.ts";
 
-test.for([
+test.for<[JSX.ClassValue, string[]]>([
   ["a b", ["a", "b"]],
   [" a\t\tb\nc\fd\re ", ["a", "b", "c", "d", "e"]],
   ["a\u00a0b", ["a\u00a0b"]],
@@ -16,6 +17,6 @@ test.for([
   [false, []],
   [null, []],
   [undefined, []],
-] as const)("the class %j is the names %j", ([given, names]) => {
-  expect(classNamesIn(given as Parameters<typeof classNamesIn>[0])).toEqual(names);
+])("the class %j is the names %j", ([given, names]) => {
+  expect(classNamesIn(given)).toEqual(names);
 });

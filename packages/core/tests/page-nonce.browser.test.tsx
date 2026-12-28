@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { expect, onTestFinished, test } from "vite-plus/test";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
 const { OsechiProvider, Popover } = library;
@@ -9,6 +9,7 @@ const nonces = () =>
   );
 
 test("the nonce of a provider reaches the page's head once, and without one the head stays as it is", () => {
+  onTestFinished(() => document.head.querySelector('meta[property="csp-nonce"]')?.remove());
   const popover = () => (
     <Popover>
       <Popover.Dropdown>One</Popover.Dropdown>
@@ -25,5 +26,4 @@ test("the nonce of a provider reaches the page's head once, and without one the 
     </OsechiProvider>
   ));
   expect(nonces()).toEqual(["abc123"]);
-  document.head.querySelector('meta[property="csp-nonce"]')?.remove();
 });

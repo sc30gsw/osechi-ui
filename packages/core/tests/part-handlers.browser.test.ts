@@ -53,6 +53,7 @@ const notInThePage = () => {
 
 test("a part that binds in the page gives its element to the component at once and to the SDK once it is in the page, and writes back the attributes it leaves", async () => {
   const { heard, element, dispose } = notInThePage();
+  flush();
   expect(heard).toEqual(["component"]);
 
   document.body.append(element);

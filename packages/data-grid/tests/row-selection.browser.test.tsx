@@ -349,6 +349,9 @@ test("a press beside a box counts as far as selectionHitArea says", () => {
   };
   const around = () => [hits(5, -6), hits(-6, 5), hits(5, -10)];
   expect(around()).toEqual([true, true, false]);
+  setArea(40);
+  flush();
+  expect([hits(5, -14), hits(5, -20)]).toEqual([true, false]);
   setArea(0);
   flush();
   expect(around()).toEqual([false, false, false]);

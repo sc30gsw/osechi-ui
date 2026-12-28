@@ -77,7 +77,7 @@ const cellLook = {
   },
   boxSizing: "border-box",
   height: "var(--data-grid-row-height)",
-  overflow: "clip",
+  overflow: { default: "clip", '[data-utility="select"]': "visible" },
   paddingInlineEnd: {
     default: "var(--data-grid-cell-padding-x)",
     [utilityCell.any]: 0,
@@ -87,7 +87,14 @@ const cellLook = {
   textAlign: { default: "start", '[data-align="center"]': "center", '[data-align="end"]': "end" },
 } as const;
 
-const selectionBox = { display: "flex", justifyContent: "center" } as const;
+const selectionBox = {
+  alignItems: "center",
+  display: "flex",
+  inset: 0,
+  justifyContent: "center",
+  overflow: "clip",
+  position: "absolute",
+} as const;
 
 const styles = stylex.create({
   root: {
@@ -142,7 +149,7 @@ const styles = stylex.create({
       '[data-size="lg"]': "2.75rem",
       '[data-size="xl"]': "3.25rem",
     },
-    "--data-grid-selection-hit-area": "8px",
+    "--data-grid-selection-hit-area": "0.5rem",
     "--data-grid-striped-color": tokens["--osechi-color-fill"],
     "--data-grid-text-overflow": { default: "ellipsis", '[data-text-overflow="clip"]': "clip" },
     "--data-grid-tick-size": { default: "1rem", "[data-with-column-borders]": 0 },
@@ -314,10 +321,8 @@ const styles = stylex.create({
     borderBlockStartStyle: "solid",
     borderBlockStartWidth: "var(--data-grid-line-width)",
     overflowWrap: "break-word",
-    paddingBlock: {
-      default: "var(--data-grid-cell-padding-y)",
-      '[data-utility="select"]': 0,
-    },
+    paddingBlock: "var(--data-grid-cell-padding-y)",
+    position: { default: null, '[data-utility="select"]': "relative" },
     textOverflow: "var(--data-grid-text-overflow)",
     whiteSpace: "var(--data-grid-white-space)",
   },

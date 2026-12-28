@@ -332,7 +332,9 @@ describe("the Form section in a freshly hydrated page", () => {
     await caption(browser, "@osechi/form", "Validators: with valid values none is refused.");
   });
 
-  test("nested objects and lists keep each value and error on its own row", async ({ browser }) => {
+  test("nested objects and lists keep each value and error on its own row, and a list has a rule of its own", async ({
+    browser,
+  }) => {
     await focusOn(browser, "form", "@osechi/form");
     const { choose, press, type, says, reads, holds } = driving(browser);
     await choose("Nested fields");
@@ -360,6 +362,27 @@ describe("the Form section in a freshly hydrated page", () => {
       "@osechi/form",
       "Nested fields: the first row is gone and the error moved up with its row.",
     );
+    await press("Swap the first two");
+    await reads("Team errors", '["crew.0.name"]');
+    await press("Replace the first");
+    await holds("Member 1", "Sota");
+    await reads("Team errors", "[]");
+    await caption(
+      browser,
+      "@osechi/form",
+      "Nested fields: Sota took the place of the refused row, whose error is gone.",
+    );
+    await press("Remove member 1");
+    await press("Remove member 1");
+    await says("Keep at least one member");
+    await reads("Team errors", '["crew"]');
+    await caption(
+      browser,
+      "@osechi/form",
+      "Nested fields: with no member left, the rule of the list itself refuses it at once.",
+    );
+    await press("Add a member");
+    await reads("Team errors", "[]");
   });
 
   test("a form knows what was touched, changed and is being sent", async ({ browser }) => {

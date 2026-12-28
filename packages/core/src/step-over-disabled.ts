@@ -1,4 +1,5 @@
 import { isRTL } from "#/src/headless.ts";
+import { holdsAModifier } from "#/src/modifier-keys.ts";
 import { stepPastDisabled } from "#/src/roving-step.ts";
 
 const tabsDisabled = ':disabled, [aria-disabled="true"]';
@@ -29,8 +30,8 @@ export function isShown(item: HTMLElement): boolean {
 export function stepOverDisabled<Value>(options: {
   items: string;
   loop: () => boolean;
-  activate?: (value: Value, event: KeyboardEvent, focusStays: boolean) => void;
-  claims?: "exceptPlainMoves" | "everyMove";
+  activate?: (value: Value, event: KeyboardEvent, focusStays: boolean, item: HTMLElement) => void;
+  claims?: (items: readonly HTMLElement[]) => "exceptPlainMoves" | "everyMove";
   disabled?: string;
   itemsOf?: (currentTarget: HTMLElement) => HTMLElement[];
   layoutOf?: (container: HTMLElement) => ListLayout;
@@ -38,15 +39,8 @@ export function stepOverDisabled<Value>(options: {
 }): SteppedList<Value> {
   const valueOf = new WeakMap<Element, () => Value>();
   const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }) => {
-    if (
-      ((options.leavePrevented ?? true) && event.defaultPrevented) ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey
-    ) {
-      return;
-    }
+    if ((options.leavePrevented ?? true) && event.defaultPrevented) return;
+    if (holdsAModifier(event)) return;
     const container = event.currentTarget;
     const items = options.itemsOf
       ? options.itemsOf(container)
@@ -63,7 +57,7 @@ export function stepOverDisabled<Value>(options: {
       from,
       event.key,
       { ...(options.layoutOf ?? layoutByOrientation)(container), loop: options.loop() },
-      options.claims ?? "exceptPlainMoves",
+      options.claims?.(items) ?? "exceptPlainMoves",
     );
     if (!step.handled) return;
     event.preventDefault();
@@ -71,7 +65,7 @@ export function stepOverDisabled<Value>(options: {
     const next = items[step.to];
     next.focus();
     const value = valueOf.get(next);
-    if (value !== undefined) options.activate?.(value(), event, step.to === from);
+    if (value !== undefined) options.activate?.(value(), event, step.to === from, next);
   };
   return {
     onKeyDown,

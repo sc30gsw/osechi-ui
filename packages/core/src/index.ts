@@ -111,6 +111,8 @@ export { TimerSegment, type TimerSegmentProps } from "#/src/TimerSegment.tsx";
 export { TimerSeparator, type TimerSeparatorProps } from "#/src/TimerSeparator.tsx";
 export { Title, type TitleProps } from "#/src/Title.tsx";
 export { Toggle, type ToggleProps } from "#/src/Toggle.tsx";
+export { Tooltip, type TooltipProps } from "#/src/Tooltip.tsx";
+export { TooltipFloating, type TooltipFloatingProps } from "#/src/TooltipFloating.tsx";
 export { UnstyledButton, type UnstyledButtonProps } from "#/src/UnstyledButton.tsx";
 export { VisuallyHidden, type VisuallyHiddenProps } from "#/src/VisuallyHidden.tsx";
 export {
@@ -284,5 +286,9 @@ export {
   type TimerDuration,
   type TimerValue,
 } from "#/src/timer-value.ts";
+export { type TooltipEvents, type TooltipMiddlewares } from "#/src/tooltip-base.ts";
+export { TooltipGroup, type TooltipGroupProps } from "#/src/tooltip-group.tsx";
+export { type TooltipTransitionProps } from "#/src/tooltip-motion.ts";
+export { type TooltipTarget } from "#/src/tooltip-target.ts";
 export { Transition, type TransitionProps } from "#/src/transition.tsx";
 export { type TransitionName, type TransitionStyles } from "#/src/transitions.ts";

@@ -247,17 +247,19 @@ function blocksIn(name: string, style: ts.ObjectLiteralExpression): Block[] {
   return [{ name, properties }, ...pseudoElements];
 }
 
-function withTheSharedLook(source: ts.SourceFile, own: Block[]): Block[] {
-  const look = sharedLookCall(constantNamed(source, "styles"))?.look;
-  if (look === undefined) return own;
+function withTheSharedLook(source: ts.SourceFile, written: Block[], variable = "styles"): Block[] {
+  const joined = sharedLookCall(constantNamed(source, variable));
+  if (joined === undefined) return written;
+  const { look } = joined;
+  const own = withTheSharedLook(source, written, joined.own.getText());
   const file = ts.isIdentifier(look) ? importedFrom(look) : undefined;
   if (file === undefined) throw new Error(`${look.getText()} is imported from no file.`);
-  const written = constantNamed(parse(file), look.getText());
-  if (written === undefined) throw new Error(`${file} has no constant named ${look.getText()}.`);
+  const shared = constantNamed(parse(file), look.getText());
+  if (shared === undefined) throw new Error(`${file} has no constant named ${look.getText()}.`);
   const partOf = ({ name }: Block) => name.split("::", 1)[0];
   const drawn = new Set(own.map(partOf));
   const blocks = new Map(
-    blocksWrittenIn(written)
+    blocksWrittenIn(shared)
       .filter((block) => drawn.has(partOf(block)))
       .map((block) => [block.name, block.properties]),
   );
@@ -407,6 +409,9 @@ function tokenReferencedBy(
 ): string | undefined {
   if (value === undefined) return undefined;
   if (ts.isStringLiteral(value)) return tokenForAWord(value.text, property);
+  if (ts.isTemplateExpression(value) && value.head.text === givenLinkColourElse) {
+    return tokenReferencedBy(value.templateSpans[0]?.expression, property);
+  }
   const read = [primaryColorsFile, focusRingFile, tabsColorsFile]
     .map((file) => constantReadBy(value, file))
     .find((name) => name !== undefined);
@@ -420,6 +425,7 @@ function tokenReferencedBy(
 const fallbackVariantSlot =
   /^var\(--[\w-]+,\s*(?:var\(--[\w-]+,\s*)?var\((--osechic-variant-[\w-]+)\)\)?\)$/;
 
+const givenLinkColourElse = "var(--link-color, ";
 const readsWithFallback = /^var\(--[\w-]+, $/;
 
 function colourWrittenIn(value: ts.Expression): ts.Expression | undefined {

@@ -20,7 +20,7 @@ import { createDataGrid } from "#/src/create-data-grid.ts";
 import { dataGridVariables } from "#/src/DataGrid.variables.ts";
 import { createGridAttributes, type GridFeatureProps } from "#/src/internal-attributes.ts";
 import { CellContent } from "#/src/internal-content.tsx";
-import { headerAttributes, headerKey, isGroup } from "#/src/internal-header.ts";
+import { headerAttributes, headerKey } from "#/src/internal-header.ts";
 import { HeaderCell, type SortIcons } from "#/src/internal-header-cell.tsx";
 import { GridColumns } from "#/src/internal-grid-columns.tsx";
 import { GridScroller } from "#/src/internal-grid-scroller.tsx";
@@ -493,7 +493,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
                         <th
                           {...part("th")}
                           {...headerAttributes(header())}
-                          scope={isGroup(header()) ? "colgroup" : "col"}
+                          scope="col"
                           colspan={header().colSpan}
                         >
                           <HeaderCell header={header()} icons={props} part={part} />

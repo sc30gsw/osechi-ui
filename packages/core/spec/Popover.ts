@@ -210,6 +210,17 @@ const accessible: readonly PopoverEntry[] = [
     },
   }),
   holds({
+    id: "Popover.aria.given",
+    says: "a role and a tabindex given to the dropdown take the place of its own",
+    about: "part dropdown",
+    fixture: opened({}, { ofDropdown: { role: "menu", tabindex: 0 } }),
+    assert: (rendered) => {
+      const dropdown = dropdownOf(rendered);
+      expect(dropdown.getAttribute("role")).toBe("menu");
+      expect(dropdown.getAttribute("tabindex")).toBe("0");
+    },
+  }),
+  holds({
     id: "Popover.aria.without-roles",
     says: "withRoles={false} leaves no id and no ARIA attribute on the target, and no role, id, name or tabindex on the dropdown",
     about: "prop withRoles",

@@ -40,6 +40,13 @@ export const titleStyleProps: OwnStyleProps = {
   ],
 };
 
+export const bodyStyleProps: OwnStyleProps = {
+  "style-props.paddings": [
+    ["pt", 8, ["padding-top"], "8px"],
+    ...named("p", "px", "py", "pb", "pl", "pr", "ps", "pe", "pis", "pie"),
+  ],
+};
+
 function stylePropsEntry(
   id: ContractId,
   component: ComponentName,

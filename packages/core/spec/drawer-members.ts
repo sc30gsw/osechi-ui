@@ -1,5 +1,6 @@
 import {
   dialogMembers,
+  bodyStyleProps,
   headerStyleProps,
   titleStyleProps,
   topLayerStyleProps,
@@ -21,7 +22,7 @@ export const drawerMembers = dialogMembers({
     { name: "DrawerHeader", part: "header", styleProps: headerStyleProps },
     { name: "DrawerTitle", part: "title", styleProps: titleStyleProps },
     { name: "DrawerCloseButton", part: "close" },
-    { name: "DrawerBody", part: "body" },
+    { name: "DrawerBody", part: "body", styleProps: bodyStyleProps },
     { name: "DrawerFooter", part: "footer", styleProps: headerStyleProps },
   ],
   whole: (props) =>

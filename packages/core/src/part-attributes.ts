@@ -63,23 +63,12 @@ export function dataOf(attributes: PartAttributes): PartAttributes {
 
 const handled = new Set<string>(handledKeys);
 
-export function underRoot(given: unknown, attributes: unknown): object {
-  const parts = isRecord(given) ? given : {};
-  return {
-    ...parts,
-    root: {
-      ...(isRecord(parts.root) ? parts.root : {}),
-      ...(isRecord(attributes) ? attributes : {}),
-    },
-  };
-}
-
-export function givenToAComponent(attributes: PartAttributes, props: unknown): object {
+export function givenToAComponent(attributes: PartAttributes): object {
   const entries = Object.entries(attributes);
   const read = entries.filter(([key]) => handled.has(key));
   if (read.length === 0) return attributes;
   return {
     ...Object.fromEntries(entries.filter(([key]) => !handled.has(key))),
-    attributes: underRoot(isRecord(props) ? props.attributes : undefined, Object.fromEntries(read)),
+    wrappedTheme: { rootAttributes: Object.fromEntries(read) },
   };
 }

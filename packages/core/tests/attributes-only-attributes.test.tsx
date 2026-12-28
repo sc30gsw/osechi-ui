@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { renderBuilt } from "#/tests/built-library.ts";
+import { builtStableClass, renderBuilt, renderBuiltUnder } from "#/tests/built-library.ts";
 import { components, fixtures } from "#/tests/fixtures.ts";
 import { elementsOf, rootElementOf, valuesOf } from "#/tests/markup.ts";
 
@@ -83,9 +83,25 @@ test("an attributes entry named like a prop is an attribute on a native Table.Sc
   const html = renderBuilt("TableScrollContainer", {
     minWidth: 300,
     type: "native",
-    attributes: { root: { p: "5", "data-given": "v" } },
+    attributes: { root: { p: "5", "data-given": "v", class: "alone" } },
   });
   const written = Object.fromEntries(rootElementOf(html).attributes);
   expect(written).toMatchObject({ p: "5", "data-given": "v" });
   expect(written).not.toHaveProperty("attributes");
+  expect(written.class).toContain(builtStableClass("TableScrollContainer", "root"));
 });
+
+test.each([
+  ["ScrollArea", "TableScrollContainer", {}],
+  ["ScrollArea", "TableScrollContainer", { root: { p: "5" } }],
+  ["CloseButton", "Alert", { closeButton: { p: "5" } }],
+])(
+  "the attributes the theme gives %s stay when %s draws it with attributes %o",
+  (drawn, name, attributes) => {
+    const theme = {
+      components: { [drawn]: { defaultProps: { attributes: { root: { "data-theme": "v" } } } } },
+    };
+    const html = renderBuiltUnder(theme, name, { ...propsOf(name), attributes }, undefined);
+    expect(html).toContain('data-theme="v"');
+  },
+);

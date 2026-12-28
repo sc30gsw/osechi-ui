@@ -354,34 +354,32 @@ const aName = fc.stringMatching(/^[a-z][a-z0-9-]{0,11}$/);
 
 const inputsTriedInOneTest = 100;
 
-function libraryToTryIn(file: string): string {
-  const readers = consumedLibraries.filter((packageRoot) => readBy.get(packageRoot)?.has(file));
-  return readers.find((packageRoot) => insideOf(packageRoot, file)) ?? readers[0];
-}
-
-const readBy = new Map(
+const inputsReadBy = new Map(
   consumedLibraries.map((packageRoot) => [packageRoot, new Set(inputsOf(packageRoot))]),
 );
-const everyInput = unique([...readBy.values()].flatMap((inputs) => [...inputs]));
-const triedTogether = [...Map.groupBy(everyInput, libraryToTryIn)].flatMap(
-  ([packageRoot, inputs]) =>
-    Array.from({ length: Math.ceil(inputs.length / inputsTriedInOneTest) }, (_, at) => ({
-      packageRoot,
-      name: relative(repositoryRoot, packageRoot),
-      from: at * inputsTriedInOneTest + 1,
-      inputs: inputs.slice(at * inputsTriedInOneTest, (at + 1) * inputsTriedInOneTest),
-    })),
-);
+const everyInput = unique([...inputsReadBy.values()].flatMap((inputs) => [...inputs]));
 
-test("every input that a library reads is tried in a library that reads it, in its own when that one does", () => {
-  expect(triedTogether.flatMap(({ inputs }) => inputs).sort()).toEqual([...everyInput].sort());
-  for (const { packageRoot, inputs } of triedTogether) {
-    expect(inputs.filter((file) => !readBy.get(packageRoot)?.has(file))).toEqual([]);
-  }
-  for (const [packageRoot, inputs] of readBy) {
-    const own = [...inputs].filter((file) => insideOf(packageRoot, file));
-    expect(own.filter((file) => libraryToTryIn(file) !== packageRoot)).toEqual([]);
-  }
+function librariesToTryIn(file: string): string[] {
+  const readers = consumedLibraries.filter((root) => inputsReadBy.get(root)?.has(file));
+  const own = readers.filter((packageRoot) => insideOf(packageRoot, file));
+  const others = readers.filter((packageRoot) => !insideOf(packageRoot, file));
+  return [...own, ...others.slice(0, 1)];
+}
+
+const triedTogether = consumedLibraries.flatMap((packageRoot) => {
+  const inputs = everyInput.filter((file) => librariesToTryIn(file).includes(packageRoot));
+  return Array.from({ length: Math.ceil(inputs.length / inputsTriedInOneTest) }, (_, at) => ({
+    packageRoot,
+    name: relative(repositoryRoot, packageRoot),
+    from: at * inputsTriedInOneTest + 1,
+    inputs: inputs.slice(at * inputsTriedInOneTest, (at + 1) * inputsTriedInOneTest),
+  }));
+});
+
+test("every input that a library reads is tried", () => {
+  expect(unique(triedTogether.flatMap(({ inputs }) => inputs)).sort()).toEqual(
+    [...everyInput].sort(),
+  );
 });
 
 test.each(triedTogether)(

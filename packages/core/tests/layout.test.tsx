@@ -319,9 +319,9 @@ const flexCases: [what: string, props: FlexProps<"div" | "section">, expected: R
   ],
   [
     "gives a CSS-wide keyword to the property its variable feeds, through a class of its own and no custom property",
-    { wrap: "inherit", direction: { base: "column", md: "-moz-initial" } },
+    { wrap: "inherit", direction: { base: "column", md: "revert" } },
     {
-      classes: ["sx-flex-direction", "sx-flex-direction-md-initial", "sx-flex-wrap-inherit"],
+      classes: ["sx-flex-direction", "sx-flex-direction-md-revert", "sx-flex-wrap-inherit"],
       style: { "--sx-flex-direction": "column" },
     },
   ],

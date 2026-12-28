@@ -16,7 +16,7 @@ export function soleOf(rendered: unknown, refusal: string): unknown {
   return sole;
 }
 
-const isHandler = (name: string) => /^on[A-Z]/.test(name);
+export const isHandler = (name: string) => /^on[A-Z]/.test(name);
 
 function attributesOf(props: AnyProps): Readonly<Record<string, string>> {
   return Object.fromEntries(

@@ -83,14 +83,17 @@ function themeSourcesOf(
   { component, props, theme, carried }: PartStyling,
   name: string,
 ): readonly Source[] {
-  const own = themeSource(component, name, props, theme);
   const as = carriedAs(carried(), name);
+  const own = [
+    themeSource(component, name, props, theme),
+    ...wrappedThemeSources(props, name, theme),
+  ];
   return as === undefined
-    ? [own, ...wrappedThemeSources(props, name, theme)]
+    ? own
     : [
         themeSource(as.component, as.as, as.from, as.theme),
         ...wrappedThemeSources(as.from, as.as, as.theme),
-        own,
+        ...own,
       ];
 }
 
@@ -140,6 +143,17 @@ export function isUnstyled(
   return props.unstyled || (carrier?.passesUnstyled && carrier.from.unstyled);
 }
 
+export function staticPartClasses(
+  { component, carried, staticClasses }: PartStyling,
+  name: string,
+): JSX.ClassValue {
+  const as = carriedAs(carried(), name);
+  return staticClassesOf(staticClasses(), [
+    [component, name],
+    ...(as === undefined ? [] : [[as.component, as.as] as const]),
+  ]);
+}
+
 export function libraryClass(
   { compiled, props, theme, carried, ring }: PartStyling,
   name: string,
@@ -158,14 +172,9 @@ export function partClass(
   name: string,
   isPressable?: Interaction["isPressable"],
 ): JSX.ClassValue {
-  const { component, carried, staticClasses } = styling;
-  const as = carriedAs(carried(), name);
   return [
     libraryClass(styling, name, isPressable),
-    staticClassesOf(staticClasses(), [
-      [component, name],
-      ...(as === undefined ? [] : [[as.component, as.as] as const]),
-    ]),
+    staticPartClasses(styling, name),
     sourceClasses(styling, name),
   ];
 }

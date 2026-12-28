@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
-import { flush, NotReadyError, untrack } from "solid-js";
+import { flush, untrack } from "solid-js";
 import { createShownValue } from "#/src/shown-value.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { buttonAttributes, buttonType, isNativeButton } from "#/src/button-behaviour.ts";
@@ -9,6 +9,7 @@ import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { createBehaviour, toggle } from "#/src/headless.ts";
+import { ifLoaded } from "#/src/if-loaded.ts";
 import { isGiven } from "#/src/is-given.ts";
 import {
   createParts,
@@ -173,15 +174,6 @@ function tabIndexOf({ attributes, disabled, tabindex }: ToggleProps): { tabindex
 
 function suspendUntilLoaded(read: () => unknown): void {
   untrack(read);
-}
-
-function ifLoaded<T>(read: () => T): T | undefined {
-  try {
-    return untrack(read);
-  } catch (error) {
-    if (error instanceof NotReadyError) return undefined;
-    throw error;
-  }
 }
 
 export function Toggle<T extends ValidComponent = "button">(props: ToggleProps<T>): JSX.Element;

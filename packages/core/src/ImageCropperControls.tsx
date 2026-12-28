@@ -70,7 +70,6 @@ function Action(props: ActionProps) {
   return (
     <IconButton
       variant="default"
-      size="lg"
       disabled={props.disabled}
       onClick={(event) => wiring.handles(event, props.press)}
       aria-label={props.name}

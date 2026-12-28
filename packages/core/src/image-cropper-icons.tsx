@@ -8,7 +8,7 @@ function LineIcon(props: { readonly children: JSX.Element }) {
       width="1.125rem"
       height="1.125rem"
       stroke="currentColor"
-      stroke-width="2"
+      stroke-width="1.8"
       stroke-linecap="round"
       stroke-linejoin="round"
     >
@@ -20,8 +20,8 @@ function LineIcon(props: { readonly children: JSX.Element }) {
 export function RotateIcon() {
   return (
     <LineIcon>
-      <path d="M4 4v5h5" />
-      <path d="M4.6 9a8 8 0 1 1-.4 5" />
+      <path d="M4 7v4h4" />
+      <path d="M4.1 11A8 8 0 1 1 4.6 15" />
     </LineIcon>
   );
 }
@@ -29,9 +29,8 @@ export function RotateIcon() {
 export function FlipHorizontalIcon() {
   return (
     <LineIcon>
-      <path d="M12 3v2m0 4v2m0 4v2m0 4v0" />
-      <path d="M8.5 6.5v11L3 17.5Z" fill="currentColor" />
-      <path d="M15.5 6.5v11l5.5 0Z" />
+      <path d="M12 3V21" stroke-dasharray="2 3" />
+      <path d="M4 12 9 7V17ZM20 12 15 7V17Z" fill="currentColor" stroke="none" />
     </LineIcon>
   );
 }
@@ -39,9 +38,8 @@ export function FlipHorizontalIcon() {
 export function FlipVerticalIcon() {
   return (
     <LineIcon>
-      <path d="M3 12h2m4 0h2m4 0h2m4 0h0" />
-      <path d="M6.5 8.500h11L17.5 3Z" fill="currentColor" />
-      <path d="M6.5 15.500h11l0 5.500Z" />
+      <path d="M3 12H21" stroke-dasharray="2 3" />
+      <path d="M12 4 7 9H17ZM12 20 7 15H17Z" fill="currentColor" stroke="none" />
     </LineIcon>
   );
 }
@@ -49,10 +47,8 @@ export function FlipVerticalIcon() {
 export function ResetIcon() {
   return (
     <LineIcon>
-      <path d="M20 5v5h-5" />
-      <path d="M4 19v-5h5" />
-      <path d="M19.5 10A8 8 0 0 0 5 8.2" />
-      <path d="M4.5 14A8 8 0 0 0 19 15.8" />
+      <path d="M4 5v4h4M20 19v-4h-4" />
+      <path d="M4.5 9A8.1 8.1 0 0 1 20 11M19.5 15A8.1 8.1 0 0 1 4 13" />
     </LineIcon>
   );
 }

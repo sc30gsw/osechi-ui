@@ -1,6 +1,15 @@
-import { Button, Modal, TextInput } from "@osechi/core";
-import { createSignal } from "solid-js";
-import { ScrollArea } from "#/modal-scene.tsx";
+import {
+  Button,
+  Group,
+  Modal,
+  ScrollArea,
+  type ScrollAreaProps,
+  Text,
+  TextInput,
+} from "@osechi/core";
+import { createMediaQuery } from "@osechi/primitives";
+import { createSignal, Repeat } from "solid-js";
+import { ScrollArea as AppScrollArea } from "#/modal-scene.tsx";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -118,8 +127,34 @@ export const DescribedByItsBody: Story = {
 };
 
 export const WithAScrollAreaOfItsOwn: Story = {
-  args: { scrollAreaComponent: ScrollArea },
+  args: { scrollAreaComponent: AppScrollArea },
   play: modalPlays.scrollsInItsScrollArea,
+};
+
+function AlwaysWithABar(props: ScrollAreaProps) {
+  return <ScrollArea.Autosize {...props} type="always" />;
+}
+
+export const WithTheScrollAreaOfTheLibrary: Story = {
+  args: { scrollAreaComponent: AlwaysWithABar },
+  render: (args) => {
+    const [opened, setOpened] = createSignal(args.opened);
+    return (
+      <>
+        <Button onClick={() => setOpened(true)}>{opener}</Button>
+        <Modal {...args} opened={opened()} onClose={() => setOpened(false)}>
+          <Repeat count={40}>{(index) => <p>Line {index + 1}</p>}</Repeat>
+        </Modal>
+      </>
+    );
+  },
+  play: afterOpening(async (dialog) => {
+    const bar = dialog.querySelector("[class*=scrollbar][data-orientation=vertical]");
+    const box = bar?.getBoundingClientRect();
+    if (bar === null || box === undefined) throw new Error("The Modal has no scrollbar.");
+    const drawn = document.elementFromPoint(box.left + box.width / 2, box.top + 20);
+    await expect(bar.contains(drawn)).toBe(true);
+  }),
 };
 
 export const WithinAPortal: Story = {
@@ -224,6 +259,55 @@ export const WithItsOwnLook: Story = { ...look.WithItsOwnLook, play: look.WithIt
 export const SizedToItsContent: Story = {
   ...look.SizedToItsContent,
   play: look.SizedToItsContent.play,
+};
+
+export const SizedToContentThatGrows: Story = {
+  args: { size: "auto" },
+  render: (args) => {
+    const [opened, setOpened] = createSignal(args.opened);
+    const [columns, setColumns] = createSignal(1);
+    return (
+      <>
+        <Button onClick={() => setOpened(true)}>{opener}</Button>
+        <Modal {...args} opened={opened()} onClose={() => setOpened(false)}>
+          <Group wrap="nowrap" mb="md">
+            <Repeat count={columns()}>
+              {(index) => <Text style={{ "white-space": "nowrap" }}>Column {index + 1}</Text>}
+            </Repeat>
+          </Group>
+          <Button onClick={() => setColumns((count) => count + 1)}>Add a column</Button>
+        </Modal>
+      </>
+    );
+  },
+  play: afterOpening(async (dialog) => {
+    const before = dialog.offsetWidth;
+    const add = within(dialog).getByRole("button", { name: "Add a column" });
+    for (let presses = 0; presses < 3; presses += 1) await userEvent.click(add);
+    await waitFor(() => expect(dialog.offsetWidth).toBeGreaterThan(before));
+  }),
+};
+
+const phone = "(max-width: 50em)";
+
+export const FullScreenOnAPhone: Story = {
+  globals: { viewport: { value: "mobile1" } },
+  render: (args) => {
+    const [opened, setOpened] = createSignal(args.opened);
+    const isPhone = createMediaQuery(phone);
+    return (
+      <>
+        <Button onClick={() => setOpened(true)}>{opener}</Button>
+        <Modal {...args} opened={opened()} onClose={() => setOpened(false)} fullScreen={isPhone()}>
+          <TextInput aria-label="Name" />
+        </Modal>
+      </>
+    );
+  },
+  play: afterOpening(async (dialog) => {
+    await expect(matchMedia(phone).matches).toBe(true);
+    await expect(dialog.offsetWidth).toBe(document.documentElement.clientWidth);
+  }),
 };
 
 export const WithAScaleTransition: Story = {

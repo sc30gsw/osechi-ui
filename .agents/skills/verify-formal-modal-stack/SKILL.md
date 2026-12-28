@@ -38,7 +38,7 @@ node scripts/run-skill-checks.ts verify-formal-modal-stack
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Three Modals stand for any number: each rule speaks of the top, the Modal under it and the rest.
 - The model holds one stack. Each stack of a page, and each Modal outside a stack, answers an Escape by itself, so the step of one stack says nothing of the others. The SDK tells one Modal of the Escape, and `packages/core/src/modal-escape.ts` asks the rest, which `packages/core/tests/modal-stack.browser.test.tsx` pins.
 - The page's order of the stack is the app's own record of the order it opened the Modals in, so the replay finds which Modal an Escape closed from the dialogs that stay open.

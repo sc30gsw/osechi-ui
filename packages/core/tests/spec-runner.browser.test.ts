@@ -463,6 +463,19 @@ specTest(
 );
 
 specTest(
+  "the keyboard reaches a part after the page around the test has taken the focus",
+  async ({ scope }) => {
+    const { root } = mount(scope, fixture("Button", {}, "Save"), "light", "look");
+    window.parent.focus();
+    expect(document.hasFocus()).toBe(false);
+
+    await enter(scope, "focus-visible", root);
+
+    expect(document.activeElement).toBe(root);
+  },
+);
+
+specTest(
   "a fixture with a nested object prop mounts without untracked store reads",
   ({ scope }) => {
     const readsNested = (p: { nested?: { label: string } }) => {
@@ -521,3 +534,25 @@ specTest(
     expect(rendered.root.isConnected).toBe(true);
   },
 );
+
+test("two compiled classes on one element that set one property to two values in one place fail the test, and two places or one value do not", async () => {
+  const styles = document.createElement("style");
+  styles.textContent = `@layer components {
+    .sx-tie-red { color: red }
+    .sx-tie-blue { color: blue }
+    .sx-tie-red-again { color: red }
+    .sx-tie-hover:hover { color: blue }
+  }`;
+  document.head.append(styles);
+  const closed = async (className: string) => {
+    const { scope, close } = scoped();
+    mount(scope, fixture("Box", { class: className }, "One"), "light", "function");
+    await close();
+  };
+  try {
+    await expect(closed("sx-tie-red sx-tie-blue")).rejects.toThrow("takes red and blue");
+    await closed("sx-tie-red sx-tie-red-again sx-tie-hover");
+  } finally {
+    styles.remove();
+  }
+});

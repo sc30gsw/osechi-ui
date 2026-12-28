@@ -773,14 +773,6 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     reason:
       "its input lies unseen over the track, so the track takes the ring while the input has the focus of the keyboard",
   },
-  {
-    file: "packages/data-grid/src/DataGrid.tsx",
-    property: "outlineStyle",
-    value: '"none"',
-    alone: true,
-    reason:
-      "the button of a header takes presses over its whole cell through ::before, so the ring stands there and not around the text",
-  },
 ];
 
 function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] {

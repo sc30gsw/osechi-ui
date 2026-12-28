@@ -588,8 +588,14 @@ const sortEntries: GridEntry[] = [
         if (element === undefined) throw new Error(`It has no ${part}.`);
         return element.getBoundingClientRect();
       };
-      const toTheEdge = (index: number) =>
-        Math.round(box("headerCell", index).right - box("sortIcon", index).right);
+      const toTheEdge = (index: number) => {
+        const cell = rendered.all({ part: "headerCell" })[index];
+        if (cell === undefined) throw new Error("It has no headerCell.");
+        const inside =
+          cell.getBoundingClientRect().right -
+          Number.parseFloat(getComputedStyle(cell).paddingRight);
+        return Math.round(inside - box("sortIcon", index).right);
+      };
       expect(rendered.root.dataset.sortIndicatorPosition).toBe("trailing");
       expect([toTheEdge(0), toTheEdge(1)]).toEqual([0, 0]);
       rendered.update({ sortIndicatorPosition: "inline" });

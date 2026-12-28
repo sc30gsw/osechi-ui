@@ -17,6 +17,7 @@ import { createFloating, type Floating, type FloatingPoint } from "#/src/create-
 import {
   createLayerMotion,
   createLayerTiming,
+  createOpenSinceMount,
   enterFromWhereItIs,
   layerTransitionWith,
   whenSettled,
@@ -419,6 +420,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
 
   const motion = createLayerMotion(
     () => ({ transition: growsFromTheTarget(sideOf(floating.position())), ...transition() }),
+    createOpenSinceMount(shown),
     timing,
   );
 

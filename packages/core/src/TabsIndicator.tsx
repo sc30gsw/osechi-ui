@@ -37,40 +37,30 @@ const styles = stylex.create({
   root: {
     backgroundColor: {
       default: "transparent",
-      [variant.outline]: tokens["--osechi-color-surface"],
       [variant.pills]: tabsColors.pill,
     },
     borderColor: {
       default: tabsColors.line,
-      [variant.outline]: tokens["--osechi-color-border"],
       [variant.pills]: "transparent",
     },
     borderStyle: "solid",
     borderBlockEndWidth: {
       default: 0,
-      [variant.outline]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-end"]}`]: tabsLengths.line,
     },
     borderBlockStartWidth: {
       default: 0,
-      [variant.outline]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-start"]}`]: tabsLengths.line,
     },
     borderInlineEndWidth: {
       default: 0,
-      [variant.outline]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-end"]}`]: tabsLengths.line,
     },
     borderInlineStartWidth: {
       default: 0,
-      [variant.outline]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-start"]}`]: tabsLengths.line,
     },
-    borderRadius: {
-      default: 0,
-      [variant.outline]: tabsRadius.pill,
-      [variant.pills]: tabsRadius.pill,
-    },
+    borderRadius: { default: 0, [variant.pills]: tabsRadius.pill },
     boxShadow: { default: null, [variant.pills]: tokens["--osechi-shadow-xs"] },
     boxSizing: "border-box",
     height: "var(--active-tab-height)",

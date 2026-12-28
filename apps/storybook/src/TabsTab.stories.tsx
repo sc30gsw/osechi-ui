@@ -69,8 +69,8 @@ export const OutlineVariant: Story = {
     await userEvent.click(security);
     await expectLook(security, {
       "background-color": "var(--osechi-color-surface)",
-      "border-inline-start-color": "var(--osechi-color-border)",
-      "border-block-end-width": "1px",
+      "border-inline-start-color": "var(--osechi-color-muted)",
+      "border-block-end-width": "0px",
       "border-inline-start-width": "1px",
     });
   },

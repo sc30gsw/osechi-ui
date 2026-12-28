@@ -52,41 +52,62 @@ const styles = stylex.create({
       default: "transparent",
       [`[data-selected]${variant.outline}`]: tokens["--osechi-color-surface"],
       [`[data-selected]${variant.pills}`]: tabsColors.pill,
-      [`[data-selected]${variant.outline}[data-indicated]`]: "transparent",
       [`[data-selected]${variant.pills}[data-indicated]`]: "transparent",
     },
     borderColor: {
       default: "transparent",
       [`[data-selected]${variant.default}`]: tabsColors.line,
-      [`[data-selected]${variant.outline}`]: tokens["--osechi-color-border"],
       [`[data-selected]${variant.default}[data-indicated]`]: "transparent",
-      [`[data-selected]${variant.outline}[data-indicated]`]: "transparent",
-    },
-    borderRadius: {
-      default: 0,
-      [variant.outline]: tabsRadius.pill,
-      [variant.pills]: tabsRadius.pill,
+      [`[data-selected]${variant.outline}`]: tokens["--osechi-color-muted"],
     },
     borderStyle: drawnInForcedColors,
     borderBlockEndWidth: {
       default: 0,
       [variant.outline]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-end"]}`]: tabsLengths.line,
+      [`${variant.outline}${lineAt["block-end"]}`]: 0,
     },
     borderBlockStartWidth: {
       default: 0,
       [variant.outline]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-start"]}`]: tabsLengths.line,
+      [`${variant.outline}${lineAt["block-start"]}`]: 0,
     },
     borderInlineEndWidth: {
       default: 0,
       [variant.outline]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-end"]}`]: tabsLengths.line,
+      [`${variant.outline}${lineAt["inline-end"]}`]: 0,
     },
     borderInlineStartWidth: {
       default: 0,
       [variant.outline]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-start"]}`]: tabsLengths.line,
+      [`${variant.outline}${lineAt["inline-start"]}`]: 0,
+    },
+    borderStartStartRadius: {
+      default: 0,
+      [variant.pills]: tabsRadius.pill,
+      [`${variant.outline}${lineAt["block-end"]}`]: tabsRadius.corner,
+      [`${variant.outline}${lineAt["inline-end"]}`]: tabsRadius.corner,
+    },
+    borderStartEndRadius: {
+      default: 0,
+      [variant.pills]: tabsRadius.pill,
+      [`${variant.outline}${lineAt["block-end"]}`]: tabsRadius.corner,
+      [`${variant.outline}${lineAt["inline-start"]}`]: tabsRadius.corner,
+    },
+    borderEndStartRadius: {
+      default: 0,
+      [variant.pills]: tabsRadius.pill,
+      [`${variant.outline}${lineAt["block-start"]}`]: tabsRadius.corner,
+      [`${variant.outline}${lineAt["inline-end"]}`]: tabsRadius.corner,
+    },
+    borderEndEndRadius: {
+      default: 0,
+      [variant.pills]: tabsRadius.pill,
+      [`${variant.outline}${lineAt["block-start"]}`]: tabsRadius.corner,
+      [`${variant.outline}${lineAt["inline-start"]}`]: tabsRadius.corner,
     },
     boxShadow: {
       default: null,
@@ -96,7 +117,7 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: {
       default: tokens["--osechi-color-text"],
-      ":not([data-selected])": tokens["--osechi-color-muted"],
+      [`:not([data-selected]):not(${variant.outline})`]: tokens["--osechi-color-muted"],
       [`[data-selected]${variant.pills}`]: tabsColors.pillText,
     },
     cursor: {
@@ -113,6 +134,22 @@ const styles = stylex.create({
     height: "2rem",
     justifyContent: "center",
     lineHeight: tokens["--osechi-line-height-sm"],
+    marginBlockEnd: {
+      default: 0,
+      [`${variant.outline}${lineAt["block-end"]}`]: `-${tabsLengths.edge}`,
+    },
+    marginBlockStart: {
+      default: 0,
+      [`${variant.outline}${lineAt["block-start"]}`]: `-${tabsLengths.edge}`,
+    },
+    marginInlineEnd: {
+      default: 0,
+      [`${variant.outline}${lineAt["inline-end"]}`]: `-${tabsLengths.edge}`,
+    },
+    marginInlineStart: {
+      default: 0,
+      [`${variant.outline}${lineAt["inline-start"]}`]: `-${tabsLengths.edge}`,
+    },
     minWidth: {
       default: "auto",
       [vertical]: { default: "auto", [variant.pills]: "5rem" },

@@ -53,6 +53,7 @@ const styles = stylex.create({
     },
     borderColor: {
       default: tokens["--osechi-color-border"],
+      [variant.outline]: tokens["--osechi-color-muted"],
       [variant.pills]: "transparent",
     },
     borderStyle: "solid",
@@ -67,11 +68,7 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: { default: "row", [vertical]: "column" },
     flexWrap: "wrap",
-    gap: {
-      default: 0,
-      [variant.outline]: tabsLengths.pillsPadding,
-      [`${vertical}${variant.pills}`]: tabsLengths.pillsPadding,
-    },
+    gap: { default: 0, [`${vertical}${variant.pills}`]: tabsLengths.pillsPadding },
     justifyContent: "var(--tabs-justify, flex-start)",
     padding: { default: 0, [variant.pills]: tabsLengths.pillsPadding },
     position: "relative",
@@ -101,6 +98,7 @@ export function TabsList(rawProps: TabsListProps) {
   const theme = useTheme();
   const slidesTo = (tab: TabsSelectedTab) =>
     !(
+      tabs.look().variant === "outline" ||
       tabs.unstyled() ||
       props.unstyled ||
       themeEntryOf(theme(), "TabsIndicator").defaultProps["unstyled"] ||

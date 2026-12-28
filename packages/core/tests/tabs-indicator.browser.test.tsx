@@ -245,7 +245,7 @@ const drawnBy = (element: HTMLElement) => {
 const slow = (host: HTMLElement) =>
   host.style.setProperty("--osechi-duration-normal", `${endsByHand}ms`);
 
-for (const variant of ["default", "outline", "pills"] as const) {
+for (const variant of ["default", "pills"] as const) {
   test(`in a ${variant} list, one mark slides from the old tab to the new one, draws what the tab draws, and leaves the drawing to the tab`, async () => {
     const page = plainTabs({ variant });
     slow(page.host);
@@ -535,6 +535,7 @@ test("nothing slides when the list may slide again after the selection moved", a
 const drawnByTheTab = {
   "an unstyled Tabs": () => plainTabs({ unstyled: true }),
   "an unstyled list": () => plainTabs({}, undefined, undefined, { unstyled: true }),
+  "the outline variant": () => plainTabs({ variant: "outline" }),
   "a theme that unstyles TabsIndicator": () =>
     plainTabs({ variant: "pills" }, undefined, (tabs) => (
       <library.OsechiProvider

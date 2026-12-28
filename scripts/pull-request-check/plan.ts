@@ -11,7 +11,11 @@ export type CheckId =
   | "story spec"
   | "shared code";
 
-export type Check = { readonly id: CheckId; readonly files: readonly string[] };
+export type Check = {
+  readonly id: CheckId;
+  readonly files: readonly string[];
+  readonly unreachedComponents?: readonly string[];
+};
 
 export type Facts = {
   readonly changed: readonly string[];

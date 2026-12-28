@@ -6,6 +6,7 @@ import { repositoryRoot } from "#/scripts/repository-root.ts";
 export { repositoryRoot };
 export const installedVp = join(repositoryRoot, "node_modules/.bin/vp");
 export const keptStoryRecords = "OSECHI_STORY_RECORDS";
+export const unreachedComponentsVariable = "OSECHI_UNREACHED_COMPONENTS";
 
 export function recordsOfStoryFile(directory: string, file: string): string {
   return join(directory, encodeURIComponent(file));

@@ -23,6 +23,7 @@ import {
   type FloatingPosition,
   sideOf,
 } from "#/src/floating-position.ts";
+import { createFloatingTurns } from "#/src/floating-turns.ts";
 
 type FloatingArrow = { readonly size: number; readonly offset: number };
 
@@ -59,8 +60,6 @@ export type Floating = {
 };
 
 const placedByUsAlone = -100_000;
-
-const mostTurnsInAFrame = 10;
 
 const pixels = (value: string) => Number.parseFloat(value) || 0;
 
@@ -139,8 +138,7 @@ export function createFloating(input: FloatingInput): Floating {
 
   let kept: Kept | undefined;
   let frame = 0;
-  let turns = 0;
-  let turnsFrame = 0;
+  const turns = createFloatingTurns();
   let latest:
     | {
         readonly placed: Placed;
@@ -155,17 +153,12 @@ export function createFloating(input: FloatingInput): Floating {
   onCleanup(() => {
     disposed = true;
     if (frame !== 0) cancelAnimationFrame(frame);
-    if (turnsFrame !== 0) cancelAnimationFrame(turnsFrame);
+    turns.stop();
   });
 
-  const turnsFrom = (before: FloatingPosition | undefined, position: FloatingPosition) => {
-    if (before === undefined || before === position) return;
-    turns += 1;
-    if (turnsFrame !== 0) return;
-    turnsFrame = requestAnimationFrame(() => {
-      turnsFrame = 0;
-      turns = 0;
-    });
+  const heldSide = ({ position, keepsSide, apply }: ReturnType<typeof wanted>) => {
+    if (keepsSide && kept?.wanted === position) return kept.position;
+    return apply !== undefined && turns.areSpent() ? latest?.placed.position : undefined;
   };
 
   const keepSideSoon = (position: FloatingPosition) => {
@@ -206,27 +199,23 @@ export function createFloating(input: FloatingInput): Floating {
     const rightToLeft = style.direction === "rtl";
     const box = boxOf(anchor);
     const size = sizeOf(floating, style);
-    const side = latest?.placed.position;
-    const held =
-      now.keepsSide && kept?.wanted === now.position
-        ? kept.position
-        : turns < mostTurnsInAFrame
-          ? undefined
-          : side;
+    const viewport = viewportNow();
+    turns.placedWith([now, ...[box, size, viewport].flatMap(Object.values)]);
+    const held = heldSide(now);
     const placement = placementOf({
       ...now,
       anchor: box,
       ...(now.inline && { lines: [...anchor.getClientRects()] }),
       size,
       inner: { width: floating.clientWidth, height: floating.clientHeight },
-      viewport: viewportNow(),
+      viewport,
       position: held ?? now.position,
       flip: held === undefined ? now.flip : undefined,
       rightToLeft,
     });
     const at = anchoredOffsets({ anchor: box, size, rightToLeft }, placement);
     const { position, room, x, y } = placement;
-    turnsFrom(side, position);
+    if (latest !== undefined && latest.placed.position !== position) turns.add();
     latest = {
       placed: { position, room: now.apply === undefined ? room : undefined, rightToLeft },
       at,

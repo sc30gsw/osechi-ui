@@ -13,6 +13,7 @@ import {
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { heldOpen } from "#/spec/combobox-reference.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { fixtures } from "#/tests/fixtures.ts";
 import { framesDrawn } from "#/tests/moments.ts";
@@ -79,7 +80,8 @@ const itemOf = new Map<unknown, Untyped>([
 function standsAlone(component: Untyped, props: Record<string, unknown>): boolean {
   const host = document.createElement("div");
   try {
-    render(() => createComponent(component, props), host)();
+    const child = document.createElement("span");
+    render(() => createComponent(component, { children: child, ...props }), host)();
     return true;
   } catch {
     return false;
@@ -217,7 +219,32 @@ type WithoutParts = {
     : never;
 }[keyof LibraryExports];
 
-const followed: { readonly [Name in WithoutParts]: Followed } = {
+const followedInItsOwnTest = "TooltipGroup";
+
+const followed: {
+  readonly [Name in Exclude<WithoutParts, typeof followedInItsOwnTest>]: Followed;
+} = {
+  Combobox: {
+    prop: "withOverlay",
+    unset: false,
+    given: { store: heldOpen },
+    shows: () => document.querySelector(`.${library.Popover.classes.overlay}`) !== null,
+  },
+  ComboboxDropdownTarget: {
+    prop: "data-given",
+    unset: false,
+    shows: (child) => child?.hasAttribute("data-given") === true,
+  },
+  ComboboxEventsTarget: {
+    prop: "withExpandedAttribute",
+    unset: true,
+    shows: (child) => child?.hasAttribute("aria-expanded") === true,
+  },
+  ComboboxTarget: {
+    prop: "withExpandedAttribute",
+    unset: true,
+    shows: (child) => child?.hasAttribute("aria-expanded") === true,
+  },
   CopyButton: {
     prop: "data-given",
     unset: false,
@@ -274,7 +301,7 @@ const followed: { readonly [Name in WithoutParts]: Followed } = {
   },
 };
 
-test.for(themed.filter((name) => !Object.hasOwn(followed, name)))(
+test.for(themed.filter((name) => !Object.hasOwn(followed, name) && name !== followedInItsOwnTest))(
   "%s writes a default the provider's theme adds or changes after the first render, and drops one it removes",
   (name) => {
     const [theme, setTheme] = createSignal(firstTheme(name));

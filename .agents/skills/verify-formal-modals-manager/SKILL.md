@@ -37,7 +37,7 @@ node scripts/run-skill-checks.ts verify-formal-modals-manager
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Three modals stand for any number: each rule speaks of the top, the modal a close names and the rest.
 - The handlers of one close run as one step of the model.
 

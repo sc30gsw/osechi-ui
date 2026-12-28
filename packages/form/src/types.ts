@@ -37,6 +37,10 @@ export type PathValue<Values, Target extends string> = Values extends unknown
       : ItemAt<Values, Target>
   : never;
 
+export type FormPath<Values, Value = unknown> = {
+  [Field in Path<Values>]: PathValue<Values, Field> extends Value ? Field : never;
+}[Path<Values>];
+
 type OrUnknown<Type> = [Type] extends [never] ? unknown : Type;
 
 export type FormPathValue<Values, Target extends string> = OrUnknown<PathValue<Values, Target>>;
@@ -163,6 +167,8 @@ export type GetInputPropsOptions<Type extends GetInputPropsType = GetInputPropsT
   withFocus?: boolean;
   [option: string]: unknown;
 };
+
+export type GetFieldOptions<Type extends GetInputPropsType = "input"> = { type?: Type };
 
 type FocusProps = {
   onFocus?: () => void;
@@ -331,6 +337,11 @@ export type FormMembers<Values, TransformedValues, Async extends boolean> = {
     options?: GetInputPropsOptions<Type>,
   ) => InputProps<FormPathValue<Values, Field>, Type>;
   getInputNode: (path: LooseKeys<Values>) => HTMLElement | null;
+  focusInput: (path: LooseKeys<Values>, options?: FocusOptions) => void;
+  getField: <Field extends Path<Values>, Type extends GetInputPropsType = "input">(
+    path: Field,
+    options?: GetFieldOptions<Type>,
+  ) => CreateFieldReturn<FormPathValue<Values, Field>, NoInfer<Type>>;
   watch: <Field extends LooseKeys<Values>>(
     path: Field,
     subscriber: FormFieldSubscriber<FormPathValue<Values, Field>>,

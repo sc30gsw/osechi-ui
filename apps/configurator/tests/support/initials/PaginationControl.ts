@@ -1,1 +1,1 @@
-export const PaginationControl = { children: "1" };
+export const PaginationControl = { children: "7" };

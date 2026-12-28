@@ -27,8 +27,8 @@ const styles = stylex.create({
     "--pagination-control-fz": {
       default: tokens["--osechi-font-size-sm"],
       ':is([data-size$="xs"], [data-size$="sm"])': tokens["--osechi-font-size-xs"],
-      '[data-size$="lg"]': tokens["--osechi-font-size-md"],
       '[data-size$="xl"]': tokens["--osechi-font-size-lg"],
+      '[data-size$="lg"]': tokens["--osechi-font-size-md"],
     },
     "--pagination-control-size": {
       default: "2rem",

@@ -35,11 +35,11 @@ const steps: Readonly<Record<string, string>> = {
   focus: "focus moves, or the browser takes it away",
   leave: "the user presses the page where nothing takes focus",
   press: "the user presses the focused control",
-  take: "the user presses the focused control, and the app takes the page",
+  take: "the user presses the focused control, and the app moves to its page",
   refuse: "the user presses the focused control, and the app keeps its page",
   write: "the app gives another page",
   resize: "the number of pages changes",
-  switch: "the pagination is switched on or off",
+  switch: "the app disables every control, or enables them",
 };
 
 export function step(action: string): string {

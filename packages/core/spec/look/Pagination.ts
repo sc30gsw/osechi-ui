@@ -8,6 +8,10 @@ const pagination = (props: PropsOf<"Pagination"> = {}) =>
 const composed = (props: PropsOf<"Pagination.Control"> = {}) =>
   fixture("Pagination.Root", { total: 10 }, [fixture("Pagination.Control", props, "1")]);
 
+const activePage = fixture("Pagination.Root", { total: 10, defaultValue: 1 }, [
+  fixture("Pagination.Control", { active: true }, "1"),
+]);
+
 const page = { at: { of: "Pagination.Control", part: "root" } } as const;
 const written = {
   light: "oklch(0.274 0.006 286.03)",
@@ -50,21 +54,15 @@ export const paginationLook: LookSpec = [
       scheme,
       state: "hover",
     }),
-    looks(
-      composed({ active: true }),
-      "background-color",
-      visualReference[scheme].neutral,
-      undefined,
-      {
-        ...page,
-        scheme,
-      },
-    ),
-    looks(composed({ active: true }), "color", visualReference[scheme].foreground, undefined, {
+    looks(activePage, "background-color", visualReference[scheme].neutral, undefined, {
       ...page,
       scheme,
     }),
-    looks(composed({ active: true }), "background-color", hover[scheme], undefined, {
+    looks(activePage, "color", visualReference[scheme].foreground, undefined, {
+      ...page,
+      scheme,
+    }),
+    looks(activePage, "background-color", hover[scheme], undefined, {
       ...page,
       scheme,
       state: "pressed",

@@ -32,13 +32,13 @@ export const turnOn = (trap: Trap) => {
   turnOnAt(trap, focus);
 };
 
-const isModelledMove = (trap: Trap, place: Place) =>
+type NestedTrap = "outer" | "inner";
+type NearPlace = NestedTrap | "outside";
+
+const isModelledMove = (trap: NestedTrap, place: NearPlace) =>
   trap === "outer" ? place !== "outer" : place === "outer";
 
-export const turnOnAsFocusMoves = (
-  trap: "outer" | "inner",
-  place: "outer" | "inner" | "outside",
-) => {
+export const turnOnAsFocusMoves = (trap: NestedTrap, place: NearPlace) => {
   if (on.has(trap) || place === focus || !isModelledMove(trap, place)) return;
   turnOnAt(trap, place);
 };

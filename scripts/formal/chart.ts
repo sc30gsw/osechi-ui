@@ -62,8 +62,8 @@ function noStateMatches(model: string): Error {
 function differsFrom(name: string, value: TlaValue): string[] {
   if (Array.isArray(value)) {
     return [
-      `${name}.length !== ${value.length}`,
-      ...value.flatMap((item, index) => differsFrom(`${name}[${index}]`, item)),
+      `[...${name}].length !== ${value.length}`,
+      ...value.flatMap((item, index) => differsFrom(`[...${name}][${index}]`, item)),
     ];
   }
   if (typeof value === "object" && value !== null) {

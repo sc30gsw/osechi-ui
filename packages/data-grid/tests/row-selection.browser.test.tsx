@@ -454,3 +454,22 @@ test("a held Space changes its row once", () => {
   }
   expect(selected()).toBe("b");
 });
+
+test("the grid's own columns keep their widths without the library's look, and with no other column", () => {
+  const hidden = { columnVisibility: { name: false } };
+  const widthOf = (options: Partial<DataGridOptions<Item>>, props: Partial<DataGridProps<Item>>) =>
+    getComputedStyle(gridOf({ withRowNumbers: true, ...options }, props).the("table")).minWidth;
+  expect(widthOf({}, { unstyled: true })).toBe("214px");
+  expect(widthOf({ tableOptions: { initialState: hidden } }, {})).toBe("64px");
+  const bare = {
+    withRowSelection: false,
+    withRowNumbers: false,
+    tableOptions: { initialState: hidden },
+  };
+  expect(widthOf(bare, {})).toBe("0px");
+});
+
+test("the table of the store knows the width of the grid's own columns", () => {
+  const { store } = drawnStore({ withRowSelection: true, withRowNumbers: true });
+  expect(store.table.getVisibleLeafColumns().map((each) => each.getSize())).toEqual([28, 36, 150]);
+});

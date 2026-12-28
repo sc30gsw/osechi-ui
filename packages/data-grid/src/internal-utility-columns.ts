@@ -4,9 +4,9 @@ import type { DataGridColumnDef } from "#/src/types.ts";
 const utilities = { __select__: "select", __rowNumber__: "rowNumber" } as const;
 
 const widths = {
-  select: "var(--data-grid-select-width)",
-  rowNumber: "var(--data-grid-row-number-width)",
-} as const satisfies Record<UtilityColumn, string>;
+  select: { px: 28, variable: "--data-grid-select-width" },
+  rowNumber: { px: 36, variable: "--data-grid-row-number-width" },
+} as const satisfies Record<UtilityColumn, { readonly px: number; readonly variable: string }>;
 
 type UtilityId = keyof typeof utilities;
 
@@ -24,11 +24,13 @@ type SizedColumn = { readonly id: string; readonly getSize: () => number };
 
 export function widthOf(column: SizedColumn): string {
   const utility = utilityOf(column);
-  return utility === undefined ? `${column.getSize()}px` : widths[utility];
+  if (utility === undefined) return `${column.getSize()}px`;
+  const { px, variable } = widths[utility];
+  return `var(${variable}, ${px / 16}rem)`;
 }
 
 export function widthOfAll(columns: readonly SizedColumn[]): string {
-  return `calc(${columns.map(widthOf).join(" + ")})`;
+  return `calc(${["0px", ...columns.map(widthOf)].join(" + ")})`;
 }
 
 export function utilityColumns<Data extends RowData>(
@@ -36,5 +38,11 @@ export function utilityColumns<Data extends RowData>(
 ): DataGridColumnDef<Data>[] {
   return Object.entries(utilities)
     .filter(([, name]) => shown[name])
-    .map(([id]) => ({ id, enableHiding: false, enablePinning: false, enableSorting: false }));
+    .map(([id, name]) => ({
+      id,
+      enableHiding: false,
+      enablePinning: false,
+      enableSorting: false,
+      size: widths[name].px,
+    }));
 }

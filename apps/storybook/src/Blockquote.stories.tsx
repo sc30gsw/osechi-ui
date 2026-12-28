@@ -3,6 +3,8 @@ import { expect } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { everyValueOf } from "#/every-value.tsx";
+import { textWrapsAlike } from "#/text-wrap-values.ts";
 
 const quote = "A meal shared in a new year is a wish for the whole of it.";
 
@@ -56,5 +58,9 @@ export const Colors: Story = {
 };
 
 export const BalancedLines: Story = { args: { textWrap: "balance" } };
+
+const everyTextWrap = everyValueOf(meta, "textWrap", { alike: textWrapsAlike });
+
+export const EveryTextWrap: Story = { ...everyTextWrap, play: everyTextWrap.play };
 
 export const Unstyled: Story = { args: { icon: "❝", unstyled: true } };

@@ -10,7 +10,7 @@ const pageTests = globSync("apps/playground/tests/**/*.test.{ts,tsx}", {
 }).sort();
 const sectionsOfAnAddress = /\burlOfSections\(((?:[^()]|\([^()]*\))*)\)/g;
 const wholePagePath =
-  /\bwholePage\b|\blocation\.pathname\b|\bapp\.open\(|\bbaseUrl\b|\bbase\(|(?<!split\()["'`]\/["'`]|["'`]\/\?/;
+  /\bwholePage(?:InParts)?\b|\binEveryPart\b|\blocation\.pathname\b|\bapp\.open\(|\bbaseUrl\b|\bbase\(|(?<!split\()["'`]\/["'`]|["'`]\/\?/;
 const noPathGiven =
   /\bplaygroundUrl\(\s*\w+\s*,?\s*\)|\b(?:livePage|open(?:ed)?Hydrated)\(\s*\w+\s*,\s*\w+\s*,?\s*\)/;
 
@@ -77,6 +77,7 @@ test.each([
   ["a section no file holds", 'base.extend(showsOnly("../src/sections/NoSection.tsx"))'],
   ["two sets of sections", "base.extend(showsOnly()); other.extend(showsOnly())"],
   ["the whole page beside it", 'base.extend(showsOnly()); openHydrated(app, browser, "/")'],
+  ["the whole page in parts beside it", "base.extend(showsOnly()); inEveryPart(app, browser, run)"],
   ["a page opened without a path", "base.extend(showsOnly()); openHydrated(app, browser)"],
   ["an address asked without a path", "base.extend(showsOnly()); playgroundUrl(app)"],
   ["an address built from the server's", "base.extend(showsOnly()); page.goto(`${app.baseUrl}/`)"],

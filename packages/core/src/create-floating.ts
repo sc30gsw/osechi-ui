@@ -23,6 +23,7 @@ import {
   type FloatingPosition,
   sideOf,
 } from "#/src/floating-position.ts";
+import { createFloatingTurns } from "#/src/floating-turns.ts";
 
 type FloatingArrow = { readonly size: number; readonly offset: number };
 
@@ -137,6 +138,7 @@ export function createFloating(input: FloatingInput): Floating {
 
   let kept: Kept | undefined;
   let frame = 0;
+  const turns = createFloatingTurns();
   let latest:
     | {
         readonly placed: Placed;
@@ -151,6 +153,7 @@ export function createFloating(input: FloatingInput): Floating {
   onCleanup(() => {
     disposed = true;
     if (frame !== 0) cancelAnimationFrame(frame);
+    turns.stop();
   });
 
   const keepSideSoon = (position: FloatingPosition) => {
@@ -191,20 +194,29 @@ export function createFloating(input: FloatingInput): Floating {
     const rightToLeft = style.direction === "rtl";
     const box = boxOf(anchor);
     const size = sizeOf(floating, style);
-    const held = now.keepsSide && kept?.wanted === now.position ? kept.position : undefined;
+    const viewport = viewportNow();
+    const side = latest?.placed.position;
+    const sideWithoutTurns = () =>
+      now.apply !== undefined &&
+      turns.areSpentFor({ wanted: now.position, flip: now.flip, side, anchor: box, viewport, size })
+        ? side
+        : undefined;
+    const held =
+      now.keepsSide && kept?.wanted === now.position ? kept.position : sideWithoutTurns();
     const placement = placementOf({
       ...now,
       anchor: box,
       ...(now.inline && { lines: [...anchor.getClientRects()] }),
       size,
       inner: { width: floating.clientWidth, height: floating.clientHeight },
-      viewport: viewportNow(),
+      viewport,
       position: held ?? now.position,
       flip: held === undefined ? now.flip : undefined,
       rightToLeft,
     });
     const at = anchoredOffsets({ anchor: box, size, rightToLeft }, placement);
     const { position, room, x, y } = placement;
+    if (side !== position) turns.add();
     latest = {
       placed: { position, room: now.apply === undefined ? room : undefined, rightToLeft },
       at,

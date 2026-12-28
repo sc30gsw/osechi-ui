@@ -60,6 +60,7 @@ const listsTheE2eTests = /\bglobSync\(\w+\.tests\b/;
 const e2eTests = "apps/**/*.e2e.ts";
 const chartSetup = /\.chart\.ts$/;
 const listedFolder = /\breaddirSync\(\s*["'`]([^"'`\s$*]+)["'`]/g;
+const buildOutput = /^(?:apps|packages)\/[^/]+\/dist\//;
 const builtModule = /^(packages\/[^/]+)\/dist\/(.+?)\.jsx?$/;
 const librarySource = /^(packages\/[^/]+)\/src\//;
 const storyFile = /^apps\/storybook\/src\/(\w+)\.stories\.tsx$/;
@@ -155,12 +156,27 @@ function memoized<T>(compute: (file: string) => T): (file: string) => T {
   };
 }
 
+function sourceOf(root: string, directory: string, module: string): string | undefined {
+  return [".ts", ".tsx"]
+    .map((end) => `${directory}/src/${module}${end}`)
+    .find((file) => existsSync(join(root, file)));
+}
+
+function sourceFileOf(root: string, target: string): string | undefined {
+  const file = posix(relative(root, target));
+  if (!buildOutput.test(file)) return file;
+  const [, directory = "", module = ""] = builtModule.exec(file) ?? [];
+  return sourceOf(root, directory, module);
+}
+
 function filesNamedIn(text: string, file: string, root: string): string[] {
   return [...text.matchAll(namedFile)].flatMap(([, name = ""]) => {
     const [ownPackage = ""] = packageFolder.exec(posix(relative(root, file))) ?? [];
     const folders = new Set([root, join(root, ownPackage), dirname(file)]);
     return [...folders]
-      .map((folder) => resolve(folder, name))
+      .map((folder) => sourceFileOf(root, resolve(folder, name)))
+      .filter((target) => target !== undefined)
+      .map((target) => join(root, target))
       .filter((target) => existsSync(target))
       .flatMap((target) => {
         const folder = dirname(target);
@@ -265,8 +281,6 @@ function importGraphOf(
       ? withoutQuotedCode(file, text)
       : text;
   });
-  const sourceOf = (directory: string, module: string): string | undefined =>
-    [".ts", ".tsx"].map((end) => `${directory}/src/${module}${end}`).find((it) => library.has(it));
 
   const fileOf = (importer: string, specifier: string): string | undefined => {
     const owner = packages.find(
@@ -280,14 +294,12 @@ function importGraphOf(
           .at(-1) ?? "";
       const entry = `${owner.directory}/src/index.ts`;
       return (
-        sourceOf(owner.directory, module) ?? (existsSync(join(root, entry)) ? entry : undefined)
+        sourceOf(root, owner.directory, module) ??
+        (existsSync(join(root, entry)) ? entry : undefined)
       );
     }
     const target = fileNamedBy(join(root, importer), specifier);
-    if (target === undefined) return undefined;
-    const file = posix(relative(root, target));
-    const [, directory = "", module = ""] = builtModule.exec(file) ?? [];
-    return sourceOf(directory, module) ?? file;
+    return target === undefined ? undefined : sourceFileOf(root, target);
   };
 
   const reexportsNow = memoized((file) => reexportsIn(textOf(file)));

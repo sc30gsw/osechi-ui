@@ -254,7 +254,7 @@ export const tabsLook: LookSpec = [
     media: { reducedMotion: true },
   }),
   entry(outline, "border-top-width", border),
-  entry(indicatedInvertedOutline, "border-bottom-width", "0px", atIndicator),
+  entry(indicatedInvertedOutline, "border-top-width", "0px", atIndicator),
   entry(outline, "border-bottom-width", "0px"),
   entry(outline, "border-top-left-radius", tabsReference.radius),
   entry(outline, "border-bottom-width", border, atList),

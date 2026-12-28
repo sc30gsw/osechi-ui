@@ -1,9 +1,9 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { pathToFileURL } from "node:url";
 import postcss from "postcss";
 import { importClosure } from "../../scripts/import-closure.ts";
 import { variablesByModule } from "#/build-pipeline.mjs";
+import { classesOfVariable } from "#/src/style-prop-table.ts";
 
 const baseComponents = ["Box.jsx", "UnstyledButton.jsx"];
 const baseStylesheet = "base";
@@ -60,9 +60,6 @@ function sheetOf(css, keeps) {
 }
 
 async function variableClassesIn(directory) {
-  const { classesOfVariable } = await import(
-    pathToFileURL(join(directory, "style-prop-table.js")).href
-  );
   const isASettingOfTheRoot = ([, { property }]) => property !== undefined;
   return new Map(
     [...(await variablesByModule(directory))].map(([file, groups]) => [

@@ -10,7 +10,7 @@ const at = { part: "input" };
 export const nativeSelectLook: LookSpec = [
   ...schemes.flatMap((scheme) => [
     looks(nativeSelect(), "color", visualReference[scheme].foreground, undefined, { at, scheme }),
-    looks(nativeSelect(), "border-top-color", visualReference[scheme].border, undefined, {
+    looks(nativeSelect(), "background-color", visualReference[scheme].surface, undefined, {
       at,
       scheme,
     }),
@@ -18,6 +18,6 @@ export const nativeSelectLook: LookSpec = [
   looks(nativeSelect(), "height", "40px", undefined, { at }),
   looks(nativeSelect(), "height", "36px", undefined, { at, media: { width: "md" } }),
   looks(nativeSelect(), "cursor", "pointer", undefined, { at }),
-  looks(nativeSelect({ error: "Pick one" }), "border-top-width", "2px", undefined, { at }),
+  looks(nativeSelect({ error: "Pick one" }), "outline-width", "1px", undefined, { at }),
   looks(nativeSelect({ disabled: true }), "opacity", statuses.disabledOpacity, undefined, { at }),
 ];

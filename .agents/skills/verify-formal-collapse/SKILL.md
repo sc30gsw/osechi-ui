@@ -37,7 +37,7 @@ node scripts/run-skill-checks.ts verify-formal-collapse
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The UI SDK settles each change that no other change interrupts, and drops its own work for a change that one does.
 - `Collapse` waits for the transitions of one change at a time beside those of an earlier one. The model holds every earlier wait as one.
 

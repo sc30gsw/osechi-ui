@@ -1,5 +1,13 @@
 import { expect } from "vite-plus/test";
-import { computed, elementRoot, fixture, innerOf, testColours, unbuilt } from "#/spec/fixtures.ts";
+import {
+  computed,
+  elementRoot,
+  fixture,
+  innerOf,
+  testColours,
+  unbuilt,
+  pixelsInRem,
+} from "#/spec/fixtures.ts";
 import { type FunctionSpec, linkRoot, type PropsOf, type Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -68,7 +76,7 @@ export const paperSpec: FunctionSpec<typeof reference> = {
         expect(computed(root, "box-shadow"), "shadow").toBe("none");
         expect(borderOf(root), "border").toBe("0px none");
         expect(root.classList.contains(classOf({ part: "root" })), "the part's class").toBe(true);
-        expect(computed(root, "--paper-radius"), "--paper-radius").toBe("10px");
+        expect(computed(root, "--paper-radius"), "--paper-radius").toBe(pixelsInRem(10));
         expect(root.hasAttribute("data-with-border"), "data-with-border").toBe(true);
       },
       status: "holds",

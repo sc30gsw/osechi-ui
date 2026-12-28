@@ -18,7 +18,7 @@ export const caseFiles: readonly string[] = [
   `${scenes}/*.tsx`,
   "apps/configurator/tests/support/initials/*.ts",
 ];
-const tables = /^(?:tests\/support\/contrast-exceptions\.ts$|packages\/core\/spec\/gaps\/)/;
+const tables = /^(?:tests\/support\/contrast-exceptions(?:\.ts$|\/)|packages\/core\/spec\/gaps\/)/;
 const source = /^packages\/[^/]+\/src\//;
 const componentName = /\b[A-Z]\w*(?:\.[A-Z]\w*)*\b/g;
 

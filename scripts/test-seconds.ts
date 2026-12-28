@@ -172,7 +172,6 @@ export const testSeconds: Readonly<Record<string, Readonly<Record<string, number
     "tests/formal-kernels.test.ts": 5,
     "tests/formal-mask-differential.test.ts": 8,
     "tests/formal-moves-differential.test.ts": 14,
-    "tests/formal-pace-differential.test.ts": 5,
     "tests/formal-press-drag-differential.test.ts": 13,
     "tests/formal-roving-index-differential.test.ts": 7,
     "tests/formal-scroll-to-differential.test.ts": 5,

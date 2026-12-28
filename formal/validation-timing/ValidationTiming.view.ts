@@ -18,12 +18,6 @@ function runsOf(runs: unknown): Run[] {
     .map(([, run]) => run as Run);
 }
 
-function runOf(vars: TimingVars, ticket: unknown): Run {
-  const run = runsOf(vars.runs)[Number(ticket) - 1];
-  if (run === undefined) throw new Error(`${String(ticket)} is no validation run.`);
-  return run;
-}
-
 const noSubmit = "No submit out";
 const submitOut = "A submit is out";
 
@@ -39,9 +33,12 @@ export function state(vars: TimingVars): string[] {
   return [noSubmit, vars.waiting === true ? "The debounce waits" : "Idle"];
 }
 
-function arrivalWords(run: Run, to: Run): string {
+function arrivalWords(from: TimingVars, to: TimingVars): string {
+  const after = runsOf(to.runs);
+  const run = runsOf(from.runs).find(({ phase }, at) => phase !== after[at].phase);
+  if (run === undefined) throw new Error("A result arrives, but no run changes its phase.");
   if (run.submit === true) {
-    return to.phase === "handling"
+    return anyIn(to, "handling")
       ? "the submit's result arrives valid"
       : "the submit fails: its result arrives invalid";
   }
@@ -51,8 +48,8 @@ function arrivalWords(run: Run, to: Run): string {
 }
 
 export function step(action: string, from: TimingVars, to: TimingVars): string | null {
-  const [verb, ticket] = action.split(/[()]/);
-  if (verb === "arrive") return arrivalWords(runOf(from, ticket), runOf(to, ticket));
+  const [verb] = action.split("(");
+  if (verb === "arrive") return arrivalWords(from, to);
   if (verb === "handled") return "onSubmit settles";
   if (verb === "validate" || verb === "validateField")
     return "your code asks for a check of the form or a field";

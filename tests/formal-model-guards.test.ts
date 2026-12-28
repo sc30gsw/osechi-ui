@@ -38,13 +38,21 @@ const treeOf = (rules: string) => ({
   [model]: modelWith(rules),
 });
 
-test("a kernel's breaks swap each comparison, each logic operator and each word of its values, and leave its types alone", () => {
+test("a kernel's breaks swap each comparison, each logic operator and each word of its values, leave out each field it gives, and leave its types alone", () => {
   expect(breaksOf(light).map(({ name }) => name)).toEqual([
     "line 3: === becomes !==",
     'line 3: "red" becomes "green"',
     "line 3: && becomes ||",
     'line 3: "green" becomes "red"',
     'line 3: "red" becomes "green"',
+  ]);
+});
+
+test("a kernel's breaks leave out each field that an object is given", () => {
+  const kept = "export const after = (at: { x: number }) => ({ x: at.x, y });";
+  expect(breaksOf(kept)).toEqual([
+    { name: "line 1: x: at.x is left out", source: kept.replace("x: at.x", "...{}") },
+    { name: "line 1: y is left out", source: kept.replace(", y }", ", ...{} }") },
   ]);
 });
 
@@ -58,8 +66,7 @@ test("a break of the kernel that the model's rules let through is named, and a m
   expect(await missedWith(`${turnsOnlyAfterAWait}\n${eachTurnChangesTheLight}`)).toEqual([]);
 });
 
-const jump = (body: string) =>
-  `/** @throws {never} */\nexport const jump = () => { light = "green"; ${body} };`;
+const jump = (body: string) => `export const jump = () => { light = "green"; ${body} };`;
 
 test("a rule that a step of a TypeScript model throws is named as the rule it breaks", async () => {
   await inTemporaryTree(
@@ -75,6 +82,21 @@ test("a TypeScript model with a step that throws at every call is refused, becau
     await expect(runTlc(model, { root })).rejects.toThrow(
       "tla-ts calls no jump: every call of it throws",
     );
+  });
+});
+
+test("an error that the engine throws in a step breaks the model, rather than leaving the step out", async () => {
+  const reads = 'if (light === "green") throw new TypeError("no light to read");';
+  await inTemporaryTree(treeOf(jump(reads)), async (root) => {
+    expect((await runTlc(model, { root })).rule).toBe("no light to read");
+  });
+});
+
+test("a break whose check gives no verdict counts as unfinished and never as refused", async () => {
+  await inTemporaryTree(treeOf(turnsOnlyAfterAWait), async (root) => {
+    await checkedGraph(model, { root });
+    const guarded = await guardedBy(model, [kernel], root, { longestCheckMs: 1 });
+    expect(guarded.unfinished).toHaveLength(guarded.breaks);
   });
 });
 

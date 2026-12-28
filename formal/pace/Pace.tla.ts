@@ -44,11 +44,12 @@ const take = (signal: PaceSignal, throws = false) => {
   ran = step.runs;
 };
 
-/** @throws {never} */
 export const call = () => {
   if (gone) return;
+  const runsAtOnce = leading && phase === "idle";
   const drops = pacing === "debouncedCall" && (phase === "cooling" || phase === "surplus");
   take({ kind: "called", leading, limit: limit > 0 });
+  if (ran !== runsAtOnce) throw new Error("onlyALeadingCallWhileIdleRunsAtOnce");
   if (!ran && phase !== (drops ? "surplus" : "queued")) throw new Error("aCallRunsOrWaits");
 };
 
@@ -66,7 +67,6 @@ export const tick = () => {
   ran = false;
 };
 
-/** @throws {never} */
 export const quietEnds = () => {
   if (quietIn !== 0) return;
   const queued = phase === "queued";
@@ -82,7 +82,6 @@ export const quietEndsAndThrows = () => {
   take({ kind: "quietEnded" }, true);
 };
 
-/** @throws {never} */
 export const limitEnds = () => {
   if (limitIn !== 0) return;
   const waiting = isWaiting();
@@ -91,7 +90,6 @@ export const limitEnds = () => {
   if (isLimited()) throw new Error("aLimitEndsOnce");
 };
 
-/** @throws {never} */
 export const flush = () => {
   if (gone || pacing === "throttle") return;
   const waiting = isWaiting();
@@ -99,11 +97,10 @@ export const flush = () => {
   if (ran !== waiting) throw new Error("aFlushRunsTheCallThatWaits");
 };
 
-/** @throws {never} */
 export const cancel = () => {
   if (gone || pacing === "throttle") return;
   take({ kind: "cancelled" });
-  if (ran) throw new Error("aCancelRunsNothing");
+  if (ran !== false) throw new Error("aCancelRunsNothing");
 };
 
 export const switchLeading = () => {

@@ -40,6 +40,10 @@ function replacementsOf(node: ts.Node, words: readonly string[]): string[] {
   return other === undefined ? [] : [other];
 }
 
+function isGivenField(node: ts.Node): boolean {
+  return ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node);
+}
+
 export function breaksOf(source: string): KernelBreak[] {
   const file = parseText(source, ".ts");
   const nodes = descendants(file).filter((node) => node !== file);
@@ -47,9 +51,20 @@ export function breaksOf(source: string): KernelBreak[] {
   return nodes.flatMap((node) => {
     const start = node.getStart(file);
     const line = file.getLineAndCharacterOfPosition(start).line + 1;
-    return replacementsOf(node, words).map((to) => ({
-      name: `line ${line}: ${node.getText(file)} becomes ${to}`,
-      source: source.slice(0, start) + to + source.slice(node.getEnd()),
-    }));
+    const withoutField = isGivenField(node)
+      ? [
+          {
+            name: `line ${line}: ${node.getText(file)} is left out`,
+            source: `${source.slice(0, start)}...{}${source.slice(node.getEnd())}`,
+          },
+        ]
+      : [];
+    return [
+      ...withoutField,
+      ...replacementsOf(node, words).map((to) => ({
+        name: `line ${line}: ${node.getText(file)} becomes ${to}`,
+        source: source.slice(0, start) + to + source.slice(node.getEnd()),
+      })),
+    ];
   });
 }

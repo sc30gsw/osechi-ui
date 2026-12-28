@@ -23,12 +23,6 @@ type Guarded = {
   readonly unfinished: string[];
 };
 
-const longestCheckMs = 300_000;
-
-function ranOutOfTime(error: unknown): boolean {
-  return error instanceof Error && "killed" in error && error.killed === true;
-}
-
 function stepsIn(graph: StateGraph): string {
   const stateOf = (id: string) => keyOf(graph.states.get(id)?.vars);
   return keyOf(
@@ -56,6 +50,7 @@ export async function guardedBy(
   model: string,
   kernels: readonly string[],
   root: string,
+  { longestCheckMs = 300_000 }: { longestCheckMs?: number } = {},
 ): Promise<Guarded> {
   const filesOf = (options: { atRunTime: boolean }) =>
     importClosure([join(root, model)], options).map((file) => relative(root, file));
@@ -75,31 +70,33 @@ export async function guardedBy(
     const copy = copyOf(root, files);
     try {
       writeFileSync(join(copy, kernel), broken.source);
-      const { graph } = await runTlc(model, {
+      const { rule, graph } = await runTlc(model, {
         root: copy,
         keepGraph: true,
         timeoutMs: longestCheckMs,
       });
-      if (graph === undefined) return "refused";
+      if (rule !== undefined) return "refused";
+      if (graph === undefined) return "unfinished";
       return stepsIn(graph) === steps ? "unchanged" : "missed";
-    } catch (error) {
-      return ranOutOfTime(error) ? "unfinished" : "refused";
+    } catch {
+      return "unfinished";
     } finally {
       rmSync(copy, { recursive: true, force: true });
     }
   };
 
-  const verdicts = new Map<string, Verdict>();
+  const verdicts: { name: string; verdict: Verdict }[] = [];
   const left = pending.values();
   const work = async () => {
     for (const { kernel, ...broken } of left) {
-      verdicts.set(`${kernel}, ${broken.name}`, await verdictOn(kernel, broken));
+      const verdict = await verdictOn(kernel, broken);
+      verdicts.push({ name: `${kernel}, ${broken.name}`, verdict });
     }
   };
   await Promise.all(Array.from({ length: availableParallelism() }, work));
 
   const named = (wanted: Verdict) =>
-    [...verdicts].filter(([, verdict]) => verdict === wanted).map(([name]) => name);
+    verdicts.filter(({ verdict }) => verdict === wanted).map(({ name }) => name);
   return {
     breaks: pending.length,
     unchanged: named("unchanged").length,

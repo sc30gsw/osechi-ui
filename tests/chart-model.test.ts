@@ -3,7 +3,13 @@ import { globSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
-import { besideModel, type ChartSetup, checkAndWriteChartFiles } from "#/scripts/formal/chart.ts";
+import {
+  besideModel,
+  type ChartSetup,
+  checkAndWriteChartFiles,
+  checkAndWriteTypeScriptChart,
+  modelOfChart,
+} from "#/scripts/formal/chart.ts";
 import { checkerCommand } from "#/scripts/formal/tlc.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -86,7 +92,12 @@ test.each(chartSetups)(
     const loaded: { setup: ChartSetup } = await import(
       pathToFileURL(join(repositoryRoot, file)).href
     );
-    const files = await checkAndWriteChartFiles(file.replace(/\.chart\.ts$/, ".tla"), loaded.setup);
+    const model = modelOfChart(file);
+    if (model.endsWith(".ts")) {
+      rmSync(await checkAndWriteTypeScriptChart(model, loaded.setup));
+      return;
+    }
+    const files = await checkAndWriteChartFiles(model, loaded.setup);
     rmSync(files.folder, { recursive: true, force: true });
   },
   60_000,
@@ -112,7 +123,7 @@ test("the view and the setup are named beside the model", () => {
     "formal/tabs/RovingList.chart.ts",
   );
   expect(() => besideModel("formal/tabs/roving-list.ts", ".view.ts")).toThrow(
-    /a model's name ends with \.tla/,
+    /a model's name ends with \.tla\.ts or \.tla/,
   );
 });
 
@@ -179,6 +190,9 @@ test.each(["check-model.ts", "chart-model.ts"])(
       [join(repositoryRoot, "scripts", script)],
       repositoryRoot,
     );
-    expect([printed.status, printed.stderr]).toEqual([2, `usage: ${script} <model>.tla\n`]);
+    expect([printed.status, printed.stderr]).toEqual([
+      2,
+      `usage: ${script} <model>{.tla.ts,.tla}\n`,
+    ]);
   },
 );

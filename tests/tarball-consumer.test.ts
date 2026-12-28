@@ -178,6 +178,11 @@ function exportedFiles(target: ExportTarget | undefined): string[] {
   return Object.values(target).flatMap(exportedFiles);
 }
 
+function filesOfPattern(directory: string, file: string): string[] {
+  const found = file.includes("*") ? globSync(file, { cwd: directory }) : [];
+  return found.length === 0 ? [file] : found.map((each) => each.split(sep).join("/"));
+}
+
 function filesBeside(directory: string, exported: string[]): string[] {
   const folders = new Set(exported.flatMap((file) => file.split("/").slice(0, 1)));
   return [...folders].flatMap((folder) =>
@@ -201,7 +206,11 @@ test(
   { tags: ["rule:library-exports-file-packed"] },
   () => {
     const violations = packed.flatMap(({ path, directory, manifest, files }) => {
-      const exported = [...new Set(exportedFiles(manifest.exports))];
+      const exported = [
+        ...new Set(
+          exportedFiles(manifest.exports).flatMap((file) => filesOfPattern(directory, file)),
+        ),
+      ];
       const needed = [...new Set([...exported, ...filesBeside(directory, exported)])];
       return [
         ...(exported.length === 0 ? [`${path}: package "${manifest.name}" exports no file.`] : []),

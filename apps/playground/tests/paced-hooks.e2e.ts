@@ -245,4 +245,49 @@ describe("the debounced and throttled hooks on a freshly hydrated page", () => {
       "Two seconds after the first press: only the last Add 1 took effect, on 1.",
     );
   });
+
+  test("createDebouncedEffect runs once typing stops, and cleans up the run before it", async ({
+    browser,
+    hydrated,
+  }) => {
+    const name = "createDebouncedEffect";
+    await focusOn(browser, sectionId, name);
+    const { type, says } = await shown(hydrated, name);
+
+    await caption(browser, name, "Before: nothing is typed, and the effect opened nothing.");
+    await type("Topic", "tea");
+    await says("topics", "nothing");
+    await caption(browser, name, "Right after typing tea: the effect waits.", beforeTheWaitEnds);
+    await says("topics", "opened tea");
+    await caption(browser, name, "Two seconds after the last key: the effect ran once, with tea.");
+    await type("Topic", "s");
+    await says("topics", "opened tea");
+    await caption(browser, name, "Right after typing s: tea is still open.", beforeTheWaitEnds);
+    await says("topics", "opened tea, closed tea, opened teas");
+    await caption(browser, name, "Two seconds later: tea was closed, and then teas opened.");
+  });
+
+  test("createThrottledEffect runs at once, then for the last change when the wait ends, and cleans up the run before it", async ({
+    browser,
+    hydrated,
+  }) => {
+    const name = "createThrottledEffect";
+    await focusOn(browser, sectionId, name);
+    const { press, says, wait } = await shown(hydrated, name);
+
+    await says("pages", "opened 1");
+    await wait(2_500);
+    await caption(browser, name, "Before: the effect ran at once, for page 1.");
+    for (const _ of [1, 2, 3]) await press("Turn the page");
+    await says("page", "4");
+    await says("pages", "opened 1, closed 1, opened 2");
+    await caption(
+      browser,
+      name,
+      "Right after three presses: page 4 shows, and the effect ran for page 2 only.",
+      beforeTheWaitEnds,
+    );
+    await says("pages", "opened 1, closed 1, opened 2, closed 2, opened 4");
+    await caption(browser, name, "Two seconds after the first press: it ran for page 4.");
+  });
 });

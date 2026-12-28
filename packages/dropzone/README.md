@@ -32,7 +32,7 @@ export function Photos(props: { upload: (files: File[]) => void }) {
 }
 ```
 
-With `loading` it takes no files and shows a `Loader` over its content. `loaderProps` chooses another one, as `loaderProps={{ type: "bars" }}`, or content of your own, as `loaderProps={{ children: "Reading the files" }}`.
+With `loading` it takes no files and shows a `Loader` over its content. `loaderProps` chooses another one, as `loaderProps={{ type: "bars" }}`, or content of your own, as `loadingLabel="" loaderProps={{ children: "Reading the files" }}`. `loadingLabel` is what a screen reader hears meanwhile, "Loading" unless given.
 
 Give it a `progress` from 0 to 100 while the files are uploaded, and take it away at the end. It then takes no files, shows `Dropzone.Uploading` in place of `Dropzone.Idle`, and draws a bar that `progressProps` changes:
 

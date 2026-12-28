@@ -86,7 +86,10 @@ const styles = stylex.create({
       '[data-size="lg"]': "0.4375rem",
       '[data-size="xl"]': "0.5rem",
     },
-    "--data-grid-column-border-width": { default: "0px", "[data-with-column-borders]": "1px" },
+    "--data-grid-column-border-width": {
+      default: "0px",
+      "[data-with-column-borders]": "0.0625rem",
+    },
     "--data-grid-height": "auto",
     "--data-grid-header-end-direction": {
       default: "row",
@@ -107,7 +110,7 @@ const styles = stylex.create({
       default: "var(--data-grid-border-color)",
       '[data-row-borders="subtle"]': tokens["--osechi-color-fill"],
     },
-    "--data-grid-row-border-width": { default: "0px", "[data-row-borders]": "1px" },
+    "--data-grid-row-border-width": { default: "0px", "[data-row-borders]": "0.0625rem" },
     "--data-grid-row-height": {
       default: "2rem",
       '[data-size="xs"]': "1.75rem",
@@ -123,7 +126,7 @@ const styles = stylex.create({
     borderColor: "var(--data-grid-border-color)",
     borderRadius: "var(--data-grid-radius)",
     borderStyle: { default: "none", "[data-with-table-border]": "solid" },
-    borderWidth: "1px",
+    borderWidth: "0.0625rem",
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
     fontSize: {
@@ -196,7 +199,7 @@ const styles = stylex.create({
     color: tokens["--osechi-color-muted"],
     borderBlockEndColor: "var(--data-grid-border-color)",
     borderBlockEndStyle: "solid",
-    borderBlockEndWidth: { default: 0, "[data-header-group]": "1px" },
+    borderBlockEndWidth: { default: 0, "[data-header-group]": "0.0625rem" },
     fontWeight: tokens["--osechi-font-weight-medium"],
     paddingBlock: 0,
     position: "relative",
@@ -211,7 +214,7 @@ const styles = stylex.create({
       position: "absolute",
       top: "50%",
       transform: "translateY(-50%)",
-      width: "1px",
+      width: "0.0625rem",
     },
   },
   headerCell: {

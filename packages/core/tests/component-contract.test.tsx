@@ -12,8 +12,9 @@ import type { ElementProps, OwnOnly, PartsOptions, PolymorphicProps } from "#/sr
 import {
   baseKey,
   canonicalOf,
-  cssWideKeywords,
   keywordClass,
+  keywordsWithAClass,
+  takesAClass,
   libraryStyleMark,
   canonicalStylePropNames,
   type DisplayPropName,
@@ -21,6 +22,7 @@ import {
   responsiveKeys,
   stylePropClass,
   stylePropNames,
+  stylePropTable,
   variableClass,
   visibilityClasses,
 } from "#/src/style-prop-table.ts";
@@ -124,16 +126,20 @@ type TestStyles = { root: object };
 const stylePropKeywordClasses = new Set(
   canonicalStylePropNames.flatMap((name) =>
     responsiveKeys.flatMap((key) =>
-      cssWideKeywords.map((keyword) => keywordClass(stylePropClass(name, key), keyword)),
+      keywordsWithAClass(stylePropTable[name].property).map((keyword) =>
+        keywordClass(stylePropClass(name, key), keyword),
+      ),
     ),
   ),
 );
 const variableKeywordClasses = new Set(
-  variableRows.flatMap(({ name, row }) =>
-    row.property === undefined
+  variableRows.flatMap(({ name, row: { property } }) =>
+    property === undefined
       ? []
       : responsiveKeys.flatMap((key) =>
-          cssWideKeywords.map((keyword) => keywordClass(variableClass(name, key), keyword)),
+          keywordsWithAClass(property).map((keyword) =>
+            keywordClass(variableClass(name, key), keyword),
+          ),
         ),
   ),
 );
@@ -767,7 +773,9 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
           const given = kept[key];
           if (given === undefined) return [];
           const className = stylePropClass(canonicalOf(prop), key);
-          return [[className, given === "value" ? undefined : keywordClass(className, given)]];
+          const { property } = stylePropTable[canonicalOf(prop)];
+          const hasAClass = given !== "value" && takesAClass(property, given);
+          return [[className, hasAClass ? keywordClass(className, given) : undefined]];
         }),
       ),
   );
@@ -791,11 +799,11 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
   expect(styleText, "no value that holds a brace reaches style").not.toMatch(/[{}]/);
   expect(
     readByAClass.length,
-    "one class and one custom property for each kept value of a style prop at a breakpoint that is not a CSS-wide keyword, and none for null, an empty or blank string or a value that holds ;, { or } outside a string or a URL that it closes",
+    "one class and one custom property for each kept value of a style prop at a breakpoint that is not a CSS-wide keyword or is initial on a property that is not inherited, and none for null, an empty or blank string or a value that holds ;, { or } outside a string or a URL that it closes",
   ).toBe(keptPairs.size - keywordClasses.length);
   expect(
     givenKeywords.toSorted(),
-    "for each CSS-wide keyword, -moz-initial as initial and in any case and spacing, the class of that keyword at its breakpoint and no custom property",
+    "for each other CSS-wide keyword, -moz-initial as initial and in any case and spacing, the class of that keyword at its breakpoint and no custom property",
   ).toEqual(keywordClasses.toSorted());
   expect(givenKeywords.filter((found) => declared.has(`--${found}`))).toEqual([]);
   expect(
@@ -1370,7 +1378,7 @@ test.each(playedBuiltComponents)(
   },
 );
 
-test("every variable drops null, an empty or blank string and a value that holds ;, { or } outside a string or a URL that it closes, writes each value it keeps as one class and the custom property that class reads, and, when its row names the property it feeds, writes a CSS-wide keyword as that keyword's class alone", async (context) => {
+test("every variable drops null, an empty or blank string and a value that holds ;, { or } outside a string or a URL that it closes, writes each value it keeps as one class and the custom property that class reads, and, when its row names the property it feeds, writes each CSS-wide keyword but initial on a property that is not inherited as that keyword's class alone", async (context) => {
   await assertProperty(
     context,
     fc.property(
@@ -1389,7 +1397,12 @@ test("every variable drops null, an empty or blank string and a value that holds
         );
         const keywordAt = (key: ResponsiveKey) => {
           const given = declared.kept[key];
-          return row.property === undefined || given === "value" ? undefined : given;
+          return row.property === undefined ||
+            given === undefined ||
+            given === "value" ||
+            !takesAClass(row.property, given)
+            ? undefined
+            : given;
         };
         const classOf = (key: (typeof kept)[number]) => {
           const keyword = keywordAt(key);
@@ -1585,29 +1598,27 @@ test.for(playedBuiltComponents)(
   },
 );
 
-function classesWith(rule: RegExp): ReadonlySet<string> {
-  return new Set(
+const classesOfRule = (rule: RegExp): ReadonlySet<string> =>
+  new Set(
     libraryOutputs.flatMap(({ stylesheet }) =>
       [...stylesheet.matchAll(rule)].map(([, className]) => className),
     ),
   );
-}
 
-const ringClasses = classesWith(/\.([\w-]+):focus-visible\{outline-style:solid\}/g);
-const solidLineClasses = classesWith(/\.([\w-]+)\{outline-style:solid\}/g);
-const wideOnFocusClasses = classesWith(/\.([\w-]+):focus-visible\{outline-width:(?!0\})[^}]+\}/g);
+const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-style:solid\}/g);
+const alwaysSolid = classesOfRule(/\.([\w-]+)\{outline-style:solid\}/g);
+const wideOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-width:0\.125rem\}/g);
 
-const passesTheFocusOn = classesWith(
+const passesTheFocusOn = classesOfRule(
   /\.([\w-]+):has\(> \* > :focus-visible\)\{--switch-outline:solid\}/g,
 );
-const takesTheFocus = classesWith(/\.([\w-]+)\{outline-style:var\(--switch-outline\)\}/g);
+const takesTheFocus = classesOfRule(/\.([\w-]+)\{outline-style:var\(--switch-outline\)\}/g);
 
 const carries = (element: Element, rule: ReadonlySet<string>) =>
   classesOf(element).some((found) => rule.has(found));
 
 const drawsTheRing = (element: Element) =>
-  carries(element, ringClasses) ||
-  (carries(element, solidLineClasses) && carries(element, wideOnFocusClasses));
+  carries(element, ringOnFocus) || (carries(element, alwaysSolid) && carries(element, wideOnFocus));
 
 const drawsTheRingOfItsInput = (elements: readonly Element[]) =>
   [passesTheFocusOn, takesTheFocus].every((rule) =>

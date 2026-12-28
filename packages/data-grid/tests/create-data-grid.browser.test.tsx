@@ -11,13 +11,13 @@ import {
   untrack,
 } from "solid-js";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import {
-  createDataGrid,
-  createDataGridColumnHelper,
-  type DataGridColumnDef,
-  type DataGridOptions,
-  type DataGridRow,
-  type DataGridStore,
+import { createDataGridColumnHelper } from "#/src/create-data-grid-column-helper.ts";
+import { createDataGrid } from "#/src/create-data-grid.ts";
+import type {
+  DataGridColumnDef,
+  DataGridOptions,
+  DataGridRow,
+  DataGridStore,
 } from "#/src/index.ts";
 import { mount, settleTasks } from "#/tests/support/harness.ts";
 

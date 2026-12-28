@@ -9,6 +9,7 @@ export const imageCropperFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { withControls: true, withGrid: true, resizable: true, children: "Content" },
+    drawings: [{ children: undefined }],
   },
   ImageCropperControls: {
     tag: "div",
@@ -17,6 +18,7 @@ export const imageCropperFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: undefined },
+    drawings: [{}],
     within: "ImageCropper",
   },
   ImageCropperImage: {

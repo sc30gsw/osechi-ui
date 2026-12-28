@@ -20,6 +20,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { isUnstyled } from "#/src/part-sources.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
@@ -94,10 +95,12 @@ export function ImageCropperControls(rawProps: ImageCropperControlsProps) {
   const props = withDefaults(defaults, rawProps);
   const context = useImageCropper("ImageCropper.Controls");
   const { controller, disabled, wiring } = context;
+  const carried = context.carried({ root: "controls", zoomSlider: "zoomSlider" });
   const { root, part } = createParts("ImageCropperControls", styles, props, {
     keep: ["children"],
-    carried: context.carried({ root: "controls", zoomSlider: "zoomSlider" }),
+    carried,
   });
+  const unstyled = () => isUnstyled(props, carried);
   const zoomSlider = part("zoomSlider");
   const end = () => sliderEnd(controller.minZoom(), controller.maxZoom(), controller.zoomStep());
   const placeOf = (zoom: number) => (zoom >= controller.maxZoom() ? end() : zoom);
@@ -113,13 +116,13 @@ export function ImageCropperControls(rawProps: ImageCropperControlsProps) {
           disabled={disabled()}
           press={() => controller.rotateBy(quarterTurnBack)}
         >
-          <RotateIcon />
+          <RotateIcon unstyled={unstyled()} />
         </Action>
         <Action name="Flip horizontal" disabled={disabled()} press={controller.flipHorizontal}>
-          <FlipHorizontalIcon />
+          <FlipHorizontalIcon unstyled={unstyled()} />
         </Action>
         <Action name="Flip vertical" disabled={disabled()} press={controller.flipVertical}>
-          <FlipVerticalIcon />
+          <FlipVerticalIcon unstyled={unstyled()} />
         </Action>
         <input
           {...zoomSlider}
@@ -134,7 +137,7 @@ export function ImageCropperControls(rawProps: ImageCropperControlsProps) {
           onInput={(event) => wiring.handles(event, () => zoomTo(event.currentTarget))}
         />
         <Action name="Reset" disabled={disabled()} press={controller.reset}>
-          <ResetIcon />
+          <ResetIcon unstyled={unstyled()} />
         </Action>
       </GivenOr>
     </div>

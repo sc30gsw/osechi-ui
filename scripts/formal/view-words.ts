@@ -17,3 +17,9 @@ export function stepWords(
 ): string {
   return wordsFor(steps, parseAction(label).action, where);
 }
+
+export function withCall(told: string, called: string): string {
+  return called === "none"
+    ? `${told}, and nothing runs`
+    : `${told}, and ${called.replace(" ", " then ")} runs`;
+}

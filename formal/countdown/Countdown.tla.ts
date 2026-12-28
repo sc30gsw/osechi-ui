@@ -105,30 +105,35 @@ export const tick = () => {
   }
 };
 
-export const start = () => {
-  if (called === "unmounted") return;
-  const isValid = target === none ? from !== invalid : target !== invalid;
-  const finishes = completed || isValid;
-  const ran = running;
-  const left = target === none && count > 0 ? count : timeGiven();
+const startARun = () => {
   const before = { count, end, origin, due };
   take(started);
-  if (ran) {
-    if (
-      count !== before.count ||
-      end !== before.end ||
-      origin !== before.origin ||
-      due !== before.due
-    ) {
-      throw new Error("aStartLeavesARunAsItIs");
-    }
-    return;
+  if (
+    count !== before.count ||
+    end !== before.end ||
+    origin !== before.origin ||
+    due !== before.due
+  ) {
+    throw new Error("aStartLeavesARunAsItIs");
   }
+};
+
+const startAtRest = () => {
+  const left = target === none && count > 0 ? count : timeGiven();
+  const isValid = target === none ? from !== invalid : target !== invalid;
+  const finishes = completed || isValid;
+  take(started);
   if (running !== left > 0) throw new Error("aStartRunsWhileTimeIsLeft");
   if (running && (end !== now + left || count !== (target === none ? left : wholeCount(left)))) {
     throw new Error("aStartRunsTheTimeThatIsLeft");
   }
   if (!running && completed !== finishes) throw new Error("aStartWithNoTimeLeftCompletes");
+};
+
+export const start = () => {
+  if (called === "unmounted") return;
+  if (running) startARun();
+  else startAtRest();
 };
 
 export const stop = () => {

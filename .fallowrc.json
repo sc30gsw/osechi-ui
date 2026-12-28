@@ -41,6 +41,7 @@
     "scripts/check-model-guards.ts",
     "scripts/write-migration.ts",
     "scripts/vendor-skill.ts",
+    "scripts/take-newest-solid.ts",
     "scripts/run-skill-checks.ts",
     "scripts/measure-skill-checks.ts",
     "scripts/skill-checks-ci.ts",

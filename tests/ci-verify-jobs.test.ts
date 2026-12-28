@@ -694,8 +694,8 @@ test.for(decisionBroken)("the verify jobs rule refuses, in the stories job, %s",
 
 test("the stories job's problems number its steps by their place in the workflow, the decision among them", () => {
   const broken = ciWith((_, job) => {
-    const java = job.steps?.find((step) => step.uses?.startsWith("actions/setup-java"));
-    if (java) java.with = { distribution: "zulu" };
+    const install = job.steps?.find((step) => step.run?.includes("playwright install"));
+    if (install) install.run = "vp exec playwright install";
   }, "stories");
   const [problem] = problemsOf(broken);
 

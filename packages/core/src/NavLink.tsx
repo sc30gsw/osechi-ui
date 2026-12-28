@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX, ValidComponent } from "@solidjs/web";
-import { children, createUniqueId, Show } from "solid-js";
+import { children, createUniqueId, Show, untrack } from "solid-js";
 import { AccordionChevron } from "#/src/AccordionChevron.tsx";
 import { createAskedValue } from "#/src/asked-value.ts";
 import { sizeMod } from "#/src/box-mod.ts";
@@ -50,13 +50,7 @@ const railWidth = "0.125rem";
 const styles = stylex.create({
   root: {
     "--nl-bg": { default: variantColors.background, [forcedColors]: "Highlight" },
-    "--nl-chevron-size": {
-      default: "0.875rem",
-      '[data-size="xs"]': "0.75rem",
-      '[data-size="md"]': "1rem",
-      '[data-size="lg"]': "1.125rem",
-      '[data-size="xl"]': "1.25rem",
-    },
+    "--nl-chevron-size": "calc(0.875rem + var(--osechic-size-step))",
     "--nl-color": { default: variantColors.color, [forcedColors]: "HighlightText" },
     "--nl-content-color-adjust": {
       default: "auto",
@@ -77,20 +71,8 @@ const styles = stylex.create({
       '[data-size="xl"]': tokens["--osechi-font-size-xl"],
     },
     "--nl-hover": { default: variantColors.hover, [forcedColors]: "Highlight" },
-    "--nl-padding-x": {
-      default: "0.5rem",
-      '[data-size="xs"]': "0.375rem",
-      '[data-size="md"]': "0.625rem",
-      '[data-size="lg"]': "0.75rem",
-      '[data-size="xl"]': "0.875rem",
-    },
-    "--nl-padding-y": {
-      default: "0.375rem",
-      '[data-size="xs"]': "0.25rem",
-      '[data-size="md"]': "0.5rem",
-      '[data-size="lg"]': "0.625rem",
-      '[data-size="xl"]': "0.75rem",
-    },
+    "--nl-padding-x": "calc(0.5rem + var(--osechic-size-step))",
+    "--nl-padding-y": "calc(0.375rem + var(--osechic-size-step))",
     "--nl-left-section-color": {
       default: "currentColor",
       [`${rail}${active}`]: "var(--nl-rail-icon-color)",
@@ -103,12 +85,13 @@ const styles = stylex.create({
       default: "var(--osechic-shade-9)",
       [forcedColors]: "HighlightText",
     },
-    "--nl-section-gap": {
-      default: "0.75rem",
-      '[data-size="xs"]': "0.625rem",
-      '[data-size="md"]': "0.875rem",
-      '[data-size="lg"]': "1rem",
-      '[data-size="xl"]': "1.125rem",
+    "--nl-section-gap": "calc(0.75rem + var(--osechic-size-step))",
+    "--osechic-size-step": {
+      default: "0rem",
+      '[data-size="xs"]': "-0.125rem",
+      '[data-size="md"]': "0.125rem",
+      '[data-size="lg"]': "0.25rem",
+      '[data-size="xl"]': "0.375rem",
     },
     WebkitUserSelect: "none",
     alignItems: "center",
@@ -422,10 +405,16 @@ export function NavLink(rawProps: NavLinkProps) {
     if (prevents) event.preventDefault();
     if (toggles) asked.ask(next);
   };
-  const handleClick = (event: MouseEvent) => {
-    press("click", event, props.onClick, false);
-    if (props.disabled) event.stopPropagation();
+  const refuseWhileDisabled = (event: Event) => {
+    if (!props.disabled) return;
+    event.preventDefault();
+    event.stopPropagation();
   };
+  const refuses = (element: HTMLElement) => {
+    element.addEventListener("click", refuseWhileDisabled);
+    element.addEventListener("auxclick", refuseWhileDisabled);
+  };
+  const handleClick = (event: MouseEvent) => press("click", event, props.onClick, false);
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.code === "Space") press("space", event, props.onKeyDown, event.repeat);
     else callHandler(props.onKeyDown, event);
@@ -434,6 +423,7 @@ export function NavLink(rawProps: NavLinkProps) {
     <>
       <UnstyledButton
         {...root}
+        ref={[refuses, untrack(() => root.ref) ?? []]}
         component={props.component ?? (isToggle() ? "button" : "a")}
         onClick={handleClick}
         onKeyDown={handleKeyDown}

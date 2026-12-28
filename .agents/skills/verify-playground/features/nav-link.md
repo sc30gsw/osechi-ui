@@ -23,5 +23,5 @@ Preconditions:
 ## Gotchas
 
 - Space on a `button` is its own click, so it counts once in "Reports heard". Space on a link with nested links opens them without a click.
-- A disabled NavLink takes no pointer, so the drive presses Enter on it.
+- A disabled NavLink takes the press and does nothing with it, so the drive clicks it and presses Enter on it.
 - A press fades the background in 100 ms, so the drive waits for the page to settle before it reads a colour.

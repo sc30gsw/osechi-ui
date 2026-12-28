@@ -147,10 +147,11 @@ describe("NavLink in a freshly hydrated page", () => {
       on: "Reports is faint and takes no press.",
       read: () => styleOf(reports, "opacity"),
     });
+    await reports.click({ force: true });
     await reports.focus();
     await page.keyboard.press("Enter");
     expect(await reports.getAttribute("aria-expanded")).toBe("true");
     await section.getByText(/Reports heard 2 clicks/).waitFor();
-    await caption(browser, component, "Disabled: after Enter. Reports stays open.");
+    await caption(browser, component, "Disabled: after a click and Enter. Reports stays open.");
   });
 });

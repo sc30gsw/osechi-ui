@@ -78,3 +78,20 @@ test("the pointer over a disabled field shows that it takes no text", async () =
   expect(getComputedStyle(field).cursor).toBe("not-allowed");
   expect(entered).toEqual(["in"]);
 });
+
+test("a disabled NavLink keeps every button of the mouse from its address and from a listener on the page", async () => {
+  const heard: string[] = [];
+  const listener = (event: Event) => heard.push(event.type);
+  for (const type of ["click", "auxclick"]) window.addEventListener(type, listener);
+  onTestFinished(() => {
+    for (const type of ["click", "auxclick"]) window.removeEventListener(type, listener);
+  });
+  const link = shown(() => <NavLink label="Home" href="#disabled" disabled />, "a");
+  const press = (type: string, button: number) => {
+    const event = new MouseEvent(type, { bubbles: true, button, cancelable: true });
+    link.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  expect([press("click", 0), press("auxclick", 1)], "prevented").toEqual([true, true]);
+  expect(heard, "what the page hears").toEqual([]);
+});

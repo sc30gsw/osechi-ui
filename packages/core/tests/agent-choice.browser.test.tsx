@@ -34,6 +34,7 @@ async function mount(view: () => ReturnType<typeof createComponent>) {
   const select = drawn();
   if (select === null) throw new Error("No select was drawn.");
   return {
+    agent,
     select,
     host,
     seen: () => agent.snapshot().find((entry) => entry.offPage !== true),
@@ -226,6 +227,17 @@ test("an agent chooses what it asks for after the app has changed the select in 
   expect(probe.select.value).toBe("b");
   expect((await probe.choose("a")).ok).toBe(true);
   expect([probe.select.value, probe.seen()?.value]).toEqual(["a", "a"]);
+});
+
+test("a value that the app wrote without an event is not told as a change of the agent", async () => {
+  const told: string[] = [];
+  const probe = await mount(() => <NativeSelect label="City" data={years} defaultValue="2023" />);
+  open.push(
+    probe.agent.subscribe((change) => told.push(`${change.source} ${String(change.value)}`)),
+  );
+  probe.select.value = "2024";
+  await probe.choose("2025");
+  expect(told).toEqual(["programmatic 2024", "agent 2025"]);
 });
 
 test("the agent sees a reset of a form whose app stops the event", async () => {

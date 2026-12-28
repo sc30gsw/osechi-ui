@@ -44,17 +44,20 @@ const nativeSelect = definePrimitive({
       const element = context.element("root");
       return isSelect(element) ? element : undefined;
     };
-    const tell = (select: HTMLSelectElement, reason: "input-change" | "reset", event?: Event) => {
+    const tell = (select: HTMLSelectElement, chosenBy?: Event) => {
       const shown = shownIn(select);
-      if (!isSameChoice(shown, context.store.get().value))
-        change("value", shown, { reason, event });
+      if (isSameChoice(shown, context.store.get().value)) return;
+      const details = chosenBy
+        ? { reason: "input-change", event: chosenBy }
+        : { reason: "reset", source: "programmatic" as const };
+      change("value", shown, details);
     };
     return {
       setValue: (asked: unknown) => {
         const select = drawn();
         const choice = select && choiceIn(select, asked);
         if (select === undefined || choice === undefined) return false;
-        tell(select, "reset");
+        tell(select);
         if (!change("value", choice, { reason: "imperative" })) return false;
         if (!isSameChoice(choice, shownIn(select))) choose(select, choice);
         return true;
@@ -73,9 +76,9 @@ const nativeSelect = definePrimitive({
       bind: (element, { api }) => {
         if (!isSelect(element)) return;
         const page = element.ownerDocument;
-        const afterChange = (event: Event) => api.tell(element, "input-change", event);
+        const afterChange = (event: Event) => api.tell(element, event);
         const afterReset = (event: Event) => {
-          if (event.target === element.form) setTimeout(() => api.tell(element, "reset"));
+          if (event.target === element.form) setTimeout(() => api.tell(element));
         };
         element.addEventListener("change", afterChange);
         page.addEventListener("reset", afterReset, true);
@@ -93,7 +96,7 @@ export function tellAgentOfChoice(select: HTMLSelectElement, { onTold }: ChoiceF
   const behaviour = createBehaviour(nativeSelect, () => ({}));
   const tellTheSdk = behaviour.refOf("root");
   if (!isServer) tellTheSdk(select);
-  const tellWhatIsShown = () => behaviour.api.tell(select, "reset");
+  const tellWhatIsShown = () => behaviour.api.tell(select);
   onTold(tellWhatIsShown);
   onSettled(tellWhatIsShown);
 }

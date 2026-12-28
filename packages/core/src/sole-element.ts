@@ -16,7 +16,7 @@ export function soleOf(rendered: unknown, refusal: string): unknown {
   return sole;
 }
 
-const isHandler = (name: string) => /^on[A-Z]/.test(name);
+export const isHandler = (name: string) => /^on[A-Z]/.test(name);
 
 const writtenApart = (name: PropertyKey) =>
   name === "class" || name === "ref" || (typeof name === "string" && isHandler(name));

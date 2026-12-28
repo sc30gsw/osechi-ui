@@ -411,13 +411,9 @@ function tokenReferencedBy(
     .map((file) => constantReadBy(value, file))
     .find((name) => name !== undefined);
   if (read !== undefined) return read;
-  const border = tokenOfABorder.exec(constantValue(value, variantBorderFile) ?? "")?.[1];
-  if (border !== undefined) return border;
   const key = ts.isElementAccessExpression(value) ? keyOf(value) : undefined;
   return key !== undefined && key in tokens ? key : undefined;
 }
-
-const tokenOfABorder = / var\((--osechi-color-[\w-]+)\)$/;
 
 const fallbackVariantSlot =
   /^var\(--[\w-]+,\s*(?:var\(--[\w-]+,\s*)?var\((--osechic-variant-[\w-]+)\)\)?\)$/;
@@ -451,9 +447,6 @@ function isInherit(value: ts.Expression | undefined): boolean {
   return value !== undefined && ts.isStringLiteral(value) && value.text === "inherit";
 }
 
-const inheritsWhereUnset = (property: string, values: Conditional): boolean =>
-  property === "color" && [...values.values()].every((value) => isNull(value) || isInherit(value));
-
 function side(
   property: string,
   values: Conditional,
@@ -461,18 +454,12 @@ function side(
   root: Block | undefined,
 ): Side {
   const written = valueUnder(values, condition);
-  const inherited = root?.properties.get(property);
-  if (inherited !== undefined && property === "backgroundColor" && isInherit(written)) {
-    return side(property, inherited, condition, undefined);
-  }
   const resolved = resolvedIn(root, written, condition);
   return {
     property,
     slot: slotReferencedBy(resolved),
     shade: shadeReferencedBy(resolved),
-    token: inheritsWhereUnset(property, values)
-      ? "--osechi-color-text"
-      : tokenReferencedBy(resolved, property),
+    token: tokenReferencedBy(resolved, property),
     transparent:
       resolved !== undefined && ts.isStringLiteral(resolved) && resolved.text === "transparent",
     written:
@@ -480,6 +467,29 @@ function side(
         ? `${written.getText()}, which the root block sets to ${resolved?.getText() ?? "nothing"}`
         : (written?.getText() ?? "nothing"),
   };
+}
+
+function showsTheRoot(property: string, value: ts.Expression): boolean {
+  return (
+    isInherit(value) ||
+    (property === "backgroundColor" && ts.isStringLiteral(value) && value.text === "transparent")
+  );
+}
+
+function overTheRoot(
+  property: string,
+  values: Conditional,
+  fromRoot: Conditional | undefined,
+): Conditional {
+  if (fromRoot === undefined) return values;
+  const own = new Map([...values].filter(([, value]) => !showsTheRoot(property, value)));
+  const behind = [...values]
+    .filter(([, value]) => showsTheRoot(property, value))
+    .flatMap(([condition]) =>
+      [...fromRoot].map(([within, value]) => [together(condition, within), value] as const),
+    )
+    .filter(([condition]) => !own.has(condition));
+  return new Map([...own, ...behind]);
 }
 
 function conditionsOf(values: Conditional, root: Block | undefined): string[] {
@@ -632,6 +642,28 @@ function orThePage(background: Side): Side {
   return isTransparent(background) ? thePage : background;
 }
 
+function variantFixedOn(source: ts.SourceFile, part: string): string | undefined {
+  const fixed = descendants(source)
+    .filter(ts.isJsxAttributes)
+    .filter(({ properties }) =>
+      properties.some(
+        (given) =>
+          ts.isJsxSpreadAttribute(given) && given.expression.getText() === `part("${part}")`,
+      ),
+    )
+    .flatMap(({ properties }) => properties.filter(ts.isJsxAttribute))
+    .find(({ name }) => name.getText() === "variant")?.initializer;
+  return fixed && ts.isStringLiteral(fixed) ? fixed.text : undefined;
+}
+
+function underItsFixedVariant(values: Conditional, variant: string | undefined): Conditional {
+  if (variant === undefined) return values;
+  const always = `[${variantAttribute}="${variant}"]`;
+  return new Map(
+    [...values].map(([condition, value]) => [condition.replace(always, "") || "default", value]),
+  );
+}
+
 const pickedInTheBrowser = (file: string, { written }: Side) =>
   file === "packages/core/src/Mark.tsx" && written === `"var(--mark-text)"`;
 
@@ -643,7 +675,19 @@ function pairingsIn(
   const blocks = stylexBlocks(source);
   const taken = variantsTakenIn(source);
   const root = blocks.find(({ name }) => name === "root");
-  return blocks.flatMap(({ name, properties }) => {
+  return blocks.flatMap(({ name, properties: written }) => {
+    const variant = variantFixedOn(source, name);
+    const properties = new Map(
+      [...written].map(([property, given]) => {
+        const values = underItsFixedVariant(given, variant);
+        return [
+          property,
+          name === "root" || !written.has("backgroundColor")
+            ? values
+            : overTheRoot(property, values, root?.properties.get(property)),
+        ];
+      }),
+    );
     const over = drawnOverAPart.filter(
       (graphic) => graphic.component === component && graphic.name === name,
     );
@@ -853,8 +897,8 @@ test(
 const text = 'tokens["--osechi-color-text"]';
 const body = 'tokens["--osechi-color-body"]';
 
-function violationsOf(styles: string): string[] {
-  const source = `const styles = stylex.create({ root: { ${styles} } });\n`;
+function violationsOf(styles: string, part = "", jsx = ""): string[] {
+  const source = `const styles = stylex.create({ root: { ${styles} }, part: { ${part} } });\n${jsx}`;
   return pairingsIn("Broken.tsx", parseText(source, ".tsx")).flatMap(measured);
 }
 
@@ -916,17 +960,47 @@ test("each graphic the contrast check compares with the part under it names that
   expect(unknown).toEqual([]);
 });
 
-test("the contrast check measures a colour null by default as inherited where every other one inherits", () => {
-  const inherits = `color: { default: null, "[data-x]": "inherit" }`;
-
-  expect(violationsOf(`${inherits}, backgroundColor: ${body}`)).toEqual([]);
-  expect(violationsOf(`${inherits}, backgroundColor: ${text}`)).toContainEqual(
-    expect.stringContaining("styles.root (default): color --osechi-color-text on"),
-  );
-});
-
 test("the contrast check leaves out a border colour null by default, which is the browser's", () => {
   expect(violationsOf(`borderColor: { default: null, "[data-x]": ${text} }`)).toEqual([]);
+});
+
+test("a condition on the variant that a part fixes on the component it draws holds in every variant of its own", () => {
+  const part = `color: { default: null, '[data-variant="transparent"]': ${text} }, backgroundColor: { default: null, '[data-variant="transparent"]': ${body}, '[data-variant="transparent"]:hover': ${text} }`;
+  const jsx = `const drawn = <CloseButton {...part("part")} variant="transparent" />;`;
+  expect(violationsOf("", part, jsx)).toEqual([
+    expect.stringContaining("styles.part (:hover): color --osechi-color-text on"),
+    expect.stringContaining("styles.part (:hover): color --osechi-color-text on"),
+  ]);
+});
+
+test.each(["inherit", "transparent"])(
+  "a part whose background is %s is measured on the background the root gives it",
+  (shown) => {
+    const root = `"--bg": ${body}, backgroundColor: "var(--bg)"`;
+    const over = `backgroundColor: "${shown}"`;
+    expect(violationsOf(root, `color: ${text}, ${over}`)).toEqual([]);
+    expect(violationsOf(`${root}, color: ${text}`, `color: "inherit", ${over}`)).toEqual([]);
+    for (const underX of [
+      `"--bg": { default: ${body}, "[data-x]": ${text} }, backgroundColor: "var(--bg)"`,
+      `backgroundColor: { default: ${body}, "[data-x]": ${text} }`,
+    ]) {
+      expect(violationsOf(underX, `color: ${text}, ${over}`)).toContainEqual(
+        expect.stringContaining("styles.part ([data-x]): color --osechi-color-text on"),
+      );
+    }
+    expect(violationsOf(`backgroundColor: ${text}`, `color: ${text}, ${over}`)).toEqual([
+      expect.stringContaining("styles.part (default): color --osechi-color-text on"),
+      expect.stringContaining("styles.part (default): color --osechi-color-text on"),
+    ]);
+  },
+);
+
+test("a part's own background under a condition wins over the root's under another", () => {
+  const root = `backgroundColor: { default: ${body}, "[data-x]": ${body} }`;
+  const part = `color: { default: ${text}, "[data-x]:hover": ${text} }, backgroundColor: { default: "inherit", ":hover": ${text} }`;
+  expect(violationsOf(root, part)).toContainEqual(
+    expect.stringContaining("styles.part ([data-x]:hover): color --osechi-color-text on"),
+  );
 });
 
 test("the end-to-end tests, which read the exceptions files from the disk, give axe the rule that every other test gives it", () => {

@@ -1,6 +1,6 @@
 import type { Locator } from "playwright";
 
-const toHundredths = (pixels: number) => Math.round(pixels * 100) / 100;
+export const toHundredths = (pixels: number) => Math.round(pixels * 100) / 100;
 
 export async function sizeOf(element: Locator): Promise<{ width: number; height: number }> {
   const box = await element.boundingBox();

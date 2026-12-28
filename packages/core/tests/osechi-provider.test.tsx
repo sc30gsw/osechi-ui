@@ -19,6 +19,7 @@ import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import type * as CreateTheme from "#/src/create-theme.ts";
 import { libraryStyleMark } from "#/src/style-prop-table.ts";
 import { dist, library, themeScalesModule } from "#/tests/built-library.ts";
+import { inRem } from "#/tests/in-rem.ts";
 import { elementsOf, valuesOf } from "#/tests/markup.ts";
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
@@ -263,6 +264,12 @@ function thresholdDeclarations(given: unknown): string[] {
     : [];
 }
 
+function namesARadius(name: string, radius: unknown): boolean {
+  if (tokens.includes(`--osechi-radius-${name}`)) return true;
+  if (typeof radius !== "object" || radius === null || !isSizeName(name)) return false;
+  return isWritten(Object.getOwnPropertyDescriptor(radius, name)?.value);
+}
+
 function defaultRadiusDeclarations({
   defaultRadius: given,
   radius,
@@ -271,17 +278,14 @@ function defaultRadiusDeclarations({
   if (typeof radius === "object" && radius !== null) {
     if (isWritten(Object.getOwnPropertyDescriptor(radius, "default")?.value)) return [];
   }
+  if (typeof given === "string" && namesARadius(given, radius)) {
+    return [`${property}:var(--osechi-radius-${given})`];
+  }
   const bareNumber = typeof given === "string" && given.trim() !== "" ? Number(given) : given;
   if (typeof bareNumber === "number" && Number.isFinite(bareNumber)) {
-    return [`${property}:${bareNumber / 16}rem`];
+    return [`${property}:${bareNumber === 0 ? "0rem" : inRem(bareNumber / 16)}`];
   }
-  if (!isWritten(given)) return [];
-  const token = `--osechi-radius-${given}`;
-  const ownSize =
-    typeof radius === "object" && radius !== null && isSizeName(given)
-      ? Object.getOwnPropertyDescriptor(radius, given)?.value
-      : undefined;
-  return [`${property}:${tokens.includes(token) || isWritten(ownSize) ? `var(${token})` : given}`];
+  return isWritten(given) ? [`${property}:${given}`] : [];
 }
 
 function render(drawn: Drawn): string {
@@ -342,6 +346,14 @@ test("on the server, the provider writes its theme as one marked style with the 
         [
           {
             theme: { radius: { default: "8px" }, defaultRadius: 0 },
+            selector: ":root",
+            nonce: undefined,
+            withCssVariables: true,
+          },
+        ],
+        [
+          {
+            theme: { radius: { "1": "." }, defaultRadius: "1" },
             selector: ":root",
             nonce: undefined,
             withCssVariables: true,

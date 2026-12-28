@@ -1,7 +1,19 @@
-import { Box, Button, createTheme, Group, OsechiProvider, Stack, Text, Title } from "@osechi/core";
+import {
+  Box,
+  Button,
+  createTheme,
+  Group,
+  OsechiProvider,
+  SimpleGrid,
+  Stack,
+  Text,
+  Title,
+} from "@osechi/core";
 import { createSignal, For } from "solid-js";
 import {
+  themeSettingsBreakpoints,
   themeSettingsClasses,
+  themeSettingsDishes,
   themeSettingsFont,
   themeSettingsHeading,
   themeSettingsHero,
@@ -10,6 +22,7 @@ import {
   themeSettingsOwnSize,
   themeSettingsPalette,
   themeSettingsPrefix,
+  themeSettingsScale,
   themeSettingsScope,
   themeSettingsSection,
   themeSettingsSwitches,
@@ -22,6 +35,9 @@ declare module "@osechi/core" {
   }
   interface OsechiPalettes {
     lacquer: true;
+  }
+  interface OsechiBreakpoints {
+    banquet: true;
   }
 }
 
@@ -52,6 +68,8 @@ export function ThemeSettingsSection() {
   };
   const theme = () =>
     createTheme({
+      scale: isOn("scale") ? themeSettingsScale : undefined,
+      breakpoints: isOn("breakpoints") ? themeSettingsBreakpoints : undefined,
       fontWeights: isOn("fontWeights") ? { regular: "300", medium: "800" } : undefined,
       cursorType: isOn("cursorType") ? "default" : "pointer",
       fontSmoothing: isOn("fontSmoothing") ? true : undefined,
@@ -109,6 +127,19 @@ export function ThemeSettingsSection() {
           >
             {themeSettingsNames.heading}
           </Title>
+          <SimpleGrid
+            role="group"
+            aria-label={themeSettingsNames.dishes}
+            cols={{ base: 1, banquet: 2, md: 3 }}
+          >
+            <For each={themeSettingsDishes}>
+              {(dish) => (
+                <Box bg="gray.1" p="md">
+                  {dish}
+                </Box>
+              )}
+            </For>
+          </SimpleGrid>
           <Button color="lacquer.11">{themeSettingsNames.shade}</Button>
           <Button onClick={readPartNames}>{themeSettingsNames.read}</Button>
           <output aria-label={themeSettingsNames.partNames}>{partNames()}</output>

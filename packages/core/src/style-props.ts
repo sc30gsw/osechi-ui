@@ -1,17 +1,18 @@
+import { pixelsInRem, remOf } from "#/src/scale.ts";
 import type { JSX } from "@solidjs/web";
 import { createMemo } from "solid-js";
 import {
   baseKey,
   type Breakpoint,
-  breakpoints,
+  type BreakpointSet,
   canonicalOf,
   containerVariableClass,
   cssWideKeywordOf,
   keywordClass,
   takesAClass,
   hidingProperties,
+  libraryBreakpoints,
   type PropertyRow,
-  pixelsPerRem,
   type ResponsiveKey,
   type RowOf,
   type Scale,
@@ -29,7 +30,10 @@ import {
   visibilityPropNames,
 } from "#/src/style-prop-table.ts";
 import type { BoxMod } from "#/src/box-mod.ts";
-import type { ContainerQueries, ContainerWidth, Used } from "#/src/query-container.ts";
+import type { ContainerQueries, Used } from "#/src/query-container.ts";
+import type { QueryWidth } from "#/src/query-width.ts";
+import { responsiveCoreVariables } from "#/src/core-variables.ts";
+import { breakpointsOf } from "#/src/theme-breakpoints.ts";
 import { type VariableRow, type Variables } from "#/src/variables.ts";
 import { isTextColour, parseColor, textColours } from "#/src/color-table.ts";
 import { getThemeColor } from "#/src/color-functions.ts";
@@ -63,12 +67,13 @@ export type Spacing = ScaleValue<"spacing">;
 
 /**
  * A value for every width, or values keyed by the container width each applies from: a length
- * such as `"40em"`, or a breakpoint, which stands for the library's width for it, in rem.
+ * such as `"40em"`, or a breakpoint, which stands for the theme's width for it, its `em` taken
+ * as `rem`.
  */
 export type ContainerProp<V> =
   | V
   | Absent
-  | { [Key in typeof baseKey | Breakpoint | ContainerWidth]?: V | Absent };
+  | { [Key in typeof baseKey | Breakpoint | QueryWidth]?: V | Absent };
 
 type Keyed<V> = V | Absent | Readonly<Record<string, V | Absent>>;
 
@@ -145,27 +150,26 @@ export type VariableSource<Props> =
   | Exclude<keyof Props & string, keyof StyleProps>
   | ((props: Props, theme: OsechiTheme) => VariableValue);
 
-function keyedEntries<Key extends string>(
+function keyedEntries(
   value: VariableValue,
-  keys: readonly Key[],
-): [typeof baseKey | Key, string | number][] {
+  keys: readonly string[],
+): [key: string, written: string | number][] {
   const given = declarable(value);
   if (given === undefined) return [];
   if (typeof given !== "object") return [[baseKey, given]];
   const keyed: Partial<Record<string, string | number | Absent>> = given;
-  const every: (typeof baseKey | Key)[] = [baseKey, ...keys];
-  return every.flatMap((key): [typeof baseKey | Key, string | number][] => {
+  return [baseKey, ...keys].flatMap((key): [string, string | number][] => {
     const each = declarable(keyed[key]);
     return each === undefined ? [] : [[key, each]];
   });
 }
 
-function breakpointsOf(row: VariableRow): readonly Breakpoint[] {
-  return row.responsive ? breakpoints : [];
+function namesIn({ widths }: BreakpointSet): string[] {
+  return widths.map(([name]) => name);
 }
 
-export function declaresAValue(row: VariableRow, value: VariableValue): boolean {
-  return keyedEntries(value, breakpointsOf(row)).length > 0;
+export function declaresAValue(value: VariableValue): boolean {
+  return keyedEntries(value, []).length > 0;
 }
 
 export function cssValue(
@@ -174,14 +178,11 @@ export function cssValue(
   theme: OsechiTheme = {},
 ): string {
   if (typeof written === "number") {
-    return row.kind === "length" ? `${written / pixelsPerRem}rem` : String(written);
+    return row.kind === "length" ? remOf(written) : String(written);
   }
   const token = row.scale === undefined ? undefined : tokenOf(row.scale, written, theme);
   if (token !== undefined) return `var(${token})`;
-  if (row.kind === "length" && written.trim() !== "" && Number.isFinite(Number(written))) {
-    return cssValue(row, Number(written), theme);
-  }
-  return written;
+  return row.kind === "length" && written.trim() !== "" ? mapWords(written, pixelsInRem) : written;
 }
 
 type Declared = { classes: string[]; properties: Record<`--${string}`, string> };
@@ -199,11 +200,6 @@ function declare(
   }
   into.classes.push(className);
   into.properties[`--${className}`] = keyword ?? value;
-}
-
-function pixelsInRem(word: string): string {
-  const pixels = Number(word.replace("px", ""));
-  return Number.isNaN(pixels) ? word : `${pixels / pixelsPerRem}rem`;
 }
 
 function negatedTokenOf(written: string, theme: OsechiTheme): string | undefined {
@@ -286,13 +282,17 @@ function stylePropValue(
 
 export function resolveStyleProps(props: StyleProps, theme: OsechiTheme): Resolved {
   const values = new Map<string, { value: string; property: string }>();
+  const breakpoints = breakpointsOf(theme);
   for (const name of stylePropNames) {
     const canonical = canonicalOf(name);
-    for (const [key, written] of keyedEntries(props[name], breakpoints)) {
+    for (const [key, written] of keyedEntries(props[name], namesIn(breakpoints))) {
       const row = stylePropTable[canonical];
       const value = stylePropValue(row, written, theme);
       if (value !== undefined) {
-        values.set(stylePropClass(canonical, key), { value, property: row.property });
+        values.set(stylePropClass(canonical, key, breakpoints), {
+          value,
+          property: row.property,
+        });
       }
     }
   }
@@ -301,7 +301,7 @@ export function resolveStyleProps(props: StyleProps, theme: OsechiTheme): Resolv
     declare(declared, className, value, property);
   }
   for (const name of visibilityPropNames) {
-    const className = visibilityClass(name, props[name]);
+    const className = visibilityClass(name, props[name], breakpoints);
     if (className !== undefined) declared.classes.push(className);
   }
   return { ...declared, mod: {} };
@@ -335,21 +335,33 @@ export function themedUnder(
   };
 }
 
-function hiddenOver(display: string, props: StyleProps): string {
-  return hidingProperties(props).reduce((shown, property) => `var(${property},${shown})`, display);
+function hiddenOver(display: string, props: StyleProps, theme: OsechiTheme): string {
+  return hidingProperties(props, breakpointsOf(theme)).reduce(
+    (shown, property) => `var(${property},${shown})`,
+    display,
+  );
 }
 
-export function hiddenOverStyles(style: JSX.CSSProperties, props: StyleProps): JSX.CSSProperties {
+export function hiddenOverStyles(
+  style: JSX.CSSProperties,
+  props: StyleProps,
+  theme: OsechiTheme,
+): JSX.CSSProperties {
   return typeof style.display === "string" && style.display.trim() !== ""
-    ? { ...style, display: hiddenOver(style.display, props) }
+    ? { ...style, display: hiddenOver(style.display, props, theme) }
     : style;
 }
 
-export function hiddenOverDisplay(style: Style | undefined, props: StyleProps): Style | undefined {
-  if (style === undefined || hidingProperties(props).length === 0) return style;
+export function hiddenOverDisplay(
+  style: Style | undefined,
+  props: StyleProps,
+  theme: OsechiTheme,
+): Style | undefined {
+  if (style === undefined || hidingProperties(props, breakpointsOf(theme)).length === 0)
+    return style;
   return typeof style === "string"
-    ? rewrittenOn("display", style, (display) => hiddenOver(display, props))
-    : hiddenOverStyles(style, props);
+    ? rewrittenOn("display", style, (display) => hiddenOver(display, props, theme))
+    : hiddenOverStyles(style, props, theme);
 }
 
 export function stylePropResolver(props: StyleProps, theme: () => OsechiTheme): Resolver {
@@ -378,15 +390,20 @@ export function withBase<V extends string | number>(value: Keyed<V>, base: V): K
   return { ...given, [baseKey]: declarable(given[baseKey]) ?? base };
 }
 
+const coreRows = new Set(responsiveCoreVariables.flatMap(({ rows }) => Object.values(rows)));
+
 function placed(
   name: string,
   row: VariableRow,
   value: VariableValue,
   queries: ContainerQueries | undefined,
+  theme: OsechiTheme,
 ): [className: string, written: string | number, slot: number | undefined][] {
   if (!row.responsive || queries === undefined) {
-    return keyedEntries(value, breakpointsOf(row)).map(([key, written]) => [
-      variableClass(name, key),
+    const breakpoints =
+      row.responsive && coreRows.has(row) ? breakpointsOf(theme) : libraryBreakpoints;
+    return keyedEntries(value, row.responsive ? namesIn(breakpoints) : []).map(([key, written]) => [
+      variableClass(name, key, breakpoints),
       written,
       undefined,
     ]);
@@ -424,7 +441,7 @@ export function resolveVariables(
     if (leaveOut(row)) continue;
     const value = values[name];
     const keyed = isVariableValue(value) ? value : undefined;
-    for (const [className, written, slot] of placed(name, row, keyed, queries)) {
+    for (const [className, written, slot] of placed(name, row, keyed, queries, theme)) {
       declare(declared, className, variableValue(row, written, theme), row.property);
       if (slot !== undefined) used.push([name, slot]);
     }

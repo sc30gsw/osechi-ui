@@ -6,7 +6,6 @@ import {
   fittedPanes,
   gripAfter,
   type GripSignal,
-  type HandleEnd,
   type PaneMemory,
   type PaneToggle,
   panesAtEnd,
@@ -14,6 +13,7 @@ import {
   resetPanes,
   resizedPanes,
 } from "#/src/internal-splitter-decisions.ts";
+import type { HandleEnd } from "#/src/internal-splitter-sizes.ts";
 import type { SplitterPanel, SplitterPaneSize, SplitterRedistribute } from "#/src/types.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
@@ -469,7 +469,7 @@ test("a reset shares what the two panes have in the ratio of their defaults, and
 
 test("panes that a smaller container puts past their limits take or give the space of the others, but for a collapsed one", () => {
   const fitted = (sizes: SplitterPaneSize[], panels: readonly SplitterPanel[], container: number) =>
-    fittedPanes(sizes, panels, { container, rem: 16 }).sizes;
+    fittedPanes(sizes, panels, { container, rem: 16 });
   const capped = { defaultSize: "240px", min: "160px", max: "50%" } as const;
 
   expect(fitted(["240px", 100], [capped, { defaultSize: 100 }], 400)).toEqual(["200px", 50]);
@@ -479,6 +479,16 @@ test("panes that a smaller container puts past their limits take or give the spa
   expect(
     fitted(["240px", 0], [capped, { defaultSize: 50, min: 40, collapsible: true }], 400),
   ).toEqual(["200px", 0]);
+});
+
+test("a container that shrinks past every min and widens again leaves the sizes it found there", () => {
+  const side = { defaultSize: "240px", min: "160px" } as const;
+  const panels = [side, { defaultSize: 100 }, side];
+  let sizes: readonly SplitterPaneSize[] = ["240px", 100, "240px"];
+  for (let container = 400; container >= 240; container -= 1) {
+    sizes = fittedPanes(sizes, panels, { container, rem: 16 });
+  }
+  expect(sizes.map(String).map(Number.parseFloat)).toEqual([240, 100, 240]);
 });
 
 test("a drag belongs to the pointer that pressed, and resizes from the first event away from the press", () => {

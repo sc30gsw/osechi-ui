@@ -23,7 +23,6 @@ export function SplitterSection() {
   });
   const pane = (index: number) => ({
     ...splitter.getPaneStyle(index),
-    "min-width": "0",
     overflow: "hidden",
   });
   const reach = () => {

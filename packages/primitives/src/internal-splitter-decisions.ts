@@ -1,6 +1,7 @@
 import {
   collapsedPanes,
   declaredSizes,
+  type HandleEnd,
   isCollapsed,
   isFixed,
   type PanesResize,
@@ -30,8 +31,6 @@ export type PanesChange = {
   readonly sizes: SplitterSizes;
   readonly toggled: readonly PaneToggle[];
 };
-
-export type HandleEnd = "first" | "last";
 
 type Move = { readonly handle: number; readonly delta: number };
 
@@ -281,7 +280,7 @@ function changeTo(asked: readonly number[], laid: Laid): PanesChange {
   return { sizes, toggled: toggledTo(sizes, next, laid) };
 }
 
-function laidOut({ from, current, panels, ruler }: PanesResize) {
+function laidOut({ from, current, panels, ruler }: Omit<PanesResize, "handle">) {
   const panes = shownPanes(from, panels, ruler);
   return { panes, laid: { from, current, panels, shown: panes.sizes, ruler } };
 }
@@ -351,10 +350,9 @@ export function collapsedPane(
   ruler: Ruler | undefined,
 ): PanesChange | undefined {
   if (!panels[index]?.collapsible || isCollapsed(sizes[index])) return undefined;
-  const panes = shownPanes(sizes, panels, ruler);
+  const { panes, laid } = laidOut({ from: sizes, current: sizes, panels, ruler });
   const next = emptied(panes, index, []);
   if (next === undefined) return undefined;
-  const laid = { from: sizes, current: sizes, panels, shown: panes.sizes, ruler };
   const shut = declaredSizes(next, panes.sizes, sizes, ruler).with(index, zeroIn(sizes[index]));
   return { sizes: shut, toggled: toggledTo(shut, next, laid) };
 }
@@ -371,7 +369,7 @@ export function expandedPane(
     const alone = sizes.with(index, memory?.from[index] ?? panels[index].defaultSize);
     return { sizes: alone, toggled: [{ index, collapsed: false }] };
   }
-  const panes = shownPanes(sizes, panels, ruler);
+  const { panes, laid } = laidOut({ from: sizes, current: sizes, panels, ruler });
   const { defaultSize, min, max } = panes.panels[index];
   const held = memory ? shownSizes(memory.from, ruler)[index] : defaultSize;
   const isForgotten = held === 0 && memory?.wasShown === false;
@@ -390,15 +388,17 @@ export function expandedPane(
   const size = Math.min(unused, wanted) + totalOf(parts);
   if (size <= sizeTolerance || size < min - sizeTolerance) return undefined;
   const next = withParts(panes.sizes, lenders, parts, -1).with(index, size);
-  return changeTo(next, { from: sizes, current: sizes, panels, shown: panes.sizes, ruler });
+  return changeTo(next, laid);
 }
 
 export function fittedPanes(
   sizes: SplitterSizes,
   panels: readonly SplitterPanel[],
   ruler: Ruler,
-): PanesChange {
-  const panes = shownPanes(sizes, panels, ruler);
+): SplitterSizes {
+  const { panes, laid } = laidOut({ from: sizes, current: sizes, panels, ruler });
+  const least = panes.panels.map(({ min }, index) => (panes.collapsed[index] ? 0 : min));
+  if (totalOf(least) > ruler.container) return sizes;
   const clamped = panes.sizes.map((size, index) =>
     panes.collapsed[index] ? size : clamp(size, panes.panels[index].min, panes.panels[index].max),
   );
@@ -412,13 +412,7 @@ export function fittedPanes(
   );
   const next = withParts(clamped, indexes, parts, left > 0 ? 1 : -1);
   const isFitting = next.every((size, index) => Math.abs(size - panes.sizes[index]) < 0.01);
-  return changeTo(isFitting ? panes.sizes : next, {
-    from: sizes,
-    current: sizes,
-    panels,
-    shown: panes.sizes,
-    ruler,
-  });
+  return isFitting ? sizes : changeTo(next, laid).sizes;
 }
 
 export type Grip = {

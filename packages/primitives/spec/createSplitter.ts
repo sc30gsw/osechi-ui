@@ -1197,7 +1197,7 @@ export const createSplitterSpec: PrimitiveSpec = {
     },
     {
       id: "createSplitter.pixels.fits",
-      says: "in pixels a container that shrinks puts the open panes back within their min and max and tells onSizeChange, and leaves panes that still fit, and a drag that is going on, alone",
+      says: "in pixels a container that shrinks puts the open panes back within their min and max and tells onSizeChange, and leaves panes that still fit alone, and a drag that is going on until it ends",
       status: "holds",
       env: "browser",
       check: async (env) => {
@@ -1221,6 +1221,8 @@ export const createSplitterSpec: PrimitiveSpec = {
           .poll(() => (env.flush(), dragged.props()["aria-valuemax"]), env.engineWait)
           .toBe(240);
         expect(dragged.calls).toEqual([]);
+        dragged.pointer("up", 240);
+        expect(dragged.calls).toEqual([["sizes", "200px", 50]]);
       },
     },
     {
@@ -1250,7 +1252,7 @@ export const createSplitterSpec: PrimitiveSpec = {
     },
     {
       id: "createSplitter.panes.style",
-      says: "getPaneStyle gives a pane its share of the container, and in pixels its own length or its share of what the others leave, so the panes show the sizes and fill the container",
+      says: "getPaneStyle gives a pane its share of the container, and in pixels its own length or its share of what the others leave, so the panes show the sizes, whatever they hold, and fill the container",
       status: "holds",
       env: "browser",
       check: (env) => {
@@ -1260,6 +1262,7 @@ export const createSplitterSpec: PrimitiveSpec = {
           return panels
             .map((_panel, index) => {
               const pane = document.createElement("div");
+              pane.textContent = "Navigation";
               const styles = splitter.getPaneStyle(index);
               for (const [name, value] of Object.entries(styles)) {
                 pane.style.setProperty(name, String(value));
@@ -1274,6 +1277,8 @@ export const createSplitterSpec: PrimitiveSpec = {
         expect(shownWith([{ defaultSize: "800px" }, { defaultSize: "1200px" }])).toEqual([
           400, 600,
         ]);
+        expect(shownWith([{ defaultSize: 0 }, { defaultSize: 100 }])).toEqual([0, 1000]);
+        expect(shownWith([{ defaultSize: "0px" }, { defaultSize: 100 }])).toEqual([0, 1000]);
       },
     },
     {

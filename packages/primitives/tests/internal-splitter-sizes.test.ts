@@ -117,13 +117,14 @@ test("only a collapsible pane is collapsed at a size of 0", () => {
 });
 
 test("the style of a pane is a share of the container, or in pixels a length of its own or a share of the rest", () => {
+  const free = { "min-width": "0", "min-height": "0" };
   expect([30, "70%"].map((size) => paneStyle(size as number, false))).toEqual([
-    { "flex-basis": "30%" },
-    { "flex-basis": "70%" },
+    { ...free, "flex-basis": "30%" },
+    { ...free, "flex-basis": "70%" },
   ]);
   expect((["200px", "40%"] as const).map((size) => paneStyle(size, true))).toEqual([
-    { "flex-grow": 0, "flex-shrink": 1, "flex-basis": "200px" },
-    { "flex-grow": 40, "flex-shrink": 1, "flex-basis": "0" },
+    { ...free, "flex-grow": 0, "flex-shrink": 1, "flex-basis": "200px" },
+    { ...free, "flex-grow": 40, "flex-shrink": 1, "flex-basis": "0" },
   ]);
 });
 

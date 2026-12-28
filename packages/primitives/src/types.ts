@@ -444,10 +444,10 @@ export type SplitterOptions = {
   /**
    * Where a growing pane takes space from. Only its neighbour gives by default. `nearest` goes on
    * to the panes behind the neighbour once it is at its `min`, and `equal` takes the same amount
-   * from each pane on that side. Both collapse a `collapsible` neighbour asked to go under its
-   * `collapseThreshold`, and take what the handle still asks for from the panes behind it. A
-   * function returns the new sizes itself. It is read at each resize, so pass a getter,
-   * `get redistribute() { return props.redistribute; }`, to change it.
+   * from each pane on that side. In each of the three a `collapsible` neighbour asked to go under
+   * its `collapseThreshold` collapses, and with `nearest` and `equal` the panes behind it give what
+   * the handle still asks for. A function returns the new sizes itself. It is read at each resize,
+   * so pass a getter, `get redistribute() { return props.redistribute; }`, to change it.
    */
   redistribute?: SplitterRedistribute;
   /** How far an arrow key moves a handle, `1` by default, a percentage of the container. */
@@ -501,7 +501,7 @@ export type SplitterReturn<E extends Element> = {
   sizes: Accessor<readonly SplitterPaneSize[]>;
   /**
    * Whether a resize is computed in pixels, because a pane, a step or a current size is in `px` or
-   * `rem`. A flexible pane is then a share of the space left, so give it `flex-grow`, not a width.
+   * `rem`. A pane sized in percent then shows its share of the space the others leave.
    */
   pixelMode: Accessor<boolean>;
   /** Whether each pane is collapsed: a `collapsible` one whose size is `0`. */
@@ -515,8 +515,9 @@ export type SplitterReturn<E extends Element> = {
    */
   getHandleProps: (input: SplitterHandleInput) => SplitterHandleProps;
   /**
-   * The flex styles that give the pane at this index its size, in either mode. Put them on the pane
-   * inside a flex container, as in `<div style={splitter.getPaneStyle(0)} />`.
+   * The flex styles that give the pane at this index its size, whatever it holds. Put them on the
+   * pane inside a flex container, as in `<div style={splitter.getPaneStyle(0)} />`, with an
+   * `overflow` for what a small pane has no room for.
    */
   getPaneStyle: (panelIndex: number) => JSX.CSSProperties;
   /** Asks for these sizes, one for each pane. */
@@ -529,8 +530,8 @@ export type SplitterReturn<E extends Element> = {
   /**
    * Gives a collapsed pane the size it had, or its `defaultSize`, within its `min` and `max`. The
    * space comes from the panes that got it and then from the nearest ones, each down to its `min`.
-   * In pixels a flexible pane first takes the room that no pane uses. Nothing changes when
-   * all of that is less than the `min` of the pane.
+   * With a size in `px` or `rem`, a pane sized in percent first takes the room that no pane uses.
+   * Nothing changes when all of that is less than the `min` of the pane.
    */
   expand: (panelIndex: number) => void;
   toggleCollapse: (panelIndex: number) => void;

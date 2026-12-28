@@ -1,4 +1,4 @@
-import { createMemo, latest, onCleanup, untrack } from "solid-js";
+import { createEffect, createMemo, latest, onCleanup, untrack } from "solid-js";
 import { createUncontrolled } from "#/src/create-uncontrolled.ts";
 import { access, optionIfLoaded } from "#/src/internal-access.ts";
 import { createElementAttachment, createElementAttachmentWhen } from "#/src/internal-attachment.ts";
@@ -7,6 +7,7 @@ import type { BrowserCallback } from "#/src/internal-browser-value.ts";
 import { observe } from "#/src/internal-dom-observer.ts";
 import { sameItems, sameValue } from "#/src/internal-equal.ts";
 import { disposeAll, handleEvent, watchEvents } from "#/src/internal-listener.ts";
+import { whenThePageShowsThis } from "#/src/internal-held-elements.ts";
 import { createLeaving } from "#/src/internal-leaving.ts";
 import { isHtmlOrSvgElement, isNode, viewOf } from "#/src/internal-node.ts";
 import {
@@ -54,8 +55,10 @@ type Drag = {
   readonly start: number;
   readonly axis: Orientation;
   readonly unitsPerPixel: number;
+  grip: Grip;
   asked: SplitterSizes;
   hasStarted: boolean;
+  owesFit: boolean;
   lastMove?: PointerEvent;
   stop: () => void;
 };
@@ -156,13 +159,12 @@ export function createSplitterPanes<E extends Element>(
   const activeHandle = createValue(noHandle);
   const container: { element?: E } = {};
   const handles = new Map<number, Element>();
-  const state: { grip?: Grip; drag?: Drag; memories: Map<number, Remembered> } = {
-    memories: new Map(),
-  };
+  const memories = new Map<number, Remembered>();
+  const state: { drag?: Drag } = {};
   const leaving = createLeaving();
 
   const spaceForPanes = (element: E, axis: Orientation): number => {
-    const inside = handles.values().filter((handle) => element.contains(handle));
+    const inside = [...new Set(handles.values())].filter((handle) => element.contains(handle));
     const taken = inside.reduce((length, handle) => length + lengthInFlow(handle, axis), 0);
     return Math.max(0, lengthOf(element, axis) - taken);
   };
@@ -189,15 +191,22 @@ export function createSplitterPanes<E extends Element>(
     },
     () => true,
   );
+  const measure = () => {
+    const { element } = container;
+    if (leaving() || element === undefined || !newest(pixelMode)) return;
+    const ruler = rulerOn(element, orientationNow());
+    if (measured.update(() => ruler).changed) fitTo(ruler);
+  };
   const watchContainer = createElementAttachmentWhen<E, Orientation>(
-    (element, axis) =>
-      observe("ResizeObserver", element, undefined, () => {
-        const ruler = rulerOn(element, axis);
-        measured.update(() => ruler);
-        fitTo(ruler);
-      }),
+    (element) => observe("ResizeObserver", element, undefined, measure),
     () => (pixelMode() ? orientation() : undefined),
   );
+  createEffect(layout, measure);
+  const holdHandle = (index: number, element: Element) => {
+    if (handles.get(index) === element) return;
+    handles.set(index, element);
+    whenThePageShowsThis(measure);
+  };
 
   const rulerFor = (used: readonly (SplitterPaneSize | undefined)[]): Ruler | undefined => {
     if (!usesPixels(newest(panels), [stepNow(), shiftStepNow(), ...used])) return undefined;
@@ -218,32 +227,33 @@ export function createSplitterPanes<E extends Element>(
 
   const request = (next: SplitterSizes, toggled: readonly PaneToggle[] = []) => {
     if (leaving() || sameItems(next, latestSizes())) return;
-    if (!requested.update(() => ({ sizes: next })).changed) return;
+    const asked = { sizes: next };
+    if (!requested.update(() => asked).changed) return;
     for (const { index, collapsed } of toggled) {
       if (!leaving()) untrack(() => options.onCollapseChange?.(index, collapsed));
     }
-    setHeld(laid(next));
+    if (requested.update((staged) => staged).value === asked) setHeld(laid(next));
   };
 
   const memoryOf = (index: number): PaneMemory | undefined => {
-    const kept = state.memories.get(index);
+    const kept = memories.get(index);
     return kept?.layout === newest(layout).id ? kept.memory : undefined;
   };
 
   const requestChange = (change: PanesChange | undefined) => {
     if (change === undefined) return;
     for (const toggle of change.toggled) {
-      if (toggle.collapsed) {
-        const { memory } = toggle;
-        state.memories.set(toggle.index, { memory, layout: laid(memory.from).layout });
-      } else state.memories.delete(toggle.index);
+      if (!toggle.collapsed) continue;
+      const { memory } = toggle;
+      memories.set(toggle.index, { memory, layout: laid(memory.from).layout });
     }
     request(change.sizes, change.toggled);
   };
 
   const fitTo = (ruler: Ruler) => {
-    if (leaving() || ruler.container === 0 || state.grip !== undefined) return;
-    requestChange(fittedPanes(latestSizes(), newest(panels), ruler));
+    if (ruler.container === 0) return;
+    if (state.drag) state.drag.owesFit = true;
+    else request(fittedPanes(latestSizes(), newest(panels), ruler));
   };
 
   const collapse = (index: number) => {
@@ -290,11 +300,19 @@ export function createSplitterPanes<E extends Element>(
     untrack(() => options.onResizeEnd?.(resize.handle, [...latestSizes()]));
   };
 
+  const endWithoutOwner: BrowserCallback<[drag: Drag], void> = (drag) => {
+    queueMicrotask(() => tellEnd(drag));
+  };
+
   const resizeTo = (drag: Drag, delta: number) => {
     if (drag.layout !== newest(layout).id) return;
     const current = drag.asked;
     const change = untrack(() =>
-      resizedPanes({ ...drag.resize, current }, delta, options.redistribute),
+      resizedPanes(
+        { ...drag.resize, current, panels: newest(panels) },
+        delta,
+        options.redistribute,
+      ),
     );
     drag.asked = change.sizes;
     requestChange(change);
@@ -304,7 +322,8 @@ export function createSplitterPanes<E extends Element>(
     state.drag = undefined;
     drag.stop();
     activeHandle.update(() => noHandle);
-    if (isTold) tellEnd(drag);
+    if (drag.owesFit && !leaving()) fitTo(newest(measured.get));
+    if (isTold) (leaving() ? endWithoutOwner : tellEnd)(drag);
   };
 
   const signalDrag = (
@@ -316,14 +335,14 @@ export function createSplitterPanes<E extends Element>(
     const position = at ? positionOf(at, drag.axis) : drag.start;
     const delta = (position - drag.start) * drag.unitsPerPixel;
     const pointer = at?.pointerId ?? noPointer;
-    const next = gripAfter(state.grip, { kind, pointer, isAway: delta !== 0 });
-    state.grip = next.grip;
+    const next = gripAfter(drag.grip, { kind, pointer, isAway: delta !== 0 });
+    if (next.grip) drag.grip = next.grip;
     if (next.starts) {
       drag.hasStarted = true;
       untrack(() => options.onResizeStart?.(drag.resize.handle));
     }
     if (next.resizes && !leaving()) resizeTo(drag, delta);
-    if (next.grip === undefined && !leaving()) letGoOf(drag, next.ends);
+    if (next.grip === undefined && state.drag === drag) letGoOf(drag, next.ends);
   };
 
   const followPointer = (drag: Drag, pressed: PointerEvent): (() => void) => {
@@ -337,9 +356,9 @@ export function createSplitterPanes<E extends Element>(
     return disposeAll([
       () => view?.cancelAnimationFrame(frame.pending),
       watchEvents(page, ["pointermove"], (event) => {
-        if (event.pointerId === state.grip?.pointer) drag.lastMove = event;
+        if (event.pointerId === drag.grip.pointer) drag.lastMove = event;
         signal("move", event);
-        if (!state.grip?.waits || view === null) return;
+        if (!drag.grip.waits || view === null) return;
         view.cancelAnimationFrame(frame.pending);
         frame.pending = view.requestAnimationFrame(() => signalDrag(drag, "frame", drag.lastMove));
       }),
@@ -359,13 +378,14 @@ export function createSplitterPanes<E extends Element>(
     if (event.button !== 0 || container.element === undefined || !isHtmlOrSvgElement(element)) {
       return;
     }
-    const next = gripAfter(state.grip, {
+    const held = state.drag;
+    const { grip, ends } = gripAfter(held?.grip, {
       kind: "press",
       pointer: event.pointerId,
       isAway: false,
     });
-    if (next.grip === state.grip) return;
-    if (state.drag) letGoOf(state.drag, next.ends);
+    if (grip === undefined || grip === held?.grip) return;
+    if (held) letGoOf(held, ends);
     const resize = resizeAt(handle);
     if (resize === undefined || leaving()) return;
     const axis = orientationNow();
@@ -378,11 +398,12 @@ export function createSplitterPanes<E extends Element>(
       start: positionOf(event, axis),
       axis,
       unitsPerPixel: isMirroredNow() ? -perPixel : perPixel,
+      grip,
       asked: resize.from,
       hasStarted: false,
+      owesFit: false,
       stop: () => undefined,
     };
-    state.grip = next.grip;
     state.drag = drag;
     drag.stop = followPointer(drag, event);
     activeHandle.update(() => handle);
@@ -408,16 +429,16 @@ export function createSplitterPanes<E extends Element>(
     else requestChange(untrack(() => panesAtEnd(resize, action.end, options.redistribute)));
   };
 
-  const endWithoutOwner: BrowserCallback<[drag: Drag], void> = (drag) => {
-    queueMicrotask(() => tellEnd(drag));
-  };
-
   onCleanup(() => {
     const { drag } = state;
-    state.grip = undefined;
     state.drag = undefined;
     drag?.stop();
     if (drag?.hasStarted) endWithoutOwner(drag);
+  });
+
+  const collapsed = createMemo(() => collapsedPanes(panels(), sizes()), { equals: sameItems });
+  createEffect(collapsed, (panes) => {
+    for (const index of memories.keys()) if (!panes[index]) memories.delete(index);
   });
 
   return {
@@ -427,7 +448,7 @@ export function createSplitterPanes<E extends Element>(
     },
     sizes,
     pixelMode,
-    collapsed: createMemo(() => collapsedPanes(panels(), sizes()), { equals: sameItems }),
+    collapsed,
     activeHandle: activeHandle.get,
     getHandleProps: ({ index, disabled = false }) => {
       const isOff = disabled || access(options.enabled) === false;
@@ -436,7 +457,7 @@ export function createSplitterPanes<E extends Element>(
       const { min, max } = reachOfHandle(panes, index, options.redistribute);
       return {
         ref: (element) => {
-          handles.set(index, element);
+          holdHandle(index, element);
           if (isOff && state.drag?.element === element) signalDrag(state.drag, "letGo");
         },
         role: "separator",

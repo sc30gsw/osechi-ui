@@ -160,11 +160,15 @@ export function zeroIn(size: SplitterPaneSize): SplitterPaneSize {
   return size.endsWith("rem") ? "0rem" : "0px";
 }
 
-export function paneStyle(size: SplitterPaneSize, inPixels: boolean): JSX.CSSProperties {
+function flexOf(size: SplitterPaneSize, inPixels: boolean): JSX.CSSProperties {
   if (!inPixels) return { "flex-basis": `${magnitude(size)}%` };
   return isFixed(size)
     ? { "flex-grow": 0, "flex-shrink": 1, "flex-basis": String(size) }
     : { "flex-grow": magnitude(size), "flex-shrink": 1, "flex-basis": "0" };
+}
+
+export function paneStyle(size: SplitterPaneSize, inPixels: boolean): JSX.CSSProperties {
+  return { "min-width": "0", "min-height": "0", ...flexOf(size, inPixels) };
 }
 
 export type PanesResize = {
@@ -175,9 +179,11 @@ export type PanesResize = {
   readonly ruler: Ruler | undefined;
 };
 
+export type HandleEnd = "first" | "last";
+
 type SplitterKey =
   | { readonly kind: "resize"; readonly delta: number }
-  | { readonly kind: "end"; readonly end: "first" | "last" }
+  | { readonly kind: "end"; readonly end: HandleEnd }
   | { readonly kind: "toggle"; readonly index: number };
 
 export type KeySettings = {

@@ -6,11 +6,11 @@ import type { SplitterOptions, SplitterReturn } from "#/src/types.ts";
  * code. It renders nothing. Put `ref` on the flex container that holds the panes and the handles,
  * spread `getHandleProps` on each handle, and give each pane its `getPaneStyle`.
  *
- * Arrow keys move a focused handle by `step`, and by `shiftStep` with Shift. One that grows a
- * collapsed pane opens it. Home and End move the handle as far as the panes let it go, which are
- * also the least and the greatest value it tells assistive technology, and Enter collapses or
- * expands the smaller `collapsible` pane beside it. A double click gives the two panes their default
- * ratio.
+ * Arrow keys move a focused handle by `step`, and by `shiftStep` with Shift. Home and
+ * End move it as far as the panes let it go. The handle tells assistive technology those two sizes,
+ * or the `min` and the `max` of the pane before it when `redistribute` is a function. Enter
+ * collapses or expands the smaller `collapsible` pane beside it. A double click gives the two panes
+ * their default ratio.
  *
  * A drag resizes at most once per animation frame, and only once the pointer has moved. It opens a
  * collapsed pane when it reaches its `collapseThreshold`. It belongs to the pointer that pressed the
@@ -22,8 +22,10 @@ import type { SplitterOptions, SplitterReturn } from "#/src/types.ts";
  * `onResizeEnd` a microtask later. No text is selected meanwhile. Give the handle a name, and
  * `touch-action: none`, or a touch scrolls the page instead.
  *
- * With a size in `px` or `rem`, a container that changes its size puts the open panes back within
- * their `min` and `max`, which calls `onSizeChange`.
+ * With a size in `px` or `rem`, the open panes are put back within their `min` and `max` when the
+ * container is first measured and each time its size or its handles change, or once a drag that is going
+ * on has ended. That calls `onSizeChange`. A container too small for every `min` changes
+ * nothing.
  *
  * Each request decides on the sizes staged by the requests before it in the same tick, and one that
  * changes nothing calls nothing. A change of the number of panes gives every pane its `defaultSize`,
@@ -40,9 +42,9 @@ import type { SplitterOptions, SplitterReturn } from "#/src/types.ts";
  * });
  * return (
  *   <div ref={splitter.ref} style={{ display: "flex" }}>
- *     <nav style={splitter.getPaneStyle(0)} />
+ *     <nav style={{ ...splitter.getPaneStyle(0), overflow: "auto" }} />
  *     <div aria-label="Sidebar" {...splitter.getHandleProps({ index: 0 })} class="handle" />
- *     <main style={splitter.getPaneStyle(1)} />
+ *     <main style={{ ...splitter.getPaneStyle(1), overflow: "auto" }} />
  *   </div>
  * );
  * ```

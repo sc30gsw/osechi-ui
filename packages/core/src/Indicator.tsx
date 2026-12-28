@@ -116,7 +116,7 @@ export type IndicatorProps = ElementProps<
     autoContrast?: boolean;
     /** The highest number that `label` shows. A higher one shows as this number and a plus sign, such as `99+`. A `label` that is not a number shows as it is. */
     maxValue?: number;
-    /** `false` renders no indicator while `label` is 0. */
+    /** `false` renders no indicator while `label` is 0 or `"0"`. */
     showZero?: boolean;
     children?: JSX.Element;
   }
@@ -172,7 +172,10 @@ export function Indicator(rawProps: IndicatorProps) {
       filled: { color: "--indicator-color", text: "--indicator-text-color" },
       orPrimary: true,
     },
-    mod: () => [sizeMod(props.size), { inline: Boolean(props.inline), "with-label": withLabel() }],
+    mod: () => [
+      sizeMod(props.size),
+      { inline: Boolean(props.inline), "with-label": !props.disabled && withLabel() },
+    ],
   });
   return (
     <div {...root}>

@@ -56,8 +56,8 @@ export const Radii: Story = {
   play: async ({ canvas }) => {
     const corners = canvas
       .getAllByText("★")
-      .map((icon) => Number.parseFloat(getComputedStyle(icon).borderTopLeftRadius));
-    await expect(corners).toEqual([...corners].sort((one, other) => one - other));
+      .map((icon) => Math.round(Number.parseFloat(getComputedStyle(icon).borderTopLeftRadius)));
+    await expect(corners).toEqual([0, 13, 22]);
   },
 };
 

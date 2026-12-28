@@ -279,6 +279,26 @@ export const indicatorSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Indicator.disabled.label",
+      says: "disabled never creates the label, so a page rendered on the server hydrates with nothing left over",
+      about: "prop disabled",
+      fixture: marked({ disabled: true }),
+      assert: ({ root, update }) => {
+        let created = 0;
+        const label = () => {
+          created += 1;
+          return "3";
+        };
+        update({ label });
+        expect(created, "disabled").toBe(0);
+        expect(root.hasAttribute("data-with-label"), "data-with-label").toBe(false);
+        update({ disabled: false });
+        expect(root.textContent, "enabled").toBe("3");
+        expect(created, "created once").toBe(1);
+      },
+      status: "holds",
+    },
+    {
       id: "Indicator.radius.scale",
       says: "the indicator is fully round, and radius gives it a step of the radius scale or a number of pixels, through --indicator-radius",
       about: "prop radius",

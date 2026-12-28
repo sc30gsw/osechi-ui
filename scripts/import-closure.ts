@@ -64,6 +64,12 @@ function isFile(file: string): boolean {
   return existsSync(file) && statSync(file).isFile();
 }
 
+function modulesNamedBy(file: string, source: string): string[] {
+  return [...source.matchAll(moduleSpecifier)].flatMap(
+    ([, , specifier]) => fileNamedBy(file, specifier) ?? [],
+  );
+}
+
 export function importClosure(entries: readonly string[], options: Options = {}): string[] {
   const {
     onMissing = () => {},
@@ -88,10 +94,7 @@ export function importClosure(entries: readonly string[], options: Options = {})
     if (!statSync(file).isFile()) return;
     const text = readFileSync(file, "utf8");
     const source = atRunTime ? withoutTypeImports(text) : text;
-    for (const [, , specifier] of source.matchAll(moduleSpecifier)) {
-      const target = fileNamedBy(file, specifier);
-      if (target !== undefined) visit(target, byLiteral);
-    }
+    for (const target of modulesNamedBy(file, source)) visit(target, byLiteral);
     for (const target of globbedBy(file, source)) {
       if (existsSync(target)) visit(target, byLiteral);
       else seen.set(target, byLiteral);

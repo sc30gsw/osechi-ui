@@ -19,7 +19,8 @@ import {
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const { createImageCropper, ImageCropper } = (await import("#/dist/index.js")) as typeof Library;
+const { createImageCropper, ImageCropper, OsechiProvider } =
+  (await import("#/dist/index.js")) as typeof Library;
 
 type Controller = Library.ImageCropperController;
 type Props = Library.ImageCropperProps;
@@ -1096,4 +1097,31 @@ test("each corner has the pointer of its diagonal and a mark turned to the middl
     ["bottom-left", "nesw-resize", "3px -3px"],
     ["bottom-right", "nwse-resize", "-3px -3px"],
   ]);
+});
+
+test("the theme's scale sizes the marks of the corners and the icons of the controls with the rest", async () => {
+  const lengthsAt = async (scale: number) => {
+    const page = mounted(() => (
+      <OsechiProvider theme={{ scale }}>
+        <ImageCropper src={wide} resizable withControls />
+      </OsechiProvider>
+    ));
+    await isMeasured(page);
+    const corner = page.find('[data-corner="top-left"]');
+    const mark = getComputedStyle(corner, "::after").boxShadow.match(/([\d.]+)px/)?.[1];
+    return {
+      corner: Number.parseFloat(getComputedStyle(corner).width),
+      mark: Number(mark),
+      button: page.find("button").getBoundingClientRect().width,
+      icon: page.find("button svg").getBoundingClientRect().width,
+    };
+  };
+  const { corner, mark, button, icon } = await lengthsAt(1);
+
+  expect(await lengthsAt(2)).toEqual({
+    corner: corner * 2,
+    mark: mark * 2,
+    button: button * 2,
+    icon: icon * 2,
+  });
 });

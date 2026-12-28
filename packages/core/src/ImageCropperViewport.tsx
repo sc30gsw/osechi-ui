@@ -16,6 +16,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { scaled } from "#/src/scale.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -118,22 +119,22 @@ const cornerStyles = {
   "top-left": {
     "--image-cropper-place": "0 auto auto 0",
     "--image-cropper-cursor": "nwse-resize",
-    "--image-cropper-mark": "inset 0.1875rem 0.1875rem white",
+    "--image-cropper-mark": scaled("inset 0.1875rem 0.1875rem white"),
   },
   "top-right": {
     "--image-cropper-place": "0 0 auto auto",
     "--image-cropper-cursor": "nesw-resize",
-    "--image-cropper-mark": "inset -0.1875rem 0.1875rem white",
+    "--image-cropper-mark": scaled("inset -0.1875rem 0.1875rem white"),
   },
   "bottom-left": {
     "--image-cropper-place": "auto auto 0 0",
     "--image-cropper-cursor": "nesw-resize",
-    "--image-cropper-mark": "inset 0.1875rem -0.1875rem white",
+    "--image-cropper-mark": scaled("inset 0.1875rem -0.1875rem white"),
   },
   "bottom-right": {
     "--image-cropper-place": "auto 0 0 auto",
     "--image-cropper-cursor": "nwse-resize",
-    "--image-cropper-mark": "inset -0.1875rem -0.1875rem white",
+    "--image-cropper-mark": scaled("inset -0.1875rem -0.1875rem white"),
   },
 } satisfies Readonly<Record<(typeof corners)[number], JSX.CSSProperties>>;
 

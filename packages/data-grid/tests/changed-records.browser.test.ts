@@ -1,12 +1,12 @@
 import * as fc from "fast-check";
 import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
-import {
-  createDataGrid,
-  type DataGridColumnDef,
-  type DataGridOptions,
-  type DataGridRow,
-  type DataGridStore,
+import { createDataGrid } from "#/src/create-data-grid.ts";
+import type {
+  DataGridColumnDef,
+  DataGridOptions,
+  DataGridRow,
+  DataGridStore,
 } from "#/src/index.ts";
 import { mount, unmount } from "#/tests/support/harness.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";

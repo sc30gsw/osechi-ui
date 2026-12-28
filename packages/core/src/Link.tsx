@@ -48,7 +48,7 @@ const styles = stylex.create({
         ":active": { default: null, [touch]: "none" },
       },
     },
-    textDecorationThickness: "1.5px",
+    textDecorationThickness: "0.09375rem",
     textUnderlineOffset: "0.25rem",
   },
 });

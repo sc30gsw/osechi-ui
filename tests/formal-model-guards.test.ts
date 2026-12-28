@@ -92,6 +92,15 @@ test("an error that the engine throws in a step breaks the model, rather than le
   });
 });
 
+test("a kernel that returns nothing breaks a model that takes its answer apart", async () => {
+  const takes =
+    "const given = (is: boolean) => (is ? { to: light } : undefined) as { to: typeof light };";
+  const step = "export const take = () => { const { to } = given(!waited); light = to; };";
+  await inTemporaryTree(treeOf(`${takes}\n${step}`), async (root) => {
+    expect((await runTlc(model, { root })).rule).toContain("an error it throws");
+  });
+});
+
 test("a break whose check gives no verdict counts as unfinished and never as refused", async () => {
   await inTemporaryTree(treeOf(turnsOnlyAfterAWait), async (root) => {
     await checkedGraph(model, { root });

@@ -58,6 +58,7 @@ const counts = /([\d,]+) states generated, ([\d,]+) distinct states found/;
 const brokenRule =
   /^Error: (?:Invariant|Action property) (\w+) is violated(?: by the initial state)?[.:]/m;
 const brokenInAStep = /^"\w+ throws: (.+) \(arguments /m;
+const engineThrows = /^"(tla-ts can't read the message that Node writes for an error it throws)"$/m;
 const brokenTemporal = /^Error: Temporal propert(?:y|ies) (\w+)\b.* (?:was|were) violated\./m;
 const leadsToRule =
   /\/\*\*(?:(?!\*\/)[^])*?@leadsTo\b(?:(?!\*\/)[^])*?\*\/\s*export (?=const |function )/g;
@@ -114,7 +115,7 @@ function stageIn(scratch: string, spec: string, options: RunOptions): string {
 }
 
 function brokenRuleIn(stdout: string): string | undefined {
-  const name = [brokenRule, brokenTemporal, brokenInAStep]
+  const name = [brokenRule, brokenTemporal, brokenInAStep, engineThrows]
     .map((broken) => broken.exec(stdout)?.[1])
     .find((found) => found !== undefined);
   if (name !== undefined) return name;

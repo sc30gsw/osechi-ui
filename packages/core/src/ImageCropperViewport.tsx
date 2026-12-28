@@ -50,7 +50,7 @@ const styles = stylex.create({
       '[data-shape="circle"]': "50%",
     },
     boxShadow:
-      "inset 0 0 0 1px rgba(255, 255, 255, 0.8), 0 0 0 624.9375rem var(--image-cropper-overlay-color, rgba(0, 0, 0, 0.5))",
+      "inset 0 0 0 0.0625rem rgba(255, 255, 255, 0.8), 0 0 0 624.9375rem var(--image-cropper-overlay-color, rgba(0, 0, 0, 0.5))",
     boxSizing: "border-box",
     cursor: {
       default: null,
@@ -72,8 +72,8 @@ const styles = stylex.create({
   gridLine: {
     backgroundColor: "rgba(255, 255, 255, 0.4)",
     inset: "var(--image-cropper-place)",
-    minHeight: "1px",
-    minWidth: "1px",
+    minHeight: "0.0625rem",
+    minWidth: "0.0625rem",
     position: "absolute",
   },
   resizeHandle: {
@@ -86,7 +86,7 @@ const styles = stylex.create({
     "::after": {
       boxShadow: "var(--image-cropper-mark)",
       content: "''",
-      filter: "drop-shadow(0 0 1px black)",
+      filter: "drop-shadow(0 0 0.0625rem black)",
       inset: "0.3125rem",
       position: "absolute",
     },

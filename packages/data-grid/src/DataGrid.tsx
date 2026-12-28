@@ -353,6 +353,15 @@ const styles = stylex.create({
   },
   selectAllCheckbox: selectionBox,
   selectionCheckbox: selectionBox,
+  selectionControl: {
+    "::before": {
+      content: '""',
+      insetBlock: "calc(-1 * var(--data-grid-selection-hit-area))",
+      insetInlineEnd: 0,
+      insetInlineStart: "calc(-1 * var(--data-grid-selection-hit-area))",
+      position: "absolute",
+    },
+  },
   rowNumber: {
     fontVariantNumeric: "tabular-nums",
     textAlign: "end",
@@ -545,7 +554,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
     get labels() {
       return props.labels;
     },
-    part: (name) => part(name),
+    part,
     get unstyled() {
       return props.unstyled;
     },
@@ -690,6 +699,7 @@ DataGrid.classes = {
   td: stableClass("DataGrid", "td"),
   selectAllCheckbox: stableClass("DataGrid", "selectAllCheckbox"),
   selectionCheckbox: stableClass("DataGrid", "selectionCheckbox"),
+  selectionControl: stableClass("DataGrid", "selectionControl"),
   rowNumber: stableClass("DataGrid", "rowNumber"),
   emptyState: stableClass("DataGrid", "emptyState"),
 };

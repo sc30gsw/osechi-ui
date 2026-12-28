@@ -1,7 +1,6 @@
 import { Checkbox, type CheckboxProps, Radio } from "@osechi/core";
 import type { ComponentProps, JSX } from "@solidjs/web";
-import * as stylex from "@stylexjs/stylex";
-import { createMemo, Show } from "solid-js";
+import { createMemo, omit, Show } from "solid-js";
 import { selectRow } from "#/src/internal-row-selection.ts";
 import {
   row_getIsSomeSelected,
@@ -12,22 +11,15 @@ import {
 import type { UtilityColumn } from "#/src/internal-utility-columns.ts";
 import type { DataGridLabels, DataGridRow, DataGridFeatures } from "#/src/types.ts";
 
-const look = stylex.create({
-  hitArea: {
-    "::before": {
-      content: '""',
-      insetBlock: "calc(-1 * var(--data-grid-selection-hit-area))",
-      insetInlineEnd: 0,
-      insetInlineStart: "calc(-1 * var(--data-grid-selection-hit-area))",
-      position: "absolute",
-    },
-  },
-});
-
 export type UtilityLook = {
   readonly labels: Partial<DataGridLabels> | undefined;
   readonly part: (
-    name: "headerLabel" | "rowNumber" | "selectAllCheckbox" | "selectionCheckbox",
+    name:
+      | "headerLabel"
+      | "rowNumber"
+      | "selectAllCheckbox"
+      | "selectionCheckbox"
+      | "selectionControl",
   ) => Pick<ComponentProps<"div">, "class" | "style">;
   readonly unstyled: boolean | undefined;
 };
@@ -45,8 +37,17 @@ type UtilityCellProps<Data extends RowData> = UtilityLook & {
 
 const controlSize = "var(--data-grid-control-size)";
 
-function hitAreaOf({ unstyled }: UtilityLook): string | undefined {
-  return unstyled ? undefined : stylex.props(look.hitArea).className;
+function controlPart(look: UtilityLook) {
+  const given = look.part("selectionControl");
+  return {
+    attributes: omit(given, "class", "style"),
+    get class() {
+      return given.class;
+    },
+    get style() {
+      return typeof given.style === "object" ? given.style : undefined;
+    },
+  };
 }
 
 function selectsSeveral<Data extends RowData>({ options }: Table<DataGridFeatures, Data>): boolean {
@@ -55,15 +56,18 @@ function selectsSeveral<Data extends RowData>({ options }: Table<DataGridFeature
 
 function SelectAllBox<Data extends RowData>(props: UtilityHeaderProps<Data>): JSX.Element {
   const isAll = createMemo(() => table_getIsAllRowsSelected(props.table));
+  const control = controlPart(props);
   return (
     <div {...props.part("selectAllCheckbox")}>
       <Checkbox
         aria-label={props.labels?.selectAll ?? "Select all rows"}
+        attributes={{ input: control.attributes }}
         checked={isAll()}
-        classes={{ input: hitAreaOf(props) }}
+        classes={{ input: control.class }}
         indeterminate={!isAll() && props.table.getIsSomeRowsSelected()}
         onChange={(event) => props.table.toggleAllRowsSelected(event.currentTarget.checked)}
         size={controlSize}
+        styles={{ input: control.style }}
         unstyled={props.unstyled}
       />
     </div>
@@ -72,6 +76,7 @@ function SelectAllBox<Data extends RowData>(props: UtilityHeaderProps<Data>): JS
 
 function SelectRowBox<Data extends RowData>(props: UtilityCellProps<Data>): JSX.Element {
   const isSelected = () => props.row.getIsSelected();
+  const control = controlPart(props);
   let withShift = false;
   const box = {
     get "aria-label"() {
@@ -100,12 +105,21 @@ function SelectRowBox<Data extends RowData>(props: UtilityCellProps<Data>): JSX.
     <div {...props.part("selectionCheckbox")}>
       <Show
         when={selectsSeveral(props.row.table)}
-        fallback={<Radio {...box} classes={{ radio: hitAreaOf(props) }} />}
+        fallback={
+          <Radio
+            {...box}
+            attributes={{ radio: control.attributes }}
+            classes={{ radio: control.class }}
+            styles={{ radio: control.style }}
+          />
+        }
       >
         <Checkbox
           {...box}
-          classes={{ input: hitAreaOf(props) }}
+          attributes={{ input: control.attributes }}
+          classes={{ input: control.class }}
           indeterminate={!isSelected() && row_getIsSomeSelected(props.row)}
+          styles={{ input: control.style }}
         />
       </Show>
     </div>

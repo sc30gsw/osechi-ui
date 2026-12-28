@@ -16,8 +16,8 @@ function isUtilityId(id: string): id is UtilityId {
   return Object.hasOwn(utilities, id);
 }
 
-export function utilityOf({ id }: { readonly id: string }): UtilityColumn | undefined {
-  return isUtilityId(id) ? utilities[id] : undefined;
+export function utilityOf(column: { readonly id: string }): UtilityColumn | undefined {
+  return isUtilityId(column.id) ? utilities[column.id] : undefined;
 }
 
 type SizedColumn = { readonly id: string; readonly getSize: () => number };

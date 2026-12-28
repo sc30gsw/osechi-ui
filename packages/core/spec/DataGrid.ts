@@ -68,6 +68,7 @@ const reference = {
     "td",
     "selectAllCheckbox",
     "selectionCheckbox",
+    "selectionControl",
     "rowNumber",
     "emptyState",
   ],

@@ -12,9 +12,11 @@ function isShown<Data extends RowData>(row: DataGridRow<Data>): boolean {
   return row.table.getRowsInDisplayOrder()[row.getDisplayIndex()]?.id === row.id;
 }
 
-function anchorOf<Data extends RowData>({ table }: DataGridRow<Data>): string | null {
-  const last = table.getRowsInDisplayOrder().find(({ id }) => id === table._lastSelectedRowId);
-  return (last ?? table.getSelectedRowModel().rows.findLast(isShown))?.id ?? null;
+function anchorOf<Data extends RowData>(row: DataGridRow<Data>): string | null {
+  const last = row.table
+    .getRowsInDisplayOrder()
+    .find(({ id }) => id === row.table._lastSelectedRowId);
+  return (last ?? row.table.getSelectedRowModel().rows.findLast(isShown))?.id ?? null;
 }
 
 function withItsChildren<Data extends RowData>(row: DataGridRow<Data>): DataGridRow<Data>[] {
@@ -24,21 +26,29 @@ function withItsChildren<Data extends RowData>(row: DataGridRow<Data>): DataGrid
 
 export function isRange<Data extends RowData>(
   row: DataGridRow<Data>,
-  { shiftKey }: { readonly shiftKey: boolean },
+  press: { readonly shiftKey: boolean },
 ): boolean {
-  return shiftKey && row.getCanMultiSelect();
+  return press.shiftKey && row.getCanMultiSelect();
+}
+
+function toggleFrom<Data extends RowData>(
+  row: DataGridRow<Data>,
+  start: string,
+  press: { readonly checked: boolean; readonly shiftKey: boolean },
+): void {
+  row.table._lastSelectedRowId = start;
+  row.getToggleSelectedHandler()({
+    target: { checked: press.checked },
+    shiftKey: isRange(row, press),
+  });
+  row.table._lastSelectedRowId = start;
 }
 
 export function selectRow<Data extends RowData>(
   row: DataGridRow<Data>,
-  { checked, shiftKey }: { readonly checked: boolean; readonly shiftKey: boolean },
+  press: { readonly checked: boolean; readonly shiftKey: boolean },
 ): void {
-  const { table } = row;
-  const takesRange = isRange(row, { shiftKey });
-  const start = (takesRange ? anchorOf(row) : null) ?? row.id;
-  table._lastSelectedRowId = start;
-  row.getToggleSelectedHandler()({ target: { checked }, shiftKey: takesRange });
-  table._lastSelectedRowId = start;
+  toggleFrom(row, (isRange(row, press) ? anchorOf(row) : null) ?? row.id, press);
 }
 
 export function selectOnlyRow<Data extends RowData>(row: DataGridRow<Data>): void {

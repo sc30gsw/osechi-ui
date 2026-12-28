@@ -28,8 +28,8 @@ export default skillChecks({
       edits: [
         {
           file: selection,
-          replace: "shiftKey: takesRange });\n  table._lastSelectedRowId = start;",
-          with: "shiftKey: takesRange });",
+          replace: "  });\n  row.table._lastSelectedRowId = start;",
+          with: "  });",
         },
       ],
       steps: [pageRun],
@@ -40,7 +40,7 @@ export default skillChecks({
       edits: [
         {
           file: selection,
-          replace: "(last ?? table.getSelectedRowModel().rows.findLast(isShown))",
+          replace: "(last ?? row.table.getSelectedRowModel().rows.findLast(isShown))",
           with: "last",
         },
       ],

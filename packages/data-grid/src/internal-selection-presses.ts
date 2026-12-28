@@ -10,16 +10,18 @@ export type SelectionPressProps = {
   selectOnRowClick?: boolean;
 };
 
-function showsBoxes<Data extends RowData>({ table }: DataGridRow<Data>): boolean {
-  return table.getAllLeafColumns().some((column) => utilityOf(column) === "select");
+function showsBoxes<Data extends RowData>(row: DataGridRow<Data>): boolean {
+  return row.table.getAllLeafColumns().some((column) => utilityOf(column) === "select");
 }
 
 function toggleRow<Data extends RowData>(
   row: DataGridRow<Data>,
   event: KeyboardEvent | MouseEvent,
 ): void {
-  const { shiftKey } = event;
-  selectRow(row, { checked: isRange(row, event) || !row.getIsSelected(), shiftKey });
+  selectRow(row, {
+    checked: isRange(row, event) || !row.getIsSelected(),
+    shiftKey: event.shiftKey,
+  });
 }
 
 export function createSelectionPresses<Data extends RowData>(

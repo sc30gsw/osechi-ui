@@ -473,3 +473,23 @@ test("the table of the store knows the width of the grid's own columns", () => {
   const { store } = drawnStore({ withRowSelection: true, withRowNumbers: true });
   expect(store.table.getVisibleLeafColumns().map((each) => each.getSize())).toEqual([28, 36, 150]);
 });
+
+test.for([true, false])(
+  "classes and styles of selectionControl reach the box itself, with several rows allowed %s",
+  (enableMultiRowSelection) => {
+    const { box } = gridOf(
+      { enableMultiRowSelection },
+      {
+        attributes: { selectionControl: { "data-mine": "" } },
+        classes: { selectionControl: "mine" },
+        styles: { selectionControl: { opacity: "0.5" } },
+      },
+    );
+
+    expect([
+      box("b").matches(".mine[data-mine]"),
+      getComputedStyle(box("b")).opacity,
+      box("b").classList.contains(DataGrid.classes.selectionControl),
+    ]).toEqual([true, "0.5", true]);
+  },
+);

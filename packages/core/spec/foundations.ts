@@ -695,6 +695,38 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "a chosen card with the focus shows one line: the ring of a theme's focusRing, or its own where the theme draws none",
+      about: "prop theme.focusRing",
+      fixture: fixture("OsechiProvider", { theme: {} }, [
+        fixture("CheckboxCard", { checked: true, style: { transition: "none" } }, "Bus"),
+        fixture("RadioCard", { checked: true, style: { transition: "none" } }, "Train"),
+      ]),
+      assert: ({ container, update }) => {
+        const lines = (focusVisible: boolean) =>
+          [...container.querySelectorAll("button")].map((card) => {
+            const chosen = computed(card, "border-top-color");
+            card.focus({ focusVisible });
+            const own = computed(card, "border-top-color") === chosen;
+            const ring = computed(card, "outline-style") === "solid";
+            card.blur();
+            return { own, ring };
+          });
+        const own = { own: true, ring: false };
+        const ring = { own: false, ring: true };
+        expect(lines(true), "auto, the keyboard").toEqual([ring, ring]);
+        update({ theme: { focusRing: "always" } });
+        expect(lines(false), "always, a press").toEqual([ring, ring]);
+        update({ theme: { focusRing: "never" } });
+        expect(lines(true), "never").toEqual([own, own]);
+        update({ theme: { focusClassName: "own-focus" } });
+        expect(lines(true), "the app's own class").toEqual([own, own]);
+        for (const card of container.querySelectorAll("button")) {
+          expect(computed(card, "outline-offset"), "nothing of the ring is left").toBe("0px");
+        }
+      },
+      status: "holds",
+    },
+    {
       says: "a theme's focusClassName is on each part that takes focus in place of the ring, and on no field for text",
       about: "prop theme.focusClassName",
       fixture: fixture("OsechiProvider", { theme: { focusClassName: "own-focus" } }, [

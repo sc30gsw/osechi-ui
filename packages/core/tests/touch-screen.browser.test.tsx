@@ -9,6 +9,7 @@ import {
 } from "../../../tests/support/built-libraries.ts";
 
 const {
+  Burger,
   Button,
   CalendarHeader,
   CloseButton,
@@ -39,6 +40,7 @@ const buttons: readonly ButtonCase[] = [
   ],
   ["Toggle that is off", () => <Toggle>Bold</Toggle>],
   ["Toggle that is on", () => <Toggle defaultActive>Bold</Toggle>],
+  ["closed Burger", () => <Burger aria-label="Menu" />],
   ["subtle CloseButton", () => <CloseButton aria-label="Close" />],
   [
     "arrow of a CalendarHeader",

@@ -18,7 +18,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, what createCou
 | `packages/primitives/src/internal-countdown-decisions.ts`: `begun`, `started`, `stopped`, `restored`, `changedFrom`, `ticked`, `idleCountdown` | The pure kernel that takes each step from the countdown, the clock and the options. |
 | `packages/primitives/src/create-countdown.ts`: `createCountdown` | The primitive that steps the kernel, sets the timer and calls the callbacks, which the browser replay drives. |
 | `formal/countdown` | The model `Countdown.tla` with its `.cfg`, its chart setup and its view. |
-| `tests/formal-countdown-differential.test.ts`, `tests/support/formal-countdown-successors.ts` | The kernel replay, and the number of states pinned, 5024. |
+| `tests/formal-countdown-differential.test.ts`, `tests/support/formal-countdown-successors.ts` | The kernel replay, and the number of states pinned, 4994. |
 | `packages/primitives/tests/create-countdown.browser.test.ts`, `packages/primitives/tests/support/clock.ts`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph. |
 
 ## Run it
@@ -31,7 +31,8 @@ node scripts/run-skill-checks.ts verify-formal-countdown
 
 - `onComplete` runs when a run ends at 0 or a step finds no time left to run, and never twice with no run between.
 - A running countdown has time left and one tick to come, no later than its end.
-- A tick is at most half an interval from the time left, and the one it plans comes later.
+- A tick is at most half an interval from the time left, but for one before the end whose nearest line is the end or later. That one gives the time from the line before it, so never 0. The tick it plans comes later.
+- A tick before the end never finishes the countdown.
 - A tick at the end or after it stops the countdown at 0.
 - With a `targetDate` a running countdown ends at that date.
 

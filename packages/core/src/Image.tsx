@@ -59,8 +59,9 @@ export function Image<T extends ValidComponent = "img">(props: ImageProps<T>): J
 export function Image(props: ImageProps): JSX.Element;
 export function Image(rawProps: ImageProps) {
   const props = withDefaults(defaults, rawProps);
-  const attempt = createMemo(() => ({ src: props.src }), {
-    equals: (before, now) => before.src === now.src,
+  const attempt = createMemo<{ readonly src: string | undefined }>((before) => {
+    const src = props.src;
+    return before !== undefined && before.src === src ? before : { src };
   });
   const [failed, setFailed] = createSignal<object>();
   const showsFallback = () =>

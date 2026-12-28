@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { children, Show } from "solid-js";
+import { buttonLook } from "#/src/button-look.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import {
   buttonAttributes,
@@ -16,9 +17,8 @@ import { ButtonGroup } from "#/src/ButtonGroup.tsx";
 import { ButtonGroupSection } from "#/src/ButtonGroupSection.tsx";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
-import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { hasVariant } from "#/src/has-variant.ts";
-import { Loader, type LoaderProps } from "#/src/Loader.tsx";
+import type { LoaderProps } from "#/src/Loader.tsx";
 import {
   createParts,
   defaultsOf,
@@ -27,18 +27,16 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { raised } from "#/src/raised.stylex.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
-import { TransitionSpan } from "#/src/transition.tsx";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
     "--button-bd": {
       default: null,
@@ -60,9 +58,6 @@ const styles = stylex.create({
       "[data-has-variant]": variantColors.color,
     },
     "--button-padding-x": tokens["--osechi-control-padding-sm"],
-    WebkitTapHighlightColor: "transparent",
-    WebkitUserSelect: "none",
-    alignItems: "center",
     backgroundColor: {
       default: "var(--button-bg, var(--osechic-variant-background))",
       ":hover:not(:disabled, [data-disabled])": {
@@ -72,19 +67,9 @@ const styles = stylex.create({
       ":active:not(:disabled, [data-disabled])":
         "var(--button-hover, var(--osechic-variant-hover))",
     },
-    backgroundImage: variantColors.image,
     "border-block": `var(--button-bd, ${variantBorder.whole})`,
     "border-inline": `var(--button-bd, ${variantBorder.whole})`,
     borderRadius: `var(--button-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`,
-    "--joined-shadow": {
-      default: null,
-      '[data-variant="default"]': raised.shadow,
-    },
-    boxShadow: {
-      default: null,
-      '[data-variant="default"]': raised.shadow,
-    },
-    boxSizing: "border-box",
     color: {
       default: "var(--button-color, var(--osechic-variant-color))",
       ":hover:not(:disabled, [data-disabled])": {
@@ -95,20 +80,12 @@ const styles = stylex.create({
       ":active:not(:disabled, [data-disabled])":
         "var(--button-hover-color, var(--button-color, var(--osechic-variant-color)))",
     },
-    cursor: {
-      default: tokens["--osechi-cursor-type"],
-      ":disabled": "not-allowed",
-      "[data-disabled]": "not-allowed",
-    },
     display: {
       default: "inline-flex",
       "[data-block]": "flex",
     },
-    fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--button-fz)",
-    fontWeight: tokens["--osechi-font-weight-medium"],
     height: "var(--button-height)",
-    justifyContent: "center",
     minHeight: {
       default: targetSize.minimum,
       '[data-size="compact-xs"]': "auto",
@@ -118,44 +95,14 @@ const styles = stylex.create({
       '[data-size="compact-xl"]': "auto",
     },
     minWidth: targetSize.minimum,
-    opacity: {
-      default: null,
-      ":disabled": statuses.disabledOpacity,
-      "[data-disabled]": statuses.disabledOpacity,
-      '[data-variant="transparent"]:hover:not(:disabled, [data-disabled])': {
-        default: null,
-        "@media (hover: hover)": "0.7",
-      },
-      '[data-variant="transparent"]:active:not(:disabled, [data-disabled])': "0.7",
-    },
-    outlineColor: focusRing.color,
-    outlineOffset: focusRing.outside,
-    outlineStyle: {
-      default: "none",
-      ":focus-visible": "solid",
-    },
-    outlineWidth: focusRing.width,
     paddingBlock: 0,
     paddingInline: "var(--button-padding-x)",
-    pointerEvents: {
-      default: null,
-      "[data-loading]": "none",
-    },
-    position: "relative",
-    textDecorationLine: "none",
     transform: {
       default: null,
       ":active:not(:disabled, [data-disabled])": "scale(0.97)",
       '[data-size="xs"]:active:not(:disabled, [data-disabled])': "scale(0.98)",
       '[data-size="md"]:active:not(:disabled, [data-disabled])': "scale(0.96)",
     },
-    transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
-    transitionProperty: {
-      default: "transform, background-color, box-shadow",
-      "@media (prefers-reduced-motion: reduce)": "none",
-    },
-    transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}, ${tokens["--osechi-ease-out"]}`,
-    userSelect: "none",
     width: {
       default: null,
       "[data-block]": "100%",
@@ -187,20 +134,15 @@ const styles = stylex.create({
     transitionTimingFunction: tokens["--osechi-ease-smooth"],
     whiteSpace: "nowrap",
   },
-  loader: {
-    alignItems: "center",
-    display: "inline-flex",
-    inset: 0,
-    justifyContent: "center",
-    pointerEvents: "none",
-    position: "absolute",
-  },
+  loader: {},
   section: {
     alignItems: "center",
     display: "inline-flex",
     flexShrink: 0,
   },
 });
+
+const styles = withSharedLook(buttonLook, own);
 
 export type ButtonProps<T extends ValidComponent = "button"> = PolymorphicProps<
   T,
@@ -266,6 +208,7 @@ export function Button(rawProps: ButtonProps) {
           disabled: focusAttrs().dataDisabled && disabledMark(props),
           loading: focusAttrs().dataLoading,
           "has-variant": isPainted(),
+          joins: true,
         },
       ],
       isPressable: () => !disabledMark(props) && !props.loading,
@@ -276,18 +219,16 @@ export function Button(rawProps: ButtonProps) {
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return (
     <Root {...root} {...buttonAttributes(props, buttonType(props), focusAttrs())}>
-      <ButtonLoading loading={Boolean(props.loading)}>
-        {(motion) => (
+      <ButtonLoading
+        loading={Boolean(props.loading)}
+        color="var(--button-color)"
+        size="calc(var(--button-height) / 1.8)"
+        unstyled={isUnstyled()}
+        loaderProps={props.loaderProps}
+      >
+        {(loader) => (
           <span {...part("loader")} aria-hidden="true">
-            <TransitionSpan transitionStyle={motion()}>
-              <Loader
-                aria-hidden="true"
-                color="var(--button-color)"
-                size="calc(var(--button-height) / 1.8)"
-                unstyled={isUnstyled()}
-                {...(props.loaderProps as Record<string, unknown> | undefined)}
-              />
-            </TransitionSpan>
+            {loader()}
           </span>
         )}
       </ButtonLoading>

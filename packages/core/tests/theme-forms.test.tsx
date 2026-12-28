@@ -46,7 +46,7 @@ test("a Box with no provider gives its functions an empty theme, and a provider 
     { primaryColor: "grape" },
     { primaryColor: "grape" },
     { primaryColor: "teal" },
-    { primaryColor: "grape", fontFamily: "serif" },
+    { primaryColor: "grape", fontFamily: "serif", headings: { fontFamily: "serif" } },
   ]);
 });
 
@@ -179,6 +179,7 @@ test("a nested theme key given undefined or null leaves the outer value, at both
   expect(seen).toEqual([
     {
       fontFamily: "serif",
+      headings: { fontFamily: "serif" },
       spacing: { md: "20px", lg: "30px" },
       other: { banner: null, hero: "8rem" },
     },

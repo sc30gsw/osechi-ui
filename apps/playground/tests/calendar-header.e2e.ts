@@ -134,7 +134,7 @@ describe("the CalendarHeader section in a freshly hydrated page", () => {
           if (read === "sizes") {
             return [root, ...controls].map((element) => {
               const { width, height } = element.getBoundingClientRect();
-              return `${width} x ${height}`;
+              return [width, height].map((size) => Math.round(size * 100) / 100).join(" x ");
             });
           }
           if (read === "controls") {

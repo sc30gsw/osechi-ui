@@ -31,6 +31,7 @@ const meta = {
       <Dropzone.Accept>Drop to add the files</Dropzone.Accept>
       <Dropzone.Reject>These files cannot be added</Dropzone.Reject>
       <Dropzone.Idle>Drag files here, or press to pick them</Dropzone.Idle>
+      <Dropzone.Uploading>Uploading the files</Dropzone.Uploading>
     </Dropzone>
   ),
 } satisfies ComponentMeta<typeof Dropzone>;
@@ -136,11 +137,48 @@ export const RejectsLargeFiles: Story = {
 };
 
 export const Loading: Story = {
-  args: { loading: true, loaderProps: { type: "dots" } },
+  args: { loading: true },
   play: async ({ args, canvas, canvasElement }) => {
     await expect(canvas.getByRole("status", { name: "Loading" })).toHaveAttribute(
       "data-type",
-      "dots",
+      "oval",
+    );
+    await dropOn(rootIn(canvasElement), [photo]);
+    await expect(args.onDrop).not.toHaveBeenCalled();
+  },
+};
+
+export const LoadingWithAnotherLoader: Story = {
+  args: { loading: true },
+  render: (args: DropzoneProps) => (
+    <Stack>
+      <Dropzone {...args} loaderProps={{ type: "bars" }}>
+        Drag photos here
+      </Dropzone>
+      <Dropzone {...args} loaderProps={{ type: "dots" }}>
+        Drag songs here
+      </Dropzone>
+      <Dropzone {...args} loaderProps={{ children: "Reading the files" }}>
+        Drag letters here
+      </Dropzone>
+    </Stack>
+  ),
+  play: async ({ canvas }) => {
+    const [bars, dots, own] = canvas.getAllByRole("status", { name: "Loading" });
+    await expect(bars).toHaveAttribute("data-type", "bars");
+    await expect(dots).toHaveAttribute("data-type", "dots");
+    await expect(own).toHaveTextContent("Reading the files");
+  },
+};
+
+export const Uploading: Story = {
+  args: { progress: 40, progressProps: { "aria-label": "Photos sent" } },
+  play: async ({ args, canvas, canvasElement }) => {
+    await expect(canvas.getByText("Uploading the files")).toBeVisible();
+    await expect(canvas.queryByText("Drag files here, or press to pick them")).toBeNull();
+    await expect(canvas.getByRole("progressbar", { name: "Photos sent" })).toHaveAttribute(
+      "aria-valuenow",
+      "40",
     );
     await dropOn(rootIn(canvasElement), [photo]);
     await expect(args.onDrop).not.toHaveBeenCalled();

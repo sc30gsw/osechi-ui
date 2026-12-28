@@ -19,7 +19,7 @@ When this breaks, a user skips a step of a checkout that must be done in order, 
 | --- | --- |
 | `packages/core/src/stepper-states.ts`: `indexAskedBy`, `stateOfStep`, `isStepSelectable`, `showsContent` | The pure kernel: the index each control asks for, the state of a step, whether it takes a press, and whose content shows. |
 | `packages/core/src/create-stepper.ts`: `createStepper` | It holds the step or follows the app's, and the count of steps. Only the browser replay covers it. |
-| `packages/core/src/stepper-steps.tsx`, `packages/core/src/StepperStep.tsx` | They tell the controller the steps, and draw the state and the content. Only the browser replay covers them. |
+| `packages/core/src/stepper-steps.tsx`, `packages/core/src/StepperStep.tsx`, `packages/core/src/stepper-drawn-step.tsx` | They tell the controller the steps, and draw the state and the content. Only the browser replay covers them. |
 | `formal/stepper` | The model `Stepper.tla` with its `.cfg`, its chart setup `Stepper.chart.ts` and its view `Stepper.view.ts`. |
 | `tests/formal-stepper-differential.test.ts`, `tests/support/formal-stepper-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 160. |
 | `packages/core/tests/stepper-model.browser.test.tsx` | The browser replay: every step of the graph from every state, against the built library. |

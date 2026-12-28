@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { repositoryRoot } from "../../../scripts/repository.ts";
-import { specsOfEachComponent } from "../../../scripts/story-controls.ts";
+import { libraryComponentProps } from "../../../scripts/component-props.ts";
 import { analyseTheLibraryFirst } from "../../../tests/support/every-component.ts";
 import { breakpointNames, breakpointsAlikeAt, separatingWidths } from "#/every-breakpoint.ts";
 import {
@@ -55,8 +55,6 @@ function groupsFrom(call: KeywordCall) {
   }
 }
 
-const sizeOfAComponent = "size";
-
 async function everyValueStoriesIn({ file, stories: names }: IndexedStoryFile) {
   const module: Record<string, StoryLike | undefined> & { default?: MetaLike } = await import(
     join(repositoryRoot, file)
@@ -84,15 +82,8 @@ test("the widths that separate the breakpoints lie between each two neighbours, 
 
 test("every prop that takes a breakpoint has an everyValueOf story at each width that separates two breakpoints, and none at another width or at none", async () => {
   const breakpointProps = new Set(
-    Object.values(specsOfEachComponent()).flatMap((specs) =>
-      specs.flatMap(({ name, options, scale }) =>
-        scale === undefined &&
-        name !== sizeOfAComponent &&
-        JSON.stringify((options ?? []).map(String).sort(byText)) ===
-          JSON.stringify([...breakpointNames].sort(byText))
-          ? [name]
-          : [],
-      ),
+    Object.values(libraryComponentProps()).flatMap((props) =>
+      props.flatMap(({ name, breakpoint }) => (breakpoint ? [name] : [])),
     ),
   );
   const gaps = [...breakpointProps].flatMap((prop) => {

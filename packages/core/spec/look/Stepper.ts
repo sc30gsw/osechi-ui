@@ -9,6 +9,9 @@ const stepper = (props: PropsOf<"Stepper"> = {}) =>
   ]);
 
 const inactive = stepper({ defaultActive: -1 });
+const disabled = fixture("Stepper", { defaultActive: -1 }, [
+  fixture("Stepper.Step", { label: "Next", disabled: true }),
+]);
 const active = stepper({ defaultActive: 0 });
 const completed = stepper();
 
@@ -41,6 +44,8 @@ export const stepperLook: LookSpec = [
   looks(stepper({ active: 0 }), "cursor", "default", undefined, step),
   looks(inactive, "transform", statuses.pressedScale, undefined, { ...step, state: "pressed" }),
   looks(stepper({ active: 0 }), "transform", "none", undefined, { ...step, state: "pressed" }),
+  looks(disabled, "pointer-events", "auto", undefined, step),
+  looks(disabled, "transform", "none", undefined, { ...step, state: "pressed" }),
   ...[icon, step].map((at) =>
     looks(inactive, "transition-property", "none", undefined, {
       ...at,
@@ -59,6 +64,9 @@ export const stepperLook: LookSpec = [
       looks(active, "color", foreground, undefined, { ...icon, scheme }),
       ...(["hover", "pressed"] as const).map((state) =>
         looks(inactive, "background-color", hover[scheme], undefined, { ...icon, scheme, state }),
+      ),
+      ...(["hover", "pressed"] as const).map((state) =>
+        looks(disabled, "background-color", neutral, undefined, { ...icon, scheme, state }),
       ),
       looks(inactive, "outline-width", statuses.focusRingWidth, undefined, {
         ...step,

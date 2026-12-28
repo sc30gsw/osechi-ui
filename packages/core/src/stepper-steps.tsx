@@ -46,7 +46,7 @@ export function StepperStepsAndContent(props: {
   const completed = createMemo(() => drawn().find(isCompleted));
   const steps = (): StepperSteps => ({
     count: inTheList().length,
-    withCompleted: drawn().some(isCompleted),
+    withCompleted: Boolean(completed()),
   });
   const isLast = (index: number) => index === inTheList().length - 1;
   createEffect(

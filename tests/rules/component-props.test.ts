@@ -83,6 +83,7 @@ import type { ElementProps, PolymorphicProps } from ${JSON.stringify(sharedPropT
 import type { ComponentProps } from "@solidjs/web";
 import type { OsechiColor } from ${JSON.stringify(join(librarySource, "colors.ts"))};
 import type { ScaleValue, StyleProp, VariableProp } from ${JSON.stringify(join(librarySource, "style-props.ts"))};
+import type { Breakpoint } from ${JSON.stringify(join(librarySource, "style-prop-table.ts"))};
 import { defineVariables } from ${JSON.stringify(join(librarySource, "variables.ts"))};
 
 const probeVariables = defineVariables("Probe", {
@@ -101,6 +102,8 @@ type ProbeProps = ElementProps<
     radius?: VariableProp<typeof probeVariables, "probe-radius">;
     gap?: StyleProp<ScaleValue<"spacing">>;
     look?: Size | (string & {});
+    size?: Size;
+    from?: Breakpoint;
     count?: number;
     either?: "auto" | number | (string & {});
     closed?: "start" | "end";
@@ -121,20 +124,23 @@ export { Probe, Shaped };
 `;
 
 test(
-  "a prop keeps every literal of its type, open union or not, says what else it takes, names the token scale its type takes the keys of, by the variable row or the ScaleValue that types it and not by its literals alone, with the keys in the order the tokens declare them, gives the palettes and shades of a prop typed as the library's colour, and is shared when every element or polymorphic component takes it",
+  "a prop keeps every literal of its type, open union or not, says what else it takes, names the token scale its type takes the keys of, by the variable row or the ScaleValue that types it and not by its literals alone, with the keys in the order the tokens declare them, gives the palettes and shades of a prop typed as the library's colour, tells a prop that takes a breakpoint from a size of the same names, and is shared when every element or polymorphic component takes it",
   { tags: ["rule:configurator-served-specof"] },
   () => {
     const { Probe, Shaped } = componentPropsOf([virtualFile(factsProbe, ".tsx")]);
     const facts = Object.fromEntries(
-      Probe.filter(({ shared }) => !shared).map(({ name, literals, open, scale, color }) => [
-        name,
-        {
-          literals: name === "tint" ? literals.length : literals,
-          open,
-          ...(scale === undefined ? {} : { scale }),
-          ...(color === undefined ? {} : { color }),
-        },
-      ]),
+      Probe.filter(({ shared }) => !shared).map(
+        ({ name, literals, open, scale, color, breakpoint }) => [
+          name,
+          {
+            literals: name === "tint" ? literals.length : literals,
+            open,
+            ...(scale === undefined ? {} : { scale }),
+            ...(color === undefined ? {} : { color }),
+            ...(breakpoint === undefined ? {} : { breakpoint }),
+          },
+        ],
+      ),
     );
     const size = ["xs", "sm", "md", "lg", "xl"];
 
@@ -155,6 +161,8 @@ test(
       },
       gap: { literals: size, open: "text-or-number", scale: "spacing" },
       look: { literals: expect.arrayContaining(size), open: "text" },
+      size: { literals: expect.arrayContaining(size), open: false },
+      from: { literals: expect.arrayContaining(size), open: false, breakpoint: true },
       count: { literals: [], open: "number" },
       either: { literals: ["auto"], open: "text-or-number" },
       closed: { literals: expect.arrayContaining(["start", "end"]), open: false },
@@ -172,6 +180,9 @@ test(
         "hiddenFrom",
       ]),
     );
+    expect(
+      Probe.filter(({ shared, breakpoint }) => shared && breakpoint).map(({ name }) => name),
+    ).toEqual(["hiddenFrom", "visibleFrom"]);
     expect(Shaped.filter(({ shared }) => !shared).map(({ name }) => name)).toEqual(["tone"]);
     expect(Shaped.find(({ name }) => name === "component")?.shared).toBe(true);
     const gridProps = libraryComponentProps().Grid;

@@ -31,6 +31,7 @@ import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const vertical = '[data-orientation="vertical"]';
+const belowOrVertical = `:is([data-label-position="bottom"], ${vertical})`;
 const forcedColors = "@media (forced-colors: active)";
 
 const styles = stylex.create({
@@ -57,26 +58,21 @@ const styles = stylex.create({
   steps: {
     alignItems: {
       default: "center",
-      '[data-label-position="bottom"]': "flex-start",
-      [`${vertical}[data-icon-position="left"]`]: "flex-start",
+      [belowOrVertical]: "flex-start",
       [`${vertical}[data-icon-position="right"]`]: "flex-end",
     },
     display: "flex",
     flexDirection: { default: "row", [vertical]: "column" },
     flexWrap: { default: "nowrap", "[data-wrap]": "wrap" },
-    overflowWrap: {
-      default: "break-word",
-      "[data-wrap]": "anywhere",
-      [vertical]: "anywhere",
-    },
-    rowGap: { default: null, "[data-wrap]": tokens["--osechi-spacing-md"] },
+    overflowWrap: { default: "anywhere", [`:not([data-wrap], ${vertical})`]: "break-word" },
+    rowGap: { default: tokens["--osechi-spacing-md"], [vertical]: stepperLook.halfALine },
   },
   separator: {
     backgroundColor: { default: stepperLook.lineColor, [forcedColors]: "GrayText" },
-    borderRadius: 9999,
-    flexBasis: "0%",
+    borderRadius: "9999px",
+    display: "flex",
+    flexBasis: 0,
     flexGrow: 1,
-    flexShrink: 1,
     height: stepperLook.line,
     marginInline: tokens["--osechi-spacing-sm"],
     marginTop: {
@@ -85,17 +81,16 @@ const styles = stylex.create({
     },
     minWidth: "1rem",
     overflow: "hidden",
+    transitionDuration: "220ms",
+    transitionProperty: {
+      default: "width",
+      "@media (prefers-reduced-motion: reduce)": "none",
+    },
+    transitionTimingFunction: tokens["--osechi-ease-smooth"],
     "::before": {
       backgroundColor: { default: "var(--stepper-color)", [forcedColors]: "Highlight" },
       content: '""',
-      display: "block",
-      height: "100%",
-      transitionDuration: "220ms",
-      transitionProperty: {
-        default: "width",
-        "@media (prefers-reduced-motion: reduce)": "none",
-      },
-      transitionTimingFunction: tokens["--osechi-ease-smooth"],
+      transition: "inherit",
       width: { default: "0%", "[data-active]": "100%" },
     },
   },
@@ -108,7 +103,7 @@ export type StepperProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** `Stepper.Step`s and one `Stepper.Completed`, also from `For`, `Show`, a context or a component of yours, but not inside an element. Any other element takes the place of a step with no content. Put a `Loading` around the `Stepper` or inside the content of a step: the server leaves the steps inside one that waits out of its HTML. */
+    /** `Stepper.Step`s and one `Stepper.Completed`, also from `For`, `Show`, a context or a component of yours, but not inside an element. Any other element takes the place of a step with no content. Put a `Loading` or an `Errored` around the `Stepper` or inside the content or the label of a step, and never around a step, which the `Stepper` then does not see. */
     children?: JSX.Element;
     /** What `createStepper` returns. It then holds the active step, and `active`, `defaultActive` and `onActiveChange` are ignored. */
     controller?: StepperController;

@@ -416,6 +416,26 @@ const entries: readonly StepperEntry[] = [
     status: "holds",
   },
   {
+    id: "Stepper.selection.disabled",
+    says: "a disabled step takes no press and no Tab key, looks as one that takes none, and keeps the press from what lies behind it",
+    about: "export StepperStep",
+    fixture: three({ onActiveChange: hear }, { disabled: true }),
+    assert: (drawn) => {
+      calls.length = 0;
+      expect(pressable(drawn), "disabled").toEqual([true, false, true]);
+      const [, closed] = drawn.all(step);
+      expect(computed(closed, "cursor"), "cursor").toBe("default");
+      const { left, top, width, height } = closed.getBoundingClientRect();
+      const met = document.elementFromPoint(left + width / 2, top + height / 2);
+      expect(met?.closest("button"), "what a press meets").toBe(closed);
+      pressing(drawn, 1);
+      expect([activeOf(drawn), ...calls], "pressed").toEqual([0]);
+      drawn.update({ disabled: false }, 2);
+      expect(pressable(drawn), "enabled").toEqual([true, true, true]);
+    },
+    status: "holds",
+  },
+  {
     id: "Stepper.selection.own-click",
     says: "a step's own onClick runs before the step is selected",
     about: "export StepperStep",
@@ -811,6 +831,10 @@ const entries: readonly StepperEntry[] = [
         "without",
       ).toEqual([2, 1]);
       expect(all(step)[1].textContent, "the label").toBe("Label 1");
+      const [start, label] = [all(step)[1], all(ofAStep("stepLabel"))[1]].map(
+        (each) => each.getBoundingClientRect().left,
+      );
+      expect(label - start, "the room before it").toBe(12);
       update({ withIcon: true }, 2);
       expect(
         drawn().map(({ length }) => length),

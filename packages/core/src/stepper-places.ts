@@ -1,7 +1,6 @@
 import { isServer, type JSX, ssr } from "@solidjs/web";
 import {
   type Accessor,
-  createContext,
   createRoot,
   createUniqueId,
   DEV,
@@ -9,7 +8,6 @@ import {
   onCleanup,
   onSettled,
   runWithOwner,
-  useContext,
 } from "solid-js";
 import { warnDuringDevelopment } from "#/src/development-warning.ts";
 
@@ -24,15 +22,6 @@ type Place = {
 };
 
 type Placed = { readonly [placeKey]: Place };
-
-type StepBeingDrawn = { readonly props: object; readonly at: PlaceOfAStep };
-
-export const StepBeingDrawnContext = createContext<StepBeingDrawn | null>(null);
-
-export function usePlaceOf(props: object): PlaceOfAStep | undefined {
-  const step = useContext(StepBeingDrawnContext);
-  return step?.props === props ? step.at : undefined;
-}
 
 const placeKey: unique symbol = Symbol("stepper place");
 
@@ -55,7 +44,7 @@ function standingFor(place: Place, part: string): Placed {
     reported = true;
     warnDuringDevelopment(
       () =>
-        `${part} is inside an element, where its Stepper does not draw it, or inside a Loading that waits on the server, which leaves it out of the server's HTML. Take it out of the element, and put the Loading around the Stepper or inside the content of a step.`,
+        `${part} is inside an element, a Loading or an Errored, where its Stepper does not draw it. Take it out of the element, and put the Loading or the Errored around the Stepper or inside the content or the label of a step.`,
     );
   };
   if (isServer) {

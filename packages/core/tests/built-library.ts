@@ -10,6 +10,7 @@ import type * as PartProps from "#/src/part-props.ts";
 import type * as PanelMotion from "#/src/panel-motion.ts";
 import type * as Parts from "#/src/parts.ts";
 import type * as QueryContainer from "#/src/query-container.ts";
+import { drawingFileOf } from "../../../tests/support/drawing-modules.ts";
 import { sharedLookCall } from "../../../tests/support/shared-look-call.ts";
 import type * as StableClass from "#/src/stable-class.ts";
 import type * as StyleProps from "#/src/style-props.ts";
@@ -321,7 +322,7 @@ function classesIn(entry: ts.ObjectLiteralElementLike, where: string): string[] 
 }
 
 export function compiledClassesOf(name: string): Record<string, string[]> {
-  const file = builtFileOf(name);
+  const file = join(dirname(builtFileOf(name)), `${drawingFileOf(name)}.jsx`);
   const where = relative(repositoryRoot, file);
   const written = compiledStylesIn(parse(file), compiledStylesVariable, where);
   const drawn = written.at(-1)?.properties.map((part) => keyOf(part, where)) ?? [];

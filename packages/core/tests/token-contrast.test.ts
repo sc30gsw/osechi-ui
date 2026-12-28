@@ -17,6 +17,7 @@ import {
   variantAttribute,
 } from "#/src/color-table.ts";
 import { stableClassPrefix } from "#/src/stable-class.ts";
+import { componentDrawnIn } from "../../../tests/support/drawing-modules.ts";
 import { sharedLookCall } from "../../../tests/support/shared-look-call.ts";
 import {
   componentPart,
@@ -681,7 +682,7 @@ function pairingsIn(
   file: string,
   source: ts.SourceFile = parse(join(repositoryRoot, file)),
 ): Pairing[] {
-  const component = basename(file, ".tsx");
+  const component = componentDrawnIn(basename(file, ".tsx"));
   const blocks = stylexBlocks(source);
   const taken = variantsTakenIn(source);
   const root = blocks.find(({ name }) => name === "root");

@@ -1,5 +1,5 @@
 import { createComponent, renderToStream } from "@solidjs/web";
-import { createMemo, Loading } from "solid-js";
+import { createMemo, Errored, Loading } from "solid-js";
 import { expect, test, vi } from "vite-plus/test";
 import type { GridProps } from "#/src/index.ts";
 import { library } from "#/tests/built-library.ts";
@@ -226,6 +226,12 @@ const stepperOf = (child: () => ReturnType<typeof createComponent>) =>
     },
   });
 
+const stepInABoundary =
+  "[osechi] Stepper.Step is inside an element, a Loading or an Errored, where its Stepper does not draw it. Take it out of the element, and put the Loading or the Errored around the Stepper or inside the content or the label of a step.";
+
+const reportsOf = (warned: { readonly mock: { readonly calls: readonly unknown[][] } }) =>
+  warned.mock.calls.map(([said]) => String(said)).filter((said) => said.startsWith("[osechi] "));
+
 test("a Stepper that waits on the server streams its steps with a Loading around it, and reports a step inside one by its name", async () => {
   using warned = vi.spyOn(console, "warn").mockImplementation(() => {});
   const around = await chunksFrom(() =>
@@ -238,8 +244,27 @@ test("a Stepper that waits on the server streams its steps with a Loading around
     stepperOf(() => waiting(() => createComponent(LoadedSteps, {}))),
   );
   expect(inside.join("")).not.toContain("<button");
-  const reports = warned.mock.calls.map(([said]) => String(said));
-  expect(reports.filter((said) => said.startsWith("[osechi] "))).toEqual([
-    expect.stringMatching(/^\[osechi\] Stepper\.Step .*Loading that waits on the server/),
-  ]);
+  expect(reportsOf(warned)).toEqual([stepInABoundary]);
 });
+
+test.each([
+  ["Loading", Loading],
+  ["Errored", Errored],
+] as const)(
+  "a step that waits for nothing inside %s is reported by its name on the server, with the boundary and where it goes",
+  async (_, Boundary) => {
+    using warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const page = await chunksFrom(() =>
+      stepperOf(() =>
+        createComponent(Boundary, {
+          fallback,
+          get children() {
+            return createComponent(library.Stepper.Step, { label: "Healthy" });
+          },
+        }),
+      ),
+    );
+    expect(page.join("")).not.toContain("<button");
+    expect(reportsOf(warned)).toEqual([stepInABoundary]);
+  },
+);

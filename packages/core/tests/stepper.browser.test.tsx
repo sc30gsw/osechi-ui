@@ -1,4 +1,5 @@
-import { createSignal, flush, For, onCleanup, Show, untrack } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { createSignal, Errored, flush, For, onCleanup, Show, untrack } from "solid-js";
 import { expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { library, shown } from "#/tests/popover-pages.tsx";
@@ -251,6 +252,65 @@ test.for([
     expect(range.getBoundingClientRect().right).toBeLessThanOrEqual(right + 1);
   }
 });
+
+const Broken = (): JSX.Element => {
+  throw new Error("broken content");
+};
+
+const caught = (error: () => unknown) => <p data-testid="caught">{String(error())}</p>;
+
+test.for([
+  [
+    "around the Stepper",
+    () => (
+      <Errored fallback={caught}>
+        <Stepper>
+          <Stepper.Step label="a">fine</Stepper.Step>
+          <Stepper.Step label="b">
+            <Broken />
+          </Stepper.Step>
+        </Stepper>
+      </Errored>
+    ),
+    [],
+  ],
+  [
+    "inside the content of the step",
+    () => (
+      <Stepper>
+        <Stepper.Step label="a">fine</Stepper.Step>
+        <Stepper.Step label="b">
+          <Errored fallback={caught}>
+            <Broken />
+          </Errored>
+        </Stepper.Step>
+      </Stepper>
+    ),
+    ["1a", "2b"],
+  ],
+] as const)(
+  "an Errored %s catches content that throws once its step is selected, and the page goes on",
+  async ([, View, left]) => {
+    const [count, setCount] = createSignal(0);
+    using page = shown(() => (
+      <>
+        <output data-testid="beside">{count()}</output>
+        <View />
+      </>
+    ));
+    await userEvent.click(page.host.querySelectorAll("button")[1]);
+    await expect.poll(() => page.find("caught")?.textContent).toContain("broken content");
+    await expect.poll(() => labels(page)).toEqual(left);
+    setCount(1);
+    flush();
+    expect(page.get("beside").textContent).toBe("1");
+    if (left.length === 0) return;
+    await userEvent.click(page.host.querySelectorAll("button")[0]);
+    await expect
+      .poll(() => page.host.querySelector(".osechi-Stepper-content")?.textContent)
+      .toBe("fine");
+  },
+);
 
 test("an icon, a label and a description given as elements that change follow", async () => {
   const [ready, setReady] = createSignal(false);

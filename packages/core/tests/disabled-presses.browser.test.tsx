@@ -95,3 +95,26 @@ test("a disabled NavLink keeps every button of the mouse from its address and fr
   expect([press("click", 0), press("auxclick", 1)], "prevented").toEqual([true, true]);
   expect(heard, "what the page hears").toEqual([]);
 });
+
+test("a component of the app's own that calls the ref it is given draws a NavLink", () => {
+  const given: string[] = [];
+  const link = shown(
+    () => (
+      <NavLink
+        label="Home"
+        ref={(element: HTMLElement) => given.push(element.tagName)}
+        component={(props: {
+          ref: (element: HTMLAnchorElement) => void;
+          children?: JSX.Element;
+        }) => (
+          <a href="#home" ref={(element) => props.ref(element)}>
+            {props.children}
+          </a>
+        )}
+      />
+    ),
+    "a",
+  );
+  expect(link.textContent).toBe("Home");
+  expect(given).toEqual(["A"]);
+});

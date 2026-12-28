@@ -27,6 +27,7 @@ export function NavLinkSection() {
   const [page, setPage] = createSignal("monthly");
   const [opened, setOpened] = createSignal(false);
   const [clicks, setClicks] = createSignal(0);
+  const [heard, setHeard] = createSignal(0);
   const look = () => ({
     variant: has("Rail") ? ("rail" as const) : has("Filled") ? ("filled" as const) : undefined,
     color: has("Red") ? ("red" as const) : undefined,
@@ -50,7 +51,11 @@ export function NavLinkSection() {
   return (
     <section id="nav-link" aria-label="NavLink">
       <h2>NavLink</h2>
-      <nav aria-label="Kitchen" style={{ width: "20rem", "max-width": "100%" }}>
+      <nav
+        aria-label="Kitchen"
+        style={{ width: "20rem", "max-width": "100%" }}
+        onClick={() => setHeard((count) => count + 1)}
+      >
         <NavLink
           ref={refOf("NavLink")}
           label="Reports"
@@ -80,9 +85,11 @@ export function NavLinkSection() {
           {link("today", "Today")}
         </NavLink>
         <NavLink href="#bento" label={bento} noWrap={has("One line")} {...look()} />
+        <NavLink href="#archive" label="Archive" disabled {...look()} />
       </nav>
       <p>
-        Orders are {opened() ? "open" : "closed"}, and Reports heard {clicks()} clicks.
+        Orders are {opened() ? "open" : "closed"}, and Reports heard {clicks()} clicks. The menu
+        heard {heard()} clicks.
       </p>
       <ToggleButtons names={toggles} has={has} flip={flip} />
     </section>

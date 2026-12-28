@@ -1,5 +1,6 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
+import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
@@ -153,5 +154,41 @@ describe("NavLink in a freshly hydrated page", () => {
     expect(await reports.getAttribute("aria-expanded")).toBe("true");
     await section.getByText(/Reports heard 2 clicks/).waitFor();
     await caption(browser, component, "Disabled: after a click and Enter. Reports stays open.");
+  });
+
+  test("a press on a disabled link before the page hydrates does not reach the menu that holds it", async ({
+    browser,
+    hydrated,
+  }) => {
+    const page = playwrightPage(hydrated);
+    const scripts = Promise.withResolvers<void>();
+    await page.route(/\.js(?:\?|$)/, async (route) => {
+      await scripts.promise;
+      await route.continue();
+    });
+    await page.reload({ waitUntil: "commit" });
+    const section = inSection(page, "nav-link");
+    const isHydrated = () =>
+      page.evaluate((mark) => document.documentElement.hasAttribute(mark), hydratedMark);
+    const press = (name: RegExp) => section.getByText(name).click();
+    await press(/^Archive$/);
+    await press(/^Reports$/);
+    expect(await isHydrated(), "hydrated").toBe(false);
+    scripts.resolve();
+    await expect.poll(isHydrated).toBe(true);
+    await expect
+      .poll(() => section.getByText(/The menu heard/).textContent())
+      .toContain("Reports heard 1 clicks. The menu heard 1 clicks.");
+    await page.unroute(/\.js(?:\?|$)/);
+    await focusOn(browser, "nav-link", component);
+    await caption(
+      browser,
+      component,
+      "Pressed before the page was ready: Reports counts, and the disabled Archive does not.",
+    );
+    await press(/^Archive$/);
+    expect(await section.getByText(/The menu heard/).textContent()).toContain(
+      "The menu heard 1 clicks.",
+    );
   });
 });

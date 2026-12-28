@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX, ValidComponent } from "@solidjs/web";
-import { children, createUniqueId, Show, untrack } from "solid-js";
+import { children, createUniqueId, Show } from "solid-js";
 import { AccordionChevron } from "#/src/AccordionChevron.tsx";
 import { createAskedValue } from "#/src/asked-value.ts";
 import { sizeMod } from "#/src/box-mod.ts";
@@ -9,6 +9,7 @@ import { Collapse } from "#/src/Collapse.tsx";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { declarable } from "#/src/css-syntax.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { giveRef } from "#/src/give-ref.ts";
 import { isNamedSize } from "#/src/named-size.ts";
 import { navLinkOutcome, type NavLinkPress } from "#/src/nav-link-states.ts";
 import { navLinkVariables } from "#/src/NavLink.variables.ts";
@@ -410,11 +411,15 @@ export function NavLink(rawProps: NavLinkProps) {
     event.preventDefault();
     event.stopPropagation();
   };
-  const refuses = (element: HTMLElement) => {
+  const ref = (element: HTMLElement) => {
     element.addEventListener("click", refuseWhileDisabled);
     element.addEventListener("auxclick", refuseWhileDisabled);
+    giveRef(root.ref, element);
   };
-  const handleClick = (event: MouseEvent) => press("click", event, props.onClick, false);
+  const handleClick = (event: MouseEvent) => {
+    refuseWhileDisabled(event);
+    press("click", event, props.onClick, false);
+  };
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.code === "Space") press("space", event, props.onKeyDown, event.repeat);
     else callHandler(props.onKeyDown, event);
@@ -423,7 +428,7 @@ export function NavLink(rawProps: NavLinkProps) {
     <>
       <UnstyledButton
         {...root}
-        ref={[refuses, untrack(() => root.ref) ?? []]}
+        ref={ref}
         component={props.component ?? (isToggle() ? "button" : "a")}
         onClick={handleClick}
         onKeyDown={handleKeyDown}

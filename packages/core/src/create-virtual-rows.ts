@@ -63,11 +63,13 @@ function withoutScrollAnchoring({ style }: HTMLElement) {
  * first few rows, on the server too. A row that scrolls far out of view leaves the page, and focus
  * inside it is lost. Rows added above the view push it down. For thousands of rows in a store, keep
  * the keys in an array of their own, so that a change of one row does not read them all again.
- * While async keys are fetched again, the rows that were there stay and scroll: read what a row shows
- * with `latest` too, such as `latest(plants)`, or Solid holds back a new row until the fetch ends.
+ * While async keys are fetched again, the rows that were there stay and scroll. Find what a row shows
+ * by its key and with `latest`, as here: without `latest`, Solid holds back a new row until the fetch
+ * ends, and by its index a row can show the data of another one while a new order waits.
  *
  * ```tsx
- * const rows = createVirtualRows({ keys: () => plants().map(({ id }) => id), estimateHeight: 45 });
+ * const plantOf = createMemo(() => new Map(plants().map((plant) => [plant.id, plant])));
+ * const rows = createVirtualRows({ keys: () => [...plantOf().keys()], estimateHeight: 45 });
  * <Table.ScrollContainer
  *   minWidth={300}
  *   maxHeight={400}
@@ -83,7 +85,7 @@ function withoutScrollAnchoring({ style }: HTMLElement) {
  *             </tr>
  *           ) : (
  *             <Table.Tr ref={entry.ref}>
- *               <Table.Td>{plants()[entry.index]?.name}</Table.Td>
+ *               <Table.Td>{latest(plantOf).get(entry.key)?.name}</Table.Td>
  *             </Table.Tr>
  *           )
  *         }

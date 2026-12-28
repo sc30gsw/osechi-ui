@@ -163,36 +163,49 @@ function treeWithoutLeadsToRules(root: string, spec: string): string | undefined
   return tree;
 }
 
-export async function runTlc(spec: string, options: RunOptions = {}): Promise<TlcRun> {
-  mkdirSync(formalScratchRoot, { recursive: true });
-  const scratch = mkdtempSync(join(formalScratchRoot, "tlc-"));
-  const root = options.root ?? repositoryRoot;
-  const stepsOnly =
-    options.keepGraph && isTypeScriptModel(spec) ? treeWithoutLeadsToRules(root, spec) : undefined;
+async function collectedRun(
+  spec: string,
+  { input, cwd }: CheckerRun,
+  scratch: string,
+  graphFile: string,
+  { keepGraph = false, timeoutMs = 0 }: RunOptions,
+): Promise<Collected> {
+  const check = (folder: string, args: readonly string[]) =>
+    collect([...checkOptions, "-metadir", join(scratch, folder), ...args], cwd, timeoutMs);
+  const dump = keepGraph ? [...dumpOptions, graphFile] : [];
+  const tree =
+    keepGraph && isTypeScriptModel(spec) ? treeWithoutLeadsToRules(cwd, spec) : undefined;
+  if (tree === undefined) return check("states", [...dump, ...input]);
   try {
-    const { input, dumpFile, cwd } = isTypeScriptModel(spec)
-      ? typeScriptRunOf(spec, options)
-      : tlaRunOf(scratch, spec, options);
-    const graphFile = join(scratch, "graph.dot");
-    const check = (folder: string, checked: readonly string[]) =>
-      collect(
-        [...checkOptions, "-metadir", join(scratch, folder), ...checked],
-        cwd,
-        options.timeoutMs ?? 0,
-      );
-    const dump = options.keepGraph ? [...dumpOptions, graphFile] : [];
-    const runs = await Promise.allSettled(
-      stepsOnly === undefined
-        ? [check("states", [...dump, ...input])]
-        : [
-            check("states", input),
-            check("steps-only", [...dump, throwsBreak, join(stepsOnly, basename(spec))]),
-          ],
-    );
-    const [{ stdout, stderr }, graphRun] = runs.map((run) => {
+    const runs = await Promise.allSettled([
+      check("states", input),
+      check("steps-only", [...dump, throwsBreak, join(tree, basename(spec))]),
+    ]);
+    const [rules, steps] = runs.map((run) => {
       if (run.status === "rejected") throw run.reason;
       return run.value;
     });
+    const isWhole = countsIn(steps.stdout).distinct === countsIn(rules.stdout).distinct;
+    if (rules.stdout.includes(passed) && !isWhole) {
+      throw new Error(
+        `tla-ts reached other states of ${spec} without its @leadsTo rules:\n${steps.stdout}${steps.stderr}`,
+      );
+    }
+    return rules;
+  } finally {
+    rmSync(tree, { recursive: true, force: true });
+  }
+}
+
+export async function runTlc(spec: string, options: RunOptions = {}): Promise<TlcRun> {
+  mkdirSync(formalScratchRoot, { recursive: true });
+  const scratch = mkdtempSync(join(formalScratchRoot, "tlc-"));
+  try {
+    const run = isTypeScriptModel(spec)
+      ? typeScriptRunOf(spec, options)
+      : tlaRunOf(scratch, spec, options);
+    const graphFile = join(scratch, "graph.dot");
+    const { stdout, stderr } = await collectedRun(spec, run, scratch, graphFile, options);
     const output = `${stdout}${stderr}`.replaceAll(scratch, "<scratch>");
     const rule = brokenRuleIn(stdout);
     const untaken = neverTaken.exec(output)?.[0];
@@ -200,27 +213,17 @@ export async function runTlc(spec: string, options: RunOptions = {}): Promise<Tl
       const message = untaken ?? errorLine.exec(stdout)?.[0] ?? "tla-ts did not finish";
       throw new Error(`tla-ts could not check ${spec}: ${message}\n${output}`);
     }
-    if (
-      rule === undefined &&
-      graphRun !== undefined &&
-      countsIn(graphRun.stdout).distinct !== countsIn(stdout).distinct
-    ) {
-      throw new Error(
-        `tla-ts reached other states of ${spec} without its @leadsTo rules:\n${graphRun.stdout}${graphRun.stderr}`,
-      );
-    }
     const graph =
       options.keepGraph && rule === undefined && existsSync(graphFile)
         ? parseStateGraph(readFileSync(graphFile, "utf8"))
         : undefined;
     if (graph?.states.size === countsIn(stdout).distinct && graph.states.size > 0) {
-      mkdirSync(dirname(dumpFile), { recursive: true });
-      renameSync(graphFile, dumpFile);
+      mkdirSync(dirname(run.dumpFile), { recursive: true });
+      renameSync(graphFile, run.dumpFile);
     }
     return { spec, rule, ...countsIn(stdout), output, graph };
   } finally {
     rmSync(scratch, { recursive: true, force: true });
-    if (stepsOnly !== undefined) rmSync(stepsOnly, { recursive: true, force: true });
   }
 }
 

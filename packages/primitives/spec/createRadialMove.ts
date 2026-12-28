@@ -285,6 +285,41 @@ export const createRadialMoveSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createRadialMove.options.shouldStart",
+      says: "asks shouldStart with the press, and while it returns false leaves a touch its default and calls nothing, before a drag and during one",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const element = placedArea();
+        const { calls, options } = recorded();
+        const asked: { events: string[]; answer: boolean } = { events: [], answer: false };
+        const { ref, active } = env.mount(() =>
+          env.library.createRadialMove<HTMLElement>((value) => calls.push(`change ${value}`), {
+            ...options,
+            shouldStart: (event) => {
+              asked.events.push(event.type);
+              return asked.answer;
+            },
+          }),
+        );
+        ref(element);
+        env.flush();
+        const finger = () => touch(element, "touchstart", { changed: [right] }).defaultPrevented;
+        mouse(element, "mousedown", right);
+        expect(finger()).toBe(false);
+        mouse(document, "mousemove", bottom);
+        env.flush();
+        expect({ active: active(), calls }).toEqual({ active: false, calls: [] });
+        asked.answer = true;
+        expect(finger()).toBe(true);
+        expect(calls.splice(0)).toEqual(["start", "change 90"]);
+        asked.answer = false;
+        mouse(element, "mousedown", bottom);
+        expect(calls).toEqual([]);
+        expect(asked.events).toEqual(["mousedown", "touchstart", "touchstart", "mousedown"]);
+      },
+    },
+    {
       id: "createRadialMove.options.throw",
       says: "still calls onChangeEnd and onScrubEnd at the release when a callback before them throws, and the window hears every error",
       status: "holds",
@@ -334,6 +369,7 @@ export const createRadialMoveSpec: PrimitiveSpec = {
         const tell = () => read.push(value());
         const { ref } = env.mount(() =>
           env.library.createRadialMove<HTMLElement>(tell, {
+            shouldStart: () => tell() > 0,
             onScrubStart: tell,
             onChangeEnd: tell,
             onScrubEnd: tell,
@@ -345,7 +381,7 @@ export const createRadialMoveSpec: PrimitiveSpec = {
           mouse(element, "mousedown", right);
           mouse(document, "mouseup", right);
         });
-        expect(read).toEqual([8, 8, 8, 8, 8]);
+        expect(read).toEqual([8, 8, 8, 8, 8, 8]);
       },
     },
     {

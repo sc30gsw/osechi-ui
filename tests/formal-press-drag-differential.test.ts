@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { dragAfter } from "#/packages/primitives/src/internal-drag-decisions.ts";
+import { holdAfter } from "#/packages/primitives/src/internal-hold-repeat-decisions.ts";
 import { longPressAfter } from "#/packages/primitives/src/internal-long-press-decisions.ts";
 import { disagreementsOf, type Successor } from "#/scripts/formal/differential.ts";
 import type { StateGraph } from "#/scripts/formal/state-graph.ts";
@@ -12,6 +13,7 @@ import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
   dragSuccessors,
   floatingWindowSuccessors,
+  holdRepeatSuccessors,
   longPressSuccessors,
 } from "#/tests/support/formal-press-drag-successors.ts";
 
@@ -58,14 +60,29 @@ const tied: readonly Tied[] = [
   {
     name: "floating window",
     model: formalModels.floatingWindow,
-    states: 2403,
+    states: 2702,
     successors: floatingWindowSuccessors,
     brokenModel: {
-      replace: "  /\\ x' = Kept(x, size')",
+      replace: "  /\\ x' = KeptIn(constrained', viewport', size', x)",
       with: "  /\\ x' = x",
-      rule: "aConstrainedWindowStaysInTheViewport",
+      rule: "aConstrainedWindowIsInsideOrShowsItsNearEdge",
     },
     brokenKernel: (vars) => floatingWindowSuccessors(vars, (position) => position),
+  },
+  {
+    name: "hold repeat",
+    model: formalModels.holdRepeat,
+    states: 30,
+    successors: holdRepeatSuccessors,
+    brokenModel: {
+      replace: 'Ends(IF held THEN <<"onStop">> ELSE <<>>)',
+      with: "Ends(<<>>)",
+      rule: "everyHoldIsToldItsStop",
+    },
+    brokenKernel: (vars) =>
+      holdRepeatSuccessors(vars, (hold, signal) =>
+        holdAfter(signal.kind === "triggered" ? { ...hold, count: 0 } : hold, signal),
+      ),
   },
 ];
 

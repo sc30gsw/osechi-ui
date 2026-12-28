@@ -29,8 +29,9 @@ export type TabsVariantSelectors = {
 };
 
 function lineSide(look: TabsLook): TabsLineSide | undefined {
-  if (look.variant !== "default") return undefined;
+  if (look.variant === "pills") return undefined;
   if (look.orientation !== "vertical") return look.inverted ? "block-start" : "block-end";
+  if (look.variant === "outline") return look.placement === "right" ? "inline-start" : "inline-end";
   return look.placement === "right" ? "inline-end" : "inline-start";
 }
 
@@ -44,8 +45,13 @@ export function lookAttributes(look: TabsLook) {
   };
 }
 
+function lineTowardsTheList(look: TabsLook, own: TabsLineSide): TabsLineSide {
+  return lineSide(look) ?? own;
+}
+
 export function memberLook(look: TabsLook, variant: TabsVariant = look.variant) {
-  return lookAttributes({ ...look, variant });
+  const own = lookAttributes({ ...look, variant });
+  return { ...own, line: own.line && lineTowardsTheList(look, own.line) };
 }
 
 type MarkSource = "app" | "list";

@@ -89,7 +89,6 @@ const styles = stylex.create({
   },
   chevron: {
     alignItems: "center",
-    color: tokens["--osechi-color-muted"],
     display: "flex",
     flexShrink: 0,
     justifyContent: "center",

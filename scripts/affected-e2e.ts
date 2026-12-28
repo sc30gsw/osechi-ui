@@ -3,7 +3,12 @@ import { join } from "node:path";
 import { reachOf } from "#/scripts/apps-reached.ts";
 import { sectionReachOf, type TestReach } from "#/scripts/section-reach.ts";
 
-type Run = { readonly projectRoot: string; readonly configFile: string; readonly base: string };
+type Run = {
+  readonly projectRoot: string;
+  readonly configFile: string;
+  readonly base: string;
+  readonly changed: readonly string[];
+};
 
 function affectedBy(reachIn: (run: Run) => TestReach): TestFilter {
   return {
@@ -19,6 +24,7 @@ function affectedBy(reachIn: (run: Run) => TestReach): TestFilter {
         projectRoot,
         configFile,
         base: changes.base,
+        changed: changes.files,
       });
       const reaching = reachingEveryTest(changes.files);
       if (reaching !== undefined) {
@@ -41,8 +47,8 @@ function affectedBy(reachIn: (run: Run) => TestReach): TestFilter {
 }
 
 export function affectedTests({ apps }: { readonly apps: readonly string[] }): TestFilter {
-  return affectedBy(({ projectRoot, configFile }) => {
-    const { closureOf, firstReaching } = reachOf({ projectRoot, configFile, apps });
+  return affectedBy(({ projectRoot, configFile, changed: files }) => {
+    const { closureOf, firstReaching } = reachOf({ projectRoot, configFile, apps, changed: files });
     const imported = new Map<string, ReadonlySet<string>>();
     const importedBy = (file: string): ReadonlySet<string> => {
       const known = imported.get(file);

@@ -12,7 +12,7 @@ const quickFiles = [
   "apps/storybook/tests/story-controls.test.ts",
   "apps/storybook/tests/story-coverage.test.ts",
   "apps/storybook/tests/storybook-interface.test.ts",
-  "packages/core/tests/component-exports.test.ts",
+  "packages/core/tests/spec-registry.test.ts",
   "tests/rules/workspace-rules.test.ts",
 ];
 const brokenFile = "apps/storybook/tests/broken-stories.test.ts";

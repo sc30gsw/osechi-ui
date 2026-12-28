@@ -11,6 +11,7 @@ import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tableCellLook } from "#/src/table-cell-look.ts";
 import { useTable } from "#/src/table-context.ts";
+import { tableLines } from "#/src/table-lines.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const inTheHeadOrFoot = ":is(thead > tr > *, tfoot > tr > *)";
@@ -25,8 +26,8 @@ const own = stylex.create({
     textAlign: "start",
     "::after": {
       backgroundColor: "var(--table-border-color)",
-      content: { default: null, ":not([data-with-column-border]):not(:first-child)": '""' },
-      height: "var(--table-heading-tick-size, 0)",
+      content: { default: null, [`:is(${tableLines.betweenHeadings})`]: '""' },
+      height: "1rem",
       insetInlineStart: "-1px",
       pointerEvents: "none",
       position: "absolute",

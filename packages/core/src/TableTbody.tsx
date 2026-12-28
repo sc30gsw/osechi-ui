@@ -9,13 +9,9 @@ import {
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { useTable } from "#/src/table-context.ts";
-import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    "--table-row-hover": "var(--table-highlight-on-hover-color, var(--table-hover))",
-    "--table-row-stripe": "var(--table-striped-color)",
-    "--table-row-stripe-hover": `var(--table-highlight-on-hover-color, color-mix(in oklab, ${tokens["--osechi-color-text"]} 5%, ${tokens["--osechi-color-fill"]}))`,
     backgroundColor: "var(--table-body-background)",
     boxSizing: "border-box",
     clipPath: "var(--table-body-clip)",

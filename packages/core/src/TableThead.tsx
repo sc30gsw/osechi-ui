@@ -13,9 +13,7 @@ import { useTable } from "#/src/table-context.ts";
 const styles = stylex.create({
   root: {
     "--table-head-cell-background": "var(--table-head-background)",
-    "--table-head-radius": "var(--table-head-corner)",
     "--table-heading-background": "var(--table-head-background)",
-    "--table-heading-tick-size": "1rem",
     "--table-section-vertical-spacing": "0.625rem",
     backgroundColor: { default: null, "[data-sticky]": "var(--table-sticky-head-background)" },
     boxSizing: "border-box",

@@ -13,7 +13,6 @@ import { useTable } from "#/src/table-context.ts";
 const styles = stylex.create({
   root: {
     "--table-heading-background": "transparent",
-    "--table-first-row-border-width": "var(--table-foot-border-width)",
     "--table-section-vertical-spacing": "0.625rem",
     boxSizing: "border-box",
   },

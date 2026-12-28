@@ -2,7 +2,17 @@ import { expect } from "vite-plus/test";
 import { backgroundOf, computed, testColours, textOf, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Reference, Rendered } from "#/spec/format.ts";
 import { tableMembers } from "#/spec/table-members.ts";
-import { body, cell, cropRows, garden, head, heading, row, table } from "#/spec/table-fixtures.ts";
+import {
+  body,
+  cell,
+  cropRows,
+  foot,
+  garden,
+  head,
+  heading,
+  row,
+  table,
+} from "#/spec/table-fixtures.ts";
 
 const reference = {
   props: [
@@ -241,6 +251,31 @@ const entries: readonly TableEntry[] = [
       update({ withColumnBorders: true });
       expect(written(), "withColumnBorders").toEqual([true]);
       expect(new Set(lines().map(String)), "lines").toEqual(new Set(["0px 0px,1px 0px"]));
+    },
+    status: "holds",
+  },
+  {
+    id: "Table.with-column-borders.short-line",
+    says: "without withColumnBorders a short line parts the headings of the header, and none is in the body or the footer",
+    about: "prop withColumnBorders",
+    fixture: table({}, [
+      head(row([heading("Crop"), heading("Days")])),
+      body(row([heading("Basil"), heading("60")])),
+      foot(row([heading("Crops"), heading("3")])),
+    ]),
+    assert: ({ root, update }) => {
+      const shortLines = () =>
+        [...root.querySelectorAll("tr")].map((each) =>
+          cellsOf(each).map((one) => {
+            const line = getComputedStyle(one, "::after");
+            return line.content === "none" ? "none" : line.height;
+          }),
+        );
+      const [header, ...others] = shortLines();
+      expect(header, "the header").toEqual(["none", "16px"]);
+      expect(new Set(others.flat()), "the body and the footer").toEqual(new Set(["none"]));
+      update({ withColumnBorders: true });
+      expect(new Set(shortLines().flat()), "withColumnBorders").toEqual(new Set(["none"]));
     },
     status: "holds",
   },

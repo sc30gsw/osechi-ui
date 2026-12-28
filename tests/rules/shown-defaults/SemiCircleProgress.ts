@@ -7,5 +7,6 @@ export const semiCircleProgressDefaults = {
     orientation: '"up"',
     fillDirection: '"left-to-right"',
     labelPosition: '"bottom"',
+    withAria: "true",
   },
 } satisfies { readonly [Name in keyof typeof Library]?: Readonly<Record<string, string>> };

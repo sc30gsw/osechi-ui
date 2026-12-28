@@ -41,6 +41,7 @@ describe("Skeleton in a freshly hydrated page", () => {
     );
     const loading = await message.evaluate(lookOf);
     expect(loading.covered).toBe(true);
+    expect(await message.getAttribute("aria-busy")).toBe("true");
 
     await toggle("Loading");
     await caption(
@@ -50,6 +51,7 @@ describe("Skeleton in a freshly hydrated page", () => {
     );
     const loaded = await message.evaluate(lookOf);
     expect(loaded.covered).toBe(false);
+    expect(await message.getAttribute("aria-busy")).toBeNull();
     expect([loaded.width, loaded.height]).toEqual([loading.width, loading.height]);
     await toggle("Loading");
 

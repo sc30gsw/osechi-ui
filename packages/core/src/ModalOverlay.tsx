@@ -23,8 +23,8 @@ const styles = stylex.create({
     margin: 0,
     opacity: {
       default: 1,
-      "[data-starting-style]": 0,
       "[data-ending-style]": 0,
+      "[data-starting-style]": "var(--layer-from-opacity, 0)",
     },
     overflow: "clip",
     padding: 0,

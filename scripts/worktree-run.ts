@@ -8,6 +8,7 @@ import { git, gitRun } from "#/scripts/git.ts";
 import { pinnedPnpmOf } from "#/scripts/package-manager.ts";
 import { cachedBuildArguments, inTheCacheKey, removeBuildOutputs } from "#/scripts/cached-build.ts";
 import { observedTestsVariable, parseObservedTests } from "#/scripts/observed-tests-reporter.ts";
+import { playedStoriesVariable, unreachedComponentsVariable } from "#/scripts/repository.ts";
 import type { Observed, Run, RunEnd } from "#/scripts/skill-checks.ts";
 import { narrowedProjects, testFilesOf, type ProjectScope } from "#/scripts/vitest-projects.ts";
 
@@ -26,6 +27,8 @@ const variablesOfTheCaller: ReadonlySet<string> = new Set([
   "OSECHI_PACKAGES_BUILT",
   "OSECHI_PROPERTY_RUNS",
   "OSECHI_PROPERTY_SEED",
+  unreachedComponentsVariable,
+  playedStoriesVariable,
 ]);
 
 export function cleanEnvironment(seed?: number): NodeJS.ProcessEnv {
@@ -410,8 +413,8 @@ export function installIfNeeded(worktreeDirectory: string): number {
   return Date.now() - started;
 }
 
-export function seedTaskCache(repoRoot: string, worktreeDirectory: string): void {
-  const shared = join(repoRoot, "node_modules", ".vite", "task-cache");
+export function seedTaskCache(sourceDirectory: string, worktreeDirectory: string): void {
+  const shared = join(sourceDirectory, "node_modules", ".vite", "task-cache");
   if (!existsSync(shared) || !existsSync(join(worktreeDirectory, "node_modules"))) return;
   const own = join(worktreeDirectory, "node_modules", ".vite", "task-cache");
   rmSync(own, { recursive: true, force: true });

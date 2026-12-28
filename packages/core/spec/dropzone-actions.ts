@@ -9,6 +9,7 @@ const statusParts = [
   fixture("DropzoneAccept", {}, "accept"),
   fixture("DropzoneReject", {}, "reject"),
   fixture("DropzoneIdle", {}, "idle"),
+  fixture("DropzoneUploading", {}, "uploading"),
 ];
 
 export const dropzone = (props: Props = {}): Node<"Dropzone"> =>
@@ -57,7 +58,7 @@ function actedOn(
           input: inputIn(rendered.container),
           calls,
           shown: () =>
-            ["idle", "accept", "reject"]
+            ["idle", "accept", "reject", "uploading"]
               .filter((status) => zone.hasAttribute(`data-${status}`))
               .join("+"),
         });

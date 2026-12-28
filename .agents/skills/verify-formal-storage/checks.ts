@@ -58,8 +58,20 @@ export default skillChecks({
       edits: [
         {
           file: primitive,
-          replace: "    window.dispatchEvent(new CustomEvent(toldAs[name], { detail }));",
-          with: "    void detail;",
+          replace: "    tellHooks(name, { key, value: held.value });",
+          with: "    void tellHooks;",
+        },
+      ],
+      steps: [pageRun(pageReplay), pageRun(refusedReplay)],
+    },
+    {
+      name: "a write with no hook tells no hook of its page",
+      why: "A page that saves a value from an event handler expects the hooks that show it to follow.",
+      edits: [
+        {
+          file: primitive,
+          replace: "      tellHooks(name, { key, value });\n    },\n    () => undefined,",
+          with: "    },\n    () => undefined,",
         },
       ],
       steps: [pageRun(pageReplay), pageRun(refusedReplay)],

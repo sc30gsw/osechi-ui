@@ -1,7 +1,7 @@
 import { expect, vi } from "vite-plus/test";
 import { drawer, pullOn } from "#/spec/drawer-actions.ts";
 import type { DrawerEntry } from "#/spec/drawer-reference.ts";
-import { atRest, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, drawnUntil, unbuilt } from "#/spec/fixtures.ts";
 import type { Children, Props, Rendered } from "#/spec/format.ts";
 import { escape, focused, isOpen, press, scrollLocked } from "#/spec/modal-actions.ts";
 
@@ -248,6 +248,10 @@ const swipes: readonly DrawerEntry[] = [
     assert: async ({ at }) => {
       const content = at({ part: "content" });
       const overlay = at({ part: "overlay" });
+      await drawnUntil(
+        () => !overlay.hasAttribute("data-starting-style"),
+        "the overlay still stands where it starts",
+      );
       const pull = pullOn(at({ part: "body" }));
       pull.to(-100, 0);
       await vi.waitFor(() => expect(box(content).left, "under the finger").toBeCloseTo(-100, 0));
@@ -542,7 +546,7 @@ const dialog: readonly DrawerEntry[] = [
     assert: async ({ update }) => {
       await vi.waitFor(() => expect(scrollLocked(), "by default").toBe(true));
       update({ lockScroll: false });
-      await vi.waitFor(() => expect(scrollLocked(), "with false").toBe(false));
+      await drawnUntil(() => !scrollLocked(), "the page still does not scroll");
     },
     status: "holds",
   },

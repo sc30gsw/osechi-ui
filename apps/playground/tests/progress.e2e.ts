@@ -2,8 +2,11 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+
+const test = base.extend(showsOnly("../src/sections/ProgressSection.tsx"));
 
 const component = "Progress";
 const sectionId = "progress";
@@ -18,7 +21,7 @@ function drawnIn(filled: HTMLElement | SVGElement) {
   return {
     across: Math.round((100 * bar.width) / box.width),
     up: Math.round((100 * bar.height) / box.height),
-    thickness: Math.min(box.width, box.height),
+    thickness: Math.round(Math.min(box.width, box.height) * 100) / 100,
     fromTheLeft: bar.left - box.left < 1,
     fromTheRight: box.right - bar.right < 1,
     fromTheBottom: box.bottom - bar.bottom < 1,

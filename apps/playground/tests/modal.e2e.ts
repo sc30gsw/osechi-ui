@@ -87,7 +87,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     }
   });
 
-  test("the open dialog takes its colours, border and radius from their own tokens", async ({
+  test("the open dialog takes its colours and radius from their own tokens", async ({
     browser,
     expected,
     hydrated,
@@ -108,11 +108,10 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     await caption(
       browser,
       component,
-      "Tokens: after (open). The dialog's background, text, border, radius and dim layer each show the sentinel of their own token.",
+      "Tokens: after (open). The dialog's background, text, radius and dim layer each show the sentinel of their own token.",
     );
-    expect(await styleOfDialog("background-color")).toBe(expected("--osechi-color-body"));
+    expect(await styleOfDialog("background-color")).toBe(expected("--osechi-color-overlay"));
     expect(await styleOfDialog("color")).toBe(expected("--osechi-color-text"));
-    expect(await styleOfDialog("border-top-color")).toBe(expected("--osechi-color-border"));
     expect(await styleOfDialog("border-top-left-radius")).toBe(expected("--osechi-radius-3xl"));
     expect(
       await dialog.evaluate((node) =>
@@ -405,7 +404,12 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       const box = () =>
         dialog.evaluate((node) => {
           const { top, bottom, width } = node.getBoundingClientRect();
-          return { above: top, below: innerHeight - bottom, width, pageWidth: innerWidth };
+          return {
+            above: top,
+            below: innerHeight - bottom,
+            width: Math.round(width * 100) / 100,
+            pageWidth: innerWidth,
+          };
         });
       const finished = page.getByText(/^The modal finished opening/);
       const openAndSettle = async () => {

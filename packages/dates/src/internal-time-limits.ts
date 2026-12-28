@@ -15,7 +15,7 @@ type TimeGridLimits = {
 
 function isExcluded(time: string, limits: TimeGridLimits): boolean {
   if (typeof limits.disableTime === "function") return limits.disableTime(time);
-  return (limits.disableTime ?? []).some(
+  return !!limits.disableTime?.some(
     (excluded) => excluded !== "" && isSameTime(time, excluded, limits.withSeconds),
   );
 }

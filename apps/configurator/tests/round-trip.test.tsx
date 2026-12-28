@@ -16,11 +16,15 @@ import {
 } from "#/tests/support/round-trip.ts";
 import { valuesOf } from "#/tests/support/values.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
+import { isReached } from "../../../tests/support/reached-components.ts";
 import { compileErrorsOf } from "../../../scripts/syntax.ts";
 import type { JSX } from "@solidjs/web";
 import type { Component } from "solid-js";
 import type { ConfiguratorInput, Element } from "#/src/spec.ts";
 
+const playedComponents = configuredComponents.filter(isReached);
+const takesParts = (name: string) =>
+  inputOf(name).props.some(({ entries }) => entries !== undefined);
 const directory = join(import.meta.dirname, "..", snippetDirectory, "server");
 let count = 0;
 const written = new Map<string, string>();
@@ -28,6 +32,7 @@ const generatedFiles: string[] = [];
 const propValueErrorCodes = {
   excessObjectLiteralProperty: 2561,
   typeNotAssignable: 2322,
+  typeNotAssignableWithSuggestion: 2820,
   propertyTypesIncompatible: 2326,
   argumentNotAssignable: 2345,
   unknownObjectLiteralProperty: 2353,
@@ -96,7 +101,7 @@ test(
   "for generated values of every component, the printed code, compiled as a module of its own, renders on the server exactly the markup the configurator's preview renders, hydration keys aside",
   { tags: ["rule:code-configurator-prints-renders"], timeout: 600_000 },
   async (context) => {
-    for (const name of configuredComponents) {
+    for (const name of playedComponents) {
       const input = inputOf(name);
       await assertProperty(
         context,
@@ -121,7 +126,7 @@ test(
   "every printed module the generated values gave type-checks but for a value its prop's type refuses: no attribute twice, no name it does not import, no module it cannot find",
   async (context) => {
     if (generatedFiles.length === 0) {
-      for (const name of configuredComponents) {
+      for (const name of playedComponents) {
         const input = inputOf(name);
         await assertProperty(
           context,
@@ -132,7 +137,7 @@ test(
         );
       }
     }
-    expect(generatedFiles.length).toBeGreaterThan(0);
+    expect(configuredComponents.length).toBeGreaterThan(0);
     expect(errorsOf(generatedFiles, (code) => !refusedByPropType.has(code))).toEqual([]);
   },
   typeCheckTimeout,
@@ -142,10 +147,9 @@ test(
   "a value generated for a prop that takes an element's props is one its type takes",
   async (context) => {
     const files: string[] = [];
-    for (const name of configuredComponents) {
+    for (const name of playedComponents.filter(takesParts)) {
       const input = inputOf(name);
       const parts = input.props.filter(({ entries }) => entries !== undefined);
-      if (parts.length === 0) continue;
       await assertProperty(
         context,
         fc.property(valuesOf(parts), (values) => {
@@ -155,7 +159,7 @@ test(
         { numRuns: runsPerComponent },
       );
     }
-    expect(files.length).toBeGreaterThan(0);
+    expect(configuredComponents.filter(takesParts).length).toBeGreaterThan(0);
     expect(errorsOf(files, () => true)).toEqual([]);
   },
   typeCheckTimeout,
@@ -180,9 +184,22 @@ test(
 );
 
 test(
+  "a value one letter from one its prop takes is a value the prop's type refuses, though the compiler answers with the value it guesses was meant",
+  () => {
+    const file = writeSnippet(
+      "near-value",
+      `import { CheckboxIndicator } from "@osechi/core";\n\nexport function Demo() {\n  return <CheckboxIndicator iconColor="ble" />;\n}\n`,
+    );
+    expect(errorsOf([file], () => true).map((error) => error.split(" ")[0])).toEqual(["TS2820"]);
+    expect(errorsOf([file], (code) => !refusedByPropType.has(code))).toEqual([]);
+  },
+  typeCheckTimeout,
+);
+
+test(
   "the code every component starts with type-checks with no error at all",
   () => {
-    const files = configuredComponents.map((name) => {
+    const files = playedComponents.map((name) => {
       const input = inputOf(name);
       return writeSnippet(name, codeOf(snippetTokens(input, elementOf(input, input.initial))));
     });

@@ -99,7 +99,7 @@ describe("the scroll hooks on a freshly hydrated page", () => {
     await caption(browser, name, "Right to left: Next scrolls to the left.");
   });
 
-  test("createScroller drags a strip of links with no browser drag, follows no link, and leaves the next Enter alone after a drag that ends outside", async ({
+  test("createScroller drags a strip by a link that the browser does not drag, goes on outside the strip, and gives way to the browser at a link that it drags", async ({
     browser,
     hydrated,
   }) => {
@@ -117,6 +117,7 @@ describe("the scroll hooks on a freshly hydrated page", () => {
       const link = document.createElement("a");
       link.href = "#followed";
       link.textContent = "a card that is a link";
+      link.draggable = false;
       Object.assign(link.style, { flex: "none", width: "300px", height: "72px" });
       element.prepend(link);
     });
@@ -141,11 +142,32 @@ describe("the scroll hooks on a freshly hydrated page", () => {
     await page.mouse.move(link.x, link.y);
     await page.mouse.down();
     await page.mouse.move(link.x - 20, link.y, { steps: 4 });
-    await page.mouse.move(link.x - 20, box.y + box.height + 30, { steps: 4 });
+    const below = box.y + box.height + 30;
+    await page.mouse.move(link.x - 20, below, { steps: 4 });
+    await page.mouse.move(link.x - 80, below, { steps: 6 });
+    expect(await dragging.textContent()).toBe("true");
+    expect(await left()).toBe(200);
+    await caption(browser, name, "With the mouse below the strip: the drag goes on.");
     await page.mouse.up();
+    await expect.poll(() => dragging.textContent()).toBe("false");
     await strip.getByRole("button", { name: "Card 1", exact: true }).press("Enter");
     await expect.poll(() => group.getByTestId("scroller-opened").textContent()).toBe("Card 1");
     await caption(browser, name, "After a drag let go of outside: the first Enter opens the card.");
+
+    await strip.evaluate((element) => {
+      element.scrollTo({ left: 0, behavior: "instant" });
+      element.querySelector("a")?.removeAttribute("draggable");
+    });
+    await page.mouse.move(link.x, link.y);
+    await page.mouse.down();
+    await page.mouse.move(link.x - 120, link.y, { steps: 12 });
+    await expect.poll(() => dragging.textContent()).toBe("false");
+    const givenUpAt = await left();
+    await page.mouse.move(link.x - 160, link.y, { steps: 4 });
+    expect(await left()).toBe(givenUpAt);
+    expect(givenUpAt).toBeLessThan(120);
+    await page.mouse.up();
+    await caption(browser, name, "A link the browser can drag: its own drag wins.");
   });
 
   test("createScrollIntoView scrolls to a row at each edge, and stops for a wheel only while cancelable", async ({
@@ -235,5 +257,27 @@ describe("the scroll hooks on a freshly hydrated page", () => {
     await store.click();
     await expect.poll(current).toContain("Store");
     await caption(browser, name, "After reading again: Store is in the list, and it is marked.");
+  });
+
+  test("createScrollSpy marks the last part at the end of its scroll area, though the part never reaches the top", async ({
+    browser,
+    hydrated,
+  }) => {
+    const page = playwrightPage(hydrated);
+    const name = "createScrollSpy with scrollHost";
+    await focusOn(browser, sectionId, name);
+    const group = await only(page, name);
+    const list = group.getByRole("navigation", { name: "Recipe", exact: true });
+    const recipe = group.getByRole("region", { name: "The recipe", exact: true });
+    const current = () => list.locator("[aria-current=location]").textContent();
+
+    await expect.poll(current).toContain("Rice");
+    await caption(browser, name, "Before: Rice is at the top, and it is marked.");
+    await recipe.press("End");
+    await expect.poll(current).toContain("Tea");
+    await caption(browser, name, "At the end: Tea is marked, though Soup is nearer to the top.");
+    await recipe.press("Home");
+    await expect.poll(current).toContain("Rice");
+    await caption(browser, name, "Back at the start: Rice is marked again.");
   });
 });

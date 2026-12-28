@@ -58,7 +58,7 @@ const styles = stylex.create({
   },
   monthsListRow: {},
   monthsListCell: {
-    padding: { default: 0, "[data-with-spacing]": "0.5px" },
+    padding: { default: 0, "[data-with-spacing]": "0.03125rem" },
   },
   monthsListControl: {},
   yearsList: {
@@ -68,7 +68,7 @@ const styles = stylex.create({
   },
   yearsListRow: {},
   yearsListCell: {
-    padding: { default: 0, "[data-with-spacing]": "0.5px" },
+    padding: { default: 0, "[data-with-spacing]": "0.03125rem" },
   },
   yearsListControl: {},
 });

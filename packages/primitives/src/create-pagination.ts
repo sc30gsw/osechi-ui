@@ -29,6 +29,10 @@ export type PaginationReturn = {
   /** The page numbers to show, in order, with `"dots"` for each run left out. */
   readonly range: Accessor<PaginationItem[]>;
   readonly active: Accessor<number>;
+  /** The `total` option as it reads now. */
+  readonly total: Accessor<number>;
+  /** The first page: the `startValue` option cut to a whole number of at least `1`. */
+  readonly startValue: Accessor<number>;
   /** Asks for a page. One outside the pages asks for the nearest. */
   readonly setPage: (page: number) => void;
   readonly next: () => void;
@@ -92,6 +96,8 @@ export function createPagination(options: PaginationOptions): PaginationReturn {
       { equals: sameItems },
     ),
     active,
+    total: () => access(options.total),
+    startValue: start,
     setPage: (page) => goTo(() => page),
     next: () => goTo((staged) => staged + 1),
     previous: () => goTo((staged) => staged - 1),

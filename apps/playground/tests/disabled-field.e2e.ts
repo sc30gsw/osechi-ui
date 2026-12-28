@@ -7,12 +7,14 @@ import {
 } from "#/src/sections/disabled-field-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 
-const component = "A disabled field";
+const test = base.extend(showsOnly("../src/sections/DisabledFieldSection.tsx"));
+const component = "Disabled controls";
 
-describe("a disabled field in a row that opens on a press", () => {
+describe("a disabled control in a row that opens on a press", () => {
   test("takes the press on it, and the row opens only from its own cells", async ({
     browser,
     hydrated,
@@ -22,16 +24,23 @@ describe("a disabled field in a row that opens on a press", () => {
     const status = () => section.getByRole("status").textContent();
 
     await caption(browser, component, "Before. No press yet.");
-    for (const name of [disabledFieldNames.seat, disabledFieldNames.meal]) {
-      const field = section.getByLabel(name);
-      await field.click({ force: true });
-      expect(await field.evaluate((element) => element.matches(":hover"))).toBe(true);
+    const { seat, meal, checkIn, edit, remove } = disabledFieldNames;
+    const controls = [
+      ...[seat, meal].map((name) => section.getByLabel(name)),
+      ...[checkIn, edit, remove].map((name) => section.getByRole("button", { name })),
+    ];
+    for (const control of controls) {
+      const looks = () => control.evaluate((element) => getComputedStyle(element).backgroundColor);
+      const atRest = await looks();
+      await control.click({ force: true });
+      expect(await control.evaluate((element) => element.matches(":hover"))).toBe(true);
+      expect(await looks()).toBe(atRest);
       expect(await status()).toBe(openings(0));
     }
     await caption(
       browser,
       component,
-      "After a press on both disabled fields. The row did not open.",
+      "After a press on each disabled control. The row did not open.",
     );
 
     await section.getByRole("rowheader").click();

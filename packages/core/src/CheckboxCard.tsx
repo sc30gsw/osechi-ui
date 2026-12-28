@@ -3,12 +3,10 @@ import { createShownValue } from "#/src/shown-value.ts";
 import { createAskedValue } from "#/src/asked-value.ts";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
+import { inlineCardLook } from "#/src/inline-control-look.ts";
 import { CheckboxCardContext, useCheckboxGroup } from "#/src/checkbox-context.ts";
-import { inlineControlLengths } from "#/src/inline-control.stylex.ts";
 import type { CheckboxValue } from "#/src/checkbox-types.ts";
 import { checkboxCardVariables } from "#/src/CheckboxCard.variables.ts";
-import { defaultRadius } from "#/src/default-radius.stylex.ts";
-import { focusRing } from "#/src/focus-ring.stylex.ts";
 import {
   createParts,
   defaultsOf,
@@ -17,49 +15,15 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
-import { tokens } from "#/src/tokens.stylex.ts";
 
-const styles = stylex.create({
-  root: {
-    "--card-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-md"]})`,
-    WebkitTapHighlightColor: "transparent",
-    appearance: "none",
-    backgroundColor: "transparent",
-    borderColor: tokens["--osechi-color-border"],
-    borderRadius: "var(--card-radius)",
-    borderStyle: {
-      default: "none",
-      "[data-with-border]": "solid",
-    },
-    borderWidth: inlineControlLengths.border,
-    boxSizing: "border-box",
-    color: "inherit",
-    cursor: {
-      default: "pointer",
-      ":disabled": "not-allowed",
-    },
-    display: "block",
-    font: "inherit",
-    opacity: {
-      default: null,
-      ":disabled": statuses.disabledOpacity,
-    },
-    outlineColor: focusRing.color,
-    outlineOffset: focusRing.outside,
-    outlineStyle: {
-      default: "none",
-      ":focus-visible": "solid",
-    },
-    outlineWidth: focusRing.width,
-    padding: 0,
-    textAlign: "start",
-    touchAction: "manipulation",
-    width: "100%",
-  },
+const own = stylex.create({
+  root: {},
 });
+
+const styles = withSharedLook(inlineCardLook, own);
 
 export type CheckboxCardProps = ElementProps<
   "button",

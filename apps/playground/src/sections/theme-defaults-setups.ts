@@ -14,6 +14,8 @@ export const themeDefaultsValues = {
   ownSize: "xl",
   linkSize: "lg",
   linkHref: "#theme-defaults",
+  themeColour: "rgb(255, 216, 168)",
+  ownColour: "rgb(255, 255, 255)",
 } as const satisfies {
   variant: Variant;
   switchedVariant: Variant;
@@ -23,6 +25,8 @@ export const themeDefaultsValues = {
   ownSize: Size;
   linkSize: Size;
   linkHref: string;
+  themeColour: string;
+  ownColour: string;
 };
 
 export const themeDefaultsNames = {
@@ -30,5 +34,7 @@ export const themeDefaultsNames = {
   ownProps: "Variant and size of its own",
   link: "Link from withProps",
   switchVariant: "Switch the theme's default variant",
+  themeColour: "Colour from the theme's styles",
+  ownColour: "Colour of its own",
   keptInput: "Text kept across a theme change",
 };

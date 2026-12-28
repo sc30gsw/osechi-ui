@@ -8,6 +8,7 @@ import {
   containerVariableClass,
   cssWideKeywordOf,
   keywordClass,
+  hidingProperties,
   type PropertyRow,
   pixelsPerRem,
   type ResponsiveKey,
@@ -31,10 +32,14 @@ import type { ContainerQueries, ContainerWidth, Used } from "#/src/query-contain
 import { type VariableRow, type Variables } from "#/src/variables.ts";
 import { isTextColour, parseColor, textColours } from "#/src/color-table.ts";
 import { getThemeColor } from "#/src/color-functions.ts";
+import type { Style } from "#/src/styles-api.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
-import { isPaletteOf } from "#/src/theme-palettes.ts";
-import { declarable, mapWords } from "#/src/css-syntax.ts";
-import { tokens } from "#/src/tokens.stylex.ts";
+import { ownValueOf } from "#/src/own-value.ts";
+import { covers, overlaps } from "#/src/property-overlap.ts";
+import { isPaletteOf, shadeCountsOf } from "#/src/theme-palettes.ts";
+import { tokenOf } from "#/src/theme-scales.ts";
+import { declarable, mapWords, rewrittenOn } from "#/src/css-syntax.ts";
+import type { tokens } from "#/src/tokens.stylex.ts";
 
 const colorScale = "color" satisfies Scale;
 const spacingScale = "spacing" satisfies Scale;
@@ -137,7 +142,7 @@ export type Resolver = {
 
 export type VariableSource<Props> =
   | Exclude<keyof Props & string, keyof StyleProps>
-  | ((props: Props) => VariableValue);
+  | ((props: Props, theme: OsechiTheme) => VariableValue);
 
 function keyedEntries<Key extends string>(
   value: VariableValue,
@@ -162,22 +167,18 @@ export function declaresAValue(row: VariableRow, value: VariableValue): boolean 
   return keyedEntries(value, breakpointsOf(row)).length > 0;
 }
 
-export function tokenOf(scale: Scale, key: string): string | undefined {
-  const token = `--osechi-${scale}-${key}`;
-  return Object.hasOwn(tokens, token) ? token : undefined;
-}
-
 export function cssValue(
   row: Pick<PropertyRow, "kind" | "scale">,
   written: string | number,
+  theme: OsechiTheme = {},
 ): string {
   if (typeof written === "number") {
     return row.kind === "length" ? `${written / pixelsPerRem}rem` : String(written);
   }
-  const token = row.scale === undefined ? undefined : tokenOf(row.scale, written);
+  const token = row.scale === undefined ? undefined : tokenOf(row.scale, written, theme);
   if (token !== undefined) return `var(${token})`;
   if (row.kind === "length" && written.trim() !== "" && Number.isFinite(Number(written))) {
-    return cssValue(row, Number(written));
+    return cssValue(row, Number(written), theme);
   }
   return written;
 }
@@ -199,20 +200,18 @@ function pixelsInRem(word: string): string {
   return Number.isNaN(pixels) ? word : `${pixels / pixelsPerRem}rem`;
 }
 
-function negatedTokenOf(written: string): string | undefined {
-  const token = written.startsWith("-") ? tokenOf(spacingScale, written.slice(1)) : undefined;
+function negatedTokenOf(written: string, theme: OsechiTheme): string | undefined {
+  const token = written.startsWith("-")
+    ? tokenOf(spacingScale, written.slice(1), theme)
+    : undefined;
   return token === undefined ? undefined : `calc(var(${token}) * -1)`;
 }
 
-function ownValueOf(record: Readonly<Record<string, string>> | undefined, key: string) {
-  return record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;
-}
-
 function colourOf(written: string, theme: OsechiTheme): string {
-  const token = tokenOf(colorScale, written);
+  const token = tokenOf(colorScale, written, theme);
   if (token !== undefined) return `var(${token})`;
   if (isTextColour(written)) return textColours[written];
-  return parseColor(written, isPaletteOf(theme)) === undefined
+  return parseColor(written, shadeCountsOf(theme)) === undefined
     ? written
     : getThemeColor(written, theme);
 }
@@ -273,9 +272,9 @@ function stylePropValue(
   if (keyword !== undefined) return `var(${keyword})`;
   if (row.scale === undefined) return written;
   if (row.scale === colorScale) return colourOf(written, theme);
-  const token = tokenOf(row.scale, written);
+  const token = tokenOf(row.scale, written, theme);
   if (token !== undefined) return `var(${token})`;
-  const negated = row.scale === spacingScale ? negatedTokenOf(written) : undefined;
+  const negated = row.scale === spacingScale ? negatedTokenOf(written, theme) : undefined;
   return negated ?? (row.kind === "length" ? mapWords(written, pixelsInRem) : written);
 }
 
@@ -295,6 +294,51 @@ export function resolveStyleProps(props: StyleProps, theme: OsechiTheme): Resolv
     if (className !== undefined) declared.classes.push(className);
   }
   return { ...declared, mod: {} };
+}
+
+export function themedUnder(
+  givenProps: () => readonly StyleProps[],
+  themed: JSX.CSSProperties,
+  theme: OsechiTheme,
+): JSX.CSSProperties {
+  const names = Object.keys(themed);
+  if (names.length === 0) return themed;
+  const kept = new Set(names);
+  const over: JSX.CSSProperties = {};
+  for (const props of givenProps()) {
+    for (const name of stylePropNames) {
+      const row = stylePropTable[canonicalOf(name)];
+      const written = declarable<unknown>(props[name]);
+      if (typeof written !== "string" && typeof written !== "number") continue;
+      for (const covered of names.filter((under) => covers(row.property, under))) {
+        kept.delete(covered);
+      }
+      if ([...kept, ...Object.keys(over)].some((under) => overlaps(row.property, under))) {
+        Reflect.set(over, row.property, stylePropValue(row, written, theme));
+      }
+    }
+  }
+  return {
+    ...Object.fromEntries(Object.entries(themed).filter(([name]) => kept.has(name))),
+    ...over,
+  };
+}
+
+function hiddenOver(display: string, props: StyleProps): string {
+  return hidingProperties(props).reduce((shown, property) => `var(${property},${shown})`, display);
+}
+
+export function hiddenOverStyles(style: JSX.CSSProperties, props: StyleProps): JSX.CSSProperties {
+  return typeof style.display === "string" && style.display.trim() !== ""
+    ? { ...style, display: hiddenOver(style.display, props) }
+    : style;
+}
+
+export function hiddenOverDisplay(style: Style | undefined, props: StyleProps): Style | undefined {
+  if (style === undefined || hidingProperties(props).length === 0) return style;
+  return typeof style === "string"
+    ? rewrittenOn("display", style, (display) => hiddenOver(display, props))
+    : hiddenOverStyles(style, props);
 }
 
 export function stylePropResolver(props: StyleProps, theme: () => OsechiTheme): Resolver {
@@ -353,7 +397,7 @@ function isVariableValue(value: unknown): value is VariableValue {
 function variableValue(row: VariableRow, written: string | number, theme: OsechiTheme): string {
   return typeof written === "string" && row.scale === colorScale
     ? colourOf(written, theme)
-    : cssValue(row, written);
+    : cssValue(row, written, theme);
 }
 
 export function resolveVariables(
@@ -391,7 +435,7 @@ export function variablesResolver<Props extends Readonly<Record<string, unknown>
       Object.fromEntries(
         Object.entries(from).map(([name, source]) => [
           name,
-          typeof source === "string" ? props[source] : source(props),
+          typeof source === "string" ? props[source] : source(props, theme()),
         ]),
       ),
       queries?.(),

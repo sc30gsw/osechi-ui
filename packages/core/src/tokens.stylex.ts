@@ -12,6 +12,12 @@ export const tokens = stylex.defineVars({
   "--osechi-color-muted": "light-dark(oklch(0.5517 0.0138 285.94), oklch(0.705 0.015 286.07))",
   "--osechi-color-border": "light-dark(oklch(0.9 0.004 286.32), oklch(0.28 0.006 286.03))",
   "--osechi-color-default": "light-dark(oklch(0.94 0.001 286.38), oklch(0.274 0.006 286.03))",
+  "--osechi-color-default-hover":
+    "light-dark(oklch(0.9108 0.0012 286.28), oklch(0.3027 0.0058 286.03))",
+  "--osechi-color-raised": "light-dark(oklch(1 0 0), oklch(0.274 0.006 286.03))",
+  "--osechi-color-raised-hover":
+    "light-dark(oklch(0.94 0.001 286.38), oklch(0.3027 0.0058 286.03))",
+  "--osechi-color-raised-shadow": "light-dark(oklch(0 0 0 / 0.12), oklch(0 0 0 / 0))",
   "--osechi-color-fill":
     "light-dark(oklch(0.2103 0.0059 285.89 / 0.045), oklch(0.9911 0 0 / 0.09))",
   "--osechi-color-segment": "light-dark(oklch(1 0 0), oklch(0.3964 0.01 285.93))",
@@ -230,6 +236,11 @@ export const tokens = stylex.defineVars({
   "--osechi-line-height-h4": "calc(1.75 / 1.25)",
   "--osechi-line-height-h5": "calc(1.75 / 1.125)",
   "--osechi-line-height-h6": "calc(1.5 / 1)",
+  "--osechi-font-weight-regular": "400",
+  "--osechi-font-weight-medium": "500",
+  "--osechi-font-weight-bold": "700",
+  "--osechi-font-smoothing-webkit": "initial",
+  "--osechi-font-smoothing-mac": "initial",
   "--osechi-font-weight-headings": "600",
   "--osechi-font-weight-h1": "initial",
   "--osechi-font-weight-h2": "initial",
@@ -262,6 +273,7 @@ export const tokens = stylex.defineVars({
   "--osechi-duration-normal": "250ms",
   "--osechi-ease-smooth": "ease",
   "--osechi-ease-out": "cubic-bezier(0, 0, 0.2, 1)",
+  "--osechi-cursor-type": "pointer",
   "--osechi-container-size-xs": "33.75rem",
   "--osechi-container-size-sm": "45rem",
   "--osechi-container-size-md": "60rem",

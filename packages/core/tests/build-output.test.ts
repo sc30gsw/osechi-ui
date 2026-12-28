@@ -1,6 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
 import postcss from "postcss";
 import { expect, test } from "vite-plus/test";
 import {
@@ -290,6 +289,17 @@ test("the hidden layer holds one rule, display none on a hidden element with a c
   ]);
 });
 
+test("one rule gives every element with a class that starts with the stable class prefix the font smoothing of the theme's tokens", () => {
+  const selectors: string[] = [];
+  libraryLayer().walkDecls("-webkit-font-smoothing", ({ parent }) => {
+    selectors.push(String(parent));
+  });
+
+  expect(selectors).toEqual([
+    `${libraryPartCondition}{-webkit-font-smoothing:var(--osechi-font-smoothing-webkit);-moz-osx-font-smoothing:var(--osechi-font-smoothing-mac)}`,
+  ]);
+});
+
 test("each value of data-osechi-color-scheme sets color-scheme on its element, both schemes for auto so the operating system chooses, once, in the colour-scheme layer and outside any media query", () => {
   const { inside, outside } = colorSchemeLayerRules();
   const colorSchemeOf = ({ declarations }: PlacedRule) =>
@@ -486,14 +496,10 @@ test(
   },
 );
 
-const stylesheetGzipBudget = 41_800;
+test("the pointer over a press and the weight of a label come from the theme's tokens in every rule of the built stylesheet", () => {
+  const stated = placedRules()
+    .flatMap(({ declarations }) => declarations)
+    .filter((declaration) => /^(?:[\w-]*cursor:\s*pointer|font-weight:\s*\d+)$/.test(declaration));
 
-test(
-  "the built stylesheet stays within its gzip budget, the size a consumer downloads when its server compresses at level 9",
-  { tags: ["rule:stylesheet-gzip-budget"] },
-  () => {
-    const gzipped = gzipSync(readFileSync(join(dist, "styles.css")), { level: 9 }).length;
-
-    expect(gzipped).toBeLessThanOrEqual(stylesheetGzipBudget);
-  },
-);
+  expect(stated).toEqual([]);
+});

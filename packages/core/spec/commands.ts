@@ -18,8 +18,9 @@ declare module "vite-plus/test/browser" {
     pressOn: (selector: string) => Promise<void>;
     releasePress: () => Promise<void>;
     emulateReducedMotion: (reduce: boolean) => Promise<void>;
+    emulateForcedColors: (force: boolean) => Promise<void>;
     emulateColorScheme: (scheme: "light" | "dark" | null) => Promise<void>;
-    looksOnATouchScreen: (html: string, selector: string) => Promise<TouchLooks>;
+    looksOnATouchScreen: (html: string, drawn: string, pressable: string) => Promise<TouchLooks>;
   }
 }
 
@@ -36,6 +37,10 @@ const emulateReducedMotion: BrowserCommand<[reduce: boolean]> = async ({ page },
   await page.emulateMedia({ reducedMotion: reduce ? "reduce" : null });
 };
 
+const emulateForcedColors: BrowserCommand<[force: boolean]> = async ({ page }, force) => {
+  await page.emulateMedia({ forcedColors: force ? "active" : null });
+};
+
 const emulateColorScheme: BrowserCommand<[scheme: "light" | "dark" | null]> = async (
   { page },
   scheme,
@@ -43,11 +48,9 @@ const emulateColorScheme: BrowserCommand<[scheme: "light" | "dark" | null]> = as
   await page.emulateMedia({ colorScheme: scheme });
 };
 
-const looksOnATouchScreen: BrowserCommand<[html: string, selector: string]> = async (
-  { context },
-  html,
-  selector,
-): Promise<TouchLooks> => {
+const looksOnATouchScreen: BrowserCommand<
+  [html: string, drawn: string, pressable: string]
+> = async ({ context }, html, drawn, pressable): Promise<TouchLooks> => {
   const touchScreen = await context.browser()?.newContext({
     hasTouch: true,
     reducedMotion: "reduce",
@@ -56,19 +59,16 @@ const looksOnATouchScreen: BrowserCommand<[html: string, selector: string]> = as
   try {
     const page = await touchScreen.newPage();
     await page.setContent(html);
-    const part = page.locator(selector);
-    const look = () =>
-      part.evaluate((element): Look => {
+    const target = page.locator(pressable);
+    const look = async (): Promise<Look> => ({
+      ...(await page.locator(drawn).evaluate((element) => {
         const { backgroundColor, color, opacity } = getComputedStyle(element);
-        return {
-          background: backgroundColor,
-          color,
-          opacity,
-          isHovered: element.matches(":hover"),
-        };
-      });
+        return { background: backgroundColor, color, opacity };
+      })),
+      isHovered: await target.evaluate((element) => element.matches(":hover")),
+    });
     const atRest = await look();
-    await part.hover();
+    await target.hover();
     const hovered = await look();
     await page.mouse.down();
     return { atRest, hovered, pressed: await look() };
@@ -81,6 +81,7 @@ export const specCommands = {
   pressOn,
   releasePress,
   emulateReducedMotion,
+  emulateForcedColors,
   emulateColorScheme,
   looksOnATouchScreen,
 };

@@ -121,6 +121,7 @@ onEveryTemporal(() => {
       { canTurn: () => false },
       { maxDate: "2022-05-01" },
       { isDisabled: nothingHere("2022-05-02", "2022-07-01") },
+      { isDisabled: (date) => date > "2022-05-01" },
       { columnsToScroll: 3 },
     ];
     expect(stays.map((view) => press("2022-05-01", "ArrowRight", view))).toEqual(

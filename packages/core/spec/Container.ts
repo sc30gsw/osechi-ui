@@ -204,12 +204,12 @@ export const containerSpec: FunctionSpec<typeof reference> = {
       about: "every part",
       fixture: {
         ...fixture("Container", {}, content),
-        provider: { unbuilt: { classNamesPrefix: "spec" } },
+        provider: { props: { classNamesPrefix: "spec" } },
       },
       assert: ({ root }) => {
         expect(root.classList.contains("spec-Container-root"), "the prefixed class").toBe(true);
       },
-      status: { until: "step 14", fails: "the prefixed class: expected false to be true" },
+      status: "holds",
     },
     {
       id: "Container.mod.string-and-record",

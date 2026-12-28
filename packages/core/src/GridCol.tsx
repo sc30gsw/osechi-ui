@@ -36,13 +36,11 @@ const styles = stylex.create({
 
 type Span = number | "auto" | "content";
 
-const defaultSpan = 12;
-
 export type GridColProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** `auto` takes the space the others leave, and `content` its content's width; under a `Grid` with `grow`, every column grows to fill the row. */
+    /** Without a span, or below the first breakpoint of one that names no `base`, the column takes every column of its `Grid`. `auto` takes the space the others leave, and `content` its content's width; under a `Grid` with `grow`, every column grows to fill the row. */
     span?: StyleProp<Span>;
     order?: VariableProp<typeof gridColVariables, "col-order", number>;
     offset?: StyleProp<number>;
@@ -58,9 +56,9 @@ const defaults = defaultsOf<GridColProps>(gridColVariables)({});
 
 export function GridCol(rawProps: GridColProps) {
   const props = withDefaults(defaults, rawProps);
-  const grid = useGrid();
+  const grid = useGrid("GridCol");
   const gap = `var(${variableProperty("grid-column-gap")})`;
-  const span = (given: GridColProps) => withBase<Span>(given.span, defaultSpan);
+  const span = (given: GridColProps) => withBase<Span>(given.span, grid.columns());
   const basis = (given: Span) => {
     if (given === "content") return "auto";
     if (given === "auto") return "0rem";

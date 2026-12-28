@@ -7,7 +7,55 @@ type ChildRule = {
   readonly set: (own: string) => Readonly<Record<string, string>>;
 };
 
+const joinedParts = "[data-joins]";
+const separator = {
+  content: '""',
+  position: "absolute",
+  "background-color": "currentColor",
+  opacity: "0.15",
+};
+
+const joinedRaised = `${joinedParts}[data-variant="default"]:not(:only-child)`;
+
 export const joinedNeighbours: readonly ChildRule[] = [
+  {
+    path: [joinedParts],
+    set: () => ({ position: "relative", transform: "none" }),
+  },
+  {
+    path: [joinedRaised],
+    set: () => ({ "box-shadow": "none" }),
+  },
+  {
+    path: [`${joinedRaised}::after`],
+    set: (own) => ({
+      content: '""',
+      position: "absolute",
+      inset: `calc(${own} * -1)`,
+      "border-radius": "inherit",
+      "box-shadow": "var(--joined-shadow)",
+      "clip-path": "var(--joined-shadow-between)",
+      "pointer-events": "none",
+    }),
+  },
+  {
+    path: [`${joinedRaised}:first-child::after`],
+    set: () => ({ "clip-path": "var(--joined-shadow-first)" }),
+  },
+  {
+    path: [`${joinedRaised}:last-child::after`],
+    set: () => ({ "clip-path": "var(--joined-shadow-last)" }),
+  },
+  {
+    when: '[data-orientation="horizontal"]',
+    path: [`${joinedRaised}:not(:last-child)::after`],
+    set: () => ({ "inset-inline-end": "0px" }),
+  },
+  {
+    when: '[data-orientation="vertical"]',
+    path: [`${joinedRaised}:not(:last-child)::after`],
+    set: () => ({ "inset-block-end": "0px" }),
+  },
   {
     when: '[data-orientation="horizontal"]',
     path: ["*:not(:last-child)"],
@@ -28,6 +76,16 @@ export const joinedNeighbours: readonly ChildRule[] = [
     }),
   },
   {
+    when: '[data-orientation="horizontal"]',
+    path: [`${joinedParts}:not(:first-child)::before`],
+    set: (own) => ({
+      ...separator,
+      "inset-block": "25%",
+      "inset-inline-start": `calc(${own} * -1)`,
+      "inline-size": own,
+    }),
+  },
+  {
     when: '[data-orientation="vertical"]',
     path: ["*:not(:last-child)"],
     set: (own) => ({
@@ -44,6 +102,16 @@ export const joinedNeighbours: readonly ChildRule[] = [
       "border-start-end-radius": "0px",
       "border-block-start-width": own,
       "margin-block-start": `calc(${own} * -1)`,
+    }),
+  },
+  {
+    when: '[data-orientation="vertical"]',
+    path: [`${joinedParts}:not(:first-child)::before`],
+    set: (own) => ({
+      ...separator,
+      "inset-inline": "25%",
+      "inset-block-start": `calc(${own} * -1)`,
+      "block-size": own,
     }),
   },
   {

@@ -13,6 +13,7 @@ import {
   type VariableProp,
   withDefaults,
   withProps,
+  withSharedLook,
 } from "@osechi/core/authoring";
 import { defaultRadius } from "@osechi/core/authoring/default-radius.stylex";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
@@ -23,6 +24,7 @@ import { writingDirection } from "@osechi/core/authoring/writing-direction.style
 import * as stylex from "@stylexjs/stylex";
 import { children, createMemo, For, Show, untrack } from "solid-js";
 import { useDatesContext } from "#/src/dates-provider.tsx";
+import { miniCalendarLook } from "#/src/internal-arrow-look.ts";
 import { isOutOfBounds } from "#/src/internal-bounds.ts";
 import { dateLabel, defaultLabelFormats } from "#/src/internal-labels.ts";
 import { pagesPerTurn, type Turn } from "#/src/internal-pages.ts";
@@ -35,7 +37,7 @@ import type { DateLabelFormat, DateStringValue, DateValue } from "#/src/types.ts
 
 const onRightToLeft = `:where(${writingDirection.rightToLeft})`;
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
     alignItems: "center",
     display: "flex",
@@ -48,49 +50,8 @@ const styles = stylex.create({
       '[data-direction="next"]': { default: "270deg", [onRightToLeft]: "90deg" },
       '[data-direction="previous"]': { default: "90deg", [onRightToLeft]: "270deg" },
     },
-    WebkitTapHighlightColor: "transparent",
-    WebkitUserSelect: "none",
-    alignItems: "center",
     alignSelf: "stretch",
-    appearance: "none",
-    backgroundColor: {
-      default: "transparent",
-      ":hover:not(:disabled, [data-disabled])": {
-        default: null,
-        "@media (hover: hover)": tokens["--osechi-color-default"],
-      },
-      ":active:not(:disabled, [data-disabled])": tokens["--osechi-color-default"],
-    },
-    borderRadius: `var(${defaultRadius.property}, ${tokens["--osechi-radius-2xl"]})`,
-    borderStyle: "none",
-    borderWidth: 0,
-    boxSizing: "border-box",
-    color: primaryColors["9"],
-    cursor: { default: "pointer", ":disabled": "not-allowed", "[data-disabled]": "not-allowed" },
-    display: "flex",
-    flexShrink: 0,
-    fontFamily: tokens["--osechi-font-family"],
     fontSize: "inherit",
-    justifyContent: "center",
-    opacity: {
-      default: null,
-      ":disabled": statuses.disabledOpacity,
-      "[data-disabled]": statuses.disabledOpacity,
-    },
-    outlineColor: focusRing.color,
-    outlineOffset: focusRing.outside,
-    outlineStyle: { default: "none", ":focus-visible": "solid" },
-    outlineWidth: focusRing.width,
-    padding: 0,
-    touchAction: "manipulation",
-    transform: { default: null, ":active:not(:disabled, [data-disabled])": "scale(0.95)" },
-    transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}`,
-    transitionProperty: {
-      default: "transform, background-color",
-      "@media (prefers-reduced-motion: reduce)": "none",
-    },
-    transitionTimingFunction: tokens["--osechi-ease-out"],
-    userSelect: "none",
     width: "2em",
   },
   days: {
@@ -124,7 +85,11 @@ const styles = stylex.create({
     borderWidth: 0,
     boxSizing: "border-box",
     color: { default: tokens["--osechi-color-text"], "[data-selected]": primaryColors.contrast },
-    cursor: { default: "pointer", ":disabled": "not-allowed", "[data-disabled]": "not-allowed" },
+    cursor: {
+      default: tokens["--osechi-cursor-type"],
+      ":disabled": "not-allowed",
+      "[data-disabled]": "not-allowed",
+    },
     display: "flex",
     flexDirection: "column",
     fontFamily: tokens["--osechi-font-family"],
@@ -159,14 +124,16 @@ const styles = stylex.create({
   },
   dayMonth: {
     fontSize: "0.75em",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     opacity: "var(--mini-calendar-month-opacity)",
   },
   dayNumber: {
     fontSize: "0.9em",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
   },
 });
+
+const styles = withSharedLook(miniCalendarLook, own);
 
 type DataAttributes = {
   readonly [Attribute in `data-${string}`]?: string | number | boolean | undefined;

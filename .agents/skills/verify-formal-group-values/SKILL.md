@@ -39,7 +39,7 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Two controls with a value each, a limit of one, and one rule in force at a time.
 - A look is one step. In the code it is a task of its own after a `change` event, so that every listener of the event reads the new state first.
 

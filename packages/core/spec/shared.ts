@@ -444,7 +444,7 @@ const stylePropGroups: readonly (readonly [
     [
       ["ff", "Georgia, serif", ["font-family"], "Georgia, serif"],
       ["fz", 13, ["font-size"], "13px"],
-      ["fw", 700, ["font-weight"], "700"],
+      ["fw", 900, ["font-weight"], "900"],
       ["lts", 3, ["letter-spacing"], "3px"],
       ["ta", "right", ["text-align"], "right"],
       ["lh", "21px", ["line-height"], "21px"],

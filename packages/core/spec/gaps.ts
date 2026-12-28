@@ -14,6 +14,7 @@ export const hookSections = [
   "createEditable",
   "createHovered",
   "createMatches",
+  "createTimer",
 ] as const satisfies readonly (keyof LibraryExports)[];
 
 export type Section = "foundations" | "ColorTheme" | (typeof hookSections)[number] | ComponentName;

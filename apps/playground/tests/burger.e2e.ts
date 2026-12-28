@@ -2,10 +2,12 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 
 const component = "Burger";
+const test = base.extend(showsOnly("../src/sections/BurgerSection.tsx"));
 
 describe("Burger in a freshly hydrated page", () => {
   test("a press opens the menu and turns the lines into a cross, the next closes it, and each setting changes the lines", async ({

@@ -207,6 +207,34 @@ test("a disabled slider takes no press, no key and no Tab, alone or in a disable
   expect(calls).toEqual([]);
 });
 
+function rulesOf(list: CSSRuleList, holds: string): string[] {
+  return [...list].flatMap((rule) => {
+    if (rule instanceof CSSLayerBlockRule) {
+      return rulesOf(rule.cssRules, holds).map((inner) => `@layer ${rule.name} { ${inner} }`);
+    }
+    return rule instanceof CSSStyleRule && rule.cssText.includes(holds) ? [rule.cssText] : [];
+  });
+}
+
+test("a slider that is switched off during a drag shows that it takes none, also where the stylesheet of another component repeats the cursor of a drag", async () => {
+  const [disabled, setDisabled] = createSignal(false);
+  const { press, release, thumb } = mounted(() => <Slider disabled={disabled()} />);
+  const dragged = rulesOf(stylesheet.sheet?.cssRules ?? new CSSStyleSheet().cssRules, "grabbing");
+  expect(dragged).not.toEqual([]);
+  const other = document.head.appendChild(document.createElement("style"));
+  cleanups.push(() => other.remove());
+  other.textContent = dragged.join("\n");
+  await press(0.5);
+  expect(getComputedStyle(thumb).cursor).toBe("grabbing");
+  setDisabled(true);
+  flush();
+  expect([thumb.hasAttribute("data-dragging"), getComputedStyle(thumb).cursor]).toEqual([
+    true,
+    "not-allowed",
+  ]);
+  await release();
+});
+
 test("a handler that stops the key's way up leaves it to the slider, and one that prevents it does not", async () => {
   const { calls, ...handlers } = heardFrom();
   const { keys } = mounted(() => (

@@ -2,10 +2,12 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 
 const name = "Tooltip";
+const test = base.extend(showsOnly("../src/sections/TooltipSection.tsx"));
 const portals = ["[data-osechi-shared-portal-node]", "#tooltip-portal", "#tooltip-beside-portal"];
 
 describe("Tooltip in a freshly hydrated page", () => {

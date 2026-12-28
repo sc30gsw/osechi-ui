@@ -40,7 +40,17 @@ const timingNow = (): Timing => ({
   submitting,
 });
 
+const aDebounceWaitsAfter = (event: TimingEvent): boolean => {
+  if (event.kind === "wait") return true;
+  const ends =
+    event.kind === "fire" ||
+    event.kind === "reset" ||
+    (event.kind === "start" && event.path !== undefined);
+  return waiting && !ends;
+};
+
 const take = (event: TimingEvent): boolean => {
+  const waits = aDebounceWaitsAfter(event);
   const { timing, current } = timingAfter(timingNow(), event);
   issued = timing.issued as 0 | 1 | 2 | 3;
   form = timing.form;
@@ -48,6 +58,7 @@ const take = (event: TimingEvent): boolean => {
   waiting = timing.waiting.has(path);
   submits = timing.submits;
   submitting = timing.submitting;
+  if (waiting !== waits) throw new Error("onlyAFireAFieldRunOrAResetEndsADebounce");
   return current;
 };
 
@@ -106,7 +117,7 @@ export const blur = () => change();
 
 export const fire = () => {
   if (!waiting || issued === 3) return;
-  take({ kind: "fire", path });
+  if (!take({ kind: "fire", path })) throw new Error("aWaitingDebounceFires");
   startField();
 };
 

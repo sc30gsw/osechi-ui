@@ -50,17 +50,18 @@ type Collected = { stdout: string; stderr: string };
 
 const checkOptions = ["-workers", "1", "-noTE"];
 const dumpOptions = ["-dump", "dot,actionlabels"];
+const throwsBreak = "-strictThrows";
 const givenConfigName = "check.cfg";
 const stagedFile = /\.(?:tla|cfg)$/;
 const passed = "Model checking completed. No error has been found.";
 const counts = /([\d,]+) states generated, ([\d,]+) distinct states found/;
 const brokenRule =
   /^Error: (?:Invariant|Action property) (\w+) is violated(?: by the initial state)?[.:]/m;
-const brokenInAStep = /^"\w+ throws: (\w+) \(arguments /m;
+const brokenInAStep = /^"\w+ throws: (.+) \(arguments /m;
 const brokenTemporal = /^Error: Temporal propert(?:y|ies) (\w+)\b.* (?:was|were) violated\./m;
-const neverTaken = /^tla-ts calls no \w+: every call of it throws$/m;
 const leadsToRule =
   /\/\*\*(?:(?!\*\/)[^])*?@leadsTo\b(?:(?!\*\/)[^])*?\*\/\s*export (?=const |function )/g;
+const neverTaken = /^tla-ts calls no \w+: every call of it throws$/m;
 const deadlocked = /^Error: Deadlock reached\./m;
 const errorLine = /^Error: .*$/m;
 
@@ -148,7 +149,7 @@ function typeScriptRunOf(spec: string, options: RunOptions): CheckerRun {
     );
   }
   const cwd = options.root ?? repositoryRoot;
-  return { input: [spec], dumpFile: typeScriptDumpFileOf(cwd, spec), cwd };
+  return { input: [throwsBreak, spec], dumpFile: typeScriptDumpFileOf(cwd, spec), cwd };
 }
 
 function treeWithoutLeadsToRules(root: string, spec: string): string | undefined {
@@ -179,17 +180,33 @@ export async function runTlc(spec: string, options: RunOptions = {}): Promise<Tl
         options.timeoutMs ?? 0,
       );
     const dump = options.keepGraph ? [...dumpOptions, graphFile] : [];
-    const [{ stdout, stderr }] = await Promise.all(
+    const runs = await Promise.allSettled(
       stepsOnly === undefined
         ? [check("states", [...dump, ...input])]
-        : [check("states", input), check("steps-only", [...dump, join(stepsOnly, basename(spec))])],
+        : [
+            check("states", input),
+            check("steps-only", [...dump, throwsBreak, join(stepsOnly, basename(spec))]),
+          ],
     );
+    const [{ stdout, stderr }, graphRun] = runs.map((run) => {
+      if (run.status === "rejected") throw run.reason;
+      return run.value;
+    });
     const output = `${stdout}${stderr}`.replaceAll(scratch, "<scratch>");
     const rule = brokenRuleIn(stdout);
     const untaken = neverTaken.exec(output)?.[0];
     if (rule === undefined && (untaken !== undefined || !stdout.includes(passed))) {
       const message = untaken ?? errorLine.exec(stdout)?.[0] ?? "tla-ts did not finish";
       throw new Error(`tla-ts could not check ${spec}: ${message}\n${output}`);
+    }
+    if (
+      rule === undefined &&
+      graphRun !== undefined &&
+      countsIn(graphRun.stdout).distinct !== countsIn(stdout).distinct
+    ) {
+      throw new Error(
+        `tla-ts reached other states of ${spec} without its @leadsTo rules:\n${graphRun.stdout}${graphRun.stderr}`,
+      );
     }
     const graph =
       options.keepGraph && rule === undefined && existsSync(graphFile)
@@ -208,7 +225,16 @@ export async function runTlc(spec: string, options: RunOptions = {}): Promise<Tl
 
 function dumpFileFor(module: string, files: readonly (readonly [string, string])[]): string {
   const key = createHash("sha256")
-    .update(JSON.stringify([checkerPackage.version, checkOptions, dumpOptions, module, files]))
+    .update(
+      JSON.stringify([
+        checkerPackage.version,
+        checkOptions,
+        throwsBreak,
+        dumpOptions,
+        module,
+        files,
+      ]),
+    )
     .digest("hex");
   return join(formalScratchRoot, "graphs", `${key}.dot`);
 }

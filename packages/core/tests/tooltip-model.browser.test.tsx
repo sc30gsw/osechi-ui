@@ -6,7 +6,7 @@ import { modelGraph, takeEveryStep, varsOf } from "../../primitives/tests/suppor
 import { eventsNamed, groupMembers } from "../../../tests/support/formal-tooltip-successors.ts";
 import type { GraphState } from "../../../scripts/formal/state-graph.ts";
 import { formalModels } from "../../../scripts/formal-models.ts";
-import { booleanIn, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
+import { booleanIn, recordIn, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
@@ -205,6 +205,9 @@ function modelledGroup(start: Vars) {
   };
 }
 
+const isAnyWaiting = (vars: Vars) =>
+  Object.values(recordIn(vars.waits, where)).some((waits) => waits !== "nothing");
+
 test(
   "every step the Tooltip group model takes shows at most the one tooltip the model says",
   { tags: ["rule:restated-model-tooltip-tied"] },
@@ -215,10 +218,14 @@ test(
       await takeEveryStep(groupGraph, start, async (edge) => {
         group.take(edge.label);
         taken.push(edge.label);
-        const current = stringIn(varsOf(groupGraph, edge.to).current, where);
-        expect(group.opened(), taken.slice(-8).join(", ")).toEqual(
-          current === "none" ? [] : [current],
-        );
+        const after = varsOf(groupGraph, edge.to);
+        const current = stringIn(after.current, where);
+        const shows = current === "none" ? [] : [current];
+        expect(group.opened(), taken.slice(-8).join(", ")).toEqual(shows);
+        if (current === "none" || isAnyWaiting(after)) return;
+        vi.advanceTimersByTime(delay);
+        flush();
+        expect(group.opened(), `${taken.slice(-8).join(", ")}, a delay`).toEqual(shows);
       });
     }
   },

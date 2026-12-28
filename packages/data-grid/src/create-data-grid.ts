@@ -1,7 +1,7 @@
 import type { RowData } from "#/src/internal-table-core.ts";
 import { createEffect, createMemo, merge, untrack } from "solid-js";
 import { createPlainRecords } from "#/src/internal-records.ts";
-import { createSortingOptions, sortedOnlyWhenAsked } from "#/src/internal-sorting.ts";
+import { createSortingOptions, withSortingDecided } from "#/src/internal-sorting.ts";
 import { createLiveTable } from "#/src/internal-table.ts";
 import type { DataGridOptions, DataGridStore } from "#/src/types.ts";
 
@@ -15,9 +15,9 @@ function read<Value extends object>(value: Value | (() => Value)): Value {
  *
  * Reads of the table are tracked. Lists keyed by the ids of rows and cells keep their elements while
  * records change, so an edit writes only the text that differs. While a record is the same object at
- * the same place, over the same rows and with the same columns, its row is the same object too. A
- * row's id is its index, after the id of its parent if it has one, unless `getRowId` gives another,
- * so give one when records can move.
+ * the same place, over the same rows and with the same columns, its row is the same object too,
+ * unless a sort moves the rows under it. A row's id is its index, after the id of its parent if it
+ * has one, unless `getRowId` gives another, so give one when records can move.
  *
  * `data` can be an array that is replaced on each change and never changed itself, or a Solid store
  * that is written in place.
@@ -46,8 +46,9 @@ export function createDataGrid<Data extends RowData>(
 ): DataGridStore<Data> {
   const data = createPlainRecords(() => read(options.data));
   const defaultColumn = createMemo(() => options.tableOptions?.defaultColumn);
+  const written = createMemo(() => read(options.columns));
   const columns = createMemo(() =>
-    sortedOnlyWhenAsked(read(options.columns), defaultColumn()?.enableSorting ?? false),
+    withSortingDecided(written(), defaultColumn()?.enableSorting ?? false),
   );
   const getRowId = createMemo(() => options.getRowId);
   const getSubRows = createMemo(() => options.tableOptions?.getSubRows);

@@ -97,7 +97,7 @@ export type DataGridOptions<Data extends RowData> = {
   columns: readonly DataGridColumnDef<Data>[] | Accessor<readonly DataGridColumnDef<Data>[]>;
   /** Gives a record the id its row keeps while records move. Default: its index, after its parent's id. */
   getRowId?: ((record: Data, index: number, parent?: DataGridRow<Data>) => string) | undefined;
-  /** Turns sorting off with `false`. A column sorts the rows only when it has `enableSorting: true`. */
+  /** Turns sorting off with `false`. A column sorts the rows only when it, or `tableOptions.defaultColumn`, has `enableSorting: true`. */
   withSorting?: boolean | undefined;
   /** The columns to sort by, when the app holds them. */
   sorting?: DataGridSorting | undefined;

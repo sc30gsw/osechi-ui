@@ -1566,13 +1566,9 @@ const classesOfRule = (rule: RegExp): ReadonlySet<string> =>
     ),
   );
 
-const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-style:solid\}/g);
+const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible(?::?:before)?\{outline-style:solid\}/g);
 const alwaysSolid = classesOfRule(/\.([\w-]+)\{outline-style:solid\}/g);
 const wideOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-width:0\.125rem\}/g);
-
-const ringOnFocusBefore = classesOfRule(
-  /\.([\w-]+):focus-visible:?:before\{outline-style:solid\}/g,
-);
 
 const passesTheFocusOn = classesOfRule(
   /\.([\w-]+):has\(> \* > :focus-visible\)\{--switch-outline:solid\}/g,
@@ -1583,9 +1579,7 @@ const carries = (element: Element, rule: ReadonlySet<string>) =>
   classesOf(element).some((found) => rule.has(found));
 
 const drawsTheRing = (element: Element) =>
-  carries(element, ringOnFocus) ||
-  carries(element, ringOnFocusBefore) ||
-  (carries(element, alwaysSolid) && carries(element, wideOnFocus));
+  carries(element, ringOnFocus) || (carries(element, alwaysSolid) && carries(element, wideOnFocus));
 
 const drawsTheRingOfItsInput = (elements: readonly Element[]) =>
   [passesTheFocusOn, takesTheFocus].every((rule) =>

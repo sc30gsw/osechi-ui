@@ -1,6 +1,9 @@
-import { createComponent, renderToString } from "@solidjs/web";
+import { createComponent, renderToStream, renderToString } from "@solidjs/web";
+import { createMemo, Loading } from "solid-js";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { createDataGrid } from "#/src/create-data-grid.ts";
+
+const { DataGrid } = await import("#/dist/DataGrid.jsx");
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -51,3 +54,34 @@ test.each(["debugAll", "debugTable"] as const)(
     expect(log.mock.calls.flat().join(" ")).toContain("table.getHeaderGroups");
   },
 );
+
+test("the page around a grid is sent before the grid's records have loaded", async () => {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  const Grid = () => {
+    const data = createMemo(async () => {
+      await promise;
+      return [{ name: "Ada" }];
+    });
+    const store = createDataGrid<{ name: string }>({ data, columns: [{ accessorKey: "name" }] });
+    return createComponent(DataGrid<{ name: string }>, { store });
+  };
+  const chunks: string[] = [];
+  const stream = renderToStream(() =>
+    createComponent(Loading, {
+      fallback: "Waiting for the records",
+      get children() {
+        return createComponent(Grid, {});
+      },
+    }),
+  );
+  const ended = new Promise<void>((end) => {
+    Reflect.apply(Reflect.get(stream, "pipe"), stream, [
+      { write: (chunk: string) => chunks.push(chunk), end },
+    ]);
+  });
+  await expect.poll(() => chunks.join("")).toContain("Waiting for the records");
+  expect(chunks.join("")).not.toContain("Ada");
+  resolve();
+  await ended;
+  expect(chunks.join("")).toContain("Ada");
+});

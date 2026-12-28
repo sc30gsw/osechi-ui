@@ -189,6 +189,37 @@ test("an edit of the sorted value moves its row, for an array and for a store", 
   expect(order(held)).toBe("acb");
 });
 
+test("a change of another state that the app holds does not sort again", () => {
+  const { grid, pick } = mount(() => {
+    const [rowSelection, setRowSelection] = createSignal<Record<string, true>>({});
+    const tableOptions = {
+      get state() {
+        return { rowSelection: rowSelection() };
+      },
+    };
+    const sorting = [{ id: "age", desc: false }];
+    const grid = createDataGrid<Person>({ data: people, columns, sorting, tableOptions });
+    return { grid, pick: setRowSelection };
+  });
+  const { rows } = grid.table.getRowModel();
+  pick({ 1: true });
+  flush();
+  expect(grid.table.getSelectedRowModel().rows).toHaveLength(1);
+  expect(grid.table.getRowModel().rows).toBe(rows);
+});
+
+test("columns read again as the same array keep the rows", () => {
+  const { grid, change } = mount(() => {
+    const [version, setVersion] = createSignal(0);
+    const read = () => (version() < 0 ? [] : columns);
+    return { grid: createDataGrid<Person>({ data: people, columns: read }), change: setVersion };
+  });
+  const [first] = grid.table.getRowModel().rows;
+  change(1);
+  flush();
+  expect(grid.table.getRowModel().rows[0]).toBe(first);
+});
+
 test("new records keep the sorting, unless the app asks for a reset", async () => {
   const after = (tableOptions: DataGridOptions<Person>["tableOptions"]) => {
     const { grid, setData } = gridOf({ tableOptions });

@@ -50,7 +50,7 @@ export type DrawerRootOwnProps = SharedWithModal & {
   onClose?: () => void;
   /** On unless `false`: Escape asks to close the Drawer. With `trapFocus` false it does so only while focus is inside the Drawer. An Escape pressed on an element with `data-osechi-stop-propagation="true"` never does. */
   closeOnEscape?: boolean;
-  /** A component around what the content holds, such as a scroll area. It is given the children and a `style`: the `height` of the Drawer, or with `size="auto"` the `max-height` it can show, so it scrolls in place of the content. */
+  /** A component around what the content holds, such as a scroll area. It is given the children and a `style`: the `height` of the Drawer, or with `size="auto"` the `max-height` it can show and a flex column, so that what scrolls in it can shrink. So it scrolls in place of the content. */
   scrollAreaComponent?: ValidComponent;
   /** How the content and the overlay enter and leave: the content takes the transition, and the overlay fades with its timing. Unless given, the content slides from its side in 250 milliseconds and back in 200, and the overlay fades with it. The dialog stays on the page until its exit transition has run. */
   transitionProps?: DrawerTransitionProps;

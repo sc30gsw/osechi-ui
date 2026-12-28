@@ -4,14 +4,14 @@ import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { repositoryRoot, rootManifest } from "#/scripts/repository.ts";
 
-test("stories-of refuses a component without a story file and names the file it looked for", () => {
-  const { status, stderr } = spawnSync(process.execPath, ["scripts/stories-of.ts", "Nope"], {
+test.each(["Nope", "./Tabs"])("stories-of refuses %s and names the story file it lacks", (name) => {
+  const { status, stderr } = spawnSync(process.execPath, ["scripts/stories-of.ts", name], {
     cwd: repositoryRoot,
     encoding: "utf8",
   });
 
   expect(status).toBe(2);
-  expect(stderr).toContain("apps/storybook/src/Nope.stories.tsx: no such story file.");
+  expect(stderr).toContain(`apps/storybook/src/${name}.stories.tsx: no such story file.`);
 });
 
 test("stories-loop runs the stories and story spec projects and story-spec.test.ts names the default-value arg fix", () => {

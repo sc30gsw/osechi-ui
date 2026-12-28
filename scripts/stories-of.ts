@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, globSync } from "node:fs";
-import { basename, join } from "node:path";
+import { globSync } from "node:fs";
+import { basename } from "node:path";
 import {
   installedVp,
   keptStoryRecords,
@@ -10,19 +10,19 @@ import {
   unreachedComponentsVariable,
 } from "#/scripts/repository.ts";
 
-const names = process.argv.slice(2);
 const suffix = ".stories.tsx";
-const files = names.map((name) => `apps/storybook/src/${name}${suffix}`);
-const missing = files.filter((file) => !existsSync(join(repositoryRoot, file)));
+const fileOf = (name: string) => `apps/storybook/src/${name}${suffix}`;
+const known = globSync(fileOf("*"), { cwd: repositoryRoot }).map((file) => basename(file, suffix));
+const names = process.argv.slice(2);
+const missing = names.filter((name) => !known.includes(name));
 if (names.length === 0 || missing.length > 0) {
   process.stderr.write(
-    `${missing.map((file) => `${file}: no such story file.\n`).join("")}usage: stories-of.ts <component>..., such as Grid GridCol\n`,
+    `${missing.map((name) => `${fileOf(name)}: no such story file.\n`).join("")}usage: stories-of.ts <component>..., such as Grid GridCol\n`,
   );
   process.exit(2);
 }
-const others = globSync(`apps/storybook/src/*${suffix}`, { cwd: repositoryRoot })
-  .map((file) => basename(file, suffix))
-  .filter((name) => !names.includes(name));
+const files = names.map(fileOf);
+const others = known.filter((name) => !names.includes(name));
 process.stdout.write(
   `Judging the own props of ${names.join(", ")} only. vp run stories-loop judges every component and the props they share.\n`,
 );

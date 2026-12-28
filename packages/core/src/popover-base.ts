@@ -5,6 +5,7 @@ import {
   createMemo,
   createSignal,
   createUniqueId,
+  flush,
   merge,
   latest,
   onCleanup,
@@ -44,6 +45,7 @@ import { answerTo, isShown, type PopoverAsk } from "#/src/popover-states.ts";
 import type { PortalProps } from "#/src/portal.tsx";
 import type { popoverDropdownVariables } from "#/src/PopoverDropdown.variables.ts";
 import { cssValue, type ScaleKey, type VariableProp } from "#/src/style-props.ts";
+import { hearSwallowedPresses } from "#/src/swallowed-press.ts";
 import type { TransitionName } from "#/src/transitions.ts";
 
 /** @public */
@@ -216,6 +218,9 @@ function isInAModalInside(dropdown: HTMLElement | undefined, target: EventTarget
   return modal !== null && dropdown !== undefined && !modal.contains(dropdown);
 }
 
+const isFocusLost = () =>
+  document.activeElement === null || document.activeElement === document.body;
+
 const closesAtOnce = (open: () => boolean) => () => latest(open) && open();
 
 export function createPopoverBase(props: PopoverInput): PopoverBase {
@@ -248,7 +253,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     opens
       ? [props.transitionProps?.onEntered, props.onEnterTransitionEnd]
       : [props.transitionProps?.onExited, props.onExitTransitionEnd];
-  let endedAtOnce = false;
+  let awaitsTheEndOf: boolean | undefined;
 
   let toldAfterTheRequest: (() => void)[] | undefined;
   let wasOpen: boolean | undefined;
@@ -257,11 +262,9 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     wasOpen = isOpen;
     if (!changes) return;
     const told = untrack(() => {
-      endedAtOnce = !props.disabled && movesAtOnce(isOpen);
-      return [
-        ...(endedAtOnce ? transitionEnds(isOpen) : []),
-        isOpen ? props.onOpen : props.onClose,
-      ];
+      const endsAtOnce = !props.disabled && movesAtOnce(isOpen);
+      awaitsTheEndOf = props.disabled || endsAtOnce ? undefined : isOpen;
+      return [...(endsAtOnce ? transitionEnds(isOpen) : []), isOpen ? props.onOpen : props.onClose];
     });
     const tell = () => callEach(told);
     if (toldAfterTheRequest === undefined) tell();
@@ -318,21 +321,61 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     return true;
   };
 
+  const pressedOutside = () => {
+    if (!ask("outside-press") || !untrack(() => props.returnFocus)) return;
+    setTimeout(() => {
+      if (isFocusLost() && !untrack(shown)) giveFocusBack();
+    });
+  };
+  const outsideEventsAsked = () => [...(props.clickOutsideEvents ?? outsideEvents)];
+  const inside = () => [floating.target(), floating.dropdown()];
+
   createClickOutside(
-    () => void ask("outside-press"),
-    () => [...(props.clickOutsideEvents ?? outsideEvents)],
-    () => [floating.target(), floating.dropdown()],
+    pressedOutside,
+    outsideEventsAsked,
+    inside,
     shown,
     () => props.clickOutsideCapture,
   );
 
-  const ended = whenSettled(shown, (open) => callEach(transitionEnds(open)));
+  createEffect(
+    () => shown() && outsideEventsAsked().includes("mousedown"),
+    (hears) => {
+      if (!hears) return;
+      return hearSwallowedPresses((press) => {
+        const path = press.composedPath();
+        const isInside = untrack(inside).some((node) => node !== undefined && path.includes(node));
+        if (isInside) return;
+        const [target, dropdown] = untrack(inside);
+        const holdsFocus = () => dropdown?.contains(document.activeElement) === true;
+        const heldFocus = holdsFocus();
+        callEach([pressedOutside, flush]);
+        if (heldFocus && (holdsFocus() || isFocusLost()) && !untrack(shown)) {
+          target?.focus({ preventScroll: true });
+        }
+      });
+    },
+  );
+
+  const [hasLeft, setHasLeft] = createSignal<boolean>((before) => !shown() && (before ?? true), {
+    ownedWrite: true,
+  });
+
+  const ended = whenSettled(shown, (open) => {
+    const isAwaited = awaitsTheEndOf === open;
+    awaitsTheEndOf = undefined;
+    if (isAwaited) callEach(transitionEnds(open));
+  });
 
   const behaviour = createBehaviour(popover, () => ({
     open: shown(),
     onOpenChangeComplete: (open) => {
-      if (!open) reopening.hasLeft();
-      if (!disposed && !endedAtOnce) ended(open);
+      if (disposed) return;
+      if (!open) {
+        reopening.hasLeft();
+        setHasLeft(!untrack(shown));
+      }
+      ended(open);
     },
     onOpenChange: (open, details) => {
       details.cancel();
@@ -375,7 +418,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     mountsDropdown: createMemo(() => !props.disabled && behaviour.present("content", contentProps)),
     hiddenByStyle: () =>
       floating.detached() ||
-      (props.keepMounted && props.keepMountedMode === "display-none" && !shown()),
+      (props.keepMounted && props.keepMountedMode === "display-none" && !shown() && hasLeft()),
     contentProps,
     setDropdown: (element) => {
       floating.setDropdown(element);

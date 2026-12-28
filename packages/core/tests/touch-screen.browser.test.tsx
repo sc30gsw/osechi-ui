@@ -8,8 +8,17 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Burger, Button, CloseButton, IconButton, PickerControl, Switch, TableOfContents, Toggle } =
-  await builtLibraries<LibraryExports>();
+const {
+  Burger,
+  Button,
+  CloseButton,
+  Day,
+  IconButton,
+  PickerControl,
+  Switch,
+  TableOfContents,
+  Toggle,
+} = await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
 
@@ -124,6 +133,7 @@ test("on a touch screen, a control whose text takes three lines keeps its height
 
 test.for([
   ...buttons,
+  ["day of a month", () => <Day date="2026-01-15" />],
   ["month in a PickerControl", () => <PickerControl>January</PickerControl>],
 ] satisfies typeof buttons)(
   "a %s has no tap highlight, and its text is not selected, by the prefixed property that Safari reads too",
@@ -144,3 +154,16 @@ test.for([
     );
   },
 );
+
+test("the text of a static day can be selected, by the prefixed property too", async () => {
+  const root = mounted(() => <Day date="2026-01-15" static />).firstElementChild as HTMLElement;
+  const sheets = Object.values(libraryStylesheets).map(async (url) =>
+    (await fetch(url, { headers: { Accept: "text/css" } })).text(),
+  );
+  const css = (await Promise.all(sheets)).join("\n");
+
+  expect(getComputedStyle(root).userSelect).toBe("auto");
+  expect(
+    [...root.classList].map((name) => `.${name}[data-static]{-webkit-user-select:auto}`),
+  ).toSatisfy((rules: string[]) => rules.some((rule) => css.includes(rule)));
+});

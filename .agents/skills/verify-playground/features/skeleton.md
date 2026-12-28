@@ -4,7 +4,7 @@ A `Skeleton` covers its children with a grey block while they load, and shows th
 
 ## Sub-features
 
-- `skeleton-loading`: the `Loading` switch covers and shows the avatar, the name and the message.
+- `skeleton-loading`: the `Loading` switch covers and shows the avatar, the name and the message. A covered part is `aria-busy`.
 - `skeleton-motion`: the `Animate` switch moves or stops the highlight, `Right to left` turns its way round, and it stands still under reduced motion.
 - `skeleton-shape`: `Circle` gives the avatar the width of its height and round corners, `Narrow and tall` sets `width` and `height` of the message, and `Rounded corners` sets its `radius`.
 

@@ -2,8 +2,11 @@ import { type Browser, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+
+const test = base.extend(showsOnly("../src/sections/MaskSection.tsx"));
 
 const sectionId = "mask";
 
@@ -37,12 +40,12 @@ function caretOf(field: { evaluate: (read: (input: HTMLInputElement) => unknown)
 
 const cardNumbers = [
   ["Visa", "4222222222222", "4222 2222 2222 2"],
-  ["Visa", "4111111111111111", "4111 1111 1111 1111"],
+  ["Visa", "4111111111111111", "4111 1111 1111 1111 "],
   ["Visa", "4000000000000000006", "4000 0000 0000 0000 006"],
   ["Mastercard", "5555555555554444", "5555 5555 5555 4444"],
   ["Mastercard", "2223003122003222", "2223 0031 2200 3222"],
   ["JCB", "353011133330000", "3530 1113 3330 000"],
-  ["JCB", "3530111333300000", "3530 1113 3330 0000"],
+  ["JCB", "3530111333300000", "3530 1113 3330 0000 "],
   ["JCB", "35301113333000000", "3530 1113 3330 0000 0"],
   ["JCB", "353011133330000000", "3530 1113 3330 0000 00"],
   ["JCB", "3530111333300000000", "3530 1113 3330 0000 000"],
@@ -95,6 +98,43 @@ describe("the masked fields on a freshly hydrated page", () => {
     await section.getByRole("button", { name: "Clear phone", exact: true }).click();
     await expect.poll(() => raw.textContent()).toBe("empty");
     await caption(browser, name, "After Clear phone: the field and the raw value are empty.");
+    expect(await call.textContent()).toBe("onChangeRaw empty");
+    await section.getByRole("button", { name: "Use saved phone", exact: true }).click();
+    await expect.poll(() => phone.inputValue()).toBe("090-1234-5678");
+    expect([await raw.textContent(), await call.textContent()]).toEqual([
+      "09012345678",
+      "onChangeRaw empty",
+    ]);
+    await caption(browser, name, "After Use saved phone: the number is in, and no callback ran.");
+  });
+
+  test("a key goes to the next slot that takes it, and the slots passed over are filled later", async ({
+    browser,
+    hydrated,
+  }) => {
+    const name = "createMask";
+    await focusOn(browser, sectionId, name);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, sectionId);
+    const code = section.getByLabel("Locker code", { exact: true });
+    const raw = section.getByTestId("mask-code-raw");
+
+    await code.click();
+    await expect.poll(() => code.inputValue()).toBe("");
+    await caption(browser, name, "Before: two letters and two digits are missing.");
+    await page.keyboard.press("7");
+    await expect.poll(() => code.inputValue()).toBe("__-7_");
+    expect([await raw.textContent(), await caretOf(code)]).toEqual(["7", [4, 4]]);
+    await caption(browser, name, "After 7: it stands in the first slot for a digit.");
+    await page.keyboard.press("Home");
+    await page.keyboard.type("ab", { delay: 60 });
+    await expect.poll(() => code.inputValue()).toBe("ab-7_");
+    await caption(browser, name, "After Home, a and b: the letters are in their slots.");
+    await code.blur();
+    await expect.poll(() => code.inputValue()).toBe("ab-7");
+    await code.focus();
+    await expect.poll(() => code.inputValue()).toBe("ab-7_");
+    await caption(browser, name, "After it is left and entered again: the empty slot shows.");
   });
 
   test("a real copy and paste fills the field, literals and all, and a selection is replaced", async ({

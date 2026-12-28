@@ -31,6 +31,14 @@ const timed = (opened: boolean, ends: string[], transitionProps: Record<string, 
     "Body",
   );
 
+function endsOfTheMove(element: HTMLElement): unknown[] {
+  const move = element
+    .getAnimations()
+    .find((each) => each instanceof CSSTransition && each.transitionProperty === "transform");
+  if (!(move?.effect instanceof KeyframeEffect)) throw new Error("nothing moves");
+  return move.effect.getKeyframes().map(({ transform }) => transform);
+}
+
 const opensEnds: string[] = [];
 
 const closesEnds: string[] = [];
@@ -133,9 +141,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
             `osechi-${address.of.replace(".", "")}-root`,
           );
         }
-        expect(getComputedStyle(at(member.content)).borderTopStyle, "the content's border").toBe(
-          "none",
-        );
+        expect(getComputedStyle(at(member.content)).boxShadow, "the content's shadow").toBe("none");
         expect(getComputedStyle(at(member.body)).paddingTop, "the body's padding").toBe("0px");
       },
       status: "holds",
@@ -302,14 +308,24 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       id: "Modal.close.close-button",
       says: "Modal.CloseButton is a CloseButton named Close, which takes CloseButton's size and variant",
       about: "export ModalCloseButton",
-      fixture: compoundModal({ close: { size: "lg", variant: "transparent" } }),
+      fixture: compoundModal({ close: { size: "lg", variant: "subtle" } }),
       assert: ({ at }) => {
         const close = at(member.close);
         expect(close.classList, "its classes").toContain("osechi-CloseButton-root");
         expect(close.getAttribute("aria-label"), "its label").toBe("Close");
         expect(close.dataset.size, "its size").toBe("lg");
-        expect(close.dataset.variant, "its variant").toBe("transparent");
+        expect(close.dataset.variant, "its variant").toBe("subtle");
         expect(close.getAttribute("type"), "its type").toBe("button");
+      },
+      status: "holds",
+    },
+    {
+      id: "Modal.close.variant-default",
+      says: "the variant of Modal.CloseButton is transparent by default",
+      about: "export ModalCloseButton",
+      fixture: compoundModal({}),
+      assert: ({ at }) => {
+        expect(at(member.close).dataset.variant, "its variant").toBe("transparent");
       },
       status: "holds",
     },
@@ -357,11 +373,11 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       id: "Modal.close-button.props",
       says: "closeButtonProps reach the Close button as the props of a CloseButton",
       about: "prop closeButtonProps",
-      fixture: modal({ closeButtonProps: { size: "lg", variant: "transparent" } }),
+      fixture: modal({ closeButtonProps: { size: "lg", variant: "subtle" } }),
       assert: ({ at }) => {
         const close = at({ part: "close" });
         expect(close.dataset.size, "its size").toBe("lg");
-        expect(close.dataset.variant, "its variant").toBe("transparent");
+        expect(close.dataset.variant, "its variant").toBe("subtle");
       },
       status: "holds",
     },
@@ -551,6 +567,87 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.layout.place",
+      says: "with neither centered nor yOffset the content is at the bottom of a page narrower than 40rem, as far from it as from the sides, and in the middle of a wider one",
+      about: "prop centered",
+      fixture: modal({ transitionProps: { duration: 0 } }),
+      assert: async ({ at, atWidth }) => {
+        const spaces = () => {
+          const { top, bottom, left } = box(at({ part: "content" }));
+          return { above: top, below: window.innerHeight - bottom, beside: left };
+        };
+        await atWidth(400, () => {
+          const { above, below, beside } = spaces();
+          expect(below, "below on a phone").toBeCloseTo(beside, 0);
+          expect(above, "above on a phone").toBeGreaterThan(below);
+        });
+        await atWidth(1024, () => {
+          const { above, below } = spaces();
+          expect(Math.abs(above - below), "above against below").toBeLessThan(1);
+        });
+      },
+      status: "holds",
+    },
+    {
+      id: "Modal.layout.keyboard",
+      says: "at the bottom of a page the content rises by --keyboard-inset, the height of an open on-screen keyboard",
+      about: "part content",
+      fixture: modal({ transitionProps: { duration: 0 } }),
+      assert: async ({ at, atWidth }) => {
+        await atWidth(400, () => {
+          const content = at({ part: "content" });
+          const before = box(content).bottom;
+          content.style.setProperty("--keyboard-inset", "200px");
+          expect(before - box(content).bottom, "it rises").toBeCloseTo(200, 0);
+        });
+      },
+      status: "holds",
+    },
+    {
+      id: "Modal.layout.keyboard-in-the-middle",
+      says: "in the middle of a wide page a tall content stays between the top and an open on-screen keyboard",
+      about: "part content",
+      fixture: modal({ transitionProps: { duration: 0 } }),
+      assert: async ({ at, atWidth }) => {
+        await atWidth(1000, () => {
+          const content = at({ part: "content" });
+          content.style.setProperty("height", "200vh");
+          content.style.setProperty("--keyboard-inset", "200px");
+          expect(box(content).top, "its top").toBeGreaterThanOrEqual(0);
+          expect(box(content).bottom, "its bottom").toBeLessThanOrEqual(window.innerHeight - 200);
+        });
+      },
+      status: "holds",
+    },
+    {
+      id: "Modal.layout.tall-at-the-bottom",
+      says: "a content taller than a narrow page stays inside it, however large xOffset is",
+      about: "prop xOffset",
+      fixture: modal({ xOffset: "30vw", transitionProps: { duration: 0 } }),
+      assert: async ({ at, atWidth }) => {
+        await atWidth(500, () => {
+          const content = at({ part: "content" });
+          content.style.setProperty("height", "200vh");
+          expect(box(content).top, "its top").toBeGreaterThanOrEqual(0);
+          expect(window.innerHeight - box(content).bottom, "below it").toBeCloseTo(150, 0);
+        });
+      },
+      status: "holds",
+    },
+    {
+      id: "Modal.layout.top",
+      says: "centered={false} puts the content below the top of the page, by 5dvh unless yOffset is given",
+      about: "prop centered",
+      fixture: modal({ centered: false, transitionProps: { duration: 0 } }),
+      assert: ({ at, update }) => {
+        const top = () => box(at({ part: "content" })).top;
+        expect(top(), "with no yOffset").toBeCloseTo(window.innerHeight / 20, 0);
+        update({ yOffset: 40 });
+        expect(top(), "with a yOffset of 40").toBe(40);
+      },
+      status: "holds",
+    },
+    {
       id: "Modal.layout.full-screen",
       says: "fullScreen sets data-full-screen on the root and the content, which then fills the page with square corners",
       about: "prop fullScreen",
@@ -629,7 +726,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Modal.transition.default",
-      says: "with no transitionProps the content fades down in 200ms and the overlay fades with it",
+      says: "with no transitionProps the content settles into its place in 250ms and the overlay fades in 150ms",
       about: "prop transitionProps",
       fixture: modal(),
       assert: ({ at }) => {
@@ -638,11 +735,59 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         expect(computed(content, "transition-property"), "the content's properties").toBe(
           "opacity, transform",
         );
-        expect(computed(content, "transition-duration"), "the content's duration").toBe("0.2s");
+        expect(computed(content, "transition-duration"), "the content's duration").toBe("0.25s");
         expect(computed(overlay, "transition-property"), "the overlay's properties").toBe(
           "opacity",
         );
-        expect(computed(overlay, "transition-duration"), "the overlay's duration").toBe("0.2s");
+        expect(computed(overlay, "transition-duration"), "the overlay's duration").toBe("0.15s");
+      },
+      status: "holds",
+    },
+    {
+      id: "Modal.transition.default-sides",
+      says: "with no transition given the content enters from 105% of its size and leaves to 95%",
+      about: "prop transitionProps",
+      fixture: closed({ transitionProps: { duration: 60_000 } }),
+      assert: async ({ at, update }) => {
+        update({ opened: true });
+        await vi.waitFor(() =>
+          expect(endsOfTheMove(at({ part: "content" })), "entering").toEqual([
+            "scale(1.05)",
+            "none",
+          ]),
+        );
+        update({ opened: false });
+        await vi.waitFor(() =>
+          expect(endsOfTheMove(at({ part: "content" }))[1], "leaving").toBe("scale(0.95)"),
+        );
+      },
+      status: "holds",
+    },
+    {
+      id: "Modal.transition.full-screen",
+      says: "a fullScreen Modal with no transition given fades and does not change its size",
+      about: "prop fullScreen",
+      fixture: modal({ fullScreen: true }),
+      assert: ({ at }) => {
+        const content = at({ part: "content" });
+        expect(computed(content, "transition-property"), "the properties").toBe("opacity");
+        expect(computed(content, "transition-duration"), "the duration").toBe("0.25s");
+      },
+      status: "holds",
+    },
+    {
+      id: "Modal.transition.exit-duration",
+      says: "with no transitionProps the exit runs 100ms, and with a duration alone it runs that long",
+      about: "prop transitionProps",
+      fixture: modal(),
+      assert: ({ at, update }) => {
+        const exits = () =>
+          (["content", "overlay"] as const).map((part) =>
+            computed(at({ part }), "--layer-exit-duration"),
+          );
+        expect(exits(), "with none").toEqual(["100ms", "100ms"]);
+        update({ transitionProps: { duration: 300 } });
+        expect(exits(), "with a duration").toEqual(["300ms", "300ms"]);
       },
       status: "holds",
     },
@@ -671,7 +816,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Modal.transition.callback-only",
-      says: "a transitionProps that names only a callback keeps the default transition and its 200ms duration",
+      says: "a transitionProps that names only a callback keeps the default transition and its 250ms duration",
       about: "prop transitionProps",
       fixture: modal({ transitionProps: { onEntered: () => undefined } }),
       assert: ({ at }) => {
@@ -679,7 +824,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         expect(computed(content, "transition-property"), "the content's properties").toBe(
           "opacity, transform",
         );
-        expect(computed(content, "transition-duration"), "the content's duration").toBe("0.2s");
+        expect(computed(content, "transition-duration"), "the content's duration").toBe("0.25s");
       },
       status: "holds",
     },

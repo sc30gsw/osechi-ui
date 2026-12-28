@@ -12,7 +12,7 @@ const whole = memberSuite({
   component: "Dropzone",
   id: (area) => `Dropzone.${area}` as ContractId,
   reference: dropzoneReference,
-  fixture: dropzone,
+  fixture: (props) => dropzone({ progress: 40, ...props }),
   statuses,
 });
 
@@ -20,7 +20,7 @@ const coverId = (area: string) => `Dropzone.full-screen-${area}` as ContractId;
 
 const coverReference = {
   props: [],
-  parts: ["root", "dropzone", "inner"],
+  parts: ["root", "dropzone", "inner", "progressWrapper", "progress"],
   variables: ["--dropzone-full-screen-z-index"],
   exports: [],
   polymorphic: false,
@@ -31,7 +31,7 @@ const cover = memberSuite({
   id: coverId,
   control: ".osechi-DropzoneFullScreen-dropzone",
   reference: coverReference,
-  fixture: fullScreen,
+  fixture: (props) => fullScreen({ progress: 40, ...props }),
   statuses,
 });
 

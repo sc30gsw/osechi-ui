@@ -23,7 +23,7 @@ export function createEmptyMark(props: TimeHeld) {
       ({ target }) => {
         if (target === input.form) markOnceApplied();
       },
-      { signal },
+      { capture: true, signal },
     );
     return () => listening.abort();
   });

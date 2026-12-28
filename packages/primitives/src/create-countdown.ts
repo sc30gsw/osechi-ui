@@ -1,4 +1,4 @@
-import { type Accessor, createEffect, createMemo, onCleanup, untrack } from "solid-js";
+import { type Accessor, createEffect, createMemo, flush, onCleanup, untrack } from "solid-js";
 import { access } from "#/src/internal-access.ts";
 import type { BrowserCallback } from "#/src/internal-browser-value.ts";
 import { createBrowserCommand, createStateCommand } from "#/src/internal-command.ts";
@@ -47,8 +47,9 @@ export type CountdownOptions = {
    */
   countStart?: MaybeAccessor<number | undefined>;
   /**
-   * The milliseconds between two ticks, 1 to 2147483647. Default 1000. Ticks to a `targetDate` fall
-   * a whole number of intervals before it, so `count` starts rounded up to one.
+   * The milliseconds between two ticks, at least 1. Default 1000, also for `NaN` and `Infinity`.
+   * Ticks to a `targetDate` fall a whole number of intervals before it, so `count` starts rounded up
+   * to one.
    */
   interval?: MaybeAccessor<number | undefined>;
   /**
@@ -59,7 +60,7 @@ export type CountdownOptions = {
   /**
    * Called when a run ends at 0, after `onTick`, and when a start or a new `targetDate` finds no time
    * left, unless it has been called since the last run. A `stop` or `reset` that leaves 0 does not
-   * call it.
+   * call it, nor does a run whose last `onTick` gave it another `targetDate` that is still to come.
    */
   onComplete?: () => void;
   /** Called on each tick with the milliseconds left. */
@@ -87,12 +88,29 @@ const longestTimeout = 2_147_483_647;
 
 function settingsOf(options: CountdownOptions): CountdownSettings {
   const date = access(options.targetDate) ?? undefined;
+  const interval = access(options.interval) ?? 1000;
   return {
     target: date === undefined ? undefined : new Date(date).getTime(),
     from: Math.max(0, access(options.countStart) ?? 0),
-    interval: Math.min(longestTimeout, Math.max(1, access(options.interval) ?? 1000) || 1000),
+    interval: Number.isFinite(interval) ? Math.max(1, interval) : 1000,
     autoStart: access(options.autoStart) ?? date !== undefined,
   };
+}
+
+function callAt(due: number, call: () => void): () => void {
+  const left = due - Date.now();
+  const waitOn = () => {
+    const rest = due - Date.now();
+    if (rest > 0) timer.id = setTimeout(waitOn, Math.min(longestTimeout, rest));
+    else call();
+  };
+  const timer = {
+    id:
+      left > longestTimeout
+        ? setTimeout(waitOn, longestTimeout)
+        : setTimeout(call, Math.max(0, left)),
+  };
+  return () => clearTimeout(timer.id);
 }
 
 function formattedOf(count: number): CountdownFormatted {
@@ -142,6 +160,12 @@ export function createCountdown(options: CountdownOptions = {}): CountdownReturn
     () => undefined,
   );
 
+  const goesOnToAnotherDate = (ended: CountdownSettings) => {
+    const target = held.settings?.target;
+    if (target === undefined || Object.is(target, ended.target)) return false;
+    return (countdown.update((latest) => latest).value?.count ?? 0) > 0;
+  };
+
   const take: BrowserCallback<[step: CountdownStep, current: CountdownSettings], void> = (
     step,
     current,
@@ -156,13 +180,15 @@ export function createCountdown(options: CountdownOptions = {}): CountdownReturn
     });
     if (value.run !== before.run || step === ticked) {
       held.cancelTick?.();
-      if (value.run !== undefined) {
-        const timer = setTimeout(() => act(ticked), Math.max(0, value.run.due - now));
-        held.cancelTick = () => clearTimeout(timer);
-      }
+      if (value.run !== undefined) held.cancelTick = callAt(value.run.due, () => act(ticked));
     }
-    if (step === ticked && before.run !== undefined) tell(() => options.onTick?.(value.count));
-    if (value.completed && !before.completed) tell(() => options.onComplete?.());
+    if (step === ticked && before.run !== undefined) {
+      tell(() => options.onTick?.(value.count));
+      flush();
+    }
+    if (value.completed && !before.completed && !goesOnToAnotherDate(current)) {
+      tell(() => options.onComplete?.());
+    }
   };
 
   const act = createBrowserCommand<[step?: CountdownStep], void>(

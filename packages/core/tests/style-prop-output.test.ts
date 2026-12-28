@@ -322,6 +322,7 @@ test(
         media: `(width < ${width})`,
       },
     ]);
+    const hiding = ["--sx-hidden:none", "display:var(--sx-hidden)"];
     const violations = expected.flatMap(({ selector, media }) => {
       const index = inside.findIndex((rule) => rule.selector === selector);
       const rule = inside[index];
@@ -330,10 +331,10 @@ test(
         ...(rule.media === media
           ? []
           : [`${selector}: put it in @media ${media}, not ${rule.media}.`]),
-        ...(JSON.stringify(rule.declarations) === JSON.stringify(["display:none"])
+        ...(JSON.stringify(rule.declarations) === JSON.stringify(hiding)
           ? []
           : [
-              `${selector}: declare display:none and nothing else, not ${rule.declarations.join("; ")}.`,
+              `${selector}: declare ${hiding.join("; ")} and nothing else, not ${rule.declarations.join("; ")}.`,
             ]),
         ...(index > lastStyleProp
           ? []

@@ -1,5 +1,6 @@
 import { isRecord } from "#/src/box-mod.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
+import type { StyleProps } from "#/src/style-props.ts";
 import type { StylesApiProps } from "#/src/part-props.ts";
 
 type PropsEveryFunctionAccepts = never;
@@ -13,6 +14,7 @@ export type WrappedTheme = {
   readonly classes?: unknown;
   readonly styles?: unknown;
   readonly vars?: unknown;
+  readonly rootStyleProps?: () => readonly StyleProps[];
 };
 
 export type CarriedStyling<OwnPart extends string = string, OuterPart extends string = string> = {

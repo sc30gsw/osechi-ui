@@ -90,7 +90,7 @@ const styles = stylex.create({
       default: null,
       "[data-week-cell]:last-child": "var(--week-start-corner)",
     },
-    padding: { default: 0, "[data-with-spacing]": "0.5px" },
+    padding: { default: 0, "[data-with-spacing]": "0.03125rem" },
   },
   monthRow: {
     "--week-end-corner": { default: cap, "[data-joins-next]": "0px" },
@@ -152,7 +152,7 @@ const styles = stylex.create({
     },
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "calc(var(--wn-size) / 2.8)",
-    fontWeight: 400,
+    fontWeight: tokens["--osechi-font-weight-regular"],
     padding: 0,
     textAlign: "center",
     width: "var(--wn-size)",

@@ -32,7 +32,7 @@ test(
 );
 
 test(
-  "a shard receipt line reads back as its shard, its count and its receipt",
+  "a shard receipt line reads back as its shard, its count, its receipt and the skills it needs",
   { tags: ["rule:skill-receipt-line-one-module"] },
   async (context) => {
     await assertProperty(
@@ -41,9 +41,10 @@ test(
         receipt,
         fc.integer({ min: 1, max: 9 }),
         fc.integer({ min: 1, max: 9 }),
-        (written, index, count) => {
-          const line = shardReceiptLineOf({ index, count }, [written]);
-          expect(shardReceiptOf(line)).toEqual({ ...written, shard: index, shards: count });
+        fc.array(fc.stringMatching(/^[a-z][a-z0-9-]{0,20}$/), { maxLength: 3 }),
+        (written, index, count, needs) => {
+          const line = shardReceiptLineOf({ index, count }, written, needs);
+          expect(shardReceiptOf(line)).toEqual({ ...written, shard: index, shards: count, needs });
         },
       ),
     );

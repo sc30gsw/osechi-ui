@@ -46,8 +46,8 @@ export default skillChecks({
       edits: [
         {
           file: primitive,
-          replace: "    if (value.completed && !before.completed) tell(() => options.onComplete?.());",
-          with: "    if (value.completed) tell(() => options.onComplete?.());",
+          replace: "    if (value.completed && !before.completed && ",
+          with: "    if (value.completed && ",
         },
       ],
       steps: [pageRun],

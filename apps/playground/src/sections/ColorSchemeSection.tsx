@@ -125,6 +125,9 @@ export function ColorSchemeSection() {
       <Box lightHidden darkHidden>
         {schemeTexts.hiddenInBoth}
       </Box>
+      <Box lightHidden style={{ display: "flex" }}>
+        {schemeTexts.flexShownInDark}
+      </Box>
       <TextInput aria-label={schemeTexts.pageInput} />
       <ForcedScheme />
       <MemoryScheme />

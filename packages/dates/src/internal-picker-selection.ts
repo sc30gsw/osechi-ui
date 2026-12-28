@@ -44,6 +44,10 @@ function datesOf(
   }
 }
 
+function isSameSelection(before: Selection | undefined, after: Selection): boolean {
+  return before?.selected === after.selected && before.hovered === after.hovered;
+}
+
 export function createPickerSelection(
   props: PickerSettings<DatePickerType> & { readonly type: DatePickerType },
   period: Period,
@@ -69,10 +73,7 @@ export function createPickerSelection(
         { kind: "receive", selected: selected() },
         { period },
       ).selection,
-    {
-      equals: (before, after) =>
-        before.selected === after.selected && before.hovered === after.hovered,
-    },
+    { equals: isSameSelection },
   );
   const type = createMemo(() => props.type);
   createEffect(type, (_, before) => {

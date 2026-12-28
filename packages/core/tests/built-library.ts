@@ -10,8 +10,10 @@ import type * as PartProps from "#/src/part-props.ts";
 import type * as PanelMotion from "#/src/panel-motion.ts";
 import type * as Parts from "#/src/parts.ts";
 import type * as QueryContainer from "#/src/query-container.ts";
+import { sharedLookCall } from "../../../tests/support/shared-look-call.ts";
 import type * as StableClass from "#/src/stable-class.ts";
 import type * as StyleProps from "#/src/style-props.ts";
+import type * as ThemeScales from "#/src/theme-scales.ts";
 import type { VariableRow, Variables } from "#/src/variables.ts";
 import {
   exportsReturningAJsxElement,
@@ -94,6 +96,9 @@ export const defaultColorClasses: ReadonlySet<string> = new Set(
 );
 
 export const themeModule = (await import(join(dist, "create-theme.js"))) as typeof CreateTheme;
+export const themeScalesModule = (await import(
+  join(dist, "theme-scales.js")
+)) as typeof ThemeScales;
 
 export const { panelMotionClass: builtPanelMotionClass } = (await import(
   join(dist, "panel-motion.js")
@@ -260,19 +265,43 @@ function keyOf(property: ts.ObjectLiteralElementLike, where: string): string {
   throw new Error(`${where}: write every key of the compiled styles as a name or a string.`);
 }
 
-function compiledStylesIn(file: string): ts.ObjectLiteralExpression {
-  const where = relative(repositoryRoot, file);
-  const source = parse(file);
-  const initializer = source.statements
+function initializerOf(source: ts.SourceFile, variable: string): ts.Expression | undefined {
+  return source.statements
     .filter(ts.isVariableStatement)
     .flatMap((statement) => [...statement.declarationList.declarations])
-    .find((declaration) => declaration.name.getText() === compiledStylesVariable)?.initializer;
-  if (!initializer || !ts.isObjectLiteralExpression(initializer)) {
-    throw new Error(
-      `${where}: compile the styles to \`const ${compiledStylesVariable} = { ... }\`.`,
+    .find((declaration) => declaration.name.getText() === variable)?.initializer;
+}
+
+function builtFileImporting(source: ts.SourceFile, name: string): string | undefined {
+  const specifier = source.statements.filter(ts.isImportDeclaration).find(({ importClause }) => {
+    const bindings = importClause?.namedBindings;
+    return (
+      bindings !== undefined &&
+      ts.isNamedImports(bindings) &&
+      bindings.elements.some((element) => element.name.text === name)
+    );
+  })?.moduleSpecifier;
+  return specifier !== undefined && ts.isStringLiteral(specifier)
+    ? join(dirname(source.fileName), specifier.text)
+    : undefined;
+}
+
+function compiledStylesIn(
+  source: ts.SourceFile,
+  variable: string,
+  where: string,
+): ts.ObjectLiteralExpression[] {
+  const imported = builtFileImporting(source, variable);
+  if (imported !== undefined) return compiledStylesIn(parse(imported), variable, where);
+  const initializer = initializerOf(source, variable);
+  if (initializer !== undefined && ts.isObjectLiteralExpression(initializer)) return [initializer];
+  const joined = sharedLookCall(initializer);
+  if (joined !== undefined) {
+    return [joined.look, joined.own].flatMap((given) =>
+      compiledStylesIn(source, given.getText(), where),
     );
   }
-  return initializer;
+  throw new Error(`${where}: compile the styles to \`const ${variable} = { ... }\`.`);
 }
 
 function classesIn(entry: ts.ObjectLiteralElementLike, where: string): string[] {
@@ -296,9 +325,10 @@ function sharedStyle(
     .find(({ importClause }) => importClause?.getText().includes(shared.expression.getText()));
   if (module === undefined || !ts.isStringLiteral(module.moduleSpecifier)) return undefined;
   const from = join(dirname(file), module.moduleSpecifier.text);
-  const style = compiledStylesIn(from).properties.find(
-    (property) => keyOf(property, relative(repositoryRoot, from)) === shared.name.text,
-  );
+  const where = relative(repositoryRoot, from);
+  const style = compiledStylesIn(parse(from), compiledStylesVariable, where)
+    .flatMap(({ properties }) => [...properties])
+    .find((property) => keyOf(property, where) === shared.name.text);
   return style !== undefined &&
     ts.isPropertyAssignment(style) &&
     ts.isObjectLiteralExpression(style.initializer)
@@ -309,8 +339,11 @@ function sharedStyle(
 export function compiledClassesOf(name: string): Record<string, string[]> {
   const file = builtFileOf(name);
   const where = relative(repositoryRoot, file);
-  return Object.fromEntries(
-    compiledStylesIn(file).properties.map((part): [string, string[]] => {
+  const written = compiledStylesIn(parse(file), compiledStylesVariable, where);
+  const drawn = written.at(-1)?.properties.map((part) => keyOf(part, where)) ?? [];
+  const classes = new Map<string, string[]>();
+  for (const styles of written) {
+    for (const part of styles.properties.filter((each) => drawn.includes(keyOf(each, where)))) {
       const given = ts.isPropertyAssignment(part) ? part.initializer : undefined;
       const style =
         given !== undefined && ts.isPropertyAccessExpression(given)
@@ -319,7 +352,12 @@ export function compiledClassesOf(name: string): Record<string, string[]> {
       if (style === undefined || !ts.isObjectLiteralExpression(style)) {
         throw new Error(`${where}: compile ${part.getText()} to an object of class names.`);
       }
-      return [keyOf(part, where), style.properties.flatMap((entry) => classesIn(entry, where))];
-    }),
-  );
+      const key = keyOf(part, where);
+      classes.set(key, [
+        ...(classes.get(key) ?? []),
+        ...style.properties.flatMap((entry) => classesIn(entry, where)),
+      ]);
+    }
+  }
+  return Object.fromEntries(classes);
 }

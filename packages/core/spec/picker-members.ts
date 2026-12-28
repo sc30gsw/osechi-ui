@@ -13,7 +13,6 @@ export const pickerProps = [
   "allowDeselect",
   "allowSingleDateInRange",
   "presets",
-  "controller",
   "size",
 ] as const;
 

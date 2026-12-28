@@ -72,7 +72,7 @@ function edgesOf(padding: FloatingPadding): Edges {
 function settingsOf<Settings extends object>(
   given: boolean | Settings | undefined,
 ): Settings | Record<never, never> | undefined {
-  if (given === false || given === undefined) return undefined;
+  if (given === false) return undefined;
   return given === true ? {} : given;
 }
 

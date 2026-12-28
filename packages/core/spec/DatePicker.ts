@@ -92,6 +92,35 @@ const entries: readonly Entry[] = [
     },
     status: "holds",
   },
+  {
+    id: "DatePicker.number-of-columns.months",
+    says: "numberOfColumns shows that many months side by side",
+    about: "prop numberOfColumns",
+    fixture: node({ numberOfColumns: 2 }),
+    assert: ({ all, update }) => {
+      expect(all({ part: "month" }), "two columns").toHaveLength(2);
+      update({ numberOfColumns: 3 });
+      expect(all({ part: "month" }), "three columns").toHaveLength(3);
+    },
+    status: "holds",
+  },
+  ...(["getMonthControlProps", "getYearControlProps"] as const).map((prop): Entry => {
+    const [level, own] = prop === "getMonthControlProps" ? ["year", "Mar"] : ["decade", "2022"];
+    return {
+      id: `DatePicker.control-props.${level}`,
+      says: `one date marks its control at the ${level} level, and ${prop} wins over that`,
+      about: `prop ${prop}`,
+      fixture: node({ level, value: "2022-03-20" }),
+      assert: ({ root, update }) => {
+        const selected = () =>
+          [...root.querySelectorAll("[data-selected]")].map(({ textContent }) => textContent);
+        expect(selected(), "its control").toEqual([own]);
+        update({ [prop]: () => ({ selected: false }) });
+        expect(selected(), "with the app's").toEqual([]);
+      },
+      status: "holds",
+    };
+  }),
 ];
 
 export const datePickerSpec: FunctionSpec<typeof reference> = {

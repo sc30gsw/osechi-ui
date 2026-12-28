@@ -143,7 +143,7 @@ const own = stylex.create({
     "--switch-thumb-shadow": {
       default: tokens["--osechi-shadow-xs"],
       [isOn]:
-        "0 0 5px 0 rgb(0 0 0 / 0.02), 0 2px 10px 0 rgb(0 0 0 / 0.06), 0 0 1px 0 rgb(0 0 0 / 0.3)",
+        "0 0 0.3125rem 0 rgb(0 0 0 / 0.02), 0 0.125rem 0.625rem 0 rgb(0 0 0 / 0.06), 0 0 0.0625rem 0 rgb(0 0 0 / 0.3)",
     },
     "--switch-thumb-size": "calc(var(--switch-height) - 2 * var(--switch-track-label-padding))",
     "--switch-thumb-start": {
@@ -195,7 +195,7 @@ const own = stylex.create({
     borderStyle: "solid",
     borderWidth: {
       default: 0,
-      [forcedColors]: "1px",
+      [forcedColors]: "0.0625rem",
     },
     boxSizing: "border-box",
     display: "flex",

@@ -13,13 +13,13 @@ export const alertLook: LookSpec = [
   looks(alert(), "padding-top", "0.75rem"),
   looks(alert(), "padding-inline-start", "1rem"),
   ...schemes.flatMap((scheme) =>
-    ["white", "default"].map((variant) =>
+    ["light", "white", "default"].map((variant) =>
       looks(alert({ variant }), "box-shadow", visualReference[scheme].surfaceShadow, undefined, {
         scheme,
       }),
     ),
   ),
-  looks(alert(), "box-shadow", "none"),
+  looks(alert({ variant: "outline" }), "box-shadow", "none"),
   atPart("wrapper", "column-gap", "1rem"),
   atPart("icon", "width", "24px"),
   atPart("icon", "height", "24px"),
@@ -28,12 +28,34 @@ export const alertLook: LookSpec = [
   atPart("title", "height", "24px"),
   atPart("message", "font-size", "0.875rem"),
   atPart("message", "height", "20px"),
+  ...["light", "filled"].map((variant) =>
+    looks(alert({ variant }), "background-color", "transparent", undefined, {
+      at: { part: "closeButton" },
+    }),
+  ),
+  ...(["hover", "pressed"] as const).map((state) =>
+    looks(
+      alert({ attributes: { closeButton: { disabled: true } } }),
+      "background-color",
+      "transparent",
+      undefined,
+      { at: { part: "closeButton" }, state },
+    ),
+  ),
   ...schemes.flatMap((scheme) => {
-    const { accent, accentForeground, border, foreground, muted, soft, softForeground, surface } =
-      visualReference[scheme];
+    const {
+      accent,
+      accentForeground,
+      foreground,
+      muted,
+      neutral,
+      neutralForeground,
+      softForeground,
+      surface,
+    } = visualReference[scheme];
     const at = (part: string) => ({ at: { part }, scheme });
     return [
-      looks(alert(), "background-color", mix(accent, soft, "transparent"), undefined, { scheme }),
+      looks(alert(), "background-color", surface, undefined, { scheme }),
       looks(
         alert(),
         "color",
@@ -41,7 +63,25 @@ export const alertLook: LookSpec = [
         undefined,
         at("title"),
       ),
-      looks(alert(), "color", foreground, undefined, at("message")),
+      ...(["hover", "pressed"] as const).map((state) =>
+        looks(
+          alert({ variant: "default" }),
+          "background-color",
+          scheme === "light" ? neutral : mix(neutral, 96, neutralForeground, 4),
+          undefined,
+          { ...at("closeButton"), state },
+        ),
+      ),
+      looks(
+        alert({ variant: "filled" }),
+        "background-color",
+        mix(accent, 90, accentForeground, 10),
+        undefined,
+        { ...at("closeButton"), state: "hover" },
+      ),
+      looks(alert(), "color", muted, undefined, at("message")),
+      looks(alert({ variant: "unlisted" }), "color", muted, undefined, at("message")),
+      looks(alert({ variant: "outline" }), "color", foreground, undefined, at("message")),
       looks(alert({ variant: "filled" }), "background-color", accent, undefined, { scheme }),
       looks(alert({ variant: "filled" }), "color", accentForeground, undefined, at("message")),
       ...["default", "white"].flatMap((variant) => [
@@ -55,7 +95,9 @@ export const alertLook: LookSpec = [
         looks(alert({ variant }), "color", accent, "Button 22", at("title")),
       ),
       looks(alert({ variant: "outline" }), "border-top-color", accent, "Button 22", { scheme }),
-      looks(alert({ variant: "default" }), "border-top-color", border, undefined, { scheme }),
+      looks(alert({ variant: "default" }), "border-top-color", "transparent", undefined, {
+        scheme,
+      }),
       looks(alert({ variant: "default" }), "color", foreground, undefined, at("title")),
     ];
   }),

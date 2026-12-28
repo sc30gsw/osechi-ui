@@ -16,11 +16,6 @@ const hosts = [
   "deb.debian.org",
 ];
 
-const javaRelease = {
-  url: "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.3%2B9/OpenJDK25U-jre_x64_linux_hotspot_25.0.3_9.tar.gz",
-  sha256: "487ad434d8b121ae3902d5ad9cb830cd8e1f75fefad6e2ba80f89d60e3db95d7",
-};
-
 export default defineWorkflow("pull-request", {
   on: [
     manual({
@@ -59,15 +54,6 @@ export default defineWorkflow("pull-request", {
       {
         name: "Read main from GitHub, and any other base from here",
         run: "git remote rename origin source && git remote add origin https://github.com/sc30gsw/osechi-ui",
-      },
-      {
-        name: "Java",
-        do: async (ctx) => {
-          await ctx.sh`curl -fsSL --retry 3 -o /tmp/jre.tar.gz ${javaRelease.url}`;
-          await ctx.sh`echo ${`${javaRelease.sha256}  /tmp/jre.tar.gz`} | sha256sum --check`;
-          await ctx.sh`mkdir -p /tmp/jre && tar -xzf /tmp/jre.tar.gz -C /tmp/jre --strip-components=1`;
-          ctx.addPath("/tmp/jre/bin");
-        },
       },
       { name: "Browsers", run: "vp exec playwright install --with-deps chromium firefox webkit" },
       {

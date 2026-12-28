@@ -1,3 +1,4 @@
+import { holdsAModifier } from "#/src/modifier-keys.ts";
 import { isRTL } from "#/src/headless.ts";
 import { radiosNamedAlike } from "#/src/radios-named-alike.ts";
 import { stepPastDisabled } from "#/src/roving-step.ts";
@@ -20,7 +21,7 @@ export function chooseByArrow(
   group: CardsOfAGroup | undefined,
 ): void {
   const { currentTarget: card, key } = event;
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (holdsAModifier(event)) return;
   if (!arrows.has(key)) return;
   const cards = group?.cards() ?? cardsWithNoGroup(card);
   const step = stepPastDisabled(

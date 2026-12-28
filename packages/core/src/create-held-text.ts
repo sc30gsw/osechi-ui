@@ -1,4 +1,5 @@
-import { callHandler } from "#/src/call-handler.ts";
+import { merge } from "solid-js";
+import { callHandlerWith, isEvent } from "#/src/call-handler.ts";
 import { type Hearing, type HeldText, lookAfter, textToShow } from "#/src/held-text-states.ts";
 import { isGiven } from "#/src/is-given.ts";
 import { newestOf } from "#/src/newest-of.ts";
@@ -17,9 +18,6 @@ type TextControl = HTMLInputElement | HTMLTextAreaElement;
 
 export const textPutBack = "osechi-text-put-back";
 
-const isEvent = (given: unknown): given is Event =>
-  typeof given === "object" && given !== null && "currentTarget" in given;
-
 function textControlOf({ currentTarget }: Event): TextControl | undefined {
   const target = currentTarget as Partial<TextControl> | null;
   return target?.matches?.('input:not([type="file"]), textarea') === true
@@ -30,7 +28,11 @@ function textControlOf({ currentTarget }: Event): TextControl | undefined {
 const erasesAhead = (event: Event) =>
   "inputType" in event && String(event.inputType).endsWith("Forward");
 
-export function createHeldText(props: HeldTextProps) {
+export function createHeldText(
+  props: HeldTextProps,
+  handlers: () => Omit<HeldTextProps, "value"> = () => ({}),
+) {
+  const given = merge(props, handlers);
   let composedIn: TextControl | undefined;
   const look = (control: TextControl, erasedAhead = false) => {
     if (composedIn === control || !control.isConnected) return;
@@ -49,9 +51,10 @@ export function createHeldText(props: HeldTextProps) {
     control.setSelectionRange(at, at);
   };
   const lookAfterThe = (event: Event, control: TextControl, heard: Hearing) => {
+    const decides = isGiven(props.onInput) || isGiven(props.onChange) ? props : given;
     const when = lookAfter(heard, {
       composing: composedIn === control,
-      looksAfterEdits: isGiven(props.onInput) && !isGiven(props.onChange),
+      looksAfterEdits: isGiven(decides.onInput) && !isGiven(decides.onChange),
       unfinished: control.validity.badInput,
     });
     if (when === "now") queueMicrotask(() => look(control, erasesAhead(event)));
@@ -59,12 +62,10 @@ export function createHeldText(props: HeldTextProps) {
   };
   const around =
     (name: HandlerName, heard: (event: Event, control: TextControl) => void) =>
-    (...given: readonly unknown[]) => {
-      const [event] = given;
+    (...called: readonly unknown[]) => {
+      const [event] = called;
       const control = isEvent(event) ? textControlOf(event) : undefined;
-      const handler = props[name];
-      if (typeof handler === "function") handler(...given);
-      else if (isEvent(event)) callHandler(handler, event);
+      callHandlerWith(given[name], called);
       if (control !== undefined) heard(event as Event, control);
     };
   const onInput = around("onInput", (event, control) => lookAfterThe(event, control, "input"));
@@ -80,7 +81,7 @@ export function createHeldText(props: HeldTextProps) {
   };
   return () => ({
     ...composition,
-    ...(isGiven(props.onInput) ? { onInput } : {}),
-    ...(isGiven(props.onChange) ? { onChange } : {}),
+    ...(isGiven(given.onInput) ? { onInput } : {}),
+    ...(isGiven(given.onChange) ? { onChange } : {}),
   });
 }

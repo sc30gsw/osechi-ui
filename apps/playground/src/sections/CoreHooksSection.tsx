@@ -5,7 +5,7 @@ import { placeOnPage } from "#/src/section-order.ts";
 const dishes = ["Kuromame", "Datemaki", "Kazunoko"];
 
 export function CoreHooksSection() {
-  const columns = createMatches({ base: 1, sm: 2, lg: 4 });
+  const columns = createMatches({ base: 1, sm: 2, "1000px": 3, lg: 4 });
   const [hasDelays, setHasDelays] = createSignal(true);
   const [opened, setOpened] = createSignal(false);
   const { openDropdown, closeDropdown } = createDelayedHover({

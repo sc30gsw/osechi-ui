@@ -31,6 +31,10 @@ import {
 import { type HeadingLevel, headingLevels } from "#/src/headings.ts";
 import type { FocusRing } from "#/src/interaction-classes.ts";
 import { fontSmoothing, fontSmoothingOfTheBrowser } from "#/src/font-smoothing.ts";
+import { isScale, scaleToken } from "#/src/scale.ts";
+import type { Breakpoint } from "#/src/style-prop-table.ts";
+import type { QueryWidth } from "#/src/query-width.ts";
+import { writableBreakpointsOf } from "#/src/theme-breakpoints.ts";
 import {
   scaleDeclarationsOf,
   scaleOfThemeKey,
@@ -69,6 +73,17 @@ type HeadingStyle = {
   fontWeight?: string | null;
 };
 
+function givenScaleOf(given: unknown): string | undefined {
+  if (isScale(given)) return String(given);
+  if (isGiven(given)) {
+    warnInTheBrowserDuringDevelopment(
+      () =>
+        `theme.scale=${shown(given)} is no number over 0. The theme leaves the scale as it was.`,
+    );
+  }
+  return undefined;
+}
+
 export const themeTokens = [
   {
     path: "fontFamily",
@@ -85,6 +100,11 @@ export const themeTokens = [
     token: `--osechi-font-weight-${weight}` as const,
     of: (theme: OsechiTheme) => theme.fontWeights?.[weight],
   })),
+  {
+    path: "scale",
+    token: scaleToken,
+    of: (theme: OsechiTheme) => givenScaleOf(theme.scale),
+  },
   {
     path: "cursorType",
     token: "--osechi-cursor-type",
@@ -190,6 +210,10 @@ export type OsechiTheme = {
     [Size in ScaleKey<(typeof scaleOfThemeKey)[Key]>]?: string | null;
   } & Readonly<Record<string, string | null | undefined>>;
 } & {
+  /** The width of the page each breakpoint starts at: `xs` 36em, `sm` 48em, `md` 62em, `lg` 75em and `xl` 88em unless given. A width is a number and `em`, `rem` or `px`, with no space. A name of the app's own, of letters, digits, `_` and `-`, but no `base` and no width as `40em` or `1200`, adds a breakpoint: `breakpoints: { tablet: "56em" }` gives `p={{ tablet: "lg" }}`; `OsechiBreakpoints` types it. The style props, `hiddenFrom`, `visibleFrom`, the responsive props of the layout components and of a `Carousel` and `createMatches` read them, and so do the values keyed by the width of a container. A value keyed by a breakpoint applies in the order of the widths, not of the names. An entry that is no such width changes nothing. */
+  breakpoints?: { [Name in Breakpoint]?: QueryWidth | null } & Readonly<
+    Record<string, string | null | undefined>
+  >;
   fontFamily?: string | null;
   fontFamilyMonospace?: string | null;
   /** `regular`, 400, is the weight of text, and `medium`, 500, the one of labels, buttons and the titles of an `Alert` and a `Modal`. `bold`, 700, is for an app's own styles, as `var(--osechi-font-weight-bold)`: no component reads it. The headings take theirs from `headings`. */
@@ -200,13 +224,15 @@ export type OsechiTheme = {
   };
   /** Smooths the font of the library's parts, and of the text in them, in grayscale, for the browsers that take it on macOS. `false` gives them the browser's own smoothing. Unless it is given, they take the smoothing of the page around them. */
   fontSmoothing?: boolean | null;
+  /** How large the library draws everything: each length in rem of the library, each size of its own and each number of pixels an app gives, `16`, `"16"` or `"16px"`, is multiplied by it. 1 unless given. For a page whose `html` has a font size other than 16px: `scale: 1.6` with 10px, or `scale: 1 / 1.25` with 20px. A length an app writes in another unit, such as `"2rem"`, stays as written, and so do a length in a string that is written into the style as it is, such as one that `top`, `lh`, `flex`, `bg` or `shadow` takes, a number of pixels inside `calc()`, a number that places or draws, as a `Popover`'s `offset` and `arrowSize` and the `size` of a `SemiCircleProgress`, the distance a transition moves, a size of the theme and the width a style starts at. A provider with a `cssVariablesSelector` of its own writes the library's sizes again for its scale, over what a `cssVariablesResolver` around it set. */
+  scale?: number | null;
   /** The cursor over an element that a press acts on: `pointer` unless given. A `Dropzone` keeps `pointer`. */
   cursorType?: "default" | "pointer" | null;
   /** When a part that takes focus shows its ring: `auto`, unless given, at the keyboard's focus, `always` at every focus, a press included, and `never` at none. A field for text and a `ScrollArea` keep their own. Give `never` only with another mark of the focus, or a user of the keyboard cannot see where they are. */
   focusRing?: FocusRing | null;
   /** A class of the app's own for each part that has the ring, in place of the ring and of `focusRing`. The part holds it at all times, a `Text` or a `Paper` that an app may make focusable too, so write its rules under `:focus-visible` or `:focus`. A field for text and a `ScrollArea` keep the library's ring, and an empty string changes nothing. */
   focusClassName?: string | null;
-  /** A class of the app's own for each `Button`, `IconButton`, `CloseButton`, `Toggle` and `Day`, in place of the movement a press gives it. The button holds it unless it is disabled, loading or static, so write its rules under `:active`. An empty string leaves the movement out and adds no class. */
+  /** A class of the app's own for each `Button`, `IconButton`, `CloseButton`, `Burger`, `Toggle` and `Day`, in place of the movement a press gives it. The button holds it unless it is disabled, loading or static, so write its rules under `:active`. An empty string leaves the movement out and adds no class. */
   activeClassName?: string | null;
   /** The font of the headings: `fontFamily` is the theme's `fontFamily` unless given, and an inner theme's `fontFamily` replaces the one of an outer theme's headings too. `fontWeight` is 600 and `textWrap` is `wrap`. `sizes` gives `h1` to `h6` a font size, over the same key of `fontSizes`, a line height, over the one of `lineHeights`, and a weight, over `fontWeight`. */
   headings?: {
@@ -495,6 +521,36 @@ const defaultDeclarations = {
   filledShades: primaryShadeDeclarationsOf(defaultPrimaryShade),
 } as const;
 
+const propertyOf = (declaration: string) => declaration.slice(0, declaration.indexOf(":"));
+
+const tokensReadBy = (declaration: string) =>
+  Array.from(declaration.matchAll(/var\(\s*(--[^\s,)]+)/gi), ([, token]) => token);
+
+function propertiesThatRead(token: string, declarations: readonly string[]): ReadonlySet<string> {
+  const read = new Set([token]);
+  const isNew = (declaration: string) =>
+    !read.has(propertyOf(declaration)) && tokensReadBy(declaration).some((each) => read.has(each));
+  for (let next = declarations.filter(isNew); next.length > 0; next = declarations.filter(isNew)) {
+    for (const declaration of next) read.add(propertyOf(declaration));
+  }
+  return read;
+}
+
+type DeclarationsByScheme = Readonly<Record<"everyScheme" | "perScheme", readonly string[]>>;
+
+function rescaledDeclarationsOf(merged: OsechiTheme): DeclarationsByScheme {
+  const everyScheme = [
+    ...tokenDefaults.everyScheme,
+    ...scaleDeclarationsOf(merged, "everyScheme"),
+    ...tokenDeclarationsOf(merged),
+    ...defaultRadiusDeclarationsOf(merged, merged),
+  ];
+  const perScheme = [...tokenDefaults.perScheme, ...scaleDeclarationsOf(merged, "perScheme")];
+  const rescaled = propertiesThatRead(scaleToken, [...everyScheme, ...perScheme]);
+  const isRescaled = (declaration: string) => rescaled.has(propertyOf(declaration));
+  return { everyScheme: everyScheme.filter(isRescaled), perScheme: perScheme.filter(isRescaled) };
+}
+
 type ThemeStyleSheetOptions = {
   selector: string;
   merged?: OsechiTheme;
@@ -513,8 +569,11 @@ export function themeStyleSheet(
 ): string | undefined {
   warnAboutPrimaryShade(given.primaryShade);
   const theme = settled(given);
-  const defaults =
-    resetsOuterTheme && !pageSelectors.includes(selector) ? defaultDeclarations : noDeclarations;
+  const isPage = pageSelectors.includes(selector);
+  const resets = resetsOuterTheme && !isPage;
+  const defaults = resets ? defaultDeclarations : noDeclarations;
+  const rescales = isScale(theme.scale) && !isPage;
+  const rescaled = rescales ? rescaledDeclarationsOf(merged) : noDeclarations;
   const isPaletteName = isPaletteOf(merged);
   const own = ownPalettesOf(theme, merged);
   const redeclared = redeclaredPalettesOf(theme, own, merged);
@@ -523,6 +582,7 @@ export function themeStyleSheet(
       (block) => `:where(${selector})${block}`,
       [
         ...defaults.everyScheme,
+        ...rescaled.everyScheme,
         ...scaleDeclarationsOf(theme, "everyScheme"),
         ...tokenDeclarationsOf(theme),
         ...fontSmoothingDeclarationsOf(theme.fontSmoothing),
@@ -530,10 +590,17 @@ export function themeStyleSheet(
         ...luminanceThresholdDeclarationsOf(theme),
       ],
     ],
+    ...(rescales || resets ? Object.entries(tokenDefaults.conditional) : []).map(
+      ([condition, declarations]): Placed => [
+        (block) => `${condition}{:where(${selector})${block}}`,
+        declarations,
+      ],
+    ),
     [
       (block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`,
       [
         ...defaults.perScheme,
+        ...rescaled.perScheme,
         ...scaleDeclarationsOf(theme, "perScheme"),
         ...primaryDeclarationsOf(
           theme,
@@ -572,6 +639,7 @@ function settled(theme: OsechiTheme): OsechiTheme {
   return {
     ...rest,
     ...writableScalesOf(theme),
+    ...writableBreakpointsOf(theme),
     ...(isWritableValue(radius) || Number.isFinite(radius) ? { defaultRadius: radius } : {}),
     ...(shadePairOf(primaryShade) === undefined ? {} : { primaryShade }),
     ...(isGiven(ofTheHeadings) ? { headings: { ...headings, fontFamily: ofTheHeadings } } : {}),

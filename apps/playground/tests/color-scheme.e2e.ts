@@ -15,10 +15,14 @@ import {
 } from "#/src/sections/color-scheme-setups.ts";
 import { brandPrimaryColor } from "#/src/sections/theme-setups.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { openHydrated, test as base } from "#/tests/support/e2e-playground.ts";
 import { hydrationTimeout } from "#/tests/support/readiness.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { styleThroughTheNumber } from "#/tests/support/targets.ts";
 
+const test = base.extend(
+  showsOnly("../src/sections/ColorSchemeSection.tsx", "../src/sections/ButtonSection.tsx"),
+);
 const schemes = ["light", "dark"] as const;
 type Scheme = (typeof schemes)[number];
 const tokens = tokenValues();
@@ -392,17 +396,13 @@ describe("the colour scheme", { tags: ["ported"] }, () => {
       test(
         "a scheme set, cleared, or cleared with the whole storage on another page of the same origin reaches this one through the storage event, and a change of another key does not",
         { tags: ["rule:colour-scheme-manager-gives"] },
-        async ({ hydrated, screen, app }) => {
-          if (app.baseUrl === undefined) throw new Error("the playground target has no baseUrl");
+        async ({ hydrated, screen, app, pagePath }) => {
           await prepareSystem(hydrated, system);
           const firstTab = hydrated.tabs()[0];
           if (firstTab === undefined) throw new Error("the hydrated page is not a tab");
           const secondTab = await hydrated.newTab();
 
-          await hydrated.goto(`${app.baseUrl}/`, { waitUntil: "load" });
-          await hydrated
-            .locator(`html[${hydratedMark}]`)
-            .waitFor({ state: "attached", timeout: hydrationTimeout });
+          await openHydrated(app, hydrated, pagePath);
           await settledOn(hydrated, system);
 
           await firstTab.activate();

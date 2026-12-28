@@ -52,6 +52,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Overlay`, with `OverlayProps`
 - `Paper`, with `PaperProps`
 - `Pill`, with `PillProps`, carries `Pill.Group`
+- `PillsInput`, with `PillsInputProps`, carries `PillsInput.Field`
 - `PinInput`, with `PinInputProps`
 - `PopoverDropdown`, with `PopoverDropdownProps`
 - `Progress`, with `ProgressProps`, carries `Progress.Root`, `Progress.Section`, `Progress.Label`

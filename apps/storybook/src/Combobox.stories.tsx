@@ -1,11 +1,14 @@
 import {
+  CheckIcon,
   Combobox,
   type ComboboxProps,
   createCombobox,
   createVirtualizedCombobox,
   type FloatingPosition,
+  Group,
   InputBase,
   Pill,
+  PillsInput,
   ScrollArea,
 } from "@osechi/core";
 import { createMemo, createSignal, createUniqueId, For, Show, untrack } from "solid-js";
@@ -669,16 +672,30 @@ export const SearchInTheDropdown: Story = {
 };
 
 function PicksSeveral(props: ComboboxProps) {
-  const [picked, setPicked] = createSignal<readonly string[]>(["Apple"]);
-  const combobox = createCombobox();
+  const [picked, setPicked] = createSignal<readonly string[]>(["Apple", "Banana"]);
+  const [search, setSearch] = createSignal("");
+  const combobox = createCombobox({
+    onDropdownClose: () => combobox.resetSelectedOption(),
+    onDropdownOpen: () => combobox.updateSelectedOptionIndex("active"),
+  });
+  const matching = createMemo(() =>
+    fruits.filter((fruit) => fruit.toLowerCase().includes(search().trim().toLowerCase())),
+  );
   const flip = (fruit: string) =>
     setPicked((before) =>
       before.includes(fruit) ? before.filter((each) => each !== fruit) : [...before, fruit],
     );
   return (
-    <Combobox {...props} store={combobox} onOptionSubmit={(value) => flip(String(value))}>
+    <Combobox
+      {...props}
+      store={combobox}
+      onOptionSubmit={(value) => {
+        flip(String(value));
+        setSearch("");
+      }}
+    >
       <Combobox.DropdownTarget>
-        <div style={{ display: "grid", gap: "0.5rem", width: "20rem" }}>
+        <PillsInput label="Fruits" w={320} onClick={() => combobox.openDropdown()}>
           <Pill.Group>
             <For each={picked()}>
               {(fruit) => (
@@ -691,28 +708,41 @@ function PicksSeveral(props: ComboboxProps) {
                 </Pill>
               )}
             </For>
+            <Combobox.EventsTarget>
+              <PillsInput.Field
+                placeholder="Search fruits"
+                value={search()}
+                onFocus={() => combobox.openDropdown()}
+                onBlur={() => combobox.closeDropdown()}
+                onInput={(event) => {
+                  setSearch(event.currentTarget.value);
+                  combobox.openDropdown();
+                  combobox.updateSelectedOptionIndex();
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Backspace" && search() === "") {
+                    setPicked((before) => before.slice(0, -1));
+                  }
+                }}
+              />
+            </Combobox.EventsTarget>
           </Pill.Group>
-          <Combobox.EventsTarget>
-            <InputBase
-              aria-label="Fruits"
-              placeholder="Pick several"
-              onFocus={() => combobox.openDropdown()}
-              onBlur={() => combobox.closeDropdown()}
-            />
-          </Combobox.EventsTarget>
-        </div>
+        </PillsInput>
       </Combobox.DropdownTarget>
       <Combobox.HiddenInput name="fruits" value={picked()} />
       <Combobox.Dropdown data-testid="dropdown">
         <Combobox.Options aria-label="Fruits" aria-multiselectable="true">
-          <For each={fruits}>
+          <For each={matching()} fallback={<Combobox.Empty>No fruit has that name</Combobox.Empty>}>
             {(fruit) => (
               <Combobox.Option
                 value={fruit}
                 active={picked().includes(fruit)}
                 aria-selected={picked().includes(fruit) ? "true" : "false"}
               >
-                {fruit}
+                <Group gap="sm">
+                  <CheckIcon size={12} style={{ opacity: picked().includes(fruit) ? 1 : 0 }} />
+                  <span>{fruit}</span>
+                </Group>
               </Combobox.Option>
             )}
           </For>
@@ -725,14 +755,24 @@ function PicksSeveral(props: ComboboxProps) {
 export const SeveralValues: Story = {
   render: (args) => <PicksSeveral {...args} />,
   play: async ({ canvasElement }) => {
-    await userEvent.click(screen.getByRole("combobox", { name: "Fruits" }));
+    const field = screen.getByRole("combobox", { name: "Fruits" });
+    const sent = () => canvasElement.querySelector<HTMLInputElement>("[name=fruits]")?.value;
+    await userEvent.click(field);
     await shown();
     await userEvent.click(option("Cherry"));
     await expect(dropdown()).toBeVisible();
     await expect(option("Cherry")).toHaveAttribute("aria-selected", "true");
-    await expect(canvasElement.querySelector<HTMLInputElement>("[name=fruits]")?.value).toBe(
-      "Apple,Cherry",
-    );
+    await expect(sent()).toBe("Apple,Banana,Cherry");
+    await userEvent.keyboard("yu");
+    await expect(screen.getAllByRole("option")).toHaveLength(1);
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await expect(field).toHaveValue("");
+    await expect(sent()).toBe("Apple,Banana,Cherry,Yuzu");
+    await userEvent.keyboard("{Backspace}{Backspace}");
+    await expect(sent()).toBe("Apple,Banana");
+    await userEvent.keyboard("durian");
+    await expect(screen.getByText("No fruit has that name")).toBeVisible();
+    await userEvent.clear(field);
   },
 };
 

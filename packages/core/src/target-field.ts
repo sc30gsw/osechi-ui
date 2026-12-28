@@ -32,7 +32,7 @@ type OfferedProps = {
   readonly onTheField: () => AnyProps;
 };
 
-const nothingOffered: OfferedProps = {
+export const nothingOffered: OfferedProps = {
   id: () => undefined,
   clicked: () => {},
   handlers: () => ({}),

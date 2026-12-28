@@ -749,6 +749,22 @@ type OtherOutline = {
 
 const otherwiseOutlined: readonly OtherOutline[] = [
   {
+    file: "packages/core/src/Input.tsx",
+    property: "outlineStyle",
+    value:
+      '{default:"none",[focusedDatetime]:"solid",":focus-visible":"solid",[fieldInside]:"solid"}',
+    alone: false,
+    reason:
+      "the box of a PillsInput draws the ring while the text field inside it has the focus of the keyboard",
+  },
+  {
+    file: "packages/core/src/PillsInputField.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "the box around it draws the ring",
+  },
+  {
     file: "packages/core/src/PopoverDropdown.tsx",
     property: "outline",
     value: '{default:null,":focus":"none"}',

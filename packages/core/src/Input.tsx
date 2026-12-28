@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
-import { children, Show } from "solid-js";
+import { children, Show, untrack } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { createHeldText } from "#/src/create-held-text.ts";
@@ -43,7 +43,7 @@ import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { given, rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
-import { takeOfferedProps } from "#/src/target-field.ts";
+import { nothingOffered, takeOfferedProps } from "#/src/target-field.ts";
 import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { wrappedRoot } from "#/src/wrapped-root.ts";
@@ -54,6 +54,10 @@ const focusedDatetime =
 const withoutStatus = ":not(:user-invalid, [data-error], [data-success])";
 
 const focusedValidDatetime = `${focusedDatetime}${withoutStatus}`;
+
+const fieldInside = ":has(input:focus-visible)";
+
+const disabledInside = ":has(input:disabled)";
 
 const styles = stylex.create({
   root: {
@@ -90,6 +94,8 @@ const styles = stylex.create({
       default: "0px",
       '[data-multiline]:not([data-variant="unstyled"])':
         "max(0px, (var(--input-height) - 1.5em) / 2 - var(--input-border-width))",
+      '[data-multiline][data-no-overflow]:is(div):not([data-variant="unstyled"])':
+        "max(0px, (var(--input-height) - 1.6em) / 2 - var(--input-border-width))",
     },
     alignContent: {
       default: "center",
@@ -105,12 +111,14 @@ const styles = stylex.create({
       default: tokens["--osechi-color-border"],
       [focusedValidDatetime]: primaryColors["6"],
       ":focus-visible": primaryColors["6"],
+      [`${fieldInside}${withoutStatus}`]: primaryColors["6"],
       ":user-invalid": tokens["--osechi-color-error"],
       '[data-variant="unstyled"]': "transparent",
       '[data-variant="filled"]': {
         default: "transparent",
         [focusedValidDatetime]: primaryColors["6"],
         [`:focus-visible${withoutStatus}`]: primaryColors["6"],
+        [`${fieldInside}${withoutStatus}`]: primaryColors["6"],
         ":user-invalid": tokens["--osechi-color-error"],
       },
       "[data-error]": tokens["--osechi-color-error"],
@@ -132,6 +140,7 @@ const styles = stylex.create({
       "[data-pointer]:not(:disabled, [data-disabled])": tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
       "[data-disabled]": "not-allowed",
+      [disabledInside]: "not-allowed",
     },
     display: "block",
     fontFamily: tokens["--osechi-font-family"],
@@ -149,6 +158,7 @@ const styles = stylex.create({
       default: 1,
       ":disabled": statuses.disabledOpacity,
       "[data-disabled]": statuses.disabledOpacity,
+      [disabledInside]: statuses.disabledOpacity,
     },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.flush,
@@ -156,6 +166,7 @@ const styles = stylex.create({
       default: "none",
       [focusedDatetime]: "solid",
       ":focus-visible": "solid",
+      [fieldInside]: "solid",
     },
     outlineWidth: focusRing.width,
     overflow: {
@@ -284,16 +295,19 @@ export function Input<T extends ValidComponent = "input">(props: InputProps<T>):
 export function Input(props: InputProps): JSX.Element;
 export function Input(rawProps: InputProps) {
   const props = withDefaults(defaults, rawProps);
-  const offered = takeOfferedProps(() => props);
+  const holdsAField = untrack(() => !props.withAria && !isLabelable(componentOf(props)));
+  const offered = holdsAField ? nothingOffered : takeOfferedProps(() => props);
   const idFromItsTarget = () => textId(offered.id());
   const wrapper = useInputWrapper();
-  const claim = wrapper?.claim({
-    idFromItsTarget,
-    id: () => textId(props.id),
-    required: () => props.required,
-    withAria: () => props.withAria,
-    labelable: () => isLabelable(componentOf(props)),
-  });
+  const claim = holdsAField
+    ? undefined
+    : wrapper?.claim({
+        idFromItsTarget,
+        id: () => textId(props.id),
+        required: () => props.required,
+        withAria: () => props.withAria,
+        labelable: () => isLabelable(componentOf(props)),
+      });
   const field = () => (claim?.held() ? claim : undefined);
   const styling = useInputStyling();
   const carried = wrapper?.field({
@@ -354,7 +368,7 @@ export function Input(rawProps: InputProps) {
       "input-right-section-width": "rightSectionWidth",
     },
     get carried() {
-      return styling ?? (claim?.held() === true ? carried : undefined);
+      return styling ?? (holdsAField || claim?.held() === true ? carried : undefined);
     },
     mod: () => [
       sizeMod(props.size),

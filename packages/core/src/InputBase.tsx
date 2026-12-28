@@ -14,10 +14,12 @@ import {
   inputWrapperKeys,
   ownWrapperProps,
 } from "#/src/input-field-props.ts";
+import { isLabelable } from "#/src/input-control-attributes.ts";
 import { InputWrapperContent } from "#/src/input-wrapper-content.tsx";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import {
   carrierOf,
+  componentOf,
   createParts,
   defaultsOf,
   extend,
@@ -92,7 +94,7 @@ export function InputBase(rawProps: InputBaseProps) {
         description={description()}
         error={error()}
         success={success()}
-        withAria={props.withAria}
+        withAria={props.withAria || !isLabelable(componentOf(props))}
         size={props.size}
         variant={props.variant}
       >

@@ -18,10 +18,10 @@ const { createAgent } = await import("#/dist/headless.js");
 const {
   Accordion,
   Checkbox,
+  Editable,
   Combobox,
   createCombobox,
   createVirtualizedCombobox,
-  Editable,
   Input,
   InputBase,
   NativeSelect,

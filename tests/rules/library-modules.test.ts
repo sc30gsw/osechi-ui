@@ -417,6 +417,16 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/step-over-disabled.ts",
     reason: "it reads the list's direction at each key, to tell which arrow moves forward",
   },
+  {
+    file: "packages/core/src/tooltip-hover.ts",
+    reason:
+      "it reads where the target and the tooltip are as the pointer leaves one of them, to keep the way between the two open",
+  },
+  {
+    file: "packages/core/src/TooltipFloating.tsx",
+    reason:
+      "it reads the size of the tooltip and of the page each time the pointer moves, to keep the tooltip in view",
+  },
 ];
 
 const layoutReadsOfTheSeam: readonly string[] = ["isRTL"];

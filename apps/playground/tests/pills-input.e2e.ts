@@ -85,12 +85,13 @@ describe("Pills and a text field in one box", () => {
     expect(await width()).toBeGreaterThan(90);
   });
 
-  test("a disabled text field dims its box, and a box with a hidden field is a button for the pointer", async ({
+  test("a disabled text field dims its box, and a box with a hidden field answers a press and Enter", async ({
     browser,
     hydrated,
   }) => {
     await focusOn(browser, "pills-input", component);
-    const section = inSection(playwrightPage(hydrated), "pills-input");
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, "pills-input");
     const field = section.getByRole("textbox", { name: "Guests", exact: true });
     const opacity = () =>
       section.getByTestId("guests").evaluate((box) => getComputedStyle(box).opacity);
@@ -107,5 +108,8 @@ describe("Pills and a text field in one box", () => {
     await expect.poll(() => section.getByText("Table 2", { exact: true }).count()).toBe(1);
     const hidden = section.getByRole("textbox", { name: "Table", exact: true });
     expect(await hidden.evaluate((input) => input.matches(":focus"))).toBe(true);
+    await page.keyboard.press("Enter");
+    await caption(browser, component, "Enter is pressed on Table: it goes on to table 3.");
+    await expect.poll(() => section.getByText("Table 3", { exact: true }).count()).toBe(1);
   });
 });

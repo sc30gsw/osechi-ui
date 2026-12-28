@@ -9,6 +9,7 @@ export function PillsInputSection() {
   const [onlyWithFocus, setOnlyWithFocus] = createSignal(false);
   const [closed, setClosed] = createSignal(false);
   const [table, setTable] = createSignal(1);
+  const nextTable = () => setTable((held) => (held % 4) + 1);
   const add = () => {
     const guest = typed().trim();
     if (guest !== "" && !guests().includes(guest)) setGuests((held) => [...held, guest]);
@@ -46,6 +47,7 @@ export function PillsInputSection() {
             value={typed()}
             onInput={(event) => setTyped(event.currentTarget.value)}
             onKeyDown={(event) => {
+              if (event.isComposing || event.keyCode === 229) return;
               if (event.key === "Enter") {
                 event.preventDefault();
                 add();
@@ -67,10 +69,17 @@ export function PillsInputSection() {
         checked={closed()}
         onChange={(event) => setClosed(event.currentTarget.checked)}
       />
-      <PillsInput label="Table" maw={300} onClick={() => setTable((held) => (held % 4) + 1)}>
+      <PillsInput label="Table" maw={300} onClick={nextTable}>
         <Pill.Group>
           <Pill>{`Table ${table()}`}</Pill>
-          <PillsInput.Field pointer type="hidden" />
+          <PillsInput.Field
+            pointer
+            type="hidden"
+            readonly
+            onKeyDown={(event) => {
+              if (event.key === "Enter") nextTable();
+            }}
+          />
         </Pill.Group>
       </PillsInput>
     </section>

@@ -23,7 +23,7 @@ Preconditions:
 
 - **Adding and removing.** Press the pill of `Aki`, type `Natsu`, press Enter, then Backspace. Add three more guests and read the error, then press the button of `Aki`. `apps/playground/tests/pills-input.e2e.ts` drives "a press on the box or on a pill focuses the text field, Enter adds a pill, and Backspace in the empty field removes the last one".
 - **Only with focus.** Check `Show the text field only with focus`, then press the pill of `Haru`. The same file drives "a text field that shows only with focus takes no room at rest".
-- **Disabled and hidden.** Check `Close the guest list` and read the opacity of the box, then press the box of `Table`. The same file drives "a disabled text field dims its box, and a box with a hidden field is a button for the pointer".
+- **Disabled and hidden.** Check `Close the guest list` and read the opacity of the box, then press the box of `Table`, and Enter. The same file drives "a disabled text field dims its box, and a box with a hidden field answers a press and Enter".
 
 ## Gotchas
 

@@ -1,5 +1,6 @@
 export { sizeMod } from "#/src/box-mod.ts";
 export { callHandler } from "#/src/call-handler.ts";
+export { agentField } from "#/src/agent-fields.ts";
 export type { CarriedStyling, Carrier } from "#/src/carried-styling.ts";
 export { type Behaviour, bindSlot, carousel, createBehaviour } from "#/src/headless.ts";
 export { type InputBaseOwnProps, inputFamily } from "#/src/input-field-props.ts";

@@ -1,7 +1,12 @@
 import type { Locator, Page } from "playwright";
 import { describe, expect, inject, test } from "vite-plus/test";
 import { contrastShade, paletteToken } from "../../../packages/core/src/color-table.ts";
-import { grownList, tabsLooksNames, tabsLooksValues } from "#/src/sections/tabs-looks-setups.ts";
+import {
+  endTabList,
+  grownList,
+  tabsLooksNames,
+  tabsLooksValues,
+} from "#/src/sections/tabs-looks-setups.ts";
 import { computed, inEveryEngine, openPage, scriptModes } from "#/tests/support/playground.ts";
 import { urlOfSections } from "#/tests/support/shows-only.ts";
 
@@ -18,7 +23,7 @@ function firstTab(page: Page, name: string): Locator {
 
 inEveryEngine((browser) => {
   describe.each(scriptModes)("the Tabs looks section, with scripts %s", (_, scripts) => {
-    test("each variant, placement and colour draws its own look, a tab's own colour wins with its own text on a pill, a grown list shares its width, a centred one centres its tabs, and each tab shows its sections before and after its label", async () => {
+    test("each variant, placement and colour draws its own look, a tab's own colour wins with its own text on a pill, a grown list shares its width, a centred one centres its tabs, a third tab sits at the end of its list, and each tab shows its sections before and after its label", async () => {
       const { page, expected, close } = await openPage(
         browser(),
         url,
@@ -54,6 +59,12 @@ inEveryEngine((browser) => {
           expected(paletteToken(tabsLooksValues.pillTabColor, contrastShade)),
         );
         expect(await style(grownList, "flex-grow")).toBe("1");
+        const endOf = (part: Locator) =>
+          part.evaluate((node) => node.getBoundingClientRect().right);
+        expect(await endOf(list(page, endTabList).getByRole("tab").last())).toBeCloseTo(
+          await endOf(list(page, endTabList)),
+          0,
+        );
         expect(await computed(list(page, "Centred"), "justify-content")).toBe(
           tabsLooksValues.justify,
         );

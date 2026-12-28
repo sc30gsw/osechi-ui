@@ -1,9 +1,19 @@
-const mostTurnsBeforeARest = 10;
+import type { Rect, Size } from "#/src/floating-placement.ts";
+import type { FloatingPosition } from "#/src/floating-position.ts";
+
+const mostTurns = 10;
+
+type Placing = {
+  readonly wanted: FloatingPosition;
+  readonly side: FloatingPosition | undefined;
+  readonly anchor: Rect;
+  readonly viewport: Rect;
+  readonly size: Size;
+};
 
 export type FloatingTurns = {
-  readonly placedWith: (given: readonly unknown[]) => void;
+  readonly areSpentFor: (placing: Placing) => boolean;
   readonly add: () => void;
-  readonly areSpent: () => boolean;
   readonly stop: () => void;
 };
 
@@ -11,39 +21,42 @@ export function createFloatingTurns(): FloatingTurns {
   let turns = 0;
   let frame = 0;
   let isPlacing = false;
-  let latest: readonly unknown[] = [];
-  let resting: readonly unknown[] | undefined;
-
-  const areSpent = () => turns >= mostTurnsBeforeARest;
+  let isAtRest = false;
+  let mayStartAgain = true;
+  let asked: FloatingPosition | undefined;
+  let startedFrom = "";
+  let latestSize = "";
 
   const restSoon = () => {
+    isPlacing = true;
     if (frame !== 0) return;
-    frame = requestAnimationFrame(() => {
-      frame = 0;
-      if (!areSpent()) {
-        turns = 0;
-      } else if (isPlacing) {
-        isPlacing = false;
-        restSoon();
-      } else {
-        resting = latest;
-      }
-    });
+    const drawn = () => {
+      mayStartAgain = true;
+      isAtRest = !isPlacing;
+      isPlacing = false;
+      frame = isAtRest ? 0 : requestAnimationFrame(drawn);
+    };
+    frame = requestAnimationFrame(drawn);
   };
 
   return {
-    placedWith: (given) => {
-      latest = given;
-      isPlacing = true;
-      if (resting === undefined || resting.every((value, at) => value === given[at])) return;
-      resting = undefined;
-      turns = 0;
+    areSpentFor: ({ wanted, side, anchor, viewport, size }) => {
+      if (wanted !== side) asked = wanted;
+      const from = JSON.stringify([asked, anchor, viewport]);
+      const sized = JSON.stringify(size);
+      if ((from !== startedFrom && mayStartAgain) || (isAtRest && sized !== latestSize)) {
+        turns = 0;
+        startedFrom = from;
+        mayStartAgain = false;
+      }
+      isAtRest = false;
+      latestSize = sized;
+      restSoon();
+      return turns >= mostTurns;
     },
     add: () => {
       turns += 1;
-      restSoon();
     },
-    areSpent,
     stop: () => {
       if (frame !== 0) cancelAnimationFrame(frame);
     },

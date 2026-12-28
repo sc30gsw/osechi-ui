@@ -156,11 +156,6 @@ export function createFloating(input: FloatingInput): Floating {
     turns.stop();
   });
 
-  const heldSide = ({ position, keepsSide, apply }: ReturnType<typeof wanted>) => {
-    if (keepsSide && kept?.wanted === position) return kept.position;
-    return apply !== undefined && turns.areSpent() ? latest?.placed.position : undefined;
-  };
-
   const keepSideSoon = (position: FloatingPosition) => {
     if (kept?.wanted === position || frame !== 0) return;
     frame = requestAnimationFrame(() => {
@@ -200,8 +195,14 @@ export function createFloating(input: FloatingInput): Floating {
     const box = boxOf(anchor);
     const size = sizeOf(floating, style);
     const viewport = viewportNow();
-    turns.placedWith([now, ...[box, size, viewport].flatMap(Object.values)]);
-    const held = heldSide(now);
+    const side = latest?.placed.position;
+    const sideWithoutTurns = () =>
+      now.apply !== undefined &&
+      turns.areSpentFor({ wanted: now.position, side, anchor: box, viewport, size })
+        ? side
+        : undefined;
+    const held =
+      now.keepsSide && kept?.wanted === now.position ? kept.position : sideWithoutTurns();
     const placement = placementOf({
       ...now,
       anchor: box,
@@ -215,7 +216,7 @@ export function createFloating(input: FloatingInput): Floating {
     });
     const at = anchoredOffsets({ anchor: box, size, rightToLeft }, placement);
     const { position, room, x, y } = placement;
-    if (latest !== undefined && latest.placed.position !== position) turns.add();
+    if (side !== position) turns.add();
     latest = {
       placed: { position, room: now.apply === undefined ? room : undefined, rightToLeft },
       at,

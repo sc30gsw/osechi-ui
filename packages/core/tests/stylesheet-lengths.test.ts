@@ -1,7 +1,9 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { globSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import postcss from "postcss";
 import { expect, test } from "vite-plus/test";
+import { scaleToken } from "#/src/scale.ts";
+import { descendants, parse, ts } from "../../../scripts/syntax.ts";
 
 const packages = join(import.meta.dirname, "../..");
 const stylesheets = ["core", "carousel", "dates", "dropzone"];
@@ -37,3 +39,22 @@ test.each(stylesheets)(
     expect(unscaledIn(readFileSync(join(packages, name, "dist/styles.css"), "utf8"))).toEqual([]);
   },
 );
+
+const rem = /(?<![\w.#-])-?(?=[\d.]*[1-9])(?:\d+\.?\d*|\.\d+)rem\b/;
+
+function remWrittenIn(file: string): string[] {
+  return descendants(parse(file)).flatMap((node) =>
+    ts.isStringLiteral(node) && rem.test(node.text) && !node.text.includes(scaleToken)
+      ? [`${relative(packages, file)}: ${node.text}`]
+      : [],
+  );
+}
+
+test("a length that code writes at run time is a number of pixels, which the theme's scale reaches, and no rem", () => {
+  const files = globSync("*/src/**/*.ts", {
+    cwd: packages,
+    exclude: ["**/*.stylex.ts", "**/*-look.ts"],
+  });
+  expect(files).toContain("core/src/combobox-sizes.ts");
+  expect(files.flatMap((file) => remWrittenIn(join(packages, file)))).toEqual([]);
+});

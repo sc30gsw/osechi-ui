@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { stripVTControlCharacters } from "node:util";
 import { field } from "#/scripts/github-api.ts";
 import { type Check, type CheckId, onlyOnSource } from "#/scripts/pull-request-check/plan.ts";
 
@@ -44,24 +43,8 @@ const sha = /^[0-9a-f]{40}$/;
 const branchName = /^\w[^\s~^:?*[\\]*$/;
 const digestText = /^[0-9a-f]{16}$/;
 
-function digestOf(files: readonly string[]): string {
-  return createHash("sha256").update(files.toSorted().join("\n")).digest("hex").slice(0, 16);
-}
-
-const stackLine = /^\s*(?:at |❯ )/;
-const changesWithEachRun =
-  /(?<=(?:localhost|127\.0\.0\.1):)\d+|\b\d+(?:\.\d+)?\s?m?s\b|(?<=[?&]\w+=)\d+/g;
-
-export function whyIn(messages: readonly string[], root: string): string {
-  const said = messages.map((message) =>
-    stripVTControlCharacters(message)
-      .replaceAll(root, "")
-      .split("\n")
-      .filter((line) => !stackLine.test(line))
-      .join("\n")
-      .replaceAll(changesWithEachRun, ""),
-  );
-  return digestOf([...new Set(said)]);
+export function digestOf(parts: readonly string[]): string {
+  return createHash("sha256").update(parts.toSorted().join("\n")).digest("hex").slice(0, 16);
 }
 
 export function isBranchName(name: string): boolean {

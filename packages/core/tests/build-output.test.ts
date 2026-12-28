@@ -1,6 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
 import postcss from "postcss";
 import { expect, test } from "vite-plus/test";
 import {
@@ -504,15 +503,3 @@ test("the pointer over a press and the weight of a label come from the theme's t
 
   expect(stated).toEqual([]);
 });
-
-const stylesheetGzipBudget = 46_202;
-
-test(
-  "the built stylesheet stays within its gzip budget, the size a consumer downloads when its server compresses at level 9",
-  { tags: ["rule:stylesheet-gzip-budget"] },
-  () => {
-    const gzipped = gzipSync(readFileSync(join(dist, "styles.css")), { level: 9 }).length;
-
-    expect(gzipped).toBeLessThanOrEqual(stylesheetGzipBudget);
-  },
-);

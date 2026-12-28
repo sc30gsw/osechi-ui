@@ -10,6 +10,7 @@ export const formalModels = {
   controlledTabs: "formal/tabs/ControlledTabs.tla",
   countdown: "formal/countdown/Countdown.tla",
   dataGridRowFocus: "formal/data-grid-row-focus/DataGridRowFocus.tla",
+  dataGridRowSelection: "formal/data-grid-row-selection/DataGridRowSelection.tla",
   datesSelection: "formal/dates-selection/DatesSelection.tla",
   delayedHover: "formal/delayed-hover/DelayedHover.tla",
   direction: "formal/direction/Direction.tla",

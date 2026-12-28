@@ -76,7 +76,7 @@ test("in every package, the compiled classes that the scripts apply are those th
       .flatMap((file) => readFileSync(join(dist, file), "utf8").match(/[\w-]+/g) ?? [])
       .filter((word) => word.startsWith(beforeTheNumber));
 
-    expect(beforeTheNumber, folder).toMatch(/^sx(?:\w+-)?\w{4}$/);
+    expect(beforeTheNumber, folder).toMatch(/^sx(?:[\w-]+-)?\w{4}$/);
     expect(new Set(applied), folder).toEqual(new Set(styled));
   }
 });

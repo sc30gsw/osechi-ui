@@ -121,9 +121,10 @@ test("a theme that changes its breakpoints keeps the children, and createMatches
     {},
     { ownedWrite: true },
   );
-  let matched: () => string = () => "";
+  const values = { base: "base", "1px": "own", md: "md", "2xl": "2xl" };
+  let matched: () => string | undefined = () => "";
   const Probe = () => {
-    matched = library.createMatches({ base: "base", md: "md" });
+    matched = library.createMatches(values);
     return box("probe", { p: { base: 1, md: 2 } });
   };
   using live = mounted(() => ({
@@ -139,9 +140,12 @@ test("a theme that changes its breakpoints keeps the children, and createMatches
 
   setBreakpoints({ md: "9999em" });
   flush();
-  expect(look()).toEqual([1, "1px", "base"]);
-  setBreakpoints(wide);
+  expect(look()).toEqual([1, "1px", "own"]);
+  setBreakpoints({ md: "2px" });
   flush();
   expect(look()).toEqual([1, "2px", "md"]);
+  setBreakpoints({ md: "2px", "2xl": "3px" });
+  flush();
+  expect(look()).toEqual([1, "2px", "2xl"]);
   expect(live.host.querySelector("[data-name]")).toBe(first);
 });

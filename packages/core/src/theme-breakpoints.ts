@@ -1,7 +1,7 @@
 import { isRecord } from "#/src/box-mod.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isSizeName } from "#/src/css-syntax.ts";
-import { isQueryWidth, pixelsOf } from "#/src/query-width.ts";
+import { isQueryWidth, ownWidthOf, pixelsOf } from "#/src/query-width.ts";
 import {
   baseKey,
   type BreakpointSet,
@@ -26,7 +26,7 @@ function isWritableBreakpoint(entry: [string, unknown]): entry is [string, strin
   return (
     isSizeName(name) &&
     name !== baseKey &&
-    !isQueryWidth(name) &&
+    ownWidthOf(name) === undefined &&
     typeof width === "string" &&
     isQueryWidth(width)
   );

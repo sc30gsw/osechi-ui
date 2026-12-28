@@ -41,6 +41,7 @@ test("a theme's breakpoints are ordered by their widths, and an entry that is no
   const refused = {
     base: "10em",
     "40em": "10em",
+    1200: "50em",
     "a b": "10em",
     md: "wide",
     sm: "10 em",

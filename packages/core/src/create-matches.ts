@@ -1,6 +1,7 @@
 import { createMediaQuery } from "@osechi/primitives";
 import { type Accessor, createMemo, mapArray } from "solid-js";
 import { access, type MaybeAccessor } from "#/src/access.ts";
+import { ownWidthOf, pixelsOf } from "#/src/query-width.ts";
 import { type Breakpoint, type BreakpointSet, pixelsPerRem } from "#/src/style-prop-table.ts";
 import { breakpointsOf } from "#/src/theme-breakpoints.ts";
 import { useTheme } from "#/src/theme-context.ts";
@@ -13,12 +14,10 @@ export type MatchesValues<T> = {
   readonly base?: T;
 } & { readonly [Name in Breakpoint]?: T } & { readonly [Own in Width]: T | undefined };
 
-function emOf(width: string): number {
-  return Number.parseFloat(width) / (width.endsWith("em") ? 1 : pixelsPerRem);
-}
-
-function minWidthOf(key: string, { widths }: BreakpointSet): string {
-  return widths.find(([name]) => name === key)?.[1] ?? `${emOf(key)}em`;
+function minWidthOf(key: string, { widths }: BreakpointSet): string | undefined {
+  const named = widths.find(([name]) => name === key)?.[1];
+  const own = ownWidthOf(key);
+  return named ?? (own === undefined ? undefined : `${pixelsOf(own) / pixelsPerRem}em`);
 }
 
 /**
@@ -59,10 +58,14 @@ export function createMatches<T>(values: MaybeAccessor<MatchesValues<T>>): Acces
   const followed = mapArray(
     () =>
       Object.keys(access(values))
-        .filter((key) => !Number.isNaN(emOf(widthOf(key))))
-        .toSorted((left, right) => emOf(widthOf(left)) - emOf(widthOf(right))),
+        .flatMap((key) => {
+          const width = widthOf(key);
+          return width === undefined ? [] : [{ key, pixels: pixelsOf(width) }];
+        })
+        .toSorted((left, right) => left.pixels - right.pixels)
+        .map(({ key }) => key),
     (key) => {
-      const query = () => `(min-width: ${widthOf(key)})`;
+      const query = () => `(min-width: ${widthOf(key) ?? "0px"})`;
       return { key, query, matches: createMediaQuery(query) };
     },
   );

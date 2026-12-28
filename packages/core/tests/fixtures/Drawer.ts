@@ -1,5 +1,6 @@
 import type * as Library from "#/src/index.ts";
 import type { FixtureOf } from "#/tests/fixtures.ts";
+import { inRem } from "#/tests/in-rem.ts";
 
 const drawerMotionStyle = {
   "--layer-enter-delay": "initial",
@@ -13,7 +14,7 @@ const drawerMotionStyle = {
   "--layer-in-transform": "translateX(0)",
   "--layer-in-transform-origin": "initial",
   "--layer-out-opacity": "initial",
-  "--layer-out-transform": "translateX(calc(-1 * (100% + var(--drawer-offset, 0px) + 0.5rem)))",
+  "--layer-out-transform": `translateX(calc(-1 * (100% + var(--drawer-offset, 0px) + ${inRem(0.5)})))`,
   "--layer-out-transform-origin": "initial",
   "--layer-timing-function": "cubic-bezier(0.32, 0.72, 0, 1)",
   "--layer-transition-property": "transform",

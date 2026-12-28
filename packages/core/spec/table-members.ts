@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, unbuilt } from "#/spec/fixtures.ts";
+import { computed, pixelsInRem, unbuilt } from "#/spec/fixtures.ts";
 import type { ComponentName, ContractId, Fixture, Props, Reference } from "#/spec/format.ts";
 import { expectStyleProps, layoutStatuses, stylePropCases } from "#/spec/shared.ts";
 import { type MemberEntry, memberSuite, onMember, outsideItsRoot } from "#/spec/system-props.ts";
@@ -109,7 +109,7 @@ const scrollerEntries: readonly MemberEntry[] = [
       const viewport = root.querySelector<HTMLElement>("[data-scrollarea-viewport]");
       expect(width(), "500").toBe(500);
       expect(viewport?.scrollWidth, "what scrolls").toBeGreaterThanOrEqual(500);
-      expect(computed(at(inner), "--table-min-width"), "the variable").toBe("31.25rem");
+      expect(computed(at(inner), "--table-min-width"), "the variable").toBe(pixelsInRem(500));
       update({ minWidth: "300px" });
       expect(width(), "300px").toBe(300);
     },

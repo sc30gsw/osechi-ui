@@ -1,5 +1,12 @@
 import { expect } from "vite-plus/test";
-import { backgroundOf, computed, testColours, textOf, unbuilt } from "#/spec/fixtures.ts";
+import {
+  backgroundOf,
+  computed,
+  pixelsInRem,
+  testColours,
+  textOf,
+  unbuilt,
+} from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Reference, Rendered } from "#/spec/format.ts";
 import { tableMembers } from "#/spec/table-members.ts";
 import {
@@ -341,7 +348,7 @@ const entries: readonly TableEntry[] = [
       expect(sides(), "xl").toEqual(["32px"]);
       update({ horizontalSpacing: 20 });
       expect(sides(), "20").toEqual(["20px"]);
-      expect(computed(root, "--table-horizontal-spacing"), "the variable").toBe("1.25rem");
+      expect(computed(root, "--table-horizontal-spacing"), "the variable").toBe(pixelsInRem(20));
       update({ horizontalSpacing: "3px" });
       expect(sides(), "3px").toEqual(["3px"]);
     },
@@ -374,7 +381,7 @@ const entries: readonly TableEntry[] = [
       expect(ends(), "xl").toEqual(["32px"]);
       update({ verticalSpacing: 20 });
       expect(ends(), "20").toEqual(["20px"]);
-      expect(computed(root, "--table-vertical-spacing"), "the variable").toBe("1.25rem");
+      expect(computed(root, "--table-vertical-spacing"), "the variable").toBe(pixelsInRem(20));
       update({ verticalSpacing: "3px" });
       expect(ends(), "3px").toEqual(["3px"]);
     },
@@ -668,7 +675,7 @@ const entries: readonly TableEntry[] = [
       const given = () => computed(root, "--table-sticky-header-offset");
       expect(given(), "without stickyHeader").toBe("0px");
       update({ stickyHeader: true });
-      expect(given(), "60").toBe("3.75rem");
+      expect(given(), "60").toBe(pixelsInRem(60));
       expect(computed(at({ part: "thead" }), "top"), "the header's top").toBe("60px");
       update({ stickyHeaderOffset: "10px" });
       expect(computed(at({ part: "thead" }), "top"), "10px").toBe("10px");

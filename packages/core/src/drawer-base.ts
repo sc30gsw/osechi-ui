@@ -11,7 +11,7 @@ import { everyKeyOf } from "#/src/every-key.ts";
 import type { DrawerTransitionProps } from "#/src/drawer-motion.ts";
 import type { ModalTransitionStyles } from "#/src/modal-motion.ts";
 import { createModalBase, modalRootDefaults, type ModalRootOwnProps } from "#/src/modal-base.ts";
-import { scaled } from "#/src/scale.ts";
+import { remOf } from "#/src/scale.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
 
 export const drawerParts = [
@@ -157,7 +157,7 @@ const motion = {
   timingFunction: "cubic-bezier(0.32, 0.72, 0, 1)",
 } as const;
 
-const beyond = scaled("100% + var(--drawer-offset, 0px) + 0.5rem");
+const beyond = `100% + var(--drawer-offset, 0px) + ${remOf(8)}`;
 
 const slides = (axis: "X" | "Y", way: 1 | -1): ModalTransitionStyles => ({
   in: { transform: `translate${axis}(0)` },

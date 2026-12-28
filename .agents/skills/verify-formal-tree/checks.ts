@@ -68,7 +68,7 @@ export default skillChecks({
         {
           file: keys,
           replace: "return { selected: between(event.order, anchor, event.value), anchor };",
-          with: "return { selected: between(event.order, anchor, event.value), anchor: event.value };",
+          with: "return { selected: between(event.order, event.value, event.value), anchor };",
         },
       ],
       steps: [kernelRun(keysReplay), pageRun("a key with Shift", severalNodesOnThePage(withShift))],

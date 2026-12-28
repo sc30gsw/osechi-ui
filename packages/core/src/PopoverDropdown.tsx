@@ -118,10 +118,10 @@ export function PopoverDropdown(rawProps: PopoverDropdownProps): JSX.Element {
       return named() ? (props.id ?? popover.dropdownId()) : props.id;
     },
     get role() {
-      return named() ? root.role : props.role;
+      return props.role ?? (named() ? root.role : undefined);
     },
     get tabindex() {
-      return named() ? root.tabindex : props.tabindex;
+      return props.tabindex ?? (named() ? root.tabindex : undefined);
     },
   };
   const heard = (event: KeyboardEvent) => {

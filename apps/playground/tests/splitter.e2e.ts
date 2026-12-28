@@ -168,6 +168,7 @@ describe("the splitter on a freshly hydrated page", () => {
     await expect.poll(sizes).toBe("150px and 63");
     await caption(browser, name, "After a drag 50 px left: 150px, still in pixels.");
     await section.getByLabel("Narrow container", { exact: true }).uncheck();
+    await handle.focus();
     await page.keyboard.press("End");
     await expect.poll(sizes).toBe("400px and 33");
     await caption(browser, name, "In the wide container, End gives the sidebar its max, 400px.");

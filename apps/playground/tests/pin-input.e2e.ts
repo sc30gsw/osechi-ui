@@ -156,14 +156,14 @@ describe("the pin inputs of the playground", () => {
     await caption(browser, component, "Error: before (off).");
     await press("Show the error");
     await expect.poll(() => cell.getAttribute("aria-invalid")).toBe("true");
-    expect(await styleOf("border-top-width")).toBe("2px");
-    await caption(browser, component, "Error: after (on). The lines are thick and red.");
+    await expect.poll(() => styleOf("outline-width")).toBe("1px");
+    await caption(browser, component, "Error: after (on). The lines are red.");
     await press("Show the error");
 
     await caption(browser, component, "Success: before (off).");
-    const line = await styleOf("border-top-color");
+    const line = await styleOf("outline-color");
     await press("Show the success");
-    await expect.poll(() => styleOf("border-top-color")).not.toBe(line);
+    await expect.poll(() => styleOf("outline-color")).not.toBe(line);
     expect(await cell.getAttribute("aria-invalid")).toBeNull();
     await caption(browser, component, "Success: after (on). The lines are green.");
     await press("Show the success");
@@ -174,11 +174,11 @@ describe("the pin inputs of the playground", () => {
     await caption(browser, component, "Mask: after (on). Dots stand for the digits.");
     await press("Hide the characters");
 
-    await caption(browser, component, "Filled: before (off). The cells have the page's colour.");
+    await caption(browser, component, "Filled: before (off). The cells are white.");
     const surface = await styleOf("background-color");
     await press("Fill the cells");
     await expect.poll(() => styleOf("background-color")).not.toBe(surface);
-    await caption(browser, component, "Filled: after (on). The cells have a surface of their own.");
+    await caption(browser, component, "Filled: after (on). The cells are grey with no shadow.");
     await press("Fill the cells");
 
     await caption(browser, component, "Size: before (sm), 40 pixels high.");

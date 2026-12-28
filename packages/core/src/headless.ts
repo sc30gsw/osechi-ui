@@ -60,6 +60,7 @@ export { progress } from "@ui-sdk/core/progress";
 export { tabs } from "@ui-sdk/core/tabs";
 export { tabsIndicator } from "@ui-sdk/core/renderer";
 export { toggle } from "@ui-sdk/core/toggle";
+export { tooltip } from "@ui-sdk/core/tooltip";
 
 type SdkChangeDetails<Reason extends string> = {
   readonly reason: Reason;

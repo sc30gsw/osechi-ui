@@ -12,9 +12,19 @@ import {
 import { viewportHeight, viewports } from "#/tests/support/box-cascade.ts";
 import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = inject("playgroundUrl");
+const url = urlOfSections(
+  inject("playgroundUrl"),
+  "../src/sections/SpaceSection.tsx",
+  "../src/sections/CenterSection.tsx",
+  "../src/sections/StackSection.tsx",
+  "../src/sections/GroupSection.tsx",
+  "../src/sections/FlexSection.tsx",
+  "../src/sections/ContainerSection.tsx",
+  "../src/sections/SimpleGridSection.tsx",
+  "../src/sections/GridSection.tsx",
+);
 const gridAndTabs = urlOfSections(
-  url,
+  inject("playgroundUrl"),
   "../src/sections/GridSection.tsx",
   "../src/sections/TabsSection.tsx",
 );

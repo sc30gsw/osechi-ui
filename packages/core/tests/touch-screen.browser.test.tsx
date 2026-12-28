@@ -8,7 +8,7 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Button, CloseButton, IconButton, PickerControl, Switch, TableOfContents, Toggle } =
+const { Burger, Button, CloseButton, IconButton, PickerControl, Switch, TableOfContents, Toggle } =
   await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
@@ -30,6 +30,7 @@ const buttons: readonly (readonly [name: string, view: () => JSX.Element])[] = [
   ],
   ["Toggle that is off", () => <Toggle>Bold</Toggle>],
   ["Toggle that is on", () => <Toggle defaultActive>Bold</Toggle>],
+  ["closed Burger", () => <Burger aria-label="Menu" />],
   ...(["rail", "filled", "light"] as const).map(
     (variant) =>
       [

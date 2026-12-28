@@ -12,6 +12,7 @@ import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { styleOf } from "#/tests/support/style-of.ts";
+import { sizeOf } from "#/tests/support/size-of.ts";
 
 const test = base.extend(showsOnly("../src/sections/ControlDetailsSection.tsx"));
 
@@ -32,7 +33,7 @@ describe("the details of the controls of the playground", () => {
       await pay.evaluate((node) => node.scrollIntoView({ block: "start" }));
     };
     const startOf = async (part: Locator) => (await part.boundingBox())?.x ?? 0;
-    const heightOf = async (part: Locator) => (await part.boundingBox())?.height ?? 0;
+    const heightOf = async (part: Locator) => (await sizeOf(part)).height;
 
     const yen = pay.getByText("¥", { exact: true });
     const centred = await startOf(yen);

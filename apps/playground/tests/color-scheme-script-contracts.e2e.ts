@@ -4,6 +4,7 @@ import { colorSchemeId, playgroundColorSchemeKey } from "#/src/sections/color-sc
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 
 const component = "ColorSchemeScript";
 const clientScript = "**/assets/**/*.js";
@@ -11,7 +12,7 @@ const prePaintScript = /<script[^>]*\sdata-osechi-script[^>]*>[^<]*<\/script>/g;
 const theBlockedClientScript =
   /^error: <script type="module" nonce="[^"]*" src="\/assets\/[^"]+\.js" async=""><\/script> did not load$/;
 
-const test = base.extend({
+const test = base.extend(showsOnly("../src/sections/ColorSchemeSection.tsx")).extend({
   reportsToTheConsole: async ({ platform: _platform }, use) => {
     await use(theBlockedClientScript);
   },

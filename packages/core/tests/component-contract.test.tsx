@@ -231,13 +231,24 @@ function motionClassesOf(name: string, part: string): string[] {
     : [];
 }
 
+function isDrawnByItsOwner(name: string, part: string): boolean {
+  return controlOwnerOf(name) !== name && part === controlPartOf(name);
+}
+
+function hasPart(name: string, part: string): boolean {
+  const wrapped = wrappedBy(name);
+  return (
+    part in compiled[name] ||
+    isDrawnByItsOwner(name, part) ||
+    (wrapped !== undefined && hasPart(wrapped, part))
+  );
+}
+
 function libraryClassesOf(name: string, part: string): string[] {
   const wrapped = wrappedBy(name);
-  const owner = controlOwnerOf(name);
-  const ofTheOwner = owner !== name && part === controlPartOf(name);
   return [
-    ...(ofTheOwner ? libraryClassesOf(owner, part) : []),
-    ...(wrapped === undefined ? [] : libraryClassesOf(wrapped, part)),
+    ...(isDrawnByItsOwner(name, part) ? libraryClassesOf(controlOwnerOf(name), part) : []),
+    ...(wrapped !== undefined && hasPart(wrapped, part) ? libraryClassesOf(wrapped, part) : []),
     ...motionClassesOf(name, part),
     ...(compiled[name][part] ?? []),
     builtStableClass(name, part),

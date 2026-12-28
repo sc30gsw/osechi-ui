@@ -488,7 +488,7 @@ const entries: readonly CropperEntry[] = [
   },
   {
     id: "ImageCropper.disabled.still",
-    says: "disabled takes the viewport out of the tab order, disables the controls and the slider, draws no handle and takes no key",
+    says: "disabled takes the viewport out of the tab order, disables the controls and the slider, draws no handle, takes no key and lets a finger scroll the page over it",
     about: "prop disabled",
     fixture: cropper({ disabled: true, ...everyPart }),
     assert: async (rendered) => {
@@ -499,10 +499,12 @@ const entries: readonly CropperEntry[] = [
       expect(at(viewport).getAttribute("aria-disabled"), "aria-disabled").toBe("true");
       expect(root.querySelectorAll("button:not(:disabled), input:not(:disabled)").length).toBe(0);
       expect(parts(), "the parts").not.toContain("resizeHandle");
+      expect(computed(at(viewport), "touch-action"), "touch-action").toBe("auto");
       pressed(rendered, "+");
       expect(shownAs(rendered), "after a key").toEqual([1, 0, 0, 1]);
       update({ disabled: false });
       expect(at(viewport).getAttribute("tabindex"), "enabled").toBe("0");
+      expect(computed(at(viewport), "touch-action"), "touch-action, enabled").toBe("none");
       expect(at(viewport).hasAttribute("aria-disabled"), "aria-disabled, enabled").toBe(false);
       expect(buttonNamed(root, "Rotate").disabled, "a button, enabled").toBe(false);
     },

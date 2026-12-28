@@ -900,6 +900,19 @@ test("the usual controls rotate, flip, zoom and reset, and the slider shows the 
   expect(shownAs(page)).toEqual([1, 0, 0, 1, 0, 0]);
 });
 
+test("the end of the slider is maxZoom where the step does not divide the way there", async () => {
+  const page = await cropper({ withControls: true, minZoom: 1.2, maxZoom: 2, zoomStep: 0.3 });
+  const slider = page.find<HTMLInputElement>('input[type="range"]');
+  const slideTo = async (value: string) => {
+    slider.value = value;
+    slider.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    await frame();
+    return [shownAs(page)[0], slider.getAttribute("aria-valuetext"), slider.value === slider.max];
+  };
+  expect(await slideTo("1.8")).toEqual([1.8, "1.8×", false]);
+  expect(await slideTo("100")).toEqual([2, "2.0×", true]);
+});
+
 test("the grid, the controls and a layout of the app's own show when asked for", async () => {
   const page = await cropper({ withGrid: true });
   expect(page.host.querySelectorAll("[data-position]").length).toBe(4);

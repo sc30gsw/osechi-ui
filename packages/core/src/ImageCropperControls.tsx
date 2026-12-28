@@ -8,6 +8,7 @@ import {
   ResetIcon,
   RotateIcon,
 } from "#/src/image-cropper-icons.tsx";
+import { toMillionths } from "#/src/image-cropper-geometry.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { IconButton } from "#/src/IconButton.tsx";
 import {
@@ -57,6 +58,11 @@ export type ImageCropperControlsProps = ElementProps<
 const defaults = defaultsOf<ImageCropperControlsProps>("ImageCropperControls")({});
 
 const quarterTurnBack = -90;
+
+function lastStop(min: number, max: number, step: number): number {
+  const steps = toMillionths((max - min) / step);
+  return steps % 1 > 0 ? toMillionths(min + Math.ceil(steps) * step) : max;
+}
 
 type ActionProps = {
   readonly name: string;
@@ -114,7 +120,7 @@ export function ImageCropperControls(rawProps: ImageCropperControlsProps) {
           aria-label="Zoom"
           aria-valuetext={`${controller.zoom().toFixed(1)}×`}
           min={controller.minZoom()}
-          max={controller.maxZoom()}
+          max={lastStop(controller.minZoom(), controller.maxZoom(), controller.zoomStep())}
           step={controller.zoomStep()}
           value={controller.zoom()}
           disabled={disabled()}

@@ -40,7 +40,7 @@ const styles = stylex.create({
     outlineWidth: focusRing.width,
     overflow: "hidden",
     position: "relative",
-    touchAction: "none",
+    touchAction: { default: "none", "[data-disabled]": "auto" },
     userSelect: "none",
     width: "100%",
   },

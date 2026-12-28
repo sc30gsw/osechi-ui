@@ -13,7 +13,7 @@ import {
 } from "#/tests/markup.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
-const { Button, Card, Link, OsechiProvider, Pill, Table, TextInput } = library;
+const { Button, Card, Combobox, Link, OsechiProvider, Pill, Table, TextInput } = library;
 
 function under(themes: readonly unknown[], children: () => JSX.Element): string {
   return renderToString(() =>
@@ -614,6 +614,34 @@ test.each<[string, string, () => JSX.Element, string, string[]]>([
     expect(styled(themeOf(inner, { styles: { root: styles } }))).toEqual([]);
   },
 );
+
+test("the w of a Combobox.Dropdown wins over the width the theme gives it", () => {
+  const styled = (theme: OsechiTheme, props: { w?: number }) =>
+    declarationsIn(
+      valuesOf(
+        elementCarrying(
+          under([theme], () =>
+            createComponent(Combobox, {
+              withinPortal: false,
+              get children() {
+                return createComponent(Combobox.Dropdown, props);
+              },
+            }),
+          ),
+          "osechi-Combobox-dropdown",
+        ),
+        "style",
+      )[0],
+    ).filter(([property]) => property === "width");
+  const themes = [
+    themeOf("Combobox", { styles: { dropdown: { width: "300px" } } }),
+    themeOf("ComboboxDropdown", { styles: { root: { width: "300px" } } }),
+  ];
+  for (const theme of themes) {
+    expect(styled(theme, {})).toEqual([["width", "300px"]]);
+    expect(styled(theme, { w: 200 })).toEqual([]);
+  }
+});
 
 const hidden = [
   [{ hiddenFrom: "md" }, "var(--sx-hidden,flex)"],

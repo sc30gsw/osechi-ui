@@ -16,6 +16,7 @@ import { floatingLayerLook } from "#/src/floating-layer-look.ts";
 import { isNoTab } from "#/src/headless.ts";
 import { answerEscape } from "#/src/modal-escape.ts";
 import { usePopover } from "#/src/popover-context.ts";
+import type { PlacedByPopover } from "#/src/placed-by-popover.ts";
 import { popoverDropdownVariables } from "#/src/PopoverDropdown.variables.ts";
 import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
@@ -46,26 +47,6 @@ const own = stylex.create({
 
 const styles = withSharedLook(floatingLayerLook, own);
 
-type PlacedByPopover = {
-  m?: never;
-  mx?: never;
-  my?: never;
-  mt?: never;
-  mb?: never;
-  ml?: never;
-  mr?: never;
-  ms?: never;
-  me?: never;
-  mis?: never;
-  mie?: never;
-  pos?: never;
-  inset?: never;
-  top?: never;
-  left?: never;
-  bottom?: never;
-  right?: never;
-};
-
 export type PopoverDropdownProps = ElementProps<"div", typeof styles, PlacedByPopover>;
 
 const defaults = defaultsOf<PopoverDropdownProps>(popoverDropdownVariables)({});
@@ -74,6 +55,7 @@ export function PopoverDropdown(rawProps: PopoverDropdownProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const popover = usePopover("Popover.Dropdown");
   popover.nameDropdown(() => (typeof props.id === "string" ? props.id : undefined));
+  const name = popover.nameOf(() => props["aria-label"]);
   const { root, part } = popover.behaviour.bind(
     createParts(popoverDropdownVariables, styles, props, {
       keep: ["children", "id"],
@@ -90,7 +72,9 @@ export function PopoverDropdown(rawProps: PopoverDropdownProps): JSX.Element {
         return props.w === undefined ? { ...kept, width } : kept;
       },
       hiddenByStyle: popover.hiddenByStyle,
-      fallback: { "aria-labelledby": popover.nameOf(() => props["aria-label"]) },
+      fallback: {
+        "aria-labelledby": () => (popover.look.withRoles ? name() : undefined),
+      },
       carried: popover.carried({ root: "dropdown", arrow: "arrow" }),
     }),
     {
@@ -115,9 +99,6 @@ export function PopoverDropdown(rawProps: PopoverDropdownProps): JSX.Element {
     },
     get tabindex() {
       return props.tabindex ?? (named() ? root.tabindex : undefined);
-    },
-    get "aria-labelledby"() {
-      return named() ? root["aria-labelledby"] : props["aria-labelledby"];
     },
   };
   const heard = (event: KeyboardEvent) => {

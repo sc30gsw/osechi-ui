@@ -399,7 +399,8 @@ function shownIn(
 
 function holdsALayer({ path, children }: Resolved): boolean {
   return (
-    /^(Modal|Popover|Tooltip)/.test(path) || (Array.isArray(children) && children.some(holdsALayer))
+    /^(Combobox|Modal|Popover|Tooltip)/.test(path) ||
+    (Array.isArray(children) && children.some(holdsALayer))
   );
 }
 
@@ -528,6 +529,7 @@ function blurred(): void {
 }
 
 async function tabbedTo(target: HTMLElement): Promise<void> {
+  window.focus();
   blurred();
   for (let tried = 0; tried < tabStopsTried && document.activeElement !== target; tried += 1) {
     await userEvent.tab();

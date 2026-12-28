@@ -1,7 +1,7 @@
 import type { RowData } from "#/src/internal-table-core.ts";
 import { createEffect, createMemo, merge, untrack } from "solid-js";
 import { createPlainRecords } from "#/src/internal-records.ts";
-import { createRowSelectionOptions } from "#/src/internal-row-selection.ts";
+import { createHeldRowSelection } from "#/src/internal-row-selection.ts";
 import { createSortingOptions, withSortingDecided } from "#/src/internal-sorting.ts";
 import { createLiveTable } from "#/src/internal-table.ts";
 import { utilityColumns } from "#/src/internal-utility-columns.ts";
@@ -50,26 +50,26 @@ export function createDataGrid<Data extends RowData>(
   const defaultColumn = createMemo(() => options.tableOptions?.defaultColumn);
   const written = createMemo(() => read(options.columns));
   const size = () => options.size ?? "sm";
-  const withRowSelection = () =>
-    options.withRowSelection ??
-    (options.rowSelection !== undefined || options.onRowSelectionChange !== undefined);
+  const withRowSelection = createMemo(
+    () =>
+      options.withRowSelection ??
+      (options.rowSelection !== undefined || options.onRowSelectionChange !== undefined),
+  );
   const utilities = createMemo(() =>
-    utilityColumns<Data>(
-      { select: withRowSelection(), rowNumber: options.withRowNumbers ?? false },
-      size(),
-    ),
+    utilityColumns<Data>({
+      select: withRowSelection(),
+      rowNumber: options.withRowNumbers ?? false,
+    }),
   );
   const columns = createMemo(() => [
     ...utilities(),
     ...withSortingDecided(written(), defaultColumn()?.enableSorting ?? false),
   ]);
   const sorting = createSortingOptions(options);
-  const rowSelection = createRowSelectionOptions(options);
-  const state = createMemo(() => {
-    const slices = [sorting.state, rowSelection.state].filter((slice) => slice !== undefined);
-    const held = options.tableOptions?.state;
-    return slices.length === 0 ? held : merge(held ?? {}, ...slices);
-  });
+  const rowSelection = createHeldRowSelection(options);
+  const state = createMemo(() =>
+    merge(options.tableOptions?.state ?? {}, sorting.state, rowSelection()),
+  );
   const getRowId = createMemo(() => options.getRowId);
   const getSubRows = createMemo(() => options.tableOptions?.getSubRows);
   const given = {
@@ -89,10 +89,7 @@ export function createDataGrid<Data extends RowData>(
       return state();
     },
   };
-  const table = createLiveTable<Data>(
-    merge(sorting, rowSelection, given),
-    () => options.tableOptions,
-  );
+  const table = createLiveTable<Data>(merge(sorting, given), options, () => options.tableOptions);
   createEffect(
     data,
     () => {

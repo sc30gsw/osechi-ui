@@ -7,7 +7,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, which rows of 
 
 ## The promise
 
-A press on a box selects its row or lets it go. With Shift, the press does the same to every row from the start of the range to the pressed one, in the order on the page. The start of a range is the last row pressed without Shift, and it stays while Shift presses follow. A click on a row leaves only that row selected. A row that may not be selected never is, and a grid of one row at a time never has two.
+A press on a box selects its row or lets it go. With Shift, the press does the same to every row from the start of the range to the pressed one, in the order on the page. The start of a range is the last row pressed without Shift, and it stays while Shift presses follow. When that row is not shown, or none was pressed, the range starts at the last selected row, or at the pressed row when none is selected. A click on a row leaves only that row selected. A row that may not be selected never is, and a grid of one row at a time never has two.
 
 `formal/data-grid-row-selection/DataGridRowSelection.tla` is the hand-written TLA+ specification of that behaviour. TLC checks every rule of `DataGridRowSelection.cfg`. TanStack Table holds the selection, so no kernel restates the model. `packages/data-grid/tests/row-selection-model.browser.test.tsx` ties the model to the built grid.
 

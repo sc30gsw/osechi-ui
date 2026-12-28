@@ -1,42 +1,40 @@
 import type { RowData } from "#/src/internal-table-core.ts";
-import type { DataGridColumnDef, DataGridSize } from "#/src/types.ts";
+import type { DataGridColumnDef } from "#/src/types.ts";
+
+const utilities = { __select__: "select", __rowNumber__: "rowNumber" } as const;
 
 const widths = {
-  select: { xs: 24, sm: 28, md: 32, lg: 36, xl: 40 },
-  rowNumber: { xs: 32, sm: 36, md: 40, lg: 44, xl: 48 },
-} as const satisfies Record<string, Record<DataGridSize, number>>;
+  select: "var(--data-grid-select-width)",
+  rowNumber: "var(--data-grid-row-number-width)",
+} as const satisfies Record<UtilityColumn, string>;
 
-export type UtilityColumn = keyof typeof widths;
+type UtilityId = keyof typeof utilities;
 
-const names = ["select", "rowNumber"] as const satisfies readonly UtilityColumn[];
+export type UtilityColumn = (typeof utilities)[UtilityId];
 
-function idOf(name: UtilityColumn): string {
-  return `__${name}__`;
+function isUtilityId(id: string): id is UtilityId {
+  return Object.hasOwn(utilities, id);
 }
 
 export function utilityOf({ id }: { readonly id: string }): UtilityColumn | undefined {
-  return names.find((name) => id === idOf(name));
+  return isUtilityId(id) ? utilities[id] : undefined;
 }
 
-export function widthOf(
-  column: { readonly id: string; readonly getSize: () => number },
-  size: DataGridSize,
-): number {
+type SizedColumn = { readonly id: string; readonly getSize: () => number };
+
+export function widthOf(column: SizedColumn): string {
   const utility = utilityOf(column);
-  return utility === undefined ? column.getSize() : widths[utility][size];
+  return utility === undefined ? `${column.getSize()}px` : widths[utility];
+}
+
+export function widthOfAll(columns: readonly SizedColumn[]): string {
+  return `calc(${columns.map(widthOf).join(" + ")})`;
 }
 
 export function utilityColumns<Data extends RowData>(
   shown: Readonly<Record<UtilityColumn, boolean>>,
-  size: DataGridSize,
 ): DataGridColumnDef<Data>[] {
-  return names
-    .filter((name) => shown[name])
-    .map((name) => ({
-      id: idOf(name),
-      enableHiding: false,
-      enablePinning: false,
-      enableSorting: false,
-      size: widths[name][size],
-    }));
+  return Object.entries(utilities)
+    .filter(([, name]) => shown[name])
+    .map(([id]) => ({ id, enableHiding: false, enablePinning: false, enableSorting: false }));
 }

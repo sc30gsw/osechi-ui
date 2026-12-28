@@ -28,8 +28,8 @@ export default skillChecks({
       edits: [
         {
           file: selection,
-          replace: "if (anchor !== null) table._lastSelectedRowId = anchor;",
-          with: "",
+          replace: "shiftKey: takesRange });\n  table._lastSelectedRowId = start;",
+          with: "shiftKey: takesRange });",
         },
       ],
       steps: [pageRun],

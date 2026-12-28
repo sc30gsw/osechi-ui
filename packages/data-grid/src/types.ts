@@ -156,13 +156,13 @@ type DataAttributes = { [Name in `data-${string}`]?: string | number | boolean |
 /** The attributes and the handlers of a row. The grid's own `tabindex`, `data-hover`, `data-row-id`, `data-row-index`, `data-selected` and `data-striped` win over the ones given. */
 export type DataGridRowProps = Omit<ComponentProps<"tr">, "children" | "ref"> & DataAttributes;
 
-/** The texts of the grid itself, each in English unless given. */
+/** The texts of the grid itself. */
 export type DataGridLabels = {
-  /** The name of the box that selects every row. */
+  /** The name of the box that selects every row, `Select all rows` unless given. */
   selectAll: string;
-  /** The name of the box of a row. */
+  /** The name of the box of a row, `Select row` unless given. */
   selectRow: string;
-  /** The header of the column that counts the rows. */
+  /** The header of the column that counts the rows, `#` unless given. */
   rowNumber: string;
 };
 

@@ -9,9 +9,10 @@ function firstGiven(key: PropertyKey, sources: readonly (() => object | undefine
 export function liveOptions<Options extends object>(
   defaults: Options,
   given: object,
+  own: object,
   passed: () => object | undefined,
 ): Options {
   return new Proxy(defaults, {
-    get: (_target, key) => firstGiven(key, [() => given, passed, () => defaults]),
+    get: (_target, key) => firstGiven(key, [() => given, () => own, passed, () => defaults]),
   });
 }

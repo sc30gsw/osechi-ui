@@ -1,34 +1,11 @@
 import { createMemo } from "solid-js";
-import type { RowData, TableOptions } from "#/src/internal-table-core.ts";
-import type {
-  DataGridFeatures,
-  DataGridOptions,
-  DataGridRow,
-  DataGridRowSelection,
-} from "#/src/types.ts";
+import type { RowData } from "#/src/internal-table-core.ts";
+import type { DataGridOptions, DataGridRow, DataGridRowSelection } from "#/src/types.ts";
 
-export function createRowSelectionOptions<Data extends RowData>(
+export function createHeldRowSelection<Data extends RowData>(
   options: DataGridOptions<Data>,
-): Partial<TableOptions<DataGridFeatures, Data>> {
-  const rowSelection = createMemo(() => options.rowSelection && { ...options.rowSelection });
-  return {
-    get enableMultiRowSelection() {
-      return options.enableMultiRowSelection;
-    },
-    get enableRowSelection() {
-      return options.enableRowSelection;
-    },
-    get enableSubRowSelection() {
-      return options.enableSubRowSelection;
-    },
-    get onRowSelectionChange() {
-      return options.onRowSelectionChange;
-    },
-    get state() {
-      const held = rowSelection();
-      return held && { rowSelection: held };
-    },
-  };
+): () => { readonly rowSelection: DataGridRowSelection } | undefined {
+  return createMemo(() => options.rowSelection && { rowSelection: { ...options.rowSelection } });
 }
 
 function isShown<Data extends RowData>(row: DataGridRow<Data>): boolean {
@@ -45,15 +22,23 @@ function withItsChildren<Data extends RowData>(row: DataGridRow<Data>): DataGrid
   return [row, ...(takesChildren ? row.subRows.flatMap(withItsChildren) : [])];
 }
 
+export function isRange<Data extends RowData>(
+  row: DataGridRow<Data>,
+  { shiftKey }: { readonly shiftKey: boolean },
+): boolean {
+  return shiftKey && row.getCanMultiSelect();
+}
+
 export function selectRow<Data extends RowData>(
   row: DataGridRow<Data>,
   { checked, shiftKey }: { readonly checked: boolean; readonly shiftKey: boolean },
 ): void {
   const { table } = row;
-  const anchor = shiftKey ? anchorOf(row) : null;
-  table._lastSelectedRowId = anchor;
-  row.getToggleSelectedHandler()({ target: { checked }, shiftKey });
-  if (anchor !== null) table._lastSelectedRowId = anchor;
+  const takesRange = isRange(row, { shiftKey });
+  const start = (takesRange ? anchorOf(row) : null) ?? row.id;
+  table._lastSelectedRowId = start;
+  row.getToggleSelectedHandler()({ target: { checked }, shiftKey: takesRange });
+  table._lastSelectedRowId = start;
 }
 
 export function selectOnlyRow<Data extends RowData>(row: DataGridRow<Data>): void {

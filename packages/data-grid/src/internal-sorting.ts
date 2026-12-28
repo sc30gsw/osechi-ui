@@ -23,26 +23,11 @@ export function createSortingOptions<Data extends RowData>(
   const isOn = () => options.withSorting ?? true;
   const plainSorting = createMemo(() => options.sorting?.map(({ id, desc }) => ({ id, desc })));
   return {
-    get enableMultiSort() {
-      return options.enableMultiSort;
-    },
     get enableSorting() {
       return isOn();
     },
-    get enableSortingRemoval() {
-      return options.enableSortingRemoval;
-    },
     get manualSorting() {
       return isOn() ? options.manualSorting : true;
-    },
-    get maxMultiSortColCount() {
-      return options.maxMultiSortColCount;
-    },
-    get onSortingChange() {
-      return options.onSortingChange;
-    },
-    get sortDescFirst() {
-      return options.sortDescFirst;
     },
     get state() {
       const sorting = plainSorting();

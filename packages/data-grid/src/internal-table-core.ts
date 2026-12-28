@@ -16,6 +16,10 @@ export {
   sortFn_textCaseSensitive,
   tableFeatures,
 } from "@tanstack/table-core";
+export {
+  row_getIsSomeSelected,
+  table_getIsAllRowsSelected,
+} from "@tanstack/table-core/static-functions";
 export type {
   Cell,
   Column,

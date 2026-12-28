@@ -3,7 +3,13 @@ import { expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { createDataGridColumnHelper } from "#/src/create-data-grid-column-helper.ts";
 import { createDataGrid } from "#/src/create-data-grid.ts";
-import type { DataGridOptions, DataGridProps, DataGridRowSelection } from "#/src/index.ts";
+import type {
+  DataGridOptions,
+  DataGridProps,
+  DataGridRowSelection,
+  DataGridSize,
+  DataGridStore,
+} from "#/src/index.ts";
 import { builtStylesheetLoaded } from "#/tests/support/built-stylesheet.ts";
 import { drawn } from "#/tests/support/drawn.ts";
 import { settleTasks } from "#/tests/support/harness.ts";
@@ -52,6 +58,17 @@ function gridOf(
       .map(({ dataset }) => dataset.rowId)
       .join("");
   return { ...page, allBox: all, box, click, row, selected, ticked };
+}
+
+function drawnStore(options: Partial<DataGridOptions<Item>>) {
+  let store: DataGridStore<Item> | undefined;
+  drawn(() => {
+    const defaults = { columns, data: items, getRowId: ({ id }: Item) => id };
+    store = createDataGrid<Item>(merge(defaults, options));
+    return <DataGrid<Item> store={store} />;
+  });
+  if (store === undefined) throw new Error("the grid was not drawn.");
+  return { store };
 }
 
 const shift = { shiftKey: true };
@@ -355,4 +372,85 @@ test("a press beside a box counts as far as selectionHitArea says", () => {
   setArea(0);
   flush();
   expect(around()).toEqual([false, false, false]);
+});
+
+test("a row that takes no other beside it starts the next range itself, though it was pressed with Shift", () => {
+  const { box, click, selected } = gridOf({ enableMultiRowSelection: ({ id }) => id !== "c" });
+  click(box("a"));
+  click(box("c"), shift);
+  expect(selected()).toBe("c");
+  click(box("e"), shift);
+  expect(selected()).toBe("ce");
+});
+
+test("the boxes follow a rule for rows that reads a signal", () => {
+  const [takesD, setTakesD] = createSignal(true);
+  const { allBox, box } = gridOf({
+    enableRowSelection: ({ id }) => id !== "d" || takesD(),
+    tableOptions: {
+      initialState: { rowSelection: { a: true, b: true, c: true, e: true, f: true } },
+    },
+  });
+  const state = () => [box("d").disabled, allBox().checked, allBox().indeterminate];
+  expect(state()).toEqual([false, false, true]);
+  setTakesD(false);
+  flush();
+  expect(state()).toEqual([true, true, false]);
+});
+
+test("the rows of the table stay the same objects as the app's selection and the size change", () => {
+  const [rowSelection, setRowSelection] = createSignal<DataGridRowSelection>({});
+  const [size, setSize] = createSignal<DataGridSize>("sm");
+  const { store } = drawnStore({
+    get rowSelection() {
+      return rowSelection();
+    },
+    get size() {
+      return size();
+    },
+  });
+  const before = store.table.getRowModel().rows;
+  setRowSelection({ b: true });
+  setSize("lg");
+  flush();
+  expect(store.rowSelection).toEqual({ b: true });
+  const after = store.table.getRowModel().rows;
+  expect(after.map((row, index) => row === before[index])).toEqual(after.map(() => true));
+});
+
+test("the column of boxes is as wide with tableLayout auto as with fixed", () => {
+  const widths = (tableLayout: "auto" | "fixed") =>
+    gridOf({ withRowNumbers: true }, { tableLayout })
+      .all("thead th")
+      .slice(0, 2)
+      .map((each) => each.getBoundingClientRect().width);
+  expect(widths("auto")).toEqual(widths("fixed"));
+  expect(widths("auto")).toEqual([28, 36]);
+});
+
+test("a box pressed twice in a row runs no onRowDoubleClick", () => {
+  const onRowDoubleClick = vi.fn();
+  const { box, row } = gridOf({}, { onRowDoubleClick });
+  const pressTwice = (target: HTMLElement) =>
+    target.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+  pressTwice(box("b"));
+  expect(onRowDoubleClick).not.toHaveBeenCalled();
+  pressTwice(row("b"));
+  expect(onRowDoubleClick).toHaveBeenCalledTimes(1);
+});
+
+test("a held Space changes its row once", () => {
+  const { row, selected } = gridOf({}, { selectOnRowClick: true });
+  for (const repeat of [false, true, true, true]) {
+    const event = new KeyboardEvent("keydown", {
+      key: " ",
+      repeat,
+      bubbles: true,
+      cancelable: true,
+    });
+    row("b").dispatchEvent(event);
+    flush();
+    expect(event.defaultPrevented).toBe(true);
+  }
+  expect(selected()).toBe("b");
 });

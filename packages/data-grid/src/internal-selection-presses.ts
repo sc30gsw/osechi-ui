@@ -1,21 +1,14 @@
 import { createMemo } from "solid-js";
 import type { Grid, GridParts } from "#/src/internal-grid.ts";
-import { selectOnlyRow, selectRow } from "#/src/internal-row-selection.ts";
+import { isRange, selectOnlyRow, selectRow } from "#/src/internal-row-selection.ts";
 import type { RowData } from "#/src/internal-table-core.ts";
 import { utilityOf } from "#/src/internal-utility-columns.ts";
 import type { DataGridRow } from "#/src/types.ts";
 
 export type SelectionPressProps = {
-  /** Selects a row that is clicked, in place of the ones before. Ctrl or Command adds it or takes it away, Shift selects every row up to it, and Space on a row with focus is a click with Ctrl. */
+  /** Selects the clicked row alone, in a grid that shows the boxes. Ctrl or Command adds the row or takes it away, and Shift selects every row from the last one pressed. Space on a row with focus adds it or takes it away, and with Shift selects the range. */
   selectOnRowClick?: boolean;
 };
-
-function isRange<Data extends RowData>(
-  row: DataGridRow<Data>,
-  { shiftKey }: Pick<KeyboardEvent | MouseEvent, "shiftKey">,
-): boolean {
-  return shiftKey && row.getCanMultiSelect();
-}
 
 function showsBoxes<Data extends RowData>({ table }: DataGridRow<Data>): boolean {
   return table.getAllLeafColumns().some((column) => utilityOf(column) === "select");
@@ -25,8 +18,8 @@ function toggleRow<Data extends RowData>(
   row: DataGridRow<Data>,
   event: KeyboardEvent | MouseEvent,
 ): void {
-  const shiftKey = isRange(row, event);
-  selectRow(row, { checked: shiftKey || !row.getIsSelected(), shiftKey });
+  const { shiftKey } = event;
+  selectRow(row, { checked: isRange(row, event) || !row.getIsSelected(), shiftKey });
 }
 
 export function createSelectionPresses<Data extends RowData>(
@@ -49,7 +42,7 @@ export function createSelectionPresses<Data extends RowData>(
         onKeyDown: (event) => {
           if (event.key !== " " || !takesPress(row())) return;
           event.preventDefault();
-          toggleRow(row(), event);
+          if (!event.repeat) toggleRow(row(), event);
         },
       };
     },

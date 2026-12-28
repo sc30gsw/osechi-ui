@@ -3,9 +3,14 @@ import type { ComponentProps, JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import { createMemo, Show } from "solid-js";
 import { selectRow } from "#/src/internal-row-selection.ts";
-import type { RowData } from "#/src/internal-table-core.ts";
+import {
+  row_getIsSomeSelected,
+  type RowData,
+  type Table,
+  table_getIsAllRowsSelected,
+} from "#/src/internal-table-core.ts";
 import type { UtilityColumn } from "#/src/internal-utility-columns.ts";
-import type { DataGridLabels, DataGridRow, DataGridTable } from "#/src/types.ts";
+import type { DataGridLabels, DataGridRow, DataGridFeatures } from "#/src/types.ts";
 
 const look = stylex.create({
   hitArea: {
@@ -29,7 +34,7 @@ export type UtilityLook = {
 
 type UtilityHeaderProps<Data extends RowData> = UtilityLook & {
   readonly name: UtilityColumn;
-  readonly table: DataGridTable<Data>;
+  readonly table: Table<DataGridFeatures, Data>;
 };
 
 type UtilityCellProps<Data extends RowData> = UtilityLook & {
@@ -44,14 +49,12 @@ function hitAreaOf({ unstyled }: UtilityLook): string | undefined {
   return unstyled ? undefined : stylex.props(look.hitArea).className;
 }
 
-function selectsSeveral<Data extends RowData>({
-  options,
-}: Pick<DataGridTable<Data>, "options">): boolean {
+function selectsSeveral<Data extends RowData>({ options }: Table<DataGridFeatures, Data>): boolean {
   return options.enableMultiRowSelection !== false;
 }
 
 function SelectAllBox<Data extends RowData>(props: UtilityHeaderProps<Data>): JSX.Element {
-  const isAll = createMemo(() => props.table.getIsAllRowsSelected());
+  const isAll = createMemo(() => table_getIsAllRowsSelected(props.table));
   return (
     <div {...props.part("selectAllCheckbox")}>
       <Checkbox
@@ -68,7 +71,7 @@ function SelectAllBox<Data extends RowData>(props: UtilityHeaderProps<Data>): JS
 }
 
 function SelectRowBox<Data extends RowData>(props: UtilityCellProps<Data>): JSX.Element {
-  const isSelected = createMemo(() => props.row.getIsSelected());
+  const isSelected = () => props.row.getIsSelected();
   let withShift = false;
   const box = {
     get "aria-label"() {
@@ -90,6 +93,7 @@ function SelectRowBox<Data extends RowData>(props: UtilityCellProps<Data>): JSX.
       event.stopPropagation();
       withShift = event.shiftKey;
     },
+    onDblClick: (event) => event.stopPropagation(),
     size: controlSize,
   } satisfies CheckboxProps;
   return (
@@ -101,7 +105,7 @@ function SelectRowBox<Data extends RowData>(props: UtilityCellProps<Data>): JSX.
         <Checkbox
           {...box}
           classes={{ input: hitAreaOf(props) }}
-          indeterminate={!isSelected() && props.row.getIsSomeSelected()}
+          indeterminate={!isSelected() && row_getIsSomeSelected(props.row)}
         />
       </Show>
     </div>

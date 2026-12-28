@@ -7,6 +7,7 @@ import {
   accordionTestIds,
   accordionValues,
   accordionPanelOf,
+  besideButtonItems,
   styledItems,
 } from "#/src/sections/accordion-setups.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
@@ -211,6 +212,31 @@ describe("the Accordion section in a freshly hydrated page", () => {
         text,
       );
     }
+  });
+
+  test("a button beside a control keeps its whole label and leaves the item as it is, and the arrows go from control to control", async ({
+    hydrated,
+  }) => {
+    const section = await showTheSection(playwrightPage(hydrated));
+    const accordion = section.getByTestId(accordionTestIds.besideButton);
+    const { address, payment } = besideButtonItems;
+    const control = controlOf(accordion, address.label);
+
+    const edit = section.getByRole("button", { name: accordionNames.edit, exact: true });
+    const cut = await edit
+      .getByText(accordionNames.edit, { exact: true })
+      .evaluate((label) => label.scrollWidth - label.clientWidth);
+    expect(cut, "the part of the button's label that is cut off").toBeLessThanOrEqual(0);
+    await edit.click();
+    await expect.poll(() => count(section, accordionNames.edited)).toBe("1");
+    expect(await control.getAttribute("aria-expanded")).toBe("false");
+
+    await control.click();
+    await expect.poll(() => control.getAttribute("aria-expanded")).toBe("true");
+
+    await control.press("ArrowDown");
+    const next = controlOf(accordion, payment.label);
+    await expect.poll(() => next.evaluate((node) => node === document.activeElement)).toBe(true);
   });
 
   test("where the user asks for reduced motion, a panel opens and closes at once, and reports the end of each change", async ({

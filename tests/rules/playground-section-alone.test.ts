@@ -5,6 +5,10 @@ import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const e2eFiles = globSync("apps/playground/tests/**/*.e2e.ts", { cwd: repositoryRoot }).sort();
 const sectionCall = /\bshowsOnly\(([^)]*)\)/g;
+const pageTests = globSync("apps/playground/tests/**/*.test.{ts,tsx}", {
+  cwd: repositoryRoot,
+}).sort();
+const sectionsOfAnAddress = /\burlOfSections\(((?:[^()]|\([^()]*\))*)\)/g;
 const wholePagePath =
   /\bwholePage\b|\blocation\.pathname\b|\bapp\.open\(|\bbaseUrl\b|\bbase\(|(?<!split\()["'`]\/["'`]|["'`]\/\?/;
 const noPathGiven =
@@ -17,19 +21,33 @@ function reopensForEachRun(text: string): boolean {
   );
 }
 
+function sectionsWithoutAFile(
+  calls: readonly string[],
+  exists: (sectionFile: string) => boolean,
+): string[] {
+  return calls
+    .flatMap((files) => [...files.matchAll(/"([^"]+Section\.tsx)"/g)].map(([, file = ""]) => file))
+    .filter((file) => !exists(file))
+    .map((file) => `${file} is no section file`);
+}
+
+function unknownInAddresses(text: string, exists: (sectionFile: string) => boolean): string[] {
+  return sectionsWithoutAFile(
+    [...text.matchAll(sectionsOfAnAddress)].map(([, given = ""]) => given),
+    exists,
+  );
+}
+
 function problemsWith(text: string, exists: (sectionFile: string) => boolean): string[] {
   const calls = [...text.matchAll(sectionCall)].map(([, files = ""]) => files);
   if (calls.length === 0) {
     return reopensForEachRun(text) ? ["name the sections its generated runs need"] : [];
   }
-  const missing = calls
-    .flatMap((files) => [...files.matchAll(/"([^"]+)"/g)].map(([, file = ""]) => file))
-    .filter((file) => !exists(file));
   return [
     ...(calls.length === 1 && /base\.extend\(\s*showsOnly\(/.test(text)
       ? []
       : ["call showsOnly once, as base.extend(showsOnly(...))"]),
-    ...missing.map((file) => `${file} is no section file`),
+    ...sectionsWithoutAFile(calls, exists),
     ...(wholePagePath.test(text) || noPathGiven.test(text)
       ? ["open every page through pagePath"]
       : []),
@@ -78,5 +96,26 @@ test.each([
   { tags: ["rule:playground-section-alone"] },
   (_, text) => {
     expect(problemsWith(text, () => false)).toHaveLength(1);
+  },
+);
+
+test(
+  "every playground page test that opens only some sections names real section files",
+  { tags: ["rule:playground-section-alone"] },
+  () => {
+    const problems = pageTests.flatMap((file) => {
+      const path = join(repositoryRoot, file);
+      return unknownInAddresses(readFileSync(path, "utf8"), (section) =>
+        existsSync(resolve(dirname(path), section)),
+      ).map((problem) => `${file}: ${problem}`);
+    });
+
+    expect(problems).toEqual([]);
+    expect(
+      unknownInAddresses(
+        'urlOfSections(inject("playgroundUrl"), "../src/sections/NoSection.tsx")',
+        () => false,
+      ),
+    ).toEqual(["../src/sections/NoSection.tsx is no section file"]);
   },
 );

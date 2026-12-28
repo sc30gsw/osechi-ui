@@ -43,22 +43,3 @@ export const propsAwaitingAnExample: Readonly<Record<string, readonly string[]>>
   ],
   PopoverTargetProps: ["class"],
 };
-
-export const creatorsAwaitingAnExample: readonly string[] = [
-  "createDocumentVisibility",
-  "createElementSize",
-  "createEnv",
-  "createHeadroom",
-  "createHotkeys",
-  "createInViewport",
-  "createIntersection",
-  "createMediaQuery",
-  "createMutationObserver",
-  "createMutationObserverTarget",
-  "createPageLeave",
-  "createResizeObserver",
-  "createScrollDirection",
-  "createTextSelection",
-  "createViewportSize",
-  "createWindowEvent",
-];

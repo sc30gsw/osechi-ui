@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { git, gitRun } from "#/scripts/git.ts";
@@ -21,13 +21,15 @@ import {
 import {
   type Check,
   checksFor,
+  e2eLeftToTheDailyRun,
   filesReached,
   narrowed,
   onlyOnSource,
   repeatsOnSource,
   sharedIn,
 } from "#/scripts/pull-request-check/plan.ts";
-import { factsOf } from "#/scripts/pull-request-check/reads.ts";
+import { isPlayedByComponent } from "#/scripts/pull-request-check/components.ts";
+import { factsOf, unreachedIn } from "#/scripts/pull-request-check/reads.ts";
 import {
   type Checkout,
   dirtyProblems,
@@ -67,7 +69,23 @@ function planFrom(cwd: string, branchedAt: string) {
   const facts = factsOf(cwd, branchedAt, changed);
   for (const { file, reached } of sharedIn(facts))
     say(`shared code: ${reached.length} of ${facts.parts.size} public modules read ${file}.`);
-  return { changed, plan: checksFor(facts) };
+  for (const file of e2eLeftToTheDailyRun(facts))
+    say(`related e2e: ${file} is reached and does not run here. The daily run on main plays it.`);
+  const checks = checksFor(facts);
+  const plays = checks.some(
+    ({ id, files }) =>
+      id === "related tests" &&
+      files.some((file) => isPlayedByComponent(readFileSync(join(cwd, file), "utf8"))),
+  );
+  const unreachedComponents = plays ? unreachedIn(cwd, branchedAt, changed) : [];
+  if (unreachedComponents.length === 0) return { changed, plan: checks };
+  say(`related tests: ${unreachedComponents.length} components are not reached.`);
+  return {
+    changed,
+    plan: checks.map((check) =>
+      check.id === "related tests" ? { ...check, unreachedComponents } : check,
+    ),
+  };
 }
 
 function stillPassed(cwd: string, earlier: Earlier, head: string): PassedFiles {
@@ -105,7 +123,14 @@ function reusing(execute: Execute, cwd: string): Execute {
     if (narrowed.has(check.id) && isUnchanged()) {
       passed = {
         ...passed,
-        [check.id]: [...kept, ...filesPassedIn({ ...ended, check: { ...check, files } })],
+        [check.id]: [
+          ...kept,
+          ...filesPassedIn({ ...ended, check: { ...check, files } }).filter(
+            (file) =>
+              check.unreachedComponents === undefined ||
+              !isPlayedByComponent(readFileSync(join(cwd, file), "utf8")),
+          ),
+        ],
       };
       keepPassed(cwd, head, passed);
     }

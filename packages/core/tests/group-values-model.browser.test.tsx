@@ -2,7 +2,11 @@ import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
-import { modelGraph, pathBetween, varsOf } from "../../primitives/tests/support/model-graph.ts";
+import {
+  modelGraph,
+  takeEveryStepFromAStart,
+  varsOf,
+} from "../../primitives/tests/support/model-graph.ts";
 import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
@@ -148,21 +152,11 @@ test.for([
   { tags: ["rule:restated-model-group-values-tied"], timeout: 120_000 },
   async ([, setup]) => {
     const graph = stepsOnThePage(setup, await modelGraph(model));
-    const pathTo = (id: string) =>
-      graph.initial
-        .map((start) => ({ start, path: pathBetween(graph, start.id, id) }))
-        .reduce((best, each) => (each.path.length < best.path.length ? each : best));
-    let taken = 0;
-    for (const from of graph.states.keys()) {
-      const { start, path } = pathTo(from);
-      for (const edge of graph.out.get(from) ?? []) {
-        const steps = [...path, edge];
-        const trail = `${start.id}: ${steps.map(({ label }) => label).join(", ")}`;
-        const app = mountedIn(setup, varsOf(graph, start.id));
-        expect(await app.take(steps), trail).toEqual(shownIn(setup, varsOf(graph, edge.to)));
-        taken += 1;
-      }
-    }
+    const taken = await takeEveryStepFromAStart(graph, async ({ start, steps, edge }) => {
+      const trail = `${start.id}: ${steps.map(({ label }) => label).join(", ")}`;
+      const app = mountedIn(setup, varsOf(graph, start.id));
+      expect(await app.take(steps), trail).toEqual(shownIn(setup, varsOf(graph, edge.to)));
+    });
     expect(taken).toBe([...graph.out.values()].flat().length);
   },
 );

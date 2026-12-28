@@ -12,9 +12,11 @@ import { recordStory } from "#/story-records-command.ts";
 import { anyFreePort } from "../../tests/support/server-process.ts";
 
 const schemeOfEachStory = join(import.meta.dirname, "story-color-scheme.setup.ts");
+const focusRingShown = join(import.meta.dirname, "focus-ring-shown.setup.ts");
 const recordOfEachStory = join(import.meta.dirname, "story-records.setup.ts");
 
 const storyTimeout = 30_000;
+const engineThatKeepsItsPage = "firefox";
 
 function librariesNotBuiltAtStart(): string[] {
   const manifests = globSync(join(import.meta.dirname, "../../packages/*/package.json"));
@@ -34,13 +36,14 @@ export function storiesProject({ project, colorScheme }: StoriesServer, configDi
     test: {
       name: project,
       provide: { storyColorScheme: colorScheme },
-      setupFiles: [schemeOfEachStory, recordOfEachStory],
+      setupFiles: [focusRingShown, schemeOfEachStory, recordOfEachStory],
       testTimeout: storyTimeout,
       hookTimeout: storyTimeout,
       api: { port: anyFreePort, strictPort: true },
-      browser: Object.assign(browserInEveryEngine(), {
-        commands: { recordStory },
-      }),
+      browser: Object.assign(
+        browserInEveryEngine((engine) => ({ isolate: engine !== engineThatKeepsItsPage })),
+        { commands: { recordStory } },
+      ),
     },
   });
 }

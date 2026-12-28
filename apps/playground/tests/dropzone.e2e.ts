@@ -86,7 +86,7 @@ describe("Dropzone in a freshly hydrated page", () => {
     await drag(zone, ["dragleave"], [photo]);
 
     await caption(browser, "Dropzone", "Loading: before (off). No loader.");
-    const loader = zone.getByRole("status", { name: "Loading", exact: true });
+    const loader = zone.getByRole("status").getByText("Loading", { exact: true });
     expect(await loader.count()).toBe(0);
     await toggle("Loading");
     await loader.waitFor();

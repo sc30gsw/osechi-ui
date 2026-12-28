@@ -8,6 +8,7 @@ export { Alert, type AlertProps } from "#/src/Alert.tsx";
 export { BackgroundImage, type BackgroundImageProps } from "#/src/BackgroundImage.tsx";
 export { Badge, type BadgeProps } from "#/src/Badge.tsx";
 export { Box, type BoxProps } from "#/src/Box.tsx";
+export { Burger, type BurgerProps } from "#/src/Burger.tsx";
 export { Button, type ButtonProps } from "#/src/Button.tsx";
 export { ButtonGroup, type ButtonGroupProps } from "#/src/ButtonGroup.tsx";
 export { ButtonGroupSection, type ButtonGroupSectionProps } from "#/src/ButtonGroupSection.tsx";
@@ -61,6 +62,7 @@ export { ModalRoot, type ModalRootProps } from "#/src/ModalRoot.tsx";
 export { ModalTitle, type ModalTitleProps } from "#/src/ModalTitle.tsx";
 export { NativeSelect, type NativeSelectProps } from "#/src/NativeSelect.tsx";
 export { NavLink, type NavLinkProps } from "#/src/NavLink.tsx";
+export { NumberFormatter, type NumberFormatterProps } from "#/src/NumberFormatter.tsx";
 export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { Paper, type PaperProps } from "#/src/Paper.tsx";
 export { Pill, type PillProps } from "#/src/Pill.tsx";
@@ -170,6 +172,7 @@ export {
   type DirectionProviderProps,
 } from "#/src/direction.tsx";
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
+export { FileButton, type FileButtonProps } from "#/src/file-button.tsx";
 export { FileSize, type FileSizeProps } from "#/src/file-size.tsx";
 export { type FloatingArrowPosition } from "#/src/floating-arrow.ts";
 export {

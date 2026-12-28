@@ -24,6 +24,7 @@ const reference = {
     "theme.black",
     "theme.autoContrast",
     "theme.luminanceThreshold",
+    "theme.spacing",
     "theme.fontWeights",
     "theme.fontSmoothing",
     "theme.cursorType",
@@ -240,6 +241,185 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "a name of the app's own in the theme's spacing, fontSizes, lineHeights, radius and shadows is one that style props, their negative form and components take",
+      about: "prop theme.spacing",
+      fixture: fixture(
+        "OsechiProvider",
+        {
+          theme: {
+            spacing: { huge: "50px" },
+            fontSizes: { huge: "40px" },
+            lineHeights: { huge: "60px" },
+            radius: { huge: "30px" },
+            shadows: { huge: "rgb(1, 2, 3) 0px 0px 9px 0px" },
+            defaultRadius: "huge",
+          },
+        },
+        [
+          fixture("Box", { p: "huge", mt: "-huge", fz: "huge", lh: "huge", bdrs: "huge" }, "Box"),
+          fixture("Paper", { shadow: "huge", radius: "huge" }, "Paper"),
+          fixture("Stack", { gap: "huge" }, "Stack"),
+          fixture("Button", {}, "Button"),
+          fixture("InputDescription", { size: "huge" }, "Description"),
+        ],
+      ),
+      assert: ({ container }) => {
+        const [box, paper, stack, button, description] = [
+          ...container.querySelectorAll(":scope > :not(style)"),
+        ];
+        expect(computed(box, "padding-top"), "p").toBe("50px");
+        expect(computed(box, "margin-top"), "a negative mt").toBe("-50px");
+        expect(computed(box, "font-size"), "fz").toBe("40px");
+        expect(computed(box, "line-height"), "lh").toBe("60px");
+        expect(computed(box, "border-top-left-radius"), "bdrs").toBe("30px");
+        expect(computed(paper, "box-shadow"), "shadow").toBe("rgb(1, 2, 3) 0px 0px 9px 0px");
+        expect(computed(paper, "border-top-left-radius"), "radius").toBe("30px");
+        expect(computed(stack, "row-gap"), "gap").toBe("50px");
+        expect(computed(button, "border-top-left-radius"), "defaultRadius").toBe("30px");
+        expect(computed(description, "font-size"), "a message's size").toBe("38px");
+      },
+      status: "holds",
+    },
+    {
+      says: "a shade past the tenth of a theme's palette is one that a style prop, a component and getThemeColor take, and one past its last is none",
+      about: "prop theme.colors",
+      fixture: fixture(
+        "OsechiProvider",
+        { theme: { colors: { brand: [...brandShades, "#010203", "#040506"] } } },
+        [
+          fixture("Box", { bg: "brand.11" }, "Box"),
+          fixture("Button", { color: "brand.10" }, "Button"),
+          fixture("Button", { color: "brand.12" }, "Past the last"),
+          fixture("Button", {}, "Plain"),
+        ],
+      ),
+      assert: ({ container }) => {
+        const [box, button, past, plain] = [
+          ...container.querySelectorAll(":scope > :not(style)"),
+        ].map((element) => computed(element, "background-color"));
+        expect(box, "bg").toBe("rgb(4, 5, 6)");
+        expect(button, "color").toBe("rgb(1, 2, 3)");
+        expect(past, "past the last").toBe(plain);
+      },
+      status: "holds",
+    },
+    {
+      says: "primary names each shade of a longer palette that primaryColor names, in its token, a style prop and a component",
+      about: "prop theme.colors",
+      fixture: fixture(
+        "OsechiProvider",
+        {
+          theme: {
+            colors: { grape: [...brandShades, "#010203", "#040506"] },
+            primaryColor: "grape",
+          },
+        },
+        [
+          unbuilt("Box", { bg: "primary.11" }, "Box"),
+          unbuilt("Button", { color: "primary.10" }, "Button"),
+        ],
+      ),
+      assert: ({ container }) => {
+        const [box, button] = [...container.querySelectorAll(":scope > :not(style)")].map(
+          (element) => computed(element, "background-color"),
+        );
+        expect(box, "bg").toBe("rgb(4, 5, 6)");
+        expect(button, "color").toBe("rgb(1, 2, 3)");
+      },
+      status: "holds",
+    },
+    {
+      says: "an inner theme's radius of the name the outer defaultRadius gives is the default inside it, and a radius named default is one too",
+      about: "prop theme.defaultRadius",
+      fixture: fixture(
+        "OsechiProvider",
+        { theme: { radius: { huge: "30px" }, defaultRadius: "huge" } },
+        [
+          fixture("Button", {}, "Outer"),
+          fixture(
+            "OsechiProvider",
+            { theme: { radius: { huge: "8px" } }, cssVariablesSelector: "[data-inner]" },
+            [fixture("Box", { "data-inner": "" }, [fixture("Button", {}, "Inner")])],
+          ),
+          fixture(
+            "OsechiProvider",
+            { theme: { defaultRadius: "0px" }, cssVariablesSelector: "[data-square]" },
+            [fixture("Box", { "data-square": "" }, [fixture("Button", {}, "Square")])],
+          ),
+        ],
+      ),
+      assert: ({ container, update }) => {
+        const radii = () => [...container.querySelectorAll("button")].map(radiusOf);
+        expect(radii()).toEqual(["30px", "8px", "0px"]);
+        update({ theme: { radius: { default: "12px" }, defaultRadius: "default" } });
+        expect(radii()[0], "a radius named default").toBe("12px");
+        update({ theme: { radius: { default: "12px" }, defaultRadius: "md" } });
+        expect(radii()[0], "a radius named default beside defaultRadius").toBe("12px");
+        update({ theme: { radius: { default: "12px" } } });
+        expect(radii(), "an outer radius named default").toEqual(["12px", "12px", "12px"]);
+      },
+      status: "holds",
+    },
+    {
+      says: "inner sizes that are no lengths and an inner primaryColor that names no palette leave the outer sizes, the outer default radius and the outer primary, in the inner theme's own shades of it",
+      about: "prop theme",
+      fixture: fixture(
+        "OsechiProvider",
+        {
+          theme: {
+            colors: { grape: [...brandShades, "#010203", "#040506"] },
+            primaryColor: "grape",
+            radius: { huge: "30px" },
+            spacing: { huge: "50px" },
+            defaultRadius: "huge",
+          },
+        },
+        [
+          unbuilt(
+            "OsechiProvider",
+            {
+              theme: {
+                radius: { huge: "8px;" },
+                spacing: { huge: "1px;" },
+                colors: { grape: [...brandShades, "#010203", "#070809"] },
+                primaryColor: "nope",
+              },
+              cssVariablesSelector: "[data-inner]",
+            },
+            [
+              fixture("Box", { "data-inner": "" }, [
+                unbuilt("Button", { color: "primary.11", mt: "huge" }, "Button"),
+              ]),
+            ],
+          ),
+        ],
+      ),
+      assert: ({ container }) => {
+        const button = container.querySelector("button") ?? container;
+        expect(radiusOf(button)).toBe("30px");
+        expect(computed(button, "margin-top")).toBe("50px");
+        expect(computed(button, "background-color")).toBe("rgb(7, 8, 9)");
+      },
+      status: "holds",
+    },
+    {
+      says: "an inner primaryShade that is no shade changes neither a component nor a style prop under the outer one",
+      about: "prop theme.primaryShade",
+      fixture: fixture("OsechiProvider", { theme: { primaryShade: 4 } }, [
+        unbuilt("OsechiProvider", { theme: { primaryShade: 12 } }, [
+          fixture("Button", { color: "red" }, "Button"),
+          fixture("Box", { bg: "red" }, "Box"),
+        ]),
+      ]),
+      assert: ({ container }) => {
+        const [button, box] = [...container.querySelectorAll("button, div")].map((element) =>
+          computed(element, "background-color"),
+        );
+        expect(button).toBe(box);
+      },
+      status: "holds",
+    },
+    {
       says: "a theme's fontWeights.medium is the weight of a Button, and fontWeights.regular the one of a Text",
       about: "prop theme.fontWeights",
       fixture: {
@@ -337,13 +517,15 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "a theme's activeClassName is on a Button, a NavLink and a Day in place of the movement of a press, and on no disabled, loading or static one, and an empty one leaves the movement out",
+      says: "a theme's activeClassName is on a Button, a Burger, a NavLink and a Day in place of the movement of a press, and on no disabled, loading or static one, and an empty one leaves the movement out",
       about: "prop theme.activeClassName",
       fixture: fixture("OsechiProvider", { theme: { activeClassName: "own-active" } }, [
         fixture("Button", {}, "Save"),
         fixture("Button", { disabled: true }, "Off"),
         fixture("Button", { loading: true }, "Busy"),
         fixture("Button", { unstyled: true }, "Plain"),
+        fixture("Burger", {}, "Menu"),
+        fixture("Burger", { disabled: true }, "No menu"),
         fixture("NavLink", { href: "#reports", label: "Reports" }),
         fixture("NavLink", { href: "#orders", label: "Orders", disabled: true }),
         fixture("Day", { date: "2022-02-03" }),
@@ -354,7 +536,12 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         const button = container.querySelector("button") ?? container;
         const plain = button.className;
         const pressed = [...container.querySelectorAll(".own-active")];
-        expect(pressed.map((element) => element.textContent)).toEqual(["Save", "Reports", "3"]);
+        expect(pressed.map((element) => element.textContent)).toEqual([
+          "Save",
+          "Menu",
+          "Reports",
+          "3",
+        ]);
         expect(button.classList.contains("own-active")).toBe(true);
         update({ theme: { activeClassName: "" } });
         expect(container.querySelectorAll(".own-active").length).toBe(0);

@@ -8,7 +8,7 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Button, CloseButton, IconButton, NavLink, PickerControl, Switch, Toggle } =
+const { Burger, Button, CloseButton, IconButton, NavLink, PickerControl, Switch, Toggle } =
   await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
@@ -28,6 +28,7 @@ const buttons: readonly (readonly [name: string, view: () => JSX.Element])[] = [
   ],
   ["Toggle that is off", () => <Toggle>Bold</Toggle>],
   ["Toggle that is on", () => <Toggle defaultActive>Bold</Toggle>],
+  ["closed Burger", () => <Burger aria-label="Menu" />],
   ["NavLink with nested links", () => <NavLink label="Reports">Nested links</NavLink>],
   [
     "NavLink that is active",

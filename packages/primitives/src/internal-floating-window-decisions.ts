@@ -9,13 +9,8 @@ export type FloatingWindowRoom = {
   readonly constrained: boolean;
 };
 
-type FloatingWindowGrab = {
-  readonly position: FloatingWindowPosition;
-  readonly hold: FloatingWindowPosition;
-};
-
-function between(value: number, low: number, high: number): number {
-  return Math.min(Math.max(low, value), high);
+function between(value: number, near: number, far: number): number {
+  return Math.max(near, Math.min(value, far));
 }
 
 function fromTheFarEdge(
@@ -62,15 +57,40 @@ export function positionAsked(
   return keptInRoom(asked, room);
 }
 
-export function draggedTo(
-  grab: FloatingWindowGrab,
-  pointer: FloatingWindowPosition,
+export function movedTo(
+  from: FloatingWindowPosition,
+  asked: FloatingWindowPosition,
   axis: "x" | "y" | undefined,
   room: FloatingWindowRoom,
 ): FloatingWindowPosition {
-  const asked = {
-    x: axis === "y" ? grab.position.x : pointer.x - grab.hold.x,
-    y: axis === "x" ? grab.position.y : pointer.y - grab.hold.y,
+  const alongTheAxis = {
+    x: axis === "y" ? from.x : asked.x,
+    y: axis === "x" ? from.y : asked.y,
   };
-  return keptInRoom(asked, room);
+  return keptInRoom(alongTheAxis, room);
+}
+
+function arrowOf(key: string): FloatingWindowPosition | undefined {
+  switch (key) {
+    case "ArrowLeft":
+      return { x: -1, y: 0 };
+    case "ArrowRight":
+      return { x: 1, y: 0 };
+    case "ArrowUp":
+      return { x: 0, y: -1 };
+    case "ArrowDown":
+      return { x: 0, y: 1 };
+    default:
+      return undefined;
+  }
+}
+
+export function askedByKey(
+  from: FloatingWindowPosition,
+  event: Pick<KeyboardEvent, "altKey" | "ctrlKey" | "key" | "metaKey" | "shiftKey">,
+): FloatingWindowPosition | undefined {
+  if (event.altKey || event.ctrlKey || event.metaKey) return undefined;
+  const arrow = arrowOf(event.key);
+  const step = event.shiftKey ? 50 : 10;
+  return arrow && { x: from.x + arrow.x * step, y: from.y + arrow.y * step };
 }

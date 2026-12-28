@@ -234,6 +234,31 @@ describe("the check of a pull request", () => {
   );
 
   test(
+    "a test that names a built module reads its source, so a record from a built checkout holds on Source, which has built nothing",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const namesAModule = "tests/names-a-module.test.ts";
+      const namesAnotherOutput = "tests/names-another-output.test.ts";
+      commitOnBase("main", "origin", {
+        ".gitignore": "dist/",
+        [namesAModule]: `join(root, "packages/sample/dist/index.js");`,
+        [namesAnotherOutput]: `join(root, "packages/sample/dist/made.js");`,
+      });
+      git("merge", "--quiet", "main");
+      commit({ "packages/sample/src/Card.ts": "export const Card = 2;" });
+      write({
+        "packages/sample/dist/index.js": `export { Card } from "#/src/Card.ts";`,
+        "packages/sample/dist/made.js": `export { Card } from "#/src/Card.ts";`,
+      });
+      const read = await relatedFiles();
+      rmSync(join(cwd, "packages/sample/dist"), { recursive: true });
+      expect(await repeated(recordHere())).toEqual([]);
+      expect(read).toContain(namesAModule);
+      expect(read).not.toContain(namesAnotherOutput);
+    },
+  );
+
+  test(
     "a test that lists files anywhere in the repository, in its own package, through a helper or among the tracked ones is run when one is added there, and a model's setup brings the files beside it",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {

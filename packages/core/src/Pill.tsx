@@ -28,6 +28,9 @@ const disabled = ":is([data-disabled], :has(button:disabled)):not([data-dragging
 const removeGap = "0.25rem";
 const targetOverhang = `(${targetSize.minimum} - 1em)`;
 const overhangOnTheText = `min(${targetOverhang} / 2, ${removeGap})`;
+const removeHovered = ":has(> button:enabled:hover)";
+const removePressed = ":has(> button:enabled:active)";
+const contrast = '[data-variant="contrast"]';
 const dropBefore = '[data-drag-over="before"]';
 const dropAfter = '[data-drag-over="after"]';
 
@@ -38,7 +41,17 @@ const styles = stylex.create({
     alignItems: "center",
     backgroundColor: {
       default: tokens["--osechi-color-default"],
-      '[data-variant="contrast"]': tokens["--osechi-color-surface"],
+      [contrast]: tokens["--osechi-color-surface"],
+      [removeHovered]: {
+        default: null,
+        "@media (hover: hover)": tokens["--osechi-color-default-hover"],
+      },
+      [removePressed]: tokens["--osechi-color-default-hover"],
+      [`${contrast}${removeHovered}`]: {
+        default: null,
+        "@media (hover: hover)": tokens["--osechi-color-surface-tertiary"],
+      },
+      [`${contrast}${removePressed}`]: tokens["--osechi-color-surface-tertiary"],
     },
     borderRadius: "var(--pill-radius, 9999px)",
     boxSizing: "border-box",

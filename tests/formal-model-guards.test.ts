@@ -1,0 +1,91 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test } from "vite-plus/test";
+import { breaksOf } from "#/scripts/formal/kernel-breaks.ts";
+import { guardedBy } from "#/scripts/formal/model-guards.ts";
+import { checkedGraph, runTlc } from "#/scripts/formal/tlc.ts";
+import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+
+const kernel = "src/light.ts";
+const model = "formal/Light.tla.ts";
+const light = [
+  'type Light = "red" | "green";',
+  "export function after(light: Light, waited: boolean): Light {",
+  '  return light === "red" && waited ? "green" : "red";',
+  "}",
+  "",
+].join("\n");
+
+const modelWith = (rules: string) =>
+  [
+    'import { after } from "#/src/light.ts";',
+    'let light: "red" | "green" = "red";',
+    "let waited = false;",
+    "export const wait = () => { waited = true; };",
+    "export const turn = () => { light = after(light, waited); waited = false; };",
+    rules,
+    "",
+  ].join("\n");
+
+const turnsOnlyAfterAWait =
+  '/** @always */\nexport const turnsOnlyAfterAWait = (before: { light: string; waited: boolean }) => before.light === light || light === "red" || before.waited;';
+const eachTurnChangesTheLight =
+  "/** @always */\nexport const eachTurnChangesTheLight = (before: { light: string; waited: boolean }) => !before.waited || waited || before.light !== light;";
+
+const treeOf = (rules: string) => ({
+  "package.json": JSON.stringify({ type: "module", imports: { "#/*": "./*" } }),
+  [kernel]: light,
+  [model]: modelWith(rules),
+});
+
+test("a kernel's breaks swap each comparison, each logic operator and each word of its values, and leave its types alone", () => {
+  expect(breaksOf(light).map(({ name }) => name)).toEqual([
+    "line 3: === becomes !==",
+    'line 3: "red" becomes "green"',
+    "line 3: && becomes ||",
+    'line 3: "green" becomes "red"',
+    'line 3: "red" becomes "green"',
+  ]);
+});
+
+test("a break of the kernel that the model's rules let through is named, and a model with the missing rule lets none through", async () => {
+  const missedWith = (rules: string) =>
+    inTemporaryTree(treeOf(rules), async (root) => (await guardedBy(model, [kernel], root)).missed);
+
+  expect(await missedWith(turnsOnlyAfterAWait)).toContain(
+    `${kernel}, line 3: "green" becomes "red"`,
+  );
+  expect(await missedWith(`${turnsOnlyAfterAWait}\n${eachTurnChangesTheLight}`)).toEqual([]);
+});
+
+const jump = (body: string) =>
+  `/** @throws {never} */\nexport const jump = () => { light = "green"; ${body} };`;
+
+test("a rule that a step of a TypeScript model throws is named as the rule it breaks", async () => {
+  await inTemporaryTree(
+    treeOf(jump('if (light === "green") throw new Error("noJump");')),
+    async (root) => {
+      expect((await runTlc(model, { root })).rule).toBe("noJump");
+    },
+  );
+});
+
+test("a TypeScript model with a step that throws at every call is refused, because tla-ts leaves the step out and passes", async () => {
+  await inTemporaryTree(treeOf(jump('throw new Error("noJump");')), async (root) => {
+    await expect(runTlc(model, { root })).rejects.toThrow(
+      "tla-ts calls no jump: every call of it throws",
+    );
+  });
+});
+
+test(
+  "the kept graph of a TypeScript model is not given again once the code it calls changes",
+  { tags: ["rule:tlc-graph-kept-by-content"] },
+  async () => {
+    await inTemporaryTree(treeOf(""), async (root) => {
+      expect((await checkedGraph(model, { root })).states.size).toBe(4);
+      writeFileSync(join(root, kernel), light.replace('? "green"', '? "red"'));
+      expect((await checkedGraph(model, { root })).states.size).toBe(2);
+    });
+  },
+);

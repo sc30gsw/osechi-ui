@@ -7,6 +7,8 @@ import devE2eConfig from "#/e2e.dev.config.ts";
 import storybookE2eConfig from "#/e2e.storybook.config.ts";
 import stylexE2eConfig from "#/e2e.stylex.config.ts";
 import { copyScript } from "#/scripts/agent-kit.ts";
+import { modelSuffixes } from "#/scripts/formal/chart.ts";
+import { formalModels } from "#/scripts/formal-verification.ts";
 import { manualEntryPointsIn, unusedFilesIn } from "#/scripts/fallow-audit.ts";
 import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
 import { exportsOf, parse } from "#/scripts/syntax.ts";
@@ -136,7 +138,10 @@ function matchesAny(file: string, patterns: readonly string[]): boolean {
 
 function isBesideItsModel(file: string): boolean {
   return (
-    chartOrView.test(file) && existsSync(join(repositoryRoot, file.replace(chartOrView, ".tla")))
+    chartOrView.test(file) &&
+    modelSuffixes.some((suffix) =>
+      existsSync(join(repositoryRoot, file.replace(chartOrView, suffix))),
+    )
   );
 }
 
@@ -144,6 +149,7 @@ function isGlobbedSupportFile(file: string, setups: ReadonlySet<string>): boolea
   return (
     matchesAny(file, e2eTestGlobs) ||
     (file.startsWith("formal/") && isBesideItsModel(file)) ||
+    Object.values<string>(formalModels).includes(file) ||
     matchesGlob(file, readByLint) ||
     setups.has(file)
   );
@@ -165,7 +171,7 @@ const strayFixes: readonly { name: RegExp; fix: string }[] = [
   },
   {
     name: chartOrView,
-    fix: "Add the .tla model of the same name beside it, or remove the file.",
+    fix: "Add the .tla.ts or .tla model of the same name beside it, or remove the file.",
   },
   {
     name: /\.setup\.ts$/,

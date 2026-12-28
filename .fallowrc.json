@@ -48,7 +48,7 @@
     "scripts/run-core-node-if-shared.ts",
     "scripts/lint/osechi.ts",
     "scripts/lint/{rules,settings}/*.ts",
-    "formal/**/*.{chart,view}.ts",
+    "formal/**/*.{chart,view,tla}.ts",
     "tests/support/git-free-environment.ts",
     "tests/support/build-packages.ts",
     "tests/support/global-setup.ts",

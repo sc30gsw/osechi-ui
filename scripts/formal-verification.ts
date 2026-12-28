@@ -4,7 +4,7 @@ import { formalSkillPrefix } from "#/scripts/skill-prefixes.ts";
 
 export { formalModels, type FormalModel } from "#/scripts/formal-models.ts";
 
-export const modelFilePatterns = ["**/*.tla", "**/*.cfg"] as const;
+export const modelFilePatterns = ["**/*.tla", "**/*.tla.ts", "**/*.cfg"] as const;
 const formalSkillFiles = `.agents/skills/${formalSkillPrefix}*/**`;
 
 export function isModelFile(path: string): boolean {

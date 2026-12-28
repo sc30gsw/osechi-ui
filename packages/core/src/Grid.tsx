@@ -12,15 +12,12 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import type { QueryWidth } from "#/src/query-width.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { gridColVariables } from "#/src/GridCol.variables.ts";
 import { gridVariables } from "#/src/Grid.variables.ts";
-import { type Breakpoint, breakpoints } from "#/src/style-prop-table.ts";
-import {
-  type ContainerWidth,
-  containerWidthOf,
-  createQueryContainer,
-} from "#/src/query-container.ts";
+import type { Breakpoint } from "#/src/style-prop-table.ts";
+import { containerBreakpointsOf, createQueryContainer } from "#/src/query-container.ts";
 import { type GapProps, type GridTypeProps, type VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
@@ -52,7 +49,10 @@ const styles = stylex.create({
 export type GridProps = ElementProps<
   "div",
   typeof styles,
-  GridTypeProps<{ breakpoints?: never }, { breakpoints?: Record<Breakpoint, ContainerWidth> }> &
+  GridTypeProps<
+    { breakpoints?: never },
+    { breakpoints?: { readonly [Name in Breakpoint]?: QueryWidth } }
+  > &
     GapProps<typeof gridVariables, "grid-gap", "grid-row-gap", "grid-column-gap"> & {
       grow?: boolean;
       justify?: VariableProp<
@@ -72,16 +72,21 @@ const defaults = defaultsOf<GridProps>(gridVariables)({ columns: 12, grow: false
 
 export function Grid(rawProps: GridProps) {
   const props = withDefaults(defaults, rawProps);
+  const theme = useTheme();
   const container = createQueryContainer(
     createUniqueId(),
     () => {
       if (props.type !== "container") return undefined;
-      const widths = props.breakpoints;
-      return breakpoints.map((name) => [name, widths?.[name] ?? containerWidthOf(name)]);
+      const given = Object.entries(props.breakpoints ?? {}).filter(
+        ([, width]) => width !== undefined,
+      );
+      return {
+        query: "container",
+        widths: [...new Map<string, string>([...containerBreakpointsOf(theme()), ...given])],
+      };
     },
     gridColVariables,
   );
-  const theme = useTheme();
   const { root, part } = createParts(gridVariables, styles, props, {
     variables: {
       "grid-align": "align",

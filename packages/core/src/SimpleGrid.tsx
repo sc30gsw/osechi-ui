@@ -10,6 +10,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { simpleGridVariables } from "#/src/SimpleGrid.variables.ts";
+import { useTheme } from "#/src/theme-context.ts";
 import { containerKeysOf, createQueryContainer } from "#/src/query-container.ts";
 import {
   declaresAValue,
@@ -68,16 +69,16 @@ const defaults = defaultsOf<SimpleGridProps>(simpleGridVariables)({ autoFlow: "a
 
 export function SimpleGrid(rawProps: SimpleGridProps) {
   const props = withDefaults(defaults, rawProps);
-  const fitsColumns = () =>
-    declaresAValue(simpleGridVariables.rows["sg-min-col-width"], props.minColWidth);
+  const fitsColumns = () => declaresAValue(props.minColWidth);
+  const theme = useTheme();
   const container = createQueryContainer(createUniqueId(), () => {
     if (props.type !== "container") return undefined;
     const keyed = new Map([
-      ...containerKeysOf(props.cols),
-      ...containerKeysOf(props.spacing),
-      ...containerKeysOf(props.verticalSpacing),
+      ...containerKeysOf(props.cols, theme()),
+      ...containerKeysOf(props.spacing, theme()),
+      ...containerKeysOf(props.verticalSpacing, theme()),
     ]);
-    return [...keyed.entries()];
+    return { query: "container", widths: [...keyed] };
   });
   const { root, part } = createParts(simpleGridVariables, styles, props, {
     variables: {

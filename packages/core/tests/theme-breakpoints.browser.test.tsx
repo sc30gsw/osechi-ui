@@ -150,11 +150,18 @@ test("a theme that changes its breakpoints keeps the children, and createMatches
   expect(live.host.querySelector("[data-name]")).toBe(first);
 });
 
-test("a width that only Grid.breakpoints names switches a column's span", () => {
-  const spans = {
+test.each([
+  { what: "a width that only Grid.breakpoints names", theme: {}, breakpoints: { tablet: "1px" } },
+  {
+    what: "the theme's width that Grid.breakpoints leaves undefined",
+    theme: { breakpoints: { tablet: "1px" } },
+    breakpoints: { tablet: undefined },
+  },
+])("$what switches a column's span", ({ theme, breakpoints }) => {
+  const props = {
     type: "container",
     gap: 0,
-    breakpoints: { tablet: "1px" },
+    breakpoints,
     get children() {
       return createComponent(library.Grid.Col, {
         span: { base: 12, tablet: 6 },
@@ -163,8 +170,9 @@ test("a width that only Grid.breakpoints names switches a column's span", () => 
     },
   };
   using live = mounted(() => ({
+    theme: theme as Library.OsechiTheme,
     get children() {
-      return createComponent(library.Grid, spans as Parameters<typeof Library.Grid>[0]);
+      return createComponent(library.Grid, props as Parameters<typeof Library.Grid>[0]);
     },
   }));
   const column = live.host.querySelector<HTMLElement>('[data-name="col"]');

@@ -21,7 +21,11 @@ export function sameValue(left: unknown, right: unknown): boolean {
   );
 }
 
-export function sameItems<T>(left: readonly T[], right: readonly T[]): boolean {
+export function sameItems<T>(
+  left: readonly T[] | undefined,
+  right: readonly T[] | undefined,
+): boolean {
+  if (left === undefined || right === undefined) return left === right;
   return (
     left.length === right.length &&
     left.findIndex(
@@ -30,7 +34,8 @@ export function sameItems<T>(left: readonly T[], right: readonly T[]): boolean {
   );
 }
 
-export function sameKeys<T extends object>(left: T, right: T): boolean {
+export function sameKeys<T extends object>(left: T | undefined, right: T | undefined): boolean {
+  if (left === undefined || right === undefined) return left === right;
   const keys = Reflect.ownKeys(left);
   return (
     keys.length === Reflect.ownKeys(right).length &&

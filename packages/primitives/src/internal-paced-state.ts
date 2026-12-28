@@ -1,4 +1,5 @@
 import { type Accessor, createEffect, createSignal } from "solid-js";
+import { sameKeys } from "#/src/internal-equal.ts";
 import { accessUntracked } from "#/src/internal-access.ts";
 import { createPace, type PaceOptions } from "#/src/internal-pace.ts";
 import type { Pacing } from "#/src/internal-pace-decisions.ts";
@@ -47,7 +48,7 @@ export function createPacedValue<T>(
       followed.ahead = isChange(next) && runsAtOnce(settings()) ? { value: next } : undefined;
       return followed.ahead ?? followed.shown;
     },
-    { equals: (left, right) => Object.is(left.value, right.value), ownedWrite: true },
+    { equals: sameKeys, ownedWrite: true },
   );
   const change = () => {
     const next = value();

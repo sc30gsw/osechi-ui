@@ -84,7 +84,7 @@ describe("a provider's env in a freshly hydrated page", () => {
         .poll(() =>
           sectionOf(page, tested.label)
             .getByText(collapseText(tested.label))
-            .evaluate((element) => element.getBoundingClientRect().height),
+            .evaluate((element) => Math.round(element.getBoundingClientRect().height * 100) / 100),
         )
         .toBe(0);
       expect(

@@ -638,7 +638,9 @@ export const LinesBetweenTheColumns: Story = {
   render: (args) => (
     <Stack gap="lg">
       <For each={[true, "data", false] as const}>
-        {(withColumnBorders) => selecting({ ...args, withColumnBorders }, { withRowNumbers: true })}
+        {(withColumnBorders) =>
+          selecting(merge(args, { withColumnBorders }), { withRowNumbers: true })
+        }
       </For>
     </Stack>
   ),

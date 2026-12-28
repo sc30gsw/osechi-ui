@@ -12,15 +12,17 @@ import {
   type Rule,
   typesModule,
 } from "#/tests/support/primitive-rules/library.ts";
+import { typesNamedForNoConstant } from "#/tests/support/primitive-rules/public-exports.ts";
 
 function exportLine(names: readonly string[], file: string | undefined): string {
   return `export { ${names.join(", ")} } from ${file ? relative(repositoryRoot, file) : "a module that names no file"};`;
 }
 
 function barrelLine(module: Module): string {
-  const { functions, others, types } = exportsOf(module.source);
+  const exported = exportsOf(module.source);
+  const types = typesNamedForNoConstant(exported).sort();
   return exportLine(
-    [...functions, ...others, ...types.sort().map((type) => `type ${type}`)],
+    [...exported.functions, ...exported.others, ...types.map((type) => `type ${type}`)],
     module.path,
   );
 }

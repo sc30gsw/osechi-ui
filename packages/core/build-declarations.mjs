@@ -1,19 +1,19 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, relative } from "node:path";
-import { distSpecifier, libraryLayout } from "../../scripts/dist-specifiers.ts";
+import { compiledSourcesOf, distSpecifier, libraryLayout } from "../../scripts/dist-specifiers.ts";
 import { STYLEX_MODULE } from "#/stylex-module.mjs";
 
 const PARTS_MODULE = "parts";
 const PARTS_DECLARATION = `${PARTS_MODULE}.d.ts`;
 const PART_TYPE = "CompiledPart";
 const DECLARATION_SUFFIX = ".d.ts";
-const DECLARATIONS_WRITTEN_WITH_TYPE_ERRORS = 2;
 const LOCAL_SPECIFIER = /(\bfrom\s+|\bimport\()"(#\/[^"]+)"/g;
 const EXTENSIONLESS_RELATIVE_SPECIFIER = /(\bfrom\s+|\bimport\()"(\.{1,2}\/[^"]+?)(?<!\.js)"/g;
 const JAVASCRIPT_SUFFIX = ".js";
-const STYLES_DECLARATION = /^declare const (\w+): Readonly<\{$/;
+const KEPT_BETWEEN_BUILDS = join("node_modules", ".cache", "declarations");
+const STYLES_DECLARATION = /^((?:export )?declare const (\w+)): Readonly<\{$/;
 const PART_KEY = /^ {4}readonly ("[^"]+"|[A-Za-z_$][\w$]*):/;
 
 function braceDelta(line) {
@@ -53,11 +53,9 @@ export function withoutStylexTypes(text, { partTypeFrom }) {
       return key === undefined ? [] : [key.startsWith('"') ? key : JSON.stringify(key)];
     });
     if (parts.length === 0) {
-      throw new Error(`${declaration[1]} names no part, so its type has nothing to keep.`);
+      throw new Error(`${declaration[2]} names no part, so its type has nothing to keep.`);
     }
-    written.push(
-      `declare const ${declaration[1]}: Readonly<Record<${parts.join(" | ")}, ${PART_TYPE}>>;`,
-    );
+    written.push(`${declaration[1]}: Readonly<Record<${parts.join(" | ")}, ${PART_TYPE}>>;`);
     replaced = true;
     index = end;
   }
@@ -95,6 +93,11 @@ function declarationFiles(directory) {
 }
 
 export function emitDeclarations(packageRoot, outputDirectory) {
+  const layout = libraryLayout(packageRoot, {
+    ".ts": DECLARATION_SUFFIX,
+    ".tsx": DECLARATION_SUFFIX,
+  });
+  const kept = join(packageRoot, KEPT_BETWEEN_BUILDS);
   const require = createRequire(import.meta.url);
   const tsc = join(require.resolve("typescript/package.json"), "..", "bin", "tsc");
   const run = spawnSync(
@@ -107,17 +110,28 @@ export function emitDeclarations(packageRoot, outputDirectory) {
       "false",
       "--declaration",
       "--emitDeclarationOnly",
+      "--noCheck",
+      "--incremental",
+      "--tsBuildInfoFile",
+      join(kept, "state.tsbuildinfo"),
       "--outDir",
-      outputDirectory,
+      kept,
       "--rootDir",
-      join(packageRoot, "src"),
+      layout.sourceDirectory,
       "--customConditions",
       "null",
     ],
     { cwd: packageRoot, encoding: "utf8" },
   );
-  if (run.status !== 0 && run.status !== DECLARATIONS_WRITTEN_WITH_TYPE_ERRORS) {
+  if (run.status !== 0) {
     throw new Error(`tsc wrote no declarations:\n${run.stdout}${run.stderr}`);
+  }
+  const sources = compiledSourcesOf(layout).filter(
+    (source) => !source.endsWith(DECLARATION_SUFFIX),
+  );
+  for (const source of sources) {
+    const name = source.replace(/\.tsx?$/, DECLARATION_SUFFIX);
+    cpSync(join(kept, name), join(outputDirectory, name));
   }
   return declarationFiles(outputDirectory);
 }

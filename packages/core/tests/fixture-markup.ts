@@ -43,10 +43,10 @@ function aroundOf(name: string): Around | undefined {
     (isComponentName(name) ? fixtures[name].carrier : undefined) ??
     carriedComponents[name]?.carrier;
   if (carrier === undefined) return undefined;
-  const within = isComponentName(name) ? fixtures[name].within : undefined;
+  const { within, carrierProps } = isComponentName(name) ? fixtures[name] : {};
   return {
     carrier,
-    props: fixturePropsOf(carrier),
+    props: carrierProps ?? fixturePropsOf(carrier),
     ...(within === undefined ? {} : { within: { name: within, props: fixturePropsOf(within) } }),
   };
 }
@@ -64,13 +64,30 @@ export function renderTwiceOnOnePage(name: string): string {
   return renderBuiltTwice(name, fixturePropsOf(name), aroundOf(name));
 }
 
+function givenToAPart(props: ConsumerProps): ReadonlySet<string> {
+  return new Set(
+    Object.values(Object(props.attributes)).flatMap((given) =>
+      Object.keys(Object(given)).map((attribute) => attribute.toLowerCase()),
+    ),
+  );
+}
+
+function withoutItsTarget(name: string, html: string): string {
+  const target = isComponentName(name) ? fixtures[name].besideItsTarget : undefined;
+  if (target === undefined) return html;
+  const written = new RegExp(`<${target}[^>]*>[^<]*</${target}>`).exec(html);
+  if (written === null) throw new Error(`${name}: its fixture renders no <${target}> beside it.`);
+  return html.replace(written[0], "");
+}
+
 export function render(name: string, props: ConsumerProps = {}): string {
   const fixtureProps = fixturePropsOf(name);
-  const html = renderGiven(name, { ...fixtureProps, ...props });
+  const html = withoutItsTarget(name, renderGiven(name, { ...fixtureProps, ...props }));
+  const byThePart = givenToAPart(props);
   expect(
     attributesNamed(
       html,
-      Object.keys(fixtureProps).filter((prop) => prop !== childrenProp),
+      Object.keys(fixtureProps).filter((prop) => prop !== childrenProp && !byThePart.has(prop)),
     ),
     `${name} keeps every prop its fixture gives, but children, off its elements`,
   ).toEqual([]);

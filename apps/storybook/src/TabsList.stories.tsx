@@ -1,6 +1,6 @@
 import { Tabs } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
-import { expect } from "storybook/test";
+import { expect, userEvent } from "storybook/test";
 import { expectLook } from "#/story-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -47,6 +47,30 @@ export const Justified: Story = {
   args: { justify: "center" },
 };
 
+export const LastTabAtTheEnd: Story = {
+  render: (args) => (
+    <Tabs defaultValue="profile">
+      <Tabs.List {...args}>
+        <Tabs.Tab value="profile">Profile</Tabs.Tab>
+        <Tabs.Tab value="security">Security</Tabs.Tab>
+        <Tabs.Tab value="help" ml="auto">
+          Help
+        </Tabs.Tab>
+      </Tabs.List>
+      <Tabs.Panel value="profile">Profile panel</Tabs.Panel>
+      <Tabs.Panel value="security">Security panel</Tabs.Panel>
+      <Tabs.Panel value="help">Help panel</Tabs.Panel>
+    </Tabs>
+  ),
+  play: async ({ canvas }) => {
+    const { right } = canvas.getByRole("tablist").getBoundingClientRect();
+    const help = canvas.getByRole("tab", { name: "Help" });
+    await expect(help.getBoundingClientRect().right).toBeCloseTo(right, 0);
+    await userEvent.click(help);
+    await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Help panel");
+  },
+};
+
 export const DefaultVariant: Story = {
   args: { variant: "default" },
   play: async ({ canvas }) => {
@@ -73,7 +97,7 @@ export const PillsVariant: Story = {
   args: { variant: "pills" },
   play: async ({ canvas }) => {
     await expectLook(canvas.getByRole("tablist"), {
-      "background-color": "var(--osechi-color-default)",
+      "background-color": "var(--osechi-color-fill)",
       "border-block-end-width": "0px",
     });
   },

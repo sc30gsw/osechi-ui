@@ -17,7 +17,12 @@ const names = ["xs", "sm", "md", "lg", "xl"] as const;
 const widths = [
   400,
   ...names.flatMap((name) => [breakpointPixels[name] - 1, breakpointPixels[name]]),
+  699,
+  700,
+  1100,
 ];
+const ownPixels = { 700: 700, "1100px": 1100, "68.75em": 1100, "50rem": 800 };
+const pixelsOf = { ...breakpointPixels, ...ownPixels };
 
 let gate: SolidDiagnosticsGate;
 
@@ -57,6 +62,20 @@ test("a resize across every breakpoint changes the value once, with no value of 
   expect(matches.seen).toEqual(["base", "xl", "base"]);
 });
 
+test("a list that takes on a breakpoint already reached gives its value at once, with no other value before it", async () => {
+  await resized(1500);
+  const [values, setValues] = createSignal<Library.MatchesValues<string>>({
+    base: "base",
+    sm: "sm",
+  });
+  using matches = followed(values);
+  setValues({ base: "base", sm: "sm", 1400: "own" });
+  flush();
+  setValues({ base: "base", "1450px": "other" });
+  flush();
+  expect(matches.seen).toEqual(["sm", "own", "other"]);
+});
+
 test("a disposed owner hears no later resize", async () => {
   await resized(400);
   const matches = followed({ base: "base", md: "md" });
@@ -66,14 +85,25 @@ test("a disposed owner hears no later resize", async () => {
 });
 
 const valuesOf = fc.record(
-  { base: fc.nat(3), xs: fc.nat(3), sm: fc.nat(3), md: fc.nat(3), lg: fc.nat(3), xl: fc.nat(3) },
+  {
+    base: fc.nat(3),
+    xs: fc.nat(3),
+    sm: fc.nat(3),
+    md: fc.nat(3),
+    lg: fc.nat(3),
+    xl: fc.nat(3),
+    700: fc.nat(3),
+    "1100px": fc.nat(3),
+    "68.75em": fc.nat(3),
+    "50rem": fc.nat(3),
+  },
   { requiredKeys: [] },
 );
 
 test("for generated widths and values the value is the one a reader of the list finds", async (context) => {
   await assertProperty(
     context,
-    fc.asyncProperty(
+    fc.property(
       fc.constantFrom(...widths),
       valuesOf,
       fc.array(fc.record({ width: fc.constantFrom(...widths), values: valuesOf }), {
@@ -85,9 +115,17 @@ test("for generated widths and values the value is the one a reader of the list 
         const [values, setValues] = createSignal<Library.MatchesValues<number>>(first);
         using matches = followed(values);
         const expected = (at: number, given: Library.MatchesValues<number>) =>
-          names
-            .filter((name) => at >= breakpointPixels[name])
-            .reduce((held, name) => given[name] ?? held, given.base);
+          Object.entries(pixelsOf)
+            .filter(([key, pixels]) => at >= pixels && key in given)
+            .toSorted(
+              ([left, before], [right, after]) =>
+                before - after ||
+                Object.keys(given).indexOf(left) - Object.keys(given).indexOf(right),
+            )
+            .reduce<number | undefined>(
+              (held, [key]) => Reflect.get(given, key) ?? held,
+              given.base,
+            );
         expect(matches.seen.at(-1)).toBe(expected(width, first));
         for (const step of steps) {
           setValues(step.values);

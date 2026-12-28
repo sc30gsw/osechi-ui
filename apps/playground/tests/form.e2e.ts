@@ -4,8 +4,11 @@ import type { Locator } from "playwright";
 import { takenName } from "#/src/form-examples/lookups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { openHydrated, test } from "#/tests/support/e2e-playground.ts";
+import { openHydrated, test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+
+const test = base.extend(showsOnly("../src/sections/FormSection.tsx"));
 
 function within(scope: Locator) {
   const field = (name: string) => scope.getByLabel(name, { exact: true });
@@ -163,7 +166,7 @@ describe("the Form section in a freshly hydrated page", () => {
 
   test("errors start, change and clear from outside the validation", async ({ browser }) => {
     await focusOn(browser, "form", "@osechi/form");
-    const { choose, press, says, silent, reads } = driving(browser);
+    const { choose, press, says, silent, reads, holds } = driving(browser);
     await choose("Errors");
     await says("This card has expired");
     await caption(
@@ -181,7 +184,15 @@ describe("the Form section in a freshly hydrated page", () => {
     await caption(
       browser,
       "@osechi/form",
-      "Errors: after. Both fields are refused. Now every error is cleared.",
+      "Errors: after. Both fields are refused. Now setValues fills in the holder.",
+    );
+    await press("Fill in the holder");
+    await holds("Card holder", "Aya");
+    await reads("Fields with an error", '["card"]');
+    await caption(
+      browser,
+      "@osechi/form",
+      "Errors: only the holder's error is gone. Now every error is cleared.",
     );
     await press("Clear every error");
     await reads("Fields with an error", "[]");
@@ -234,6 +245,23 @@ describe("the Form section in a freshly hydrated page", () => {
       browser,
       "@osechi/form",
       "Validation: one field spoke on the change, the other on leaving it.",
+    );
+    await timing.reads("Days touched", "false");
+    await timing.reads("Code touched", "false");
+    await timing.field("Saturday").focus();
+    await timing.reads("Days touched", "true");
+    await timing.silent("Choose a day");
+    await timing.field("On leaving").focus();
+    await timing.says("Choose a day");
+    await timing.field("PinInput").first().focus();
+    await timing.reads("Code touched", "true");
+    await timing.silent("Four characters");
+    await timing.field("On leaving").focus();
+    await timing.says("Four characters");
+    await caption(
+      browser,
+      "@osechi/form",
+      "Validation: a group of checkboxes and a code spoke once the focus left them.",
     );
 
     const asking = form("Asks a server");
@@ -304,7 +332,9 @@ describe("the Form section in a freshly hydrated page", () => {
     await caption(browser, "@osechi/form", "Validators: with valid values none is refused.");
   });
 
-  test("nested objects and lists keep each value and error on its own row", async ({ browser }) => {
+  test("nested objects and lists keep each value and error on its own row, and a list has a rule of its own", async ({
+    browser,
+  }) => {
     await focusOn(browser, "form", "@osechi/form");
     const { choose, press, type, says, reads, holds } = driving(browser);
     await choose("Nested fields");
@@ -332,6 +362,27 @@ describe("the Form section in a freshly hydrated page", () => {
       "@osechi/form",
       "Nested fields: the first row is gone and the error moved up with its row.",
     );
+    await press("Swap the first two");
+    await reads("Team errors", '["crew.0.name"]');
+    await press("Replace the first");
+    await holds("Member 1", "Sota");
+    await reads("Team errors", "[]");
+    await caption(
+      browser,
+      "@osechi/form",
+      "Nested fields: Sota took the place of the refused row, whose error is gone.",
+    );
+    await press("Remove member 1");
+    await press("Remove member 1");
+    await says("Keep at least one member");
+    await reads("Team errors", '["crew"]');
+    await caption(
+      browser,
+      "@osechi/form",
+      "Nested fields: with no member left, the rule of the list itself refuses it at once.",
+    );
+    await press("Add a member");
+    await reads("Team errors", "[]");
   });
 
   test("a form knows what was touched, changed and is being sent", async ({ browser }) => {
@@ -395,6 +446,56 @@ describe("the Form section in a freshly hydrated page", () => {
       browser,
       "@osechi/form",
       "getInputProps: the radio and the mark both wrote their value.",
+    );
+  });
+
+  test("a part of the page takes one field of the form, and buttons move the focus to an input", async ({
+    browser,
+  }) => {
+    await focusOn(browser, "form", "@osechi/form");
+    const { choose, press, type, field, holds, says, silent, reads } = driving(browser);
+    const isFocused = (name: string) =>
+      expect.poll(() => field(name).evaluate((node) => node === document.activeElement)).toBe(true);
+    await choose("getField");
+    await caption(
+      browser,
+      "@osechi/form",
+      "getField: before. It is no gift, so an empty card is fine when it is checked.",
+    );
+    await press("Check Card");
+    await field("It is a gift").check();
+    await silent("Write the card of a gift");
+    await press("Check Card");
+    await says("Write the card of a gift");
+    await caption(
+      browser,
+      "@osechi/form",
+      "getField: after. For a gift, the same check refuses the empty card.",
+    );
+    await type("Card", "Happy new year");
+    await silent("Write the card of a gift");
+    await reads("Card touched", "true");
+    await press("Check Mail");
+    await says("Not an address");
+    await press("Reset Card");
+    await holds("Card", "");
+    await reads("Card touched", "false");
+    await says("Not an address");
+    await press("Check Coupon");
+    await says("No coupon");
+    await caption(
+      browser,
+      "@osechi/form",
+      "getField: only the card was reset. The coupon is a field with no form, in the same part.",
+    );
+    await press("Go to the mail");
+    await isFocused("Mail");
+    await press("Go to the size");
+    await isFocused("Large");
+    await caption(
+      browser,
+      "@osechi/form",
+      "focusInput: the focus went to the mail, then past the size that is sold out to the next.",
     );
   });
 
@@ -470,6 +571,7 @@ describe("the Form section in a freshly hydrated page", () => {
   test("a form loads its values, keeps a draft over a reload and reorders its rows", async ({
     app,
     browser,
+    pagePath,
   }) => {
     await focusOn(browser, "form", "@osechi/form");
     const { choose, form } = driving(browser);
@@ -491,7 +593,7 @@ describe("the Form section in a freshly hydrated page", () => {
       "@osechi/form",
       "Recipes: after. The customer is loaded and Fruit moved up. Now the page reloads.",
     );
-    await openHydrated(app, browser);
+    await openHydrated(app, browser, pagePath);
     await focusOn(browser, "form", "@osechi/form");
     await choose("Recipes");
     await form("Draft").holds("Message", "See you");

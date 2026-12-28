@@ -1,16 +1,10 @@
 import { expect, test } from "vite-plus/test";
 import {
-  pullRequestActions,
-  webhookSecretVariable,
-  webhookUrlVariable,
-} from "#/scripts/evidence-video-notice.ts";
-import {
   newestReleasesCheck,
   newestReleasesScript,
   revisitsCheck,
 } from "#/tests/support/release-checks.ts";
 import {
-  actionOf,
   catalogVitePlus,
   gateJobProblems,
   jobsRunning,
@@ -36,15 +30,7 @@ const writesOnPurpose: Record<string, Record<string, string>> = {
   ".github/workflows/cancel-closed-runs.yml": { cancel: "actions: write" },
   ".github/workflows/skill-checks.yml": { "rerun-receipts-fresh": "actions: write" },
 };
-const automergeWorkflow = ".github/workflows/automerge.yml";
 const secretsTheWorkflowsRead = ["OSECHI_PRIVATE_TERMS"];
-const evidenceVideoWorkflow = ".github/workflows/evidence-video-pr.yml";
-const webhookSecrets = [webhookUrlVariable, webhookSecretVariable];
-const automergeSecret = "AUTOMERGE_TOKEN";
-const secretsOfAWorkflow: Record<string, string[]> = {
-  [evidenceVideoWorkflow]: webhookSecrets,
-  [automergeWorkflow]: [automergeSecret],
-};
 
 test(
   "no job of any workflow can push to the repository or write to its pull requests or issues: each job's permissions, its own or its workflow's, are written out and grant nothing but read, but the job that retargets the children of a merged pull request, which writes pull requests alone, the job that runs a failed receipts-fresh run again and the job that cancels the runs of a closed pull request, which write actions alone",
@@ -91,14 +77,13 @@ function secretsReadIn(
 }
 
 test(
-  `no workflow reads a secret but ${secretsTheWorkflowsRead.join(", ")}, by name, and ${evidenceVideoWorkflow} alone reads ${webhookSecrets.join(" and ")} too and ${automergeWorkflow} alone ${automergeSecret}, so no token that could write reaches another job`,
-  { tags: ["rule:automerge-label-enables-merge"] },
+  `no workflow reads a secret but ${secretsTheWorkflowsRead.join(", ")}, by name, so no token that could write reaches another job`,
+  { tags: ["rule:workflow-job-push-repository"] },
   () => {
     const violations = workflowFiles.flatMap((file) =>
-      secretsReadIn(workflowAt(file), [
-        ...secretsTheWorkflowsRead,
-        ...(secretsOfAWorkflow[file] ?? []),
-      ]).map((read) => `${file}: ${read}. Give a job no secret that could write.`),
+      secretsReadIn(workflowAt(file), secretsTheWorkflowsRead).map(
+        (read) => `${file}: ${read}. Give a job no secret that could write.`,
+      ),
     );
 
     expect(violations).toEqual([]);
@@ -139,46 +124,6 @@ const secretSpellings: [spelling: string, refused: boolean, workflow: Workflow][
     },
   ],
 ];
-
-test(
-  "the evidence video workflow runs on each opening, reopening, edit and push of a pull request, with read-only permissions and one job whose steps hand the event and the two webhook secrets to the script and nothing else",
-  { tags: ["rule:evidence-video-pull-request-event"] },
-  () => {
-    const workflow = workflowAt(evidenceVideoWorkflow);
-    const [checkout, setUp, notify, ...rest] = workflow.jobs?.notify?.steps ?? [];
-
-    expect(Object.keys(workflow).sort()).toEqual(["jobs", "name", "on", "permissions"]);
-    expect(workflow.on).toEqual({ pull_request: { types: [...pullRequestActions] } });
-    expect(workflow.permissions).toEqual({ contents: "read" });
-    expect(Object.keys(workflow.jobs ?? {})).toEqual(["notify"]);
-    expect(rest).toEqual([]);
-    expect(Object.keys(workflow.jobs?.notify ?? {}).sort()).toEqual([
-      "runs-on",
-      "steps",
-      "timeout-minutes",
-    ]);
-    expect(Object.keys(notify).sort()).toEqual(["env", "run"]);
-    expect(Object.keys(setUp).sort()).toEqual(["uses", "with"]);
-    expect(Object.keys(checkout).sort()).toEqual(["uses", "with"]);
-    expect(actionOf(checkout)).toBe("actions/checkout");
-    expect(actionOf(setUp)).toBe("voidzero-dev/setup-vp");
-    expect(checkout.with).toEqual({ "persist-credentials": false });
-    expect(setUp.with).toEqual({
-      version: catalogVitePlus(),
-      "node-version-file": "package.json",
-    });
-    expect(notify.run).toBe("node scripts/notify-evidence-video.ts");
-    expect(notify.env).toEqual({
-      PULL_REQUEST_NUMBER: "${{ github.event.pull_request.number }}",
-      PULL_REQUEST_ACTION: "${{ github.event.action }}",
-      PULL_REQUEST_HEAD_REF: "${{ github.event.pull_request.head.ref }}",
-      PULL_REQUEST_TITLE: "${{ github.event.pull_request.title }}",
-      [webhookUrlVariable]: `\${{ secrets.${webhookUrlVariable} }}`,
-      [webhookSecretVariable]: `\${{ secrets.${webhookSecretVariable} }}`,
-    });
-    expect(secretsNamedIn([checkout, setUp]).map(({ read }) => read)).toEqual([]);
-  },
-);
 
 test.for(secretSpellings)("the secrets rule, on %s, refuses it: %s", ([, refused, workflow]) => {
   expect(secretsReadIn(workflow).length > 0).toBe(refused);

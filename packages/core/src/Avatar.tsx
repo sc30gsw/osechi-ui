@@ -26,6 +26,8 @@ import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
 const nativeControl = ":is(:enabled, :disabled)";
+const canPress =
+  ':is(:any-link, :enabled:not(fieldset, input, textarea, select, option, optgroup)):not([data-disabled], [aria-disabled="true"])';
 
 const styles = stylex.create({
   root: {
@@ -48,6 +50,7 @@ const styles = stylex.create({
       "[data-within-group]": `0 0 0 0.125rem ${tokens["--osechi-color-body"]}`,
     },
     boxSizing: "border-box",
+    cursor: { default: null, [canPress]: tokens["--osechi-cursor-type"] },
     display: "block",
     font: { default: null, [nativeControl]: "inherit" },
     height: "var(--avatar-size)",
@@ -67,6 +70,16 @@ const styles = stylex.create({
     padding: 0,
     position: "relative",
     textDecoration: "none",
+    transform: { default: null, [`${canPress}:active`]: "scale(0.97)" },
+    transitionDuration: tokens["--osechi-duration-fast"],
+    transitionProperty: {
+      default: "none",
+      [canPress]: {
+        default: "transform",
+        "@media (prefers-reduced-motion: reduce)": "none",
+      },
+    },
+    transitionTimingFunction: tokens["--osechi-ease-out"],
     userSelect: "none",
     width: "var(--avatar-size)",
   },
@@ -107,7 +120,7 @@ export type AvatarProps<T extends ValidComponent = "div"> = PolymorphicProps<
     radius?: VariableProp<typeof avatarVariables, "avatar-radius">;
     /** The address of the picture. Without one, and once it fails to load, the placeholder shows. */
     src?: string | null;
-    /** The `alt` of the picture, and the `title` of the placeholder. */
+    /** The `alt` of the picture, and the `title` of the placeholder. Unset, the picture is one that assistive technology skips, and the `title` is `name`. */
     alt?: string;
     /** The props of the picture's `img`. The `src` of the Avatar wins over its own, and so does an `alt`. */
     imageProps?: ComponentProps<"img">;
@@ -166,7 +179,7 @@ export function Avatar(rawProps: AvatarProps) {
       <Show
         when={!failed()}
         fallback={
-          <span {...part("placeholder")} title={props.alt}>
+          <span {...part("placeholder")} title={props.alt ?? props.name}>
             <AvatarPlaceholder name={props.name}>{props.children}</AvatarPlaceholder>
           </span>
         }
@@ -178,7 +191,7 @@ export function Avatar(rawProps: AvatarProps) {
             untrack(() => props.imageProps?.ref) ?? [],
           ]}
           src={src() ?? undefined}
-          alt={props.alt ?? props.imageProps?.alt}
+          alt={props.alt ?? props.imageProps?.alt ?? ""}
           onError={(event: Event) => {
             setFailed(true);
             callHandler(props.imageProps?.onError, event);

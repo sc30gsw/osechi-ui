@@ -74,7 +74,7 @@ export default skillChecks({
     {
       name: "a key that leaves focus on its tab asks for nothing",
       why: "The shell must hand a key that leaves focus where it is to Tabs, which selects or deselects the tab.",
-      edits: [{ file: "packages/core/src/step-over-disabled.ts", replace: "    if (next === undefined) return;", with: "    if (step.to === from || next === undefined) return;" }],
+      edits: [{ file: "packages/core/src/step-over-disabled.ts", replace: "    if (disabled[step.to]) return;", with: "    if (disabled[step.to] || step.to === from) return;" }],
       steps: [{ run: { tool: "e2e", files: replayFiles, timeoutMs: replayTimeoutMs }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Optional, with Notes selected and focus on Notes, press ArrowLeft: with no tab selected and focus on Notes" }] } }],
     },
     {
@@ -154,7 +154,7 @@ export default skillChecks({
     {
       name: "Tabs never notify the app",
       why: "A Tabs root must forward every selection request to its consumer, with the details of the request.",
-      edits: [{ file: "packages/core/src/Tabs.tsx", replace: "      props.onChange?.(selected, changeDetailsOf(sdk));\n", with: "" }],
+      edits: [{ file: "packages/core/src/Tabs.tsx", replace: "      props.onChange?.(selected, details);\n", with: "" }],
       steps: [{ run: { tool: "e2e", files: replayFiles, timeoutMs: replayTimeoutMs }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Controlled, with the app's value Drafts, focus on no tab, click Inbox: with the app's value Inbox" }] } }],
     },
     {

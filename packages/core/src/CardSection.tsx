@@ -23,20 +23,20 @@ const styles = stylex.create({
   root: {
     borderBlockEndWidth: {
       default: 0,
-      [`:is(${vertical}[data-with-border]:not(:last-child))`]: "1px",
+      [`:is(${vertical}[data-with-border]:not(:last-child))`]: "0.0625rem",
     },
     borderBlockStartWidth: {
       default: 0,
-      [`:is(${vertical}[data-with-border]${notAfterASection})`]: "1px",
+      [`:is(${vertical}[data-with-border]${notAfterASection})`]: "0.0625rem",
     },
     borderColor: tokens["--osechi-color-separator"],
     borderInlineEndWidth: {
       default: 0,
-      [`:is(${horizontal}[data-with-border]:not(:last-child))`]: "1px",
+      [`:is(${horizontal}[data-with-border]:not(:last-child))`]: "0.0625rem",
     },
     borderInlineStartWidth: {
       default: 0,
-      [`:is(${horizontal}[data-with-border]${notAfterASection})`]: "1px",
+      [`:is(${horizontal}[data-with-border]${notAfterASection})`]: "0.0625rem",
     },
     borderStyle: "solid",
     boxSizing: "border-box",
@@ -100,7 +100,7 @@ export function CardSection<T extends ValidComponent = "div">(
 export function CardSection(props: CardSectionProps): JSX.Element;
 export function CardSection<T extends ValidComponent = "div">(rawProps: CardSectionProps<T>) {
   const props = withDefaults(defaults, rawProps);
-  const card = useCard();
+  const card = useCard("Card.Section");
   const { root } = createParts("CardSection", styles, props, {
     keep: ["inheritPadding", "withBorder"],
     mod: () => ({

@@ -1,4 +1,4 @@
-export { FIXTURE_INDEX, rootKey } from "#/tests/fixtures/primitive-rules/allowed/src/constants.ts";
+export { FIXTURE_INDEX, rootKey, Direction } from "#/tests/fixtures/primitive-rules/allowed/src/constants.ts";
 export { createAllowed, type AllowedOptions } from "#/tests/fixtures/primitive-rules/allowed/src/create-allowed.ts";
 export { createBuilt } from "#/tests/fixtures/primitive-rules/allowed/src/create-built.ts";
 export { createCommanded } from "#/tests/fixtures/primitive-rules/allowed/src/create-commanded.ts";

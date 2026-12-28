@@ -1,3 +1,5 @@
+import { clamped } from "#/src/internal-number.ts";
+
 export type ScrollMove = { readonly from: number; readonly to: number };
 
 export type ScrollPlace<S> = {
@@ -39,7 +41,7 @@ export type Headroom = {
 };
 
 function withinZeroAndOne(progress: number): number {
-  return Math.min(Math.max(progress, 0), 1);
+  return clamped(progress, 0, 1);
 }
 
 export function headroomAt(y: number, setup: HeadroomSetup): Headroom {

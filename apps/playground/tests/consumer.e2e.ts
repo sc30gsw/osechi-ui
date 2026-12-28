@@ -7,14 +7,23 @@ import {
   builtStableClass,
 } from "../../../packages/core/tests/built-library.ts";
 import { brandPrimaryColor } from "#/src/sections/theme-setups.ts";
-import { located, test } from "#/tests/support/e2e-playground.ts";
+import { inEveryPart, located, test as base } from "#/tests/support/e2e-playground.ts";
+import { showsSections } from "#/tests/support/shows-only.ts";
 import { styleThroughTheNumber, type Target } from "#/tests/support/targets.ts";
 
+const test = base.extend(showsSections(["ButtonSection", "ChangingPropsSection"]));
 const emphasise: Target = { role: "button", name: "Emphasise" };
 const followerSelector = '[data-testid="follows"]';
 const themedSelector = '[data-testid="themed"]';
 
 type RefRecord = { component: string | null; classes: string[] };
+
+function classWithTheRef(component: string): string {
+  if (component === "Tooltip") return builtStableClass("Button", builtRootPart);
+  if (component === "TooltipFloating") return builtStableClass("Paper", builtRootPart);
+  const part = component === "DropzoneFullScreen" ? "dropzone" : builtRootPart;
+  return builtStableClass(component, part);
+}
 
 function recordsOfConsumerRefs(): RefRecord[] {
   return [...document.querySelectorAll("[data-ref]")].map((node) => ({
@@ -79,16 +88,19 @@ describe("a consumer in a freshly hydrated page", { tags: ["ported"] }, () => {
         "rule:exported-component-passes-consumer",
       ],
     },
-    async ({ browser }) => {
-      const received = await browser.evaluate(recordsOfConsumerRefs);
+    async ({ app, browser }) => {
+      const received: RefRecord[] = [];
+      await inEveryPart(app, browser, async () => {
+        received.push(...(await browser.evaluate(recordsOfConsumerRefs)));
+      });
 
       for (const name of builtComponents) {
-        const rootClass = builtStableClass(name, builtRootPart);
+        const refClass = classWithTheRef(name);
         expect(
           received
             .filter(({ component }) => component === name)
-            .map(({ classes }) => classes.includes(rootClass)),
-          `${name}: render it in the app, and give the consumer's ref the element that carries ${rootClass}, once, next to any ref of its own. apps/playground/src/sections pass ref={refOf("${name}")} to one <${name}>, which marks the node it receives with data-ref.`,
+            .map(({ classes }) => classes.includes(refClass)),
+          `${name}: render it in the app, and give the consumer's ref the element that carries ${refClass}, once, next to any ref of its own. apps/playground/src/sections pass ref={refOf("${name}")} to one <${name}>, which marks the node it receives with data-ref.`,
         ).toEqual([true]);
       }
     },

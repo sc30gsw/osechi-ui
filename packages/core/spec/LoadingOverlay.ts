@@ -16,6 +16,7 @@ const reference = {
     "visible",
     "zIndex",
     "loaderProps",
+    "loadingLabel",
     "overlayProps",
     "transitionProps",
     "onEnter",
@@ -101,14 +102,50 @@ export const loadingOverlaySpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "LoadingOverlay.loading-label.status",
+      says: "the root is the one status of the overlay and holds Loading, or loadingLabel, as text that is read and not seen, with unstyled too",
+      about: "prop loadingLabel",
+      fixture: loading(),
+      assert: ({ root, update }) => {
+        const said = () => {
+          const text = root.firstElementChild;
+          if (!(text instanceof HTMLElement)) throw new Error("the overlay holds no text");
+          expect(text.getBoundingClientRect().width, "what is seen of it").toBeLessThanOrEqual(1);
+          return text.textContent;
+        };
+        expect(root.getAttribute("role"), "role").toBe("status");
+        expect(root.querySelectorAll('[role="status"]').length, "others inside").toBe(0);
+        expect(said(), "with none given").toBe("Loading");
+        update({ loadingLabel: "Saving your profile" });
+        expect(said(), "given").toBe("Saving your profile");
+        update({ unstyled: true });
+        expect(said(), "unstyled").toBe("Saving your profile");
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.loading-label.role",
+      says: "a role given to LoadingOverlay takes the place of status",
+      about: "prop loadingLabel",
+      fixture: loading({ role: "alert" }),
+      assert: ({ root }) => {
+        expect(root.getAttribute("role"), "role").toBe("alert");
+      },
+      status: "holds",
+    },
+    {
       id: "LoadingOverlay.loader.name",
-      says: "the loader is a status named Loading",
+      says: "the loader and content in its place have no role or name of their own, and take the ones loaderProps give",
       about: "part loader",
       fixture: loading(),
-      assert: ({ at }) => {
-        const loader = at(drawnLoader);
-        expect(loader.getAttribute("role"), "role").toBe("status");
-        expect(loader.getAttribute("aria-label"), "name").toBe("Loading");
+      assert: async ({ at, axe, update }) => {
+        const heard = () => ["role", "aria-label"].map((name) => at(loaderPart).getAttribute(name));
+        expect(heard(), "the loader").toEqual(["presentation", null]);
+        expect(await axe(), "axe").toEqual([]);
+        update({ loaderProps: { children: "Saving" } });
+        expect(heard(), "content in its place").toEqual(["presentation", null]);
+        update({ loaderProps: { role: "img", "aria-label": "Saving" } });
+        expect(heard(), "given").toEqual(["img", "Saving"]);
       },
       status: "holds",
     },
@@ -608,14 +645,36 @@ export const loadingOverlaySpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "LoadingOverlay.transition.default",
-      says: "with no transitionProps the overlay shows and hides at once, with no transition",
+      says: "with no transitionProps a visible overlay is there at once, and a change fades it in over 150 milliseconds and out over 100",
       about: "prop transitionProps",
-      fixture: unbuilt("Box", {}, [unbuilt("LoadingOverlay", { visible: true, "data-shown": "" })]),
+      fixture: unbuilt("Box", {}, [unbuilt("LoadingOverlay", { visible: true })]),
+      assert: async ({ all, update }) => {
+        const shown = () => all({ of: "LoadingOverlay", part: "root" });
+        const lasts = () => shown()[0]?.style.transitionDuration;
+        expect(
+          shown().map((each) => computed(each, "opacity")),
+          "at first",
+        ).toEqual(["1"]);
+        update({ visible: false }, 1);
+        await vi.waitFor(() => expect(lasts(), "leaving").toBe("100ms"));
+        await vi.waitFor(() => expect(shown(), "once it left").toHaveLength(0));
+        update({ visible: true }, 1);
+        await vi.waitFor(() => expect(lasts(), "entering").toBe("150ms"));
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.look.corners",
+      says: "the overlay takes the round corners of the element it covers",
+      about: "every part",
+      fixture: unbuilt("Box", { style: { "border-radius": "20px", position: "relative" } }, [
+        unbuilt("LoadingOverlay", { visible: true, "data-shown": "" }),
+      ]),
       assert: ({ container }) => {
         const shown = container.querySelector<HTMLElement>("[data-shown]");
         if (shown === null) throw new Error("the visible overlay is not in the document");
-        expect(shown.style.opacity, "no opacity is written").toBe("");
-        expect(computed(shown, "transition-duration"), "duration").toBe("0s");
+        expect(computed(shown, "border-top-left-radius"), "the corner").toBe("20px");
+        expect(computed(shown, "overflow"), "what it holds").toBe("hidden");
       },
       status: "holds",
     },

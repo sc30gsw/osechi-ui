@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import type { Browser } from "@e2e-dev/web";
 import { expect } from "e2e";
 import type config from "../../../../e2e.dev.config.ts";
 import { isExpected } from "../../../../tests/support/console-recorder.ts";
@@ -25,14 +26,20 @@ import {
   unexpectedConsoleProblems,
   unexpectedInConsole,
 } from "#/tests/support/e2e-playground.ts";
+import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { pathOfSections, wholePageInParts, withParameter } from "#/tests/support/shows-only.ts";
 import { account, optional, panelOf, tabNames } from "#/tests/support/tabs.ts";
 
 const configuredTest = baseTest.extend<{}, {}, typeof config>({});
+const lateWarningWait = 2_500;
 const test = configuredTest.extend({
+  pagePath: async ({ app: _app }, use) => {
+    await use(pathOfSections(["ModalSection"]));
+  },
   hydrated: [
-    async ({ app, browser, reportsToTheConsole, services }, use) => {
+    async ({ app, browser, pagePath, reportsToTheConsole, services }, use) => {
       await services.developmentDiagnostics.serverProbe(app.baseUrl, diagnosticProbeParameter);
-      await openedHydrated(app, browser);
+      await openedHydrated(app, browser, pagePath);
       await use(browser);
       expect(
         unexpectedConsoleProblems(
@@ -59,6 +66,14 @@ type ServerProblems = {
   readonly diagnostics: readonly SolidDiagnostic[];
   readonly otherErrors: readonly string[];
 };
+
+async function useThePage(browser: Browser): Promise<void> {
+  const { mouse, keyboard } = playwrightPage(browser);
+  await mouse.move(40, 40);
+  await mouse.wheel(0, 400);
+  await keyboard.press("Tab");
+  await delay(lateWarningWait);
+}
 
 function isTheProbe(diagnostic: SolidDiagnostic): boolean {
   return (
@@ -115,6 +130,7 @@ async function serverProblems(baseUrl: string): Promise<ServerProblems> {
 }
 
 test("the page reports no console error or warning, nor a diagnostic of Solid's development build from our own code", async ({
+  app,
   browser,
   hydrated,
   screen,
@@ -125,6 +141,21 @@ test("the page reports no console error or warning, nor a diagnostic of Solid's 
       .getByRole("tablist", list)
       .getByRole("tab")
       .filter({ has: screen.getByText(name) });
+  const reported: { page: string; problems: string[] }[] = [];
+  for (const page of wholePageInParts) {
+    await openHydrated(app, browser, page);
+    await useThePage(browser);
+    reported.push({ page, problems: await consoleProblems(hydrated) });
+  }
+
+  const pressedPage = pathOfSections([
+    "AccordionSection",
+    "ModalSection",
+    "TextInputSection",
+    "PrimitivesSection",
+    "TabsSection",
+  ]);
+  await openHydrated(app, browser, pressedPage);
   const [shipping] = modelledAccordion.items;
   const control = screen.getByRole("button", shipping.label);
   const content = screen.getByText(accordionPanelOf(shipping.label));
@@ -147,13 +178,17 @@ test("the page reports no console error or warning, nor a diagnostic of Solid's 
   await tabIn(optional, notes).click();
   await screen.getByText(panelOf(notes)).waitFor({ state: "visible" });
 
-  const reported = await consoleProblems(hydrated);
+  reported.push({ page: pressedPage, problems: await consoleProblems(hydrated) });
   await services.developmentDiagnostics.reportBrowser(
     browser.name,
-    reported.flatMap(diagnosticsInConsole),
+    reported.flatMap(({ problems }) => problems.flatMap(diagnosticsInConsole)),
   );
 
-  expect(reported.flatMap(unexpectedInConsole)).toEqual([]);
+  expect(
+    reported.flatMap(({ page, problems }) =>
+      problems.flatMap(unexpectedInConsole).map((problem) => ({ page, problem })),
+    ),
+  ).toEqual([]);
 });
 
 test("a page whose Modal is open on load reports no console error or warning, nor a diagnostic of Solid's development build", async ({
@@ -161,8 +196,9 @@ test("a page whose Modal is open on load reports no console error or warning, no
   browser,
   hydrated,
   screen,
+  pagePath,
 }) => {
-  await openHydrated(app, browser, `/?${modalValues.openParameter}`);
+  await openHydrated(app, browser, withParameter(pagePath, modalValues.openParameter));
   await screen.getByRole("dialog", "Settings").waitFor({ state: "visible" });
 
   expect((await consoleProblems(hydrated)).flatMap(unexpectedInConsole)).toEqual([]);

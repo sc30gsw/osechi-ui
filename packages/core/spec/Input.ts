@@ -2,6 +2,7 @@ import { expect } from "vite-plus/test";
 import { computed, elementRoot, fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionSpec, PropsOf, Reference } from "#/spec/format.ts";
 import { fieldPartProps, fieldStatuses, inputMemberEntries } from "#/spec/input-members.ts";
+import { settled } from "#/spec/shared.ts";
 import { type MemberEntry, memberSuite } from "#/spec/system-props.ts";
 
 const reference = {
@@ -198,6 +199,23 @@ const ownEntries: readonly MemberEntry[] = [
       expect(root.hasAttribute("data-with-bottom-section"), "data attribute").toBe(true);
       update({ bottomSection: undefined });
       expect(root.hasAttribute("data-with-bottom-section"), "taken away").toBe(false);
+    },
+    status: "holds",
+  },
+  {
+    id: "Input.sections.bottom-inherits",
+    says: "a bottom section under the input takes the colour of the root, and the padding a consumer gives it adds to its height",
+    about: "every part",
+    fixture: field({
+      bottomSection: "B",
+      c: "rgb(250, 128, 114)",
+      styles: { bottomSection: { height: "30px", padding: "5px" } },
+    }),
+    assert: ({ root, at }) => {
+      const bottom = at({ part: "bottomSection" });
+      expect(computed(bottom, "color"), "the colour").toBe(computed(root, "color"));
+      expect(computed(root, "color"), "the root's").toBe("rgb(250, 128, 114)");
+      expect(bottom.offsetHeight, "the padding outside the height").toBe(40);
     },
     status: "holds",
   },
@@ -720,7 +738,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
         }
         const plain = height();
         update({ error: true });
-        expect(getComputedStyle(area).borderTopWidth, "the border of an error").toBe("2px");
+        expect(settled(area, "outline-width"), "the line of an error").toBe("1px");
         expect(height(), "one row with an error").toBe(plain);
         update({ error: false });
         update({ rows: 4 });

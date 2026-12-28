@@ -2,34 +2,38 @@ import { describe } from "@e2e-dev/web";
 import { expect, type Screen } from "e2e";
 import { paletteToken, primaryPalette } from "../../../packages/core/src/color-table.ts";
 import type { Expected } from "../../../scripts/expected-values.ts";
-import { committed, located, type StyleOf, test } from "#/tests/support/e2e-playground.ts";
+import { committed, located, type StyleOf, test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import type { Target } from "#/tests/support/targets.ts";
+
+const test = base.extend(
+  showsOnly("../src/sections/TextInputSection.tsx", "../src/sections/ButtonSection.tsx"),
+);
 
 const email: Target = { role: "textbox", name: "Email" };
 const overridden: Target = { role: "textbox", name: "Overridden input" };
 const disabled: Target = { role: "textbox", name: "Disabled input" };
 const invalidAddress = "not an address";
 
-async function errorBorderOnceCommitted(
+async function errorLineOnceCommitted(
   screen: Screen,
   expected: Expected,
   styleOf: StyleOf,
 ): Promise<void> {
   await committed(screen, email, invalidAddress);
-  await expect
-    .poll(() => styleOf(email, "border-top-color"))
-    .toBe(expected("--osechi-color-error"));
+  await expect.poll(() => styleOf(email, "outline-color")).toBe(expected("--osechi-color-error"));
 }
 
 describe("a text input in a freshly hydrated page", { tags: ["ported"] }, () => {
-  test("has the library's border, height, background and text colour", async ({
+  test("has the library's corners, height, background and text colour", async ({
     expected,
     styleOf,
   }) => {
-    expect(await styleOf(email, "border-top-color")).toBe(expected("--osechi-color-border"));
     expect(await styleOf(email, "height")).toBe(expected("--osechi-control-height-sm"));
-    expect(await styleOf(email, "border-top-left-radius")).toBe(expected("--osechi-radius-md"));
-    expect(await styleOf(email, "background-color")).toBe(expected("--osechi-color-body"));
+    expect(await styleOf(email, "border-top-left-radius")).toBe(expected("--osechi-radius-xl"));
+    await expect
+      .poll(() => styleOf(email, "background-color"))
+      .toBe(expected("--osechi-color-surface"));
     expect(await styleOf(email, "color")).toBe(expected("--osechi-color-text"));
   });
 
@@ -41,7 +45,7 @@ describe("a text input in a freshly hydrated page", { tags: ["ported"] }, () => 
     expect(await styleOf(overridden, "height")).toBe(expected("--osechi-control-height-sm"));
   });
 
-  test("keeps the primary border, not the error border, while an invalid value is typed and not yet committed", async ({
+  test("keeps the focus ring, not the error line, while an invalid value is typed and not yet committed", async ({
     expected,
     styleOf,
     screen,
@@ -52,33 +56,31 @@ describe("a text input in a freshly hydrated page", { tags: ["ported"] }, () => 
 
     await expect(field).toHaveValue(invalidAddress);
     await expect
-      .poll(() => styleOf(email, "border-top-color"))
+      .poll(() => styleOf(email, "outline-color"))
       .toBe(expected(paletteToken(primaryPalette, "6")));
   });
 
-  test("shows the error border once the user commits an invalid value", async ({
+  test("shows the error line once the user commits an invalid value", async ({
     expected,
     styleOf,
     screen,
   }) => {
-    await errorBorderOnceCommitted(screen, expected, styleOf);
+    await errorLineOnceCommitted(screen, expected, styleOf);
   });
 
-  test("takes the library's border back once the user commits a valid value", async ({
+  test("loses the error line once the user commits a valid value", async ({
     expected,
     styleOf,
     screen,
   }) => {
-    await errorBorderOnceCommitted(screen, expected, styleOf);
+    await errorLineOnceCommitted(screen, expected, styleOf);
 
     await committed(screen, email, "someone@example.com");
 
-    await expect
-      .poll(() => styleOf(email, "border-top-color"))
-      .toBe(expected("--osechi-color-border"));
+    await expect.poll(() => styleOf(email, "outline-width")).toBe("0px");
   });
 
-  test("takes the primary border while it has keyboard focus", async ({
+  test("takes the focus ring while it has keyboard focus", async ({
     expected,
     styleOf,
     screen,
@@ -88,7 +90,7 @@ describe("a text input in a freshly hydrated page", { tags: ["ported"] }, () => 
     await browser.keyboard.press("ArrowRight");
 
     await expect
-      .poll(() => styleOf(email, "border-top-color"))
+      .poll(() => styleOf(email, "outline-color"))
       .toBe(expected(paletteToken(primaryPalette, "6")));
   });
 

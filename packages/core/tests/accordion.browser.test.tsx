@@ -12,6 +12,7 @@ import {
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { atRest, ended, endsByHand, heldPartway } from "#/tests/moments.ts";
 import { openSolidDiagnosticsGate } from "../../../tests/support/solid-diagnostics.ts";
 import { holdBackStartedTransitions } from "#/tests/unstarted-transition.ts";
 
@@ -25,8 +26,6 @@ await new Promise((loaded, failed) => {
   stylesheet.addEventListener("error", () => failed(new Error(`${stylesheet.href} did not load.`)));
   document.head.append(stylesheet);
 });
-
-const settles = () => new Promise((resolve) => setTimeout(resolve, 150));
 
 function mounted(duration: number, controlled: boolean) {
   const [value, setValue] = createSignal<string | null>(null);
@@ -60,7 +59,7 @@ function mounted(duration: number, controlled: boolean) {
       control()?.click();
       flush();
       await expect.poll(() => calls.length, { timeout: 5000 }).toBe(callsAfter);
-      await settles();
+      await atRest();
     },
     [Symbol.dispose]() {
       dispose();
@@ -120,14 +119,13 @@ for (const [where, onAccordion, onPanel] of [
   ["on Accordion.Panel alone", {}, { unstyled: true }],
 ] as const) {
   test(`with unstyled ${where} a panel keeps its motion both ways, cut while it moves, and is hidden once closed`, async () => {
-    const duration = 300;
     const contentSize = 120;
     const calls: string[] = [];
     const host = document.createElement("div");
     document.body.append(host);
     const dispose = render(
       () => (
-        <Accordion transitionDuration={duration} {...onAccordion}>
+        <Accordion transitionDuration={endsByHand} {...onAccordion}>
           <Accordion.Item value="shipping">
             <Accordion.Control>Shipping</Accordion.Control>
             <Accordion.Panel onTransitionEnd={() => calls.push("end")} {...onPanel}>
@@ -145,12 +143,13 @@ for (const [where, onAccordion, onPanel] of [
         calls.length = 0;
         host.querySelector<HTMLButtonElement>("button")?.click();
         flush();
-        await new Promise((resolve) => setTimeout(resolve, duration / 2));
+        await heldPartway(panel);
         const { height, opacity, overflow } = getComputedStyle(panel);
         expect(Number.parseFloat(height), "partway").toBeGreaterThan(0);
         expect(Number.parseFloat(height), "partway").toBeLessThan(contentSize);
         expect(Number(opacity), "fading").toBeLessThan(1);
         expect(overflow, "cut").toBe("clip");
+        await ended(panel);
         await expect.poll(() => calls).toEqual(["end"]);
         expect(panel.checkVisibility(), "at rest").toBe(open);
         expect(panel.hasAttribute("data-moving"), "at rest").toBe(false);
@@ -203,7 +202,7 @@ for (const [from, to, change] of [
       setValue(to);
       flush();
       expect(panel.hasAttribute("data-moving"), "at the change").toBe(false);
-      await settles();
+      await atRest();
       expect(panel.hasAttribute("data-moving"), "after it").toBe(false);
       expect(getComputedStyle(panel).overflow).toBe("visible");
       expect(panel.checkVisibility()).toBe(change === "open");
@@ -220,17 +219,31 @@ for (const [from, to, change] of [
   });
 }
 
-const fetchTime = 400;
+function heldLoads(page: () => string | null | undefined) {
+  const loads: (() => void)[] = [];
+  return {
+    load: () => new Promise<void>((resolve) => loads.push(resolve)),
+    lands: (text: string) =>
+      expect
+        .poll(() => {
+          for (const land of loads.splice(0)) land();
+          return page();
+        })
+        .toBe(text),
+  };
+}
 
 function mountedBesideAFetch(duration: number) {
   const [tab, setTab] = createSignal<string | null>(null);
   const calls: string[] = [];
   const host = document.createElement("div");
   document.body.append(host);
+  const page = () => host.querySelector("output")?.textContent;
+  const { load, lands } = heldLoads(page);
   const Fetched = () => {
     const page = createMemo(async () => {
       const shown = tab();
-      await new Promise((resolve) => setTimeout(resolve, fetchTime));
+      await load();
       return `Page ${shown}`;
     });
     return <output>{page()}</output>;
@@ -258,7 +271,8 @@ function mountedBesideAFetch(duration: number) {
   );
   return {
     calls,
-    page: () => host.querySelector("output")?.textContent,
+    page,
+    lands,
     panel: () => host.querySelector<HTMLElement>('[role="region"]') as HTMLElement,
     press: () => host.querySelector<HTMLButtonElement>("button")?.click(),
     [Symbol.dispose]() {
@@ -272,22 +286,20 @@ for (const duration of [0, 50]) {
   for (const flushed of [true, false]) {
     test(`a panel moving for ${duration}ms, pressed ${flushed ? "with" : "without"} a flush, reports each start and end once and is left at rest when its onChange starts a longer fetch`, async () => {
       using accordion = mountedBesideAFetch(duration);
-      await expect.poll(accordion.page).toBe("Page null");
+      await accordion.lands("Page null");
       const reported: string[] = [];
       for (const opened of ["shipping", null]) {
         accordion.press();
         if (flushed) flush();
         reported.push("start", "end");
-        await expect
-          .poll(() => accordion.calls, { timeout: fetchTime / 2, interval: 10 })
-          .toEqual(reported);
+        await expect.poll(() => accordion.calls, { interval: 10 }).toEqual(reported);
         expect(accordion.page(), "the fetch still holds the page").not.toBe(`Page ${opened}`);
         await expect
           .poll(() => accordion.panel().hasAttribute("data-moving"), { interval: 10 })
           .toBe(false);
 
-        await expect.poll(accordion.page).toBe(`Page ${opened}`);
-        await settles();
+        await accordion.lands(`Page ${opened}`);
+        await atRest();
         expect(accordion.calls, "once the page has come").toEqual(reported);
         expect(accordion.panel().hasAttribute("data-moving"), "at rest").toBe(false);
         expect(accordion.panel().checkVisibility()).toBe(opened !== null);
@@ -299,28 +311,33 @@ for (const duration of [0, 50]) {
 }
 
 test("an unstyled panel is cut while it moves, both ways, when its onChange starts a fetch that outlasts the movement", async () => {
-  using accordion = mountedBesideAFetch(200);
-  await expect.poll(accordion.page).toBe("Page null");
+  using accordion = mountedBesideAFetch(endsByHand);
+  await accordion.lands("Page null");
   for (const opened of ["shipping", null]) {
     accordion.calls.length = 0;
     accordion.press();
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await heldPartway(accordion.panel());
     expect(accordion.calls, "partway").toEqual(["start"]);
     expect(getComputedStyle(accordion.panel()).overflow, "partway").toBe("clip");
-    await expect.poll(accordion.page).toBe(`Page ${opened}`);
-    await settles();
+    await ended(accordion.panel());
+    await expect.poll(() => accordion.calls).toEqual(["start", "end"]);
+    await accordion.lands(`Page ${opened}`);
+    await atRest();
     expect(accordion.calls).toEqual(["start", "end"]);
   }
 });
 
 test("a panel closed again before it has opened, all during one fetch, reports two starts and one end", async () => {
-  using accordion = mountedBesideAFetch(200);
-  await expect.poll(accordion.page).toBe("Page null");
+  using accordion = mountedBesideAFetch(endsByHand);
+  await accordion.lands("Page null");
   accordion.press();
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await heldPartway(accordion.panel());
   accordion.press();
+  await expect.poll(() => accordion.calls).toEqual(["start", "start"]);
+  await ended(accordion.panel());
   await expect.poll(() => accordion.calls).toEqual(["start", "start", "end"]);
-  await new Promise((resolve) => setTimeout(resolve, fetchTime * 2));
+  await accordion.lands("Page null");
+  await atRest();
   expect(accordion.calls).toEqual(["start", "start", "end"]);
   expect(accordion.panel().hasAttribute("data-moving")).toBe(false);
   expect(accordion.panel().checkVisibility()).toBe(false);
@@ -358,7 +375,7 @@ for (const duration of [0, 100]) {
     try {
       host.querySelector<HTMLButtonElement>("button")?.click();
       flush();
-      await settles();
+      await atRest();
       expect(host.querySelector("button"), "the item is gone").toBeNull();
       expect(errors).toEqual([]);
       expect(calls).toEqual([]);
@@ -376,7 +393,7 @@ test("a panel taken away while its transition runs reports no end", async () => 
   document.body.append(host);
   const dispose = render(
     () => (
-      <Accordion transitionDuration={200}>
+      <Accordion transitionDuration={endsByHand}>
         <Accordion.Item value="shipping">
           <Accordion.Control>Shipping</Accordion.Control>
           <Accordion.Panel onTransitionEnd={() => calls.push("end")}>
@@ -387,13 +404,14 @@ test("a panel taken away while its transition runs reports no end", async () => 
     ),
     host,
   );
-  holdBackStartedTransitions(host.querySelector<HTMLElement>('[role="region"]') as HTMLElement);
+  const panel = host.querySelector<HTMLElement>('[role="region"]') as HTMLElement;
+  holdBackStartedTransitions(panel);
   host.querySelector<HTMLButtonElement>("button")?.click();
   flush();
-  await new Promise((resolve) => setTimeout(resolve, 80));
+  await heldPartway(panel);
   dispose();
   host.remove();
-  await new Promise((resolve) => setTimeout(resolve, 400));
+  await atRest();
   expect(calls).toEqual([]);
 });
 
@@ -406,7 +424,7 @@ for (const controlled of [false, true]) {
       () => (
         <Accordion
           keepMounted={false}
-          transitionDuration={400}
+          transitionDuration={endsByHand}
           {...(controlled ? { value: value(), onChange: setValue } : {})}
         >
           <Accordion.Item value="shipping">
@@ -424,15 +442,11 @@ for (const controlled of [false, true]) {
       expect(panel.childElementCount, "the closed panel's children").toBe(0);
       host.querySelector<HTMLButtonElement>("button")?.click();
       flush();
-      await expect
-        .poll(
-          () => {
-            const { height } = panel.getBoundingClientRect();
-            return height > 0 && height < 100;
-          },
-          { interval: 10, timeout: 400, message: "a height on the way to the content's" },
-        )
-        .toBe(true);
+      await heldPartway(panel);
+      const { height } = panel.getBoundingClientRect();
+      expect(height, "on the way to the content's").toBeGreaterThan(0);
+      expect(height, "on the way to the content's").toBeLessThan(100);
+      await ended(panel);
       await expect
         .poll(() => panel.getBoundingClientRect().height, { timeout: 5000 })
         .toBeGreaterThanOrEqual(100);
@@ -535,7 +549,7 @@ for (const [from, pressFrom] of [
       await expect
         .poll(() => host.querySelector("button")?.getAttribute("aria-expanded"))
         .toBe("true");
-      await settles();
+      await atRest();
       expect({ errors, diagnostics: diagnostics.rotateDescribed() }).toEqual({
         errors: [],
         diagnostics: [],
@@ -685,11 +699,11 @@ for (const { name, multiple = false, disableCollapse = false, ...given } of pres
           return controlled ? value() : undefined;
         },
       });
-      await settles();
+      await atRest();
       expect(accordion.expanded(), "before the presses").toEqual(given.open);
 
       for (const pressed of given.presses) accordion.press(pressed);
-      await settles();
+      await atRest();
 
       expect({ calls, expanded: accordion.expanded() }).toEqual({
         calls: given.calls,
@@ -708,7 +722,7 @@ test("a controlled accordion whose app refuses a press asks for the next press f
   });
   for (const pressed of ["a", "b"]) {
     accordion.press(pressed);
-    await settles();
+    await atRest();
   }
   expect({ calls, expanded: accordion.expanded() }).toEqual({
     calls: [
@@ -724,11 +738,11 @@ test("a click sent to a control in a disabled fieldset opens nothing", async () 
   const fieldset = document.createElement("fieldset");
   fieldset.disabled = true;
   using accordion = threeItems({ onChange: (next: string | null) => calls.push(next) }, fieldset);
-  await settles();
+  await atRest();
   fieldset
     .querySelector("button")
     ?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-  await settles();
+  await atRest();
   expect({ calls, expanded: accordion.expanded() }).toEqual({ calls: [], expanded: [] });
 });
 
@@ -748,7 +762,7 @@ for (const [by, press] of Object.entries(pressedByHand)) {
     try {
       using accordion = threeItems({ onChange: () => field.focus() }, host);
       await press(host.querySelector("button") as HTMLButtonElement);
-      await settles();
+      await atRest();
       expect({
         focused: document.activeElement === field,
         expanded: accordion.expanded(),
@@ -764,7 +778,7 @@ test("a click that a listener on an ancestor prevents opens nothing", async () =
   host.addEventListener("click", (event) => event.preventDefault());
   using accordion = threeItems({}, host);
   await userEvent.click(host.querySelector("button") as HTMLButtonElement);
-  await settles();
+  await atRest();
   expect(accordion.expanded()).toEqual([]);
 });
 
@@ -786,10 +800,90 @@ test("a click that a control's child prevents opens nothing", async () => {
   );
   try {
     await userEvent.click(host.querySelector("button b") as HTMLElement);
-    await settles();
+    await atRest();
     expect(host.querySelector("button")?.getAttribute("aria-expanded")).toBe("false");
   } finally {
     dispose();
     host.remove();
   }
+});
+
+function controlledBesideAFetch(props: object, first: string | null | string[]) {
+  const [open, setOpen] = createSignal<string | null | string[]>(first);
+  const calls: unknown[] = [];
+  const host = document.createElement("div");
+  const page = () => host.textContent;
+  const { load, lands } = heldLoads(page);
+  const Fetched = () => {
+    const page = createMemo(async () => {
+      const shown = open();
+      await load();
+      return `Page ${JSON.stringify(shown)}`;
+    });
+    return <output>{page()}</output>;
+  };
+  const accordion = threeItems({
+    ...props,
+    get value() {
+      return open();
+    },
+    onChange: (next: string | null | string[]) => {
+      calls.push(next);
+      setOpen(next);
+    },
+  });
+  const dispose = render(
+    () => (
+      <Loading fallback="Loading">
+        <Fetched />
+      </Loading>
+    ),
+    host,
+  );
+  return {
+    calls,
+    setOpen,
+    expanded: accordion.expanded,
+    press: (value: string) => {
+      accordion.press(value);
+      flush();
+    },
+    page,
+    lands,
+    [Symbol.dispose]() {
+      dispose();
+      accordion[Symbol.dispose]();
+    },
+  };
+}
+
+test("a controlled accordion opens an item pressed again after the app took back the first press while the item's page was loading", async () => {
+  using accordion = controlledBesideAFetch({}, null);
+  await accordion.lands("Page null");
+  accordion.press("a");
+  expect(accordion.page(), "the fetch holds the page").toBe("Page null");
+  accordion.setOpen(null);
+  flush();
+  accordion.press("a");
+  await accordion.lands('Page "a"');
+  expect({ calls: accordion.calls, expanded: accordion.expanded() }).toEqual({
+    calls: ["a", "a"],
+    expanded: ["a"],
+  });
+});
+
+test("a controlled accordion with multiple adds each press to the items the app last opened while their page was loading", async () => {
+  using accordion = controlledBesideAFetch({ multiple: true }, ["c"]);
+  await accordion.lands('Page ["c"]');
+  for (const pressed of ["a", "b", "c"]) accordion.press(pressed);
+  expect(accordion.page(), "the fetch holds the page").toBe('Page ["c"]');
+  await accordion.lands('Page ["a","b"]');
+  expect({ calls: accordion.calls, expanded: accordion.expanded() }).toEqual({
+    calls: [
+      ["c", "a"],
+      ["c", "a", "b"],
+      ["a", "b"],
+    ],
+    expanded: ["a", "b"],
+  });
 });

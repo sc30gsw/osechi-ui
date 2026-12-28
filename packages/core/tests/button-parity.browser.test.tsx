@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { casesDrawn, plainCases, type Placement } from "#/tests/button-cases.ts";
+import { loadingButtonComponents } from "#/tests/fixtures.ts";
 import {
   type Activation,
   type ExpectedActivation,
@@ -23,7 +24,9 @@ import {
 import { assertProperty } from "../../../tests/support/properties.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;
-const Button = library.Button as Component<Record<string, unknown>>;
+const buttons = loadingButtonComponents.map(
+  (name) => [name, library[name as "Button"] as Component<Record<string, unknown>>] as const,
+);
 
 const label = "Action";
 const activations: readonly Activation[] = ["click", "Enter", "Space"];
@@ -64,7 +67,12 @@ function attributesOf(element: Element): Record<string, string> {
   );
 }
 
-function mount(given: ButtonCase, handlesClicks: boolean, placement: Placement) {
+function mount(
+  Button: Component<Record<string, unknown>>,
+  given: ButtonCase,
+  handlesClicks: boolean,
+  placement: Placement,
+) {
   const seen: Seen = { clicks: 0, submits: 0, resets: 0 };
   const host = document.createElement("div");
   document.body.append(host);
@@ -92,7 +100,7 @@ function mount(given: ButtonCase, handlesClicks: boolean, placement: Placement) 
     host,
   );
   const root = host.querySelector("form")?.firstElementChild;
-  if (!(root instanceof HTMLElement)) throw new Error("Button rendered no root element");
+  if (!(root instanceof HTMLElement)) throw new Error("The component rendered no root element");
   return {
     root,
     seen,
@@ -112,10 +120,10 @@ async function activate(root: HTMLElement, activation: Activation): Promise<void
   await userEvent.keyboard(activation === "Enter" ? "{Enter}" : " ");
 }
 
-test(
-  "for generated props, the root's attributes, focus and activation are what the reference gives for them",
+test.for(buttons)(
+  "for generated props, the root of %s has the attributes, the focus and the activation the reference gives for them",
   { tags: ["rule:button-root-matches-oracle"] },
-  async (context) => {
+  async ([, Button], context) => {
     const warnings = vi.spyOn(console, "warn");
     const errors = vi.spyOn(console, "error");
     try {
@@ -124,7 +132,7 @@ test(
         fc.property(casesDrawn, async ({ given, handlesClicks, placement }) => {
           const expected = expectedRoot(given);
           for (const activation of activations) {
-            const { root, seen, close } = mount(given, handlesClicks, placement);
+            const { root, seen, close } = mount(Button, given, handlesClicks, placement);
             try {
               expect(root.localName, "root tag").toBe(expected.tag);
               expect(attributesOf(root), "root attributes").toEqual(expected.attributes);
@@ -155,25 +163,28 @@ test(
   },
 );
 
-test("a click whose default an ancestor already prevented still reaches the consumer's handler", () => {
-  const host = document.createElement("div");
-  document.body.append(host);
-  host.addEventListener("click", (event) => event.preventDefault());
-  let clicks = 0;
-  const dispose = render(
-    () =>
-      createComponent(Button, {
-        onClick: () => (clicks += 1),
-        children: label,
-      }),
-    host,
-  );
-  try {
-    host.querySelector("button")?.click();
+test.for(buttons)(
+  "a click on %s whose default an ancestor already prevented still reaches the consumer's handler",
+  ([, Button]) => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    host.addEventListener("click", (event) => event.preventDefault());
+    let clicks = 0;
+    const dispose = render(
+      () =>
+        createComponent(Button, {
+          onClick: () => (clicks += 1),
+          children: label,
+        }),
+      host,
+    );
+    try {
+      host.querySelector("button")?.click();
 
-    expect(clicks).toBe(1);
-  } finally {
-    dispose();
-    host.remove();
-  }
-});
+      expect(clicks).toBe(1);
+    } finally {
+      dispose();
+      host.remove();
+    }
+  },
+);

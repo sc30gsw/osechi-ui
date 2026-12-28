@@ -9,12 +9,16 @@ const formTests = [
   "packages/form/tests/create-form-async.browser.test.ts",
   "packages/form/tests/create-form-context.browser.test.tsx",
   "packages/form/tests/create-form-fields.browser.test.ts",
+  "packages/form/tests/create-form-focus-input.browser.test.tsx",
+  "packages/form/tests/create-form-get-field.browser.test.ts",
   "packages/form/tests/create-form-histories.browser.test.ts",
   "packages/form/tests/create-form-instances.browser.test.ts",
   "packages/form/tests/create-form-list-validation.browser.test.ts",
   "packages/form/tests/create-form-lists.browser.test.ts",
   "packages/form/tests/create-form-model.browser.test.ts",
+  "packages/form/tests/create-form-native-submit.browser.test.tsx",
   "packages/form/tests/create-form-native.browser.test.tsx",
+  "packages/form/tests/create-form-readers.browser.test.ts",
   "packages/form/tests/create-form-rows.browser.test.tsx",
   "packages/form/tests/create-form-submit.browser.test.tsx",
   "packages/form/tests/create-form-timing.browser.test.tsx",
@@ -42,6 +46,7 @@ const formTests = [
   "packages/form/tests/matches.test.ts",
   "packages/form/tests/schema-resolver.test.ts",
   "packages/form/tests/server-render.test.ts",
+  "packages/form/tests/when.test.ts",
 ];
 
 const fieldModel = "packages/form/tests/create-field-model.browser.test.ts";
@@ -71,7 +76,7 @@ export default skillChecks({
       edits: [
         {
           file: "packages/form/src/internal-runs.ts",
-          replace: 'if (!advance({ kind: "settle", path: added.path, ticket })) return superseded();',
+          replace: 'if (!advance({ kind: "settle", path: added.path, ticket })) return superseded(result);',
           with: 'advance({ kind: "settle", path: added.path, ticket });',
         },
       ],
@@ -92,7 +97,7 @@ export default skillChecks({
       edits: [
         {
           file: "packages/form/src/create-form.ts",
-          replace: "    runs.move(follow, insertedRow(path, operation, length));\n",
+          replace: "    runs.move(follow, unjudgedRow(path, operation, length), running, follow);\n",
           with: "",
         },
       ],

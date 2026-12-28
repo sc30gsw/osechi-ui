@@ -5,6 +5,7 @@
     "allowJs": true
   },
   "include": [
+    ".source",
     "vite.config.ts",
     "e2e.config.ts",
     "tests",

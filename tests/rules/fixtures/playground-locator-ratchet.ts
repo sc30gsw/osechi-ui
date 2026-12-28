@@ -62,7 +62,7 @@ export const playgroundLocatorRatchetBaselines: Readonly<Record<string, LocatorR
     nonExactNames: 0,
     ...phaseFiveSweep,
   },
-  "apps/playground/tests/input.e2e.ts": { pageReads: 12, nonExactNames: 6, ...phaseFiveSweep },
+  "apps/playground/tests/input.e2e.ts": { pageReads: 11, nonExactNames: 6, ...phaseFiveSweep },
   "apps/playground/tests/modal-parts.e2e.ts": {
     pageReads: 7,
     nonExactNames: 3,
@@ -112,7 +112,7 @@ export const playgroundLocatorRatchetBaselines: Readonly<Record<string, LocatorR
     ...phaseFiveSweep,
   },
   "apps/playground/tests/tabs.e2e.ts": { pageReads: 9, nonExactNames: 6, ...phaseFiveSweep },
-  "apps/playground/tests/targets.e2e.ts": { pageReads: 4, nonExactNames: 0, ...phaseFiveSweep },
+  "apps/playground/tests/targets.e2e.ts": { pageReads: 2, nonExactNames: 0, ...phaseFiveSweep },
   "apps/playground/tests/theme-colours.e2e.ts": {
     pageReads: 1,
     nonExactNames: 0,

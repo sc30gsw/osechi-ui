@@ -86,7 +86,11 @@ export const ColorOfTheName: Story = {
 };
 
 const everyVariant = everyValueOf(meta, "variant");
-export const EveryVariant: Story = { ...everyVariant, play: everyVariant.play };
+export const EveryVariant: Story = {
+  ...everyVariant,
+  args: { color: "blue" },
+  play: everyVariant.play,
+};
 
 export const GivenGradient: Story = {
   args: { variant: "gradient", gradient: { from: "grape", to: "violet", deg: 135 } },

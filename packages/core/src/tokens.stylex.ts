@@ -12,8 +12,20 @@ export const tokens = stylex.defineVars({
   "--osechi-color-muted": "light-dark(oklch(0.5517 0.0138 285.94), oklch(0.705 0.015 286.07))",
   "--osechi-color-border": "light-dark(oklch(0.9 0.004 286.32), oklch(0.28 0.006 286.03))",
   "--osechi-color-default": "light-dark(oklch(0.94 0.001 286.38), oklch(0.274 0.006 286.03))",
+  "--osechi-color-field-hover":
+    "light-dark(oklch(0.9828 0.0001 285.89 / 0.92), oklch(0.2273 0.0058 285.89 / 0.92))",
+  "--osechi-color-default-hover":
+    "light-dark(oklch(0.9108 0.0012 286.28), oklch(0.3027 0.0058 286.03))",
+  "--osechi-color-raised": "light-dark(oklch(1 0 0), oklch(0.274 0.006 286.03))",
+  "--osechi-color-raised-hover":
+    "light-dark(oklch(0.94 0.001 286.38), oklch(0.3027 0.0058 286.03))",
+  "--osechi-color-raised-shadow": "light-dark(oklch(0 0 0 / 0.12), oklch(0 0 0 / 0))",
+  "--osechi-color-fill":
+    "light-dark(oklch(0.2103 0.0059 285.89 / 0.045), oklch(0.9911 0 0 / 0.09))",
   "--osechi-color-segment": "light-dark(oklch(1 0 0), oklch(0.3964 0.01 285.93))",
   "--osechi-color-segment-foreground": "light-dark(oklch(0.2103 0.0059 285.89), oklch(0.9911 0 0))",
+  "--osechi-color-tooltip": "light-dark(oklch(0.2621 0.0095 248.19), oklch(0.9417 0.0052 247.88))",
+  "--osechi-color-tooltip-foreground": "light-dark(oklch(1 0 0), oklch(0 0 0))",
   "--osechi-color-separator": "light-dark(oklch(0.92 0.004 286.32), oklch(0.25 0.006 286.03))",
   "--osechi-color-error": "light-dark(oklch(0.6532 0.2328 25.74), oklch(0.594 0.1967 24.63))",
   "--osechi-color-backdrop": "light-dark(oklch(0 0 0 / 0.5), oklch(0 0 0 / 0.6))",
@@ -187,6 +199,7 @@ export const tokens = stylex.defineVars({
   "--osechi-color-orange-9": "light-dark(oklch(0.408 0.123 38.172), oklch(0.901 0.0757 70.697))",
   "--osechi-color-orange-contrast":
     "light-dark(oklch(0.2103 0.0059 285.89), oklch(0.2103 0.0059 285.89))",
+  "--osechi-scale": "1",
   "--osechi-radius-xs": "0.125rem",
   "--osechi-radius-sm": "0.25rem",
   "--osechi-radius-md": "0.375rem",
@@ -228,6 +241,11 @@ export const tokens = stylex.defineVars({
   "--osechi-line-height-h4": "calc(1.75 / 1.25)",
   "--osechi-line-height-h5": "calc(1.75 / 1.125)",
   "--osechi-line-height-h6": "calc(1.5 / 1)",
+  "--osechi-font-weight-regular": "400",
+  "--osechi-font-weight-medium": "500",
+  "--osechi-font-weight-bold": "700",
+  "--osechi-font-smoothing-webkit": "initial",
+  "--osechi-font-smoothing-mac": "initial",
   "--osechi-font-weight-headings": "600",
   "--osechi-font-weight-h1": "initial",
   "--osechi-font-weight-h2": "initial",
@@ -237,15 +255,15 @@ export const tokens = stylex.defineVars({
   "--osechi-font-weight-h6": "initial",
   "--osechi-text-wrap-headings": "wrap",
   "--osechi-shadow-xs":
-    "0 0.125rem 0.25rem 0 oklch(0 0 0 / 0.04), 0 0.0625rem 0.125rem 0 oklch(0 0 0 / 0.06), 0 0 0.0625rem 0 oklch(0 0 0 / 0.06)",
+    "0 0 0 0.0625rem light-dark(oklch(0 0 0 / 0.04), oklch(1 0 0 / 0.14)), 0 0.0625rem 0.125rem 0 light-dark(oklch(0 0 0 / 0.04), oklch(0 0 0 / 0.4))",
   "--osechi-shadow-sm":
-    "0 0.125rem 0.25rem 0 oklch(0 0 0 / 0.04), 0 0.0625rem 0.125rem 0 oklch(0 0 0 / 0.06), 0 0 0.0625rem 0 oklch(0 0 0 / 0.06)",
+    "0 0 0 0.0625rem light-dark(oklch(0 0 0 / 0.04), oklch(1 0 0 / 0.14)), 0 0.0625rem 0.125rem 0 light-dark(oklch(0 0 0 / 0.04), oklch(0 0 0 / 0.4))",
   "--osechi-shadow-md":
-    "0 0.125rem 0.5rem 0 oklch(0 0 0 / 0.06), 0 -0.375rem 0.75rem 0 oklch(0 0 0 / 0.03), 0 0.875rem 1.75rem 0 oklch(0 0 0 / 0.08)",
+    "0 0.125rem 0.5rem 0 light-dark(oklch(0 0 0 / 0.06), oklch(0 0 0 / 0)), 0 -0.375rem 0.75rem 0 light-dark(oklch(0 0 0 / 0.03), oklch(0 0 0 / 0)), 0 0.875rem 1.75rem 0 light-dark(oklch(0 0 0 / 0.08), oklch(0 0 0 / 0)), inset 0 0 0.0625rem 0 light-dark(oklch(1 0 0 / 0), oklch(1 0 0 / 0.3))",
   "--osechi-shadow-lg":
-    "0 0.1875rem 0.75rem 0 oklch(0 0 0 / 0.06), 0 -0.5625rem 1.125rem 0 oklch(0 0 0 / 0.03), 0 1.3125rem 2.625rem 0 oklch(0 0 0 / 0.08)",
+    "0 0.1875rem 0.75rem 0 light-dark(oklch(0 0 0 / 0.06), oklch(0 0 0 / 0)), 0 -0.5625rem 1.125rem 0 light-dark(oklch(0 0 0 / 0.03), oklch(0 0 0 / 0)), 0 1.3125rem 2.625rem 0 light-dark(oklch(0 0 0 / 0.08), oklch(0 0 0 / 0)), inset 0 0 0.0625rem 0 light-dark(oklch(1 0 0 / 0), oklch(1 0 0 / 0.3))",
   "--osechi-shadow-xl":
-    "0 0.25rem 1rem 0 oklch(0 0 0 / 0.06), 0 -0.75rem 1.5rem 0 oklch(0 0 0 / 0.03), 0 1.75rem 3.5rem 0 oklch(0 0 0 / 0.08)",
+    "0 0.25rem 1rem 0 light-dark(oklch(0 0 0 / 0.06), oklch(0 0 0 / 0)), 0 -0.75rem 1.5rem 0 light-dark(oklch(0 0 0 / 0.03), oklch(0 0 0 / 0)), 0 1.75rem 3.5rem 0 light-dark(oklch(0 0 0 / 0.08), oklch(0 0 0 / 0)), inset 0 0 0.0625rem 0 light-dark(oklch(1 0 0 / 0), oklch(1 0 0 / 0.3))",
   "--osechi-control-height-xs": { default: "2.25rem", "@media (min-width: 48rem)": "2rem" },
   "--osechi-control-height-sm": { default: "2.5rem", "@media (min-width: 48rem)": "2.25rem" },
   "--osechi-control-height-md": { default: "2.75rem", "@media (min-width: 48rem)": "2.5rem" },
@@ -260,6 +278,7 @@ export const tokens = stylex.defineVars({
   "--osechi-duration-normal": "250ms",
   "--osechi-ease-smooth": "ease",
   "--osechi-ease-out": "cubic-bezier(0, 0, 0.2, 1)",
+  "--osechi-cursor-type": "pointer",
   "--osechi-container-size-xs": "33.75rem",
   "--osechi-container-size-sm": "45rem",
   "--osechi-container-size-md": "60rem",
@@ -280,4 +299,9 @@ export const tokens = stylex.defineVars({
   "--osechi-modal-size-md": "28rem",
   "--osechi-modal-size-lg": "32rem",
   "--osechi-modal-size-xl": "36rem",
+  "--osechi-progress-size-xs": "0.1875rem",
+  "--osechi-progress-size-sm": "0.25rem",
+  "--osechi-progress-size-md": "0.5rem",
+  "--osechi-progress-size-lg": "0.75rem",
+  "--osechi-progress-size-xl": "1rem",
 });

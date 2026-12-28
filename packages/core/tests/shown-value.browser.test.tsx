@@ -1,0 +1,786 @@
+import type { JSX } from "@solidjs/web";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  flush,
+  For,
+  Loading,
+  onFlush,
+  Show,
+} from "solid-js";
+import { expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+import type * as Library from "#/src/index.ts";
+import { library, shown } from "#/tests/popover-pages.tsx";
+
+const { createAgent } = await import("#/dist/headless.js");
+const {
+  Accordion,
+  Checkbox,
+  Editable,
+  Combobox,
+  createCombobox,
+  createVirtualizedCombobox,
+  Input,
+  InputBase,
+  NativeSelect,
+  PinInput,
+  Popover,
+  Radio,
+  Switch,
+  Tabs,
+  Textarea,
+  TextInput,
+  Toggle,
+  Tooltip,
+} = library;
+
+type DefaultsOf<Props> = Props extends unknown ? Extract<keyof Props, `default${string}`> : never;
+
+type ExportWithADefault = {
+  [Name in keyof typeof Library]: (typeof Library)[Name] extends (props: infer Props) => unknown
+    ? [DefaultsOf<Props>] extends [never]
+      ? never
+      : Name
+    : never;
+}[keyof typeof Library];
+
+type NotPressed = "ColorSchemeScript" | "ComboboxHiddenInput" | "OsechiProvider" | "createTheme";
+type HeldByEditable = "EditableInput" | "EditableTextarea" | "createEditable";
+type ValueHolder = Exclude<ExportWithADefault, NotPressed | HeldByEditable>;
+
+type Held<Value> = {
+  readonly given: () => Value | undefined;
+  readonly changed: (to: Value) => void;
+};
+
+type Case = {
+  readonly view: (controlled: boolean, ask: () => void) => JSX.Element;
+  readonly act: (target: HTMLElement, round: number) => Promise<void>;
+  readonly state: (target: HTMLElement) => unknown;
+  readonly last?: unknown;
+};
+
+function holding<Value>(first: Value, view: (held: Held<Value>) => JSX.Element): Case["view"] {
+  return (controlled, ask) => {
+    const [value, setValue] = createSignal<{ readonly now: Value }>({ now: first });
+    return view({
+      given: () => (controlled ? value().now : undefined),
+      changed: (now) => {
+        setValue({ now });
+        if (controlled) onFlush(ask);
+        else ask();
+      },
+    });
+  };
+}
+
+const press = (target: HTMLElement) => userEvent.click(target);
+const attribute = (name: string) => (target: HTMLElement) => target.getAttribute(name);
+const shownPopover = () => document.querySelector(":popover-open") !== null;
+const valueOf = (target: HTMLElement) => (target as HTMLInputElement).value;
+
+const typed = (view: (held: Held<string>) => JSX.Element): Case => ({
+  view: holding<string>("", view),
+  act: (target, round) => userEvent.fill(target, "a".repeat(round)),
+  state: valueOf,
+});
+
+const accordionOf = (view: Case["view"]): Case => ({
+  view,
+  act: press,
+  state: attribute("aria-expanded"),
+});
+
+const tabsOf = (given: Partial<Library.TabsProps>): Case => ({
+  view: holding<string | null>("a", (held) => (
+    <Tabs
+      {...given}
+      data-testid="target"
+      defaultValue="a"
+      value={held.given()}
+      onChange={held.changed}
+    >
+      <Tabs.List aria-label="Tabs">
+        <Tabs.Tab value="a">A</Tabs.Tab>
+        <Tabs.Tab value="b">B</Tabs.Tab>
+      </Tabs.List>
+      <Tabs.Panel value="a">Panel a</Tabs.Panel>
+      <Tabs.Panel value="b">Panel b</Tabs.Panel>
+    </Tabs>
+  )),
+  act: (target, round) =>
+    userEvent.click(target.querySelectorAll<HTMLElement>('[role="tab"]')[round % 2]),
+  state: (target) => ({
+    selected: target.querySelector('[aria-selected="true"]')?.textContent,
+    panels: [...target.querySelectorAll('[role="tabpanel"]')]
+      .filter((panel) => panel.checkVisibility())
+      .map(({ textContent }) => textContent),
+  }),
+  last: { selected: "A", panels: ["Panel a"] },
+});
+
+const popoverOf = (act: Case["act"]): Case => ({
+  view: holding(false, ({ given, changed }) => (
+    <Popover opened={given()} transitionProps={{ duration: 0 }} onChange={changed}>
+      <Popover.Target>
+        <button
+          data-testid="target"
+          type="button"
+          onClick={() => {
+            const opened = given();
+            if (opened !== undefined) changed(!opened);
+          }}
+        >
+          Target
+        </button>
+      </Popover.Target>
+      <Popover.Dropdown data-testid="dropdown">Content</Popover.Dropdown>
+    </Popover>
+  )),
+  act,
+  state: (target) => ({
+    said: target.getAttribute("aria-expanded"),
+    open: shownPopover(),
+  }),
+});
+
+type HeldDropdown = Pick<Library.ComboboxStoreOptions, "opened" | "onOpenedChange">;
+
+const comboboxOf = (
+  storeOf: (held: HeldDropdown) => Library.ComboboxStore,
+  act: Case["act"],
+): Case => ({
+  view: holding(false, ({ given, changed }) => {
+    const store = storeOf({ opened: given, onOpenedChange: changed });
+    return (
+      <Combobox store={store}>
+        <Combobox.Target targetType="button">
+          <button data-testid="target" type="button" onClick={() => store.toggleDropdown()}>
+            Target
+          </button>
+        </Combobox.Target>
+        <Combobox.Dropdown>
+          <Combobox.Options aria-label="Options">
+            <Combobox.Option value="a">A</Combobox.Option>
+          </Combobox.Options>
+        </Combobox.Dropdown>
+      </Combobox>
+    );
+  }),
+  act,
+  state: (target) => ({
+    said: target.getAttribute("aria-expanded"),
+    open: document.querySelector(":popover-open") !== null,
+  }),
+});
+
+const virtualized = (held: HeldDropdown) =>
+  createVirtualizedCombobox({
+    ...held,
+    totalOptionsCount: 1,
+    getOptionId: () => null,
+    selectedOptionIndex: -1,
+    setSelectedOptionIndex: () => {},
+    onSelectedOptionSubmit: () => {},
+  });
+
+const arrowThenEscape: Case["act"] = async (target, round) => {
+  target.focus();
+  await userEvent.keyboard(round % 2 === 1 ? "{ArrowDown}" : "{Escape}");
+};
+
+const chosenOf = (selector: string): Pick<Case, "act" | "state"> => ({
+  act: (target, round) =>
+    userEvent.click(target.querySelectorAll<HTMLElement>('[role="radio"], input')[round % 2]),
+  state: (target) =>
+    [...target.querySelectorAll('[role="radio"], input')].map((each) => each.matches(selector)),
+});
+
+const item = () => (
+  <Accordion.Item value="a">
+    <Accordion.Control data-testid="target">A</Accordion.Control>
+    <Accordion.Panel>Panel</Accordion.Panel>
+  </Accordion.Item>
+);
+
+const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
+  Accordion: {
+    "one item": accordionOf(
+      holding<string | null>(null, ({ given, changed }) => (
+        <Accordion value={given()} onChange={changed}>
+          {item()}
+        </Accordion>
+      )),
+    ),
+    "with multiple": accordionOf(
+      holding<string[]>([], ({ given, changed }) => (
+        <Accordion multiple value={given()} onChange={changed}>
+          {item()}
+        </Accordion>
+      )),
+    ),
+  },
+  Checkbox: {
+    alone: {
+      view: holding(false, ({ given, changed }) => (
+        <Checkbox
+          checked={given()}
+          data-testid="target"
+          label="Checkbox"
+          onChange={(event) => changed(event.currentTarget.checked)}
+        />
+      )),
+      act: press,
+      state: (target) => (target as HTMLInputElement).checked,
+    },
+  },
+  CheckboxCard: {
+    alone: {
+      view: holding(false, ({ given, changed }) => (
+        <Checkbox.Card checked={given()} data-testid="target" onChange={changed}>
+          Card
+        </Checkbox.Card>
+      )),
+      act: press,
+      state: attribute("aria-checked"),
+    },
+  },
+  CheckboxGroup: {
+    "of cards": {
+      view: holding<string[]>([], ({ given, changed }) => (
+        <Checkbox.Group value={given()} onChange={changed}>
+          <Checkbox.Card data-testid="target" value="a">
+            Card
+          </Checkbox.Card>
+        </Checkbox.Group>
+      )),
+      act: press,
+      state: attribute("aria-checked"),
+    },
+  },
+  Editable: {
+    "its text": {
+      view: holding("", ({ given, changed }) => (
+        <Editable
+          aria-label="Editable"
+          data-testid="target"
+          defaultEditing
+          submitMode="none"
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: (target, round) =>
+        userEvent.fill(target.querySelectorAll("input")[0], "a".repeat(round)),
+      state: (target) => target.querySelector("input")?.value,
+    },
+    "its edit": {
+      view: holding(false, ({ given, changed }) => (
+        <Editable
+          data-testid="target"
+          defaultValue="Text"
+          editing={given()}
+          onEditingChange={changed}
+        />
+      )),
+      act: (target, round) =>
+        round % 2 === 1
+          ? userEvent.click(target.querySelectorAll('[role="button"]')[0])
+          : userEvent.keyboard("{Escape}"),
+      state: (target) => [
+        target.querySelector("input") !== null,
+        document.activeElement?.localName,
+      ],
+    },
+  },
+  ComboboxSearch: {
+    alone: typed(({ given, changed }) => {
+      const store = createCombobox({ opened: true });
+      return (
+        <Combobox store={store}>
+          <Combobox.Target>
+            <button type="button">Target</button>
+          </Combobox.Target>
+          <Combobox.Dropdown>
+            <Combobox.Search
+              aria-label="Search"
+              data-testid="target"
+              value={given()}
+              onInput={(event) => changed(event.currentTarget.value)}
+            />
+          </Combobox.Dropdown>
+        </Combobox>
+      );
+    }),
+  },
+  createCombobox: {
+    "pressed on its target": comboboxOf(createCombobox, press),
+    "opened and closed by the keys": comboboxOf(createCombobox, arrowThenEscape),
+  },
+  createVirtualizedCombobox: {
+    "pressed on its target": comboboxOf(virtualized, press),
+    "opened and closed by the keys": comboboxOf(virtualized, arrowThenEscape),
+  },
+  Input: {
+    alone: typed(({ given, changed }) => (
+      <Input
+        aria-label="Input"
+        data-testid="target"
+        value={given()}
+        onInput={(event) => changed(event.currentTarget.value)}
+      />
+    )),
+  },
+  InputBase: {
+    alone: typed(({ given, changed }) => (
+      <InputBase
+        aria-label="InputBase"
+        data-testid="target"
+        value={given()}
+        onInput={(event) => changed(event.currentTarget.value)}
+      />
+    )),
+  },
+  NativeSelect: {
+    alone: {
+      view: holding("a", ({ given, changed }) => (
+        <NativeSelect
+          aria-label="NativeSelect"
+          data={["a", "b"]}
+          data-testid="target"
+          value={given()}
+          onChange={(event) => changed(event.currentTarget.value)}
+        />
+      )),
+      act: (target, round) => userEvent.selectOptions(target, round % 2 === 1 ? "b" : "a"),
+      state: valueOf,
+    },
+  },
+  PinInput: {
+    alone: {
+      view: holding("", ({ given, changed }) => (
+        <PinInput data-testid="target" length={4} value={given()} onChange={changed} />
+      )),
+      act: (target, round) =>
+        userEvent.fill(target.querySelectorAll("input")[round - 1], `${round}`),
+      state: (target) => {
+        const cells = [...target.querySelectorAll("input")];
+        return {
+          shown: cells.map(({ value }) => value),
+          focused: cells.findIndex((cell) => cell === document.activeElement),
+        };
+      },
+    },
+  },
+  Popover: {
+    "pressed on its target": popoverOf(press),
+    "pressed on its target and outside it": popoverOf((target, round) =>
+      round % 2 === 1
+        ? press(target)
+        : userEvent.click(document.body, { position: { x: 1, y: 300 } }),
+    ),
+  },
+  Radio: {
+    "two of one name": {
+      view: holding<string | null>(null, ({ given, changed }) => {
+        const checked = (value: string) => {
+          const held = given();
+          return held === undefined ? undefined : held === value;
+        };
+        return (
+          <div data-testid="target">
+            <Radio checked={checked("a")} label="A" name="two" onChange={() => changed("a")} />
+            <Radio checked={checked("b")} label="B" name="two" onChange={() => changed("b")} />
+          </div>
+        );
+      }),
+      ...chosenOf(":checked"),
+    },
+  },
+  RadioGroup: {
+    "of radios": {
+      view: holding<string | number | boolean | null>(null, ({ given, changed }) => (
+        <Radio.Group data-testid="target" label="Group" value={given()} onChange={changed}>
+          <Radio label="A" value="a" />
+          <Radio label="B" value="b" />
+        </Radio.Group>
+      )),
+      ...chosenOf(":checked"),
+    },
+    "of cards": {
+      view: holding<string | number | boolean | null>(null, ({ given, changed }) => (
+        <Radio.Group data-testid="target" label="Group" value={given()} onChange={changed}>
+          <Radio.Card value="a">A</Radio.Card>
+          <Radio.Card value="b">B</Radio.Card>
+        </Radio.Group>
+      )),
+      ...chosenOf('[aria-checked="true"]'),
+    },
+    "of cards by the arrow keys": {
+      view: holding<string | number | boolean | null>(null, ({ given, changed }) => (
+        <Radio.Group data-testid="target" label="Group" value={given()} onChange={changed}>
+          <Radio.Card value="a">A</Radio.Card>
+          <Radio.Card value="b">B</Radio.Card>
+        </Radio.Group>
+      )),
+      state: chosenOf('[aria-checked="true"]').state,
+      act: (target) => {
+        target.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
+        return userEvent.keyboard("{ArrowDown}");
+      },
+    },
+  },
+  Switch: {
+    alone: {
+      view: holding(false, ({ given, changed }) => (
+        <Switch
+          checked={given()}
+          data-testid="target"
+          label="Switch"
+          onChange={(event) => changed(event.currentTarget.checked)}
+        />
+      )),
+      act: press,
+      state: (target) => (target as HTMLInputElement).checked,
+    },
+  },
+  SwitchGroup: {
+    alone: {
+      view: holding<string[]>([], ({ given, changed }) => (
+        <Switch.Group label="Group" value={given()} onChange={changed}>
+          <Switch data-testid="target" label="A" value="a" />
+        </Switch.Group>
+      )),
+      act: press,
+      state: (target) => (target as HTMLInputElement).checked,
+    },
+  },
+  Tabs: {
+    "with every panel kept": tabsOf({}),
+    "with the panels not shown out of the layout": tabsOf({ keepMountedMode: "display-none" }),
+    "with only the shown panel on the page": tabsOf({ keepMounted: false }),
+  },
+  Textarea: {
+    alone: typed(({ given, changed }) => (
+      <Textarea
+        aria-label="Textarea"
+        data-testid="target"
+        value={given()}
+        onInput={(event) => changed(event.currentTarget.value)}
+      />
+    )),
+  },
+  TextInput: {
+    alone: typed(({ given, changed }) => (
+      <TextInput
+        aria-label="TextInput"
+        data-testid="target"
+        value={given()}
+        onInput={(event) => changed(event.currentTarget.value)}
+      />
+    )),
+  },
+  Toggle: {
+    alone: {
+      view: holding(false, ({ given, changed }) => (
+        <Toggle active={given()} data-testid="target" onActiveChange={changed}>
+          Toggle
+        </Toggle>
+      )),
+      act: press,
+      state: attribute("aria-pressed"),
+    },
+  },
+  Tooltip: {
+    "pressed on its target": {
+      view: holding(false, ({ given, changed }) => (
+        <Tooltip
+          events={{ click: true }}
+          label="Tooltip"
+          opened={given()}
+          transitionProps={{ duration: 0 }}
+        >
+          <button data-testid="target" type="button" onClick={() => changed(given() !== true)}>
+            Target
+          </button>
+        </Tooltip>
+      )),
+      act: press,
+      state: shownPopover,
+    },
+  },
+  TooltipFloating: {
+    "the pointer on and off its target": {
+      view: holding(false, ({ changed }) => (
+        <Tooltip.Floating label="Tooltip">
+          <button
+            data-testid="target"
+            style={{ position: "absolute", left: "200px", top: "120px" }}
+            type="button"
+            onClick={() => changed(true)}
+          >
+            Target
+          </button>
+        </Tooltip.Floating>
+      )),
+      act: async (target, round) => {
+        if (round === 1) target.click();
+        await (round % 2 === 1
+          ? userEvent.hover(target)
+          : userEvent.hover(document.body, { position: { x: 1, y: 300 } }));
+      },
+      state: shownPopover,
+    },
+  },
+};
+
+const frames = async (count: number) => {
+  for (let frame = 0; frame < count; frame += 1) await new Promise(requestAnimationFrame);
+};
+
+const everyCase = Object.entries(cases).flatMap(([name, ways]) =>
+  Object.entries(ways).flatMap(([way, held]) =>
+    [false, true].map((controlled) => ({
+      label: `${name}, ${way}, ${controlled ? "held by an app that starts the load with onFlush" : "uncontrolled"}`,
+      controlled,
+      ...held,
+    })),
+  ),
+);
+
+const rounds = [1, 2, 3, 4];
+
+test.for(everyCase)(
+  "$label shows each change of the user at once while the load that onChange started goes on",
+  async ({ view, act, state, last, controlled }) => {
+    const load = Promise.withResolvers<string>();
+    const [asked, setAsked] = createSignal(false);
+    const Page = () => {
+      const data = createMemo(() => (asked() ? load.promise : "before"));
+      return (
+        <>
+          {view(controlled, () => setAsked(true))}
+          <Loading fallback="...">
+            <output data-testid="data">{data()}</output>
+          </Loading>
+        </>
+      );
+    };
+    using page = shown(() => <Page />);
+    await frames(2);
+    let seen = state(page.get("target"));
+    for (const round of rounds) {
+      await act(page.get("target"), round);
+      await frames(3);
+      expect(page.get("data").textContent, `round ${round}`).toBe("before");
+      expect(state(page.get("target")), `round ${round}`).not.toEqual(seen);
+      seen = state(page.get("target"));
+    }
+    if (last !== undefined) expect(seen).toEqual(last);
+    load.resolve("after");
+    await expect.poll(() => page.get("data").textContent).toBe("after");
+    expect(state(page.get("target"))).toEqual(seen);
+  },
+);
+
+test("a press that a handler makes inside onChange adds to the user's own press", async () => {
+  const heard: (readonly string[])[] = [];
+  using page = shown(() => (
+    <Checkbox.Group
+      onChange={(next) => {
+        heard.push(next);
+        if (next.length === 1) page.get("second").click();
+      }}
+    >
+      <Checkbox.Card data-testid="first" value="a">
+        A
+      </Checkbox.Card>
+      <Checkbox.Card data-testid="second" value="b">
+        B
+      </Checkbox.Card>
+    </Checkbox.Group>
+  ));
+  await userEvent.click(page.get("first"));
+  await frames(3);
+  expect(heard).toEqual([["a"], ["a", "b"]]);
+  expect(["first", "second"].map((name) => page.get(name).getAttribute("aria-checked"))).toEqual([
+    "true",
+    "true",
+  ]);
+});
+
+test("onChange can focus what the press brought to the page, and hears of it before onOpen", async () => {
+  const said: string[] = [];
+  using page = shown(() => (
+    <Popover
+      transitionProps={{ duration: 0 }}
+      onChange={(opened) => {
+        said.push(`change:${opened}`);
+        flush();
+        page.find("field")?.focus();
+      }}
+      onOpen={() => said.push("open")}
+    >
+      <Popover.Target>
+        <button data-testid="target" type="button">
+          Target
+        </button>
+      </Popover.Target>
+      <Popover.Dropdown>
+        <input aria-label="Field" data-testid="field" />
+      </Popover.Dropdown>
+    </Popover>
+  ));
+  await userEvent.click(page.get("target"));
+  await frames(3);
+  expect(document.activeElement).toBe(page.get("field"));
+  expect(said).toEqual(["change:true", "open"]);
+});
+
+test("a card tells its own onChange though the group's onChange takes the group off the page", async () => {
+  const [onPage, setOnPage] = createSignal(true);
+  const heard: string[] = [];
+  using page = shown(() => (
+    <Show when={onPage()}>
+      <Checkbox.Group
+        onChange={() => {
+          heard.push("group");
+          setOnPage(false);
+        }}
+      >
+        <Checkbox.Card data-testid="card" value="a" onChange={() => heard.push("card")}>
+          A
+        </Checkbox.Card>
+      </Checkbox.Group>
+    </Show>
+  ));
+  await userEvent.click(page.get("card"));
+  await expect.poll(() => page.find("card")).toBeNull();
+  expect(heard).toEqual(["group", "card"]);
+});
+
+test("an effect on what Accordion's onChange tells the app can focus inside the opened panel", async () => {
+  const [open, setOpen] = createSignal<string | null>(null);
+  const Page = () => {
+    createEffect(open, (item) => {
+      if (item !== null) page.get("field").focus();
+    });
+    return (
+      <Accordion transitionDuration={0} onChange={(item) => setOpen(item)}>
+        <Accordion.Item value="a">
+          <Accordion.Control data-testid="control">A</Accordion.Control>
+          <Accordion.Panel>
+            <input aria-label="Field" data-testid="field" />
+          </Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    );
+  };
+  using page = shown(() => <Page />);
+  await userEvent.click(page.get("control"));
+  await expect.poll(() => document.activeElement).toBe(page.get("field"));
+});
+
+test("an Accordion whose onChange throws still opens and closes with each press", async () => {
+  const heard: (string | null)[] = [];
+  const failed = (event: ErrorEvent) => event.preventDefault();
+  window.addEventListener("error", failed);
+  using _ = { [Symbol.dispose]: () => window.removeEventListener("error", failed) };
+  using page = shown(() => (
+    <Accordion
+      transitionDuration={0}
+      onChange={(item) => {
+        heard.push(item);
+        throw new Error("the app's own mistake");
+      }}
+    >
+      {item()}
+    </Accordion>
+  ));
+  for (const said of ["true", "false", "true"]) {
+    await userEvent.click(page.get("target"));
+    await expect.poll(() => page.get("target").getAttribute("aria-expanded")).toBe(said);
+  }
+  expect(heard).toEqual(["a", null, "a"]);
+});
+
+test("an Accordion that its Control's own onClick takes off the page still tells onChange", async () => {
+  const heard: (string | null)[] = [];
+  const [gone, setGone] = createSignal(false);
+  using page = shown(() => (
+    <Show when={!gone()}>
+      <Accordion onChange={(item) => heard.push(item)}>
+        <Accordion.Item value="a">
+          <Accordion.Control data-testid="control" onClick={() => setGone(true)}>
+            A
+          </Accordion.Control>
+          <Accordion.Panel>Body</Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    </Show>
+  ));
+  await userEvent.click(page.get("control"));
+  await expect.poll(() => page.host.querySelector("button")).toBeNull();
+  expect(heard).toEqual(["a"]);
+});
+
+test("a press that a handler around an Accordion scripts comes after the user's own", async () => {
+  const heard: string[][] = [];
+  using page = shown(() => (
+    <div
+      onClick={(event) => {
+        if (event.isTrusted) page.get("b").click();
+      }}
+    >
+      <Accordion multiple transitionDuration={0} onChange={(items) => heard.push(items)}>
+        <For each={["a", "b"]}>
+          {(name) => (
+            <Accordion.Item value={name}>
+              <Accordion.Control data-testid={name}>{name}</Accordion.Control>
+              <Accordion.Panel>Body</Accordion.Panel>
+            </Accordion.Item>
+          )}
+        </For>
+      </Accordion>
+    </div>
+  ));
+  await userEvent.click(page.get("a"));
+  await expect.poll(() => page.get("b").getAttribute("aria-expanded")).toBe("true");
+  expect(page.get("a").getAttribute("aria-expanded")).toBe("true");
+  expect(heard).toEqual([["a"], ["a", "b"]]);
+});
+
+test("an agent that opens an item inside a click of the user outlives an onChange that throws", async () => {
+  const agent = await createAgent();
+  const failed = (event: ErrorEvent) => event.preventDefault();
+  window.addEventListener("error", failed);
+  using _ = { [Symbol.dispose]: () => window.removeEventListener("error", failed) };
+  const heard: (string | null)[] = [];
+  const open = () => {
+    const ref = agent.snapshot().find((each) => each.component === "accordion")?.ref ?? "";
+    void agent.act({ steps: [{ ref, action: "open", args: ["a"] }] });
+  };
+  using page = shown(() => (
+    <>
+      <button data-testid="ask" onClick={open}>
+        Ask
+      </button>
+      <Accordion
+        transitionDuration={0}
+        onChange={(item) => {
+          heard.push(item);
+          if (item !== null) throw new Error("the app's own mistake");
+        }}
+      >
+        {item()}
+      </Accordion>
+    </>
+  ));
+  await userEvent.click(page.get("ask"));
+  await expect.poll(() => page.get("target").getAttribute("aria-expanded")).toBe("true");
+  await userEvent.click(page.get("target"));
+  await expect.poll(() => page.get("target").getAttribute("aria-expanded")).toBe("false");
+  expect(heard).toEqual(["a", null]);
+});

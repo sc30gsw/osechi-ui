@@ -36,11 +36,12 @@ node scripts/run-skill-checks.ts verify-formal-focus-within
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The second look comes from a microtask or from a `MutationObserver`. The model gives both one step, since either looks at the page in the same way.
 - The browser replay silences the `focusout` of a removal, so an engine that sends one takes the step of an engine that sends none too.
 
 ## What this does not check
 
 - Focus that moves into a frame inside the region, which sends the region no `focusin`.
+- The owner of the primitive leaving, by a dispose or by a rerun of the computation it was called in, after which nothing is called. The `createFocusWithin.lifecycle` contracts hold it.
 - An event that a widget inside stops, a move in the page of a frame, a region in a shadow root and a ref that moves, which the contracts and tests of `verify-component-spec` and `verify-primitives` hold.

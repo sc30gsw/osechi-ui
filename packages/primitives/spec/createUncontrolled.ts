@@ -1,5 +1,6 @@
 import { expect } from "vite-plus/test";
 import type { PrimitiveSpec } from "#/spec/format.ts";
+import { heldUpdates, pageThatWaits } from "#/spec/loading.ts";
 
 export const createUncontrolledSpec: PrimitiveSpec = {
   entries: [
@@ -140,6 +141,46 @@ export const createUncontrolledSpec: PrimitiveSpec = {
         flush();
         expect(uncontrolledCalls).toEqual(["b"]);
         expect(controlledCalls).toEqual(["y", "z", "y"]);
+      },
+    },
+    {
+      id: "createUncontrolled.request.held-update",
+      says: "while the page keeps the old value because what the new one shows still loads, a controlled request calls onChange again for a value that the consumer took back or refused",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const [outside, setOutside] = env.createSignal(1);
+        const [takes, calls] = [{ requests: true }, new Array<number>()];
+        const { waiting, load } = heldUpdates(env);
+        const made: { setValue?: (next: number) => void } = {};
+        const shown = pageThatWaits(env, () => {
+          const [value, setValue] = env.library.createUncontrolled({
+            value: outside,
+            onChange: (next: number) => {
+              calls.push(next);
+              if (takes.requests) setOutside(next);
+            },
+          });
+          made.setValue = setValue;
+          const rows = waiting(value);
+          return () => `rows of ${rows()}`;
+        });
+        const ask = (next: number) => {
+          made.setValue?.(next);
+          env.flush();
+        };
+        ask(2);
+        expect([shown.text(), calls]).toEqual(["rows of 1", [2]]);
+        setOutside(1);
+        env.flush();
+        ask(2);
+        expect(calls).toEqual([2, 2]);
+        takes.requests = false;
+        ask(3);
+        ask(3);
+        expect(calls).toEqual([2, 2, 3, 3]);
+        await load();
+        expect(shown.text()).toBe("rows of 2");
       },
     },
     {

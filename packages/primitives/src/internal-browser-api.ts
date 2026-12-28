@@ -1,3 +1,10 @@
+import { isServer } from "@solidjs/web";
+import type { BrowserCallback } from "#/src/internal-browser-value.ts";
+
+export function inTheBrowser<R>(run: BrowserCallback<[], R>, onTheServer: () => R): R {
+  return isServer ? onTheServer() : run();
+}
+
 export function lookUp<O extends object, K extends keyof O>(
   owner: O | null | undefined,
   name: K,

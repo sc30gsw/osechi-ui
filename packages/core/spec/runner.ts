@@ -1,11 +1,30 @@
-import { createComponent, insert, type JSX, render, spread } from "@solidjs/web";
+import {
+  type ComponentProps,
+  createComponent,
+  insert,
+  type JSX,
+  render,
+  spread,
+} from "@solidjs/web";
 import axe from "axe-core";
-import { createStore, flush, getOwner, merge, type Owner, runWithOwner } from "solid-js";
-import { describe, test } from "vite-plus/test";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  createStore,
+  flush,
+  getOwner,
+  merge,
+  type Owner,
+  runWithOwner,
+  Show,
+  untrack,
+} from "solid-js";
+import { describe, test, vi } from "vite-plus/test";
 import { commands, page, userEvent } from "vite-plus/test/browser";
 import type * as PanelMotion from "#/src/panel-motion.ts";
 import type * as StableClass from "#/src/stable-class.ts";
-import { sameColour } from "#/spec/computed.ts";
+import { sameColour, sameShadow } from "#/spec/computed.ts";
 import {
   type Address,
   type Attribute,
@@ -13,6 +32,8 @@ import {
   breakpoints,
   type Children,
   type ComponentPath,
+  copyControl,
+  copyInEffect,
   describeLook,
   directionReader,
   type Fixture,
@@ -31,12 +52,15 @@ import {
   type Node,
   type Props,
   type Rendered,
+  Reread,
   type Scheme,
   SpecError,
   type State,
+  stillLoading,
   styledChild,
 } from "#/spec/format.ts";
-import type { LibraryExports } from "#/spec/library.ts";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { orderTiesIn } from "#/spec/order-ties.ts";
 import type { Named } from "#/spec/registry.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
@@ -54,13 +78,16 @@ export type Scope = { readonly defer: (cleanup: Cleanup) => void };
 
 type Component = (props: Props) => JSX.Element;
 
-type ChildFunction = (style: () => JSX.CSSProperties) => JSX.Element;
+type CopyPayload = Parameters<ComponentProps<LibraryExports["CopyButton"]>["children"]>[0];
+
+type ChildFunction = (given: never) => JSX.Element;
 
 type Resolved = {
   readonly path: ComponentPath;
   readonly component: Component;
   readonly props: Props;
   readonly children?: string | readonly Resolved[] | ChildFunction;
+  readonly givenThroughShow?: string;
 };
 
 type Kind = "function" | "look";
@@ -151,6 +178,22 @@ function renderStyledChild(style: () => JSX.CSSProperties): HTMLDivElement {
   return child;
 }
 
+function renderCopyControl({ copied, copy, ...others }: CopyPayload): HTMLButtonElement {
+  const control = document.createElement("button");
+  spread(control, others);
+  control.addEventListener("click", copy);
+  insert(control, () => (copied() ? "Copied" : "Copy"));
+  return control;
+}
+
+function renderCopyInEffect({ copy }: CopyPayload): HTMLElement {
+  createEffect(
+    () => undefined,
+    () => copy(),
+  );
+  return document.createElement("output");
+}
+
 function renderDirectionReader(): JSX.Element {
   const { dir, setDirection, toggleDirection } = library.createDirection();
   const shown = document.createElement("output");
@@ -168,6 +211,13 @@ function renderDirectionReader(): JSX.Element {
     pressed("toggle", () => toggleDirection()),
   ];
 }
+
+const childFunctions = {
+  [styledChild]: renderStyledChild,
+  [copyControl]: renderCopyControl,
+  [copyInEffect]: renderCopyInEffect,
+  [directionReader]: renderDirectionReader,
+} satisfies Record<Extract<Children, symbol>, ChildFunction>;
 
 export function resolveProps(props: Props): Props {
   return props.renderRoot === linkRoot ? { ...props, renderRoot: renderLinkRoot } : props;
@@ -196,8 +246,7 @@ function withPropsOf(path: ComponentPath, fixed: Props): Component {
 }
 
 function resolvedChildren(children: Children): NonNullable<Resolved["children"]> {
-  if (children === styledChild) return renderStyledChild;
-  if (children === directionReader) return renderDirectionReader;
+  if (typeof children === "symbol") return childFunctions[children];
   return typeof children === "string" ? children : children.map(resolve);
 }
 
@@ -209,11 +258,42 @@ function resolve(node: Node<ComponentPath> | Fixture | LookFixture): Resolved {
     component: fixed === undefined ? exportAt(node.component) : withPropsOf(node.component, fixed),
     props: resolveProps(givenProps(node)),
     ...(children === undefined ? {} : { children: resolvedChildren(children) }),
+    ...("givenThroughShow" in node ? { givenThroughShow: node.givenThroughShow } : {}),
   };
 }
 
+function withLoading(props: Props): Props {
+  const loading = untrack(() => Object.keys(props).filter((name) => props[name] === stillLoading));
+  if (loading.length === 0) return props;
+  const unsettled = createMemo(() => new Promise<never>(() => undefined));
+  const read = (name: string) => (props[name] === stillLoading ? unsettled() : props[name]);
+  return merge(
+    props,
+    Object.defineProperties(
+      {},
+      Object.fromEntries(
+        loading.map((name) => [name, { enumerable: true, get: () => read(name) }]),
+      ),
+    ),
+  );
+}
+
 function created(resolved: Resolved, within: (owner: Owner | null) => void): JSX.Element {
-  const { children, props } = resolved;
+  const { children, givenThroughShow, ...rest } = resolved;
+  if (givenThroughShow !== undefined) {
+    const shown = (given: () => unknown) => {
+      const read = Object.defineProperty({}, givenThroughShow, { enumerable: true, get: given });
+      const props = merge(resolved.props, read);
+      return created({ ...rest, props, ...(children === undefined ? {} : { children }) }, within);
+    };
+    return createComponent(Show, {
+      get when() {
+        return resolved.props[givenThroughShow];
+      },
+      children: shown as never,
+    });
+  }
+  const props = withLoading(resolved.props);
   if (children === undefined) return createComponent(resolved.component, props);
   return createComponent(
     resolved.component,
@@ -239,20 +319,38 @@ type Shown = Omit<Beside, "update"> & {
 
 type Giver = (next: Props) => void;
 
+function withRereads(props: Props, given: Props, updates: () => number): Props {
+  const reread = Object.entries(given).flatMap(([name, value]) =>
+    value instanceof Reread
+      ? [
+          {
+            get [name]() {
+              updates();
+              return value.value;
+            },
+          },
+        ]
+      : [],
+  );
+  return reread.length === 0 ? props : merge(props, ...reread);
+}
+
 function live(resolved: Resolved, givers: Giver[]): Resolved {
   const [props, setProps] = createStore<Record<string, unknown>>(
     { ...resolved.props },
     { shallow: true },
   );
-  givers.push((next) =>
+  const [updates, setUpdates] = createSignal(0);
+  givers.push((next) => {
     setProps((draft) => {
       Object.assign(draft, next);
-    }),
-  );
+    });
+    setUpdates((count) => count + 1);
+  });
   const { children } = resolved;
   return {
     ...resolved,
-    props,
+    props: withRereads(props, resolved.props, updates),
     ...(Array.isArray(children)
       ? { children: children.map((child: Resolved) => live(child, givers)) }
       : {}),
@@ -300,8 +398,11 @@ function shownIn(
   };
 }
 
-function holdsAModal({ path, children }: Resolved): boolean {
-  return path.startsWith("Modal") || (Array.isArray(children) && children.some(holdsAModal));
+function holdsALayer({ path, children }: Resolved): boolean {
+  return (
+    /^(Combobox|Modal|Popover|Tooltip)/.test(path) ||
+    (Array.isArray(children) && children.some(holdsALayer))
+  );
 }
 
 function sharedPortalNode(): HTMLElement {
@@ -325,7 +426,8 @@ export function mount(
   if ("pageDir" in fixture && fixture.pageDir !== undefined) writeDir(fixture.pageDir);
   const host = document.createElement("div");
   host.setAttribute(library.colorSchemeAttribute, scheme);
-  if (holdsAModal(resolved)) host.append(sharedPortalNode());
+  const portal = holdsALayer(resolved) ? sharedPortalNode() : undefined;
+  if (portal !== undefined) host.append(portal);
   document.body.append(host);
   scope.defer(() => host.remove());
   const { innermost, update, unmount } = shownIn(
@@ -335,10 +437,16 @@ export function mount(
     fixture.provider,
     kind === "look" ? { forceColorScheme: scheme } : {},
   );
+  scope.defer(() => {
+    const ties = orderTiesIn(document.body);
+    if (ties.length > 0) throw new SpecError(ties.join("\n"));
+  });
   const classOf = ({ of, part }: Address) => stableClass(componentOf(of, fixture.component), part);
   const rendered = () =>
     host.querySelector<HTMLElement>(`.${classOf({ part: "root" })}`) ??
-    [...host.querySelectorAll<HTMLElement>("*")].find((element) => element.localName !== "style");
+    [...host.querySelectorAll<HTMLElement>("*")].find(
+      (element) => element !== portal && element.localName !== "style",
+    );
   const root = rendered();
   if (root === undefined) throw new Error(`${fixture.component}: it rendered no element.`);
   const all = (address: Address) => [...host.querySelectorAll<HTMLElement>(`.${classOf(address)}`)];
@@ -426,11 +534,13 @@ function blurred(): void {
 }
 
 async function tabbedTo(target: HTMLElement): Promise<void> {
+  if (target.matches(":focus-visible")) return;
+  window.focus();
   blurred();
   for (let tried = 0; tried < tabStopsTried && document.activeElement !== target; tried += 1) {
     await userEvent.tab();
   }
-  if (document.activeElement !== target || !target.matches(":focus-visible")) {
+  if (document.activeElement !== target) {
     throw new SpecError(
       `The keyboard did not reach the part within ${tabStopsTried} tab stops, so its focus look is unread.`,
     );
@@ -457,7 +567,10 @@ export async function enter(scope: Scope, state: State, target: HTMLElement): Pr
   await commands.pressOn(`[${targetMark}]`);
 }
 
-async function under(scope: Scope, media: LookEntry["media"]): Promise<void> {
+async function under(
+  scope: Scope,
+  media: (NonNullable<LookEntry["media"]> & { readonly forcedColors?: true }) | undefined,
+): Promise<void> {
   if (media?.width !== undefined) {
     scope.defer(() => page.viewport(startingViewport.width, startingViewport.height));
     await page.viewport(breakpoints[media.width], startingViewport.height);
@@ -465,6 +578,10 @@ async function under(scope: Scope, media: LookEntry["media"]): Promise<void> {
   if (media?.reducedMotion === true) {
     scope.defer(() => commands.emulateReducedMotion(false));
     await commands.emulateReducedMotion(true);
+  }
+  if (media?.forcedColors === true) {
+    scope.defer(() => commands.emulateForcedColors(false));
+    await commands.emulateForcedColors(true);
   }
 }
 
@@ -503,16 +620,19 @@ export function expected(property: LookProperty, value: string): Expected {
   return { property, value, computed: one };
 }
 
+const sameAs = {
+  colour: sameColour,
+  shadow: sameShadow,
+  text: (actual: string, computed: string) => actual === computed,
+} as const satisfies Record<string, (actual: string, computed: string) => boolean>;
+
 function compare(target: Element, pseudo: LookEntry["pseudo"], want: Expected): void {
   const style = getComputedStyle(target, pseudo);
   if (pseudo !== undefined && (style.content === "none" || style.display === "none")) {
     throw new LookDiffers(`${want.property}: ${pseudo} draws no box.`);
   }
   const actual = style.getPropertyValue(want.property).trim();
-  const same =
-    lookProperties[want.property] === "colour"
-      ? sameColour(actual, want.computed)
-      : actual === want.computed;
+  const same = sameAs[lookProperties[want.property]](actual, want.computed);
   if (!same) {
     throw new LookDiffers(
       `${want.property}: expected ${want.value}, computed ${want.computed}; it is ${actual}.`,
@@ -543,7 +663,8 @@ export async function checkLook(scope: Scope, entry: LookEntry): Promise<void> {
   const want = expected(entry.property, entry.value);
   await held(describeLook(entry), entry.status, async () => {
     const rendered = mount(scope, entry.fixture, entry.scheme ?? "light", "look");
-    const target = entry.at === undefined ? rendered.root : rendered.at(entry.at);
+    const { at } = entry;
+    const target = at === undefined ? rendered.root : await vi.waitFor(() => rendered.at(at));
     requireAttribute(rendered.root, entry.requires);
     await enter(scope, entry.state ?? "rest", target);
     await transitionsSettled(target);

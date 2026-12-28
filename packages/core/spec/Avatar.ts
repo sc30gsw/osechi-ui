@@ -260,14 +260,26 @@ const pictureEntries: AvatarEntry[] = [
   },
   {
     id: "Avatar.alt.title",
-    says: "alt is the title of the placeholder, and with no alt it has none",
+    says: "alt is the title of the placeholder, name is without an alt, and with neither it has none",
     about: "prop alt",
-    fixture: avatar({ alt }),
+    fixture: avatar({ alt, name: "Grace Hopper" }),
     assert: ({ root, at, update }) => {
       expect(at(placeholder).getAttribute("title"), "title").toBe(alt);
       expect(root.hasAttribute("alt"), "alt on the root").toBe(false);
       update({ alt: undefined });
-      expect(at(placeholder).hasAttribute("title"), "title with no alt").toBe(false);
+      expect(at(placeholder).getAttribute("title"), "title with no alt").toBe("Grace Hopper");
+      update({ name: undefined });
+      expect(at(placeholder).hasAttribute("title"), "title with neither").toBe(false);
+    },
+    status: "holds",
+  },
+  {
+    id: "Avatar.alt.unset",
+    says: "with no alt the picture has an empty one, so assistive technology skips it and does not read its address",
+    about: "prop alt",
+    fixture: avatar({ src: photo, name: "Grace Hopper" }),
+    assert: ({ at }) => {
+      expect(at(image).getAttribute("alt"), "alt").toBe("");
     },
     status: "holds",
   },
@@ -676,7 +688,7 @@ const sizeEntries: AvatarEntry[] = [
 const staticClasses: AvatarEntry = {
   id: "Avatar.statics.classes",
   says: "Avatar.classes maps the root, the image and the placeholder to their stable classes",
-  about: "every part",
+  about: "export Avatar",
   fixture: avatar(),
   assert: ({ exports, classOf }) => {
     expect(staticOf(exports, "Avatar", "classes"), "static classes").toEqual({
@@ -719,6 +731,24 @@ const rootOnly: AvatarEntry[] = [
       expect(computed(button, "border-top-width"), "border").toBe("0px");
       expect(computed(button, "background-color"), "fill").toBe("rgba(0, 0, 0, 0)");
       expect(button.firstElementChild?.getBoundingClientRect().width, "what it holds").toBe(40);
+    },
+    status: "holds",
+  },
+  {
+    id: "Avatar.component.pressed",
+    says: "a link or a button can be pressed and has the pointer cursor, which a div and a disabled button do not have",
+    about: "prop component",
+    fixture: box([
+      avatar({ component: "a", href: "#ada", name: alt }),
+      avatar({ component: "button", type: "button", name: alt }),
+      avatar({ component: "button", type: "button", name: alt, disabled: true }),
+      avatar({ name: alt }),
+    ]),
+    assert: ({ root }) => {
+      expect(
+        Array.from(root.children, (each) => getComputedStyle(each).cursor),
+        "cursor",
+      ).toEqual(["pointer", "pointer", "default", "auto"]);
     },
     status: "holds",
   },
@@ -798,7 +828,89 @@ const stepsOf = ({ all }: Rendered) => {
   return lefts.slice(1).map((left, at) => left - (lefts[at] ?? 0));
 };
 
+const people = ["Ada", "Bo", "Cy", "Di", "Ed"];
+
+const crowd = (props: Props = {}): Fixture =>
+  group(
+    people.map((name) => avatar({ name })),
+    props,
+  );
+
+const textsOf = ({ root }: Rendered) => Array.from(root.children, (each) => each.textContent);
+
 const groupEntries: AvatarEntry[] = [
+  {
+    id: "Avatar.group.max",
+    says: "max shows that many children and an Avatar that counts the others, and without max, or with one they do not pass, every child shows and nothing counts",
+    about: "export Avatar.Group",
+    fixture: crowd({ max: 3 }),
+    assert: (rendered) => {
+      const { all, update } = rendered;
+      const [first] = all(avatars);
+      expect(textsOf(rendered), "max={3}").toEqual(["AD", "BO", "CY", "+2"]);
+      expect(all(avatars)[3]?.hasAttribute("data-within-group"), "the counter").toBe(true);
+      update({ max: 1 });
+      expect(textsOf(rendered), "max={1}").toEqual(["AD", "+4"]);
+      update({ max: 0 });
+      expect(textsOf(rendered), "max={0}").toEqual(["+5"]);
+      for (const max of [5, 9, undefined]) {
+        update({ max });
+        expect(textsOf(rendered), `max={${max}}`).toEqual(["AD", "BO", "CY", "DI", "ED"]);
+      }
+      expect(all(avatars)[0], "the first Avatar").toBe(first);
+    },
+    status: "holds",
+  },
+  {
+    id: "Avatar.group.total",
+    says: "total is the number that the counter counts from, with or without max, and one that the shown children reach leaves the counter out",
+    about: "export Avatar.Group",
+    fixture: crowd({ total: 12 }),
+    assert: (rendered) => {
+      expect(textsOf(rendered).at(-1), "total alone").toBe("+7");
+      rendered.update({ max: 2 });
+      expect(textsOf(rendered), "total and max").toEqual(["AD", "BO", "+10"]);
+      rendered.update({ total: 2 });
+      expect(textsOf(rendered), "a total that shows").toEqual(["AD", "BO"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Avatar.group.render-overflow",
+    says: "renderOverflow draws the counter from the number of people not shown, null draws none, and with nobody left out it is not called",
+    about: "export Avatar.Group",
+    fixture: crowd({ max: 3, renderOverflow: (count: number) => `${count} more` }),
+    assert: (rendered) => {
+      const { root, update } = rendered;
+      const own = () => root.lastChild instanceof Text && root.lastChild.data;
+      expect(root.textContent, "max={3}").toBe("ADBOCY2 more");
+      update({ total: 9 });
+      expect(own(), "total={9}").toBe("6 more");
+      update({ renderOverflow: () => null });
+      expect(textsOf(rendered), "null").toEqual(["AD", "BO", "CY"]);
+      const counted: number[] = [];
+      update({
+        max: undefined,
+        total: undefined,
+        renderOverflow: (count: number) => counted.push(count),
+      });
+      expect(counted, "the counts it was given").toEqual([]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Avatar.group.counts-what-shows",
+    says: "children of null, false, true and an empty string are not counted",
+    about: "export Avatar.Group",
+    fixture: {
+      component: "AvatarGroup",
+      unbuilt: { max: 1, children: [null, "Ada", false, "Bo", true, ""] },
+    },
+    assert: ({ root }) => {
+      expect(root.textContent, "what is shown").toBe("Ada+1");
+    },
+    status: "holds",
+  },
   {
     id: "Avatar.group.marks",
     says: "an Avatar inside a group has data-within-group, however deep, and one outside has none",

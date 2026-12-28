@@ -2,8 +2,11 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+
+const test = base.extend(showsOnly("../src/sections/LoadingOverlaySection.tsx"));
 
 describe("LoadingOverlay in a freshly hydrated page", () => {
   test("the overlay takes the presses of the form it covers while loading, and each setting changes it", async ({
@@ -14,7 +17,7 @@ describe("LoadingOverlay in a freshly hydrated page", () => {
     const page = playwrightPage(hydrated);
     const section = inSection(page, "loading-overlay");
     const overlay = section.getByTestId("loading-overlay-live");
-    const loader = overlay.getByRole("status", { name: "Loading", exact: true });
+    const loader = overlay.locator(".osechi-LoadingOverlay-loader");
     const toggle = (name: string) => section.getByRole("button", { name, exact: true }).click();
     const coversTheField = () =>
       section.getByRole("textbox", { name: "Your name", exact: true }).evaluate((field) => {
@@ -34,7 +37,19 @@ describe("LoadingOverlay in a freshly hydrated page", () => {
       "Loading: after (on). A loader sits over the form, which takes no press.",
     );
     await loader.waitFor();
+    expect(await overlay.getAttribute("role")).toBe("status");
     expect(await coversTheField()).toBe(true);
+
+    await caption(browser, "LoadingOverlay", "Own label: before (off). A reader hears Loading.");
+    expect(await overlay.textContent()).toBe("Loading");
+    await toggle("Own label");
+    await caption(
+      browser,
+      "LoadingOverlay",
+      "Own label: after (on). A reader hears Saving your profile. Nothing looks different.",
+    );
+    expect(await overlay.textContent()).toBe("Saving your profile");
+    await toggle("Own label");
 
     await caption(browser, "LoadingOverlay", "Dots loader: before (off). The loader is an oval.");
     expect(await loader.getAttribute("data-type")).toBe("oval");
@@ -100,7 +115,7 @@ describe("LoadingOverlay in a freshly hydrated page", () => {
       "loading-overlay-cancellable",
     );
     const cancel = card.getByRole("button", { name: "Cancel", exact: true });
-    const note = card.getByText("Opening the profile", { exact: true });
+    const note = card.getByText("One moment", { exact: true });
     const created = async () =>
       Promise.all([cancel, note].map((content) => content.getAttribute("data-created")));
 
@@ -113,8 +128,8 @@ describe("LoadingOverlay in a freshly hydrated page", () => {
 
     await cancel.click();
     await caption(browser, "LoadingOverlay", "Cancel is pressed: the overlay leaves the card.");
-    expect(await cancel.count()).toBe(0);
-    expect(await note.count()).toBe(0);
+    await expect.poll(() => cancel.count()).toBe(0);
+    await expect.poll(() => note.count()).toBe(0);
 
     await card.getByRole("button", { name: "Open the profile", exact: true }).click();
     await caption(
@@ -124,6 +139,6 @@ describe("LoadingOverlay in a freshly hydrated page", () => {
     );
     expect(await created()).toEqual(["2", "2"]);
     await cancel.click();
-    expect(await cancel.count()).toBe(0);
+    await expect.poll(() => cancel.count()).toBe(0);
   });
 });

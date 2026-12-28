@@ -1,7 +1,12 @@
 import { createEffect, flush } from "solid-js";
 import { describe, expect, test, vi } from "vite-plus/test";
-import { createField, type CreateFieldInput, isNotEmpty } from "#/src/index.ts";
-import { mount, unmount } from "#/tests/support/harness.ts";
+import {
+  createField,
+  type CreateFieldInput,
+  type CreateFieldReturn,
+  isNotEmpty,
+} from "#/src/index.ts";
+import { mount, settleMicrotasks, unmount } from "#/tests/support/harness.ts";
 
 function mountField<Value, Type extends "input" | "checkbox" | "radio" = "input">(
   options: CreateFieldInput<Value, Type>,
@@ -16,6 +21,8 @@ function handlers(fields: Record<string, unknown>): Record<string, unknown> {
     onInput: expect.any(Function),
     onBlur: expect.any(Function),
     onFocus: expect.any(Function),
+    onFocusIn: expect.any(Function),
+    onFocusOut: expect.any(Function),
   };
 }
 
@@ -176,10 +183,29 @@ describe("error", () => {
 
     const validating = field.validate();
     field.setValue("boom");
-    expect(() => field.validate()).toThrow("broken");
+    await expect(field.validate()).rejects.toThrow("broken");
     for (const open of gates) open();
 
     await expect(validating).resolves.toBeNull();
+  });
+
+  test("rejects with the error of a rule that throws at once when resolveValidationError throws too", async () => {
+    const field = mountField({
+      initialValue: "",
+      validate: () => {
+        throw new Error("rule");
+      },
+      resolveValidationError: () => {
+        throw new Error("resolver");
+      },
+    });
+
+    const validating = field.validate();
+
+    expect(validating).toBeInstanceOf(Promise);
+    await expect(validating).rejects.toThrow("rule");
+    flush();
+    expect([field.error, field.isValidating]).toStrictEqual([null, false]);
   });
 
   test("gives a rejected validation to resolveValidationError", async () => {
@@ -494,6 +520,29 @@ describe("validate", () => {
     expect([field.error, field.isValidating]).toStrictEqual([null, false]);
   });
 
+  test("a new value supersedes a validation in flight, which then writes nothing", async () => {
+    const { promise, resolve } = Promise.withResolvers<string | null>();
+    const signals: AbortSignal[] = [];
+    const field = mountField({
+      initialValue: "a",
+      validate: (_value, signal) => {
+        signals.push(signal);
+        return promise;
+      },
+    });
+    const validating = field.validate();
+    flush();
+    expect(field.isValidating).toBe(true);
+    field.setValue("b");
+    flush();
+    expect(field.isValidating).toBe(false);
+    expect(signals.map(({ aborted }) => aborted)).toStrictEqual([true]);
+    resolve("bad");
+    expect(await validating).toBeNull();
+    flush();
+    expect(field.error).toBeNull();
+  });
+
   test("a validation that settles after the owner is disposed writes nothing", async () => {
     const calls: ((error: string | null) => void)[] = [];
     const field = mountField({
@@ -507,19 +556,6 @@ describe("validate", () => {
     unmount();
     calls[0]?.("late");
     expect(await running).toBeNull();
-  });
-});
-
-describe("key", () => {
-  test("changes on reset only", () => {
-    const field = mountField({ initialValue: "a" });
-    const first = field.key;
-    field.setValue("b");
-    flush();
-    expect(field.key).toBe(first);
-    field.reset();
-    flush();
-    expect(field.key).not.toBe(first);
   });
 });
 
@@ -544,9 +580,129 @@ describe("readers", () => {
     ]);
   });
 
+  test.each([
+    ["getValue", (field: CreateFieldReturn<string>) => field.getValue(), ["a", "b"]],
+    ["isTouched", (field: CreateFieldReturn<string>) => field.isTouched(), [false, true]],
+    ["isDirty", (field: CreateFieldReturn<string>) => field.isDirty(), [false, true]],
+  ] as const)("%s alone reruns its reader after the next flush", (_name, read, expected) => {
+    const seen: unknown[] = [];
+    const field = mount(() => {
+      const created = createField({ initialValue: "a" });
+      createEffect(
+        () => read(created),
+        (value) => {
+          seen.push(value);
+        },
+      );
+      return created;
+    });
+    field.getInputProps().onFocus?.();
+    field.setValue("b");
+    flush();
+    expect(seen).toStrictEqual(expected);
+  });
+
   test("getValue and isDirty read the newest value at once, before the flush", () => {
     const field = mountField({ initialValue: "a" });
     field.setValue("b");
     expect([field.getValue(), field.isDirty()]).toStrictEqual(["b", true]);
   });
+});
+
+describe("validate again, with no rule, and with no owner", () => {
+  test("gives no error with no rule, and clears the one there", async () => {
+    const field = mountField({ initialValue: "a", initialError: "wrong" });
+
+    expect(await field.validate()).toBeNull();
+    flush();
+    expect(field.error).toBeNull();
+  });
+
+  test("raises no diagnostic for a field created with no owner", async () => {
+    const field = createField({ initialValue: "a", validate: () => "wrong" });
+
+    expect(await field.validate()).toBe("wrong");
+  });
+
+  test("waits for the newest validation when an older one settles first", async () => {
+    const answers: PromiseWithResolvers<string>[] = [];
+    const field = mountField({
+      initialValue: "a",
+      validate: () => {
+        const answer = Promise.withResolvers<string>();
+        answers.push(answer);
+        return answer.promise;
+      },
+    });
+    const first = field.validate();
+    const second = field.validate();
+
+    answers[0]?.resolve("older");
+    await settleMicrotasks();
+    answers[1]?.resolve("newer");
+
+    expect(await Promise.all([first, second])).toStrictEqual(["newer", "newer"]);
+  });
+
+  test("gives the inner validation's error when an asynchronous rule validates the field again", async () => {
+    const rule = vi.fn(async (): Promise<string> => "inner");
+    rule.mockImplementationOnce(async () => {
+      void field.validate();
+      return "outer";
+    });
+    const field: CreateFieldReturn<string> = mountField({ initialValue: "a", validate: rule });
+
+    expect(await field.validate()).toBe("inner");
+  });
+
+  test("reruns no reader for a synchronous validation that changes no error", async () => {
+    const field = mountField({ initialValue: "a", validate: () => null });
+    const read = vi.fn(() => field.isDirty());
+    mount(() => {
+      createEffect(read, () => undefined);
+    });
+
+    await field.validate();
+    flush();
+
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  test("runs no rule once the owner is disposed, and gives the error the field has", async () => {
+    const rule = vi.fn(() => "ran");
+    const field = mountField({ initialValue: "a", initialError: "kept", validate: rule });
+
+    unmount();
+
+    expect(await field.validate()).toBe("kept");
+    expect(rule).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ["resets the field", (field: CreateFieldReturn<string>) => field.reset()],
+    ["changes the value", (field: CreateFieldReturn<string>) => field.setValue("b")],
+  ] as const)("writes nothing when its rule %s while it runs", async (_name, change) => {
+    const field: CreateFieldReturn<string> = mountField({
+      initialValue: "a",
+      validate: () => {
+        change(field);
+        return "stale";
+      },
+    });
+
+    expect(await field.validate()).toBeNull();
+    flush();
+    expect(field.error).toBeNull();
+  });
+});
+
+test("a radio with no value of its own is checked while the field has none", () => {
+  const field = mountField<string | undefined, "radio">({
+    initialValue: undefined,
+    type: "radio",
+  });
+
+  const props = field.getInputProps();
+
+  expect([props.value, props.checked]).toStrictEqual([undefined, true]);
 });

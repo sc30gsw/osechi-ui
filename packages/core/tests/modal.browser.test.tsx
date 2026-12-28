@@ -1,9 +1,10 @@
 import { createComponent, type JSX, render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createMemo, createSignal, flush, Loading } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { page as browserPage, commands, userEvent } from "vite-plus/test/browser";
 import { drawnUntil } from "#/spec/fixtures.ts";
 import type * as Library from "#/src/index.ts";
+import { atRest } from "#/tests/moments.ts";
 import { portalHost } from "#/tests/portal-host.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;
@@ -255,7 +256,7 @@ test("closeOnEscape false keeps the Modal open on Escape and calls no onClose", 
   using page = mounted(true, { closeOnEscape: false });
   await shown(page.host).toBe(true);
   await userEvent.keyboard("{Escape}");
-  await new Promise((resolve) => setTimeout(resolve, 150));
+  await atRest();
   expect(page.opened()).toBe(true);
   expect(page.closed).toEqual([]);
   expect(content(page.host)?.matches(":popover-open")).toBe(true);
@@ -267,7 +268,7 @@ test("closeOnClickOutside false keeps the Modal open on a press on the overlay",
   await browserPage
     .elementLocator(overlayOf(page.host) as HTMLElement)
     .click({ position: { x: 2, y: 2 } });
-  await new Promise((resolve) => setTimeout(resolve, 150));
+  await atRest();
   expect(page.opened()).toBe(true);
   expect(page.closed).toEqual([]);
 });
@@ -309,7 +310,7 @@ test.each([
       await expect.poll(() => page.host.contains(document.activeElement)).toBe(true);
       await userEvent.click(page.host.querySelector("button") as HTMLElement);
       await expect.poll(() => page.opened()).toBe(false);
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await atRest();
       expect(document.activeElement === opener).toBe(returns);
     } finally {
       opener.remove();
@@ -331,7 +332,7 @@ test.each([
       page.setOpened(true);
       flush();
       await shown(page.host).toBe(true);
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      await atRest();
       behind.focus();
       expect(document.activeElement === behind).toBe(can);
     } finally {
@@ -351,7 +352,7 @@ test.each([
     page.setOpened(true);
     flush();
     await shown(page.host).toBe(true);
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await atRest();
     const during = [document.documentElement, document.body].map(
       (node) => getComputedStyle(node).overflow,
     );
@@ -415,6 +416,33 @@ function buttonBehind(style = "") {
   };
 }
 
+test.each([
+  { padding: undefined, room: 4, between: 12 },
+  { padding: 4, room: 2, between: 2 },
+  { padding: 0, room: 0, between: 0 },
+])(
+  "with padding $padding, the header paints nothing in the $room pixels above the first field, where its focus ring is, and stays $between pixels above it",
+  async ({ padding, room, between }) => {
+    using page = mounted(true, {
+      padding,
+      get children() {
+        return createComponent(library.TextInput, { "aria-label": "Name" });
+      },
+    });
+    await atRest();
+    const header = page.host.querySelector("header") as HTMLElement;
+    const close = header.querySelector("button") as HTMLElement;
+    const field = page.host.querySelector("input") as HTMLElement;
+    const end = field.getBoundingClientRect().top;
+    expect(end - close.getBoundingClientRect().bottom, "between").toBeCloseTo(between, 1);
+    const { top } = header.getBoundingClientRect();
+    expect(end - top - header.clientTop - header.clientHeight, "unpainted").toBe(room);
+    const style = getComputedStyle(header);
+    expect(style.backgroundClip).toBe("padding-box");
+    expect(style.borderBottomColor).toBe("rgba(0, 0, 0, 0)");
+  },
+);
+
 test("a short Modal is as tall as its content, and one taller than the window stays inside it and scrolls to its end", async () => {
   {
     using page = mounted(true);
@@ -439,6 +467,130 @@ test("a short Modal is as tall as its content, and one taller than the window st
   expect(reached.bottom).toBeLessThanOrEqual(box.bottom);
 });
 
+const barOf = (area: HTMLElement) =>
+  area.querySelector(":scope > [class*=scrollbar][data-orientation=vertical]") as HTMLElement;
+
+function isDrawnAt(bar: HTMLElement, y: number): boolean {
+  const { left, width } = bar.getBoundingClientRect();
+  return bar.contains(document.elementFromPoint(left + width / 2, y));
+}
+
+test("the scrollbar of a Modal's own scroll area is over its header, and one of a scroll area in its body goes under it", async () => {
+  const always = library.ScrollArea.Autosize.withProps({ type: "always" });
+  const lines = (height: number) => {
+    const block = document.createElement("div");
+    block.style.height = `${height}px`;
+    return block;
+  };
+  using page = mounted(true, {
+    scrollAreaComponent: always,
+    get children() {
+      return [
+        createComponent(library.ScrollArea, {
+          type: "always",
+          "data-testid": "inner",
+          style: { height: "200px" },
+          get children() {
+            return lines(600);
+          },
+        }),
+        lines(3000),
+      ];
+    },
+  });
+  await shown(page.host).toBe(true);
+  await atRest();
+  const dialog = content(page.host) as HTMLElement;
+  const header = dialog.querySelector("header") as HTMLElement;
+  const inner = dialog.querySelector("[data-testid=inner]") as HTMLElement;
+  const outerBar = barOf(
+    header.closest<HTMLElement>("[class*=ScrollArea][class*=root]") as HTMLElement,
+  );
+  const underTheHeader = header.getBoundingClientRect().bottom - 10;
+  await expect.poll(() => isDrawnAt(outerBar, underTheHeader)).toBe(true);
+
+  const innerBar = barOf(inner);
+  await expect
+    .poll(() => isDrawnAt(innerBar, innerBar.getBoundingClientRect().top + 20))
+    .toBe(true);
+  const viewport = header.parentElement?.closest<HTMLElement>("[class*=viewport]") as HTMLElement;
+  viewport.scrollTop = 60;
+  await atRest();
+  expect(innerBar.getBoundingClientRect().top).toBeLessThan(underTheHeader);
+  expect(isDrawnAt(innerBar, underTheHeader)).toBe(false);
+});
+
+function ScrollerOfTheApp(props: { readonly children?: JSX.Element }) {
+  return (
+    <div class="app-viewport" style={{ "max-height": "60dvh", overflow: "auto" }}>
+      {props.children}
+    </div>
+  );
+}
+
+test.each([
+  ["beside the body of a Modal", library.Box, {}],
+  [
+    "beside the body of a Modal that has the library's scroll area",
+    library.Box,
+    { scrollAreaComponent: library.ScrollArea.Autosize },
+  ],
+  [
+    "in the body of a Modal that has the app's own scroller",
+    library.Modal.Body,
+    { scrollAreaComponent: ScrollerOfTheApp },
+  ],
+])("a scroll area %s goes under the header", async (_name, Around, given) => {
+  const tall = document.createElement("div");
+  tall.style.height = "3000px";
+  using page = mountedParts(() =>
+    createComponent(library.Modal.Root, {
+      ...given,
+      opened: true,
+      onClose: () => undefined,
+      get children() {
+        return createComponent(library.Modal.Content, {
+          get children() {
+            return [
+              createComponent(library.Modal.Header, {
+                children: "Title",
+                style: { height: "80px" },
+              }),
+              createComponent(Around, {
+                get children() {
+                  return createComponent(library.ScrollArea, {
+                    type: "always",
+                    "data-testid": "inner",
+                    style: { height: "200px", "margin-inline-end": "40px" },
+                    get children() {
+                      const lines = document.createElement("div");
+                      lines.style.height = "600px";
+                      return lines;
+                    },
+                  });
+                },
+              }),
+              tall,
+            ];
+          },
+        });
+      },
+    }),
+  );
+  await shown(page.host).toBe(true);
+  await atRest();
+  const dialog = content(page.host) as HTMLElement;
+  const header = dialog.querySelector("header") as HTMLElement;
+  const bar = barOf(dialog.querySelector("[data-testid=inner]") as HTMLElement);
+  await expect.poll(() => isDrawnAt(bar, bar.getBoundingClientRect().top + 20)).toBe(true);
+  const scroller = header.closest<HTMLElement>("[class*=viewport]") ?? dialog;
+  scroller.scrollTop = 60;
+  await atRest();
+  const underTheHeader = header.getBoundingClientRect().bottom - 10;
+  expect(bar.getBoundingClientRect().top).toBeLessThan(underTheHeader);
+  expect(isDrawnAt(bar, underTheHeader)).toBe(false);
+});
+
 test.each([{ lockScroll: false }, { trapFocus: false }])(
   "with %o the overlay takes a press where the page behind has a button, and closes the Modal only while closeOnClickOutside is on",
   async (given) => {
@@ -454,7 +606,7 @@ test.each([{ lockScroll: false }, { trapFocus: false }])(
       using page = mounted(true, { closeOnClickOutside: false, ...given });
       await shown(page.host).toBe(true);
       await pressBehind();
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await atRest();
       expect(page.opened()).toBe(true);
     }
     using page = mounted(true, given);
@@ -468,13 +620,13 @@ test.each([{ lockScroll: false }, { trapFocus: false }])(
 test.each([{ lockScroll: false }, { trapFocus: false }])(
   "with %o and no overlay a press on the page behind reaches it, and closes the Modal only while closeOnClickOutside is on",
   async (given) => {
-    using behind = buttonBehind("position:fixed;left:0;bottom:0;width:6rem;height:3rem");
+    using behind = buttonBehind("position:fixed;left:0;top:0;width:6rem;height:3rem");
     {
       using page = mounted(true, { closeOnClickOutside: false, withOverlay: false, ...given });
       await shown(page.host).toBe(true);
       await userEvent.click(behind.button);
       expect(behind.pressed()).toBe(1);
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await atRest();
       expect(page.opened()).toBe(true);
     }
     using page = mounted(true, { withOverlay: false, ...given });
@@ -491,7 +643,7 @@ test("with trapFocus false, Escape closes the Modal only while focus is inside i
   await shown(page.host).toBe(true);
   behind.button.focus();
   await userEvent.keyboard("{Escape}");
-  await new Promise((resolve) => setTimeout(resolve, 150));
+  await atRest();
   expect(page.opened()).toBe(true);
   (page.host.querySelector("button") as HTMLElement).focus();
   await userEvent.keyboard("{Escape}");
@@ -722,4 +874,150 @@ test("with trapFocus false in a shadow root, Escape closes the Modal while focus
   expect(closed).toBe(1);
   dispose();
   host.remove();
+});
+
+function mountedLoading(
+  parts: (isLate: () => boolean) => Given,
+  loadReadBeside: "content" | "content and page" = "content",
+) {
+  const [opened, setOpened] = createSignal(true);
+  const [isLate, setIsLate] = createSignal(false);
+  const [user, setUser] = createSignal("Aki");
+  const load = Promise.withResolvers<string>();
+  const closed: string[] = [];
+  const page = mountedParts(() => {
+    const name = createMemo(() => (user() === "Aki" ? Promise.resolve("Aki") : load.promise));
+    return (
+      <>
+        <p>{loadReadBeside === "content" ? "Page" : name()}</p>
+        <library.Modal
+          opened={opened()}
+          onClose={() => {
+            closed.push("closed");
+            setOpened(false);
+          }}
+          transitionProps={{ duration: 0 }}
+          attributes={{ content: { "aria-label": "Dialog" } }}
+          {...parts(isLate)}
+        >
+          <Loading fallback="Loading">
+            <output>{name()}</output>
+          </Loading>
+        </library.Modal>
+      </>
+    );
+  });
+  return {
+    ...page,
+    opened,
+    setOpened,
+    closed,
+    showLate: () => setIsLate(true),
+    startLoad: () => setUser("Bea"),
+    endLoad: () => load.resolve("Bea"),
+  };
+}
+
+const lateParts: Record<string, (isLate: () => boolean) => Given> = {
+  label: (isLate) => ({
+    get label() {
+      return isLate() ? "Name" : undefined;
+    },
+  }),
+  "Close button": (isLate) => ({
+    label: "Name",
+    get withCloseButton() {
+      return isLate();
+    },
+  }),
+  overlay: (isLate) => ({
+    label: "Name",
+    get withOverlay() {
+      return isLate();
+    },
+  }),
+};
+
+const loadStarts = { "in the same tick": false, "a microtask later": true };
+
+for (const [part, parts] of Object.entries(lateParts)) {
+  for (const [when, isLater] of Object.entries(loadStarts)) {
+    test(`a Modal closes while its content loads again, when its ${part} appeared and the load started ${when}`, async () => {
+      using page = mountedLoading(parts);
+      await expect.poll(() => page.host.querySelector("output")?.textContent).toBe("Aki");
+      await shown(page.host).toBe(true);
+      page.showLate();
+      if (isLater) await Promise.resolve();
+      page.startLoad();
+      await new Promise(requestAnimationFrame);
+      page.setOpened(false);
+      await shown(page.host).toBe(false);
+      expect(page.opened()).toBe(false);
+    });
+  }
+}
+
+test("a Modal closed in the tick of a load that the page waits for closes at once, and a later Escape asks nothing of it", async () => {
+  using page = mountedLoading(() => ({ label: "Name" }), "content and page");
+  await expect.poll(() => page.host.querySelector("output")?.textContent).toBe("Aki");
+  await shown(page.host).toBe(true);
+  page.startLoad();
+  page.setOpened(false);
+  await shown(page.host).toBe(false);
+  await userEvent.keyboard("{Escape}");
+  expect(page.closed).toEqual([]);
+  page.endLoad();
+  await expect.poll(() => page.opened()).toBe(false);
+});
+
+const openings = [
+  { modal: "a Modal", keepMounted: false, loadReadBeside: "content and page" },
+  { modal: "a keepMounted Modal", keepMounted: true, loadReadBeside: "content and page" },
+  { modal: "a keepMounted Modal", keepMounted: true, loadReadBeside: "content" },
+] as const;
+
+for (const { modal, keepMounted, loadReadBeside } of openings) {
+  test(`${modal} opened in the tick of a load that the ${loadReadBeside} read stays closed until the load ends, then shows what it loaded`, async () => {
+    using page = mountedLoading(() => ({ label: "Name", keepMounted }), loadReadBeside);
+    await expect.poll(() => page.host.querySelector("output")?.textContent).toBe("Aki");
+    page.setOpened(false);
+    await shown(page.host).toBe(false);
+    page.setOpened(true);
+    page.startLoad();
+    const openWhileLoading: boolean[] = [];
+    for (let frame = 0; frame < 10; frame += 1) {
+      await new Promise(requestAnimationFrame);
+      openWhileLoading.push(content(page.host)?.matches(":popover-open") === true);
+    }
+    expect(openWhileLoading).not.toContain(true);
+    await userEvent.keyboard("{Escape}");
+    expect(page.closed).toEqual([]);
+    page.endLoad();
+    await shown(page.host).toBe(true);
+    expect(page.host.querySelector("output")?.textContent).toBe("Bea");
+  });
+}
+
+test("a theme's spacing, sizes and weights reach the padding and the text of a Modal", async () => {
+  const themed = {
+    "--osechi-spacing-md": "2rem",
+    "--osechi-font-size-sm": "1.25rem",
+    "--osechi-font-size-md": "1.5rem",
+    "--osechi-font-weight-medium": "600",
+  };
+  const page = document.documentElement;
+  for (const [name, value] of Object.entries(themed)) page.style.setProperty(name, value);
+  try {
+    using modal = mounted(true);
+    await expect.poll(() => content(modal.host)?.matches(":popover-open")).toBe(true);
+    const styleOf = (part: string) =>
+      getComputedStyle(modal.host.querySelector(`.osechi-Modal-${part}`) as HTMLElement);
+    expect(styleOf("header").paddingLeft).toBe("48px");
+    expect(styleOf("body").paddingLeft).toBe("48px");
+    expect(styleOf("body").fontSize).toBe("20px");
+    expect(styleOf("title").fontSize).toBe("24px");
+    expect(styleOf("title").fontWeight).toBe("600");
+  } finally {
+    for (const name of Object.keys(themed)) page.style.removeProperty(name);
+  }
 });

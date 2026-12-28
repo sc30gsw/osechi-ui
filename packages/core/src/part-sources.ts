@@ -2,7 +2,8 @@ import type { JSX } from "@solidjs/web";
 import { type CarriedStyling, carriedAs, wrappedThemeOf } from "#/src/carried-styling.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { type ThemeEntry, themeEntryOf } from "#/src/theme-entry.ts";
-import { stableClass } from "#/src/stable-class.ts";
+import { type Interaction, withInteractionClasses } from "#/src/interaction-classes.ts";
+import { type StaticClasses, staticClassesOf } from "#/src/static-classes.ts";
 import { classesOf, inOrder, partsOf, stylesOf, varsOf } from "#/src/styles-api.ts";
 
 export type CompiledPart = Readonly<Record<string, unknown>>;
@@ -15,6 +16,8 @@ export type PartStyling = {
   readonly props: Given & { readonly unstyled?: boolean };
   readonly theme: () => OsechiTheme;
   readonly carried: () => CarriedStyling | undefined;
+  readonly staticClasses: () => StaticClasses;
+  readonly ring: Interaction["ring"];
 };
 
 type Source = {
@@ -71,9 +74,9 @@ function wrappedThemeSource(
   given: object,
   part: string,
   theme: () => OsechiTheme,
-): Source | undefined {
+): readonly Source[] {
   const wrapped = wrappedThemeOf(given);
-  return wrapped === undefined ? undefined : givenSource(wrapped, part, theme);
+  return wrapped === undefined ? [] : [givenSource(wrapped, part, theme)];
 }
 
 function themeSourcesOf(
@@ -81,20 +84,16 @@ function themeSourcesOf(
   name: string,
 ): readonly Source[] {
   const as = carriedAs(carried(), name);
-  const wrappedFrom = as === undefined ? undefined : wrappedThemeOf(as.from);
-  const wrapped =
-    as === undefined
-      ? wrappedThemeSource(props, name, theme)
-      : wrappedFrom === undefined
-        ? undefined
-        : givenSource(wrappedFrom, as.as, as.theme);
-  const own = themeSource(component, name, props, theme);
+  const own = [
+    themeSource(component, name, props, theme),
+    ...wrappedThemeSource(props, name, theme),
+  ];
   return as === undefined
-    ? [own, ...(wrapped === undefined ? [] : [wrapped])]
+    ? own
     : [
         themeSource(as.component, as.as, as.from, as.theme),
-        ...(wrapped === undefined ? [] : [wrapped]),
-        own,
+        ...wrappedThemeSource(as.from, as.as, as.theme),
+        ...own,
       ];
 }
 
@@ -144,14 +143,38 @@ export function isUnstyled(
   return props.unstyled || (carrier?.passesUnstyled && carrier.from.unstyled);
 }
 
-export function partClass(styling: PartStyling, name: string): JSX.ClassValue {
-  const { component, compiled, props, carried } = styling;
-  const carrier = carried();
-  const as = carriedAs(carrier, name);
+export function staticPartClasses(
+  { component, carried, staticClasses }: PartStyling,
+  name: string,
+): JSX.ClassValue {
+  const as = carriedAs(carried(), name);
+  return staticClassesOf(staticClasses(), [
+    [component, name],
+    ...(as === undefined ? [] : [[as.component, as.as] as const]),
+  ]);
+}
+
+export function libraryClass(
+  { compiled, props, theme, carried, ring }: PartStyling,
+  name: string,
+  isPressable?: Interaction["isPressable"],
+): JSX.ClassValue {
+  if (isUnstyled(props, carried()) || !Object.hasOwn(compiled, name)) return undefined;
+  const { look, classes } = withInteractionClasses(compiled[name], theme(), {
+    isPressable,
+    ring,
+  });
+  return [compiledClass(look), ...classes];
+}
+
+export function partClass(
+  styling: PartStyling,
+  name: string,
+  isPressable?: Interaction["isPressable"],
+): JSX.ClassValue {
   return [
-    isUnstyled(props, carrier) ? undefined : compiledClass(compiled[name]),
-    stableClass(component, name),
-    as === undefined ? undefined : stableClass(as.component, as.as),
+    libraryClass(styling, name, isPressable),
+    staticPartClasses(styling, name),
     sourceClasses(styling, name),
   ];
 }

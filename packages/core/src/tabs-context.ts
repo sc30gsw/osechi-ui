@@ -1,7 +1,8 @@
-import { createContext, useContext } from "solid-js";
+import { createContext } from "solid-js";
 import type { Behaviour, tabs } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import type { Carrier } from "#/src/carried-styling.ts";
+import { requiredContext } from "#/src/parent-context.ts";
 import type { SteppedList } from "#/src/step-over-disabled.ts";
 
 export type TabsOrientation = "horizontal" | "vertical";
@@ -53,27 +54,41 @@ export function memberLook(look: TabsLook, variant: TabsVariant = look.variant) 
   return { ...own, line: own.line && lineTowardsTheList(look, own.line) };
 }
 
+type MarkSource = "app" | "list";
+
+export type TabsMark = { readonly drawnBy: MarkSource };
+
+export const TabsMarkSource = createContext<MarkSource>("app");
+
+export type TabsSelectedTab = {
+  readonly value: string;
+  readonly element: () => HTMLElement | undefined;
+  readonly ownVariant: boolean;
+  readonly unstyled: boolean | undefined;
+  readonly color: unknown;
+};
+
 type TabsContextValue = {
   behaviour: Behaviour<typeof tabs>;
   selected: () => string | null;
   baseId: () => string | undefined;
   steps: SteppedList<string>;
+  pressedByAStep: () => boolean;
+  pressByKey: (tab: HTMLElement) => void;
   allowTabDeactivation: () => boolean;
   keepMounted: () => boolean;
   keepMountedMode: () => KeepMountedMode;
   look: () => TabsLook;
   autoContrast: () => boolean | undefined;
   carried: Carrier<TabsCarriedPart>;
+  unstyled: () => boolean | undefined;
   indicated: () => boolean;
-  indicate: () => () => void;
-  selectedTabDrawsOwnMark: () => boolean;
-  registerSelfMarkedTab: (selfMarked: () => boolean) => () => void;
+  markDrawnBy: (source: MarkSource) => boolean;
+  drawMark: (mark: TabsMark) => () => void;
+  selectedTab: () => TabsSelectedTab | undefined;
+  registerTab: (selectedTab: () => TabsSelectedTab | undefined) => () => void;
 };
 
 export const TabsContext = createContext<TabsContextValue | null>(null);
 
-export function useTabs(part: string): TabsContextValue {
-  const context = useContext(TabsContext);
-  if (context === null) throw new Error(`${part} must be rendered inside Tabs.`);
-  return context;
-}
+export const useTabs = requiredContext(TabsContext, "Tabs");

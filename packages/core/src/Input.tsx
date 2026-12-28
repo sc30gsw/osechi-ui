@@ -3,6 +3,7 @@ import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
+import { createHeldText } from "#/src/create-held-text.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import {
   type ControlAttribute,
@@ -17,7 +18,7 @@ import {
 } from "#/src/input-field-props.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { inputLook, unheldInputWiring } from "#/src/input-states.ts";
-import { useInputWrapper } from "#/src/input-wrapper-context.ts";
+import { useInputStyling, useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { inputVariables } from "#/src/Input.variables.ts";
 import { InputClearButton } from "#/src/InputClearButton.tsx";
 import { madeInInput } from "#/src/input-context.ts";
@@ -38,113 +39,172 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { given, rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
+import { takeOfferedProps } from "#/src/target-field.ts";
 import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { wrappedRoot } from "#/src/wrapped-root.ts";
 
+const focusedDatetime =
+  ':focus:where([type="date"], [type="datetime-local"], [type="month"], [type="time"])';
+
+const mouse = "@media (hover: hover)";
+const notInUse = ":hover:not(:focus, :disabled, [data-disabled])";
+const filled = '[data-variant="filled"]';
+const unstyled = '[data-variant="unstyled"]';
+const phoneFontSize = "@media (max-width: 39.99rem)";
+const fontSize = "var(--input-text-size, var(--input-fz))";
+
 const styles = stylex.create({
   root: {
+    "--input-bottom-section-height": {
+      default: "0px",
+      "[data-multiline][data-with-bottom-section]": "1.75rem",
+    },
     "--input-fz": tokens["--osechi-font-size-sm"],
+    "--input-grey": {
+      default: "var(--osechi-field-fill, 0%)",
+      [filled]: "100%",
+      [unstyled]: "0%",
+    },
     "--input-height": tokens["--osechi-control-height-sm"],
     "--input-left-section-pointer-events": "none",
     "--input-left-section-width": "var(--input-height)",
-    "--input-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-md"]})`,
+    "--input-placeholder-color": `color-mix(in oklab, ${tokens["--osechi-color-text"]} calc(var(--input-grey, 0%) / 4), ${tokens["--osechi-color-muted"]})`,
+    "--input-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-xl"]})`,
     "--input-right-section-pointer-events": "none",
     "--input-right-section-width": "var(--input-height)",
+    "--input-resize-grip": {
+      default: "0px",
+      ":has([data-resizable])": "1rem",
+    },
+    minWidth: {
+      default: "var(--input-min-width, auto)",
+      "[data-multiline]": 0,
+    },
     position: "relative",
-    width: "100%",
+    width: "var(--input-width, 100%)",
   },
   input: {
     "--input-border-width": {
-      default: "1px",
-      "[data-error]": "2px",
-      ":user-invalid": "2px",
-      '[data-variant="unstyled"]': "0px",
+      default: "0.0625rem",
+      [unstyled]: "0px",
+    },
+    "--input-padding-y": {
+      default: "0px",
+      [`[data-multiline]:not(${unstyled})`]:
+        "max(0px, (var(--input-height) - 1.5em) / 2 - var(--input-border-width))",
     },
     alignContent: {
       default: "center",
       "[data-multiline]": "normal",
     },
+    WebkitTapHighlightColor: "transparent",
     appearance: "none",
     backgroundColor: {
-      default: tokens["--osechi-color-body"],
-      '[data-variant="filled"]': tokens["--osechi-color-surface"],
-      '[data-variant="unstyled"]': "transparent",
+      default: `color-mix(in oklch, ${tokens["--osechi-color-default"]} var(--input-grey, 0%), ${tokens["--osechi-color-surface"]})`,
+      [unstyled]: "transparent",
+      [`${notInUse}:not(${unstyled})`]: {
+        default: null,
+        [mouse]: `color-mix(in oklab, ${tokens["--osechi-color-default-hover"]} var(--input-grey, 0%), ${tokens["--osechi-color-field-hover"]})`,
+      },
     },
-    borderColor: {
-      default: tokens["--osechi-color-border"],
-      '[data-variant="filled"]': "transparent",
-      '[data-variant="unstyled"]': "transparent",
-      ":focus-visible": primaryColors["6"],
-      "[data-error]": tokens["--osechi-color-error"],
-      "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
-      ":user-invalid": tokens["--osechi-color-error"],
-      '[data-variant="filled"]:user-invalid': tokens["--osechi-color-error"],
-    },
+    borderColor: "transparent",
     borderRadius: {
       default: "var(--input-radius)",
-      '[data-variant="unstyled"]': 0,
+      [unstyled]: 0,
     },
     borderStyle: {
       default: "solid",
-      '[data-variant="unstyled"]': "none",
+      [unstyled]: "none",
     },
     borderWidth: "var(--input-border-width)",
+    boxShadow: {
+      default: `var(--osechi-field-shadow, ${tokens["--osechi-shadow-xs"]})`,
+      [filled]: "none",
+      [unstyled]: "none",
+    },
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
     cursor: {
       default: "text",
-      "[data-pointer]": "pointer",
+      "[data-pointer]:not(:disabled, [data-disabled])": tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
       "[data-disabled]": "not-allowed",
     },
     display: "block",
     fontFamily: tokens["--osechi-font-family"],
-    fontSize: "var(--input-fz)",
+    fontSize: { default: fontSize, [phoneFontSize]: `max(1rem, ${fontSize})` },
+    fontWeight: "var(--input-fw, revert-layer)",
     height: {
-      default: "var(--input-height)",
+      default: "var(--input-box-height, var(--input-height))",
       "[data-multiline]": "auto",
+      "[data-multiline]:placeholder-shown": "var(--input-placeholder-height, auto)",
     },
+    letterSpacing: "var(--input-letter-spacing, revert-layer)",
     lineHeight: 1.5,
-    minHeight: "var(--input-height)",
+    minHeight: "var(--input-box-height, var(--input-height))",
     opacity: {
       default: 1,
       ":disabled": statuses.disabledOpacity,
       "[data-disabled]": statuses.disabledOpacity,
     },
-    outlineColor: focusRing.color,
-    outlineOffset: focusRing.flush,
-    outlineStyle: {
-      default: "none",
-      ":focus-visible": "solid",
+    outlineColor: {
+      default: "transparent",
+      ":focus-visible:not(:user-invalid, [data-error], [data-success])": focusRing.color,
+      [`${focusedDatetime}:not(:user-invalid, [data-error], [data-success])`]: focusRing.color,
+      ":user-invalid": tokens["--osechi-color-error"],
+      "[data-error]": tokens["--osechi-color-error"],
+      "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
     },
-    outlineWidth: focusRing.width,
-    paddingBlock: {
-      default: 0,
-      '[data-multiline]:not([data-variant="unstyled"])':
-        "calc((var(--input-height) - 1.5em) / 2 - var(--input-border-width))",
+    outlineOffset: {
+      default: focusRing.overTheLine,
+      "@media (forced-colors: active)": focusRing.flush,
     },
+    outlineStyle: "solid",
+    outlineWidth: {
+      default: "0px",
+      ":focus-visible": focusRing.width,
+      [focusedDatetime]: focusRing.width,
+      [`:user-invalid:not(${unstyled})`]: {
+        default: "0.0625rem",
+        ":focus-visible": focusRing.width,
+        [focusedDatetime]: focusRing.width,
+      },
+      [`:is([data-error], [data-success]):not(${unstyled})`]: {
+        default: "0.0625rem",
+        ":focus-visible": focusRing.width,
+        [focusedDatetime]: focusRing.width,
+      },
+    },
+    overflow: {
+      default: null,
+      "[data-no-overflow]": "hidden",
+    },
+    paddingBlockEnd: "calc(var(--input-padding-y) + var(--input-bottom-section-height))",
+    paddingBlockStart: "var(--input-padding-y)",
     paddingInlineEnd: {
-      default: "0.75rem",
+      default: "var(--input-padding-x, 0.75rem)",
+      [unstyled]: 0,
       "[data-with-right-section]": "var(--input-right-section-width)",
-      '[data-variant="unstyled"]': 0,
     },
     paddingInlineStart: {
-      default: "0.75rem",
+      default: "var(--input-padding-x, 0.75rem)",
+      [unstyled]: 0,
       "[data-with-left-section]": "var(--input-left-section-width)",
-      '[data-variant="unstyled"]': 0,
     },
-    pointerEvents: {
-      default: null,
-      ":disabled": "none",
+    resize: "var(--input-resize, none)",
+    textAlign: "var(--input-text-align, start)",
+    transitionDuration: "150ms",
+    transitionProperty: {
+      default: "background-color, box-shadow, outline-color, outline-width",
+      "@media (prefers-reduced-motion: reduce)": "none",
     },
-    resize: "none",
-    textAlign: "start",
+    transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}`,
     width: "100%",
+    "::placeholder": { color: "var(--input-placeholder-color)", opacity: 1 },
   },
   section: {
     alignItems: "center",
@@ -175,8 +235,55 @@ const styles = stylex.create({
     zIndex: 1,
   },
   bottomSection: {
+    alignItems: {
+      default: null,
+      "[data-multiline]": "center",
+    },
+    bottom: {
+      default: null,
+      "[data-multiline]": "0.0625rem",
+    },
+    boxSizing: {
+      default: null,
+      "[data-multiline]": "border-box",
+    },
+    color: {
+      default: "inherit",
+      "[data-multiline]": tokens["--osechi-color-text"],
+    },
     display: "flex",
-    width: "100%",
+    fontFamily: {
+      default: null,
+      "[data-multiline]": tokens["--osechi-font-family"],
+    },
+    fontSize: {
+      default: null,
+      "[data-multiline]": "var(--input-fz)",
+    },
+    height: {
+      default: null,
+      "[data-multiline]": "var(--input-bottom-section-height)",
+    },
+    insetInlineEnd: {
+      default: null,
+      "[data-multiline]": "calc(0.0625rem + var(--input-resize-grip))",
+    },
+    insetInlineStart: {
+      default: null,
+      "[data-multiline]": "0.0625rem",
+    },
+    paddingInline: {
+      default: null,
+      "[data-multiline]": "0.75rem",
+    },
+    position: {
+      default: null,
+      "[data-multiline]": "absolute",
+    },
+    width: {
+      default: "100%",
+      "[data-multiline]": "auto",
+    },
   },
 });
 
@@ -205,14 +312,18 @@ export function Input<T extends ValidComponent = "input">(props: InputProps<T>):
 export function Input(props: InputProps): JSX.Element;
 export function Input(rawProps: InputProps) {
   const props = withDefaults(defaults, rawProps);
+  const offered = takeOfferedProps(() => props);
+  const idFromItsTarget = () => textId(offered.id());
   const wrapper = useInputWrapper();
   const claim = wrapper?.claim({
+    idFromItsTarget,
     id: () => textId(props.id),
     required: () => props.required,
     withAria: () => props.withAria,
     labelable: () => isLabelable(componentOf(props)),
   });
   const field = () => (claim?.held() ? claim : undefined);
+  const styling = useInputStyling();
   const carried = wrapper?.field({
     root: "wrapper",
     input: "input",
@@ -249,6 +360,7 @@ export function Input(rawProps: InputProps) {
   const takes = (attribute: ControlAttribute) => controlTakes(attribute, componentOf(props));
   const { root, part } = createParts(inputVariables, styles, props, {
     control: "input",
+    ring: "kept",
     fallback: {
       "aria-describedby": aria(() => field()?.describedBy()),
       "aria-disabled": aria(() =>
@@ -270,7 +382,7 @@ export function Input(rawProps: InputProps) {
       "input-right-section-width": "rightSectionWidth",
     },
     get carried() {
-      return claim?.held() === true ? carried : undefined;
+      return styling ?? (claim?.held() === true ? carried : undefined);
     },
     mod: () => [
       sizeMod(props.size),
@@ -294,7 +406,9 @@ export function Input(rawProps: InputProps) {
       return;
     }
     callHandler(props.onClick, event);
+    offered.clicked(event);
   };
+  const heldText = createHeldText(props, offered.handlers);
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
   const Control = dynamic(() => props.renderRoot ?? props.component);
   return (
@@ -308,9 +422,11 @@ export function Input(rawProps: InputProps) {
       </Show>
       <Control
         {...part("input")}
+        {...offered.onTheField()}
         {...givenDir()}
+        {...heldText()}
         onClick={handleClick}
-        id={field()?.id() ?? props.id}
+        id={field()?.id() ?? idFromItsTarget() ?? props.id}
         size={takes("size") ? props.inputSize : undefined}
         disabled={takes("disabled") ? props.disabled : undefined}
         required={takes("required") ? wiring().required : undefined}
@@ -333,7 +449,12 @@ export function Input(rawProps: InputProps) {
         </div>
       </Show>
       <Show when={rendersSomething(bottomSection())}>
-        <div {...part("bottomSection")}>{bottomSection()}</div>
+        <div
+          {...part("bottomSection", () => props.bottomSectionProps)}
+          data-multiline={props.multiline ? "" : undefined}
+        >
+          {bottomSection()}
+        </div>
       </Show>
     </div>
   );

@@ -1,4 +1,5 @@
 import { Avatar, type AvatarGroupProps } from "@osechi/core";
+import { For } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -42,6 +43,40 @@ export const Spacing: Story = {
   args: { spacing: "lg" },
   play: async ({ canvas }) => {
     await expect(leftOf(canvas.getByText("MS")) - leftOf(canvas.getByText("AL"))).toBe(20);
+  },
+};
+
+const people = ["John Mol", "Eve Stone", "Omar Diaz", "Ada Lovelace", "Mina Sato"];
+
+const crowd = (args: AvatarGroupProps) => (
+  <Avatar.Group {...args}>
+    <For each={people}>{(name) => <Avatar name={name} color="initials" />}</For>
+  </Avatar.Group>
+);
+
+export const Max: Story = {
+  args: { max: 3 },
+  render: crowd,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("OD")).toBeVisible();
+    await expect(canvas.queryByText("AL")).toBeNull();
+    await expect(canvas.getByText("+2")).toBeVisible();
+  },
+};
+
+export const Total: Story = {
+  args: { max: 3, total: 128 },
+  render: crowd,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("+125")).toBeVisible();
+  },
+};
+
+export const RenderOverflow: Story = {
+  args: { max: 3, renderOverflow: (count) => <Avatar color="teal">{`${count}…`}</Avatar> },
+  render: crowd,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("2…").parentElement).toHaveAttribute("data-within-group");
   },
 };
 

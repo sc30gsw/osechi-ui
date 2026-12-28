@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { createSignal, Show } from "solid-js";
 import {
   createParts,
   defaultsOf,
@@ -7,12 +8,16 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { TabsListMark } from "#/src/tabs-list-mark.tsx";
+import { useTheme } from "#/src/theme-context.ts";
+import { themeEntryOf } from "#/src/theme-entry.ts";
 import { tabsLengths, tabsRadius } from "#/src/tabs-shape.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tabsListVariables } from "#/src/TabsList.variables.ts";
 import {
   memberLook,
   type TabsLineSelectors,
+  type TabsSelectedTab,
   type TabsVariant,
   type TabsVariantSelectors,
   useTabs,
@@ -44,7 +49,7 @@ const styles = stylex.create({
     },
     backgroundColor: {
       default: "transparent",
-      [variant.pills]: tokens["--osechi-color-default"],
+      [variant.pills]: tokens["--osechi-color-fill"],
     },
     borderColor: {
       default: tokens["--osechi-color-border"],
@@ -83,11 +88,33 @@ export type TabsListProps = ElementProps<
   }
 >;
 
+type ListMark = Readonly<Record<"at" | "from", TabsSelectedTab | undefined>>;
+
 const defaults = defaultsOf<TabsListProps>(tabsListVariables)({});
 
 export function TabsList(rawProps: TabsListProps) {
   const props = withDefaults(defaults, rawProps);
   const tabs = useTabs("Tabs.List");
+  const theme = useTheme();
+  const slidesTo = (tab: TabsSelectedTab) =>
+    !(
+      tabs.look().variant === "outline" ||
+      tabs.unstyled() ||
+      props.unstyled ||
+      themeEntryOf(theme(), "TabsIndicator").defaultProps["unstyled"] ||
+      tabs.markDrawnBy("app") ||
+      tab.unstyled ||
+      tab.ownVariant
+    );
+  const [mark, setMark] = createSignal<ListMark>((before) => {
+    const at = tabs.selectedTab();
+    const selected = tabs.selected();
+    const selectedOneIsYetToJoin = at === undefined && selected !== null;
+    if (before && selectedOneIsYetToJoin) return before;
+    if (at === undefined || !slidesTo(at)) return { at, from: undefined };
+    const left = before?.at?.value === at.value ? undefined : before?.at;
+    return { at, from: before?.from ?? left };
+  });
   const { root } = tabs.behaviour.bind(
     createParts(tabsListVariables, styles, props, {
       variables: { "tabs-justify": "justify" },
@@ -96,10 +123,25 @@ export function TabsList(rawProps: TabsListProps) {
       carried: tabs.carried({ root: "list" }),
     }),
     {
-      root: { slot: "list", own: { onKeyDown: tabs.steps.onKeyDown } },
+      root: {
+        slot: "list",
+        own: { onKeyDown: tabs.steps.onKeyDown },
+      },
     },
   );
-  return <div {...root}>{props.children}</div>;
+  return (
+    <div {...root}>
+      {props.children}
+      <Show when={mark().from} keyed>
+        {(from) => (
+          <TabsListMark
+            from={from.element()}
+            onRest={() => setMark(({ at }) => ({ at, from: undefined }))}
+          />
+        )}
+      </Show>
+    </div>
+  );
 }
 
 TabsList.extend = extend<TabsListProps>;

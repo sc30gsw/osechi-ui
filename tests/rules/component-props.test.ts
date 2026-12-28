@@ -30,6 +30,8 @@ type ProbeProps = {
   shape?: { width: number };
   propsBag?: { size?: string; onClick?: () => void };
   callbacks?: { get: () => void; set: () => void };
+  holder?: { size: string; methods: { get: () => void } };
+  partialHolder?: { size: string; methods?: { get: () => void } };
   tag?: "div" | "span" | ((props: object) => JSX.Element) | (string & {});
   handler?: () => void;
 };
@@ -64,6 +66,8 @@ test("a prop's control is a select only for a closed union of literals or litera
     shape: { type: "object" },
     propsBag: { type: false },
     callbacks: { type: false },
+    holder: { type: false },
+    partialHolder: { type: "object" },
     tag: select("div", "span"),
     handler: { type: false },
   });
@@ -508,7 +512,15 @@ type Manager = {
   subscribe: (onUpdate: (value: "light" | "dark") => void) => void;
 };
 
-type NoOpProps = { manager?: Manager; open?: () => "yes" | "no"; text?: () => string };
+type NoOpProps = {
+  manager?: Manager;
+  open?: () => "yes" | "no";
+  list?: () => File[];
+  read?: (from: string) => Promise<File[]>;
+  save?: () => Promise<void>;
+  text?: () => string;
+  later?: () => Promise<string>;
+};
 
 function NoOp(props: NoOpProps): JSX.Element {
   return <div>{String(props.manager)}</div>;
@@ -527,7 +539,7 @@ test("a hash import and Storybook's relative import of component-props are one m
   expect(hashed.libraryComponentProps()).toBe(relative.libraryComponentProps());
 });
 
-test("a prop whose callbacks return nothing or a union of literals has a no-op to substitute, one that returns another type has none", () => {
+test("a prop whose callbacks return nothing or a union of literals has a no-op to substitute, as has one that returns a list or a promise of these, and one that returns another type has none", () => {
   const [props] = Object.values(componentPropsOf([virtualFile(noOpProbe, ".tsx")]));
   const substitutes = Object.fromEntries(props.map(({ name, substitute }) => [name, substitute]));
 
@@ -543,6 +555,28 @@ test("a prop whose callbacks return nothing or a union of literals has a no-op t
       },
     },
     open: { kind: "no-op", noOp: { returns: { gives: expect.toBeOneOf(["yes", "no"]) } } },
+    list: { kind: "no-op", noOp: { returns: { gives: [] } } },
+    read: { kind: "no-op", noOp: { returns: { resolves: { gives: [] } } } },
+    save: { kind: "no-op", noOp: { returns: { resolves: "nothing" } } },
     text: undefined,
+    later: undefined,
   });
+});
+
+const patternProbe = `import type { JSX } from "@solidjs/web";
+
+type PatternProps = { characters?: "letters" | "digits" | RegExp };
+
+function Pattern(props: PatternProps): JSX.Element {
+  return <div>{String(props.characters)}</div>;
+}
+
+export { Pattern };
+`;
+
+test("a RegExp beside literals is an object and no function, so a story that gives one of the literals records it and plays another", () => {
+  const [[characters]] = Object.values(componentPropsOf([virtualFile(patternProbe, ".tsx")]));
+
+  expect([...characters.kinds].sort()).toEqual(["absent", "literal", "object"]);
+  expect(characters.substitute).toEqual({ kind: "another", values: ["digits", "letters"] });
 });

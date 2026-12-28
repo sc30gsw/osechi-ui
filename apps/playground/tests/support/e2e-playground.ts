@@ -14,12 +14,15 @@ import {
   unexpectedDiagnostics,
 } from "../../../../tests/support/solid-diagnostics.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
+import { sectionParameter } from "#/src/section-order.ts";
 import { consoleProblemsSinceLastAsked } from "#/tests/support/opening.ts";
 import { hydrationTimeout, notReady, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
+import { wholePageInParts } from "#/tests/support/shows-only.ts";
 import { styleThroughTheNumber, type Target } from "#/tests/support/targets.ts";
 
 export type StyleOf = (target: Target, property: string) => Promise<string>;
 
+const streamingSection = "GridSection";
 const commitTarget: Target = { role: "button", name: "Default" };
 
 export function consoleProblems(browser: Browser): Promise<string[]> {
@@ -41,45 +44,65 @@ export function unexpectedConsoleProblems(problems: readonly string[]): string[]
   return problems.flatMap(unexpectedInConsole);
 }
 
-export async function openHydrated(app: App, browser: Browser, path = "/"): Promise<void> {
+export async function openHydrated(
+  app: App,
+  browser: Browser,
+  path: string,
+  timeout = hydrationTimeout,
+): Promise<void> {
   const pageUrl = new URL(path, app.baseUrl).toString();
   const documentArrived = browser
-    .waitForResponse((response) => response.url === pageUrl, { timeout: hydrationTimeout })
+    .waitForResponse((response) => response.url === pageUrl, { timeout })
     .then(async (response) => {
       await response.text();
     });
   await browser.goto(pageUrl, {
     waitUntil: "domcontentloaded",
-    timeout: hydrationTimeout,
+    timeout,
   });
   try {
-    await browser
-      .locator(`html[${hydratedMark}]`)
-      .waitFor({ state: "attached", timeout: hydrationTimeout });
+    await browser.locator(`html[${hydratedMark}]`).waitFor({ state: "attached", timeout });
   } catch (cause) {
-    throw notReady(hydrationTimeout, await consoleProblems(browser), cause);
+    throw notReady(timeout, await consoleProblems(browser), cause);
   }
   try {
     await expect
       .poll(() => browser.evaluate(() => document.readyState === "complete"), {
-        timeout: hydrationTimeout,
+        timeout,
       })
       .toBe(true);
     await documentArrived;
-    await browser
-      .locator("xpath=//*[normalize-space(text())='Last streamed half']")
-      .waitFor({ state: "attached", timeout: hydrationTimeout });
+    const sections = new URL(pageUrl).searchParams.getAll(sectionParameter);
+    if (sections.length === 0 || sections.includes(streamingSection))
+      await browser
+        .locator("xpath=//*[normalize-space(text())='Last streamed half']")
+        .waitFor({ state: "attached", timeout });
   } catch (cause) {
     throw new Error(
-      `${pageDidNotBecomeReady}: it hydrated, but its document had not finished arriving within ${hydrationTimeout} ms, so a part the server streams late could still move the page. The page said: ${(await consoleProblems(browser)).join(" | ") || "nothing"}`,
+      `${pageDidNotBecomeReady}: it hydrated, but its document had not finished arriving within ${timeout} ms, so a part the server streams late could still move the page. The page said: ${(await consoleProblems(browser)).join(" | ") || "nothing"}`,
       { cause },
     );
   }
 }
 
-export async function openedHydrated(app: App, browser: Browser): Promise<void> {
+export async function inEveryPart(
+  app: App,
+  browser: Browser,
+  run: (part: string) => Promise<void>,
+): Promise<void> {
+  for (const part of wholePageInParts) {
+    await openHydrated(app, browser, part);
+    await run(part);
+    expect(
+      await consoleProblems(browser),
+      `the console errors, warnings and page errors of ${part}. Fix their cause.`,
+    ).toEqual([]);
+  }
+}
+
+export async function openedHydrated(app: App, browser: Browser, path: string): Promise<void> {
   await browser.addInitScript(recordConsoleProblems, consoleProblemsKey);
-  await openHydrated(app, browser);
+  await openHydrated(app, browser, path);
 }
 
 export function located(screen: Screen, target: Target): Locator {
@@ -94,18 +117,24 @@ export async function committed(screen: Screen, field: Target, value: string): P
 }
 
 export const test = base.extend<{
+  pagePath: string;
   reportsToTheConsole: ExpectedReport | undefined;
   hydrated: Browser;
   expected: Expected;
   expectedLiteral: Expected;
   styleOf: StyleOf;
 }>({
+  pagePath: async ({ platform: _platform }) => {
+    throw new Error(
+      "this test names no section of the playground, and the whole page takes Firefox longer to hydrate with each section it gains. Name the sections the test uses, as base.extend(showsOnly(...)) from apps/playground/tests/support/shows-only.ts, or open every section with inEveryPart from apps/playground/tests/support/e2e-playground.ts.",
+    );
+  },
   reportsToTheConsole: async ({ platform: _platform }, use) => {
     await use(undefined);
   },
   hydrated: [
-    async ({ app, browser, reportsToTheConsole }, use) => {
-      await openedHydrated(app, browser);
+    async ({ app, browser, pagePath, reportsToTheConsole }, use) => {
+      await openedHydrated(app, browser, pagePath);
       await use(browser);
       expect(
         (await consoleProblems(browser)).filter(

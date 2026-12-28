@@ -9,9 +9,10 @@ import {
 } from "#/scripts/merged-pull-requests.ts";
 
 const lookupTimeoutMs = 3000;
-const gitHubRemote = /github\.com[:/](?<owner>[^/]+)\/(?<name>[^/]+?)(?:\.git)?\/?$/;
+const checkedRemote =
+  /(?:github\.com[:/]|source\.tanstack\.com\/@?)(?<owner>[^/]+)\/(?<name>[^/]+?)(?:\.git)?\/?$/;
 
-const { owner, name } = gitHubRemote.exec(process.argv[2] ?? "")?.groups ?? {};
+const { owner, name } = checkedRemote.exec(process.argv[2] ?? "")?.groups ?? {};
 
 function mergedFrom(branch: string): Answer {
   const head = encodeURIComponent(`${owner}:${branch}`);
@@ -29,8 +30,14 @@ function mergedFrom(branch: string): Answer {
   }
 }
 
+function holdsWholeHistory(): boolean {
+  return gitRun(["rev-parse", "--is-shallow-repository"]).stdout.trim() === "false";
+}
+
 const contains: Contains = (commit, pushed) => {
-  if (gitRun(["cat-file", "-e", `${commit}^{commit}`]).status !== 0) return undefined;
+  if (gitRun(["cat-file", "-e", `${commit}^{commit}`]).status !== 0) {
+    return holdsWholeHistory() ? false : undefined;
+  }
   const { status } = gitRun(["merge-base", "--is-ancestor", commit, pushed]);
   return status === 0 ? true : status === 1 ? false : undefined;
 };

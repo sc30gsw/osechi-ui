@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { children, untrack } from "solid-js";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
-import { useModal } from "#/src/modal-base.ts";
+import { useModal } from "#/src/modal-context.ts";
 import type { ModalPartTransitionProps } from "#/src/modal-motion.ts";
 import { ModalScrollArea } from "#/src/modal-scroll-area.tsx";
 import { modalContentVariables } from "#/src/ModalContent.variables.ts";
@@ -21,37 +21,57 @@ const styles = stylex.create({
   root: {
     "--modal-content-radius": "initial",
     "--modal-content-shadow": "initial",
-    backgroundColor: tokens["--osechi-color-body"],
-    borderColor: tokens["--osechi-color-border"],
-    borderRadius: {
+    "--modal-corner": {
       default: `var(--modal-content-radius, var(--modal-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]}))))`,
-      "[data-full-screen]": 0,
+      "[data-full-screen]": "0px",
     },
-    borderStyle: "solid",
-    borderWidth: "1px",
-    boxShadow: `var(--modal-content-shadow, var(--mb-shadow, ${tokens["--osechi-shadow-md"]}))`,
+    "--modal-edge": {
+      default: `var(--modal-content-shadow, var(--mb-shadow, ${tokens["--osechi-shadow-md"]}))`,
+      "[data-full-screen]": "var(--modal-content-shadow, var(--mb-shadow, none))",
+    },
+    "--modal-header-edge": { default: '""', "[data-scroll-area]": "none" },
+    "--modal-margin-below": {
+      default: "max(var(--modal-x-offset), env(safe-area-inset-bottom))",
+      "@media (min-width: 40rem)": "auto",
+    },
+    "--modal-space-below": {
+      default:
+        "var(--modal-y-offset, max(5dvh, var(--modal-x-offset), env(safe-area-inset-bottom)))",
+      "@media (min-width: 40rem)": "var(--modal-y-offset, 5dvh)",
+      "[data-centered]": "var(--modal-y-offset, 5dvh)",
+    },
+    "--scrollarea-scrollbar-z-index": { default: "initial", "[data-scroll-area]": 1001 },
+    backgroundColor: tokens["--osechi-color-overlay"],
+    borderRadius: "var(--modal-corner)",
+    boxShadow: "var(--modal-edge)",
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
     height: {
       default: "fit-content",
       "[data-full-screen]": "100%",
     },
-    inset: 0,
-    marginBlockEnd: {
-      default: "auto",
+    bottom: {
+      default: "var(--keyboard-inset, 0px)",
       "[data-full-screen]": 0,
     },
-    marginBlockStart: {
-      default: "var(--modal-y-offset)",
-      "[data-centered]": "auto",
+    inset: 0,
+    marginBlockEnd: {
+      default: "var(--modal-margin-below)",
       "[data-full-screen]": 0,
+      "[data-centered]": "auto",
+    },
+    marginBlockStart: {
+      default: "var(--modal-y-offset, auto)",
+      "[data-full-screen]": 0,
+      "[data-centered]": "auto",
     },
     marginInline: {
       default: "auto",
       "[data-full-screen]": 0,
     },
     maxHeight: {
-      default: "calc(100% - 2 * var(--modal-y-offset))",
+      default:
+        "calc(100% - var(--modal-y-offset, 5dvh) - var(--modal-space-below) - var(--keyboard-inset, 0px))",
       "[data-full-screen]": "none",
     },
     maxWidth: {
@@ -59,10 +79,10 @@ const styles = stylex.create({
       "[data-full-screen]": "none",
     },
     opacity: {
-      default: "var(--modal-in-opacity, 1)",
-      "[data-starting-style]": "var(--modal-out-opacity, 1)",
-      "[data-ending-style]": "var(--modal-out-opacity, 1)",
+      default: "var(--layer-in-opacity, 1)",
       "[data-hidden]": 0,
+      "[data-starting-style]": "var(--layer-from-opacity, 1)",
+      "[data-ending-style]": "var(--layer-out-opacity, 1)",
     },
     overflow: "auto",
     overscrollBehavior: "contain",
@@ -72,30 +92,39 @@ const styles = stylex.create({
       "[data-hidden]": "none",
     },
     transform: {
-      default: "var(--modal-in-transform, none)",
-      "[data-starting-style]": "var(--modal-out-transform, none)",
-      "[data-ending-style]": "var(--modal-out-transform, none)",
+      default: "var(--layer-in-transform, none)",
+      "[data-starting-style]": "var(--layer-from-transform, none)",
+      "[data-ending-style]": "var(--layer-out-transform, none)",
     },
     transformOrigin: {
-      default: "var(--modal-in-transform-origin, center)",
-      "[data-starting-style]": "var(--modal-out-transform-origin, center)",
-      "[data-ending-style]": "var(--modal-out-transform-origin, center)",
+      default: "var(--layer-in-transform-origin, center)",
+      "[data-starting-style]": "var(--layer-from-transform-origin, center)",
+      "[data-ending-style]": "var(--layer-out-transform-origin, center)",
     },
     transitionDelay: {
-      default: "var(--modal-enter-delay, 0ms)",
-      "[data-ending-style]": "var(--modal-exit-delay, 0ms)",
+      default: "var(--layer-enter-delay, 0ms)",
+      "[data-ending-style]": "var(--layer-exit-delay, 0ms)",
     },
     transitionDuration: {
-      default: "var(--modal-enter-duration, 0ms)",
-      "[data-ending-style]": "var(--modal-exit-duration, 0ms)",
+      default: "var(--layer-enter-duration, 0ms)",
+      "[data-ending-style]": "var(--layer-exit-duration, 0ms)",
     },
-    transitionProperty: "var(--modal-transition-property, none)",
-    transitionTimingFunction: "var(--modal-timing-function, ease)",
+    transitionProperty: "var(--layer-transition-property, none)",
+    transitionTimingFunction: "var(--layer-timing-function, ease)",
     width: {
       default: "var(--modal-size)",
       "[data-full-screen]": "100%",
     },
     zIndex: "var(--mb-z-index)",
+    "::after": {
+      borderRadius: "inherit",
+      boxShadow: "inherit",
+      content: { default: "none", "[data-scroll-area]": '""' },
+      inset: 0,
+      pointerEvents: "none",
+      position: "absolute",
+      zIndex: 1000,
+    },
   },
 });
 

@@ -1,6 +1,6 @@
 # Playground verification map
 
-This directory is the maintained source for verifying what a user and a consumer's code meet in the playground. Read the index before you drive, then use the matching feature file as the recipe.
+This directory is the maintained source for verifying what a user and a consumer's code meet in the playground. Read this map before you drive, then use the matching feature file as the recipe.
 
 ## Baseline preconditions
 
@@ -16,8 +16,11 @@ This directory is the maintained source for verifying what a user and a consumer
 - `e2e.agents.config.ts`
 - `e2e.dev.config.ts`
 - `e2e.stylex.config.ts`
+- `packages/carousel/src`
 - `packages/core/build-pipeline.mjs`
 - `packages/core/src`
+- `packages/data-grid/src`
+- `packages/dates/src`
 - `packages/form/src`
 - `packages/modals/src`
 - `packages/primitives/src`
@@ -48,7 +51,7 @@ Step 3 of `open-pull-request` reads this list.
 
 ## Feature entry contract
 
-Each feature file starts with an H1 title, which the list under Features links it by, and one paragraph that describes what the user sees. Then come exactly four H2 sections in this order:
+Each feature file starts with an H1 title and one paragraph that describes what the user sees. Then come exactly four H2 sections in this order:
 
 1. `Sub-features` lists short IDs, with one line for each behaviour.
 2. `How to get to it (user POV)` lists every way a user reaches the feature.
@@ -57,49 +60,4 @@ Each feature file starts with an H1 title, which the list under Features links i
 
 ## Features
 
-<!-- `node scripts/feature-index.ts` writes the list from here to the end marker, one link for each feature file beside this one, by its title. -->
-- [Accordion](./accordion.md)
-- [Avatar](./avatar.md)
-- [Badge](./badge.md)
-- [Button in a form and in a group](./button-in-a-form-and-a-group.md)
-- [UnstyledButton and Loader](./buttons-and-loader.md)
-- [Card](./card.md)
-- [CloseButton](./close-button.md)
-- [Collapse](./collapse.md)
-- [Colour scheme](./color-scheme.md)
-- [Colour functions](./colour-functions.md)
-- [Colour and variants](./colour-variants.md)
-- [Consumer styling](./consumer-styling.md)
-- [Core hooks](./core-hooks.md)
-- [CSS variables resolver](./css-variables.md)
-- [Direction](./direction.md)
-- [Divider](./divider.md)
-- [Fieldset](./fieldset.md)
-- [Form](./form.md)
-- [Input](./input.md)
-- [Layout](./layout.md)
-- [Link](./link.md)
-- [LoadingOverlay](./loading-overlay.md)
-- [Modal built from parts](./modal-parts.md)
-- [Modal stack](./modal-stack.md)
-- [Modal](./modal.md)
-- [Modals manager](./modals-manager.md)
-- [Overlay](./overlay.md)
-- [Page load](./page-load.md)
-- [Paper](./paper.md)
-- [Portal](./portal.md)
-- [Primitives](./primitives.md)
-- [Theme from the defaults](./provider-inherit.md)
-- [Scheme change fade](./scheme-fade.md)
-- [Size, radius and motion](./size-radius-motion.md)
-- [Skeleton](./skeleton.md)
-- [Tabs looks](./tabs-looks.md)
-- [Tabs](./tabs.md)
-- [Text input](./text-input.md)
-- [Text](./text.md)
-- [Theme and nonce](./theme-and-nonce.md)
-- [Theme colours](./theme-colours.md)
-- [Theme defaults](./theme-defaults.md)
-- [Title](./title.md)
-- [VisuallyHidden](./visually-hidden.md)
-<!-- End of the written list. -->
+Each other file in this folder is one feature, and this map keeps no list of them. `grep -m1 --exclude=README.md '^# ' .agents/skills/verify-playground/features/*.md` prints the title of each.

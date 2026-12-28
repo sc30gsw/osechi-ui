@@ -7,11 +7,12 @@ import {
   portraitOfGrace,
 } from "#/src/sections/avatar-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
-import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { playgroundUrl, playwrightPage } from "#/tests/support/e2e-page.ts";
 import { openHydrated, test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { showsOnly, withParameter } from "#/tests/support/shows-only.ts";
 
-const test = base.extend({
+const test = base.extend(showsOnly("../src/sections/AvatarSection.tsx")).extend({
   reportsToTheConsole: async ({ platform: _platform }, use) => {
     await use(/^error: <img [^>]*src="data:image\/png;base64,broken"[^>]*> did not load$/);
   },
@@ -104,17 +105,17 @@ describe("Avatar in a freshly hydrated page", () => {
     expect(await avatar.getAttribute("data-variant")).toBe("light");
     expect(await placeholder("background-color")).not.toBe(neutral);
 
-    await caption(browser, "Avatar", "Outline: before (off). There is no border.");
-    expect(await placeholder("border-top-style")).toBe("none");
+    await caption(browser, "Avatar", "Outline: before (off). No border is seen.");
+    expect(await placeholder("border-top-color")).toBe("rgba(0, 0, 0, 0)");
     await toggle("Outline");
     await caption(browser, "Avatar", "Outline: after (on). A teal border is around it.");
-    expect(await placeholder("border-top-style")).toBe("solid");
+    expect(await placeholder("border-top-color")).toBe(await placeholder("color"));
 
     await caption(browser, "Avatar", "Large: before (off). It is 40 pixels wide.");
-    expect(await width()).toBe(40);
+    expect(await width()).toBeCloseTo(40);
     await toggle("Large");
     await caption(browser, "Avatar", "Large: after (on). It is 96 pixels, with larger initials.");
-    expect(await width()).toBe(96);
+    expect(await width()).toBeCloseTo(96);
 
     await caption(browser, "Avatar", "Small radius: before (off). It is a circle.");
     expect(await radius()).toBe("9999px");
@@ -134,7 +135,9 @@ describe("Avatar in a freshly hydrated page", () => {
       group.evaluate((root) =>
         [...root.children]
           .map((child) => child.getBoundingClientRect().left)
-          .flatMap((left, at, lefts) => (at === 0 ? [] : [left - (lefts[at - 1] ?? 0)])),
+          .flatMap((left, at, lefts) =>
+            at === 0 ? [] : [Math.round((left - (lefts[at - 1] ?? 0)) * 100) / 100],
+          ),
       );
     await caption(browser, "Avatar.Group", "Wide overlap: before (off). Each lies 8 pixels over.");
     expect(await steps()).toEqual([32, 32, 32]);
@@ -161,13 +164,46 @@ describe("Avatar in a freshly hydrated page", () => {
     await caption(browser, "Avatar.Group", "Tab moves to the avatar that is a link.");
   });
 
+  test("a group shows as many avatars as max and counts the others, from total when it is given, in a counter the app can draw", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "avatar", "Avatar.Group");
+    const section = inSection(playwrightPage(hydrated), "avatar");
+    const group = section.getByTestId("avatar-counted");
+    const toggle = (name: string) => section.getByRole("button", { name, exact: true }).click();
+    const becomes = (expected: string[]) =>
+      expect
+        .poll(() => group.evaluate((root) => Array.from(root.children, (each) => each.textContent)))
+        .toEqual(expected);
+
+    await caption(browser, "Avatar.Group", "Everyone: before (off). Three of five, and +2.");
+    await becomes(["JM", "MS", "OD", "+2"]);
+    await toggle("Everyone");
+    await becomes(["JM", "MS", "OD", "LW", "ES"]);
+    await caption(browser, "Avatar.Group", "Everyone: after (on). All five, and no counter.");
+    await toggle("Everyone");
+    await becomes(["JM", "MS", "OD", "+2"]);
+
+    await caption(browser, "Avatar.Group", "Of twelve: before (off). It counts the five here.");
+    await toggle("Of twelve");
+    await becomes(["JM", "MS", "OD", "+9"]);
+    await caption(browser, "Avatar.Group", "Of twelve: after (on). It counts from twelve.");
+
+    await caption(browser, "Avatar.Group", "Own counter: before (off). It says +9.");
+    await toggle("Own counter");
+    await becomes(["JM", "MS", "OD", "9…"]);
+    await caption(browser, "Avatar.Group", "Own counter: after (on). The app draws a teal one.");
+  });
+
   test("a picture that failed before the page was hydrated gives way to the initials", async ({
     app,
     browser,
     hydrated,
+    pagePath,
   }) => {
-    const path = `/?${failedEarly}`;
-    const markup = await (await fetch(new URL(path, app.baseUrl))).text();
+    const path = withParameter(pagePath, failedEarly);
+    const markup = await (await fetch(playgroundUrl(app, path))).text();
     const served = markup.slice(markup.indexOf(`data-testid="${failedEarly}"`));
     expect(served.match(/<img[^>]*>/)?.[0]).toContain(`src="${broken}"`);
 

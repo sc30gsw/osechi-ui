@@ -1,5 +1,5 @@
 import { createUncontrolled } from "@osechi/primitives";
-import { createEffect, untrack } from "solid-js";
+import { createEffect, createMemo, latest, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import {
@@ -9,7 +9,8 @@ import {
   type AccordionHeadingOrder,
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
-import { createEnv } from "#/src/env.ts";
+import { callEach } from "#/src/call-each.ts";
+import { isUserPress, landUserPress } from "#/src/shown-value.ts";
 import { acceptsTheRequest } from "#/src/accordion-request.ts";
 import { AccordionChevron } from "#/src/AccordionChevron.tsx";
 import { AccordionControl } from "#/src/AccordionControl.tsx";
@@ -19,6 +20,7 @@ import { accordionVariables } from "#/src/Accordion.variables.ts";
 import { accordionRadius } from "#/src/accordion-shape.stylex.ts";
 import { accordion, createAccordionController, createBehaviour } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
+import { createPanelDuration } from "#/src/panel-duration.ts";
 import {
   carrierOf,
   createParts,
@@ -130,44 +132,84 @@ function openListOf(value: OpenValue): string[] {
   return typeof value === "string" ? [value] : [...value];
 }
 
-function milliseconds(duration: number | undefined): string | undefined {
-  return duration !== undefined && Number.isFinite(duration) && duration >= 0
-    ? `${duration}ms`
-    : undefined;
+function pressedInNewest(
+  shown: readonly string[],
+  newest: readonly string[],
+  next: readonly string[],
+): string[] {
+  const kept = newest.filter((item) => next.includes(item) || !shown.includes(item));
+  const opened = next.filter((item) => !shown.includes(item) && !newest.includes(item));
+  return [...kept, ...opened];
 }
 
 export function Accordion(rawProps: AccordionProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const multiple = () => props.multiple === true;
+  let settled = false;
   const [value, setValue] = createUncontrolled<OpenValue>({
     value: () => props.value,
     defaultValue: () => props.defaultValue,
     finalValue: () => (multiple() ? [] : null),
-    onChange: (next) => (props.onChange as ((value: OpenValue) => void) | undefined)?.(next),
+    onChange: (next) => {
+      if (settled) {
+        settled = false;
+        landUserPress();
+      }
+      (props.onChange as ((value: OpenValue) => void) | undefined)?.(next);
+    },
   });
   const controller = createAccordionController();
   let pushing = false;
+  let onceSettled: (() => void)[] | undefined;
+  const requestOnceSettled = (theSdkHears: () => void) => {
+    const requests: (() => void)[] = [];
+    const outer = onceSettled;
+    onceSettled = requests;
+    try {
+      theSdkHears();
+    } finally {
+      onceSettled = outer;
+    }
+    callEach(requests);
+  };
   const behaviour = createBehaviour(accordion, () => ({
     defaultValue: untrack(() => openListOf(value())),
     controller,
     multiple: multiple(),
     collapsible: !props.disableCollapse,
     keepMounted: true,
-    onValueChange: (next: string[], sdk: { cancel: () => void }) => {
+    onValueChange: (next: string[], sdk: { reason: string; cancel: () => void }) => {
       if (pushing) return;
       if (!acceptsTheRequest(openListOf(value()), next, multiple(), props.disableCollapse)) {
         sdk.cancel();
         return;
       }
-      setValue(multiple() ? next : (next[0] ?? null));
-      if (props.value !== undefined) sdk.cancel();
+      const controlled = props.value !== undefined;
+      const open =
+        controlled && sdk.reason === "trigger-press"
+          ? pressedInNewest(openListOf(value()), openListOf(latest(value)), next)
+          : next;
+      const request = () => setValue(multiple() ? open : (next[0] ?? null));
+      if (!controlled && onceSettled !== undefined && isUserPress()) {
+        onceSettled.push(() => {
+          settled = true;
+          try {
+            request();
+          } finally {
+            settled = false;
+          }
+        });
+        return;
+      }
+      request();
+      if (controlled) sdk.cancel();
     },
   }));
   const steps = stepOverDisabled({
     items: controlSelector,
     loop: () => props.loop,
-    claims: "everyMove",
+    claims: () => "everyMove",
     disabled: ":disabled",
     itemsOf: controlsBeside,
     layoutOf: () => ({ vertical: true, rightToLeft: false }),
@@ -182,14 +224,13 @@ export function Accordion(rawProps: AccordionProps) {
     },
     { defer: true },
   );
-  const env = createEnv();
+  const panelDuration = createPanelDuration();
   const { root } = behaviour.bind(
     createParts(accordionVariables, styles, props, {
       variables: {
         "accordion-chevron-size": "chevronSize",
         "accordion-radius": "radius",
-        "accordion-transition-duration": (given) =>
-          env() === "test" ? "0ms" : milliseconds(given.transitionDuration),
+        "accordion-transition-duration": (given) => panelDuration(given.transitionDuration),
       },
       mod: () => ({ accordion: true, variant: props.variant }),
       keep: [
@@ -213,6 +254,7 @@ export function Accordion(rawProps: AccordionProps) {
     }),
     { root: { slot: "root" } },
   );
+  const givenChevron = createMemo(() => props.chevron);
   return (
     <div {...root}>
       <AccordionContext
@@ -225,7 +267,7 @@ export function Accordion(rawProps: AccordionProps) {
           disableChevronRotation: () => props.disableChevronRotation,
           order: () => props.order,
           chevron: () => {
-            const given = props.chevron;
+            const given = givenChevron();
             const made = typeof given === "function" ? given() : given;
             if (made === null) return null;
             return rendersSomething(made) ? (
@@ -237,6 +279,7 @@ export function Accordion(rawProps: AccordionProps) {
           keepMounted: () => props.keepMounted,
           keepMountedMode: () => props.keepMountedMode,
           onKeyDown: steps.onKeyDown,
+          requestOnceSettled,
           carried: carrierOf("Accordion", props, theme, { passesUnstyled: true }),
         }}
       >

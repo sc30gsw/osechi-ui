@@ -10,11 +10,34 @@ export function placeOnPage(section: Component<Record<string, never>>, order: nu
   Object.assign(section, { pageOrder: order });
 }
 
+export const sectionParameter = "section";
+
+export function sectionFileName(path: string): string {
+  const name = sectionName.exec(path)?.[1];
+  if (name === undefined) throw new Error(`${path}: name the section file <Name>Section.tsx.`);
+  return name;
+}
+
+export function sectionsNamed(
+  modules: Readonly<Record<string, SectionModule>>,
+  names: readonly string[],
+): Readonly<Record<string, SectionModule>> {
+  if (names.length === 0) return modules;
+  const paths = new Map(Object.keys(modules).map((path) => [sectionFileName(path), path]));
+  return Object.fromEntries(
+    names.map((name) => {
+      const path = paths.get(name);
+      if (path === undefined)
+        throw new Error(`${name}: apps/playground/src/sections holds no ${name}.tsx.`);
+      return [path, modules[path]];
+    }),
+  );
+}
+
 export function inPageOrder(modules: Readonly<Record<string, SectionModule>>): Component[] {
   return Object.entries(modules)
     .map(([path, module]) => {
-      const name = sectionName.exec(path)?.[1];
-      if (name === undefined) throw new Error(`${path}: name the section file <Name>Section.tsx.`);
+      const name = sectionFileName(path);
       const section = module[name];
       if (typeof section !== "function")
         throw new Error(`${path}: export the section's component as ${name}.`);

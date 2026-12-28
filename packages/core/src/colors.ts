@@ -1,4 +1,5 @@
 import {
+  type LibraryPalette,
   colorClass,
   colorProperty,
   type ColorVariant,
@@ -10,6 +11,7 @@ import {
   primaryName,
   type Shade,
   shadeClass,
+  type ShadeCountOf,
   shadeProperty,
   type TextColour,
   variantAttribute,
@@ -18,15 +20,21 @@ import {
 import { gradientOf } from "#/src/color-functions.ts";
 import { createMemo } from "solid-js";
 import type { OsechiTheme } from "#/src/create-theme.ts";
-import { isPaletteOf } from "#/src/theme-palettes.ts";
+import { shadeCountsOf } from "#/src/theme-palettes.ts";
 import type { CssColorFunction, CssColorKeyword, HexDigit } from "#/src/css-colors.ts";
-import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
+import { shown, warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 import type { Resolved, Resolver } from "#/src/style-props.ts";
+
+type ShadeOf = {
+  [Name in Palette]: Name extends LibraryPalette
+    ? `${Name}.${Shade}`
+    : `${Name}.${number | "contrast"}`;
+};
 
 /** @public */
 export type OsechiColor =
   | Palette
-  | `${Palette}.${Shade}`
+  | ShadeOf[Palette]
   | CssColorKeyword
   | `#${HexDigit}${HexDigit}${HexDigit}${string}`
   | `${CssColorFunction}(${string})`;
@@ -65,7 +73,8 @@ export type ColorOption<Variant extends ColorVariant = ColorVariant> = {
 export type FilledColorOption = {
   readonly filled: { readonly color: `--${string}`; readonly text?: `--${string}` };
   readonly autoContrast?: () => boolean | undefined;
-  readonly unless?: () => boolean;
+  readonly orPrimary?: true;
+  readonly color?: () => unknown;
 };
 
 export type ColorPropKey = keyof ColorProps;
@@ -84,17 +93,18 @@ function isColorPropKey(name: PropertyKey): name is ColorPropKey {
 export const colorPropKeys = Object.keys(colorProps).filter(isColorPropKey);
 
 const defaultPalette = primaryName satisfies Palette;
+const takesTheDefaultPalette = `The component takes the ${defaultPalette} palette`;
 
 function parsedOrWarned(
   color: unknown,
   instead: string,
-  isPaletteName: (name: string) => boolean,
+  shadeCountOf: ShadeCountOf,
 ): ParsedColor | undefined {
-  const parsed = parseColor(color, isPaletteName);
+  const parsed = parseColor(color, shadeCountOf);
   if (parsed === undefined && color !== undefined) {
     warnInTheBrowserDuringDevelopment(
       () =>
-        `color=${JSON.stringify(color)} is neither a palette, a palette's shade such as "red.6", nor a CSS colour. ${instead}.`,
+        `color=${shown(color)} is neither a palette, a palette's shade such as "red.6", nor a CSS colour. ${instead}.`,
     );
   }
   return parsed;
@@ -125,9 +135,8 @@ export function resolveColor(
   props: Readonly<Record<string, unknown>>,
   theme: OsechiTheme,
 ): Resolved {
-  const isPaletteName = isPaletteOf(theme);
   const resolved = classesOf(
-    parsedOrWarned(props.color, `The component takes the ${defaultPalette} palette`, isPaletteName),
+    parsedOrWarned(props.color, takesTheDefaultPalette, shadeCountsOf(theme)),
   );
   return {
     classes: withoutContrast(props.autoContrast, theme)
@@ -152,17 +161,22 @@ function resolveFilled(
   props: Readonly<Record<string, unknown>>,
   theme: OsechiTheme,
 ): Resolved {
-  if (option.unless?.()) return nothingResolved;
-  const parsed = parsedOrWarned(props.color, "The component writes no colour", isPaletteOf(theme));
-  if (parsed === undefined) return nothingResolved;
+  const parsed = parsedOrWarned(
+    option.color === undefined ? props.color : option.color(),
+    option.orPrimary ? takesTheDefaultPalette : "The component writes no colour",
+    shadeCountsOf(theme),
+  );
+  if (parsed === undefined && !option.orPrimary) return nothingResolved;
   const resolved = classesOf(parsed);
-  const { color, text } = option.filled;
   const autoContrast =
     option.autoContrast === undefined ? props.autoContrast : option.autoContrast();
+  const classes = withoutContrast(autoContrast, theme)
+    ? [...resolved.classes, whiteTextClass]
+    : resolved.classes;
+  if (parsed === undefined) return { classes, properties: {}, mod: {} };
+  const { color, text } = option.filled;
   return {
-    classes: withoutContrast(autoContrast, theme)
-      ? [...resolved.classes, whiteTextClass]
-      : resolved.classes,
+    classes,
     properties: {
       ...resolved.properties,
       [color]: `var(${shadeProperty("filled")})`,

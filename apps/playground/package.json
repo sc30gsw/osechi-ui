@@ -12,12 +12,17 @@
     "preview": "vp preview"
   },
   "dependencies": {
+    "@osechi/carousel": "workspace:*",
     "@osechi/core": "workspace:*",
+    "@osechi/data-grid": "workspace:*",
+    "@osechi/dates": "workspace:*",
+    "@osechi/dropzone": "workspace:*",
     "@osechi/form": "workspace:*",
     "@osechi/modals": "workspace:*",
     "@osechi/primitives": "workspace:*",
     "@solidjs/web": "catalog:",
-    "solid-js": "catalog:"
+    "solid-js": "catalog:",
+    "temporal-polyfill": "catalog:"
   },
   "devDependencies": {
     "@solidjs/vite-plugin": "catalog:",

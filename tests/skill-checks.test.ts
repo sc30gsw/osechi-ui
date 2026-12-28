@@ -33,9 +33,10 @@ import {
   type SkillChecks,
 } from "#/scripts/skill-checks.ts";
 import { coveredDigest } from "#/scripts/verification-skills.ts";
-import { defaultExecute, runCommand } from "#/scripts/worktree-run.ts";
+import { defaultExecute, playgroundWorkers, runCommand } from "#/scripts/worktree-run.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
+import { isRunning } from "#/tests/support/running-process.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 
 async function runOneSkill({
@@ -132,6 +133,13 @@ test(
               run: { tool: "e2e", files: ["apps/playground/tests/a.e2e.ts"] },
               expect: { fail: [{ file: "apps/playground/tests/a.e2e.ts", test: "e2e" }] },
             },
+            {
+              run: { tool: "vitest", files: ["packages/core/tests/a.test.ts"] },
+              expect: {
+                fail: [{ file: "packages/core/tests/a.test.ts", test: "a" }],
+                othersPass: true,
+              },
+            },
           ],
         },
       ],
@@ -141,8 +149,7 @@ test(
     expect(problems).toEqual([
       expect.stringContaining("vitest test name pattern is empty"),
       expect.stringContaining("`apps/playground/tests/a.e2e.ts` is not a Vitest test file"),
-      expect.stringContaining("`packages/core/src/a.ts` is not a .tla spec"),
-      expect.stringContaining("`packages/core/src/a.ts` is not a model file"),
+      expect.stringContaining("`packages/core/src/a.ts` is not a .tla or .tla.ts model"),
       expect.stringContaining("`packages/core/tests/a.test.ts` is not an *.e2e.ts file"),
       expect.stringContaining("e2e config `e2e.missing.config.ts` is not a tracked file"),
       expect.stringContaining("occurred 2 times (expected exactly 1)"),
@@ -163,6 +170,7 @@ test(
       expect.stringContaining(
         "failure in `apps/playground/tests/a.e2e.ts` names no law: give `test`",
       ),
+      expect.stringContaining("othersPass judges the run's files that no failure names"),
     ]);
   },
 );
@@ -269,7 +277,21 @@ test(
           tests: [failed("packages/core/tests/a.test.ts", "checks a"), collection],
         },
       ),
-    ).toEqual(["The run failed in its collection, which never counts as a holding result."]);
+    ).toEqual([
+      "The run failed in its collection, which never counts as a holding result.\nWhat its files threw:\n  packages/core/tests/b.test.ts: Counterexample: [1]",
+    ]);
+    expect(
+      verdictOf(
+        { pass: [] },
+        {
+          end: { kind: "exited", code: 1 },
+          output: "An error outside every test: the browser went away",
+          tests: [{ ...collection, messages: [] }],
+        },
+      ),
+    ).toEqual([
+      "The run failed in its collection, which never counts as a holding result.\nThe end of its output:\n  An error outside every test: the browser went away",
+    ]);
     expect(
       verdictOf(
         { fail: [{ file: "packages/core/tests/a.test.ts", test: "checks a" }], othersPass: true },
@@ -809,18 +831,10 @@ test(
       expect(result.end).toEqual({ kind: "timedOut" });
       expect(Date.now() - started).toBeLessThan(2_000);
       const pid = Number(readFileSync(pidFile, "utf8"));
-      const alive = () => {
-        try {
-          process.kill(pid, 0);
-          return true;
-        } catch {
-          return false;
-        }
-      };
-      for (let attempt = 0; attempt < 20 && alive(); attempt += 1) {
+      for (let attempt = 0; attempt < 20 && isRunning(pid); attempt += 1) {
         await new Promise((resolvePromise) => setTimeout(resolvePromise, 25));
       }
-      expect(alive()).toBe(false);
+      expect(isRunning(pid)).toBe(false);
     });
   },
 );
@@ -852,18 +866,10 @@ test(
       await new Promise((resolvePromise) => helper.on("close", resolvePromise));
 
       const pid = Number(readFileSync(pidFile, "utf8"));
-      const alive = () => {
-        try {
-          process.kill(pid, 0);
-          return true;
-        } catch {
-          return false;
-        }
-      };
-      for (let attempt = 0; attempt < 20 && alive(); attempt += 1) {
+      for (let attempt = 0; attempt < 20 && isRunning(pid); attempt += 1) {
         await new Promise((resolvePromise) => setTimeout(resolvePromise, 25));
       }
-      expect(alive(), Buffer.concat(errors).toString("utf8")).toBe(false);
+      expect(isRunning(pid), Buffer.concat(errors).toString("utf8")).toBe(false);
     });
   },
 );
@@ -903,6 +909,26 @@ exit "$outcome"
         );
         chmodSync(standIn, 0o644);
         expect(await failureOf("0", "0")).toBe("could not start or failed in its infrastructure");
+      },
+    );
+  },
+);
+
+test(
+  "an e2e run of the playground runs as many files at once as the CI matrix does, since a CI run that names no count runs one, and a run with a config of its own names none",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree(
+      { "node_modules/.bin/vp": '#!/bin/sh\necho "$@" >> calls\n' },
+      async (root) => {
+        chmodSync(join(root, "node_modules/.bin/vp"), 0o755);
+        const files = ["apps/playground/tests/a.e2e.ts"];
+        await defaultExecute({ tool: "e2e", files }, root, {});
+        await defaultExecute({ tool: "e2e", files, config: "apps/other/e2e.config.ts" }, root, {});
+        const [, playground, , other] = readFileSync(join(root, "calls"), "utf8").split("\n");
+
+        expect(playground).toContain(`--workers ${playgroundWorkers} `);
+        expect(other).not.toContain("--workers");
       },
     );
   },

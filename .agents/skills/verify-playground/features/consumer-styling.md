@@ -13,7 +13,7 @@ A consumer restyles the library's components from its own code: a plain class, a
 - `style-render-root` renders the link that `renderRoot` returns as a `Box`'s root, with the root's stable class.
 - `style-theme-functions` puts on a `Box`'s root the classes, styles, vars and style that its functions give for the theme of the provider around it.
 - `style-changed-props` brings a class and an attribute that change after the first render to each component's root, and a class that `classes` names to its part.
-- `style-ref` gives a consumer's ref the root element of every component.
+- `style-ref` gives a consumer's ref the root element of every component, and for `Dropzone.FullScreen` the `Dropzone` inside.
 - `style-token-override` rethemes a subtree through a provider whose theme's `primaryColor` names another palette, scoped by `cssVariablesSelector`.
 - `style-stylex-class` lets a StyleX class passed through `class` or an `Accordion`'s `classes.control` beat the library's background.
 - `style-stylex-token` themes the components inside a wrapper, as a StyleX block that reads the primary's alias there sees.

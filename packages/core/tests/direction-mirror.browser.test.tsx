@@ -2,14 +2,14 @@ import { createComponent, type JSX } from "@solidjs/web";
 import { flush } from "solid-js";
 import { afterEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import type { LibraryExports } from "#/spec/library.ts";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import type { Direction } from "#/src/index.ts";
 import { mounted, reader } from "#/tests/direction-pages.tsx";
 import { type ComponentName, components, fixtures } from "#/tests/fixtures.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const library = await builtLibraries<LibraryExports>();
-const { Accordion, DirectionProvider, Tabs } = library;
+const { Accordion, Combobox, DirectionProvider, PinInput, Popover, Tabs } = library;
 
 await linkLibraryStylesheets();
 
@@ -34,7 +34,7 @@ const centre = (element: Element) => {
 
 type Built = (props: Record<string, unknown>) => JSX.Element;
 
-const built = (name: ComponentName) => library[name] as Built;
+const built = (name: keyof LibraryExports) => library[name] as Built;
 
 const named = components
   .map(([name]) => name)
@@ -46,19 +46,67 @@ function carrierOf(name: ComponentName): ComponentName | undefined {
   );
 }
 
+const propsOf = (member: string | undefined): object =>
+  member !== undefined && Object.hasOwn(fixtures, member)
+    ? { "aria-label": member, ...fixtures[member as ComponentName].props }
+    : {};
+
+const centredOnWholePixels = { target: 120, dropdown: 80 };
+
+type Target = (props: { children: JSX.Element }) => JSX.Element;
+
+const targets: Partial<Record<keyof LibraryExports, Target>> = {
+  Combobox: Combobox.Target,
+  Popover: Popover.Target,
+};
+
+function besideItsTarget(Target: Target | undefined, member: () => JSX.Element): JSX.Element {
+  if (Target === undefined) return member();
+  return (
+    <>
+      <Target>
+        <button type="button" style={{ width: `${centredOnWholePixels.target}px` }}>
+          Target
+        </button>
+      </Target>
+      {member()}
+    </>
+  );
+}
+
+function givenTo(name: ComponentName): Record<string, unknown> {
+  const props = { ...propsOf(name) };
+  if (name !== "ComboboxGroup") return props;
+  return {
+    ...props,
+    get children() {
+      return <Combobox.Option value="osechi">Option</Combobox.Option>;
+    },
+  };
+}
+
 function created(name: ComponentName): JSX.Element {
-  const { props, standalone, within } = fixtures[name];
-  const placed = (member: ComponentName | undefined, inside: () => JSX.Element) =>
+  const { standalone, within, carrier: given, carrierProps } = fixtures[name];
+  const placed = (
+    member: keyof LibraryExports | undefined,
+    inside: () => JSX.Element,
+    memberProps: object = propsOf(member),
+  ) =>
     member === undefined
       ? inside()
       : createComponent(built(member), {
-          ...fixtures[member].props,
+          ...memberProps,
+          ...(member === "Popover" ? { width: centredOnWholePixels.dropdown } : {}),
           get children() {
-            return inside();
+            return besideItsTarget(targets[member], inside);
           },
         });
-  const carrier = standalone ? undefined : carrierOf(name);
-  return placed(carrier, () => placed(within, () => createComponent(built(name), props)));
+  const carrier = standalone ? undefined : (given ?? carrierOf(name));
+  return placed(
+    carrier,
+    () => placed(within, () => createComponent(built(name), givenTo(name))),
+    carrierProps,
+  );
 }
 
 const sectioned = named.filter((name) => {
@@ -73,27 +121,58 @@ function sectionsOf(within: ParentNode) {
   };
 }
 
+function fromTheInlineStart(dir: Direction, box: DOMRect, around: DOMRect): number[] {
+  const sides =
+    dir === "ltr"
+      ? [box.left - around.left, box.right - around.left]
+      : [around.right - box.right, around.right - box.left];
+  return sides.map(Math.round).map(unsignedZero);
+}
+
 function sectionsFromTheInlineStart(dir: Direction, name: ComponentName) {
   using page = mounted(() => created(name), dir);
   const { start, end } = sectionsOf(page.host);
   let around = start;
   while (!around.contains(end) && around.parentElement !== null) around = around.parentElement;
   const box = around.getBoundingClientRect();
-  const span = (element: Element) => {
-    const sides = element.getBoundingClientRect();
-    const [from, to] =
-      dir === "ltr"
-        ? [sides.left - box.left, sides.right - box.left]
-        : [box.right - sides.right, box.right - sides.left];
-    return [unsignedZero(Math.round(from)), unsignedZero(Math.round(to))];
-  };
+  const span = (element: Element) => fromTheInlineStart(dir, element.getBoundingClientRect(), box);
   return { start: span(start), end: span(end) };
 }
 
 afterEach(() => document.documentElement.removeAttribute("dir"));
 
+const partless = "ModalRoot" satisfies ComponentName;
+
+const placedInThisFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+async function shownPartsFromTheInlineStart(dir: Direction, name: ComponentName) {
+  const page = document.documentElement;
+  page.dir = dir;
+  using _ = mounted(() => created(name));
+  await placedInThisFrame();
+  const around = page.getBoundingClientRect();
+  return [...document.querySelectorAll('[class*="osechi-"]:not(body [dir="ltr"] *)')]
+    .filter((part) => part.getClientRects().length > 0)
+    .map((part) => {
+      const box = part.getBoundingClientRect();
+      const block = [box.top - around.top, box.height].map(Math.round).map(unsignedZero);
+      return {
+        part: [...part.classList].find((name) => name.startsWith("osechi-")),
+        box: [...fromTheInlineStart(dir, box, around), ...block],
+      };
+    });
+}
+
+for (const name of named) {
+  test(`every shown part of ${name} lies on a dir="rtl" page at the mirror image of its place on a dir="ltr" page`, async () => {
+    const shown = await shownPartsFromTheInlineStart("ltr", name);
+    expect(shown.length > 0).toBe(name !== partless);
+    expect(await shownPartsFromTheInlineStart("rtl", name)).toEqual(shown);
+  });
+}
+
 for (const name of sectioned) {
-  test(`${name} lays out its sections under dir="rtl" as the mirror image of dir="ltr"`, () => {
+  test(`${name} lays out its sections in a part with dir="rtl" of a page without one as the mirror image of dir="ltr"`, () => {
     expect(sectionsFromTheInlineStart("rtl", name)).toEqual(
       sectionsFromTheInlineStart("ltr", name),
     );
@@ -108,6 +187,13 @@ for (const dir of directions) {
       expect(centre(start) < centre(end)).toBe(dir === "ltr");
     });
   }
+
+  test(`under dir="${dir}" the cells of a PinInput go from left to right, as its code is read`, () => {
+    using page = mounted(() => <PinInput length={3} />, dir);
+    const centres = [...page.host.querySelectorAll('input:not([type="hidden"])')].map(centre);
+    expect(centres).toHaveLength(3);
+    expect(centres).toEqual(centres.toSorted((one, other) => one - other));
+  });
 
   test(`under dir="${dir}" the Accordion's chevron sits at the inline end of its control, and at the start with chevronPosition left`, () => {
     using page = mounted(

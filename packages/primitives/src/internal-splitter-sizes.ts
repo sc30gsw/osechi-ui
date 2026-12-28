@@ -1,3 +1,4 @@
+import type { JSX } from "@solidjs/web";
 import type { SplitterPanel, SplitterPaneSize, SplitterResolvedPanel } from "#/src/types.ts";
 
 export type SplitterSizes = readonly SplitterPaneSize[];
@@ -6,7 +7,7 @@ export type Ruler = { readonly container: number; readonly rem: number };
 
 export const sizeTolerance = 1e-6;
 
-function isFixed(size: SplitterPaneSize | undefined): boolean {
+export function isFixed(size: SplitterPaneSize | undefined): boolean {
   return typeof size === "string" && !size.endsWith("%");
 }
 
@@ -16,6 +17,10 @@ function magnitude(size: SplitterPaneSize): number {
 
 export function isCollapsed(size: SplitterPaneSize): boolean {
   return magnitude(size) === 0;
+}
+
+export function collapsedPanes(panels: readonly SplitterPanel[], sizes: SplitterSizes): boolean[] {
+  return sizes.map((size, index) => panels[index]?.collapsible === true && isCollapsed(size));
 }
 
 export function usesPixels(
@@ -37,12 +42,13 @@ export function resolvedSize(size: SplitterPaneSize, ruler: Ruler | undefined): 
   return String(size).endsWith("rem") ? value * ruler.rem : value;
 }
 
-export function resolvedPanel(
+function resolvedPanel(
   panel: SplitterPanel,
+  defaultSize: number,
   ruler: Ruler | undefined,
 ): SplitterResolvedPanel {
   return {
-    defaultSize: resolvedSize(panel.defaultSize, ruler),
+    defaultSize,
     min: resolvedSize(panel.min ?? 0, ruler),
     max: resolvedSize(panel.max ?? "100%", ruler),
     collapsible: panel.collapsible ?? false,
@@ -50,12 +56,12 @@ export function resolvedPanel(
   };
 }
 
-function totalOf(sizes: SplitterSizes, sizeOf: (size: SplitterPaneSize) => number): number {
-  return sizes.reduce<number>((total, size) => total + sizeOf(size), 0);
+export function totalOf(sizes: readonly number[]): number {
+  return sizes.reduce((total, size) => total + size, 0);
 }
 
 function fixedTotal(sizes: SplitterSizes, ruler: Ruler): number {
-  return totalOf(sizes.filter(isFixed), (size) => resolvedSize(size, ruler));
+  return totalOf(sizes.filter(isFixed).map((size) => resolvedSize(size, ruler)));
 }
 
 function shrinkToFit(sizes: SplitterSizes, ruler: Ruler): number {
@@ -67,32 +73,56 @@ export function shownSizes(sizes: SplitterSizes, ruler: Ruler | undefined): numb
   if (ruler === undefined) return sizes.map(magnitude);
   const shrink = shrinkToFit(sizes, ruler);
   const left = Math.max(0, ruler.container - fixedTotal(sizes, ruler));
-  const weight = totalOf(
-    sizes.filter((size) => !isFixed(size)),
-    magnitude,
-  );
+  const weight = totalOf(sizes.filter((size) => !isFixed(size)).map(magnitude));
   return sizes.map((size) => {
     if (isFixed(size)) return resolvedSize(size, ruler) * shrink;
     return weight > 0 ? (magnitude(size) / weight) * left : 0;
   });
 }
 
-function percentOf(shown: number, ruler: Ruler | undefined): number {
-  return ruler === undefined ? shown : (shown / ruler.container) * 100;
+export type ShownPanes = {
+  readonly sizes: readonly number[];
+  readonly panels: readonly SplitterResolvedPanel[];
+  readonly collapsed: readonly boolean[];
+};
+
+export function shownPanes(
+  sizes: SplitterSizes,
+  panels: readonly SplitterPanel[],
+  ruler: Ruler | undefined,
+): ShownPanes {
+  const defaults = shownSizes(
+    panels.map(({ defaultSize }) => defaultSize),
+    ruler,
+  );
+  return {
+    sizes: shownSizes(sizes, ruler),
+    panels: panels.map((panel, index) => resolvedPanel(panel, defaults[index], ruler)),
+    collapsed: collapsedPanes(panels, sizes),
+  };
 }
 
-export function inUnitOf(
+type Scale = { readonly shrink: number; readonly whole: number };
+
+function wholeOfWeights(flexible: number, container: number): number {
+  return flexible > 0 ? Math.min(container, flexible * 100) : container;
+}
+
+function asPercent(declared: SplitterPaneSize, percent: number): SplitterPaneSize {
+  return typeof declared === "number" ? percent : `${percent}%`;
+}
+
+function inUnitOf(
   declared: SplitterPaneSize,
   shown: number,
-  ruler: Ruler | undefined,
-  shrink = 1,
+  ruler: Ruler,
+  scale: Scale,
 ): SplitterPaneSize {
-  if (isFixed(declared) && ruler !== undefined) {
-    const pixels = shown / shrink;
+  if (isFixed(declared)) {
+    const pixels = shown / scale.shrink;
     return String(declared).endsWith("rem") ? `${pixels / ruler.rem}rem` : `${pixels}px`;
   }
-  const percent = percentOf(shown, ruler);
-  return typeof declared === "number" ? percent : `${percent}%`;
+  return asPercent(declared, (shown / scale.whole) * 100);
 }
 
 export function declaredSizes(
@@ -101,20 +131,44 @@ export function declaredSizes(
   sizes: SplitterSizes,
   ruler: Ruler | undefined,
 ): SplitterSizes {
-  const shrink = ruler === undefined ? 1 : shrinkToFit(sizes, ruler);
-  const fixed = next.reduce((total, size, index) => total + (isFixed(sizes[index]) ? size : 0), 0);
-  const fitsNow = ruler !== undefined && shrink < 1 && fixed < ruler.container - sizeTolerance;
-  return next.map((size, index) =>
-    fitsNow || Math.abs(size - shown[index]) > sizeTolerance
-      ? inUnitOf(sizes[index], size, ruler, fitsNow ? 1 : shrink)
-      : sizes[index],
-  );
+  const hasChanged = (size: number, index: number) => Math.abs(size - shown[index]) > sizeTolerance;
+  if (ruler === undefined) {
+    return next.map((size, index) =>
+      hasChanged(size, index) ? asPercent(sizes[index], size) : sizes[index],
+    );
+  }
+  const isFlexible = (index: number) => !isFixed(sizes[index]);
+  const flexible = totalOf(next.filter((size, index) => isFlexible(index) && size > sizeTolerance));
+  const shrink = shrinkToFit(sizes, ruler);
+  const fitsNow = shrink < 1 && totalOf(next) - flexible < ruler.container - sizeTolerance;
+  const weightsChange = next.some((size, index) => isFlexible(index) && hasChanged(size, index));
+  const scale = {
+    shrink: fitsNow ? 1 : shrink,
+    whole: wholeOfWeights(flexible, ruler.container),
+  };
+  return next.map((size, index) => {
+    const isWritten = isFlexible(index) ? weightsChange : hasChanged(size, index);
+    if (!fitsNow && !isWritten) return sizes[index];
+    if (isFlexible(index) && size <= sizeTolerance) return zeroIn(sizes[index]);
+    return inUnitOf(sizes[index], size, ruler, scale);
+  });
 }
 
 export function zeroIn(size: SplitterPaneSize): SplitterPaneSize {
   if (typeof size === "number") return 0;
   if (size.endsWith("%")) return "0%";
   return size.endsWith("rem") ? "0rem" : "0px";
+}
+
+function flexOf(size: SplitterPaneSize, inPixels: boolean): JSX.CSSProperties {
+  if (!inPixels) return { "flex-basis": `${magnitude(size)}%` };
+  return isFixed(size)
+    ? { "flex-grow": 0, "flex-shrink": 1, "flex-basis": String(size) }
+    : { "flex-grow": magnitude(size), "flex-shrink": 1, "flex-basis": "0" };
+}
+
+export function paneStyle(size: SplitterPaneSize, inPixels: boolean): JSX.CSSProperties {
+  return { "min-width": "0", "min-height": "0", ...flexOf(size, inPixels) };
 }
 
 export type PanesResize = {
@@ -125,19 +179,11 @@ export type PanesResize = {
   readonly ruler: Ruler | undefined;
 };
 
-function defaultShare(before: number, after: number): number {
-  return before + after === 0 ? 1 / 2 : before / (before + after);
-}
-
-export function deltaToDefault(resize: PanesResize): number {
-  const shown = shownSizes(resize.from, resize.ruler);
-  const defaults = resize.panels.map((panel) => resolvedSize(panel.defaultSize, resize.ruler));
-  const share = defaultShare(defaults[resize.handle], defaults[resize.handle + 1]);
-  return (shown[resize.handle] + shown[resize.handle + 1]) * share - shown[resize.handle];
-}
+export type HandleEnd = "first" | "last";
 
 type SplitterKey =
   | { readonly kind: "resize"; readonly delta: number }
+  | { readonly kind: "end"; readonly end: HandleEnd }
   | { readonly kind: "toggle"; readonly index: number };
 
 export type KeySettings = {
@@ -156,22 +202,27 @@ function arrowDelta(settings: KeySettings): number | undefined {
   return settings.key === (settings.rtl ? "ArrowRight" : "ArrowLeft") ? -settings.step : undefined;
 }
 
-function toggledByEnter(resize: PanesResize, shown: readonly number[]): SplitterKey | undefined {
-  const beforeCollapses = resize.panels[resize.handle].collapsible === true;
-  const isSmaller = shown[resize.handle] <= shown[resize.handle + 1];
-  if (resize.panels[resize.handle + 1].collapsible === true && !(beforeCollapses && isSmaller)) {
-    return { kind: "toggle", index: resize.handle + 1 };
+function farEnoughToOpen(panes: ShownPanes, handle: number, delta: number): number {
+  const opened = handle + (delta > 0 ? 0 : 1);
+  if (!panes.collapsed[opened]) return delta;
+  return Math.sign(delta) * Math.max(Math.abs(delta), panes.panels[opened].collapseThreshold);
+}
+
+function toggledByEnter(panes: ShownPanes, handle: number): SplitterKey | undefined {
+  const isSmaller = panes.sizes[handle] <= panes.sizes[handle + 1];
+  if (panes.panels[handle + 1].collapsible && !(panes.panels[handle].collapsible && isSmaller)) {
+    return { kind: "toggle", index: handle + 1 };
   }
-  return beforeCollapses ? { kind: "toggle", index: resize.handle } : undefined;
+  return panes.panels[handle].collapsible ? { kind: "toggle", index: handle } : undefined;
 }
 
 export function keyOnHandle(settings: KeySettings, resize: PanesResize): SplitterKey | undefined {
+  const panes = shownPanes(resize.from, resize.panels, resize.ruler);
   const arrow = arrowDelta(settings);
-  if (arrow !== undefined) return { kind: "resize", delta: arrow };
-  const shown = shownSizes(resize.from, resize.ruler);
-  if (settings.key === "Enter") return toggledByEnter(resize, shown);
-  const before = resolvedPanel(resize.panels[resize.handle], resize.ruler);
-  if (settings.key === "Home") return { kind: "resize", delta: before.min - shown[resize.handle] };
-  if (settings.key === "End") return { kind: "resize", delta: before.max - shown[resize.handle] };
-  return undefined;
+  if (arrow !== undefined) {
+    return { kind: "resize", delta: farEnoughToOpen(panes, resize.handle, arrow) };
+  }
+  if (settings.key === "Enter") return toggledByEnter(panes, resize.handle);
+  if (settings.key === "Home") return { kind: "end", end: "first" };
+  return settings.key === "End" ? { kind: "end", end: "last" } : undefined;
 }

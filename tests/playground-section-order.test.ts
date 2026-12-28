@@ -1,5 +1,5 @@
 import { expect, expectTypeOf, test } from "vite-plus/test";
-import { inPageOrder, placeOnPage } from "#/apps/playground/src/section-order.ts";
+import { inPageOrder, placeOnPage, sectionsNamed } from "#/apps/playground/src/section-order.ts";
 
 function section(name: string, order?: number) {
   const component = () => name;
@@ -65,5 +65,31 @@ test(
     expectTypeOf<() => string>().toExtend<Placeable>();
     expectTypeOf<(props: { readonly label?: string }) => string>().toExtend<Placeable>();
     expectTypeOf<(props: { readonly label: string }) => string>().not.toExtend<Placeable>();
+  },
+);
+
+const riceAndSoup = {
+  "./sections/RiceSection.tsx": { RiceSection: section("Rice", 10) },
+  "./sections/SoupSection.tsx": { SoupSection: section("Soup", 20) },
+};
+
+test(
+  "a page asked for some sections shows those alone, and a page asked for none shows them all",
+  { tags: ["rule:playground-section-alone"] },
+  () => {
+    expect(Object.keys(sectionsNamed(riceAndSoup, ["SoupSection"]))).toEqual([
+      "./sections/SoupSection.tsx",
+    ]);
+    expect(sectionsNamed(riceAndSoup, [])).toEqual(riceAndSoup);
+  },
+);
+
+test(
+  "a page asked for a section no file holds fails, naming the section",
+  { tags: ["rule:playground-section-alone"] },
+  () => {
+    expect(() => sectionsNamed(riceAndSoup, ["RiceSection", "BreadSection"])).toThrow(
+      "BreadSection: apps/playground/src/sections holds no BreadSection.tsx.",
+    );
   },
 );

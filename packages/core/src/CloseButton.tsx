@@ -12,6 +12,7 @@ import {
 import { CloseGlyph } from "#/src/close-icon.tsx";
 import { closeButtonVariables } from "#/src/CloseButton.variables.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
+import { isNamedSize } from "#/src/named-size.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import {
   createParts,
@@ -21,6 +22,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { raised } from "#/src/raised.stylex.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
@@ -28,15 +30,13 @@ import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
-const namedCloseButtonSizes = new Set(["xs", "sm", "md", "lg", "xl"]);
-
-const isNamedCloseButtonSize = (value: unknown): boolean =>
-  typeof value === "string" && namedCloseButtonSizes.has(value);
-
 const sharesOfTheButton = (iconSize: string | number | null | undefined) =>
   typeof iconSize === "string" && iconSize.includes("%")
     ? `calc(${iconSize.replace(/([\d.]+)%/g, "(var(--cb-size) * $1 / 100)")})`
     : iconSize;
+
+const withText = ":has(> :nth-child(2))";
+const subtleWithText = `[data-variant="subtle"]${withText}`;
 
 const styles = stylex.create({
   root: {
@@ -50,19 +50,34 @@ const styles = stylex.create({
       '[data-size="xl"]': "2.75rem",
     },
     WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
     alignItems: "center",
     appearance: "none",
     backgroundColor: {
       default: "transparent",
-      '[data-variant="subtle"]:hover': tokens["--osechi-color-surface"],
+      '[data-variant="subtle"]': tokens["--osechi-color-raised"],
+      '[data-variant="subtle"]:hover:not(:disabled, [data-disabled])': {
+        default: null,
+        "@media (hover: hover)": tokens["--osechi-color-raised-hover"],
+      },
+      '[data-variant="subtle"]:active:not(:disabled, [data-disabled])':
+        tokens["--osechi-color-raised-hover"],
     },
     borderStyle: "none",
     borderWidth: 0,
     boxSizing: "border-box",
+    boxShadow: {
+      default: null,
+      '[data-variant="subtle"]': raised.shadow,
+    },
     borderRadius: `var(--cb-radius, var(${defaultRadius.property}, 9999px))`,
-    color: tokens["--osechi-color-text"],
+    color: {
+      default: tokens["--osechi-color-text"],
+      '[data-variant="subtle"]': tokens["--osechi-color-muted"],
+      [subtleWithText]: tokens["--osechi-color-text"],
+    },
     cursor: {
-      default: "pointer",
+      default: tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
       "[data-disabled]": "not-allowed",
     },
@@ -70,6 +85,7 @@ const styles = stylex.create({
     fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-md"],
     height: "var(--cb-size)",
+    flexShrink: { default: null, [withText]: 0 },
     justifyContent: "center",
     lineHeight: 1,
     minHeight: "var(--cb-size)",
@@ -86,25 +102,22 @@ const styles = stylex.create({
       ":focus-visible": "solid",
     },
     outlineWidth: focusRing.width,
-    padding: 0,
-    pointerEvents: {
-      default: null,
-      ":disabled": "none",
-    },
+    paddingBlock: 0,
+    paddingInline: { default: 0, [withText]: "0.5em" },
     position: "relative",
     textDecoration: "none",
     touchAction: "manipulation",
-    transitionDuration: `${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
+    transitionDuration: `${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-normal"]}`,
     transitionProperty: {
       default: "background-color, transform",
       "@media (prefers-reduced-motion: reduce)": "none",
     },
-    transitionTimingFunction: `${tokens["--osechi-ease-out"]}, ${tokens["--osechi-ease-smooth"]}`,
+    transitionTimingFunction: `${tokens["--osechi-ease-out"]}, cubic-bezier(0.165, 0.84, 0.44, 1)`,
     userSelect: "none",
-    width: "var(--cb-size)",
+    width: { default: "var(--cb-size)", [withText]: "auto" },
     transform: {
       default: null,
-      ":active": "scale(0.95)",
+      ":active:not(:disabled, [data-disabled])": "scale(0.93)",
     },
     "::after": {
       content: '""',
@@ -159,7 +172,7 @@ export function CloseButton(rawProps: CloseButtonProps) {
       variables: {
         "cb-icon-size": () => sharesOfTheButton(props.iconSize),
         "cb-radius": "radius",
-        "cb-size": () => (isNamedCloseButtonSize(props.size) ? undefined : props.size),
+        "cb-size": () => (isNamedSize(props.size) ? undefined : props.size),
       },
       mod: () => [
         sizeMod(props.size),
@@ -168,6 +181,7 @@ export function CloseButton(rawProps: CloseButtonProps) {
           disabled: disabledMark(props),
         },
       ],
+      isPressable: () => !disabledMark(props),
     }),
     { root: rootSlot },
   );

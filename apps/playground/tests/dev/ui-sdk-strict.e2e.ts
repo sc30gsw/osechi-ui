@@ -2,6 +2,7 @@ import { expect, type Screen } from "e2e";
 import type { Browser } from "@e2e-dev/web";
 import type config from "../../../../e2e.dev.config.ts";
 import { consoleProblems, openHydrated, test } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import {
   account,
   controlled,
@@ -12,7 +13,8 @@ import {
   valueOf,
 } from "#/tests/support/tabs.ts";
 
-const configuredTest = test.extend<{}, {}, typeof config>({});
+const base = test.extend<{}, {}, typeof config>({});
+const configuredTest = base.extend(showsOnly("../../src/sections/TabsSection.tsx"));
 const { overview, members } = tabNames.account;
 const { drafts } = tabNames.controlled;
 const { notes } = tabNames.optional;
@@ -125,17 +127,17 @@ async function drive(browser: Browser, screen: Screen): Promise<DriveResult> {
 
 strictTest(
   "strict mode keeps the hydrated Tabs behavior unchanged and turns the controlled-refusal warning into a page error",
-  async ({ app, browser, screen }) => {
+  async ({ app, browser, screen, pagePath }) => {
     const off = await drive(browser, screen);
 
     const afterTab = await browser.newTab();
-    await openHydrated(app, browser);
+    await openHydrated(app, browser, pagePath);
     await browser.evaluate(setStrictMode);
     const afterHydration = await drive(browser, screen);
 
     await browser.addInitScript(setStrictMode);
     const beforeTab = await browser.newTab();
-    await openHydrated(app, browser);
+    await openHydrated(app, browser, pagePath);
     const beforeHydration = await drive(browser, screen);
 
     for (const result of [off, beforeHydration, afterHydration]) {

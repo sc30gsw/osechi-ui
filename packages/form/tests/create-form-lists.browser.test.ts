@@ -277,17 +277,39 @@ describe("reorderListItem", () => {
   });
 });
 
+describe("an index that counts from the end", () => {
+  test("inserts and reorders as splice does, and errors and touched state follow the rows", () => {
+    const form = mountForm({
+      initialValues: { a: ["x", "y", "z"] },
+      initialErrors: { "a.2": "z error" },
+      initialTouched: { "a.2": true },
+    });
+
+    form.insertListItem("a", "new", -1);
+    form.reorderListItem("a", { from: 0, to: -1 });
+    flush();
+
+    expect(form.getValues()).toStrictEqual({ a: ["y", "new", "x", "z"] });
+    expect(form.errors).toStrictEqual({ "a.3": "z error" });
+    expect(form.isTouched("a.3")).toBe(true);
+    expect(form.isTouched("a.2")).toBe(false);
+  });
+});
+
 describe("replaceListItem", () => {
-  test("replaces the item at an index and leaves errors alone", () => {
+  test("replaces the item at an index and drops its errors and touched state, and no others", () => {
     const form = mountForm({
       initialValues: { a: [{ b: 1 }, { b: 2 }, { b: 3 }] },
-      initialErrors: { "a.0.b": "error" },
+      initialErrors: { "a.0.b": "error", "a.1.b": "kept" },
+      initialTouched: { "a.0.b": true, "a.1.b": true },
     });
 
     form.replaceListItem("a", 0, { b: 100 });
     flush();
 
     expect(form.getValues()).toStrictEqual({ a: [{ b: 100 }, { b: 2 }, { b: 3 }] });
-    expect(form.errors).toStrictEqual({ "a.0.b": "error" });
+    expect(form.errors).toStrictEqual({ "a.1.b": "kept" });
+    expect(form.isTouched("a.0.b")).toBe(false);
+    expect(form.isTouched("a.1.b")).toBe(true);
   });
 });

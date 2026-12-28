@@ -16,13 +16,26 @@ import {
 import { cacheList, type ModuleCache } from "#/tests/support/workspace.ts";
 
 const callsAllowedAtModuleLevel = ["Symbol", "Object.freeze"];
+const keepsItsPlace = /[gy][a-z]*$/;
+
+function givesAnEmptyContext(call: ts.CallExpression): boolean {
+  const [initial, ...others] = call.arguments;
+  return (
+    call.expression.getText() === "createContext" &&
+    initial?.kind === ts.SyntaxKind.NullKeyword &&
+    others.length === 0
+  );
+}
 
 function stateIn(initializer: ts.Expression): ts.Node[] {
   return outsideClosures(initializer).filter((node) => {
-    if (ts.isNewExpression(node) || ts.isRegularExpressionLiteral(node)) return true;
+    if (ts.isRegularExpressionLiteral(node)) return keepsItsPlace.test(node.getText());
+    if (ts.isNewExpression(node)) return true;
     if (ts.isTaggedTemplateExpression(node)) return true;
     return (
-      ts.isCallExpression(node) && !callsAllowedAtModuleLevel.includes(node.expression.getText())
+      ts.isCallExpression(node) &&
+      !givesAnEmptyContext(node) &&
+      !callsAllowedAtModuleLevel.includes(node.expression.getText())
     );
   });
 }
@@ -103,7 +116,7 @@ const moduleState: Rule = (library) => [
       .flatMap(stateDeclaredBy)
       .map(
         ([node, what]) =>
-          `${at(module, node)}: ${what}. Module-level state is shared by every request on the server and every instance in the browser. Keep the state inside the primitive, and write a constant as a primitive value, Symbol(...), Object.freeze(...) or a literal with as const.`,
+          `${at(module, node)}: ${what}. Module-level state is shared by every request on the server and every instance in the browser. Keep the state inside the primitive, and write a constant as a primitive value, Symbol(...), Object.freeze(...), createContext(null), a pattern without the flags g and y, or a literal with as const.`,
       ),
   ),
   ...cachesNowhere(library).map(

@@ -1,18 +1,18 @@
 import { expect, vi } from "vite-plus/test";
-import { compoundModal, computed, fixture, modal, testColours, unbuilt } from "#/spec/fixtures.ts";
-import type { Children, ContractId, Fixture, Props, Rendered } from "#/spec/format.ts";
 import {
-  escape,
-  focused,
-  isOpen,
-  pause,
-  plain,
-  press,
-  scrollLocked,
-} from "#/spec/modal-actions.ts";
+  atRest,
+  compoundModal,
+  computed,
+  drawnUntil,
+  fixture,
+  modal,
+  testColours,
+  unbuilt,
+} from "#/spec/fixtures.ts";
+import type { Children, ContractId, Fixture, Props, Rendered } from "#/spec/format.ts";
+import { escape, focused, isOpen, plain, press, scrollLocked } from "#/spec/modal-actions.ts";
 import { modalMember as member, type ModalEntry } from "#/spec/modal-reference.ts";
 import { modalStackApi, modalStacks } from "#/spec/modal-stack-behaviour.ts";
-import { settled } from "#/spec/shared.ts";
 
 const { salmon, olive } = testColours;
 
@@ -74,7 +74,7 @@ function closingEntry({ given = {}, children, calls, act, ...entry }: Closing): 
       await vi.waitFor(() => expect(isOpen(rendered.at({ part: "content" })), "open").toBe(true));
       await act(rendered);
       if (calls > 0) await vi.waitFor(() => expect(closes).toHaveBeenCalled());
-      else await pause();
+      else await atRest();
       expect(closes, "calls of onClose").toHaveBeenCalledTimes(calls);
     },
     status: "holds",
@@ -98,7 +98,7 @@ function separateStacks(): ModalEntry {
       closes.first.mockClear();
       closes.second.mockClear();
       escape();
-      await pause();
+      await atRest();
       const closed = [closes.first, closes.second].filter(({ mock }) => mock.calls.length === 1);
       expect(closed.length, "closed").toBe(2);
     },
@@ -186,7 +186,7 @@ const closings: readonly ModalEntry[] = [
       const keeps = at({ of: "Button", part: "root" });
       escape(keeps);
       escape(keeps);
-      await pause();
+      await atRest();
       escape(at({ part: "content" }));
     },
   }),
@@ -207,7 +207,7 @@ const closings: readonly ModalEntry[] = [
       withBehind(async (button) => {
         button.focus();
         escape(button);
-        await pause();
+        await atRest();
         at({ part: "close" }).focus();
         escape();
       }),
@@ -337,7 +337,7 @@ const looks: readonly ModalEntry[] = [
         computed(at({ part }), "transition-timing-function"),
       ];
       expect(read("overlay"), "the overlay").toEqual(["0.4s", "linear"]);
-      expect(read("content"), "the content").toEqual(["0.2s", "linear"]);
+      expect(read("content"), "the content").toEqual(["0.25s", "linear"]);
     },
   },
   {
@@ -551,6 +551,57 @@ const structure: readonly ModalEntry[] = [
     status: "holds",
   },
   {
+    id: "Modal.scroll-area.edge",
+    says: "over a scroll area the content draws its edge itself, with the corners and the shadow that a style of the app gives it, and the header draws neither",
+    about: "prop scrollAreaComponent",
+    fixture: plain(
+      {
+        scrollAreaComponent: scrollArea,
+        styles: { content: { "border-radius": "7px", "box-shadow": `inset 0 0 0 3px ${salmon}` } },
+      },
+      lines,
+    ),
+    assert: ({ at }) => {
+      const content = at({ part: "content" });
+      const edge = getComputedStyle(content, "::after");
+      expect(edge.borderTopLeftRadius, "the edge's corner").toBe("7px");
+      expect(edge.boxShadow, "the edge's shadow").toBe(computed(content, "box-shadow"));
+      expect(edge.content, "the edge is drawn").toBe('""');
+      expect(getComputedStyle(at({ part: "header" }), "::before").content, "the header's").toBe(
+        "none",
+      );
+      expect(computed(at({ part: "header" }), "border-top-left-radius"), "the header").toBe("0px");
+    },
+    status: "holds",
+  },
+  {
+    id: "Modal.header.wrapped-edge",
+    says: "a header inside an element of the app draws the content's edge over its own background, with the content's corners",
+    about: "part header",
+    fixture: unbuilt(
+      "Modal.Root",
+      { opened: true, radius: 20, shadow: `inset 0 0 0 3px ${salmon}` },
+      [unbuilt("Modal.Content", {}, [unbuilt("Box", {}, [unbuilt("Modal.Header", {}, "Title")])])],
+    ),
+    assert: ({ at }) => {
+      const edge = getComputedStyle(at({ of: "Modal.Header", part: "root" }), "::before");
+      expect(edge.content, "the edge is drawn").toBe('""');
+      expect(edge.borderTopLeftRadius, "its corner").toBe("20px");
+      expect(edge.boxShadow, "its shadow").toBe(computed(at(member.content), "box-shadow"));
+    },
+    status: "holds",
+  },
+  {
+    id: "Modal.header.given-corners",
+    says: "the header takes the corners that a style of the app gives the content",
+    about: "part header",
+    fixture: plain({ styles: { content: { "border-radius": "7px" } } }),
+    assert: ({ at }) => {
+      expect(computed(at({ part: "header" }), "border-top-left-radius")).toBe("7px");
+    },
+    status: "holds",
+  },
+  {
     id: "Modal.scroll-area.unstyled",
     says: "the scroll area of an unstyled Modal is no taller than the page",
     about: "prop scrollAreaComponent",
@@ -558,7 +609,7 @@ const structure: readonly ModalEntry[] = [
     assert: ({ at }) => {
       const area = at({ part: "content" }).querySelector("[data-area]") as HTMLElement;
       expect(Number.parseFloat(computed(area, "max-height")), "its greatest height").toBeCloseTo(
-        window.innerHeight * 0.9 - 2,
+        window.innerHeight * 0.9,
         0,
       );
     },
@@ -727,12 +778,16 @@ const accessibility: readonly ModalEntry[] = [
     about: "every part",
     fixture: plain(),
     assert: async ({ axe, update, at }) => {
-      settled(at({ part: "content" }), "opacity");
+      const content = at({ part: "content" });
+      await drawnUntil(
+        () => !content.hasAttribute("data-starting-style") && content.getAnimations().length === 0,
+        "the content is still entering",
+      );
       expect(await axe(), "open").toEqual([]);
       update({ label: undefined, attributes: { content: { "aria-label": "Dialog" } } });
       expect(await axe(), "with no label").toEqual([]);
       update({ opened: false, keepMounted: true });
-      await pause(300);
+      await atRest();
       expect(await axe(), "closed").toEqual([]);
     },
     status: "holds",
@@ -749,7 +804,7 @@ const accessibility: readonly ModalEntry[] = [
         );
         await vi.waitFor(() => expect(scrollLocked(), "locked").toBe(true));
         outside.focus();
-        await pause(50);
+        await atRest();
         expect(focused(), "focus on the page behind").not.toBe(outside);
       }),
     status: "holds",
@@ -762,7 +817,7 @@ const accessibility: readonly ModalEntry[] = [
     fixture: plain({ trapFocus: false }),
     assert: ({ at }) =>
       withBehind(async (outside) => {
-        await pause(50);
+        await atRest();
         outside.focus();
         expect(focused(), "focus on the page behind").toBe(outside);
         expect(at({ part: "content" }).getAttribute("aria-modal"), "aria-modal").not.toBe("true");
@@ -782,7 +837,7 @@ const accessibility: readonly ModalEntry[] = [
         await vi.waitFor(() => expect(content.contains(focused()), "inside").toBe(true));
         update({ opened: false });
         await vi.waitFor(() => expect(isOpen(content), "shown").toBe(false));
-        await pause(50);
+        await atRest();
         expect(focused() === opener, "focus on the opener").toBe(returnFocus);
       }),
     status: "holds",
@@ -854,7 +909,7 @@ const accessibility: readonly ModalEntry[] = [
     about: "prop lockScroll",
     fixture: plain({ lockScroll: false }),
     assert: async () => {
-      await pause(300);
+      await atRest();
       expect(scrollLocked(), "open").toBe(false);
     },
     status: "holds",
@@ -866,7 +921,7 @@ const accessibility: readonly ModalEntry[] = [
     fixture: plain(given),
     assert: ({ at, update }) =>
       withBehind(async (outside) => {
-        await pause(50);
+        await atRest();
         const { left, top, width, height } = box(outside);
         const hit = () => document.elementFromPoint(left + width / 2, top + height / 2);
         expect(hit(), "with the overlay").toBe(at({ part: "overlay" }));

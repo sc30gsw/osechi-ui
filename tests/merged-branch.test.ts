@@ -32,13 +32,19 @@ const pushedAfterTheMerge = {
 };
 
 function refusalOf239(pushed: string, mergeCommit = mergeOf239): string {
-  return `Refused: ${mergedBranch} is the head of #239, which merged into main at 2026-12-16T21:57:57Z as ${mergeCommit.slice(0, 7)}, and the pushed commit ${pushed.slice(0, 7)} does not hold that merge. Start ${mergedBranch} again from main, or merge main into it, and open a new pull request.`;
+  return `Refused: ${mergedBranch} is the head of #239, which merged into main at 2026-12-16T21:57:57Z as ${mergeCommit.slice(0, 7)}, and the pushed commit ${pushed.slice(0, 7)} does not hold that merge. Fetch main, then start ${mergedBranch} again from main, or merge main into it, and open a new pull request.`;
 }
 
 const thisRepository = { name: "sc30gsw/osechi-ui", defaultBranch: "main" };
+const mergeOf413 = "2026-12-23T06:55:31Z";
+const closeOf420 = "2026-12-23T06:55:38Z";
 
-function pullRequest(number: number, base: string): PullRequest {
-  return { number, base, merged: null };
+function pullRequest(number: number, base: string, closed: string | null = null): PullRequest {
+  return { number, base, merged: null, closed };
+}
+
+function mergedParent(head: string, base: string, mergedAt = mergeOf413) {
+  return { headRepository: thisRepository.name, head, base, mergedAt };
 }
 
 function withStandInGh<T>(
@@ -69,7 +75,7 @@ function pushChecked(
 }
 
 test(
-  "a merged pull request retargets each open pull request based on its head branch to the branch it merged into, which #237 and #253 needed by hand, from a workflow that only calls the script",
+  "a merged pull request retargets each unmerged pull request based on its head branch to the branch it merged into, which #237 and #253 needed by hand, reopens one GitHub closed at or after the merge, which #420, #474 and #470 needed remade, and leaves a child closed earlier closed, from a workflow that only calls the script",
   { tags: ["rule:merged-parent-retargets-children"] },
   async () => {
     expect(
@@ -79,16 +85,32 @@ test(
           pullRequest(240, "claude/p3-14b-validation-timing"),
           pullRequest(241, "claude/p3-13e-color-functions"),
         ],
-        {
-          headRepository: thisRepository.name,
-          head: "claude/p3-13e-color-functions",
-          base: "claude/p3-13d-css-variables-resolver",
-        },
+        mergedParent("claude/p3-13e-color-functions", "claude/p3-13d-css-variables-resolver"),
         thisRepository,
       ),
     ).toEqual([
-      { number: 238, base: "claude/p3-13d-css-variables-resolver" },
-      { number: 241, base: "claude/p3-13d-css-variables-resolver" },
+      { number: 238, base: "claude/p3-13d-css-variables-resolver", reopen: false },
+      { number: 241, base: "claude/p3-13d-css-variables-resolver", reopen: false },
+    ]);
+    expect(
+      retargets(
+        [
+          pullRequest(420, "claude/p5-form", closeOf420),
+          pullRequest(419, "claude/p5-form", "2026-12-23T06:55:30Z"),
+          pullRequest(441, "claude/p5-form"),
+          {
+            number: 413,
+            base: "claude/p5-form",
+            merged: { at: mergeOf413, commit: "x", head: "y" },
+            closed: mergeOf413,
+          },
+        ],
+        mergedParent("claude/p5-form", "main"),
+        thisRepository,
+      ),
+    ).toEqual([
+      { number: 420, base: "main", reopen: true },
+      { number: 441, base: "main", reopen: false },
     ]);
     expect(() => pullRequestsIn([{ number: "1" }])).toThrow(
       "a pull request's number is not a number.",
@@ -100,7 +122,7 @@ test(
     await withStandInGh(
       [
         'case "$*" in',
-        `  *"pulls?state=open"*) echo '[[{"number":254,"base":{"ref":"claude/p3-12e-modal-compound"},"merged_at":null}]]' ;;`,
+        `  *"pulls?state=all"*) echo '[[{"number":420,"base":{"ref":"claude/p5-form"},"merged_at":null,"closed_at":"${closeOf420}"},{"number":254,"base":{"ref":"claude/p5-form"},"merged_at":null,"closed_at":null}]]' ;;`,
         `  *) echo '{}' ;;`,
         "esac",
       ].join("\n"),
@@ -112,13 +134,23 @@ test(
             GH_REPO: thisRepository.name,
             DEFAULT_BRANCH: thisRepository.defaultBranch,
             MERGED_HEAD_REPOSITORY: thisRepository.name,
-            MERGED_HEAD: "claude/p3-12e-modal-compound",
+            MERGED_HEAD: "claude/p5-form",
             MERGED_BASE: "main",
+            MERGED_AT: mergeOf413,
           },
         });
         expect([run.status, run.stderr]).toEqual([0, ""]);
+        expect(run.stdout).toBe(
+          [
+            "#420 now targets main, the branch claude/p5-form merged into, and is open again.",
+            "#254 now targets main, the branch claude/p5-form merged into.",
+            "",
+          ].join("\n"),
+        );
         expect(readFileSync(calls, "utf8").split("\n")).toEqual([
-          "api --paginate --slurp repos/sc30gsw/osechi-ui/pulls?state=open&base=claude%2Fp3-12e-modal-compound&per_page=100",
+          "api --paginate --slurp repos/sc30gsw/osechi-ui/pulls?state=all&base=claude%2Fp5-form&per_page=100",
+          "api -X PATCH -f base=main repos/sc30gsw/osechi-ui/pulls/420",
+          "api -X PATCH -f state=open repos/sc30gsw/osechi-ui/pulls/420",
           "api -X PATCH -f base=main repos/sc30gsw/osechi-ui/pulls/254",
           "",
         ]);
@@ -140,6 +172,7 @@ test(
         MERGED_HEAD_REPOSITORY: "${{ github.event.pull_request.head.repo.full_name }}",
         MERGED_HEAD: "${{ github.event.pull_request.head.ref }}",
         MERGED_BASE: "${{ github.event.pull_request.base.ref }}",
+        MERGED_AT: "${{ github.event.pull_request.merged_at }}",
       },
     });
   },
@@ -153,27 +186,37 @@ test(
     expect(
       retargets(
         open,
-        { headRepository: thisRepository.name, head: "main", base: "claude/x" },
+        {
+          headRepository: thisRepository.name,
+          head: "main",
+          base: "claude/x",
+          mergedAt: mergeOf413,
+        },
         thisRepository,
       ),
     ).toEqual([]);
     expect(
       retargets(
         open,
-        { headRepository: "someone/osechi-ui", head: "release", base: "main" },
+        {
+          headRepository: "someone/osechi-ui",
+          head: "release",
+          base: "main",
+          mergedAt: mergeOf413,
+        },
         thisRepository,
       ),
-    ).toEqual([]);
-    expect(
-      retargets(open, { headRepository: "", head: "release", base: "main" }, thisRepository),
     ).toEqual([]);
     expect(
       retargets(
         open,
-        { headRepository: thisRepository.name, head: "release", base: "main" },
+        { headRepository: "", head: "release", base: "main", mergedAt: mergeOf413 },
         thisRepository,
       ),
-    ).toEqual([{ number: 261, base: "main" }]);
+    ).toEqual([]);
+    expect(retargets(open, mergedParent("release", "main"), thisRepository)).toEqual([
+      { number: 261, base: "main", reopen: false },
+    ]);
   },
 );
 
@@ -187,6 +230,7 @@ test(
       MERGED_HEAD_REPOSITORY: thisRepository.name,
       MERGED_HEAD: "release",
       MERGED_BASE: "main",
+      MERGED_AT: mergeOf413,
     };
     await withStandInGh("echo '[[]]'", (env, calls) => {
       const run = (given: Record<string, string | undefined>) => {
@@ -200,7 +244,9 @@ test(
 
       expect(run({ MERGED_HEAD_REPOSITORY: undefined })).toMatchObject({
         status: 2,
-        stderr: expect.stringContaining("MERGED_HEAD_REPOSITORY, MERGED_HEAD and MERGED_BASE"),
+        stderr: expect.stringContaining(
+          "MERGED_HEAD_REPOSITORY, MERGED_HEAD, MERGED_BASE and MERGED_AT",
+        ),
         asked: "",
       });
       expect(run({ MERGED_HEAD_REPOSITORY: "someone/osechi-ui" })).toEqual({
@@ -254,7 +300,7 @@ test(
     ).toEqual({
       refusals: [],
       notes: [
-        `Note: this push goes ahead unchecked, since #239 from ${mergedBranch} merged into main as 632d38f, a commit this checkout lacks, so it cannot tell whether the push holds that merge. Fetch main to have it checked.`,
+        `Note: this push goes ahead unchecked, since #239 from ${mergedBranch} merged into main as 632d38f, a commit this shallow checkout lacks, so it cannot tell whether the push holds that merge. Run git fetch --unshallow to have it checked.`,
       ],
     });
     expect(
@@ -292,6 +338,14 @@ test(
       expect(readFileSync(calls, "utf8")).toBe(
         "api repos/sc30gsw/osechi-ui/pulls?head=sc30gsw%3Aclaude%2Fp3-14b-validation-timing&state=closed&per_page=100\n",
       );
+      for (const owner of ["@sc30gsw", "sc30gsw"]) {
+        const toSource = pushChecked(
+          env,
+          { cwd: repository, localSha: afterTheMerge },
+          `https://source.tanstack.com/${owner}/osechi-ui.git`,
+        );
+        expect([toSource.status, toSource.stderr]).toEqual([run.status, run.stderr]);
+      }
       for (const localSha of [startedAgain, fromAnOlderBase]) {
         expect(pushChecked(env, { cwd: repository, localSha })).toMatchObject({
           status: 0,
@@ -300,9 +354,14 @@ test(
       }
       writeFileSync(join(root, "answer"), answered);
       expect(pushChecked(env, { cwd: repository, localSha: afterTheMerge })).toMatchObject({
+        status: 1,
+        stderr: `${refusalOf239(afterTheMerge)}\n`,
+      });
+      writeFileSync(join(repository, ".git/shallow"), `${base}\n`);
+      expect(pushChecked(env, { cwd: repository, localSha: afterTheMerge })).toMatchObject({
         status: 0,
         stderr: expect.stringMatching(
-          /^Note: this push goes ahead unchecked, since #239 .* a commit this checkout lacks/,
+          /^Note: this push goes ahead unchecked, since #239 .* a commit this shallow checkout lacks/,
         ),
       });
       expect(pushChecked(env, { cwd: repository }, "/tmp/remote.git")).toMatchObject({
@@ -317,7 +376,7 @@ test(
         `printf '%s\\n' "$pushed" | node scripts/check-push-fast-forward.mjs`,
         `printf '%s\\n' "$pushed" | node scripts/check-pushed-fixes.ts`,
         `printf '%s\\n' "$pushed" | node scripts/check-push-merged-branch.ts "$2"`,
-        `printf '%s\\n' "$pushed" | node scripts/check-pushed-rows.ts`,
+        `printf '%s\\n' "$pushed" | node scripts/check-pushed-records.ts "$1"`,
         "",
       ].join("\n"),
     );

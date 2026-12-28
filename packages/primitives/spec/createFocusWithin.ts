@@ -1,3 +1,4 @@
+import { createEffect, createMemo } from "solid-js";
 import { branch } from "#/spec/branch.ts";
 import { expect } from "vite-plus/test";
 import {
@@ -150,6 +151,40 @@ export const createFocusWithinSpec: PrimitiveSpec = {
         first.focus();
         await nextTask();
         withNoFocusout(() => first.remove());
+        expect(await settled()).toEqual({ calls: ["focusin", "no event"], focused: false });
+      },
+    },
+    {
+      id: "createFocusWithin.removal.outer-shadow-host",
+      says: "turns false and calls onBlur once when the outer of two shadow hosts around its focused element is removed with no focusout",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const outer = shadowIn(shadowIn().root);
+        const { element, first } = region(outer.root);
+        const { settled } = within(env, element);
+        first.focus();
+        await nextTask();
+        withNoFocusout(() => outer.host.remove());
+        expect(await settled()).toEqual({ calls: ["focusin", "no event"], focused: false });
+      },
+    },
+    {
+      id: "createFocusWithin.removal.as-focus-enters",
+      says: "turns false and calls onBlur once when a listener takes the element out as focus enters it, with no focusout, and the page puts it back",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { element, first } = region();
+        const { settled } = within(env, element);
+        const { parentNode } = element;
+        window.addEventListener("focusin", () => withNoFocusout(() => element.remove()), {
+          capture: true,
+          once: true,
+        });
+        first.focus();
+        await nextTask();
+        parentNode?.append(element);
         expect(await settled()).toEqual({ calls: ["focusin", "no event"], focused: false });
       },
     },
@@ -348,6 +383,44 @@ export const createFocusWithinSpec: PrimitiveSpec = {
         second.focus();
         second.blur();
         expect(await settled()).toEqual({ calls: ["focusin"], focused: false });
+      },
+    },
+    {
+      id: "createFocusWithin.lifecycle.rerun",
+      says: "calls nothing when the computation it was called in runs again, whether focus is inside, has just left for nothing, or was in an element just removed",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { element, first } = region();
+        const leaving = {
+          "focus inside": () => undefined,
+          "focus just left": () => first.blur(),
+          "element just removed": () => withNoFocusout(() => element.remove()),
+        };
+        for (const [name, leave] of Object.entries(leaving)) {
+          document.body.append(element);
+          const calls: string[] = [];
+          const [shown, setShown] = env.createSignal(true);
+          env.mount(() => {
+            const component = createMemo(() => {
+              if (!shown()) return;
+              const { ref } = env.library.createFocusWithin<HTMLElement>({
+                onFocus: () => calls.push("onFocus"),
+                onBlur: () => calls.push("onBlur"),
+              });
+              ref(element);
+            });
+            createEffect(component, () => undefined);
+          });
+          first.focus();
+          await nextTask();
+          leave();
+          setShown(false);
+          env.flush();
+          element.remove();
+          await nextTask();
+          expect([name, ...calls]).toEqual([name, "onFocus"]);
+        }
       },
     },
     {

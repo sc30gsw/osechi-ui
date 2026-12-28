@@ -2,9 +2,12 @@ import { type Browser, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { pressOutside } from "#/tests/support/press-outside.ts";
 import { settled } from "#/tests/support/settled.ts";
+
+const test = base.extend(showsOnly("../src/sections/ModalSection.tsx"));
 
 const component = "Modal";
 
@@ -58,6 +61,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       component,
       "Press inside: after. The dialog stays open and the app still records opened.",
     );
+    await page.waitForTimeout(500);
     expect(await isOpen()).toBe(true);
     await expect.poll(() => readout.textContent()).toBe("The app records the modal as opened.");
 
@@ -83,7 +87,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     }
   });
 
-  test("the open dialog takes its colours, border and radius from their own tokens", async ({
+  test("the open dialog takes its colours and radius from their own tokens", async ({
     browser,
     expected,
     hydrated,
@@ -104,11 +108,10 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     await caption(
       browser,
       component,
-      "Tokens: after (open). The dialog's background, text, border, radius and dim layer each show the sentinel of their own token.",
+      "Tokens: after (open). The dialog's background, text, radius and dim layer each show the sentinel of their own token.",
     );
-    expect(await styleOfDialog("background-color")).toBe(expected("--osechi-color-body"));
+    expect(await styleOfDialog("background-color")).toBe(expected("--osechi-color-overlay"));
     expect(await styleOfDialog("color")).toBe(expected("--osechi-color-text"));
-    expect(await styleOfDialog("border-top-color")).toBe(expected("--osechi-color-border"));
     expect(await styleOfDialog("border-top-left-radius")).toBe(expected("--osechi-radius-3xl"));
     expect(
       await dialog.evaluate((node) =>
@@ -141,6 +144,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       component,
       "Escape closes: before (off). Escape leaves the dialog open.",
     );
+    await page.waitForTimeout(500);
     expect(await isOpen()).toBe(true);
     await clickButton("Close");
     await expect.poll(isOpen).toBe(false);
@@ -169,6 +173,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       component,
       "Press outside closes: before (off). A press outside leaves the dialog open.",
     );
+    await page.waitForTimeout(500);
     expect(await isOpen()).toBe(true);
     await page.keyboard.press("Escape");
     await expect.poll(isOpen).toBe(false);
@@ -312,6 +317,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       component,
       "Return focus: before (off). After closing, focus is not on Open modal.",
     );
+    await page.waitForTimeout(500);
     expect(await focusedName()).not.toBe("Open modal");
 
     await clickButton("Return focus");
@@ -369,7 +375,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
   }) => {
     await focusOn(browser, "modal", component);
     const { page, clickButton } = modalOn(hydrated);
-    const content = page.locator("[role=dialog] p");
+    const content = page.locator(".osechi-Modal-content p");
 
     await clickButton("Keep mounted");
     await caption(
@@ -398,7 +404,12 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       const box = () =>
         dialog.evaluate((node) => {
           const { top, bottom, width } = node.getBoundingClientRect();
-          return { above: top, below: innerHeight - bottom, width, pageWidth: innerWidth };
+          return {
+            above: top,
+            below: innerHeight - bottom,
+            width: Math.round(width * 100) / 100,
+            pageWidth: innerWidth,
+          };
         });
       const finished = page.getByText(/^The modal finished opening/);
       const openAndSettle = async () => {

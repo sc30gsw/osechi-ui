@@ -6,6 +6,7 @@ import {
   fixture,
   functionEntry,
   painted,
+  pickedText,
   testColours,
   textOf,
   unbuiltButton,
@@ -29,11 +30,6 @@ const reference = {
     "createTheme",
   ],
 } as const satisfies Reference;
-
-const pickedText = {
-  black: "color(srgb-linear 0 0 0)",
-  white: "color(srgb-linear 1 1 1)",
-} as const;
 
 const defaultStops = / 0%| 100%/g;
 

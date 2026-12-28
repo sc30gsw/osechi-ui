@@ -2,7 +2,10 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
+
+const test = base.extend(showsOnly("../src/sections/PortalSection.tsx"));
 
 describe("the Portal section in a freshly hydrated page", () => {
   test("each portal lands where it should, checked with its switch on and off", async ({
@@ -39,13 +42,15 @@ describe("the Portal section in a freshly hydrated page", () => {
 
     await turnOn(
       "Shared node",
-      "A red-bordered badge appears at the bottom left, in the body's shared node.",
+      "A red-bordered badge appears at the bottom left, in the body's shared node, which takes no id or class of the Portal.",
       async () => expect(await page.getByTestId("portal-shared").count()).toBe(0),
     );
     const shared = parentOf("portal-shared");
     await expect.poll(() => shared.count()).toBe(1);
     expect(await shared.getAttribute("data-osechi-shared-portal-node")).not.toBeNull();
     expect(await shared.getAttribute("data-portal")).toBe("true");
+    expect(await shared.getAttribute("id")).toBeNull();
+    expect(await shared.getAttribute("class")).toBeNull();
     await toggle("Shared node");
     await caption(browser, "Portal", "Shared node: off again. The badge is gone.");
     await expect.poll(() => page.getByTestId("portal-shared").count()).toBe(0);

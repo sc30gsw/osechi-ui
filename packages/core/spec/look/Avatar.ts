@@ -84,4 +84,6 @@ export const avatarLook: LookSpec = [
     scheme: "light",
   }),
   looks(link, "outline-style", "none"),
+  looks(link, "transform", statuses.pressedScale, undefined, { state: "pressed" }),
+  looks(avatar(), "transform", "none", undefined, { state: "pressed" }),
 ];

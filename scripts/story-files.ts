@@ -29,3 +29,31 @@ export const storyFiles: readonly string[] = storyFilesOf(
   patternsOf(storybook.stories),
   trackedFilesIn(repositoryRoot),
 );
+
+export const mostStoryFilesInOneWebkit = 40;
+
+export function partsOf(
+  files: readonly string[],
+  most: number = mostStoryFilesInOneWebkit,
+): readonly (readonly string[])[] {
+  const count = Math.ceil(files.length / most);
+  return Array.from({ length: count }, (_, part) => files.filter((_, at) => at % count === part));
+}
+
+function storyRunOf(files: readonly string[], projects: readonly string[]) {
+  return { tool: "vitest" as const, files, projects, timeoutMs: 1_200_000 };
+}
+
+export const webkitStoryRuns = partsOf(storyFiles).map((files) =>
+  storyRunOf(files, ["stories*(webkit)"]),
+);
+
+export const everyStoryRuns = [
+  storyRunOf(
+    [...storyFiles, "apps/storybook/tests/story-spec.test.ts"],
+    ["stories (chromium)", "story spec"],
+  ),
+  storyRunOf(storyFiles, ["stories in*(chromium)"]),
+  storyRunOf(storyFiles, ["stories*(firefox)"]),
+  ...webkitStoryRuns,
+] as const;

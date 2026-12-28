@@ -2,12 +2,12 @@ import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
 import {
   createModalBase,
-  ModalContext,
   type ModalPart,
   modalRootDefaults,
   modalRootPropNames,
   type ModalRootOwnProps,
 } from "#/src/modal-base.ts";
+import { ModalContext } from "#/src/modal-context.ts";
 import { OptionalPortal } from "#/src/optional-portal.tsx";
 import { modalRootVariables } from "#/src/ModalRoot.variables.ts";
 import {
@@ -31,10 +31,12 @@ const styles = stylex.create({
     "--modal-radius": "initial",
     "--modal-size": tokens["--osechi-modal-size-md"],
     "--modal-x-offset": "5vw",
-    "--modal-y-offset": "5dvh",
+    "--modal-y-offset": "initial",
     display: "contents",
   },
 });
+
+const defaultYOffset = "5dvh";
 
 export type ModalRootProps = ElementProps<"div", typeof styles, ModalRootOwnProps, ModalPart>;
 
@@ -51,7 +53,8 @@ export function ModalRoot(rawProps: ModalRootProps) {
       "mb-padding": "padding",
       "mb-shadow": "shadow",
       "mb-z-index": "zIndex",
-      "modal-y-offset": "yOffset",
+      "modal-y-offset": (given) =>
+        given.yOffset ?? (given.centered === false ? defaultYOffset : undefined),
       "modal-x-offset": "xOffset",
     },
     mod: () => [sizeMod(props.size), base.layoutMod()],

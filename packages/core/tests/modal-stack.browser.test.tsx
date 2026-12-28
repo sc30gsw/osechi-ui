@@ -1,8 +1,9 @@
 import { createComponent, type JSX, render } from "@solidjs/web";
-import { createSignal, flush, merge, Show, type Signal } from "solid-js";
+import { createMemo, createSignal, flush, Loading, merge, Show, type Signal } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { page as browserPage, userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { atRest } from "#/tests/moments.ts";
 import { portalHost } from "#/tests/portal-host.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;
@@ -94,7 +95,7 @@ test("a Modal that is opened again keeps its place, and one that closes under th
   await opened(page, "a", "b", "c");
   page.stack.open("a");
   flush();
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await atRest();
   expect(drawn(page.host).map(({ parentElement }) => nameOf(parentElement))).toEqual(["c"]);
   page.stack.close("b");
   flush();
@@ -253,7 +254,7 @@ function modalsOnPage(view: (modal: OpenModal) => JSX.Element) {
     escape: async () => {
       closes.length = 0;
       await userEvent.keyboard("{Escape}");
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await atRest();
       return closes.toSorted();
     },
     [Symbol.dispose]() {
@@ -358,7 +359,7 @@ test("an Escape from a composition, or one that a handler stopped or prevented, 
   field.addEventListener("keydown", preventer);
   press({}, field);
   field.removeEventListener("keydown", preventer);
-  await new Promise((resolve) => setTimeout(resolve, 150));
+  await atRest();
   expect(page.stack.state).toEqual({ a: true, b: true, c: false });
   let heard = 0;
   document.body.addEventListener("keydown", () => (heard += 1), { once: true });
@@ -397,3 +398,109 @@ test("a Modal with a stackId outside a Modal.Stack, or without one inside it, dr
   dispose();
   host.remove();
 });
+
+function twoModalsThatLoad(isStacked = true) {
+  const stack = library.createModalsStack(["under", "top"]);
+  const load = Promise.withResolvers<string>();
+  const [user, setUser] = createSignal("Aki");
+  const asked: string[] = [];
+  const host = portalHost();
+  const modal = (id: "under" | "top") =>
+    merge(stack.register(id), {
+      label: id,
+      onClose: () => {
+        asked.push(id);
+        stack.close(id);
+      },
+    });
+  const dispose = render(() => {
+    const name = createMemo(() => (user() === "Aki" ? Promise.resolve("Aki") : load.promise));
+    const modals = () => (
+      <>
+        <library.Modal {...modal("under")} />
+        <library.Modal {...modal("top")}>
+          <Loading fallback="Loading">
+            <output>{name()}</output>
+          </Loading>
+        </library.Modal>
+      </>
+    );
+    return (
+      <>
+        <p>{name()}</p>
+        {isStacked ? <library.Modal.Stack>{modals()}</library.Modal.Stack> : modals()}
+      </>
+    );
+  }, host);
+  return {
+    stack,
+    host,
+    asked,
+    startLoad: () => setUser("Bea"),
+    endLoad: () => load.resolve("Bea"),
+    pageText: () => host.querySelector("p")?.textContent,
+    [Symbol.dispose]() {
+      dispose();
+      host.remove();
+    },
+  };
+}
+
+test("the top Modal closed in the tick of a load that the page waits for hands Escape and the overlay to the Modal under it", async () => {
+  using page = twoModalsThatLoad();
+  await expect.poll(page.pageText).toBe("Aki");
+  page.stack.open("under");
+  flush();
+  page.stack.open("top");
+  await expect.poll(() => openIn(page.host).length).toBe(2);
+  page.startLoad();
+  page.stack.close("top");
+  await expect.poll(() => openIn(page.host)).toEqual(["under"]);
+  expect(drawn(page.host)).toHaveLength(1);
+  await userEvent.keyboard("{Escape}");
+  await expect.poll(() => openIn(page.host)).toEqual([]);
+  page.endLoad();
+  await expect.poll(page.pageText).toBe("Bea");
+  expect(page.stack.state).toEqual({ under: false, top: false });
+});
+
+test("a Modal opened over another in the tick of a load that the page waits for covers it only once the load ends", async () => {
+  using page = twoModalsThatLoad();
+  await expect.poll(page.pageText).toBe("Aki");
+  page.stack.open("under");
+  await expect.poll(() => drawn(page.host).length).toBe(1);
+  page.startLoad();
+  page.stack.open("top");
+  for (let frame = 0; frame < 10; frame += 1) {
+    await new Promise(requestAnimationFrame);
+    expect(openIn(page.host)).toEqual(["under"]);
+    expect(drawn(page.host)).toHaveLength(1);
+  }
+  page.endLoad();
+  await expect.poll(() => openIn(page.host)).toEqual(["top", "under"]);
+  await userEvent.keyboard("{Escape}");
+  await expect.poll(() => openIn(page.host)).toEqual(["under"]);
+});
+
+for (const change of ["opened", "closed"] as const) {
+  test(`Escape asks only the open Modal, beside one outside a stack that was ${change} in the tick of a load that the page waits for`, async () => {
+    using page = twoModalsThatLoad(false);
+    await expect.poll(page.pageText).toBe("Aki");
+    page.stack.open("under");
+    flush();
+    if (change === "closed") {
+      page.stack.open("top");
+      await expect.poll(() => openIn(page.host).length).toBe(2);
+    }
+    page.startLoad();
+    if (change === "opened") page.stack.open("top");
+    else page.stack.close("top");
+    await expect.poll(() => openIn(page.host)).toEqual(["under"]);
+    await atRest();
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => page.asked.length).toBeGreaterThan(0);
+    expect(page.asked).toEqual(["under"]);
+    page.endLoad();
+    await expect.poll(page.pageText).toBe("Bea");
+  });
+}

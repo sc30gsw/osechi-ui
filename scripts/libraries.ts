@@ -18,9 +18,12 @@ export const libraryList = "registeredLibraries in scripts/libraries.ts";
 export const registeredLibraries = {
   "packages/primitives": "primitives",
   "packages/core": "components",
-  "packages/dates": "logic",
-  "packages/modals": "composed",
+  "packages/carousel": "extension",
+  "packages/data-grid": "extension",
+  "packages/dates": "extension",
+  "packages/dropzone": "extension",
   "packages/form": "logic",
+  "packages/modals": "composed",
 } as const satisfies Readonly<Record<string, LibraryKind>>;
 
 export type LibraryFolder = keyof typeof registeredLibraries;
@@ -49,5 +52,7 @@ function librariesOfKind(wanted: LibraryKind): NamedLibrary[] {
 }
 
 export const componentPackages: readonly NamedLibrary[] = componentKinds.flatMap(librariesOfKind);
+
+export const composedPackages: readonly NamedLibrary[] = librariesOfKind("composed");
 
 export const primitivePackages: readonly NamedLibrary[] = librariesOfKind("primitives");

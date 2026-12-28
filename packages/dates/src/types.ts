@@ -49,3 +49,21 @@ export type DateFormatterInput = {
 
 /** Writes the value of a picker as text. */
 export type DateFormatter = (input: DateFormatterInput) => string;
+
+/** Whether a time is written with 24 hours, or with 12 and a day period. */
+export type TimePickerFormat = "12h" | "24h";
+
+/** What stands for the hours before noon and for those from noon on. */
+export type TimePickerAmPmLabels = { am: string; pm: string };
+
+/** Reads pasted text as the fields of a time, each `null` when the text does not hold it. For `12h`, `hours` counts to 12 and `amPm` is one of `amPmLabels`. For `24h`, `hours` is the hour of the day and `amPm` is not read. */
+export type TimePickerPasteSplit = (input: {
+  time: string;
+  format: TimePickerFormat;
+  amPmLabels: TimePickerAmPmLabels;
+}) => {
+  hours: number | null;
+  minutes: number | null;
+  seconds: number | null;
+  amPm: string | null;
+};

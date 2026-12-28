@@ -177,9 +177,15 @@ test("where only Chromium is installed, the e2e config has a Chromium target alo
   }
 });
 
-test.runIf(Boolean(process.env.CI))("in CI the e2e config has a target for every engine", () => {
-  expect(e2eConfig.targets.map(({ name }) => name)).toEqual(engineNames);
-});
+test.runIf(Boolean(process.env.CI))(
+  "in CI the e2e config has a target for every engine, or for each that OSECHI_ENGINES names",
+  () => {
+    const named = process.env.OSECHI_ENGINES?.trim();
+    expect(e2eConfig.targets.map(({ name }) => name)).toEqual(
+      named ? named.split(/\s+/) : engineNames,
+    );
+  },
+);
 
 test("each e2e target serves the built playground from its folder on a port the system gives, so two runs never meet", () => {
   for (const { app } of e2eConfig.targets) {

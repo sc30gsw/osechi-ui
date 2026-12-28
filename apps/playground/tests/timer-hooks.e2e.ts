@@ -2,8 +2,11 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+
+const test = base.extend(showsOnly("../src/sections/TimerHooksSection.tsx"));
 
 const sectionId = "timer-hooks";
 const pastTheDelay = { timeout: 6_000 };
@@ -39,7 +42,8 @@ describe("the timer hooks on a freshly hydrated page", () => {
   }) => {
     const name = "createInterval";
     await focusOn(browser, sectionId, name);
-    const section = inSection(playwrightPage(hydrated), sectionId);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, sectionId);
     const ticks = section.getByTestId("timer-hooks-ticks");
     const count = async () => Number(await ticks.textContent());
 
@@ -55,6 +59,7 @@ describe("the timer hooks on a freshly hydrated page", () => {
     await section.getByRole("button", { name: "Run", exact: true }).waitFor();
     const paused = await count();
     await caption(browser, name, "After Pause: the count stays.");
+    await page.waitForTimeout(1_000);
     expect(await count()).toBe(paused);
   });
 

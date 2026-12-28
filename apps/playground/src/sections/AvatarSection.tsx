@@ -22,6 +22,9 @@ const toggles = [
   "Large",
   "Small radius",
   "Wide overlap",
+  "Everyone",
+  "Of twelve",
+  "Own counter",
 ] as const;
 
 type Toggle = (typeof toggles)[number];
@@ -83,6 +86,17 @@ export function AvatarSection() {
         <Avatar component="a" href="#avatar" name="Mina Sato" color="initials" />
         <Avatar>+5</Avatar>
       </Avatar.Group>
+      <Avatar.Group
+        data-testid="avatar-counted"
+        mb="md"
+        max={has("Everyone") ? undefined : 3}
+        total={has("Of twelve") ? 12 : undefined}
+        renderOverflow={
+          has("Own counter") ? (count) => <Avatar color="teal">{`${count}…`}</Avatar> : undefined
+        }
+      >
+        <For each={people}>{(person) => <Avatar name={person} color="initials" />}</For>
+      </Avatar.Group>
       <ToggleButtons names={toggles} has={has} flip={flip} />
       <Group data-testid="avatar-variants" my="md">
         <For each={variants}>
@@ -104,4 +118,4 @@ export function AvatarSection() {
   );
 }
 
-placeOnPage(AvatarSection, 71);
+placeOnPage(AvatarSection, 512);

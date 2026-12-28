@@ -86,7 +86,7 @@ test.for([
   ],
   [
     "a nested answers",
-    "tests/evidence-video-notice.test.ts",
+    "tests/fails-first.test.ts",
     `test("retry", () => { async function answers(url: string): Promise<boolean> { return false; } });\n`,
   ],
   [

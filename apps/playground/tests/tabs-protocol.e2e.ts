@@ -7,10 +7,11 @@ import { assertPropertyWithin } from "../../../tests/support/properties.ts";
 import { seedFrom } from "../../../tests/support/property-seed.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { livePage, playgroundUrl } from "#/tests/support/e2e-page.ts";
-import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
+import { manuallyOpenedTest as base } from "#/tests/support/e2e-playground.ts";
 import { type Key, keys } from "#/tests/support/formal.ts";
 import { pressKey } from "#/tests/support/press-key.ts";
 import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { lateReadWait, snapshotAfterThePoll } from "#/tests/support/late-read.ts";
 import { hydrationTimeout, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
 import {
@@ -33,6 +34,8 @@ import {
   tabNames,
   vertical,
 } from "#/tests/support/tabs.ts";
+
+const test = base.extend(showsOnly("../src/sections/TabsSection.tsx"));
 
 const generatedRuns = 15;
 const longestSequence = 12;
@@ -251,12 +254,19 @@ const stepsAsThePageMoves = [
     .map(([position, move]) => new ClickTabAsThePageMoves(position, move)),
 ];
 
+async function giveRoomToScroll(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    document.documentElement.style.paddingBlock = "100vh";
+  });
+}
+
 function everyClickReachesItsTabOrSaysSoOn(page: Page, url: string) {
   return fc.property(
     fc.constantFrom(...namedLists),
     fc.commands(stepsAsThePageMoves, { maxCommands: longestSequenceAsThePageMoves }),
     async (list, sequence) => {
       await opened(page, url, "hydrated");
+      await giveRoomToScroll(page);
       const real = { page, readyAt: performance.now(), url };
       await fc.asyncModelRun(() => ({ model: atTheStartOf(list), real }), sequence);
     },
@@ -416,6 +426,12 @@ const waitForAPageThatNeverHydrates = 1_000;
 const waitForAPageThatRaisesBeforeHydrating = 5_000;
 const streamedAfterTheMark = "streamed after the page was marked hydrated";
 const streamsAfterItsMark = 1_000;
+const answersAfter = waitForAPageThatNeverHydrates + 500;
+const answersLateAndNeverHydrates = [
+  'require("node:http").createServer((_, response) => {',
+  `  setTimeout(() => response.end("<!doctype html><p>A page no script hydrates</p>"), ${answersAfter});`,
+  '}).listen(0, "127.0.0.1", function () { console.log(`Listening on http://127.0.0.1:${this.address().port}`); });',
+].join("\n");
 const marksItselfThenStreams = [
   'require("node:http").createServer((_, response) => {',
   `  response.write(${JSON.stringify(`<!doctype html><html><head><meta charset="utf-8"></head><body><p>${"A shell long enough that every engine paints it before the rest arrives. ".repeat(20)}</p><script>document.documentElement.setAttribute("${hydratedMark}", "")</script>`)});`,
@@ -448,10 +464,10 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
       tags: ["rule:generated-check-tabs-click", "rule:tab-carries-data-active-tabs"],
       timeout: generatedSequencesTimeout,
     },
-    async ({ app, browser }) => {
-      const page = await livePage(app, browser);
+    async ({ app, browser, pagePath }) => {
+      const page = await livePage(app, browser, pagePath);
 
-      await assertPropertyWithin(everySequenceAgreesOn(page, playgroundUrl(app)), {
+      await assertPropertyWithin(everySequenceAgreesOn(page, playgroundUrl(app, pagePath)), {
         numRuns: generatedRuns,
         seed: seedFrom(process.env.OSECHI_PROPERTY_SEED),
         startedAt: Date.now(),
@@ -463,24 +479,28 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
   test(
     "for generated sequences of clicks and keys in which the page moves under the pointer at a generated moment of a click, each click either reaches its tab, and the page then agrees with the model, or fails by saying that it did not reach its tab, and a click with no move always reaches it",
     { timeout: generatedSequencesTimeout },
-    async ({ app, browser }) => {
-      const page = await livePage(app, browser);
+    async ({ app, browser, pagePath }) => {
+      const page = await livePage(app, browser, pagePath);
 
-      await assertPropertyWithin(everyClickReachesItsTabOrSaysSoOn(page, playgroundUrl(app)), {
-        numRuns: runsAsThePageMoves,
-        seed: seedFrom(process.env.OSECHI_PROPERTY_SEED),
-        startedAt: Date.now(),
-        timeout: generatedSequencesTimeout,
-      });
+      await assertPropertyWithin(
+        everyClickReachesItsTabOrSaysSoOn(page, playgroundUrl(app, pagePath)),
+        {
+          numRuns: runsAsThePageMoves,
+          seed: seedFrom(process.env.OSECHI_PROPERTY_SEED),
+          startedAt: Date.now(),
+          timeout: generatedSequencesTimeout,
+        },
+      );
     },
   );
 
   test(
     "for a generated list, key and place on the page, the list in view or not and the page wider than its viewport or not, the list prevents the default of the arrows along it, Home and End and leaves the arrows across it to the browser, as the tabs pattern says, and once the drive's key step returns nothing on the page scrolls, except in WebKit the reveal of a tab that took focus, since the drive holds back the scroll of a key the page left to the browser",
     { tags: ["rule:drive-generated-check-replay"], timeout: generatedSequencesTimeout },
-    async ({ app, browser }) => {
-      const page = await livePage(app, browser);
-      await opened(page, playgroundUrl(app), "hydrated");
+    async ({ app, browser, pagePath }) => {
+      const page = await livePage(app, browser, pagePath);
+      await opened(page, playgroundUrl(app, pagePath), "hydrated");
+      await giveRoomToScroll(page);
       const [optionalList, verticalList] = [theList(optional), theList(vertical)];
 
       await assertPropertyWithin(
@@ -509,12 +529,13 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
     test(`on a page whose client script ${how}, the sequences that failed in CI as the first run in a cold engine agree with the model`, async ({
       app,
       browser,
+      pagePath,
     }) => {
-      const page = await livePage(app, browser);
+      const page = await livePage(app, browser, pagePath);
       await withItsClientScriptAfter(page, delay);
 
       for (const { seed, path } of firstRunsThatFailedInCi) {
-        await assertPropertyWithin(everySequenceAgreesOn(page, playgroundUrl(app)), {
+        await assertPropertyWithin(everySequenceAgreesOn(page, playgroundUrl(app, pagePath)), {
           seed,
           path,
           numRuns: 1,
@@ -532,23 +553,47 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
       tags: ["rule:generated-check-tabs-acts", "rule:playground-test-shared-helper"],
       timeout: neverHydratesTestTimeout,
     },
-    async ({ app, browser }) => {
-      const page = await livePage(app, browser);
+    async ({ app, browser, pagePath }) => {
+      const page = await livePage(app, browser, pagePath);
       await withItsClientScriptAfter(page, neverHydrates);
 
       const failure = await rejectionText(
-        opened(page, playgroundUrl(app), "hydrated", { timeout: waitForAPageThatNeverHydrates }),
+        opened(page, playgroundUrl(app, pagePath), "hydrated", {
+          timeout: waitForAPageThatNeverHydrates,
+        }),
       );
       expect(failure).toContain(pageDidNotBecomeReady);
       expect(hydrationTimeout).toBeLessThan(neverHydratesTestTimeout);
     },
   );
 
+  test("a server that takes longer to answer than the wait for hydration takes nothing from that wait, so the drive still says that the page did not become ready", async ({
+    app,
+    browser,
+    pagePath,
+  }) => {
+    const page = await livePage(app, browser, pagePath);
+
+    const server = await startServer({
+      directory: import.meta.dirname,
+      command: [process.execPath, "-e", answersLateAndNeverHydrates],
+    });
+    try {
+      const failure = await rejectionText(
+        opened(page, server.url, "hydrated", { timeout: waitForAPageThatNeverHydrates }),
+      );
+      expect(failure).toContain(pageDidNotBecomeReady);
+    } finally {
+      await server.stop();
+    }
+  });
+
   test("on a page that streams the rest of its document after its client script has marked it hydrated, the drive acts only once the document has arrived, so no late chunk moves the page under a click", async ({
     app,
     browser,
+    pagePath,
   }) => {
-    const page = await livePage(app, browser);
+    const page = await livePage(app, browser, pagePath);
 
     const server = await startServer({
       directory: import.meta.dirname,
@@ -566,12 +611,13 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
   test("on a page whose client script throws before it hydrates it, the drive fails by saying that the page did not become ready, with the error the page raised", async ({
     app,
     browser,
+    pagePath,
   }) => {
-    const page = await livePage(app, browser);
+    const page = await livePage(app, browser, pagePath);
     await withItsClientScriptAfter(page, throwsBeforeHydrating);
 
     const failure = await rejectionText(
-      opened(page, playgroundUrl(app), "hydrated", {
+      opened(page, playgroundUrl(app, pagePath), "hydrated", {
         timeout: waitForAPageThatRaisesBeforeHydrating,
         reportsToTheConsole: `pageerror: Error: ${thrownBeforeHydrating}`,
       }),
@@ -583,8 +629,9 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
   test("at an address that refuses the connection, opening fails with the navigation's own error and not as a page that did not become ready", async ({
     app,
     browser,
+    pagePath,
   }) => {
-    const page = await livePage(app, browser);
+    const page = await livePage(app, browser, pagePath);
 
     const failure = await rejectionText(
       opened(page, refusingAddress, "hydrated", {
@@ -598,18 +645,19 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
   test("a disagreement with the model says what the page showed: each tab and panel, the document's state, its stylesheets and its scroll", async ({
     app,
     browser,
+    pagePath,
   }) => {
-    const page = await livePage(app, browser);
+    const page = await livePage(app, browser, pagePath);
     const [list] = namedLists;
     if (list === undefined) throw new Error("the playground renders no list of tabs.");
     const model = atTheStartOf(list);
     model.focused = notATab;
-    await opened(page, playgroundUrl(app), "hydrated");
+    await opened(page, playgroundUrl(app, pagePath), "hydrated");
 
     const failure = await expectAgreement(model, {
       page,
       readyAt: performance.now(),
-      url: playgroundUrl(app),
+      url: playgroundUrl(app, pagePath),
     }).then(
       () => "",
       (error: unknown) => String(error),
@@ -633,17 +681,17 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
   test(
     "a first read that the page holds past the poll's budget and returns within the wait is judged as a snapshot, and agrees",
     { tags: ["rule:generated-check-tabs-disagreement"] },
-    async ({ app, browser }) => {
-      const page = await livePage(app, browser);
+    async ({ app, browser, pagePath }) => {
+      const page = await livePage(app, browser, pagePath);
       const [list] = namedLists;
       if (list === undefined) throw new Error("the playground renders no list of tabs.");
-      await opened(page, playgroundUrl(app), "hydrated");
+      await opened(page, playgroundUrl(app, pagePath), "hydrated");
       await holdsItsNextRead(page, pastTheBudget);
 
       await expectAgreement(atTheStartOf(list), {
         page,
         readyAt: performance.now(),
-        url: playgroundUrl(app),
+        url: playgroundUrl(app, pagePath),
       });
     },
   );
@@ -651,20 +699,20 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
   test(
     "a first read that the page holds past the poll's budget and returns within the wait says what the page showed when it disagrees",
     { tags: ["rule:generated-check-tabs-disagreement"] },
-    async ({ app, browser }) => {
-      const page = await livePage(app, browser);
+    async ({ app, browser, pagePath }) => {
+      const page = await livePage(app, browser, pagePath);
       const [list] = namedLists;
       if (list === undefined) throw new Error("the playground renders no list of tabs.");
       const model = atTheStartOf(list);
       model.focused = notATab;
-      await opened(page, playgroundUrl(app), "hydrated");
+      await opened(page, playgroundUrl(app, pagePath), "hydrated");
       await holdsItsNextRead(page, pastTheBudget);
       const asked = performance.now();
 
       const failure = await expectAgreement(model, {
         page,
         readyAt: asked,
-        url: playgroundUrl(app),
+        url: playgroundUrl(app, pagePath),
       }).then(
         () => "",
         (error: unknown) => String(error),
@@ -680,8 +728,8 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
   test(
     "a disagreement on a page that renders no such list of tabs says what the page showed, well within the test's timeout",
     { tags: ["rule:generated-check-tabs-disagreement"] },
-    async ({ app, browser }) => {
-      const page = await livePage(app, browser);
+    async ({ app, browser, pagePath }) => {
+      const page = await livePage(app, browser, pagePath);
       await page.setContent(unrenderedList);
       const [list] = namedLists;
       if (list === undefined) throw new Error("the playground renders no list of tabs.");
@@ -706,12 +754,14 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
   test("a click that does not reach its tab, because the page moves under the pointer, fails by saying so and not as a disagreement with the model", async ({
     app,
     browser,
+    pagePath,
   }) => {
-    const page = await livePage(app, browser);
-    await opened(page, playgroundUrl(app), "hydrated");
+    const page = await livePage(app, browser, pagePath);
+    await opened(page, playgroundUrl(app, pagePath), "hydrated");
+    await giveRoomToScroll(page);
     const list = theList(optional);
     const model = atTheStartOf(list);
-    const real = { page, readyAt: performance.now(), url: playgroundUrl(app) };
+    const real = { page, readyAt: performance.now(), url: playgroundUrl(app, pagePath) };
     await clickOn(list, files).run(model, real);
     await page.evaluate((distance) => {
       window.addEventListener(

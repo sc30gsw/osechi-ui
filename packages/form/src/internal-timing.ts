@@ -1,4 +1,4 @@
-import { type Follow } from "#/src/internal-lists.ts";
+import type { Follow } from "#/src/internal-lists.ts";
 
 export type Timing = {
   readonly issued: number;
@@ -15,7 +15,7 @@ export type TimingEvent =
   | { readonly kind: "wait"; readonly path: string }
   | { readonly kind: "fire"; readonly path: string }
   | { readonly kind: "reset" }
-  | { readonly kind: "move"; readonly follow: Follow }
+  | { readonly kind: "move"; readonly fields: Follow; readonly waiting: Follow }
   | { readonly kind: "submit" }
   | { readonly kind: "submitted" }
   | { readonly kind: "set-submitting"; readonly submitting: boolean };
@@ -78,12 +78,12 @@ function settled(timing: Timing, path: string | undefined, ticket: number): Timi
     : { timing, current: false };
 }
 
-function moved(timing: Timing, follow: Follow): Timing {
+function moved(timing: Timing, follow: Follow, followWaiting: Follow): Timing {
   const fields = Array.from(timing.fields).flatMap(([path, ticket]): [string, number][] => {
     const at = follow(path);
     return at === undefined ? [] : [[at, ticket]];
   });
-  const waiting = Array.from(timing.waiting).flatMap((path) => follow(path) ?? []);
+  const waiting = Array.from(timing.waiting).flatMap((path) => followWaiting(path) ?? []);
   return timingWith(timing, { fields: new Map(fields), waiting: new Set(waiting) });
 }
 
@@ -100,7 +100,10 @@ export function timingAfter(timing: Timing, event: TimingEvent): TimingStep {
       return settled(timing, event.path, event.ticket);
     case "wait":
       return {
-        timing: timingWith(timing, { waiting: new Set(timing.waiting).add(event.path) }),
+        timing: timingWith(timing, {
+          fields: without(timing.fields, event.path),
+          waiting: new Set(timing.waiting).add(event.path),
+        }),
         current: true,
       };
     case "fire":
@@ -112,11 +115,17 @@ export function timingAfter(timing: Timing, event: TimingEvent): TimingStep {
         : { timing, current: false };
     case "reset":
       return {
-        timing: timingWith(timing, { form: 0, fields: new Map(), waiting: new Set() }),
+        timing: timingWith(timing, {
+          form: 0,
+          fields: new Map(),
+          waiting: new Set(),
+          submits: 0,
+          submitting: timing.submits > 0 ? false : timing.submitting,
+        }),
         current: true,
       };
     case "move":
-      return { timing: moved(timing, event.follow), current: true };
+      return { timing: moved(timing, event.fields, event.waiting), current: true };
     case "submit":
       return {
         timing: timingWith(timing, { submits: timing.submits + 1, submitting: true }),

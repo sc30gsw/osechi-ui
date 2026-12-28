@@ -1,5 +1,6 @@
 import { createElementValue } from "#/src/internal-browser-value.ts";
 import { createBrowserCommand } from "#/src/internal-command.ts";
+import { observe } from "#/src/internal-dom-observer.ts";
 import {
   fullscreenElementOf,
   fullscreenEvents,
@@ -26,7 +27,8 @@ function isFullscreen(element: Element): boolean {
  * Shows the element its ref is on fullscreen, and tells whether it is.
  *
  * `fullscreen` is read when the ref receives the element, and again each time anything on its page
- * enters or leaves fullscreen, by `toggle`, by the Escape key or by other code. So it turns `false`
+ * enters or leaves fullscreen, by `toggle`, by the Escape key or by other code, and when the
+ * element's size changes, as it does when the element leaves the page. So it turns `false`
  * when another element goes fullscreen over this one, and when the element leaves the page. It is
  * `false` on the server.
  *
@@ -49,8 +51,10 @@ export function createFullscreenElement<E extends Element = Element>(): Fullscre
     isFullscreen,
     (element, deliver) => {
       current.element = element;
+      const read = () => deliver(isFullscreen(element));
       return disposeAll([
-        watchEvents(element.ownerDocument, fullscreenEvents, () => deliver(isFullscreen(element))),
+        watchEvents(element.ownerDocument, fullscreenEvents, read),
+        observe("ResizeObserver", element, undefined, read),
         () => {
           current.element = undefined;
         },

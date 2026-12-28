@@ -26,7 +26,7 @@ type RunTimeWrites = {
   theSdkAddedTheHiddenRuleTheBuildReadsFromIt: boolean;
   styleAttributesOnTheTabsParts: string[];
   styleAttributeOnTheHtmlElement: string;
-  inertElements: number;
+  inertElementsButSlidesAndClosedPanels: number;
   tabsPartsThatCarryAClassNeitherTheLibraryNorTheAppGave: number;
 };
 
@@ -47,7 +47,7 @@ export const writesOfTheLibraryAndTheAppAlone: RunTimeWrites = {
     displayedByTheApp.style,
   ].sort(),
   styleAttributeOnTheHtmlElement: "",
-  inertElements: 0,
+  inertElementsButSlidesAndClosedPanels: 0,
   tabsPartsThatCarryAClassNeitherTheLibraryNorTheAppGave: 0,
 };
 
@@ -79,7 +79,9 @@ export async function runTimeWrites(page: Page): Promise<RunTimeWrites> {
           ),
         ].sort(),
         htmlStyle: document.documentElement.getAttribute("style") ?? "",
-        inert: document.querySelectorAll("[inert]").length,
+        inert: document.querySelectorAll(
+          '[inert]:not([data-slot="carousel-item"], [data-testid$="collapse-panel"])',
+        ).length,
         foreign: parts.filter((part) => [...part.classList].some((name) => !ours.test(name)))
           .length,
       };
@@ -99,7 +101,7 @@ export async function runTimeWrites(page: Page): Promise<RunTimeWrites> {
     theSdkAddedTheHiddenRuleTheBuildReadsFromIt: added.includes(sdkHiddenRule),
     styleAttributesOnTheTabsParts: written.partStyles,
     styleAttributeOnTheHtmlElement: written.htmlStyle,
-    inertElements: written.inert,
+    inertElementsButSlidesAndClosedPanels: written.inert,
     tabsPartsThatCarryAClassNeitherTheLibraryNorTheAppGave: written.foreign,
   };
 }

@@ -1,5 +1,10 @@
 import type { JSX } from "@solidjs/web";
-import { decideButtonClick, type ButtonInteraction } from "#/src/button-states.ts";
+import { createMemo } from "solid-js";
+import {
+  buttonFocusAttributes,
+  type ButtonInteraction,
+  decideButtonClick,
+} from "#/src/button-states.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { button, createBehaviour } from "#/src/headless.ts";
 import { isGiven } from "#/src/is-given.ts";
@@ -29,7 +34,7 @@ export function buttonType(props: ButtonRootProps): unknown {
 
 type DataDisabled = string | number | true | undefined;
 
-export function givenDataDisabled(props: ButtonRootProps): DataDisabled {
+function givenDataDisabled(props: ButtonRootProps): DataDisabled {
   const given = isGiven(props["data-disabled"])
     ? props["data-disabled"]
     : givenUnder(props.attributes?.root, "data-disabled");
@@ -85,4 +90,16 @@ export function createButtonBehaviour(
       ours: ["aria-disabled", "data-disabled", "data-slot", "disabled", "type"],
     },
   } as const;
+}
+
+export function createLoadingButtonBehaviour(
+  props: ButtonRootProps & { readonly disabled?: boolean; readonly loading?: boolean },
+) {
+  const interaction = createMemo(() => ({
+    disabled: Boolean(props.disabled),
+    dataDisabled: givenDataDisabled(props) !== undefined,
+    loading: Boolean(props.loading),
+  }));
+  const focusAttrs = createMemo(() => buttonFocusAttributes(interaction()));
+  return { ...createButtonBehaviour(props, interaction), focusAttrs };
 }

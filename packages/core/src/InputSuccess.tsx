@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { sizeMod } from "#/src/box-mod.ts";
-import { useInputWrapper } from "#/src/input-wrapper-context.ts";
+import { useInputMessages } from "#/src/input-wrapper-context.ts";
 import { inputSuccessVariables } from "#/src/InputSuccess.variables.ts";
 import { messageSize } from "#/src/message-size.ts";
 import {
@@ -18,7 +18,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    color: tokens["--osechi-color-text"],
+    color: tokens["--osechi-color-teal-8"],
     display: "block",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: `var(--input-success-size, calc(${tokens["--osechi-font-size-sm"]} - 0.125rem))`,
@@ -52,9 +52,9 @@ export function InputSuccess(rawProps: InputSuccessProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(inputSuccessVariables, styles, props, {
     keep: ["children", "size"],
-    variables: { "input-success-size": ({ size }) => messageSize(size) },
+    variables: { "input-success-size": ({ size }, theme) => messageSize(size, theme) },
     mod: () => sizeMod(props.size),
-    carried: useInputWrapper()?.messages({ root: "success" }),
+    carried: useInputMessages()?.({ root: "success" }),
   });
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return <Root {...root}>{props.children}</Root>;

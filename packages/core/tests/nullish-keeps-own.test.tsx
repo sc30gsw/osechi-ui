@@ -30,10 +30,12 @@ const isClose = (element: Element) => valuesOf(element, "data-slot")[0] === "dia
 
 test.each([
   ["ButtonGroup", "role", "group"],
+  ["IconButtonGroup", "role", "group"],
   ["Loader", "role", "status"],
   ["Loader", "aria-label", "Loading"],
   ["InputError", "aria-live", "polite"],
   ["Button", "data-variant", "filled"],
+  ["IconButton", "data-variant", "filled"],
 ])("%s keeps its own %s when the consumer gives it as undefined or null", (name, key, own) => {
   expect(rootAttributes(render(name))[key], "unset").toBe(own);
   for (const value of nullish) {
@@ -43,9 +45,11 @@ test.each([
 
 test.each([
   ["ButtonGroup", "role", "group"],
+  ["IconButtonGroup", "role", "group"],
   ["Loader", "role", "status"],
   ["Loader", "aria-label", "Loading"],
   ["Button", "data-variant", "filled"],
+  ["IconButton", "data-variant", "filled"],
 ])(
   "%s keeps its own %s when the consumer gives it a value that is not a string, a number or a boolean",
   (name, key, own) => {
@@ -155,6 +159,17 @@ test.each(nullish)("the close button given aria-label %s keeps the name Close", 
   expect(first(asAPart, isClose)["aria-label"], "Modal.CloseButton").toBe("Close");
 });
 
+test.each(nullish)(
+  "the remove button of a Pill given aria-label %s keeps the name Remove",
+  (value) => {
+    const html = renderBuilt("Pill", {
+      withRemoveButton: true,
+      removeButtonProps: { "aria-label": value },
+    });
+    expect(first(html, ({ tag }) => tag === "button")["aria-label"]).toBe("Remove");
+  },
+);
+
 test("an aria prop given in two cases keeps the one that holds a value, in either order", () => {
   const label = (props: Record<string, unknown>) =>
     rootAttributes(renderBuilt("Loader", props))["aria-label"];
@@ -168,7 +183,7 @@ test.each(inputComponents)(
     const around = labelledInputComponents.includes(name) ? "wrapper" : "root";
     const directions = (props: object) =>
       picked(
-        renderBuilt(name, {
+        render(name, {
           attributes: { [around]: { dir: "rtl" }, input: { dir: "rtl" } },
           ...props,
         }),

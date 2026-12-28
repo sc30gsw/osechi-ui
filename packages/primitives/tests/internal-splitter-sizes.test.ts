@@ -1,13 +1,13 @@
 import { expect, test } from "vite-plus/test";
 import {
   declaredSizes,
-  deltaToDefault,
-  inUnitOf,
+  collapsedPanes,
   isCollapsed,
   type KeySettings,
   keyOnHandle,
-  resolvedPanel,
+  paneStyle,
   resolvedSize,
+  shownPanes,
   shownSizes,
   usesPixels,
   zeroIn,
@@ -34,14 +34,25 @@ test("a size resolves to a percentage without a ruler and to pixels with one", (
 });
 
 test("a pane with no min, max or threshold gets 0, the whole container and its min", () => {
-  expect(resolvedPanel({ defaultSize: 50 }, ruler)).toEqual({
-    defaultSize: 500,
-    min: 0,
-    max: 1000,
-    collapsible: false,
-    collapseThreshold: 0,
-  });
-  expect(resolvedPanel({ defaultSize: 50, min: 10 }, undefined).collapseThreshold).toBe(10);
+  expect(shownPanes([50, "200px"], [{ defaultSize: 50 }, { defaultSize: "200px" }], ruler)).toEqual(
+    {
+      sizes: [800, 200],
+      collapsed: [false, false],
+      panels: [
+        {
+          defaultSize: 800,
+          min: 0,
+          max: 1000,
+          collapsible: false,
+          collapseThreshold: 0,
+        },
+        { defaultSize: 200, min: 0, max: 1000, collapsible: false, collapseThreshold: 0 },
+      ],
+    },
+  );
+  expect(
+    shownPanes([50], [{ defaultSize: 50, min: 10 }], undefined).panels[0].collapseThreshold,
+  ).toBe(10);
 });
 
 test("fixed panes keep their pixels, flexible ones share the rest by weight, and fixed ones shrink to fit", () => {
@@ -58,8 +69,22 @@ test("a changed size goes back to the unit its pane was declared in, and an unch
     1,
   ]);
   expect(declaredSizes([40, 60], [30, 70], ["30%", 70], undefined)).toEqual(["40%", 60]);
-  expect(inUnitOf(1, 250, ruler)).toBe(25);
-  expect(inUnitOf("1%", 250, ruler)).toBe("25%");
+  expect(declaredSizes([250, 750], [500, 500], [1, "1%"], ruler)).toEqual([25, "75%"]);
+});
+
+test("in pixels a changed flexible pane has all flexible ones written together, so each is shown at the size the resize gave", () => {
+  const next = [200, 500, 100, 200];
+  const written = declaredSizes(next, [200, 400, 200, 200], ["200px", 50, 25, "25%"], ruler);
+
+  expect(written).toEqual(["200px", 50, 10, "20%"]);
+  expect(shownSizes(written, ruler)).toEqual(next);
+  const narrow = declaredSizes([995, 2, 3], [990, 5, 5], ["990px", 1, 1], ruler);
+  expect(narrow).toEqual(["995px", 0.4, 0.6]);
+  expect(declaredSizes([1000, 1e-14, 0], [600, 200, 200], ["600px", 1, 1], ruler)).toEqual([
+    "1000px",
+    0,
+    0,
+  ]);
 });
 
 test("panes shrunk to fit keep their full size when a handle moves, until the resize makes them fit", () => {
@@ -81,14 +106,26 @@ test("a pane is collapsed at a size of 0 in any unit", () => {
   expect(units.map(isCollapsed)).toEqual([false, false, false, false]);
 });
 
-test("the way back to the default ratio shares what the two panes have together", () => {
-  const panels = [{ defaultSize: 30 }, { defaultSize: 10 }, { defaultSize: 60 }];
-  const resize = { from: [20, 60, 20], current: [20, 60, 20], handle: 0, ruler: undefined };
+test("only a collapsible pane is collapsed at a size of 0", () => {
+  const closable = { defaultSize: 50, collapsible: true };
 
-  expect(deltaToDefault({ ...resize, panels })).toBe(40);
-  expect(
-    deltaToDefault({ ...resize, panels: [{ defaultSize: 0 }, { defaultSize: 0 }, panels[2]] }),
-  ).toBe(20);
+  expect(collapsedPanes([closable, { defaultSize: 50 }, closable], ["0rem", 0, 5])).toEqual([
+    true,
+    false,
+    false,
+  ]);
+});
+
+test("the style of a pane is a share of the container, or in pixels a length of its own or a share of the rest", () => {
+  const free = { "min-width": "0", "min-height": "0" };
+  expect([30, "70%"].map((size) => paneStyle(size as number, false))).toEqual([
+    { ...free, "flex-basis": "30%" },
+    { ...free, "flex-basis": "70%" },
+  ]);
+  expect((["200px", "40%"] as const).map((size) => paneStyle(size, true))).toEqual([
+    { ...free, "flex-grow": 0, "flex-shrink": 1, "flex-basis": "200px" },
+    { ...free, "flex-grow": 40, "flex-shrink": 1, "flex-basis": "0" },
+  ]);
 });
 
 const across: KeySettings = { key: "", step: 5, horizontal: true, rtl: false };
@@ -127,9 +164,25 @@ test("an arrow along the axis moves the handle by a step, rtl turns the horizont
   expect(delta({ key: "a" })).toBeUndefined();
 });
 
-test("Home and End go to the min and the max of the pane before the handle", () => {
-  expect(onHandle({ key: "Home" })).toEqual({ kind: "resize", delta: -30 });
-  expect(onHandle({ key: "End" })).toEqual({ kind: "resize", delta: 40 });
+test("Home and End ask for the ends of the handle's reach", () => {
+  expect(onHandle({ key: "Home" })).toEqual({ kind: "end", end: "first" });
+  expect(onHandle({ key: "End" })).toEqual({ kind: "end", end: "last" });
+});
+
+test("an arrow that grows a collapsed pane goes far enough to open it, and the other one stays a step", () => {
+  const panels: readonly SplitterPanel[] = [
+    { defaultSize: 30, min: 20, collapsible: true },
+    { defaultSize: 70 },
+  ];
+  const delta = (key: string, step: number) =>
+    keyOnHandle(
+      { ...across, key, step },
+      { from: [0, 100], current: [0, 100], panels, handle: 0, ruler: undefined },
+    );
+
+  expect(delta("ArrowRight", 5)).toEqual({ kind: "resize", delta: 20 });
+  expect(delta("ArrowRight", 25)).toEqual({ kind: "resize", delta: 25 });
+  expect(delta("ArrowLeft", 5)).toEqual({ kind: "resize", delta: -5 });
 });
 
 test("Enter toggles the collapsible pane beside the handle, and the smaller one of two", () => {

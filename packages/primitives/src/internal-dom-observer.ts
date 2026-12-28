@@ -1,5 +1,6 @@
 import { lookUp } from "#/src/internal-browser-api.ts";
-import { viewOf } from "#/src/internal-node.ts";
+import { disposeAll } from "#/src/internal-listener.ts";
+import { isNode, isShadowRoot, viewOf } from "#/src/internal-node.ts";
 
 export const observerNames = Object.freeze([
   "IntersectionObserver",
@@ -30,16 +31,36 @@ type ObserverClass<N extends ObserverName> = new (
   init?: Kinds[N]["init"],
 ) => Observer<N>;
 
+type Watched = Node | readonly [Node, ...Node[]];
+
+function nodesIn(target: Watched): readonly [Node, ...Node[]] {
+  return isNode(target) ? [target] : target;
+}
+
 export function observe<N extends ObserverName>(
   name: N,
-  target: Node,
+  target: Watched,
   init: Kinds[N]["init"] | undefined,
   onEntries: ObserverReport<N>,
 ): () => void {
-  const Observer = lookUp(viewOf(target), name) as ObserverClass<N> | undefined;
+  const targets = nodesIn(target);
+  const Observer = lookUp(viewOf(targets[0]), name) as ObserverClass<N> | undefined;
   if (!Observer) return () => undefined;
   const constructedWith = name === "IntersectionObserver";
   const observer = new Observer(onEntries, constructedWith ? init : undefined);
-  observer.observe(target, constructedWith ? undefined : init);
+  for (const each of targets) observer.observe(each, constructedWith ? undefined : init);
   return () => observer.disconnect();
+}
+
+function treesAround(element: Element): Node[] {
+  const root = element.getRootNode();
+  return isShadowRoot(root) ? [root, ...treesAround(root.host)] : [element.ownerDocument];
+}
+
+export function watchTreesAround(element: Element, onChange: () => void): () => void {
+  return disposeAll(
+    treesAround(element).map((tree) =>
+      observe("MutationObserver", tree, { childList: true, subtree: true }, onChange),
+    ),
+  );
 }

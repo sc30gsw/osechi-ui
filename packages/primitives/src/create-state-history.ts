@@ -1,6 +1,7 @@
 import { type Accessor, createMemo } from "solid-js";
 import { accessUntracked } from "#/src/internal-access.ts";
 import { sameItems } from "#/src/internal-equal.ts";
+import { clamped } from "#/src/internal-number.ts";
 import { createValue } from "#/src/internal-value.ts";
 import type { ReadAtReset } from "#/src/types.ts";
 
@@ -41,7 +42,7 @@ export function createStateHistory<T>(
   );
   const move = (steps: number) => {
     state.update((staged) => {
-      const current = Math.min(Math.max(staged.current + steps, 0), staged.history.length - 1);
+      const current = clamped(staged.current + steps, 0, staged.history.length - 1);
       return current in staged.history ? { history: staged.history, current } : staged;
     });
   };

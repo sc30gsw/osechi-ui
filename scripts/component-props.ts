@@ -295,12 +295,12 @@ export function defaultsGivenIn(
   return descendants(fn.body).flatMap((node) => {
     if (!ts.isCallExpression(node)) return [];
     const [given, props] = node.arguments;
-    if (isWithDefaults(program, node)) {
-      return isParameter(program, props, first) ? [defaultsAt(program, node)] : [];
-    }
+    const readsOwnProps = isParameter(program, props, first);
+    const passesOwnProps = follow && isParameter(program, given, first);
+    if (!readsOwnProps && !passesOwnProps) return [];
+    if (isWithDefaults(program, node)) return readsOwnProps ? [defaultsAt(program, node)] : [];
     const called = calledDeclaration(program, node);
-    return follow &&
-      isParameter(program, given, first) &&
+    return passesOwnProps &&
       called !== undefined &&
       ts.isFunctionDeclaration(called) &&
       !isPackageFile(called.getSourceFile().fileName)
@@ -337,16 +337,20 @@ function componentsAssignedBy(program: Program, declaration: ts.Node): ts.Node[]
   return part ? declarationsOfSymbol(part).filter(ts.isFunctionDeclaration) : [];
 }
 
+const writtenAsAComponent = /^[A-Z]/;
+
 function staticPartMembers(program: Program, component: ts.Identifier) {
   const symbol = symbolOf(program, component);
   const type = symbol && program.checker.getTypeOfSymbol(symbol);
   if (!type) return [];
   return program.checker
     .getPropertiesOfType(type)
-    .filter((member) =>
-      declarationsOfSymbol(member).some(
-        (declaration) => componentsAssignedBy(program, declaration).length > 0,
-      ),
+    .filter(
+      (member) =>
+        writtenAsAComponent.test(member.name) &&
+        declarationsOfSymbol(member).some(
+          (declaration) => componentsAssignedBy(program, declaration).length > 0,
+        ),
     );
 }
 

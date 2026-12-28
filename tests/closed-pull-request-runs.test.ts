@@ -2,17 +2,10 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
-import {
-  keptWorkflows,
-  type BranchRun,
-  runsIn,
-  runsToCancel,
-} from "#/scripts/closed-pull-request-runs.ts";
+import { type BranchRun, runsIn, runsToCancel } from "#/scripts/closed-pull-request-runs.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
-import { events, pullRequestEvent } from "#/tests/support/triggers.ts";
-import { notifierWorkflows } from "#/tests/support/workflow-concurrency.ts";
 import { workflowAt } from "#/tests/support/workflows.ts";
-import { repositoryRoot, workflowFiles } from "#/tests/support/workspace.ts";
+import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const cancelScript = join(repositoryRoot, "scripts/cancel-closed-runs.ts");
 const cancelWorkflow = ".github/workflows/cancel-closed-runs.yml";
@@ -21,8 +14,6 @@ const branch = "claude/project-thread-315pi0";
 const closedAt = "2026-12-19T10:05:56Z";
 const closed = { headRepository: thisRepository.name, head: branch, closedAt };
 const ownRun = 900;
-
-const checkPath = ".github/workflows/ci.yml";
 
 function run(
   id: number,
@@ -34,7 +25,6 @@ function run(
     id,
     branch: runBranch,
     repository: thisRepository.name,
-    path: checkPath,
     createdAt,
     ...over,
   };
@@ -49,11 +39,10 @@ const runs = [
   run(5, "2026-12-19T08:41:00Z", "claude/another-branch"),
   run(6, "2026-12-19T08:42:00Z", "main"),
   run(7, "2026-12-19T08:43:00Z", branch, { repository: "someone/osechi-ui" }),
-  run(8, "2026-12-19T08:44:00Z", branch, { path: ".github/workflows/evidence-video-pr.yml" }),
 ];
 
 test(
-  "a pull request that closes cancels each run of its branch that began before it closed, and no run the closing began, no run of another branch or of a fork's branch of the same name, no run of the evidence notice, and not the run that cancels",
+  "a pull request that closes cancels each run of its branch that began before it closed, and no run the closing began, no run of another branch or of a fork's branch of the same name, and not the run that cancels",
   { tags: ["rule:closed-pull-request-runs-cancelled"] },
   () => {
     expect(runsToCancel(runs, closed, thisRepository, ownRun)).toEqual([1, 2]);
@@ -88,7 +77,6 @@ test(
       id: 1,
       head_branch: branch,
       head_repository: { full_name: thisRepository.name },
-      path: checkPath,
       created_at: closedAt,
       name: "CI",
     };
@@ -116,7 +104,6 @@ const page = (...ids: number[]) =>
         id,
         head_branch: branch,
         head_repository: { full_name: thisRepository.name },
-        path: checkPath,
         created_at: "2026-12-19T08:40:00Z",
       })),
     },
@@ -251,21 +238,5 @@ test(
         expect(ran.stdout).toContain("Resource not accessible by integration");
       },
     );
-  },
-);
-
-test(
-  "the runs kept from the cancelling are every workflow that sends a notice for each pull request event, so a closing cannot stop a notice that the owner's bot waits for",
-  { tags: ["rule:closed-pull-request-runs-cancelled"] },
-  () => {
-    const notices = Object.keys(notifierWorkflows).filter(
-      (file) =>
-        workflowFiles.includes(file) &&
-        events(workflowAt(file).on).includes(pullRequestEvent) &&
-        JSON.stringify(workflowAt(file).on) !==
-          JSON.stringify({ pull_request: { types: ["closed"] } }),
-    );
-    expect(notices).not.toEqual([]);
-    expect(keptWorkflows).toEqual(notices);
   },
 );

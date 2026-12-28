@@ -90,8 +90,8 @@ export function createFileDialog(options: FileDialogOptions = {}): FileDialogRet
     { loadingValue: null, config: picked.get },
   );
   const take = (next: FileList | null) => {
-    picked.update(() => ({ files: next }));
-    untrack(() => options.onChange?.(next));
+    const { changed } = picked.update(() => ({ files: next }));
+    if (changed) untrack(() => options.onChange?.(next));
   };
 
   const held: { input: HTMLInputElement | undefined } = { input: undefined };

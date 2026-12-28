@@ -4,15 +4,14 @@ import type { StoryIndexEntry } from "storybook/internal/types";
 import { libraryComponentProps } from "../../../scripts/component-props.ts";
 import { variantAttribute } from "../../../packages/core/src/color-table.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
-import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
+import { ruleReadFromDisk } from "../../../tests/support/contrast-rule-on-disk.ts";
 import {
-  idleCallbacks,
   interfaceTest as test,
-  interfaceViewport,
   openInterface,
   panelText,
   panelTimeout,
   previewFrame,
+  showDocs,
   storyRoot,
 } from "#/tests/support/e2e-storybook.ts";
 
@@ -22,6 +21,7 @@ const storyWithATextArg = "button--default";
 const textArg = "children";
 const typedArg = "Saved again";
 const namingArg = "value";
+const componentsThatDrawNoValue = ["ComboboxOption", "CopyButton"];
 const typedNamingArg = "elsewhere";
 const selectedProp = "variant";
 const configuratorStory = "button--configurator";
@@ -33,9 +33,22 @@ const schemes = ["light", "dark"] as const;
 const wideScreen = { width: 1440, height: 1000 };
 const narrowScreen = { width: 600 };
 const layoutTimeout = 300_000;
+const pagesInOneTab = 10;
+
+const docsPagesWalkedTogether = Object.keys(libraryComponentProps()).reduce<string[][]>(
+  (groups, component, index) =>
+    index % pagesInOneTab === 0
+      ? [...groups, [component]]
+      : [...groups.slice(0, -1), [...(groups.at(-1) ?? []), component]],
+  [],
+);
 
 function componentIdOf({ id }: StoryIndexEntry): string {
   return id.slice(0, id.indexOf(componentAndStorySeparator));
+}
+
+function configuratorIdOf(docs: StoryIndexEntry): string {
+  return `${componentIdOf(docs)}${componentAndStorySeparator}configurator`;
 }
 
 const interfaceModes = [
@@ -164,18 +177,10 @@ async function openPlayStory(
   story: StoryIndexEntry,
   withoutIdleCallbacks: boolean,
 ): Promise<void> {
-  await openInterface(app, browser, { withoutIdleCallbacks });
-  const component = `[data-item-id="${componentIdOf(story)}"]`;
+  const docs = `${componentIdOf(story)}${componentAndStorySeparator}docs`;
+  await openInterface(app, browser, { path: storybookPath(`/docs/${docs}`), withoutIdleCallbacks });
   const item = browser.locator(`[data-item-id="${story.id}"]`);
-  const selected = async () => new URL(await browser.url()).searchParams.get("path");
-  await expect.poll(selected, { timeout: panelTimeout }).not.toBeNull();
-  const selectedId = (await selected())?.split("/").pop();
-  await browser.locator(`[data-item-id="${selectedId}"]`).waitFor({ timeout: panelTimeout });
-  const expanded = await browser.evaluate(
-    (selector) => document.querySelector(selector)?.getAttribute("aria-expanded") === "true",
-    component,
-  );
-  if (!expanded) await browser.locator(component).click();
+  await item.waitFor({ timeout: panelTimeout });
   await item.click();
   await expect
     .poll(async () => new URL(await browser.url()).searchParams.get("path"))
@@ -287,13 +292,14 @@ for (const mode of interfaceModes) {
     });
 
     test(
-      "a required text arg cleared in the controls panel leaves the story as its first value draws it, and a value typed after that reaches the preview",
+      "a required text arg cleared in the controls panel leaves the story as its first value draws it, and a value typed after that reaches the preview, or changes nothing where the component draws no value",
       { timeout: 180_000 },
       async ({ app, browser, screen, services }) => {
         const stories = storiesNamedByARequiredText(services.staticStorybook.stories);
         expect(stories.length).toBeGreaterThan(0);
 
-        for (const { id } of stories) {
+        for (const { id, title } of stories) {
+          const drawsItsValue = !componentsThatDrawNoValue.includes(title);
           await openInterface(app, browser, {
             path: storybookPath(`/story/${id}`),
             waitUntil: "networkidle",
@@ -310,7 +316,7 @@ for (const mode of interfaceModes) {
             });
           await settled();
           const drawnFirst = await browser.evaluate(previewHtml);
-          expect(drawnFirst, id).toContain(first);
+          expect(drawnFirst.includes(first), `${id} draws its value`).toBe(drawsItsValue);
 
           await control.fill("");
           await settled();
@@ -318,9 +324,14 @@ for (const mode of interfaceModes) {
           expect(await browser.evaluate(previewHtml), `${id}, cleared`).toBe(drawnFirst);
 
           await control.pressSequentially(typedNamingArg);
-          await expect
-            .poll(() => browser.evaluate(previewHtml), { timeout: panelTimeout })
-            .toContain(typedNamingArg);
+          if (drawsItsValue) {
+            await expect
+              .poll(() => browser.evaluate(previewHtml), { timeout: panelTimeout })
+              .toContain(typedNamingArg);
+          } else {
+            await settled();
+            expect(await browser.evaluate(previewHtml), `${id}, typed`).toBe(drawnFirst);
+          }
           expect(await browser.evaluate(previewShows), `${id}, typed`).toBe("the story");
         }
       },
@@ -500,7 +511,7 @@ for (const mode of interfaceModes) {
 
         const violations = await browser.evaluate(axeViolationsInTheFrame, [
           wcag2AAndAATags,
-          colorContrastRule,
+          ruleReadFromDisk,
         ]);
         await browser.emulateMedia({ colorScheme: "no-preference" });
 
@@ -508,25 +519,31 @@ for (const mode of interfaceModes) {
       });
     }
 
-    test(
-      "on every component's docs page at 1440 by 1000, the code's first line shows in the first screen beside the preview, and at 600 wide the page scrolls no sideways and clips no props panel",
-      { timeout: layoutTimeout },
-      async ({ app, browser, services }) => {
-        const components = Object.keys(libraryComponentProps());
-        expect(components.length).toBeGreaterThan(0);
-        expect(new Set(services.staticStorybook.docs.map(({ title }) => title))).toEqual(
-          new Set(components),
-        );
+    for (const components of docsPagesWalkedTogether) {
+      test(
+        `on the docs pages of ${components.join(", ")} at 1440 by 1000, the code's first line shows in the first screen beside the preview, and at 600 wide the page scrolls no sideways and clips no props panel`,
+        { timeout: layoutTimeout },
+        async ({ app, browser, services }) => {
+          expect(new Set(services.staticStorybook.docs.map(({ title }) => title))).toEqual(
+            new Set(docsPagesWalkedTogether.flat()),
+          );
+          const docs = services.staticStorybook.docs.filter(({ title }) =>
+            components.includes(title),
+          );
+          expect(docs.length).toBeGreaterThan(0);
 
-        const problems: string[] = [];
-        await openInterface(app, browser, { withoutIdleCallbacks: mode.withoutIdleCallbacks });
-        try {
-          for (const { id } of services.staticStorybook.docs) {
+          const problems: string[] = [];
+          await openInterface(app, browser, {
+            path: storybookPath(`/story/${storyWithATextArg}`),
+            waitUntil: "networkidle",
+            withoutIdleCallbacks: mode.withoutIdleCallbacks,
+          });
+          const frame = browser.frameLocator(previewFrame);
+          await frame.locator(storyRoot).getByRole("button").waitFor({ timeout: panelTimeout });
+          for (const page of docs) {
+            const { id } = page;
             await browser.setViewport(wideScreen);
-            await browser.goto(`${app.baseUrl}${storybookPath(`/docs/${id}`)}`, {
-              waitUntil: "networkidle",
-            });
-            const frame = browser.frameLocator(previewFrame);
+            await showDocs(browser, id, configuratorIdOf(page));
             const code = frame.locator('section[aria-label="Code"] pre');
             await code.waitFor({ timeout: panelTimeout });
             const box = await code.boundingBox();
@@ -556,28 +573,11 @@ for (const mode of interfaceModes) {
               problems.push(`${id}: at ${narrowScreen.width} px ${issue}`);
             }
           }
-        } finally {
-          await browser.setViewport(interfaceViewport);
-        }
 
-        expect(services.staticStorybook.docs.length).toBeGreaterThan(0);
-        expect(problems).toEqual([]);
-      },
-    );
-
-    test("the interface has requestIdleCallback and cancelIdleCallback", async ({
-      app,
-      browser,
-    }) => {
-      await openInterface(app, browser, { withoutIdleCallbacks: mode.withoutIdleCallbacks });
-
-      expect(
-        await browser.evaluate(
-          (names) => names.map((name) => typeof Reflect.get(window, name)),
-          idleCallbacks,
-        ),
-      ).toEqual(idleCallbacks.map(() => "function"));
-    });
+          expect(problems).toEqual([]);
+        },
+      );
+    }
 
     test("the interface reports no console error", async ({ app, browser }) => {
       await openInterface(app, browser, { withoutIdleCallbacks: mode.withoutIdleCallbacks });

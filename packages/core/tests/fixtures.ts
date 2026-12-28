@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { merged, tablesIn } from "#/spec/collected.ts";
-import type { LibraryExports } from "#/spec/library.ts";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import type { MovingPanel } from "#/src/panel-motion.ts";
 import type { StylesApiProps } from "#/src/part-props.ts";
 import type { DisplayPropName } from "#/src/style-prop-table.ts";
@@ -47,19 +47,31 @@ type Fixture<Component> = {
   booleanAttribute: string;
   takesDisplay: true & TakesDisplay<PropsOf<Component>>;
   polymorphic: Polymorphic<Component>;
-  elementProps: Record<ElementValued<PropsOf<Component>>, true | "flag" | "state">;
+  elementProps: Record<ElementValued<PropsOf<Component>>, true | "flag" | "state" | "sole">;
   props: PropsOf<Component>;
+  rendersWith?: readonly (keyof PropsOf<Component>)[];
   drawings?: readonly PropsOf<Component>[];
   hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
   standalone?: true;
   within?: ComponentName;
-  carrier?: ComponentName;
+  besideItsTarget?: string;
+  refusesAs?: string;
+  carrier?: keyof LibraryExports;
+  carrierProps?: Readonly<Record<string, unknown>>;
   controlPart?: string;
   rootTakesNoId?: true;
+  namesAPart?: true;
   controlOwner?: ComponentName;
   wraps?: string;
+  containerInsideRoot?: true;
+  partsMissingFromServerMarkup?: readonly string[];
   drawnBy?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: ComponentName };
   keptStyle?: Readonly<Record<string, string>>;
+  behaviourWrites?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: readonly string[] };
+  behaviourWritesUnstyled?: {
+    readonly [Part in OtherPartOf<PropsOf<Component>> | "root"]?: readonly string[];
+  };
+  keptPartStyles?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 };
 
 type MotionOf<Name> = Name extends MovingPanel
@@ -102,11 +114,16 @@ function componentsWhere(
 }
 
 export const inputComponents = componentsWhere(
-  'controlPart "input"',
-  ({ controlPart }) => controlPart === "input",
+  'controlPart "input" and sections',
+  ({ controlPart, elementProps }) => controlPart === "input" && "leftSection" in elementProps,
 );
 
+export const loadingButtonComponents = components
+  .filter(([, { tag, props }]) => tag === "button" && "loading" in props)
+  .map(([name]) => name);
+
 export const labelledInputComponents = componentsWhere(
-  'controlPart "input" and a label',
-  ({ controlPart, elementProps }) => controlPart === "input" && "label" in elementProps,
+  'controlPart "input", sections and a label',
+  ({ controlPart, elementProps }) =>
+    controlPart === "input" && "leftSection" in elementProps && "label" in elementProps,
 );

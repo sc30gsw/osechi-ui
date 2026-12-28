@@ -2,7 +2,10 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
+
+const test = base.extend(showsOnly("../src/sections/DirectionSection.tsx"));
 
 describe("the Direction section in a freshly hydrated page", () => {
   test("the toggle writes rtl on <html>, the page mirrors, and the toggle again brings ltr back", async ({

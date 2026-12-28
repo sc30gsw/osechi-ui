@@ -97,6 +97,16 @@ const examples: [number[], Step[]][] = [
       { kind: "settle", which: 0 },
     ],
   ],
+  [
+    [1],
+    [
+      { kind: "submit" },
+      { kind: "edit", group: 0, at: 0 },
+      { kind: "validate" },
+      { kind: "settle", which: 1 },
+      { kind: "settle", which: 0 },
+    ],
+  ],
 ];
 
 function verdict(id: number): string | null {
@@ -165,11 +175,13 @@ function fieldRun(model: Model, group: number, index: number): void {
 }
 
 function formRun(model: Model, submit: boolean): void {
+  const submitWaits = model.runs.some((run) => run.current && run.submitted !== undefined);
   supersede(model, "form", []);
   const judged = model.groups.flat().map(({ key, id }) => ({ key, id }));
-  const submitted = submit
-    ? { ids: idsOf(model.groups), errors: verdictsOf(model.groups) }
-    : undefined;
+  const submitted =
+    submit || submitWaits
+      ? { ids: idsOf(model.groups), errors: verdictsOf(model.groups) }
+      : undefined;
   if (judged.length > 0) model.runs.push({ scope: "form", submitted, judged, current: true });
   else if (submitted) model.handled.push(handledOf(submitted));
 }
@@ -318,16 +330,21 @@ const takes: { [Kind in Step["kind"]]: Take<Kind> } = {
     model.groups[at] = moved(group, from, to);
   },
   replace: ({ real, model, next }, taken) => {
-    if (model.groups[taken.group]?.[taken.at] === undefined) return;
+    const group = model.groups[taken.group] ?? [];
+    const row = group[taken.at];
+    if (row === undefined) return;
     const id = next();
     real.form.replaceListItem(`groups.${taken.group}.items`, taken.at, { id });
-    withRow(model, taken.group, taken.at, { id });
+    supersede(model, "field", [row.key]);
+    model.groups[taken.group] = group.toSpliced(taken.at, 1, ...rowsOf([id]));
   },
   edit: ({ real, model, next }, taken) => {
-    if (model.groups[taken.group]?.[taken.at] === undefined) return;
+    const row = model.groups[taken.group]?.[taken.at];
+    if (row === undefined) return;
     const id = next();
     real.form.setFieldValue(pathOf(taken.group, taken.at), id);
-    withRow(model, taken.group, taken.at, { id, touched: true, waiting: true });
+    supersede(model, "field", [row.key]);
+    withRow(model, taken.group, taken.at, { id, touched: true, waiting: true, error: undefined });
   },
   validateField: (world, taken) => {
     const { real, model } = world;
@@ -367,7 +384,10 @@ const takes: { [Kind in Step["kind"]]: Take<Kind> } = {
       () => {
         for (const [group, rows] of world.model.groups.entries())
           for (const [index, row] of rows.entries())
-            if (row.waiting) fieldRun(world.model, group, index);
+            if (row.waiting) {
+              fieldRun(world.model, group, index);
+              withRow(world.model, group, index, { error: undefined });
+            }
       },
     );
   },
@@ -407,12 +427,15 @@ function expectAgreement({ real, model }: World): void {
   for (const { path, row } of fields) {
     expect(form.isTouched(path), `${path} is touched`).toBe(row.touched);
     expect(form.isValidating(path), `${path} is validating`).toBe(
-      model.runs.some(
-        (run) => run.current && run.scope === "field" && run.judged[0]?.key === row.key,
-      ),
+      row.waiting ||
+        model.runs.some(
+          (run) => run.current && run.scope === "field" && run.judged[0]?.key === row.key,
+        ),
     );
   }
-  expect(form.isValidating(), "the form is validating").toBe(model.runs.some((run) => run.current));
+  expect(form.isValidating(), "the form is validating").toBe(
+    model.runs.some((run) => run.current) || fields.some(({ row }) => row.waiting),
+  );
 }
 
 test(
@@ -423,7 +446,7 @@ test(
     try {
       await assertProperty(
         context,
-        fc.asyncProperty(
+        fc.property(
           fc.array(at, { minLength: 1, maxLength: 2 }),
           fc.array(step, { maxLength: 14 }),
           async (sizes, steps) => {

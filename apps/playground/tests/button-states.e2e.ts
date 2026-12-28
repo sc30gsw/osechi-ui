@@ -1,6 +1,9 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
+
+const test = base.extend(showsOnly("../src/sections/ButtonStatesSection.tsx"));
 
 describe("Button states and Button.Group in a freshly hydrated page", () => {
   test("loading blocks onClick while keeping focus, data-disabled keeps focus, and onFocus/onBlur fire once per transition", async ({

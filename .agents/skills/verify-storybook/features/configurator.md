@@ -26,7 +26,7 @@ Preconditions:
 - **Docs entries.** `apps/storybook/tests/storybook-interface.test.ts` drives "every component the library exports has a docs page, and no other page of the story index has one".
 - **Docs page.** Flip `fullWidth` on `button--docs`. `apps/storybook/tests/storybook-interface.e2e.ts` drives "on a component's docs page, which shows its configurator and no other story, a control changed in the configurator changes its preview and its code".
 - **Docs page axe.** `apps/storybook/tests/storybook-interface.e2e.ts` drives "axe finds no violation of WCAG 2 A or AA on a component's docs page in the %s scheme" for `light` and `dark`.
-- **Docs layout.** Open each docs page wide, then narrow. `apps/storybook/tests/storybook-interface.e2e.ts` drives "on every component's docs page at 1440 by 1000, the code's first line shows in the first screen beside the preview, and at 600 wide the page scrolls no sideways and clips no props panel".
+- **Docs layout.** Open each docs page wide, then narrow. `apps/storybook/tests/storybook-interface.e2e.ts` drives "on the docs pages of %s at 1440 by 1000, the code's first line shows in the first screen beside the preview, and at 600 wide the page scrolls no sideways and clips no props panel", in one test per ten components, so that a tab lets go of its pages before Firefox runs out of memory.
 
 ## Gotchas
 

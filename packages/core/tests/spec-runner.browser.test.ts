@@ -21,6 +21,7 @@ import {
   specTest,
 } from "#/spec/runner.ts";
 import { sharedSuite } from "#/spec/shared.ts";
+import { atRest } from "#/tests/moments.ts";
 import { libraryStylesheets, linkedStylesheet } from "../../../tests/support/built-libraries.ts";
 import {
   expectingSolidDiagnostic,
@@ -396,6 +397,37 @@ specTest(
   },
 );
 
+specTest(
+  "a shadow holds by the layers it paints, so a transparent layer counts for nothing and any other for something",
+  async ({ scope }) => {
+    const painted = "0 0 0 1px oklch(0 0 0 / 0.04)";
+    const drawn = `${painted}, inset 0 0 1px 0 oklch(1 0 0 / 0)`;
+    const shadow = (value: string) =>
+      looks(fixture("Paper", { shadow: drawn }, "Content"), "box-shadow", value);
+
+    await expect(checkLook(scope, shadow(painted))).resolves.toBeUndefined();
+    await expect(checkLook(scope, shadow("none"))).rejects.toBeInstanceOf(LookDiffers);
+    await expect(
+      checkLook(scope, shadow(`${painted}, inset 0 0 1px 0 oklch(1 0 0 / 0.3)`)),
+    ).rejects.toBeInstanceOf(LookDiffers);
+  },
+);
+
+specTest(
+  "a shadow of an opaque colour holds only for its own colour, and transparent layers alone are no shadow",
+  async ({ scope }) => {
+    const shadow = (drawn: string, value: string) =>
+      looks(fixture("Paper", { shadow: drawn }, "Content"), "box-shadow", value);
+
+    await expect(
+      checkLook(scope, shadow("0 1px 2px 0 rgb(0, 0, 0)", "0 1px 2px 0 rgb(255, 0, 0)")),
+    ).rejects.toBeInstanceOf(LookDiffers);
+    await expect(
+      checkLook(scope, shadow("0 1px 2px 0 rgba(0, 0, 0, 0)", "none")),
+    ).resolves.toBeUndefined();
+  },
+);
+
 specTest("a part reads its stable class from the build", ({ scope }) => {
   const { root, parts, classOf } = mount(scope, fixture("Button", {}, "Save"), "light", "look");
 
@@ -419,7 +451,7 @@ specTest(
       const second = scoped();
       try {
         const next = mount(second.scope, fixture("Button", {}, "Save"), "light", "look");
-        await new Promise((settled) => setTimeout(settled, 300));
+        await atRest();
 
         expect(next.root.matches(":hover"), `after ${state}`).toBe(false);
         expect(next.root.matches(":active"), `after ${state}`).toBe(false);
@@ -427,6 +459,19 @@ specTest(
         await second.close();
       }
     }
+  },
+);
+
+specTest(
+  "the keyboard reaches a part after the page around the test has taken the focus",
+  async ({ scope }) => {
+    const { root } = mount(scope, fixture("Button", {}, "Save"), "light", "look");
+    window.parent.focus();
+    expect(document.hasFocus()).toBe(false);
+
+    await enter(scope, "focus-visible", root);
+
+    expect(document.activeElement).toBe(root);
   },
 );
 
@@ -489,3 +534,25 @@ specTest(
     expect(rendered.root.isConnected).toBe(true);
   },
 );
+
+test("two compiled classes on one element that set one property to two values in one place fail the test, and two places or one value do not", async () => {
+  const styles = document.createElement("style");
+  styles.textContent = `@layer components {
+    .sx-tie-red { color: red }
+    .sx-tie-blue { color: blue }
+    .sx-tie-red-again { color: red }
+    .sx-tie-hover:hover { color: blue }
+  }`;
+  document.head.append(styles);
+  const closed = async (className: string) => {
+    const { scope, close } = scoped();
+    mount(scope, fixture("Box", { class: className }, "One"), "light", "function");
+    await close();
+  };
+  try {
+    await expect(closed("sx-tie-red sx-tie-blue")).rejects.toThrow("takes red and blue");
+    await closed("sx-tie-red sx-tie-red-again sx-tie-hover");
+  } finally {
+    styles.remove();
+  }
+});

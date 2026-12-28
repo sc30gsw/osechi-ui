@@ -33,7 +33,12 @@ if (answer === undefined) {
   process.exit(1);
 }
 const text = typeof answer === "string" ? answer : JSON.stringify(answer);
-if (text.includes("\\u001b") && !args.includes("--allow-escape-sequences")) {
+if (answers.knowsNoEscapeFlag) {
+  if (args.includes("--allow-escape-sequences")) {
+    process.stderr.write("unknown flag: --allow-escape-sequences\\n\\nUsage:  gh api <endpoint> [flags]");
+    process.exit(1);
+  }
+} else if (text.includes("\\u001b") && !args.includes("--allow-escape-sequences")) {
   process.stderr.write("the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway");
   process.exit(1);
 }
@@ -161,6 +166,42 @@ const jobsEndpoint = "repos/{owner}/{repo}/actions/runs/7/jobs";
 const logEndpoint = "repos/{owner}/{repo}/actions/jobs/11/logs";
 const head = ["--base", "refs/remotes/origin/main", "--head", "HEAD", "--branch", "topic"];
 
+describe("the skills a push need not plan", () => {
+  const module = JSON.stringify(join(repositoryRoot, "scripts/branch-receipts.ts"));
+  const code = `import { passedOn } from ${module};
+console.log(JSON.stringify(passedOn("topic", "origin/main")));`;
+  const answersWith = (receipts: string) => ({
+    [runs]: { workflow_runs: [{ id: 7, conclusion: "failure" }] },
+    [jobsEndpoint]: jobs("success"),
+    [logEndpoint]: logOf(receipts),
+  });
+  const cases: [string, (digest: string) => Record<string, unknown>, string[]][] = [
+    [
+      "are those whose digest a run of the branch printed",
+      (at) => answersWith(`verify-primitives ${at}`),
+      ["verify-primitives"],
+    ],
+    [
+      "are none when only another digest was printed",
+      () => answersWith("verify-primitives 111111111111"),
+      [],
+    ],
+    ["are none when GitHub does not answer", () => ({}), []],
+  ];
+
+  for (const [title, answers, passed] of cases) {
+    test(title, { tags: ["rule:job-daily-skill-checks"] }, async () => {
+      await inScratchBranch(answers, ({ run }) => {
+        const read = run("--input-type=module", "--eval", code);
+
+        expect(JSON.parse(String(read.stdout)), String(read.stderr)).toEqual(passed);
+        expect(read.calls.length).toBeGreaterThan(0);
+        expect(read.calls.some((call) => call.includes("workflow_dispatch"))).toBe(false);
+      });
+    });
+  }
+});
+
 describe("check-receipts-fresh", () => {
   test(
     "fails for a skill whose covered tree changed when no run of the branch printed its digest, and passes once a run did",
@@ -179,6 +220,26 @@ describe("check-receipts-fresh", () => {
       );
       await inScratchBranch(
         (digest) => ({
+          [runs]: { workflow_runs: [{ id: 7, conclusion: null }] },
+          [jobsEndpoint]: jobs("success"),
+          [logEndpoint]: logOf(`verify-primitives ${digest}`),
+        }),
+        ({ run }) => {
+          const fresh = run(check, ...head);
+
+          expect([fresh.status, fresh.stderr]).toEqual([0, ""]);
+        },
+      );
+    },
+  );
+
+  test(
+    "reads the log with a gh that does not know --allow-escape-sequences",
+    { tags: ["rule:pull-request-receipts-fresh"] },
+    async () => {
+      await inScratchBranch(
+        (digest) => ({
+          knowsNoEscapeFlag: true,
           [runs]: { workflow_runs: [{ id: 7, conclusion: null }] },
           [jobsEndpoint]: jobs("success"),
           [logEndpoint]: logOf(`verify-primitives ${digest}`),

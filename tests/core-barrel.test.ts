@@ -7,6 +7,7 @@ import {
   barrelFile,
   coreBarrel,
   coreReadme,
+  functionsBarrel,
   readCoreSources,
   type CoreSources,
 } from "#/scripts/core-barrel.ts";
@@ -74,6 +75,33 @@ test(
     });
 
     expect(coreBarrel(readCoreSources(directory, "its public modules"))).toBe(
+      [
+        'export { sizeOf } from "#/src/size-of.ts";',
+        'export { type Size } from "#/src/types.ts";',
+        "",
+      ].join("\n"),
+    );
+  },
+);
+
+test(
+  "the functions entry of a library built on the core holds each public module that reaches no package and no JSX module, not even through another",
+  { tags: ["rule:component-barrel-generated"] },
+  () => {
+    const directory = directoryOf({
+      "Tile.tsx": "export function Tile() {}\n",
+      "create-size.ts": 'import "solid-js";\nexport function createSize() {}\n',
+      "functions.ts": "export const old = 1;\n",
+      "internal-solid.ts":
+        'import type { Accessor } from "solid-js";\nexport type A = Accessor<1>;\n',
+      "internal-step.ts": 'import "#/src/types.ts";\nexport const step = 1;\n',
+      "size-of.ts": 'import { step } from "#/src/internal-step.ts";\nexport const sizeOf = step;\n',
+      "size-signal.ts": 'import type { A } from "#/src/internal-solid.ts";\nexport type B = A;\n',
+      "tile-of.ts": 'export type TileOf = typeof import("#/src/Tile.tsx");\n',
+      "types.ts": 'import "#/src/size-of.ts";\nexport type Size = string;\n',
+    });
+
+    expect(functionsBarrel(readCoreSources(directory, "its public modules"))).toBe(
       [
         'export { sizeOf } from "#/src/size-of.ts";',
         'export { type Size } from "#/src/types.ts";',

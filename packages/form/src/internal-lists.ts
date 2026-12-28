@@ -24,22 +24,25 @@ function listIndexOf(segment: string): number | undefined {
   return isIndexSegment(segment) ? Number(segment) : undefined;
 }
 
+function spliceIndex(index: number, length: number): number {
+  const start = Math.trunc(index) || 0;
+  return start < 0 ? Math.max(length + start, 0) : Math.min(start, length);
+}
+
 function inRange(operation: ListOperation, length: number): ResolvedListOperation | undefined {
   switch (operation.kind) {
     case "insert":
-      return isListIndex(operation.index ?? length)
-        ? {
-            kind: "insert",
-            item: operation.item,
-            index: Math.min(operation.index ?? length, length),
-          }
-        : undefined;
+      return {
+        kind: "insert",
+        item: operation.item,
+        index: spliceIndex(operation.index ?? length, length),
+      };
     case "remove":
     case "replace":
       return isListIndex(operation.index) && operation.index < length ? operation : undefined;
     case "reorder":
-      return isListIndex(operation.from) && operation.from < length && isListIndex(operation.to)
-        ? { kind: "reorder", from: operation.from, to: Math.min(operation.to, length - 1) }
+      return isListIndex(operation.from) && operation.from < length
+        ? { kind: "reorder", from: operation.from, to: spliceIndex(operation.to, length - 1) }
         : undefined;
   }
 }
@@ -112,7 +115,7 @@ function movedIndex(index: number, operation: ResolvedListOperation): number | u
     case "reorder":
       return reorderedIndex(index, operation);
     case "replace":
-      return index;
+      return index === operation.index ? undefined : index;
   }
 }
 
@@ -153,23 +156,25 @@ export function followRows(path: string, operation: ListOperation, length: numbe
   return (key) => (resolved === undefined ? key : movedKey(key, path, resolved));
 }
 
-export function insertedRow(
+export function unjudgedRow(
   path: string,
   operation: ListOperation,
   length: number,
 ): string | undefined {
   const resolved = inRange(operation, length);
-  return resolved?.kind === "insert" ? joinPath(path, String(resolved.index)) : undefined;
+  return resolved?.kind === "insert" || resolved?.kind === "replace"
+    ? joinPath(path, String(resolved.index))
+    : undefined;
 }
 
 export function landedErrors<Value>(
   shown: Readonly<Record<string, Value>>,
   judged: Readonly<Record<string, Value>>,
   follow: Follow,
-  inserted: readonly string[],
+  unjudgedRows: readonly string[],
 ): Record<string, Value> {
-  const unjudged = followedKeys(shown, (key) =>
-    inserted.some((row) => isAtOrUnder(key, row)) ? key : undefined,
+  const kept = followedKeys(shown, (key) =>
+    unjudgedRows.some((row) => isAtOrUnder(key, row)) ? key : undefined,
   );
-  return { ...unjudged, ...followedKeys(judged, follow) };
+  return { ...kept, ...followedKeys(judged, follow) };
 }

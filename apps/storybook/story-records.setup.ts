@@ -9,7 +9,7 @@ import {
   substitutionTookPlace,
   takeRecord,
 } from "#/story-records.ts";
-import { lastStoryRun } from "#/story-run.ts";
+import { lastStoryRun, scanOfTheNextRuns } from "#/story-run.ts";
 
 const substitutingEngine = "chromium";
 const substitutingScheme = "light";
@@ -58,6 +58,7 @@ async function ranAgain(
 ): Promise<unknown> {
   const reports = story.reporting.reports.splice(0);
   startRecording(substitution);
+  scanOfTheNextRuns(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timedOut = new Promise<unknown>((resolve) => {
     timer = setTimeout(() => resolve(outOfTime(timeout, substitution)), timeout);
@@ -70,6 +71,7 @@ async function ranAgain(
     return await Promise.race([ended, timedOut]);
   } finally {
     clearTimeout(timer);
+    scanOfTheNextRuns(true);
     story.reporting.reports.splice(0, story.reporting.reports.length, ...reports);
   }
 }
@@ -107,23 +109,24 @@ function keyOf({ component, prop, value }: Substitution): string {
   return JSON.stringify([component, prop, value]);
 }
 
+const playedInThisFile = new Set<string>();
+
 async function substituted(
   story: RunnableStory,
   timeout: number,
   mounts: readonly Mount[],
 ): Promise<void> {
-  const played = new Set<string>();
   let ranBefore = false;
   for (const mount of mounts) {
     for (const substitution of substitutionsOf(mount)) {
-      if (played.has(keyOf(substitution))) continue;
       if (!ranBefore) {
         passedAgain(await ranAgain(story, timeout), "when it ran again before any substitution");
         ranBefore = true;
       }
+      if (playedInThisFile.has(keyOf(substitution))) continue;
       const record = await playedBy(story, timeout, substitution);
       if (record === undefined) continue;
-      played.add(keyOf(substitution));
+      playedInThisFile.add(keyOf(substitution));
       mount.played.push(record);
     }
   }

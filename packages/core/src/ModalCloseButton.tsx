@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
-import { useModal } from "#/src/modal-base.ts";
+import { useModal } from "#/src/modal-context.ts";
 import {
   createParts,
   defaultsOf,
@@ -32,7 +32,9 @@ export type ModalCloseButtonProps = ElementProps<
   }
 >;
 
-const defaults = defaultsOf<ModalCloseButtonProps>("ModalCloseButton")({});
+const defaults = defaultsOf<ModalCloseButtonProps>("ModalCloseButton")({
+  variant: "transparent",
+});
 
 export function ModalCloseButton(rawProps: ModalCloseButtonProps) {
   const props = withDefaults(defaults, rawProps);

@@ -16,6 +16,7 @@ import { expect, test } from "vite-plus/test";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import { frontMatterOf, outsideSkills } from "#/scripts/package-skills.ts";
 import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
+import { installedVp } from "#/scripts/repository.ts";
 import {
   outsideGeneratedOrInstalled,
   repositoryRoot,
@@ -43,11 +44,9 @@ import {
   verificationSkillKind,
   verificationSkillPrefix,
 } from "#/scripts/verification-skills.ts";
-import { tableLinesOf, uncompactRowsOf } from "#/scripts/rules-table.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import { validateChecks, type Run, type SkillChecks } from "#/scripts/skill-checks.ts";
 import { repositoryTree } from "#/scripts/run-skill-checks.ts";
-import { writtenForOneAgent } from "#/scripts/agent-kit.ts";
 import { isModelFile, kernelModules } from "#/scripts/formal-verification.ts";
 
 const skillsDirectory = join(repositoryRoot, ".agents/skills");
@@ -292,15 +291,16 @@ test("every build output a skill may name is a folder git ignores, written by a 
   expect(violations).toEqual([]);
 });
 
-function packageReadmeDocuments(): { path: string; text: string }[] {
+function documentsOutsideSkills(): { path: string; text: string }[] {
   return [
+    "AGENTS.md",
     "ROADMAP.md",
     ...trackedFiles().filter((path) => /^packages\/[^/]+\/README\.md$/.test(path)),
   ].map((path) => ({ path, text: read(path) }));
 }
 
-test("every path a project-owned skill, a package README or ROADMAP.md names in backticks under a folder git tracks at the top of the repository exists, or lies in a build output the repository declares, so a step cannot name a file that moved or is gone", () => {
-  const documents = [...projectSkillDocuments(), ...packageReadmeDocuments()];
+test("every path a project-owned skill, a package README, AGENTS.md or ROADMAP.md names in backticks under a folder git tracks at the top of the repository exists, or lies in a build output the repository declares, so a step cannot name a file that moved or is gone", () => {
+  const documents = [...projectSkillDocuments(), ...documentsOutsideSkills()];
   const topLevelFolders = trackedTopLevelFolders();
   const isThere = namedPathIsThere(repositoryRoot, buildOutputs);
   const violations = documents.flatMap(({ path: document, text }) =>
@@ -309,35 +309,23 @@ test("every path a project-owned skill, a package README or ROADMAP.md names in 
     ),
   );
 
-  expect(packageReadmeDocuments().map(({ path }) => path)).toContain("packages/core/README.md");
+  expect(documentsOutsideSkills().map(({ path }) => path)).toContain("packages/core/README.md");
   expect(documents.length).toBeGreaterThan(0);
   expect(violations).toEqual([]);
 });
 
-test(
-  "every path under a folder git tracks at the top of the repository that the rules table in AGENTS.md names exists, but for the paths it forbids, which it names",
-  { tags: ["rule:path-document-project-owned"] },
-  () => {
-    const rows = tableLinesOf(read("AGENTS.md"));
-    const table = rows.map(({ text }) => text).join("\n");
-    const missing = missingPathsOf(
-      table,
-      trackedTopLevelFolders(),
-      namedPathIsThere(repositoryRoot, buildOutputs),
-    );
-    const violations = [
-      ...missing
-        .filter((path) => !writtenForOneAgent.includes(path))
-        .map((path) => `AGENTS.md: the table names ${path}, which does not exist.`),
-      ...writtenForOneAgent
-        .filter((path) => !table.includes(`\`${path}\``))
-        .map((path) => `${path}: writtenForOneAgent holds it, so the table must name it.`),
-    ];
+const agentsFileByteLimit = 4000;
 
-    expect(rows.length).toBeGreaterThan(3);
-    expect(violations).toEqual([]);
-  },
-);
+test("AGENTS.md stays short and .agents/rules stays gone, since a rule is a check and its failure message says what to do", () => {
+  expect(
+    Buffer.byteLength(read("AGENTS.md")),
+    "AGENTS.md is too long. Put each rule in a check and say what to do in its failure message.",
+  ).toBeLessThanOrEqual(agentsFileByteLimit);
+  expect(
+    trackedFiles().filter((file) => file.startsWith(".agents/rules/")),
+    "Delete these files. A rule is a check, and its failure message says what to do.",
+  ).toEqual([]);
+});
 
 test("every agent is named for its file and is started by an installed skill", () => {
   const agentFiles = readdirSync(agentsDirectory).filter((file) => file.endsWith(".md"));
@@ -683,7 +671,7 @@ function filesNamingADecision(files: readonly string[], text: (file: string) => 
 }
 
 test(
-  "no code file names an owner decision by its number, so a failure message gives its reason and the number stays in AGENTS.md, but the spec entries that record the decision they follow",
+  "no code file names an owner decision by its number, so a failure message gives its reason, but the spec entries that record the decision they follow",
   { tags: ["rule:code-file-names-owner"] },
   () => {
     const decision = ["Q", "186"].join("");
@@ -802,13 +790,15 @@ test("every feature file line that names a test file and quoted test titles poin
   expect(violations).toEqual([]);
 });
 
-test("stories-loop runs the stories and story spec projects and story-spec.test.ts names the default-value arg fix", () => {
-  expect(rootManifest().scripts?.["stories-loop"]).toBe(
-    'vp test run --project "stories*" --project "story spec" apps/storybook/src apps/storybook/tests/story-spec.test.ts',
-  );
-  expect(read("apps/storybook/tests/story-spec.test.ts")).toContain(
-    "give the default value as an arg in the story whose play checks it",
-  );
+test("vp lint reads the checks.ts of every skill, so a syntax or type error in one fails vp check", () => {
+  const checks = globSync(".agents/skills/*/checks.ts", { cwd: repositoryRoot });
+  const { stdout } = spawnSync(installedVp, ["lint", "--format=json", ...checks], {
+    cwd: repositoryRoot,
+    encoding: "utf8",
+  });
+
+  expect(checks.length).toBeGreaterThan(0);
+  expect(JSON.parse(stdout)).toMatchObject({ number_of_files: checks.length });
 });
 
 function checkedCodeProblems(name: string, text: string, checks: SkillChecks): string[] {
@@ -926,19 +916,6 @@ test("no project-owned skill copies a version from the catalog", () => {
   expect(violations).toEqual([]);
 });
 
-test(
-  "every row of the rules table in AGENTS.md is compact, so a rule edit changes one line",
-  { tags: ["rule:row-table-compact-one"] },
-  () => {
-    const padded = uncompactRowsOf(read("AGENTS.md"), "AGENTS.md");
-
-    expect(
-      padded,
-      "Write each row as `| Id | Rule | Level | Enforced by |`, with one space on each side of every |. Compact rows keep each rule edit to one line.",
-    ).toEqual([]);
-  },
-);
-
 test("every check in the repository runs through vp run verify, and every workflow but ci.yml that runs it, whose verify job tests/ci-verify-jobs.test.ts holds, installs every browser engine and gives it the private-term list", () => {
   const verify = rootManifest().scripts?.verify ?? "";
 
@@ -966,7 +943,9 @@ test("every check in the repository runs through vp run verify, and every workfl
         verifyWithPrivateTerms,
       );
     }
-    for (const line of installs) {
+    const runsInOneEngine =
+      /vp run test:mutation/.test(workflow) && !/vp run verify/.test(workflow);
+    for (const line of runsInOneEngine ? [] : installs) {
       expect(line, `${file} installs every browser engine, as verify needs`).toContain(everyEngine);
     }
   }
@@ -980,8 +959,7 @@ const verifyMoments = [
 ] as const;
 
 function verifyMomentProblems(agents: string): string[] {
-  const introduction = agents.slice(0, agents.indexOf("\n| Id |"));
-  const aboutVerify = introduction
+  const aboutVerify = agents
     .split("\n\n")
     .filter((paragraph) => paragraph.includes("`vp run verify`"));
   return verifyMoments
@@ -1002,7 +980,7 @@ test("AGENTS.md says vp run verify runs before a commit, a merge commit or a pus
 
 test("the introduction AGENTS.md had, which said vp run verify runs before each commit and merge commit, is refused", () => {
   const pastIntroduction =
-    "# AGENTS.md\n\nEvery row names its level and the check that holds it. Run all of them with `vp run verify`. The same command runs before each commit, before each merge commit and in CI.\n\n| Id | Rule | Level | Enforced by |\n";
+    "# AGENTS.md\n\nEvery row names its level and the check that holds it. Run all of them with `vp run verify`. The same command runs before each commit, before each merge commit and in CI.\n";
 
   expect(verifyMomentProblems(pastIntroduction)).toEqual([
     "AGENTS.md says `vp run verify` runs before each commit, but no pre-commit hook in .vite-hooks runs it.",

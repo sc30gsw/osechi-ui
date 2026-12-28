@@ -16,7 +16,7 @@ The configurator shows a component's preview, a control for every public prop, a
 - Each control is described by its prop's type and description, shown as its label's tooltip, with no tab stop of its own; each swatch is one mark, the radio drawn as it.
 - Reset is offered while any value differs from the start, and while a custom choice is chosen but not yet typed or a JSON field does not parse even when no committed value differs, and drops them all; Copy says `Copy failed` without a clipboard, and `Copied` gives way to `Copy code` again.
 - The preview's scheme switch writes `data-osechi-color-scheme` on the preview alone.
-- axe finds no WCAG 2 A or AA violation, colour contrast included except the parts `contrastExceptions` in `tests/support/contrast-exceptions.ts` lists, in any component's block, every group open, in either scheme.
+- axe finds no WCAG 2 A or AA violation, colour contrast included except the parts the files of `tests/support/contrast-exceptions` list without `checkedByAxe`, in any component's block, every group open, in either scheme.
 - For generated values of every component, the printed code, compiled as a module of its own, renders the markup the preview renders, in Chromium and on the server. The type checker finds no error in the code each component starts with and none but a refused value in the generated modules. A scene's code is its own module's text, with the printed attributes where it spreads its props and each `props.<name>` written as the control's value. The generator refuses a scene that writes an attribute a control prints or reads its props other than as `props.<name>`. Editing a prop named `default…` or `initial…` remounts the preview. Editing any other prop keeps the preview's own state.
 - The package imports nothing but the library, `solid-js` and `@solidjs/web`, so a page without Storybook mounts it.
 
@@ -52,7 +52,7 @@ The copied snippet drops a prop, writes text JSX collapses, or orders a style ob
 node scripts/run-skill-checks.ts verify-configurator --run
 ```
 
-It runs the Node tests and the browser tests in every installed engine, about two minutes, most of it the block's tests in three engines. With `CI` set, all three engines must be installed.
+The first run is the Node tests. The next three run the browser tests, one engine each, so a slow machine keeps each within its limit. All three engines must be installed: a run of a missing one stops.
 
 ## The tool and why
 
@@ -64,7 +64,7 @@ No model checker runs on a Solid component, so this is not a proof. The printer'
 - `runsPerComponent` generated sets of values per component in the round trip, in Chromium and on the server, every kind of control among them.
 - Generated elements read back through the TypeScript parser, and checked token by token, in `apps/configurator/tests/print-element.test.ts`.
 - The keyboard per kind on `Button` and `Tabs`.
-- The round trip's own helpers: `normalised` numbers each per-instance scope by where it first appears and tells two apart, and 300,000 generated keys never name a key Solid reads as a function.
+- The round trip's own helpers: `normalised` numbers each per-instance scope by where it first appears and tells two apart, and 300,000 generated keys never name `toString` or a key Solid reads as a function, and every object generated for a prop that takes any JSON can be turned into text.
 - A configurator disposed while a custom colour is chosen and not yet typed raises no Solid diagnostic.
 
 ## What a pass does not cover

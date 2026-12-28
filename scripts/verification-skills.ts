@@ -129,6 +129,7 @@ type BuildOutput = { folder: string; script: string };
 
 export const buildOutputs: readonly BuildOutput[] = [
   { folder: "packages/core/dist", script: "build" },
+  { folder: "packages/dates/dist", script: "build" },
   { folder: "apps/playground/dist", script: "build" },
   { folder: "apps/storybook/dist", script: "build-storybook" },
 ];

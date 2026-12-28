@@ -25,12 +25,16 @@ export function varsOf(graph: ModelGraph, id: string): Vars {
   return state.vars;
 }
 
-export function pathBetween(graph: ModelGraph, from: string, to: string): GraphEdge[] {
+function pathToNearest(
+  graph: ModelGraph,
+  from: string,
+  isWanted: (id: string) => boolean,
+): GraphEdge[] | undefined {
   const paths = new Map<string, GraphEdge[]>([[from, []]]);
   const queue = [from];
   for (const id of queue) {
     const path = paths.get(id) ?? [];
-    if (id === to) return path;
+    if (isWanted(id)) return path;
     for (const edge of graph.out.get(id) ?? []) {
       if (!paths.has(edge.to)) {
         paths.set(edge.to, [...path, edge]);
@@ -38,6 +42,12 @@ export function pathBetween(graph: ModelGraph, from: string, to: string): GraphE
       }
     }
   }
+  return undefined;
+}
+
+export function pathBetween(graph: ModelGraph, from: string, to: string): GraphEdge[] {
+  const path = pathToNearest(graph, from, (id) => id === to);
+  if (path !== undefined) return path;
   throw new Error(
     `the model reaches no ${keyOf(varsOf(graph, to))} from ${keyOf(varsOf(graph, from))}.`,
   );
@@ -51,4 +61,57 @@ export function reachedFrom(graph: ModelGraph, start: string): string[] {
     }
   }
   return reached;
+}
+
+type Case = {
+  readonly start: GraphState;
+  readonly steps: readonly GraphEdge[];
+  readonly edge: GraphEdge;
+};
+
+export async function takeEveryStepFromAStart(
+  graph: ModelGraph,
+  take: (each: Case) => Promise<void>,
+): Promise<number> {
+  const routes = new Map(
+    graph.initial.map((start) => [start.id, { start, path: [] as readonly GraphEdge[] }]),
+  );
+  let taken = 0;
+  for (const [from, { start, path }] of routes) {
+    const cases = (graph.out.get(from) ?? []).map((edge) => ({
+      start,
+      steps: [...path, edge],
+      edge,
+    }));
+    for (const { edge, steps } of cases)
+      if (!routes.has(edge.to)) routes.set(edge.to, { start, path: steps });
+    await Promise.all(cases.map(take));
+    taken += cases.length;
+  }
+  return taken;
+}
+
+export async function takeEveryStep(
+  graph: ModelGraph,
+  start: GraphState,
+  take: (edge: GraphEdge) => Promise<void>,
+): Promise<void> {
+  const left = new Map<string, GraphEdge[]>(
+    reachedFrom(graph, start.id).map((id) => [id, [...(graph.out.get(id) ?? [])]]),
+  );
+  let here = start.id;
+  const go = async (edge: GraphEdge) => {
+    await take(edge);
+    here = edge.to;
+  };
+  for (;;) {
+    const edge = left.get(here)?.pop();
+    if (edge !== undefined) {
+      await go(edge);
+      continue;
+    }
+    const path = pathToNearest(graph, here, (id) => left.get(id)?.length !== 0);
+    if (path === undefined) return;
+    for (const step of path) await go(step);
+  }
 }

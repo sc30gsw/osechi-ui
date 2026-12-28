@@ -1,4 +1,5 @@
 import * as fc from "fast-check";
+import { onCleanup } from "solid-js";
 import { expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { createFileDialog, type FileDialogReturn } from "#/src/index.ts";
@@ -27,6 +28,17 @@ test("files the browser itself puts in its input reach files and onChange", asyn
   await userEvent.upload(onlyInput(), [new File(["a"], "a.txt"), new File(["b"], "b.txt")]);
   await applied();
   expect([namesIn(files()), calls]).toEqual([["a.txt", "b.txt"], [["a.txt", "b.txt"]]]);
+});
+
+test("reset in a cleanup its own owner runs calls no onChange", () => {
+  const calls: unknown[] = [];
+  mount(() => {
+    const { reset } = createFileDialog({ onChange: (picked) => calls.push(picked) });
+    onCleanup(reset);
+  });
+
+  unmount();
+  expect(calls).toEqual([]);
 });
 
 test("its input takes no Tab stop and no place on the page", () => {

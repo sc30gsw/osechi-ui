@@ -3,6 +3,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
+import { eachVariantNamed } from "#/variant-plays.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const meta = {
@@ -101,6 +102,7 @@ export const AutoContrast: Story = {
   play: async ({ canvas }) => {
     const colorOf = (text: string) => getComputedStyle(canvas.getByText(text)).color;
     await expect(colorOf("Dark text")).not.toBe(colorOf("White text"));
+    await expect(colorOf("White text")).toBe("rgb(255, 255, 255)");
   },
 };
 
@@ -108,6 +110,7 @@ export const GivenGradient: Story = {
   args: { variant: "gradient", gradient: { from: "grape", to: "violet", deg: 135 } },
   play: async ({ canvas }) => {
     const badge = canvas.getByText("New").parentElement;
+    await expect(badge).toHaveAttribute("data-variant", "gradient");
     await expect(badge && getComputedStyle(badge).backgroundImage).toMatch(
       /^linear-gradient\(135deg, /,
     );
@@ -157,3 +160,9 @@ export const RenderedAsALink: Story = {
     );
   },
 };
+
+const namedVariants = eachVariantNamed(
+  ["default", "dot", "filled", "light", "outline", "transparent", "white"],
+  (variant) => <Badge variant={variant}>{variant}</Badge>,
+);
+export const EachVariantIsNamedOnTheRoot: Story = { ...namedVariants, play: namedVariants.play };

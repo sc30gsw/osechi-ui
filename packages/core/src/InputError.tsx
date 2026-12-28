@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { sizeMod } from "#/src/box-mod.ts";
-import { useInputWrapper } from "#/src/input-wrapper-context.ts";
+import { useInputMessages } from "#/src/input-wrapper-context.ts";
 import { inputErrorVariables } from "#/src/InputError.variables.ts";
 import { messageSize } from "#/src/message-size.ts";
 import {
@@ -18,7 +18,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    color: tokens["--osechi-color-text"],
+    color: tokens["--osechi-color-red-9"],
     display: "block",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: `var(--input-error-size, calc(${tokens["--osechi-font-size-sm"]} - 0.125rem))`,
@@ -47,9 +47,9 @@ export function InputError(rawProps: InputErrorProps) {
   const { root } = createParts(inputErrorVariables, styles, props, {
     keep: ["children", "size"],
     own: { "aria-live": "polite", "aria-atomic": "true" },
-    variables: { "input-error-size": ({ size }) => messageSize(size) },
+    variables: { "input-error-size": ({ size }, theme) => messageSize(size, theme) },
     mod: () => sizeMod(props.size),
-    carried: useInputWrapper()?.messages({ root: "error" }),
+    carried: useInputMessages()?.({ root: "error" }),
   });
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return <Root {...root}>{props.children}</Root>;

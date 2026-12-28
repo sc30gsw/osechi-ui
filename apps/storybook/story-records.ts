@@ -158,6 +158,10 @@ export function instrumented(
       );
     }
     const wrapper = wrapperOf.get(real) ?? recordingOf(name, real);
+    Object.assign(wrapper, {
+      classes: Reflect.get(real, "classes"),
+      extend: Reflect.get(real, "extend"),
+    });
     wrapperOf.set(real, wrapper);
     wrappers[name] = wrapper;
   }
@@ -202,10 +206,17 @@ function inAPortal(node: Node): boolean {
   return Boolean(element?.closest("[data-portal]"));
 }
 
+function writes(canvas: Element, text: string): boolean {
+  const walker = document.createTreeWalker(canvas, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) if (walker.currentNode.nodeValue === text) return true;
+  return false;
+}
+
 function shownIn(canvas: Element, { returned }: Live): boolean {
-  return nodesOf(returned).some(
-    (node) =>
-      node instanceof Node && node.isConnected && (canvas.contains(node) || inAPortal(node)),
+  return nodesOf(returned).some((node) =>
+    typeof node === "string"
+      ? node !== "" && writes(canvas, node)
+      : node instanceof Node && node.isConnected && (canvas.contains(node) || inAPortal(node)),
   );
 }
 
@@ -248,6 +259,9 @@ export function takeRecord(canvas: Element): Mount[] {
 
 function noOpFrom(noOp: NoOp): unknown {
   if ("gives" in noOp) return noOp.gives;
+  if ("resolves" in noOp) {
+    return Promise.resolve(noOp.resolves === "nothing" ? undefined : noOpFrom(noOp.resolves));
+  }
   if ("members" in noOp) {
     return Object.fromEntries(
       Object.entries(noOp.members).map(([name, member]) => [name, noOpFrom(member)]),

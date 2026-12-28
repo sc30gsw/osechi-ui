@@ -4,8 +4,11 @@ import { accordionModel } from "../../../../formal/accordion/setups.ts";
 import { checkedGraph } from "../../../../scripts/formal/tlc.ts";
 import { accordionReplays } from "#/tests/support/accordion-replay.ts";
 import { replayGraph } from "#/tests/support/graph-replay.ts";
-import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
+import { manuallyOpenedTest as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { consoleProblemsSinceLastAsked } from "#/tests/support/opening.ts";
+
+const test = base.extend(showsOnly("../../src/sections/AccordionSection.tsx"));
 
 afterEach(() => {
   expect(

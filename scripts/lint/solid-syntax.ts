@@ -26,9 +26,9 @@ export const setterMakers: ReadonlySet<string> = new Set([
   "createOptimisticStore",
 ]);
 
-type Func = ESTree.Function | ESTree.ArrowFunctionExpression;
+export type Func = ESTree.Function | ESTree.ArrowFunctionExpression;
 
-function isFunction(node: ESTree.Node): node is Func {
+export function isFunction(node: ESTree.Node): node is Func {
   return (
     node.type === "FunctionDeclaration" ||
     node.type === "FunctionExpression" ||
@@ -36,7 +36,7 @@ function isFunction(node: ESTree.Node): node is Func {
   );
 }
 
-function bindingOf(context: Context, node: ESTree.Node, name: string): Variable | undefined {
+export function bindingOf(context: Context, node: ESTree.Node, name: string): Variable | undefined {
   let scope: Scope | null = context.sourceCode.getScope(node);
   while (scope) {
     const variable = scope.set.get(name);

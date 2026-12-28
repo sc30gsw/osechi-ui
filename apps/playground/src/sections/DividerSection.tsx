@@ -1,4 +1,4 @@
-import { Box, Divider } from "@osechi/core";
+import { Box, Divider, Link } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
@@ -37,6 +37,13 @@ export function DividerSection() {
         />
         <Box p="sm">Sign in with a passkey</Box>
       </Box>
+      <Divider
+        data-testid="divider-with-link"
+        role="presentation"
+        maw={480}
+        mb="md"
+        label={<Link href="#divider">Other ways to sign in</Link>}
+      />
       <ToggleButtons names={toggles} has={has} flip={flip} />
     </section>
   );

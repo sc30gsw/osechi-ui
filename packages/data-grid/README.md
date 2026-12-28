@@ -1,0 +1,94 @@
+# @osechi/data-grid
+
+A data grid for Solid 2.0: `DataGrid` shows your records in a table, and `createDataGrid` gives the rows, columns and cells to one you draw yourself. `src/index.ts` exports every function and type, and each one's doc comment, in `src/<file>.ts` and in your editor, says what it does. This page covers what the doc comments leave out.
+
+## Quickstart
+
+From the repository root, with the Vite+ CLI (`vp`). Without a global `vp`, put `pnpm exec` in front of each command.
+
+```bash
+vp install
+vp run -r build
+```
+
+```tsx
+import "@osechi/core/styles.css";
+import "@osechi/data-grid/styles.css";
+import { createDataGridColumnHelper, DataGrid } from "@osechi/data-grid";
+
+type Part = { id: string; name: string; stock: number };
+
+const column = createDataGridColumnHelper<Part>();
+const columns = [
+  column.accessor("name", { header: "Name", size: 200 }),
+  column.accessor("stock", { header: "In stock", meta: { align: "end" } }),
+];
+
+function Parts(props: { parts: Part[] }) {
+  return <DataGrid<Part> data={props.parts} columns={columns} striped highlightOnHover />;
+}
+```
+
+## Components
+
+The package exports each component below with its props type, such as `DataGridProps`.
+
+- `DataGrid`, with `DataGridProps`
+
+## A store of your own
+
+Make the store yourself to give the grid more options, such as `getRowId`, or to read its state elsewhere on the page. `DataGrid` takes it as `store`, in place of `data` and `columns`.
+
+```tsx
+const store = createDataGrid({ data: parts, columns, getRowId: (part) => part.id });
+
+<DataGrid<Part> store={store} />;
+```
+
+## A cell of your own
+
+Give a column a `cell` template to draw its cells. Take the whole context and read it inside the JSX. The template then runs once, and an input in the cell keeps its element and its focus while its record changes. A template that destructures `row` runs again for each change of the record.
+
+```tsx
+column.accessor("name", { cell: (cell) => <input value={cell.row.original.name} /> });
+```
+
+## A table you draw yourself
+
+```tsx
+import { createDataGrid, createDataGridColumnHelper } from "@osechi/data-grid";
+import { createSignal, For } from "solid-js";
+
+type Part = { id: string; name: string; stock: number };
+
+const column = createDataGridColumnHelper<Part>();
+const columns = [column.accessor("name", { header: "Name" }), column.accessor("stock", {})];
+
+function Parts() {
+  const [parts, setParts] = createSignal<Part[]>([{ id: "1", name: "Bolt", stock: 4 }]);
+  const { table } = createDataGrid({ data: parts, columns, getRowId: (part) => part.id });
+  return (
+    <For each={table.getRowModel().rows} keyed={(row) => row.id}>
+      {(row) => (
+        <p>
+          {row().getValue<string>("name")}: {row().getValue<number>("stock")}
+        </p>
+      )}
+    </For>
+  );
+}
+```
+
+## Records
+
+Key each list you draw by `row.id`, `cell.column.id` or `header.id`, as above. Then a change of one record writes to its cells and keeps every element.
+
+`row.original` is the record you gave. For records of a store it is a plain copy, so write through the store's own setter.
+
+## Options
+
+The options may be getters, and the table follows what they read.
+
+`tableOptions.state` takes over each part of the state that it holds. Leave a part out to give it back to the table.
+
+The table holds which rows are selected, which columns are hidden or pinned, and how wide each column is. It does not yet sort, filter, group or page the records: `table.getRowModel()` has every record in the order given.

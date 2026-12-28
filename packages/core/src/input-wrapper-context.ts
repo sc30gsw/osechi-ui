@@ -16,6 +16,7 @@ export type InputCarriers = {
 };
 
 export type ClaimingInput = {
+  readonly idFromItsTarget?: () => string | undefined;
   readonly id: () => string | undefined;
   readonly required: () => boolean;
   readonly withAria: () => boolean;
@@ -30,12 +31,25 @@ type ClaimedField = {
   readonly labelledBy: () => string | undefined;
 };
 
-type InputWrapperContextValue = InputCarriers & {
+type InputWrapperContextValue = Pick<InputCarriers, "field"> & {
   readonly claim: (input: ClaimingInput) => ClaimedField;
+  readonly labelIdOf: (nextInputId: string) => string | undefined;
 };
+
+export const InputMessagesContext = createContext<InputCarriers["messages"] | null>(null);
+
+export const useInputMessages = () => useContext(InputMessagesContext);
 
 export const InputWrapperContext = createContext<InputWrapperContextValue | null>(null);
 
 export function useInputWrapper(): InputWrapperContextValue | null {
   return useContext(InputWrapperContext);
+}
+
+export type InputStyling = CarriedStyling<"root" | "input" | "section" | "bottomSection">;
+
+export const InputStylingContext = createContext<InputStyling | null>(null);
+
+export function useInputStyling(): InputStyling | null {
+  return useContext(InputStylingContext);
 }

@@ -2,9 +2,12 @@ import { afterEach, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { checkedGraph } from "../../../../scripts/formal/tlc.ts";
 import { consoleProblemsSinceLastAsked } from "#/tests/support/opening.ts";
-import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
+import { manuallyOpenedTest as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { replayGraph } from "#/tests/support/graph-replay.ts";
 import { controlledReplays, controlledTabsModel } from "#/tests/support/tabs-replay.ts";
+
+const test = base.extend(showsOnly("../../src/sections/TabsSection.tsx"));
 
 afterEach(() => {
   expect(

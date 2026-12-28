@@ -1,16 +1,11 @@
-import { isServer, type JSX, type ValidComponent } from "@solidjs/web";
-import { children, createSignal, For, onCleanup, Show, untrack } from "solid-js";
-import {
-  type ClaimChange,
-  claimStep,
-  fieldHolderOf,
-  holdsTheField,
-  inputWiring,
-  wrapperMessage,
-} from "#/src/input-states.ts";
+import type { JSX, ValidComponent } from "@solidjs/web";
+import { children, For, Show, untrack } from "solid-js";
+import { createFieldClaims } from "#/src/field-claims.ts";
+import { inputWiring, wrapperMessage } from "#/src/input-states.ts";
 import {
   type ClaimingInput,
   type InputCarriers,
+  InputMessagesContext,
   InputWrapperContext,
 } from "#/src/input-wrapper-context.ts";
 import type { InputWrapperOwnProps } from "#/src/input-field-props.ts";
@@ -53,20 +48,14 @@ type InputWrapperContentProps = {
 };
 
 export function InputWrapperContent(props: InputWrapperContentProps): JSX.Element {
-  let alive: readonly ClaimingInput[] = [];
-  const [claims, setClaims] = createSignal(0, { ownedWrite: true });
-  const claimant = (): ClaimingInput | undefined => {
-    claims();
-    return fieldHolderOf(alive);
-  };
-  const move = (change: ClaimChange<ClaimingInput>) => {
-    const step = claimStep(alive, change);
-    alive = step.alive;
-    if (!isServer && step.holderChanged) setClaims((count) => count + 1);
-  };
-  const inputId = () => props.id ?? claimant()?.id() ?? props.generatedId;
+  const claims = createFieldClaims<ClaimingInput>();
+  const claimant = claims.holder;
+  const inputId = (nextInputId = props.generatedId) =>
+    claimant()?.idFromItsTarget?.() ?? props.id ?? claimant()?.id() ?? nextInputId;
+  const labelId = (nextInputId?: string) =>
+    textId(props.wrapper.labelProps?.id) ?? `${inputId(nextInputId)}-label`;
   const ids: PartIds = {
-    label: () => textId(props.wrapper.labelProps?.id) ?? `${inputId()}-label`,
+    label: () => labelId(),
     description: () => textId(props.wrapper.descriptionProps?.id) ?? `${inputId()}-description`,
     error: () => textId(props.wrapper.errorProps?.id) ?? `${inputId()}-error`,
     success: () => textId(props.wrapper.successProps?.id) ?? `${inputId()}-success`,
@@ -77,6 +66,7 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
   const order = () => props.wrapper.inputWrapperOrder ?? defaultOrder;
   const placed = (item: InputWrapperOrderItem) => order().includes(item);
   const message = () => wrapperMessage({ error: props.error, success: props.success });
+  const labelShown = () => rendersSomething(props.label) && placed("label");
   const wiring = () =>
     inputWiring({
       required: claimant()?.required() ?? false,
@@ -86,7 +76,7 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
       labelIsDiv: labelIsDiv() || claimant()?.labelable() === false,
       message: placed("error") ? message() : undefined,
       shown: {
-        label: rendersSomething(props.label) && placed("label"),
+        label: labelShown(),
         description: rendersSomething(props.description) && placed("description"),
       },
     });
@@ -99,26 +89,24 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
     },
     labelledBy: () => (wiring().labelledBy ? ids.label() : undefined),
   };
-  const claim = (input: ClaimingInput) => {
-    move({ joins: input });
-    if (!isServer) onCleanup(() => move({ leaves: input }));
-    return {
-      ...field,
-      held: () => {
-        claims();
-        return holdsTheField(alive, input);
-      },
-    };
-  };
+  const claim = (input: ClaimingInput) => ({ ...field, held: claims.claim(input) });
   return (
-    <InputWrapperContext value={{ ...props.carriers, claim }}>
-      <InputWrapperLayout
-        content={props}
-        inputId={inputId}
-        ids={ids}
-        asterisk={() => wiring().asterisk}
-        message={message}
-      />
+    <InputWrapperContext
+      value={{
+        field: props.carriers.field,
+        claim,
+        labelIdOf: (nextInputId) => (labelShown() ? labelId(nextInputId) : undefined),
+      }}
+    >
+      <InputMessagesContext value={props.carriers.messages}>
+        <InputWrapperLayout
+          content={props}
+          inputId={inputId}
+          ids={ids}
+          asterisk={() => wiring().asterisk}
+          message={message}
+        />
+      </InputMessagesContext>
     </InputWrapperContext>
   );
 }

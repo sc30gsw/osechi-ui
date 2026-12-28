@@ -1,6 +1,6 @@
 # @osechi/dates
 
-Dates for Solid 2.0, on the platform's `Temporal` and `Intl`. `src/index.ts` exports every function and type, and each one's doc comment, in `src/<file>.ts` and in your editor, says what it does. This page covers what the doc comments leave out.
+Dates for Solid 2.0, on the platform's `Temporal` and `Intl`. `@osechi/dates` exports every component, function and type. Their doc comments, in `src` and in your editor, say what they do. This page covers what the doc comments leave out.
 
 ## Quickstart
 
@@ -12,7 +12,7 @@ vp run -r build
 ```
 
 ```ts
-import { getFormattedDate, toDateString } from "@osechi/dates";
+import { getFormattedDate, toDateString } from "@osechi/dates/functions";
 
 toDateString(new Date(2021, 8, 13)); // "2021-09-13"
 
@@ -25,11 +25,71 @@ getFormattedDate({
 }); // "September 13, 2021 – October 8, 2021"
 ```
 
+`@osechi/dates/functions` holds the date functions and their types, and loads neither JSX nor Solid. Use it wherever no bundler compiles JSX, such as a script or a server that plain Node runs. `@osechi/dates` exports the same functions beside the components, which ship as JSX, so plain Node cannot load it.
+
+| Function                           | Gives                                                           |
+| ---------------------------------- | --------------------------------------------------------------- |
+| `toDateString`, `toDateTimeString` | a date as `YYYY-MM-DD`, or with its time                        |
+| `getFormattedDate`                 | a date, several or a range as text                              |
+| `assignTime`                       | a date at a time of the day                                     |
+| `clampDate`                        | a date kept between an earliest and a latest one, with its time |
+| `getDefaultClampedDate`            | today, or the bound when today is outside                       |
+| `getQuarterStart`                  | the first day of the date's quarter                             |
+| `getStartOfWeek`, `getEndOfWeek`   | the first and the last day of the date's week                   |
+| `getMonthDays`                     | the weeks of a month, each with seven days                      |
+| `isSameMonth`                      | whether two dates are in one month of one year                  |
+| `getTimeRange`                     | the times from one to another at an interval                    |
+| `isTimeBefore`, `isTimeAfter`      | whether a time is earlier or later than another                 |
+
+## Styles and peers
+
+A component needs a build with the Solid plugin and two stylesheets, in either order. The first holds the tokens that the second reads.
+
+```ts
+import "@osechi/core/styles.css";
+import "@osechi/dates/styles.css";
+```
+
+In a Tailwind v4 app, import `@osechi/core/tailwind.css` and `@osechi/dates/tailwind.css` in their place.
+
+The peers are `@osechi/core`, at the same version as this package, `solid-js` and `@solidjs/web`. `@osechi/core` has a peer of its own, `@osechi/primitives`, at that version too.
+
+## Components
+
+The package exports each component below with its props type, such as `DayProps`.
+
+- `Day`, with `DayProps`
+- `Month`, with `MonthProps`
+- `MonthsList`, with `MonthsListProps`
+- `PickerControl`, with `PickerControlProps`
+- `QuartersList`, with `QuartersListProps`
+- `TimeInput`, with `TimeInputProps`
+- `WeekdaysRow`, with `WeekdaysRowProps`
+- `YearsList`, with `YearsListProps`
+
+## Settings
+
+`DatesProvider` gives every component of the package below it one locale and one first day of the week. `Month` also takes `weekendDays` and `consistentWeeks` from it. With `consistentWeeks: true` a month always has six weeks. A prop of a component wins over the provider, but `consistentWeeks` has no prop.
+
+```tsx
+import { DatesProvider, WeekdaysRow } from "@osechi/dates";
+
+<DatesProvider settings={{ locale: "ja", firstDayOfWeek: 0 }}>
+  <table>
+    <thead>
+      <WeekdaysRow />
+    </thead>
+  </table>
+</DatesProvider>;
+```
+
+A component of your own reads the same settings with `useDatesContext`. Read each one from the object it returns, such as `dates.locale`: a setting taken out of the object misses later changes.
+
 ## Temporal
 
 The package calls the global `Temporal` and bundles no polyfill. In a browser or a server without it, load `temporal-polyfill` 0.3.0 or later, or `@js-temporal/polyfill` 0.5.0 or later, as the global before any date is read. Without either, the first call throws an error that names both.
 
-The types of the package are its TypeScript sources, which name `Temporal` too. Set `lib` in your `tsconfig.json` to `["ESNext", "DOM"]`, or add `"ESNext.Temporal"` to the list you have. With an older `lib`, `tsc` reports `Cannot find namespace 'Temporal'`, and `skipLibCheck` does not hide it.
+The types of the package are built declarations, and some of them name `Temporal` too. Set `lib` in your `tsconfig.json` to `["ESNext", "DOM"]`, or add `"ESNext.Temporal"` to the list you have. With an older `lib`, `tsc` reports `Cannot find namespace 'Temporal'` in those declarations, unless `skipLibCheck` is on.
 
 ## Values
 
@@ -42,6 +102,12 @@ A `Date`, a number, and a string with an offset such as `2021-09-13T00:00:00Z` n
 A string that is not `YYYY-MM-DD`, with or without a time, goes to `new Date(text)`, whose answer for most other forms depends on the engine.
 
 The separators of that form may be missing, so `20210913103055` is read too. A part past its end moves into the next one, so `2021-02-31` is read as `2021-03-03`. A string outside the range of `Date` is written as `Invalid Date`.
+
+## Times
+
+A time is a string such as `18:30` or `18:30:15`, with no date and no time zone. Hours may pass 23, so the same string can hold a duration. A list from `getTimeRange` always has the seconds.
+
+`assignTime` needs the hours and the minutes. The other functions count a missing part as zero. A string with a part that is no number, such as `9:30 AM`, is neither before nor after any time.
 
 ## Format tokens
 
@@ -59,7 +125,7 @@ The separators of that form may be missing, so `20210913103055` is read too. A p
 | `Z`, `ZZ`, `z`, `zzz`           | Nothing, since a value has no zone                                      |
 | `[text]`                        | `text` as it stands                                                     |
 
-Every name comes from `Intl` in the Gregorian calendar, so it can change with the version of the browser's language data, and an app cannot define a language. A formatter function writes what the tokens cannot. An underscore in a tag is read as a hyphen, so `pt_BR` is `pt-BR`. Any other tag that is no BCP 47 tag, such as `pt-`, throws, and a language that `Intl` does not know is written in English.
+Every name comes from `Intl` in the Gregorian calendar, so it can change with the version of the browser's language data, and an app cannot define a language. A formatter function writes what the tokens cannot. An underscore in a tag is read as a hyphen, so `pt_BR` is `pt-BR`. Any other tag that is no BCP 47 tag, such as `pt-`, and a language that `Intl` does not know are written in English.
 
 - A month beside a day token takes the form the language uses there, so Russian writes `13 сентября 2021` and `сентябрь 2021`.
 - `dd` cuts the short weekday to two letters. Where two days would then read the same, as in Arabic, Vietnamese and Indonesian, it writes the narrow names, or the whole short names if those repeat too.

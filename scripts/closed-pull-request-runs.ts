@@ -2,13 +2,10 @@ import { field } from "#/scripts/github-api.ts";
 
 export const activeStatuses = ["queued", "in_progress", "waiting", "pending", "requested"] as const;
 
-export const keptWorkflows = [".github/workflows/evidence-video-pr.yml"];
-
 export type BranchRun = {
   id: number;
   branch: string;
   repository: string;
-  path: string;
   createdAt: string;
 };
 
@@ -25,18 +22,16 @@ export function runsIn(pages: unknown): BranchRun[] {
       const id = field(entry, "id");
       const branch = field(entry, "head_branch");
       const repository = field(field(entry, "head_repository"), "full_name");
-      const path = field(entry, "path");
       const createdAt = field(entry, "created_at");
       if (
         typeof id !== "number" ||
         typeof branch !== "string" ||
         typeof repository !== "string" ||
-        typeof path !== "string" ||
         typeof createdAt !== "string"
       ) {
         throw new Error("GitHub's answer holds an entry that is not a workflow run.");
       }
-      return { id, branch, repository, path, createdAt };
+      return { id, branch, repository, createdAt };
     });
   });
 }
@@ -55,11 +50,10 @@ export function runsToCancel(
   const closedAt = Date.parse(closed.closedAt);
   const ids = runs
     .filter(
-      ({ id, branch, repository: from, path, createdAt }) =>
+      ({ id, branch, repository: from, createdAt }) =>
         id !== ownRun &&
         branch === closed.head &&
         from === repository.name &&
-        !keptWorkflows.some((kept) => path.startsWith(kept)) &&
         Date.parse(createdAt) < closedAt,
     )
     .map(({ id }) => id);

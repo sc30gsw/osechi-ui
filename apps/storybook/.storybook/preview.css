@@ -4,6 +4,7 @@ body {
   font-family: var(--osechi-font-family);
 }
 
+.sbdocs-title,
 .docblock-argstable td {
   overflow-wrap: anywhere;
 }

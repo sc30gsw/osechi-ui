@@ -1,4 +1,4 @@
-import { Button, LoadingOverlay, type LoadingOverlayProps, TextInput } from "@osechi/core";
+import { Button, LoadingOverlay, type LoadingOverlayProps, Paper, TextInput } from "@osechi/core";
 import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
@@ -26,7 +26,8 @@ export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("status", { name: "Loading" })).toBeVisible();
+    await expect(canvas.getByRole("status")).toBeVisible();
+    await expect(canvas.getByRole("status")).toHaveTextContent("Loading");
     await expect(getComputedStyle(canvas.getByTestId("loading-overlay")).zIndex).toBe("400");
   },
 };
@@ -35,6 +36,22 @@ export const Hidden: Story = {
   args: { visible: false, transitionProps: { keepMounted: true } },
   play: async ({ canvas }) => {
     await expect(canvas.getByTestId("loading-overlay")).not.toBeVisible();
+  },
+};
+
+export const OverARoundedCard: Story = {
+  render: (args) => (
+    <Paper p="xl" radius="xl" withBorder style={{ position: "relative", "max-width": "24rem" }}>
+      <TextInput label="Your name" />
+      <LoadingOverlay {...args} data-testid="loading-overlay" />
+    </Paper>
+  ),
+  play: async ({ canvas }) => {
+    const overlay = canvas.getByTestId("loading-overlay");
+    const card = overlay.parentElement;
+    const cornerOf = (element: Element) => getComputedStyle(element).borderTopLeftRadius;
+    await expect(cornerOf(overlay)).not.toBe("0px");
+    await expect(cornerOf(overlay)).toBe(card === null ? "" : cornerOf(card));
   },
 };
 
@@ -74,14 +91,14 @@ export const LeavesAndEntersCallingItsHandlers: Story = {
     await userEvent.click(toggle);
     await waitFor(() => expect(args.onEntered).toHaveBeenCalledOnce());
     await expect(args.onEnter).toHaveBeenCalledOnce();
-    await expect(canvas.getByTestId("loading-overlay")).toBeVisible();
+    await waitFor(() => expect(canvas.getByTestId("loading-overlay")).toBeVisible());
   },
 };
 
 export const LoaderProps: Story = {
   args: { loaderProps: { type: "bars", color: "teal", size: "lg" } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("status", { name: "Loading" })).toHaveAttribute(
+    await expect(canvas.getByRole("status").querySelector("[data-type]")).toHaveAttribute(
       "data-type",
       "bars",
     );
@@ -89,11 +106,17 @@ export const LoaderProps: Story = {
 };
 
 export const OwnContent: Story = {
-  args: { loaderProps: { children: "Saving your profile" } },
+  args: { loadingLabel: "", loaderProps: { children: "Saving your profile" } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("status", { name: "Loading" })).toHaveTextContent(
-      "Saving your profile",
-    );
+    await expect(canvas.getByRole("status")).toHaveTextContent(/^Saving your profile$/u);
+  },
+};
+
+export const LoadingLabel: Story = {
+  args: { loadingLabel: "Saving your profile" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("status")).toHaveTextContent(/^Saving your profile$/u);
+    await expect(canvas.getByText("Saving your profile").offsetWidth).toBe(1);
   },
 };
 

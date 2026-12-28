@@ -16,18 +16,25 @@ type Run = {
   readonly controller: AbortController;
   path: Scope;
   follow: Follow;
-  inserted: readonly string[];
+  unjudged: readonly string[];
+};
+
+type Validation<Result, Given> = {
+  readonly scope: Scope;
+  readonly start: (signal: AbortSignal) => Result | PromiseLike<Result>;
+  readonly current: (
+    result: Result,
+    follow: Follow,
+    unjudged: readonly string[],
+  ) => Given | Promise<Given>;
+  readonly superseded: (result: Result) => Given | Promise<Given>;
 };
 
 type Runs = {
   advance: (event: TimingEvent, unseen?: boolean) => boolean;
-  run: <Result, Given>(
-    scope: Scope,
-    start: (signal: AbortSignal) => Result | PromiseLike<Result>,
-    current: (result: Result, follow: Follow, inserted: readonly string[]) => Given,
-    superseded: () => Given,
-  ) => Given | Promise<Given>;
-  move: (follow: Follow, inserted: string | undefined) => void;
+  run: <Result, Given>(validation: Validation<Result, Given>) => Given | Promise<Given>;
+  wait: (path: string) => void;
+  move: (errors: Follow, unjudged: string | undefined, fields?: Follow, waiting?: Follow) => void;
   stop: () => void;
   disposed: () => boolean;
 };
@@ -62,7 +69,14 @@ export function createRuns(
     running.clear();
   };
 
-  const move = (follow: Follow, inserted: string | undefined) => {
+  const wait = (path: string) => {
+    advance({ kind: "wait", path });
+    const replaced = running.get(path);
+    running.delete(path);
+    replaced?.controller.abort();
+  };
+
+  const move: Runs["move"] = (errors, unjudged, fields = errors, waiting = fields) => {
     const dropped: AbortController[] = [];
     const before = Array.from(running.values());
     running.clear();
@@ -70,21 +84,21 @@ export function createRuns(
       const earlier = run.follow;
       run.follow = (key) => {
         const at = earlier(key);
-        return at === undefined ? undefined : follow(at);
+        return at === undefined ? undefined : errors(at);
       };
-      const path = run.path === undefined ? undefined : follow(run.path);
+      const path = run.path === undefined ? undefined : fields(run.path);
       if (run.path !== undefined && path === undefined) {
         dropped.push(run.controller);
         continue;
       }
-      run.inserted = [
-        ...run.inserted.flatMap((row) => follow(row) ?? []),
-        ...(inserted === undefined ? [] : [inserted]),
+      run.unjudged = [
+        ...run.unjudged.flatMap((row) => errors(row) ?? []),
+        ...(unjudged === undefined ? [] : [unjudged]),
       ];
       run.path = path;
       running.set(path, run);
     }
-    advance({ kind: "move", follow });
+    advance({ kind: "move", fields, waiting });
     for (const controller of dropped) controller.abort();
   };
 
@@ -96,13 +110,13 @@ export function createRuns(
     });
   }
 
-  const run: Runs["run"] = (scope, start, current, superseded) => {
+  const run: Runs["run"] = ({ scope, start, current, superseded }) => {
     running.get(scope)?.controller.abort();
     const added: Run = {
       controller: new AbortController(),
       path: scope,
       follow: unmoved,
-      inserted: [],
+      unjudged: [],
     };
     running.set(scope, added);
     advance({ kind: "start", path: scope }, true);
@@ -119,9 +133,9 @@ export function createRuns(
       if (!returned) dropTicket();
     }
     const settle = (result: Parameters<typeof current>[0]) => {
-      if (!advance({ kind: "settle", path: added.path, ticket })) return superseded();
+      if (!advance({ kind: "settle", path: added.path, ticket })) return superseded(result);
       running.delete(added.path);
-      return current(result, added.follow, added.inserted);
+      return current(result, added.follow, added.unjudged);
     };
     if (!isThenable(outcome)) return settle(outcome);
     publish();
@@ -131,5 +145,5 @@ export function createRuns(
     });
   };
 
-  return { advance, run, move, stop, disposed: () => lifetime.disposed };
+  return { advance, run, wait, move, stop, disposed: () => lifetime.disposed };
 }

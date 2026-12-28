@@ -2,8 +2,10 @@ import type { Page } from "playwright";
 import { describe, expect, inject, test } from "vite-plus/test";
 import { collapseNames, collapseValues } from "#/src/sections/collapse-setups.ts";
 import { inEveryEngine, openPage, scriptModes } from "#/tests/support/playground.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
+import { sizeOf } from "#/tests/support/size-of.ts";
 
-const url = inject("playgroundUrl");
+const url = urlOfSections(inject("playgroundUrl"), "../src/sections/CollapseSection.tsx");
 
 function shown(page: Page, name: string) {
   return page.getByText(name, { exact: true }).isVisible();
@@ -23,9 +25,7 @@ inEveryEngine((browser) => {
           expect(await shown(page, name), name).toBe(true);
         }
         const vertical = page.getByText(collapseNames.vertical, { exact: true });
-        expect(
-          await vertical.evaluate((node) => node.parentElement?.getBoundingClientRect().height),
-        ).toBe(collapseValues.contentSize);
+        expect((await sizeOf(vertical.locator(".."))).height).toBe(collapseValues.contentSize);
         expect(await page.locator(collapseValues.href).count()).toBe(1);
       } finally {
         await close();

@@ -18,7 +18,7 @@ export function PillsInputSection() {
     <section id="pills-input" aria-label="PillsInput">
       <h2>PillsInput</h2>
       <PillsInput
-        ref={refOf("PillsInput")}
+        rootRef={refOf("PillsInput")}
         id="guest-names"
         label="Guests"
         description="Press Enter to add a name"

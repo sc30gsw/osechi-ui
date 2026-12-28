@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { formalScratchRoot } from "#/scripts/formal/paths.ts";
-import { rulesOf, runTlc, typeScriptModelSuffix } from "#/scripts/formal/tlc.ts";
+import { rulesOf, runTlc, treeWith, typeScriptModelSuffix } from "#/scripts/formal/tlc.ts";
 import { tlaText, type TlaValue } from "#/scripts/formal/tla-value.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 
@@ -72,25 +72,31 @@ function differsFrom(name: string, value: TlaValue): string[] {
   return [`${name} !== ${JSON.stringify(value)}`];
 }
 
-export async function checkAndWriteTypeScriptChart(
+export async function checkedTypeScriptChart(
   model: string,
   setup: ChartSetup,
   root: string = repositoryRoot,
 ): Promise<string> {
   const names = pinnedBy(basename(besideModel(model, "")), setup);
-  const chart = besideModel(model, `Chart${typeScriptModelSuffix}`);
   const pinned = names.flatMap((name) => differsFrom(name, setup[name])).join(" || ");
-  const file = join(root, chart);
-  writeFileSync(
-    file,
-    `${readFileSync(join(root, model), "utf8")}\nif (${pinned}) process.exit();\n`,
-  );
+  const source = `${readFileSync(join(root, model), "utf8")}\nif (${pinned}) process.exit();\n`;
+  const chart = basename(besideModel(model, `Chart${typeScriptModelSuffix}`));
+  const tree = treeWith(root, chart, source);
   try {
-    if ((await runTlc(chart, { root })).distinct === 0) throw noStateMatches(model);
-  } catch (error) {
-    rmSync(file);
-    throw error;
+    if ((await runTlc(chart, { root: tree })).distinct === 0) throw noStateMatches(model);
+  } finally {
+    rmSync(tree, { recursive: true, force: true });
   }
+  return source;
+}
+
+export async function checkAndWriteTypeScriptChart(
+  model: string,
+  setup: ChartSetup,
+): Promise<string> {
+  const source = await checkedTypeScriptChart(model, setup);
+  const file = join(repositoryRoot, besideModel(model, `Chart${typeScriptModelSuffix}`));
+  writeFileSync(file, source);
   return file;
 }
 

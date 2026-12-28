@@ -419,6 +419,9 @@ function tokenReferencedBy(
 ): string | undefined {
   if (value === undefined) return undefined;
   if (ts.isStringLiteral(value)) return tokenForAWord(value.text, property);
+  if (ts.isTemplateExpression(value) && value.head.text === givenLinkColourElse) {
+    return tokenReferencedBy(value.templateSpans[0]?.expression, property);
+  }
   const read = [primaryColorsFile, focusRingFile, tabsColorsFile]
     .map((file) => constantReadBy(value, file))
     .find((name) => name !== undefined);
@@ -434,6 +437,7 @@ const tokenOfABorder = / var\((--osechi-color-[\w-]+)\)$/;
 const fallbackVariantSlot =
   /^var\(--[\w-]+,\s*(?:var\(--[\w-]+,\s*)?var\((--osechic-variant-[\w-]+)\)\)?\)$/;
 
+const givenLinkColourElse = "var(--link-color, ";
 const readsWithFallback = /^var\(--[\w-]+, $/;
 const colourOfABorder = / var\((--osechic-variant-[\w-]+)\)$/;
 

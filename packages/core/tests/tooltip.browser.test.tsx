@@ -16,7 +16,7 @@ import {
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const { Modal, OsechiProvider, Popover, Tooltip } = library;
+const { Link, Modal, OsechiProvider, Paper, Popover, Tooltip } = library;
 
 let gate: SolidDiagnosticsGate;
 
@@ -826,4 +826,27 @@ test("it flips to the side with room and tells onPositionChange", async () => {
   await page.opens();
   await expect.poll(() => told).toEqual(["bottom"]);
   expect(page.get("tooltip").dataset.position).toBe("bottom");
+});
+
+test.each([
+  ["its own colours", {}],
+  ["a color", { color: "blue.9" }],
+  ["its colours in style props", { bg: "white", c: "black" }],
+] as const)("a Link in a tooltip with %s has the colour of the text around it", (_name, given) => {
+  const label = (
+    <>
+      <Link data-testid="link" href="#kept">
+        Autosave
+      </Link>
+      <Paper data-testid="paper">
+        <Link data-testid="link on paper" href="#kept">
+          Autosave
+        </Link>
+      </Paper>
+    </>
+  );
+  using page = tooltipPage({ ...given, label, opened: true });
+  const colourOf = (name: string) => getComputedStyle(page.get(name)).color;
+  expect(colourOf("link")).toBe(colourOf("tooltip"));
+  expect(colourOf("link on paper")).toBe(colourOf("paper"));
 });

@@ -4,6 +4,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 export const tooltipLook = stylex.create({
   root: {
+    "--link-color": "currentColor",
     "--tooltip-bg": tokens["--osechi-color-tooltip"],
     "--tooltip-color": tokens["--osechi-color-tooltip-foreground"],
     "--tooltip-radius": "initial",

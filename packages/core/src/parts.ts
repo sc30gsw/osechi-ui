@@ -10,7 +10,7 @@ import {
   type FilledColorOption,
 } from "#/src/colors.ts";
 import { type CarriedStyling, wrappedThemeOf } from "#/src/carried-styling.ts";
-import { staticClassesOf, useStaticClasses } from "#/src/static-classes.ts";
+import { useStaticClasses } from "#/src/static-classes.ts";
 import { type Variables } from "#/src/variables.ts";
 import { withoutImportantOn } from "#/src/css-syntax.ts";
 import { isGiven } from "#/src/is-given.ts";
@@ -30,9 +30,11 @@ import {
   consumerClasses,
   consumerStyle,
   givenPartStyles,
+  isUnstyled,
   libraryClass,
   partClass,
   partStyle,
+  staticPartClasses,
   type PartStyling,
   themeClasses,
   themeStyle,
@@ -325,7 +327,7 @@ export function createParts(
                 name,
                 [
                   libraryClass(styling, name),
-                  staticClassesOf(styling.staticClasses(), [[component, name]]),
+                  staticPartClasses(styling, name),
                   consumerClasses(styling, name),
                 ],
               ]),
@@ -349,8 +351,16 @@ export function createParts(
           },
           get attributes() {
             const given = isRecord(props.attributes) ? props.attributes : {};
+            const carried = wrappedParts().flatMap((name) => {
+              const attributes = carriedAttributes(options?.carried, name, nothingRefused);
+              const own = isRecord(given[name]) ? given[name] : {};
+              return Object.keys(attributes).length === 0
+                ? []
+                : [[name, { ...attributes, ...own }] as const];
+            });
             return {
               ...given,
+              ...Object.fromEntries(carried),
               root: {
                 ...dataOf(carriedAttributes(options?.carried, rootPart, ownership.owned)),
                 ...(isRecord(given.root) ? given.root : {}),
@@ -359,6 +369,9 @@ export function createParts(
           },
           get mod() {
             return mods();
+          },
+          get unstyled() {
+            return isUnstyled(props, options?.carried);
           },
         },
   );

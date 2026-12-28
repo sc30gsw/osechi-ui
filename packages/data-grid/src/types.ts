@@ -145,8 +145,6 @@ export type DataGridStore<Data extends RowData> = {
   /** The table: its rows, columns, state and the functions that change it. */
   readonly table: DataGridTable<Data>;
   readonly size: DataGridSize;
-  /** Whether the grid shows the column that selects rows. */
-  readonly withRowSelection: boolean;
   /** The ids of the selected rows. Reads of it are tracked. */
   readonly rowSelection: DataGridRowSelection;
   /** The columns that the rows are sorted by. Reads of it are tracked. */

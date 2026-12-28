@@ -113,7 +113,10 @@ const styles = stylex.create({
       '[data-size="lg"]': "0.4375rem",
       '[data-size="xl"]': "0.5rem",
     },
-    "--data-grid-column-border-width": { default: "0px", "[data-with-column-borders]": "1px" },
+    "--data-grid-column-border-width": {
+      default: "0px",
+      "[data-with-column-borders]": "0.0625rem",
+    },
     "--data-grid-control-size": {
       default: "0.875rem",
       '[data-size="xs"]': "0.75rem",
@@ -141,7 +144,7 @@ const styles = stylex.create({
       default: "var(--data-grid-border-color)",
       '[data-row-borders="subtle"]': tokens["--osechi-color-fill"],
     },
-    "--data-grid-row-border-width": { default: "0px", "[data-row-borders]": "1px" },
+    "--data-grid-row-border-width": { default: "0px", "[data-row-borders]": "0.0625rem" },
     "--data-grid-row-height": {
       default: "2rem",
       '[data-size="xs"]': "1.75rem",
@@ -162,7 +165,7 @@ const styles = stylex.create({
     borderColor: "var(--data-grid-border-color)",
     borderRadius: "var(--data-grid-radius)",
     borderStyle: { default: "none", "[data-with-table-border]": "solid" },
-    borderWidth: "1px",
+    borderWidth: "0.0625rem",
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
     fontSize: {
@@ -236,7 +239,7 @@ const styles = stylex.create({
     color: tokens["--osechi-color-muted"],
     borderBlockEndColor: "var(--data-grid-border-color)",
     borderBlockEndStyle: "solid",
-    borderBlockEndWidth: { default: 0, "[data-header-group]": "1px" },
+    borderBlockEndWidth: { default: 0, "[data-header-group]": "0.0625rem" },
     fontWeight: tokens["--osechi-font-weight-medium"],
     paddingBlock: 0,
     position: "relative",
@@ -251,7 +254,7 @@ const styles = stylex.create({
       position: "absolute",
       top: "50%",
       transform: "translateY(-50%)",
-      width: "1px",
+      width: "0.0625rem",
     },
   },
   headerCell: {
@@ -329,7 +332,6 @@ const styles = stylex.create({
   selectAllCheckbox: selectionBox,
   selectionCheckbox: selectionBox,
   rowNumber: {
-    color: tokens["--osechi-color-muted"],
     fontVariantNumeric: "tabular-nums",
     textAlign: "end",
     whiteSpace: "nowrap",
@@ -451,7 +453,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
   const rows = () => table().getRowModel().rows;
   let region: HTMLTableElement | undefined;
   createKeptFocus(() => region, rows);
-  const attributes = createGridAttributes<Data>({ props: own, rows, store });
+  const attributes = createGridAttributes<Data>({ props: own, rows });
   const hasRows = createMemo(() => rows().length > 0);
   const emptyState = children(() => {
     if (hasRows()) return undefined;
@@ -662,6 +664,9 @@ DataGrid.classes = {
   headerLabel: stableClass("DataGrid", "headerLabel"),
   sortIcon: stableClass("DataGrid", "sortIcon"),
   td: stableClass("DataGrid", "td"),
+  selectAllCheckbox: stableClass("DataGrid", "selectAllCheckbox"),
+  selectionCheckbox: stableClass("DataGrid", "selectionCheckbox"),
+  rowNumber: stableClass("DataGrid", "rowNumber"),
   emptyState: stableClass("DataGrid", "emptyState"),
 };
 DataGrid.extend = extend<DataGridProps>;

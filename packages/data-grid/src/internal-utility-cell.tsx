@@ -22,8 +22,8 @@ const look = stylex.create({
 export type UtilityLook = {
   readonly labels: Partial<DataGridLabels> | undefined;
   readonly part: (
-    name: "rowNumber" | "selectAllCheckbox" | "selectionCheckbox",
-  ) => Pick<ComponentProps<"div">, "class"> & { style?: JSX.CSSProperties | string | undefined };
+    name: "headerLabel" | "rowNumber" | "selectAllCheckbox" | "selectionCheckbox",
+  ) => Pick<ComponentProps<"div">, "class" | "style">;
   readonly unstyled: boolean | undefined;
 };
 
@@ -53,16 +53,17 @@ function selectsSeveral<Data extends RowData>({
 function SelectAllBox<Data extends RowData>(props: UtilityHeaderProps<Data>): JSX.Element {
   const isAll = createMemo(() => props.table.getIsAllRowsSelected());
   return (
-    <Checkbox
-      {...props.part("selectAllCheckbox")}
-      aria-label={props.labels?.selectAll ?? "Select all rows"}
-      checked={isAll()}
-      classes={{ input: hitAreaOf(props) }}
-      indeterminate={!isAll() && props.table.getIsSomeRowsSelected()}
-      onChange={(event) => props.table.toggleAllRowsSelected(event.currentTarget.checked)}
-      size={controlSize}
-      unstyled={props.unstyled}
-    />
+    <div {...props.part("selectAllCheckbox")}>
+      <Checkbox
+        aria-label={props.labels?.selectAll ?? "Select all rows"}
+        checked={isAll()}
+        classes={{ input: hitAreaOf(props) }}
+        indeterminate={!isAll() && props.table.getIsSomeRowsSelected()}
+        onChange={(event) => props.table.toggleAllRowsSelected(event.currentTarget.checked)}
+        size={controlSize}
+        unstyled={props.unstyled}
+      />
+    </div>
   );
 }
 
@@ -92,23 +93,18 @@ function SelectRowBox<Data extends RowData>(props: UtilityCellProps<Data>): JSX.
     size: controlSize,
   } satisfies CheckboxProps;
   return (
-    <Show
-      when={selectsSeveral(props.row.table)}
-      fallback={
-        <Radio
-          {...props.part("selectionCheckbox")}
+    <div {...props.part("selectionCheckbox")}>
+      <Show
+        when={selectsSeveral(props.row.table)}
+        fallback={<Radio {...box} classes={{ radio: hitAreaOf(props) }} />}
+      >
+        <Checkbox
           {...box}
-          classes={{ radio: hitAreaOf(props) }}
+          classes={{ input: hitAreaOf(props) }}
+          indeterminate={!isSelected() && props.row.getIsSomeSelected()}
         />
-      }
-    >
-      <Checkbox
-        {...props.part("selectionCheckbox")}
-        {...box}
-        classes={{ input: hitAreaOf(props) }}
-        indeterminate={!isSelected() && props.row.getIsSomeSelected()}
-      />
-    </Show>
+      </Show>
+    </div>
   );
 }
 
@@ -116,7 +112,11 @@ export function UtilityHeader<Data extends RowData>(props: UtilityHeaderProps<Da
   return (
     <Show
       when={props.name === "select"}
-      fallback={<div {...props.part("rowNumber")}>{props.labels?.rowNumber ?? "#"}</div>}
+      fallback={
+        <div {...props.part("rowNumber")}>
+          <span {...props.part("headerLabel")}>{props.labels?.rowNumber ?? "#"}</span>
+        </div>
+      }
     >
       <Show when={selectsSeveral(props.table)}>
         <SelectAllBox {...props} />

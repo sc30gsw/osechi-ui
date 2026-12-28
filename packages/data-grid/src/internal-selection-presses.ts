@@ -2,6 +2,7 @@ import { createMemo } from "solid-js";
 import type { Grid, GridParts } from "#/src/internal-grid.ts";
 import { selectOnlyRow, selectRow } from "#/src/internal-row-selection.ts";
 import type { RowData } from "#/src/internal-table-core.ts";
+import { utilityOf } from "#/src/internal-utility-columns.ts";
 import type { DataGridRow } from "#/src/types.ts";
 
 export type SelectionPressProps = {
@@ -16,6 +17,10 @@ function isRange<Data extends RowData>(
   return shiftKey && row.getCanMultiSelect();
 }
 
+function showsBoxes<Data extends RowData>({ table }: DataGridRow<Data>): boolean {
+  return table.getAllLeafColumns().some((column) => utilityOf(column) === "select");
+}
+
 function toggleRow<Data extends RowData>(
   row: DataGridRow<Data>,
   event: KeyboardEvent | MouseEvent,
@@ -28,7 +33,7 @@ export function createSelectionPresses<Data extends RowData>(
   grid: Grid<Data, SelectionPressProps>,
 ): GridParts<Data> {
   const takesPress = (row: DataGridRow<Data>) =>
-    grid.props.selectOnRowClick === true && grid.store().withRowSelection && row.getCanSelect();
+    grid.props.selectOnRowClick === true && row.getCanSelect() && showsBoxes(row);
   return {
     row: (row) => {
       const isSelected = createMemo(() => row().getIsSelected());

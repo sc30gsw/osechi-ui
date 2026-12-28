@@ -111,8 +111,5 @@ export function createDataGrid<Data extends RowData>(
     get sorting() {
       return table.atoms.sorting.get();
     },
-    get withRowSelection() {
-      return withRowSelection();
-    },
   };
 }

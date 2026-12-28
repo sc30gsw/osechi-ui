@@ -184,4 +184,44 @@ describe("DataGrid in a freshly hydrated page", () => {
     expect(await tabStops()).toEqual(["person-2"]);
     await caption(browser, component, "Escape leaves the row, and Tab goes back to it.");
   });
+
+  test("boxes, clicks and Shift select invoices, but not one that may not be selected", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, dataGridComponentId, component);
+    const { section } = driving(hydrated);
+    const grid = section.getByRole("table").last();
+    const boxes = grid.getByRole("checkbox", { name: "Select invoice", exact: true });
+    const every = grid.getByRole("checkbox", { name: "Select all invoices", exact: true });
+    const row = (number: string) => grid.getByRole("cell", { name: number, exact: true });
+    const selected = () =>
+      section.getByRole("status", { name: dataGridComponentNames.selected }).textContent();
+    expect(await boxes.nth(2).isDisabled()).toBe(true);
+    await caption(browser, component, "Before: three invoices, and the last cannot be selected.");
+    await boxes.nth(0).click();
+    await expect.poll(selected).toBe("INV-1");
+    await caption(browser, component, "A press on the first box selects its row.");
+    await boxes.nth(1).click({ modifiers: ["Shift"] });
+    await expect.poll(selected).toBe("INV-1, INV-2");
+    expect(await every.isChecked()).toBe(true);
+    await caption(browser, component, "Shift takes every row up to the second box.");
+    await every.click();
+    await expect.poll(selected).toBe("none");
+    await row("INV-2").click();
+    await expect.poll(selected).toBe("INV-2");
+    await row("INV-1").click();
+    await expect.poll(selected).toBe("INV-1");
+    await caption(browser, component, "A press on a row selects that row alone.");
+    await row("INV-2").click({ modifiers: ["Control"] });
+    await expect.poll(selected).toBe("INV-1, INV-2");
+    await caption(browser, component, "With Ctrl the second row joins the first.");
+    await section
+      .getByRole("checkbox", { name: dataGridComponentNames.oneRow, exact: true })
+      .check();
+    await expect.poll(() => grid.getByRole("radio").count()).toBe(3);
+    await grid.getByRole("radio").nth(1).click();
+    await expect.poll(selected).toBe("INV-2");
+    await caption(browser, component, "After: radios, and one row at most is selected.");
+  });
 });

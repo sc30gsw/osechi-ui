@@ -80,6 +80,7 @@ export type SharedSuite<R extends Reference> = {
   readonly component: ComponentPath;
   readonly reference: R;
   readonly fixture: (props: Props) => Fixture;
+  readonly otherPartsWith?: Props;
   readonly statuses: { readonly [Promise in SharedFor<R>]: "holds" | GapItem };
 };
 
@@ -110,6 +111,7 @@ function sharedChecks<R extends Reference>({
   component,
   reference,
   fixture,
+  otherPartsWith,
 }: SharedSuite<R>): Record<SharedPromise, Shared | undefined> {
   const parts = [...reference.parts].sort();
   const firstVariable = reference.variables.at(0);
@@ -117,12 +119,27 @@ function sharedChecks<R extends Reference>({
   const themed = (theme: Props): Fixture => ({ ...plain, provider: { unbuilt: { theme } } });
   const onEveryPart = (value: (part: string) => unknown) =>
     Object.fromEntries(reference.parts.map((part) => [part, value(part)]));
+  const partsThat = ({ update }: Rendered, find: () => readonly string[]) => {
+    const found = find();
+    if (otherPartsWith === undefined) return [...found];
+    update(otherPartsWith);
+    return [...new Set([...found, ...find()])].sort();
+  };
+  const partsWithout = (rendered: Rendered, selectorOf: (part: string) => string) => {
+    const found = partsThat(rendered, () =>
+      reference.parts.filter((part) => rendered.container.querySelector(selectorOf(part))),
+    );
+    return reference.parts.filter((part) => !found.includes(part));
+  };
   return {
     parts: {
       says: `renders exactly the reference's parts, ${parts.join(", ")}, each with its stable class`,
       fixture: plain,
       assert: (rendered) => {
-        expect(rendered.parts(), "parts").toEqual(parts);
+        expect(
+          partsThat(rendered, () => rendered.parts()),
+          "parts",
+        ).toEqual(parts);
       },
       pin: "parts: expected",
     },
@@ -183,9 +200,9 @@ function sharedChecks<R extends Reference>({
     attributes: {
       says: `attributes puts data-test-id on each of ${reference.parts.join(", ")}`,
       fixture: fixture({ attributes: onEveryPart((part) => ({ "data-test-id": part })) }),
-      assert: ({ container }) => {
+      assert: (rendered) => {
         expect(
-          reference.parts.filter((part) => !container.querySelector(`[data-test-id="${part}"]`)),
+          partsWithout(rendered, (part) => `[data-test-id="${part}"]`),
           "parts without their attributes",
         ).toEqual([]);
       },
@@ -198,9 +215,9 @@ function sharedChecks<R extends Reference>({
         classes: (_theme: unknown, props: Record<string, unknown>) =>
           onEveryPart((part) => `test-${String(props["data-test"])}-${part}`),
       }),
-      assert: ({ container }) => {
+      assert: (rendered) => {
         expect(
-          reference.parts.filter((part) => !container.querySelector(`.test-__test-${part}`)),
+          partsWithout(rendered, (part) => `.test-__test-${part}`),
           "parts without their classes",
         ).toEqual([]);
       },
@@ -314,11 +331,9 @@ function sharedChecks<R extends Reference>({
           },
         },
       },
-      assert: ({ container }) => {
+      assert: (rendered) => {
         expect(
-          reference.parts.filter(
-            (part) => !container.querySelector(`.from-the-theme-${part}.from-the-caller-${part}`),
-          ),
+          partsWithout(rendered, (part) => `.from-the-theme-${part}.from-the-caller-${part}`),
           "parts without the theme's class beside the caller's",
         ).toEqual([]);
       },

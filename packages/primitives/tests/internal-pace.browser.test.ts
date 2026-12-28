@@ -8,7 +8,6 @@ import {
   Show,
 } from "solid-js";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge, GraphState } from "../../../scripts/formal/state-graph.ts";
 import {
   booleanIn,
@@ -27,7 +26,7 @@ import { flush, mount, unmount } from "#/tests/support/browser-harness.ts";
 import { heldClock } from "#/tests/support/clock.ts";
 import { modelGraph, reachedFrom, varsOf } from "#/tests/support/model-graph.ts";
 
-const paceModel = await modelGraph(formalModels.pace);
+const paceModel = await modelGraph("formal/pace/Pace.tla.ts");
 const where = "the pace replay";
 const wait = 7;
 const limitOf = (vars: Vars) => numberIn(vars.limit, where) * 1_000;

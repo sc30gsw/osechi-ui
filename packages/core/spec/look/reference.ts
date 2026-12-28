@@ -103,7 +103,7 @@ export const tabsReference = {
   radius: "0.5rem",
   cardRadius: "0.75rem",
   insetHeight: "2.5rem",
-  insetLineHalf: "1.5px",
+  insetLine: "3px",
   compact: { height: "1.625rem", paddingInline: "0.75rem" },
   transition: { property: "color, opacity", duration: "150ms" },
   outlineTransition: "color, opacity, background-color",

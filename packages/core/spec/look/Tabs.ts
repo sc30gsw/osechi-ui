@@ -349,11 +349,20 @@ export const tabsLook: LookSpec = [
         pseudo: "::after",
       }),
     ),
-    looks(fixture, "border-top-width", tabsReference.insetLineHalf, undefined, {
+    looks(fixture, "border-top-width", tabsReference.insetLine, undefined, {
       at,
       pseudo: "::after",
     }),
+    looks(fixture, "border-bottom-width", "0px", undefined, { at, pseudo: "::after" }),
   ]),
+  looks(verticalInset, "border-left-width", tabsReference.insetLine, undefined, {
+    at: firstTab,
+    pseudo: "::after",
+  }),
+  looks(verticalInset, "border-top-width", "0px", undefined, {
+    at: firstTab,
+    pseudo: "::after",
+  }),
   entry(compact, "height", tabsReference.compact.height),
   entry(compact, "padding-inline-start", tabsReference.compact.paddingInline),
   entry(compact, "border-top-left-radius", tabsReference.pillRadius),

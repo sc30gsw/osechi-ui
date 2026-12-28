@@ -149,7 +149,17 @@ const styles = stylex.create({
       borderColor: tabsColors.line,
       borderRadius: tabsLengths.insetLine,
       borderStyle: "solid",
-      borderWidth: `calc(${tabsLengths.insetLine} / 2)`,
+      borderWidth: 0,
+      borderInlineStartWidth: {
+        default: 0,
+        [lineAt["inline-start"]]: tabsLengths.insetLine,
+        [lineAt["inline-end"]]: tabsLengths.insetLine,
+      },
+      borderTopWidth: {
+        default: tabsLengths.insetLine,
+        [lineAt["inline-start"]]: 0,
+        [lineAt["inline-end"]]: 0,
+      },
       content: { default: null, [variant.inset]: '""' },
       insetBlock: {
         default: "auto 0",

@@ -1,5 +1,5 @@
 import { createMemo, createSignal, createStore, flush, Loading, merge } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { createDataGridColumnHelper } from "#/src/create-data-grid-column-helper.ts";
 import { createDataGrid } from "#/src/create-data-grid.ts";
@@ -314,6 +314,33 @@ test("a control in a shadow root keeps focus when its row moves", async () => {
       flush();
       await focusSettled();
       expect(input?.matches(":focus"), `${id} ${desc}`).toBe(true);
+    }
+  }
+});
+
+test("a row in the page of a frame keeps focus when it moves", async () => {
+  const [sorting, sort] = createSignal<DataGridSorting>([]);
+  const { host, row } = gridOf(
+    {},
+    {
+      get sorting() {
+        return sorting();
+      },
+    },
+  );
+  const rows = ["a", "b", "c"].map((id) => row(id));
+  const frame = document.createElement("iframe");
+  document.body.append(frame);
+  onTestFinished(() => frame.remove());
+  const page = frame.contentDocument;
+  page?.body.append(host);
+  for (const each of rows) {
+    each.focus();
+    for (const desc of [false, true]) {
+      sort([{ id: "name", desc }]);
+      flush();
+      await focusSettled();
+      expect(page?.activeElement, `${each.dataset.rowId} ${desc}`).toBe(each);
     }
   }
 });

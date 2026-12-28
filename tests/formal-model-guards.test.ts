@@ -90,6 +90,23 @@ test(
   },
 );
 
+const turnsGreen =
+  'const isGreen = () => light === "green";\n/** @leadsTo isGreen */\nexport const isRed = () => !isGreen();';
+const fairly = (step: string) => modelWith(turnsGreen).replace(step, `/** @fair */\n${step}`);
+
+test("a TypeScript model with a rule that leads to another state gives its whole graph, and no graph once that rule breaks", async () => {
+  const waitsFairly = fairly("export const wait");
+  const bothFair = waitsFairly.replace("export const turn", "/** @fair */\nexport const turn");
+  await inTemporaryTree({ ...treeOf(""), [model]: bothFair }, async (root) => {
+    const { states, edges } = await checkedGraph(model, { root });
+    expect(states.size).toBe(4);
+    expect(new Set(edges.map(({ label }) => label))).toEqual(new Set(["wait", "turn"]));
+  });
+  await inTemporaryTree({ ...treeOf(""), [model]: waitsFairly }, async (root) => {
+    await expect(checkedGraph(model, { root })).rejects.toThrow("isRed broke");
+  });
+});
+
 test("a step of a TypeScript model that takes values gives its action's name and those values", async () => {
   const stepsWith =
     'export const paint = (to: "red" | "green", times: 1 | 2) => { light = to; waited = times === 2; };';

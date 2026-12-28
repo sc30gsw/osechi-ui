@@ -9,9 +9,11 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
 import { formalScratchRoot } from "#/scripts/formal/paths.ts";
 import { parseStateGraph, type StateGraph } from "#/scripts/formal/state-graph.ts";
@@ -57,6 +59,8 @@ const brokenRule =
 const brokenInAStep = /^"\w+ throws: (\w+) \(arguments /m;
 const brokenTemporal = /^Error: Temporal propert(?:y|ies) (\w+)\b.* (?:was|were) violated\./m;
 const neverTaken = /^tla-ts calls no \w+: every call of it throws$/m;
+const leadsToRule =
+  /\/\*\*(?:(?!\*\/)[^])*?@leadsTo\b(?:(?!\*\/)[^])*?\*\/\s*export (?=const |function )/g;
 const deadlocked = /^Error: Deadlock reached\./m;
 const errorLine = /^Error: .*$/m;
 
@@ -147,22 +151,39 @@ function typeScriptRunOf(spec: string, options: RunOptions): CheckerRun {
   return { input: [spec], dumpFile: typeScriptDumpFileOf(cwd, spec), cwd };
 }
 
+function treeWithoutLeadsToRules(root: string, spec: string): string | undefined {
+  const source = readFileSync(join(root, spec), "utf8");
+  const steps = source.replaceAll(leadsToRule, "");
+  if (steps === source) return undefined;
+  const tree = mkdtempSync(join(tmpdir(), "tla-steps-"));
+  for (const entry of readdirSync(root)) symlinkSync(join(root, entry), join(tree, entry));
+  writeFileSync(join(tree, basename(spec)), steps);
+  return tree;
+}
+
 export async function runTlc(spec: string, options: RunOptions = {}): Promise<TlcRun> {
   mkdirSync(formalScratchRoot, { recursive: true });
   const scratch = mkdtempSync(join(formalScratchRoot, "tlc-"));
+  const root = options.root ?? repositoryRoot;
+  const stepsOnly =
+    options.keepGraph && isTypeScriptModel(spec) ? treeWithoutLeadsToRules(root, spec) : undefined;
   try {
     const { input, dumpFile, cwd } = isTypeScriptModel(spec)
       ? typeScriptRunOf(spec, options)
       : tlaRunOf(scratch, spec, options);
     const graphFile = join(scratch, "graph.dot");
-    const args = [
-      ...checkOptions,
-      "-metadir",
-      join(scratch, "states"),
-      ...(options.keepGraph ? [...dumpOptions, graphFile] : []),
-      ...input,
-    ];
-    const { stdout, stderr } = await collect(args, cwd, options.timeoutMs ?? 0);
+    const check = (folder: string, checked: readonly string[]) =>
+      collect(
+        [...checkOptions, "-metadir", join(scratch, folder), ...checked],
+        cwd,
+        options.timeoutMs ?? 0,
+      );
+    const dump = options.keepGraph ? [...dumpOptions, graphFile] : [];
+    const [{ stdout, stderr }] = await Promise.all(
+      stepsOnly === undefined
+        ? [check("states", [...dump, ...input])]
+        : [check("states", input), check("steps-only", [...dump, join(stepsOnly, basename(spec))])],
+    );
     const output = `${stdout}${stderr}`.replaceAll(scratch, "<scratch>");
     const rule = brokenRuleIn(stdout);
     const untaken = neverTaken.exec(output)?.[0];
@@ -181,6 +202,7 @@ export async function runTlc(spec: string, options: RunOptions = {}): Promise<Tl
     return { spec, rule, ...countsIn(stdout), output, graph };
   } finally {
     rmSync(scratch, { recursive: true, force: true });
+    if (stepsOnly !== undefined) rmSync(stepsOnly, { recursive: true, force: true });
   }
 }
 

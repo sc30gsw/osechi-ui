@@ -7,6 +7,7 @@ import {
   radiusLengths,
   testColours,
   unbuilt,
+  pixelsInRem,
 } from "#/spec/fixtures.ts";
 import {
   type About,
@@ -559,7 +560,7 @@ export function groupEntriesOf<R extends Reference>({
       about: about.group,
       fixture: group({ borderWidth: 2 }),
       assert: ({ root }) => {
-        expect(variableOf(root, borderVariable), borderVariable).toBe("0.125rem");
+        expect(variableOf(root, borderVariable), borderVariable).toBe(pixelsInRem(2));
       },
       status: "holds",
     },

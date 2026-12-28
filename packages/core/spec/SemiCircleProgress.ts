@@ -1,5 +1,12 @@
 import { expect } from "vite-plus/test";
-import { computed, computedAs, paletteNames, testColours, unbuilt } from "#/spec/fixtures.ts";
+import {
+  computed,
+  computedAs,
+  paletteNames,
+  pixelsInRem,
+  testColours,
+  unbuilt,
+} from "#/spec/fixtures.ts";
 import type { FunctionSpec, Node, Props, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -217,10 +224,10 @@ export const semiCircleProgressSpec: FunctionSpec<typeof reference> = {
           { r, "stroke-width": width },
         ];
         expect(drawn(), "no thickness").toEqual(both("88", "12"));
-        expect(computed(root, "--scp-thickness"), "no thickness").toBe("0.75rem");
+        expect(computedAs("width", computed(root, "--scp-thickness")), "no thickness").toBe("12px");
         update({ thickness: 20 });
         expect(drawn(), "20").toEqual(both("80", "20"));
-        expect(computed(root, "--scp-thickness"), "20").toBe("1.25rem");
+        expect(computedAs("width", computed(root, "--scp-thickness")), "20").toBe("20px");
       },
       status: "holds",
     },
@@ -236,7 +243,7 @@ export const semiCircleProgressSpec: FunctionSpec<typeof reference> = {
           );
         const cut = { r: "0", "stroke-width": "40" };
         expect(drawn(), "60 of 80").toEqual([cut, cut]);
-        expect(computed(root, "--scp-thickness"), "60 of 80").toBe("2.5rem");
+        expect(computed(root, "--scp-thickness"), "60 of 80").toBe(pixelsInRem(40));
         update({ size: 200 });
         expect(attributes(at(emptySegment), "r", "stroke-width"), "60 of 200").toEqual({
           r: "40",

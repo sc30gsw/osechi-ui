@@ -18,6 +18,20 @@ function toggleAndPanel(hydrated: Browser) {
   };
 }
 
+function panelsTwoFramesAfterAPress(hydrated: Browser): Promise<number> {
+  return toggleAndPanel(hydrated).toggle.evaluate(
+    (button, text) =>
+      new Promise<number>((resolve) => {
+        const count = () =>
+          [...document.querySelectorAll("p")].filter(({ textContent }) => textContent === text)
+            .length;
+        button.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve(count())));
+      }),
+    sizeRadiusMotionNames.panel,
+  );
+}
+
 describe("the Size, radius and motion section in a freshly hydrated page", () => {
   test("the toggle fades the panel out over its duration and back in, and the Button moves with its transitions", async ({
     hydrated,
@@ -50,10 +64,8 @@ describe("the Size, radius and motion section in a freshly hydrated page", () =>
 
     expect(await computed(toggle, "transition-property")).toBe("none");
     expect(await computed(panel, "transition-duration")).toBe("0s");
-    await toggle.click();
-    await expect.poll(() => panel.count(), { timeout: 200 }).toBe(0);
-    await toggle.click();
-    await expect.poll(() => panel.isVisible(), { timeout: 200 }).toBe(true);
+    expect(await panelsTwoFramesAfterAPress(hydrated)).toBe(0);
+    expect(await panelsTwoFramesAfterAPress(hydrated)).toBe(1);
     expect(await computed(panel, "opacity")).toBe("1");
   });
 });

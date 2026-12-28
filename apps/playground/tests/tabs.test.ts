@@ -10,8 +10,9 @@ import {
   stateOf,
   tabNames,
 } from "#/tests/support/tabs.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = inject("playgroundUrl");
+const url = urlOfSections(inject("playgroundUrl"), "../src/sections/TabsSection.tsx");
 const { overview, members } = tabNames.account;
 const { kept, styled, classed } = tabNames.held;
 

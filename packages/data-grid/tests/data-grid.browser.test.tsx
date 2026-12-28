@@ -197,7 +197,7 @@ test("a header over several columns names them, and a column beside it gets an e
   expect(texts([...(below?.children ?? [])])).toEqual(["Id", "Name", "Age"]);
   const group = all<HTMLTableCellElement>("[data-header-group]")[0];
   expect(group?.colSpan).toBe(2);
-  expect(group?.scope).toBe("colgroup");
+  expect(group?.scope).toBe("col");
   expect(all("[data-placeholder]")).toHaveLength(1);
 });
 

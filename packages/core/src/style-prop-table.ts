@@ -126,6 +126,26 @@ export const cssWideKeywords = ["initial", "inherit", "revert", "revert-layer"] 
 
 export type CssWideKeyword = (typeof cssWideKeywords)[number];
 
+const inheritedProperties: ReadonlySet<string> = new Set([
+  "color",
+  "font-family",
+  "font-size",
+  "font-style",
+  "font-weight",
+  "letter-spacing",
+  "line-height",
+  "text-align",
+  "text-transform",
+]);
+
+export function takesAClass(property: string, keyword: CssWideKeyword): boolean {
+  return keyword !== "initial" || inheritedProperties.has(property);
+}
+
+export function keywordsWithAClass(property: string): CssWideKeyword[] {
+  return cssWideKeywords.filter((keyword) => takesAClass(property, keyword));
+}
+
 const keywordAliases = new Map<string, CssWideKeyword>([["-moz-initial", "initial"]]);
 
 type Rows = typeof stylePropTable;
@@ -306,8 +326,15 @@ function stylePropReaderGroups(): Reader[][] {
   );
 }
 
-function keysOf({ responsive }: Reader): ResponsiveKey[] {
+function keysOf({ responsive }: Pick<Reader, "responsive">): ResponsiveKey[] {
   return responsive ? responsiveKeys : [baseKey];
+}
+
+export function classesOfVariable(
+  name: string,
+  { responsive }: Pick<VariableRow, "responsive">,
+): string[] {
+  return keysOf({ responsive }).map((key) => variableClass(name, key));
 }
 
 function readersAtEveryBreakpoint(group: Reader[]): string[] {
@@ -319,7 +346,7 @@ function readersAtEveryBreakpoint(group: Reader[]): string[] {
         readerRule(className, property),
         ...(property.startsWith("--")
           ? []
-          : cssWideKeywords.map(
+          : keywordsWithAClass(property).map(
               (keyword) => `.${keywordClass(className, keyword)}{${property}:${keyword}}`,
             )),
       ];

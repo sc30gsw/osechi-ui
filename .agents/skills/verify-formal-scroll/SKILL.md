@@ -36,7 +36,7 @@ node scripts/run-skill-checks.ts verify-formal-scroll
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Five positions stand for any number: each rule compares two positions and `fixedAt`.
 - The settle is one step. The 300 ms it takes are a timer the browser replay moves by hand.
 

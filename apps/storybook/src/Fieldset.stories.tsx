@@ -59,6 +59,17 @@ export const Unstyled: Story = {
   },
 };
 
+export const LegendOnTheBorder: Story = {
+  args: { legendPlacement: "border" },
+  play: async ({ canvas }) => {
+    const group = canvas.getByRole("group", { name: "Delivery address" });
+    await expect(group).toHaveAttribute("data-legend-placement", "border");
+    await expect(canvas.getByText("Delivery address").getBoundingClientRect().top).toBe(
+      group.getBoundingClientRect().top,
+    );
+  },
+};
+
 export const Radius: Story = {
   args: { radius: "xl" },
   play: async ({ canvas }) => {
@@ -77,4 +88,9 @@ export const WithoutALegend: Story = {
 export const EveryVariant: Story = {
   ...everyValueOf(meta, "variant"),
   play: everyValueOf(meta, "variant").play,
+};
+
+export const EveryLegendPlacement: Story = {
+  ...everyValueOf(meta, "legendPlacement"),
+  play: everyValueOf(meta, "legendPlacement").play,
 };

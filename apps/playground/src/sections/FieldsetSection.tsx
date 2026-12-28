@@ -4,7 +4,14 @@ import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
-const toggles = ["Disabled", "Filled", "Unstyled", "Round corners", "Legend"] as const;
+const toggles = [
+  "Disabled",
+  "Filled",
+  "Unstyled",
+  "Small corners",
+  "Legend",
+  "Legend on the border",
+] as const;
 
 type Toggle = (typeof toggles)[number];
 
@@ -29,8 +36,9 @@ export function FieldsetSection() {
           ref={refOf("Fieldset")}
           data-testid="fieldset-live"
           legend={has("Legend") ? "Delivery address" : undefined}
+          legendPlacement={has("Legend on the border") ? "border" : undefined}
           variant={variant()}
-          radius={has("Round corners") ? "xl" : undefined}
+          radius={has("Small corners") ? "md" : undefined}
           disabled={has("Disabled")}
         >
           <TextInput label="Street" name="street" defaultValue="1 Main Street" />

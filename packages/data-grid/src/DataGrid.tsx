@@ -20,7 +20,7 @@ import { createDataGrid } from "#/src/create-data-grid.ts";
 import { dataGridVariables } from "#/src/DataGrid.variables.ts";
 import { createGridAttributes, type GridFeatureProps } from "#/src/internal-attributes.ts";
 import { CellContent } from "#/src/internal-content.tsx";
-import { headerAttributes, headerKey, isGroup } from "#/src/internal-header.ts";
+import { headerAttributes, headerKey } from "#/src/internal-header.ts";
 import { HeaderCell, type SortIcons } from "#/src/internal-header-cell.tsx";
 import { GridColumns } from "#/src/internal-grid-columns.tsx";
 import { GridScroller } from "#/src/internal-grid-scroller.tsx";
@@ -264,6 +264,8 @@ const styles = stylex.create({
     borderBlockEndWidth: { default: 0, "[data-header-group]": "0.0625rem" },
     fontWeight: tokens["--osechi-font-weight-medium"],
     paddingBlock: 0,
+    paddingInlineEnd: { default: 0, [utilityCell.rowNumber]: "var(--data-grid-cell-padding-x)" },
+    paddingInlineStart: 0,
     position: "relative",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
@@ -290,7 +292,9 @@ const styles = stylex.create({
     alignItems: "center",
     appearance: "none",
     backgroundColor: "transparent",
+    borderRadius: ringRadius,
     borderWidth: 0,
+    boxSizing: "border-box",
     color: {
       default: "inherit",
       ":is(button):hover": { default: null, [canHover]: tokens["--osechi-color-text"] },
@@ -300,24 +304,20 @@ const styles = stylex.create({
     flexDirection: "var(--data-grid-header-direction)",
     font: "inherit",
     gap: "0.25rem",
+    height: { default: null, ":is(button)": "100%" },
     justifyContent: "var(--data-grid-header-justify)",
     minWidth: 0,
-    outlineStyle: "none",
-    padding: 0,
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.inside,
+    outlineStyle: { default: "none", ":focus-visible": "solid" },
+    outlineWidth: focusRing.width,
+    paddingBlock: 0,
+    paddingInline: "var(--data-grid-cell-padding-x)",
+    position: { default: null, ":focus-visible": "relative" },
     textAlign: "inherit",
     userSelect: { default: null, ":is(button)": "none" },
     width: "100%",
-    "::before": {
-      borderRadius: ringRadius,
-      content: { default: null, ":is(button)": '""' },
-      inset: 0,
-      outlineColor: focusRing.color,
-      outlineOffset: focusRing.inside,
-      outlineStyle: { default: "none", ":focus-visible": "solid" },
-      outlineWidth: focusRing.width,
-      position: "absolute",
-      zIndex: { default: null, ":focus-visible": 1 },
-    },
+    zIndex: { default: null, ":focus-visible": 1 },
   },
   headerLabel: {
     flexGrow: "var(--data-grid-label-grow)",
@@ -580,7 +580,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
                         <th
                           {...part("th")}
                           {...headerAttributes(header())}
-                          scope={isGroup(header()) ? "colgroup" : "col"}
+                          scope="col"
                           colspan={header().colSpan}
                         >
                           <Show

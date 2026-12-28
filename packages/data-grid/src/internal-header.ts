@@ -4,7 +4,7 @@ import type { DataGridHeader } from "#/src/types.ts";
 
 const ariaSortOf = { asc: "ascending", desc: "descending", none: "none" } as const;
 
-export function isGroup<Data extends RowData>(header: DataGridHeader<Data>): boolean {
+function isGroup<Data extends RowData>(header: DataGridHeader<Data>): boolean {
   return header.subHeaders.length > 0;
 }
 

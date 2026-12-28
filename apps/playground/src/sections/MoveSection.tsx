@@ -24,11 +24,13 @@ const percent = (share: number) => Math.round(share * 100);
 function MovePad() {
   const [position, setPosition] = createSignal<MovePosition>({ x: 0.2, y: 0.6 });
   const [rtl, setRtl] = createSignal(false);
+  const [locked, setLocked] = createSignal(false);
   const [shown, setShown] = createSignal(true);
   const [drags, setDrags] = createSignal({ started: 0, ended: 0 });
   const { ref, active } = createMove(
     setPosition,
     {
+      shouldStart: () => !locked(),
       onScrubStart: () => setDrags(({ started, ended }) => ({ started: started + 1, ended })),
       onScrubEnd: () => setDrags(({ started, ended }) => ({ started, ended: ended + 1 })),
     },
@@ -45,6 +47,14 @@ function MovePad() {
           onChange={(event) => setRtl(event.currentTarget.checked)}
         />
         rtl
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={locked()}
+          onChange={(event) => setLocked(event.currentTarget.checked)}
+        />
+        refuse presses
       </label>
       <Show when={shown()} fallback={<p>The pad is gone.</p>}>
         <div ref={ref} class="move-pad" data-testid="move-pad" data-active={active() || undefined}>
@@ -83,11 +93,13 @@ function MovePad() {
 function Dial(props: {
   angle: number;
   step: number;
+  locked: boolean;
   onAngle: (angle: number) => void;
   onSave: (angle: number) => void;
 }) {
   const { ref, active } = createRadialMove((angle) => props.onAngle(angle), {
     step: () => props.step,
+    shouldStart: () => !props.locked,
     onChangeEnd: (angle) => props.onSave(angle),
   });
 
@@ -122,6 +134,7 @@ function RemovableDial() {
   const [angle, setAngle] = createSignal(0);
   const [saved, setSaved] = createSignal(0);
   const [coarse, setCoarse] = createSignal(true);
+  const [locked, setLocked] = createSignal(false);
   const [shown, setShown] = createSignal(true);
 
   return (
@@ -134,10 +147,19 @@ function RemovableDial() {
         />
         step 15
       </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={locked()}
+          onChange={(event) => setLocked(event.currentTarget.checked)}
+        />
+        refuse presses
+      </label>
       <Show when={shown()} fallback={<p>The dial is gone.</p>}>
         <Dial
           angle={angle()}
           step={coarse() ? 15 : 1}
+          locked={locked()}
           onAngle={(next) => setAngle(next)}
           onSave={(next) => setSaved(next)}
         />

@@ -127,16 +127,18 @@ test.for(["hour", "minute", "second", "ampm"])(
   },
 );
 
-test("a required time that a submit found missing keeps the border of an error while it has the focus, as a text does", async () => {
-  const borderOf = async (view: () => JSX.Element) => {
+test("a required time that a submit found missing keeps the line of an error while it has the focus, as a text does", async () => {
+  const lineOf = async (view: () => JSX.Element) => {
     const { host, input } = mounted(() => <form>{view()}</form>);
     host.querySelector("form")?.requestSubmit();
     await userEvent.click(document.body);
     await userEvent.click(input);
     expect(input.matches(":user-invalid:focus"), "the submit found it missing").toBe(true);
-    return getComputedStyle(input).borderTopColor;
+    input.style.transition = "none";
+    const { outlineColor, outlineWidth } = getComputedStyle(input);
+    return [outlineColor, outlineWidth];
   };
 
-  const text = await borderOf(() => <TextInput label="Name" required />);
-  expect(await borderOf(() => <TimeInput label="Visit" required />)).toBe(text);
+  const text = await lineOf(() => <TextInput label="Name" required />);
+  expect(await lineOf(() => <TimeInput label="Visit" required />)).toEqual(text);
 });

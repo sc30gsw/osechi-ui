@@ -10,16 +10,19 @@ const at = { part: "input" };
 export const timeInputLook: LookSpec = [
   ...schemes.flatMap((scheme) => [
     looks(timeInput(), "color", visualReference[scheme].foreground, undefined, { at, scheme }),
-    looks(timeInput(), "border-top-color", visualReference[scheme].border, undefined, {
+    looks(timeInput(), "background-color", visualReference[scheme].surface, undefined, {
       at,
       scheme,
     }),
   ]),
   looks(timeInput(), "height", "40px", undefined, { at }),
   looks(timeInput(), "height", "36px", undefined, { at, media: { width: "md" } }),
-  looks(timeInput({ error: "Too late" }), "border-top-width", "2px", undefined, { at }),
-  looks(timeInput(), "outline-style", "solid", undefined, { at, state: "focus-visible" }),
-  looks(timeInput(), "border-top-color", visualReference.light.accent, undefined, {
+  looks(timeInput({ error: "Too late" }), "outline-width", "1px", undefined, { at }),
+  looks(timeInput(), "outline-width", statuses.focusRingWidth, undefined, {
+    at,
+    state: "focus-visible",
+  }),
+  looks(timeInput(), "outline-color", visualReference.light.accent, undefined, {
     at,
     state: "focus-visible",
   }),

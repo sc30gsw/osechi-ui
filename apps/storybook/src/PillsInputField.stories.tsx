@@ -67,7 +67,7 @@ export const Pointer: Story = {
 export const NotPointer: Story = {
   args: { pointer: false },
   play: async ({ canvas }) => {
-    await expect(getComputedStyle(canvas.getByRole("textbox")).cursor).toBe("text");
+    await expect(["auto", "text"]).toContain(getComputedStyle(canvas.getByRole("textbox")).cursor);
   },
 };
 

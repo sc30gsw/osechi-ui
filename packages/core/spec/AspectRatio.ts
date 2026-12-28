@@ -18,7 +18,7 @@ const framed = (props: Props = {}) => unbuilt("AspectRatio", props, content);
 
 const box = (props: Props = {}) => unbuilt("Box", props);
 
-const media = (component: "img" | "video" | "canvas" | "object") => box({ component });
+const media = (component: "img" | "video" | "canvas" | "input" | "object") => box({ component });
 
 const childrenOf = (root: HTMLElement) => [...root.children] as HTMLElement[];
 
@@ -129,19 +129,20 @@ export const aspectRatioSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "AspectRatio.children.media",
-      says: "a direct img or video covers its box, and a canvas or an object keeps its own object-fit",
+      says: "a direct img or video covers its box, and a canvas, an input or an object keeps its own object-fit",
       about: "every part",
       fixture: unbuilt("AspectRatio", { w: 320 }, [
         media("img"),
         media("video"),
         media("canvas"),
+        media("input"),
         media("object"),
       ]),
       assert: ({ root }) => {
         expect(
           childrenOf(root).map((child) => computed(child, "object-fit")),
-          "img, video, canvas, object",
-        ).toEqual(["cover", "cover", "fill", "fill"]);
+          "img, video, canvas, input, object",
+        ).toEqual(["cover", "cover", "fill", "fill", "fill"]);
       },
       status: "holds",
     },

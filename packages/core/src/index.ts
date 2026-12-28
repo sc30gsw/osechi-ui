@@ -23,6 +23,16 @@ export { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
 export { Code, type CodeProps } from "#/src/Code.tsx";
 export { Collapse, type CollapseProps } from "#/src/Collapse.tsx";
 export { ColorSwatch, type ColorSwatchProps } from "#/src/ColorSwatch.tsx";
+export { ComboboxChevron, type ComboboxChevronProps } from "#/src/ComboboxChevron.tsx";
+export { ComboboxClearButton, type ComboboxClearButtonProps } from "#/src/ComboboxClearButton.tsx";
+export { ComboboxDropdown, type ComboboxDropdownProps } from "#/src/ComboboxDropdown.tsx";
+export { ComboboxEmpty, type ComboboxEmptyProps } from "#/src/ComboboxEmpty.tsx";
+export { ComboboxFooter, type ComboboxFooterProps } from "#/src/ComboboxFooter.tsx";
+export { ComboboxGroup, type ComboboxGroupProps } from "#/src/ComboboxGroup.tsx";
+export { ComboboxHeader, type ComboboxHeaderProps } from "#/src/ComboboxHeader.tsx";
+export { ComboboxOption, type ComboboxOptionProps } from "#/src/ComboboxOption.tsx";
+export { ComboboxOptions, type ComboboxOptionsProps } from "#/src/ComboboxOptions.tsx";
+export { ComboboxSearch, type ComboboxSearchProps } from "#/src/ComboboxSearch.tsx";
 export { Container, type ContainerProps } from "#/src/Container.tsx";
 export { Divider, type DividerProps } from "#/src/Divider.tsx";
 export { Fieldset, type FieldsetProps } from "#/src/Fieldset.tsx";
@@ -99,6 +109,8 @@ export { TimerSegment, type TimerSegmentProps } from "#/src/TimerSegment.tsx";
 export { TimerSeparator, type TimerSeparatorProps } from "#/src/TimerSeparator.tsx";
 export { Title, type TitleProps } from "#/src/Title.tsx";
 export { Toggle, type ToggleProps } from "#/src/Toggle.tsx";
+export { Tooltip, type TooltipProps } from "#/src/Tooltip.tsx";
+export { TooltipFloating, type TooltipFloatingProps } from "#/src/TooltipFloating.tsx";
 export { UnstyledButton, type UnstyledButtonProps } from "#/src/UnstyledButton.tsx";
 export { VisuallyHidden, type VisuallyHiddenProps } from "#/src/VisuallyHidden.tsx";
 export {
@@ -148,8 +160,36 @@ export {
 } from "#/src/color-schemes.ts";
 export { type ColorVariant, type OsechiPalettes } from "#/src/color-table.ts";
 export { type ColorProps, type OsechiColor, type OsechiGradient } from "#/src/colors.ts";
+export { Combobox, type ComboboxProps } from "#/src/combobox.tsx";
+export {
+  ComboboxHiddenInput,
+  type ComboboxHiddenInputProps,
+} from "#/src/combobox-hidden-input.tsx";
+export { type ComboboxOptionValue } from "#/src/combobox-option-value.ts";
+export { type ComboboxSize } from "#/src/combobox-sizes.ts";
+export {
+  type ComboboxDropdownEventSource,
+  type ComboboxDropdownOptions,
+  type ComboboxStore,
+} from "#/src/combobox-store.ts";
+export {
+  ComboboxDropdownTarget,
+  type ComboboxDropdownTargetChildProps,
+  type ComboboxDropdownTargetProps,
+  ComboboxEventsTarget,
+  type ComboboxEventsTargetProps,
+  ComboboxTarget,
+  type ComboboxTargetChildProps,
+  type ComboboxTargetProps,
+} from "#/src/combobox-targets.tsx";
 export { type OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 export { CopyButton, type CopyButtonProps } from "#/src/copy-button.tsx";
+export { type ComboboxStoreOptions, createCombobox } from "#/src/create-combobox.ts";
+export {
+  type ComboboxTargetAttributes,
+  type ComboboxTargetOptions,
+  createComboboxTargetProps,
+} from "#/src/create-combobox-target-props.ts";
 export {
   createDelayedHover,
   type DelayedHoverHandlers,
@@ -165,6 +205,10 @@ export {
   type OsechiThemeOther,
 } from "#/src/create-theme.ts";
 export { createTimer, type TimerController, type TimerOptions } from "#/src/create-timer.ts";
+export {
+  createVirtualizedCombobox,
+  type VirtualizedComboboxStoreOptions,
+} from "#/src/create-virtualized-combobox.ts";
 export {
   type OsechiCssVariables,
   type OsechiCssVariablesResolver,
@@ -240,5 +284,9 @@ export {
   type TimerDuration,
   type TimerValue,
 } from "#/src/timer-value.ts";
+export { type TooltipEvents, type TooltipMiddlewares } from "#/src/tooltip-base.ts";
+export { TooltipGroup, type TooltipGroupProps } from "#/src/tooltip-group.tsx";
+export { type TooltipTransitionProps } from "#/src/tooltip-motion.ts";
+export { type TooltipTarget } from "#/src/tooltip-target.ts";
 export { Transition, type TransitionProps } from "#/src/transition.tsx";
 export { type TransitionName, type TransitionStyles } from "#/src/transitions.ts";

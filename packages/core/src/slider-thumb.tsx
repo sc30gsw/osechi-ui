@@ -5,7 +5,10 @@ import type { GivenToPart } from "#/src/parts.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { type TransitionProps, TransitionWithoutThemeDefaults } from "#/src/transition.tsx";
 
-export type SliderThumbProps = Omit<ComponentProps<"div">, "children" | "role" | "tabindex"> & {
+export type SliderThumbProps = Omit<
+  ComponentProps<"div">,
+  "children" | "innerHTML" | "innerText" | "role" | "tabindex" | "textContent"
+> & {
   readonly [data: `data-${string}`]: string | number | boolean | undefined;
 };
 

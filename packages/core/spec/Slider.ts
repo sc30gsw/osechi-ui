@@ -133,6 +133,7 @@ const hiddenIn = (root: Element) => {
 };
 
 type KeyCase = readonly [
+  about: Entry["about"],
   says: string,
   props: PropsOf<"Slider">,
   keys: readonly string[],
@@ -141,66 +142,77 @@ type KeyCase = readonly [
 
 const keyCases: readonly KeyCase[] = [
   [
+    "prop step",
     "an arrow key moves by step",
     { defaultValue: 50, step: 5 },
     ["ArrowRight", "ArrowDown"],
     [55, 50],
   ],
   [
+    "prop step",
     "a page key moves by ten steps",
     { defaultValue: 50, step: 2 },
     ["PageUp", "PageDown"],
     [70, 50],
   ],
   [
+    "prop largeStep",
     "a page key moves by largeStep",
     { defaultValue: 50, largeStep: 15 },
     ["PageUp", "PageDown"],
     [65, 50],
   ],
   [
+    "prop max",
     "a key goes no further than the end, off the grid of step too",
     { defaultValue: 1, max: 1.05, step: 0.1 },
     ["ArrowRight", "Home", "End"],
     [1.05, 0, 1.05],
   ],
   [
+    "prop min",
     "a step from a fraction keeps it",
     { defaultValue: 0.25, min: 0.25, max: 10.25, step: 0.5 },
     ["ArrowRight", "ArrowRight"],
     [0.75, 1.25],
   ],
   [
+    "prop step",
     "a step adds no error of its own",
     { defaultValue: 0.1, step: 0.1 },
     ["ArrowRight", "ArrowRight"],
     [0.2, 0.3],
   ],
   [
+    "prop step",
     "a step written with an exponent counts its decimals",
     { defaultValue: 0.0000101, min: 1e-7, max: 1, step: 1e-5 },
     ["ArrowLeft", "ArrowRight"],
     [1e-7, 0.0000101],
   ],
   [
+    "prop largeStep",
     "a largeStep finer than step keeps its decimals",
     { defaultValue: 1, max: 10, largeStep: 0.25 },
     ["PageUp", "ArrowUp"],
     [1.25, 2.25],
   ],
   [
+    "prop precision",
     "precision rounds what a key gives",
     { defaultValue: 1, max: 10, largeStep: 0.25, precision: 1 },
     ["PageUp"],
     [1.3],
   ],
   [
+    "prop domain",
     "a key stays in the part of domain that min and max leave",
     { defaultValue: 50, min: 10, domain: [0, 60], step: 5 },
     ["End", "ArrowRight", "Home"],
     [60, 10],
   ],
   [
+    "prop restrictToMarks",
     "a key goes from mark to mark",
     {
       defaultValue: 40,
@@ -211,6 +223,7 @@ const keyCases: readonly KeyCase[] = [
     [60, 80, 20, 80],
   ],
   [
+    "prop restrictToMarks",
     "a key goes to no mark out of reach",
     {
       defaultValue: 40,
@@ -223,11 +236,11 @@ const keyCases: readonly KeyCase[] = [
   ],
 ];
 
-const keyEntries: readonly Entry[] = keyCases.map(([says, props, keys, values], index) => ({
+const keyEntries: readonly Entry[] = keyCases.map(([about, says, props, keys, values], index) => ({
   ...holds,
   id: `Slider.keys.case-${index + 1}`,
   says,
-  about: "prop step",
+  about,
   fixture: slider({ ...props, ...hears }),
   assert: async (rendered) => {
     heard.length = 0;
@@ -371,12 +384,62 @@ const valueEntries: readonly Entry[] = [
   {
     ...holds,
     id: "Slider.value.form",
-    says: "a form gets the value under name, and hiddenInputProps go on the input that carries it",
-    about: "prop hiddenInputProps",
-    fixture: slider({ defaultValue: 40, name: "volume", hiddenInputProps: { id: "carrier" } }),
+    says: "a form gets the value under name",
+    about: "prop name",
+    fixture: slider({ defaultValue: 40, name: "volume" }),
     assert: ({ root }) => {
-      const { id, name, value } = hiddenIn(root);
-      expect({ id, name, value }).toEqual({ id: "carrier", name: "volume", value: "40" });
+      const { name, value } = hiddenIn(root);
+      expect({ name, value }).toEqual({ name: "volume", value: "40" });
+    },
+  },
+  {
+    ...holds,
+    id: "Slider.value.hidden-input",
+    says: "hiddenInputProps go on the input that carries the value in a form",
+    about: "prop hiddenInputProps",
+    fixture: slider({ name: "volume", hiddenInputProps: { id: "carrier", disabled: true } }),
+    assert: ({ root }) => {
+      const { id, name, disabled } = hiddenIn(root);
+      expect({ id, name, disabled }).toEqual({ id: "carrier", name: "volume", disabled: true });
+    },
+  },
+  {
+    ...holds,
+    id: "Slider.value.told-of-a-change",
+    says: "onChange gets each new value and is not called for the value the slider has",
+    about: "prop onChange",
+    fixture: slider({ defaultValue: 99, onChange: hears.onChange }),
+    assert: async (rendered) => {
+      heard.length = 0;
+      await press(thumbOf(rendered), "ArrowUp");
+      await press(thumbOf(rendered), "ArrowUp");
+      expect(heard).toEqual(["change 100"]);
+    },
+  },
+  {
+    ...holds,
+    id: "Slider.value.told-of-the-end",
+    says: "onChangeEnd gets the value once a drag ends, after its last onChange",
+    about: "prop onChangeEnd",
+    fixture: slider(hears),
+    assert: async (rendered) => {
+      heard.length = 0;
+      await dragTo(rendered, 0.3);
+      expect(heard).toEqual(["change 30", "end 30"]);
+    },
+  },
+  {
+    ...holds,
+    id: "Slider.value.text",
+    says: "thumbValueText is what assistive technology reads as the value, text or a function of it",
+    about: "prop thumbValueText",
+    fixture: slider({ defaultValue: 40 }),
+    assert: (rendered) => {
+      expect(aria(rendered, "valuetext"), "none").toBeNull();
+      rendered.update({ thumbValueText: "Quiet" });
+      expect(aria(rendered, "valuetext"), "text").toBe("Quiet");
+      rendered.update({ thumbValueText: (value: number) => `${value} dB` });
+      expect(aria(rendered, "valuetext"), "a function").toBe("40 dB");
     },
   },
 ];
@@ -519,7 +582,7 @@ const lookEntries: readonly Entry[] = [
   {
     ...holds,
     id: "Slider.look.sizes",
-    says: "size is the thickness of the track and the thumb, and thumbSize that of the thumb alone",
+    says: "size is the thickness of the track and the thumb",
     about: "prop size",
     fixture: slider(),
     assert: ({ at, update }) => {
@@ -538,8 +601,18 @@ const lookEntries: readonly Entry[] = [
         update({ size: size === "30" ? 30 : size });
         expect(thick(), size).toEqual([length, length]);
       }
-      update({ size: "xs", thumbSize: 26 });
-      expect(thick(), "thumbSize").toEqual(["12px", "26px"]);
+    },
+  },
+  {
+    ...holds,
+    id: "Slider.look.thumb-size",
+    says: "thumbSize is the thickness of the thumb alone, which is 1.4 times as long",
+    about: "prop thumbSize",
+    fixture: slider({ size: "xs", thumbSize: 25 }),
+    assert: ({ at }) => {
+      expect(computed(at(part("track")), "height"), "track").toBe("12px");
+      const thumb = at(part("thumb"));
+      expect([computed(thumb, "height"), computed(thumb, "width")]).toEqual(["25px", "35px"]);
     },
   },
   {
@@ -590,6 +663,60 @@ const lookEntries: readonly Entry[] = [
   },
 ];
 
+type VariableCase = readonly [
+  variable: (typeof reference)["variables"][number],
+  says: string,
+  given: string,
+  read: (rendered: Pick<Rendered, "at">) => string,
+];
+
+const backgroundOf = (element: Element, pseudo?: string) =>
+  getComputedStyle(element, pseudo).backgroundColor;
+
+const variableCases: readonly VariableCase[] = [
+  [
+    "--slider-size",
+    "thickness of the track",
+    "18px",
+    ({ at }) => computed(at(part("track")), "height"),
+  ],
+  [
+    "--slider-thumb-size",
+    "thickness of the thumb",
+    "22px",
+    (rendered) => computed(thumbOf(rendered), "height"),
+  ],
+  [
+    "--slider-radius",
+    "corners of the bar",
+    "3px",
+    ({ at }) => computed(at(part("bar")), "border-top-left-radius"),
+  ],
+  [
+    "--slider-color",
+    "colour of the bar",
+    testColours.salmon,
+    ({ at }) => backgroundOf(at(part("bar"))),
+  ],
+  [
+    "--slider-contrast-color",
+    "colour of the light part of the thumb",
+    testColours.salmon,
+    (rendered) => backgroundOf(thumbOf(rendered), "::before"),
+  ],
+];
+
+const variableEntries: readonly Entry[] = variableCases.map(([variable, says, given, read]) => ({
+  ...holds,
+  id: `Slider.variables.${variable.slice(2)}`,
+  says: `${variable} on the root is the ${says}`,
+  about: `variable ${variable}`,
+  fixture: slider({ style: { [variable]: given } }),
+  assert: (rendered) => {
+    expect(read(rendered)).toBe(given);
+  },
+}));
+
 const labelEntries: readonly Entry[] = [
   {
     ...holds,
@@ -612,10 +739,35 @@ const labelEntries: readonly Entry[] = [
   },
   {
     ...holds,
+    id: "Slider.label.always",
+    says: "the label shows at rest with labelAlwaysOn, and only then",
+    about: "prop labelAlwaysOn",
+    fixture: slider(),
+    assert: async ({ all, update }) => {
+      const shown = () => all(part("label")).length;
+      expect(shown(), "off").toBe(0);
+      update({ labelAlwaysOn: true });
+      await expect.poll(shown).toBe(1);
+    },
+  },
+  {
+    ...holds,
+    id: "Slider.label.transition",
+    says: "the label comes in with the transition of labelTransitionProps",
+    about: "prop labelTransitionProps",
+    fixture: slider({ labelTransitionProps: { transition: "pop", duration: 5000 } }),
+    assert: async ({ at, all, update }) => {
+      update({ labelAlwaysOn: true });
+      await expect.poll(() => all(part("label")).length).toBe(1);
+      expect(computed(at(part("label")), "transition-duration")).toContain("5s");
+    },
+  },
+  {
+    ...holds,
     id: "Slider.label.hover",
     says: "the label shows while the pointer is on the track, unless showLabelOnHover is false",
     about: "prop showLabelOnHover",
-    fixture: slider({ labelTransitionProps: { transition: "pop", duration: 0 } }),
+    fixture: slider(),
     assert: async ({ at, all, update }) => {
       const area = at(part("trackContainer"));
       const shown = () => all(part("label")).length;
@@ -664,17 +816,30 @@ const thumbEntries: readonly Entry[] = [
   {
     ...holds,
     id: "Slider.thumb.props",
-    says: "thumbProps go on the thumb with their class and style, and thumbChildren stand in it",
+    says: "thumbProps go on the thumb with their class and style",
     about: "prop thumbProps",
     fixture: slider({
-      thumbChildren: "+",
       thumbProps: { id: "handle", class: "mine", style: { "z-index": "7" }, title: "Drag" },
     }),
     assert: (rendered) => {
       const thumb = thumbOf(rendered);
-      expect([thumb.id, thumb.title, thumb.textContent]).toEqual(["handle", "Drag", "+"]);
+      expect([thumb.id, thumb.title]).toEqual(["handle", "Drag"]);
       expect(thumb.classList.contains("mine"), "its class").toBe(true);
       expect(computed(thumb, "z-index"), "its style").toBe("7");
+    },
+  },
+  {
+    ...holds,
+    id: "Slider.thumb.children",
+    says: "thumbChildren stand in the thumb, in a colour that shows with forced colours too",
+    about: "prop thumbChildren",
+    fixture: slider({ thumbChildren: "+" }),
+    media: { forcedColors: true },
+    assert: (rendered) => {
+      const thumb = thumbOf(rendered);
+      expect(thumb.textContent).toBe("+");
+      expect(computed(thumb, "color"), "its text").toBe(systemColor("Canvas"));
+      expect(backgroundOf(thumb, "::before"), "under it").toBe(systemColor("CanvasText"));
     },
   },
   {
@@ -708,6 +873,7 @@ export const sliderSpec: FunctionSpec<typeof reference> = {
     ...keyEntries,
     ...valueEntries,
     ...lookEntries,
+    ...variableEntries,
     ...labelEntries,
     ...thumbEntries,
   ],

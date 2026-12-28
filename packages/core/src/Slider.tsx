@@ -230,7 +230,7 @@ const styles = stylex.create({
     backgroundColor: { default: "var(--slider-ring)", [forcedColors]: "Canvas" },
     borderRadius: "var(--slider-radius)",
     bottom: { default: "auto", [vertical]: "var(--slider-thumb-offset)" },
-    color: "var(--slider-pill-color)",
+    color: { default: "var(--slider-pill-color)", [forcedColors]: "Canvas" },
     cursor: {
       default: "grab",
       "[data-dragging]": "grabbing",

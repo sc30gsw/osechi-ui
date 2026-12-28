@@ -28,7 +28,6 @@ import {
   type Step,
 } from "#/tests/support/tab-order.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import {
   booleanIn,
@@ -758,7 +757,7 @@ test("Shift+Tab from the container keeps focus in the trap with the document sel
   expect(seen).toEqual(["container", "b", "b"]);
 });
 
-const tabHold = await modelGraph(formalModels.tabHold);
+const tabHold = await modelGraph("formal/focus/TabHold.tla.ts");
 const inTabHold = "the tab hold replay";
 const lastStops: Record<string, string> = {
   outer: "outer-2",
@@ -810,7 +809,7 @@ test(
     const take = async (edge: GraphEdge): Promise<{ expected: string; seen: string }> => {
       const { focus, tabHeldBy } = varsOf(tabHold, edge.to);
       const place = stringIn(focus, inTabHold);
-      if (edge.label === "pressTab") {
+      if (edge.action === "pressTab") {
         putFocus(place);
         await tab();
         const holder = stringIn(tabHeldBy, inTabHold);
@@ -818,9 +817,10 @@ test(
         putFocus(place);
         return { expected: holder === "browser" ? holder : nextStopIn(holder, place), seen };
       }
-      const [verb, name, movedTo] = edge.label.split("_");
-      if (verb === "turnOn" || verb === "turnOff") {
-        switches.get(name)?.(verb === "turnOn");
+      const { action, parameters } = edge;
+      if (action.startsWith("turn")) {
+        const [trap, movedTo] = parameters.map((parameter) => stringIn(parameter, inTabHold));
+        switches.get(trap)?.(action !== "turnOff");
         flush();
         if (movedTo !== undefined) putFocus(movedTo);
       } else {
@@ -848,7 +848,7 @@ test(
   },
 );
 
-const tabStep = await modelGraph(formalModels.tabStep);
+const tabStep = await modelGraph("formal/focus/TabStep.tla.ts");
 const inTabStep = "the tab step replay";
 
 function stopsIn(vars: Vars): boolean[] {

@@ -1,4 +1,6 @@
+import { parseAction } from "#/scripts/formal/state-graph.ts";
 import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { wordsFor } from "#/scripts/formal/view-words.ts";
 
 const where = "the storage view";
 
@@ -36,15 +38,16 @@ const others: Readonly<Record<string, string>> = {
 };
 
 export function step(action: string): string {
-  const [verb, name] = action.split("_");
-  if (verb === "write") return "a function with no hook stores a value";
-  if (verb === "drop") return "a function with no hook removes the value";
+  const {
+    action: verb,
+    parameters: [name],
+  } = parseAction(action);
+  if (verb === "writeHere") return "a function with no hook stores a value";
+  if (verb === "dropHere") return "a function with no hook removes the value";
   if (verb === "arrive") {
     return name === "here"
       ? "it hears of the other tab's change"
       : "the other tab hears of a change";
   }
-  const told = (name === "first" ? own : others)[verb];
-  if (told === undefined) throw new Error(`${action} is no action of the storage model.`);
-  return told;
+  return wordsFor(name === "first" ? own : others, verb, where);
 }

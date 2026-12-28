@@ -1,4 +1,6 @@
-import { numberIn, numbersIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { parseAction } from "#/scripts/formal/state-graph.ts";
+import { booleanIn, numberIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { wordsFor } from "#/scripts/formal/view-words.ts";
 
 const where = "the roving index view";
 const none = -1;
@@ -48,14 +50,18 @@ function told(from: Vars, to: Vars): string {
 }
 
 function actOf(label: string, to: Vars): string | undefined {
-  const [action, value] = label.split("_");
-  if (action === "press") return presses[value] && `you press ${presses[value]}`;
+  const {
+    action,
+    parameters: [value],
+  } = parseAction(label);
+  if (action === "press") return `you press ${wordsFor(presses, stringIn(value, where), where)}`;
   if (action === "focusOn") return `a script focuses ${itemAt(to.focus)}`;
   if (action === "click") return `you click ${itemAt(to.focus)}`;
   if (action === "setTotal") return `the group has ${numberIn(to.total, where)} items`;
-  if (action !== "switch") return undefined;
-  const isOff = numbersIn(to.disabled, where).includes(Number(value));
-  return `item ${Number(value) + 1} is ${isOff ? "disabled" : "enabled"}`;
+  if (action !== "switchItem") return undefined;
+  if (!Array.isArray(to.disabled)) throw new Error(`${where} reads a flag for each item.`);
+  const isOff = booleanIn(to.disabled[numberIn(value, where)], where);
+  return `${itemAt(value)} is ${isOff ? "disabled" : "enabled"}`;
 }
 
 export function step(label: string, from: Vars, to: Vars): string {

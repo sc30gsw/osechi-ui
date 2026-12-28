@@ -3,6 +3,7 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  latest,
   mapArray,
   onCleanup,
   untrack,
@@ -60,9 +61,10 @@ function withoutScrollAnchoring({ style }: HTMLElement) {
  * space that holds the place of the rows left out: draw a space as an empty `<tr>` of its height,
  * one for each, so that `striped` stays with its rows. Until the page has hydrated it gives the
  * first few rows, on the server too. A row that scrolls far out of view leaves the page, and focus
- * inside it is lost. Rows added above the view push it down. For
- * thousands of rows in a store, keep the keys in an array of their own, so that a change of one row
- * does not read them all again.
+ * inside it is lost. Rows added above the view push it down. For thousands of rows in a store, keep
+ * the keys in an array of their own, so that a change of one row does not read them all again.
+ * While async keys are fetched again, the rows that were there stay and scroll: read what a row shows
+ * with `latest` too, such as `latest(plants)`, or Solid holds back a new row until the fetch ends.
  *
  * ```tsx
  * const rows = createVirtualRows({ keys: () => plants().map(({ id }) => id), estimateHeight: 45 });
@@ -95,7 +97,8 @@ function withoutScrollAnchoring({ style }: HTMLElement) {
 export function createVirtualRows(options: VirtualRowsOptions): VirtualRows {
   const [scroller, setScroller] = createSignal<HTMLElement>();
   const [changes, setChanges] = createSignal(0);
-  const keys = createMemo(options.keys);
+  const given = createMemo(options.keys);
+  const keys = createMemo(() => latest(given));
   const indexes = createMemo(() => new Map(keys().map((key, index) => [key, index])));
   const virtualizer = createVirtualizer({
     count: () => untrack(keys).length,

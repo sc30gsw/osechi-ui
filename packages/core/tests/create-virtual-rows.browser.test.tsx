@@ -6,6 +6,7 @@ import {
   createSignal,
   flush,
   For,
+  latest,
   Loading,
   merge,
 } from "solid-js";
@@ -213,6 +214,7 @@ function plainList(
   keys: Accessor<readonly string[]>,
   heightOf: (key: string) => number,
   options: Partial<Library.VirtualRowsOptions> = {},
+  textOf: (index: number) => string | undefined = () => undefined,
 ) {
   let virtual!: Library.VirtualRows;
   function List() {
@@ -230,7 +232,9 @@ function plainList(
                   ref={entry.ref}
                   data-key={entry.key}
                   style={{ height: `${heightOf(entry.key)}px` }}
-                />
+                >
+                  {textOf(entry.index)}
+                </div>
               )
             }
           </For>
@@ -307,6 +311,39 @@ test("rows whose keys come later show the fallback of Loading, and then scroll",
   await expect.poll(() => drawn().map(keyOf)).toContain("5");
   scroller.scrollTop = 45_000;
   await expect.poll(() => drawn().map(keyOf)).toContain("1005");
+});
+
+test("rows whose keys are fetched again stay in view while the list scrolls, until the new keys come", async () => {
+  const [backwards, setBackwards] = createSignal(false);
+  let come!: (keys: readonly string[]) => void;
+  const keys = createRoot((dispose) => {
+    cleanups.push(dispose);
+    return createMemo((): readonly string[] | Promise<readonly string[]> =>
+      backwards()
+        ? new Promise((resolve) => {
+            come = resolve;
+          })
+        : numbers,
+    );
+  });
+  const { scroller, drawn, virtual } = plainList(
+    keys,
+    () => 45,
+    {},
+    (index) => latest(keys)[index],
+  );
+  await nextFrames();
+  setBackwards(true);
+  await nextFrames();
+  for (const row of [20, 100, 500]) {
+    scroller.scrollTop = row * 45;
+    await expect.poll(() => drawn().map(keyOf)).toContain(String(row + 1));
+  }
+  virtual.showRow("1000", "start");
+  await expect.poll(() => drawn().map(keyOf)).toContain("1001");
+  come(numbers.toReversed());
+  await expect.poll(() => drawn().map(keyOf)).toContain(String(count - 1 - 1001));
+  expect(drawn().map(({ textContent }) => textContent)).toEqual(drawn().map(keyOf));
 });
 
 test("as many other rows below the view give the list their own height at once", async () => {

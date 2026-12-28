@@ -419,12 +419,15 @@ function tokenReferencedBy(
 ): string | undefined {
   if (value === undefined) return undefined;
   if (ts.isStringLiteral(value)) return tokenForAWord(value.text, property);
-  const read = [primaryColorsFile, focusRingFile, tabsColorsFile]
-    .map((file) => constantReadBy(value, file))
-    .find((name) => name !== undefined);
+  const read = [
+    ...[primaryColorsFile, focusRingFile, tabsColorsFile].map((file) =>
+      constantReadBy(value, file),
+    ),
+    tokenOfABorder.exec(constantValue(value, variantBorderFile) ?? "")?.[1],
+  ].find((name) => name !== undefined);
   if (read !== undefined) return read;
-  const border = tokenOfABorder.exec(constantValue(value, variantBorderFile) ?? "")?.[1];
-  if (border !== undefined) return border;
+  const written = colourWrittenIn(value);
+  if (written !== undefined) return tokenReferencedBy(written, property);
   const key = ts.isElementAccessExpression(value) ? keyOf(value) : undefined;
   return key !== undefined && key in tokens ? key : undefined;
 }
@@ -435,6 +438,19 @@ const fallbackVariantSlot =
   /^var\(--[\w-]+,\s*(?:var\(--[\w-]+,\s*)?var\((--osechic-variant-[\w-]+)\)\)?\)$/;
 
 const readsWithFallback = /^var\(--[\w-]+, $/;
+
+function colourWrittenIn(value: ts.Expression): ts.Expression | undefined {
+  if (!ts.isTemplateExpression(value)) return undefined;
+  if (readsWithFallback.test(value.head.text)) return value.templateSpans[0]?.expression;
+  if (!value.head.text.startsWith("color-mix(")) return undefined;
+  const [share, rest] = value.templateSpans;
+  return share !== undefined &&
+    /^ (?:var\(--[\w-]+, 0%\)|calc\(var\(--[\w-]+, 0%\) \/ \d+\)), $/.test(share.literal.text) &&
+    rest?.literal.text === ")"
+    ? rest?.expression
+    : undefined;
+}
+
 const colourOfABorder = / var\((--osechic-variant-[\w-]+)\)$/;
 
 function slotReferencedBy(value: ts.Expression | undefined): string | undefined {

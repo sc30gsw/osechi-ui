@@ -218,19 +218,23 @@ export const contrastExceptions: readonly ContrastException[] = [
     ["light"],
     componentPart("Divider", "label", "default"),
   ),
-  ...excused(
-    "edge",
-    border,
-    "--osechi-color-body",
-    bothSchemes,
-    componentPart("Fieldset", rootPart, '[data-variant="default"]'),
-  ),
-  ...excused(
-    "edge",
-    border,
-    "--osechi-color-surface",
-    bothSchemes,
-    componentPart("Fieldset", rootPart, '[data-variant="filled"]'),
+  ...(
+    [
+      ["default", "--osechi-color-surface"],
+      ["filled", "--osechi-color-fill"],
+    ] as const
+  ).flatMap(([variant, ground]) =>
+    excused(
+      "edge",
+      border,
+      ground,
+      bothSchemes,
+      componentPart(
+        "Fieldset",
+        rootPart,
+        `[data-variant="${variant}"][data-legend-placement="border"]`,
+      ),
+    ),
   ),
   ...["line", "root::before"].flatMap((part) =>
     excused(
@@ -241,12 +245,12 @@ export const contrastExceptions: readonly ContrastException[] = [
       componentPart("FlatTreeNode", part, "default"),
     ),
   ),
-  ...excused(
-    "edge",
-    border,
-    "--osechi-color-body",
-    bothSchemes,
-    componentPart("Input", "input", "default"),
+  ...[
+    componentPart("Input", "input::placeholder", "default"),
+    rootOf("InputDescription"),
+    rootOf("InputPlaceholder"),
+  ].flatMap((part) =>
+    excused("text", "--osechi-color-muted", "--osechi-color-body", ["light"], part),
   ),
   ...excused(
     "text",

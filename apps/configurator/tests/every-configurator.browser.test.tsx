@@ -60,6 +60,9 @@ function tabStopsWithoutTheFocusRing(shown: Element): string[] {
       element.focus({ focusVisible: true });
       if (document.activeElement !== element) return [];
       const around = element.parentElement ?? element;
+      for (const animation of around.getAnimations({ subtree: true })) {
+        if (animation instanceof CSSTransition) animation.finish();
+      }
       const drawnFor = element.matches("input")
         ? element.nextElementSibling
         : element.matches('[role="treeitem"]')

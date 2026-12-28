@@ -667,7 +667,9 @@ test("no array or argument list of a module of the core, or of one that imports 
   expect(violations).toEqual([]);
 });
 
-const focusRingOffsets = ["outside", "flush", "inside"].map((offset) => `focusRing.${offset}`);
+const focusRingOffsets = ["outside", "flush", "overTheLine", "inside"].map(
+  (offset) => `focusRing.${offset}`,
+);
 const focusRingDeclarations: Readonly<Record<string, readonly string[]>> = {
   outlineColor: ["focusRing.color"],
   outlineOffset: focusRingOffsets,
@@ -700,34 +702,72 @@ function valuesByCondition(node: ts.Expression | undefined): Readonly<Record<str
   );
 }
 
-const focusWithNoError = ":focus-visible:not(:user-invalid, [data-error]";
+const withNoError = ":not(:user-invalid, [data-error]";
+const focusesOfAField = {
+  ":focus-visible": `:focus-visible${withNoError}`,
+  "[focusedDatetime]": `[\`\${focusedDatetime}${withNoError}`,
+} as const;
+const statesOfAField = [":user-invalid", "[data-error]", "[data-success]"];
 const errorStates = [":user-invalid", "[data-error]"];
 const thinLines = ['"1px"', "inlineControlLengths.border"];
+const offsetsOnTheBox = ["focusRing.flush", "focusRing.overTheLine"];
+
+function statesIn(condition: string): readonly string[] {
+  const [given] = condition.split(":not(");
+  return statesOfAField.filter((state) => given.includes(state));
+}
+
+function growsOnEveryFocus(width: string, focuses: readonly string[]): boolean {
+  const written = width.replace(/\s+/g, "").replace(",}", "}");
+  const focused = focuses.map((focus) => {
+    const key = focus.startsWith("[") ? focus : `"${focus}"`;
+    return `,${key}:focusRing.width`;
+  });
+  return thinLines.some((thin) => written === `{default:${thin}${focused.join("")}}`);
+}
 
 function isTheLineOfAField(outlines: ReadonlyMap<string, ts.Expression>): boolean {
-  const { default: color, ...statuses } = valuesByCondition(outlines.get("outlineColor"));
+  const { default: color, ...colors } = valuesByCondition(outlines.get("outlineColor"));
   const offset = outlines.get("outlineOffset");
-  const { default: restingOffset = offset?.getText(), ...offsets } = valuesByCondition(offset);
+  const offsets = valuesByCondition(offset);
+  const restingOffset = offsets.default ?? offset?.getText() ?? "";
+  const { default: resting, ...widths } = valuesByCondition(outlines.get("outlineWidth"));
+  const focuses = Object.entries(focusesOfAField).filter(([focus]) => focus in widths);
+  const focusNames = focuses.map(([focus]) => focus);
+  const lines = Object.entries(colors).filter(([, value]) => value !== "focusRing.color");
+  const states = lines.flatMap(([when]) => statesIn(when));
+  const thickened = Object.entries(widths).filter(([when]) => !focusNames.includes(when));
+  const widened = thickened.flatMap(([when]) => statesIn(when));
   return (
     outlines.size === 4 &&
     outlines.get("outlineStyle")?.getText() === '"solid"' &&
-    focusRingOffsets.includes(restingOffset ?? "") &&
-    Object.values(offsets).every((value) => value === "focusRing.flush") &&
-    ['"transparent"', "focusRing.color"].includes(color) &&
-    statuses[":user-invalid"] === errorColor &&
-    statuses["[data-error]"] === errorColor &&
-    Object.entries(statuses).every(
-      ([when, value]) =>
-        statusColors.includes(value) ||
-        (value === "focusRing.color" && when.startsWith(focusWithNoError)),
+    [restingOffset, ...Object.values(offsets)].every((each) => focusRingOffsets.includes(each)) &&
+    [":user-invalid", "[data-error]"].every(
+      (state) =>
+        colors[state] === errorColor && offsetsOnTheBox.includes(offsets[state] ?? restingOffset),
     ) &&
-    areWidthsOfAField(outlines.get("outlineWidth"), ":focus-visible")
+    lines.every(([, value]) => statusColors.includes(value)) &&
+    Object.entries(colors)
+      .filter(([, value]) => value === "focusRing.color")
+      .every(([when]) => focuses.some(([, start]) => when.startsWith(start))) &&
+    (color === "focusRing.color" ||
+      (color === '"transparent"' &&
+        focuses.every(([, start]) =>
+          Object.entries(colors).some(
+            ([when, value]) => when.startsWith(start) && value === "focusRing.color",
+          ),
+        ))) &&
+    resting === '"0px"' &&
+    focusNames.includes(":focus-visible") &&
+    focusNames.every((focus) => widths[focus] === "focusRing.width") &&
+    states.every((state) => widened.includes(state)) &&
+    thickened.every(([, width]) => growsOnEveryFocus(width, focusNames))
   );
 }
 
 function areWidthsOfAField(
   written: ts.Expression | undefined,
-  focus: ":focus-visible" | ":focus" | undefined,
+  focus: ":focus" | undefined,
 ): boolean {
   const { default: resting, ...given } = valuesByCondition(written);
   const others = Object.entries(given).filter(([when]) => when !== focus);
@@ -893,7 +933,7 @@ function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] 
     if (wrong.length === 0) return [];
     const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
     return [
-      `${relativePath(source.fileName)}:${line}: ${wrong.join(", ")} is not the focus ring's. Write outlineColor: focusRing.color, outlineOffset: ${focusRingOffsets.join(" or ")}, outlineStyle: { default: "none", ":focus-visible": "solid" } and outlineWidth: focusRing.width, from packages/core/src/focus-ring.stylex.ts. A field that can have an error draws its error line and its focus ring as one outline, as packages/core/src/Radio.tsx does, so it never shows two.`,
+      `${relativePath(source.fileName)}:${line}: ${wrong.join(", ")} is not the focus ring's. Write outlineColor: focusRing.color, outlineOffset: ${focusRingOffsets.join(" or ")}, outlineStyle: { default: "none", ":focus-visible": "solid" } and outlineWidth: focusRing.width, from packages/core/src/focus-ring.stylex.ts. A field that can have an error draws its error line and its focus ring as one outline, as packages/core/src/Input.tsx does, so it never shows two.`,
     ];
   });
 }
@@ -912,7 +952,26 @@ const theFieldLine = `outlineColor: {
   }, outlineStyle: "solid", outlineWidth: {
     default: "0px",
     ":focus-visible": focusRing.width,
+    "[data-with-error-styles]:user-invalid": { default: "1px", ":focus-visible": focusRing.width },
     "[data-with-error-styles][data-error]": { default: "1px", ":focus-visible": focusRing.width },
+  }`;
+
+const theDateFieldLine = `outlineColor: {
+    default: "transparent",
+    ":focus-visible:not(:user-invalid, [data-error])": focusRing.color,
+    [\`\${focusedDatetime}:not(:user-invalid, [data-error])\`]: focusRing.color,
+    ":user-invalid": tokens["--osechi-color-error"],
+    "[data-error]": tokens["--osechi-color-error"],
+    "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
+  }, outlineOffset: {
+    default: focusRing.overTheLine,
+    "@media (forced-colors: active)": focusRing.flush,
+  }, outlineStyle: "solid", outlineWidth: {
+    default: "0px",
+    ":focus-visible": focusRing.width,
+    [focusedDatetime]: focusRing.width,
+    ":user-invalid": { default: "1px", ":focus-visible": focusRing.width, [focusedDatetime]: focusRing.width },
+    ":is([data-error], [data-success])": { default: "1px", ":focus-visible": focusRing.width, [focusedDatetime]: focusRing.width },
   }`;
 
 test.each([
@@ -924,6 +983,19 @@ test.each([
       'default: "transparent", ":focus-visible:not(:user-invalid, [data-error])": focusRing.color',
     ),
     0,
+  ],
+  [
+    "a field's line that is clear on the focus too",
+    theFieldLine.replace("default: focusRing.color", 'default: "transparent"'),
+    1,
+  ],
+  [
+    "a field's line that is missing where the browser finds the value invalid",
+    theFieldLine.replace(
+      '"[data-with-error-styles]:user-invalid": { default: "1px", ":focus-visible": focusRing.width },',
+      "",
+    ),
+    1,
   ],
   [
     "a field's line that takes the ring's colour on every focus",
@@ -943,12 +1015,39 @@ test.each([
   ],
   [
     "a field's error line that the focus leaves thin",
-    theFieldLine.replace('"1px", ":focus-visible": focusRing.width', '"1px"'),
+    theFieldLine.replaceAll('"1px", ":focus-visible": focusRing.width', '"1px"'),
     1,
   ],
   [
     "a field's error line that stands off its box",
     theFieldLine.replaceAll("focusRing.flush", "focusRing.outside"),
+    1,
+  ],
+  ["the line of a field that a date input keeps on every focus", theDateFieldLine, 0],
+  [
+    "a field's line that is clear on the keyboard's focus alone",
+    theDateFieldLine.replace(
+      '":focus-visible:not(:user-invalid, [data-error])": focusRing.color,',
+      "",
+    ),
+    1,
+  ],
+  [
+    "a field's line that is clear on the focus of a date input alone",
+    theDateFieldLine.replace(
+      "[`${focusedDatetime}:not(:user-invalid, [data-error])`]: focusRing.color,",
+      "",
+    ),
+    1,
+  ],
+  [
+    "a field's one offset that stands off its box",
+    theDateFieldLine.replace("focusRing.overTheLine", "focusRing.outside"),
+    1,
+  ],
+  [
+    "a field's success line that has a colour and no width",
+    theDateFieldLine.replace(":is([data-error], [data-success])", "[data-error]"),
     1,
   ],
   [

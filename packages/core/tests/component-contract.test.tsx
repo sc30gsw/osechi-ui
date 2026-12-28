@@ -1583,34 +1583,35 @@ test.for(playedBuiltComponents)(
   },
 );
 
-const classesOfRule = (rule: RegExp): ReadonlySet<string> =>
-  new Set(
+function classesWith(rule: RegExp): ReadonlySet<string> {
+  return new Set(
     libraryOutputs.flatMap(({ stylesheet }) =>
       [...stylesheet.matchAll(rule)].map(([, className]) => className),
     ),
   );
+}
 
-const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-style:solid\}/g);
-const ringOnItsRow = classesOfRule(
+const ringClasses = classesWith(/\.([\w-]+):focus-visible\{outline-style:solid\}/g);
+const rowRingClasses = classesWith(
   /\.([\w-]+):is\(\[role="treeitem"\]:focus-visible > \*\)\{outline-style:solid\}/g,
 );
-const alwaysSolid = classesOfRule(/\.([\w-]+)\{outline-style:solid\}/g);
-const wideOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-width:0\.125rem\}/g);
+const solidLineClasses = classesWith(/\.([\w-]+)\{outline-style:solid\}/g);
+const wideOnFocusClasses = classesWith(/\.([\w-]+):focus-visible\{outline-width:(?!0\})[^}]+\}/g);
 
-const passesTheFocusOn = classesOfRule(
+const passesTheFocusOn = classesWith(
   /\.([\w-]+):has\(> \* > :focus-visible\)\{--switch-outline:solid\}/g,
 );
-const takesTheFocus = classesOfRule(/\.([\w-]+)\{outline-style:var\(--switch-outline\)\}/g);
+const takesTheFocus = classesWith(/\.([\w-]+)\{outline-style:var\(--switch-outline\)\}/g);
 
 const carries = (element: Element, rule: ReadonlySet<string>) =>
   classesOf(element).some((found) => rule.has(found));
 
 const drawsTheRing = (element: Element, next: Element | undefined) =>
-  carries(element, ringOnFocus) ||
-  (carries(element, alwaysSolid) && carries(element, wideOnFocus)) ||
+  carries(element, ringClasses) ||
+  (carries(element, solidLineClasses) && carries(element, wideOnFocusClasses)) ||
   (next !== undefined &&
     valuesOf(element, "role").includes("treeitem") &&
-    carries(next, ringOnItsRow));
+    carries(next, rowRingClasses));
 
 const drawsTheRingOfItsInput = (elements: readonly Element[]) =>
   [passesTheFocusOn, takesTheFocus].every((rule) =>

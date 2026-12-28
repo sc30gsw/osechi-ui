@@ -326,7 +326,7 @@ function controlOf(name: string, html: string): Element {
 }
 
 test.for(playedComponents)(
-  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it, but the id of an Input.Wrapper, which its root leaves out, the aria-label of a Progress, which names its section, and one the component takes as an element, such as the title of an Alert",
+  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it, but the id of an Input.Wrapper, which its root leaves out, the aria-label of a Progress, which names its section, the aria-label and aria-labelledby of an Editable, which name its field, and one the component takes as an element, such as the title of an Alert",
   async ([name, component], context) => {
     const rootClasses = builtComponents.map((other) => builtStableClass(other, builtRootPart));
     await assertProperty(
@@ -356,7 +356,7 @@ test.for(playedComponents)(
         for (const [attribute, value] of Object.entries(attributes)) {
           const isLeftOut =
             (attribute === "id" && component.rootTakesNoId) ||
-            (attribute.toLowerCase() === "aria-label" && component.namesAPart) ||
+            component.namesAPart?.some((name) => name === attribute) ||
             attribute in component.elementProps;
           const written = isLeftOut ? [] : [value];
           expect(valuesOf(control, attribute.toLowerCase()), attribute).toEqual(written);
@@ -366,7 +366,7 @@ test.for(playedComponents)(
         }
         expect(valuesOf(control, component.booleanAttribute)).toEqual(flag ? [true] : []);
       }),
-      { numRuns: generatedRuns },
+      { numRuns: generatedRuns, examples: [[[], { "aria-labelledby": "a" }, false]] },
     );
   },
 );

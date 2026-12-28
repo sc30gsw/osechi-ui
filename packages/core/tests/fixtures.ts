@@ -60,7 +60,7 @@ type Fixture<Component> = {
   carrierProps?: Readonly<Record<string, unknown>>;
   controlPart?: string;
   rootTakesNoId?: true;
-  namesAPart?: true;
+  namesAPart?: readonly ("aria-label" | "aria-labelledby")[];
   controlOwner?: ComponentName;
   wraps?: string;
   containerInsideRoot?: true;

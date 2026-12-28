@@ -39,7 +39,7 @@ const nothingOffered: OfferedProps = {
   onTheField: () => ({}),
 };
 
-export function takeOfferedProps(own: () => AnyProps): OfferedProps {
+export function takeOfferedProps(own: () => AnyProps, ownRef: () => unknown): OfferedProps {
   const offer = useContext(TargetOfferContext);
   if (offer === null) return nothingOffered;
   const { given } = offer;
@@ -49,7 +49,13 @@ export function takeOfferedProps(own: () => AnyProps): OfferedProps {
     field = element;
     if (untrack(held)) giveRef(given.ref, element);
   };
-  const ref = createMemo(() => [own().ref, reached]);
+  const ref = createMemo(
+    (before: readonly unknown[] | undefined) => {
+      const now = ownRef();
+      return before !== undefined && before[0] === now ? before : [now, reached];
+    },
+    { lazy: true },
+  );
   createEffect(held, (holds, heldBefore) => {
     if (holds && heldBefore === false && field !== undefined) giveRef(given.ref, field);
   });

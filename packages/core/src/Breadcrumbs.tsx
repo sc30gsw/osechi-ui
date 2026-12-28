@@ -1,6 +1,15 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, createSignal, For, isHydrating, onHydrationEnd, Show, untrack } from "solid-js";
+import {
+  children,
+  createMemo,
+  createSignal,
+  For,
+  isHydrating,
+  onHydrationEnd,
+  Show,
+  untrack,
+} from "solid-js";
 import { BreadcrumbsChevron } from "#/src/breadcrumbs-chevron.tsx";
 import { createRows } from "#/src/breadcrumbs-rows.ts";
 import { breadcrumbsVariables } from "#/src/Breadcrumbs.variables.ts";
@@ -73,6 +82,10 @@ export function Breadcrumbs(rawProps: BreadcrumbsProps) {
   let nav: HTMLElement | undefined;
   const [holdsTheMarkup, setHoldsTheMarkup] = createSignal(isHydrating());
   if (untrack(holdsTheMarkup)) onHydrationEnd(() => setHoldsTheMarkup(false));
+  const isWhole = createMemo(() => nav?.querySelector("template") === null, {
+    ssrSource: "client",
+    loadingValue: false,
+  });
   const rows = createRows(() => nav);
   const { root, part } = createParts(breadcrumbsVariables, styles, props, {
     variables: {
@@ -86,7 +99,7 @@ export function Breadcrumbs(rawProps: BreadcrumbsProps) {
     typeof props.separator === "function" ? props.separator() : props.separator;
   return (
     <nav {...root} ref={[(element) => (nav = element), untrack(() => root.ref) ?? []]}>
-      <For each={rows(resolved.toArray(), holdsTheMarkup())} keyed={(row) => row.key}>
+      <For each={rows(resolved.toArray(), holdsTheMarkup() && !isWhole())} keyed={(row) => row.key}>
         {(row, index) => (
           <>
             <Show when={index() > 0}>

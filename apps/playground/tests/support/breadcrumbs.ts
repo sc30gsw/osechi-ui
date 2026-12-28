@@ -1,7 +1,10 @@
-import { expect } from "e2e";
+import { type App, expect } from "e2e";
 import type { Browser } from "@e2e-dev/web";
-import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { hydratedMark } from "#/src/hydrated-mark.ts";
+import { lateFolders } from "#/src/sections/breadcrumbs-setups.ts";
+import { playgroundUrl, playwrightPage } from "#/tests/support/e2e-page.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { withParameter } from "#/tests/support/shows-only.ts";
 
 export const loadedPaths = {
   "Loaded whole": ["Home", ">", "Library", ">", "Data"],
@@ -12,9 +15,11 @@ export const loadedPaths = {
   "A link and a text before a button": ["Library", ">", "2026", ">", "More"],
 } as const;
 
+const latePage = "A late page without a fallback";
+
 export const latePaths = {
   "A late text beside a button": ["Home", ">", "2026", ">", "More"],
-  "A late page without a fallback": ["Home", ">", "Data", ">", "More"],
+  [latePage]: ["Home", ">", "Data", ">", "More"],
 } as const;
 
 export function loadedPathIn(browser: Browser, name: string): Promise<(string | null)[]> {
@@ -32,4 +37,24 @@ export async function expectLoadedPaths(
   for (const [name, path] of Object.entries(paths)) {
     await expect.poll(() => loadedPathIn(browser, name)).toEqual(path);
   }
+}
+
+export async function changeThePathWhileOthersWait(
+  app: App,
+  browser: Browser,
+  pagePath: string,
+): Promise<void> {
+  const name = "Changed while others wait";
+  const page = playwrightPage(browser);
+  await page.goto(playgroundUrl(app, withParameter(pagePath, lateFolders)), {
+    waitUntil: "commit",
+  });
+  await page.locator(`html[${hydratedMark}]`).waitFor({ state: "attached" });
+  await inSection(page, "breadcrumbs-loaded")
+    .getByRole("button", { name: "Open the settings", exact: true })
+    .click();
+  const changed = await loadedPathIn(browser, name);
+  expect(await loadedPathIn(browser, latePage), "the page still streams").not.toContain("Data");
+  expect(changed).toEqual(["Home", ">", "Settings"]);
+  await page.waitForLoadState("load");
 }

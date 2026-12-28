@@ -5,7 +5,7 @@ import { lateFolders } from "#/src/sections/breadcrumbs-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 
 const loadMilliseconds = 20;
-const millisecondsPastHydration = 2_000;
+const millisecondsPastHydration = 6_000;
 
 const parents = ["Home", "Library"] as const;
 
@@ -60,8 +60,13 @@ function LoadedLinkAndText() {
 }
 
 function LateFolders() {
+  const [path, setPath] = createSignal<readonly string[]>(["Home", "Library", "Data"]);
   return (
     <>
+      <Breadcrumbs aria-label="Changed while others wait">
+        <For each={path()}>{(folder) => <Link href="#breadcrumbs-loaded">{folder}</Link>}</For>
+      </Breadcrumbs>
+      <Button onClick={() => setPath(["Home", "Settings"])}>Open the settings</Button>
       <Breadcrumbs aria-label="A late text beside a button">
         <Errored fallback="Error">
           <button type="button">Home</button>

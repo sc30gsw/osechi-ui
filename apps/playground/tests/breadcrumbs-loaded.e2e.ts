@@ -1,7 +1,12 @@
 import { lateFolders } from "#/src/sections/breadcrumbs-setups.ts";
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import { expectLoadedPaths, latePaths, loadedPathIn } from "#/tests/support/breadcrumbs.ts";
+import {
+  changeThePathWhileOthersWait,
+  expectLoadedPaths,
+  latePaths,
+  loadedPathIn,
+} from "#/tests/support/breadcrumbs.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { openHydrated, test as base } from "#/tests/support/e2e-playground.ts";
@@ -51,5 +56,17 @@ describe("Breadcrumbs of loaded folders", () => {
     await focusOn(browser, "breadcrumbs-loaded", component);
     await expectLoadedPaths(hydrated, latePaths);
     await caption(browser, component, "The late text and the late page stand between two buttons");
+  });
+
+  test("a path that changes while another path still waits for its folder shows its new folders", async ({
+    app,
+    browser,
+    hydrated,
+    pagePath,
+  }) => {
+    await changeThePathWhileOthersWait(app, hydrated, pagePath);
+    await expectLoadedPaths(hydrated, latePaths);
+    await focusOn(browser, "breadcrumbs-loaded", component);
+    await caption(browser, component, "After Open the settings: Settings follows Home");
   });
 });

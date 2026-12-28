@@ -144,6 +144,7 @@ function isGlobbedSupportFile(file: string, setups: ReadonlySet<string>): boolea
   return (
     matchesAny(file, e2eTestGlobs) ||
     (file.startsWith("formal/") && isBesideItsModel(file)) ||
+    matchesGlob(file, readByLint) ||
     setups.has(file)
   );
 }
@@ -154,6 +155,8 @@ function projectSetupFiles(purpose: string): string[] {
     ...setupFiles,
   ]);
 }
+
+const readByLint = "scripts/lint/{rules,settings}/*.ts";
 
 const strayFixes: readonly { name: RegExp; fix: string }[] = [
   {
@@ -283,7 +286,7 @@ test(
 );
 
 test(
-  `every tracked file fallow takes as an entry point through a glob of supportEntry in ${configFile} is an e2e test file the tests glob of an e2e config takes, a chart or view beside its model in formal/, or a setup file a test project of vp run verify names, so a glob never makes a file outside these three kinds an entry point`,
+  `every tracked file fallow takes as an entry point through a glob of supportEntry in ${configFile} is an e2e test file the tests glob of an e2e config takes, a chart or view beside its model in formal/, a file lint reads by its folder, or a setup file a test project of vp run verify names, so a glob never makes a file outside these four kinds an entry point`,
   { tags: ["rule:fallowrc-json-file-entry"] },
   () => {
     const setups = new Set(

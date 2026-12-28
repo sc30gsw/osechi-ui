@@ -56,7 +56,7 @@ const defaults = defaultsOf<GridColProps>(gridColVariables)({});
 
 export function GridCol(rawProps: GridColProps) {
   const props = withDefaults(defaults, rawProps);
-  const grid = useGrid();
+  const grid = useGrid("GridCol");
   const gap = `var(${variableProperty("grid-column-gap")})`;
   const span = (given: GridColProps) => withBase<Span>(given.span, grid.columns());
   const basis = (given: Span) => {

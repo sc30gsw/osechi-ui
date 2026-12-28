@@ -127,6 +127,25 @@ const boundaries: readonly Boundary[] = [
     ],
   },
   {
+    boundary: "data-grid",
+    file: "packages/data-grid/src/probe.ts",
+    plants: [
+      ...openProgramPlants(true),
+      ...["aggregationFns", "filterFns", "sortFns", "stockFeatures"].map((name) => ({
+        name,
+        from: "@tanstack/table-core",
+        pins: "every feature or function of the table",
+        refused: true,
+      })),
+      {
+        name: "rowSelectionFeature",
+        from: "@tanstack/table-core",
+        pins: "one feature of the table",
+        refused: false,
+      },
+    ],
+  },
+  {
     boundary: "packages-core",
     file: "packages/core/tests/probe.ts",
     plants: [...openProgramPlants(true), ...runnerPlants(true), ...comparisonPlants(true)],
@@ -435,6 +454,8 @@ const functionSuites = [
   "field-members",
   "button-members",
   "inline-icon-members",
+  "inline-group-members",
+  "inline-toggle-members",
   "inline-control-members",
   "inline-control-readings",
   "inline-field-members",
@@ -442,6 +463,7 @@ const functionSuites = [
   "checkbox-card-members",
   "checkbox-group-members",
   "checkbox-indicator-members",
+  "switch-readings",
   "radio-readings",
   "radio-card-members",
   "radio-group-members",

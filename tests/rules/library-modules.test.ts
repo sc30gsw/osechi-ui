@@ -5,7 +5,11 @@ import { VARIABLES_MODULE } from "#/packages/core/build-pipeline.mjs";
 import { STYLEX_MODULE } from "#/packages/core/stylex-module.mjs";
 import { fontSmoothing } from "#/packages/core/src/font-smoothing.ts";
 import { stylePropKeys, stylePropTable } from "#/packages/core/src/style-prop-table.ts";
-import { themeModule, variableRows } from "#/packages/core/tests/built-library.ts";
+import {
+  themeModule,
+  themeScalesModule,
+  variableRows,
+} from "#/packages/core/tests/built-library.ts";
 import { loads } from "#/scripts/runtime-dependencies.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import { joinWrappedExports } from "#/scripts/barrel-statements.ts";
@@ -559,12 +563,12 @@ test(
   },
 );
 
-test("every public token is named --osechi-*, is used by a component or the scale of a style prop, a variable or a theme key, and is defined once", () => {
+test("every public token is named --osechi-*, is used by the library's source or the scale of a style prop, a variable or a theme key, and is defined once", () => {
   const scalesOfStyleProps = [
     ...[...Object.values(stylePropTable), ...variableRows.map(({ row }) => row)].flatMap((row) =>
       "scale" in row && row.scale !== undefined ? [row.scale] : [],
     ),
-    ...Object.values(themeModule.scaleOfThemeKey),
+    ...Object.values(themeScalesModule.scaleOfThemeKey),
   ];
   const defined = Object.keys(tokenValues());
   const usedByStyleProps = defined.filter((name) =>
@@ -574,7 +578,7 @@ test("every public token is named --osechi-*, is used by a component or the scal
     ...usedByStyleProps,
     ...themeModule.themeTokens.map(({ token }) => token),
     ...fontSmoothing.map(({ token }) => token),
-    ...components.flatMap(({ file }) =>
+    ...librarySourceFiles.flatMap((file) =>
       [...readFileSync(file, "utf8").matchAll(/tokens\["([^"]+)"\]/g)].map(([, name]) => name),
     ),
   ];
@@ -585,7 +589,7 @@ test("every public token is named --osechi-*, is used by a component or the scal
   ).toEqual([]);
   expect(
     defined.filter((name) => !used.includes(name)),
-    `tokens in ${tokensFile} that no component uses and no scale of a style prop, a variable or a theme key covers`,
+    `tokens in ${tokensFile} that no file of a library uses and no scale of a style prop, a variable or a theme key covers`,
   ).toEqual([]);
   expect(
     used.filter((name) => !defined.includes(name)),
@@ -761,6 +765,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     alone: false,
     reason: "the root draws the ring while its viewport holds the keyboard's focus",
   },
+  {
+    file: "packages/core/src/Switch.tsx",
+    property: "outlineStyle",
+    value: '"var(--switch-outline)"',
+    alone: false,
+    reason:
+      "its input lies unseen over the track, so the track takes the ring while the input has the focus of the keyboard",
+  },
 ];
 
 function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] {
@@ -900,11 +912,15 @@ test.each([
   expect(otherOutlinesIn(source)).toHaveLength(problems);
 });
 
+const themeRingFile = "packages/core/src/interaction-classes.ts";
+
 test(
-  "every outline of a component is the one focus ring",
+  "every outline of the library, but for the theme's changes to it, is the one focus ring",
   { tags: ["rule:focus-ring-values-once"] },
   () => {
-    const styled = components.map(({ file }) => parse(file));
+    const styled = librarySourceFiles
+      .filter((file) => relativePath(file) !== themeRingFile)
+      .map((file) => parse(file));
 
     expect(styled.some((source) => source.text.includes("focusRing.color"))).toBe(true);
     expect(styled.flatMap((source) => otherOutlinesIn(source))).toEqual([]);

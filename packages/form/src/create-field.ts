@@ -19,11 +19,10 @@ type FieldState<Value> = {
   snapshot: Value;
   error: FormError | null;
   touched: boolean;
-  key: number;
   timing: Timing;
 };
 
-type FieldView<Value> = Pick<FieldState<Value>, "value" | "error" | "key"> & {
+type FieldView<Value> = Pick<FieldState<Value>, "value" | "error"> & {
   validating: boolean;
 };
 
@@ -35,7 +34,6 @@ function viewOf<Value>(state: FieldState<Value>): FieldView<Value> {
   return {
     value: state.value,
     error: state.error,
-    key: state.key,
     validating: validatingIn(state.timing),
   };
 }
@@ -49,13 +47,13 @@ function errorOf(result: RuleResult): FormError | null {
  * asynchronous, on change and on blur, and the props an input binds to.
  *
  * `getValue()`, `isTouched()` and `isDirty()` are exact right after a write and rerun a reader in a
- * tracking scope after the next flush; `field.error`, `field.isValidating`, `field.key` and what
+ * tracking scope after the next flush; `field.error`, `field.isValidating` and what
  * `getInputProps()` returns update at the next flush. `isDirty()` compares the value with
  * `initialValue` by identity. `validate()` always returns a promise of the error it leaves: a
  * validation that a newer one, a new value or `reset()` supersedes writes nothing, its signal
  * aborts, and its promise gives the error the newest validation leaves. When the rule and
  * `resolveValidationError` both throw at once, it rejects with the rule's error. `reset()`
- * restores the initial value, clears the error and touched state, and changes `key`. Each option
+ * restores the initial value and clears the error and touched state. Each option
  * but the `initial*` ones is read when it is used; `mode` changes nothing. Disposing the field's
  * owner aborts its validation.
  *
@@ -73,7 +71,6 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
       snapshot: options.initialValue,
       error: errorOf(options.initialError),
       touched: options.initialTouched ?? false,
-      key: 0,
       timing: idleTiming(),
     },
     viewOf,
@@ -162,7 +159,7 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
 
   const reset = () => {
     const { value: previous, snapshot } = state();
-    supersede({ value: snapshot, error: null, touched: false, key: state().key + 1 });
+    supersede({ value: snapshot, error: null, touched: false });
     if (!Object.is(previous, snapshot)) options.onValueChange?.(snapshot);
   };
 
@@ -172,9 +169,6 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
     },
     get isValidating() {
       return staged.view().validating;
-    },
-    get key() {
-      return staged.view().key;
     },
     getInputProps: (inputOptions) =>
       boundInput(

@@ -106,6 +106,7 @@ export const settle = (hook: Hook) => {
   if (phase[hook] !== "owes") return;
   const now = orDefault(readNow(), hook);
   const before = stored;
+  const firstBefore = { value: held.first, phase: phase.first };
   take(hook, {
     kind: "settle",
     held: { value: present(held[hook]), owes: true },
@@ -115,6 +116,9 @@ export const settle = (hook: Hook) => {
     throw new Error("aHookThatSettlesTakesWhatIsStoredOrItsDefault");
   }
   if (stored !== (refused ? before : now)) throw new Error("aHookThatSettlesStoresWhatItShows");
+  if (now === "none" && (held.first !== firstBefore.value || !isIn("first", firstBefore.phase))) {
+    throw new Error("aHookThatSettlesOnNothingTellsNoOther");
+  }
 };
 
 const setTo = (hook: Hook, value: Value) => {

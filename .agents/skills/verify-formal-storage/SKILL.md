@@ -36,6 +36,7 @@ When the kernel or the model changes, run `node scripts/check-model-guards.ts fo
 - A hook that has settled and has a default is never empty.
 - A value set by one hook of a page is shown by every other one of the page that follows, with the storage refused too.
 - A hook that settles takes what is stored by then, not what it started with, so it never puts an older value back.
+- A hook that settles where nothing is stored, with no default, stores nothing and tells no other hook.
 - Hearing of a change stores nothing. A hook that heard of a removal before it stored its default stores it no more.
 - A refused storage never changes.
 

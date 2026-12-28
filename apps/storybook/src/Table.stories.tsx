@@ -1,5 +1,5 @@
 import { Paper, Table, type TableProps } from "@osechi/core";
-import { For, Show } from "solid-js";
+import { For } from "solid-js";
 import { expect, waitFor } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -9,52 +9,19 @@ import { everyValueOf, keywordGroupsOfAPropertySetByAVariable } from "#/every-va
 const meta = {
   component: Table,
   argTypes: argTypesOf(Table),
-  args: {},
-  render: (args: TableProps) => (
-    <Table {...args} data-testid="shown">
-      <Show
-        when={args.data}
-        fallback={
-          <>
-            <Table.Caption>What grows in the garden</Table.Caption>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Crop</Table.Th>
-                <Table.Th>Sown</Table.Th>
-                <Table.Th>Kilograms</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              <Table.Tr>
-                <Table.Th scope="row">Basil</Table.Th>
-                <Table.Td>3 March</Table.Td>
-                <Table.Td>1.1</Table.Td>
-              </Table.Tr>
-              <Table.Tr>
-                <Table.Th scope="row">Carrot</Table.Th>
-                <Table.Td>10 March</Table.Td>
-                <Table.Td>11.4</Table.Td>
-              </Table.Tr>
-              <Table.Tr>
-                <Table.Th scope="row">Mint</Table.Th>
-                <Table.Td>24 March</Table.Td>
-                <Table.Td>2.6</Table.Td>
-              </Table.Tr>
-            </Table.Tbody>
-            <Table.Tfoot>
-              <Table.Tr>
-                <Table.Th scope="row">Together</Table.Th>
-                <Table.Td />
-                <Table.Td>15.1</Table.Td>
-              </Table.Tr>
-            </Table.Tfoot>
-          </>
-        }
-      >
-        {null}
-      </Show>
-    </Table>
-  ),
+  args: {
+    data: {
+      caption: "What grows in the garden",
+      head: ["Crop", "Sown", "Kilograms"],
+      body: [
+        ["Basil", "3 March", 1.1],
+        ["Carrot", "10 March", 11.4],
+        ["Mint", "24 March", 2.6],
+      ],
+      foot: ["Together", "", 15.1],
+    },
+  },
+  render: (args: TableProps) => <Table {...args} data-testid="shown" />,
 } satisfies ComponentMeta<typeof Table>;
 
 export default meta;
@@ -137,22 +104,52 @@ export const HighlightOnHover: Story = {
   },
 };
 
-export const FromData: Story = {
-  args: {
-    data: {
-      caption: "The first harvest",
-      head: ["Bed", "Picked on", "Kilograms"],
-      body: [
-        ["North", "2 June", 14],
-        ["South", "4 June", 21],
-      ],
-      foot: ["Both", "", 35],
-    },
-  },
+const fromParts = {
+  args: {},
+  render: (args: TableProps) => (
+    <Table {...args} data-testid="shown">
+      <Table.Caption>What grows in the garden</Table.Caption>
+      <Table.Thead>
+        <Table.Tr>
+          <Table.Th>Crop</Table.Th>
+          <Table.Th>Sown</Table.Th>
+          <Table.Th>Kilograms</Table.Th>
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>
+        <Table.Tr>
+          <Table.Th scope="row">Basil</Table.Th>
+          <Table.Td>3 March</Table.Td>
+          <Table.Td>1.1</Table.Td>
+        </Table.Tr>
+        <Table.Tr>
+          <Table.Th scope="row">Carrot</Table.Th>
+          <Table.Td>10 March</Table.Td>
+          <Table.Td>11.4</Table.Td>
+        </Table.Tr>
+        <Table.Tr>
+          <Table.Th scope="row">Mint</Table.Th>
+          <Table.Td>24 March</Table.Td>
+          <Table.Td>2.6</Table.Td>
+        </Table.Tr>
+      </Table.Tbody>
+      <Table.Tfoot>
+        <Table.Tr>
+          <Table.Th scope="row">Together</Table.Th>
+          <Table.Td />
+          <Table.Td>15.1</Table.Td>
+        </Table.Tr>
+      </Table.Tfoot>
+    </Table>
+  ),
+};
+
+export const FromParts: Story = {
+  ...fromParts,
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("table", { name: "The first harvest" })).toBeVisible();
-    await expect(canvas.getAllByRole("row")).toHaveLength(4);
-    await expect(canvas.getByRole("cell", { name: "21" })).toBeVisible();
+    await expect(canvas.getByRole("rowheader", { name: "Carrot" })).toBeVisible();
+    await expect(canvas.getAllByRole("row")).toHaveLength(5);
+    await expect(canvas.getByRole("cell", { name: "11.4" })).toBeVisible();
   },
 };
 
@@ -283,7 +280,7 @@ export const EveryStriped: Story = { ...everyStriped, play: everyStriped.play };
 const everyTabularNums = everyValueOf(meta, "tabularNums");
 export const EveryTabularNums: Story = { ...everyTabularNums, play: everyTabularNums.play };
 
-const everyVariant = everyValueOf(meta, "variant");
+const everyVariant = everyValueOf({ ...meta, ...fromParts }, "variant");
 export const EveryVariant: Story = { ...everyVariant, play: everyVariant.play };
 
 const everyHighlightOnHover = everyValueOf(meta, "highlightOnHover", {

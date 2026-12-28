@@ -42,15 +42,17 @@ test("a scene gives its component content of its own when the component's story 
   });
 
   expect(scenes.length).toBeGreaterThan(0);
-  expect(scenes.filter(({ rest }) => rest.startsWith("/>")).map(({ name }) => name)).toEqual([]);
+  expect(
+    scenes.filter(({ rest }) => /^[^<>]*(?:\/>|>\s*<\/)/.test(rest)).map(({ name }) => name),
+  ).toEqual([]);
 });
 
-test("the preview of Table shows the rows of a data that is set, and the parts of its scene without one", () => {
+test("the preview of Table shows the rows its data is set to, in place of the ones it starts with", () => {
   const input = inputOf("Table");
   const shown = (values: Values) =>
     renderToString(() => <PreviewOf input={input} element={elementOf(input, values)} />);
 
+  expect(shown(input.initial)).toContain("Basil");
   expect(shown({ data: { body: [["Lemon"]] } })).toContain("Lemon");
   expect(shown({ data: { body: [["Lemon"]] } })).not.toContain("Basil");
-  expect(shown({})).toContain("Basil");
 });

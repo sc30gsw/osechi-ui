@@ -199,16 +199,8 @@ function snappedShut(
 }
 
 function slid(panes: ShownPanes, move: Move, strategy: Strategy): readonly number[] {
-  const { sizes, panels, collapsed } = panes;
-  if (staysShut(panes, move, strategy)) return sizes;
-  const next =
-    strategy === undefined ? betweenNeighbours(panes, move) : borrowed(panes, move, strategy);
-  const isOpened = next.map((size, index) => collapsed[index] && size > 0);
-  const breaksMin = next.some(
-    (size, index) =>
-      size < panels[index].min - sizeTolerance && (isOpened[index] || size < sizes[index]),
-  );
-  return isOpened.includes(true) && breaksMin ? sizes : next;
+  if (staysShut(panes, move, strategy)) return panes.sizes;
+  return strategy === undefined ? betweenNeighbours(panes, move) : borrowed(panes, move, strategy);
 }
 
 function slidToEnd(

@@ -99,11 +99,7 @@ FromNearest(base, h, delta) ==
   IN IF grown < panes[grower].min THEN base ELSE [left EXCEPT ![grower] = grown]
 
 Slid(h, delta) ==
-  LET next == IF sharing = "nearest" THEN FromNearest(sizes, h, delta) ELSE BetweenNeighbours(h, delta)
-      opened == {i \in Panes : IsShut(i) /\ next[i] > 0}
-      breaksMin == \E i \in Panes :
-        next[i] < panes[i].min /\ (i \in opened \/ next[i] < sizes[i])
-  IN IF opened # {} /\ breaksMin THEN sizes ELSE next
+  IF sharing = "nearest" THEN FromNearest(sizes, h, delta) ELSE BetweenNeighbours(h, delta)
 
 HoldsBoth(i, j) == sizes[i] + sizes[j] <= panes[j].max
 
@@ -145,6 +141,26 @@ Take(next) ==
 
 resize(h, delta) == h \in Handles /\ Take(Moved(h, delta))
 
+AtEnd(h, end) ==
+  LET all == IF end = "last" THEN Total ELSE -Total
+      next == IF StaysShut(h, all) THEN sizes ELSE Slid(h, all)
+      isTowardsEnd == IF end = "last" THEN next[h] > sizes[h] ELSE next[h] < sizes[h]
+  IN IF isTowardsEnd THEN next ELSE sizes
+
+toEnd(h, end) == h \in Handles /\ end \in {"first", "last"} /\ Take(AtEnd(h, end))
+
+Both(h) == sizes[h] + sizes[h + 1]
+Defaults(h) == panes[h].size + panes[h + 1].size
+HasWholeShare(h) == (Both(h) * panes[h].size) % Defaults(h) = 0
+
+Reset(h) ==
+  IF Both(h) > panes[h].max + panes[h + 1].max THEN sizes
+  ELSE BetweenNeighbours(h, (Both(h) * panes[h].size) \div Defaults(h) - sizes[h])
+
+reset(h) == h \in Handles /\ HasWholeShare(h) /\ Take(Reset(h))
+
+fit == told' = <<>> /\ UNCHANGED <<list, sharing, sizes, before, takers>>
+
 collapse(i) ==
   i \in Panes /\ Take(IF panes[i].collapsible /\ sizes[i] # 0 /\ CanEmpty(i)
                         THEN Emptied(i, <<>>) ELSE sizes)
@@ -160,6 +176,9 @@ expand(i) == i \in Panes /\ Take(IF IsShut(i) THEN Expanded(i) ELSE sizes)
 
 Next ==
   \/ \E h \in Handles, delta \in Deltas : resize(h, delta)
+  \/ \E h \in Handles, end \in {"first", "last"} : toEnd(h, end)
+  \/ \E h \in Handles : reset(h)
+  \/ fit
   \/ \E i \in Panes : collapse(i)
   \/ \E i \in Panes : expand(i)
 

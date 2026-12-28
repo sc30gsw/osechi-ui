@@ -59,8 +59,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: "  return isOpened.includes(true) && breaksMin ? sizes : next;",
-          with: "  return next;",
+          replace: "  return grown < min - sizeTolerance\n",
+          with: "  return grown < 0\n",
         },
       ],
       steps: [kernelRun(panesReplay)],

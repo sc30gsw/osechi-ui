@@ -1,6 +1,6 @@
 ---
 name: verify-formal-splitter
-description: Model-checks with TLC, on hand-written TLA+ models, the sizes of three panes of createSplitter as handles move and panes collapse and expand, and one drag as two pointers press, move, release and cancel over a handle, replays every step of each model's state graph against the kernel in packages/primitives/src/internal-splitter-decisions.ts that createSplitter calls, and the drag against the primitive itself in the browser project. Use when a change edits createSplitter, packages/primitives/src/internal-splitter.ts, packages/primitives/src/internal-splitter-decisions.ts, packages/primitives/src/internal-splitter-sizes.ts, formal/splitter, tests/formal-splitter-differential.test.ts, tests/support/formal-splitter-successors.ts, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
+description: Model-checks with TLC, on hand-written TLA+ models, the sizes of three panes of createSplitter as handles move, go to an end and are reset and panes collapse and expand, and one drag as two pointers press, move, release and cancel over a handle, replays every step of each model's state graph against the kernel in packages/primitives/src/internal-splitter-decisions.ts that createSplitter calls, and the drag against the primitive itself in the browser project. Use when a change edits createSplitter, packages/primitives/src/internal-splitter.ts, packages/primitives/src/internal-splitter-decisions.ts, packages/primitives/src/internal-splitter-sizes.ts, formal/splitter, tests/formal-splitter-differential.test.ts, tests/support/formal-splitter-successors.ts, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
 ---
 
 # Verify formal splitter
@@ -15,7 +15,7 @@ However handles move and panes collapse and expand, the panes of `createSplitter
 
 | Covered code | What this skill checks |
 | --- | --- |
-| `packages/primitives/src/internal-splitter-decisions.ts`: `resizedPanes`, `collapsedPane`, `expandedPane`, `gripAfter` | The pure kernel that decides the sizes and whose drag it is. |
+| `packages/primitives/src/internal-splitter-decisions.ts`: `resizedPanes`, `panesAtEnd`, `reachOfHandle`, `resetPanes`, `fittedPanes`, `collapsedPane`, `expandedPane`, `gripAfter` | The pure kernel that decides the sizes and whose drag it is. |
 | `packages/primitives/src/internal-splitter-sizes.ts` | The units and the limits the kernel reads, in percentages. |
 | `packages/primitives/src/internal-splitter.ts`: `createSplitterPanes` | The listeners, the frames and the callbacks, which the browser replay drives. |
 | `formal/splitter` | The two models with their `.cfg`, their chart setups and their views. |
@@ -36,6 +36,8 @@ node scripts/run-skill-checks.ts verify-formal-splitter
 - A collapsible pane that a handle asks for all its space shuts, where the other panes have room for what it frees.
 - A shut pane beside a handle stays shut until the handle asks for its threshold.
 - `onCollapseChange` is told of each pane that shuts or opens, and what it is told is what the sizes say.
+- Home and End go where the handle tells that it reaches.
+- In a container that keeps its size, a fit changes nothing.
 - A shut pane opens only with space that others give, and never under its `min`.
 - An expand gives back what a pane held, from the pane that got it, when both were within their limits.
 - `onResizeStart` is called once the pointer has moved the panes, never for a press alone, and each resize that starts is told its end.
@@ -50,6 +52,6 @@ node scripts/run-skill-checks.ts verify-formal-splitter
 
 ## What this does not check
 
-- `equal`, a function as `redistribute`, a reset, the ends of a handle, a container that changes its size and sizes in pixels, which the property and the fixed cases of `internal-splitter-decisions.test.ts` and `internal-splitter-sizes.test.ts` hold.
+- `equal`, a function as `redistribute`, a reset whose share is no whole size, a container that changes its size and sizes in pixels, which the property and the fixed cases of `internal-splitter-decisions.test.ts` and `internal-splitter-sizes.test.ts` hold.
 - The pointer capture and the selection of text, which `internal-splitter.browser.test.tsx` holds with a real mouse, and the click of a button inside a handle, which `createSplitter.drag.child-click` holds.
 - Another number of panes, an option that is still loading and a size set in another unit, which the function spec holds.

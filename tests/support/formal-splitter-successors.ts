@@ -1,12 +1,17 @@
 import {
   collapsedPane,
   expandedPane,
+  fittedPanes,
   gripAfter,
   type GripSignal,
   type PanesChange,
+  panesAtEnd,
+  reachOfHandle,
+  resetPanes,
   resizedPanes,
 } from "#/packages/primitives/src/internal-splitter-decisions.ts";
-import type { SplitterPanel } from "#/packages/primitives/src/types.ts";
+import type { ShownPanes } from "#/packages/primitives/src/internal-splitter-sizes.ts";
+import type { SplitterPanel, SplitterPaneSize } from "#/packages/primitives/src/types.ts";
 import type { Successor } from "#/scripts/formal/differential.ts";
 import {
   booleanIn,
@@ -21,6 +26,8 @@ const inPanes = "SplitterPanes";
 const inDrag = "SplitterDrag";
 const pointers = [1, 2] as const;
 const handles = [0, 1] as const;
+const ends = ["first", "last"] as const;
+const total = 6;
 const deltas = [-6, -2, -1, 1, 2, 6] as const;
 const noPointer = 0;
 
@@ -69,19 +76,58 @@ export function splitterPanesSuccessors(vars: Vars): Successor[] {
     receivers: takers[pane].map((taker) => taker - 1),
   });
 
+  const at = (handle: number) => ({
+    from: sizes,
+    current: sizes,
+    panels,
+    handle,
+    ruler: undefined,
+  });
+  const shown: ShownPanes = {
+    sizes,
+    panels: panels.map((panel) => {
+      const [defaultSize, min, max] = [panel.defaultSize, panel.min, panel.max].map(Number);
+      const collapseThreshold = Number(panel.collapseThreshold ?? min);
+      return { defaultSize, min, max, collapsible: panel.collapsible === true, collapseThreshold };
+    }),
+    collapsed: panels.map(({ collapsible }, pane) => collapsible === true && sizes[pane] === 0),
+  };
+  const hasWholeShare = (handle: number) => {
+    const [before, after] = [panels[handle].defaultSize, panels[handle + 1].defaultSize].map(
+      Number,
+    );
+    return ((sizes[handle] + sizes[handle + 1]) * before) % (before + after) === 0;
+  };
+  const toEnd = (handle: number, end: (typeof ends)[number]) => {
+    const change = panesAtEnd(at(handle), end, redistribute);
+    const { min, max } = reachOfHandle(shown, handle, redistribute);
+    const told = end === "first" ? min : max;
+    if (change.sizes[handle] !== told) {
+      throw new Error(
+        `The ${end} end is at ${change.sizes[handle]}, but the handle tells ${told}.`,
+      );
+    }
+    return taken("toEnd", change);
+  };
+  const pixels = (size: SplitterPaneSize | undefined) => `${Number(size)}px` as const;
+  const inPixels = panels.map(({ defaultSize, min, max, collapsible }) => ({
+    defaultSize: pixels(defaultSize),
+    min: pixels(min),
+    max: pixels(max),
+    collapsible,
+  }));
+  const fitted = fittedPanes(sizes.map(pixels), inPixels, { container: total, rem: 16 });
+
   return [
-    ...handles.flatMap((handle) =>
-      deltas.map((delta) =>
-        taken(
-          "resize",
-          resizedPanes(
-            { from: sizes, current: sizes, panels, handle, ruler: undefined },
-            delta,
-            redistribute,
-          ),
-        ),
-      ),
-    ),
+    ...handles.flatMap((handle) => [
+      ...deltas.map((delta) => taken("resize", resizedPanes(at(handle), delta, redistribute))),
+      ...ends.map((end) => toEnd(handle, end)),
+      ...(hasWholeShare(handle) ? [taken("reset", resetPanes(at(handle)))] : []),
+    ]),
+    {
+      label: "fit",
+      to: { ...vars, sizes: fitted.map((size) => Number.parseFloat(String(size))), told: [] },
+    },
     ...panels.flatMap((_panel, index) => [
       taken("collapse", collapsedPane(sizes, panels, index, undefined)),
       taken("expand", expandedPane(sizes, panels, index, undefined, memoryOf(index))),

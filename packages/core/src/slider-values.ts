@@ -29,7 +29,7 @@ export const clampTo = (value: number, { from, to }: Span) => Math.min(Math.max(
 
 const isWithin = (value: number, { from, to }: Span) => value >= from && value <= to;
 
-function decimalsOf(value: number): number {
+export function decimalsOf(value: number): number {
   const [coefficient = "", exponent = "0"] = String(value).split("e");
   const written = coefficient.split(".")[1]?.length ?? 0;
   return Math.min(100, Math.max(0, written - Number(exponent)));

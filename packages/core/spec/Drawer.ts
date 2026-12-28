@@ -7,7 +7,7 @@ import {
   drawerMember as member,
   drawerReference as reference,
 } from "#/spec/drawer-reference.ts";
-import { computed, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { computed, drawnUntil, fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Props } from "#/spec/format.ts";
 import { isOpen } from "#/spec/modal-actions.ts";
 
@@ -730,7 +730,8 @@ const motion: readonly DrawerEntry[] = [
         ends.length = 0;
         update({ opened: opens });
         expect(ends, "as it starts").toEqual([]);
-        await vi.waitFor(() => expect(ends, "once it ends").toEqual([prop]));
+        await drawnUntil(() => ends.length > 0, `${prop} was not called`);
+        expect(ends, "once it ends").toEqual([prop]);
       },
       status: "holds",
     };

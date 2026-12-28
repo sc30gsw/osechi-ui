@@ -376,7 +376,7 @@ const snapPoints: readonly DrawerEntry[] = [
       await vi.waitFor(() => expect(top(), "at a half").toBeCloseTo(half(), 0));
       update({ defaultActiveSnapPoint: undefined, opened: false });
       update({ opened: true });
-      await vi.waitFor(() => expect(top(), "at the largest").toBeCloseTo(0, 0));
+      await drawnUntil(() => Math.abs(top()) < 0.5, "the Drawer is not at its largest snap point");
     },
     status: "holds",
   },
@@ -544,9 +544,9 @@ const dialog: readonly DrawerEntry[] = [
     about: "prop lockScroll",
     fixture: drawer(),
     assert: async ({ update }) => {
-      await vi.waitFor(() => expect(scrollLocked(), "by default").toBe(true));
+      await drawnUntil(scrollLocked, "the page still scrolls");
       update({ lockScroll: false });
-      await drawnUntil(() => !scrollLocked(), "the page still does not scroll");
+      await vi.waitFor(() => expect(scrollLocked(), "with false").toBe(false));
     },
     status: "holds",
   },

@@ -21,6 +21,7 @@ import {
 import {
   type Check,
   checksFor,
+  e2eLeftToTheDailyRun,
   filesReached,
   narrowed,
   onlyOnSource,
@@ -68,6 +69,8 @@ function planFrom(cwd: string, branchedAt: string) {
   const facts = factsOf(cwd, branchedAt, changed);
   for (const { file, reached } of sharedIn(facts))
     say(`shared code: ${reached.length} of ${facts.parts.size} public modules read ${file}.`);
+  for (const file of e2eLeftToTheDailyRun(facts))
+    say(`related e2e: ${file} is reached and does not run here. The daily run on main plays it.`);
   const checks = checksFor(facts);
   const plays = checks.some(
     ({ id, files }) =>

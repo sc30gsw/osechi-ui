@@ -33,7 +33,7 @@ Preconditions:
 
 ## Gotchas
 
-- A tab that is not selected takes the visual reference's muted colour, but for `outline`, which keeps the text colour. The muted colour is 4.43:1 on the light page; `tests/support/contrast-exceptions.ts` names the pair.
+- A tab that is not selected takes the visual reference's muted colour, but for `outline`, which keeps the text colour. The muted colour is 4.43:1 on the light page; `tests/support/contrast-exceptions/Tabs.ts` names the pair.
 - The selected tab draws its own mark at rest. While the mark slides, the tab is transparent and an element of the role `presentation` in the list draws it, so read a tab's look once that element is gone.
 - Under forced colours only the selected tab draws its edge.
 - `verify-visual-spec` and `verify-component-spec` hold every look and the Styles API reach from `Tabs`; this drive shows them on a page.

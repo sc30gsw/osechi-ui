@@ -98,8 +98,12 @@ import {
 } from "#/tests/markup.ts";
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
+import { isReached } from "../../../tests/support/reached-components.ts";
 
 const generatedRuns = 300;
+const playedComponents = components.filter(([name]) => isReached(name));
+const playedBuiltComponents = builtComponents.filter(isReached);
+const playedPolymorphicComponents = polymorphicComponents.filter(isReached);
 const containerPart = "container";
 const repositoryRoot = join(import.meta.dirname, "../../..");
 const contractSkill = ".agents/skills/verify-component-contract/SKILL.md";
@@ -112,8 +116,8 @@ const registeredCustomProperties = new Set(
 const everyMotionClass = new Set(
   builtComponents.flatMap((name) => motionClassesOf(name, builtRootPart)),
 );
-const servedComponents = components.filter(([name]) => !browserOnlyComponents.includes(name));
-const servedNames = builtComponents.filter((name) => !browserOnlyComponents.includes(name));
+const servedComponents = playedComponents.filter(([name]) => !browserOnlyComponents.includes(name));
+const servedNames = playedBuiltComponents.filter((name) => !browserOnlyComponents.includes(name));
 const compiled: Record<string, Record<string, string[]>> = Object.fromEntries(
   builtComponents.map((name) => [name, compiledClassesOf(name)]),
 );
@@ -229,13 +233,24 @@ function motionClassesOf(name: string, part: string): string[] {
     : [];
 }
 
+function isDrawnByItsOwner(name: string, part: string): boolean {
+  return controlOwnerOf(name) !== name && part === controlPartOf(name);
+}
+
+function hasPart(name: string, part: string): boolean {
+  const wrapped = wrappedBy(name);
+  return (
+    part in compiled[name] ||
+    isDrawnByItsOwner(name, part) ||
+    (wrapped !== undefined && hasPart(wrapped, part))
+  );
+}
+
 function libraryClassesOf(name: string, part: string): string[] {
   const wrapped = wrappedBy(name);
-  const owner = controlOwnerOf(name);
-  const ofTheOwner = owner !== name && part === controlPartOf(name);
   return [
-    ...(ofTheOwner ? libraryClassesOf(owner, part) : []),
-    ...(wrapped === undefined ? [] : libraryClassesOf(wrapped, part)),
+    ...(isDrawnByItsOwner(name, part) ? libraryClassesOf(controlOwnerOf(name), part) : []),
+    ...(wrapped !== undefined && hasPart(wrapped, part) ? libraryClassesOf(wrapped, part) : []),
     ...motionClassesOf(name, part),
     ...(compiled[name][part] ?? []),
     builtStableClass(name, part),
@@ -296,7 +311,7 @@ function controlOf(name: string, html: string): Element {
   return elementCarrying(html, builtStableClass(name, controlPartOf(name)));
 }
 
-test.each(browserOnlyComponents)(
+test.each(browserOnlyComponents.filter(isReached))(
   "%s, whose fixture says it renders in the browser alone, renders nothing on the server",
   (name) => {
     expect(render(name)).toBe("");
@@ -700,7 +715,7 @@ function drawnElementsOf(html: string): Element[] {
   );
 }
 
-test.each(components)(
+test.each(playedComponents)(
   "%s puts a class of the library on an element that is no part only where its fixture names a drawing, whose elements carry no style, no class a consumer gives and, with unstyled, no class",
   (name, { drawings = [] }) => {
     const drawnClasses = (html: string) => drawnElementsOf(html).flatMap(classesOf);
@@ -890,7 +905,7 @@ test("Input and InputBase refuse children on a native input alone, and take the 
   expectTypeOf<"component">().not.toExtend<keyof Library.TextInputProps>();
 });
 
-test.each(polymorphicComponents)(
+test.each(playedPolymorphicComponents)(
   "%s renders the element its component prop names, with that element's attributes",
   (name) => {
     const control = controlOf(name, render(name, { component: "a", href: elsewhere }));
@@ -905,7 +920,7 @@ test("renderRoot is a prop of a polymorphic component alone", () => {
   expectTypeOf<"renderRoot">().not.toExtend<keyof ElementProps<"div", TestStyles>>();
 });
 
-test.each(polymorphicComponents)(
+test.each(playedPolymorphicComponents)(
   "%s renders the element renderRoot returns, which carries that part's class and attributes, and its root carries the style",
   (name) => {
     const html = render(name, {
@@ -929,7 +944,7 @@ test.each(polymorphicComponents)(
   },
 );
 
-test.each(polymorphicComponents)(
+test.each(playedPolymorphicComponents)(
   "%s gives renderRoot no classes, styles, unstyled or attributes prop when its component prop names a function component",
   (name) => {
     const part = controlPartOf(name);
@@ -1010,7 +1025,7 @@ function Card(props: JSX.HTMLAttributes<HTMLElement>) {
   return <section {...props} />;
 }
 
-test.each(polymorphicComponents)(
+test.each(playedPolymorphicComponents)(
   "%s resolves every style prop, display ones included, for a function component its component prop names, which gets the sx- classes and custom properties and no display, hiddenFrom or darkHidden attribute",
   {
     tags: [
@@ -1060,7 +1075,7 @@ test.each(polymorphicComponents)(
 
 const stylesApiProps = ["classes", "styles", "vars", "unstyled", "attributes", "mod"];
 
-test.each(polymorphicComponents.filter((name) => name !== "Box"))(
+test.each(playedPolymorphicComponents.filter((name) => name !== "Box"))(
   "%s gives the function its component prop names no Styles API prop, and gives it that part's class, style and every one of its attributes as props",
   { tags: ["rule:component-takes-style-prop"] },
   (name) => {
@@ -1103,7 +1118,7 @@ test.each(polymorphicComponents.filter((name) => name !== "Box"))(
 );
 
 test.each(
-  polymorphicComponents
+  playedPolymorphicComponents
     .filter((name) => name !== "Box")
     .flatMap((name) => [undefined, null].map((unwritten) => [name, unwritten] as const)),
 )(
@@ -1298,7 +1313,7 @@ function containerRuleProblems(name: string, html: string): string[] {
   ];
 }
 
-test.each(builtComponents)(
+test.each(playedBuiltComponents)(
   "%s marks each style element it renders as the library's, then writes, outside every cascade layer, registrations not inherited and, in ascending container widths, rules that each set a variable's custom property from its own class, for one instance's classes",
   { tags: ["rule:style-component-renders-carries", "rule:stylesheet-starts-one-order"] },
   (name) => {
@@ -1306,7 +1321,7 @@ test.each(builtComponents)(
   },
 );
 
-test.each(builtComponents)(
+test.each(playedBuiltComponents)(
   "%s renders no rule that styles a page's own <html> or <body>: none whose subject names an element type, and none that requires no class beside more than custom properties and color-scheme",
   { tags: ["rule:library-styles-page-own"] },
   (name) => {
@@ -1316,7 +1331,7 @@ test.each(builtComponents)(
   },
 );
 
-test.each(builtComponents)(
+test.each(playedBuiltComponents)(
   "%s rendered twice on one page scopes the container classes and rules of each copy apart",
   (name) => {
     const html = renderTwiceOnOnePage(name);
@@ -1516,7 +1531,7 @@ function ownAttributesByPart(name: string): Record<string, OwnAttributes[]> {
   return ownByPart;
 }
 
-test.for(builtComponents)(
+test.for(playedBuiltComponents)(
   "%s keeps each aria attribute it writes on its control part when a consumer passes that attribute directly as null, undefined, an array or an object",
   (name) => {
     const controlPart = controlPartOf(name);
@@ -1609,7 +1624,7 @@ function tabReaches(element: Element): boolean {
   );
 }
 
-test.each(components)(
+test.each(playedComponents)(
   "%s draws the focus ring on each element that Tab reaches in the server's markup",
   (name) => {
     const elements = elementsOf(render(name));

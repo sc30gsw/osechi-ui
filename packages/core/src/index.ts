@@ -62,6 +62,7 @@ export {
   type IconButtonGroupSectionProps,
 } from "#/src/IconButtonGroupSection.tsx";
 export { Image, type ImageProps } from "#/src/Image.tsx";
+export { Indicator, type IndicatorProps } from "#/src/Indicator.tsx";
 export { Input, type InputProps } from "#/src/Input.tsx";
 export { InputBase, type InputBaseProps } from "#/src/InputBase.tsx";
 export { InputClearButton, type InputClearButtonProps } from "#/src/InputClearButton.tsx";
@@ -130,6 +131,7 @@ export { TabsTab, type TabsTabProps } from "#/src/TabsTab.tsx";
 export { Text, type TextProps } from "#/src/Text.tsx";
 export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
 export { Textarea, type TextareaProps } from "#/src/Textarea.tsx";
+export { ThemeIcon, type ThemeIconProps } from "#/src/ThemeIcon.tsx";
 export { Timer, type TimerProps } from "#/src/Timer.tsx";
 export { TimerControl, type TimerControlProps } from "#/src/TimerControl.tsx";
 export { TimerSegment, type TimerSegmentProps } from "#/src/TimerSegment.tsx";

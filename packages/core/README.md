@@ -40,6 +40,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Group`, with `GroupProps`
 - `IconButton`, with `IconButtonProps`, carries `IconButton.Group`, `IconButton.GroupSection`
 - `Image`, with `ImageProps`
+- `Indicator`, with `IndicatorProps`
 - `Input`, with `InputProps`, carries `Input.Wrapper`, `Input.ClearButton`, `Input.Label`, `Input.Description`, `Input.Error`, `Input.Success`, `Input.Placeholder`
 - `InputBase`, with `InputBaseProps`
 - `Link`, with `LinkProps`
@@ -69,6 +70,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Text`, with `TextProps`
 - `TextInput`, with `TextInputProps`
 - `Textarea`, with `TextareaProps`
+- `ThemeIcon`, with `ThemeIconProps`
 - `Timer`, with `TimerProps`, carries `Timer.Segment`, `Timer.Separator`, `Timer.Control`, `Timer.parse`
 - `Title`, with `TitleProps`
 - `Toggle`, with `ToggleProps`

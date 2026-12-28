@@ -28,6 +28,7 @@ test(
         library.ModalStack,
         library.Popover,
         library.PopoverTarget,
+        library.TooltipGroup,
         library.DropzoneAccept,
         library.DropzoneReject,
         library.DropzoneIdle,

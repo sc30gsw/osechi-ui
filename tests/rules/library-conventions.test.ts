@@ -181,7 +181,7 @@ function rootAfterItsRules(fragment: ts.JsxFragment): JsxTag[] {
   return root && intrinsicElement.test(root.tagName.getText()) ? [root] : [];
 }
 
-const placements = ["OptionalPortal", "Show"];
+const placements = ["OptionalPortal", "Panel", "Show"];
 
 const rendersBesideTheRoot: readonly { tag: string; reason: string }[] = [
   {
@@ -197,7 +197,20 @@ function hasFallback({ attributes }: JsxTag): boolean {
   );
 }
 
+const targetCall = "target()";
+
+function besideItsTarget(fragment: ts.JsxFragment): ts.Node | undefined {
+  const [first, placed, ...others] = rendered(fragment.children);
+  const isTheTarget =
+    first !== undefined && ts.isJsxExpression(first) && first.expression?.getText() === targetCall;
+  return isTheTarget && others.length === 0 ? placed : undefined;
+}
+
 function inItsPlacement(returned: ts.Node): ts.Node {
+  if (ts.isJsxFragment(returned)) {
+    const placed = besideItsTarget(returned);
+    return placed === undefined ? returned : inItsPlacement(placed);
+  }
   if (!ts.isJsxElement(returned)) return returned;
   const tag = returned.openingElement.tagName.getText();
   if (!placements.includes(tag) && !rendersBesideTheRoot.some((found) => found.tag === tag)) {
@@ -917,7 +930,9 @@ const makesStyles = (node: ts.Expression | undefined): boolean =>
 
 function sharesALook(source: ts.SourceFile, node: ts.Expression | undefined): boolean {
   const own = sharedLookCall(node)?.own.getText();
-  return own !== undefined && makesStyles(variableNamed(source, own)?.initializer);
+  if (own === undefined) return false;
+  const drawn = variableNamed(source, own)?.initializer;
+  return makesStyles(drawn) || sharesALook(source, drawn);
 }
 
 function stylesProblems(source: ts.SourceFile, shape: PropsShape): string[] {
@@ -1079,6 +1094,11 @@ const bindsWithoutParts: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/scroll-area-bar.tsx",
     reason:
       "ScrollArea draws a scrollbar for each axis and takes one away while it lives, so each binds its parts as it is drawn, and the behaviour lets go of them with it",
+  },
+  {
+    file: "packages/core/src/tooltip-base.ts",
+    reason:
+      "it puts the behaviour's props of the trigger on the element the app gives, which keeps its own look",
   },
 ];
 

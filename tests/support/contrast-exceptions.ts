@@ -302,6 +302,13 @@ export const contrastExceptions: readonly ContrastException[] = [
     ),
   ),
   ...excused(
+    "edge",
+    border,
+    "--osechi-color-overlay",
+    bothSchemes,
+    componentPart("Tooltip", "arrow", "default"),
+  ),
+  ...excused(
     "text",
     "--osechi-color-muted",
     "--osechi-color-body",

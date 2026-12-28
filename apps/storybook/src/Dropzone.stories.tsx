@@ -31,6 +31,7 @@ const meta = {
       <Dropzone.Accept>Drop to add the files</Dropzone.Accept>
       <Dropzone.Reject>These files cannot be added</Dropzone.Reject>
       <Dropzone.Idle>Drag files here, or press to pick them</Dropzone.Idle>
+      <Dropzone.Uploading>Uploading the files</Dropzone.Uploading>
     </Dropzone>
   ),
 } satisfies ComponentMeta<typeof Dropzone>;
@@ -136,14 +137,57 @@ export const RejectsLargeFiles: Story = {
 };
 
 export const Loading: Story = {
-  args: { loading: true, loaderProps: { type: "dots" } },
+  args: { loading: true },
   play: async ({ args, canvas, canvasElement }) => {
-    await expect(canvas.getByRole("status", { name: "Loading" })).toHaveAttribute(
-      "data-type",
-      "dots",
+    const loading = canvas.getByRole("status");
+    await expect(loading).toHaveTextContent("Loading");
+    await expect(loading.querySelector("[data-type]")).toHaveAttribute("data-type", "oval");
+    await dropOn(rootIn(canvasElement), [photo]);
+    await expect(args.onDrop).not.toHaveBeenCalled();
+  },
+};
+
+export const LoadingWithAnotherLoader: Story = {
+  args: { loading: true },
+  render: (args: DropzoneProps) => (
+    <Stack>
+      <Dropzone {...args} loaderProps={{ type: "bars" }}>
+        Drag photos here
+      </Dropzone>
+      <Dropzone {...args} loaderProps={{ type: "dots" }}>
+        Drag songs here
+      </Dropzone>
+      <Dropzone {...args} loadingLabel="" loaderProps={{ children: "Reading the files" }}>
+        Drag letters here
+      </Dropzone>
+    </Stack>
+  ),
+  play: async ({ canvas }) => {
+    const [bars, dots, own] = canvas.getAllByRole("status");
+    await expect(bars?.querySelector('[data-type="bars"]')).toBeInTheDocument();
+    await expect(dots?.querySelector('[data-type="dots"]')).toBeInTheDocument();
+    await expect(own).toHaveTextContent(/^Reading the files$/u);
+  },
+};
+
+export const Uploading: Story = {
+  args: { progress: 40, progressProps: { "aria-label": "Photos sent" } },
+  play: async ({ args, canvas, canvasElement }) => {
+    await expect(canvas.getByText("Uploading the files")).toBeVisible();
+    await expect(canvas.queryByText("Drag files here, or press to pick them")).toBeNull();
+    await expect(canvas.getByRole("progressbar", { name: "Photos sent" })).toHaveAttribute(
+      "aria-valuenow",
+      "40",
     );
     await dropOn(rootIn(canvasElement), [photo]);
     await expect(args.onDrop).not.toHaveBeenCalled();
+  },
+};
+
+export const LoadingLabel: Story = {
+  args: { loading: true, loadingLabel: "Reading the photos" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("status")).toHaveTextContent(/^Reading the photos$/u);
   },
 };
 

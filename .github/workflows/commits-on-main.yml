@@ -22,10 +22,6 @@ jobs:
           version: "1.12.0"
           node-version-file: package.json
           cache: true
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "25"
       - run: vp install
       - run: vp exec playwright install --with-deps chromium firefox webkit
       - run: node scripts/last-judged-commit.ts scripts/check-fails-first.ts >> "$GITHUB_ENV"

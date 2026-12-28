@@ -132,7 +132,6 @@ test(`${workflowFile} runs every day and by hand, and has one read-only gate job
   ]);
   expect([
     ...gateJobProblems(workflow, "fails-first", step("fails-first"), {
-      setsUpJava: true,
       runsBeforeTheGate: [
         "vp install",
         `vp exec playwright install --with-deps ${engineNames.join(" ")}`,

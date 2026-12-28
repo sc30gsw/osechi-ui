@@ -48,7 +48,6 @@ function PicturesDropzone() {
         maxSize={5 * megabyte}
         preventDropOnDocument={false}
         name="pictures"
-        inputProps={{ "aria-label": "Pictures to add" }}
         openRef={(open) => {
           openDialog = open;
         }}
@@ -156,6 +155,8 @@ function SettingsDropzone() {
           {(start) => (
             <Dropzone
               data-testid="kind-live"
+              role="group"
+              aria-label="Files of one kind"
               autoFocus={start === "focused"}
               accept={fileKinds[kind()]}
               activateOnClick={has("Press opens the dialog")}
@@ -169,6 +170,7 @@ function SettingsDropzone() {
               validator={has("Refuses empty files") ? refuseEmpty : undefined}
               getFilesFromEvent={has("Renamed by the app") ? renamed : undefined}
               loading={has("Loading dots")}
+              loadingLabel="Reading the pictures"
               loaderProps={{ type: "dots" }}
               inputProps={{ "aria-label": "Files of one kind to add" }}
               onDragOver={() => setHeld(true)}

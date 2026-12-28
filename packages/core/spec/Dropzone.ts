@@ -22,7 +22,7 @@ const pdf = new File(["x"], "a.pdf", { type: "application/pdf" });
 
 const dragged = { accept: [png()], reject: [pdf] };
 
-const statuses = ["Accept", "Reject", "Idle"] as const;
+const statuses = ["Accept", "Reject", "Idle", "Uploading"] as const;
 
 const besidePage = vi.fn();
 
@@ -132,10 +132,10 @@ const looks: readonly DropzoneEntry[] = [
 const content: readonly DropzoneEntry[] = [
   onDropzone({
     id: "Dropzone.status.parts",
-    says: "Dropzone.Accept, Dropzone.Reject and Dropzone.Idle each show their children in their own state alone, text in a span",
+    says: "Dropzone.Accept, Dropzone.Reject, Dropzone.Idle and Dropzone.Uploading each show their children in their own state alone, text in a span",
     about: "export DropzoneAccept",
     given: { accept: ["image/png"] },
-    act: async ({ root, at }) => {
+    act: async ({ root, at, update }) => {
       const inner = at({ part: "inner" });
       expect(inner.textContent, "before").toBe("idle");
       for (const [status, files] of Object.entries(dragged)) {
@@ -146,23 +146,26 @@ const content: readonly DropzoneEntry[] = [
         drag(root, "dragleave", files);
         await settledEvents();
       }
+      update({ progress: 0 });
+      expect(inner.textContent, "with a progress").toBe("uploading");
+      expect(inner.querySelector("span")?.textContent, "its span").toBe("uploading");
     },
   }),
-  ...(["DropzoneReject", "DropzoneIdle"] as const).map((name): DropzoneEntry => ({
-    id: `Dropzone.status.${name === "DropzoneReject" ? "reject" : "idle"}-outside`,
-    says: `${name} rendered outside a Dropzone throws an error that names both`,
-    about: `export ${name}`,
+  ...(["Reject", "Idle", "Uploading"] as const).map((status): DropzoneEntry => ({
+    id: `Dropzone.status.${status.toLowerCase()}-outside`,
+    says: `Dropzone${status} rendered outside a Dropzone throws an error that names both`,
+    about: `export Dropzone${status}`,
     fixture: fixture("Box", {}),
     assert: (rendered) =>
-      expectRefusedOutside(rendered, name, {
-        member: name.replace("Dropzone", "Dropzone."),
+      expectRefusedOutside(rendered, `Dropzone${status}`, {
+        member: `Dropzone.${status}`,
         root: "Dropzone",
       }),
     status: "holds",
   })),
   {
     id: "Dropzone.statics.members",
-    says: "Dropzone carries DropzoneAccept, DropzoneReject, DropzoneIdle and DropzoneFullScreen as Accept, Reject, Idle and FullScreen",
+    says: "Dropzone carries DropzoneAccept, DropzoneReject, DropzoneIdle, DropzoneUploading and DropzoneFullScreen as Accept, Reject, Idle, Uploading and FullScreen",
     about: "export DropzoneFullScreen",
     fixture: dropzone(),
     assert: ({ exports }) => {
@@ -243,6 +246,41 @@ const inputs: readonly DropzoneEntry[] = [
     status: "holds",
   },
   {
+    id: "Dropzone.input.required",
+    says: "a required input without a file takes the focus when its form is checked, so that the browser can say what is missing",
+    about: "prop inputProps",
+    fixture: dropzone({ inputProps: { required: true } }),
+    assert: ({ container, update }) => {
+      const input = inputIn(container);
+      for (const required of [true, ""]) {
+        update({ inputProps: { required } });
+        input.blur();
+        expect(
+          [input.reportValidity(), document.activeElement === input],
+          `required=${JSON.stringify(required)}`,
+        ).toEqual([false, true]);
+      }
+    },
+    status: "holds",
+  },
+  {
+    id: "Dropzone.focus.kept",
+    says: "the root keeps the focus while it loads and uploads, though Tab does not stop at it then",
+    about: "part root",
+    fixture: dropzone(),
+    assert: ({ root, update }) => {
+      root.focus();
+      for (const given of [{ loading: true }, { loading: false, progress: 40 }]) {
+        update(given);
+        expect([document.activeElement === root, root.tabIndex], JSON.stringify(given)).toEqual([
+          true,
+          -1,
+        ]);
+      }
+    },
+    status: "holds",
+  },
+  {
     id: "Dropzone.focus.auto",
     says: "autoFocus focuses the root when it comes on the page, and not again",
     about: "prop autoFocus",
@@ -267,12 +305,113 @@ const inputs: readonly DropzoneEntry[] = [
     status: "holds",
   },
   {
+    id: "Dropzone.loading.label",
+    says: "loadingLabel is the text of the status that loading shows, Loading unless given",
+    about: "prop loadingLabel",
+    fixture: dropzone({ loading: true }),
+    assert: ({ at, update }) => {
+      const status = at({ of: "LoadingOverlay", part: "root" });
+      expect(status.textContent, "with none given").toBe("Loading");
+      update({ loadingLabel: "Reading the photos" });
+      expect(status.textContent, "given").toBe("Reading the photos");
+      expect(status.ariaBusy, "its changes are told while the root is busy").toBe("false");
+    },
+    status: "holds",
+  },
+  {
+    id: "Dropzone.progress.bar",
+    says: "progress draws a Progress with its value, named Upload progress, and undefined takes it away",
+    about: "prop progress",
+    fixture: dropzone({ progress: 0 }),
+    assert: ({ root, all, at, update }) => {
+      const bar = () => root.querySelector('[role="progressbar"]');
+      expect([bar()?.ariaValueNow, bar()?.ariaLabel], "at 0").toEqual(["0", "Upload progress"]);
+      update({ progress: 40 });
+      expect(bar()?.ariaValueNow, "at 40").toBe("40");
+      update({ progressProps: { "aria-label": undefined, size: undefined } });
+      expect(
+        [bar()?.ariaLabel, computed(at({ part: "progress" }), "height")],
+        "an undefined in progressProps replaces the name and the size of the bar",
+      ).toEqual([null, "8px"]);
+      update({ progress: undefined });
+      expect(all({ part: "progressWrapper" }), "not given").toEqual([]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Dropzone.progress.props",
+    says: "progressProps reach the Progress that progress shows, and class and style join those of its part",
+    about: "prop progressProps",
+    fixture: dropzone({
+      progress: 40,
+      progressProps: { "aria-label": "Photos", size: 9, class: "mine", style: { opacity: 0.5 } },
+    }),
+    assert: ({ root, at, update }) => {
+      const progress = at({ part: "progress" });
+      expect(root.querySelector('[role="progressbar"]')?.ariaLabel, "its name").toBe("Photos");
+      expect(computed(progress, "height"), "its size").toBe("9px");
+      expect(computed(progress, "opacity"), "its style").toBe("0.5");
+      expect([...progress.classList], "its class").toContain("mine");
+      update({ progressProps: { indeterminate: true } });
+      const bar = root.querySelector('[role="progressbar"]');
+      expect([bar?.ariaValueNow, root.ariaBusy], "with no known end").toEqual([null, "true"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Dropzone.role.button",
+    says: "the root is a button while a click and a key open the file dialog, one that aria-disabled marks when disabled, and its input then takes no focus and is hidden",
+    about: "part root",
+    fixture: dropzone(),
+    assert: ({ root, container, update }) => {
+      const told = () => [root.role, root.ariaDisabled, inputIn(container).checkVisibility()];
+      expect(told(), "at rest").toEqual(["button", null, false]);
+      update({ disabled: true });
+      expect(told(), "disabled").toEqual(["button", "true", false]);
+      for (const given of [
+        { disabled: undefined, activateOnClick: false },
+        { activateOnClick: undefined, activateOnKeyboard: false },
+        { activateOnKeyboard: undefined, inputProps: { required: true } },
+        { inputProps: undefined, loading: true },
+        { loading: undefined, progress: 40 },
+      ]) {
+        update(given);
+        expect(told(), JSON.stringify(given)).toEqual(["presentation", null, true]);
+      }
+      update({ progress: undefined, role: "group" });
+      expect(told(), "given").toEqual(["group", null, true]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Dropzone.busy.root",
+    says: "the root is aria-busy while it loads or uploads, and not otherwise",
+    about: "part root",
+    fixture: dropzone(),
+    assert: ({ root, update }) => {
+      expect(root.ariaBusy, "at rest").toBeNull();
+      update({ loading: true });
+      expect(root.ariaBusy, "loading").toBe("true");
+      update({ loading: false, progress: 40 });
+      expect(root.ariaBusy, "uploading").toBe("true");
+      update({ progress: undefined });
+      expect(root.ariaBusy, "at rest again").toBeNull();
+    },
+    status: "holds",
+  },
+  {
     id: "Dropzone.a11y.axe",
-    says: "it breaks no WCAG 2 A or AA rule of axe, at rest, disabled and loading",
+    says: "it breaks no WCAG 2 A or AA rule of axe, at rest, with a required input, uploading, disabled and loading",
     about: "part root",
     fixture: dropzone(),
     assert: async ({ axe, update }) => {
-      for (const given of [{}, { disabled: true }, { disabled: false, loading: true }]) {
+      for (const given of [
+        {},
+        { inputProps: { required: true } },
+        { inputProps: undefined, progress: 40 },
+        { progress: undefined, disabled: true },
+        { disabled: false, loading: true },
+      ]) {
         update(given);
         expect(await axe(), JSON.stringify(given)).toEqual([]);
       }

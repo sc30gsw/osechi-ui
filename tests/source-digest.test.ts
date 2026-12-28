@@ -317,12 +317,12 @@ function copiedLibrary(root: string, packageRoot: string): CopiedLibrary {
   copyInto(root, join(repositoryRoot, "package.json"));
   const otherManifests = consumedLibraries.map((directory) => join(directory, "package.json"));
   for (const file of [...installed, ...otherManifests]) copyInto(root, file);
-  const inputs = [
+  const inputs = unique([
     ...buildInputsOf(buildScript),
     ...linkedStylesOf(packageRoot),
     ...sources,
     manifest,
-  ].map((file) => copyInto(root, file));
+  ]).map((file) => copyInto(root, file));
   const copiedRoot = join(root, relative(repositoryRoot, packageRoot));
   return {
     packageRoot: copiedRoot,

@@ -529,6 +529,7 @@ function blurred(): void {
 }
 
 async function tabbedTo(target: HTMLElement): Promise<void> {
+  window.focus();
   blurred();
   for (let tried = 0; tried < tabStopsTried && document.activeElement !== target; tried += 1) {
     await userEvent.tab();

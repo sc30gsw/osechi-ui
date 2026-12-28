@@ -7,8 +7,8 @@ import { policyHeader } from "#/src/middleware.ts";
 import { themedByTheProvider, themedSpacing, themeNames } from "#/src/sections/theme-setups.ts";
 import { type Expected } from "../../../scripts/expected-values.ts";
 import { playgroundUrl } from "#/tests/support/e2e-page.ts";
-import { openHydrated, type StyleOf, test as base } from "#/tests/support/e2e-playground.ts";
-import { showsSections, wholePageInParts } from "#/tests/support/shows-only.ts";
+import { inEveryPart, type StyleOf, test as base } from "#/tests/support/e2e-playground.ts";
+import { showsSections } from "#/tests/support/shows-only.ts";
 
 const test = base.extend(showsSections(["TabsSection", "ThemeSection"]));
 
@@ -122,15 +122,14 @@ describe("style nonce", () => {
     app,
     browser,
   }) => {
-    for (const part of wholePageInParts) {
-      await openHydrated(app, browser, part);
+    await inEveryPart(app, browser, async (part) => {
       const { metaNonce, uniqueStyleNonces } = await browser.evaluate(inspectNonceStyles, [
         libraryStyleMark,
         themedByTheProvider,
       ]);
       expect(metaNonce, part).toEqual(expect.any(String));
       expect(uniqueStyleNonces, part).toEqual([metaNonce]);
-    }
+    });
   });
 
   test("a hydrated page without a meta nonce still nonces every runtime style", async ({

@@ -7,8 +7,8 @@ import {
   builtStableClass,
 } from "../../../packages/core/tests/built-library.ts";
 import { brandPrimaryColor } from "#/src/sections/theme-setups.ts";
-import { located, openHydrated, test as base } from "#/tests/support/e2e-playground.ts";
-import { showsSections, wholePageInParts } from "#/tests/support/shows-only.ts";
+import { inEveryPart, located, test as base } from "#/tests/support/e2e-playground.ts";
+import { showsSections } from "#/tests/support/shows-only.ts";
 import { styleThroughTheNumber, type Target } from "#/tests/support/targets.ts";
 
 const test = base.extend(showsSections(["ButtonSection", "ChangingPropsSection"]));
@@ -90,10 +90,9 @@ describe("a consumer in a freshly hydrated page", { tags: ["ported"] }, () => {
     },
     async ({ app, browser }) => {
       const received: RefRecord[] = [];
-      for (const part of wholePageInParts) {
-        await openHydrated(app, browser, part);
+      await inEveryPart(app, browser, async () => {
         received.push(...(await browser.evaluate(recordsOfConsumerRefs)));
-      }
+      });
 
       for (const name of builtComponents) {
         const refClass = classWithTheRef(name);

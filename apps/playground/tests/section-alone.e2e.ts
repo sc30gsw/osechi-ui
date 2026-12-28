@@ -7,6 +7,7 @@ import { pathOfSections, showsSections } from "#/tests/support/shows-only.ts";
 const component = "The playground's sections";
 const test = base.extend(showsSections(["BadgeSection"]));
 
+const wholePageTimeout = 30_000;
 const watched = new Set(["button-states", "badge", "card", "form"]);
 
 function sectionsShown(browser: Browser): Promise<string[]> {
@@ -21,6 +22,16 @@ async function sectionsServed(app: App, path: string): Promise<string[]> {
 }
 
 describe("a page asked for some of its sections", () => {
+  test(
+    "holds every section once hydrated when it is asked for none",
+    { tags: ["rule:playground-section-alone"], timeout: 2 * wholePageTimeout },
+    async ({ app, browser }) => {
+      await openHydrated(app, browser, "/", wholePageTimeout);
+
+      expect((await sectionsShown(browser)).length).toBeGreaterThan(40);
+    },
+  );
+
   test(
     "holds those sections alone, in the page's order, as served and once hydrated",
     { tags: ["rule:playground-section-alone"] },

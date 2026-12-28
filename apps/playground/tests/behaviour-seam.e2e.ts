@@ -18,8 +18,8 @@ import { computed } from "#/tests/support/playground.ts";
 import { pageStyleRules } from "#/tests/support/page-styles.ts";
 import { runTimeWrites, writesOnceTheSdkHasMeasured } from "#/tests/support/run-time-writes.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { openHydrated, test as base } from "#/tests/support/e2e-playground.ts";
-import { showsSections, wholePageInParts } from "#/tests/support/shows-only.ts";
+import { inEveryPart, test as base } from "#/tests/support/e2e-playground.ts";
+import { showsSections } from "#/tests/support/shows-only.ts";
 import {
   account,
   clickTab,
@@ -105,8 +105,7 @@ describe("behaviour seam", () => {
     hydrated,
   }) => {
     const page = playwrightPage(hydrated);
-    for (const part of wholePageInParts) {
-      await openHydrated(app, hydrated, part);
+    await inEveryPart(app, hydrated, async (part) => {
       const rules = await pageStyleRules(page);
       const linkedLayerOrder = rules
         .filter(
@@ -124,7 +123,7 @@ describe("behaviour seam", () => {
       });
       expect(rules.filter(({ fromTheLibrary }) => fromTheLibrary)).not.toEqual([]);
       expect([...new Set(linkedLayerOrder)]).toEqual([BEHAVIOUR_SDK_LAYER, LIBRARY_CASCADE_LAYER]);
-    }
+    });
   });
 
   test("after clicks and keys on the tabs, the page still holds no rule, style, class or inert element but what the library, the SDK in its own layer and the app give", async ({

@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, testColours, unbuilt, systemColor } from "#/spec/fixtures.ts";
 import type { FunctionSpec, PropsOf, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -47,15 +47,6 @@ const ofEveryLine = (element: HTMLElement, property: string) => [
 
 const pixels = (style: CSSStyleDeclaration, property: string) =>
   Number.parseFloat(style.getPropertyValue(property));
-
-const systemColor = (name: string) => {
-  const probe = document.createElement("i");
-  probe.style.color = name;
-  document.body.append(probe);
-  const { color } = getComputedStyle(probe);
-  probe.remove();
-  return color;
-};
 
 const isPainted = (style: CSSStyleDeclaration) => style.backgroundColor !== "rgba(0, 0, 0, 0)";
 

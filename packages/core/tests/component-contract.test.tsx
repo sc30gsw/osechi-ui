@@ -481,6 +481,25 @@ test.each(playedComponents)(
 
 const valuesThePlatformRendersNothingFor = [null, undefined, false, true, "", []];
 
+function expectNothingFrom(
+  kind: true | "flag" | "state" | "removable",
+  prop: string,
+  renderedWith: (value: unknown) => string,
+): void {
+  const without = renderedWith(undefined);
+  const removed = renderedWith(null);
+  if (kind === "removable") {
+    expect(removed, `${prop}={null} removes the default`).not.toBe(without);
+  }
+  const setsAState = kind === "flag" || kind === "state";
+  for (const nothing of valuesThePlatformRendersNothingFor) {
+    if (nothing === undefined || (nothing === true && setsAState)) continue;
+    expect(renderedWith(nothing), `${prop}={${JSON.stringify(nothing)}}`).toBe(
+      kind === "removable" ? removed : without,
+    );
+  }
+}
+
 test.each(playedComponents)(
   "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element",
   { tags: ["rule:exported-component-reads-prop"] },
@@ -501,11 +520,7 @@ test.each(playedComponents)(
       const shown = hiding === undefined ? {} : { [String(hiding)]: undefined };
       const without = render(name, { ...shown, [prop]: undefined });
 
-      const removed = render(name, { ...shown, [prop]: null });
       const zero = render(name, { ...shown, [prop]: 0 });
-      if (kind === "removable") {
-        expect(removed, `${prop}={null} removes the default`).not.toBe(without);
-      }
       if (kind === "state") {
         expect(zero, `${prop}={0} sets the state`).not.toBe(without);
         const set = render(name, { ...shown, [prop]: true });
@@ -514,14 +529,7 @@ test.each(playedComponents)(
       } else {
         expect(zero, `${prop}={0}`).toContain(">0<");
       }
-      for (const nothing of valuesThePlatformRendersNothingFor.filter(
-        (value) => kind === true || (kind === "removable" ? value !== undefined : value !== true),
-      )) {
-        expect(
-          render(name, { ...shown, [prop]: nothing }),
-          `${prop}={${JSON.stringify(nothing)}}`,
-        ).toBe(kind === "removable" ? removed : without);
-      }
+      expectNothingFrom(kind, prop, (value) => render(name, { ...shown, [prop]: value }));
     }
     expect(Object.keys(props)).toEqual(expect.arrayContaining(rendered));
   },

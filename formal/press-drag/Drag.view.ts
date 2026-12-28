@@ -26,7 +26,7 @@ export function state({ phase, locked }: Vars): string {
 }
 
 export function step(action: string, _: Vars, to: Vars): string {
-  const told = steps[action.split("_")[0]];
+  const told = steps[action.split("(")[0]];
   if (told === undefined) throw new Error(`${action} is no action of the drag model.`);
   const called = recordIn(to.called, where);
   if (called.told !== true) return `${told}, and the handler is not called`;

@@ -12,28 +12,28 @@ const shown: Readonly<Record<string, string>> = {
 
 type Vars = { writes: TlaValue; latest: TlaValue; outcome: TlaValue };
 
-function isPending({ writes }: Vars, copy: number): boolean {
-  if (typeof writes !== "object" || writes === null) {
-    throw new Error(`${where} knows no such list of copies.`);
-  }
-  const phase: unknown = Array.isArray(writes) ? writes[copy - 1] : writes[copy];
-  return phase === "pending";
+function phasesOf({ writes }: Vars): string[] {
+  if (!Array.isArray(writes)) throw new Error(`${where} knows no such list of copies.`);
+  return writes.map((phase) => stringIn(phase, where));
 }
 
 export function state(vars: Vars): string[] {
   const outcome = shown[stringIn(vars.outcome, where)];
   if (outcome === undefined) throw new Error(`${where} knows no such outcome.`);
   const latest = numberIn(vars.latest, where);
-  const waits = latest !== 0 && isPending(vars, latest);
+  const waits = phasesOf(vars)[latest - 1] === "pending";
   return [outcome, waits ? "the latest copy is on its way" : "no copy that counts is on its way"];
 }
 
-export function step(action: string, from: Vars): string {
-  const [verb, copy] = action.split("_");
-  const counts = Number(copy) === numberIn(from.latest, where);
+export function step(action: string, from: Vars, to: Vars): string {
+  const [verb] = action.split("(");
+  const after = phasesOf(to);
+  const settled = phasesOf(from).findIndex((phase, at) => phase !== after[at]) + 1;
+  const counts = settled === numberIn(from.latest, where);
   if (verb === "ask") return "you copy";
-  if (verb === "land")
+  if (verb === "land") {
     return counts ? "the copy lands" : "an older copy lands and counts for nothing";
+  }
   if (verb === "refuse") {
     return counts ? "the browser refuses the copy" : "an older copy fails and counts for nothing";
   }

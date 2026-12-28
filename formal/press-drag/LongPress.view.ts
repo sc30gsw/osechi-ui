@@ -28,7 +28,7 @@ export function state({ phase }: Vars): string {
 }
 
 export function step(action: string, _: Vars, to: Vars): string {
-  const told = steps[action.split("_")[0]];
+  const told = steps[action.split("(")[0]];
   if (told === undefined) throw new Error(`${action} is no action of the long press model.`);
   const called = stringIn(to.called, where);
   return called === "none" ? `${told}, and nothing runs` : `${told}, and ${called} runs`;

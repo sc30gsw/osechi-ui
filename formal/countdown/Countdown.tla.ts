@@ -1,0 +1,232 @@
+import {
+  begun,
+  changedFrom,
+  type Countdown,
+  type CountdownSettings,
+  type CountdownStep,
+  idleCountdown,
+  restored,
+  started,
+  stopped,
+  ticked,
+} from "#/packages/primitives/src/internal-countdown-decisions.ts";
+
+type Target = -1 | -2 | 2 | 5;
+type Start = -2 | 0 | 3;
+type Interval = 1 | 2;
+
+const forever = 6;
+const none = -1;
+const invalid = -2;
+
+let target!: Target;
+let from!: Start;
+let interval!: Interval;
+let auto!: boolean;
+let now = 0;
+let count!: 0 | 3;
+let running = false;
+let end = 0;
+let origin = 0;
+let due = 0;
+let completed = false;
+let called: "unmounted" | "none" | "onTick" | "onComplete" | "onTickThenOnComplete" = "unmounted";
+
+if (count !== (target === none && from === 3 ? 3 : 0)) process.exit();
+
+const timeOf = (value: number) => (value === invalid ? Number.NaN : value);
+
+const settingsNow = (): CountdownSettings => ({
+  target: target === none ? undefined : timeOf(target),
+  from: timeOf(from),
+  interval,
+  autoStart: auto,
+});
+
+const countdownNow = (): Countdown => ({
+  count,
+  completed,
+  run: running ? { end, origin, due } : undefined,
+});
+
+const hold = (next: Countdown, ticks: boolean) => {
+  const completes = next.completed && !completed;
+  count = next.count as typeof count;
+  completed = next.completed;
+  running = next.run !== undefined;
+  end = next.run?.end ?? 0;
+  origin = next.run?.origin ?? 0;
+  due = next.run?.due ?? 0;
+  if (ticks) called = completes ? "onTickThenOnComplete" : "onTick";
+  else called = completes ? "onComplete" : "none";
+};
+
+const take = (step: CountdownStep) => hold(step(countdownNow(), now, settingsNow()), false);
+
+const startShown = () => (from === invalid ? 0 : from);
+
+const leftTo = (time: Target) => (time === invalid ? 0 : Math.max(0, time - now));
+
+const isLine = (time: number) => (time - origin) % interval === 0;
+
+const tickComesAtTheNextLineOrTheEnd = () =>
+  due === Math.min(end, isLine(now + 1) ? now + 1 : now + 2);
+
+export const mount = () => {
+  if (called !== "unmounted") return;
+  const idle = idleCountdown(settingsNow());
+  if (idle.count !== count || idle.completed !== false || idle.run !== undefined) {
+    throw new Error("theFirstPageShowsTheStartAndRunsNothing");
+  }
+  hold(begun(idle, now, settingsNow()), false);
+};
+
+export const wait = () => {
+  if (called === "unmounted" || now >= forever) return;
+  now += 1;
+  called = "none";
+};
+
+export const tick = () => {
+  if (!running || now < due) return;
+  hold(ticked(countdownNow(), now, settingsNow()), true);
+  if (!running) {
+    if (!completed) throw new Error("aTickThatEndsTheRunCompletesIt");
+    return;
+  }
+  if (!isLine(end - count)) throw new Error("aTickShowsTheTimeLeftFromALine");
+  if (due !== Math.min(end, end - count + interval)) {
+    throw new Error("aTickPlansTheLineAfterTheOneItShows");
+  }
+};
+
+export const start = () => {
+  if (called === "unmounted") return;
+  const isValid = target === none ? from !== invalid : target !== invalid;
+  const finishes = completed || isValid;
+  take(started);
+  if (!running && completed !== finishes) throw new Error("aStartWithNoTimeLeftCompletes");
+};
+
+export const stop = () => {
+  if (called === "unmounted") return;
+  take(stopped);
+  if (running) throw new Error("aStopStops");
+};
+
+export const reset = () => {
+  if (called === "unmounted") return;
+  take(restored);
+  if (running) throw new Error("aResetStops");
+};
+
+export const changeTarget = (to: Target) => {
+  if (called === "unmounted" || to === target) return;
+  const before = settingsNow();
+  const left = to === none ? startShown() : leftTo(to);
+  const starts = to !== none && left > 0 && (running || auto);
+  const finishes = completed || (to !== none && to !== invalid && left === 0);
+  target = to;
+  take(changedFrom(before));
+  if (running !== starts) throw new Error("aNewTargetGoesOnOnlyIfItRanOrStartsByItself");
+  if (count !== (starts ? Math.ceil(left / interval) * interval : left)) {
+    throw new Error("aNewTargetShowsItsTimeLeft");
+  }
+  if (completed !== (starts ? false : finishes)) throw new Error("aTargetThatHasPassedCompletes");
+};
+
+export const changeFrom = (to: Start) => {
+  if (called === "unmounted" || to === from) return;
+  const before = settingsNow();
+  const shown = count;
+  from = to;
+  take(changedFrom(before));
+  if (count !== (running || target !== none ? shown : startShown())) {
+    throw new Error("aNewStartShowsOnlyWithNoTargetAndNoRun");
+  }
+};
+
+export const changeInterval = (to: Interval) => {
+  if (called === "unmounted" || to === interval) return;
+  const before = settingsNow();
+  const shown = count;
+  const ran = running;
+  interval = to;
+  take(changedFrom(before));
+  if (count !== shown || running !== ran) throw new Error("aNewIntervalKeepsTheCountAndTheRun");
+  if (running && !tickComesAtTheNextLineOrTheEnd())
+    throw new Error("aNewIntervalPlansTheNextTickAgain");
+};
+
+const isMounted = () => called !== "unmounted";
+const hasTicked = () => called === "onTick" || called === "onTickThenOnComplete";
+const hasCompleted = () => called === "onComplete" || called === "onTickThenOnComplete";
+const leftUntil = (time: number) => Math.max(0, time - now);
+
+export const theCountIsNeverNegative = () => count >= 0;
+
+export const aRunHasTimeLeftAndATickToCome = () =>
+  !running || (count > 0 && due > 0 && due <= end && completed === false);
+
+export const withATargetARunEndsAtIt = () =>
+  !running || target === none || (end === target && origin === target);
+
+export const anInvalidTargetNeitherCountsNorRuns = () =>
+  target !== invalid || !isMounted() || (count === 0 && !running);
+
+export const anInvalidTargetNeverCompletes = () => target !== invalid || !hasCompleted();
+
+type Before = {
+  target: Target;
+  from: Start;
+  interval: Interval;
+  count: number;
+  running: boolean;
+  end: number;
+  origin: number;
+  due: number;
+  completed: boolean;
+};
+
+/** @always */
+export const itCompletesOnceAtZero = (before: Before) =>
+  !hasCompleted() || (!before.completed && completed && count === 0 && !running);
+
+/** @always */
+export const anInvalidStartNeverCompletes = (before: Before) =>
+  target !== none || from !== invalid || before.running || !hasCompleted();
+
+/** @always */
+export const itCompletesAgainOnlyOnceItHasRun = (before: Before) =>
+  !before.completed || completed || running;
+
+/** @always */
+export const aTickIsTheTimeLeftToTheNearestIntervalAboveZero = (before: Before) => {
+  const left = leftUntil(before.end);
+  return (
+    !hasTicked() ||
+    (2 * (left - count) <= interval &&
+      (2 * (count - left) <= interval || (count <= interval && running)))
+  );
+};
+
+/** @always */
+export const aTickBeforeTheEndNeverFinishesIt = (before: Before) =>
+  !hasTicked() || now >= before.end || (running && count > 0);
+
+export const aTickThatRunsOnPlansALaterOne = () => !hasTicked() || !running || due > now;
+
+/** @always */
+export const atItsEndATickStopsIt = (before: Before) =>
+  !hasTicked() || now < before.end || (!running && count === 0);
+
+/** @always */
+export const aRunIgnoresCountStart = (before: Before) =>
+  before.from === from ||
+  !before.running ||
+  (before.count === count &&
+    running &&
+    before.end === end &&
+    before.origin === origin &&
+    before.due === due &&
+    before.completed === completed);

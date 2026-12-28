@@ -12,11 +12,11 @@ const waits: Readonly<Record<string, string>> = {
 
 const steps: Readonly<Record<string, string>> = {
   start: "the app begins a hold, and the callback runs",
-  start_ending: "the app begins a hold, and the callback stops the hold as it runs",
-  start_refused: "the app begins a hold, and onStart stops the hold before the callback runs",
+  startEnding: "the app begins a hold, and the callback stops the hold as it runs",
+  startRefused: "the app begins a hold, and onStart stops the hold before the callback runs",
   due: "the wait ends, and the callback runs again",
-  due_ending: "the wait ends, and the callback stops the hold as it runs",
-  due_restarting: "the wait ends, and the callback starts a new hold as it runs",
+  dueEnding: "the wait ends, and the callback stops the hold as it runs",
+  dueRestarting: "the wait ends, and the callback starts a new hold as it runs",
   stop: "the app ends any hold",
   option: "delay or interval comes or goes",
 };

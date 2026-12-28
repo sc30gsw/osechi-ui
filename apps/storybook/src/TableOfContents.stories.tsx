@@ -60,12 +60,7 @@ const partsIn = (element: HTMLElement) => {
 const textsOf = (controls: readonly Element[]) => controls.map((control) => control.textContent);
 const styleOf = (element: Element, pseudo?: string) => getComputedStyle(element, pseudo);
 
-const guide = [
-  { depth: 1, value: "Guide", id: "guide" },
-  { depth: 2, value: "Install", id: "install" },
-];
-
-export const Configurator: Story = { ...configuratorOf(meta), args: { initialData: guide } };
+export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {

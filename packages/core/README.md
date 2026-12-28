@@ -74,7 +74,24 @@ vp install
 vp run -r build
 ```
 
-`build.mjs` runs Babel with the StyleX plugin through `build-pipeline.mjs` and writes `dist/*.jsx` (StyleX compiled away, JSX kept), the declarations `dist/*.d.ts` (`tsc` over the sources, rewritten by `build-declarations.mjs` so they name no StyleX type and no `#/` path; a type error does not stop the build, since `vp check` reports it), and `dist/styles.css` (the layer order, the SDK's hidden rule inside `@layer ui-sdk`, then every other rule inside `@layer osechi`) and `dist/tailwind.css`, the entry for a Tailwind v4 app that the bullet on layers below describes. A consumer imports the components from `@osechi/core` and the stylesheet from `@osechi/core/styles.css`, or, in a Tailwind v4 app, `@osechi/core/tailwind.css`. The stylesheet sets no page font: the page's text keeps the app's font, and the library's own text takes `--osechi-font-family`, as the font bullet below says.
+`build.mjs` runs Babel with the StyleX plugin through `build-pipeline.mjs` and writes `dist/*.jsx` (StyleX compiled away, JSX kept), the declarations `dist/*.d.ts` (`tsc` over the sources, rewritten by `build-declarations.mjs` so they name no StyleX type and no `#/` path; a type error does not stop the build, since `vp check` reports it), and `dist/styles.css` (the layer order, the SDK's hidden rule inside `@layer ui-sdk`, then every other rule inside `@layer osechi`) and `dist/tailwind.css`, the entry for a Tailwind v4 app that the bullet on layers below describes. A consumer imports the components from `@osechi/core` and the stylesheet from `@osechi/core/styles.css`, or, in a Tailwind v4 app, `@osechi/core/tailwind.css`. An app that uses few components can load less CSS, as "Load the CSS of the components you use" says. The stylesheet sets no page font: the page's text keeps the app's font, and the library's own text takes `--osechi-font-family`, as the font bullet below says.
+
+## Load the CSS of the components you use
+
+`@osechi/core/styles.css` holds the CSS of every component. An app that uses a few of them can import the base and one file for each component instead:
+
+```ts
+import "@osechi/core/styles/base.css";
+import "@osechi/core/styles/Button.css";
+import "@osechi/core/styles/Tabs.css";
+```
+
+- `base.css` holds the tokens, the colours, the colour schemes, the style props and `Box`. Every app needs it.
+- A component's file has the name of its export, and holds the CSS of the components it is made of too. `Modal.css` holds the CSS of its overlay and its close button. Import a file for each component that your own code names.
+- The files can load in any order, and one can load later, with a page that needs it. Each states the order of the layers, and no component relies on the order of the rules inside a layer.
+- Take either these files or `styles.css`, not both.
+- Other libraries of this repository, such as `@osechi/dates`, use components of this one without a list of them. With one of those, import `styles.css`.
+- Measured with gzip: one `Button` needs 59% of the whole stylesheet, five components 72%, ten 77% and twenty 97%. So an app that uses about twenty components or more takes `styles.css`.
 
 ## How it is built
 

@@ -99,6 +99,33 @@ test("an item whose closeMenuOnClick is loading waits for it, then closes the me
   await expect.poll(isOpen).toBe(false);
 });
 
+test("an item whose closeMenuOnClick starts to load once it is shown keeps the last one it had", async () => {
+  const [late, setLate] = createSignal(false);
+  const Late = () => {
+    const closes = createMemo(() => new Promise<boolean>(() => undefined));
+    return (
+      <Menu.Item data-testid="item" closeMenuOnClick={late() ? closes() : true}>
+        Rename
+      </Menu.Item>
+    );
+  };
+  using page = shown(() => (
+    <Menu transitionProps={{ duration: 0 }} closeOnItemClick={false} defaultOpened>
+      <Menu.Target>
+        <button type="button">Target</button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Late />
+      </Menu.Dropdown>
+    </Menu>
+  ));
+  await expect.poll(isOpen).toBe(true);
+  setLate(true);
+  await atRest();
+  await userEvent.click(page.get("item"));
+  await expect.poll(isOpen).toBe(false);
+});
+
 const startsTheLoad = ["the onClick of the item", "onClose of the Menu"] as const;
 
 for (const controlled of [true, false]) {

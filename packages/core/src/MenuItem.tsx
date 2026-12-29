@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
-import { children, Show, untrack } from "solid-js";
+import { children, createMemo, latest, Show, untrack } from "solid-js";
 import { buttonAttributes, buttonType, disabledMark } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ColorOption, OsechiColor } from "#/src/colors.ts";
@@ -8,7 +8,6 @@ import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { isGiven } from "#/src/is-given.ts";
 import { keepsTheFocus } from "#/src/keeps-the-focus.ts";
 import { useMenu } from "#/src/menu-context.ts";
-import { createOptionsOnceLoaded } from "#/src/options-once-loaded.ts";
 import {
   createParts,
   defaultsOf,
@@ -171,6 +170,7 @@ export function MenuItem(rawProps: MenuItemProps) {
       section: "itemSection",
     }),
   });
+  const press = createMemo(() => ({ closes: props.closeMenuOnClick ?? menu.closeOnItemClick() }));
   const pressed = (event: MouseEvent) => {
     if (untrack(isOff)) {
       event.preventDefault();
@@ -178,13 +178,8 @@ export function MenuItem(rawProps: MenuItemProps) {
       return;
     }
     callHandler(props.onClick, event);
-    if (untrack(() => props.closeMenuOnClick ?? menu.closeOnItemClick())) menu.ask("item-press");
+    if (untrack(() => latest(press).closes)) menu.ask("item-press");
   };
-  const closingOnceLoaded = createOptionsOnceLoaded({
-    get closeMenuOnClick() {
-      return props.closeMenuOnClick;
-    },
-  });
   const Root = dynamic(() => props.renderRoot ?? props.component);
   const Label = () => (
     <Show when={rendersSomething(label())}>
@@ -194,7 +189,7 @@ export function MenuItem(rawProps: MenuItemProps) {
     </Show>
   );
   return (
-    <Show when={closingOnceLoaded()}>
+    <Show when={press()}>
       <Root
         {...root}
         {...buttonAttributes(props, buttonType(props), { disabled: props.disabled })}

@@ -59,8 +59,9 @@ export const WithTheKeys: Story = {
     field().focus();
     await userEvent.keyboard("{ArrowDown}");
     await isShown();
+    await waitFor(() => expect(selected()).toBe("ume@example.com"));
     await userEvent.keyboard("{ArrowDown}{Enter}");
-    await holds("ume@example.com");
+    await holds("matsu@example.com");
     await isShut();
   },
 };

@@ -50,6 +50,7 @@ function mounted(view: () => JSX.Element) {
     field,
     list,
     options,
+    message: () => document.querySelector(".osechi-Select-empty")?.textContent,
     isOpen: () => field().getAttribute("aria-expanded") === "true",
     labels: () => options().map((option) => option.textContent),
     selected: () => list()?.querySelector("[data-combobox-selected]")?.textContent,
@@ -124,7 +125,9 @@ test("typing keeps the options whose label has the text, and leaving the field b
   expect(page.labels()).toEqual(["Banana"]);
   await userEvent.type(page.field(), "zz");
   await atRest();
-  expect(page.list()?.textContent).toBe("Nothing");
+  expect(page.labels()).toEqual([]);
+  expect(page.list()?.textContent).toBe("");
+  expect(page.message()).toBe("Nothing");
   page.field().blur();
   await atRest();
   expect([page.field().value, page.isOpen()]).toEqual(["Apple", false]);

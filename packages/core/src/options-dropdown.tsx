@@ -151,12 +151,14 @@ export function OptionsDropdown<Value extends ComboboxOptionValue>(
     </For>
   );
   const list = () => (
-    <ComboboxOptions labelledBy={props.labelledBy} aria-label={props.label}>
-      {options()}
+    <>
+      <ComboboxOptions labelledBy={props.labelledBy} aria-label={props.label}>
+        {options()}
+      </ComboboxOptions>
       <Show when={isEmpty() && rendersSomething(message())}>
         <ComboboxEmpty>{message()}</ComboboxEmpty>
       </Show>
-    </ComboboxOptions>
+    </>
   );
   return (
     <ComboboxDropdown hidden={props.hidden || (isEmpty() && !rendersSomething(message()))}>

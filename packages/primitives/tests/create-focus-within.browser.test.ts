@@ -1,5 +1,4 @@
 import { expect, test } from "vite-plus/test";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, keyOf, stringIn } from "../../../scripts/formal/tla-value.ts";
 import { createFocusWithin, type FocusWithinOptions } from "#/src/index.ts";
@@ -288,7 +287,7 @@ test("in a frame's page, focus moving between elements inside counts as inside",
   expect(calls).toEqual(["focus focusin"]);
 });
 
-const focusWithin = await modelGraph(formalModels.focusWithin);
+const focusWithin = await modelGraph("formal/focus-within/FocusWithin.tla.ts");
 const inFocusWithin = "the focus within replay";
 
 function modelledRegion(focus: string) {
@@ -314,9 +313,9 @@ function modelledRegion(focus: string) {
     settle: nextTask,
   };
   return {
-    take: ({ label }: GraphEdge) => {
-      const step = steps[label];
-      if (step === undefined) throw new Error(`the page takes no step ${label}.`);
+    take: ({ action }: GraphEdge) => {
+      const step = steps[action];
+      if (step === undefined) throw new Error(`the page takes no step ${action}.`);
       calls.length = 0;
       return step();
     },
@@ -347,7 +346,7 @@ function mismatch(got: unknown, step: GraphEdge): string[] {
 async function mismatchesFrom(start: string, from: string, edge: GraphEdge): Promise<string[]> {
   const page = modelledRegion(stringIn(varsOf(focusWithin, start).focus, inFocusWithin));
   const path = pathBetween(focusWithin, start, from);
-  const left = focusWithin.out.get(edge.to)?.filter(({ label }) => label === "settle");
+  const left = focusWithin.out.get(edge.to)?.filter(({ action }) => action === "settle");
   const wrong: string[] = [];
   for (const [index, step] of [...path, edge, ...(left ?? [])].entries()) {
     const settling = page.take(step);

@@ -777,6 +777,27 @@ const keyEntries: readonly CalendarEntry[] = [
     status: "holds",
   },
   {
+    id: "Calendar.enable-keyboard-navigation.only-label",
+    says: "a month picked where no day and no arrow is enabled hands the focus to the label",
+    about: "prop enableKeyboardNavigation",
+    fixture: node({
+      defaultLevel: "year",
+      defaultDate: "2026-01-01",
+      minDate: "2026-01-01",
+      maxDate: "2026-01-31",
+      excludeDate: () => true,
+    }),
+    assert: (rendered) => {
+      const [january] = rendered.all({ part: "monthsListControl" });
+      january.focus();
+      january.click();
+      rendered.update({});
+      expect(shownIn(rendered), "the days").toEqual(["January 2026"]);
+      expect(document.activeElement).toBe(labelsOf(rendered)[0]);
+    },
+    status: "holds",
+  },
+  {
     id: "Calendar.enable-keyboard-navigation.prevented",
     says: "a key whose default the app prevents asks for nothing",
     about: "prop enableKeyboardNavigation",

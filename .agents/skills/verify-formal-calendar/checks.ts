@@ -107,6 +107,13 @@ export default skillChecks({
       saying: "Invariant aTurnButtonHasFocusOnlyWhileItIsEnabled is violated",
     }),
     refused({
+      name: "a pick hands the focus to the first label",
+      why: "After a month or a year is picked the arrow keys go on in the grid that shows.",
+      replace: '    if (target.on === "grid") return "grid";',
+      with: '    if (target.on === "grid") return "label_1";',
+      saying: "Action property aPickHandsFocusToTheGrid is violated",
+    }),
+    refused({
       name: "the model turns past the bounds",
       why: "An arrow is disabled at the first and at the last page.",
       replace: "  if (!canTurn(to, level, date)) return;",

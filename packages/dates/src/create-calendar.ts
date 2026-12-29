@@ -1,4 +1,4 @@
-import { createShownValue } from "@osechi/core/authoring";
+import { createHeldValue } from "@osechi/core/authoring";
 import { type Accessor, createSignal, untrack } from "solid-js";
 import { clampLevel } from "#/src/internal-calendar.ts";
 import { type Turn, turnedDate } from "#/src/internal-pages.ts";
@@ -68,8 +68,8 @@ export type CalendarController = {
 
 type Staged<T> = { readonly over: T; readonly value: T };
 
-function createStagedValue<T>(options: Parameters<typeof createShownValue<T>>[0]) {
-  const [value, setValue, controlled] = createShownValue<T>(options);
+function createStagedValue<T>(options: Parameters<typeof createHeldValue<T>>[0]) {
+  const [value, setValue, controlled] = createHeldValue<T>(options);
   let staged: Staged<T> | undefined;
   return {
     value,
@@ -123,20 +123,14 @@ export function createCalendar(options: CreateCalendarOptions = {}): CalendarCon
   const clamped = (wanted: CalendarLevel) =>
     clampLevel(wanted, calendar()?.minLevel, calendar()?.maxLevel);
   const step = (to: Turn, period: CalendarLevel) => {
-    const drawn = untrack(calendar);
-    const from = date.latest() || drawn?.fallbackDate;
-    if (from)
-      date.ask(
-        turnedDate(
-          to,
-          {
-            date: from,
-            numberOfColumns: drawn?.numberOfColumns,
-            columnsToScroll: drawn?.columnsToScroll,
-          },
-          period,
-        ),
-      );
+    const landed = untrack(() => {
+      const drawn = calendar();
+      const from = date.latest() || drawn?.fallbackDate;
+      if (!from) return undefined;
+      const { numberOfColumns, columnsToScroll } = drawn ?? {};
+      return turnedDate(to, { date: from, numberOfColumns, columnsToScroll }, period);
+    });
+    if (landed !== undefined) date.ask(landed);
   };
   const turn = (to: Turn) =>
     step(

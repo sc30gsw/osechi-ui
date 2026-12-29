@@ -1,6 +1,5 @@
 import { createUncontrolled } from "@osechi/primitives";
-import { isServer } from "@solidjs/web";
-import { type Accessor, flush, getOwner, untrack } from "solid-js";
+import { type Accessor, flush, untrack } from "solid-js";
 
 type ShownValueOptions<T> = {
   readonly value?: Accessor<T | undefined>;
@@ -17,12 +16,10 @@ type ShownValue<T> = [
 
 const presses: ReadonlySet<string> = new Set(["click", "keydown", "mousedown", "touchstart"]);
 
-export const isUserPress = () =>
-  isServer ? false : window.event?.isTrusted === true && presses.has(window.event.type);
+export const isUserPress = () => window.event?.isTrusted === true && presses.has(window.event.type);
 
 export function landUserPress(): void {
-  const owner = getOwner();
-  if (owner === null && isUserPress()) flush();
+  if (isUserPress()) flush();
 }
 
 export function landUserFocus(): void {
@@ -31,8 +28,12 @@ export function landUserFocus(): void {
   }
 }
 
+export function createHeldValue<T>(options: ShownValueOptions<T>): ShownValue<T> {
+  return createUncontrolled<T>(options);
+}
+
 export function createShownValue<T>(options: ShownValueOptions<T>): ShownValue<T> {
-  const [value, setValue, controlled] = createUncontrolled<T>({
+  const [value, setValue, controlled] = createHeldValue<T>({
     ...options,
     onChange: (next) => {
       if (!untrack(controlled)) landUserPress();

@@ -210,6 +210,13 @@ export const aPickThatStaysAtItsLevelKeepsTheDate = () =>
   asked.level !== "none" ||
   asked.date === nowhere;
 
+/** @always */
+export const aPickHandsFocusToTheGrid = (before: Pick<Shown, "asked">) =>
+  holder === "app" ||
+  !asksAnew(before) ||
+  !(asked.by === "month" || asked.by === "year") ||
+  focus === "grid";
+
 export const aTurnKeepsTheLevel = () =>
   !(isTurn(asked.by) || (asked.by === "key" && asked.told !== "nothing")) || asked.level === "none";
 

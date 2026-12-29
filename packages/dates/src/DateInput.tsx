@@ -12,7 +12,7 @@ import {
   withDefaults,
   withProps,
 } from "@osechi/core/authoring";
-import { children, createRenderEffect, untrack } from "solid-js";
+import { children, createRenderEffect, Show, untrack } from "solid-js";
 import { DatePicker } from "#/src/DatePicker.tsx";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { HiddenDatesInput } from "#/src/hidden-dates-input.tsx";
@@ -278,13 +278,15 @@ export function DateInput(rawProps: DateInputProps): JSX.Element {
           </LeavesTabOrderContext>
         </div>
       </Popover.Dropdown>
-      <HiddenDatesInput
-        type="default"
-        value={value()}
-        name={props.name}
-        form={props.form}
-        withTime={props.withTime}
-      />
+      <Show when={props.name}>
+        <HiddenDatesInput
+          type="default"
+          value={value()}
+          name={props.name}
+          form={props.form}
+          withTime={props.withTime}
+        />
+      </Show>
     </Popover>
   );
 }

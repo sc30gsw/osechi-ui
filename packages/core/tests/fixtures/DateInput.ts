@@ -32,6 +32,7 @@ export const dateInputFixtures = {
       bottomSection: "B",
     },
     opened: { popoverProps: { opened: true, withinPortal: false } },
+    partsMissingFromServerMarkup: ["dropdownContent"],
     hiddenBy: { success: "error" },
     controlPart: "input",
     wraps: "InputBase",

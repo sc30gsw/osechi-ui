@@ -1,6 +1,6 @@
 ---
 name: verify-formal-pin-input
-description: Model-checks with TLC, on a hand-written TLA+ model, what the cells of one PinInput show, which one has the focus and when a code is told complete, as its user types, deletes, moves and pastes, its app takes, refuses or writes the code, its form is reset and it leaves the page, and replays every step of the model's state graph against the kernel in packages/core/src/pin-input-states.ts that PinInput calls and against the built PinInput in the browser. Use when a change edits PinInput, packages/core/src/PinInput.tsx, packages/core/src/pin-input-states.ts, packages/core/src/create-pin-cells.ts, packages/core/src/create-pin-fields.ts, packages/core/src/pin-input-cell.tsx, formal/pin-input, tests/formal-pin-input-differential.test.ts, tests/support/formal-pin-input-successors.ts or packages/core/tests/pin-input-model.browser.test.tsx.
+description: Model-checks with TLC, on a hand-written TLA+ model, what the cells of one PinInput show, which one has the focus and when a code is told complete, as its user types, deletes, moves and pastes, its app takes, refuses or writes the code, its form is reset and it leaves the page, and replays every step of the model's state graph against the kernel in packages/core/src/pin-input-states.ts that PinInput calls and against the built PinInput in the browser. Use when a change edits PinInput, packages/core/src/PinInput.tsx, packages/core/src/pin-input-states.ts, packages/core/src/create-pin-board.ts, packages/core/src/create-pin-cells.ts, packages/core/src/create-pin-fields.ts, packages/core/src/pin-input-cell.tsx, formal/pin-input, tests/formal-pin-input-differential.test.ts, tests/support/formal-pin-input-successors.ts or packages/core/tests/pin-input-model.browser.test.tsx.
 ---
 
 # Verify formal pin input
@@ -18,7 +18,8 @@ When this breaks, the form sends a code the cells do not show, an app checks one
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/pin-input-states.ts` | The pure kernel: what a typed text, a key and a paste ask for, the cells of a code, and when a code completes. |
-| `packages/core/src/create-pin-cells.ts`: `createPinCells` | It asks the app and moves the focus. Only the browser replay covers it. |
+| `packages/core/src/create-pin-board.ts`: `createPinBoard` | It holds the code, asks the app and moves the focus. Only the browser replay covers it. |
+| `packages/core/src/create-pin-cells.ts`: `createPinCells` | It turns the events of the cells into steps. Only the browser replay covers it. |
 | `packages/core/src/create-pin-fields.ts`: `createPinFields` | It shows the cells again after a change the app refused, at the latest before the next key. Only the browser replay covers it. |
 | `packages/core/src/pin-input-cell.tsx`: `PinInputCell`, `packages/core/src/PinInput.tsx`: `PinInput` | The events of a cell reach `createPinCells`. Only the browser replay covers it. |
 | `formal/pin-input` | The model `PinInput.tla` with its `.cfg`, its chart setup `PinInput.chart.ts` and its view `PinInput.view.ts`. |

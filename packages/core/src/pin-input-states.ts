@@ -40,7 +40,7 @@ export function isFilled(cells: PinCells): boolean {
   return cells.every((cell) => cell !== "");
 }
 
-export const putIn = (cells: PinCells, index: number, character: string): PinCells =>
+const putIn = (cells: PinCells, index: number, character: string): PinCells =>
   index < cells.length ? cells.map((cell, at) => (at === index ? character : cell)) : cells;
 
 const movedTo = (cells: PinCells, index: number, { manageFocus }: PinRules): PinStep =>

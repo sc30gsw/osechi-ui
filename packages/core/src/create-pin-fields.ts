@@ -60,9 +60,10 @@ export function createPinFields(props: PinFieldsProps, code: PinFieldsCode) {
   };
   createEffect(code.board, (board) => board.show(inputs));
   createEffect(
-    () => code.board().cells(),
-    ({ length }) => {
+    () => ({ board: code.board(), cells: code.board().cells() }),
+    ({ board, cells: { length } }) => {
       inputs.splice(length);
+      board.shortened(length);
       if (hearsFrom !== untilTheTextIsRead) untrack(show);
     },
   );

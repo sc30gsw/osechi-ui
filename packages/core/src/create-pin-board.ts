@@ -2,6 +2,7 @@ import { createUncontrolled } from "@osechi/primitives";
 import { type Accessor, createMemo, createSignal, flush, latest, untrack } from "solid-js";
 import { isGiven } from "#/src/is-given.ts";
 import { newestOf } from "#/src/newest-of.ts";
+import { focusMoved, focusWithin, neverFocused, type PinFocus } from "#/src/pin-focus-states.ts";
 import {
   completes,
   isFilled,
@@ -26,14 +27,14 @@ export type PinBoard = {
   readonly newest: () => PinCells;
   readonly code: Accessor<string>;
   readonly focusedIndex: Accessor<number>;
-  readonly focused: { readonly now: number; readonly last: number };
-  readonly setFocused: (index: number) => void;
+  readonly focus: () => PinFocus;
+  readonly moved: (to: number) => void;
   readonly inputs: () => PinInputs;
   readonly show: (inputs: PinInputs) => () => void;
+  readonly shortened: (length: number) => void;
   readonly take: (step: PinStep, beforeComplete?: () => void) => void;
 };
 
-const nowhere = -1;
 const noInputs: PinInputs = [];
 
 const ofLength = (length: number, cells: PinCells) =>
@@ -43,8 +44,8 @@ export function createPinBoard(code: PinCode): PinBoard {
   let announced = false;
   let tellComplete: (() => void) | undefined;
   let inputs = noInputs;
-  const focused = { now: nowhere, last: nowhere };
-  const [focusedIndex, showFocused] = createSignal(nowhere, { ownedWrite: true });
+  let focus = neverFocused;
+  const [focusedIndex, showFocused] = createSignal(focus.now, { ownedWrite: true });
   const wholeLength = () => Math.max(0, Math.trunc(code.length));
   const [value, setValue] = createUncontrolled<PinCells>({
     value: () => (isGiven(code.value) ? pinCells(code.length, code.value) : undefined),
@@ -62,32 +63,38 @@ export function createPinBoard(code: PinCode): PinBoard {
   });
   const cells = createMemo(() => ofLength(wholeLength(), value()));
   const newest = (): PinCells => newestOf(cells, cells) ?? cells();
-  const setFocused = (index: number) => {
-    focused.now = index;
-    if (index !== nowhere) focused.last = index;
-    showFocused(index);
+  const hold = (next: PinFocus) => {
+    focus = next;
+    showFocused(next.now);
   };
   return {
     cells,
     newest,
     code: createMemo(() => pinText(newest())),
     focusedIndex: () => latest(focusedIndex),
-    focused,
-    setFocused,
+    focus: () => focus,
+    moved: (to) => hold(focusMoved(focus, to)),
     inputs: () => inputs,
     show: (shown) => {
       inputs = shown;
+      hold(
+        focusMoved(
+          focus,
+          shown.findIndex((input) => input === document.activeElement),
+        ),
+      );
       return () => {
         if (inputs !== shown) return;
         inputs = noInputs;
-        setFocused(nowhere);
+        hold(focusWithin(focus, 0));
       };
     },
-    take: ({ cells: next, focus }, beforeComplete) => {
+    shortened: (length) => hold(focusWithin(focus, length)),
+    take: ({ cells: next, focus: to }, beforeComplete) => {
       const changed = next !== undefined && next !== untrack(newest);
       if (changed) setValue(next);
-      if (focus !== undefined) inputs[focus]?.focus();
-      if (changed || focus !== undefined) flush();
+      if (to !== undefined) inputs[to]?.focus();
+      if (changed || to !== undefined) flush();
       beforeComplete?.();
       const tell = tellComplete;
       tellComplete = undefined;

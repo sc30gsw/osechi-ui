@@ -1,7 +1,8 @@
 import type { Accessor } from "solid-js";
 import { access, type MaybeAccessor } from "#/src/access.ts";
 import { createPinBoard, type PinBoard } from "#/src/create-pin-board.ts";
-import { isFilled, pinCells, putIn } from "#/src/pin-input-states.ts";
+import { cellAfter, cellBefore } from "#/src/pin-focus-states.ts";
+import { isFilled, pinCells } from "#/src/pin-input-states.ts";
 
 /** @public */
 export type PinInputOptions = {
@@ -84,7 +85,6 @@ export function createPinInput(options: PinInputOptions = {}): PinInputControlle
     onChange: (value) => options.onChange?.(value),
     onComplete: (value) => options.onComplete?.(value),
   });
-  const { focused } = board;
   const lengthNow = () => board.newest().length;
   const setValue = (value: string) => board.take({ cells: pinCells(lengthNow(), value) });
   const focus = (index: number) => board.take({ focus: index });
@@ -98,13 +98,13 @@ export function createPinInput(options: PinInputOptions = {}): PinInputControlle
     setFieldValue: (index, value) => {
       const [character = ""] = pinCells(1, value);
       if (index >= 0 && index < lengthNow()) {
-        board.take({ cells: putIn(board.newest(), index, character) });
+        board.take({ cells: board.newest().map((cell, at) => (at === index ? character : cell)) });
       }
     },
     clear: () => setValue(""),
     focus,
-    focusNext: () => focus(focused.last + 1),
-    focusPrevious: () => focus((focused.last === -1 ? lengthNow() : focused.last) - 1),
+    focusNext: () => focus(cellAfter(board.focus())),
+    focusPrevious: () => focus(cellBefore(board.focus(), lengthNow())),
     getInputNode: (index) => board.inputs()[index] ?? null,
   };
   boards.set(controller, board);

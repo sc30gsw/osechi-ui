@@ -5,6 +5,7 @@ import { sizeMod } from "#/src/box-mod.ts";
 import { createPinBoard } from "#/src/create-pin-board.ts";
 import { createPinCells } from "#/src/create-pin-cells.ts";
 import { boardOf, type PinInputController } from "#/src/create-pin-input.ts";
+import { neverFocused } from "#/src/pin-focus-states.ts";
 import { giveRef } from "#/src/give-ref.ts";
 import type { HiddenInputProps, InputFieldProps } from "#/src/input-field-props.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
@@ -227,7 +228,7 @@ export function PinInput(rawProps: PinInputProps) {
             takesTheField={index === 0}
             given={props.getInputProps?.(index)}
             events={eventsOf(index)}
-            onFocused={(focused) => board().setFocused(focused ? index : -1)}
+            onFocused={(focused) => board().moved(focused ? index : neverFocused.now)}
             onElement={(element) => adopt(element, index)}
           />
         )}

@@ -263,6 +263,12 @@ export {
   DirectionProvider,
   type DirectionProviderProps,
 } from "#/src/direction.tsx";
+export {
+  DownloadTrigger,
+  type DownloadTriggerData,
+  type DownloadTriggerPayload,
+  type DownloadTriggerProps,
+} from "#/src/download-trigger.tsx";
 export { type EditablePlaceholder } from "#/src/editable-context.ts";
 export {
   type EditableActivationMode,

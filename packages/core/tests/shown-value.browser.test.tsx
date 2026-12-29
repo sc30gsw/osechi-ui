@@ -26,6 +26,7 @@ const {
   createVirtualizedCombobox,
   Input,
   InputBase,
+  MaskInput,
   NativeSelect,
   PinInput,
   PillsInput,
@@ -352,6 +353,21 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         onInput={(event) => changed(event.currentTarget.value)}
       />
     )),
+  },
+  MaskInput: {
+    alone: {
+      view: holding("", ({ given, changed }) => (
+        <MaskInput
+          aria-label="MaskInput"
+          data-testid="target"
+          mask="99"
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: (target, round) => userEvent.fill(target, `${round}`),
+      state: valueOf,
+    },
   },
   NativeSelect: {
     alone: {

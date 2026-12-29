@@ -560,8 +560,8 @@ test("a prop whose callbacks return nothing or a union of literals has a no-op t
     read: { kind: "no-op", noOp: { returns: { resolves: { gives: [] } } } },
     save: { kind: "no-op", noOp: { returns: { resolves: "nothing" } } },
     scale: { kind: "no-op", noOp: { returns: { gives: 0 } } },
-    text: undefined,
-    later: undefined,
+    text: { kind: "no-op", noOp: { returns: { gives: "" } } },
+    later: { kind: "no-op", noOp: { returns: { resolves: { gives: "" } } } },
   });
 });
 

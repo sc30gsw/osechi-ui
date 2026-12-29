@@ -228,7 +228,7 @@ test("a disabled fieldset fades a Checkbox and its label as its own disabled doe
   expect(own).toEqual({ label: "0.5", box: "0.5", cursors: ["not-allowed", "not-allowed"] });
 });
 
-test("a required box takes the error's border once the user has ticked it and taken the tick away, unless withErrorStyles is off", async () => {
+test("a required box takes the error's line once the user has ticked it and taken the tick away, unless withErrorStyles is off", async () => {
   const { host } = mounted(() => (
     <>
       <Checkbox label="Marked" error />
@@ -237,17 +237,17 @@ test("a required box takes the error's border once the user has ticked it and ta
     </>
   ));
   const boxes = boxesIn(host);
-  const borders = () => boxes.map((box) => getComputedStyle(box).borderTopWidth);
-  expect(borders(), "at first").toEqual(["2px", "1px", "1px"]);
+  const lines = () => boxes.map((box) => getComputedStyle(box).outlineWidth);
+  expect(lines(), "at first").toEqual(["1px", "0px", "0px"]);
   for (const box of boxes.slice(1)) {
     await userEvent.click(box);
     await userEvent.click(box);
     box.blur();
   }
-  expect(borders(), "taken away").toEqual(["2px", "2px", "1px"]);
+  expect(lines(), "taken away").toEqual(["1px", "1px", "0px"]);
 });
 
-test("a required box nobody touched takes the error's border once the form is submitted", async () => {
+test("a required box nobody touched takes the error's line once the form is submitted", async () => {
   const { host, box } = mounted(() => (
     <form>
       <Checkbox label="Required" required />
@@ -255,9 +255,9 @@ test("a required box nobody touched takes the error's border once the form is su
     </form>
   ));
   box.addEventListener("invalid", (event) => event.preventDefault());
-  expect(getComputedStyle(box).borderTopWidth, "at first").toBe("1px");
+  expect(getComputedStyle(box).outlineWidth, "at first").toBe("0px");
   await userEvent.click(host.querySelector("button") as HTMLElement);
-  expect(getComputedStyle(box).borderTopWidth, "submitted").toBe("2px");
+  expect(getComputedStyle(box).outlineWidth, "submitted").toBe("1px");
 });
 
 test("a press between a box and its label reaches the box", async () => {

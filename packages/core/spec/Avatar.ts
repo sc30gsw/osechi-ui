@@ -601,6 +601,22 @@ const sizeEntries: AvatarEntry[] = [
     status: "holds",
   },
   {
+    id: "Avatar.size.theme-scale",
+    says: "a theme's scale of 2 doubles the lengths of each size from xs to xl, and of an Avatar that is given none",
+    about: "prop size",
+    fixture: { ...avatar(), provider: { props: { theme: { scale: 2 } } } },
+    assert: (rendered) => {
+      const doubled = (lengths: readonly string[]) =>
+        lengths.map((length) => `${2 * Number.parseFloat(length)}px`);
+      expect(lengthsOf(rendered), "no size").toEqual(doubled(namedLengths.md));
+      for (const [size, lengths] of Object.entries(namedLengths)) {
+        rendered.update({ size });
+        expect(lengthsOf(rendered), size).toEqual(doubled(lengths));
+      }
+    },
+    status: "holds",
+  },
+  {
     id: "Avatar.size.length",
     says: "a size of 50 or 5rem gives that width and height, and a font size of that length divided by 2.5",
     about: "prop size",

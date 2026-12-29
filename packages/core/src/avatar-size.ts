@@ -6,11 +6,11 @@ type SizeLengths = {
 };
 
 const avatarSizes = {
-  xs: { size: "1.5rem", fontSize: "0.625rem" },
-  sm: { size: "2rem", fontSize: "xs" },
-  md: { size: "2.5rem", fontSize: "sm" },
-  lg: { size: "3rem", fontSize: "md" },
-  xl: { size: "3.5rem", fontSize: "lg" },
+  xs: { size: 24, fontSize: 10 },
+  sm: { size: 32, fontSize: "xs" },
+  md: { size: 40, fontSize: "sm" },
+  lg: { size: 48, fontSize: "md" },
+  xl: { size: 56, fontSize: "lg" },
 } as const satisfies Record<string, SizeLengths>;
 
 type NamedSize = keyof typeof avatarSizes;

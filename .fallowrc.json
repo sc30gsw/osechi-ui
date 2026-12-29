@@ -41,6 +41,7 @@
     "scripts/check-model-guards.ts",
     "scripts/write-migration.ts",
     "scripts/vendor-skill.ts",
+    "scripts/take-newest-solid.ts",
     "scripts/run-skill-checks.ts",
     "scripts/measure-skill-checks.ts",
     "scripts/skill-checks-ci.ts",
@@ -101,7 +102,8 @@
     "unresolved-catalog-reference": "error",
     "unresolved-import": "error",
     "unused-class-member": "error",
-    "unused-enum-member": "error"
+    "unused-enum-member": "error",
+    "unused-file": "error"
   },
   "health": { "maxCrap": 0 }
 }

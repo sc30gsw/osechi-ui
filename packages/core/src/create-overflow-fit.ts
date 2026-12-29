@@ -14,6 +14,7 @@ export function createOverflowFit(props: {
   const [fitting, setFitting] = createSignal(Number.POSITIVE_INFINITY);
   const [measuring, setMeasuring] = createSignal(false);
   const shown = () => Math.min(fitting(), props.most());
+  const restWidths = new Map<number, number | undefined>();
   const fit = (element: HTMLElement) => {
     setMeasuring(true);
     flush();
@@ -25,17 +26,29 @@ export function createOverflowFit(props: {
           fittingCount({ available, gap, items, overflow: overflowWidth }, props.rules()),
         ),
       );
+    const remembered = (count: number): number | undefined => {
+      if (!restWidths.has(count)) return undefined;
+      const next = countWith(restWidths.get(count));
+      return next < count ? remembered(next) : count;
+    };
     const settle = (count: number): void => {
       setFitting(count);
       flush();
-      const next = countWith(readSizes(element, standing()).overflow);
+      const { overflow: rest } = readSizes(element, standing());
+      restWidths.set(count, rest);
+      const next = countWith(rest);
       if (next < count) settle(next);
     };
+    const now = untrack(shown);
+    if (restWidths.get(now) !== before) restWidths.clear();
+    const widest = countWith(undefined);
     setMeasuring(false);
-    if (before === undefined || countWith(before) !== untrack(shown)) settle(countWith(undefined));
+    flush();
+    if (remembered(widest) !== now) settle(widest);
   };
   createEffect(props.changes, () => {
     const element = list;
+    restWidths.clear();
     if (element === undefined || typeof ResizeObserver === "undefined") return undefined;
     let settled: FitSizes | undefined;
     let nextFrame: number | undefined;

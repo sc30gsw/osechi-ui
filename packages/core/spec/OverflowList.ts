@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { atRest, computed, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, computed, framesDrawn, unbuilt } from "#/spec/fixtures.ts";
 import type { Fixture, FunctionEntry, FunctionSpec, Props, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 
@@ -63,7 +63,7 @@ const eventually = (root: HTMLElement, expected: readonly string[], says?: strin
 
 const restWidth = { now: 30 };
 
-const drawnTimes = { e: 0 };
+const drawnTimes = { all: 0, e: 0 };
 
 const entries: readonly Entry[] = [
   {
@@ -253,7 +253,12 @@ const entries: readonly Entry[] = [
     id: "OverflowList.render-overflow.kept",
     says: "what stands for the rest stays the same element while the same items are hidden, so an open dropdown stays open",
     about: "prop renderOverflow",
-    fixture: list(),
+    fixture: list({
+      renderItem: ([name, width]: Item) => {
+        drawnTimes.all += 1;
+        return box(name, width);
+      },
+    }),
     assert: async ({ root, update }) => {
       await eventually(root, ["a", "b", "+3"]);
       const rest = root.lastElementChild?.firstElementChild;
@@ -261,6 +266,24 @@ const entries: readonly Entry[] = [
       await atRest();
       expect(shownIn(root)).toEqual(["a", "b", "+3"]);
       expect(root.lastElementChild?.firstElementChild).toBe(rest);
+      const settled = drawnTimes.all;
+      await framesDrawn(5);
+      expect(drawnTimes.all, "nothing is drawn again once it fits").toBe(settled);
+    },
+    status: "holds",
+  },
+  {
+    id: "OverflowList.fit.wider",
+    says: "a list that grows shows as many items as one that starts at that width",
+    about: "prop renderOverflow",
+    fixture: list({
+      w: 145,
+      renderOverflow: (items: readonly Item[]) => box(`+${items.length}`, items.length * 10),
+    }),
+    assert: async ({ root, update }) => {
+      await eventually(root, ["a", "b", "+3"]);
+      update({ w: 170 });
+      await eventually(root, ["a", "b", "c", "+2"]);
     },
     status: "holds",
   },

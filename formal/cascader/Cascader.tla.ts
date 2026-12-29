@@ -40,8 +40,19 @@ const nodeOf = (at: Path): CascaderNode | undefined => nodesAlong(nodes, valuesO
 const placeNow = () => placeOf(nodes, valuesOf(path));
 const isLeaf = (at: Path) => nodeOf(at)?.children.length === 0;
 
-const go = (move: CascaderMove) => {
-  path = written(pathOnceMoved(nodes, valuesOf(path), move));
+const enabledColumns: readonly (readonly Path[])[] = [
+  ["a", "b"],
+  ["a/x", "a/z"],
+  ["a/x/p", "a/x/q"],
+];
+const columnWith = (at: Path) => enabledColumns.find((column) => column.includes(at));
+const firstBelow = (at: Path) =>
+  enabledColumns.flat().find((each) => valuesOf(each).slice(0, -1).join("/") === at) ?? at;
+
+const move = (to: CascaderMove, expected: Path | undefined, rule: string) => {
+  const before = path;
+  path = written(pathOnceMoved(nodes, valuesOf(before), to));
+  if (path !== (expected ?? before)) throw new Error(rule);
 };
 
 const choose = (at: Path) => {
@@ -49,6 +60,7 @@ const choose = (at: Path) => {
   if (node === undefined || node.disabled) return;
   const { path: next, submits } = answerToChoice(node, changeOnSelect);
   path = written(next);
+  if (path !== firstBelow(at)) throw new Error("aChoiceGoesToTheFirstOptionOfTheNextColumn");
   if (submits !== (isLeaf(at) || changeOnSelect)) {
     throw new Error("onlyAnOptionWithoutANextColumnIsChosenUnlessAsked");
   }
@@ -62,40 +74,34 @@ const choose = (at: Path) => {
 };
 
 export const next = () => {
-  const { index } = placeNow();
-  go("next");
-  if (placeNow().index < index) throw new Error("theNextOptionIsNeverAbove");
+  const column = columnWith(path);
+  const below = column === undefined ? "a" : column[column.indexOf(path) + 1];
+  move("next", below, "theNextOptionIsTheEnabledOneBelow");
 };
 
 export const previous = () => {
-  const { index } = placeNow();
-  go("previous");
-  if (index !== -1 && placeNow().index > index) throw new Error("thePreviousOptionIsNeverBelow");
+  const column = columnWith(path);
+  const above = column === undefined ? "b" : column[column.indexOf(path) - 1];
+  move("previous", above, "thePreviousOptionIsTheEnabledOneAbove");
 };
 
 export const first = () => {
-  go("first");
+  move("first", (columnWith(path) ?? ["a"])[0], "theFirstOptionIsTheFirstEnabledOneOfTheColumn");
 };
 
 export const last = () => {
-  go("last");
+  move("last", (columnWith(path) ?? ["b"]).at(-1), "theLastOptionIsTheLastEnabledOneOfTheColumn");
 };
 
 export const into = () => {
-  const before = path;
-  go("into");
-  if (path !== before && !path.startsWith(`${before}/`)) {
-    throw new Error("theNextColumnIsThatOfTheOption");
-  }
+  const below = path === "none" ? path : firstBelow(path);
+  move("into", below, "theNextColumnIsThatOfTheOption");
 };
 
 export const back = () => {
-  const before = path;
-  go("back");
-  const parent = valuesOf(before).slice(0, -1);
-  if (path !== (parent.length === 0 ? before : written(parent))) {
-    throw new Error("goingBackGivesTheOptionThatOpenedTheColumn");
-  }
+  const parent = valuesOf(path).slice(0, -1);
+  const opener = parent.length === 0 ? path : written(parent);
+  move("back", opener, "goingBackGivesTheOptionThatOpenedTheColumn");
 };
 
 export const enter = () => {

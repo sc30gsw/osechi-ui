@@ -609,14 +609,29 @@ test("a label that is an element shows in each path it is in", async () => {
         ),
         children,
       },
+      {
+        value: "three",
+        label: (
+          <>
+            Three
+            <Show when={flag()}>
+              <i>New</i>
+            </Show>
+          </>
+        ),
+        children,
+      },
     ];
     return <Cascader data={data} withColumns={false} />;
   });
   await userEvent.click(page.field());
-  expect(page.columns()).toEqual([["One / Japan", "One / India", "Two / Japan", "Two / India"]]);
+  const paths = () => page.columns().flat();
+  expect(paths().slice(0, 4)).toEqual(["One / Japan", "One / India", "Two / Japan", "Two / India"]);
+  expect(paths().slice(4)).toEqual(["ThreeNew / Japan", "ThreeNew / India"]);
   setFlag(false);
   await atRest();
-  expect(page.columns()).toEqual([["One / Japan", "One / India", "two / Japan", "two / India"]]);
+  expect(paths().slice(0, 4)).toEqual(["One / Japan", "One / India", "two / Japan", "two / India"]);
+  expect(paths().slice(4)).toEqual(["Three / Japan", "Three / India"]);
 });
 
 test("a label that a function makes follows its signal in each path", async () => {

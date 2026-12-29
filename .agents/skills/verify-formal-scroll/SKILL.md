@@ -1,6 +1,6 @@
 ---
 name: verify-formal-scroll
-description: Model-checks with TLC, on a hand-written TLA+ model, the direction, the reveal progress and the callbacks of a header as the page scrolls up, down and sideways and as a resize starts and settles, replays every step of the model's state graph against the kernel in packages/primitives/src/internal-scroll-decisions.ts that createHeadroom, createScrollDirection and createScrollFold call, and against the primitives themselves in the browser project. Use when a change edits createHeadroom, createScrollDirection, packages/primitives/src/internal-scroll.ts, packages/primitives/src/internal-scroll-decisions.ts, formal/scroll, tests/formal-differential.test.ts, tests/support/formal-successors.ts or packages/primitives/tests/support/model-graph.ts.
+description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/primitives/src/internal-scroll-decisions.ts, the direction, the reveal progress and the callbacks of a header as the page scrolls up, down and sideways and as a resize starts and settles, and replays every step of the model's state graph against createHeadroom and createScrollDirection in the browser project. Use when a change edits createHeadroom, createScrollDirection, packages/primitives/src/internal-scroll.ts, packages/primitives/src/internal-scroll-decisions.ts, formal/scroll, packages/primitives/tests/support/model-graph.ts.
 ---
 
 # Verify formal scroll
@@ -9,7 +9,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, the direction,
 
 A header at or above `fixedAt` shows in full, also when a resize that is still settling put the page there. Outside that zone a scroll down never reveals it and a scroll up never hides it, each by its own distance over `scrollDistance`, or fully when that is `0`. While a resize settles, a scroll turns no direction, calls no `onRelease`, and changes the progress only by entering the zone. `onPin` and `onRelease` take turns, and a scroll with no vertical move changes and calls nothing.
 
-`formal/scroll/Headroom.tla` is the hand-written TLA+ specification of that behaviour over five scroll positions, a `fixedAt` of 0 or 1 and a distance of 0, 2 or 3. TLC checks every rule of `Headroom.cfg`. The model restates the kernel in `packages/primitives/src/internal-scroll-decisions.ts`. `tests/formal-differential.test.ts` ties the two: from every state TLC reaches, the step the kernel gives is the one the model takes. `packages/primitives/tests/create-headroom.browser.test.ts` ties the model to `createHeadroom` and `createScrollDirection`: it takes every step of the graph in every engine and compares the direction, the progress and the callbacks.
+`formal/scroll/Headroom.tla.ts` is the model of that behaviour over five scroll positions, a `fixedAt` of 0 or 1 and a distance of 0, 2 or 3. Its steps call the kernel in `packages/primitives/src/internal-scroll-decisions.ts`, through which the primitives decide, so tla-ts checks the model's rules on the code that ships. `packages/primitives/tests/create-headroom.browser.test.ts` ties the model to `createHeadroom` and `createScrollDirection`: it takes every step of the graph in every engine and compares the direction, the progress and the callbacks.
 
 ## Covered code
 
@@ -17,8 +17,8 @@ A header at or above `fixedAt` shows in full, also when a resize that is still s
 | --- | --- |
 | `packages/primitives/src/internal-scroll-decisions.ts`: `scrolledTo`, `directionOf`, `headroomAt`, `headroomAfterScroll`, `headroomAfterShift`, `headroomCalls` | The pure kernel the scroll fold, the headroom and the scroll direction decide through. |
 | `packages/primitives/src/internal-scroll.ts`: `createScrollFold`, `packages/primitives/src/create-headroom.ts`, `packages/primitives/src/create-scroll-direction.ts` | The primitives that call the kernel. Only the browser replay covers them. |
-| `formal/scroll` | The model `Headroom.tla` with its `.cfg`, its chart setup and its view. |
-| `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The kernel replay and the number of states pinned, 486. |
+| `formal/scroll` | The model `Headroom.tla.ts`, its chart setup and its view. |
+| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/primitives/tests/create-headroom.browser.test.ts`, `packages/primitives/tests/support/model-graph.ts` | The browser replay of every step of the graph. |
 
 ## Run it
@@ -26,6 +26,8 @@ A header at or above `fixedAt` shows in full, also when a resize that is still s
 ```sh
 node scripts/run-skill-checks.ts verify-formal-scroll
 ```
+
+When the kernel or the model changes, run `node scripts/check-model-guards.ts formal/scroll/Headroom.tla.ts` too. It breaks the kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
 
 ## What holds
 
@@ -36,7 +38,7 @@ node scripts/run-skill-checks.ts verify-formal-scroll
 
 ## Assumptions
 
-- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
+- tla-ts, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Five positions stand for any number: each rule compares two positions and `fixedAt`.
 - The settle is one step. The 300 ms it takes are a timer the browser replay moves by hand.
 

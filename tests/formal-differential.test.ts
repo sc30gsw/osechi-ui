@@ -15,8 +15,6 @@ import {
   accordionSuccessors,
   buttonStatesSuccessors,
   controlledTabsSuccessors,
-  headroomGoingLive,
-  headroomSuccessors,
   inputStatesSuccessors,
   modalSuccessors,
   rovingSuccessors,
@@ -34,7 +32,6 @@ const accordion = accordionModel;
 const inputStates = formalModels.inputStates;
 const modal = formalModels.modal;
 const colorScheme = formalModels.colorScheme;
-const headroom = formalModels.headroom;
 
 type Model = FormalModel;
 
@@ -233,26 +230,6 @@ test("a kernel that ends one tab early and a spec that ignores the wrap each dis
     ),
   ).toEqual({ handled: false });
 });
-
-test(
-  "TLC passes Headroom and reaches 486 states: a header fixed at 0 or 1 that hides over 0, 2 or 3 steps, five scroll positions, a resize that settles or none, the last direction, the progress and the callbacks the last step ran",
-  { tags: ["rule:restated-model-tied"] },
-  async () => {
-    expect((await graphOf(headroom)).states.size).toBe(486);
-  },
-);
-
-test(
-  "the headroom model takes, from each state it reaches, the position, direction, progress and callbacks that the kernel in packages/primitives/src/internal-scroll-decisions.ts gives for a scroll up, down or sideways, a resize and its settle",
-  { tags: ["rule:restated-model-tied"] },
-  async () => {
-    const graph = await graphOf(headroom);
-    for (const { initial, vars } of graph.states.values()) {
-      if (initial) expect(headroomGoingLive(vars)).toEqual(vars);
-    }
-    expect(disagreementsOf(graph, headroom, headroomSuccessors)).toEqual([]);
-  },
-);
 
 test(
   "TLC passes ColorScheme and reaches 144 states: the provider unread or read, each default, stored scheme, force and system scheme",

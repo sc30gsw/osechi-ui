@@ -1,6 +1,5 @@
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, keyOf, stringIn } from "../../../scripts/formal/tla-value.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
@@ -121,7 +120,7 @@ test("for every generated sequence of calls, cancels, wheels, frames and flushes
   );
 });
 
-const graph = await modelGraph(formalModels.scrollIntoView);
+const graph = await modelGraph("formal/scroll-into-view/ScrollIntoView.tla.ts");
 const inTheModel = "the scroll into view replay";
 const modelDuration = 2 * frameMs;
 

@@ -34,19 +34,15 @@ const drags: Readonly<Record<string, string>> = {
 };
 
 type Vars = {
-  draggable: TlaValue;
   drag: TlaValue;
   swallowing: TlaValue;
   click: TlaValue;
 };
 
-export function state({ draggable, drag, swallowing }: Vars): string[] {
+export function state({ drag, swallowing }: Vars): string[] {
   const dragging = drags[stringIn(drag, where)];
   if (dragging === undefined) throw new Error("the scroller model holds a drag the view lacks.");
-  return [
-    `${dragging}${draggable === true ? "" : ", not draggable"}`,
-    swallowing === true ? "A click is swallowed" : "A click goes through",
-  ];
+  return [dragging, swallowing === true ? "A click is swallowed" : "A click goes through"];
 }
 
 export function step(action: string, _from: Vars, to: Vars): string {

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { mounted } from "#/tests/direction-pages.tsx";
 import { modelGraph, varsOf } from "../../primitives/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
+import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
 import {
   openSolidDiagnosticsGate,
@@ -12,7 +12,7 @@ import {
 
 const { ScrollAreaAutosize } = (await import("#/dist/index.js")) as typeof Library;
 
-const graph = await modelGraph(formalModels.scrollArea);
+const graph = await modelGraph("formal/scroll-area/ScrollArea.tla.ts");
 const where = "the scroll area replay";
 
 let gate: SolidDiagnosticsGate;
@@ -27,8 +27,7 @@ afterEach(() => {
 
 type Told = { reachedStart: number; reachedEnd: number; said: boolean[] };
 
-type Move = {
-  readonly label: string;
+type Move = Pick<GraphEdge, "action" | "label" | "parameters"> & {
   readonly to: string;
   readonly told: Told;
   readonly changesContent: boolean;
@@ -56,15 +55,14 @@ function toldBy(path: readonly string[]): Told {
   };
 }
 
-const isTurn = (label: string) => label.startsWith("turn_");
-
 function movesFrom(id: string): Move[] {
-  const taken = (graph.out.get(id) ?? []).filter(({ label }) => !isTurn(label));
-  return taken.map(({ label, to }) => {
-    if (isMeasured(to)) return { label, to, told: toldBy([to]), changesContent: false };
-    const measured = graph.out.get(to)?.find((edge) => edge.label === "measure")?.to;
+  const taken = (graph.out.get(id) ?? []).filter(({ action }) => action !== "turn");
+  return taken.map(({ action, label, parameters, to }) => {
+    const named = { action, label, parameters };
+    if (isMeasured(to)) return { ...named, to, told: toldBy([to]), changesContent: false };
+    const measured = graph.out.get(to)?.find((edge) => edge.action === "measure")?.to;
     if (measured === undefined) throw new Error(`${where}: a change is never measured.`);
-    return { label, to: measured, told: toldBy([to, measured]), changesContent: true };
+    return { ...named, to: measured, told: toldBy([to, measured]), changesContent: true };
   });
 }
 
@@ -108,10 +106,13 @@ function modelledArea() {
   const viewport = page.host.querySelector<HTMLElement>("[data-scrollarea-viewport]");
   if (viewport === null) throw new Error(`${where}: the area has no viewport.`);
   const furthest = () => viewport.scrollHeight - viewport.clientHeight;
-  const steps: Readonly<Record<string, () => void>> = {
-    scroll_start: () => viewport.scrollTo({ top: 0 }),
-    scroll_middle: () => viewport.scrollTo({ top: furthest() / 2 }),
-    scroll_end: () => viewport.scrollTo({ top: furthest() }),
+  const tops: Readonly<Record<string, () => number>> = {
+    start: () => 0,
+    middle: () => furthest() / 2,
+    end: furthest,
+  };
+  const steps: Readonly<Record<string, (value: string) => void>> = {
+    scroll: (to) => viewport.scrollTo({ top: tops[to]() }),
     scrollAcross: () => {
       across = across === 20 ? 40 : 20;
       viewport.scrollTo({ left: across });
@@ -120,11 +121,11 @@ function modelledArea() {
     shrink: () => setHeight(50),
   };
   return {
-    take: async ({ label }: Move) => {
-      const step = steps[label];
+    take: async ({ action, label, parameters }: Move) => {
+      const step = steps[action];
       if (step === undefined) throw new Error(`${where}: the page takes no step ${label}.`);
       told = nothingTold();
-      step();
+      step(parameters.map((value) => stringIn(value, where)).join());
       flush();
       await twoFrames();
       flush();

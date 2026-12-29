@@ -1,5 +1,4 @@
 import { expect, onTestFinished, test, vi } from "vite-plus/test";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, keyOf, stringIn } from "../../../scripts/formal/tla-value.ts";
 import { createScroller } from "#/src/index.ts";
@@ -55,7 +54,7 @@ test("a strip disposed in the task of a drag's release leaves no timer behind", 
   expect(reportAfterDispose()).toEqual([]);
 });
 
-const graph = await modelGraph(formalModels.scroller);
+const graph = await modelGraph("formal/scroller/Scroller.tla.ts");
 const inTheModel = "the scroller replay";
 const pressedAt = 100;
 

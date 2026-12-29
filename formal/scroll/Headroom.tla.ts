@@ -1,0 +1,156 @@
+import {
+  directionOf,
+  type Headroom,
+  headroomAfterScroll,
+  headroomAfterShift,
+  headroomAt,
+  headroomCalls,
+  scrolledTo,
+} from "#/packages/primitives/src/internal-scroll-decisions.ts";
+
+type Position = 0 | 1 | 2 | 3 | 4;
+type Steps = 0 | 1 | 2 | 3;
+type Call = "onPin" | "onRelease" | "onFix";
+type Called = [] | ["onPin"] | ["onRelease"] | ["onFix"] | ["onPin", "onFix"];
+type Direction = "unknown" | "up" | "down";
+
+let fixedAt!: 0 | 1;
+let distance!: 0 | 2 | 3;
+let y!: Position;
+let settling = false;
+let direction: Direction = "unknown";
+let progress!: Steps;
+let fixed!: boolean;
+let pinned!: boolean;
+let called!: Called;
+
+const setupNow = () => ({ fixedAt, distance });
+
+const full = () => (distance > 0 ? distance : 1);
+
+const isInTheZone = (at: number) => at <= fixedAt;
+
+const headerNow = (): Headroom => ({
+  progress: progress / full(),
+  fixed,
+  pinnedByDirection: pinned,
+});
+
+const calledExactly = (expected: readonly Call[]) =>
+  called.length === expected.length && expected.every((call, at) => called[at] === call);
+
+const hasCalled = (name: Call) => (called as readonly Call[]).includes(name);
+
+const startsShown = (): Headroom => {
+  const shows = isInTheZone(y);
+  return { progress: shows ? 1 : 0, fixed: shows, pinnedByDirection: shows };
+};
+
+const isTheStart = () => {
+  const start = startsShown();
+  return (
+    progress === start.progress * full() &&
+    fixed === start.fixed &&
+    pinned === start.pinnedByDirection &&
+    calledExactly(headroomCalls(start, undefined))
+  );
+};
+
+if (!isTheStart()) process.exit();
+
+export const scroll = (to: Position) => {
+  if (to === y) return;
+  const before = headerNow();
+  const header = scrolledTo({ y, state: before, settling }, to, {
+    step: (state, move) => headroomAfterScroll(state, move, setupNow()),
+    shift: (state, at) => headroomAfterShift(state, at, setupNow()),
+  });
+  const turned = scrolledTo<Direction>({ y, state: direction, settling }, to, {
+    step: (_state, move) => directionOf(move),
+    shift: (state) => state,
+  });
+  y = to;
+  direction = turned.state;
+  progress = Math.round(header.state.progress * full()) as Steps;
+  fixed = header.state.fixed;
+  pinned = header.state.pinnedByDirection;
+  called = [...headroomCalls(header.state, before)] as Called;
+};
+
+export const scrollSideways = () => {
+  const place = { y, state: headerNow(), settling };
+  const steps = { step: () => place.state, shift: () => place.state };
+  if (scrolledTo(place, y, steps) !== place) throw new Error("aScrollWithNoMoveChangesNothing");
+  called = [];
+};
+
+export const resize = () => {
+  settling = true;
+  called = [];
+};
+
+/** @fair */
+export const settle = () => {
+  if (!settling) return;
+  settling = false;
+  called = [];
+};
+
+export const theFixedZoneShowsItFully = () => !isInTheZone(y) || (progress === full() && pinned);
+
+export const theProgressStaysInRange = () => progress <= full();
+
+export const fixedIsTheZone = () => fixed === isInTheZone(y);
+
+type Before = {
+  y: Position;
+  settling: boolean;
+  direction: Direction;
+  progress: Steps;
+  fixed: boolean;
+  pinned: boolean;
+};
+
+/** @always */
+export const aScrollRevealsOrHidesItByItsLength = (before: Before) => {
+  if (before.y === y || before.settling || isInTheZone(y)) return true;
+  const scrolled = before.fixed ? y - fixedAt : y - before.y;
+  const hidden = distance > 0 ? scrolled : Math.sign(scrolled);
+  return progress === Math.min(Math.max(before.progress - hidden, 0), full());
+};
+
+/** @always */
+export const aScrollTellsItsDirection = (before: Before) =>
+  before.y === y || before.settling || direction === (y < before.y ? "up" : "down");
+
+/** @always */
+export const aScrollUpPinsItAndAScrollDownReleasesIt = (before: Before) =>
+  before.y === y || before.settling || isInTheZone(y) || pinned === y < before.y;
+
+/** @always */
+export const aSettlingResizeKeepsTheDirectionAndReleasesNothing = (before: Before) =>
+  !before.settling || (direction === before.direction && !hasCalled("onRelease"));
+
+/** @always */
+export const aSettlingScrollOutsideTheZoneKeepsTheHeader = (before: Before) =>
+  !before.settling || isInTheZone(y) || (progress === before.progress && pinned === before.pinned);
+
+/** @always */
+export const eachCallTellsAChange = (before: Before) =>
+  hasCalled("onPin") === (!before.pinned && pinned) &&
+  hasCalled("onRelease") === (before.pinned && !pinned) &&
+  hasCalled("onFix") === (!before.fixed && fixed);
+
+const nothingSettles = () => !settling;
+
+/** @leadsTo nothingSettles */
+export const aResizeSettles = () => !nothingSettles();
+
+export const aHeaderStartsShownInTheZoneAlone = () => {
+  const [start, wanted] = [headroomAt(y, setupNow()), startsShown()];
+  return (
+    start.progress === wanted.progress &&
+    start.fixed === wanted.fixed &&
+    start.pinnedByDirection === wanted.pinnedByDirection
+  );
+};

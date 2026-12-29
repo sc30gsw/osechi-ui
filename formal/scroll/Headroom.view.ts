@@ -17,14 +17,11 @@ function inTheZone({ y, fixedAt }: HeadroomVars): boolean {
   return numberIn(y, where) <= numberIn(fixedAt, where);
 }
 
-export function state(vars: HeadroomVars): string[] {
+export function state(vars: HeadroomVars): string {
   const progress = numberIn(vars.progress, where);
   const header = shown[progress];
   if (header === undefined) throw new Error(`${progress} is no progress of 2 steps.`);
-  return [
-    vars.settling === true ? "A resize is settling" : "No resize is settling",
-    `${inTheZone(vars) ? "In the fixed zone" : "Past the fixed zone"}, ${header}`,
-  ];
+  return `${inTheZone(vars) ? "In the fixed zone" : "Past the fixed zone"}, ${header}`;
 }
 
 export function step(action: string, from: HeadroomVars, to: HeadroomVars): string {
@@ -32,7 +29,6 @@ export function step(action: string, from: HeadroomVars, to: HeadroomVars): stri
   if (action === "settle") return "300 ms pass with no other resize";
   if (action === "scrollSideways") return "the page moves sideways";
   if (action !== "scroll") throw new Error(`${action} is no action of the headroom model.`);
-  return numberIn(to.y, where) < numberIn(from.y, where)
-    ? "the page moves up"
-    : "the page moves down";
+  const moves = numberIn(to.y, where) < numberIn(from.y, where) ? "up" : "down";
+  return `the page moves ${moves}${from.settling === true ? " while a resize settles" : ""}`;
 }

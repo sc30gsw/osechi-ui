@@ -8,7 +8,7 @@ function labelOf(index: unknown): string {
   return typeof index === "number" ? (labels[index] ?? "no item") : "no item";
 }
 
-export const title = `The playground's modelled accordion: one item open at most, focus wrapping, ${listed(disabled)} disabled`;
+export const title = `The playground's modelled accordion, one item open at most, focus wrapping, ${listed(disabled)} disabled`;
 
 export function state(vars: { open: unknown; focused: unknown }): Record<string, string> {
   const open = Array.isArray(vars.open) ? vars.open : [];

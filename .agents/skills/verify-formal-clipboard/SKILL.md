@@ -18,7 +18,7 @@ description: Model-checks with tla-ts, on a model in TypeScript that calls the k
 | `packages/primitives/src/internal-clipboard-decisions.ts`: `copyAfter` | The pure kernel that decides what shows after a copy, its result, the timeout and a reset. |
 | `packages/primitives/src/create-clipboard.ts`: `createClipboard` | The primitive that steps the kernel, which the browser replay drives. |
 | `formal/clipboard` | The model `Clipboard.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts and the states its `.chart.ts` gives. |
+| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/primitives/tests/create-clipboard.browser.test.ts`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph. |
 
 ## Run it

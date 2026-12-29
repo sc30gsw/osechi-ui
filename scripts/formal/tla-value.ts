@@ -153,6 +153,12 @@ export function recordIn(value: TlaValue, where: string): Vars {
     : wrong(value, "a record", where);
 }
 
+export function booleansIn(value: TlaValue, where: string): boolean[] {
+  return Array.isArray(value)
+    ? value.map((each) => booleanIn(each, where))
+    : wrong(value, "a list of booleans", where);
+}
+
 export function numbersIn(value: TlaValue, where: string): number[] {
   return Array.isArray(value)
     ? value.map((each) => numberIn(each, where))

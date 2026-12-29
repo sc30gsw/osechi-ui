@@ -181,7 +181,7 @@ function rootAfterItsRules(fragment: ts.JsxFragment): JsxTag[] {
   return root && intrinsicElement.test(root.tagName.getText()) ? [root] : [];
 }
 
-const placements = ["OptionalPortal", "Panel", "Show"];
+const placements = ["AroundAField", "OptionalPortal", "Panel", "Show"];
 
 function hasFallback({ attributes }: JsxTag): boolean {
   return attributes.properties.some(

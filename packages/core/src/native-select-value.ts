@@ -2,6 +2,9 @@ import { optionToShow } from "#/src/native-select-states.ts";
 
 export type NativeSelectValue = string | number | string[];
 
+export const ownValue = (value: NativeSelectValue | null | undefined) =>
+  typeof value === "object" && value !== null ? [...value] : (value ?? undefined);
+
 const textsOf = (value: NativeSelectValue) => (typeof value === "object" ? value : [String(value)]);
 
 export function hasOptionOf(select: HTMLSelectElement, value: NativeSelectValue): boolean {

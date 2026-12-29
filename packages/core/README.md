@@ -39,6 +39,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Editable`, with `EditableProps`, carries `Editable.Area`, `Editable.Preview`, `Editable.Input`, `Editable.Textarea`, `Editable.Control`, `Editable.EditTrigger`, `Editable.SubmitTrigger`, `Editable.CancelTrigger`
 - `Fieldset`, with `FieldsetProps`
 - `Flex`, with `FlexProps`
+- `FloatingIndicator`, with `FloatingIndicatorProps`
 - `Grid`, with `GridProps`, carries `Grid.Col`
 - `Group`, with `GroupProps`
 - `Highlight`, with `HighlightProps`

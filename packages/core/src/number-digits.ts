@@ -1,6 +1,6 @@
 import { type Decimal, parsedDecimal } from "#/src/number-format.ts";
 
-export function decimalOf(digits: string): Decimal {
+export function decimalIn(digits: string): Decimal {
   const negative = digits.startsWith("-");
   const [integer = "", fraction] = digits.slice(negative ? 1 : 0).split(".");
   return { negative, integer, fraction };

@@ -6,7 +6,7 @@ import {
   scaled,
   writtenDecimal,
 } from "#/src/number-format.ts";
-import { decimalOf, digitsOf, plainDigits } from "#/src/number-digits.ts";
+import { decimalIn, digitsOf, plainDigits } from "#/src/number-digits.ts";
 
 export type NumberRules = NumberLayout & {
   readonly allowedDecimalSeparators: readonly string[];
@@ -46,14 +46,14 @@ export function digitsToShow(
   if (value === undefined || value === null || value === "") return "";
   const text = String(value);
   if (text === "-") return allowsMinus(rules) ? "-" : "";
-  if (nothingButSigns.test(text)) return settled(decimalOf(text), rules);
+  if (nothingButSigns.test(text)) return settled(decimalIn(text), rules);
   const plain = typeof value !== "string" || isPlain ? parsedDecimal(text) : undefined;
   const decimal = plain ?? (typeof value === "string" ? readFrom(text, rules) : undefined);
   return decimal === undefined ? "" : settled(decimal, rules);
 }
 
 export function textOf(digits: string, rules: NumberRules): string {
-  return digits === "" || digits === "-" ? digits : writtenDecimal(decimalOf(digits), rules);
+  return digits === "" || digits === "-" ? digits : writtenDecimal(decimalIn(digits), rules);
 }
 
 export function valueOf(
@@ -61,7 +61,7 @@ export function valueOf(
   rules: NumberRules,
   mostCharacters = charactersOfASafeNumber,
 ): NumberValue {
-  const { negative, integer, fraction } = decimalOf(digits);
+  const { negative, integer, fraction } = decimalIn(digits);
   const significant = integer.replace(/^0+(?=\d)/, "");
   if (rules.allowLeadingZeros && significant !== integer) return digits;
   const plain = digitsOf({ negative, integer: significant || "0", fraction });
@@ -170,7 +170,7 @@ function joined(before: string, after: string, rules: NumberRules): EditedNumber
   const all = before + after;
   const minus = all.split("-").length === 2 && allowsMinus(rules) ? "-" : "";
   const { decimalScale = Infinity } = rules;
-  const { integer, fraction } = decimalOf(withOnePoint(all));
+  const { integer, fraction } = decimalIn(withOnePoint(all));
   const digits =
     integer === "" && fraction === undefined
       ? minus

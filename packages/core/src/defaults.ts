@@ -45,7 +45,8 @@ export type ElementKey =
   | "rightSection"
   | "success"
   | "thumbIcon"
-  | "title";
+  | "title"
+  | "validationError";
 
 const unfilled = {
   value: true,
@@ -66,6 +67,7 @@ const unfilled = {
   success: true,
   thumbIcon: true,
   title: true,
+  validationError: true,
 } satisfies Record<ControlledKey | ElementKey, true>;
 
 const isPlainTitle = (key: string, value: unknown) =>

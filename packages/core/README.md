@@ -43,6 +43,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Image`, with `ImageProps`
 - `Input`, with `InputProps`, carries `Input.Wrapper`, `Input.ClearButton`, `Input.Label`, `Input.Description`, `Input.Error`, `Input.Success`, `Input.Placeholder`
 - `InputBase`, with `InputBaseProps`
+- `JsonInput`, with `JsonInputProps`
 - `Link`, with `LinkProps`
 - `List`, with `ListProps`, carries `List.Item`
 - `Loader`, with `LoaderProps`

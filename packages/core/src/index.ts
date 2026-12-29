@@ -72,6 +72,7 @@ export { InputLabel, type InputLabelProps } from "#/src/InputLabel.tsx";
 export { InputPlaceholder, type InputPlaceholderProps } from "#/src/InputPlaceholder.tsx";
 export { InputSuccess, type InputSuccessProps } from "#/src/InputSuccess.tsx";
 export { InputWrapper, type InputWrapperProps } from "#/src/InputWrapper.tsx";
+export { JsonInput, type JsonInputProps } from "#/src/JsonInput.tsx";
 export { Link, type LinkProps } from "#/src/Link.tsx";
 export { List, type ListProps } from "#/src/List.tsx";
 export { ListItem, type ListItemProps } from "#/src/ListItem.tsx";

@@ -10,7 +10,7 @@ import {
 } from "#/spec/input-members.ts";
 import { type IdOf, type MemberEntry, memberSuite, named } from "#/spec/system-props.ts";
 
-type Field = "TextInput" | "InputBase" | "NativeSelect" | "Textarea" | "TimeInput";
+type Field = "TextInput" | "InputBase" | "JsonInput" | "NativeSelect" | "Textarea" | "TimeInput";
 
 type WrapperProp = "label" | "error" | "success" | "required" | "inputWrapperOrder";
 

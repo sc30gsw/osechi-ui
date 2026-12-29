@@ -68,13 +68,13 @@ export type SelectProps<Value extends ComboboxOptionValue = string> = ElementPro
     searchValue?: string;
     /** The text the field starts with when no `searchValue` is given, until the user leaves the field or chooses. */
     defaultSearchValue?: string;
-    /** Called with the text the field is to show, each time it changes: what the user types, or else the label of the value, empty for none. A label shown from the start is told too. */
+    /** Called with the text of the field each time it changes: what the user types, or the label of the value, empty for none. Also called for a label shown from the start. */
     onSearchChange?: (value: string) => void;
     /** Gives the options to show for the text, with their groups. Without it, those whose label has the text, whatever its case. */
     filter?: OptionsFilter<Value, JSX.Element>;
     /** Shown in the dropdown while it has no option. Without it, a dropdown with no option is not shown. */
     nothingFoundMessage?: JSX.Element;
-    /** Choosing the chosen option again leaves nothing chosen, but not while the options are filtered by a text the user types. */
+    /** Choosing the chosen option again leaves nothing chosen, but not while the text in the field differs from its label. */
     allowDeselect?: boolean;
     /** The colour of the chevron: a key of the theme's colours or any CSS colour. */
     chevronColor?: OsechiColor;

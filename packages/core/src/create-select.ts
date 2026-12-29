@@ -29,7 +29,7 @@ export type SelectStoreOptions<Value extends ComboboxOptionValue = string> =
     searchValue?: MaybeAccessor<string | undefined>;
     /** The text the field starts with when no `searchValue` is given, until the user leaves the field or chooses. */
     defaultSearchValue?: string;
-    /** Called with the text the field is to show, each time it changes: what the user types, or else the label of the value, empty for none. A label shown from the start is told too. */
+    /** Called with the text of the field each time it changes: what the user types, or the label of the value, empty for none. Also called for a label shown from the start. */
     onSearchChange?: (value: string) => void;
   };
 

@@ -1,6 +1,6 @@
 ---
 name: verify-formal-select
-description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/core/src/select-states.ts, what one Select shows, holds and tells as its user types, presses, chooses, clears, presses Escape and leaves it, the browser fills it in, its app takes, refuses or writes the value and its options arrive late, and replays every step of the model's state graph against the built Select in the browser project. Use when a change edits Select, createSelect, packages/core/src/select-states.ts, packages/core/src/field-edit.ts, formal/select, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
+description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/core/src/select-states.ts, what one Select shows, holds and tells as its user types, presses, chooses, clears, presses Escape and leaves it, the browser fills it in, its app takes, refuses or writes the value and its options arrive late, and replays every step of the model's state graph against the built Select in the browser project. Use when a change edits Select, createSelect, packages/core/src/select-states.ts, packages/core/src/option-field.tsx, packages/core/src/field-edit.ts, formal/select, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
 ---
 
 # Verify formal select
@@ -17,7 +17,7 @@ The field of a `Select` shows the text its user types, or else the label of the 
 | --- | --- |
 | `packages/core/src/select-states.ts` | The pure kernel: the text that shows, the text to tell, the value a choice leaves and the answer to an edit. |
 | `packages/core/src/create-select.ts`: `createSelect` | The store that holds the value and the typed text, which the browser replay drives through `Select`. |
-| `packages/core/src/Select.tsx`: `Select`, `packages/core/src/field-edit.ts`: `editOf` | How a press, a key, an edit and a blur become steps, and which edit counts as filled in. |
+| `packages/core/src/Select.tsx`: `Select`, `packages/core/src/option-field.tsx`: `createOptionField`, `packages/core/src/field-edit.ts`: `editOf` | How a press, a key, an edit and a blur become steps, and which edit counts as filled in. |
 | `formal/select` | The model `Select.tla.ts`, its chart setup and its view. |
 | `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts and the states its `.chart.ts` gives, 192 states. |
 | `packages/core/tests/select-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph, from each of its 16 starts. |

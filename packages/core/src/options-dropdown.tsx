@@ -43,7 +43,7 @@ export type RenderedOption<Value extends ComboboxOptionValue = string> = {
   readonly checked: boolean;
 };
 
-type OptionLook<Value extends ComboboxOptionValue> = {
+export type OptionLook<Value extends ComboboxOptionValue> = {
   readonly withCheckIcon?: boolean;
   readonly withAlignedLabels?: boolean;
   readonly checkIconPosition?: "left" | "right";

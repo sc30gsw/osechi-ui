@@ -1,4 +1,5 @@
-import { Button, createSelect, Select, type SelectProps, Stack } from "@osechi/core";
+import { Button, type ComboboxOptionValue, createSelect, Select, Stack } from "@osechi/core";
+import type { ComponentProps } from "@solidjs/web";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import { fieldStoriesOf, inAContainer, inputStories, pointerEventsOf } from "#/input-plays.ts";
@@ -174,7 +175,9 @@ export const OwnFilterAndLimit: Story = {
     searchable: true,
     limit: 2,
     filter: ({ options: all, search, limit }) =>
-      all.filter((item) => "value" in item && item.value.startsWith(search)).slice(0, limit),
+      all
+        .filter((item) => "value" in item && String(item.value).startsWith(search))
+        .slice(0, limit),
   },
   play: async () => {
     await userEvent.click(field());
@@ -450,8 +453,8 @@ export const PropsOfTheComboboxAndTheHiddenInput: Story = {
   },
 };
 
-function WithAStore(props: SelectProps) {
-  const address = createSelect({ defaultValue: "ume@example.com" });
+function WithAStore(props: ComponentProps<typeof Select>) {
+  const address = createSelect<ComboboxOptionValue>({ defaultValue: "ume@example.com" });
   return (
     <Stack>
       <Select {...props} store={address} />

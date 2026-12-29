@@ -4,12 +4,8 @@ import { access, type MaybeAccessor } from "#/src/access.ts";
 import { createAskedValue } from "#/src/asked-value.ts";
 import type { ComboboxItem } from "#/src/combobox-data.ts";
 import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
-import {
-  type ComboboxDropdownEventSource,
-  type ComboboxStore,
-  createKept,
-} from "#/src/combobox-store.ts";
-import { createCombobox } from "#/src/create-combobox.ts";
+import { type ComboboxStore, createKept } from "#/src/combobox-store.ts";
+import { createDropdownStore, type DropdownStoreOptions } from "#/src/dropdown-store.ts";
 import type { OptionsLookup } from "#/src/options-filter.ts";
 import {
   type ChosenOption,
@@ -20,30 +16,21 @@ import {
 } from "#/src/select-states.ts";
 
 /** @public */
-export type SelectStoreOptions<Value extends ComboboxOptionValue = string> = {
-  /** The value of the chosen option, `null` for none. While it is given, the app keeps it and `onChange` asks for each change. It does not decide the type of the values: for others than strings, write `createSelect<number>()`. */
-  value?: MaybeAccessor<NoInfer<Value> | null | undefined>;
-  /** The value it starts with when no `value` is given. */
-  defaultValue?: NoInfer<Value> | null;
-  /** Called with the new value and its option, both `null` when nothing is chosen any more. */
-  onChange?: (value: Value | null, option: ComboboxItem<Value> | null) => void;
-  /** The text in the field. While it is given, the app keeps it and `onSearchChange` asks for each change. */
-  searchValue?: MaybeAccessor<string | undefined>;
-  /** The text the field starts with when no `searchValue` is given, until the user leaves the field or chooses. */
-  defaultSearchValue?: string;
-  /** Called with the text the field is to show, as the user types and as the label of the value takes its place again. */
-  onSearchChange?: (value: string) => void;
-  /** Whether the dropdown is open. While it is given, the app keeps it. */
-  dropdownOpened?: MaybeAccessor<boolean | undefined>;
-  /** Whether the dropdown starts open while `dropdownOpened` is not given. */
-  defaultDropdownOpened?: boolean;
-  /** Called when the dropdown opens, or is to open while `dropdownOpened` is given, with what asked. */
-  onDropdownOpen?: (eventSource: ComboboxDropdownEventSource) => void;
-  /** Called when the dropdown closes, or is to close while `dropdownOpened` is given, with what asked. */
-  onDropdownClose?: (eventSource: ComboboxDropdownEventSource) => void;
-  /** How an option that the keys select is scrolled into view, `instant` unless given. */
-  scrollBehavior?: MaybeAccessor<ScrollBehavior | undefined>;
-};
+export type SelectStoreOptions<Value extends ComboboxOptionValue = string> =
+  DropdownStoreOptions & {
+    /** The value of the chosen option, `null` for none. While it is given, the app keeps it and `onChange` asks for each change. It does not decide the type of the values: for others than strings, write `createSelect<number>()`. */
+    value?: MaybeAccessor<NoInfer<Value> | null | undefined>;
+    /** The value it starts with when no `value` is given. */
+    defaultValue?: NoInfer<Value> | null;
+    /** Called with the new value and its option, both `null` when nothing is chosen any more. */
+    onChange?: (value: Value | null, option: ComboboxItem<Value> | null) => void;
+    /** The text in the field. While it is given, the app keeps it and `onSearchChange` asks for each change. */
+    searchValue?: MaybeAccessor<string | undefined>;
+    /** The text the field starts with when no `searchValue` is given, until the user leaves the field or chooses. */
+    defaultSearchValue?: string;
+    /** Called with the text the field is to show, as the user types and as the label of the value takes its place again. */
+    onSearchChange?: (value: string) => void;
+  };
 
 /** @public */
 export type SelectStore<Value extends ComboboxOptionValue = string> = ComboboxStore & {
@@ -87,15 +74,7 @@ export type SelectStore<Value extends ComboboxOptionValue = string> = ComboboxSt
 export function createSelect<Value extends ComboboxOptionValue = string>(
   options: SelectStoreOptions<Value> = {},
 ): SelectStore<Value> {
-  const combobox = createCombobox({
-    opened: () => access(options.dropdownOpened),
-    get defaultOpened() {
-      return options.defaultDropdownOpened;
-    },
-    onDropdownOpen: (eventSource) => options.onDropdownOpen?.(eventSource),
-    onDropdownClose: (eventSource) => options.onDropdownClose?.(eventSource),
-    scrollBehavior: () => access(options.scrollBehavior),
-  });
+  const combobox = createDropdownStore(options);
 
   const registered = createKept<OptionsLookup<Value>>(new Map());
   const seen = new Map<Value, ComboboxItem<Value>>();

@@ -193,18 +193,15 @@ export { type ColorVariant, type OsechiPalettes } from "#/src/color-table.ts";
 export { type ColorProps, type OsechiColor, type OsechiGradient } from "#/src/colors.ts";
 export { Combobox, type ComboboxProps } from "#/src/combobox.tsx";
 export {
-  ComboboxHiddenInput,
-  type ComboboxHiddenInputProps,
-} from "#/src/combobox-hidden-input.tsx";
-export {
   type ComboboxData,
   type ComboboxItem,
   type ComboboxItemGroup,
   type ComboboxParsedItem,
 } from "#/src/combobox-data.ts";
-export { type OptionsFilter, type OptionsFilterInput } from "#/src/options-filter.ts";
-export { type RenderedOption } from "#/src/options-dropdown.tsx";
-export { type ClearSectionMode } from "#/src/field-right-section.tsx";
+export {
+  ComboboxHiddenInput,
+  type ComboboxHiddenInputProps,
+} from "#/src/combobox-hidden-input.tsx";
 export { type ComboboxOptionValue } from "#/src/combobox-option-value.ts";
 export { type ComboboxSize } from "#/src/combobox-sizes.ts";
 export {
@@ -243,13 +240,13 @@ export {
 export { createHovered, type HoveredHandlers } from "#/src/create-hovered.ts";
 export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
+export { createSelect, type SelectStore, type SelectStoreOptions } from "#/src/create-select.ts";
 export {
   createTheme,
   type OsechiTheme,
   type OsechiThemedComponents,
   type OsechiThemeOther,
 } from "#/src/create-theme.ts";
-export { createSelect, type SelectStore, type SelectStoreOptions } from "#/src/create-select.ts";
 export { createTimer, type TimerController, type TimerOptions } from "#/src/create-timer.ts";
 export {
   createVirtualRows,
@@ -279,6 +276,7 @@ export {
   type EditableSubmitMode,
 } from "#/src/editable-focus-states.ts";
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
+export { type ClearSectionMode } from "#/src/field-right-section.tsx";
 export { FileButton, type FileButtonProps } from "#/src/file-button.tsx";
 export { FileSize, type FileSizeProps } from "#/src/file-size.tsx";
 export { type FloatingArrowPosition } from "#/src/floating-arrow.ts";
@@ -312,6 +310,8 @@ export { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
 export { mergeThemes } from "#/src/merge-themes.ts";
 export { ModalStack, type ModalStackProps } from "#/src/modal-stack-provider.tsx";
 export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.tsx";
+export { type RenderedOption } from "#/src/options-dropdown.tsx";
+export { type OptionsFilter, type OptionsFilterInput } from "#/src/options-filter.ts";
 export { OsechiProvider, type OsechiProviderProps } from "#/src/osechi-provider.tsx";
 export { type PillSize } from "#/src/pill-sizes.ts";
 export { Popover, type PopoverProps } from "#/src/popover.tsx";

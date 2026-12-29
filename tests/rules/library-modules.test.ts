@@ -371,7 +371,7 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
     file: "packages/core/src/after-transitions.ts",
     reason:
-      "it reads the panel's style when the behaviour reports a change settled, so the engine has started the transition it then waits for",
+      "it reads the element's style when a change has settled, so the engine has started the transitions it then waits for or cancels",
   },
   {
     file: "packages/core/src/create-floating.ts",
@@ -392,6 +392,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/grow-to-content.ts",
     reason:
       "it reads the content's height as a panel opens, once Solid has mounted the content that the behaviour measured without",
+  },
+  {
+    file: "packages/core/src/floating-indicator-place.ts",
+    reason:
+      "it reads where the target of an indicator lies in its parent as it is chosen, as it or the parent is resized, and when the children or the direction of the page change or a transition around the parent ends",
   },
   {
     file: "packages/core/src/measured-style.ts",

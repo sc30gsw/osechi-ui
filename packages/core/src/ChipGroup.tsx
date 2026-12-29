@@ -47,7 +47,7 @@ export function ChipGroup<Multiple extends boolean = false, Value extends ChipVa
   rawProps: ChipGroupProps<Multiple, Value>,
 ) {
   const props = withDefaults(defaults, rawProps);
-  const group = createChipGroup(props as Parameters<typeof createChipGroup>[0]);
+  const group = createChipGroup(props as ChipGroupProps);
   const { root } = createParts("ChipGroup", styles, props, {
     keep: ["children", "defaultValue", "multiple", "name", "onChange", "value"],
   });

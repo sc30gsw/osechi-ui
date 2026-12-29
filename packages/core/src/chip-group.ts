@@ -14,8 +14,12 @@ type ChipGroupState = {
 type Held = ChipGroupState["value"];
 
 const isSeveral = (held: Held): held is readonly ChipValue[] => Array.isArray(held);
-const severalOf = (held: Held) => (isSeveral(held) ? held : undefined);
-const oneOf = (held: Held) => (isSeveral(held) ? undefined : held);
+const oneOf = (held: Held) => (isSeveral(held) ? null : held);
+
+function severalOf(held: Held) {
+  if (held === undefined || isSeveral(held)) return held;
+  return held === null ? [] : [held];
+}
 
 export function createChipGroup(props: ChipGroupState) {
   const generatedName = createUniqueId();

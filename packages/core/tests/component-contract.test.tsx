@@ -1643,7 +1643,7 @@ const wideAroundAFocusedField = classesOfRule(
 );
 
 const passesTheFocusOn = classesOfRule(
-  /\.([\w-]+):has\(> (?:\* > )?:focus-visible\)\{--(?:chip|switch)-outline:solid\}/g,
+  /\.([\w-]+):has\((?:> :focus-visible\)\{--chip|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
 );
 const takesTheFocus = classesOfRule(
   /\.([\w-]+)\{outline-style:var\(--(?:chip|switch)-outline\)\}/g,

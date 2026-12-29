@@ -178,7 +178,7 @@ export const Colours: Story = {
 };
 
 export const WithoutAutoContrast: Story = {
-  args: { color: "yellow", autoContrast: false, disabled: true, defaultChecked: true },
+  args: { color: "#767676", autoContrast: false, defaultChecked: true },
   play: async ({ canvas }) => {
     const label = labelOf(canvas.getByRole("checkbox"));
     await waitFor(() => expect(getComputedStyle(label).color).toBe(white));

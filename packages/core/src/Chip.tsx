@@ -217,7 +217,7 @@ export type ChipProps = ElementProps<
   ColorProps<ChipVariant> & {
     /** The text of the chip, which names its input. A press anywhere on the chip is a press on the input. */
     children?: JSX.Element;
-    /** What the `Chip.Group` around it asks for when it is pressed, and what a form sends as text, `"on"` unless given. */
+    /** What the chip stands for in the `Chip.Group` around it, and what a form sends as text, `"on"` unless given. */
     value?: ChipValue;
     /** Whether the input is a checkbox or a radio. Radios of one `name` turn each other off. A `Chip.Group` decides instead. */
     type?: "checkbox" | "radio";
@@ -260,8 +260,9 @@ export function Chip(rawProps: ChipProps) {
   const generatedId = createUniqueId();
   const id = () => textId(props.id) ?? generatedId;
   const value = () => valueInAForm(props.value);
+  const held = () => group?.has(value()) ?? props.checked ?? undefined;
   const { ref, shown, showAfterTheEvent } = createShownChecked(
-    () => group?.has(value()) ?? props.checked ?? undefined,
+    held,
     () => props.defaultChecked,
     () => props.readOnly,
   );
@@ -298,8 +299,8 @@ export function Chip(rawProps: ChipProps) {
   const handleChange = (event: Event & { currentTarget: HTMLInputElement }) => {
     const onChange = props.onChange;
     const { checked } = event.currentTarget;
-    showAfterTheEvent();
     if (event.currentTarget.type === "radio") showEveryRadioAgain(event.currentTarget);
+    else showAfterTheEvent();
     group?.press(value());
     onChange?.(checked);
   };
@@ -313,7 +314,7 @@ export function Chip(rawProps: ChipProps) {
         }}
         type={type()}
         id={id()}
-        defaultChecked={group?.has(value()) ?? props.checked ?? props.defaultChecked}
+        defaultChecked={held() ?? props.defaultChecked}
         disabled={props.disabled}
         name={props.name ?? group?.name()}
         onChange={handleChange}
@@ -342,7 +343,7 @@ export function Chip(rawProps: ChipProps) {
             </Show>
           </span>
         </Show>
-        {props.children}
+        <span>{props.children}</span>
       </label>
     </div>
   );

@@ -102,6 +102,69 @@ test("a group turns from one to several and back, and each way keeps what it hel
   await expect.poll(() => shownIn(host)).toEqual(["Coffee"]);
 });
 
+test("a group shows a value of the other shape, and stays as the app has it", async () => {
+  const asked = vi.fn();
+  const [multiple, setMultiple] = createSignal(true);
+  const [held, setHeld] = createSignal<string | string[]>("tea");
+  const host = mounted(() => (
+    <Chip.Group aria-label="Drink" multiple={multiple()} value={held()} onChange={asked}>
+      <Chip value="tea">Tea</Chip>
+      <Chip value="coffee">Coffee</Chip>
+    </Chip.Group>
+  ));
+  const press = async () => {
+    await userEvent.click(inputsIn(host)[1]);
+    await inTheNextTask();
+  };
+  expect(shownIn(host), "one value for several").toEqual(["Tea"]);
+  await press();
+  expect(asked).toHaveBeenLastCalledWith(["tea", "coffee"]);
+  await expect.poll(() => shownIn(host), { message: "refused" }).toEqual(["Tea"]);
+  setMultiple(false);
+  setHeld(["tea"]);
+  await expect.poll(() => shownIn(host), { message: "several values for one" }).toEqual([]);
+  await press();
+  expect(asked).toHaveBeenLastCalledWith("coffee");
+  await expect.poll(() => shownIn(host), { message: "refused again" }).toEqual([]);
+});
+
+test("a press on the chip that is on turns it off when its onClick says so", async () => {
+  const [held, setHeld] = createSignal<string | null>("tea");
+  const asked = vi.fn((next: string) => setHeld(next));
+  const host = mounted(() => (
+    <Chip.Group aria-label="Drink" value={held()} onChange={asked}>
+      <Chip value="tea" onClick={() => held() === "tea" && setHeld(null)}>
+        Tea
+      </Chip>
+    </Chip.Group>
+  ));
+  await userEvent.click(inputsIn(host)[0]);
+  await inTheNextTask();
+  expect(shownIn(host)).toEqual([]);
+  expect(asked).not.toHaveBeenCalled();
+  await userEvent.click(inputsIn(host)[0]);
+  await expect.poll(() => shownIn(host)).toEqual(["Tea"]);
+});
+
+test("a space between the text of a chip and an element in it is kept", () => {
+  const host = mounted(() => (
+    <>
+      <Chip>
+        Fly to <b>Kyoto</b>
+      </Chip>
+      <Chip>
+        <b>Fly to Kyoto</b>
+      </Chip>
+    </>
+  ));
+  const text = host.querySelector("b")?.previousSibling as Text;
+  const range = document.createRange();
+  range.selectNode(text);
+  const end = range.getBoundingClientRect().right;
+  range.setEnd(text, text.data.trimEnd().length);
+  expect(end - range.getBoundingClientRect().right).toBeGreaterThan(2);
+});
+
 test("a checked and a group's value that arrive later turn the chips on, with no diagnostic", async () => {
   const warned = [vi.spyOn(console, "warn"), vi.spyOn(console, "error")];
   onTestFinished(() => {

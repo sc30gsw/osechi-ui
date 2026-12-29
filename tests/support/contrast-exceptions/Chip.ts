@@ -7,6 +7,8 @@ import {
 } from "#/tests/support/contrast-parts.ts";
 import { stableClass } from "#/packages/core/src/stable-class.ts";
 
+const label = stableClass("Chip", "label");
+
 export const chipContrast: PartContrast = {
   exceptions: excused(
     "edge",
@@ -15,7 +17,7 @@ export const chipContrast: PartContrast = {
     bothSchemes,
     componentPart("Chip", "label", '[data-variant="outline"]'),
   ),
-  labels: [stableClass("Chip", "label")],
+  labels: [label, `${label} > span`],
   drawnOverAPart: [
     {
       component: "Chip",

@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { flush, latest, omit, Show, untrack } from "solid-js";
+import { flush, latest, omit, onCleanup, Show, untrack } from "solid-js";
 import { carrierOf } from "#/src/carried-styling.ts";
 import { createDelayedHover } from "#/src/create-delayed-hover.ts";
 import { isGiven } from "#/src/is-given.ts";
@@ -116,6 +116,10 @@ const ownKeys = [
 
 type LoadedMenuProps = WithDefaults<MenuProps, typeof menuDefaults>;
 
+function landUnlessScripted(): void {
+  if (window.event?.isTrusted !== false) flush();
+}
+
 function createMenuState(props: LoadedMenuProps) {
   const [opened, setOpened] = createShownValue({
     value: () => props.opened,
@@ -124,6 +128,10 @@ function createMenuState(props: LoadedMenuProps) {
     onChange: (next: boolean) => untrack(() => props.onChange)?.(next),
   });
   let pinned = false;
+  let disposed = false;
+  onCleanup(() => {
+    disposed = true;
+  });
   const state = () => ({ opened: latest(opened), pinned });
   const settings = () => ({ trigger: props.trigger, disabled: props.disabled });
   const hover = createDelayedHover({
@@ -135,10 +143,15 @@ function createMenuState(props: LoadedMenuProps) {
   const turn = (next: boolean) => {
     hover.clearTimeouts();
     if (untrack(() => latest(opened)) === next) return;
-    flush();
-    setOpened(next);
-    flush();
-    untrack(() => (next ? props.onOpen : props.onClose))?.();
+    const { asks, told } = untrack(() => ({
+      asks: props.onChange,
+      told: next ? props.onOpen : props.onClose,
+    }));
+    landUnlessScripted();
+    if (disposed) asks?.(next);
+    else setOpened(next);
+    landUnlessScripted();
+    told?.();
   };
   function follow(answer: MenuAnswer): void {
     pinned = answer.pinned;

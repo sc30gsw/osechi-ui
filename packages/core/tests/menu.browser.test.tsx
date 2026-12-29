@@ -1,4 +1,4 @@
-import { createSignal, flush } from "solid-js";
+import { action, createSignal, flush, onSettled, Show } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { page as screen, userEvent } from "vite-plus/test/browser";
 import type { MenuProps } from "#/src/index.ts";
@@ -312,3 +312,92 @@ test("an item that code presses in a closed menu that keeps it calls no onClose"
   flush();
   expect(said).toEqual(["apple"]);
 });
+
+for (const controlled of [true, false]) {
+  test(`a ${controlled ? "controlled" : "bare"} Menu that its own item removes says that it closes, and comes back closed`, async () => {
+    const log = logged();
+    const [opened, setOpened] = createSignal(false);
+    const first = {
+      changed: (next: boolean) => {
+        log.said.push(`change ${next}`);
+        setOpened(next);
+      },
+      closed: () => void log.said.push("close"),
+    };
+    const [row, setRow] = createSignal<typeof first | undefined>(first);
+    const held = controlled
+      ? {
+          get opened() {
+            return opened();
+          },
+        }
+      : {};
+    using page = shown(() => (
+      <Show when={row()}>
+        {(shownRow) => (
+          <Menu
+            {...held}
+            transitionProps={still}
+            onChange={shownRow().changed}
+            onClose={shownRow().closed}
+          >
+            <Menu.Target>
+              <button data-testid="target" type="button">
+                Row
+              </button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item onClick={() => setRow(undefined)}>Delete</Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+        )}
+      </Show>
+    ));
+    await userEvent.click(target());
+    await atRest();
+    await userEvent.click(item("Delete"));
+    await atRest();
+    expect(page.find("target")).toBeNull();
+    expect(log.said).toEqual(["change true", "change false", "close"]);
+    setRow(first);
+    await atRest();
+    expect(page.find("target")).not.toBeNull();
+    expect(isOpen()).toBe(false);
+  });
+}
+
+const scripts = {
+  onSettled: (press: () => void) => onSettled(press),
+  "an action": (press: () => void) => {
+    onSettled(() => {
+      const run = action(function* () {
+        press();
+        yield Promise.resolve();
+      });
+      setTimeout(() => void run());
+    });
+  },
+} as const;
+
+for (const [where, runs] of Object.entries(scripts)) {
+  test(`a click that code makes from ${where} opens the menu`, async () => {
+    const Page = () => {
+      let button: HTMLButtonElement | undefined;
+      runs(() => button?.click());
+      return (
+        <Menu transitionProps={still}>
+          <Menu.Target>
+            <button ref={(element) => (button = element)} type="button">
+              Fruit
+            </button>
+          </Menu.Target>
+          <Menu.Dropdown>
+            <Menu.Item>Apple</Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+      );
+    };
+    using _ = shown(() => <Page />);
+    await expect.poll(isOpen).toBe(true);
+  });
+}

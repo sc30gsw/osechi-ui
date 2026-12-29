@@ -15,6 +15,7 @@ import { createMemo, createSignal, createUniqueId, For, Show, untrack } from "so
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const fruits = ["Apple", "Banana", "Cherry", "Lemon", "Yuzu"] as const;
@@ -91,7 +92,7 @@ const settling = { timeout: 3000 };
 
 async function shown(): Promise<HTMLElement> {
   const found = await screen.findByTestId("dropdown");
-  await waitFor(() => expect(found).toBeVisible(), settling);
+  await drawnIn(found);
   return found;
 }
 

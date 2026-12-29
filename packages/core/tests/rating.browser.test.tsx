@@ -154,6 +154,19 @@ test("a form sends the rating under its name, and its reset brings back the firs
   expect([sent(), view.filled(), asked]).toEqual(["2", 2, [4]]);
 });
 
+test("a reset that the app cancels keeps the rating", async () => {
+  const view = mounted(() => (
+    <form onReset={(event) => event.preventDefault()}>
+      <Rating defaultValue={2} />
+    </form>
+  ));
+  await view.press(3.5);
+  await atRest();
+  view.host.querySelector("form")?.reset();
+  await atRest();
+  expect(view.filled()).toBe(4);
+});
+
 test("a mouse shows the stars up to it and tells each one once, and a finger that taps shows none before its rating is taken", async () => {
   const told: number[] = [];
   const view = mounted(() => <Rating onHover={(value) => told.push(value)} />);

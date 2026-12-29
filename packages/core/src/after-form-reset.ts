@@ -11,8 +11,11 @@ export function afterFormReset(
       ?.getRootNode()
       .addEventListener(
         "reset",
-        ({ target }) => {
-          if (target === formOf()) setTimeout(run);
+        (event) => {
+          if (event.target !== formOf()) return;
+          setTimeout(() => {
+            if (!event.defaultPrevented && !gone.signal.aborted) run();
+          });
         },
         { capture: true, signal: gone.signal },
       );

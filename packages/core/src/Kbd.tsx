@@ -58,6 +58,7 @@ const defaults = defaultsOf<KbdProps>(kbdVariables)({});
 export function Kbd(rawProps: KbdProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(kbdVariables, styles, props, {
+    keep: ["size"],
     variables: { "kbd-fz": () => (isNamedSize(props.size) ? undefined : props.size) },
     mod: () => sizeMod(props.size),
   });

@@ -31,7 +31,7 @@ export const menuCheckItemKeys = [
   "value",
 ] as const;
 
-export const menuCheckItemParts = {
+const menuCheckItemParts = {
   root: "item",
   indicator: "itemIndicator",
   label: "itemLabel",

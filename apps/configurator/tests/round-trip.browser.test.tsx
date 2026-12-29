@@ -50,7 +50,13 @@ function rendered(view: () => unknown): string {
   return normalised(html);
 }
 
-test.runIf(server.browser === onlyIn).for(configuredComponents.filter(isReached))(
+const reachedComponents = configuredComponents.filter(isReached);
+
+test("the printed code is given components to render", () => {
+  expect(configuredComponents.length).toBeGreaterThan(0);
+});
+
+test.runIf(server.browser === onlyIn).for(reachedComponents)(
   "for generated values of %s, the printed code, compiled as a module of its own, renders in the browser exactly the markup the configurator's preview renders",
   { tags: ["rule:code-configurator-prints-renders"], timeout: 120_000 },
   async (name, context) => {

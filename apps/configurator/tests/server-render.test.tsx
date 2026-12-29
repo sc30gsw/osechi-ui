@@ -8,6 +8,10 @@ import { configuredComponents, inputOf } from "#/tests/support/inputs.ts";
 
 const markup = /<[^>]*>/g;
 
+test("the library exports components to configure", () => {
+  expect(configuredComponents.length).toBeGreaterThan(0);
+});
+
 test.for(configuredComponents)(
   "the configurator of %s renders on the server, with its preview, a control for its first prop and its code",
   { tags: ["rule:component-exports-configurator"] },

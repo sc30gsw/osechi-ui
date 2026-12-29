@@ -53,6 +53,7 @@ import {
   classesOf,
   inOrder,
   mergedStyle,
+  readPerPart,
   type Style,
   styleOf,
   withConsumerStyle,
@@ -326,7 +327,20 @@ export function createParts(
   const wrapsAComponent = () => handsRootToWrapped() || rootIsGivenAFunction();
   const handsOnStylesApi = () =>
     handsRootToWrapped() || (options?.handsOnStylesApi === true && rootIsGivenAFunction());
-  const wrappedParts = () => (wraps ?? []).filter((name) => name !== rootPart);
+  const wrappedParts = (wraps ?? []).filter((name) => name !== rootPart);
+  const handedOn = {
+    classes: readPerPart(wrappedParts, (name) => [
+      libraryClass(styling, name),
+      staticPartClasses(styling, name),
+      consumerClasses(styling, name),
+    ]),
+    styles: readPerPart(wrappedParts, (name) => consumerStyle(styling, name)),
+    theme: {
+      classes: readPerPart(wrappedParts, (name) => themeClasses(styling, name)),
+      styles: readPerPart(wrappedParts, (name) => themeStyle(styling, name)),
+      rootStyleProps,
+    },
+  };
   const stylesApi = merge(
     omit(rest, (key) => !isPassedToAComponentRoot(key)),
     wraps === undefined
@@ -342,38 +356,14 @@ export function createParts(
           },
         }
       : {
-          get classes() {
-            return Object.fromEntries(
-              wrappedParts().map((name) => [
-                name,
-                [
-                  libraryClass(styling, name),
-                  staticPartClasses(styling, name),
-                  consumerClasses(styling, name),
-                ],
-              ]),
-            );
-          },
-          get styles() {
-            return Object.fromEntries(
-              wrappedParts().map((name) => [name, consumerStyle(styling, name)]),
-            );
-          },
+          classes: handedOn.classes,
+          styles: handedOn.styles,
           get wrappedTheme() {
-            return {
-              classes: Object.fromEntries(
-                wrappedParts().map((name) => [name, themeClasses(styling, name)]),
-              ),
-              styles: Object.fromEntries(
-                wrappedParts().map((name) => [name, themeStyle(styling, name)]),
-              ),
-              rootStyleProps,
-              rootAttributes: outerAttributes(),
-            };
+            return { ...handedOn.theme, rootAttributes: outerAttributes() };
           },
           get attributes() {
             const given = isRecord(props.attributes) ? props.attributes : {};
-            const carried = wrappedParts().flatMap((name) => {
+            const carried = wrappedParts.flatMap((name) => {
               const attributes = carriedAttributes(options?.carried, name, nothingRefused);
               const own = isRecord(given[name]) ? given[name] : {};
               return Object.keys(attributes).length === 0

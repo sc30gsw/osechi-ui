@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -23,6 +24,7 @@ import { mainRef } from "#/scripts/pull-request-check/base.ts";
 import type { Check, CheckId } from "#/scripts/pull-request-check/plan.ts";
 import { configOf } from "#/scripts/pull-request-check/reads.ts";
 import type { KnownRed, Seen } from "#/scripts/pull-request-check/record.ts";
+import { whyIn } from "#/scripts/pull-request-check/why.ts";
 
 export type Execute = (check: Check) => Promise<Seen>;
 export type FailedOnBase = (
@@ -31,6 +33,7 @@ export type FailedOnBase = (
 ) => Promise<readonly KnownRed[]>;
 
 const playgroundConfig = "e2e.config.ts";
+const seedOfThisCommand = randomInt(2 ** 31);
 const minute = 60_000;
 const longest = 60 * minute;
 type Command = readonly [string, ...string[]];
@@ -41,6 +44,7 @@ const commandsAgainst = (base: string): Partial<Record<CheckId, readonly Command
     ["vp", "check", "--deny-warnings"],
     ["vp", "run", "lint:solid"],
     ["vp", "run", "check:fallow"],
+    ["vp", "run", "check:workflows"],
     ["node", "scripts/check-fixes-carry-tests.ts", base, "HEAD", mainRef],
     ["node", "scripts/check-fallow-audit.ts", base],
     ["node", "scripts/check-stylesheet-growth.ts", base],
@@ -90,7 +94,7 @@ function runsOf({ id, files }: Check, storyRecords: string | undefined): Run[] {
 function environmentOf(check: Check, root: string, storyRecords: string | undefined) {
   return withTheTreesOwnBin(
     {
-      ...cleanEnvironment(),
+      ...cleanEnvironment(seedOfThisCommand),
       CI: "1",
       OSECHI_ENGINES: engines[check.id] ?? engineNames.join(" "),
       ...(storyRecords === undefined || check.id !== "story spec"
@@ -136,10 +140,10 @@ export function executeIn(root: string, base: string, storyRecords?: string): Ex
         exit = code;
       }
       seen.push(
-        ...tests.map(({ file, name, state, besideAnError }) => ({
+        ...tests.map(({ file, name, messages, state, besideAnError }) => ({
           file,
           name,
-          state,
+          ...(state === "failed" ? { state, why: whyIn(messages, root) } : { state }),
           ...(besideAnError === true ? { besideAnError } : {}),
         })),
       );
@@ -155,8 +159,10 @@ export function failedOnBaseIn(root: string, base: string): FailedOnBase {
     try {
       installIfNeeded(tree);
       const { tests } = await executeIn(tree, base)({ ...check, files: failed });
-      return tests.flatMap(({ file, name, state }) =>
-        state === "failed" && failed.includes(file) ? [{ check: check.id, file, name }] : [],
+      return tests.flatMap((test) =>
+        test.state === "failed" && failed.includes(test.file)
+          ? [{ check: check.id, file: test.file, name: test.name, why: test.why }]
+          : [],
       );
     } finally {
       removeWorktree(root, tree);

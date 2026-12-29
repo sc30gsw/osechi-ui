@@ -22,7 +22,7 @@ import { workspaceFile } from "#/scripts/workspace-file.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 
 export const reviewedSkillsFile = "scripts/reviewed-skills.json";
-const skillsLockFile = "skills-lock.json";
+export const skillsLockFile = "skills-lock.json";
 export const kitSkills: readonly string[] = ["solid-2"];
 export const skillDirectories = [".agents/skills", ".claude/skills"];
 const skillFile = "SKILL.md";
@@ -81,7 +81,7 @@ function lockedSkillOf(name: string, entry: Record<string, unknown>): LockedSkil
   return { pinned: { source, commit, skillPath, computedHash } };
 }
 
-function lockedSkills(root: string): Record<string, LockedSkill> {
+export function lockedSkills(root: string): Record<string, LockedSkill> {
   return Object.fromEntries(
     Object.entries(readLock(root).skills).map(([name, entry]) => [
       name,
@@ -514,13 +514,4 @@ export function linkProblems(
       ),
     ];
   });
-}
-
-export function packageSkillProblems(): string[] {
-  const approved = approvedSkills();
-  const reviewed = reviewedHashes();
-  return [
-    ...reviewProblems(approved, reviewed),
-    ...linkProblems(repositoryRoot, approved, reviewed),
-  ];
 }

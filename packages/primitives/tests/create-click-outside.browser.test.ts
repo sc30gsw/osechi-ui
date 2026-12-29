@@ -1,9 +1,8 @@
 import { createSignal } from "solid-js";
 import { expect, expectTypeOf, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
-import { booleanIn, keyOf } from "../../../scripts/formal/tla-value.ts";
+import { booleanIn, keyOf, stringIn } from "../../../scripts/formal/tla-value.ts";
 import { createClickOutside } from "#/src/index.ts";
 import { flush, mount, mountOn, record, unmount } from "#/tests/support/browser-harness.ts";
 import { box, button, pointer, press, witnessed } from "#/tests/support/dom.ts";
@@ -348,11 +347,13 @@ test("a press inside a child layer portaled outside its parent's node calls only
   expect([insideEither, [...calls].sort()]).toEqual([["layer"], ["layer", "parent"]]);
 });
 
-const clickOutside = await modelGraph(formalModels.clickOutside);
+const clickOutside = await modelGraph("formal/click-outside/ClickOutside.tla.ts");
 
-function stepFrom(state: string, label: string): GraphEdge {
-  const step = clickOutside.out.get(state)?.find((edge) => edge.label === label);
-  if (step === undefined) throw new Error(`the model takes no step ${label} from ${state}.`);
+function upOutsideFrom(state: string, name: string): GraphEdge {
+  const step = clickOutside.out
+    .get(state)
+    ?.find(({ action, parameters }) => action === "upOutside" && parameters[0] === name);
+  if (step === undefined) throw new Error(`the ${name} pointer cannot go up outside in ${state}.`);
   return step;
 }
 
@@ -372,14 +373,13 @@ function modelledPage() {
     ),
   );
   const pressed = new Map<number, Element>();
-  const take = ({ label }: GraphEdge) => {
+  const take = ({ label, action, parameters: [name] }: GraphEdge) => {
     calls.length = 0;
-    const [action, name] = label.split("_");
     const id = name === "first" ? 1 : 2;
     if (action === "downInside") pointer("pointerdown", inside, id);
     else if (action === "downHidden") pointer("pointerdown", hidden, id);
     else if (action === "downOutside") {
-      const target = box(`pressed by ${name}`);
+      const target = box(`pressed by ${stringIn(name, "the click outside replay")}`);
       pressed.set(id, target);
       pointer("pointerdown", target, id);
     } else if (action === "targetLeaves") pressed.get(id)?.remove();
@@ -396,8 +396,8 @@ function modelledPage() {
 function disagreementsAfter(start: string, from: string, edge: GraphEdge): string[] {
   const take = modelledPage();
   for (const step of pathBetween(clickOutside, start, from)) take(step);
-  const first = stepFrom(edge.to, "upOutside_first");
-  const second = stepFrom(first.to, "upOutside_second");
+  const first = upOutsideFrom(edge.to, "first");
+  const second = upOutsideFrom(first.to, "second");
   const wrong = [edge, first, second].flatMap((step) => {
     const { calls, pointer: own } = take(step);
     const called = booleanIn(varsOf(clickOutside, step.to).called, "the click outside replay");

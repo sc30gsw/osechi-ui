@@ -22,7 +22,7 @@ function sectionOf(page: Page) {
 
 describe("the colour functions in a freshly hydrated page", () => {
   test(
-    "a colour the user types is read by toRgba, darkened, lightened, given an alpha and measured, its function's name in any case, and a text that is no colour reads as opaque black",
+    "a colour the user types is read by toRgba, darkened, lightened, given an alpha and measured, its function's name in any case, an oklch() colour among them, and a text that is no colour reads as opaque black",
     { tags: ["rule:colour-functions-reference"] },
     async ({ browser, hydrated }) => {
       await focusOn(browser, colourFunctionsId, component);
@@ -81,6 +81,20 @@ describe("the colour functions in a freshly hydrated page", () => {
       );
       expect(await read(colourFunctionsNames.darken).textContent()).toBe("rgba(14, 147, 107, 1)");
       expect(await read(colourFunctionsNames.light).textContent()).toBe("true");
+
+      await input.fill(colourFunctionsSamples.oklch);
+      await expect
+        .poll(() => read(colourFunctionsNames.rgba).textContent())
+        .toBe("50, 102, 154, 1");
+      await caption(
+        browser,
+        component,
+        "Step 6. After typing oklch(0.5 0.1 250): toRgba reads 50, 102, 154, 1, darken gives rgba(40, 82, 123, 1), the luminance is 0.13 and not the lightness 0.5, and the colour is not light.",
+      );
+      expect(await read(colourFunctionsNames.darken).textContent()).toBe("rgba(40, 82, 123, 1)");
+      expect(await read(colourFunctionsNames.lighten).textContent()).toBe("rgba(91, 133, 174, 1)");
+      expect(await read(colourFunctionsNames.luminance).textContent()).toBe("0.13");
+      expect(await read(colourFunctionsNames.light).textContent()).toBe("false");
 
       await input.fill(colourFunctionsSamples.nothing);
       await expect.poll(() => read(colourFunctionsNames.rgba).textContent()).toBe("0, 0, 0, 1");

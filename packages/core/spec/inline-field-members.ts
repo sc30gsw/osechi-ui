@@ -28,29 +28,6 @@ type ErrorLook = Pick<InlineField, "component" | "control" | "inputOf">;
 
 const labelIn = ({ at }: Pick<Rendered, "at">) => at({ part: "label" });
 
-export function thickBorderInError({ component, control, inputOf }: ErrorLook): ErrorStylesEntry {
-  return {
-    id: `${component}.error.styles`,
-    says: "an error gives the box a border of two pixels in the error colour, ticked or not, and with withErrorStyles={false} the box keeps its own",
-    about: "prop withErrorStyles",
-    status: "holds",
-    fixture: control(),
-    assert: ({ root, update }) => {
-      const border = () =>
-        ["border-top-color", "border-top-width"].map((name) => settled(inputOf(root), name));
-      const own = border();
-      update({ error: true });
-      const wrong = border();
-      expect(wrong[0], "the colour of an error").not.toBe(own[0]);
-      expect(wrong[1], "the width with an error").toBe("2px");
-      update({ checked: true });
-      expect(border(), "ticked").toEqual(wrong);
-      update({ checked: false, withErrorStyles: false });
-      expect(border(), "withErrorStyles={false}").toEqual(own);
-    },
-  };
-}
-
 export function oneLineInError({ component, control, inputOf }: ErrorLook): ErrorStylesEntry {
   return {
     id: `${component}.error.styles`,

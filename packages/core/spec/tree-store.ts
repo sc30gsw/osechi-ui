@@ -167,13 +167,18 @@ export const treeStoreEntries: readonly Entry[] = [
     says: "each setter also takes a function of the state as it is at the call, so two calls in a row both count, whoever holds the state",
     about: "export createTree",
     assert: async (rendered) => {
-      const onExpandedStateChange = vi.fn();
-      const onSelectedStateChange = vi.fn();
-      const onCheckedStateChange = vi.fn();
-      const callbacks = { onExpandedStateChange, onSelectedStateChange, onCheckedStateChange };
       const held = { expandedState: {}, selectedState: [], checkedState: [] };
-      for (const options of [callbacks, { ...callbacks, ...held }]) {
-        const store = await storeOf(rendered, { ...options, multiple: true });
+      for (const state of [{}, held]) {
+        const onExpandedStateChange = vi.fn();
+        const onSelectedStateChange = vi.fn();
+        const onCheckedStateChange = vi.fn();
+        const store = await storeOf(rendered, {
+          ...state,
+          multiple: true,
+          onExpandedStateChange,
+          onSelectedStateChange,
+          onCheckedStateChange,
+        });
         store.setExpandedState((previous) => ({ ...previous, src: true }));
         store.setExpandedState((previous) => ({ ...previous, "src/components": true }));
         store.setSelectedState((previous) => [...previous, "src"]);

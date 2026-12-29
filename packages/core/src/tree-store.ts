@@ -71,7 +71,7 @@ export type TreeStore = {
   expand: (value: string) => void;
   expandAllNodes: () => void;
   collapseAllNodes: () => void;
-  /** Takes the expanded state, or a function that is given the one at the call and returns the next. */
+  /** Sets the expanded state. A function gets the state at the call. */
   setExpandedState: (
     value: TreeExpandedState | ((previous: TreeExpandedState) => TreeExpandedState),
   ) => void;
@@ -80,7 +80,7 @@ export type TreeStore = {
   select: (value: string) => void;
   deselect: (value: string) => void;
   clearSelected: () => void;
-  /** Takes the selected nodes, or a function that is given the ones at the call and returns the next. */
+  /** Sets the selected nodes. A function gets the nodes selected at the call. */
   setSelectedState: (value: string[] | ((previous: string[]) => string[])) => void;
   /** Checks a node and everything in it, or the node alone with `checkStrictly`. */
   checkNode: (value: string) => void;
@@ -88,7 +88,7 @@ export type TreeStore = {
   uncheckNode: (value: string) => void;
   checkAllNodes: () => void;
   uncheckAllNodes: () => void;
-  /** Takes the checked nodes, or a function that is given the ones at the call and returns the next. */
+  /** Sets the checked nodes. A function gets the nodes checked at the call. */
   setCheckedState: (value: string[] | ((previous: string[]) => string[])) => void;
   /** Every node that is checked or that holds a checked one. With `checkStrictly`, only the checked ones. */
   getCheckedNodes: () => CheckedNodeStatus[];

@@ -11,6 +11,11 @@ const test = base.extend(showsOnly("../src/sections/TreeSection.tsx"));
 
 const name = "Tree";
 
+const swapped = {
+  before: "Swap open and closed を押す前: src は開いています。",
+  after: "押した後: src が閉じました。前の状態から次を決めています。",
+};
+
 const nodeIn = (tree: Locator, value: string) =>
   tree.locator(`[role="treeitem"][data-value="${value}"]`);
 
@@ -35,11 +40,11 @@ describe("Tree in a freshly hydrated page", () => {
     const tree = card.getByRole("tree", { name: "Project", exact: true });
     const src = nodeIn(tree, "src");
 
-    await caption(browser, name, "Before: src is open, components is closed.");
+    await caption(browser, name, "操作の前: src は開き、components は閉じています。");
     expect(await src.getAttribute("aria-expanded")).toBe("true");
     await rowIn(tree, "src/components").click();
     await nodeIn(tree, "src/components/Card.tsx").waitFor();
-    await caption(browser, name, "After a press: components is open.");
+    await caption(browser, name, "components を押した後: 開きました。");
 
     await src.focus();
     await src.press("ArrowDown");
@@ -48,18 +53,18 @@ describe("Tree in a freshly hydrated page", () => {
     await expect
       .poll(() => nodeIn(tree, "src/components").getAttribute("aria-expanded"))
       .toBe("false");
-    await caption(browser, name, "Arrow down moves to components, arrow left closes it.");
+    await caption(browser, name, "下の矢印で components へ移り、左の矢印で閉じました。");
 
     await rowIn(tree, "node_modules").click();
     await rowIn(tree, "node_modules").getByText("loading", { exact: true }).waitFor();
     await nodeIn(tree, "node_modules/solid-js").waitFor();
-    await caption(browser, name, "node_modules loaded what is in it when it opened.");
+    await caption(browser, name, "node_modules を開くと、中身を読み込みました。");
 
     const swap = card.getByRole("button", { name: "Swap open and closed", exact: true });
-    await caption(browser, name, "Swap open and closed: before.");
+    await caption(browser, name, swapped.before);
     await swap.click();
     await expect.poll(() => src.getAttribute("aria-expanded")).toBe("false");
-    await caption(browser, name, "Swap open and closed: after. src was open and is closed.");
+    await caption(browser, name, swapped.after);
     await swap.click();
     await expect.poll(() => src.getAttribute("aria-expanded")).toBe("true");
 
@@ -67,7 +72,7 @@ describe("Tree in a freshly hydrated page", () => {
     await expect.poll(() => valuesIn(tree)).toHaveLength(4);
     await card.getByRole("button", { name: "Go to Card.tsx", exact: true }).click();
     await nodeIn(tree, "src/components/Card.tsx").waitFor();
-    await caption(browser, name, "Go to Card.tsx opened the folders above it.");
+    await caption(browser, name, "Go to Card.tsx を押すと、上のフォルダーも開きました。");
   });
 
   test("a file moves with the pointer and with the keys", async ({ browser, hydrated }) => {
@@ -77,7 +82,7 @@ describe("Tree in a freshly hydrated page", () => {
 
     await rowIn(tree, "readme.md").dragTo(rowIn(tree, "src"), { targetPosition: { x: 40, y: 2 } });
     await expect.poll(async () => (await valuesIn(tree))[0]).toBe("readme.md");
-    await caption(browser, name, "After a drag: readme.md is above src.");
+    await caption(browser, name, "ドラッグの後: readme.md が src の上に移りました。");
 
     const readme = nodeIn(tree, "readme.md");
     await readme.focus();
@@ -85,11 +90,11 @@ describe("Tree in a freshly hydrated page", () => {
     await readme.press("Escape");
     expect((await valuesIn(tree))[0]).toBe("readme.md");
     await readme.press("Control+ArrowDown");
-    await caption(browser, name, "Control and an arrow key pick readme.md up and mark a place.");
+    await caption(browser, name, "Control と矢印で readme.md をつかみ、置く場所に線が出ました。");
     await readme.press("Enter");
     await expect.poll(async () => (await valuesIn(tree))[0]).toBe("src");
     await expect.poll(() => holdsFocus(readme)).toBe(true);
-    await caption(browser, name, "Enter drops it there, and it keeps the focus.");
+    await caption(browser, name, "Enter で置きました。フォーカスは readme.md に残ります。");
   });
 
   test("each setting changes the lines, the selection, the checkboxes, the handle, the closed nodes and the room", async ({
@@ -107,14 +112,14 @@ describe("Tree in a freshly hydrated page", () => {
         Number.parseFloat(getComputedStyle(row).paddingInlineStart),
       );
 
-    await caption(browser, name, "Before: only the lines are on.");
+    await caption(browser, name, "操作の前: つなぎ線だけがオンです。");
     expect(await tree.getAttribute("data-with-lines")).not.toBeNull();
     const near = await start("src/index.ts");
     expect(await valuesIn(tree)).not.toContain("src/components/Card.tsx");
 
     await toggle("Lines");
     await expect.poll(() => tree.getAttribute("data-with-lines")).toBeNull();
-    await caption(browser, name, "Lines: after (off).");
+    await caption(browser, name, "Lines をオフにした後: 線が消えました。");
 
     await toggle("Select on press");
     await rowIn(tree, "src/index.ts").click();
@@ -122,7 +127,7 @@ describe("Tree in a freshly hydrated page", () => {
     await expect
       .poll(() => told("Selected files"))
       .toBe("src/index.ts, node_modules, package.json, readme.md");
-    await caption(browser, name, "Select on press: after (on). Shift selected a range.");
+    await caption(browser, name, "Select on press をオンにした後: Shift で間の行も選びました。");
 
     await toggle("Checkboxes");
     await nodeIn(tree, "src").focus();
@@ -130,7 +135,11 @@ describe("Tree in a freshly hydrated page", () => {
     await expect
       .poll(() => told("Checked files"))
       .toBe("src/components/Button.tsx, src/components/Card.tsx, src/index.ts");
-    await caption(browser, name, "Checkboxes: after (on). Space on src checked all in it.");
+    await caption(
+      browser,
+      name,
+      "Checkboxes をオンにした後: src でスペースを押し、中をすべてチェックしました。",
+    );
 
     await toggle("Drag by a handle");
     await expect.poll(() => rowIn(tree, "src").getAttribute("draggable")).toBe("false");
@@ -142,7 +151,7 @@ describe("Tree in a freshly hydrated page", () => {
 
     await toggle("Wide levels");
     await expect.poll(() => start("src/index.ts")).toBeGreaterThan(near);
-    await caption(browser, name, "A handle, closed nodes kept, wide levels: after (on).");
+    await caption(browser, name, "持ち手、閉じた行を残す、広い字下げをオンにした後です。");
   });
 
   test("a search keeps the files that match and the folders above them", async ({
@@ -156,7 +165,7 @@ describe("Tree in a freshly hydrated page", () => {
     await expect
       .poll(() => valuesIn(tree))
       .toEqual(["src", "src/components", "src/components/Card.tsx"]);
-    await caption(browser, name, "A search for card shows the file and the folders above it.");
+    await caption(browser, name, "card で検索した後: 合うファイルと上のフォルダーが残りました。");
   });
 
   test("a list of 10,100 rows renders the ones in view, and End reaches the last", async ({
@@ -174,6 +183,6 @@ describe("Tree in a freshly hydrated page", () => {
     await nodeIn(tree, "day-0").focus();
     await nodeIn(tree, "day-0").press("End");
     await expect.poll(() => holdsFocus(nodeIn(tree, "day-99/line-99"))).toBe(true);
-    await caption(browser, name, "End reached the last of 10,100 rows.");
+    await caption(browser, name, "End を押した後: 10,100 行の最後に届きました。");
   });
 });

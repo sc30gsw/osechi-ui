@@ -3,7 +3,12 @@ import { type Box, stillLayout } from "#/apps/playground/tests/support/case-stil
 import { refuseUnreadable } from "#/apps/playground/tests/support/japanese-captions.ts";
 import { caseImageOf, caseStillLabel } from "#/scripts/case-stills.ts";
 
-const page = { width: 1280, height: 720, caption: { x: 0, y: 0, width: 400, height: 76 } };
+const page = {
+  width: 1280,
+  height: 720,
+  caption: { x: 0, y: 0, width: 400, height: 76 },
+  content: [],
+};
 
 function apart(one: Box, other: Box): boolean {
   return (
@@ -63,11 +68,38 @@ test("the name of a case comes back from the file that holds its still, and a na
   }
 });
 
-test("a caption in English stops the recording, and one in Japanese that names a prop does not", () => {
-  expect(() => refuseUnreadable("Press: before. The list is closed.")).toThrow(
-    "is not in Japanese",
+test("a part outside the window is refused, since its frame would not show", () => {
+  const below = { x: 20, y: 900, width: 200, height: 40 };
+
+  expect(() => stillLayout([null, below], page)).toThrow(
+    "Part 2 of the still is outside the window",
   );
-  expect(() => refuseUnreadable("押す前：`opened` は false のまま。")).not.toThrow(
-    "is not in Japanese",
-  );
+});
+
+test("an arrow points at its part from a side where it covers no text or control of the page, and gives way to the number alone when every side is full", () => {
+  const part = { x: 100, y: 200, width: 40, height: 20 };
+  const label = { x: 150, y: 200, width: 120, height: 20 };
+  const markOver = (content: readonly Box[]) => stillLayout([part], { ...page, content }).framed[0];
+
+  expect(markOver([])?.arrow).toEqual({ from: { x: 178, y: 210 }, to: { x: 146, y: 210 } });
+  expect(markOver([label])?.arrow).toEqual({ from: { x: 120, y: 258 }, to: { x: 120, y: 226 } });
+  const around = [
+    { x: 180, y: 200, width: 20, height: 20 },
+    { x: 20, y: 200, width: 40, height: 20 },
+    { x: 110, y: 250, width: 40, height: 20 },
+    { x: 110, y: 150, width: 40, height: 10 },
+  ];
+  const full = markOver(around);
+  expect(full?.arrow).toBeUndefined();
+  expect(around.filter((box) => full && !apart(full.badge, box))).toEqual([]);
+  expect(markOver([{ x: 0, y: 77, width: 1280, height: 643 }])?.arrow).toBeUndefined();
+});
+
+test("a caption in English stops the recording, and one in Japanese does not, also with a prop's name or without kana", () => {
+  const refusal = "is not in Japanese";
+
+  expect(() => refuseUnreadable("Press: before. The list is closed.")).toThrow(refusal);
+  for (const caption of ["押す前：`opened` は false のまま。", "変更前：未選択。"]) {
+    expect(() => refuseUnreadable(caption)).not.toThrow(refusal);
+  }
 });

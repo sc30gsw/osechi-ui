@@ -77,7 +77,7 @@ describe("the looks of the checkboxes of the playground", () => {
     browser,
     hydrated,
   }) => {
-    const component = "Checkbox and Checkbox.Indicator";
+    const component = "Checkbox / Checkbox.Indicator";
     await focusOn(browser, checkboxLooksSectionId, component);
     const { section, gift, mark, message, press } = partsOf(playwrightPage(hydrated));
     const flip = (name: (typeof checkboxLooks)[number]) => press(name, gift);

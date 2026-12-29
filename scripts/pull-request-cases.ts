@@ -1,19 +1,23 @@
-import { type Markdown, sectionNamed } from "#/scripts/markdown.ts";
+import { type Markdown, parseMarkdown, sectionNamed } from "#/scripts/markdown.ts";
 
+export const imagesStart = "<!-- before-after -->";
+export const imagesEnd = "<!-- /before-after -->";
 export const caseLine = "- Case: ";
 
-export type ShownCase = {
+type ShownCase = {
   readonly line: string;
   readonly images: readonly string[];
   readonly explained: boolean;
   readonly evidenceLines: number;
 };
 
-const shownImage = /^ {0,3}!\[.*\]\((https:\/\/\S+)\)\s*$/;
+export const shownImage = /^ {0,3}!\[.*\]\((https:\/\/\S+)\)\s*$/;
 const explanation = /^ {0,3}\d+\. .*\p{L}/u;
 
 export function shownCasesOf(markdown: Markdown): ShownCase[] {
-  const prose = sectionNamed(markdown, "Verification")?.prose ?? [];
+  const block = markdown.lines.findIndex((line) => line.trim() === imagesStart);
+  const before = block === -1 ? markdown : parseMarkdown(markdown.lines.slice(0, block).join("\n"));
+  const prose = sectionNamed(before, "Verification")?.prose ?? [];
   return prose.flatMap((line, at) => {
     if (!line.startsWith(caseLine)) return [];
     const after = prose.slice(at + 1);

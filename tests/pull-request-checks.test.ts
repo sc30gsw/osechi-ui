@@ -13,14 +13,12 @@ import { changesCode, documentationFiles, skillLinks } from "#/scripts/docs-comm
 import { fixesWithoutATest, verificationFiles } from "#/scripts/fixes-carry-tests.ts";
 import type { Commit } from "#/scripts/git.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
-import { caseLine } from "#/scripts/pull-request-cases.ts";
+import { caseLine, imagesEnd, imagesStart } from "#/scripts/pull-request-cases.ts";
 import {
   breakLine,
   type PullRequestChanges,
   evidenceProblems,
   reviewLines,
-  imagesEnd,
-  imagesStart,
   noImagesLine,
   videoLine,
 } from "#/scripts/pull-request-text.ts";
@@ -636,6 +634,15 @@ describe("the video lines of a pull request", () => {
     expect(caseProblems([video, ...shown, "", another, "", image("save"), "", explained])).toEqual([
       expect.stringContaining("which an earlier case shows too"),
     ]);
+    const block = [imagesStart, "", image("save"), "", imagesEnd];
+    const lastCase = (lines: readonly string[]) => {
+      const body = `## Verification\n\n${[video, "", ...shown, "", another, "", ...lines, "", ...block].join("\n")}`;
+      return evidenceProblems(body, { ...changing([]), owesCaseImages: true }).filter((problem) =>
+        problem.startsWith("The case line"),
+      );
+    };
+    expect(lastCase([image("undo"), "", explained])).toEqual([]);
+    expect(lastCase([explained])).toEqual([missing(another, "image")]);
     expect(caseProblems([video, aCase], false)).toEqual([]);
     expect(caseProblems([`${videoLine}verify-playground not recorded: no browser`, aCase])).toEqual(
       [],
@@ -710,7 +717,7 @@ describe("the video lines of a pull request", () => {
     [
       "links over http",
       `verify-playground ${reviewed} http://example.com/v.mp4`,
-      "which is not an https URL. Give one https URL of the folder or index that holds the packed .mp4 and .txt files",
+      "which is not an https URL. Give one https URL of the folder or index that holds the packed .mp4, .txt and .png files",
     ],
     ["links no URL", `verify-playground ${reviewed} https://`, "which is not an https URL"],
     ["gives no reason", "verify-playground not recorded: ", "gives no reason"],

@@ -11,7 +11,13 @@ import {
   type Section,
   sectionNamed,
 } from "#/scripts/markdown.ts";
-import { caseImageProblems, caseLine } from "#/scripts/pull-request-cases.ts";
+import {
+  caseImageProblems,
+  caseLine,
+  imagesEnd,
+  imagesStart,
+  shownImage,
+} from "#/scripts/pull-request-cases.ts";
 
 export type AppSkill = { skill: string; paths: readonly string[] };
 export type PullRequestChanges = OwnChanges & {
@@ -27,8 +33,6 @@ export type ReviewName = keyof typeof reviewLines;
 export const videoLine = "- Video: ";
 export const breakLine = "- Still breaks: ";
 export const noImagesLine = "- No images: ";
-export const imagesStart = "<!-- before-after -->";
-export const imagesEnd = "<!-- /before-after -->";
 const caseForm = `"${caseLine}<what a user does, step by step> → <what then happens>"`;
 const caseArrow = " → ";
 
@@ -76,7 +80,6 @@ export function isChart({ info, lines, closed }: FencedBlock): boolean {
 }
 
 export const evidenceMarker = "<!-- evidence-video -->";
-const shownImage = /^ {0,3}!\[.*\]\(https:\/\/\S+\)\s*$/;
 
 export function imagesBlockOf({ lines, sections }: Markdown): { lines: number; images: number } {
   const trimmed = lines.map((line) => line.trim());
@@ -248,7 +251,7 @@ function videoEntryOf(line: string): VideoEntry {
     : {
         kind: "malformed",
         skill,
-        problem: `The video line of ${skill} links ${url}, which is not an https URL. Give one https URL of the folder or index that holds the packed .mp4 and .txt files, in the place the project's instructions name. If they name no place, write "${videoLine}${skill} not recorded: <reason>".`,
+        problem: `The video line of ${skill} links ${url}, which is not an https URL. Give one https URL of the folder or index that holds the packed .mp4, .txt and .png files, in the place the project's instructions name. If they name no place, write "${videoLine}${skill} not recorded: <reason>".`,
       };
 }
 

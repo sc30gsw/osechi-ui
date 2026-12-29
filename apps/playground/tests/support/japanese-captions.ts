@@ -7,19 +7,20 @@ export const japaneseFonts = [
   "Yu Gothic",
   "IPAPGothic",
 ];
-const kana = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
+const japanese = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u;
 
 let fontIsHere: boolean | undefined;
 
 function drawsJapanese(): boolean {
   if (process.platform !== "linux") return true;
-  const { stdout } = spawnSync("fc-list", [":", "family"], { encoding: "utf8" });
-  const families = (stdout ?? "").split(/[\n,]/);
+  const listed = spawnSync("fc-list", [":", "family"], { encoding: "utf8" });
+  if (listed.error !== undefined) throw listed.error;
+  const families = listed.stdout.split(/[\n,]/);
   return japaneseFonts.some((font) => families.includes(font));
 }
 
 export function refuseUnreadable(caption: string): void {
-  if (!kana.test(caption)) {
+  if (!japanese.test(caption)) {
     throw new Error(
       `The caption "${caption}" is not in Japanese, and the owner reads every recording in Japanese. Translate the captions of this file, with 前： in one that shows a state before an action and 後： in one that shows it after, such as "押す前：一覧は閉じている。" and "押した後：一覧が開いた。". Leave the names of parts and props as they are.`,
     );

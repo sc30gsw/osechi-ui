@@ -252,7 +252,7 @@ export function Toggle(rawProps: ToggleProps) {
         slot: "root",
         own: {
           onClick,
-          onAuxClick: opensNoLinkWhile(() => Boolean(ifLoaded(() => props.disabled))),
+          onAuxClick: opensNoLinkWhile(() => ifLoaded(() => Boolean(props.disabled)) ?? true),
         },
         ours: [
           "aria-disabled",

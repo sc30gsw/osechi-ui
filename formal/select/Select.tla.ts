@@ -64,8 +64,9 @@ export const choose = (choice: Choice) => {
   if (!opened || !known) return;
   const value = valueNow();
   const label = labelNow();
-  const next = valueOnceSubmitted(value, choice, deselects);
-  if (next !== (deselects && value === choice ? null : choice)) {
+  const takesBack = deselects && typed === "none";
+  const next = valueOnceSubmitted(value, choice, takesBack);
+  if (next !== (takesBack && value === choice ? null : choice)) {
     throw new Error("aChosenOptionIsTheValueOrLeavesIt");
   }
   if (takes) hold(next);

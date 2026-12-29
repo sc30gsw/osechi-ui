@@ -607,6 +607,105 @@ test("Enter after an edit of the chosen label takes back no choice", async () =>
   expect(onChange).not.toHaveBeenCalled();
 });
 
+for (const [name, setup] of [
+  ["selectFirstOptionOnChange", { selectFirstOptionOnChange: true }],
+  [
+    "selectFirstOptionOnDropdownOpen",
+    { selectFirstOptionOnDropdownOpen: true, openOnFocus: false },
+  ],
+] as const) {
+  test(`with ${name}, Enter after an edit of the chosen label keeps the choice`, async () => {
+    const onChange = vi.fn();
+    const page = mounted(() => (
+      <Select searchable {...setup} defaultValue="Banana" data={fruit} onChange={onChange} />
+    ));
+    page.field().focus();
+    await userEvent.keyboard("{End}{Backspace}");
+    await expect.poll(page.selected).toBe("Banana");
+    await userEvent.keyboard("{Enter}");
+    await atRest();
+    expect([onChange.mock.calls, page.field().value, page.isOpen()]).toEqual([[], "Banana", false]);
+  });
+}
+
+test("a chosen label that is mended marks no other option, and leaving the field keeps the choice", async () => {
+  const onChange = vi.fn();
+  const onOptionSubmit = vi.fn();
+  const page = mounted(() => (
+    <Select
+      searchable
+      selectFirstOptionOnChange
+      autoSelectOnBlur
+      defaultValue="Banana"
+      data={fruit}
+      onChange={onChange}
+      onOptionSubmit={onOptionSubmit}
+    />
+  ));
+  page.field().focus();
+  await userEvent.keyboard("{End}{Backspace}a");
+  await atRest();
+  expect([page.field().value, page.labels(), page.selected()]).toEqual([
+    "Banana",
+    fruit,
+    undefined,
+  ]);
+  await userEvent.keyboard("{Enter}");
+  expect([onChange.mock.calls, page.isOpen()]).toEqual([[], true]);
+  await userEvent.keyboard("{ArrowDown}{ArrowUp}{ArrowDown}{ArrowDown}");
+  expect(page.selected()).toBe("Banana");
+  page.field().blur();
+  await atRest();
+  expect([onChange.mock.calls, onOptionSubmit.mock.calls]).toEqual([[], []]);
+});
+
+test("Enter chooses the option that is marked once the options of an open dropdown change", async () => {
+  const onChange = vi.fn();
+  const [data, setData] = createSignal(fruit);
+  const page = mounted(() => (
+    <Select defaultValue="Apple" allowDeselect={false} data={data()} onChange={onChange} />
+  ));
+  await userEvent.click(page.field());
+  await userEvent.keyboard("{ArrowDown}");
+  expect(page.selected()).toBe("Banana");
+  setData(["Avocado", ...fruit]);
+  await atRest();
+  expect(page.selected()).toBe("Banana");
+  await userEvent.keyboard("{Enter}");
+  expect(onChange.mock.calls.map(([value]) => value)).toEqual(["Banana"]);
+});
+
+test("Enter chooses no option in place of the value once the options of an open dropdown change", async () => {
+  const onChange = vi.fn();
+  const [data, setData] = createSignal(fruit);
+  const page = mounted(() => (
+    <Select defaultValue="Banana" allowDeselect={false} data={data()} onChange={onChange} />
+  ));
+  await userEvent.click(page.field());
+  await atRest();
+  setData(["Avocado", ...fruit]);
+  await atRest();
+  await userEvent.keyboard("{Enter}");
+  expect([onChange.mock.calls, page.hidden().value]).toEqual([[], "Banana"]);
+});
+
+test("Enter chooses nothing after a store writes the text of an open dropdown", async () => {
+  const onChange = vi.fn();
+  const held: { store?: SelectStore } = {};
+  const Page = () => {
+    held.store = createSelect({ defaultValue: "Banana", onChange });
+    return <Select searchable store={held.store} data={fruit} />;
+  };
+  const page = mounted(() => <Page />);
+  await userEvent.click(page.field());
+  await atRest();
+  held.store?.setSearch("e");
+  await atRest();
+  expect(page.labels()).toEqual(["Apple", "Cherry"]);
+  await userEvent.keyboard("{Enter}");
+  expect(onChange).not.toHaveBeenCalled();
+});
+
 test("options that load later under Loading show with the label of the value", async () => {
   const load = Promise.withResolvers<string[]>();
   const Page = () => {
@@ -659,6 +758,17 @@ test("a button in nothingFoundMessage can be pressed", async () => {
   await userEvent.click(found(document.querySelector(".osechi-Select-empty button")));
   expect(create).toHaveBeenCalledOnce();
   expect(page.isOpen()).toBe(true);
+});
+
+test("a press on the edge of an open dropdown leaves the focus in the field", async () => {
+  const page = mounted(() => <Select searchable data={[]} nothingFoundMessage="Nothing" />);
+  await userEvent.click(page.field());
+  await atRest();
+  await userEvent.click(found(document.querySelector<HTMLElement>(".osechi-Select-dropdown")), {
+    position: { x: 20, y: 2 },
+  });
+  await atRest();
+  expect([document.activeElement === page.field(), page.isOpen()]).toEqual([true, true]);
 });
 
 test("a Select with a store tells nothing to the props that the store takes the place of", async () => {

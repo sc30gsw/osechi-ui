@@ -68,13 +68,13 @@ export type SelectProps<Value extends ComboboxOptionValue = string> = ElementPro
     searchValue?: string;
     /** The text the field starts with when no `searchValue` is given, until the user leaves the field or chooses. */
     defaultSearchValue?: string;
-    /** Called with the text the field is to show: what the user types, and the label of the value when it takes the place of that text, at the start included. */
+    /** Called with the text the field is to show, each time it changes: what the user types, or else the label of the value, empty for none. A label shown from the start is told too. */
     onSearchChange?: (value: string) => void;
     /** Gives the options to show for the text, with their groups. Without it, those whose label has the text, whatever its case. */
     filter?: OptionsFilter<Value, JSX.Element>;
     /** Shown in the dropdown while it has no option. Without it, a dropdown with no option is not shown. */
     nothingFoundMessage?: JSX.Element;
-    /** Pressing the chosen option again leaves nothing chosen. */
+    /** Choosing the chosen option again leaves nothing chosen, but not while the options are filtered by a text the user types. */
     allowDeselect?: boolean;
     /** The colour of the chevron: a key of the theme's colours or any CSS colour. */
     chevronColor?: OsechiColor;
@@ -86,7 +86,7 @@ export type SelectProps<Value extends ComboboxOptionValue = string> = ElementPro
     withAlignedLabels?: boolean;
     /** Renders the content of an option in place of its label and tick. */
     renderOption?: (rendered: RenderedOption<Value>) => JSX.Element;
-    /** Called with the value of the option that is pressed, or that Enter or `autoSelectOnBlur` chooses, before `onChange`. A choice that the browser fills in calls only `onChange`. */
+    /** Called with the value of the option that is pressed, or that Enter or `autoSelectOnBlur` chooses, before `onChange`. Not called when the browser or a script fills in the field. */
     onOptionSubmit?: (value: Value) => void;
     /** The props of the hidden input that a form sends. */
     hiddenInputProps?: Omit<HiddenInputProps, "type" | "value">;
@@ -162,9 +162,11 @@ export function Select<Value extends ComboboxOptionValue = string>(rawProps: Sel
   );
 
   const submit = (value: Value, isLeaving: boolean) => {
+    const held = store.getValue();
+    if (isLeaving && value === held) return;
     props.onOptionSubmit?.(value);
-    const next = valueOnceSubmitted(store.getValue(), value, props.allowDeselect && !isLeaving);
-    if (next !== store.getValue()) store.setValue(next);
+    const next = valueOnceSubmitted(held, value, props.allowDeselect && !isFiltered());
+    if (next !== held) store.setValue(next);
     store.resetSearch();
     closeApartFromTheChoice(store);
   };
@@ -182,8 +184,8 @@ export function Select<Value extends ComboboxOptionValue = string>(rawProps: Sel
       store.closeDropdown();
     }
     if (answer !== "search") return;
-    store.setSearch(text);
     store.resetSelectedOption();
+    store.setSearch(text);
     store.openDropdown("keyboard");
   };
 

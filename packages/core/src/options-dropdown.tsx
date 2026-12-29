@@ -169,12 +169,15 @@ export function OptionsDropdown<Value extends ComboboxOptionValue>(
         {options()}
       </ComboboxOptions>
       <Show when={isEmpty() && rendersSomething(message())}>
-        <ComboboxEmpty onMouseDown={keepsTheFocus(() => undefined)}>{message()}</ComboboxEmpty>
+        <ComboboxEmpty>{message()}</ComboboxEmpty>
       </Show>
     </>
   );
   return (
-    <ComboboxDropdown hidden={props.hidden || (isEmpty() && !rendersSomething(message()))}>
+    <ComboboxDropdown
+      hidden={props.hidden || (isEmpty() && !rendersSomething(message()))}
+      onMouseDown={keepsTheFocus(() => undefined)}
+    >
       <Show when={props.withScrollArea} fallback={list()}>
         <ScrollAreaAutosize
           mah={

@@ -171,24 +171,24 @@ const cellEntries: readonly Entry[] = [
       const { root, update } = rendered;
       const controller = controllerOf(rendered, { length: 3 });
       update({ controller });
-      controller.focusPrevious();
+      commanded(() => controller.focusPrevious());
       expect(focusedIn(root), "the last at first").toBe(2);
-      controller.focusNext();
+      commanded(() => controller.focusNext());
       expect(focusedIn(root), "at the end").toBe(2);
-      controller.focusPrevious();
+      commanded(() => controller.focusPrevious());
       expect(controller.focusedIndex(), "focusedIndex").toBe(1);
       commanded(() => inputsIn(root)[1].blur());
       expect(controller.focusedIndex(), "left").toBe(-1);
-      controller.focusNext();
+      commanded(() => controller.focusNext());
       expect(focusedIn(root), "after the last focused").toBe(2);
-      controller.focus(7);
+      commanded(() => controller.focus(7));
       expect(focusedIn(root), "no such cell").toBe(2);
-      controller.focus(0);
+      commanded(() => controller.focus(0));
       expect(controller.getInputNode(0), "getInputNode").toBe(document.activeElement);
       const other = controllerOf(rendered, { length: 3 });
       update({ controller: other });
-      other.focusNext();
-      expect(focusedIn(root), "a new controller starts at the first").toBe(0);
+      commanded(() => other.focusNext());
+      expect(focusedIn(root), "a new controller goes on from the focused cell").toBe(1);
     },
   },
   {

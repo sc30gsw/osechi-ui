@@ -31,7 +31,8 @@ export function createPinCells(props: PinCellsProps, board: Accessor<PinBoard>) 
   });
   const fields = createPinFields(props, {
     board,
-    onTypedEarly: (early, focused) => take(typedEarlyStep(newest(), early, focused, rules())),
+    onTypedEarly: (early, focused) =>
+      board().ask(typedEarlyStep(newest(), early, focused, rules()), fields.showSoon),
   });
   const take = (step: PinStep) => board().take(step, fields.showSoon);
   const isLast = (index: number) => index >= Math.min(cells().length, newest().length) - 1;

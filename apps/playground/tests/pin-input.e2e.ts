@@ -7,17 +7,16 @@ import {
   pinInputSectionId,
   type pinInputToggles,
 } from "#/src/sections/pin-input-setups.ts";
-import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
+import { holdTheScriptBack } from "#/tests/support/held-script.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 
 const test = base.extend(showsOnly("../src/sections/PinInputSection.tsx"));
 
 const component = "PinInput";
-const clientScript = "**/assets/**/*.js";
 
 function driveOf(page: Page) {
   const section = inSection(page, pinInputSectionId);
@@ -56,28 +55,7 @@ function driveOf(page: Page) {
   };
 }
 
-async function withTheScriptHeldBack(page: Page) {
-  const isHydrated = () =>
-    page.evaluate((mark) => document.documentElement.hasAttribute(mark), hydratedMark);
-  let release = () => {};
-  const released = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route(clientScript, async (route) => {
-    await released;
-    await route.continue();
-  });
-  await page.reload({ waitUntil: "commit" });
-  await driveOf(page).voucher.nth(3).waitFor();
-  return {
-    run: async () => {
-      expect(await isHydrated()).toBe(false);
-      release();
-      await expect.poll(isHydrated).toBe(true);
-    },
-    stop: () => page.unroute(clientScript),
-  };
-}
+const withTheScriptHeldBack = (page: Page) => holdTheScriptBack(page, driveOf(page).voucher.nth(3));
 
 describe("the pin inputs of the playground", () => {
   test("typed digits fill the cells one after another, a letter is turned away, Backspace goes back, a paste fills them all, and the app hears each change and one completed code", async ({

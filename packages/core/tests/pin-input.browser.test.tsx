@@ -1,11 +1,11 @@
 import { type JSX, render } from "@solidjs/web";
-import { createMemo, createSignal, flush, Loading, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, flush, Loading, onSettled, Show } from "solid-js";
 import { afterEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { createForm } from "../../form/src/index.ts";
 
-const { Input, PinInput } = (await import("#/dist/index.js")) as typeof Library;
+const { createPinInput, Input, PinInput } = (await import("#/dist/index.js")) as typeof Library;
 
 const cleanups: (() => void)[] = [];
 
@@ -110,6 +110,20 @@ test("a held code that the app refuses is shown again only after every listener 
   await keyboard("3");
   await expect.poll(shown).toBe("12__");
   expect(seen).toEqual(["3"]);
+});
+
+test("an effect and onSettled of the app that run before the PinInput's own fill and focus its cells", async () => {
+  const { shown, focused } = mounted(() => {
+    const code = createPinInput();
+    createEffect(
+      () => true,
+      () => code.setValue("12"),
+    );
+    onSettled(() => code.focus(2));
+    return <PinInput controller={code} />;
+  });
+  await settled();
+  expect([shown(), focused()]).toEqual(["12__", 2]);
 });
 
 test("a PinInput takes the props of a form's field, and shows its error", async () => {

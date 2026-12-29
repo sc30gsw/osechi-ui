@@ -25,7 +25,7 @@ Preconditions:
 - **Each setting off, then on.** `apps/playground/tests/pin-input.e2e.ts` drives "each setting changes the cells".
 - **In a form.** `apps/playground/tests/pin-input.e2e.ts` drives "the first code comes from the server and is sent with the form, the label focuses the first cell, and a reset leaves the code".
 - **Details.** `apps/playground/tests/pin-input-details.e2e.ts` drives "a code asked for takes the focus in its first cell, belongs to a form beside it, and takes each setting of its cells".
-- **From outside.** `apps/playground/tests/pin-input-commands.e2e.ts` drives "buttons fill, clear and move through the cells, and the page reads the code as the user types it".
+- **From outside.** `apps/playground/tests/pin-input-commands.e2e.ts` drives "buttons fill, clear and move through the cells, and the page reads the code as the user types it" and "a button pressed before the page's script runs drops the digits typed before it".
 - **Before the script runs.** `apps/playground/tests/pin-input.e2e.ts` drives "a code typed before the page's script runs is kept, no cell of the server is replaced, and a button after the cells responds", "a code typed in one cell before the page's script runs is told once and leaves the focus where the user went on", "a code typed in one cell before the page's script runs leaves a refused character out", and, once for each of the first two cells, "a character typed beside the server's in cell N before the page's script runs replaces that one alone".
 
 ## Gotchas

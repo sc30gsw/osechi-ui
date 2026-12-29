@@ -2,7 +2,7 @@ import type { Accessor } from "solid-js";
 import { access, type MaybeAccessor } from "#/src/access.ts";
 import { createPinBoard, type PinBoard } from "#/src/create-pin-board.ts";
 import { cellAfter, cellBefore } from "#/src/pin-focus-states.ts";
-import { isFilled, pinCells } from "#/src/pin-input-states.ts";
+import { isFilled, type PinCells, pinCells, type PinStep } from "#/src/pin-input-states.ts";
 
 /** @public */
 export type PinInputOptions = {
@@ -58,7 +58,9 @@ export function boardOf(controller: PinInputController): PinBoard {
 /**
  * Holds the code of a `PinInput` and moves its focus. Give what it returns to a `PinInput` as
  * `controller`, so that code outside it can fill, clear and focus the cells. The `PinInput` then
- * takes no `length`, `value`, `defaultValue`, `onChange` or `onComplete` of its own.
+ * takes no `length`, `value`, `defaultValue`, `onChange` or `onComplete` of its own. One `PinInput`
+ * at a time shows it. A command called after another one builds on it, and as with every signal the
+ * accessors tell the result after the next flush.
  *
  * ```tsx
  * const code = createPinInput({ length: 6, onComplete: verify });
@@ -85,9 +87,11 @@ export function createPinInput(options: PinInputOptions = {}): PinInputControlle
     onChange: (value) => options.onChange?.(value),
     onComplete: (value) => options.onComplete?.(value),
   });
-  const lengthNow = () => board.newest().length;
-  const setValue = (value: string) => board.take({ cells: pinCells(lengthNow(), value) });
-  const focus = (index: number) => board.take({ focus: index });
+  const ask = (stepFrom: (cells: PinCells) => PinStep) => {
+    board.readEarly();
+    board.ask(stepFrom(board.newest()));
+  };
+  const setValue = (value: string) => ask(({ length }) => ({ cells: pinCells(length, value) }));
   const controller: PinInputController = {
     length: () => board.cells().length,
     value: board.code,
@@ -97,14 +101,16 @@ export function createPinInput(options: PinInputOptions = {}): PinInputControlle
     setValue,
     setFieldValue: (index, value) => {
       const [character = ""] = pinCells(1, value);
-      if (index >= 0 && index < lengthNow()) {
-        board.take({ cells: board.newest().map((cell, at) => (at === index ? character : cell)) });
-      }
+      ask((cells) =>
+        cells[index] === undefined
+          ? {}
+          : { cells: cells.map((cell, at) => (at === index ? character : cell)) },
+      );
     },
     clear: () => setValue(""),
-    focus,
-    focusNext: () => focus(cellAfter(board.focus())),
-    focusPrevious: () => focus(cellBefore(board.focus(), lengthNow())),
+    focus: (index) => ask(() => ({ focus: index })),
+    focusNext: () => ask(() => ({ focus: cellAfter(board.focus()) })),
+    focusPrevious: () => ask(({ length }) => ({ focus: cellBefore(board.focus(), length) })),
     getInputNode: (index) => board.inputs()[index] ?? null,
   };
   boards.set(controller, board);

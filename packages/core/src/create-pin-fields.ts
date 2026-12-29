@@ -58,7 +58,10 @@ export function createPinFields(props: PinFieldsProps, code: PinFieldsCode) {
       inputs.findIndex((element) => element === document.activeElement),
     );
   };
-  createEffect(code.board, (board) => board.show(inputs));
+  const readEarly = () => {
+    if (hearsFrom === untilTheTextIsRead) readTypedEarly();
+  };
+  createEffect(code.board, (board) => board.show(inputs, readEarly));
   createEffect(
     () => ({ board: code.board(), cells: code.board().cells() }),
     ({ board, cells: { length } }) => {
@@ -77,6 +80,7 @@ export function createPinFields(props: PinFieldsProps, code: PinFieldsCode) {
   return {
     adopt: (element: HTMLInputElement, index: number) => {
       inputs[index] = element;
+      untrack(code.board).connect(inputs, readEarly);
       if (element.isConnected) hearsFrom = untilTheTextIsRead;
       if (index === 0) giveRef(props.ref, element);
     },
@@ -85,7 +89,7 @@ export function createPinFields(props: PinFieldsProps, code: PinFieldsCode) {
       owed = setTimeout(show);
     },
     catchUp: () => {
-      if (hearsFrom === untilTheTextIsRead) readTypedEarly();
+      readEarly();
       if (owed !== undefined) show();
     },
     hears: (index: number, { text, composing, at }: TypedText) =>

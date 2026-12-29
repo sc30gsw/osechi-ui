@@ -1,5 +1,5 @@
 import { createUncontrolled } from "@osechi/primitives";
-import { type Accessor, createMemo, createSignal, flush, latest, untrack } from "solid-js";
+import { type Accessor, createMemo, createSignal, flush, latest, onFlush, untrack } from "solid-js";
 import { isGiven } from "#/src/is-given.ts";
 import { newestOf } from "#/src/newest-of.ts";
 import { focusMoved, focusWithin, neverFocused, type PinFocus } from "#/src/pin-focus-states.ts";
@@ -30,9 +30,12 @@ export type PinBoard = {
   readonly focus: () => PinFocus;
   readonly moved: (to: number) => void;
   readonly inputs: () => PinInputs;
-  readonly show: (inputs: PinInputs) => () => void;
+  readonly connect: (inputs: PinInputs, readEarly: () => void) => void;
+  readonly readEarly: () => void;
+  readonly show: (inputs: PinInputs, readEarly: () => void) => () => void;
   readonly shortened: (length: number) => void;
-  readonly take: (step: PinStep, beforeComplete?: () => void) => void;
+  readonly take: (step: PinStep, beforeComplete: () => void) => void;
+  readonly ask: (step: PinStep, beforeComplete?: () => void) => void;
 };
 
 const noInputs: PinInputs = [];
@@ -43,7 +46,9 @@ const ofLength = (length: number, cells: PinCells) =>
 export function createPinBoard(code: PinCode): PinBoard {
   let announced = false;
   let tellComplete: (() => void) | undefined;
+  let asked: PinCells | undefined;
   let inputs = noInputs;
+  let readEarly = () => {};
   let focus = neverFocused;
   const [focusedIndex, showFocused] = createSignal(focus.now, { ownedWrite: true });
   const wholeLength = () => Math.max(0, Math.trunc(code.length));
@@ -54,29 +59,42 @@ export function createPinBoard(code: PinCode): PinBoard {
     onChange: (next) => {
       const onComplete = code.onComplete;
       const shown = newest();
-      const asked = pinText(next);
-      code.onChange?.(asked);
-      const completed = completes(announced, shown, next);
+      const text = pinText(next);
+      code.onChange?.(text);
+      const completed = completes(announced, shown, next) || tellComplete !== undefined;
       announced = isFilled(next);
-      if (completed) tellComplete = () => onComplete?.(asked);
+      tellComplete = completed && announced ? () => onComplete?.(text) : undefined;
     },
   });
   const cells = createMemo(() => ofLength(wholeLength(), value()));
-  const newest = (): PinCells => newestOf(cells, cells) ?? cells();
+  const taken = (): PinCells => newestOf(cells, cells) ?? cells();
+  const newest = () => asked ?? taken();
   const hold = (next: PinFocus) => {
     focus = next;
     showFocused(next.now);
   };
+  const connect = (shown: PinInputs, early: () => void) => {
+    inputs = shown;
+    readEarly = early;
+  };
+  const settle = (beforeComplete?: () => void) => {
+    beforeComplete?.();
+    const tell = tellComplete;
+    tellComplete = undefined;
+    tell?.();
+  };
   return {
     cells,
     newest,
-    code: createMemo(() => pinText(newest())),
+    code: createMemo(() => pinText(taken())),
     focusedIndex: () => latest(focusedIndex),
     focus: () => focus,
     moved: (to) => hold(focusMoved(focus, to)),
     inputs: () => inputs,
-    show: (shown) => {
-      inputs = shown;
+    connect,
+    readEarly: () => readEarly(),
+    show: (shown, early) => {
+      connect(shown, early);
       hold(
         focusMoved(
           focus,
@@ -85,7 +103,7 @@ export function createPinBoard(code: PinCode): PinBoard {
       );
       return () => {
         if (inputs !== shown) return;
-        inputs = noInputs;
+        connect(noInputs, () => {});
         hold(focusWithin(focus, 0));
       };
     },
@@ -94,11 +112,22 @@ export function createPinBoard(code: PinCode): PinBoard {
       const changed = next !== undefined && next !== untrack(newest);
       if (changed) setValue(next);
       if (to !== undefined) inputs[to]?.focus();
-      if (changed || to !== undefined) flush();
-      beforeComplete?.();
-      const tell = tellComplete;
-      tellComplete = undefined;
-      tell?.();
+      if (changed || asked !== undefined) {
+        flush();
+        asked = undefined;
+      }
+      settle(beforeComplete);
+    },
+    ask: ({ cells: next, focus: to }, beforeComplete) => {
+      if (next !== undefined) {
+        setValue(next);
+        asked = next;
+      }
+      if (to !== undefined) inputs[to]?.focus();
+      onFlush(() => {
+        asked = undefined;
+        settle(beforeComplete);
+      });
     },
   };
 }

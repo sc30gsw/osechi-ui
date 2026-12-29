@@ -5,7 +5,7 @@ import type { ListedOptions } from "#/src/combobox-states.ts";
 export type CascaderOption = {
   /** The value of the option, unlike that of the options beside it. */
   readonly value: string;
-  /** What the option shows, its `value` unless given. Where only a text fits, as in the field and the search, `value` takes the place of a label that is not a text or a number. In the list of whole paths one element shows as it is in the first path, and as a still copy in the others. A function that makes the element gives each path one of its own. */
+  /** What the option shows, its `value` unless given. Where only a text fits, as in the field and the search, `value` takes the place of a label that is not a text or a number. The list of whole paths shows a still copy of an element in each path: give a function that makes the element for one that changes or that answers to a press. */
   readonly label?: JSX.Element | (() => JSX.Element);
   /** The options of the next column. */
   readonly children?: readonly CascaderOption[] | undefined;
@@ -44,9 +44,6 @@ export const keyOf = (path: CascaderPath | null | undefined): string | null | un
 
 export const pathOfKey = (key: string | null): string[] | null =>
   key === null ? null : (JSON.parse(key) as string[]);
-
-export const labelOf = ({ option, value }: CascaderNode): JSX.Element =>
-  (typeof option.label === "function" ? option.label() : option.label) ?? value;
 
 export const isLastLevel = (node: CascaderNode): boolean => node.children.length === 0;
 

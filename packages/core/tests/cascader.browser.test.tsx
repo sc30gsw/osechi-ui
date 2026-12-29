@@ -589,7 +589,7 @@ test("a label that is an element shows in each path it is in", async () => {
   expect(page.columns()).toEqual([["One / Japan", "One / India", "Two / Japan", "Two / India"]]);
   setFlag(false);
   await atRest();
-  expect(page.columns()).toEqual([["One / Japan", "One / India", " / Japan", " / India"]]);
+  expect(page.columns()).toEqual([["One / Japan", "One / India", "two / Japan", "two / India"]]);
 });
 
 test("a label that a function makes follows its signal in each path", async () => {

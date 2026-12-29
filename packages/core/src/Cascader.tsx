@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, createMemo, For, latest, Show, untrack } from "solid-js";
+import { labelCopyOf } from "#/src/cascader-label.ts";
 import { cascaderColumnClasses, CascaderColumns } from "#/src/cascader-columns.tsx";
 import {
   type CascaderFormatValueInput,
@@ -38,7 +39,6 @@ import {
   type OptionFieldOwnProps,
   WithOptions,
 } from "#/src/option-field.tsx";
-import { createPlacedOnce } from "#/src/placed-once.ts";
 import { plainText } from "#/src/options-filter.ts";
 import {
   createParts,
@@ -443,7 +443,6 @@ export function Cascader(rawProps: CascaderProps) {
       <CheckIcon {...part("columnOptionCheck")} />
     </Show>
   );
-  const placed = createPlacedOnce();
   const pathContent = (node: CascaderNode) => (
     <For each={node.chain}>
       {(each, index) => (
@@ -454,7 +453,7 @@ export function Cascader(rawProps: CascaderProps) {
               {hasSeparatorElement() ? props.separator : between()}
             </span>{" "}
           </Show>
-          {placed(each.option.label) ?? each.value}
+          {labelCopyOf(each)}
         </>
       )}
     </For>

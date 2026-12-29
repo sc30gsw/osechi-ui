@@ -7,13 +7,17 @@ import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
 const library = await builtLibraries<LibraryExports>();
 
+type Drawn = Component<Record<string, unknown>> & {
+  readonly classes: { readonly input: string };
+};
+
+const built = (component: string): Drawn => Reflect.get(library, component);
+
 const controls = components.filter(([, { controlPart }]) => controlPart === "input");
 
 test.each(controls)(
   "%s calls its ref once, with its form control",
   (name, { props, carrier, carrierProps }) => {
-    const built = (component: string): Component<Record<string, unknown>> =>
-      Reflect.get(library, component);
     const given: Element[] = [];
     const host = document.createElement("div");
     document.body.append(host);
@@ -32,7 +36,7 @@ test.each(controls)(
       host,
     );
     flush();
-    expect(given).toEqual([host.querySelector("input, select, textarea")]);
+    expect(given).toEqual([host.querySelector(`.${built(name).classes.input}`)]);
     dispose();
     host.remove();
   },

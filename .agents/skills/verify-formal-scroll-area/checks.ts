@@ -35,7 +35,7 @@ export default skillChecks({
           with: "end: now.end };",
         },
       ],
-      steps: [modelRun("anEdgeIsReportedOnceUntilTheAreaLeavesIt")],
+      steps: [modelRun("aScrollReportsEachEdgeItArrivesAt")],
     },
     {
       name: "a measurement reports nothing and forgets nothing",

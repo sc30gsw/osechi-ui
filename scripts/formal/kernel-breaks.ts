@@ -47,9 +47,11 @@ function isGivenField(node: ts.Node): boolean {
 function changedLists(node: ts.Node, listed: readonly string[], file: ts.SourceFile) {
   if (!ts.isArrayLiteralExpression(node)) return [];
   const items = node.elements.map((element) => element.getText(file));
+  const written = (list: readonly string[]) => `[${list.join(", ")}]`;
   const longer = listed.map((word) => [...items, JSON.stringify(word)]);
-  const turned = items.length > 1 ? [items.toReversed()] : [];
-  return [...longer, ...turned].map((list) => `[${list.join(", ")}]`);
+  const shorter = items.map((_, left) => items.toSpliced(left, 1));
+  const changed = [...longer, ...shorter, items.toReversed()].map(written);
+  return [...new Set(changed)].filter((list) => list !== written(items));
 }
 
 export function breaksOf(source: string): KernelBreak[] {

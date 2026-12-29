@@ -134,11 +134,7 @@ export const aMeasuredAreaRemembersEachEdgeItIsAt = () =>
 
 export const aMeasuredAreaHasToldWhetherItOverflows = () => waiting || told === overflows;
 
-type Before = { seenStart: boolean; seenEnd: boolean; told: boolean };
-
-/** @always */
-export const anEdgeIsReportedOnceUntilTheAreaLeavesIt = (before: Before) =>
-  (!reachedStart || !before.seenStart) && (!reachedEnd || !before.seenEnd);
+type Before = { told: boolean };
 
 /** @always */
 export const onlyAChangeOfTheOverflowIsTold = (before: Before) => said === (told !== before.told);

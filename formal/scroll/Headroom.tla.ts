@@ -58,10 +58,9 @@ const isTheStart = () => {
 
 if (!isTheStart()) process.exit();
 
-export const scroll = (to: Position) => {
-  if (to === y) return;
-  const before = headerNow();
-  const header = scrolledTo({ y, state: before, settling }, to, {
+const moveTo = (to: Position) => {
+  const place = { y, state: headerNow(), settling };
+  const header = scrolledTo(place, to, {
     step: (state, move) => headroomAfterScroll(state, move, setupNow()),
     shift: (state, at) => headroomAfterShift(state, at, setupNow()),
   });
@@ -69,6 +68,12 @@ export const scroll = (to: Position) => {
     step: (_state, move) => directionOf(move),
     shift: (state) => state,
   });
+  return { before: place.state, header, turned };
+};
+
+export const scroll = (to: Position) => {
+  if (to === y) return;
+  const { before, header, turned } = moveTo(to);
   y = to;
   direction = turned.state;
   progress = Math.round(header.state.progress * full()) as Steps;
@@ -78,10 +83,13 @@ export const scroll = (to: Position) => {
 };
 
 export const scrollSideways = () => {
-  const place = { y, state: headerNow(), settling };
-  const steps = { step: () => place.state, shift: () => place.state };
-  const next = scrolledTo(place, y, steps);
-  if (next.y !== y || next.state !== place.state || next.settling !== settling) {
+  const { before, header, turned } = moveTo(y);
+  if (
+    header.y !== y ||
+    header.settling !== settling ||
+    header.state !== before ||
+    turned.state !== direction
+  ) {
     throw new Error("aScrollWithNoMoveChangesNothing");
   }
   called = [];
@@ -160,5 +168,5 @@ export const aHeaderStartsShownInTheZoneAlone = () => {
   );
 };
 
-export const aHeaderThatStartsInTheZoneTellsItIsPinnedAndFixed = () =>
+export const aStartTellsAPinAndAFixInTheZoneAlone = () =>
   areTheSame(headroomCalls(startsShown(), undefined), isInTheZone(y) ? ["onPin", "onFix"] : []);

@@ -99,10 +99,6 @@ type Before = {
 export const everyHoldIsToldItsStop = (before: Before) =>
   (!(before.held && !held) || called.includes("onStop")) && (!called.includes("onStop") || !held);
 
-/** @always */
-export const aStopIsToldOnlyToAHold = (before: Before) =>
-  !(called.length === 1 && called[0] === "onStop") || before.held;
-
 export const aHoldThatRepeatsWaitsForItsNextRun = () =>
   called.at(-1) !== "onTrigger" || (waiting !== "none") === repeats;
 

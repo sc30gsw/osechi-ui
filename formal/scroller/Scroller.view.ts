@@ -52,6 +52,6 @@ export function step(action: string, from: Vars, to: Vars): string {
   if (told === undefined || click === undefined) {
     throw new Error(`${action} is no action of the scroller model.`);
   }
-  const off = action === "press" && from.draggable !== true ? " while it is not draggable" : "";
+  const off = action === "press" && from.draggable !== true ? " while draggable is off" : "";
   return `${told}${off}${click}`;
 }

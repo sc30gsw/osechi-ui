@@ -19,7 +19,7 @@ description: Model-checks with tla-ts, on a model in TypeScript that calls the k
 | `packages/core/src/create-delayed-hover.ts`: `createDelayedHover` | The hook that steps the kernel and holds the timer, which the browser replay drives. |
 | `packages/core/src/access.ts`: `access` | How the hook reads a delay given as an accessor. |
 | `formal/delayed-hover` | The model `DelayedHover.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts and the states its `.chart.ts` gives, 72 states. |
+| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/delayed-hover-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph, from each of its 4 starts. |
 | `packages/core/tests/delayed-hover-leaves.browser.test.tsx` | A focused target that leaves the page together with the source of its delays. |
 

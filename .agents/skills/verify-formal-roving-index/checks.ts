@@ -1,21 +1,18 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.rovingIndex;
+const model = "formal/roving-index/RovingIndex.tla.ts";
 const kernel = "packages/primitives/src/internal-roving-decisions.ts";
 const primitive = "packages/primitives/src/create-roving-index.ts";
 const controllable = "packages/primitives/src/internal-controllable.ts";
-const differential = "tests/formal-roving-index-differential.test.ts";
 const page = "packages/primitives/tests/create-roving-index-model.browser.test.tsx";
-const replay =
-  "the roving index model starts at the item, and takes from each state it reaches the steps, that the kernel in packages/primitives/src/internal-roving-decisions.ts gives for a key, a click, a script that moves focus, a new total and an item disabled or enabled";
 const pageReplay = (group: string) =>
   `every step the roving index model takes in the group that ${group} moves the tab stop and the focus, and calls onFocusChange, as the model says`;
 
-const kernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: { fail: [{ file: differential, test: replay }] },
-} as const;
+const modelRun = (saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 const pageRun = (group: string) =>
   ({
     run: { tool: "vitest", files: [page] },
@@ -25,7 +22,7 @@ const pageRun = (group: string) =>
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page] },
   ],
   breaks: [
@@ -39,7 +36,7 @@ export default skillChecks({
           with: "walk(from + 1, 1, after);",
         },
       ],
-      steps: [kernelRun, pageRun("loops")],
+      steps: [modelRun("nextAndPreviousUndoEachOtherInALoop")],
     },
     {
       name: "a grid's row runs on into the next row",
@@ -51,7 +48,7 @@ export default skillChecks({
           with: "    nextInRow: [from + 1, 1, items.total - 1 - from],",
         },
       ],
-      steps: [kernelRun, pageRun("grid")],
+      steps: [modelRun("aKeyGoesToTheNearestItemOfItsMove")],
     },
     {
       name: "a disabled item keeps the tab stop",
@@ -63,7 +60,7 @@ export default skillChecks({
           with: "  return index;",
         },
       ],
-      steps: [kernelRun, pageRun("ends")],
+      steps: [modelRun("theTabStopSettlesOnAnItemThatServes")],
     },
     {
       name: "a correction is not told",
@@ -90,46 +87,16 @@ export default skillChecks({
       steps: [pageRun("loops")],
     },
     {
-      name: "the model leaves the tab stop on a disabled item",
-      why: "The model's rule that Tab reaches an enabled item must fail when a disabled item keeps the tab stop.",
+      name: "Home with Ctrl stays in the row",
+      why: "In a grid, Home alone goes to the start of the row and Ctrl+Home to the start of the group.",
       edits: [
         {
-          file: model,
-          replace: "  ELSE IF index \\in off THEN SmallestOr(EnabledOf(count, off), 0)\n",
-          with: "",
+          file: kernel,
+          replace: "  return isGrid(columns) && !press.ctrlKey;",
+          with: "  return isGrid(columns);",
         },
       ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [{ file: model, saying: "Invariant tabReachesAnEnabledItem is violated" }],
-          },
-        },
-        kernelRun,
-      ],
-    },
-    {
-      name: "the model's grid key leaves the row",
-      why: "The model's rule that a grid key keeps its row or its column must fail when the next item is any later one.",
-      edits: [
-        {
-          file: model,
-          replace: "NextInRow(from) == SmallestOr(After(from) \\cap Row(from), from)",
-          with: "NextInRow(from) == SmallestOr(After(from), from)",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [
-              { file: model, saying: "Invariant aGridKeyKeepsItsRowOrItsColumn is violated" },
-            ],
-          },
-        },
-        kernelRun,
-      ],
+      steps: [modelRun("eachKeyAsksForItsMove")],
     },
   ],
 });

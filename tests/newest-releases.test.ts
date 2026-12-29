@@ -36,9 +36,9 @@ import { manifestAt, manifestPaths, repositoryRoot, rootManifest } from "#/scrip
 import { type Listing, now, policy, registryDocument } from "#/tests/support/registry-fixtures.ts";
 import {
   cronProblems,
-  expectEveryJobToRunWeeklyAndFailTheRun,
-  weeklyWorkflow,
-} from "#/tests/support/weekly-workflow.ts";
+  expectEveryJobToRunDailyAndFailTheRun,
+  newestReleasesWorkflow,
+} from "#/tests/support/daily-workflow.ts";
 import { newestReleasesCheck, newestReleasesScript } from "#/tests/support/release-checks.ts";
 import { gateJobProblems, jobsRunning, workflowAt } from "#/tests/support/workflows.ts";
 
@@ -291,7 +291,7 @@ test("the prerelease pins only a manifest names are the catalog entries it names
   ).toEqual(["a-framework", "an-addon"]);
 });
 
-test("every member of the until-stable channel that the weekly check uses is named by the Storybook app and by no other workspace manifest", () => {
+test("every member of the until-stable channel that the daily check uses is named by the Storybook app and by no other workspace manifest", () => {
   const { catalog } = pnpmSettings();
   const members = untilStableMembers(catalog);
   const app = manifestAt(storybookAppManifest);
@@ -694,10 +694,10 @@ test(`${heldBackFile} names only pins of this repository, and holds each back wi
 });
 
 test(
-  "every job of the weekly workflow runs each week and fails the run when it fails: a schedule GitHub can run has * for day-of-month and month, and no job sets if, needs or continue-on-error or lacks a timeout",
-  { tags: ["rule:job-weekly-newest-releases"] },
+  "every job of the Newest releases workflow runs each day and fails the run when it fails: a schedule GitHub can run has * for every day field, and no job sets if, needs or continue-on-error or lacks a timeout",
+  { tags: ["rule:job-daily-newest-releases"] },
   () => {
-    expectEveryJobToRunWeeklyAndFailTheRun();
+    expectEveryJobToRunDailyAndFailTheRun();
   },
 );
 
@@ -705,7 +705,9 @@ test(
   "the pins job is a gate job that runs the pin check: its steps are exactly the checkout, the setup and the check, it sets only runs-on, timeout-minutes, steps and permissions, which only read, its workflow sets only name, on, permissions and jobs, and it reads no secret",
   { tags: ["rule:pull-request-opening-push"] },
   () => {
-    expect(gateJobProblems(workflowAt(weeklyWorkflow), "pins", newestReleasesCheck)).toEqual([]);
+    expect(
+      gateJobProblems(workflowAt(newestReleasesWorkflow), "pins", newestReleasesCheck),
+    ).toEqual([]);
   },
 );
 

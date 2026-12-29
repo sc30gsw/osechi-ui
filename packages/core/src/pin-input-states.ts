@@ -26,9 +26,7 @@ function accepts(type: PinType, text: string): boolean {
 const withoutSpace = (text: string): string => text.replace(/\s/g, "");
 
 export function pinCells(length: number, text = ""): PinCells {
-  return Array.from({ length: Math.max(0, length) }, (_, index) =>
-    (text[index] ?? "").replace(" ", ""),
-  );
+  return Array.from({ length: Math.max(0, length) }, (_, index) => withoutSpace(text[index] ?? ""));
 }
 
 export function pinText(cells: PinCells): string {

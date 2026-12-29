@@ -28,6 +28,7 @@ const key = (name: string, held: { ctrlKey?: boolean; metaKey?: boolean } = {}) 
 
 test("a code fills the cells in order, a space leaves one free, and the text of the cells keeps each free one but those at the end", () => {
   expect(pinCells(4, " 1 2 ")).toEqual(row("_1_2"));
+  expect(pinCells(4, "123\n")).toEqual(row("123_"));
   expect(pinCells(2, "123")).toEqual(row("12"));
   expect(pinCells(2)).toEqual(row("__"));
   expect(pinCells(-1, "1")).toEqual([]);

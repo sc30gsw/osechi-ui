@@ -52,8 +52,14 @@ import { wrappedRoot } from "#/src/wrapped-root.ts";
 const focusedDatetime =
   ':focus:where([type="date"], [type="datetime-local"], [type="month"], [type="time"])';
 
+const fieldBox = "[data-field-box]";
+
+const fieldInside = `${fieldBox}:has(input:focus-visible)`;
+
+const disabledInside = `${fieldBox}:has(input:disabled)`;
+
 const mouse = "@media (hover: hover)";
-const notInUse = ":hover:not(:focus, :disabled, [data-disabled])";
+const notInUse = `:hover:not(:focus, :disabled, [data-disabled], ${fieldBox}:has(input:is(:focus, :disabled)))`;
 const filled = '[data-variant="filled"]';
 const unstyled = '[data-variant="unstyled"]';
 const phoneFontSize = "@media (max-width: 39.99rem)";
@@ -112,6 +118,8 @@ const styles = stylex.create({
       default: "0px",
       [`[data-multiline]:not(${unstyled})`]:
         "max(0px, (var(--input-height) - 1.5em) / 2 - var(--input-border-width))",
+      [`${fieldBox}:not(${unstyled})`]:
+        "max(0px, (var(--input-height) - 1.6em) / 2 - var(--input-border-width))",
     },
     alignContent: {
       default: "center",
@@ -146,9 +154,11 @@ const styles = stylex.create({
     color: tokens["--osechi-color-text"],
     cursor: {
       default: "text",
-      "[data-pointer]:not(:disabled, [data-disabled])": tokens["--osechi-cursor-type"],
+      [`[data-pointer]:not(:disabled, [data-disabled], ${disabledInside})`]:
+        tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
       "[data-disabled]": "not-allowed",
+      [disabledInside]: "not-allowed",
     },
     display: "block",
     fontFamily: tokens["--osechi-font-family"],
@@ -166,11 +176,13 @@ const styles = stylex.create({
       default: 1,
       ":disabled": statuses.disabledOpacity,
       "[data-disabled]": statuses.disabledOpacity,
+      [disabledInside]: statuses.disabledOpacity,
     },
     outlineColor: {
       default: "transparent",
       ":focus-visible:not(:user-invalid, [data-error], [data-success])": focusRing.color,
       [`${focusedDatetime}:not(:user-invalid, [data-error], [data-success])`]: focusRing.color,
+      [`${fieldInside}:not(:user-invalid, [data-error], [data-success])`]: focusRing.color,
       ":user-invalid": tokens["--osechi-color-error"],
       "[data-error]": tokens["--osechi-color-error"],
       "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
@@ -184,15 +196,18 @@ const styles = stylex.create({
       default: "0px",
       ":focus-visible": focusRing.width,
       [focusedDatetime]: focusRing.width,
+      [fieldInside]: focusRing.width,
       [`:user-invalid:not(${unstyled})`]: {
         default: "0.0625rem",
         ":focus-visible": focusRing.width,
         [focusedDatetime]: focusRing.width,
+        [fieldInside]: focusRing.width,
       },
       [`:is([data-error], [data-success]):not(${unstyled})`]: {
         default: "0.0625rem",
         ":focus-visible": focusRing.width,
         [focusedDatetime]: focusRing.width,
+        [fieldInside]: focusRing.width,
       },
     },
     overflow: {
@@ -399,7 +414,7 @@ export function Input(rawProps: InputProps) {
       "input-right-section-width": "rightSectionWidth",
     },
     get carried() {
-      return styling ?? (claim?.held() === true ? carried : undefined);
+      return styling ?? (claim?.holdsAField || claim?.held() === true ? carried : undefined);
     },
     mod: () => [
       sizeMod(props.size),

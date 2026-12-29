@@ -172,3 +172,37 @@ test.each([
     expect(drawn.flatMap((element) => valuesOf(element, "data-theme"))).toEqual(["v"]);
   },
 );
+
+test("a part drawn by a close button takes its type and its disabled mark from attributes, as a close button does", () => {
+  const typed = renderBuilt("InputClearButton", {
+    ...propsOf("InputClearButton"),
+    attributes: { root: { type: "submit" } },
+  });
+  expect(valuesOf(rootElementOf(typed), "type")).toEqual(["submit"]);
+  const marked = renderBuilt("Modal", {
+    ...propsOf("Modal"),
+    attributes: { close: { "data-disabled": true } },
+  });
+  expect(marked).toContain(
+    renderBuilt("CloseButton", {
+      attributes: { root: { "data-disabled": true } },
+    }).match(/ data-disabled(="[^"]*")?/)?.[0],
+  );
+});
+
+test("what a Combobox gives its search leaves the attributes the theme gives the Input that draws it", () => {
+  const { carrierProps, props } = fixtures.ComboboxSearch;
+  const html = renderBuiltUnder(themeGiving("Input"), "ComboboxSearch", props, {
+    carrier: "Combobox",
+    props: { ...carrierProps, attributes: { search: { "data-own": "v" } } },
+  });
+  expect(html).toContain('data-own="v"');
+  expect(html).toContain('data-theme="v"');
+});
+
+test("an attribute given as nothing leaves the one the theme gives", () => {
+  const given = { ...propsOf("Burger"), attributes: { root: { "data-theme": undefined } } };
+  expect(renderBuiltUnder(themeGiving("UnstyledButton"), "Burger", given, undefined)).toContain(
+    'data-theme="v"',
+  );
+});

@@ -61,6 +61,19 @@ export function dataOf(attributes: PartAttributes): PartAttributes {
   return Object.fromEntries(Object.entries(attributes).filter(([key]) => key.startsWith("data-")));
 }
 
+const written = (attributes: Readonly<Record<string, unknown>>) =>
+  Object.fromEntries(Object.entries(attributes).filter(([, value]) => isWritten(value)));
+
+export function joinedAttributes(
+  under: Readonly<Record<string, unknown>>,
+  over: Readonly<Record<string, unknown>>,
+): Readonly<Record<string, unknown>> {
+  const joined = (name: string) => [under[name], over[name]].filter(isRecord).map(written);
+  return Object.fromEntries(
+    Object.keys({ ...under, ...over }).map((name) => [name, Object.assign({}, ...joined(name))]),
+  );
+}
+
 const handled = new Set<string>(handledKeys);
 
 export function givenToAComponent(attributes: PartAttributes): object {

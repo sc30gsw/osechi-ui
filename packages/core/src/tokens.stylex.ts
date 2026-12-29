@@ -279,6 +279,7 @@ export const tokens = stylex.defineVars({
   "--osechi-ease-smooth": "ease",
   "--osechi-ease-out": "cubic-bezier(0, 0, 0.2, 1)",
   "--osechi-cursor-type": "pointer",
+  "--osechi-disabled-opacity": "0.5",
   "--osechi-container-size-xs": "33.75rem",
   "--osechi-container-size-sm": "45rem",
   "--osechi-container-size-md": "60rem",

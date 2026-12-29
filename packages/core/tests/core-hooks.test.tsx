@@ -1,7 +1,12 @@
 import { createComponent, renderToString } from "@solidjs/web";
 import type { Accessor } from "solid-js";
 import { expect, expectTypeOf, test } from "vite-plus/test";
-import { createDelayedHover, createHovered, createMatches } from "#/dist/index.js";
+import {
+  createDelayedHover,
+  createHovered,
+  createMatches,
+  createVirtualRows,
+} from "#/dist/index.js";
 import type { DelayedHoverHandlers, MatchesValues } from "#/src/index.ts";
 
 const shownOnTheServer = (read: () => string) =>
@@ -21,6 +26,20 @@ test("the server renders createHovered at -1 and a createDelayedHover that nothi
       return String(createHovered()[0]());
     }),
   ).toBe("-1");
+});
+
+test("the server renders the first rows of createVirtualRows and a space for the rest", () => {
+  const keys = Array.from({ length: 1000 }, (_, index) => String(index));
+  const html = shownOnTheServer(() =>
+    createVirtualRows({ keys: () => keys, estimateHeight: 40 })
+      .entries()
+      .map((entry) => (entry.kind === "row" ? entry.key : `space ${entry.height}`))
+      .join(", "),
+  );
+  const drawn = html.split(", ").slice(0, -1);
+  expect(drawn.length).toBeGreaterThan(0);
+  expect(drawn).toEqual(keys.slice(0, drawn.length));
+  expect(html.endsWith(`space ${(keys.length - drawn.length) * 40}`)).toBe(true);
 });
 
 test("createMatches is typed with undefined without a base, and where a breakpoint may hold it", () => {

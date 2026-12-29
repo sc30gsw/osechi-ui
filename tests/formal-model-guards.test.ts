@@ -70,6 +70,7 @@ test("a kernel's breaks give each list one more of the words that lists hold, ta
     'line 1: [] becomes ["start"]',
   ]);
   expect(breaksOf("export const at = [0, 0];").map(({ name }) => name)).toEqual([
+    "line 1: [0, 0] becomes [0, 0, 0]",
     "line 1: [0, 0] becomes [0]",
   ]);
 });

@@ -38,7 +38,7 @@ export default skillChecks({
           with: "  if (settings.disabled) return state;",
         },
       ],
-      steps: [modelRun(model, "anAgentShowsIt")],
+      steps: [modelRun(model, "aControlledOrDisabledTooltipAnswersNothing")],
     },
     {
       name: "a tooltip that was shown when it was disabled shows again once it is enabled",

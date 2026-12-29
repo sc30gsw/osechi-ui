@@ -17,6 +17,8 @@ let delayed = false;
 
 const isInstant = () => (mounted ? enterInstant : exitInstant);
 
+const firstOfAChange = () => (isInstant() ? "at-once" : "first-frame");
+
 const called = (name: TransitionCall) => calls.includes(name);
 
 const ranks: Readonly<Record<TransitionStage, number>> = {
@@ -40,8 +42,8 @@ export const toggle = () => {
   if ((stage === "rest") !== (phase === settledPhase(mounted))) {
     throw new Error("aFlipBackToWhatShowsRunsNothing");
   }
-  if (stage !== "rest" && (stage === "delay") !== delayed) {
-    throw new Error("aDelayedChangeWaitsFirst");
+  if (stage !== "rest" && stage !== (delayed ? "delay" : firstOfAChange())) {
+    throw new Error("aChangeStartsWithItsDelayThenAtOnceOrWithAFrame");
   }
 };
 
@@ -61,20 +63,26 @@ export const delayEnds = () => {
   if (!isAt("delay")) return;
   const before = phase;
   advance("delay");
-  const starts = isInstant() ? "at-once" : "first-frame";
-  if (!isAt(starts) || phase !== before || calls.length > 0) {
+  if (!isAt(firstOfAChange()) || phase !== before || calls.length > 0) {
     throw new Error("aDelayOnlyWaits");
   }
 };
 
 /** @fair */
-export const settleAtOnce = () => advance("at-once");
+export const settleAtOnce = () => {
+  if (!isAt("at-once")) return;
+  advance("at-once");
+  if (calls.length !== 2) throw new Error("aChangeAtOnceTellsItsStartAndItsEndOnce");
+};
 
 /** @fair */
 export const firstFrame = () => {
   if (!isAt("first-frame")) return;
   advance("first-frame");
   if (!isAt("second-frame") || calls.length > 0) throw new Error("aChangeNeedsTwoFrames");
+  if (phase !== (mounted ? "pre-entering" : "pre-exiting")) {
+    throw new Error("theFirstFrameShowsTheHiddenStyles");
+  }
 };
 
 /** @fair */
@@ -87,7 +95,11 @@ export const secondFrame = () => {
 };
 
 /** @fair */
-export const durationEnds = () => advance("running");
+export const durationEnds = () => {
+  if (!isAt("running")) return;
+  advance("running");
+  if (calls.length !== 1) throw new Error("aChangeTellsItsEndOnce");
+};
 
 export const toggleEnterInstant = () => {
   if (stage !== "rest") return;

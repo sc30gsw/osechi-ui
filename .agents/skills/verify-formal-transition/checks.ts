@@ -41,7 +41,7 @@ export default skillChecks({
           with: "calls: [ends] };",
         },
       ],
-      steps: [modelRun("anEndIsCalledOnlyAfterItsStart")],
+      steps: [modelRun("aChangeAtOnceTellsItsStartAndItsEndOnce")],
     },
     {
       name: "the Transition leaves its frame waiting",

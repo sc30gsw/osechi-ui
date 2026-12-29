@@ -57,17 +57,23 @@ export const pressTarget = () => {
 };
 
 export const pressOutside = () => {
+  const wasOpened = opened;
   const dismisses = isShownNow() && outsideCloses;
   answer("outside-press");
-  if (dismissed !== dismisses || focusReturned) {
+  if (dismissed !== dismisses || focusReturned || (!dismisses && !isLeft(wasOpened))) {
     throw new Error("aPressOutsideDismissesExactlyWhileOn");
   }
 };
 
 const leaveByKey = (ask: "escape-inside" | "back") => {
   if (!isShownNow()) return;
+  const wasOpened = opened;
   answer(ask);
-  if (dismissed !== escapeCloses || focusReturned !== escapeCloses) {
+  if (
+    dismissed !== escapeCloses ||
+    focusReturned !== escapeCloses ||
+    (!escapeCloses && !isLeft(wasOpened))
+  ) {
     throw new Error("escapeInsideDismissesExactlyWhileOn");
   }
 };

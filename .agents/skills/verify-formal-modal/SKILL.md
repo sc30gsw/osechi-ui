@@ -30,9 +30,9 @@ The app holds a Modal's `opened` and closes it from `onClose`. Escape asks to cl
 node scripts/run-skill-checks.ts verify-formal-modal
 ```
 
-When a kernel or a model changes, run `node scripts/check-model-guards.ts formal/modal/Modal.tla.ts` too. It breaks the kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
-
 It runs tla-ts and the page replay, which builds the library and the playground first and takes about a minute and a half per installed engine. Add `--breaks` to run only the breaks in `checks.ts`.
+
+When a kernel or a model changes, run `node scripts/check-model-guards.ts formal/modal/Modal.tla.ts` too. It breaks the kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
 
 ## What holds
 

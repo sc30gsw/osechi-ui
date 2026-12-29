@@ -66,7 +66,7 @@ const ask = (asked: TooltipAsk, rule: string, expected: (held: Held) => Partial<
   );
   const wanted = answers() ? { ...before, ...expected(before) } : before;
   if (opened !== wanted.opened || waits !== wanted.waits || dismissed !== wanted.dismissed) {
-    throw new Error(rule);
+    throw new Error(answers() ? rule : "aControlledOrDisabledTooltipAnswersNothing");
   }
 };
 
@@ -87,7 +87,7 @@ export const pointerEnters = () => {
 
 export const pointerMoves = () => {
   if (!over) return;
-  ask("pointer-moves", "whatEscapeHidStaysHiddenUnderThePointer", (held) =>
+  ask("pointer-moves", "aMoveShowsItUnlessEscapeHidIt", (held) =>
     onHover() && !held.dismissed ? openedByThePointer(held) : {},
   );
 };

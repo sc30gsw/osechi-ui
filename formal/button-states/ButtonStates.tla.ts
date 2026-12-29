@@ -24,7 +24,7 @@ const beQuiet = () => {
 };
 
 const render = () => {
-  attributes = { ...buttonFocusAttributes({ disabled, dataDisabled, loading }) };
+  attributes = buttonFocusAttributes({ disabled, dataDisabled, loading });
 };
 
 const goOn = (transitionEnded: boolean) => {
@@ -80,7 +80,8 @@ export const blurButton = () => {
 
 export const clickButton = () => {
   beQuiet();
-  click = decideButtonClick({ disabled, loading }).callsHandler ? "handled" : "prevented";
+  const state = { disabled, dataDisabled, loading };
+  click = decideButtonClick(state).callsHandler ? "handled" : "prevented";
 };
 
 export const aClickIsHandledExactlyWhenTheButtonIsEnabledAndNotLoading = () =>
@@ -89,6 +90,7 @@ export const aClickIsHandledExactlyWhenTheButtonIsEnabledAndNotLoading = () =>
 export const disabledNeverHoldsFocus = () => !disabled || !focused;
 
 export const attributesMatchTheProps = () =>
+  Object.keys(attributes).length === 5 &&
   attributes.ariaDisabled === loading &&
   attributes.ariaBusy === loading &&
   attributes.dataLoading === loading &&

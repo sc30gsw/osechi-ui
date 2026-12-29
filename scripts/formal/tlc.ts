@@ -2,8 +2,6 @@ import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
-  createReadStream,
-  createWriteStream,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -17,8 +15,6 @@ import {
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
-import { createInterface } from "node:readline";
-import { pipeline } from "node:stream/promises";
 import { formalScratchRoot } from "#/scripts/formal/paths.ts";
 import { parseStateGraph, type StateGraph } from "#/scripts/formal/state-graph.ts";
 import { importClosure } from "#/scripts/import-closure.ts";
@@ -68,7 +64,6 @@ const leadsToRule =
   /\/\*\*(?:(?!\*\/)[^])*?@leadsTo\b(?:(?!\*\/)[^])*?\*\/\s*export (?=const |function )/g;
 const neverTaken = /^tla-ts calls no \w+: every call of it throws$/m;
 const deadlocked = /^Error: Deadlock reached\./m;
-const tooltip = ',tooltip="';
 const errorLine = /^Error: .*$/m;
 
 function collect(args: string[], cwd: string, timeout: number): Promise<Collected> {
@@ -205,21 +200,6 @@ async function collectedRun(
   }
 }
 
-async function dropTooltips(graphFile: string): Promise<void> {
-  const shorter = `${graphFile}.shorter`;
-  await pipeline(
-    createInterface({ input: createReadStream(graphFile), crlfDelay: Number.POSITIVE_INFINITY }),
-    async function* (lines: AsyncIterable<string>) {
-      for await (const line of lines) {
-        const at = line.indexOf(tooltip);
-        yield at === -1 ? `${line}\n` : `${line.slice(0, at)}];\n`;
-      }
-    },
-    createWriteStream(shorter),
-  );
-  renameSync(shorter, graphFile);
-}
-
 export async function runTlc(spec: string, options: RunOptions = {}): Promise<TlcRun> {
   mkdirSync(formalScratchRoot, { recursive: true });
   const scratch = mkdtempSync(join(formalScratchRoot, "tlc-"));
@@ -236,7 +216,6 @@ export async function runTlc(spec: string, options: RunOptions = {}): Promise<Tl
       const message = untaken ?? errorLine.exec(stdout)?.[0] ?? "tla-ts did not finish";
       throw new Error(`tla-ts could not check ${spec}: ${message}\n${output}`);
     }
-    if (existsSync(graphFile)) await dropTooltips(graphFile);
     const graph =
       options.keepGraph && rule === undefined && existsSync(graphFile)
         ? parseStateGraph(readFileSync(graphFile, "utf8"))

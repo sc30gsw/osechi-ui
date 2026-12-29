@@ -68,12 +68,18 @@ function ringsAsForTheKeyboard(target: HTMLElement): void {
   });
 }
 
+function eventsNamed(name: string) {
+  const events = eventSets[name];
+  if (events === undefined) throw new Error(`the tooltip model has no events named ${name}.`);
+  return events;
+}
+
 function modelledTooltip(start: Vars) {
   const controlled = is(start, "controlled");
   let held = is(start, "opened");
   const page = tooltipPage({
     ...(controlled ? { opened: held } : { defaultOpened: held }),
-    events: eventSets[stringIn(start.events, where)],
+    events: eventsNamed(stringIn(start.events, where)),
     openDelay: is(start, "openDelays") ? delay : 0,
     closeDelay: is(start, "closeDelays") ? delay : 0,
     closeOnEscape: is(start, "escapeCloses"),

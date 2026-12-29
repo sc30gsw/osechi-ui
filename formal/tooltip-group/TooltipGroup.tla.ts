@@ -74,6 +74,7 @@ const groupAfter = (member: Member, next: TooltipState, afterItsDelay: boolean) 
 };
 
 const ask = (member: Member, asked: TooltipAsk) => {
+  const wasWarm = warm;
   const settings = settingsNow();
   const next = tooltipAfter(asked, stateOf(member), settings);
   const { group, closes } = groupAfter(member, next, asked === "delay-ends");
@@ -81,6 +82,7 @@ const ask = (member: Member, asked: TooltipAsk) => {
   for (const other of closes) hold(other, tooltipAfter("group-moves-on", stateOf(other), settings));
   current = group.current === undefined ? "none" : group.current;
   warm = group.warm;
+  if (wasWarm && !warm) throw new Error("onlyARestCoolsTheGroup");
 };
 
 const showsAlone = (member: Member) =>
@@ -156,10 +158,6 @@ type Before = { warm: boolean; opened: Record<Member, boolean> };
 /** @always */
 export const onlyACloseOrAnOpenWarmsTheGroup = (before: Before) =>
   before.warm || !warm || current !== "none" || members.some((member) => before.opened[member]);
-
-/** @always */
-export const aCloseLeavesTheGroupWarm = (before: Before) =>
-  warm || !members.some((member) => before.opened[member]);
 
 const theGroupIsColdOrOpen = () => !warm || current !== "none";
 

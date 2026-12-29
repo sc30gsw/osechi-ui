@@ -98,7 +98,7 @@ export const dropIgnored = () => {
   over = false;
   hear(
     { type: "dropped", read: disabled ? undefined : 1 },
-    "aDropUnderAnOpenDialogStartsNoRead",
+    "aDropThatIsIgnoredEndsTheDragAndStartsNoRead",
     noDrag,
   );
 };

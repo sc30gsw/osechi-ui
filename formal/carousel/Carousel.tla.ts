@@ -27,14 +27,16 @@ const stepped = (by: 1 | -1) => {
   return loop ? around(index, by) : index;
 };
 
-const show = (place: number, wanted: number, rule: string) => {
-  if (place !== wanted) throw new Error(rule);
+const shows = (place: number) => {
   changed = count > 0 && place !== index;
   index = place as Slide;
 };
 
-const move = (to: CarouselMove, wanted: number, rule: string) =>
-  show(landingOf(to, { index, count, loop }), wanted, rule);
+const move = (to: CarouselMove, wanted: number, rule: string) => {
+  const place = landingOf(to, { index, count, loop });
+  if (place !== wanted) throw new Error(rule);
+  shows(place);
+};
 
 const rest = (where: typeof focus, place: number) => {
   focus = where;
@@ -47,7 +49,7 @@ const beQuiet = () => {
 };
 
 const press = (by: CarouselStep) => {
-  move(by, stepped(by === "next" ? 1 : -1), "onlyALoopGoesRound");
+  move(by, stepped(by === "next" ? 1 : -1), "aStepShowsTheNextSlideAndOnlyALoopGoesRound");
   rest("control", 0);
   announced = by;
 };
@@ -64,7 +66,7 @@ export const pressIndicator = (place: Slide) => {
 
 const call = (by: CarouselStep) => {
   beQuiet();
-  move(by, stepped(by === "next" ? 1 : -1), "onlyALoopGoesRound");
+  move(by, stepped(by === "next" ? 1 : -1), "aStepShowsTheNextSlideAndOnlyALoopGoesRound");
 };
 
 export const callNext = () => call("next");
@@ -131,7 +133,7 @@ export const give = (slides: 0 | 1 | 2 | 3) => {
   if (slides === count) return;
   beQuiet();
   const place = slides > 0 && index >= slides ? slides - 1 : index;
-  show(place, place, "theShownSlideStays");
+  shows(place);
   count = slides;
   if ((focus === "slide" || focus === "indicator") && at >= slides) rest("elsewhere", 0);
 };

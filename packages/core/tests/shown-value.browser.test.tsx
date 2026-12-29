@@ -26,6 +26,7 @@ const {
   InputBase,
   NativeSelect,
   PinInput,
+  PillsInput,
   Popover,
   Radio,
   Switch,
@@ -357,6 +358,16 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       act: (target, round) => userEvent.selectOptions(target, round % 2 === 1 ? "b" : "a"),
       state: valueOf,
     },
+  },
+  PillsInputField: {
+    alone: typed(({ given, changed }) => (
+      <PillsInput.Field
+        aria-label="PillsInputField"
+        data-testid="target"
+        value={given()}
+        onInput={(event) => changed(event.currentTarget.value)}
+      />
+    )),
   },
   PinInput: {
     alone: {

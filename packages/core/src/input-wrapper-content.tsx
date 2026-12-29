@@ -1,5 +1,6 @@
 import type { JSX, ValidComponent } from "@solidjs/web";
 import { children, For, Show, untrack } from "solid-js";
+import type { Ticket } from "#/src/field-box.ts";
 import { createFieldClaims } from "#/src/field-claims.ts";
 import { inputWiring, wrapperMessage } from "#/src/input-states.ts";
 import {
@@ -44,6 +45,7 @@ type InputWrapperContentProps = {
   readonly withAria: boolean;
   readonly size: ScaleValue<"font-size"> | null | undefined;
   readonly variant: string | undefined;
+  readonly box?: Ticket;
   readonly children: JSX.Element;
 };
 
@@ -89,7 +91,10 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
     },
     labelledBy: () => (wiring().labelledBy ? ids.label() : undefined),
   };
-  const claim = (input: ClaimingInput) => ({ ...field, held: claims.claim(input) });
+  const claim = (input: ClaimingInput) => {
+    const holdsAField = props.box?.take() ?? false;
+    return { ...field, holdsAField, held: holdsAField ? () => false : claims.claim(input) };
+  };
   return (
     <InputWrapperContext
       value={{

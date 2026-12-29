@@ -5,7 +5,8 @@ import { userEvent } from "vite-plus/test/browser";
 import type { JSX } from "@solidjs/web";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
-const { Accordion, Checkbox, Modal, Popover, Radio, Switch, Tabs } = library;
+const { Accordion, Checkbox, Combobox, createCombobox, Modal, Popover, Radio, Switch, Tabs } =
+  library;
 
 type Case = { readonly view: () => JSX.Element; readonly opensFirst?: boolean };
 
@@ -76,6 +77,34 @@ const modal = () => {
   );
 };
 
+const combobox = (targetType: "input" | "button") => () => {
+  const store = createCombobox();
+  return (
+    <Combobox store={store}>
+      <Combobox.Target targetType={targetType}>
+        {targetType === "input" ? (
+          <input aria-label="Page" />
+        ) : (
+          <button type="button" aria-label="Page">
+            Pick
+          </button>
+        )}
+      </Combobox.Target>
+      <Combobox.Dropdown>
+        <Combobox.Options aria-label="Pages">
+          <For each={names}>
+            {(name) => (
+              <Combobox.Option value={name} disabled={name === "two"}>
+                {name}
+              </Combobox.Option>
+            )}
+          </For>
+        </Combobox.Options>
+      </Combobox.Dropdown>
+    </Combobox>
+  );
+};
+
 const radios = () => (
   <Radio.Group defaultValue="one" label="Way">
     <For each={names}>
@@ -106,7 +135,10 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>>> = {
     Checkbox: { view: () => <Checkbox label="Agree" /> },
     "Checkbox.Card": { view: () => <Checkbox.Card>Agree</Checkbox.Card> },
   },
-  combobox: {},
+  combobox: {
+    "Combobox on a field": { view: combobox("input") },
+    "Combobox on a button": { view: combobox("button") },
+  },
   dialog: {
     Modal: { view: modal, opensFirst: true },
     "Popover with trapFocus": { view: popover(true), opensFirst: true },

@@ -36,7 +36,9 @@
     "scripts/spec-ledger.ts",
     "scripts/vitest-project-scopes.ts",
     "scripts/chart-model.ts",
+    "scripts/stories-of.ts",
     "scripts/check-model.ts",
+    "scripts/check-model-guards.ts",
     "scripts/write-migration.ts",
     "scripts/vendor-skill.ts",
     "scripts/run-skill-checks.ts",
@@ -48,7 +50,7 @@
     "scripts/run-core-node-if-shared.ts",
     "scripts/lint/osechi.ts",
     "scripts/lint/{rules,settings}/*.ts",
-    "formal/**/*.{chart,view}.ts",
+    "formal/**/*.{chart,view,tla}.ts",
     "tests/support/git-free-environment.ts",
     "tests/support/build-packages.ts",
     "tests/support/global-setup.ts",
@@ -99,7 +101,8 @@
     "unresolved-catalog-reference": "error",
     "unresolved-import": "error",
     "unused-class-member": "error",
-    "unused-enum-member": "error"
+    "unused-enum-member": "error",
+    "unused-file": "error"
   },
   "health": { "maxCrap": 0 }
 }

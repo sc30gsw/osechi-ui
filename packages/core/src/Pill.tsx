@@ -14,6 +14,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { usePillGroup } from "#/src/pill-context.ts";
+import { usePillsInput } from "#/src/pills-input-context.ts";
 import { pillLength, type PillSize } from "#/src/pill-sizes.ts";
 import { pillVariables } from "#/src/Pill.variables.ts";
 import { PillGroup } from "#/src/PillGroup.tsx";
@@ -70,6 +71,7 @@ const styles = stylex.create({
     height: "var(--pill-height)",
     lineHeight: 1,
     maxWidth: "100%",
+    minWidth: "var(--pg-pill-min-width, auto)",
     opacity: {
       default: null,
       [disabled]: statuses.disabledOpacity,
@@ -96,7 +98,10 @@ const styles = stylex.create({
       backgroundColor: focusRing.color,
       content: { default: null, [dropBefore]: '""' },
       insetBlock: 0,
-      insetInlineStart: "-0.25rem",
+      insetInlineStart: {
+        default: "-0.25rem",
+        ":first-child": "var(--pg-edge-line, -0.25rem)",
+      },
       pointerEvents: "none",
       position: "absolute",
       width: "0.125rem",
@@ -105,7 +110,10 @@ const styles = stylex.create({
       backgroundColor: focusRing.color,
       content: { default: null, [dropAfter]: '""' },
       insetBlock: 0,
-      insetInlineEnd: "-0.25rem",
+      insetInlineEnd: {
+        default: "-0.25rem",
+        ":last-child": "var(--pg-edge-line, -0.25rem)",
+      },
       pointerEvents: "none",
       position: "absolute",
       width: "0.125rem",
@@ -136,7 +144,7 @@ export type PillProps = ElementProps<
   {
     /** The height and the text size: a named size, or one length for both. Give the length in a unit other than `em`, which the text size counts from the parent's text and the height from the pill's own. The size of the `Pill.Group` unless given, and `sm` with neither. */
     size?: PillSize;
-    /** `contrast` paints the pill with the surface colour, for a pill on a filled background. */
+    /** `contrast` paints the pill with the surface colour, for a pill on a filled background. Every pill in a `filled` `PillsInput` has it. */
     variant?: PillVariant;
     /** Round unless given. */
     radius?: VariableProp<typeof pillVariables, "pill-radius">;
@@ -156,6 +164,8 @@ const defaults = defaultsOf<PillProps>(pillVariables)({ variant: "default" });
 export function Pill(rawProps: PillProps) {
   const props = withDefaults(defaults, rawProps);
   const group = usePillGroup();
+  const pillsInput = usePillsInput();
+  const variant = () => (pillsInput?.isFilled() ? "contrast" : props.variant);
   const size = () => props.size ?? group?.size();
   const isDisabled = () => props.disabled === true || group?.disabled() === true;
   const { root, part } = createParts(pillVariables, styles, props, {
@@ -168,6 +178,7 @@ export function Pill(rawProps: PillProps) {
       "variant",
       "withRemoveButton",
     ],
+    drawnByComponents: ["remove"],
     variables: {
       "pill-fz": () => pillLength(size(), "fontSize"),
       "pill-height": () => pillLength(size(), "height"),
@@ -176,7 +187,7 @@ export function Pill(rawProps: PillProps) {
     mod: () => [
       sizeMod(size()),
       {
-        variant: props.variant,
+        variant: variant(),
         "with-remove": props.withRemoveButton === true && !isDisabled(),
         disabled: isDisabled(),
       },

@@ -21,6 +21,7 @@
     "lint:solid": "solid2-kit check . .agents .source apps/storybook/.storybook apps/storybook/fixtures/.storybook && solid2-kit doctor",
     "migrate:subpath-imports": "node scripts/migrate-to-subpath-imports.ts",
     "prepare": "vp config --no-agent",
+    "stories-of": "node scripts/stories-of.ts",
     "stories-loop": "vp test run --project \"stories*\" --project \"story spec\" apps/storybook/src apps/storybook/tests/story-spec.test.ts",
     "test:e2e": "vp run build:packages && vp run e2e:run && vp run e2e:dev && vp run e2e:agents && vp run e2e:storybook && vp run e2e:stylex",
     "test:mutation": "vp run build:packages && OSECHI_PACKAGES_BUILT=production OSECHI_ENGINES=chromium OSECHI_PROPERTY_SEED=${OSECHI_PROPERTY_SEED:-1} stryker run",

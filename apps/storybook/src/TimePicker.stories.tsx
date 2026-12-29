@@ -1,4 +1,4 @@
-import { IconButton } from "@osechi/core";
+import { Button, IconButton } from "@osechi/core";
 import { createTimePicker, getTimeRange, TimePicker } from "@osechi/dates";
 import { argTypesOf } from "virtual:story-controls";
 import { createSignal } from "solid-js";
@@ -408,15 +408,15 @@ export const HeldFromOutside: Story = {
     return (
       <>
         <TimePicker {...args} controller={start} />
-        <button type="button" onClick={() => start.setValue("12:30")}>
+        <Button variant="default" onClick={() => start.setValue("12:30")}>
           Half past twelve
-        </button>
-        <button type="button" onClick={() => start.setMinutes(null)}>
+        </Button>
+        <Button variant="default" onClick={() => start.setMinutes(null)}>
           Leave the minutes open
-        </button>
-        <button type="button" onClick={() => start.focus("minutes")}>
+        </Button>
+        <Button variant="default" onClick={() => start.focus("minutes")}>
           To the minutes
-        </button>
+        </Button>
         <p>{start.getValue() || "No whole time"}</p>
       </>
     );

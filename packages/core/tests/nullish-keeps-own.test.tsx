@@ -190,7 +190,7 @@ test.each(inputComponents)(
         ["dir"],
       );
 
-    const inside = picked(renderBuilt(name, {}), ["dir"]);
+    const inside = picked(render(name, {}), ["dir"]);
     const both = (dir: string) => [{ dir }, { dir }, ...inside];
     expect(directions({}), "unset").toEqual(both("rtl"));
     for (const value of nullish) {

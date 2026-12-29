@@ -16,7 +16,7 @@ export type ComboboxPopoverTargetProps = Omit<
   | "withExpandedAttribute"
   | "withKeyboardNavigation"
 > & {
-  /** The button that opens the dropdown, or a function that is given its props and spreads them on the component it returns. It takes the name of its own text, unless `ComboboxPopover` has an `aria-label`. */
+  /** The button that opens the dropdown, or a function that is given its props and spreads them on the component it returns. It takes the name of its own text, unless `ComboboxPopover` has an `aria-label`. An `Input` in its place has the name of its label, and takes its `id` from this part. */
   children: ComboboxTargetProps["children"];
 };
 
@@ -28,13 +28,13 @@ export function ComboboxPopoverTarget(rawProps: ComboboxPopoverTargetProps): JSX
   const { store } = useCombobox("ComboboxPopover.Target");
   const popover = useComboboxPopover("ComboboxPopover.Target");
   popover.giveTargetId(() => props.id);
-  const isNamedByItsLabel = () => store.target()?.localName === "input";
+  const isAField = () => store.target()?.localName === "input";
   return (
     <ComboboxTarget
       aria-label={popover.label()}
-      aria-labelledby={popover.label() || isNamedByItsLabel() ? undefined : popover.targetId()}
+      aria-labelledby={popover.label() || isAField() ? undefined : popover.targetId()}
       {...omit(props, "children", "id", "onClick")}
-      id={isNamedByItsLabel() ? props.id : popover.targetId()}
+      id={popover.targetId()}
       targetType="button"
       onClick={(event: MouseEvent) => {
         store.toggleDropdown("mouse");

@@ -315,17 +315,16 @@ for (const [where, targetWith] of [
   });
 }
 
-test("a field in place of the button keeps its id and the name of its label", async () => {
+test("a field in place of the button keeps the name of its label, and names the list", async () => {
   const page = pageOf(() => (
     <ComboboxPopover data={fruit}>
-      <ComboboxPopover.Target>
-        <TextInput id="field" label="Fruit" readonly />
+      <ComboboxPopover.Target id="field">
+        <TextInput label="Fruit" readonly />
       </ComboboxPopover.Target>
     </ComboboxPopover>
   ));
   await atRest();
-  expect(page.button().id).toBe("field");
-  expect(page.button().hasAttribute("aria-labelledby")).toBe(false);
+  expect(named(page)).toEqual(["field", null, "field"]);
   expect(page.host.querySelector("label")?.htmlFor).toBe("field");
 });
 
@@ -476,6 +475,44 @@ test("the search takes the focus also when the app opens the list later than the
   expect(page.isOpen()).toBe(false);
   answer.resolve();
   await expect.poll(() => document.activeElement).toBe(page.search());
+});
+
+test("an app that opens the list at once in its handler has the focus in the search", async () => {
+  const [isOpen, setOpen] = createSignal(false);
+  const page = pageOf(() => (
+    <ComboboxPopover
+      searchable
+      data={fruit}
+      dropdownOpened={isOpen()}
+      onDropdownOpen={() => {
+        setOpen(true);
+        flush();
+      }}
+    >
+      {target()}
+    </ComboboxPopover>
+  ));
+  await userEvent.click(page.button());
+  await expect.poll(() => document.activeElement).toBe(page.search());
+});
+
+test("a list that the app opens after a refused press leaves the focus in another field", async () => {
+  const [isOpen, setOpen] = createSignal(false);
+  const page = pageOf(() => (
+    <>
+      <ComboboxPopover searchable data={fruit} dropdownOpened={isOpen()}>
+        {target()}
+      </ComboboxPopover>
+      <input data-outside="" />
+    </>
+  ));
+  await userEvent.click(page.button());
+  const outside = found(page.host.querySelector<HTMLElement>("[data-outside]"));
+  outside.focus();
+  setOpen(true);
+  await atRest();
+  expect(page.isOpen()).toBe(true);
+  expect(document.activeElement).toBe(outside);
 });
 
 test("a list as high as the viewport shows its last option under the search", async () => {

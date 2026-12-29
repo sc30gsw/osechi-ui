@@ -1,17 +1,13 @@
 import { createUncontrolled } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, latest, merge, Show, untrack } from "solid-js";
+import { createEffect, createMemo, latest, Show, untrack } from "solid-js";
 import { createAskedValue } from "#/src/asked-value.ts";
 import { type ComboboxData, parsedComboboxData } from "#/src/combobox-data.ts";
 import { ComboboxHiddenInput } from "#/src/combobox-hidden-input.tsx";
 import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
 import { ComboboxPopoverContext } from "#/src/combobox-popover-context.ts";
 import { ComboboxPopoverTarget } from "#/src/combobox-popover-target.tsx";
-import {
-  closeApartFromTheChoice,
-  type ComboboxDropdownEventSource,
-  type ComboboxStore,
-} from "#/src/combobox-store.ts";
+import { closeApartFromTheChoice, type ComboboxStore } from "#/src/combobox-store.ts";
 import { Combobox } from "#/src/combobox.tsx";
 import { ComboboxSearch } from "#/src/ComboboxSearch.tsx";
 import { createDropdownStore } from "#/src/dropdown-store.ts";
@@ -58,7 +54,7 @@ type ComboboxPopoverOwnProps<
   data?: ComboboxData<Value, JSX.Element>;
   /** Called with the value of the option that is pressed or that Enter chooses, before `onChange`. */
   onOptionSubmit?: (value: Value) => void;
-  /** Puts a field over the options that looks for the text typed in it. It takes the focus when the user opens the dropdown. */
+  /** Puts a field over the options that looks for the text typed in it. It takes the focus from the target when the dropdown opens. */
   searchable?: boolean;
   /** The text in the search field. While it is given, the app keeps it and `onSearchChange` asks for each change. */
   searchValue?: string;
@@ -140,18 +136,10 @@ export function ComboboxPopover<
     staticClasses: useStaticClasses(),
     ring: undefined,
   };
-  let isAskedToOpen = false;
-  const dropdown = createDropdownStore(
-    merge(props, {
-      onDropdownOpen: (eventSource: ComboboxDropdownEventSource) => {
-        props.onDropdownOpen?.(eventSource);
-        isAskedToOpen = true;
-      },
-    }),
-  );
+  const dropdown = createDropdownStore(props);
   createEffect(dropdown.dropdownOpened, (isOpen) => {
-    if (isOpen && isAskedToOpen && untrack(() => props.searchable)) dropdown.focusSearchInput();
-    isAskedToOpen = false;
+    const isAtTheTarget = untrack(dropdown.target)?.matches(":focus") === true;
+    if (isOpen && isAtTheTarget && untrack(() => props.searchable)) dropdown.focusSearchInput();
   });
   const targetId = createElementId(dropdown.target);
   const store: ComboboxStore = {

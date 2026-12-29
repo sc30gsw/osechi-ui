@@ -251,6 +251,19 @@ const entries: readonly Entry[] = [
     status: "holds",
   },
   {
+    id: "Timeline.look.theme-scale",
+    says: "a theme's scale of 2 doubles the bullets and the line",
+    about: "prop bulletSize",
+    fixture: { ...three({}), provider: { props: { theme: { scale: 2 } } } },
+    assert: ({ all }) => {
+      const [first] = all(bullet);
+      if (first === undefined) throw new Error("no bullet");
+      expect(computed(first, "width"), "the bullet").toBe("40px");
+      expect(computed(first, "border-top-width"), "its border").toBe("8px");
+    },
+    status: "holds",
+  },
+  {
     id: "Timeline.look.line",
     says: "lineVariant draws the line under its item, as wide as lineWidth, in the colour once it is reached",
     about: "prop lineVariant",

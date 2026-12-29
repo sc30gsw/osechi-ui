@@ -27,7 +27,7 @@ const bothSides = "[before] minmax(0, 1fr) [bullet] auto [after] minmax(0, 1fr)"
 
 const styles = stylex.create({
   root: {
-    "--tl-bullet-size": "20px",
+    "--tl-bullet-size": "1.25rem",
     "--tl-color": "var(--osechic-shade-filled)",
     "--tl-contrast-color": "var(--osechic-shade-contrast)",
     "--tl-columns": {
@@ -35,7 +35,7 @@ const styles = stylex.create({
       [right]: "[after before] minmax(0, 1fr) [bullet] auto",
       [hasOpposite]: { default: bothSides, [right]: bothSides },
     },
-    "--tl-line-width": "4px",
+    "--tl-line-width": "0.25rem",
     "--tl-other-column": { default: "before", [right]: "after" },
     "--tl-other-end": {
       default: "0px",

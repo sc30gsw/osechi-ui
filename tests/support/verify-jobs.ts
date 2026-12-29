@@ -115,14 +115,15 @@ type Chain = {
   check: string;
   privateTerms: string;
   fallow: string;
+  workflows: string;
   build: string;
   vitest: string;
   e2e: string[];
 };
 
 function chainOf(): Chain {
-  const [lockfile, check, , privateTerms, fallow, build, vitest, ...e2e] = verifyChain();
-  return { lockfile, check, privateTerms, fallow, build, vitest, e2e };
+  const [lockfile, check, , privateTerms, fallow, workflows, build, vitest, ...e2e] = verifyChain();
+  return { lockfile, check, privateTerms, fallow, workflows, build, vitest, e2e };
 }
 
 function projectsSelected(filters: readonly string[], name: string): boolean {
@@ -512,7 +513,7 @@ export function verifyJobsProblems(
     ...dailyRunProblems(ci.on),
     ...piece("static", chain.privateTerms, {
       env: privateTermsEnv,
-      runsBeforeTheGate: [chain.lockfile, hookCommand, chain.fallow],
+      runsBeforeTheGate: [chain.lockfile, hookCommand, chain.fallow, chain.workflows],
     }),
     ...piece("test", `${chain.vitest} --shard=\${{ matrix.shard }}/${shards}`, {
       env: testShardEnv,

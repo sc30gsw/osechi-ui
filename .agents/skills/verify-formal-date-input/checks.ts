@@ -39,8 +39,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: 'rules.canEmpty && text.trim() === ""',
-          with: 'text.trim() === ""',
+          replace: 'rules.canEmpty && event.text.trim() === ""',
+          with: 'event.text.trim() === ""',
         },
       ],
       steps: [kernelRun],

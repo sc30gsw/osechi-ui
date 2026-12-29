@@ -1,6 +1,6 @@
 import type { DateInputProps } from "@osechi/dates";
 
-export const dateInputSectionId = "date-input";
+export const dateInputSectionId = "input-of-a-date";
 export const dateInputPortalId = "date-input-portal";
 export const dateInputFormId = "date-input-form";
 

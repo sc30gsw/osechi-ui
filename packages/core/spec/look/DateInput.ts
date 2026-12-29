@@ -10,16 +10,19 @@ const at = { part: "input" };
 export const dateInputLook: LookSpec = [
   ...schemes.flatMap((scheme) => [
     looks(dateInput(), "color", visualReference[scheme].foreground, undefined, { at, scheme }),
-    looks(dateInput(), "border-top-color", visualReference[scheme].border, undefined, {
+    looks(dateInput(), "background-color", visualReference[scheme].surface, undefined, {
       at,
       scheme,
     }),
   ]),
   looks(dateInput(), "height", "40px", undefined, { at }),
   looks(dateInput(), "height", "36px", undefined, { at, media: { width: "md" } }),
-  looks(dateInput({ error: "No date" }), "border-top-width", "2px", undefined, { at }),
-  looks(dateInput(), "outline-style", "solid", undefined, { at, state: "focus-visible" }),
-  looks(dateInput(), "border-top-color", visualReference.light.accent, undefined, {
+  looks(dateInput({ error: "No date" }), "outline-width", "1px", undefined, { at }),
+  looks(dateInput(), "outline-width", statuses.focusRingWidth, undefined, {
+    at,
+    state: "focus-visible",
+  }),
+  looks(dateInput(), "outline-color", visualReference.light.accent, undefined, {
     at,
     state: "focus-visible",
   }),

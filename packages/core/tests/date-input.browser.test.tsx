@@ -124,6 +124,26 @@ test("a pressed day is written, closes the calendar and leaves the focus in the 
   expect(told).toEqual(["2026-04-20"]);
 });
 
+test("with withTime a picked day is told and sent with its time, midnight", async () => {
+  const told: unknown[] = [];
+  using shown = mounted(() => (
+    <DateInput
+      label="Visit"
+      name="visit"
+      withTime
+      valueFormat="YYYY-MM-DD HH:mm"
+      defaultValue="2026-03-14 09:30:00"
+      onChange={(value) => told.push(value)}
+    />
+  ));
+  await shown.open();
+  await userEvent.click(shown.button("20 March 2026"));
+  await shown.closed();
+  expect(told).toEqual(["2026-03-20 00:00:00"]);
+  expect(shown.input().value).toBe("2026-03-20 00:00");
+  expect(shown.sent()).toBe("2026-03-20 00:00:00");
+});
+
 test("only an input that can be empty is emptied by its text, by the picked day and by its button", async () => {
   const told: unknown[] = [];
   using shown = mounted(() => (

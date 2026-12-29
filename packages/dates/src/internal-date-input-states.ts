@@ -40,13 +40,10 @@ export function dateInputAfter(
       return { opened: false, asked: null, typed: null };
     case "choose":
       return { opened: false, asked: event.date, typed: null };
-    case "type": {
-      const { text, date } = event;
-      const isEmptied = rules.canEmpty && text.trim() === "";
-      return date === null && !isEmptied
-        ? { opened: true, typed: { text, beside: value } }
-        : { opened: true, asked: date, typed: { text, beside: date } };
-    }
+    case "type":
+      return event.date !== null || (rules.canEmpty && event.text.trim() === "")
+        ? { opened: true, asked: event.date, typed: { text: event.text, beside: event.date } }
+        : { opened: true, typed: { text: event.text, beside: value } };
   }
 }
 

@@ -35,10 +35,12 @@ export function createDateInputValue(
       },
       onChange: (value) => options.onChange?.(value as DateStringValue | null),
     },
-    (date) => (untrack(() => options.withTime) ? toDateTimeString(date) : toDateString(date)),
+    toDateTimeString,
   );
+  const written = (date: DateStringValue | null) =>
+    options.withTime ? toDateTimeString(date) : toDateString(date);
   const dateOf = (dates: ReturnType<typeof held.selected>) =>
-    dates.type === "default" ? dates.value : null;
+    dates.type === "default" ? written(dates.value) : null;
   const value = createMemo(() => dateOf(held.selected()));
   const [typed, setTyped] = createSignal<TypedText | null>((before) =>
     textBeside(before ?? null, value()),
@@ -50,17 +52,18 @@ export function createDateInputValue(
         canEmpty: canEmpty(),
       });
       if (step.typed !== undefined) setTyped(step.typed);
-      if (step.asked !== undefined) held.ask({ type: "default", value: step.asked });
+      if (step.asked !== undefined) held.ask({ type: "default", value: written(step.asked) });
       if (step.asked && event.kind === "type") controller().setDate(step.asked);
       if (step.opened !== undefined) controller().setDropdownOpened(step.opened);
     });
   createEffect(
     () => (options.value === undefined ? null : value()),
-    (date) => {
-      if (date !== null && toDateString(date) !== untrack(controller).getDate()) {
-        untrack(controller).setDate(date);
-      }
-    },
+    (date) =>
+      untrack(() => {
+        if (date !== null && toDateString(date) !== controller().getDate()) {
+          controller().setDate(date);
+        }
+      }),
   );
   return { value, typed: () => typed()?.text, take };
 }

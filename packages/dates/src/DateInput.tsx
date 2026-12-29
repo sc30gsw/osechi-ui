@@ -13,12 +13,12 @@ import {
   withProps,
 } from "@osechi/core/authoring";
 import { children, createRenderEffect, omit, untrack } from "solid-js";
-import { dateInputOpening } from "#/src/create-date-input.ts";
 import { DatePicker } from "#/src/DatePicker.tsx";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { HiddenDatesInput } from "#/src/hidden-dates-input.tsx";
 import { calendarSettings, type CalendarSettings } from "#/src/internal-calendar-settings.ts";
 import { ClearSection } from "#/src/internal-clear-section.tsx";
+import { dateInputOpening } from "#/src/internal-date-input-opening.ts";
 import { createDateInputValue } from "#/src/internal-date-input-value.ts";
 import { withDropdownRoom } from "#/src/internal-dropdown-room.ts";
 import { dateLabel } from "#/src/internal-labels.ts";

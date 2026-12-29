@@ -31,7 +31,7 @@ export function DateInputSection() {
     <section id={dateInputSectionId} aria-label="Date input">
       <h2>DateInput</h2>
       <DateInput
-        ref={refOf("DateInput")}
+        rootRef={refOf("DateInput")}
         controller={arrival}
         label={dateInputNames.arrival}
         placeholder="March 14, 2026"

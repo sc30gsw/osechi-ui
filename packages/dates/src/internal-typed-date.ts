@@ -1,7 +1,7 @@
 import type { DateBounds } from "#/src/internal-bounds.ts";
 import { isDateValid } from "#/src/internal-bounds.ts";
 import { parseDateTime } from "#/src/internal-parse.ts";
-import { dateTimeAt, localTimeZone, platformTemporal } from "#/src/internal-temporal.ts";
+import { platformTemporal } from "#/src/internal-temporal.ts";
 import {
   dateStringOf,
   dateTimeStringOf,
@@ -18,12 +18,18 @@ type TypedDateOptions = DateBounds & {
   readonly parser: ((text: string) => PresentDate | null) | undefined;
 };
 
-const written = /^\d{4}-\d{2}-\d{2}(?:[ T](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?)?$/;
+const inNumbers = /^[+-]?\d{4}[\d\s/:.T-]*$/;
+const yearFirst =
+  /^\d{4}(?:[-/](\d{1,2})(?:[-/](\d{1,2})(?:[ T](?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?)?)?)?$/;
 
+/** Numbers past the end of a month, a year or a day name no date. `readDateTime` would count on into the next one. */
 function readWithoutAFormat(text: string): Temporal.PlainDateTime | null {
-  if (!written.test(text)) return dateTimeAt(Date.parse(text), localTimeZone());
   const dateTime = readDateTime(text);
-  return dateTime !== null && dateStringOf(dateTime) === text.slice(0, 10) ? dateTime : null;
+  if (dateTime === null || !inNumbers.test(text)) return dateTime;
+  const matched = yearFirst.exec(text);
+  if (matched === null) return null;
+  const [, month = "1", day = "1"] = matched;
+  return dateTime.month === Number(month) && dateTime.day === Number(day) ? dateTime : null;
 }
 
 function readTyped(text: string, options: TypedDateOptions): Temporal.PlainDateTime | null {

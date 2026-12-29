@@ -2,6 +2,7 @@ import { expect } from "vite-plus/test";
 import { entriesOverInputBase, fieldEntries } from "#/spec/field-members.ts";
 import { fixture } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, PropsOf, Reference } from "#/spec/format.ts";
+import { datePickerParts } from "#/spec/picker-members.ts";
 
 const reference = {
   props: [
@@ -118,6 +119,10 @@ export const dateInputSpec: FunctionSpec<typeof reference> = {
   entries: [
     ...entries,
     ...entriesOverInputBase("DateInput", (area) => `DateInput.${area}`, { size: "sm" }),
-    ...fieldEntries("DateInput", (area) => `DateInput.${area}`),
+    ...fieldEntries("DateInput", (area) => `DateInput.${area}`, "input", [
+      "dropdownContent",
+      ...datePickerParts,
+      "presetsRoot",
+    ]),
   ],
 };

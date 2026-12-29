@@ -15,11 +15,24 @@ test("a text is read in the format of the input, whatever its case", () => {
 test("a text in another format is read as a written date, or as the browser reads it", () => {
   expect(typedDate("2026-03-14", options)).toBe("2026-03-14");
   expect(typedDate("01/25/2026", options)).toBe("2026-01-25");
+  expect(typedDate("2026", options)).toBe("2026-01-01");
+  expect(typedDate("2026/3/14", options)).toBe("2026-03-14");
   expect(typedDate("2026-03-14", { ...options, format: undefined })).toBe("2026-03-14");
 });
 
 test("a text that names no date gives none", () => {
-  const texts = ["", "  ", "soon", "2026-13-01", "2026-00-01", "2026-02-30"];
+  const texts = [
+    "",
+    "  ",
+    "soon",
+    "2026-13-01",
+    "2026-00-01",
+    "2026-02-30",
+    "2026-13",
+    "20260230",
+    "2026/2/30",
+    "2026-03-14 24:10",
+  ];
   expect(texts.map((text) => typedDate(text, options))).toEqual(texts.map(() => null));
 });
 

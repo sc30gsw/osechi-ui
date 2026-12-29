@@ -1,5 +1,5 @@
 export const title =
-  "A bound part: the id the SDK is told, the id and class on the part, and the handlers that run";
+  "A bound part, with the id the SDK is told, the id and class on the part, and the handlers that run";
 
 type SeamVars = {
   decided: unknown;

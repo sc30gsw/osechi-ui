@@ -3,6 +3,7 @@ export const formalModels = {
   colorScheme: "formal/color-scheme/ColorScheme.tla",
   combobox: "formal/combobox/Combobox.tla",
   controlledTabs: "formal/tabs/ControlledTabs.tla",
+  dataGridRowFocus: "formal/data-grid-row-focus/DataGridRowFocus.tla",
   datesSelection: "formal/dates-selection/DatesSelection.tla",
   editableFocus: "formal/editable/EditableFocus.tla",
   editableValue: "formal/editable/EditableValue.tla",

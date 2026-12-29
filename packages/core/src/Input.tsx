@@ -3,6 +3,7 @@ import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
+import { createDefaultOption } from "#/src/default-option.ts";
 import { createHeldText } from "#/src/create-held-text.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import {
@@ -11,7 +12,7 @@ import {
   isLabelable,
 } from "#/src/input-control-attributes.ts";
 import {
-  type InputControlChildren,
+  type InputControlProps,
   inputFieldDefaults,
   inputFieldKeys,
   type InputFieldProps,
@@ -53,16 +54,20 @@ const focusedDatetime =
 
 const fieldBox = "[data-field-box]";
 
-const fieldInside = `${fieldBox}:has(input:focus-visible)`;
+const fieldInside = `${fieldBox}:has(:is(input, select):focus-visible)`;
 
-const disabledInside = `${fieldBox}:has(input:disabled)`;
+const disabledField = 'input:disabled:not([type="hidden"])';
+
+const disabledInside = `${fieldBox}:has(${disabledField})`;
 
 const mouse = "@media (hover: hover)";
-const notInUse = `:hover:not(:focus, :disabled, [data-disabled], ${fieldBox}:has(input:is(:focus, :disabled)))`;
+const notInUse = `:hover:not(:focus, :disabled, [data-disabled], ${fieldBox}:has(:is(input, select):focus, ${disabledField}))`;
 const filled = '[data-variant="filled"]';
 const unstyled = '[data-variant="unstyled"]';
 const phoneFontSize = "@media (max-width: 39.99rem)";
 const fontSize = "var(--input-text-size, var(--input-fz))";
+
+const aboveABottomSection = "[data-with-bottom-section]:not([data-multiline])";
 
 const styles = stylex.create({
   root: {
@@ -87,6 +92,18 @@ const styles = stylex.create({
       default: "0px",
       ":has([data-resizable])": "1rem",
     },
+    alignContent: {
+      default: null,
+      [aboveABottomSection]: "start",
+    },
+    display: {
+      default: null,
+      [aboveABottomSection]: "grid",
+    },
+    gridTemplateColumns: {
+      default: null,
+      [aboveABottomSection]: "minmax(0, 1fr)",
+    },
     minWidth: {
       default: "var(--input-min-width, auto)",
       "[data-multiline]": 0,
@@ -103,7 +120,7 @@ const styles = stylex.create({
       default: "0px",
       [`[data-multiline]:not(${unstyled})`]:
         "max(0px, (var(--input-height) - 1.5em) / 2 - var(--input-border-width))",
-      [`${fieldBox}:not(${unstyled})`]:
+      [`${fieldBox}[data-multiline]:not(${unstyled})`]:
         "max(0px, (var(--input-height) - 1.6em) / 2 - var(--input-border-width))",
     },
     alignContent: {
@@ -227,6 +244,7 @@ const styles = stylex.create({
     bottom: 0,
     color: tokens["--osechi-color-text"],
     display: "flex",
+    gridRow: "1 / 2",
     insetInlineEnd: {
       default: null,
       '[data-position="right"]': 0,
@@ -307,7 +325,7 @@ export type InputProps<T extends ValidComponent = "input"> = PolymorphicProps<
   T,
   typeof styles,
   InputFieldProps &
-    InputControlChildren<T> & {
+    InputControlProps<T> & {
       /** Marks the field as invalid. `Input` shows no message, so give it `true` or text; give an element to `Input.Wrapper` or `TextInput`, which show it. `Input` would create the element without showing it, and a development build then warns of a missed hydration key on a server-rendered page. */
       error?: JSX.Element;
       /** Marks the field as succeeded, unless it has an `error`. `Input` shows no message, so give it `true` or text; give an element to `Input.Wrapper` or `TextInput`, which show it. */
@@ -387,7 +405,7 @@ export function Input(rawProps: InputProps) {
       "aria-required": () =>
         wiring().ariaRequired && takes("required") ? ("true" as const) : undefined,
     },
-    keep: [...inputFieldKeys, "children", "dir", "error", "success"],
+    keep: [...inputFieldKeys, "children", "defaultValue", "dir", "error", "success"],
     variables: {
       "input-fz": "size",
       "input-height": "size",
@@ -426,6 +444,11 @@ export function Input(rawProps: InputProps) {
   };
   const heldText = createHeldText(props, offered.handlers);
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
+  const defaultOption = createDefaultOption(
+    () => componentOf(props) === "select",
+    props,
+    offered.ref,
+  );
   const Control = dynamic(() => props.renderRoot ?? props.component);
   return (
     <div {...root} {...givenDir()} {...wrapped}>
@@ -440,6 +463,7 @@ export function Input(rawProps: InputProps) {
         {...part("input")}
         {...offered.onTheField()}
         {...givenDir()}
+        {...defaultOption()}
         {...heldText()}
         onClick={handleClick}
         id={field()?.id() ?? idFromItsTarget() ?? props.id}

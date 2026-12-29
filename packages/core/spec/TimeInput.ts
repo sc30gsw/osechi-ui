@@ -114,7 +114,7 @@ const entries: readonly Entry[] = [
   },
   {
     id: "TimeInput.seconds.held",
-    says: "the browser counts steps from the time the app holds or starts with, so one with seconds is valid without withSeconds, and the time the app holds is the one a form resets to",
+    says: "a time with seconds that the app holds is valid without withSeconds, and the time the app holds is the one a form resets to",
     about: "prop withSeconds",
     fixture: field({ value: "12:30:15" }),
     assert: ({ root, update }) => {
@@ -210,6 +210,106 @@ const entries: readonly Entry[] = [
       expect(leftWith(root, "09:59"), "the minute before").toBe("10:00:30");
       expect(leftWith(root, "18:00:59"), "a limit without seconds").toBe("18:00:59");
       expect(leftWith(root, "18:01:00"), "the minute after").toBe("18:00");
+    },
+    status: "holds",
+  },
+  {
+    id: "TimeInput.limits.native",
+    says: "the limits are the input's own min and max, which it does without where minTime is later than maxTime, and a min or max it is given wins",
+    about: "prop minTime",
+    fixture: field({ minTime: "09:00", maxTime: "17:00" }),
+    assert: ({ root, update }) => {
+      const limits = () => ["min", "max"].map((name) => inputIn(root).getAttribute(name));
+      expect(limits(), "both").toEqual(["09:00", "17:00"]);
+      update({ minTime: "22:00", maxTime: "06:00" });
+      expect(limits(), "in the wrong order").toEqual([null, null]);
+      update({ maxTime: "" });
+      expect(limits(), "an empty one").toEqual(["22:00", null]);
+      update({ min: "08:00", max: "23:00" });
+      expect(limits(), "given").toEqual(["08:00", "23:00"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "TimeInput.limits.valid",
+    says: "a time that the component leaves as it is keeps the form valid, in the last minute of a limit written without seconds",
+    about: "prop maxTime",
+    fixture: field({ withSeconds: true, maxTime: "17:00" }),
+    assert: ({ root }) => {
+      expect(leftWith(root, "17:00:30"), "within the last minute").toBe("17:00:30");
+      expect(inputIn(root).validity.valid, "within the last minute").toBe(true);
+      const input = inputIn(root);
+      input.value = "17:01:00";
+      expect(input.validity.rangeOverflow, "the minute after").toBe(true);
+    },
+    status: "holds",
+  },
+  {
+    id: "TimeInput.limits.valid-started",
+    says: "a time that starts with seconds is valid without withSeconds, and so is the limit that a later one turns into",
+    about: "prop minTime",
+    fixture: field({ minTime: "10:00", maxTime: "18:00", defaultValue: "12:30:15" }),
+    assert: ({ root }) => {
+      const { validity } = inputIn(root);
+      expect(validity.valid, "at first").toBe(true);
+      expect(leftWith(root, "19:30"), "past the limit").toBe("18:00");
+      expect(validity.valid, "the limit").toBe(true);
+    },
+    status: "holds",
+  },
+  {
+    id: "TimeInput.limits.whole-minutes",
+    says: "a time that starts as whole minutes, written with seconds or not, keeps the native limits and the step of a minute",
+    about: "prop maxTime",
+    fixture: field({ minTime: "10:00", maxTime: "18:00", defaultValue: "12:30:00" }),
+    assert: ({ root }) => {
+      const input = inputIn(root);
+      expect(input.getAttribute("step"), "step").toBe("60");
+      expect(input.validity.valid, "at first").toBe(true);
+      input.value = "19:30";
+      expect(input.validity.rangeOverflow, "past the limit").toBe(true);
+    },
+    status: "holds",
+  },
+  {
+    id: "TimeInput.empty.typed",
+    says: "data-empty marks the input while it holds no time",
+    about: "shared attributes",
+    fixture: field(),
+    assert: async ({ root }) => {
+      const input = inputIn(root);
+      const isMarked = () => input.hasAttribute("data-empty");
+      const type = (value: string) => {
+        input.value = value;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      expect(isMarked(), "at first").toBe(true);
+      type("10:30");
+      await expect.poll(isMarked, { message: "with a time" }).toBe(false);
+      type("");
+      await expect.poll(isMarked, { message: "emptied" }).toBe(true);
+    },
+    status: "holds",
+  },
+  {
+    id: "TimeInput.empty.held",
+    says: "data-empty follows the time the app holds",
+    about: "shared attributes",
+    fixture: field({ value: "" }),
+    assert: ({ root, update }) => {
+      expect(inputIn(root).hasAttribute("data-empty"), "none").toBe(true);
+      update({ value: "10:30" });
+      expect(inputIn(root).hasAttribute("data-empty"), "a time").toBe(false);
+    },
+    status: "holds",
+  },
+  {
+    id: "TimeInput.empty.started",
+    says: "an input that starts with a time has no data-empty",
+    about: "shared attributes",
+    fixture: field({ defaultValue: "10:30" }),
+    assert: ({ root }) => {
+      expect(inputIn(root).hasAttribute("data-empty")).toBe(false);
     },
     status: "holds",
   },

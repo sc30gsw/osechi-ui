@@ -2,6 +2,7 @@ import { Button, type FloatingPosition, Tooltip, type TooltipProps } from "@osec
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const save = "Save";
@@ -36,7 +37,7 @@ async function shown(): Promise<HTMLElement> {
   await waitFor(() => expect(tooltip()?.matches(":popover-open")).toBe(true), settling);
   const found = tooltip();
   if (found === null) throw new Error("The story shows no tooltip.");
-  await waitFor(() => expect(found).toBeVisible(), settling);
+  await drawnIn(found);
   return found;
 }
 

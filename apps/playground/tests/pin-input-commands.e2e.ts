@@ -43,7 +43,7 @@ describe("a pin input of the playground that buttons outside it drive", () => {
     const { cells, press, shown, focused, state } = driveOf(page);
     const everyCell = await cells.all();
     const filledIn = { image: "fill", parts: everyCell };
-    const startedAgain = { image: "start-again", parts: [cells.first(), cells.last()] };
+    const startedAgain = { image: "start-again", parts: everyCell };
     const moved = { image: "move", parts: [cells.nth(1), cells.nth(2)] };
 
     expect(await state()).toBe("0 of 4 filled");
@@ -71,6 +71,7 @@ describe("a pin input of the playground that buttons outside it drive", () => {
 
     await page.keyboard.type("12", { delay: 200 });
     await expect.poll(state).toBe("2 of 4 filled");
+    expect(await focused()).toBe(2);
     await caption(browser, component, "「Previous cell」を押す前：入力位置は 3 番目の欄。", moved);
     await press("previous");
     await expect.poll(focused).toBe(1);
@@ -106,6 +107,10 @@ describe("a pin input of the playground that buttons outside it drive", () => {
     expect(await state()).toBe("0 of 4 filled");
     await stop();
     await focusOn(browser, pinCommandsSectionId, component);
-    await caption(browser, component, "動き出す前に押した後：打った 9 は消え、欄は空。");
+    await caption(
+      browser,
+      component,
+      "スクリプトが動く前に「Start again」を押した後：打った 9 は消え、欄は空。",
+    );
   });
 });

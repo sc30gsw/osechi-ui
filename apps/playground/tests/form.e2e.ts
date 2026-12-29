@@ -253,9 +253,15 @@ describe("the Form section in a freshly hydrated page", () => {
     await timing.silent("Choose a day");
     await timing.field("On leaving").focus();
     await timing.says("Choose a day");
-    await timing.field("PinInput").first().focus();
+    await timing.field("PinInput 1 of 4").focus();
     await timing.reads("Code touched", "true");
     await timing.silent("Four characters");
+    await timing.field("On leaving").focus();
+    await timing.says("Four characters");
+    await timing.field("PinInput 1 of 4").pressSequentially("1234");
+    await timing.field("On leaving").focus();
+    await timing.silent("Four characters");
+    await timing.field("PinInput 2 of 4").press("Delete");
     await timing.field("On leaving").focus();
     await timing.says("Four characters");
     await caption(
@@ -497,6 +503,26 @@ describe("the Form section in a freshly hydrated page", () => {
       "@osechi/form",
       "focusInput: the focus went to the mail, then past the size that is sold out to the next.",
     );
+  });
+
+  test("an input of the app's own drops its half-typed text when the form is reset or written", async ({
+    browser,
+  }) => {
+    await focusOn(browser, "form", "@osechi/form");
+    const { choose, press, type, holds, reads } = driving(browser);
+    await choose("createFormField");
+    await type("Guests", "4 or");
+    await holds("Guests", "4 or");
+    await reads("Table", "{}");
+    await caption(browser, "@osechi/form", "createFormField: before. 4 or is no number yet.");
+    await press("Reset the table");
+    await holds("Guests", "");
+    await caption(browser, "@osechi/form", "createFormField: after. The reset emptied the field.");
+    await type("Guests", "x");
+    await press("A table for 4");
+    await holds("Guests", "4");
+    await reads("Table", '{"guests":4}');
+    await caption(browser, "@osechi/form", "createFormField: the form wrote 4 over a letter.");
   });
 
   test("both modes show, read and write a value and keep a conditional field", async ({

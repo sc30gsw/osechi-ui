@@ -94,12 +94,19 @@ test("a TypeScript model with a step that tla-ts cannot call is refused, because
   });
 });
 
-test("a TypeScript model with a step that no state allows has no state graph to replay", async () => {
+test("a TypeScript model with a step that no state allows is refused, and a break of the kernel that leaves no state for a step is not", async () => {
   const idles = 'export const idles = () => { if (String(light) === "blue") waited = true; };';
   await inTemporaryTree(treeOf(idles), async (root) => {
-    const refused = "never takes idles, so no rule checks it";
-    await expect(checkedGraph(model, { root })).rejects.toThrow(refused);
-    await expect(checkedGraph(model, { root })).rejects.toThrow(refused);
+    await expect(checkedGraph(model, { root })).rejects.toThrow(
+      "never takes idles, so no rule checks it",
+    );
+  });
+
+  const stops = 'export const stop_all = () => { if (light === "green") light = "red"; };';
+  await inTemporaryTree(treeOf(stops), async (root) => {
+    const { missed, unfinished } = await guardedBy(model, [kernel], root);
+    expect(missed).toContain(`${kernel}, line 3: "green" becomes "red"`);
+    expect(unfinished).toEqual([]);
   });
 });
 

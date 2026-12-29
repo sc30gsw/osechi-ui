@@ -36,11 +36,11 @@ type TlcRun = {
   distinct: number;
   output: string;
   graph: StateGraph | undefined;
-  idle: readonly string[];
 };
 
 type RunOptions = {
   keepGraph?: boolean;
+  mayIdle?: boolean;
   config?: string;
   source?: string;
   root?: string;
@@ -52,7 +52,7 @@ type Collected = { stdout: string; stderr: string };
 const checkOptions = ["-workers", "1", "-noTE"];
 const dumpOptions = ["-dump", "dot,actionlabels"];
 const throwsBreak = "-strictThrows";
-const typeScriptOptions = ["-coverage", "1", throwsBreak];
+const namesEachAction = ["-coverage", "1", "-simulate", "num=1", "-depth", "1"];
 const givenConfigName = "check.cfg";
 const stagedFile = /\.(?:tla|cfg)$/;
 const passed = "Model checking completed. No error has been found.";
@@ -66,6 +66,7 @@ const leadsToRule =
   /\/\*\*(?:(?!\*\/)[^])*?@leadsTo\b(?:(?!\*\/)[^])*?\*\/\s*export (?=const |function )/g;
 const neverCalled = /^tla-ts calls no .+$/m;
 const coveredAction = /^<(\w+) line [^>]+>: \d+:\d+$/gm;
+const startOfTheStates = "Init";
 const deadlocked = /^Error: Deadlock reached\./m;
 const errorLine = /^Error: .*$/m;
 
@@ -130,12 +131,6 @@ function countsIn(stdout: string): { generated: number; distinct: number } {
   return { generated: numberOf(ranCounts?.[1] ?? "0"), distinct: numberOf(ranCounts?.[2] ?? "0") };
 }
 
-function idleActionsOf(output: string, { edges }: StateGraph): string[] {
-  const taken = new Set(edges.map(({ action }) => action));
-  const actions = new Set([...output.matchAll(coveredAction)].map(([, name = ""]) => name));
-  return [...actions].filter((name) => name !== "Init" && !taken.has(name));
-}
-
 type CheckerRun = { input: readonly string[]; dumpFile: string; cwd: string };
 
 function isTypeScriptModel(spec: string): boolean {
@@ -159,7 +154,7 @@ function typeScriptRunOf(spec: string, options: RunOptions): CheckerRun {
     );
   }
   const cwd = options.root ?? repositoryRoot;
-  return { input: [...typeScriptOptions, spec], dumpFile: typeScriptDumpFileOf(cwd, spec), cwd };
+  return { input: [throwsBreak, spec], dumpFile: typeScriptDumpFileOf(cwd, spec), cwd };
 }
 
 export function treeWith(root: string, file: string, source: string): string {
@@ -209,6 +204,24 @@ async function collectedRun(
   }
 }
 
+async function idleActionsOf(
+  spec: string,
+  { edges }: StateGraph,
+  { input, cwd }: CheckerRun,
+  scratch: string,
+): Promise<string[]> {
+  const metadata = ["-metadir", join(scratch, "names")];
+  const { stdout } = await collect(
+    [...checkOptions, ...metadata, ...namesEachAction, ...input],
+    cwd,
+    0,
+  );
+  const names = new Set([...stdout.matchAll(coveredAction)].map(([, name = ""]) => name));
+  if (names.size === 0) throw new Error(`tla-ts named no action of ${spec}:\n${stdout}`);
+  const taken = new Set(edges.map(({ label }) => label.split("(", 1)[0]));
+  return [...names].filter((name) => name !== startOfTheStates && !taken.has(name));
+}
+
 export async function runTlc(spec: string, options: RunOptions = {}): Promise<TlcRun> {
   mkdirSync(formalScratchRoot, { recursive: true });
   const scratch = mkdtempSync(join(formalScratchRoot, "tlc-"));
@@ -229,16 +242,24 @@ export async function runTlc(spec: string, options: RunOptions = {}): Promise<Tl
       options.keepGraph && rule === undefined && existsSync(graphFile)
         ? parseStateGraph(readFileSync(graphFile, "utf8"))
         : undefined;
-    const idle = graph === undefined ? [] : idleActionsOf(stdout, graph);
+    const idle =
+      graph === undefined || options.mayIdle || !isTypeScriptModel(spec)
+        ? []
+        : await idleActionsOf(spec, graph, run, scratch);
+    if (idle.length > 0) {
+      throw new Error(
+        `${spec} never takes ${idle.join(" or ")}, so no rule checks it. Give it a state in which it takes a step, or delete it.`,
+      );
+    }
     if (
       graph?.states.size === countsIn(stdout).distinct &&
       graph.states.size > 0 &&
-      idle.length === 0
+      !options.mayIdle
     ) {
       mkdirSync(dirname(run.dumpFile), { recursive: true });
       renameSync(graphFile, run.dumpFile);
     }
-    return { spec, rule, ...countsIn(stdout), output, graph, idle };
+    return { spec, rule, ...countsIn(stdout), output, graph };
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
@@ -250,7 +271,8 @@ function dumpFileFor(module: string, files: readonly (readonly [string, string])
       JSON.stringify([
         checkerPackage.version,
         checkOptions,
-        typeScriptOptions,
+        namesEachAction,
+        throwsBreak,
         dumpOptions,
         module,
         files,
@@ -291,11 +313,6 @@ export async function checkedGraph(
   }
   if (run.graph === undefined || run.graph.states.size === 0) {
     throw new Error(`tla-ts passed ${spec} but dumped no state graph to replay.`);
-  }
-  if (run.idle.length > 0) {
-    throw new Error(
-      `${spec} never takes ${run.idle.join(" or ")}, so no rule checks it. Give it a state in which it changes a variable, or delete it.`,
-    );
   }
   return run.graph;
 }

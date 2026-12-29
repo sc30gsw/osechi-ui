@@ -1,5 +1,6 @@
 import { optional, setupOf, tabNamesOf } from "#/apps/playground/src/sections/tabs-setups.ts";
-import { disabledNamesOf, isNull, tabWord } from "#/formal/tabs/view-words.ts";
+import { noTab } from "#/formal/tabs/setups.ts";
+import { disabledNamesOf, tabWord } from "#/formal/tabs/view-words.ts";
 import { listed } from "#/scripts/repository.ts";
 
 const names = tabNamesOf(optional);
@@ -10,7 +11,7 @@ export const title = `The roving list as the playground's ${optional} setup, wit
 export const colors = { "Nothing selected": "tan", "A tab selected": "teal" } as const;
 
 export function group(vars: { selected: unknown }): keyof typeof colors {
-  return isNull(vars.selected) ? "Nothing selected" : "A tab selected";
+  return vars.selected === noTab ? "Nothing selected" : "A tab selected";
 }
 
 export function state(vars: { selected: unknown; focused: unknown; inPanel: unknown }): string {

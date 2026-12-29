@@ -26,5 +26,6 @@ Preconditions:
 
 ## Gotchas
 
+- A month always has six weeks. The checkbox `consistentWeeks false` leaves only those that hold a day of the month.
 - Today depends on the clock and the time zone of the browser. `month.e2e.ts` reads the machine's clock, and its month, January 2026, holds no today since then.
 - `verify-component-spec` and `verify-visual-spec` hold the props, attributes and look of `Month`.

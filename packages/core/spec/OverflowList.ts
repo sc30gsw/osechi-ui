@@ -251,9 +251,10 @@ const entries: readonly Entry[] = [
   },
   {
     id: "OverflowList.render-overflow.kept",
-    says: "what stands for the rest stays the same element while the same items are hidden, so an open dropdown stays open",
+    says: "what stands for the rest stays the same element while no other item could fit, so an open dropdown stays open",
     about: "prop renderOverflow",
     fixture: list({
+      w: 135,
       renderItem: ([name, width]: Item) => {
         drawnTimes.all += 1;
         return box(name, width);
@@ -262,10 +263,12 @@ const entries: readonly Entry[] = [
     assert: async ({ root, update }) => {
       await eventually(root, ["a", "b", "+3"]);
       const rest = root.lastElementChild?.firstElementChild;
-      update({ w: 155 });
-      await atRest();
-      expect(shownIn(root)).toEqual(["a", "b", "+3"]);
-      expect(root.lastElementChild?.firstElementChild).toBe(rest);
+      for (const w of [145, 138, 132]) {
+        update({ w });
+        await atRest();
+        expect(shownIn(root)).toEqual(["a", "b", "+3"]);
+        expect(root.lastElementChild?.firstElementChild, `at ${w}px`).toBe(rest);
+      }
       const settled = drawnTimes.all;
       await framesDrawn(5);
       expect(drawnTimes.all, "nothing is drawn again once it fits").toBe(settled);

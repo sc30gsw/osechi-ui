@@ -40,13 +40,16 @@ export function fittingCount(sizes: FitSizes, { collapseFrom, maxRows, total }: 
   return count;
 }
 
+export function sameWidth(one = -1, other = -1): boolean {
+  return Math.abs(one - other) <= tolerance;
+}
+
 export function sameSizes(one: FitSizes, other: FitSizes): boolean {
-  const same = (a = -1, b = -1) => Math.abs(a - b) <= tolerance;
   return (
-    same(one.available, other.available) &&
-    same(one.gap, other.gap) &&
-    same(one.overflow, other.overflow) &&
+    sameWidth(one.available, other.available) &&
+    sameWidth(one.gap, other.gap) &&
+    sameWidth(one.overflow, other.overflow) &&
     one.items.length === other.items.length &&
-    one.items.every((width, index) => same(width, other.items[index]))
+    one.items.every((width, index) => sameWidth(width, other.items[index]))
   );
 }

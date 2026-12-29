@@ -1,5 +1,11 @@
 import { createEffect, createSignal, flush, untrack } from "solid-js";
-import { type FitRules, type FitSizes, fittingCount, sameSizes } from "#/src/overflow-list-fit.ts";
+import {
+  type FitRules,
+  type FitSizes,
+  fittingCount,
+  sameSizes,
+  sameWidth,
+} from "#/src/overflow-list-fit.ts";
 import { readSizes } from "#/src/overflow-list-sizes.ts";
 
 export function createOverflowFit(props: {
@@ -40,11 +46,12 @@ export function createOverflowFit(props: {
       if (next < count) settle(next);
     };
     const now = untrack(shown);
-    if (restWidths.get(now) !== before) restWidths.clear();
+    if (!sameWidth(restWidths.get(now), before)) restWidths.clear();
     const widest = countWith(undefined);
+    const noOtherFits = before !== undefined && countWith(before) === now && countWith(0) <= now;
     setMeasuring(false);
-    flush();
-    if (remembered(widest) !== now) settle(widest);
+    if (noOtherFits || remembered(widest) === now) flush();
+    else settle(widest);
   };
   createEffect(props.changes, () => {
     const element = list;

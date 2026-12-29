@@ -24,6 +24,8 @@ export const copyControl = Symbol("osechi.spec.copyControl");
 
 export const copyInEffect = Symbol("osechi.spec.copyInEffect");
 
+export const downloadControl = Symbol("osechi.spec.downloadControl");
+
 export const directionReader = Symbol("osechi.spec.directionReader");
 
 export const stillLoading = Symbol("osechi.spec.stillLoading");
@@ -63,7 +65,11 @@ export type Node<C extends ComponentPath> = Given<PropsOf<C>> & {
   readonly children?: Children;
 };
 
-export type AnyNode<C extends ComponentPath = ComponentPath> = C extends unknown ? Node<C> : never;
+type MemberPath<C extends ComponentPath> = Exclude<C, ComponentName>;
+
+export type AnyNode<C extends ComponentPath = ComponentPath> =
+  | (C extends ComponentName ? Node<C> : never)
+  | ([MemberPath<C>] extends [never] ? never : Node<MemberPath<C>>);
 
 export type Children =
   | string
@@ -71,6 +77,7 @@ export type Children =
   | typeof styledChild
   | typeof copyControl
   | typeof copyInEffect
+  | typeof downloadControl
   | typeof directionReader;
 
 type ProviderProps = Omit<PropsOf<"OsechiProvider">, "getRootElement">;

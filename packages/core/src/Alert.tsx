@@ -157,6 +157,7 @@ export function Alert(rawProps: AlertProps) {
   const messageId = () => `${id()}-body`;
   const { root, part } = createParts(alertVariables, styles, props, {
     keep: ["id", "title", "icon", "children", "withCloseButton", "onClose", "closeButtonLabel"],
+    drawnByComponents: ["closeButton"],
     variables: { "alert-radius": "radius" },
     color: { variants: variantsOfAlert, default: unlistedVariant } satisfies ColorOption,
     own: {

@@ -13,14 +13,12 @@ import { changesCode, documentationFiles, skillLinks } from "#/scripts/docs-comm
 import { fixesWithoutATest, verificationFiles } from "#/scripts/fixes-carry-tests.ts";
 import type { Commit } from "#/scripts/git.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
+import { caseLine, imagesEnd, imagesStart } from "#/scripts/pull-request-cases.ts";
 import {
   breakLine,
   type PullRequestChanges,
   evidenceProblems,
   reviewLines,
-  caseLine,
-  imagesEnd,
-  imagesStart,
   noImagesLine,
   videoLine,
 } from "#/scripts/pull-request-text.ts";
@@ -135,6 +133,7 @@ function changesOf(
     files: [...new Set([...files, ...touched])],
     commits: [...commits, ...extra],
     appSkills: [],
+    owesCaseImages: false,
   };
 }
 
@@ -601,6 +600,59 @@ describe("the video lines of a pull request", () => {
     },
   );
 
+  test("refuses each case line under a recorded video that has no image, no explanation of its frames, or the image of an earlier case", () => {
+    const video = `${videoLine}verify-playground ${reviewed} ${url}`;
+    const another = `${caseLine}press Undo → the page shows Draft`;
+    const image = (name: string) => `![what it shows](https://example.com/${name}.png)`;
+    const explained = "1. The status. It changes from Draft to Saved.";
+    const caseProblems = (lines: readonly string[], owesCaseImages = true) =>
+      evidenceProblems(inVerification(bodyWith(minimal), lines.join("\n")), {
+        ...changing(["apps/storybook/a.ts"]),
+        owesCaseImages,
+      }).filter((problem) => problem.startsWith("The case line"));
+    const missing = (line: string, what: string) =>
+      expect.stringContaining(`"${line}" has no ${what} under it`);
+    const shown = [aCase, "", image("save"), "", explained];
+
+    expect(caseProblems([video, "", ...shown])).toEqual([]);
+    expect(
+      caseProblems([video, "", ...shown, "", another, "", image("undo"), "", explained]),
+    ).toEqual([]);
+    expect(caseProblems([video, aCase, another])).toEqual([
+      missing(aCase, "image"),
+      missing(another, "image"),
+    ]);
+    expect(caseProblems([video, aCase, "", image("save")])).toEqual([
+      missing(aCase, "explanation"),
+    ]);
+    expect(caseProblems([video, "", image("save"), "", explained, "", aCase])).toEqual([
+      missing(aCase, "image"),
+    ]);
+    expect(caseProblems([video, aCase, "", "![x](./save.png)", "", explained])).toEqual([
+      missing(aCase, "image"),
+    ]);
+    expect(caseProblems([video, ...shown, "", another, "", image("save"), "", explained])).toEqual([
+      expect.stringContaining("which an earlier case shows too"),
+    ]);
+    const block = [imagesStart, "", image("save"), "", imagesEnd];
+    const lastCase = (lines: readonly string[]) => {
+      const body = `## Verification\n\n${[video, "", ...shown, "", another, "", ...lines, "", ...block].join("\n")}`;
+      return evidenceProblems(body, { ...changing([]), owesCaseImages: true }).filter((problem) =>
+        problem.startsWith("The case line"),
+      );
+    };
+    expect(lastCase([image("undo"), "", explained])).toEqual([]);
+    expect(lastCase([explained])).toEqual([missing(another, "image")]);
+    expect(caseProblems([video, "", ...block, "", aCase])).toEqual([missing(aCase, "image")]);
+    expect(caseProblems(["```html", ...block, "```", "", video, "", aCase])).toEqual([
+      missing(aCase, "image"),
+    ]);
+    expect(caseProblems([video, aCase], false)).toEqual([]);
+    expect(caseProblems([`${videoLine}verify-playground not recorded: no browser`, aCase])).toEqual(
+      [],
+    );
+  });
+
   test(
     "asks a video line of each app skill whose listed paths the pull request changes, and of no other",
     { tags: ["rule:pull-request-text-one-minute"] },
@@ -669,7 +721,7 @@ describe("the video lines of a pull request", () => {
     [
       "links over http",
       `verify-playground ${reviewed} http://example.com/v.mp4`,
-      "which is not an https URL. Give one https URL of the folder or index that holds the packed .mp4 and .txt files",
+      "which is not an https URL. Give one https URL of the folder or index that holds the packed .mp4, .txt and .png files",
     ],
     ["links no URL", `verify-playground ${reviewed} https://`, "which is not an https URL"],
     ["gives no reason", "verify-playground not recorded: ", "gives no reason"],
@@ -1324,7 +1376,7 @@ test(
   },
 );
 
-test("the pull request workflow runs the fixes check on every open, push and reopening and on no edit of the title or body, in a step that only calls the script, and only the pull request text workflow runs the text check, while open-pull-request step 7 runs it locally before every push to an open pull request and every edit of its body", () => {
+test("the pull request workflow runs the fixes check on every open, push and reopening and on no edit of the title or body, in a step that only calls the script, and no workflow runs the text check, which open-pull-request step 7 runs locally before every push to an open pull request and every edit of its body", () => {
   const workflow = readFileSync(join(repositoryRoot, workflowFile), "utf8");
 
   expect(workflow).toContain("  pull_request:\n    types: [opened, synchronize, reopened]\n");
@@ -1335,13 +1387,13 @@ test("the pull request workflow runs the fixes check on every open, push and reo
     workflowFiles.filter((file) =>
       readFileSync(join(repositoryRoot, file), "utf8").includes(textCheck),
     ),
-  ).toEqual([".github/workflows/pull-request-text.yml"]);
+  ).toEqual([]);
   const skill = readFileSync(join(repositoryRoot, openPullRequestSkill), "utf8");
   expect(skill).toContain(`node ${textCheck} --file <file> --base <base branch>`);
-  expect(skill).toContain("CI's `text` job checks what only the finished pull request can show");
+  expect(skill).toContain("No CI job runs the text check");
   expect(skill).not.toContain("--ignore-footer");
   expect(skill).toContain(
-    "Run it here before every push to an open pull request and every edit of its body",
+    "run the text check here before every push to an open pull request and every edit of its body",
   );
   expect(skill).not.toContain("as CI will check the opened pull request");
 });

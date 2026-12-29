@@ -163,6 +163,7 @@ const fields = {
   TextInput: () => createComponent(library.TextInput, { ...named, error: "Wrong" }),
   Textarea: () => createComponent(library.Textarea, { ...named, error: "Wrong" }),
   TimeInput: () => createComponent(library.TimeInput, { ...named, error: "Wrong" }),
+  TimePicker: () => createComponent(library.TimePicker, { label: "Start", error: "Wrong" }),
 } satisfies {
   readonly [
     Name in keyof LibraryExports as Name extends Exclude<

@@ -53,6 +53,7 @@ const defaults = defaultsOf<YearsListProps>("YearsList")({
 export function YearsList(rawProps: YearsListProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts("YearsList", styles, props, {
+    drawnByComponents: ["control"],
     keep: [...dateListSettings, "decade", "yearsListFormat", "getYearControlProps"],
     mod: () => [sizeMod(props.size), { fullWidth: props.fullWidth }],
   });

@@ -19,7 +19,8 @@ import {
   carriedAttributes,
   dataOf,
   givenAttributes,
-  isWritten,
+  givenToAComponent,
+  givenUnder,
   nothingRefused,
 } from "#/src/part-attributes.ts";
 import { focusOnceAdded } from "#/src/focus-once-added.ts";
@@ -149,10 +150,11 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly forwards?: CarriedPartOf<Props, Styles>;
   readonly fallback?: {
     readonly [
-      Name in Extract<OwnKey<Props>, Lowercase<`aria-${string}`> | "type">
+      Name in Extract<OwnKey<Props>, Lowercase<`aria-${string}`> | "role" | "type">
     ]?: () => Props[Name];
   };
   readonly wraps?: readonly string[];
+  readonly drawnByComponents?: readonly (keyof Styles & string)[];
   readonly handsOnStylesApi?: true;
 };
 
@@ -245,10 +247,7 @@ function withFallback(given: Part, fallback: readonly [string, () => unknown][])
           {
             enumerable: true,
             configurable: true,
-            get: () => {
-              const value: unknown = Reflect.get(given, key);
-              return isWritten(value) ? value : make();
-            },
+            get: () => givenUnder(given, key) ?? make(),
           },
         ]),
       ),
@@ -300,6 +299,7 @@ export function createParts(
   const rest = omit(props, ...(options?.keep ?? []), ...own.flatMap(({ keys }) => keys));
   const resolvers = [...own, stylePropResolver(rest, theme)];
   const outerStyleProps = () => wrappedThemeOf(props)?.rootStyleProps?.() ?? [];
+  const outerAttributes = () => wrappedThemeOf(props)?.rootAttributes ?? {};
   const rootStyleProps = () => [rest, ...outerStyleProps()];
   const wraps = options?.wraps;
   const rootIsGivenAFunction = () => {
@@ -309,7 +309,25 @@ export function createParts(
   const wrapsAComponent = () => wraps !== undefined || rootIsGivenAFunction();
   const handsOnStylesApi = () =>
     wraps !== undefined || (options?.handsOnStylesApi === true && rootIsGivenAFunction());
+  const givenOf = (name: string): PartAttributes => {
+    const given = isRecord(props.attributes) ? props.attributes[name] : undefined;
+    return isRecord(given) ? given : {};
+  };
   const wrappedParts = () => (wraps ?? []).filter((name) => name !== rootPart);
+  const handsOnAttributes = () => wraps?.length !== 0 && isRecord(props.attributes);
+  const attributesHandedOn = (): Readonly<Record<string, unknown>> => ({
+    ...(handsOnAttributes() ? props.attributes : {}),
+    ...Object.fromEntries(
+      wrappedParts().map((name) => [
+        name,
+        { ...carriedAttributes(options?.carried, name, nothingRefused), ...givenOf(name) },
+      ]),
+    ),
+    [rootPart]: {
+      ...dataOf(carriedAttributes(options?.carried, rootPart, ownership.owned)),
+      ...givenOf(rootPart),
+    },
+  });
   const stylesApi = merge(
     omit(rest, (key) => !isPassedToAComponentRoot(key)),
     wraps === undefined
@@ -351,25 +369,12 @@ export function createParts(
                 wrappedParts().map((name) => [name, themeStyle(styling, name)]),
               ),
               rootStyleProps,
+              rootAttributes: outerAttributes(),
+              attributes: handsOnAttributes() ? undefined : attributesHandedOn(),
             };
           },
           get attributes() {
-            const given = isRecord(props.attributes) ? props.attributes : {};
-            const carried = wrappedParts().flatMap((name) => {
-              const attributes = carriedAttributes(options?.carried, name, nothingRefused);
-              const own = isRecord(given[name]) ? given[name] : {};
-              return Object.keys(attributes).length === 0
-                ? []
-                : [[name, { ...attributes, ...own }] as const];
-            });
-            return {
-              ...given,
-              ...Object.fromEntries(carried),
-              root: {
-                ...dataOf(carriedAttributes(options?.carried, rootPart, ownership.owned)),
-                ...(isRecord(given.root) ? given.root : {}),
-              },
-            };
+            return handsOnAttributes() ? attributesHandedOn() : undefined;
           },
           get mod() {
             return mods();
@@ -400,15 +405,22 @@ export function createParts(
     const holder = withFallback(given, fallback);
     return wraps === undefined && forwards === undefined ? focusOnceAdded(rest, holder) : holder;
   };
+  const givenTo = (name: string, sources: readonly (() => PartAttributes)[]) =>
+    options?.drawnByComponents?.includes(name) === true
+      ? [() => givenToAComponent(Object.assign({}, ...sources.map((read) => read())))]
+      : sources;
   const rootData =
     wraps === undefined
       ? [
           mods,
-          () => carriedAttributes(options?.carried, rootPart, ownership.owned),
-          () => {
-            const given = givenAttributes(props, rootPart, ownership.owned);
-            return handsOnStylesApi() ? dataOf(given) : given;
-          },
+          ...givenTo(rootPart, [
+            () => carriedAttributes(options?.carried, rootPart, ownership.owned),
+            () => {
+              const given = givenAttributes(props, rootPart, ownership.owned);
+              return handsOnStylesApi() ? dataOf(given) : given;
+            },
+          ]),
+          outerAttributes,
         ]
       : [];
   const root = merge(
@@ -455,12 +467,14 @@ export function createParts(
     const givenToPart = readGiven && createMemo(readGiven, { lazy: true });
     const attributes = [
       () => givenToPart?.() ?? {},
-      () =>
-        control === name
-          ? ownership.withoutKept(carriedAttributes(options?.carried, name, nothingRefused))
-          : carriedAttributes(options?.carried, name, nothingRefused),
-      () => attributesOfOption(name),
-      () => givenAttributes(props, name, refusedOn(name)),
+      ...givenTo(name, [
+        () =>
+          control === name
+            ? ownership.withoutKept(carriedAttributes(options?.carried, name, nothingRefused))
+            : carriedAttributes(options?.carried, name, nothingRefused),
+        () => attributesOfOption(name),
+        () => givenAttributes(props, name, refusedOn(name)),
+      ]),
     ];
     const own = {
       get class() {

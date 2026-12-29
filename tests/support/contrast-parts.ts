@@ -43,10 +43,7 @@ export function variantPart(palette: Palette | undefined, variant: string): stri
 
 export function componentPart(component: string, part: string, condition: string): string {
   const own = `.${stableClass(component, part)}`;
-  if (condition === "default") return own;
-  return part === rootPart
-    ? `${own}${condition}`
-    : `.${stableClass(component, rootPart)}${condition} ${own}`;
+  return condition === "default" ? own : `${own}${condition}`;
 }
 
 const componentOfPart = new RegExp(`^\\.${stableClassPrefix}([A-Z]\\w*)-(?!${rootPart}\\b)`);

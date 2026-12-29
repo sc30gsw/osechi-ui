@@ -12,6 +12,8 @@ import {
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
 const { createAgent } = await import("#/dist/headless.js");
@@ -28,7 +30,9 @@ const {
   PinInput,
   PillsInput,
   Popover,
+  Chip,
   Radio,
+  Slider,
   Switch,
   Tabs,
   Textarea,
@@ -36,6 +40,7 @@ const {
   Toggle,
   Tooltip,
 } = library;
+const { TimeGrid } = await builtLibraries<LibraryExports>();
 
 type DefaultsOf<Props> = Props extends unknown ? Extract<keyof Props, `default${string}`> : never;
 
@@ -54,7 +59,7 @@ type NotPressed =
   | "createTheme"
   | "mergeThemes";
 type HeldByEditable = "EditableInput" | "EditableTextarea" | "createEditable";
-type ValueHolder = Exclude<ExportWithADefault, NotPressed | HeldByEditable>;
+type ValueHolder = Exclude<ExportWithADefault, NotPressed | HeldByEditable> | "TimeGrid";
 
 type Held<Value> = {
   readonly given: () => Value | undefined;
@@ -398,6 +403,39 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         : userEvent.click(document.body, { position: { x: 1, y: 300 } }),
     ),
   },
+  Chip: {
+    alone: {
+      view: holding(false, ({ given, changed }) => (
+        <Chip checked={given()} data-testid="target" onChange={(next) => changed(next)}>
+          Tea
+        </Chip>
+      )),
+      act: press,
+      state: (target) => (target as HTMLInputElement).checked,
+    },
+  },
+  ChipGroup: {
+    "of one": {
+      view: holding<string | number | boolean | null>(null, ({ given, changed }) => (
+        <Chip.Group data-testid="target" value={given()} onChange={(next) => changed(next)}>
+          <Chip value="a">A</Chip>
+          <Chip value="b">B</Chip>
+        </Chip.Group>
+      )),
+      ...chosenOf(":checked"),
+    },
+    "of several": {
+      view: holding<string[]>([], ({ given, changed }) => (
+        <Chip.Group multiple value={given()} onChange={(next) => changed(next)}>
+          <Chip data-testid="target" value="a">
+            A
+          </Chip>
+        </Chip.Group>
+      )),
+      act: press,
+      state: (target) => (target as HTMLInputElement).checked,
+    },
+  },
   Radio: {
     "two of one name": {
       view: holding<string | null>(null, ({ given, changed }) => {
@@ -446,6 +484,23 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         target.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
         return userEvent.keyboard("{ArrowDown}");
       },
+    },
+  },
+  Slider: {
+    alone: {
+      view: holding(0, ({ given, changed }) => (
+        <Slider
+          thumbLabel="Slider"
+          thumbProps={{ "data-testid": "target" }}
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: async (target) => {
+        target.focus();
+        await userEvent.keyboard("{ArrowRight}");
+      },
+      state: attribute("aria-valuenow"),
     },
   },
   Switch: {
@@ -497,6 +552,21 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         onInput={(event) => changed(event.currentTarget.value)}
       />
     )),
+  },
+  TimeGrid: {
+    alone: {
+      view: holding<string | null>(null, ({ given, changed }) => (
+        <TimeGrid
+          data={["10:00", "11:00"]}
+          data-testid="target"
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: (target, round) => userEvent.click(target.querySelectorAll("button")[round % 2]),
+      state: (target) => target.querySelector('[aria-pressed="true"]')?.textContent,
+      last: "10:00",
+    },
   },
   Toggle: {
     alone: {

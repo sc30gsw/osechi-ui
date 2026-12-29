@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { relative } from "node:path";
-import { inspect } from "node:util";
+import { inspect, stripVTControlCharacters } from "node:util";
 import type { Reporter, TestCase, TestModule, Vitest } from "vite-plus/test/node";
 import type { ObservedTest } from "#/scripts/skill-checks.ts";
 
@@ -10,6 +10,7 @@ type ThrownError = {
   readonly name?: string;
   readonly message: string;
   readonly stack?: string;
+  readonly diff?: unknown;
   readonly cause?: unknown;
 };
 
@@ -50,10 +51,13 @@ export function threwOf(errors: readonly ThrownError[]): string | undefined {
 }
 
 function described(error: ThrownError): string {
-  const { name = "Error", stack } = error;
+  const { name = "Error", stack, diff } = error;
   const message = reasonOf(error);
-  if (!stack) return message;
-  return stack.includes(`${name}: ${message}`) ? stack : `${name}: ${message}\n${stack}`;
+  const compared = typeof diff === "string" ? `\n${stripVTControlCharacters(diff)}` : "";
+  if (!stack) return `${message}${compared}`;
+  return compared === "" && stack.includes(`${name}: ${message}`)
+    ? stack
+    : `${name}: ${message}${compared}\n${stack}`;
 }
 
 export function messagesOf(errors: readonly unknown[]): string[] {

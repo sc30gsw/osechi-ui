@@ -112,6 +112,7 @@ export function LoadingOverlay(rawProps: LoadingOverlayProps) {
       "onExit",
       "onExited",
     ],
+    drawnByComponents: ["loader", "overlay"],
     own: { role: "status" },
     variables: { "lo-z-index": "zIndex" },
     hiddenByStyle: transition.isExited,

@@ -5,8 +5,12 @@ export { AccordionItem, type AccordionItemProps } from "#/src/AccordionItem.tsx"
 export { AccordionPanel, type AccordionPanelProps } from "#/src/AccordionPanel.tsx";
 export { Affix, type AffixProps } from "#/src/Affix.tsx";
 export { Alert, type AlertProps } from "#/src/Alert.tsx";
+export { AspectRatio, type AspectRatioProps } from "#/src/AspectRatio.tsx";
+export { Avatar, type AvatarProps } from "#/src/Avatar.tsx";
+export { AvatarGroup, type AvatarGroupProps } from "#/src/AvatarGroup.tsx";
 export { BackgroundImage, type BackgroundImageProps } from "#/src/BackgroundImage.tsx";
 export { Badge, type BadgeProps } from "#/src/Badge.tsx";
+export { Blockquote, type BlockquoteProps } from "#/src/Blockquote.tsx";
 export { Box, type BoxProps } from "#/src/Box.tsx";
 export { Burger, type BurgerProps } from "#/src/Burger.tsx";
 export { Button, type ButtonProps } from "#/src/Button.tsx";
@@ -19,6 +23,8 @@ export { Checkbox, type CheckboxProps } from "#/src/Checkbox.tsx";
 export { CheckboxCard, type CheckboxCardProps } from "#/src/CheckboxCard.tsx";
 export { CheckboxGroup, type CheckboxGroupProps } from "#/src/CheckboxGroup.tsx";
 export { CheckboxIndicator, type CheckboxIndicatorProps } from "#/src/CheckboxIndicator.tsx";
+export { Chip, type ChipProps } from "#/src/Chip.tsx";
+export { ChipGroup, type ChipGroupProps } from "#/src/ChipGroup.tsx";
 export { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
 export { Code, type CodeProps } from "#/src/Code.tsx";
 export { Collapse, type CollapseProps } from "#/src/Collapse.tsx";
@@ -52,6 +58,7 @@ export {
 export { EditableTextarea, type EditableTextareaProps } from "#/src/EditableTextarea.tsx";
 export { Fieldset, type FieldsetProps } from "#/src/Fieldset.tsx";
 export { Flex, type FlexProps } from "#/src/Flex.tsx";
+export { FloatingIndicator, type FloatingIndicatorProps } from "#/src/FloatingIndicator.tsx";
 export { Grid, type GridProps } from "#/src/Grid.tsx";
 export { GridCol, type GridColProps } from "#/src/GridCol.tsx";
 export { Group, type GroupProps } from "#/src/Group.tsx";
@@ -73,6 +80,7 @@ export { InputLabel, type InputLabelProps } from "#/src/InputLabel.tsx";
 export { InputPlaceholder, type InputPlaceholderProps } from "#/src/InputPlaceholder.tsx";
 export { InputSuccess, type InputSuccessProps } from "#/src/InputSuccess.tsx";
 export { InputWrapper, type InputWrapperProps } from "#/src/InputWrapper.tsx";
+export { Kbd, type KbdProps } from "#/src/Kbd.tsx";
 export { Link, type LinkProps } from "#/src/Link.tsx";
 export { List, type ListProps } from "#/src/List.tsx";
 export { ListItem, type ListItemProps } from "#/src/ListItem.tsx";
@@ -105,11 +113,13 @@ export { Radio, type RadioProps } from "#/src/Radio.tsx";
 export { RadioCard, type RadioCardProps } from "#/src/RadioCard.tsx";
 export { RadioGroup, type RadioGroupProps } from "#/src/RadioGroup.tsx";
 export { RadioIndicator, type RadioIndicatorProps } from "#/src/RadioIndicator.tsx";
+export { RollingNumber, type RollingNumberProps } from "#/src/RollingNumber.tsx";
 export { ScrollArea, type ScrollAreaProps } from "#/src/ScrollArea.tsx";
 export { ScrollAreaAutosize, type ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
 export { SemiCircleProgress, type SemiCircleProgressProps } from "#/src/SemiCircleProgress.tsx";
 export { SimpleGrid, type SimpleGridProps } from "#/src/SimpleGrid.tsx";
 export { Skeleton, type SkeletonProps } from "#/src/Skeleton.tsx";
+export { Slider, type SliderProps } from "#/src/Slider.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";
 export { Stack, type StackProps } from "#/src/Stack.tsx";
 export { Switch, type SwitchProps } from "#/src/Switch.tsx";
@@ -158,6 +168,7 @@ export {
   type CheckboxValue,
   type CheckboxVariant,
 } from "#/src/checkbox-types.ts";
+export { type ChipSize, type ChipValue, type ChipVariant } from "#/src/chip-types.ts";
 export { CloseIcon, type CloseIconProps } from "#/src/close-icon.tsx";
 export {
   alpha,
@@ -264,6 +275,12 @@ export {
   DirectionProvider,
   type DirectionProviderProps,
 } from "#/src/direction.tsx";
+export {
+  DownloadTrigger,
+  type DownloadTriggerData,
+  type DownloadTriggerPayload,
+  type DownloadTriggerProps,
+} from "#/src/download-trigger.tsx";
 export { type EditablePlaceholder } from "#/src/editable-context.ts";
 export {
   type EditableActivationMode,
@@ -323,6 +340,7 @@ export {
   type RadioVariant,
 } from "#/src/radio-types.ts";
 export { type ScrollAreaAxis, type ScrollAreaPosition } from "#/src/scroll-area-props.ts";
+export { type SliderMark } from "#/src/slider-marks.tsx";
 export { type OsechiBreakpoints } from "#/src/style-prop-table.ts";
 export { type SwitchSize, type SwitchValue, type SwitchVariant } from "#/src/switch-types.ts";
 export {

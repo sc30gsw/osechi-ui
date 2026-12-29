@@ -6,14 +6,6 @@ import {
   type ButtonLoadingPhase,
 } from "#/packages/core/src/button-states.ts";
 import {
-  atRest,
-  type CollapseMotion,
-  holdsContent,
-  isSettledBy,
-  motionAfter,
-  reportsEnd,
-} from "#/packages/core/src/collapse-states.ts";
-import {
   claimStep,
   type ClaimChange,
   fieldHolderOf,
@@ -23,7 +15,6 @@ import {
   unheldInputWiring,
   wrapperMessage,
 } from "#/packages/core/src/input-states.ts";
-import { isCovered, stackAfter, topOf } from "#/packages/core/src/modal-stack.ts";
 import {
   callsOnClose,
   type ModalCloseReason,
@@ -31,41 +22,14 @@ import {
 } from "#/packages/core/src/modal-states.ts";
 import {
   heldColorScheme,
-  nestedScheme,
   schemeChangeAccepted,
   writtenColorScheme,
   type HeldColorScheme,
   type WrittenColorScheme,
 } from "#/packages/core/src/color-scheme-states.ts";
-import {
-  classOnThePart,
-  hearsHandler,
-  idOnThePart,
-  idToldTheSdk,
-  stopsDispatch,
-} from "#/packages/core/src/seam-states.ts";
-import { stopAfter, type StopEvent } from "#/packages/core/src/transition-stop.ts";
 import { movementKeys, stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import { reachesTheApp, requestOfAKeyThatStays } from "#/packages/core/src/tabs-request.ts";
 import { acceptsTheRequest } from "#/packages/core/src/accordion-request.ts";
-import {
-  firstTaking,
-  type FocusAtClose,
-  holdsTab,
-  returnsFocus,
-  tabTargets,
-  takesFirstFocus,
-} from "#/packages/primitives/src/internal-focus-decisions.ts";
-import {
-  type FocusWithinSignal,
-  insideAfter,
-} from "#/packages/primitives/src/internal-focus-within-decisions.ts";
-import {
-  type PressSignal,
-  type PressStarts,
-  startedOutside,
-  startsAfter,
-} from "#/packages/primitives/src/internal-press-decisions.ts";
 import {
   directionOf,
   type Headroom,
@@ -95,7 +59,6 @@ import {
   numberIn,
   numbersIn,
   stringIn,
-  tlaText,
   type TlaValue,
   type Vars,
 } from "#/scripts/formal/tla-value.ts";
@@ -471,32 +434,6 @@ export function inputStatesSuccessors(vars: Vars): Successor[] {
   ];
 }
 
-const stackedModals = [0, 1, 2] as const;
-
-export function modalStackSuccessors(vars: Vars): Successor[] {
-  const stack = numbersIn(vars.stack, "ModalStack").map(String);
-  const become = (label: string, next: readonly string[]): Successor => ({
-    label,
-    to: {
-      ...vars,
-      stack: next.map(Number),
-      covered: next
-        .filter((id) => isCovered(next, id))
-        .map(Number)
-        .sort((one, other) => one - other),
-    },
-  });
-  const top = topOf(stack);
-  return [
-    ...stackedModals.flatMap((modal) => [
-      become(`open_${modal}`, stackAfter(stack, { opens: String(modal) })),
-      become(`close_${modal}`, stackAfter(stack, { closes: String(modal) })),
-    ]),
-    ...(top === undefined ? [] : [become("escape", stackAfter(stack, { closes: top }))]),
-    become("closeAll", stackAfter(stack, { closesAll: true })),
-  ];
-}
-
 export function modalSuccessors(vars: Vars): Successor[] {
   const where = "Modal";
   const dialog = stringIn(vars.dialog, where);
@@ -539,236 +476,6 @@ export function modalSuccessors(vars: Vars): Successor[] {
       },
     },
   ];
-}
-
-const stopEvents = [
-  "mount",
-  "change",
-  "serverChange",
-  "settle",
-  "unmount",
-] as const satisfies readonly StopEvent[];
-
-export function transitionStopSuccessors(vars: Vars): Successor[] {
-  const where = "TransitionStop";
-  const stop = {
-    alive: booleanIn(vars.alive, where),
-    keeps: booleanIn(vars.keeps, where),
-    stopped: booleanIn(vars.stopped, where),
-  };
-  return [
-    ...stopEvents.flatMap((event) => {
-      const next = stopAfter(stop, event);
-      const taken =
-        (event === "mount" && !stop.alive) ||
-        event === "change" ||
-        event === "serverChange" ||
-        (event === "settle" && stop.stopped) ||
-        (event === "unmount" && stop.alive);
-      return taken ? [{ label: event, to: { ...vars, ...next } }] : [];
-    }),
-    { label: "toggleKeep", to: { ...vars, keeps: !stop.keeps } },
-  ];
-}
-
-const focusTraps = ["outer", "inner", "beside"] as const;
-const trapsAroundPlace: Readonly<Record<string, readonly string[]>> = {
-  outer: ["outer"],
-  inner: ["outer", "inner"],
-  beside: ["beside"],
-  outside: [],
-  body: [],
-};
-
-const focusMovesAtTurnOn = [
-  ["outer", "inner"],
-  ["outer", "outside"],
-  ["inner", "outer"],
-] as const;
-
-export function tabHoldSuccessors(vars: Vars): Successor[] {
-  const where = "TabHold";
-  const focus = stringIn(vars.focus, where);
-  if (!Array.isArray(vars.on)) throw new Error(`${where}: ${tlaText(vars.on)} is no set of traps.`);
-  const on = vars.on.map((trap) => stringIn(trap, where));
-  const around = (trapsAroundPlace[focus] ?? []).filter((trap) => on.includes(trap));
-  const holder = focusTraps.find((trap) => holdsTab(trap, around)) ?? "browser";
-  const turnedOn = (trap: string, place: string) => ({
-    on: focusTraps.filter((each) => each === trap || on.includes(each)),
-    focus: takesFirstFocus(focus, place, (at) => trapsAroundPlace[at].includes(trap))
-      ? trap
-      : place,
-    tabHeldBy: "none",
-  });
-  return [
-    ...focusTraps.map((trap) =>
-      on.includes(trap)
-        ? {
-            label: `turnOff_${trap}`,
-            to: { ...vars, on: on.filter((each) => each !== trap), tabHeldBy: "none" },
-          }
-        : {
-            label: `turnOn_${trap}`,
-            to: turnedOn(trap, focus),
-          },
-    ),
-    ...focusMovesAtTurnOn
-      .filter(([trap, place]) => !on.includes(trap) && place !== focus)
-      .map(([trap, place]) => ({ label: `turnOn_${trap}_${place}`, to: turnedOn(trap, place) })),
-    ...Object.keys(trapsAroundPlace)
-      .filter((place) => place !== focus)
-      .map((place) => ({
-        label: place === "body" ? "focusedElementGoes" : `moveTo_${place}`,
-        to: { ...vars, focus: place, tabHeldBy: "none" },
-      })),
-    ...(vars.tabHeldBy === "none"
-      ? [{ label: "pressTab", to: { ...vars, tabHeldBy: holder } }]
-      : []),
-  ];
-}
-
-export function tabStepSuccessors(vars: Vars): Successor[] {
-  const where = "TabStep";
-  if (booleanIn(vars.pressed, where)) return [];
-  if (!Array.isArray(vars.stops))
-    throw new Error(`${where}: ${tlaText(vars.stops)} is no list of stops.`);
-  const stops = vars.stops.map((stop) => booleanIn(stop, where));
-  const from = numberIn(vars.from, where);
-  const backwards = booleanIn(vars.backwards, where);
-  const place = booleanIn(vars.atStop, where) ? from : from + 0.5;
-  const inOrder = stops.map((_, index) => index + 1);
-  const target = firstTaking(
-    tabTargets(backwards ? inOrder.toReversed() : inOrder, place, (stop) =>
-      backwards ? stop < place : stop > place,
-    ),
-    (stop) => stops[stop - 1],
-  );
-  return [{ label: "press", to: { ...vars, at: target ?? 0, pressed: true } }];
-}
-
-const focusPlaces = ["nothing", "body", "insideTheSurface", "elsewhere"] as const;
-
-export function focusReturnSuccessors(vars: Vars): Successor[] {
-  const where = "FocusReturn";
-  if (booleanIn(vars.closed, where)) return [];
-  const focus = stringIn(vars.focus, where);
-  const insideNamed = booleanIn(vars.surfaceGiven, where) ? "inside" : "elsewhere";
-  const place = focusPlaces.find((each) => each === focus);
-  if (place === undefined) throw new Error(`${where}: ${focus} is no place focus can be.`);
-  const at: FocusAtClose = place === "insideTheSurface" ? insideNamed : place;
-  const shouldReturnFocus = booleanIn(vars.shouldReturnFocus, where);
-  return [
-    {
-      label: "close",
-      to: { ...vars, closed: true, returned: returnsFocus(at, () => shouldReturnFocus) },
-    },
-  ];
-}
-
-export function focusWithinSuccessors(vars: Vars): Successor[] {
-  const where = "FocusWithin";
-  const focus = stringIn(vars.focus, where);
-  const inside = booleanIn(vars.inside, where);
-  const waiting = booleanIn(vars.waiting, where);
-  const step = (
-    label: string,
-    signal: FocusWithinSignal | undefined,
-    after: { focus: string; waiting: boolean },
-  ): Successor => {
-    const now = signal === undefined ? inside : insideAfter(inside, signal);
-    const change = now ? "onFocus" : "onBlur";
-    return { label, to: { ...after, inside: now, called: now === inside ? "none" : change } };
-  };
-  const settled = waiting
-    ? [
-        step("settle", focus === "inside" ? "foundInside" : "foundOutside", {
-          focus,
-          waiting: false,
-        }),
-      ]
-    : [];
-  if (focus === "inside") {
-    return [
-      step("moveInside", "entered", { focus, waiting }),
-      step("leaveForAnElement", "leftForAnElement", { focus: "outside", waiting }),
-      step("leaveForNothing", undefined, { focus: "nothing", waiting: true }),
-      step("removedWithNoEvent", undefined, { focus: "nothing", waiting: true }),
-      ...settled,
-    ];
-  }
-  return [
-    step("enter", "entered", { focus: "inside", waiting }),
-    ...(focus === "nothing"
-      ? [step("moveElsewhere", undefined, { focus: "outside", waiting })]
-      : []),
-    ...settled,
-  ];
-}
-
-const pressTargets = { inside: "stays", outside: "stays", left: "gone" } as const;
-const pressPointers = ["first", "second"] as const;
-
-type PressTarget = (typeof pressTargets)[keyof typeof pressTargets];
-
-export function clickOutsideSuccessors(vars: Vars): Successor[] {
-  const where = "ClickOutside";
-  const held = vars.start;
-  if (typeof held !== "object" || held === null || Array.isArray(held)) {
-    throw new Error(`${where}: the model holds ${tlaText(held)}, not a start for each pointer.`);
-  }
-  const starts: PressStarts<PressTarget> = new Map(
-    pressPointers.flatMap((name, pointer) => {
-      const start = stringIn(held[name], where);
-      if (start === "none") return [];
-      if (start !== "inside" && start !== "outside" && start !== "left") {
-        throw new Error(`${where}: ${start} is no way a press starts.`);
-      }
-      return [[pointer, { target: pressTargets[start], outside: start !== "inside" }] as const];
-    }),
-  );
-  const isOnPage = (target: PressTarget) => target === "stays";
-  const shown = (after: PressStarts<PressTarget>, called: boolean) => ({
-    called,
-    start: Object.fromEntries(
-      pressPointers.map((name, pointer) => {
-        const start = after.get(pointer);
-        if (start === undefined) return [name, "none"];
-        if (!start.outside) return [name, "inside"];
-        return [name, isOnPage(start.target) ? "outside" : "left"];
-      }),
-    ),
-  });
-  return pressPointers.flatMap((name, pointer) => {
-    const signalled = (...signals: PressSignal<PressTarget>[]) =>
-      signals.reduce<PressStarts<PressTarget>>(startsAfter, starts);
-    const down = (outside: boolean): PressSignal<PressTarget> => ({
-      type: "down",
-      pointer,
-      start: { target: "stays", outside },
-    });
-    const ended = signalled({ type: "end", pointer });
-    const start = starts.get(pointer);
-    return [
-      { label: `downInside_${name}`, to: shown(signalled(down(false)), false) },
-      {
-        label: `downHidden_${name}`,
-        to: shown(signalled(down(true), { type: "downInside", pointer }), false),
-      },
-      { label: `downOutside_${name}`, to: shown(signalled(down(true)), false) },
-      ...(start?.outside && isOnPage(start.target)
-        ? [
-            {
-              label: `targetLeaves_${name}`,
-              to: shown(new Map(starts).set(pointer, { ...start, target: "gone" }), false),
-            },
-          ]
-        : []),
-      { label: `upInside_${name}`, to: shown(ended, false) },
-      { label: `upOutside_${name}`, to: shown(ended, startedOutside(start, isOnPage)) },
-      { label: `upStopped_${name}`, to: shown(ended, false) },
-      { label: `cancel_${name}`, to: shown(ended, false) },
-    ];
-  });
 }
 
 const headroomPositions = [0, 1, 2, 3, 4] as const;
@@ -829,61 +536,6 @@ export function headroomSuccessors(vars: Vars): Successor[] {
     ...scrolls,
     { label: "resize", to: { ...silent, settling: true } },
     ...(settling ? [{ label: "settle", to: { ...silent, settling: false } }] : []),
-  ];
-}
-
-const seamPlaces = ["consumer", "component", "sdk"] as const;
-
-function seamId(value: string): string | undefined {
-  return value === "none" ? undefined : value;
-}
-
-function seamShown(value: unknown): string {
-  if (value === undefined) return "none";
-  if (typeof value === "string") return value;
-  throw new Error(`a seam id or class is not a string: ${typeof value}`);
-}
-
-function seamClick(vars: Vars, place: (typeof seamPlaces)[number], where: string): string {
-  if (place === "consumer") return stringIn(vars.styledClick, where);
-  if (place === "component") return stringIn(vars.componentClick, where);
-  return stringIn(vars.sdkClick, where);
-}
-
-function seamRan(vars: Vars, where: string, hears: typeof hearsHandler): string[] {
-  const heard: string[] = [];
-  let prevented = booleanIn(vars.alreadyPrevented, where);
-  let stopped = false;
-  for (const place of seamPlaces) {
-    if (!hears(place === "sdk", prevented, stopped)) continue;
-    const click = seamClick(vars, place, where);
-    if (click === "none") continue;
-    heard.push(place);
-    const after = click === "prevent";
-    stopped = stopsDispatch(prevented, after);
-    if (after) prevented = true;
-  }
-  return heard;
-}
-
-export function seamSuccessors(vars: Vars, hears: typeof hearsHandler = hearsHandler): Successor[] {
-  const where = "Seam";
-  if (booleanIn(vars.decided, where)) return [];
-  const styled = seamId(stringIn(vars.styledId, where));
-  const component = seamId(stringIn(vars.componentId, where));
-  const sdk = seamId(stringIn(vars.sdkId, where));
-  return [
-    {
-      label: "bind",
-      to: {
-        ...vars,
-        decided: true,
-        toldId: seamShown(idToldTheSdk(styled, component)),
-        partId: seamShown(idOnThePart(styled, component, sdk)),
-        class: seamShown(classOnThePart("ours")),
-        ran: seamRan(vars, where, hears),
-      },
-    },
   ];
 }
 
@@ -952,104 +604,4 @@ export function colorSchemeSuccessors(vars: Vars): Successor[] {
     after("forceDark", { force: "dark", written: writeIfRead("dark", stored, prefersDark) }),
     after("lift", { force: "none", written: writeIfRead(undefined, stored, prefersDark) }),
   ];
-}
-
-export function nestedSchemeSuccessors(vars: Vars): Successor[] {
-  const where = "NestedScheme";
-  if (booleanIn(vars.decided, where)) return [];
-  return [
-    {
-      label: "decide",
-      to: {
-        ...vars,
-        decided: true,
-        decision: nestedScheme(
-          booleanIn(vars.inside, where),
-          booleanIn(vars.hasRoot, where),
-          booleanIn(vars.givenScheme, where),
-        ),
-      },
-    },
-  ];
-}
-
-export function collapseSuccessors(vars: Vars): Successor[] {
-  const where = "Collapse";
-  const now: CollapseMotion = {
-    expanded: booleanIn(vars.expanded, where),
-    moving: booleanIn(vars.moving, where),
-  };
-  const interrupted: CollapseMotion = { ...now };
-  const shown = booleanIn(vars.shown, where);
-  const kept = booleanIn(vars.kept, where);
-  const onPage = booleanIn(vars.onPage, where);
-  const heard = stringIn(vars.heard, where);
-  const waits = Array.isArray(vars.waits) ? vars.waits.map((wait) => stringIn(wait, where)) : [];
-  const waitsWith = (wait: string) => [...new Set([...waits, wait])].toSorted();
-  const waitsWithout = (wait: string) => waits.filter((other) => other !== wait);
-  const ended = (change: CollapseMotion) => {
-    const reports = reportsEnd(now, change, !onPage);
-    const { moving } = reports ? atRest(now) : now;
-    return { moving, heard: reports ? "end" : heard };
-  };
-  const steps: Successor[] = [];
-  if (onPage) {
-    const next = motionAfter(now, !now.expanded);
-    steps.push(
-      {
-        label: "change",
-        to: {
-          ...vars,
-          ...next,
-          shown: true,
-          waits: waits.length === 0 ? [] : ["stale"],
-          content: holdsContent(kept, next.expanded, true),
-          heard: next.moving ? "start" : heard,
-        },
-      },
-      {
-        label: "switchKeep",
-        to: { ...vars, kept: !kept, content: holdsContent(!kept, now.expanded, shown) },
-      },
-      { label: "remove", to: { ...vars, onPage: false } },
-    );
-    if (isSettledBy(now, now.expanded) && !waits.includes("current")) {
-      steps.push({
-        label: "settle",
-        to: {
-          ...vars,
-          shown: now.expanded,
-          waits: waitsWith("current"),
-          content: holdsContent(kept, now.expanded, now.expanded),
-        },
-      });
-    }
-  }
-  if (waits.includes("current")) {
-    steps.push({
-      label: "finish",
-      to: { ...vars, ...ended(now), waits: waitsWithout("current") },
-    });
-  }
-  if (waits.includes("stale")) {
-    steps.push({
-      label: "finishStale",
-      to: { ...vars, ...ended(interrupted), waits: waitsWithout("stale") },
-    });
-  }
-  if (!onPage && waits.length === 0) {
-    const mounted = motionAfter(undefined, now.expanded);
-    steps.push({
-      label: "mount",
-      to: {
-        ...vars,
-        ...mounted,
-        shown: mounted.expanded,
-        content: holdsContent(kept, mounted.expanded, mounted.expanded),
-        onPage: true,
-        heard: "nothing",
-      },
-    });
-  }
-  return steps;
 }

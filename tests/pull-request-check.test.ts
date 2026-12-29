@@ -134,7 +134,9 @@ function executing(failing: readonly string[] = [], testsInAFile = 3) {
         Array.from({ length: testsInAFile }, (_, at) => ({
           file,
           name: `test ${at}`,
-          state: failing.includes(file) ? ("failed" as const) : ("passed" as const),
+          ...(failing.includes(file)
+            ? { state: "failed" as const, why: "as before" }
+            : { state: "passed" as const }),
         })),
       );
     const failed = check.files.some((file) => failing.includes(file));
@@ -158,7 +160,14 @@ function redOnBase(red: readonly string[]): FailedOnBase {
     Promise.resolve(
       files
         .filter((file) => red.includes(file))
-        .flatMap((file) => [0, 1, 2].map((at) => ({ check: id, file, name: `test ${at}` }))),
+        .flatMap((file) =>
+          [0, 1, 2].map((at) => ({
+            check: id,
+            file,
+            name: `test ${at}`,
+            why: "as before",
+          })),
+        ),
     );
 }
 
@@ -927,6 +936,35 @@ describe("the check of a pull request", () => {
   });
 
   test(
+    "a test that fails on the base with another message is not excused, so a second wrong component is seen behind the first",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      commit({ "packages/sample/src/shared.ts": "export const shared = 3;" });
+      const wrongHere = (wrong: readonly string[]) =>
+        checkRelated(cwd, baseNamed("main", "source"), {
+          async execute(check) {
+            const { exit, tests } = await executing([everyPartTest]).execute(check);
+            const why = wrong.join();
+            return {
+              check,
+              exit,
+              tests: tests.map((each) => (each.state === "failed" ? { ...each, why } : each)),
+            };
+          },
+          failedOnBase: async (check, files) =>
+            (await redOnBase([everyPartTest])(check, files)).map((each) => ({
+              ...each,
+              why: "the first component",
+            })),
+        });
+      expect(await wrongHere(["the first component", "the second component"])).toEqual([
+        `related tests: ${everyPartTest} failed more often, or with another message, than on the base.`,
+      ]);
+      expect(await wrongHere(["the first component"])).toEqual([]);
+    },
+  );
+
+  test(
     "a test that fails in more engines than on the base is not excused",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
@@ -936,7 +974,7 @@ describe("the check of a pull request", () => {
         return { ...seen, tests: [...seen.tests, ...seen.tests] };
       };
       expect((await related("main", inTwoEngines, [everyPartTest])).join()).toContain(
-        `${everyPartTest} failed.`,
+        `${everyPartTest} failed more often, or with another message, than on the base.`,
       );
     },
   );
@@ -977,7 +1015,12 @@ describe("the check of a pull request", () => {
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
       commit(changedCard);
-      const story = { file: "Card.stories.tsx", name: "Dark", state: "failed" as const };
+      const story = {
+        file: "Card.stories.tsx",
+        name: "Dark",
+        state: "failed" as const,
+        why: "as before",
+      };
       const besideARedStory: Execute = async (check) => {
         const seen = await executing().execute(check);
         return check.id === "changed tests"
@@ -1073,6 +1116,30 @@ describe("the check of a pull request", () => {
         `shared code: ${everyPartTest} failed.`,
       ]);
       expect(await repeated(recordHere(), execute, [everyPartTest])).toEqual([]);
+    },
+  );
+
+  test(
+    "Source excuses a red structure test that is red on its base, and refuses one that only the local base had red",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const conventions = "tests/repository-conventions.test.ts";
+      commitOnBase("main", "origin", { [conventions]: "" });
+      git("push", "--quiet", "source", "main");
+      git("merge", "--quiet", "--no-edit", "main");
+      commit({ "packages/sample/src/shared.ts": "export const shared = 3;" });
+      const { execute } = executing([conventions]);
+      expect(await related()).toEqual([]);
+      expect(await repeated(recordHere(), execute, [conventions])).toEqual([]);
+      const record = recordHere();
+      const redOnBase = [0, 1, 2].map((at) => ({
+        check: "structure",
+        file: conventions,
+        name: `test ${at}`,
+      }));
+      expect(await repeated({ ...record, redOnBase }, execute)).toEqual([
+        `structure: ${conventions} failed.`,
+      ]);
     },
   );
 

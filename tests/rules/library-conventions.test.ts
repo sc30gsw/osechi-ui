@@ -189,6 +189,19 @@ function hasFallback({ attributes }: JsxTag): boolean {
   );
 }
 
+const anchoredLayer = "Popover";
+
+function drawnInTheTarget(children: readonly ts.JsxChild[]): ts.Node | undefined {
+  const [target] = rendered(children)
+    .filter(ts.isJsxElement)
+    .filter((child) => child.openingElement.tagName.getText() === `${anchoredLayer}.Target`);
+  const [draws, ...others] = target === undefined ? [] : rendered(target.children);
+  if (draws === undefined || others.length > 0 || !ts.isJsxExpression(draws)) return undefined;
+  const drawn = draws.expression;
+  if (drawn === undefined || !ts.isArrowFunction(drawn)) return undefined;
+  return ts.isParenthesizedExpression(drawn.body) ? unwrapped(drawn.body) : drawn.body;
+}
+
 const targetCall = "target()";
 
 function besideItsTarget(fragment: ts.JsxFragment): ts.Node | undefined {
@@ -204,6 +217,9 @@ function inItsPlacement(returned: ts.Node): ts.Node {
     return placed === undefined ? returned : inItsPlacement(placed);
   }
   if (!ts.isJsxElement(returned)) return returned;
+  if (returned.openingElement.tagName.getText() === anchoredLayer) {
+    return drawnInTheTarget(returned.children) ?? returned;
+  }
   if (!placements.includes(returned.openingElement.tagName.getText())) return returned;
   if (hasFallback(returned.openingElement)) return returned;
   const [only, ...others] = rendered(returned.children);
@@ -903,8 +919,8 @@ function parameterProblems(name: string, fn: ts.FunctionDeclaration): string[] {
   const parameter = fn.parameters[0];
   const merged = mergesItsParameterFirst(fn);
   const named = parameter?.name.getText();
-  const typeParameter = fn.typeParameters?.[0]?.name.text;
-  const parameterType = typeParameter === undefined ? propsType : `${propsType}<${typeParameter}>`;
+  const typeParameters = (fn.typeParameters ?? []).map((each) => each.name.text).join(", ");
+  const parameterType = typeParameters === "" ? propsType : `${propsType}<${typeParameters}>`;
   return [
     ...(fn.parameters.length === 1 && (named === "props" || (named === "rawProps" && merged))
       ? []
@@ -1132,6 +1148,32 @@ test(
         `${file} is listed because ${reason}, so it binds once and calls ${partsHelper} nowhere`,
       ).toEqual([1, 0]);
     }
+  },
+);
+
+function childlessPartsMadeInline(source: ts.SourceFile): string[] {
+  return descendants(source)
+    .filter(ts.isJsxSpreadAttribute)
+    .filter(
+      (spread) =>
+        ts.isCallExpression(spread.expression) &&
+        ts.isPropertyAccessExpression(spread.expression.expression) &&
+        spread.expression.expression.name.text === partBinding &&
+        isChildless(elementUnder(spread)),
+    )
+    .map(
+      (spread) =>
+        `${relativePath(source.fileName)}:${lineOf(spread)}: make ${spread.expression.getText()} a constant in the function that draws the element, and spread the constant: the browser reads the spread of an element with no children twice and the server once, so an inline call shifts the hydration ids of all that follows.`,
+    );
+}
+
+test(
+  "a module that a component hands its part to makes the part of a childless element once, as the component itself does",
+  { tags: ["rule:childless-part-is-made-once"] },
+  () => {
+    expect(
+      librarySourceFiles.flatMap((file) => childlessPartsMadeInline(typedSource(file))),
+    ).toEqual([]);
   },
 );
 

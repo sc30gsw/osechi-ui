@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { globSync, readFileSync, rmSync } from "node:fs";
+import { globSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
@@ -7,7 +7,7 @@ import {
   besideModel,
   type ChartSetup,
   checkAndWriteChartFiles,
-  checkAndWriteTypeScriptChart,
+  checkedTypeScriptChart,
   modelOfChart,
 } from "#/scripts/formal/chart.ts";
 import { checkerCommand } from "#/scripts/formal/tlc.ts";
@@ -94,7 +94,7 @@ test.each(chartSetups)(
     );
     const model = modelOfChart(file);
     if (model.endsWith(".ts")) {
-      rmSync(await checkAndWriteTypeScriptChart(model, loaded.setup));
+      await checkedTypeScriptChart(model, loaded.setup);
       return;
     }
     const files = await checkAndWriteChartFiles(model, loaded.setup);
@@ -102,6 +102,16 @@ test.each(chartSetups)(
   },
   60_000,
 );
+
+test("checking a chart of a TypeScript model writes nothing beside the models, where other checks read every file", async () => {
+  const models = () => readdirSync(join(repositoryRoot, "formal/press-drag"));
+  const before = models();
+
+  const checked = checkedTypeScriptChart("formal/press-drag/HoldRepeat.tla.ts", { repeats: true });
+
+  expect(models()).toEqual(before);
+  await checked;
+}, 60_000);
 
 test("a setup that no initial state of the model matches is refused, because the chart would draw nothing and pass every rule", async () => {
   await expect(inChartFiles(() => undefined, { limit: 4, count: 0 })).rejects.toThrow(

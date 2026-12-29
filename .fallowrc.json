@@ -41,6 +41,7 @@
     "scripts/check-model-guards.ts",
     "scripts/write-migration.ts",
     "scripts/vendor-skill.ts",
+    "scripts/take-newest-solid.ts",
     "scripts/run-skill-checks.ts",
     "scripts/measure-skill-checks.ts",
     "scripts/skill-checks-ci.ts",
@@ -69,7 +70,7 @@
   "resolve": { "conditions": ["osechi-source"] },
   "ignoreFindings": ["tests/fixtures/tarball-consumer/**", "apps/configurator/scenes/**"],
   "ignoreUnresolvedImports": ["#/tests/fixtures/primitive-rules/*/tests/support/*"],
-  "ignoreBinaries": ["src"],
+  "ignoreBinaries": ["fc-list", "src"],
   "ignoreDependencies": ["@tanstack-source/ci"],
   "ignoreDependencyOverrides": [
     { "package": "@solidjs/start" },
@@ -82,6 +83,7 @@
   "circularDependencies": {
     "allow": [
       ["packages/dropzone/src/Dropzone.tsx", "packages/dropzone/src/DropzoneFullScreen.tsx"],
+      ["packages/core/src/Avatar.tsx", "packages/core/src/AvatarGroup.tsx"],
       ["packages/core/src/ScrollArea.tsx", "packages/core/src/ScrollAreaAutosize.tsx"]
     ]
   },
@@ -101,7 +103,8 @@
     "unresolved-catalog-reference": "error",
     "unresolved-import": "error",
     "unused-class-member": "error",
-    "unused-enum-member": "error"
+    "unused-enum-member": "error",
+    "unused-file": "error"
   },
   "health": { "maxCrap": 0 }
 }

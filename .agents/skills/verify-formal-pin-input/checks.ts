@@ -69,6 +69,12 @@ export default skillChecks({
       'const free = cells.indexOf("");',
       'const free = cells.indexOf("") - 1;',
     ),
+    kernelBreak(
+      "a held code closes up its gap",
+      "A cell emptied between two others stays empty once the app gives the code back.",
+      '.map((cell) => cell || " ")',
+      ".map((cell) => cell)",
+    ),
     pageBreak(
       "a refused character stays",
       "The cells show the code again after a change the app refuses.",
@@ -101,11 +107,11 @@ export default skillChecks({
       "",
     ),
     modelBreak(
-      "the model's app keeps a gap",
-      "The model's rule that a held code has no gap must fail when the app keeps the cells as they were asked for.",
-      'IF app = "holds" THEN Closed(next) ELSE next',
-      "next",
-      "Invariant aHeldCodeHasNoGap is violated",
+      "the model's Delete closes the gap",
+      "The model's rule that a deletion empties only its own cell must fail when the next character takes its place.",
+      '  /\\ Ask([cells EXCEPT ![focus] = "none"], cells, focus, taken)',
+      "  /\\ Ask([cells EXCEPT ![focus] = cells[Beyond(focus + 1)]], cells, focus, taken)",
+      "Action property aTakenDeletionEmptiesOnlyItsOwnCell is violated",
     ),
     modelBreak(
       "the model's free PinInput keeps a refused character",
@@ -132,7 +138,7 @@ export default skillChecks({
       "the model takes a refused change",
       "The model's rule that a refused change keeps the cells must fail when the cells take it.",
       "IF ~taken THEN cells ELSE",
-      "IF ~taken THEN Kept(next) ELSE",
+      "IF ~taken THEN next ELSE",
       "Action property aRefusedChangeKeepsTheCells is violated",
     ),
     modelBreak(

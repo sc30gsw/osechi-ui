@@ -9,7 +9,6 @@ export const tiltFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: undefined, withGlare: true },
-    drawnBy: { layer: "TiltLayer" },
   },
   TiltLayer: {
     tag: "div",

@@ -128,6 +128,7 @@ export function Tilt(rawProps: TiltProps) {
     },
     mod: () => ({ glare: props.withGlare, trackWindow: props.trackWindow }),
   });
+  const glare = part("glare");
   return (
     <div {...root} ref={[untrack(() => root.ref) ?? [], pointer.ref]}>
       <div {...part("content")}>
@@ -135,7 +136,7 @@ export function Tilt(rawProps: TiltProps) {
           {props.children}
         </TiltContext>
         <Show when={props.withGlare}>
-          <div {...part("glare")} />
+          <div {...glare} />
         </Show>
       </div>
     </div>

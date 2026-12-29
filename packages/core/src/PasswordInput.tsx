@@ -1,6 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, type Component, isPending, latest, Show } from "solid-js";
+import { children, type Component, Show } from "solid-js";
+import { keepsTheFocus } from "#/src/keeps-the-focus.ts";
+import { createFlip } from "#/src/flip.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { IconButton, type IconButtonProps } from "#/src/IconButton.tsx";
 import { InputBase } from "#/src/InputBase.tsx";
@@ -46,12 +48,11 @@ const styles = stylex.create({
     "::-ms-reveal": { display: "none" },
   },
   visibilityToggle: {
-    "--ai-size": { default: null, ":enabled": "var(--psi-button-size)" },
     display: { default: null, ":disabled": "none" },
     position: "relative",
     "::after": {
       content: '""',
-      inset: "calc((var(--ai-size) - var(--input-height)) / 2)",
+      inset: "calc((var(--ai-size, var(--psi-button-size)) - var(--input-height)) / 2)",
       position: "absolute",
     },
   },
@@ -81,6 +82,11 @@ export type PasswordInputProps = ElementProps<
   InputWrapperPart | InputFieldPart
 >;
 
+type ToggleProps = { readonly color: "gray"; readonly variant: "subtle" } & Pick<
+  IconButtonProps,
+  "aria-label" | "disabled" | "radius" | "size" | "tabindex" | "unstyled"
+>;
+
 const defaults = defaultsOf<PasswordInputProps>(
   passwordInputVariables,
   inputFamily,
@@ -108,11 +114,8 @@ export function PasswordInput(rawProps: PasswordInputProps) {
     finalValue: false,
     onChange: (next) => props.onVisibilityChange?.(next),
   });
-  let asked: boolean | undefined;
-  const flip = () => {
-    asked = !(asked !== undefined && isPending(visible) ? asked : latest(visible));
-    setVisible(asked);
-  };
+  const flip = createFlip(visible, setVisible);
+  const toggle = () => (props.visibilityToggleButtonProps ?? {}) as Partial<ToggleProps>;
   const givenLength = () => (isNamedSize(props.size) ? undefined : props.size);
   const { root, part } = createParts(passwordInputVariables, styles, props, {
     keep: [
@@ -141,19 +144,17 @@ export function PasswordInput(rawProps: PasswordInputProps) {
           given={props.rightSection}
           toggle={
             <IconButton
-              aria-label="Toggle password visibility"
-              color="gray"
-              variant="subtle"
-              radius={props.radius}
-              disabled={props.disabled}
-              unstyled={props.unstyled}
-              tabindex={props.visibilityToggleFocusable ? undefined : -1}
               {...part("visibilityToggle", () => props.visibilityToggleButtonProps)}
+              aria-label={toggle()["aria-label"] ?? "Toggle password visibility"}
+              color={toggle().color ?? "gray"}
+              variant={toggle().variant ?? "subtle"}
+              radius={toggle().radius ?? props.radius}
+              size={toggle().size ?? "var(--psi-button-size)"}
+              disabled={toggle().disabled ?? props.disabled}
+              unstyled={toggle().unstyled ?? props.unstyled}
+              tabindex={toggle().tabindex ?? (props.visibilityToggleFocusable ? undefined : -1)}
               aria-pressed={visible() ? "true" : "false"}
-              onMouseDown={(event) => {
-                event.preventDefault();
-                callHandler(props.visibilityToggleButtonProps?.onMouseDown, event);
-              }}
+              onMouseDown={keepsTheFocus(() => props.visibilityToggleButtonProps?.onMouseDown)}
               onClick={(event) => {
                 callHandler(props.visibilityToggleButtonProps?.onClick, event);
                 if (!event.defaultPrevented) flip();

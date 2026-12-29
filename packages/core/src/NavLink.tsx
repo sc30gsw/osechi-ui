@@ -322,6 +322,7 @@ export function NavLink(rawProps: NavLinkProps) {
   const generatedId = createUniqueId();
   const leftToAttributes = (name: string) => givenUnder(props.attributes?.root, name) !== undefined;
   const { root, part } = createParts(navLinkVariables, styles, props, {
+    drawnByComponents: ["chevron", "collapse"],
     keep: [
       "active",
       "children",

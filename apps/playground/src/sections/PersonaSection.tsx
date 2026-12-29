@@ -59,7 +59,11 @@ export function PersonaSection() {
         />
         <Persona data-testid="persona-parts" name="Grace Hopper">
           {has("No badge part") ? undefined : (
-            <Persona.Presence ref={refOf("PersonaPresence")} presence="away" />
+            <Persona.Presence
+              ref={refOf("PersonaPresence")}
+              presence="away"
+              labels={{ away: "Back at noon" }}
+            />
           )}
           <Persona.Text ref={refOf("PersonaText")}>Grace Hopper</Persona.Text>
           <Persona.Avatar ref={refOf("PersonaAvatar")} />
@@ -72,6 +76,16 @@ export function PersonaSection() {
           name="Mina Sato"
           secondaryText="Opens her page"
           presence="busy"
+        />
+        <Persona
+          data-testid="persona-lines"
+          name="Omar Diaz"
+          secondaryText="Night nurse"
+          tertiaryText="Ward 4"
+          quaternaryText="Back on Monday"
+          size="lg"
+          textPosition="below"
+          textAlignment="center"
         />
         <ToggleButtons names={toggles} has={has} flip={flip} />
         <Group data-testid="persona-statuses">

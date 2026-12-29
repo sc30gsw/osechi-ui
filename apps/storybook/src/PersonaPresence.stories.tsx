@@ -1,4 +1,5 @@
-import { Group, Persona, type PersonaPresenceProps } from "@osechi/core";
+import { createSignal } from "solid-js";
+import { Button, Group, Persona, type PersonaPresenceProps } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -65,6 +66,27 @@ export const OwnLabels: Story = {
   args: { presence: { status: "away", outOfOffice: true }, labels: { away: "Back soon" } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Back soon, out of office")).toBeInTheDocument();
+  },
+};
+
+export const ComesAndGoes: Story = {
+  render: () => {
+    const [isIn, setIsIn] = createSignal(false);
+    return (
+      <Group>
+        <Persona name="Ada Lovelace">
+          <Persona.Avatar />
+          <Persona.Presence presence={isIn() ? "available" : "none"} />
+          <Persona.Text>Ada Lovelace</Persona.Text>
+        </Persona>
+        <Button onClick={() => setIsIn((was) => !was)}>Come or go</Button>
+      </Group>
+    );
+  },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.queryByText("Available")).toBeNull();
+    await userEvent.click(canvas.getByRole("button"));
+    await expect(canvas.getByText("Available")).toBeInTheDocument();
   },
 };
 

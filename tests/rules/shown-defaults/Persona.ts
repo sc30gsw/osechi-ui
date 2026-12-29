@@ -5,9 +5,9 @@ export const personaDefaults = {
     component: '"div"',
     presence: '"none"',
     presenceOnly: "false",
-    size: '"md"',
     textAlignment: '"start"',
     textPosition: '"after"',
   },
+  PersonaAvatar: { alt: '""' },
   PersonaText: { level: "1" },
 } satisfies { readonly [Name in keyof typeof Library]?: Readonly<Record<string, string>> };

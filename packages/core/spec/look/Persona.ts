@@ -45,13 +45,6 @@ export const personaLook: LookSpec = [
         at: badge,
         scheme,
       }),
-      looks(
-        persona({ presence: "busy" }),
-        "box-shadow",
-        `0 0 0 2px ${tokens.background}`,
-        undefined,
-        { at: badge, scheme },
-      ),
       ...Object.entries(badgeColours[scheme]).map(([presence, colour]) =>
         looks(
           persona({ presence }),
@@ -73,6 +66,13 @@ export const personaLook: LookSpec = [
       ),
     ];
   }),
+  looks(
+    persona({ presence: "busy" }),
+    "box-shadow",
+    `0 0 0 2px ${visualReference.light.background}`,
+    undefined,
+    { at: badge, scheme: "light" },
+  ),
   looks(persona(), "font-weight", "500", undefined, { at: firstLine }),
   looks(guest(), "font-weight", "400", undefined, { at: firstLine }),
   looks(persona(), "font-size", "1rem", undefined, { at: firstLine }),

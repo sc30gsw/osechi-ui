@@ -153,6 +153,22 @@ export const AsALink: Story = {
   },
 };
 
+export const RenderedAsAButton: Story = {
+  args: { renderRoot: (root) => <button type="button" {...root} /> },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Ada Lovelace Mathematician Available" });
+    await expect(getComputedStyle(button).borderTopWidth).toBe("0px");
+  },
+};
+
+export const NoBadge: Story = {
+  args: { presence: "none" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Ada Lovelace")).toBeVisible();
+    await expect(canvas.queryByText("Available")).toBeNull();
+  },
+};
+
 export const FromItsParts: Story = {
   render: () => (
     <Persona name="Grace Hopper" size="lg">

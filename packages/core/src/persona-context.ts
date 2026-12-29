@@ -1,5 +1,5 @@
 import { createContext } from "solid-js";
-import type { AvatarOwnProps } from "#/src/Avatar.tsx";
+import type { AvatarOwnProps } from "#/src/avatar-own-props.ts";
 import type { Carrier } from "#/src/carried-styling.ts";
 import { requiredContext } from "#/src/parent-context.ts";
 import type { PersonaPresenceLabels } from "#/src/persona-presence.ts";

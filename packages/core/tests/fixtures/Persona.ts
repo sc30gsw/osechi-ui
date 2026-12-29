@@ -14,7 +14,15 @@ export const personaFixtures = {
       tertiaryText: true,
       quaternaryText: true,
     },
-    props: { name: "Ada Lovelace", secondaryText: "Mathematician", presence: "available" },
+    props: {
+      name: "Ada Lovelace",
+      secondaryText: "Mathematician",
+      tertiaryText: undefined,
+      quaternaryText: undefined,
+      avatar: undefined,
+      children: undefined,
+      presence: "available",
+    },
     drawnBy: { avatar: "PersonaAvatar", presence: "PersonaPresence", text: "PersonaText" },
   },
   PersonaAvatar: {
@@ -25,6 +33,7 @@ export const personaFixtures = {
     elementProps: { children: true },
     props: { children: "AL" },
     carrier: "Persona",
+    carrierProps: {},
     wraps: "Avatar",
   },
   PersonaPresence: {

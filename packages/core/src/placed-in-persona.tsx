@@ -1,13 +1,23 @@
 import type { JSX } from "@solidjs/web";
-import { children } from "solid-js";
+import { children, Show } from "solid-js";
 import { rendersSomething } from "#/src/renders-something.ts";
+import { VisuallyHidden } from "#/src/VisuallyHidden.tsx";
 
 type Place = "avatar" | "presence";
 
 const pieces = new WeakMap<object, { readonly place: Place }>();
 
-export function PlacedInPersona(props: { readonly place: Place; readonly children: JSX.Element }) {
-  const drawn = children(() => props.children);
+export function PlacedInPersona(props: {
+  readonly place: Place;
+  readonly words?: string;
+  readonly children: JSX.Element;
+}) {
+  const drawn = children(() => (
+    <>
+      {props.children}
+      <Show when={props.words}>{(words) => <VisuallyHidden>{words()}</VisuallyHidden>}</Show>
+    </>
+  ));
   const piece = { place: props.place };
   const placed = () => {
     for (const node of drawn.toArray()) {

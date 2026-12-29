@@ -6,6 +6,7 @@ A `Persona` shows a person: an avatar, a badge with their status on its edge, an
 
 - `persona-live`: one persona from props. `Picture` gives the avatar a `src`. `Busy` and `Travelling` change `presence`, and `Own words` its `labels`. `Text before` and `Text below` set `textPosition`. `Large persona`, `Square corners` and `Badge alone` set `size`, `radius` and `presenceOnly`.
 - `persona-parts`: one persona from its parts, with the badge written first. `No badge part` takes the badge away.
+- `persona-lines`: four centred lines of text below a large avatar.
 - `persona-link`: a persona that is a link.
 - `persona-statuses`: every status.
 

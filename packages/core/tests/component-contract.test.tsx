@@ -78,6 +78,7 @@ import {
   renderTwiceOnOnePage,
   renderUnderTheme,
 } from "#/tests/fixture-markup.ts";
+import { colorClass } from "#/src/color-table.ts";
 import {
   components,
   fixtures,
@@ -271,6 +272,10 @@ function writesItsVariable(component: string, className: string): boolean {
   );
 }
 
+function namesAColour(className: string): boolean {
+  return className === colorClass || className.startsWith(`${colorClass}-`);
+}
+
 function writtenByItsCarrier(component: string, className: string): boolean {
   const carrier = fixtureOf(component)?.carrier;
   const carried: unknown =
@@ -288,7 +293,11 @@ function expectCompiledClassesFirst(name: string, part: string, element: Element
       (drawer === undefined ||
         !(writesItsVariable(drawer, found) || stylePropClasses.has(found))) &&
       (wrapped === undefined ||
-        !(writesItsVariable(wrapped, found) || writtenByItsCarrier(wrapped, found))),
+        !(
+          writesItsVariable(wrapped, found) ||
+          writtenByItsCarrier(wrapped, found) ||
+          namesAColour(found)
+        )),
   );
   expect(
     classes.slice(0, library.length),

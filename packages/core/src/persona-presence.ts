@@ -1,3 +1,5 @@
+import { isRecord } from "#/src/box-mod.ts";
+
 const presences = {
   available: { variant: "filled", glyph: undefined, label: "Available" },
   away: { variant: "filled", glyph: undefined, label: "Away" },
@@ -59,6 +61,16 @@ export function shownPresence(
 
 function glyphOutOfOffice(status: ShownStatus): PresenceGlyphName {
   return status === "blocked" ? "blocked" : "out-of-office";
+}
+
+export function labelsIn(given: unknown): PersonaPresenceLabels {
+  return isRecord(given)
+    ? Object.fromEntries(
+        Object.entries(given).filter(
+          (entry): entry is [string, string] => typeof entry[1] === "string",
+        ),
+      )
+    : {};
 }
 
 export function presenceLabel(

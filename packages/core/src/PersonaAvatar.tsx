@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
-import { Avatar, type AvatarOwnProps } from "#/src/Avatar.tsx";
+import type { AvatarOwnProps } from "#/src/avatar-own-props.ts";
+import { Avatar } from "#/src/Avatar.tsx";
 import { personaName, usePersona } from "#/src/persona-context.ts";
 import {
   createParts,
@@ -21,7 +22,7 @@ export type PersonaAvatarProps = ElementProps<
   "image" | "placeholder"
 >;
 
-const defaults = defaultsOf<PersonaAvatarProps>("PersonaAvatar")({});
+const defaults = defaultsOf<PersonaAvatarProps>("PersonaAvatar")({ alt: "" });
 
 export function PersonaAvatar(rawProps: PersonaAvatarProps) {
   const props = withDefaults(defaults, rawProps);
@@ -29,7 +30,7 @@ export function PersonaAvatar(rawProps: PersonaAvatarProps) {
   const name = () => personaName(props.name) ?? persona.name();
   const { root } = createParts("PersonaAvatar", styles, props, {
     keep: ["alt", "color", "name", "radius", "size", "variant"],
-    fallback: { "aria-hidden": () => (props.alt === undefined ? "true" : undefined) },
+    fallback: { "aria-hidden": () => (props.alt ? undefined : "true") },
     carried: persona.carried({ root: "avatar" }),
     wraps: Object.keys(Avatar.classes),
   });
@@ -37,7 +38,7 @@ export function PersonaAvatar(rawProps: PersonaAvatarProps) {
     <PlacedInPersona place="avatar">
       <Avatar
         {...root}
-        alt={props.alt ?? ""}
+        alt={props.alt}
         color={props.color ?? (name() ? "initials" : undefined)}
         name={name()}
         radius={props.radius ?? persona.radius()}

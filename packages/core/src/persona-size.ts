@@ -17,6 +17,6 @@ const personaSizes = {
 
 export type PersonaSize = keyof typeof personaSizes;
 
-export function personaSizeLengths(size: PersonaSize): Partial<SizeLengths> {
-  return Object.hasOwn(personaSizes, size) ? personaSizes[size] : {};
+export function personaSizeLengths(size: PersonaSize | undefined): Partial<SizeLengths> {
+  return size !== undefined && Object.hasOwn(personaSizes, size) ? personaSizes[size] : {};
 }

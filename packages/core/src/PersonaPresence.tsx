@@ -10,6 +10,7 @@ import {
 } from "#/src/parts.ts";
 import { usePersona } from "#/src/persona-context.ts";
 import {
+  labelsIn,
   type PersonaPresenceLabels,
   type PersonaPresenceValue,
   presenceLabel,
@@ -18,8 +19,9 @@ import {
 import { PlacedInPersona } from "#/src/placed-in-persona.tsx";
 import { PresenceGlyph } from "#/src/presence-glyph.tsx";
 import { stableClass } from "#/src/stable-class.ts";
+import { useTheme } from "#/src/theme-context.ts";
+import { themeEntryOf } from "#/src/theme-entry.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
-import { VisuallyHidden } from "#/src/VisuallyHidden.tsx";
 
 const pulse = stylex.keyframes({
   from: { opacity: 0.6, transform: "scale(1)" },
@@ -27,8 +29,11 @@ const pulse = stylex.keyframes({
 });
 
 const overTheAvatar = "[data-persona-avatar] > *";
+const onItsOwn = "[data-presence-only] > *";
+const afterTheText = '[data-text-position="before"] > *';
 const besideTheText = '[data-presence-only]:not([data-text-position="below"]) > *';
-const middleOnTheEdge = "calc(var(--persona-presence-offset) - var(--persona-presence-size) / 2)";
+const middleOnTheEdge =
+  "calc(var(--persona-presence-offset, min(14.6%, var(--persona-radius) * 0.293)) - var(--persona-presence-size) / 2)";
 const line = "inset 0 0 0 0.125rem var(--persona-presence-color)";
 const gap = `0 0 0 0.125rem var(--persona-presence-ring-color)`;
 
@@ -74,6 +79,7 @@ const styles = stylex.create({
       [`:is(${besideTheText})`]:
         "calc((var(--persona-primary-fz) * var(--persona-line-height) - var(--persona-presence-size)) / 2)",
     },
+    order: { default: null, [`:is(${onItsOwn}):not(${afterTheText})`]: -1 },
     position: { default: "relative", [`:is(${overTheAvatar})`]: "absolute" },
     width: "var(--persona-presence-size)",
     "::after": {
@@ -88,6 +94,7 @@ const styles = stylex.create({
       borderRadius: "inherit",
       content: { default: null, "[data-processing]": '""' },
       inset: 0,
+      opacity: { default: null, "@media (prefers-reduced-motion: reduce)": 0 },
       position: "absolute",
       zIndex: -1,
     },
@@ -107,18 +114,21 @@ export type PersonaPresenceProps = ElementProps<
 >;
 
 const defaults = defaultsOf<PersonaPresenceProps>("PersonaPresence")({});
-const givenNothing: PersonaPresenceProps = {};
 
 export function PersonaPresence(rawProps: PersonaPresenceProps) {
   const props = withDefaults(defaults, rawProps);
   const persona = usePersona("Persona.Presence");
-  const themed = withDefaults(defaults, givenNothing);
+  const theme = useTheme();
   const shown = () => shownPresence(props.presence);
-  const labels = (): PersonaPresenceLabels => ({
-    ...themed.labels,
-    ...persona.labels(),
-    ...rawProps.labels,
-  });
+  const themeLabels = () =>
+    labelsIn(themeEntryOf(theme(), "PersonaPresence").defaultProps["labels"]);
+  const words = () => {
+    const presence = shown();
+    return (
+      presence &&
+      presenceLabel(presence, { ...themeLabels(), ...persona.labels(), ...rawProps.labels })
+    );
+  };
   const { root } = createParts("PersonaPresence", styles, props, {
     keep: ["children", "labels", "presence"],
     own: { "aria-hidden": "true" },
@@ -130,18 +140,11 @@ export function PersonaPresence(rawProps: PersonaPresenceProps) {
     }),
   });
   return (
-    <PlacedInPersona place="presence">
+    <PlacedInPersona place="presence" words={words()}>
       <Show when={shown()}>
-        {(presence) => (
-          <>
-            <span {...root}>
-              <PresenceGlyph name={presence().glyph} />
-            </span>
-            <Show when={presenceLabel(presence(), labels())}>
-              {(label) => <VisuallyHidden>{label()}</VisuallyHidden>}
-            </Show>
-          </>
-        )}
+        <span {...root}>
+          <PresenceGlyph name={shown()?.glyph} />
+        </span>
       </Show>
     </PlacedInPersona>
   );

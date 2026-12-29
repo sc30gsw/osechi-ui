@@ -1,16 +1,16 @@
 import * as stylex from "@stylexjs/stylex";
-import { type ComponentProps, dynamic, type JSX, type ValidComponent } from "@solidjs/web";
+import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { createMemo, createSignal, onSettled, Show, untrack, useContext } from "solid-js";
 import { paintedAvatar, variantsOfAvatar } from "#/src/avatar-colors.ts";
 import { AvatarGroupContext } from "#/src/avatar-group-context.ts";
 import { AvatarPlaceholder } from "#/src/avatar-placeholder.tsx";
-import { type AvatarSize, avatarSizeLengths } from "#/src/avatar-size.ts";
+import { avatarSizeLengths } from "#/src/avatar-size.ts";
+import type { AvatarOwnProps } from "#/src/avatar-own-props.ts";
 import { avatarVariables } from "#/src/Avatar.variables.ts";
 import { AvatarGroup } from "#/src/AvatarGroup.tsx";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
-import type { Palette } from "#/src/color-table.ts";
-import type { ColorOption, OsechiColor, OsechiGradient } from "#/src/colors.ts";
+import type { ColorOption } from "#/src/colors.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { noRing, type RingStyles, themeRings } from "#/src/interaction-classes.ts";
 import { isLinkOrButton } from "#/src/is-link-or-button.ts";
@@ -22,15 +22,15 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { pressable } from "#/src/pressable.stylex.ts";
 import { reloadIfFailedBeforeHydration } from "#/src/reload-if-failed-before-hydration.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
 const nativeControl = ":is(:enabled, :disabled)";
+const canPress =
+  ':is(:any-link, :enabled:not(fieldset, input, textarea, select, option, optgroup)):not([data-disabled], [aria-disabled="true"])';
 
 const styles = stylex.create({
   root: {
@@ -53,7 +53,7 @@ const styles = stylex.create({
       "[data-within-group]": `0 0 0 0.125rem ${tokens["--osechi-color-body"]}`,
     },
     boxSizing: "border-box",
-    cursor: { default: null, [pressable.linkOrButton]: tokens["--osechi-cursor-type"] },
+    cursor: { default: null, [canPress]: tokens["--osechi-cursor-type"] },
     display: "block",
     font: { default: null, [nativeControl]: "inherit" },
     height: "var(--avatar-size)",
@@ -73,11 +73,11 @@ const styles = stylex.create({
     padding: 0,
     position: "relative",
     textDecoration: "none",
-    transform: { default: null, [`${pressable.linkOrButton}:active`]: "scale(0.97)" },
+    transform: { default: null, [`${canPress}:active`]: "scale(0.97)" },
     transitionDuration: tokens["--osechi-duration-fast"],
     transitionProperty: {
       default: "none",
-      [pressable.linkOrButton]: {
+      [canPress]: {
         default: "transform",
         "@media (prefers-reduced-motion: reduce)": "none",
       },
@@ -122,32 +122,6 @@ const groupedRings: RingStyles = {
   always: { ...themeRings.always, ...overTheNext.focused },
   never: themeRings.never,
   ownClass: { ...noRing, ...overTheNext.focused },
-};
-
-export type AvatarOwnProps = {
-  /** A palette, a palette's shade or any CSS colour, or `initials` for a colour that `name` gives. */
-  color?: Palette | "initials" | (string & {});
-  variant?: (typeof variantsOfAvatar)[number];
-  /** The theme's `autoContrast` unless given. On, the text on a solid colour is the one that meets its contrast. `false` makes it the theme's white. With neither `color` nor `variant` it changes nothing. */
-  autoContrast?: boolean;
-  /** The `gradient` variant's colours and angle. */
-  gradient?: OsechiGradient;
-  /** The width and the height: `xs` to `xl`, `md` when unset, a number of pixels or any CSS length. */
-  size?: VariableProp<typeof avatarVariables, "avatar-size", AvatarSize>;
-  /** Fully round when unset, also under a theme's `defaultRadius`. */
-  radius?: VariableProp<typeof avatarVariables, "avatar-radius">;
-  /** The address of the picture. Without one, and once it fails to load, the placeholder shows. */
-  src?: string | null;
-  /** The `alt` of the picture, and the `title` of the placeholder. Unset, the `title` is `name`, and the picture takes the `alt` of `imageProps`. With neither, assistive technology skips the picture. */
-  alt?: string;
-  /** The props of the picture's `img`. Its `src` is ignored, and an `alt` of the Avatar wins over its own. */
-  imageProps?: ComponentProps<"img">;
-  /** Whose picture it is. The placeholder shows the initials, and with `color="initials"` its colour comes from the name too. */
-  name?: string;
-  /** The colours `color="initials"` picks from: each of the library's palettes but `dark`, `gray` and `yellow` when unset. */
-  allowedInitialsColors?: readonly OsechiColor[];
-  /** What the placeholder shows in place of the initials of `name`. With neither, it shows an icon of a person. */
-  children?: JSX.Element;
 };
 
 export type AvatarProps<T extends ValidComponent = "div"> = PolymorphicProps<

@@ -10,6 +10,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { usePersona } from "#/src/persona-context.ts";
+import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
@@ -36,7 +37,7 @@ const styles = stylex.create({
   },
 });
 
-export type PersonaTextLevel = 1 | 2 | 3 | 4;
+type PersonaTextLevel = 1 | 2 | 3 | 4;
 
 export type PersonaTextProps = ElementProps<
   "div",
@@ -62,10 +63,10 @@ export function PersonaText(rawProps: PersonaTextProps) {
   });
   const title = () => {
     const text = content();
-    return props.title ?? (typeof text === "string" ? text : undefined);
+    return typeof text === "string" && rendersSomething(text) ? text : undefined;
   };
   return (
-    <div {...root} title={title()}>
+    <div title={title()} {...root}>
       {content()}
     </div>
   );

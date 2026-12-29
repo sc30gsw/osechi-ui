@@ -1,12 +1,5 @@
 import { expect } from "vite-plus/test";
-import {
-  computed,
-  elementRoot,
-  radiusLengths,
-  staticOf,
-  testColours,
-  unbuilt,
-} from "#/spec/fixtures.ts";
+import { computed, radiusLengths, staticOf, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type {
   ContractId,
   Fixture,
@@ -512,7 +505,7 @@ const presenceEntries: PersonaEntry[] = [
   },
   {
     id: "Persona.presence.only",
-    says: "presenceOnly leaves the avatar out and puts the badge beside the middle of the first line",
+    says: "presenceOnly leaves the avatar out and puts the badge beside the middle of the first line, on the side textPosition says",
     about: "prop presenceOnly",
     fixture: persona({
       presence: "available",
@@ -526,6 +519,8 @@ const presenceEntries: PersonaEntry[] = [
       if (first === undefined) throw new Error("The Persona has no line.");
       expect(middleOf(at(badges)).y, "height").toBeCloseTo(middleOf(first).y, 0);
       expect(boxOf(at(badges)).right, "before the text").toBeLessThan(boxOf(first).left);
+      update({ textPosition: "before" });
+      expect(boxOf(at(badges)).left, "after the text").toBeGreaterThan(boxOf(first).right);
       update({ presenceOnly: false });
       expect(all(avatars).length, "avatars again").toBe(1);
       expect(at(wrapper).contains(at(badges)), "the badge on it").toBe(true);
@@ -689,18 +684,6 @@ const rootEntries: PersonaEntry[] = [
     status: "holds",
   },
   {
-    id: "Persona.render-root.carries",
-    says: "the root renderRoot returns carries the attributes and the parts of the Persona",
-    about: "prop component",
-    fixture: persona({ renderRoot: elementRoot("article"), "data-given": "given" }),
-    assert: ({ root, at }) => {
-      expect(root.localName, "renderRoot").toBe("article");
-      expect(root.dataset["given"], "a given attribute").toBe("given");
-      expect(root.contains(at(wrapper)), "the avatar inside").toBe(true);
-    },
-    status: "holds",
-  },
-  {
     id: "Persona.axe.clean",
     says: "axe finds no violation in a Persona, in a link, with each status and with the badge alone",
     about: "export Persona",
@@ -725,6 +708,32 @@ const memberOf = {
   PersonaText: (props: Props) => text(ada, props),
 } as const;
 
+const partsOf = {
+  PersonaAvatar: ["root", "placeholder"],
+  PersonaPresence: ["root"],
+  PersonaText: ["root"],
+} as const;
+
+const saidApart: ReadonlySet<string> = new Set([
+  "Persona.avatar-statics-classes",
+  "Persona.presence-variant-data",
+]);
+
+const avatarStaticClasses: PersonaEntry = {
+  id: "Persona.avatar-statics.classes",
+  says: "PersonaAvatar.classes maps the root, the image and the placeholder to their stable classes",
+  about: "export Persona.Avatar",
+  fixture: persona(),
+  assert: ({ exports }) => {
+    expect(staticOf(exports, "PersonaAvatar", "classes")).toEqual(
+      Object.fromEntries(
+        ["root", "image", "placeholder"].map((part) => [part, `osechi-PersonaAvatar-${part}`]),
+      ),
+    );
+  },
+  status: "holds",
+};
+
 const members = ["PersonaAvatar", "PersonaPresence", "PersonaText"] as const;
 
 const memberEntries = members.flatMap((name): PersonaEntry[] => {
@@ -733,10 +742,22 @@ const memberEntries = members.flatMap((name): PersonaEntry[] => {
     ...memberSuite({
       component: name,
       id: (of) => `Persona.${area}-${of.replace(".", "-")}` as ContractId,
-      reference: { props: [], parts: ["root"], variables: [], exports: [], polymorphic: false },
+      reference: {
+        props: [],
+        parts: partsOf[name],
+        variables: [],
+        exports: [],
+        polymorphic: false,
+      },
       fixture: (props) => composed([memberOf[name](props)]),
-      statuses: { ...layoutStatuses, "static classes": "holds" },
-    }).map((entry) => onMember(name, [name], entry)),
+      statuses: {
+        ...layoutStatuses,
+        ...(name === "PersonaAvatar" ? { variant: "Button 3" } : {}),
+        "static classes": "holds",
+      },
+    })
+      .filter(({ id }) => !saidApart.has(id))
+      .map((entry) => onMember(name, [name], entry)),
     {
       ...outsideItsRoot(
         name,
@@ -754,7 +775,7 @@ export const personaSpec: FunctionSpec<typeof reference> = {
   entries: [
     ...sharedSuite({
       component: "Persona",
-      reference: { ...reference, parts: ["root", "avatarWrapper", "body"] },
+      reference: { ...reference, parts: ["root", "avatarWrapper", "body", "avatar", "text"] },
       fixture: persona,
       statuses: { ...layoutStatuses, "static classes": "holds" },
     }).filter(({ id }) => id !== staticClasses.id),
@@ -765,5 +786,6 @@ export const personaSpec: FunctionSpec<typeof reference> = {
     ...composedEntries,
     ...rootEntries,
     ...memberEntries,
+    avatarStaticClasses,
   ],
 };

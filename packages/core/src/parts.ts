@@ -370,7 +370,7 @@ export function createParts(
               ...given,
               ...Object.fromEntries(carried),
               root: {
-                ...dataOf(carriedAttributes(options?.carried, rootPart, ownership.owned)),
+                ...carriedAttributes(options?.carried, rootPart, ownership.owned),
                 ...(isRecord(given.root) ? given.root : {}),
               },
             };

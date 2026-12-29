@@ -29,7 +29,14 @@ export const Default: Story = {
   },
 };
 
-const everyLevel = everyValueOf(meta, "level");
+const everyLevel = everyValueOf(meta, "level", {
+  alike: [
+    {
+      values: ["2", "3", "4"],
+      because: { kind: "design", reason: "each line under the name has the same look" },
+    },
+  ],
+});
 export const EveryLevel: Story = { ...everyLevel, play: everyLevel.play };
 
 const long = "Ada Lovelace, who wrote the first published program";

@@ -13,21 +13,16 @@ type Vars = {
 };
 
 const places = {
-  elsewhere: "Focus is in the app",
   owed: "An edge control was pressed and lost focus, and the app has not answered",
-  nowhere: "Nothing has focus",
+  outside: "Focus is outside the pagination",
   active: "The active page has focus",
-  page: "Another page has focus",
-  edge: "An edge control has focus",
+  other: "Another control has focus",
 } as const;
 
-const pages: readonly TlaValue[] = ["p1", "p2", "p3"];
-
 function placeOf({ page, focus, owed }: Vars): string {
-  if (focus === "elsewhere") return places.elsewhere;
-  if (focus === "nowhere") return owed === "none" ? places.nowhere : places.owed;
-  if (focus === `p${numberIn(page, where)}`) return places.active;
-  return pages.includes(focus) ? places.page : places.edge;
+  if (focus === "elsewhere") return places.outside;
+  if (focus === "nowhere") return owed === "none" ? places.outside : places.owed;
+  return focus === `p${numberIn(page, where)}` ? places.active : places.other;
 }
 
 export function state(vars: Vars): string {

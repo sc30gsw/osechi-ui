@@ -610,7 +610,7 @@ const targetEntries: readonly Entry[] = [
   holds({
     id: "ComboboxPopover.parts.dropdown",
     says: "classes, styles and attributes reach the dropdown and what is in it, each with the component's own stable class",
-    about: "part dropdown",
+    about: "every part",
     fixture: openComboboxPopover({
       searchable: true,
       data: ["Tokyo", { group: "Kansai", items: ["Osaka"] }],
@@ -620,19 +620,18 @@ const targetEntries: readonly Entry[] = [
     }),
     assert: async (rendered) => {
       await shows(rendered);
-      const has = (element: Element | undefined | null, part: string) =>
-        element?.classList.contains(`osechi-ComboboxPopover-${part}`);
-      expect(has(dropdownOf(rendered), "dropdown"), "dropdown").toBe(true);
-      expect(has(listOf(rendered), "options"), "options").toBe(true);
-      expect(has(optionAt(rendered, 0), "option"), "option").toBe(true);
-      expect(has(rendered.all({ of: "ComboboxGroup", part: "root" })[0], "group")).toBe(true);
+      const withPart = (part: string) =>
+        dropdownOf(rendered).parentElement?.querySelectorAll(`.osechi-ComboboxPopover-${part}`)
+          .length;
       expect(
-        dropdownOf(rendered).querySelectorAll(".osechi-ComboboxPopover-search").length,
-        "search",
-      ).toBe(1);
+        ["dropdown", "options", "option", "search", "group", "groupLabel"].map(withPart),
+        "the dropdown, the list, two options, the search, a group and its label",
+      ).toEqual([1, 1, 2, 1, 1, 1]);
       expect(optionAt(rendered, 0).classList.contains("given"), "classes").toBe(true);
       expect(computed(dropdownOf(rendered), "border-top-left-radius"), "styles").toBe("3px");
       expect(listOf(rendered).dataset["given"], "attributes").toBe("given");
+      rendered.update({ data: [], nothingFoundMessage: "Nothing" });
+      await soon(() => expect(withPart("empty"), "the message").toBe(1));
     },
   }),
 ];

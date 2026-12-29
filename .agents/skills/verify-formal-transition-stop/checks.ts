@@ -53,7 +53,7 @@ export default skillChecks({
           with: '    case "change":\n      return stop.alive ? { ...stop, stopped: true } : stop;',
         },
       ],
-      steps: [modelRun("aStopNeverStartsWhileKept")],
+      steps: [modelRun("aChangeStopsNothingWhenKeptOrGone")],
     },
     {
       name: "a change after the component left turns the transitions off",
@@ -66,7 +66,7 @@ export default skillChecks({
           with: '    case "change":\n      return !stop.keeps ? { ...stop, stopped: true } : stop;',
         },
       ],
-      steps: [modelRun("aStopNeverStartsWhileKept")],
+      steps: [modelRun("aChangeStopsNothingWhenKeptOrGone")],
     },
     {
       name: "a change on the server turns the transitions off",

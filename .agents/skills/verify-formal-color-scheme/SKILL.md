@@ -28,6 +28,8 @@ A provider writes nothing of the scheme until it has read its manager. After tha
 node scripts/run-skill-checks.ts verify-formal-color-scheme
 ```
 
+When the kernel or the nested model changes, run `node scripts/check-model-guards.ts formal/color-scheme/NestedScheme.tla.ts` too. It breaks the kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
+
 ## What holds
 
 - Nothing is written before the manager is read.

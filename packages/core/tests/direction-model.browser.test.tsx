@@ -66,7 +66,10 @@ function modelledProvider(start: Vars) {
       ));
     },
     write: (value) => writePage(value),
-    set: (value) => controls().setDirection(value === "rtl" ? "rtl" : "ltr"),
+    set: (value) => {
+      if (value !== "ltr" && value !== "rtl") throw new Error(`${value} is no direction.`);
+      controls().setDirection(value);
+    },
     toggle: () => controls().toggleDirection(),
     detectOn: () => detect(true),
     detectOff: () => detect(false),
@@ -76,7 +79,8 @@ function modelledProvider(start: Vars) {
       if (action === "look") return look();
       const step = steps[action];
       if (step === undefined) throw new Error(`the page takes no step ${label}.`);
-      step(parameters.map((value) => stringIn(value, where)).join());
+      const [value = ""] = parameters;
+      step(stringIn(value, where));
       flush();
       return undefined;
     },

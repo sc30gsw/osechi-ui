@@ -5,22 +5,12 @@ const where = "the direction view";
 
 export const title = "The direction a DirectionProvider holds, on a page with no dir at the start";
 
-type Vars = {
-  page: TlaValue;
-  held: TlaValue;
-  detects: TlaValue;
-  mounted: TlaValue;
-  waiting: TlaValue;
-};
+type Vars = { page: TlaValue; held: TlaValue; detects: TlaValue; mounted: TlaValue };
 
-export function state({ held, detects, mounted, waiting }: Vars): string {
+export function state({ held, detects, mounted }: Vars): string {
   if (mounted !== true) return "The provider is not on the page yet";
-  const holds = `It holds ${stringIn(held, where)}`;
-  if (detects !== true) return `${holds} and does not listen`;
-  return waiting === true ? `${holds}, with a change still to hear` : `${holds} and listens`;
+  return `It holds ${stringIn(held, where)} and ${detects === true ? "listens" : "does not listen"}`;
 }
-
-const alreadySaid = ", which the page already says";
 
 const steps: Readonly<Record<string, (page: string, held: string) => string>> = {
   mount: (page) =>
@@ -36,13 +26,9 @@ const steps: Readonly<Record<string, (page: string, held: string) => string>> = 
   detectOff: () => "detectDirection is turned off",
 };
 
-const controls = ["set", "toggle"];
-
 export function step(label: string, _: Vars, to: Vars): string {
   const { action } = parseAction(label);
   const told = steps[action];
   if (told === undefined) throw new Error(`${action} is no action of the direction model.`);
-  const said = told(stringIn(to.page, where), stringIn(to.held, where));
-  const heardAlready = to.detects === true && to.waiting !== true;
-  return controls.includes(action) && heardAlready ? `${said}${alreadySaid}` : said;
+  return told(stringIn(to.page, where), stringIn(to.held, where));
 }

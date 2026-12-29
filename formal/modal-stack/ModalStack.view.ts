@@ -5,42 +5,26 @@ import { listed } from "#/scripts/repository.ts";
 
 const where = "the Modal stack view";
 
-function nameOf(modal: number): string {
-  const found = stackedModals[modal];
-  if (found === undefined) {
-    throw new Error(`${modal} is no Modal of ${listed(stackedModals.map(({ label }) => label))}.`);
-  }
-  return found.label;
-}
-
 export const title = `The playground's three Modals in one stack, ${listed(stackedModals.map(({ label }) => label))}`;
 
-type Vars = { stack: TlaValue; covered: TlaValue };
+type Vars = { covered: TlaValue; stack: TlaValue };
 
 export function state(vars: Vars): string {
-  const stacked = numbersIn(vars.stack, where);
-  const covered = numbersIn(vars.covered, where);
-  const top = stacked.at(-1);
-  if (top === undefined) return "No Modal open";
-  if (covered.length === 0) return `${nameOf(top)} open alone`;
-  return `${stacked.map(nameOf).join(", then ")}: ${nameOf(top)} on top, ${listed(covered.map(nameOf))} covered`;
+  const open = numbersIn(vars.stack, where).length;
+  if (open === 0) return "No Modal open";
+  return `${open} open, ${numbersIn(vars.covered, where).length} covered`;
 }
 
-function movedBetween(some: TlaValue, others: TlaValue): string | undefined {
-  const kept = numbersIn(others, where);
-  const moved = numbersIn(some, where).find((modal) => !kept.includes(modal));
-  return moved === undefined ? undefined : nameOf(moved);
-}
+const steps: Readonly<Record<string, string>> = {
+  open: "your code opens a Modal",
+  close: "your code closes a Modal",
+  escape: "you press Escape",
+  closeAll: "your code closes them all",
+};
 
-export function step(label: string, from: Vars, to: Vars): string | null {
+export function step(label: string): string {
   const { action } = parseAction(label);
-  if (action === "open") {
-    return `${movedBetween(to.stack, from.stack) ?? "a Modal that is open already"} opens`;
-  }
-  if (action === "close") {
-    return `${movedBetween(from.stack, to.stack) ?? "a Modal that is not open"} closes`;
-  }
-  if (action === "escape") return "you press Escape";
-  if (action === "closeAll") return null;
-  throw new Error(`${action} is no action of the Modal stack model.`);
+  const told = steps[action];
+  if (told === undefined) throw new Error(`${action} is no action of the Modal stack model.`);
+  return told;
 }

@@ -6,7 +6,7 @@ let stopped = false;
 
 const take = (event: StopEvent, aliveAfter = alive) => {
   const next = stopAfter({ alive, keeps, stopped }, event);
-  if (next.alive !== aliveAfter) throw new Error("onlyMountAndUnmountMoveTheScheme");
+  if (next.alive !== aliveAfter) throw new Error("mountAndUnmountAloneMoveTheComponent");
   if (next.keeps !== keeps) throw new Error("onlyTheAppSwitchesKeepTransitions");
   alive = next.alive;
   stopped = next.stopped;
@@ -15,6 +15,7 @@ const take = (event: StopEvent, aliveAfter = alive) => {
 export const mount = () => {
   if (alive) return;
   take("mount", true);
+  if (stopped) throw new Error("aMountStartsNoStop");
 };
 
 export const change = () => {
@@ -22,7 +23,7 @@ export const change = () => {
   const before = stopped;
   take("change");
   if (stops && !stopped) throw new Error("aChangeStopsTransitionsOfALiveUnkept");
-  if (!stops && stopped !== before) throw new Error("aStopNeverStartsWhileKept");
+  if (!stops && stopped !== before) throw new Error("aChangeStopsNothingWhenKeptOrGone");
 };
 
 export const serverChange = () => {

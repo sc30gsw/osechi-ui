@@ -55,5 +55,3 @@ export const onlyAnOpenModalIsCovered = () =>
   modals.every((modal) => !covered.has(modal) || stack.includes(modal));
 
 export const anOpenStackHasATop = () => stack.length === 0 || topOf(idsOf(stack)) !== undefined;
-
-export const aLoneModalIsNeverCovered = () => stack.length > 1 || covered.size === 0;

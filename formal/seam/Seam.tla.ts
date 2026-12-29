@@ -40,7 +40,7 @@ const dispatched = () => {
     if (click === "none" || !hearsHandler(handler === "sdk", prevented, stopped)) continue;
     heard.push(handler);
     const after = prevented || click === "prevent";
-    stopped ||= stopsDispatch(prevented, after);
+    stopped = stopsDispatch(prevented, after);
     prevented = after;
   }
   return heard;

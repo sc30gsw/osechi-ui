@@ -9,12 +9,10 @@ type CollapseVars = {
   onPage: TlaValue;
 };
 
-export function state(vars: CollapseVars): Record<string, string> {
-  return {
-    Expanded: vars.expanded === true ? "yes" : "no",
-    Size: vars.moving === true ? "moving" : "at rest",
-    Collapse: vars.onPage === true ? "on the page" : "gone",
-  };
+export function state({ expanded, moving, onPage }: CollapseVars): string {
+  if (onPage !== true) return "The Collapse is gone";
+  if (moving === true) return expanded === true ? "Expanding" : "Collapsing";
+  return expanded === true ? "Expanded" : "Collapsed";
 }
 
 export function step(action: string): string {

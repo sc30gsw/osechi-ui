@@ -31,8 +31,10 @@ const show = (now: boolean) => {
 const waitsWithout = (wait: Wait) =>
   new Set(waitOrder.filter((each) => each !== wait && waits.has(each)));
 
-const endOf = (change: CollapseMotion, now: CollapseMotion) => {
-  if (!reportsEnd(now, change, !onPage)) return;
+const endOf = (wait: Wait) => {
+  const change: CollapseMotion = { expanded, moving };
+  const underWay = wait === "current" ? change : { ...change };
+  if (!reportsEnd(underWay, change, !onPage)) return;
   const rest = atRest(change);
   expanded = rest.expanded;
   moving = rest.moving;
@@ -55,6 +57,7 @@ export const change = () => {
 export const settle = () => {
   const motion = { expanded, moving };
   if (isSettledBy(motion, !expanded)) throw new Error("onlyItsOwnSizeSettlesAChange");
+  if (!moving && isSettledBy(motion, expanded)) throw new Error("aCollapseAtRestSettlesNothing");
   if (!onPage || waits.has("current") || !isSettledBy(motion, expanded)) return;
   waits = new Set(waitOrder.filter((each) => each === "current" || waits.has(each)));
   show(expanded);
@@ -63,17 +66,15 @@ export const settle = () => {
 /** @fair */
 export const finish = () => {
   if (!waits.has("current")) return;
-  const motion = { expanded, moving };
   waits = waitsWithout("current");
-  endOf(motion, motion);
+  endOf("current");
 };
 
 /** @fair */
 export const finishStale = () => {
   if (!waits.has("stale")) return;
   waits = waitsWithout("stale");
-  const interrupted = { expanded, moving };
-  endOf(interrupted, { expanded, moving });
+  endOf("stale");
 };
 
 export const switchKeep = () => {

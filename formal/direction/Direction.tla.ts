@@ -87,11 +87,13 @@ export const onlyAProviderThatObservesWaits = () => !waiting || observes();
 export const aProviderThatAlwaysDetectsHoldsThePagesDirection = () =>
   !observes() || switched || waiting || !isDirection() || held === page;
 
-type Before = { page: Page; held: Held; detects: boolean };
+type Before = { held: Held; detects: boolean; mounted: boolean };
 
 /** @always */
 export const aProviderThatDoesNotDetectChangesOnlyByItsControls = (before: Before) =>
-  before.detects || held === before.held || page === held;
+  before.detects ||
+  held === before.held ||
+  (before.mounted && detects === before.detects && page === held);
 
 const nothingWaits = () => !waiting;
 

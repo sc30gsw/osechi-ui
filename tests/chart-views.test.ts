@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
 import { parse } from "yaml";
 import { besideModel, type ChartSetup, modelOfChart } from "#/scripts/formal/chart.ts";
-import { checkedGraph } from "#/scripts/formal/tlc.ts";
+import { checkedGraph, typeScriptModelSuffix } from "#/scripts/formal/tlc.ts";
 import { edgesFrom, type StateGraph } from "#/scripts/formal/state-graph.ts";
 import { tlaText, type TlaValue, type Vars, varsMatch } from "#/scripts/formal/tla-value.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -214,4 +214,20 @@ test.each(chartModels)(
 
     expect(refused).toEqual([]);
   },
+);
+
+test.each(chartModels.filter((model) => model.endsWith(typeScriptModelSuffix)))(
+  "the view of %s gives each state as words or a path of words, because the tool that draws a model in TypeScript takes no regions",
+  async (model) => {
+    const view: { state: (vars: unknown) => unknown } = await import(
+      pathToFileURL(join(repositoryRoot, besideModel(model, ".view.ts"))).href
+    );
+    const steps = await chartStepsOfModel(model);
+    const words = steps
+      .flatMap(({ from, to }) => [from, to])
+      .flatMap((vars) => [view.state(asThePluginGives(vars))].flat());
+
+    expect(words.filter((word) => typeof word !== "string")).toEqual([]);
+  },
+  180_000,
 );

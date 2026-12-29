@@ -8,6 +8,8 @@ import {
 } from "#/packages/modals/src/internal-order.ts";
 
 type Modal = 0 | 1 | 2;
+type Asked = Modal | typeof all;
+type Running = Asked | typeof none;
 type Entry = { readonly id: string };
 
 const none = -1;
@@ -15,14 +17,14 @@ const all = 3;
 
 let modals: Modal[] = [];
 let shown: Modal | -1 = none;
-let running: Modal | 3 | -1 = none;
+let running: Running = none;
 let called: Modal[] = [];
 
 const entryOf = (modal: number): Entry => ({ id: String(modal) });
 
 const modalOf = ({ id }: Entry) => Number(id) as Modal;
 
-const closeOf = (asked: number): Close =>
+const closeOf = (asked: Asked): Close =>
   asked === all ? { closesAll: true } : { closes: String(asked) };
 
 const stateNow = (): ModalsState<Entry> => ({
@@ -46,11 +48,11 @@ const become = (next: ModalsState<Entry>, calls: readonly Entry[] = []) => {
 const isList = (list: readonly Modal[], expected: readonly Modal[]) =>
   list.length === expected.length && expected.every((modal, at) => list[at] === modal);
 
-const without = (close: number) => (close === all ? [] : modals.filter((each) => each !== close));
+const without = (close: Asked) => (close === all ? [] : modals.filter((each) => each !== close));
 
 const isRunning = () => running !== none;
 
-const ask = (close: Modal | 3) => {
+const ask = (close: Asked) => {
   const left = without(close);
   const before = { modals, running };
   const named = close === all ? modals.toReversed() : modals.filter((each) => each === close);
@@ -103,7 +105,7 @@ export const theShownModalIsTheTop = () => modals.length === 0 || shown === moda
 
 export const onlyOpenModalsAreCalled = () => called.every((modal) => modals.includes(modal));
 
-type Before = { shown: Modal | -1; running: Modal | 3 | -1 };
+type Before = { shown: Modal | -1; running: Running };
 
 /** @always */
 export const theLastModalStaysShown = (before: Before) =>

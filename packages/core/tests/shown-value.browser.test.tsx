@@ -27,8 +27,8 @@ const {
   Input,
   InputBase,
   NativeSelect,
-  Pagination,
   PinInput,
+  Pagination,
   PillsInput,
   Popover,
   Radio,
@@ -202,13 +202,6 @@ const arrowThenEscape: Case["act"] = async (target, round) => {
   await userEvent.keyboard(round % 2 === 1 ? "{ArrowDown}" : "{Escape}");
 };
 
-const chosenOf = (selector: string): Pick<Case, "act" | "state"> => ({
-  act: (target, round) =>
-    userEvent.click(target.querySelectorAll<HTMLElement>('[role="radio"], input')[round % 2]),
-  state: (target) =>
-    [...target.querySelectorAll('[role="radio"], input')].map((each) => each.matches(selector)),
-});
-
 const pageShown: Pick<Case, "act" | "state" | "last"> = {
   act: (target, round) => press(target.querySelectorAll("button")[round % 2]),
   state: (target) => ({
@@ -217,6 +210,13 @@ const pageShown: Pick<Case, "act" | "state" | "last"> = {
   }),
   last: { active: "1", said: "1" },
 };
+
+const chosenOf = (selector: string): Pick<Case, "act" | "state"> => ({
+  act: (target, round) =>
+    userEvent.click(target.querySelectorAll<HTMLElement>('[role="radio"], input')[round % 2]),
+  state: (target) =>
+    [...target.querySelectorAll('[role="radio"], input')].map((each) => each.matches(selector)),
+});
 
 const item = () => (
   <Accordion.Item value="a">
@@ -378,6 +378,16 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       state: valueOf,
     },
   },
+  PillsInputField: {
+    alone: typed(({ given, changed }) => (
+      <PillsInput.Field
+        aria-label="PillsInputField"
+        data-testid="target"
+        value={given()}
+        onInput={(event) => changed(event.currentTarget.value)}
+      />
+    )),
+  },
   Pagination: {
     "pressed on its pages": {
       view: holding(1, ({ given, changed }) => (
@@ -401,16 +411,6 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       )),
       ...pageShown,
     },
-  },
-  PillsInputField: {
-    alone: typed(({ given, changed }) => (
-      <PillsInput.Field
-        aria-label="PillsInputField"
-        data-testid="target"
-        value={given()}
-        onInput={(event) => changed(event.currentTarget.value)}
-      />
-    )),
   },
   PinInput: {
     alone: {

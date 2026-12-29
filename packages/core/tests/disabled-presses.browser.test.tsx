@@ -9,7 +9,7 @@ import {
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const { Button, CloseButton, IconButton, NativeSelect, Pagination, PinInput, Textarea, TextInput } =
+const { Button, CloseButton, IconButton, NativeSelect, PinInput, Textarea, TextInput } =
   await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
@@ -37,16 +37,11 @@ function shown(form: () => JSX.Element, selector: string) {
   return host.querySelector(selector) as HTMLElement;
 }
 
+const { Pagination } = await builtLibraries<LibraryExports>();
+
 const press = (element: HTMLElement) => userEvent.click(element, { force: true });
 
 test.each<[string, () => JSX.Element, string]>([
-  ["TextInput", () => <TextInput label="Name" disabled />, "input"],
-  ["Textarea", () => <Textarea label="Note" disabled />, "textarea"],
-  ["NativeSelect", () => <NativeSelect label="Size" data={["S"]} disabled />, "select"],
-  ["PinInput", () => <PinInput aria-label="Code" disabled />, "input"],
-  ["Button", () => <Button disabled>Save</Button>, "button"],
-  ["IconButton", () => <IconButton aria-label="Save" disabled />, "button"],
-  ["CloseButton", () => <CloseButton aria-label="Close" disabled />, "button"],
   ["Pagination", () => <Pagination total={3} disabled />, '[aria-label="Next page"]'],
   [
     "Pagination.Control",
@@ -68,6 +63,13 @@ test.each<[string, () => JSX.Element, string]>([
     ),
     "a",
   ],
+  ["TextInput", () => <TextInput label="Name" disabled />, "input"],
+  ["Textarea", () => <Textarea label="Note" disabled />, "textarea"],
+  ["NativeSelect", () => <NativeSelect label="Size" data={["S"]} disabled />, "select"],
+  ["PinInput", () => <PinInput aria-label="Code" disabled />, "input"],
+  ["Button", () => <Button disabled>Save</Button>, "button"],
+  ["IconButton", () => <IconButton aria-label="Save" disabled />, "button"],
+  ["CloseButton", () => <CloseButton aria-label="Close" disabled />, "button"],
 ])("a press on a disabled %s does not press the row that holds it", async (_, field, selector) => {
   let presses = 0;
   const element = shown(() => <div onClick={() => presses++}>{field()}</div>, selector);
@@ -92,17 +94,6 @@ test("a double click on the next control that reaches the last page presses the 
   await userEvent.dblClick(next, { force: true });
   await expect.poll(() => next.matches(":disabled")).toBe(true);
   expect(presses).toBe(1);
-});
-
-test("the pointer over a disabled field shows that it takes no text", async () => {
-  const entered: string[] = [];
-  const field = shown(
-    () => <TextInput label="Name" disabled onMouseEnter={() => entered.push("in")} />,
-    "input",
-  );
-  await userEvent.hover(field, { force: true });
-  expect(getComputedStyle(field).cursor).toBe("not-allowed");
-  expect(entered).toEqual(["in"]);
 });
 
 test("a disabled Pagination.Control that is a link keeps every button of the mouse from its address and from a listener on the page", () => {
@@ -151,4 +142,15 @@ test("a component of the app's own that calls the ref it is given draws each edg
     "a",
   );
   expect(given).toEqual(["A", "A", "A", "A"]);
+});
+
+test("the pointer over a disabled field shows that it takes no text", async () => {
+  const entered: string[] = [];
+  const field = shown(
+    () => <TextInput label="Name" disabled onMouseEnter={() => entered.push("in")} />,
+    "input",
+  );
+  await userEvent.hover(field, { force: true });
+  expect(getComputedStyle(field).cursor).toBe("not-allowed");
+  expect(entered).toEqual(["in"]);
 });

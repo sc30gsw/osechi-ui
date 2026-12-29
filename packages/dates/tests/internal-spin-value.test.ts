@@ -1,7 +1,6 @@
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import {
-  dayPeriodKeyStep,
   type FieldKey,
   spinKeyStep,
   spinValues,
@@ -73,7 +72,8 @@ test.each([
   [10, -1, { ...minutes, step: 5 }, 5],
   [3, -1, { ...minutes, step: 5 }, 0],
   [55, 1, { ...minutes, step: 5 }, 55],
-  [58, 1, { ...minutes, step: 5 }, 55],
+  [58, 1, { ...minutes, step: 5 }, 58],
+  [58, -1, { ...minutes, step: 5 }, 53],
   [59, 1, { ...minutes, step: 1 }, 59],
   [23, 1, { min: 0, max: Infinity, step: 1 }, 24],
 ] as const)("from %s, a step of %d in %o gives %d", (value, direction, range, stepped) => {
@@ -82,7 +82,6 @@ test.each([
 
 const pressed = (key: string, held: Partial<FieldKey> = {}): FieldKey => ({
   key,
-  code: "",
   ctrlKey: false,
   metaKey: false,
   altKey: false,
@@ -132,26 +131,8 @@ test.each(["ctrlKey", "metaKey", "altKey", "isComposing"] as const)(
     expect(spinKeyStep(pressed("Backspace", { [held]: true }), field, everyMinute)).toEqual({
       value: null,
     });
-    const ofTheKeyA = pressed("a", { code: "KeyA", [held]: true });
-    expect(dayPeriodKeyStep(ofTheKeyA, "PM", { am: "AM", pm: "PM" })).toBeUndefined();
   },
 );
-
-test.each([
-  ["Home", "", "PM", { value: "AM" }],
-  ["End", "", "AM", { value: "PM" }],
-  ["a", "KeyA", "PM", { value: "AM" }],
-  ["p", "KeyP", null, { value: "PM" }],
-  ["ArrowUp", "ArrowUp", "AM", { value: "PM" }],
-  ["ArrowDown", "ArrowDown", "PM", { value: "AM" }],
-  ["ArrowUp", "ArrowUp", null, { value: "AM" }],
-  ["ArrowLeft", "ArrowLeft", "AM", { moves: "previous" }],
-  ["Backspace", "Backspace", "AM", { value: null }],
-  ["Delete", "Delete", null, { moves: "previous" }],
-  ["x", "KeyX", "AM", undefined],
-] as const)("%s (%s) on the day period %s does %o", (key, code, value, step) => {
-  expect(dayPeriodKeyStep(pressed(key, { code }), value, { am: "AM", pm: "PM" })).toEqual(step);
-});
 
 test.each([
   [{ min: 0, max: 59, step: 15 }, [0, 15, 30, 45]],

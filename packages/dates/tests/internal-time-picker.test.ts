@@ -1,67 +1,71 @@
 import { expect, test } from "vite-plus/test";
 import {
+  clampStep,
   clearStep,
   fieldsStep,
-  heldTime,
   hoursLeftStep,
+  hoursStep,
   isHoldingAny,
-  leftStep,
   pasteStep,
-  presetStep,
+  timeStep,
 } from "#/src/internal-time-picker.ts";
 
-const options = {
+const settings = {
+  type: "time",
   format: "24h",
   amPmLabels: { am: "AM", pm: "PM" },
   withSeconds: false,
-  isDuration: false,
   min: undefined,
   max: undefined,
-  pasteSplit: undefined,
 } as const;
-const twelve = { ...options, format: "12h" } as const;
+const twelve = { ...settings, format: "12h" } as const;
+const none = clearStep().fields;
 
 test("a time is told once its last field is filled, and an empty one once it stops being whole", () => {
-  const none = heldTime("", options);
-  const withHours = fieldsStep(none, { ...none.fields, hours: 9 }, options);
+  const withHours = fieldsStep(none, { hours: 9 }, settings);
   expect(withHours.tells, "the hours alone").toBeUndefined();
-  const whole = fieldsStep(withHours.held, { ...withHours.held.fields, minutes: 5 }, options);
+  const whole = fieldsStep(withHours.fields, { minutes: 5 }, settings);
   expect(whole.tells, "both").toBe("09:05");
-  const broken = fieldsStep(whole.held, { ...whole.held.fields, hours: null }, options);
+  const broken = fieldsStep(whole.fields, { hours: null }, settings);
   expect(broken.tells, "no hours").toBe("");
-  expect(broken.held.fields.minutes, "the minutes stay").toBe(5);
+  expect(broken.fields.minutes, "the minutes stay").toBe(5);
   expect(
-    fieldsStep(broken.held, { ...broken.held.fields, minutes: null }, options).tells,
+    fieldsStep(broken.fields, { minutes: null }, settings).tells,
     "nothing left",
   ).toBeUndefined();
 });
 
 test("a time of 12 hours waits for its day period", () => {
-  const { held, tells } = fieldsStep(
-    heldTime("", twelve),
-    { ...heldTime("", twelve).fields, hours: 6 },
-    twelve,
-  );
-  expect(tells).toBeUndefined();
-  const whole = fieldsStep(held, { ...held.fields, minutes: 30 }, twelve).held;
-  expect(fieldsStep(whole, { ...whole.fields, amPm: "PM" }, twelve).tells).toBe("18:30");
+  const withoutPeriod = fieldsStep(none, { hours: 6, minutes: 30 }, twelve);
+  expect(withoutPeriod.tells).toBeUndefined();
+  expect(fieldsStep(withoutPeriod.fields, { amPm: "pm" }, twelve).tells).toBe("18:30");
 });
 
 test("clearing empties every field and tells it, also from a part of a time", () => {
-  const part = fieldsStep(
-    heldTime("", options),
-    { ...heldTime("", options).fields, hours: 9 },
-    options,
-  ).held;
-  expect(isHoldingAny(part)).toBe(true);
+  expect(isHoldingAny(fieldsStep(none, { hours: 9 }, settings).fields)).toBe(true);
   expect(clearStep().tells).toBe("");
-  expect(isHoldingAny(clearStep().held)).toBe(false);
+  expect(isHoldingAny(clearStep().fields)).toBe(false);
 });
 
-test("a preset is told as it is written", () => {
-  const { held, tells } = presetStep("10:30:00", options);
-  expect(tells).toBe("10:30:00");
-  expect(held.text).toBe("10:30");
+test.each([
+  ["10:30:15", settings, "10:30"],
+  ["9:30", settings, "09:30"],
+  ["30:15", settings, "23:59"],
+  ["30:15", { ...settings, type: "duration" }, "30:15"],
+  ["noon", settings, ""],
+] as const)("a given %s is told as the fields hold it", (text, given, told) => {
+  expect(timeStep(text, given).tells).toBe(told);
+});
+
+test.each([
+  [14, twelve, 2],
+  [12, twelve, 12],
+  [24, twelve, 12],
+  [0, twelve, 0],
+  [14, settings, 14],
+  [null, twelve, null],
+])("%s hours on that clock are %s", (hours, given, shown) => {
+  expect(hoursStep(none, hours, given).fields.hours).toBe(shown);
 });
 
 test.each([
@@ -69,9 +73,9 @@ test.each([
   ["noon", {}, undefined],
   ["07:00", { min: "08:00" }, "08:00"],
   ["25:00", {}, "23:59"],
-  ["25:00", { isDuration: true }, "25:00"],
-])("pasting %s with %o tells %s", (text, given, told) => {
-  expect(pasteStep(text, { ...options, ...given })?.tells).toBe(told);
+  ["25:00", { type: "duration" }, "25:00"],
+] as const)("pasting %s with %o tells %s", (text, given, told) => {
+  expect(pasteStep(text, { ...settings, ...given })?.tells).toBe(told);
 });
 
 test.each([
@@ -80,17 +84,13 @@ test.each([
   ["09:00", { min: "08:00", max: "18:00" }, undefined],
   ["07:00", {}, undefined],
   ["", { min: "08:00" }, undefined],
-])("leaving a picker with %s and %o tells %s", (text, given, told) => {
-  const limited = { ...options, ...given };
-  expect(leftStep(heldTime(text, limited), limited)?.tells).toBe(told);
+])("clamping %s to %o tells %s", (text, given, told) => {
+  const limited = { ...settings, ...given };
+  expect(clampStep(timeStep(text, limited).fields, limited)?.tells).toBe(told);
 });
 
 test("leaving the hours turns a zero into twelve on a clock of 12 hours alone", () => {
-  const zero = fieldsStep(
-    heldTime("09:30", twelve),
-    { ...heldTime("09:30", twelve).fields, hours: 0 },
-    twelve,
-  ).held;
-  expect(hoursLeftStep(zero, twelve)?.held.fields.hours).toBe(12);
-  expect(hoursLeftStep(heldTime("00:30", options), options)).toBeUndefined();
+  const zero = fieldsStep(timeStep("09:30", twelve).fields, { hours: 0 }, twelve).fields;
+  expect(hoursLeftStep(zero, twelve)?.fields.hours).toBe(12);
+  expect(hoursLeftStep(timeStep("00:30", settings).fields, settings)).toBeUndefined();
 });

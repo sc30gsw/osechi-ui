@@ -1,7 +1,13 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { callHandler } from "@osechi/core/authoring";
-import { createEffect, Show } from "solid-js";
-import { dayPeriodKeyStep } from "#/src/internal-spin-value.ts";
+import { createEffect, createSignal, flush, Show } from "solid-js";
+import {
+  type DayPeriod,
+  dayPeriodKeyStep,
+  dayPeriodNamed,
+  type DayPeriodStep,
+  dayPeriodTextStep,
+} from "#/src/internal-day-period.ts";
 import type { FieldPart } from "#/src/internal-spin-input.tsx";
 import type { TimePickerAmPmLabels } from "#/src/types.ts";
 
@@ -13,7 +19,7 @@ type SelectEvents = Pick<
 type DayPeriodRef = ((element: HTMLElement) => void) | undefined | DayPeriodRef[];
 
 type DayPeriodInputProps = {
-  readonly value: string | null;
+  readonly value: DayPeriod | null;
   readonly labels: TimePickerAmPmLabels;
   readonly isTyped: boolean;
   readonly label: string | undefined;
@@ -24,7 +30,7 @@ type DayPeriodInputProps = {
     | (SelectEvents & Pick<ComponentProps<"select">, "aria-label" | "class" | "style">)
     | undefined;
   readonly ref: DayPeriodRef;
-  readonly onValue: (value: string | null) => void;
+  readonly onValue: (value: DayPeriod | null) => void;
   readonly onPrevious: () => void;
   readonly onPasted: (text: string) => void;
 };
@@ -33,6 +39,13 @@ const emptyLabel = "--";
 
 export function DayPeriodInput(props: DayPeriodInputProps): JSX.Element {
   let select: HTMLSelectElement | undefined;
+  const [typed, setTyped] = createSignal("");
+  const label = () => (props.value === null ? "" : props.labels[props.value]);
+  const take = (step: DayPeriodStep) => {
+    setTyped(step.typed);
+    if (step.value !== undefined) props.onValue(step.value);
+    if (step.moves === "previous") props.onPrevious();
+  };
   const hear = (name: keyof SelectEvents, event: Event): boolean => {
     callHandler(props.given?.[name], event);
     return !event.defaultPrevented;
@@ -40,11 +53,10 @@ export function DayPeriodInput(props: DayPeriodInputProps): JSX.Element {
   const events = {
     onKeyDown: (event: KeyboardEvent) => {
       if (!hear("onKeyDown", event) || props.readOnly) return;
-      const step = dayPeriodKeyStep(event, props.value, props.labels);
+      const step = dayPeriodKeyStep(event, { value: props.value, typed: typed() }, props.labels);
       if (step === undefined) return;
       event.preventDefault();
-      if (step.value !== undefined) props.onValue(step.value);
-      if (step.moves === "previous") props.onPrevious();
+      take(step);
     },
     onClick: (event: MouseEvent) => {
       if (hear("onClick", event)) event.stopPropagation();
@@ -58,7 +70,10 @@ export function DayPeriodInput(props: DayPeriodInputProps): JSX.Element {
       if (!props.readOnly) props.onPasted(event.clipboardData?.getData("text") ?? "");
     },
     onFocus: (event: FocusEvent) => void hear("onFocus", event),
-    onBlur: (event: FocusEvent) => void hear("onBlur", event),
+    onBlur: (event: FocusEvent) => {
+      setTyped("");
+      hear("onBlur", event);
+    },
   };
   const own = {
     "data-am-pm": "",
@@ -71,9 +86,16 @@ export function DayPeriodInput(props: DayPeriodInputProps): JSX.Element {
     },
   };
   const field = props.part("field", () => props.given);
-  const shown = () => props.value ?? emptyLabel;
+  const shown = () => typed() || label() || emptyLabel;
+  const takeText = (input: HTMLInputElement, isErasing = false) => {
+    if (!props.readOnly && input.value !== shown() && !(isErasing && input.value !== "")) {
+      take(dayPeriodTextStep(input.value, typed(), props.labels));
+      flush();
+    }
+    input.value = shown();
+  };
   createEffect(
-    () => ({ value: props.value ?? "", am: props.labels.am, pm: props.labels.pm }),
+    () => ({ value: label(), am: props.labels.am, pm: props.labels.pm }),
     ({ value }) => {
       if (select) select.value = value;
     },
@@ -86,7 +108,7 @@ export function DayPeriodInput(props: DayPeriodInputProps): JSX.Element {
           {...field}
           {...events}
           {...own}
-          value={props.value ?? ""}
+          value={label()}
           ref={[
             (element: HTMLSelectElement) => {
               select = element;
@@ -95,9 +117,9 @@ export function DayPeriodInput(props: DayPeriodInputProps): JSX.Element {
           ]}
           onChange={(event) => {
             if (hear("onChange", event) && !props.readOnly) {
-              props.onValue(event.currentTarget.value || null);
+              props.onValue(dayPeriodNamed(event.currentTarget.value, props.labels));
             }
-            event.currentTarget.value = props.value ?? "";
+            event.currentTarget.value = label();
           }}
         >
           <option value="">{emptyLabel}</option>
@@ -117,8 +139,10 @@ export function DayPeriodInput(props: DayPeriodInputProps): JSX.Element {
         size={shown().length + 1}
         value={shown()}
         onInput={(event) => {
-          event.currentTarget.value = shown();
+          if (event.isComposing) return;
+          takeText(event.currentTarget, event.inputType.startsWith("delete"));
         }}
+        onCompositionEnd={(event) => takeText(event.currentTarget)}
       />
     </Show>
   );

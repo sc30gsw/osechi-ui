@@ -11,6 +11,11 @@ export { YearsList, type YearsListProps } from "#/src/YearsList.tsx";
 export { assignTime } from "#/src/assign-time.ts";
 export { clampDate } from "#/src/clamp-date.ts";
 export {
+  createTimePicker,
+  type CreateTimePickerOptions,
+  type TimePickerController,
+} from "#/src/create-time-picker.ts";
+export {
   DATES_PROVIDER_DEFAULT_SETTINGS,
   DatesProvider,
   type DatesProviderProps,
@@ -48,6 +53,7 @@ export {
   type DayOfWeek,
   type PlainDateValue,
   type TimePickerAmPmLabels,
+  type TimePickerField,
   type TimePickerFormat,
   type TimePickerPasteSplit,
   type TimePickerType,

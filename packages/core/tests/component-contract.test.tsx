@@ -12,8 +12,9 @@ import type { ElementProps, OwnOnly, PartsOptions, PolymorphicProps } from "#/sr
 import {
   baseKey,
   canonicalOf,
-  cssWideKeywords,
   keywordClass,
+  keywordsWithAClass,
+  takesAClass,
   libraryStyleMark,
   canonicalStylePropNames,
   type DisplayPropName,
@@ -21,6 +22,7 @@ import {
   responsiveKeys,
   stylePropClass,
   stylePropNames,
+  stylePropTable,
   variableClass,
   visibilityClasses,
 } from "#/src/style-prop-table.ts";
@@ -97,6 +99,7 @@ import {
   withoutLeadingRules,
 } from "#/tests/markup.ts";
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
+import { inRem } from "#/tests/in-rem.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 import { isReached } from "../../../tests/support/reached-components.ts";
 
@@ -125,16 +128,20 @@ type TestStyles = { root: object };
 const stylePropKeywordClasses = new Set(
   canonicalStylePropNames.flatMap((name) =>
     responsiveKeys.flatMap((key) =>
-      cssWideKeywords.map((keyword) => keywordClass(stylePropClass(name, key), keyword)),
+      keywordsWithAClass(stylePropTable[name].property).map((keyword) =>
+        keywordClass(stylePropClass(name, key), keyword),
+      ),
     ),
   ),
 );
 const variableKeywordClasses = new Set(
-  variableRows.flatMap(({ name, row }) =>
-    row.property === undefined
+  variableRows.flatMap(({ name, row: { property } }) =>
+    property === undefined
       ? []
       : responsiveKeys.flatMap((key) =>
-          cssWideKeywords.map((keyword) => keywordClass(variableClass(name, key), keyword)),
+          keywordsWithAClass(property).map((keyword) =>
+            keywordClass(variableClass(name, key), keyword),
+          ),
         ),
   ),
 );
@@ -265,13 +272,24 @@ function writesItsVariable(component: string, className: string): boolean {
   );
 }
 
+function writtenByItsCarrier(component: string, className: string): boolean {
+  const carrier = fixtureOf(component)?.carrier;
+  const carried: unknown =
+    carrier === undefined ? undefined : Reflect.get(Object(library[carrier]), "classes");
+  return Object.values(Object(carried)).includes(className);
+}
+
 function expectCompiledClassesFirst(name: string, part: string, element: Element): void {
   const drawer = drawerOf(name, part);
   const ofTheDrawer = drawer === undefined ? [] : libraryClassesOf(drawer, builtRootPart);
   const library = [...ofTheDrawer, ...libraryClassesOf(name, part)];
+  const wrapped = wrappedBy(name);
   const classes = classesOf(element).filter(
     (found) =>
-      drawer === undefined || !(writesItsVariable(drawer, found) || stylePropClasses.has(found)),
+      (drawer === undefined ||
+        !(writesItsVariable(drawer, found) || stylePropClasses.has(found))) &&
+      (wrapped === undefined ||
+        !(writesItsVariable(wrapped, found) || writtenByItsCarrier(wrapped, found))),
   );
   expect(
     classes.slice(0, library.length),
@@ -466,12 +484,21 @@ test.each(playedComponents)(
 const valuesThePlatformRendersNothingFor = [null, undefined, false, true, "", []];
 
 test.each(playedComponents)(
-  "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state",
+  "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and refuses each of them for a prop that takes one element",
   { tags: ["rule:exported-component-reads-prop"] },
-  (name, { elementProps, hiddenBy, props }) => {
+  (name, { elementProps, hiddenBy, props, refusesAs }) => {
     const rendered = Object.keys(elementProps);
     const hides = new Map(Object.entries(hiddenBy ?? {}));
     for (const [prop, kind] of Object.entries(elementProps)) {
+      if (kind === "sole") {
+        for (const other of [0, "plain words", ...valuesThePlatformRendersNothingFor]) {
+          expect(
+            () => render(name, { [prop]: other }),
+            `${prop}={${JSON.stringify(other)}}`,
+          ).toThrow(`${refusesAs} takes one element`);
+        }
+        continue;
+      }
       const hiding = hides.get(prop);
       const shown = hiding === undefined ? {} : { [String(hiding)]: undefined };
       const without = render(name, { ...shown, [prop]: undefined });
@@ -757,7 +784,9 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
           const given = kept[key];
           if (given === undefined) return [];
           const className = stylePropClass(canonicalOf(prop), key);
-          return [[className, given === "value" ? undefined : keywordClass(className, given)]];
+          const { property } = stylePropTable[canonicalOf(prop)];
+          const hasAClass = given !== "value" && takesAClass(property, given);
+          return [[className, hasAClass ? keywordClass(className, given) : undefined]];
         }),
       ),
   );
@@ -781,11 +810,11 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
   expect(styleText, "no value that holds a brace reaches style").not.toMatch(/[{}]/);
   expect(
     readByAClass.length,
-    "one class and one custom property for each kept value of a style prop at a breakpoint that is not a CSS-wide keyword, and none for null, an empty or blank string or a value that holds ;, { or } outside a string or a URL that it closes",
+    "one class and one custom property for each kept value of a style prop at a breakpoint that is not a CSS-wide keyword or is initial on a property that is not inherited, and none for null, an empty or blank string or a value that holds ;, { or } outside a string or a URL that it closes",
   ).toBe(keptPairs.size - keywordClasses.length);
   expect(
     givenKeywords.toSorted(),
-    "for each CSS-wide keyword, -moz-initial as initial and in any case and spacing, the class of that keyword at its breakpoint and no custom property",
+    "for each other CSS-wide keyword, -moz-initial as initial and in any case and spacing, the class of that keyword at its breakpoint and no custom property",
   ).toEqual(keywordClasses.toSorted());
   expect(givenKeywords.filter((found) => declared.has(`--${found}`))).toEqual([]);
   expect(
@@ -1054,7 +1083,7 @@ test.each(playedPolymorphicComponents)(
     expect(Object.fromEntries(declarationsIn(valuesOf(root, "style")[0]))).toEqual({
       ...Object.fromEntries(bare.flatMap((own) => declarationsIn(valuesOf(own, "style")[0]))),
       "--sx-display": "flex",
-      "--sx-p": "0.25rem",
+      "--sx-p": inRem(0.25),
     });
     expect(
       [...root.attributes, ...control.attributes].filter(([attribute]) =>
@@ -1360,7 +1389,7 @@ test.each(playedBuiltComponents)(
   },
 );
 
-test("every variable drops null, an empty or blank string and a value that holds ;, { or } outside a string or a URL that it closes, writes each value it keeps as one class and the custom property that class reads, and, when its row names the property it feeds, writes a CSS-wide keyword as that keyword's class alone", async (context) => {
+test("every variable drops null, an empty or blank string and a value that holds ;, { or } outside a string or a URL that it closes, writes each value it keeps as one class and the custom property that class reads, and, when its row names the property it feeds, writes each CSS-wide keyword but initial on a property that is not inherited as that keyword's class alone", async (context) => {
   await assertProperty(
     context,
     fc.property(
@@ -1379,7 +1408,12 @@ test("every variable drops null, an empty or blank string and a value that holds
         );
         const keywordAt = (key: ResponsiveKey) => {
           const given = declared.kept[key];
-          return row.property === undefined || given === "value" ? undefined : given;
+          return row.property === undefined ||
+            given === undefined ||
+            given === "value" ||
+            !takesAClass(row.property, given)
+            ? undefined
+            : given;
         };
         const classOf = (key: (typeof kept)[number]) => {
           const keyword = keywordAt(key);
@@ -1585,7 +1619,9 @@ const classesOfRule = (rule: RegExp): ReadonlySet<string> =>
 const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-style:solid\}/g);
 const ringOnFrame = classesOfRule(/\.([\w-]+):has\(:focus\)\{outline-style:solid\}/g);
 const alwaysSolid = classesOfRule(/\.([\w-]+)\{outline-style:solid\}/g);
-const wideOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-width:0\.125rem\}/g);
+const wideOnFocus = classesOfRule(
+  /\.([\w-]+):focus-visible\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,
+);
 
 const passesTheFocusOn = classesOfRule(
   /\.([\w-]+):has\(> \* > :focus-visible\)\{--switch-outline:solid\}/g,

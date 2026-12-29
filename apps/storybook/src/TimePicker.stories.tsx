@@ -1,5 +1,5 @@
 import { IconButton } from "@osechi/core";
-import { getTimeRange, TimePicker } from "@osechi/dates";
+import { createTimePicker, getTimeRange, TimePicker } from "@osechi/dates";
 import { argTypesOf } from "virtual:story-controls";
 import { createSignal } from "solid-js";
 import { expect, fn, screen, userEvent, waitFor, type within } from "storybook/test";
@@ -381,6 +381,56 @@ export const Limits: Story = {
     await userEvent.keyboard("0930");
     await userEvent.tab();
     await expect(args.onChange).toHaveBeenLastCalledWith("10:00");
+  },
+};
+
+export const TimesOutsideTheLimits: Story = {
+  args: {
+    min: "10:00",
+    max: "18:00",
+    withDropdown: true,
+    presets: ["09:00", "10:00", "18:00", "18:30"],
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(hours(canvas));
+    const early = await screen.findByRole("button", { name: "09:00" });
+    await expect(early).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(early);
+    await expect(hours(canvas)).toHaveValue("");
+    await userEvent.click(screen.getByRole("button", { name: "18:00" }));
+    await expect(hours(canvas)).toHaveValue("18");
+  },
+};
+
+export const HeldFromOutside: Story = {
+  render: (args) => {
+    const start = createTimePicker({ defaultValue: "09:00" });
+    return (
+      <>
+        <TimePicker {...args} controller={start} />
+        <button type="button" onClick={() => start.setValue("12:30")}>
+          Half past twelve
+        </button>
+        <button type="button" onClick={() => start.setMinutes(null)}>
+          Leave the minutes open
+        </button>
+        <button type="button" onClick={() => start.focus("minutes")}>
+          To the minutes
+        </button>
+        <p>{start.getValue() || "No whole time"}</p>
+      </>
+    );
+  },
+  play: async ({ canvas }) => {
+    const press = (label: string) => userEvent.click(canvas.getByRole("button", { name: label }));
+    await press("Half past twelve");
+    await expect(hours(canvas)).toHaveValue("12");
+    await expect(canvas.getByText("12:30")).toBeVisible();
+    await press("Leave the minutes open");
+    await expect(minutes(canvas)).toHaveValue("");
+    await expect(canvas.getByText("No whole time")).toBeVisible();
+    await press("To the minutes");
+    await expect(minutes(canvas)).toHaveFocus();
   },
 };
 

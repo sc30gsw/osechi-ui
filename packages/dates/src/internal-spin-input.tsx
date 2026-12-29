@@ -92,6 +92,7 @@ export function SpinInput(props: SpinInputProps): JSX.Element {
       aria-valuemin={props.min}
       aria-valuemax={lastValue()}
       aria-valuenow={props.value ?? undefined}
+      aria-valuetext={text() || undefined}
       inputmode="numeric"
       autocomplete="off"
       placeholder={props.placeholder}

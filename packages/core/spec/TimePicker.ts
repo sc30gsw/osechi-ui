@@ -250,6 +250,47 @@ const valueEntries: readonly Entry[] = [
   },
   {
     ...holds,
+    id: "TimePicker.am-pm-labels.typed",
+    says: "a letter chooses the day period whose label starts with it, letters that both labels share wait for the next one, and a and p always work",
+    about: "prop amPmLabels",
+    fixture: picker({ format: "12h", amPmLabels: { am: "vorm.", pm: "von Mittag" } }),
+    assert: ({ root, update }) => {
+      fieldsIn(root)[2].focus();
+      press(root, "v");
+      press(root, "o");
+      expect(shown(root)[2], "shared letters").toBe("");
+      press(root, "n");
+      expect(shown(root)[2], "the third").toBe("von Mittag");
+      press(root, "a");
+      expect(shown(root)[2], "a").toBe("vorm.");
+      update({ amPmLabels: { am: "AM", pm: "PM" } });
+      press(root, "P");
+      expect(shown(root)[2], "P").toBe("PM");
+      expect(press(root, "a", { ctrlKey: true }), "with Ctrl").toBe(false);
+      expect(shown(root)[2], "with Ctrl").toBe("PM");
+    },
+  },
+  {
+    ...holds,
+    id: "TimePicker.format.told",
+    says: "a changed format tells onChange the time only when it completes one",
+    about: "prop format",
+    fixture: picker({ format: "12h", ...hears }),
+    assert: async ({ root, update }) => {
+      heard.length = 0;
+      typeIn(root, 0, "5");
+      typeIn(root, 1, "30");
+      expect(heard, "without a day period").toEqual([]);
+      update({ format: "24h" });
+      await settled();
+      expect(heard, "complete on the 24-hour clock").toEqual(["05:30"]);
+      update({ format: "12h" });
+      await settled();
+      expect(heard, "the same time").toEqual(["05:30"]);
+    },
+  },
+  {
+    ...holds,
     id: "TimePicker.with-seconds.field",
     says: "withSeconds adds a field, and a time then needs its seconds",
     about: "prop withSeconds",
@@ -559,13 +600,16 @@ const otherEntries: readonly Entry[] = [
     fixture: picker({ max: "18:00", ...hears }),
     assert: ({ root, update }) => {
       heard.length = 0;
-      for (const text of ["words", "6:30 PM", "6:30:15 PM"]) {
+      for (const text of ["words", "10:75", "13:00 PM"]) {
         paste(root, text);
         expect(shown(root), text).toEqual(["", ""]);
       }
-      paste(root, "12:34");
-      paste(root, "20:00");
-      expect(heard, "a time and one past max").toEqual(["12:34", "18:00"]);
+      for (const text of ["12:34", "5:30 pm", "20:00"]) paste(root, text);
+      expect(heard, "a time, one with its day period and one past max").toEqual([
+        "12:34",
+        "17:30",
+        "18:00",
+      ]);
       update({ pasteSplit: () => ({ hours: 1, minutes: 2, seconds: 3, amPm: null }) });
       paste(root, "words");
       expect(shown(root), "pasteSplit").toEqual(["01", "02"]);
@@ -688,7 +732,7 @@ const dropdownEntries: readonly Entry[] = [
   {
     ...holds,
     id: "TimePicker.presets.press",
-    says: "presets replace the lists, a press takes one as it is written, and closeDropdownOnPresetSelect closes the dropdown",
+    says: "presets replace the lists, a press takes one, and closeDropdownOnPresetSelect closes the dropdown",
     about: "prop presets",
     fixture: picker({ ...inlineDropdown, presets: ["10:00", "18:30:00"], format: "12h", ...hears }),
     assert: async ({ root, container, update }) => {
@@ -698,13 +742,98 @@ const dropdownEntries: readonly Entry[] = [
         .poll(() => textsOf(partsOf(container, "presetControl")))
         .toEqual(["10:00 AM", "6:30 PM"]);
       partsOf(container, "presetControl")[1].click();
-      expect(heard, "as written").toEqual(["18:30:00"]);
+      expect(heard, "without the seconds that no field shows").toEqual(["18:30"]);
       expect(shown(root)).toEqual(["06", "30", "PM"]);
       expect(partsOf(container, "presetControl")[1].getAttribute("aria-pressed")).toBe("true");
       expect(isOpen(container), "still open").toBe(true);
       update({ closeDropdownOnPresetSelect: true });
       partsOf(container, "presetControl")[0].click();
       await expect.poll(() => isOpen(container)).toBe(false);
+    },
+  },
+  {
+    ...holds,
+    id: "TimePicker.presets.limits",
+    says: "a preset outside min and max is disabled, and a press on it changes nothing and leaves the dropdown open",
+    about: "prop max",
+    fixture: picker({
+      ...inlineDropdown,
+      presets: ["09:00", "10:00", "18:00", "18:30"],
+      min: "10:00",
+      max: "18:00",
+      closeDropdownOnPresetSelect: true,
+      ...hears,
+    }),
+    assert: async ({ root, container }) => {
+      heard.length = 0;
+      fieldsIn(root)[0].focus();
+      await expect.poll(() => partsOf(container, "presetControl")).toHaveLength(4);
+      const presets = partsOf(container, "presetControl");
+      const disabled = presets.map((preset) => preset.getAttribute("aria-disabled"));
+      expect(disabled).toEqual(["true", null, null, "true"]);
+      expect(
+        presets.map(({ tabIndex }) => tabIndex),
+        "no tab stops",
+      ).toEqual([-1, -1, -1, -1]);
+      presets[0].click();
+      expect([...heard, ...shown(root)], "pressed").toEqual(["", ""]);
+      expect(isOpen(container), "still open").toBe(true);
+    },
+  },
+  {
+    ...holds,
+    id: "TimePicker.dropdown.limits",
+    says: "the lists disable each time that can only lead outside min and max, with the fields already filled",
+    about: "prop min",
+    fixture: picker({
+      ...inlineDropdown,
+      format: "12h",
+      hoursStep: 3,
+      minutesStep: 15,
+      min: "13:30",
+      max: "19:15",
+      ...hears,
+    }),
+    assert: async ({ root, container }) => {
+      heard.length = 0;
+      fieldsIn(root)[0].focus();
+      await expect.poll(() => partsOf(container, "controlsList")).toHaveLength(3);
+      const [hours, minutes, periods] = partsOf(container, "controlsList");
+      const disabledIn = (list: HTMLElement) =>
+        textsOf([...list.querySelectorAll('[aria-disabled="true"]')]);
+      expect([hours, minutes, periods].map(disabledIn), "with no field filled").toEqual([
+        ["10"],
+        [],
+        ["AM"],
+      ]);
+      (periods.children[0] as HTMLElement).click();
+      expect(shown(root), "a disabled period pressed").toEqual(["", "", ""]);
+      (periods.children[1] as HTMLElement).click();
+      (hours.children[0] as HTMLElement).click();
+      expect(disabledIn(minutes), "from 1 PM on").toEqual(["00", "15"]);
+      (hours.children[2] as HTMLElement).click();
+      expect(disabledIn(minutes), "from 7 PM on").toEqual(["30", "45"]);
+    },
+  },
+  {
+    ...holds,
+    id: "TimePicker.dropdown.escape",
+    says: "Escape closes the dropdown and keeps the focus in its field, unless popoverProps turns closeOnEscape off",
+    about: "prop popoverProps",
+    fixture: picker(inlineDropdown),
+    assert: async ({ root, container, update }) => {
+      fieldsIn(root)[0].focus();
+      await expect.poll(() => isOpen(container)).toBe(true);
+      press(root, "Escape");
+      await expect.poll(() => isOpen(container)).toBe(false);
+      expect(focusedIn(root), "the focus").toBe(0);
+      fieldsIn(root)[0].blur();
+      update({ popoverProps: { withinPortal: false, closeOnEscape: false } });
+      fieldsIn(root)[0].focus();
+      await expect.poll(() => isOpen(container)).toBe(true);
+      press(root, "Escape");
+      await settled();
+      expect(isOpen(container), "turned off").toBe(true);
     },
   },
   {

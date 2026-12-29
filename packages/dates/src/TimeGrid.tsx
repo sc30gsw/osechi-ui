@@ -54,7 +54,7 @@ const styles = stylex.create({
     borderColor: "transparent",
     borderRadius: "var(--time-grid-radius)",
     borderStyle: "solid",
-    borderWidth: "1px",
+    borderWidth: "0.0625rem",
     boxShadow: { default: tokens["--osechi-shadow-xs"], "[data-active]": "none" },
     boxSizing: "border-box",
     color: { default: tokens["--osechi-color-text"], "[data-active]": primaryColors.contrast },

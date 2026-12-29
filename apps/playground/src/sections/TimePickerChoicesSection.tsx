@@ -1,8 +1,9 @@
-import { IconButton, SimpleGrid } from "@osechi/core";
-import { getTimeRange, TimePicker, type TimePickerProps } from "@osechi/dates";
+import { Button, Group, IconButton, SimpleGrid, Stack } from "@osechi/core";
+import { createTimePicker, getTimeRange, TimePicker, type TimePickerProps } from "@osechi/dates";
 import { createSignal } from "solid-js";
 import { placeOnPage } from "#/src/section-order.ts";
 import {
+  timePickerActions,
   timePickerChoices,
   timePickerChoicesPortal,
   timePickerChoicesSectionId,
@@ -82,6 +83,35 @@ function ReachedPicker() {
       </button>
       <output aria-label={timePickerReach.said}>{said()}</output>
     </div>
+  );
+}
+
+function PickerSetFromOutside() {
+  const time = createTimePicker({ defaultValue: "09:15", format: () => "12h" });
+  return (
+    <Stack>
+      <TimePicker {...fieldNames} label={timePickerChoices.controlled} controller={time} />
+      <Group>
+        <Button size="xs" onClick={() => time.setValue("12:00")}>
+          {timePickerActions.noon}
+        </Button>
+        <Button size="xs" onClick={() => time.setAmPm("pm")}>
+          {timePickerActions.afternoon}
+        </Button>
+        <Button size="xs" onClick={() => time.setMinutes(null)}>
+          {timePickerActions.open}
+        </Button>
+        <Button size="xs" onClick={() => time.focus("minutes")}>
+          {timePickerActions.minutes}
+        </Button>
+        <Button size="xs" onClick={() => time.clear()}>
+          {timePickerActions.clear}
+        </Button>
+      </Group>
+      <output aria-label={timePickerActions.value}>
+        {time.getValue() || timePickerActions.none}
+      </output>
+    </Stack>
   );
 }
 
@@ -191,7 +221,16 @@ export function TimePickerChoicesSection() {
           maxDropdownContentHeight={timePickerListHeight}
           scrollAreaProps={{ type: "always" }}
         />
+        <TimePicker
+          {...fieldNames}
+          label={timePickerChoices.limited}
+          withDropdown
+          popoverProps={{ portalProps }}
+          min="10:00"
+          max="18:00"
+        />
         <ReachedPicker />
+        <PickerSetFromOutside />
       </SimpleGrid>
     </section>
   );

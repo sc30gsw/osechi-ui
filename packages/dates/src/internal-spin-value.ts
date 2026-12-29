@@ -1,5 +1,3 @@
-import { type TimePickerAmPmLabels } from "#/src/types.ts";
-
 export type SpinRange = { min: number; max: number };
 
 type SteppedRange = SpinRange & { step: number };
@@ -54,25 +52,28 @@ export function steppedSpinValue(
   range: SteppedRange,
 ): number {
   const last = lastStep(range);
-  if (value !== null) return within(value + direction * range.step, range.min, last);
+  if (value !== null) {
+    const stepped = within(value + direction * range.step, range.min, last);
+    return direction === 1 ? Math.max(value, stepped) : stepped;
+  }
   return direction === -1 && Number.isFinite(range.max) ? last : range.min;
 }
 
 export type FieldStep<Value> = { readonly value?: Value; readonly moves?: "next" | "previous" };
 
 export type FieldKey = Readonly<
-  Pick<KeyboardEvent, "key" | "code" | "ctrlKey" | "metaKey" | "altKey" | "isComposing">
+  Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey" | "isComposing">
 >;
 
-function isShortcut(key: FieldKey): boolean {
+export function isShortcut(key: FieldKey): boolean {
   return key.ctrlKey || key.metaKey || key.altKey || key.isComposing;
 }
 
-function eraseStep<Value>(value: Value | null): FieldStep<Value | null> {
+export function eraseStep<Value>(value: Value | null): FieldStep<Value | null> {
   return value === null ? { moves: "previous" } : { value: null };
 }
 
-function isEraser(key: FieldKey): boolean {
+export function isEraser(key: FieldKey): boolean {
   return key.key === "Backspace" || key.key === "Delete";
 }
 
@@ -99,21 +100,6 @@ export function spinKeyStep(
   if (key.key === "ArrowLeft") return { moves: "previous" };
   const value = spinValueAt(key.key, field.value, range);
   return value === undefined ? undefined : { value };
-}
-
-export function dayPeriodKeyStep(
-  key: FieldKey,
-  value: string | null,
-  labels: TimePickerAmPmLabels,
-): FieldStep<string | null> | undefined {
-  if (isEraser(key)) return eraseStep(value);
-  if (isShortcut(key)) return undefined;
-  if (key.key === "ArrowLeft") return { moves: "previous" };
-  if (key.key === "ArrowUp" || key.key === "ArrowDown") {
-    return { value: value === labels.am ? labels.pm : labels.am };
-  }
-  if (key.key === "Home" || key.code === "KeyA") return { value: labels.am };
-  return key.key === "End" || key.code === "KeyP" ? { value: labels.pm } : undefined;
 }
 
 export function spinValues(range: SteppedRange): number[] {

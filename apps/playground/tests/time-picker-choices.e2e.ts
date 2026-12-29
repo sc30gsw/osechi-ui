@@ -2,6 +2,7 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import type { Locator, Page } from "playwright";
 import {
+  timePickerActions,
   timePickerChoices,
   timePickerChoicesPortal,
   timePickerChoicesSectionId,
@@ -174,6 +175,65 @@ describe("the choices of the time pickers", () => {
     );
     await expect.poll(() => scrollBar.isVisible()).toBe(true);
     await caption(browser, topic, "After: these lists start at 23, lower and with a scroll bar.");
+  });
+
+  test("the app fills, reads, empties and focuses a picker from outside", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, timePickerChoicesSectionId, topic);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, timePickerChoicesSectionId);
+    const picker = pickerIn(section)("controlled");
+    const value = section.getByRole("status", { name: timePickerActions.value, exact: true });
+    const act = (action: keyof typeof timePickerActions) =>
+      section.getByRole("button", { name: timePickerActions[action], exact: true }).click();
+
+    expect(await fieldsOf(picker)).toEqual(["09", "15", "AM"]);
+    await caption(browser, topic, "Before: the picker starts at 9:15 AM.");
+    await act("afternoon");
+    await expect.poll(() => fieldsOf(picker)).toEqual(["09", "15", "PM"]);
+    await expect.poll(() => value.textContent()).toBe("21:15");
+    await caption(browser, topic, "After: a button outside makes it 9:15 PM, 21:15.");
+    await act("noon");
+    await expect.poll(() => value.textContent()).toBe("12:00");
+    await act("open");
+    await expect.poll(() => fieldsOf(picker)).toEqual(["12", "", "PM"]);
+    await expect.poll(() => value.textContent()).toBe(timePickerActions.none);
+    await act("minutes");
+    await page.keyboard.type("45");
+    await expect.poll(() => value.textContent()).toBe("12:45");
+    await caption(browser, topic, "After: a button moved the focus, and 45 fills the minutes.");
+    await act("clear");
+    await expect.poll(() => fieldsOf(picker)).toEqual(["", "", ""]);
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.getAttribute("aria-label")))
+      .toBe(timePickerNames.hours);
+    await caption(browser, topic, "After: a button outside empties it and focuses the hours.");
+  });
+
+  test("the lists take no hour outside the limits, and Escape closes them", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, timePickerChoicesSectionId, topic);
+    const page = playwrightPage(hydrated);
+    const picker = pickerIn(inSection(page, timePickerChoicesSectionId))("limited");
+    const dropdown = openDropdown(page);
+    const hour = (name: string) => dropdown.getByRole("button", { name, exact: true }).first();
+
+    await hoursOf(picker).click();
+    await expect.poll(() => dropdown.count()).toBe(1);
+    await hour("09").click({ force: true });
+    expect(await hour("09").getAttribute("aria-disabled")).toBe("true");
+    expect(await fieldsOf(picker)).toEqual(["", ""]);
+    await caption(browser, topic, "Before: a press on 09, before the first hour, does nothing.");
+    await hour("10").click();
+    await expect.poll(() => fieldsOf(picker)).toEqual(["10", ""]);
+    await caption(browser, topic, "After: 10 is taken.");
+    await page.keyboard.press("Escape");
+    await expect.poll(() => dropdown.count()).toBe(0);
+    await caption(browser, topic, "After: Escape closes the lists.");
   });
 
   test("the app moves the focus to each field, gives it a title and hears when the picker is entered and left", async ({

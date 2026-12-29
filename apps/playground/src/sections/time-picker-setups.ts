@@ -58,6 +58,8 @@ export const timePickerChoices = {
   digits: "Room for four digits",
   reached: "Fields that the app reaches",
   latestFirst: "Latest times first",
+  controlled: "Set from outside",
+  limited: "Open from 10:00 to 18:00",
 } as const;
 
 export const timePickerOpenButton = "Choose from a list";
@@ -72,6 +74,16 @@ export const timePickerReach = {
   said: "What the fields last told the app",
   entered: "entered",
   left: "left",
+} as const;
+
+export const timePickerActions = {
+  noon: "Set it to noon",
+  afternoon: "Make it the afternoon",
+  open: "Leave the minutes open",
+  minutes: "Go to its minutes",
+  clear: "Empty it",
+  value: "The time set from outside",
+  none: "no whole time",
 } as const;
 
 export const timePickerHints = {

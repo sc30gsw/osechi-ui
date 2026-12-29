@@ -27,19 +27,33 @@ import {
 } from "@osechi/core/authoring";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
+import { statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { children, createSignal, createUniqueId, Show } from "solid-js";
+import {
+  children,
+  createEffect,
+  createSignal,
+  createUniqueId,
+  flush,
+  Show,
+  untrack,
+} from "solid-js";
+import { createTimePicker, type TimePickerController } from "#/src/create-time-picker.ts";
 import { ClearSection, type ClearSectionMode } from "#/src/internal-clear-section.tsx";
-import { createTimeFields } from "#/src/internal-create-time-fields.ts";
 import { DayPeriodInput } from "#/src/internal-day-period-input.tsx";
-import { defaultAmPmLabels, type TimeOptions } from "#/src/internal-time-fields.ts";
-import { digitsOfHours } from "#/src/internal-time.ts";
+import { clampTime, digitsOfHours } from "#/src/internal-time.ts";
 import { SpinInput } from "#/src/internal-spin-input.tsx";
 import { timePickerVariables } from "#/src/TimePicker.variables.ts";
-import { TimeLists, TimePresets, type TimeRanges } from "#/src/internal-time-picker-dropdown.tsx";
+import {
+  type TimeChoice,
+  TimeLists,
+  TimePresets,
+  type TimeRanges,
+} from "#/src/internal-time-picker-dropdown.tsx";
 import type {
   TimePickerAmPmLabels,
+  TimePickerField,
   TimePickerFormat,
   TimePickerPasteSplit,
   TimePickerType,
@@ -55,19 +69,25 @@ const control = {
   appearance: "none",
   backgroundColor: {
     default: "transparent",
-    ":hover": { default: null, "@media (hover: hover)": tokens["--osechi-color-default"] },
-    ":active": tokens["--osechi-color-default"],
+    ":hover:not([data-disabled])": {
+      default: null,
+      "@media (hover: hover)": tokens["--osechi-color-default"],
+    },
+    ":active:not([data-disabled])": tokens["--osechi-color-default"],
     "[data-active]": {
       default: primaryColors["6"],
-      ":hover": { default: null, "@media (hover: hover)": primaryColors["7"] },
-      ":active": primaryColors["7"],
+      ":hover:not([data-disabled])": {
+        default: null,
+        "@media (hover: hover)": primaryColors["7"],
+      },
+      ":active:not([data-disabled])": primaryColors["7"],
     },
   },
   borderRadius: tokens["--osechi-radius-2xl"],
   borderWidth: 0,
   boxSizing: "border-box",
   color: { default: tokens["--osechi-color-text"], "[data-active]": primaryColors.contrast },
-  cursor: tokens["--osechi-cursor-type"],
+  cursor: { default: tokens["--osechi-cursor-type"], "[data-disabled]": "not-allowed" },
   display: "flex",
   flexShrink: 0,
   fontFamily: tokens["--osechi-font-family"],
@@ -75,6 +95,7 @@ const control = {
   justifyContent: "center",
   lineHeight: 1.43,
   minHeight: "calc(1em * 18 / 7)",
+  opacity: { default: 1, "[data-disabled]": statuses.disabledOpacity },
   outlineColor: focusRing.color,
   outlineOffset: focusRing.outside,
   outlineStyle: { default: "none", ":focus-visible": "solid" },
@@ -83,7 +104,7 @@ const control = {
   paddingInline: "0.5rem",
   textAlign: "center",
   touchAction: "manipulation",
-  transform: { default: null, ":active": "scale(0.98)" },
+  transform: { default: null, ":active:not([data-disabled])": "scale(0.98)" },
   transitionDuration: "250ms",
   transitionProperty: {
     default: "transform",
@@ -161,6 +182,8 @@ export type TimePickerProps = ElementProps<
   "div",
   typeof styles,
   InputBaseOwnProps & {
+    /** Holds the time and its fields outside, made by `createTimePicker`. The picker then ignores `value`, `defaultValue`, `onChange`, `type`, `format`, `amPmLabels`, `withSeconds`, `min`, `max` and `pasteSplit`. */
+    controller?: TimePickerController;
     /** `duration` holds a length of time: the hours pass 24, `format` is not read and there is no dropdown. */
     type?: TimePickerType;
     /** The time, written `HH:mm`, or `HH:mm:ss` with `withSeconds`, and `""` for none. Giving it makes the picker controlled. */
@@ -181,9 +204,9 @@ export type TimePickerProps = ElementProps<
     form?: string;
     /** The props of the hidden input, over what the component gives it, without `prop:` keys. */
     hiddenInputProps?: Omit<FieldProps, "type"> & { value?: string };
-    /** The earliest time. An earlier one turns into it when the focus leaves the fields. */
+    /** The earliest time. The dropdown takes no earlier one, and a typed one turns into it when the focus leaves the fields. */
     min?: string;
-    /** The latest time. A later one turns into it when the focus leaves the fields. */
+    /** The latest time. The dropdown takes no later one, and a typed one turns into it when the focus leaves the fields. */
     max?: string;
     /** The 24-hour clock, or the 12-hour one with a field for the day period. */
     format?: TimePickerFormat;
@@ -294,6 +317,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
       "clearSectionMode",
       "clearable",
       "closeDropdownOnPresetSelect",
+      "controller",
       "defaultValue",
       "form",
       "format",
@@ -346,21 +370,35 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
   };
   const hoursId = () => props.hoursInputProps?.id || `${id()}-hours`;
   const [isOpen, setIsOpen] = createSignal(false);
-  const isDuration = () => props.type === "duration";
-  const isTwelveHours = () => !isDuration() && props.format === "12h";
-  const format = () => (isTwelveHours() ? "12h" : "24h");
-  const labels = () => props.amPmLabels ?? defaultAmPmLabels;
-  const withSeconds = () => Boolean(props.withSeconds);
-  const options = (): TimeOptions => ({
-    format: format(),
-    amPmLabels: labels(),
-    withSeconds: withSeconds(),
-    isDuration: isDuration(),
-    min: props.min,
-    max: props.max,
-    pasteSplit: props.pasteSplit,
+  const own = createTimePicker({
+    value: () => props.value,
+    defaultValue: untrack(() => props.defaultValue),
+    onChange: (value) => {
+      if (props.controller === undefined) props.onChange?.(value);
+    },
+    type: () => props.type,
+    format: () => props.format,
+    amPmLabels: () => props.amPmLabels,
+    withSeconds: () => props.withSeconds,
+    min: () => props.min,
+    max: () => props.max,
+    get pasteSplit() {
+      return props.pasteSplit;
+    },
   });
-  const time = createTimeFields(props, options);
+  const time = () => props.controller ?? own;
+  const settings = () => time().settings;
+  const elements: Partial<Record<TimePickerField, HTMLElement>> = {};
+  const adopt = (field: TimePickerField) => (element: HTMLElement) => {
+    elements[field] = element;
+  };
+  createEffect(time, (shown) => shown.registerPicker((field) => elements[field]?.focus()));
+  const change = (act: (time: TimePickerController) => void) => {
+    act(untrack(time));
+    flush();
+  };
+  const isDuration = () => settings().type === "duration";
+  const isTwelveHours = () => settings().format === "12h";
   const isFixed = () => Boolean(props.disabled || props.readOnly);
   const lastHour = () => (isTwelveHours() ? 12 : 23);
   const ranges = (): TimeRanges => ({
@@ -381,7 +419,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
       ? "-".repeat(Math.max(0, props.minHoursDigits))
       : props.hoursPlaceholder;
   const hoursWidth = () => {
-    const digits = digitsOfHours(time.fields().hours, props.minHoursDigits);
+    const digits = digitsOfHours(time().getHours(), props.minHoursDigits);
     return isDuration() ? { width: `calc(${digits}ch + 0.3em)` } : undefined;
   };
   const enter = (event: FocusEvent & { currentTarget: HTMLElement }) => {
@@ -389,14 +427,29 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
   };
   const leave = (event: FocusEvent & { currentTarget: HTMLElement }) => {
     if (isInside(event)) return;
-    if (!props.readOnly) time.leave();
+    if (!props.readOnly) time().clamp();
     callHandler(props.onBlur, event);
   };
-  const choosePreset = (preset: string) => {
-    time.choose(preset);
-    if (!props.closeDropdownOnPresetSelect) return;
+  const close = () => {
     setIsOpen(false);
     props.popoverProps?.onChange?.(false);
+  };
+  const choose = ({ field, value }: TimeChoice) => {
+    change((shown) => {
+      if (field === "hours") shown.setHours(value);
+      if (field === "minutes") shown.setMinutes(value);
+      if (field === "seconds") shown.setSeconds(value);
+      if (field === "amPm") shown.setAmPm(value);
+      shown.focus(field);
+    });
+  };
+  const paste = (text: string) => change((shown) => shown.paste(text));
+  const choosePreset = (preset: string) => {
+    const { min, max } = settings();
+    change((shown) => {
+      shown.setValue(min || max ? clampTime(preset, settings()) : preset);
+    });
+    if (props.closeDropdownOnPresetSelect) close();
   };
   const shared = {
     part,
@@ -427,7 +480,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
         callHandler(props.clearButtonProps?.onMouseDown, event);
       }}
       onClick={(event: MouseEvent) => {
-        time.clear();
+        change((shown) => shown.clear());
         callHandler(props.clearButtonProps?.onClick, event);
       }}
     />
@@ -457,7 +510,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
             rightSection={
               <ClearSection
                 mode={props.clearSectionMode}
-                clears={Boolean(props.clearable) && !isFixed() && time.isHoldingAny()}
+                clears={Boolean(props.clearable) && !isFixed() && time().hasValue()}
                 button={clearButton()}
                 rightSection={props.rightSection}
               />
@@ -465,12 +518,17 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
             ref={[target.ref, props.ref]}
             onClick={(event) => {
               callHandler(props.onClick, event);
-              time.focus("hours");
+              time().focus("hours");
               if (!props.disabled) setIsOpen(true);
             }}
             onMouseDown={(event) => {
               event.preventDefault();
               callHandler(props.onMouseDown, event);
+            }}
+            onKeyDown={(event) => {
+              callHandler(props.onKeyDown, event);
+              const closes = event.key === "Escape" && props.popoverProps?.closeOnEscape !== false;
+              if (closes && isOpen()) close();
             }}
             onFocusIn={(event) => {
               setIsOpen(true);
@@ -491,17 +549,17 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
                   id={hoursId()}
                   label={props.hoursInputLabel}
                   placeholder={hoursPlaceholder()}
-                  value={time.fields().hours}
+                  value={time().getHours()}
                   separator=":"
                   allowTemporaryZero={isTwelveHours()}
                   disableAutoAdvance={isDuration()}
                   readOnly={props.readOnly}
                   disabled={props.disabled}
-                  ref={[time.adopt("hours"), props.hoursRef]}
-                  onValue={(value) => time.set("hours", value)}
-                  onNext={() => time.focus("minutes")}
-                  onPasted={time.paste}
-                  onLeft={time.leaveTheHours}
+                  ref={[adopt("hours"), props.hoursRef]}
+                  onValue={(value) => change((shown) => shown.setHours(value))}
+                  onNext={() => time().focus("minutes")}
+                  onPasted={paste}
+                  onLeft={() => time().leaveTheHours()}
                 />
                 <span>:</span>
                 <SpinInput
@@ -510,18 +568,18 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
                   given={props.minutesInputProps}
                   label={props.minutesInputLabel}
                   placeholder={props.minutesPlaceholder}
-                  value={time.fields().minutes}
+                  value={time().getMinutes()}
                   separator=":"
                   tabindex={-1}
                   readOnly={props.readOnly}
                   disabled={props.disabled}
-                  ref={[time.adopt("minutes"), props.minutesRef]}
-                  onValue={(value) => time.set("minutes", value)}
-                  onPrevious={() => time.focus("hours")}
-                  onNext={() => time.focus(props.withSeconds ? "seconds" : "amPm")}
-                  onPasted={time.paste}
+                  ref={[adopt("minutes"), props.minutesRef]}
+                  onValue={(value) => change((shown) => shown.setMinutes(value))}
+                  onPrevious={() => time().focus("hours")}
+                  onNext={() => time().focus(settings().withSeconds ? "seconds" : "amPm")}
+                  onPasted={paste}
                 />
-                <Show when={props.withSeconds}>
+                <Show when={settings().withSeconds}>
                   <span>:</span>
                   <SpinInput
                     {...ranges().seconds}
@@ -529,15 +587,15 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
                     given={props.secondsInputProps}
                     label={props.secondsInputLabel}
                     placeholder={props.secondsPlaceholder}
-                    value={time.fields().seconds}
+                    value={time().getSeconds()}
                     tabindex={-1}
                     readOnly={props.readOnly}
                     disabled={props.disabled}
-                    ref={[time.adopt("seconds"), props.secondsRef]}
-                    onValue={(value) => time.set("seconds", value)}
-                    onPrevious={() => time.focus("minutes")}
-                    onNext={() => time.focus("amPm")}
-                    onPasted={time.paste}
+                    ref={[adopt("seconds"), props.secondsRef]}
+                    onValue={(value) => change((shown) => shown.setSeconds(value))}
+                    onPrevious={() => time().focus("minutes")}
+                    onNext={() => time().focus("amPm")}
+                    onPasted={paste}
                   />
                 </Show>
                 <Show when={isTwelveHours()}>
@@ -545,15 +603,15 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
                     part={part}
                     given={props.amPmSelectProps}
                     label={props.amPmInputLabel}
-                    labels={labels()}
-                    value={time.fields().amPm}
+                    labels={settings().amPmLabels}
+                    value={time().getAmPm()}
                     isTyped={Boolean(props.withDropdown)}
                     readOnly={props.readOnly}
                     disabled={props.disabled}
-                    ref={[time.adopt("amPm"), props.amPmRef]}
-                    onValue={(value) => time.set("amPm", value)}
-                    onPrevious={() => time.focus(props.withSeconds ? "seconds" : "minutes")}
-                    onPasted={time.paste}
+                    ref={[adopt("amPm"), props.amPmRef]}
+                    onValue={(value) => change((shown) => shown.setAmPm(value))}
+                    onPrevious={() => time().focus(settings().withSeconds ? "seconds" : "minutes")}
+                    onPasted={paste}
                   />
                 </Show>
               </div>
@@ -562,7 +620,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
               type="hidden"
               name={props.name}
               form={props.form}
-              value={time.text()}
+              value={time().getValue()}
               {...props.hiddenInputProps}
             />
           </InputBase>
@@ -580,7 +638,12 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
           fallback={
             <TimeLists
               shared={shared}
-              fields={time.fields()}
+              fields={{
+                hours: time().getHours(),
+                minutes: time().getMinutes(),
+                seconds: time().getSeconds(),
+                amPm: time().getAmPm(),
+              }}
               ranges={listedRanges()}
               labels={{
                 hours: props.hoursInputLabel,
@@ -588,13 +651,9 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
                 seconds: props.secondsInputLabel,
                 amPm: props.amPmInputLabel,
               }}
-              amPmLabels={isTwelveHours() ? labels() : undefined}
-              withSeconds={withSeconds()}
+              settings={settings()}
               isReversed={props.reverseTimeControlsList}
-              onChoose={(field, value) => {
-                time.set(field, value);
-                time.focus(field);
-              }}
+              onChoose={choose}
             />
           }
         >
@@ -602,10 +661,8 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
             <TimePresets
               shared={shared}
               presets={presets()}
-              value={time.text()}
-              format={format()}
-              amPmLabels={labels()}
-              withSeconds={withSeconds()}
+              value={time().getValue()}
+              settings={settings()}
               onChoose={choosePreset}
             />
           )}

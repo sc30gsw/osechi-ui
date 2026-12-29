@@ -87,6 +87,21 @@ import { DatesProvider, WeekdaysRow } from "@osechi/dates";
 
 A component of your own reads the same settings with `useDatesContext`. Read each one from the object it returns, such as `dates.locale`: a setting taken out of the object misses later changes.
 
+## Control from outside
+
+`createTimePicker` holds the time and the fields of a `TimePicker` outside it. Give what it returns to `controller`, and read it or call its actions from anywhere.
+
+```tsx
+const start = createTimePicker({ defaultValue: "09:00", format: () => "12h" });
+
+<button onClick={() => start.setAmPm("pm")}>Afternoon</button>;
+<button onClick={() => start.focus("minutes")}>Minutes</button>;
+<TimePicker label="Start" controller={start} />;
+<p>{start.getValue() || "No whole time yet"}</p>;
+```
+
+An option that can change is a function, such as `format`. The picker then ignores its own `value`, `defaultValue`, `onChange`, `type`, `format`, `amPmLabels`, `withSeconds`, `min`, `max` and `pasteSplit`.
+
 ## Temporal
 
 The package calls the global `Temporal` and bundles no polyfill. In a browser or a server without it, load `temporal-polyfill` 0.3.0 or later, or `@js-temporal/polyfill` 0.5.0 or later, as the global before any date is read. Without either, the first call throws an error that names both.

@@ -1,75 +1,66 @@
-import { clampTime, onTwelveHours, type TimeFields } from "#/src/internal-time.ts";
+import { clampTime, onTwelveHours } from "#/src/internal-time.ts";
 import {
   noFields,
-  type TimeOptions,
   pastedTime,
   readTimeFields,
+  type TimeFields,
+  type TimeSettings,
   writeTimeFields,
 } from "#/src/internal-time-fields.ts";
+import type { TimePickerPasteSplit } from "#/src/types.ts";
 
-export type TimeField = keyof TimeFields;
+export type TimeStep = { readonly fields: TimeFields; readonly tells?: string };
 
-export type HeldTime = {
-  readonly fields: Readonly<TimeFields>;
-  readonly text: string;
-};
-
-export type TimeStep = { readonly held: HeldTime; readonly tells?: string };
-
-const empty = {
-  fields: noFields,
-  text: "",
-} as const satisfies HeldTime;
-
-export function heldTime(text: string, options: TimeOptions): HeldTime {
-  const fields = readTimeFields(text, options);
-  return { fields, text: writeTimeFields(fields, options) };
+export function isHoldingAny(fields: TimeFields): boolean {
+  return Object.values(fields).some((field) => field !== null);
 }
 
-export function isHoldingAny(held: HeldTime): boolean {
-  return Object.values(held.fields).some((field) => field !== null);
+export function timeStep(text: string, settings: TimeSettings): TimeStep {
+  const fields = readTimeFields(text, settings);
+  return { fields, tells: writeTimeFields(fields, settings) };
 }
 
 export function fieldsStep(
-  held: HeldTime,
-  fields: Readonly<TimeFields>,
-  options: TimeOptions,
+  before: TimeFields,
+  change: Partial<TimeFields>,
+  settings: TimeSettings,
 ): TimeStep {
-  const text = writeTimeFields(fields, options);
-  const next = { fields, text };
-  return text === "" && held.text === "" ? { held: next } : { held: next, tells: text };
+  const fields = { ...before, ...change };
+  const tells = writeTimeFields(fields, settings);
+  const isStillNoTime = tells === "" && writeTimeFields(before, settings) === "";
+  return isStillNoTime ? { fields } : { fields, tells };
+}
+
+export function hoursStep(
+  before: TimeFields,
+  hours: number | null,
+  settings: TimeSettings,
+): TimeStep {
+  const isPastTheClock = settings.format === "12h" && hours !== null && hours > 12;
+  return fieldsStep(before, { hours: isPastTheClock ? onTwelveHours(hours) : hours }, settings);
 }
 
 export function clearStep(): TimeStep {
-  return { held: empty, tells: "" };
+  return { fields: noFields, tells: "" };
 }
 
-export function presetStep(time: string, options: TimeOptions): TimeStep {
-  return { held: heldTime(time, options), tells: time };
+export function pasteStep(
+  text: string,
+  settings: TimeSettings,
+  pasteSplit?: TimePickerPasteSplit,
+): TimeStep | undefined {
+  const time = pastedTime(text, settings, pasteSplit);
+  return time === null ? undefined : timeStep(time, settings);
 }
 
-export function pasteStep(text: string, options: TimeOptions): TimeStep | undefined {
-  const time = pastedTime(text, options);
-  return time === null ? undefined : { held: heldTime(time, options), tells: time };
+export function hoursLeftStep(before: TimeFields, settings: TimeSettings): TimeStep | undefined {
+  const isZeroOnTwelve = settings.format === "12h" && before.hours === 0;
+  return isZeroOnTwelve ? fieldsStep(before, { hours: onTwelveHours(0) }, settings) : undefined;
 }
 
-export function hoursLeftStep(held: HeldTime, options: TimeOptions): TimeStep | undefined {
-  const isZeroOnTwelve = options.format === "12h" && held.fields.hours === 0;
-  if (!isZeroOnTwelve) return undefined;
-  return fieldsStep(
-    held,
-    {
-      hours: onTwelveHours(0),
-      minutes: held.fields.minutes,
-      seconds: held.fields.seconds,
-      amPm: held.fields.amPm,
-    },
-    options,
-  );
-}
-
-export function leftStep(held: HeldTime, options: TimeOptions): TimeStep | undefined {
-  if (held.text === "" || (!options.min && !options.max)) return undefined;
-  const time = clampTime(held.text, options);
-  return time === held.text ? undefined : presetStep(time, options);
+export function clampStep(before: TimeFields, settings: TimeSettings): TimeStep | undefined {
+  const text = writeTimeFields(before, settings);
+  if (text === "" || (!settings.min && !settings.max)) return undefined;
+  const time = clampTime(text, settings);
+  return time === text ? undefined : timeStep(time, settings);
 }

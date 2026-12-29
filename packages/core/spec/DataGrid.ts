@@ -1,5 +1,12 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, radiusLengths, testColours, unbuilt } from "#/spec/fixtures.ts";
+import {
+  computed,
+  fixture,
+  pixelsInRem,
+  radiusLengths,
+  testColours,
+  unbuilt,
+} from "#/spec/fixtures.ts";
 import type {
   FunctionEntry,
   FunctionSpec,
@@ -273,7 +280,7 @@ const lineEntries: GridEntry[] = [
     about: "variable --data-grid-radius",
     fixture: grid({ radius: 32 }),
     assert: ({ root }) => {
-      expect(computed(root, "--data-grid-radius")).toBe("2rem");
+      expect(computed(root, "--data-grid-radius")).toBe(pixelsInRem(32));
     },
     status: "holds",
   },
@@ -733,7 +740,7 @@ const layoutEntries: GridEntry[] = [
     about: "variable --data-grid-height",
     fixture: grid({ height: 160 }),
     assert: ({ root }) => {
-      expect(computed(root, "--data-grid-height")).toBe("10rem");
+      expect(computed(root, "--data-grid-height")).toBe(pixelsInRem(160));
     },
     status: "holds",
   },
@@ -753,7 +760,7 @@ const layoutEntries: GridEntry[] = [
     about: "variable --data-grid-min-height",
     fixture: grid({ minHeight: 160 }),
     assert: ({ root }) => {
-      expect(computed(root, "--data-grid-min-height")).toBe("10rem");
+      expect(computed(root, "--data-grid-min-height")).toBe(pixelsInRem(160));
     },
     status: "holds",
   },

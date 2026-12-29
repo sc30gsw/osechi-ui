@@ -143,19 +143,31 @@ function withoutItsType(expression: ts.Expression): ts.Expression {
     : expression;
 }
 
-function memberOf(expression: ts.PropertyAccessExpression): ts.Expression | undefined {
+type Access = ts.PropertyAccessExpression | ts.ElementAccessExpression;
+
+function isAccess(expression: ts.Expression): expression is Access {
+  return ts.isPropertyAccessExpression(expression) || ts.isElementAccessExpression(expression);
+}
+
+function memberName(expression: Access): string {
+  if (ts.isPropertyAccessExpression(expression)) return expression.name.text;
+  const key = expression.argumentExpression;
+  return ts.isStringLiteral(key) ? key.text : key.getText();
+}
+
+function memberOf(expression: Access): ts.Expression | undefined {
   if (!ts.isIdentifier(expression.expression)) return undefined;
   const constant = constantNamed(expression.getSourceFile(), expression.expression.text);
   const members = constant && withoutItsType(constant);
   return members && ts.isObjectLiteralExpression(members)
     ? members.properties
         .filter(ts.isPropertyAssignment)
-        .find(({ name }) => name.getText() === expression.name.text)?.initializer
+        .find(({ name }) => keyText(name) === memberName(expression))?.initializer
     : undefined;
 }
 
 function writtenAs(expression: ts.Expression): string {
-  if (ts.isPropertyAccessExpression(expression)) {
+  if (isAccess(expression)) {
     const member = memberOf(expression);
     return member === undefined ? expression.getText() : writtenAs(member);
   }

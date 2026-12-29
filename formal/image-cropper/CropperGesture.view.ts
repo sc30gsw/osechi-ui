@@ -3,7 +3,7 @@ import { booleanIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.t
 const where = "the cropper gesture view";
 
 export const title =
-  "A mouse and two fingers over a cropper whose window can be moved and resized: what they do";
+  "What a mouse and two fingers do over a cropper whose window can be moved and resized";
 
 type Vars = { kind: TlaValue; firstMoves: TlaValue; still: TlaValue };
 

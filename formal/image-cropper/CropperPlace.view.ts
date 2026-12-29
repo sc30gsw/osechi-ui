@@ -3,7 +3,7 @@ import { numberIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts
 const where = "the cropper place view";
 
 export const title =
-  "One image of a cropper that holds its own zoom: where it is as it is zoomed, moved, turned and replaced";
+  "Where one image of a cropper that holds its own zoom is as it is zoomed, moved, turned and replaced";
 
 type Vars = { image: TlaValue; zoom: TlaValue; offset: TlaValue };
 

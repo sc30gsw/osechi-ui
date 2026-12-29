@@ -93,7 +93,7 @@ describe("Fieldset in a freshly hydrated page", () => {
           return { top, bottom };
         });
       });
-    const twoColumns = { image: "two-columns", parts: [street, city] };
+    const twoColumns = { image: "side-by-side", parts: [street, city] };
     await caption(
       browser,
       "Fieldset",
@@ -111,7 +111,7 @@ describe("Fieldset in a freshly hydrated page", () => {
       twoColumns,
     );
 
-    const borderInGrid = { image: "legend-in-two-columns", parts: [legend, street] };
+    const borderInGrid = { image: "legend-side-by-side", parts: [legend, street] };
     await caption(
       browser,
       "Fieldset",

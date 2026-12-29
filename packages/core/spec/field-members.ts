@@ -603,6 +603,19 @@ export function entriesOverInputBase(
       status: "holds",
     },
     {
+      id: id("theme.wrapper-block"),
+      says: "a theme's withBlockChildren for InputWrapper reaches no element of a field, whose one Input lays out the same with it",
+      about: "shared attributes",
+      fixture: themed({ InputWrapper: { defaultProps: { withBlockChildren: true } } }),
+      assert: ({ root }) => {
+        const given = [root, ...root.querySelectorAll("*")].filter((element) =>
+          element.hasAttribute("withblockchildren"),
+        );
+        expect(given.map(({ localName }) => localName)).toEqual([]);
+      },
+      status: "holds",
+    },
+    {
       id: id("theme.family-over-input-base"),
       says: "a theme's defaultProps for InputWrapper and Input win over the ones for InputBase",
       about: "shared attributes",

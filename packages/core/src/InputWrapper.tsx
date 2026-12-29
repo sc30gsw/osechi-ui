@@ -31,7 +31,7 @@ const styles = stylex.create({
     lineHeight: 1.55,
     rowGap: "0.25rem",
   },
-  childrenWrapper: {},
+  childrenWrapper: { minWidth: 0 },
 });
 
 export type InputWrapperProps = ElementProps<

@@ -492,6 +492,22 @@ const wrapperEntries: readonly MemberEntry[] = [
       expect(buttons[0].parentElement, "taken away").toBe(root);
     },
   },
+  {
+    ...holds,
+    id: "Input.wrapper-block.width",
+    says: "the block of withBlockChildren is never wider than the wrapper, so content that scrolls sideways goes on scrolling",
+    fixture: unbuilt("InputWrapper", { label: "Sizes", w: 200, withBlockChildren: true }, [
+      unbuilt("Box", { "data-scrolls": true, style: { "overflow-x": "auto" } }, [
+        unbuilt("Box", { w: 600 }, "Small"),
+      ]),
+    ]),
+    assert: ({ root, at }) => {
+      const scroller = root.querySelector("[data-scrolls]");
+      expect(at({ part: "childrenWrapper" }).getBoundingClientRect().width, "the block").toBe(200);
+      expect(scroller?.clientWidth, "the content that scrolls").toBe(200);
+      expect(scroller?.scrollWidth, "what it holds").toBe(600);
+    },
+  },
   { ...successStylesApi(wrapper), id: "Input.wrapper-success.styles-api" },
   {
     ...holds,

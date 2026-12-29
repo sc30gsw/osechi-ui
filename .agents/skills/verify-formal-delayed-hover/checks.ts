@@ -69,7 +69,7 @@ export default skillChecks({
       edits: [
         {
           file: hook,
-          replace: "    owner.live = false;\n    clearTimeout(waiting.timer);",
+          replace: "    owner.live = false;\n    clearTimeouts();",
           with: "    owner.live = false;",
         },
       ],

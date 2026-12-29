@@ -28,18 +28,18 @@ function hasTheNumbersOf(dateTime: Temporal.PlainDateTime, text: string): boolea
   return dateTime.month === Number(month) && dateTime.day === Number(day);
 }
 
-const numbersInARow = /\d\s*[-/.]\s*\d|\d\s+\d{1,2}\s+\d/;
-
-function dayWrittenIn(text: string): number | undefined {
-  const withoutTimes = text.replaceAll(/\d+:[\d:.]+/g, " ");
-  const numbers = (withoutTimes.match(/\d+/g) ?? []).map(Number);
-  if (!numbersInARow.test(withoutTimes)) return numbers.find((number) => number <= 31);
-  return numbers[0] > 31 ? numbers[2] : numbers[1];
-}
-
 function isPastTheEndOfAMonth(dateTime: Temporal.PlainDateTime, text: string): boolean {
-  const monthBefore = dateTime.subtract({ months: 1 });
-  return dayWrittenIn(text) === monthBefore.daysInMonth + dateTime.day;
+  return [29, 30, 31].some((day) => {
+    const midMonth = readDateTime(text.replace(new RegExp(`(?<!\\d)${day}(?!\\d)`), "15"));
+    return (
+      midMonth !== null &&
+      day > midMonth.daysInMonth &&
+      midMonth
+        .toPlainDate()
+        .add({ days: day - 15 })
+        .equals(dateTime.toPlainDate())
+    );
+  });
 }
 
 function readWithoutAFormat(text: string): Temporal.PlainDateTime | null {

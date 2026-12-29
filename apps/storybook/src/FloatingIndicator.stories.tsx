@@ -95,7 +95,9 @@ async function liesOver(canvas: Canvas, name: string) {
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
+  args: { displayAfterTransitionEnd: false },
   play: async ({ canvas }) => {
+    await expect(canvas.getByTestId("indicator")).toBeVisible();
     await liesOver(canvas, "Day");
     const day = canvas.getByRole("button", { name: "Day" });
     const { left, top, width, height } = boxOf(day);
@@ -125,6 +127,13 @@ export const TransitionDuration: Story = {
   args: { transitionDuration: 400 },
   play: async ({ canvas }) => {
     await expect(getComputedStyle(canvas.getByTestId("indicator")).transitionDuration).toBe("0.4s");
+  },
+};
+
+export const WithTextInside: Story = {
+  args: { children: "•" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId("indicator")).toHaveTextContent("•");
   },
 };
 

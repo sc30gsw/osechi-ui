@@ -8,6 +8,7 @@ A `Menu` shows a list of actions next to its `Menu.Target` when the target is pr
 - `menu-hover`: a Menu that only the pointer opens.
 - `menu-click-hover`: a Menu that the pointer opens and a press keeps open.
 - `menu-account`: a Menu whose app holds `opened`, with a function child as its target, a kept dropdown and an item that leaves it open.
+- `menu-view`: a Menu of checkbox and radio items, alone and in groups, whose app holds what is checked. The page writes it.
 
 ## How to get to it (user POV)
 
@@ -22,6 +23,7 @@ Preconditions:
 - **Press, keys, letters and items.** `apps/playground/tests/menu.e2e.ts` drives "a press opens it, the keys and letters move through its items, and an item picks and closes": it reads where focus goes, the item picked and the callbacks in order.
 - **The pointer.** The same file drives "the pointer opens it, may cross to its items, and a press keeps it open".
 - **The app's own state.** The same file drives "the server's HTML names the target's menu, and the app holds whether it is open".
+- **Checkbox and radio items.** The same file drives "checkbox and radio items change on a press and leave the menu open".
 
 ## Gotchas
 

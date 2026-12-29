@@ -48,10 +48,12 @@ The package exports each component below with its props type, such as `Accordion
 - `Loader`, with `LoaderProps`
 - `LoadingOverlay`, with `LoadingOverlayProps`
 - `Mark`, with `MarkProps`
+- `MenuCheckboxItem`, with `MenuCheckboxItemProps`
 - `MenuDivider`, with `MenuDividerProps`
 - `MenuDropdown`, with `MenuDropdownProps`
 - `MenuItem`, with `MenuItemProps`
 - `MenuLabel`, with `MenuLabelProps`
+- `MenuRadioItem`, with `MenuRadioItemProps`
 - `Modal`, with `ModalProps`, carries `Modal.Root`, `Modal.Overlay`, `Modal.Content`, `Modal.Header`, `Modal.Title`, `Modal.CloseButton`, `Modal.Body`, `Modal.Stack`
 - `NativeSelect`, with `NativeSelectProps`
 - `NumberFormatter`, with `NumberFormatterProps`

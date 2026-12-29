@@ -129,4 +129,44 @@ describe("Menu in a freshly hydrated page", () => {
     await dropdown.waitFor({ state: "hidden" });
     expect(await card.getByTestId("menu-account-state").textContent()).toBe("closed");
   });
+
+  test("checkbox and radio items change on a press and leave the menu open", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "menu", name);
+    const page = playwrightPage(hydrated);
+    const card = inSection(page, "menu").getByTestId("menu-view");
+    const dropdown = card.getByTestId("menu-view-dropdown");
+    const state = () => card.getByTestId("menu-view-state").textContent();
+    const row = (label: string) => dropdown.locator("[data-menu-item]", { hasText: label });
+
+    await card.getByRole("button", { name: "Change the view", exact: true }).click();
+    await dropdown.waitFor();
+    await settled(page);
+    await caption(
+      browser,
+      name,
+      "Open: the grid is ticked, Small has the dot, and labels line up.",
+    );
+    expect(await row("Show the grid").getAttribute("aria-checked")).toBe("true");
+    expect(await state()).toBe("grid small not wrapped");
+
+    await row("Show the rulers").click();
+    await row("Show the grid").click();
+    await caption(browser, name, "Rulers ticked, grid not: the menu stays open.");
+    expect(await state()).toBe("rulers small not wrapped");
+
+    await row("Large").click();
+    await caption(browser, name, "Large has the dot, and Small lost it.");
+    expect(await row("Small").getAttribute("aria-checked")).toBe("false");
+    expect(await state()).toBe("rulers large not wrapped");
+
+    await pressKey(page, "Home");
+    await pressKey(page, "ArrowDown");
+    await pressKey(page, "Space");
+    await caption(browser, name, "By the keyboard: Space ticks Wrap the lines.");
+    expect(await state()).toBe("rulers large wrapped");
+    expect(await dropdown.isVisible()).toBe(true);
+  });
 });

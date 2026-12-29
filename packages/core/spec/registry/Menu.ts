@@ -4,10 +4,14 @@ import type { RegistryRows } from "#/spec/registry.ts";
 
 export const menuRows = {
   Menu: { function: { written: menuSpec }, look: { written: menuLook } },
+  MenuCheckboxGroup: { coveredBy: "Menu" },
+  MenuCheckboxItem: { coveredBy: "Menu" },
   MenuDivider: { coveredBy: "Menu" },
   MenuDropdown: { coveredBy: "Menu" },
   MenuItem: { coveredBy: "Menu" },
   MenuLabel: { coveredBy: "Menu" },
+  MenuRadioGroup: { coveredBy: "Menu" },
+  MenuRadioItem: { coveredBy: "Menu" },
   MenuTarget: { coveredBy: "Menu" },
 } as const satisfies RegistryRows;
 

@@ -13,7 +13,21 @@ const inAMenu = {
   carrierProps: {},
 } as const;
 
+const checkedInAMenu = {
+  tag: "button",
+  booleanAttribute: "disabled",
+  takesDisplay: true,
+  polymorphic: false,
+  elementProps: { children: true, checkIcon: true, rightSection: true },
+  carrier: "Menu",
+  carrierProps: {},
+} as const;
+
 export const menuFixtures = {
+  MenuCheckboxItem: {
+    ...checkedInAMenu,
+    props: { checked: true, children: "Label", rightSection: "R" },
+  },
   MenuDivider: inAMenu,
   MenuDropdown: {
     ...inAMenu,
@@ -33,6 +47,10 @@ export const menuFixtures = {
     carrierProps: {},
   },
   MenuLabel: inAMenu,
+  MenuRadioItem: {
+    ...checkedInAMenu,
+    props: { checked: true, children: "Label", rightSection: "R", value: "label" },
+  },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 
 type Own = typeof menuFixtures;

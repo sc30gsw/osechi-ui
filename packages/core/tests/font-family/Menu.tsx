@@ -11,10 +11,12 @@ import type { ComponentName } from "#/tests/fixtures.ts";
 const { Menu } = library;
 
 const reads = {
+  MenuCheckboxItem: [["root", theToken, byTestId("Menu.CheckboxItem")]],
   MenuDivider: [["root", theToken, byTestId("Menu.Divider")]],
   MenuDropdown: [["root", theToken, byTestId("Menu.Dropdown")]],
   MenuItem: [["root", theToken, byTestId("Menu.Item")]],
   MenuLabel: [["root", theToken, byTestId("Menu.Label")]],
+  MenuRadioItem: [["root", theToken, byTestId("Menu.RadioItem")]],
 } satisfies {
   readonly [Name in keyof typeof Library as Name extends ComponentName ? Name : never]?: Read[];
 };
@@ -28,6 +30,10 @@ export const menuFontFamily: FontFamilySection = {
       <Menu.Dropdown data-testid="Menu.Dropdown">
         <Menu.Label data-testid="Menu.Label">Fruit</Menu.Label>
         <Menu.Item data-testid="Menu.Item">Lemon</Menu.Item>
+        <Menu.CheckboxItem data-testid="Menu.CheckboxItem">Ripe</Menu.CheckboxItem>
+        <Menu.RadioItem data-testid="Menu.RadioItem" value="sour">
+          Sour
+        </Menu.RadioItem>
         <Menu.Divider data-testid="Menu.Divider" />
       </Menu.Dropdown>
     </Menu>

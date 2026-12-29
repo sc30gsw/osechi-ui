@@ -526,3 +526,56 @@ export const WithItsOwnLook: Story = {
     });
   },
 };
+
+const alignedBy = (alignItemsLabels: "all" | "with-indicators" | "none", rooms: number): Story => ({
+  args: { alignItemsLabels, defaultOpened: true },
+  render: (args) => (
+    <MenuScene menu={args}>
+      <Menu.Item>Reload</Menu.Item>
+      <Menu.CheckboxItem>Show the grid</Menu.CheckboxItem>
+      <Menu.CheckboxItem defaultChecked>Show the rulers</Menu.CheckboxItem>
+    </MenuScene>
+  ),
+  play: async () => {
+    const found = await shownDropdown();
+    const roomClasses = [Menu.Item, Menu.CheckboxItem].map(
+      ({ classes }) => `.${classes.indicator}`,
+    );
+    await expect(found.querySelectorAll(roomClasses.join())).toHaveLength(rooms);
+  },
+});
+
+const aligned = {
+  everyItem: alignedBy("all", 3),
+  itemsWithAMark: alignedBy("with-indicators", 2),
+  checkedItems: alignedBy("none", 1),
+};
+
+export const RoomForAMarkInEveryItem: Story = {
+  ...aligned.everyItem,
+  play: aligned.everyItem.play,
+};
+
+export const RoomForAMarkInCheckableItems: Story = {
+  ...aligned.itemsWithAMark,
+  play: aligned.itemsWithAMark.play,
+};
+
+export const RoomForAMarkInCheckedItems: Story = {
+  ...aligned.checkedItems,
+  play: aligned.checkedItems.play,
+};
+
+export const WithACheckIconForEveryItem: Story = {
+  args: { checkIcon: () => <b>✦</b>, defaultOpened: true },
+  render: (args) => (
+    <MenuScene menu={args}>
+      <Menu.CheckboxItem defaultChecked>Show the grid</Menu.CheckboxItem>
+      <Menu.CheckboxItem defaultChecked>Show the rulers</Menu.CheckboxItem>
+    </MenuScene>
+  ),
+  play: async () => {
+    const found = await shownDropdown();
+    await expect(found.querySelectorAll("b")).toHaveLength(2);
+  },
+};

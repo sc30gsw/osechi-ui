@@ -32,6 +32,7 @@ export type ControlledKey = keyof ControlledProps<unknown>;
 
 export type ElementKey =
   | "bottomSection"
+  | "checkIcon"
   | "children"
   | "chevron"
   | "description"
@@ -53,6 +54,7 @@ const unfilled = {
   defaultValue: true,
   onChange: true,
   bottomSection: true,
+  checkIcon: true,
   children: true,
   description: true,
   error: true,

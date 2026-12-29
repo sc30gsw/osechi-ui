@@ -2,6 +2,7 @@ import type * as Library from "#/packages/core/src/index.ts";
 
 export const menuDefaults = {
   Menu: {
+    alignItemsLabels: '"with-indicators"',
     closeDelay: "100",
     closeOnItemClick: "true",
     disabled: "false",

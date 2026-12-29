@@ -126,6 +126,48 @@ function AccountMenu() {
   );
 }
 
+function ViewMenu() {
+  const [shown, setShown] = createSignal<readonly string[]>(["grid"]);
+  const [size, setSize] = createSignal<string | null>("small");
+  const [wraps, setWraps] = createSignal(false);
+  return (
+    <div data-testid="menu-view" style={{ padding: "1rem 1rem 20rem" }}>
+      <Menu position="bottom-start" withinPortal={false} alignItemsLabels="all">
+        <Menu.Target>
+          <Button>Change the view</Button>
+        </Menu.Target>
+        <Menu.Dropdown data-testid="menu-view-dropdown">
+          <Menu.Item>Reload</Menu.Item>
+          <Menu.CheckboxItem
+            ref={refOf("MenuCheckboxItem")}
+            checked={wraps()}
+            onChange={(next) => setWraps(next)}
+          >
+            Wrap the lines
+          </Menu.CheckboxItem>
+          <Menu.Divider />
+          <Menu.CheckboxGroup value={shown()} onChange={(next) => setShown(next)}>
+            <Menu.CheckboxItem value="grid" rightSection="⌘G">
+              Show the grid
+            </Menu.CheckboxItem>
+            <Menu.CheckboxItem value="rulers">Show the rulers</Menu.CheckboxItem>
+          </Menu.CheckboxGroup>
+          <Menu.Divider />
+          <Menu.RadioGroup value={size()} onChange={(next) => setSize(next)}>
+            <Menu.RadioItem ref={refOf("MenuRadioItem")} value="small">
+              Small
+            </Menu.RadioItem>
+            <Menu.RadioItem value="large">Large</Menu.RadioItem>
+          </Menu.RadioGroup>
+        </Menu.Dropdown>
+      </Menu>
+      <output data-testid="menu-view-state">
+        {[...shown(), size(), wraps() ? "wrapped" : "not wrapped"].join(" ")}
+      </output>
+    </div>
+  );
+}
+
 export function MenuSection() {
   return (
     <section id="menu" aria-label="Menu">
@@ -133,6 +175,7 @@ export function MenuSection() {
       <FileMenu />
       <HoverMenus />
       <AccountMenu />
+      <ViewMenu />
     </section>
   );
 }

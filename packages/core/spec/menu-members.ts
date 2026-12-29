@@ -18,6 +18,8 @@ const membersAsWritten: readonly ComponentName[] = [
   "MenuDropdown",
   "MenuLabel",
   "MenuItem",
+  "MenuCheckboxItem",
+  "MenuRadioItem",
   "MenuDivider",
 ];
 
@@ -78,10 +80,24 @@ export const menuMembers: readonly MemberEntry[] = [
   ...suiteOf(
     "MenuItem",
     "item",
-    ["root", "body", "label", "description", "section"],
+    ["root", "indicator", "body", "label", "description", "section"],
     ["variant.data"],
   ),
   outside("MenuItem", "item"),
+  ...suiteOf(
+    "MenuCheckboxItem",
+    "checkbox-item",
+    ["root", "indicator", "label", "section"],
+    ["variant.data"],
+  ),
+  outside("MenuCheckboxItem", "checkbox-item"),
+  ...suiteOf(
+    "MenuRadioItem",
+    "radio-item",
+    ["root", "indicator", "label", "section"],
+    ["variant.data"],
+  ),
+  outside("MenuRadioItem", "radio-item"),
   ...suiteOf("MenuLabel", "label"),
   outside("MenuLabel", "label"),
   ...suiteOf("MenuDivider", "divider"),

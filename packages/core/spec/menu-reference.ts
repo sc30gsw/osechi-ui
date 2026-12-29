@@ -3,6 +3,8 @@ import type { Children, FunctionEntry, Node, Props, Reference, Rendered } from "
 
 export const menuReference = {
   props: [
+    "alignItemsLabels",
+    "checkIcon",
     "opened",
     "defaultOpened",
     "onChange",
@@ -45,19 +47,36 @@ export const menuReference = {
     "itemLabel",
     "itemBody",
     "itemDescription",
+    "itemIndicator",
     "itemSection",
     "label",
     "divider",
   ],
   variables: [],
-  exports: ["MenuTarget", "MenuDropdown", "MenuItem", "MenuLabel", "MenuDivider"],
+  exports: [
+    "MenuTarget",
+    "MenuDropdown",
+    "MenuItem",
+    "MenuCheckboxItem",
+    "MenuCheckboxGroup",
+    "MenuRadioItem",
+    "MenuRadioGroup",
+    "MenuLabel",
+    "MenuDivider",
+  ],
   polymorphic: false,
   stateFromTheSdk: true,
 } as const satisfies Reference;
 
 export type MenuEntry = FunctionEntry<typeof menuReference>;
 
-export type Member = "MenuDropdown" | "MenuItem" | "MenuLabel" | "MenuDivider";
+export type Member =
+  | "MenuDropdown"
+  | "MenuItem"
+  | "MenuCheckboxItem"
+  | "MenuRadioItem"
+  | "MenuLabel"
+  | "MenuDivider";
 
 const target = (props: Props = {}): Node<"MenuTarget"> =>
   unbuilt("MenuTarget", props, [unbuilt("Box", { component: "button", type: "button" }, "Open")]);
@@ -85,6 +104,7 @@ export function everyPart(
       defaultOpened: true,
       withinPortal: false,
       withArrow: true,
+      alignItemsLabels: "all",
       transitionProps: { duration: 0 },
       ...props,
     },
@@ -93,6 +113,16 @@ export function everyPart(
       unbuilt("MenuDropdown", of.MenuDropdown ?? {}, [
         unbuilt("MenuLabel", of.MenuLabel ?? {}, "Fruit"),
         unbuilt("MenuItem", { description: "Sour", leftSection: "L", ...of.MenuItem }, "Lemon"),
+        unbuilt(
+          "MenuCheckboxItem",
+          { checked: true, rightSection: "R", ...of.MenuCheckboxItem },
+          "Ripe",
+        ),
+        unbuilt(
+          "MenuRadioItem",
+          { checked: true, value: "s", rightSection: "R", ...of.MenuRadioItem },
+          "Small",
+        ),
         unbuilt("MenuDivider", of.MenuDivider ?? {}),
       ]),
     ],

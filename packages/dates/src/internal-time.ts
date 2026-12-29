@@ -1,8 +1,4 @@
-import { type TimePickerPasteSplit } from "#/src/types.ts";
-
-export type TimeFields = ReturnType<TimePickerPasteSplit>;
-
-type TimeParts = Omit<TimeFields, "amPm">;
+type TimeParts = { hours: number | null; minutes: number | null; seconds: number | null };
 
 type TimeLimits = {
   min: string | undefined;

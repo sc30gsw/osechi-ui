@@ -49,8 +49,9 @@ test.for(casesOf("look"))(
   "on a touch screen, a %s that keeps :hover after a tap looks as at rest, and it changes while it is pressed",
   async ([, { view, drawn = "button", pressable = "button" }]) => {
     const host = mounted(view);
+    const drawnAlone = drawn === pressable ? host.querySelector(drawn)?.outerHTML : undefined;
     const { atRest, hovered, pressed } = await commands.looksOnATouchScreen(
-      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
+      `<!doctype html><style>${stylesOfThePage()}</style>${drawnAlone ?? host.innerHTML}`,
       drawn,
       pressable,
     );
@@ -95,8 +96,8 @@ test("on a touch screen, a control whose text takes three lines keeps its height
 
 test.for(casesOf("tap"))(
   "a %s has no tap highlight, and its text is not selected, by the prefixed property that Safari reads too",
-  async ([, { view }]) => {
-    const root = mounted(view).querySelector("button") as HTMLButtonElement;
+  async ([, { view, pressable = "button" }]) => {
+    const root = mounted(view).querySelector(pressable) as HTMLButtonElement;
     const look = getComputedStyle(root);
     const sheets = Object.values(libraryStylesheets).map(async (url) =>
       (await fetch(url, { headers: { Accept: "text/css" } })).text(),

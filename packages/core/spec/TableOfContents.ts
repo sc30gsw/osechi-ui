@@ -569,6 +569,44 @@ const activeEntries: TableOfContentsEntry[] = [
     },
     status: "holds",
   },
+  {
+    id: "TableOfContents.theme.active-class",
+    says: "a theme's activeClassName is on each control in place of the movement of a press, and on no disabled one, and an empty one leaves the movement out",
+    about: "part control",
+    fixture: unbuilt("OsechiProvider", { theme: { activeClassName: "own-active" } }, [
+      unbuilt("Box", {}, [
+        unbuilt("TableOfContents", {
+          scrollSpyOptions: {
+            selector: "html, body",
+            getValue: (element: Element) => element.localName,
+          },
+          getControlProps: ({ data }: { data: { value: string } }) => ({
+            children: data.value,
+            disabled: data.value === "html",
+          }),
+        }),
+        ...[
+          { getControlProps: () => ({ children: "html", "data-disabled": true }) },
+          { getControlProps: () => ({ children: "html", disabled: "" as const }) },
+          { attributes: { control: { "data-disabled": "" } } },
+          { attributes: { control: { disabled: true } } },
+        ].map((disabled) =>
+          unbuilt("TableOfContents", {
+            scrollSpyOptions: { selector: "html", getValue: () => "html" },
+            ...disabled,
+          }),
+        ),
+      ]),
+    ]),
+    assert: ({ container, update }) => {
+      const held = () =>
+        [...container.querySelectorAll(".own-active")].map((element) => element.textContent);
+      expect(held()).toEqual(["body"]);
+      update({ theme: { activeClassName: "" } });
+      expect(held(), "an empty class").toEqual([]);
+    },
+    status: "holds",
+  },
 ];
 
 const offsetEntries: TableOfContentsEntry[] = [

@@ -56,6 +56,7 @@ type Fixture<Component> = {
   drawings?: readonly PropsOf<Component>[];
   hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
   standalone?: true;
+  ringDrawnBy?: ComponentName;
   within?: ComponentName;
   besideItsTarget?: string;
   refusesAs?: string;

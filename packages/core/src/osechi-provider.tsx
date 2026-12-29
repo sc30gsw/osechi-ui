@@ -12,7 +12,8 @@ import {
   type OsechiCssVariablesResolver,
   resolvedDeclarationsOf,
 } from "#/src/css-variables-resolver.ts";
-import { mergeThemes, type OsechiTheme, themeStyleSheet } from "#/src/create-theme.ts";
+import { type OsechiTheme, themeStyleSheet } from "#/src/create-theme.ts";
+import { mergeTheme } from "#/src/merge-themes.ts";
 import { EnvContext, type OsechiEnv, createEnv } from "#/src/env.ts";
 import { LibraryStyle } from "#/src/library-style.tsx";
 import { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
@@ -111,7 +112,7 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
   const outerStaticClasses = useStaticClasses();
   const ownsScheme = outerScheme !== colorScheme;
   const mergedTheme = createMemo(() =>
-    mergeThemes(props.inherit ? outerTheme() : noTheme, props.theme),
+    mergeTheme(props.inherit ? outerTheme() : noTheme, props.theme),
   );
   const staticClasses = () => ({
     prefix: props.classNamesPrefix ?? outerStaticClasses().prefix,

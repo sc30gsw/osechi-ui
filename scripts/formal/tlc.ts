@@ -153,14 +153,17 @@ function typeScriptRunOf(spec: string, options: RunOptions): CheckerRun {
   return { input: [throwsBreak, spec], dumpFile: typeScriptDumpFileOf(cwd, spec), cwd };
 }
 
+export function treeWith(root: string, file: string, source: string): string {
+  const tree = mkdtempSync(join(tmpdir(), "tla-tree-"));
+  for (const entry of readdirSync(root)) symlinkSync(join(root, entry), join(tree, entry));
+  writeFileSync(join(tree, file), source);
+  return tree;
+}
+
 function treeWithoutLeadsToRules(root: string, spec: string): string | undefined {
   const source = readFileSync(join(root, spec), "utf8");
   const steps = source.replaceAll(leadsToRule, "");
-  if (steps === source) return undefined;
-  const tree = mkdtempSync(join(tmpdir(), "tla-steps-"));
-  for (const entry of readdirSync(root)) symlinkSync(join(root, entry), join(tree, entry));
-  writeFileSync(join(tree, basename(spec)), steps);
-  return tree;
+  return steps === source ? undefined : treeWith(root, basename(spec), steps);
 }
 
 async function collectedRun(

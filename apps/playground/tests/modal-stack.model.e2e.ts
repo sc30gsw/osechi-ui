@@ -1,7 +1,6 @@
 import type { Locator, Page } from "playwright";
 import { afterEach, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import { formalModels } from "../../../scripts/formal-verification.ts";
 import { checkedGraph } from "../../../scripts/formal/tlc.ts";
 import { initialStateWhere, parseAction } from "../../../scripts/formal/state-graph.ts";
 import { stepTable } from "../../../scripts/formal/step-table.ts";
@@ -29,12 +28,13 @@ afterEach(() => {
   ).toEqual([]);
 });
 
+const model = "formal/modal-stack/ModalStack.tla.ts";
 const where = "the playground's Modal stack";
 const labels: readonly string[] = stackedModals.map(({ label }) => label);
 
 type Seen = { stack: number[] };
 
-const graph = await checkedGraph(formalModels.modalStack);
+const graph = await checkedGraph(model);
 
 function modalIn(parameters: readonly TlaValue[]): number {
   const [index] = parameters;
@@ -52,21 +52,28 @@ function toldStack(stack: readonly number[]): string {
   return stack.length === 0 ? "no Modal open" : `${stack.map(labelOf).join(", then ")} open`;
 }
 
+function reachableModals(page: Page): Locator {
+  return page.locator(`.${modalStackValues.portalClass} [role=dialog]:popover-open:not([inert] *)`);
+}
+
 async function buttonNamed(page: Page, name: string): Promise<Locator> {
-  const reachable = page.locator(
-    `.${modalStackValues.portalClass} [role=dialog]:popover-open:not([inert] *)`,
-  );
-  const scope = (await reachable.count()) > 0 ? reachable.last() : page;
+  const reachable = reachableModals(page);
+  const scope = (await reachable.count()) > 0 ? reachable : page;
   return scope.getByRole("button", { name, exact: true });
 }
 
 async function settledOn(page: Page): Promise<void> {
   await expect
-    .poll(async () => (await drawnOn(page)).open.length === (await orderOn(page)).length, {
-      timeout: 5_000,
-      intervals: [50],
-    })
-    .toBe(true);
+    .poll(
+      async () => {
+        const stacked = (await orderOn(page)).length;
+        const open = (await drawnOn(page)).open.length;
+        const reachable = await reachableModals(page).count();
+        return { open: open - stacked, reachable: reachable - Math.min(stacked, 1) };
+      },
+      { timeout: 5_000, intervals: [50] },
+    )
+    .toEqual({ open: 0, reachable: 0 });
 }
 
 async function press(page: Page, name: string): Promise<void> {
@@ -130,7 +137,7 @@ async function agrees(page: Page, shown: Partial<Seen>): Promise<void> {
     });
 }
 
-const start = initialStateWhere(graph, formalModels.modalStack, () => true);
+const start = initialStateWhere(graph, model, () => true);
 
 const component = "Modal.Stack";
 const noPause = 0;

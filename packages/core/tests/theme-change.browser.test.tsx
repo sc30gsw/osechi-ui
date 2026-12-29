@@ -54,7 +54,10 @@ const neededToRender = (name: string): Record<string, unknown> => {
 };
 
 const takesAFunction = (name: string) =>
-  name === "CopyButton" || name === "FileButton" || name === "Transition";
+  name === "CopyButton" ||
+  name === "DownloadTrigger" ||
+  name === "FileButton" ||
+  name === "Transition";
 
 const takesText = (name: string) => name === "Highlight";
 const holdsAList = (name: string) => name === "CheckboxGroup" || name === "SwitchGroup";
@@ -246,6 +249,11 @@ const followed: {
     shows: (child) => child?.hasAttribute("aria-expanded") === true,
   },
   CopyButton: {
+    prop: "data-given",
+    unset: false,
+    shows: (child) => child?.hasAttribute("data-given") === true,
+  },
+  DownloadTrigger: {
     prop: "data-given",
     unset: false,
     shows: (child) => child?.hasAttribute("data-given") === true,

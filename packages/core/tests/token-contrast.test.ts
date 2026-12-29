@@ -481,7 +481,12 @@ function shadeReferencedBy(value: ts.Expression | undefined): Shade | undefined 
 }
 
 function isInherit(value: ts.Expression | undefined): boolean {
-  return value !== undefined && ts.isStringLiteral(value) && takesTheTextColour.test(value.text);
+  return (
+    value !== undefined &&
+    ts.isStringLiteral(value) &&
+    value.text !== "currentColor" &&
+    takesTheTextColour.test(value.text)
+  );
 }
 
 function side(

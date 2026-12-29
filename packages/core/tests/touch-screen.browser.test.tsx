@@ -9,7 +9,7 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Breadcrumbs, Day, IconButton, Link } = library;
+const { Day } = library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -62,6 +62,28 @@ test.for(casesOf("look"))(
   },
 );
 
+test.for(casesOf("tap"))(
+  "a %s has no tap highlight, and its text is not selected, by the prefixed property that Safari reads too",
+  async ([, { view, pressable = "button" }]) => {
+    const root = mounted(view).querySelector(pressable) as HTMLButtonElement;
+    const look = getComputedStyle(root);
+    const sheets = Object.values(libraryStylesheets).map(async (url) =>
+      (await fetch(url, { headers: { Accept: "text/css" } })).text(),
+    );
+    const css = (await Promise.all(sheets)).join("\n");
+
+    if (CSS.supports("-webkit-tap-highlight-color", "transparent")) {
+      expect(look.getPropertyValue("-webkit-tap-highlight-color")).toBe("rgba(0, 0, 0, 0)");
+    }
+    expect(look.userSelect).toBe("none");
+    expect([...root.classList].map((name) => `.${name}{-webkit-user-select:none}`)).toSatisfy(
+      (rules: string[]) => rules.some((rule) => css.includes(rule)),
+    );
+  },
+);
+
+const { Breadcrumbs, IconButton, Link } = library;
+
 test("on a touch screen, each link of a wrapped path is at least 44 pixels high and 24 wide, and no other link or separator covers it", async () => {
   const folders = ["Workspace", "Projects", "Design system", "Components", "X", "Navigation"];
   const host = mounted(() => (
@@ -107,26 +129,6 @@ test("on a touch screen, a drawn button in a path keeps the size it has elsewher
 
   expect(await sizeOf(() => <Breadcrumbs>{button()}</Breadcrumbs>)).toEqual(await sizeOf(button));
 });
-
-test.for(casesOf("tap"))(
-  "a %s has no tap highlight, and its text is not selected, by the prefixed property that Safari reads too",
-  async ([, { view, pressable = "button" }]) => {
-    const root = mounted(view).querySelector(pressable) as HTMLButtonElement;
-    const look = getComputedStyle(root);
-    const sheets = Object.values(libraryStylesheets).map(async (url) =>
-      (await fetch(url, { headers: { Accept: "text/css" } })).text(),
-    );
-    const css = (await Promise.all(sheets)).join("\n");
-
-    if (CSS.supports("-webkit-tap-highlight-color", "transparent")) {
-      expect(look.getPropertyValue("-webkit-tap-highlight-color")).toBe("rgba(0, 0, 0, 0)");
-    }
-    expect(look.userSelect).toBe("none");
-    expect([...root.classList].map((name) => `.${name}{-webkit-user-select:none}`)).toSatisfy(
-      (rules: string[]) => rules.some((rule) => css.includes(rule)),
-    );
-  },
-);
 
 test("the text of a static day can be selected, by the prefixed property too", async () => {
   const root = mounted(() => <Day date="2026-01-15" static />).firstElementChild as HTMLElement;

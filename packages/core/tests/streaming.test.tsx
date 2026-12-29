@@ -179,24 +179,6 @@ test.each(columnArrangements)(
   },
 );
 
-test("a FocusTrap whose child waits lets the shell and the fallback of its boundary stream first", async () => {
-  const Trapped = () => {
-    const text = createMemo(async () => {
-      await new Promise((resolve) => setTimeout(resolve, columnDelay));
-      return "Trapped";
-    });
-    return createComponent(library.FocusTrap, {
-      get children() {
-        return text();
-      },
-    });
-  };
-  const [shell = "", ...rest] = await chunksFrom(() => waiting(() => createComponent(Trapped, {})));
-
-  expect(shell).toContain(fallback);
-  expect(rest.join("")).toContain("Trapped");
-});
-
 test("a Breadcrumbs whose child waits streams every breadcrumb and separator first, with the fallback in the child's place", async () => {
   const Folder = () => {
     const name = createMemo(async () => {
@@ -222,4 +204,22 @@ test("a Breadcrumbs whose child waits streams every breadcrumb and separator fir
   expect(countOf(shell, "separator")).toBe(2);
   expect(rest.join(""), "the child arrives in a later chunk").toContain("Reports");
   expect(countOf(rest.join(""), "breadcrumb"), "alone").toBe(0);
+});
+
+test("a FocusTrap whose child waits lets the shell and the fallback of its boundary stream first", async () => {
+  const Trapped = () => {
+    const text = createMemo(async () => {
+      await new Promise((resolve) => setTimeout(resolve, columnDelay));
+      return "Trapped";
+    });
+    return createComponent(library.FocusTrap, {
+      get children() {
+        return text();
+      },
+    });
+  };
+  const [shell = "", ...rest] = await chunksFrom(() => waiting(() => createComponent(Trapped, {})));
+
+  expect(shell).toContain(fallback);
+  expect(rest.join("")).toContain("Trapped");
 });

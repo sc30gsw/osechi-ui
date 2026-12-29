@@ -454,6 +454,8 @@ const entries: readonly Entry[] = [
   },
 ];
 
+const givenElement = () => Object.assign(document.createElement("em"), { textContent: "given" });
+
 type Promise = {
   readonly about: Entry["about"];
   readonly says: string;
@@ -500,9 +502,9 @@ const promises: readonly Promise[] = [
   ...shownIn.map(([about, prop, address]): Promise => ({
     about,
     says: `${prop} takes an element too, and shows it in its part`,
-    fixture: stat({ [prop]: unbuilt("Box", { "data-given": "" }, "given") }),
+    fixture: stat({ [prop]: givenElement }),
     assert: ({ at }) => {
-      expect(at(address).querySelector("[data-given]")?.textContent).toBe("given");
+      expect(at(address).querySelector("em")?.textContent).toBe("given");
     },
   })),
   ...written.map(([about, props, text]): Promise => ({

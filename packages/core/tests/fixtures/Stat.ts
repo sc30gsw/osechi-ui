@@ -26,6 +26,7 @@ export const statFixtures = {
     polymorphic: false,
     elementProps: { icon: true, label: true, prefix: true, suffix: true },
     props: { icon: "i", label: "Ends in", prefix: "in", suffix: "left", value: 0 },
+    wraps: "Stat",
     standalone: true,
   },
   StatDiff: {

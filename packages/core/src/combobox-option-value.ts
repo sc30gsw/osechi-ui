@@ -1,2 +1,2 @@
 /** @public */
-export type ComboboxOptionValue = string | number | boolean;
+export type ComboboxOptionValue = string | number | boolean | bigint;

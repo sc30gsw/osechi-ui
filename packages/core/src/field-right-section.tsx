@@ -1,0 +1,45 @@
+import * as stylex from "@stylexjs/stylex";
+import type { JSX } from "@solidjs/web";
+import { children, Show } from "solid-js";
+import { compiledClass } from "#/src/part-sources.ts";
+import { rendersSomething } from "#/src/renders-something.ts";
+
+/** @public */
+export type ClearSectionMode = "both" | "rightSection" | "clear";
+
+const styles = stylex.create({
+  both: {
+    alignItems: "center",
+    display: "flex",
+    gap: "0.125rem",
+    justifyContent: "center",
+  },
+});
+
+type FieldRightSectionProps = {
+  readonly given: JSX.Element;
+  readonly chevron: JSX.Element;
+  readonly clearButton: JSX.Element;
+  readonly clearable: boolean;
+  readonly mode: ClearSectionMode | undefined;
+};
+
+export function FieldRightSection(props: FieldRightSectionProps): JSX.Element {
+  const given = children(() => props.given);
+  const showsClear = () => props.clearable && props.mode !== "rightSection";
+  const section = () => (
+    <Show when={rendersSomething(given())} fallback={props.chevron}>
+      {given()}
+    </Show>
+  );
+  return (
+    <Show when={showsClear()} fallback={section()}>
+      <Show when={props.mode !== "clear"} fallback={props.clearButton}>
+        <div class={compiledClass(styles.both)} data-combined-clear-section="">
+          {props.clearButton}
+          {section()}
+        </div>
+      </Show>
+    </Show>
+  );
+}

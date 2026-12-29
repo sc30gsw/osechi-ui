@@ -152,6 +152,7 @@ const fields = {
   NativeSelect: () => createComponent(library.NativeSelect, { ...named, data: ["a"], error: true }),
   PinInput: () => createComponent(library.PinInput, { ...named, error: true, length: 1 }),
   Radio: () => createComponent(library.Radio, { ...named, error: "Wrong", value: "a" }),
+  Select: () => createComponent(library.Select, { ...named, data: ["a"], error: "Wrong" }),
   TextInput: () => createComponent(library.TextInput, { ...named, error: "Wrong" }),
   Textarea: () => createComponent(library.Textarea, { ...named, error: "Wrong" }),
   TimeInput: () => createComponent(library.TimeInput, { ...named, error: "Wrong" }),

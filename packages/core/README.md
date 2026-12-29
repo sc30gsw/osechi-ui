@@ -58,6 +58,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Progress`, with `ProgressProps`, carries `Progress.Root`, `Progress.Section`, `Progress.Label`
 - `Radio`, with `RadioProps`, carries `Radio.Group`, `Radio.Card`, `Radio.Indicator`
 - `ScrollArea`, with `ScrollAreaProps`, carries `ScrollArea.Autosize`
+- `Select`, with `SelectProps`
 - `SemiCircleProgress`, with `SemiCircleProgressProps`
 - `SimpleGrid`, with `SimpleGridProps`
 - `Skeleton`, with `SkeletonProps`

@@ -1,5 +1,6 @@
 import { createUncontrolled } from "@osechi/primitives";
-import { type Accessor, createSignal, latest, onCleanup, untrack } from "solid-js";
+import { isServer } from "@solidjs/web";
+import { type Accessor, createSignal, flush, latest, onCleanup, untrack } from "solid-js";
 import { access, type MaybeAccessor } from "#/src/access.ts";
 import { listBeside } from "#/src/combobox-listed.ts";
 
@@ -129,7 +130,7 @@ export function createKept<T extends string | number | object | null | undefined
     keep: (value) => {
       if (Object.is(value, now)) return;
       now = value;
-      show({ value });
+      if (!isServer) show({ value });
     },
   };
 }
@@ -155,7 +156,10 @@ export function createStoreAroundTheOptions(
   const openedNow = () => untrack(dropdownOpened);
   const ask = (opened: boolean, eventSource: ComboboxDropdownEventSource) => {
     const isHeldThere = untrack(controlled) && openedNow() === opened;
-    if (!isHeldThere) setOpened(opened, eventSource);
+    if (isHeldThere) return;
+    flush();
+    setOpened(opened, eventSource);
+    flush();
   };
   return {
     dropdownOpened,

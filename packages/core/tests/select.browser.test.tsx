@@ -1,0 +1,426 @@
+import { type JSX, render } from "@solidjs/web";
+import { createSignal, Errored, flush } from "solid-js";
+import { afterAll, afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+import type * as Library from "#/src/index.ts";
+import type { SelectStore } from "#/src/index.ts";
+import { atRest } from "#/tests/moments.ts";
+
+const { createSelect, Select } = (await import("#/dist/index.js")) as typeof Library;
+
+const cleanups: (() => void)[] = [];
+const stylesheet = document.createElement("link");
+stylesheet.rel = "stylesheet";
+stylesheet.href = new URL("../dist/styles.css", import.meta.url).href;
+
+beforeAll(async () => {
+  await new Promise((resolve, reject) => {
+    stylesheet.addEventListener("load", resolve);
+    stylesheet.addEventListener("error", reject);
+    document.head.append(stylesheet);
+  });
+});
+
+afterAll(() => stylesheet.remove());
+
+afterEach(() => {
+  for (const cleanup of cleanups.splice(0)) cleanup();
+});
+
+const fruit = ["Apple", "Banana", "Cherry"];
+
+function found<Sought>(sought: Sought | null | undefined): Sought {
+  if (sought === null || sought === undefined) throw new Error("The page does not have it.");
+  return sought;
+}
+
+function mounted(view: () => JSX.Element) {
+  const host = document.body.appendChild(document.createElement("div"));
+  const dispose = render(view, host);
+  cleanups.push(() => {
+    dispose();
+    host.remove();
+  });
+  flush();
+  const field = () => found(host.querySelector<HTMLInputElement>('[role="combobox"]'));
+  const list = () => document.querySelector<HTMLElement>('[role="listbox"]');
+  const options = () => [...(list()?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])];
+  return {
+    host,
+    field,
+    list,
+    options,
+    isOpen: () => field().getAttribute("aria-expanded") === "true",
+    labels: () => options().map((option) => option.textContent),
+    selected: () => list()?.querySelector("[data-combobox-selected]")?.textContent,
+    hidden: () => found(host.querySelector<HTMLInputElement>('input[type="hidden"]')),
+    option: (name: string) => found(options().find((option) => option.textContent === name)),
+  };
+}
+
+async function write(field: HTMLInputElement, text: string): Promise<void> {
+  field.value = text;
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  await atRest();
+}
+
+test("a press on an option chooses it, tells its option, shows its label and sends its value", async () => {
+  const onChange = vi.fn();
+  const page = mounted(() => (
+    <Select
+      name="fruit"
+      onChange={onChange}
+      data={[
+        { value: "a", label: "Apple" },
+        { value: "b", label: "Banana" },
+      ]}
+    />
+  ));
+  await userEvent.click(page.field());
+  expect(page.isOpen()).toBe(true);
+  await userEvent.click(page.option("Banana"));
+  expect(onChange.mock.calls).toEqual([["b", { value: "b", label: "Banana" }]]);
+  expect(page.field().value).toBe("Banana");
+  expect(page.hidden().value).toBe("b");
+  expect(page.isOpen()).toBe(false);
+  expect(document.activeElement).toBe(page.field());
+});
+
+test("the chosen option pressed again leaves nothing chosen, unless allowDeselect is off", async () => {
+  const onChange = vi.fn();
+  const [allowDeselect, setAllowDeselect] = createSignal(false);
+  const page = mounted(() => (
+    <Select defaultValue="Apple" data={fruit} allowDeselect={allowDeselect()} onChange={onChange} />
+  ));
+  await userEvent.click(page.field());
+  await userEvent.click(page.option("Apple"));
+  expect([page.field().value, onChange.mock.calls]).toEqual(["Apple", []]);
+  setAllowDeselect(true);
+  await userEvent.click(page.field());
+  await userEvent.click(page.option("Apple"));
+  expect([page.field().value, onChange.mock.calls]).toEqual(["", [[null, null]]]);
+});
+
+test("a value the app holds stays until the app takes the choice, with its label in the field", async () => {
+  const onChange = vi.fn();
+  const page = mounted(() => <Select searchable value="Apple" data={fruit} onChange={onChange} />);
+  await userEvent.click(page.field());
+  await userEvent.fill(page.field(), "ban");
+  await userEvent.click(page.option("Banana"));
+  await atRest();
+  expect(onChange).toHaveBeenCalledWith("Banana", { value: "Banana", label: "Banana" });
+  expect([page.field().value, page.hidden().value]).toEqual(["Apple", "Apple"]);
+});
+
+test("typing keeps the options whose label has the text, and leaving the field brings the label back", async () => {
+  const page = mounted(() => (
+    <Select searchable defaultValue="Apple" data={fruit} nothingFoundMessage="Nothing" />
+  ));
+  await userEvent.click(page.field());
+  expect(page.labels()).toEqual(fruit);
+  await userEvent.clear(page.field());
+  await userEvent.type(page.field(), "an");
+  await atRest();
+  expect(page.labels()).toEqual(["Banana"]);
+  await userEvent.type(page.field(), "zz");
+  await atRest();
+  expect(page.list()?.textContent).toBe("Nothing");
+  page.field().blur();
+  await atRest();
+  expect([page.field().value, page.isOpen()]).toEqual(["Apple", false]);
+});
+
+test("the keys open the dropdown at the chosen option and choose the next one", async () => {
+  const page = mounted(() => <Select defaultValue="Apple" data={fruit} />);
+  page.field().focus();
+  await userEvent.keyboard("{ArrowDown}");
+  await atRest();
+  expect([page.isOpen(), page.selected()]).toEqual([true, "Apple"]);
+  await userEvent.keyboard("{ArrowDown}{Enter}");
+  expect([page.isOpen(), page.field().value]).toEqual([false, "Banana"]);
+});
+
+test("the first option is selected when the dropdown opens and as the text changes, when asked", async () => {
+  const page = mounted(() => (
+    <Select searchable data={fruit} selectFirstOptionOnChange selectFirstOptionOnDropdownOpen />
+  ));
+  await userEvent.click(page.field());
+  await atRest();
+  expect(page.selected()).toBe("Apple");
+  await userEvent.type(page.field(), "c");
+  await atRest();
+  expect(page.selected()).toBe("Cherry");
+  await userEvent.keyboard("{Enter}");
+  expect(page.field().value).toBe("Cherry");
+});
+
+test("leaving the field chooses the option the keys have selected, when autoSelectOnBlur is on", async () => {
+  const page = mounted(() => (
+    <>
+      <button type="button">Next</button>
+      <Select data={fruit} autoSelectOnBlur />
+    </>
+  ));
+  await userEvent.click(page.field());
+  await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+  await userEvent.click(found(page.host.querySelector("button")));
+  await atRest();
+  expect(page.field().value).toBe("Banana");
+});
+
+test("an option selected before a close is not announced when the dropdown opens again", async () => {
+  const page = mounted(() => <Select data={fruit} />);
+  await userEvent.click(page.field());
+  await userEvent.keyboard("{ArrowDown}");
+  expect(page.field().getAttribute("aria-activedescendant")).toBe(page.option("Apple").id);
+  await userEvent.keyboard("{Escape}");
+  await userEvent.click(page.field());
+  await atRest();
+  expect(page.isOpen()).toBe(true);
+  expect(page.field().hasAttribute("aria-activedescendant")).toBe(false);
+});
+
+test("the clear button empties the value and the text, and is there only while there is one", async () => {
+  const calls: unknown[] = [];
+  const page = mounted(() => (
+    <Select
+      clearable
+      defaultValue={false}
+      data={[
+        { value: false, label: "Off" },
+        { value: true, label: "On" },
+      ]}
+      onChange={(...told) => calls.push(told)}
+      onClear={() => calls.push("clear")}
+    />
+  ));
+  const button = () => page.host.querySelector<HTMLElement>(".osechi-InputClearButton-root");
+  await userEvent.click(found(button()));
+  await atRest();
+  expect(calls).toEqual([[null, null], "clear"]);
+  expect([page.field().value, button(), page.isOpen()]).toEqual(["", null, false]);
+});
+
+test("the app that keeps the text hears what is typed and each label that takes its place", async () => {
+  const heard: string[] = [];
+  const [value, setValue] = createSignal<string | null>("Apple");
+  const [text, setText] = createSignal("");
+  const page = mounted(() => (
+    <Select
+      searchable
+      data={fruit}
+      value={value()}
+      onChange={(next) => setValue(next)}
+      searchValue={text()}
+      onSearchChange={(next) => {
+        heard.push(next);
+        setText(next);
+      }}
+    />
+  ));
+  await atRest();
+  expect([heard, page.field().value]).toEqual([["Apple"], "Apple"]);
+  await userEvent.click(page.field());
+  await userEvent.keyboard("{End}{Backspace}");
+  await atRest();
+  expect(page.field().value).toBe("Appl");
+  setValue("Cherry");
+  await atRest();
+  expect([heard, page.field().value]).toEqual([["Apple", "Appl", "Cherry"], "Cherry"]);
+});
+
+test("a text the app writes itself makes place for the label when the user leaves the field", async () => {
+  const [text, setText] = createSignal("Ban");
+  const page = mounted(() => (
+    <Select searchable data={fruit} searchValue={text()} onSearchChange={(next) => setText(next)} />
+  ));
+  await atRest();
+  expect(page.field().value).toBe("Ban");
+  page.field().focus();
+  page.field().blur();
+  await atRest();
+  expect(page.field().value).toBe("");
+});
+
+test("the text typed stays while data is made again or arrives late", async () => {
+  const [data, setData] = createSignal<string[]>([]);
+  const page = mounted(() => <Select searchable defaultValue="Banana" data={[...data()]} />);
+  await userEvent.click(page.field());
+  await userEvent.type(page.field(), "an");
+  setData(fruit);
+  await atRest();
+  expect([page.field().value, page.labels()]).toEqual(["an", ["Banana"]]);
+  setData([...fruit, "Mango"]);
+  await atRest();
+  expect([page.field().value, page.labels()]).toEqual(["an", ["Banana", "Mango"]]);
+  page.field().blur();
+  await atRest();
+  expect(page.field().value).toBe("Banana");
+});
+
+test("a text written from outside chooses the one enabled option of that label, and no other", async () => {
+  const onSearchChange = vi.fn();
+  const page = mounted(() => (
+    <Select
+      searchable
+      data={[{ group: "Red", items: ["Apple", { value: "Cherry", disabled: true }] }, "Banana"]}
+      onSearchChange={onSearchChange}
+    />
+  ));
+  await write(page.field(), " aPPle ");
+  expect([page.field().value, page.hidden().value]).toEqual(["Apple", "Apple"]);
+  for (const text of ["Cherry", "Lemon"]) {
+    await write(page.field(), text);
+    expect([page.field().value, page.hidden().value, page.isOpen()], text).toEqual([
+      "Apple",
+      "Apple",
+      false,
+    ]);
+    expect(onSearchChange).not.toHaveBeenCalledWith(text);
+  }
+});
+
+test("a suggestion the browser fills in chooses its option, and one with no option is a text to look for", async () => {
+  const page = mounted(() => <Select searchable data={fruit} />);
+  page.field().focus();
+  await write(page.field(), "banana");
+  expect([page.hidden().value, page.isOpen()]).toEqual(["Banana", false]);
+  await write(page.field(), "err");
+  expect([page.field().value, page.labels()]).toEqual(["err", ["Cherry"]]);
+});
+
+test("a read-only and a disabled field open nothing and take no text from outside", async () => {
+  const [disabled, setDisabled] = createSignal(false);
+  const page = mounted(() => (
+    <Select
+      searchable
+      readOnly={!disabled()}
+      disabled={disabled()}
+      defaultValue="Apple"
+      data={fruit}
+    />
+  ));
+  await userEvent.click(page.field());
+  await userEvent.keyboard("{ArrowDown}");
+  expect(page.isOpen()).toBe(false);
+  await write(page.field(), "Banana");
+  expect(page.field().value).toBe("Apple");
+  setDisabled(true);
+  flush();
+  expect(page.hidden().disabled).toBe(true);
+});
+
+test("a reset of the form leaves the value and its label in the field", async () => {
+  const page = mounted(() => (
+    <form>
+      <Select name="fruit" data={fruit} />
+    </form>
+  ));
+  await userEvent.click(page.field());
+  await userEvent.click(page.option("Cherry"));
+  const form = found(page.host.querySelector("form"));
+  form.reset();
+  await atRest();
+  expect([page.field().value, new FormData(form).get("fruit")]).toEqual(["Cherry", "Cherry"]);
+});
+
+test("the list has the name of the field, by its label or by aria-label", () => {
+  const [order, setOrder] = createSignal<readonly ("label" | "input")[]>(["label", "input"]);
+  const page = mounted(() => (
+    <Select label="Fruit" aria-label="Other" inputWrapperOrder={order()} data={fruit} />
+  ));
+  const named = () => page.list()?.getAttribute("aria-labelledby");
+  expect(document.getElementById(found(named()))?.textContent).toBe("Fruit");
+  setOrder(["input"]);
+  flush();
+  expect([named(), page.list()?.getAttribute("aria-label")]).toEqual([null, "Other"]);
+});
+
+test("two options with one value are refused", async () => {
+  const page = mounted(() => (
+    <Errored fallback={(error) => <p>{String(error())}</p>}>
+      <Select data={["Apple", { group: "Red", items: ["Apple"] }]} />
+    </Errored>
+  ));
+  await atRest();
+  expect(page.host.textContent).toContain('the value "Apple"');
+});
+
+function storePage(view: (store: SelectStore) => JSX.Element, options: Library.SelectStoreOptions) {
+  const made: { store?: SelectStore } = {};
+  const page = mounted(() => {
+    const store = createSelect(options);
+    made.store = store;
+    return view(store);
+  });
+  return { ...page, store: found(made.store) };
+}
+
+test("a store keeps the value, the text and the dropdown, in place of the props", async () => {
+  const ignored = vi.fn();
+  const onChange = vi.fn();
+  const { store, ...page } = storePage(
+    (store) => <Select store={store} searchable data={fruit} value="Cherry" onChange={ignored} />,
+    { defaultValue: "Apple", onChange },
+  );
+  expect([page.field().value, store.getSearch()]).toEqual(["Apple", "Apple"]);
+  store.setValue("Banana");
+  expect([store.getValue(), store.getValueOption()?.label]).toEqual(["Banana", "Banana"]);
+  flush();
+  await atRest();
+  expect(page.field().value).toBe("Banana");
+  expect(onChange).toHaveBeenCalledWith("Banana", { value: "Banana", label: "Banana" });
+  expect(ignored).not.toHaveBeenCalled();
+  store.setSearch("Ch");
+  expect(store.getSearch()).toBe("Ch");
+  store.openDropdown();
+  await atRest();
+  expect([page.isOpen(), page.labels()]).toEqual([true, ["Cherry"]]);
+  store.resetSearch();
+  await atRest();
+  expect(page.field().value).toBe("Banana");
+});
+
+test("a value keeps its label when data has it no longer or not yet", async () => {
+  const [data, setData] = createSignal(["Apple", "Banana"]);
+  const { store, ...page } = storePage((store) => <Select store={store} data={data()} />, {
+    defaultValue: "Apple",
+  });
+  setData(["Banana"]);
+  await atRest();
+  expect(page.field().value).toBe("Apple");
+  store.setValue("lemon", { value: "lemon", label: "Lemon" });
+  await atRest();
+  expect(page.field().value).toBe("Lemon");
+});
+
+test("an app can offer the text itself as a new option", async () => {
+  const [items, setItems] = createSignal(["Apple"]);
+  const isNew = (text: string) => text !== "" && !items().includes(text);
+  const page = storePage(
+    (store) => (
+      <Select
+        store={store}
+        searchable
+        data={isNew(store.search().trim()) ? [...items(), store.search().trim()] : items()}
+        renderOption={({ option }) =>
+          isNew(option.value) ? `Create ${option.label}` : option.label
+        }
+      />
+    ),
+    {
+      onChange: (value) => {
+        if (value !== null && isNew(value)) setItems((held) => [...held, value]);
+      },
+    },
+  );
+  await userEvent.click(page.field());
+  await userEvent.type(page.field(), "Lime");
+  await atRest();
+  expect(page.labels()).toEqual(["Create Lime"]);
+  await userEvent.click(page.option("Create Lime"));
+  await atRest();
+  page.field().blur();
+  await atRest();
+  expect([page.field().value, items()]).toEqual(["Lime", ["Apple", "Lime"]]);
+});

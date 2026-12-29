@@ -69,6 +69,7 @@ export const menuLook: LookSpec = [
   at(disabled, "MenuItem", "opacity", statuses.disabledOpacity),
   at(coloured, "MenuItem", "color", salmon),
   at(filled, "MenuItem", "background-color", navy, { state: "hover" }),
+  at(filled, "MenuItem", "outline-offset", statuses.focusRingOffset),
   at(resting, "MenuLabel", "font-size", "12px"),
   at(resting, "MenuLabel", "font-weight", "500"),
   at(resting, "MenuDivider", "height", "1px"),

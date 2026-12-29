@@ -101,6 +101,12 @@ test("every Vite+ e2e server passes --bypass-lock", () => {
   }
 });
 
+test("the built playground's e2e readiness probe asks for one small section, because e2e gives each probe two seconds and the whole page takes a busy machine longer", () => {
+  for (const { app } of e2eConfig.targets) {
+    expect(app.readyUrl).toBe("http://127.0.0.1:{port}/?section=SpaceSection");
+  }
+});
+
 test("the development e2e readiness probe asks for Vite's client, not the streamed page", () => {
   for (const { app } of [...devE2eConfig.targets, ...agentsE2eConfig.targets]) {
     expect(app.readyUrl).toBe("http://127.0.0.1:{port}/@vite/client");

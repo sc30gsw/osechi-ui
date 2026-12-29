@@ -65,7 +65,11 @@ export type Node<C extends ComponentPath> = Given<PropsOf<C>> & {
   readonly children?: Children;
 };
 
-export type AnyNode<C extends ComponentPath = ComponentPath> = C extends unknown ? Node<C> : never;
+type MemberPath<C extends ComponentPath> = Exclude<C, ComponentName>;
+
+export type AnyNode<C extends ComponentPath = ComponentPath> =
+  | (C extends ComponentName ? Node<C> : never)
+  | ([MemberPath<C>] extends [never] ? never : Node<MemberPath<C>>);
 
 export type Children =
   | string

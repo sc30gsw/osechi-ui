@@ -1,6 +1,6 @@
 ---
 name: verify-formal-picker-input
-description: Model-checks with TLC, on a hand-written TLA+ model, what a date picker input asks for and when its dropdown opens and closes, for one date, several dates and a range, with a submit button or none, with closeOnChange on and off, and with a value and an open state that the input or the app holds, and replays every step of the model's state graph against the kernel in packages/dates/src/internal-picker-input-states.ts. Use when a change edits packages/dates/src/internal-picker-input-states.ts, formal/picker-input, tests/formal-picker-input-differential.test.ts or tests/support/formal-picker-input-successors.ts.
+description: Model-checks with tla-ts, on a hand-written TypeScript model, what a date picker input asks for and when its dropdown opens and closes, for one date, several dates and a range, with a submit button or none, with closeOnChange on and off, and with a value and an open state that the input or the app holds, and replays every step of the model's state graph against the kernel in packages/dates/src/internal-picker-input-states.ts. Use when a change edits packages/dates/src/internal-picker-input-states.ts, formal/picker-input, tests/formal-picker-input-differential.test.ts or tests/support/formal-picker-input-successors.ts.
 ---
 
 # Verify formal picker input
@@ -9,15 +9,16 @@ description: Model-checks with TLC, on a hand-written TLA+ model, what a date pi
 
 A choice in the dropdown is asked for at once. With a submit button it stays a draft instead, and only the button asks for it. The button does nothing while a range has a start and no end. With `closeOnChange`, one date or a whole range closes the dropdown, and several dates never do. A dropdown that closes on half a range asks for an empty one. A value or an open state that the app holds changes only when the app changes it.
 
-`formal/picker-input/PickerInput.tla` is the hand-written TLA+ specification of that behaviour. TLC checks every rule of `PickerInput.cfg`. The model restates the kernel in `packages/dates/src/internal-picker-input-states.ts`. `tests/formal-picker-input-differential.test.ts` ties the two: from every state TLC reaches, the steps the kernel gives are the steps the model takes.
+`formal/picker-input/PickerInput.tla.ts` is the hand-written specification of that behaviour, in TypeScript. tla-ts checks every rule that it exports. The model restates the kernel in `packages/dates/src/internal-picker-input-states.ts`. `tests/formal-picker-input-differential.test.ts` ties the two: from every state that tla-ts reaches, the steps the kernel gives are the steps the model takes.
 
 ## Covered code
 
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/dates/src/internal-picker-input-states.ts`: `pickerInputAfter`, `askedAtClose`, `isSameSelection`, `isEmptySelection` | The pure kernel: the value, the draft and the open state that each event asks for, the empty range a close asks for, and when there is a value to clear. |
-| `formal/picker-input` | The model `PickerInput.tla` with its `.cfg`, its chart setup `PickerInput.chart.ts` and its view `PickerInput.view.ts`. |
-| `tests/formal-picker-input-differential.test.ts`, `tests/support/formal-picker-input-successors.ts` | The kernel replay, and the number of states pinned, 784. |
+| `formal/picker-input` | The model `PickerInput.tla.ts`, its chart setup `PickerInput.chart.ts`, which also pins how many states and steps it reaches, and its view `PickerInput.view.ts`. |
+| `tests/formal-picker-input-differential.test.ts`, `tests/support/formal-picker-input-successors.ts` | The kernel replay. |
+| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 
 ## Run it
 
@@ -36,7 +37,7 @@ node scripts/run-skill-checks.ts verify-formal-picker-input
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts as `scripts/formal/tlc.ts` runs it.
 - Three values for each type, among them an empty one, and for a range one with no end.
 
 ## What this does not check

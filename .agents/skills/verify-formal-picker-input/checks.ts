@@ -1,7 +1,6 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.pickerInput;
+const model = "formal/picker-input/PickerInput.tla.ts";
 const kernel = "packages/dates/src/internal-picker-input-states.ts";
 const differential = "tests/formal-picker-input-differential.test.ts";
 const replay =
@@ -12,10 +11,26 @@ const kernelRun = {
   expect: { fail: [{ file: differential, test: replay }] },
 } as const;
 
+const refused = (broken: {
+  readonly name: string;
+  readonly why: string;
+  readonly replace: string;
+  readonly with: string;
+  readonly saying: string;
+}) =>
+  ({
+    name: broken.name,
+    why: broken.why,
+    edits: [{ file: model, replace: broken.replace, with: broken.with }],
+    steps: [
+      { run: { tool: "tlc", model }, expect: { fail: [{ file: model, saying: broken.saying }] } },
+    ],
+  }) as const;
+
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: [differential, "tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
   ],
   breaks: [
     {
@@ -60,8 +75,8 @@ export default skillChecks({
       edits: [
         {
           file: model,
-          replace: "Taken(dates) == IF valueHeld THEN value ELSE dates",
-          with: "Taken(dates) == dates",
+          replace: "const taken = (dates: Dates) => (valueHeld ? value : dates);",
+          with: "const taken = (dates: Dates) => dates;",
         },
       ],
       steps: [
@@ -79,5 +94,47 @@ export default skillChecks({
         kernelRun,
       ],
     },
+    refused({
+      name: "the model leaves half a range at a close",
+      why: "A dropdown that closes on a start with no end empties the range.",
+      replace: "  asksToEmpty = opened && !isOpen && isHalf(dates);",
+      with: "  asksToEmpty = false;",
+      saying: "Action property aCloseLeavesNoHalfRange is violated",
+    }),
+    refused({
+      name: "the model keeps the draft of a closed dropdown",
+      why: "The next opening starts from the value.",
+      replace: "  if (isOpen !== opened || next !== value) draft = next;",
+      with: "  if (next !== value) draft = next;",
+      saying: "Invariant aClosedDropdownHoldsNoDraft is violated",
+    }),
+    refused({
+      name: "the model asks for a draft",
+      why: "With a submit button a choice asks for nothing.",
+      replace: '    draft = dates;\n    asked = "nothing";',
+      with: "    draft = dates;\n    asked = dates;",
+      saying: "Invariant anInputTakesWhatItAsksForLast is violated",
+    }),
+    refused({
+      name: "the model submits half a range",
+      why: "A range with no end is no value to submit.",
+      replace: "!drafting || isHalf(draft)) return;",
+      with: "!drafting) return;",
+      saying: "Invariant theSubmitButtonNeverAsksForHalfARange is violated",
+    }),
+    refused({
+      name: "the model closes a dropdown that the app holds",
+      why: "The app alone closes a dropdown that it holds.",
+      replace: "opened && (!isAsked || openedHeld)",
+      with: "opened && !isAsked",
+      saying: "Action property askingForDatesLeavesAHeldDropdown is violated",
+    }),
+    refused({
+      name: "the model closes on the first of several dates",
+      why: "closeOnChange never closes a dropdown that takes several dates.",
+      replace: '(type === "default" || (type === "range" && dates === "last"))',
+      with: '(type !== "range" || dates === "last")',
+      saying: "Action property severalDatesKeepTheDropdownOpen is violated",
+    }),
   ],
 });

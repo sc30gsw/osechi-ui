@@ -19,7 +19,6 @@ export const formalModels = {
   maskHistory: "formal/mask/MaskHistory.tla",
   modal: "formal/modal/Modal.tla",
   nativeSelect: "formal/native-select/NativeSelect.tla",
-  pickerInput: "formal/picker-input/PickerInput.tla",
   pinInput: "formal/pin-input/PinInput.tla",
   popover: "formal/popover/Popover.tla",
   radioCards: "formal/radio-group/RadioCards.tla",

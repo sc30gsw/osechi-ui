@@ -40,4 +40,5 @@ export const dataGridContrast: PartContrast = {
       componentPart("DataGrid", "td", '[data-row-borders="subtle"]'),
     ),
   ],
+  drawnOverAPart: [{ component: "DataGrid", name: "tr", part: "tbody", shownIn: "default" }],
 };

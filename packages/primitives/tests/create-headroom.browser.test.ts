@@ -13,7 +13,6 @@ import { modelGraph, pathBetween, reachedFrom, varsOf } from "#/tests/support/mo
 import { applied, onScrollGrid, type ScrollStub, stubbedScroll } from "#/tests/support/scroll.ts";
 import type { GraphEdge, GraphState } from "../../../scripts/formal/state-graph.ts";
 import { keyOf, numberIn, type Vars } from "../../../scripts/formal/tla-value.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
 afterEach(() => {
@@ -369,7 +368,7 @@ test("for every generated sequence of scroll positions, the documented rules hol
 });
 
 const inHeadroom = "Headroom";
-const headroomModel = await modelGraph(formalModels.headroom);
+const headroomModel = await modelGraph("formal/scroll/Headroom.tla.ts");
 const modelStep = 25;
 
 function untakenFrom(id: string, taken: ReadonlySet<GraphEdge>): GraphEdge | undefined {

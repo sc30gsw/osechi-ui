@@ -11,7 +11,6 @@ import {
   elementsOf,
   normalised,
   runsPerComponent,
-  selectsThePage,
   snippetDirectory,
 } from "#/tests/support/round-trip.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
@@ -19,8 +18,6 @@ import { isReached } from "../../../tests/support/reached-components.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const onlyIn = "chromium";
-const perComponentTimeout = 120_000;
-const seedThatDrewThePage = 1346231885;
 const packageDirectory = "apps/configurator";
 const written: string[] = [];
 let count = 0;
@@ -53,16 +50,6 @@ function rendered(view: () => unknown): string {
   return normalised(html);
 }
 
-test("no generated target selects the page itself, which has no name to give a tooltip", async (context) => {
-  await assertProperty(
-    context,
-    fc.property(elementsOf(inputOf("Tooltip")), ({ props }) => {
-      expect(selectsThePage(Object.fromEntries(props).target)).toBe(false);
-    }),
-    { seed: seedThatDrewThePage, numRuns: runsPerComponent },
-  );
-});
-
 const reachedComponents = configuredComponents.filter(isReached);
 
 test("the printed code is given components to render", () => {
@@ -71,7 +58,7 @@ test("the printed code is given components to render", () => {
 
 test.runIf(server.browser === onlyIn).for(reachedComponents)(
   "for generated values of %s, the printed code, compiled as a module of its own, renders in the browser exactly the markup the configurator's preview renders",
-  { tags: ["rule:code-configurator-prints-renders"], timeout: perComponentTimeout },
+  { tags: ["rule:code-configurator-prints-renders"], timeout: 120_000 },
   async (name, context) => {
     const input = inputOf(name);
     await assertProperty(

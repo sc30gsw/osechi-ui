@@ -690,7 +690,7 @@ for (const [does, act, text, labels] of [
         </Loading>
       );
     };
-    const page = mounted(() => <Page />);
+    const page = optionFieldPage(() => <Page />);
     await expect.poll(() => page.host.querySelector("input")).not.toBeNull();
     const field = page.field();
     await userEvent.click(field);

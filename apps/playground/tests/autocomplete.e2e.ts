@@ -53,6 +53,7 @@ describe("the autocompletes of the playground", () => {
 
     await caption(browser, component, "Refuse: before (off). The app takes each text.");
     await press("Refuse the town");
+    await field.press("End");
     await field.pressSequentially("s");
     await expect.poll(() => asked.textContent()).toBe("My villages");
     await expect.poll(() => field.inputValue()).toBe("My village");

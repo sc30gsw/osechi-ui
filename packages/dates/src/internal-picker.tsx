@@ -75,7 +75,7 @@ export function PickerRoot(props: PickerRootProps): JSX.Element {
       {...pickProps(props.settings, calendarSettings)}
       controller={controller()}
       minLevel={period === "day" ? props.settings.minLevel : lowestLevel}
-      maxLevel={props.settings.maxLevel ?? "decade"}
+      maxLevel={props.settings.maxLevel ?? (period === "day" ? undefined : "decade")}
       hideOutsideDates={
         props.settings.hideOutsideDates ??
         (props.settings.numberOfColumns !== undefined && props.settings.numberOfColumns !== 1)

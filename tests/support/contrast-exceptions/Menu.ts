@@ -1,3 +1,4 @@
+import { stableClass } from "#/packages/core/src/stable-class.ts";
 import { type PartContrast, rootOf, excused } from "#/tests/support/contrast-parts.ts";
 
 export const menuContrast: PartContrast = {
@@ -8,4 +9,5 @@ export const menuContrast: PartContrast = {
     ["light"],
     rootOf("MenuLabel"),
   ).map((exception) => ({ ...exception, checkedByAxe: true as const })),
+  labelsWhenFilled: [stableClass("MenuItem", "label"), stableClass("MenuItem", "description")],
 };

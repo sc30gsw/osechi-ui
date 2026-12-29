@@ -36,7 +36,7 @@ export type MenuEntry = FunctionEntry<typeof menuReference>;
 
 export type Member = "MenuDropdown" | "MenuItem" | "MenuLabel" | "MenuDivider";
 
-export const target = (props: Props = {}): Node<"MenuTarget"> =>
+const target = (props: Props = {}): Node<"MenuTarget"> =>
   unbuilt("MenuTarget", props, [unbuilt("Box", { component: "button", type: "button" }, "Open")]);
 
 export const item = (name: Children, props: Props = {}): Node<"MenuItem"> =>

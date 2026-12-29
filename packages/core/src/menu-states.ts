@@ -1,14 +1,8 @@
 export type MenuTrigger = "click" | "hover" | "click-hover";
 
-export type MenuAsk =
-  | "target-press"
-  | "target-enter"
-  | "target-leave"
-  | "dropdown-enter"
-  | "dropdown-leave"
-  | "item-press"
-  | "dismissal"
-  | "agent-open";
+type PointerAsk = "target-enter" | "target-leave" | "dropdown-enter" | "dropdown-leave";
+
+export type MenuAsk = PointerAsk | "target-press" | "item-press" | "dismissal" | "agent-open";
 
 export type MenuState = { readonly opened: boolean; readonly pinned: boolean };
 
@@ -19,34 +13,40 @@ export type MenuAnswer = {
   readonly pinned: boolean;
 };
 
+function answerToAPress({ opened, pinned }: MenuState, trigger: MenuTrigger): MenuAnswer {
+  if (trigger === "click") return { does: opened ? "close" : "open", pinned: false };
+  if (trigger === "hover") return { does: "nothing", pinned };
+  return { does: opened ? "nothing" : "open-later", pinned: true };
+}
+
+function answerToThePointer(
+  ask: PointerAsk,
+  { opened, pinned }: MenuState,
+  trigger: MenuTrigger,
+): MenuAnswer {
+  if (trigger === "click") return { does: "nothing", pinned };
+  if (ask === "target-enter" || ask === "dropdown-enter")
+    return { does: "open-later", pinned: opened && pinned };
+  const stays = ask === "target-leave" && pinned;
+  return { does: stays ? "nothing" : "close-later", pinned };
+}
+
 export function menuAnswer(
   ask: MenuAsk,
-  { opened, pinned }: MenuState,
+  state: MenuState,
   { trigger, disabled }: MenuSettings,
 ): MenuAnswer {
-  const ignored: MenuAnswer = { does: "nothing", pinned };
-  if (disabled) return ignored;
+  if (disabled) return { does: "nothing", pinned: state.pinned };
   switch (ask) {
     case "target-press":
-      if (trigger === "click") return { does: opened ? "close" : "open", pinned: false };
-      if (trigger === "hover") return ignored;
-      return { does: opened ? "nothing" : "open-later", pinned: true };
-    case "target-enter":
-    case "dropdown-enter":
-      return trigger === "click" ? ignored : { does: "open-later", pinned: opened && pinned };
-    case "target-leave":
-      return trigger === "click" || pinned ? ignored : { does: "close-later", pinned };
-    case "dropdown-leave":
-      return trigger === "click" ? ignored : { does: "close-later", pinned };
+      return answerToAPress(state, trigger);
     case "item-press":
     case "dismissal":
       return { does: "close", pinned: false };
     case "agent-open":
-      return { does: "open", pinned };
-    default: {
-      const exhaustive: never = ask;
-      return exhaustive;
-    }
+      return { does: "open", pinned: state.pinned };
+    default:
+      return answerToThePointer(ask, state, trigger);
   }
 }
 

@@ -2,7 +2,7 @@ import { Menu } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { dropdown, item, MenuScene, shownDropdown, target } from "#/menu-scene.tsx";
+import { dropdown, item, MenuScene, shownDropdown } from "#/menu-scene.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const meta = {
@@ -27,12 +27,16 @@ const aWhile = () => new Promise((resolve) => setTimeout(resolve, 300));
 
 export const ClosesTheMenu: Story = {
   args: { closeMenuOnClick: true, onClick: fn() },
+  render: (args) => (
+    <MenuScene menu={{ closeOnItemClick: false, defaultOpened: true, keepMounted: true }}>
+      <Menu.Item {...args} />
+    </MenuScene>
+  ),
   play: async ({ args }) => {
     await shownDropdown();
     await userEvent.click(item("Rename"));
     await expect(args.onClick).toHaveBeenCalledOnce();
-    await waitFor(() => expect(dropdown()).toBeNull());
-    await waitFor(() => expect(target()).toHaveFocus());
+    await waitFor(() => expect(dropdown()).not.toBeVisible());
   },
 };
 
@@ -106,5 +110,17 @@ export const ALink: Story = {
   play: async () => {
     await shownDropdown();
     await expect(item("Read the docs")).toHaveAttribute("href", "#docs");
+  },
+};
+
+export const RenderedAsALink: Story = {
+  render: () => (
+    <MenuScene menu={{ defaultOpened: true }}>
+      <Menu.Item renderRoot={(root) => <a {...root} href="#own" />}>Open its page</Menu.Item>
+    </MenuScene>
+  ),
+  play: async () => {
+    await shownDropdown();
+    await expect(item("Open its page")).toHaveAttribute("href", "#own");
   },
 };

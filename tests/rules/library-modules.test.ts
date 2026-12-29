@@ -815,6 +815,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
       "a dropdown is no control and no tab stop: a script moves focus to it when nothing inside takes it, and a ring around the whole surface would point at nothing a user can press",
   },
   {
+    file: "packages/core/src/Rating.tsx",
+    property: "outlineStyle",
+    value: '"var(--rating-outline)"',
+    alone: false,
+    reason:
+      "its inputs lie unseen over the symbols, so the group of a symbol takes the ring while one of them has the focus of the keyboard",
+  },
+  {
     file: "packages/core/src/ScrollArea.tsx",
     property: "outlineStyle",
     value: '"none"',

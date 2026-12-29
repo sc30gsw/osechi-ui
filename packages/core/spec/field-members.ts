@@ -8,7 +8,7 @@ import {
   successStylesApi,
   wrapperPartProps,
   isPickerInput,
-  labelsOf,
+  labelIdBesideFor,
   type PickerInputName,
 } from "#/spec/input-members.ts";
 import { type IdOf, type MemberEntry, memberSuite, named } from "#/spec/system-props.ts";
@@ -86,7 +86,7 @@ function wrapperEntries(component: Field, id: IdOf): readonly FieldEntry[] {
         update({ labelElement: "div" });
         expect(root.querySelector("label"), "no label element").toBeNull();
         expect(at({ part: "label" }).hasAttribute("for"), "no for").toBe(false);
-        expect(labelsOf(at({ part: "input" })), "aria-labelledby").toBe("mail-label");
+        expect(labelIdBesideFor(at({ part: "input" })), "aria-labelledby").toBe("mail-label");
       },
       status: "holds",
     },

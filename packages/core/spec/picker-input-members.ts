@@ -14,7 +14,6 @@ export const pickerInputProps = [
 export const pickerInputParts = ["dropdownContent", "submitButton"] as const;
 
 type Words = {
-  /** The periods of `2026-03-14`, `2026-05-20` and of the range between them, in the default format. */
   readonly one: string;
   readonly several: string;
   readonly range: string;

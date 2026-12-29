@@ -8,9 +8,7 @@ type CanvasContext = { readonly canvas: Canvas };
 type Period = { readonly control: string; readonly text: string; readonly date: string };
 
 type Words = {
-  /** Two periods of the page that `defaultDate` opens, the earlier one first. */
   readonly periods: readonly [Period, Period];
-  /** What stands in the input for a range of both. */
   readonly range: string;
   readonly name: string;
 };

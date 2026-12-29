@@ -273,6 +273,21 @@ test("a theme's defaultProps and withProps give Alert a title of text, and no ti
   for (const html of titled(["Heading"])) expect(html).not.toContain("Heading");
 });
 
+test("a theme's defaultProps and withProps give Blockquote a source of text, and no source that is an element, and withProps gives a Box the address of its quote", () => {
+  const { Blockquote, Box } = library;
+  const cited = (cite: unknown) => [
+    under([themeOf("Blockquote", { defaultProps: { cite } })], () =>
+      createComponent(Blockquote, { children: "Quote" }),
+    ),
+    under([], () => createComponent(Blockquote.withProps(Object({ cite })), { children: "Quote" })),
+  ];
+
+  for (const html of cited("Source")) expect(html).toContain("Source");
+  for (const html of cited(["Source"])) expect(html).not.toContain("Source");
+  const Quote = Box.withProps(Object({ component: "q", cite: "/source" }));
+  expect(under([], () => createComponent(Quote, {}))).toContain('cite="/source"');
+});
+
 test("a title of false in withProps takes the theme's title off the button", () => {
   const Untitled = Button.withProps({ title: false });
   const titleOf = (render: () => JSX.Element) =>

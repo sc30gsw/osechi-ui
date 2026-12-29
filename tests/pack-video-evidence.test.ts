@@ -4,6 +4,7 @@ import { chmodSync, existsSync, readdirSync, readFileSync, rmSync } from "node:f
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+import { shownPartPath } from "#/scripts/case-stills.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const packer = join(repositoryRoot, "scripts/pack-video-evidence.ts");
@@ -275,12 +276,20 @@ test.each([
 );
 
 const shot = (path: string) => ({ kind: "screenshot", path });
+const shownPart = { x: 0, y: 12.5, width: 640.4, height: 300 };
+const filesOf = (stills: readonly string[]) =>
+  Object.fromEntries(
+    stills.flatMap((path) => [
+      [`proof/results/${path}`, "a picture"],
+      [shownPartPath(`proof/results/${path}`), JSON.stringify(shownPart)],
+    ]),
+  );
 const withStills = (...stills: string[]) => ({
   ...reportWith({
     serialGroups: [],
     results: [result("chromium", "first", [video("a/video.webm", "01.000"), ...stills.map(shot)])],
   }),
-  ...Object.fromEntries(stills.map((path) => [`proof/results/${path}`, "640,300"])),
+  ...filesOf(stills),
 });
 
 test("the packer puts the stills of each case side by side in one image, in the order they were taken, and leaves a failure's screenshot out", async () => {
@@ -300,6 +309,9 @@ test("the packer puts the stills of each case side by side in one image, in the 
 
       expect([packed.status, packed.stderr]).toEqual([0, ""]);
       expect(inputsOf("chromium-press.png")).toEqual(stills.toSorted().map(inResults));
+      expect(readFileSync(join(root, "proof/evidence/chromium-press.png"), "utf8")).toContain(
+        "[0]crop=640:300:0:12,pad=656:316:8:8:gray[s0]",
+      );
       expect(inputsOf("chromium-undo.png")).toEqual(
         ["a/004-case-undo.png", "a/005-case-undo.png"].map(inResults),
       );
@@ -324,9 +336,7 @@ test("the packer refuses a case with one still, which shows no before and after,
       result("chromium", name, [video(`${name}/video.webm`, "01.000"), ...taken(name).map(shot)]),
     ),
   });
-  const files = Object.fromEntries(
-    ["a", "b"].flatMap(taken).map((path) => [`proof/results/${path}`, "640,300"]),
-  );
+  const files = filesOf(["a", "b"].flatMap(taken));
   await inTemporaryTree({ ...tree, ...twice, ...files }, (root) => {
     expect(pack(root).stderr).toContain(
       '"suite > b" names the case "press", which another test names too',

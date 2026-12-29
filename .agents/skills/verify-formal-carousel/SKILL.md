@@ -18,6 +18,7 @@ With `autoplay`, the slides move by themselves only while they play and no mouse
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/carousel/src/internal-carousel-states.ts`: `answerToKey`, `landingOf` | The pure kernel that turns a key into a move, an announcement and a place for focus. |
+| `packages/carousel/src/internal-autoplay-states.ts` | The pure kernel that decides what a press and focus do to autoplay. |
 | `packages/carousel/src/Carousel.tsx` | The component that asks the kernel and moves the UI SDK's carousel. The browser replay drives the built one. |
 | `formal/carousel` | The models `Carousel.tla.ts` and `Autoplay.tla.ts`, each with its chart setup and its view. |
 | `tests/formal-typescript-models.test.ts` | The check that each model reaches the starts, the states and the steps its `.chart.ts` gives. |

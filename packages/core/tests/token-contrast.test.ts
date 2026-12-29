@@ -849,13 +849,15 @@ function typographyPairings(): Pairing[] {
   });
 }
 
+const componentFiles = componentPackages.flatMap(({ directory }) =>
+  readdirSync(join(directory, "src"))
+    .filter((entry) => entry.endsWith(".tsx"))
+    .sort()
+    .map((entry) => join(directory, "src", entry)),
+);
+
 const pairings = [
-  ...componentPackages.flatMap(({ directory }) =>
-    readdirSync(join(directory, "src"))
-      .filter((entry) => entry.endsWith(".tsx"))
-      .sort()
-      .flatMap((entry) => pairingsIn(relative(repositoryRoot, join(directory, "src", entry)))),
-  ),
+  ...componentFiles.flatMap((file) => pairingsIn(relative(repositoryRoot, file))),
   ...typographyPairings(),
 ];
 
@@ -1053,7 +1055,8 @@ test.for([
 
 test("each graphic the contrast check compares with the part under it names that part, and a state the part has", () => {
   const unknown = drawnOverAPart.filter(({ component, name, part, shownIn }) => {
-    const blocks = stylexBlocks(parse(join(repositoryRoot, sourceDirectory, `${component}.tsx`)));
+    const file = componentFiles.find((each) => basename(each, ".tsx") === component);
+    const blocks = file === undefined ? [] : stylexBlocks(parse(file));
     const root = blocks.find((block) => block.name === "root");
     const under = blocks.find((block) => block.name === part)?.properties.get("backgroundColor");
     return (

@@ -9,6 +9,7 @@ const formTests = [
   "packages/form/tests/create-form-async.browser.test.ts",
   "packages/form/tests/create-form-context.browser.test.tsx",
   "packages/form/tests/create-form-fields.browser.test.ts",
+  "packages/form/tests/create-form-field.browser.test.tsx",
   "packages/form/tests/create-form-focus-input.browser.test.tsx",
   "packages/form/tests/create-form-get-field.browser.test.ts",
   "packages/form/tests/create-form-histories.browser.test.ts",
@@ -66,6 +67,10 @@ const listValidationTest =
 const histories = "packages/form/tests/create-form-histories.browser.test.ts";
 const historiesTest =
   "for every history of edits, changes to a list and to a list inside it, debounced and direct validations, submits, resets and results in any order, each field shows the verdict of the last result of its own that counts";
+
+const formField = "packages/form/tests/create-form-field.browser.test.tsx";
+const formFieldTest =
+  "for any writes and inputs, a field hears the ones that reach it and no other";
 
 export default skillChecks({
   run: [{ tool: "check" }, { tool: "vitest", files: formTests, seed }],
@@ -148,8 +153,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/form/src/internal-input.ts",
-          replace: ": () => plainOf(binding.value()),",
-          with: ": binding.value,",
+          replace: "  return isCopyable(value) ? snapshot(deep(value)) : value;",
+          with: "  return value;",
         },
       ],
       steps: [
@@ -299,6 +304,24 @@ export default skillChecks({
         {
           run: { tool: "check" },
           expect: { fail: [{ file: native, saying: "Type 'unknown' is not assignable to type" }] },
+        },
+      ],
+    },
+    {
+      name: "a write of the form tells the field it names alone",
+      why: "A write of an object or of a value inside a field changes that field too, so an input bound to it must hear it.",
+      edits: [
+        {
+          file: "packages/form/src/internal-form-field.ts",
+          replace:
+            "if (written === undefined || isAtOrUnder(path, written) || isAtOrUnder(written, path)) {",
+          with: "if (written === undefined || written === path) {",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: [formField], seed },
+          expect: { fail: [{ file: formField, saying: "Counterexample", test: formFieldTest }] },
         },
       ],
     },

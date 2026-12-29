@@ -58,11 +58,11 @@ const variantsOfThemeIcon = [
 ] as const;
 
 const sizes = {
-  xs: "1.125rem",
-  sm: "1.375rem",
-  md: "1.75rem",
-  lg: "2.125rem",
-  xl: "2.75rem",
+  xs: 18,
+  sm: 22,
+  md: 28,
+  lg: 34,
+  xl: 44,
 } as const;
 
 type NamedSize = keyof typeof sizes;

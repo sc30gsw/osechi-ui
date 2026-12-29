@@ -83,6 +83,21 @@ export const themeIconSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "ThemeIcon.size.theme-scale",
+      says: "a theme's scale of 2 doubles each size from xs to xl, and the size of an icon that is given none",
+      about: "prop size",
+      fixture: { ...icon(), provider: { props: { theme: { scale: 2 } } } },
+      assert: ({ root, update }) => {
+        expect(boxOf(root), "no size").toEqual(["56px", "56px"]);
+        for (const [size, length] of Object.entries(namedSizes)) {
+          update({ size });
+          const doubled = `${2 * Number.parseFloat(length)}px`;
+          expect(boxOf(root), size).toEqual([doubled, doubled]);
+        }
+      },
+      status: "holds",
+    },
+    {
       id: "ThemeIcon.size.length",
       says: "a size of 40 or 2.5rem gives the root that width and height",
       about: "prop size",

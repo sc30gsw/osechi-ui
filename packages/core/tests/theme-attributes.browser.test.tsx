@@ -4,6 +4,8 @@ import { expect, test } from "vite-plus/test";
 import { openSolidDiagnosticsGate } from "../../../tests/support/solid-diagnostics.ts";
 import type * as Library from "#/src/index.ts";
 
+const drawer = "UnstyledButton";
+
 const { Burger, OsechiProvider } = (await import("#/dist/index.js")) as typeof Library;
 
 test("a Burger follows its own attributes and the ones a theme gives what draws it, with no Solid diagnostic", () => {
@@ -13,7 +15,7 @@ test("a Burger follows its own attributes and the ones a theme gives what draws 
   const [own, setOwn] = createSignal<string>();
   const [themed, setThemed] = createSignal("theme");
   const theme = () => ({
-    components: { UnstyledButton: { defaultProps: { attributes: { root: { lang: themed() } } } } },
+    components: { [drawer]: { defaultProps: { attributes: { root: { lang: themed() } } } } },
   });
   const dispose = render(
     () => (

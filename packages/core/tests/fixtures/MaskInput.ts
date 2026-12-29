@@ -27,6 +27,7 @@ export const maskInputFixtures = {
       rightSection: "R",
       bottomSection: "B",
     },
+    rendersWith: ["mask"],
     hiddenBy: { success: "error" },
     controlPart: "input",
     wraps: "InputBase",

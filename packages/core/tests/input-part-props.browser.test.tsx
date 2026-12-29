@@ -2,7 +2,12 @@ import { type JSX, render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
-import { fixtures, inputComponents, labelledInputComponents } from "#/tests/fixtures.ts";
+import {
+  fixtures,
+  inputComponents,
+  labelledInputComponents,
+  neededToRender,
+} from "#/tests/fixtures.ts";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 import {
@@ -37,6 +42,7 @@ test.each(labelledInputComponents)(
     const dispose = render(
       () => (
         <Field
+          {...neededToRender(name)}
           label={element("Mail")}
           description={element("Helps")}
           error={element("Wrong")}
@@ -86,6 +92,7 @@ test.each(inputComponents)(
       () => (
         <Around>
           <Field
+            {...neededToRender(name)}
             error={error()}
             rootRef={(element) => given.push(["rootRef", element])}
             wrapperProps={{

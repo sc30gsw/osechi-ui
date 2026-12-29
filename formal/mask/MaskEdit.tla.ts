@@ -113,13 +113,14 @@ const insert = (chars: string) => {
     return;
   }
   const cells = cellsOf(was.raw);
-  const rest = placed(behind(cells, was.end), added.next);
+  const put = placed(added.kept, placed(upTo(cells, caret), 0).next);
+  const rest = placed(behind(cells, was.end), put.next);
   demand(
     raw === upTo(cells, caret) + added.kept + rest.kept,
     "anInsertedTextPushesTheRestBehindIt",
   );
   demand(
-    start === Math.min(placeFrom(added.next) ?? takes.length, caretLimit(viewNow())),
+    start === Math.min(placeFrom(put.next) ?? takes.length, caretLimit(viewNow())),
     "theCaretGoesBehindTheInsertedText",
   );
 };
@@ -150,7 +151,11 @@ const erasedBefore = (was: Was, caret: number) => {
   demand(taken === 0 || taken === 1, "backspaceTakesAtMostOneCharacterFromACaret");
   if (hasOneBefore) demand(taken === 1, "backspaceTakesTheCharacterBeforeTheCaret");
   if (taken === 1) {
-    demand(start === tokensBefore(caret).at(-1), "backspaceLeavesTheCaretInThePlaceItEmptied");
+    const emptied = tokensBefore(caret).at(-1) ?? 0;
+    demand(
+      start === Math.min(emptied, caretLimit(viewNow())),
+      "backspaceLeavesTheCaretInThePlaceItEmptied",
+    );
   }
 };
 

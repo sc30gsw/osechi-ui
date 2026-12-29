@@ -8,7 +8,6 @@ import {
   resetPanes,
   resizedPanes,
 } from "#/packages/primitives/src/internal-splitter-decisions.ts";
-import type { SplitterPanel } from "#/packages/primitives/src/types.ts";
 
 type PaneNumber = 1 | 2 | 3;
 type Handle = 1 | 2;
@@ -79,7 +78,7 @@ if (!indexes.every((index) => sizes[index] === panesNow()[index].size)) process.
 
 const isShut = (index: Index) => panesNow()[index].collapsible && sizes[index] === 0;
 
-const panelsNow = (): SplitterPanel[] =>
+const panelsNow = () =>
   panesNow().map(({ size, min, max, collapsible, threshold }) => ({
     defaultSize: size,
     min,
@@ -267,13 +266,7 @@ export const toEnd = (handle: Handle, end: End) => {
   const { min, max } = reachOfHandle(
     {
       sizes,
-      panels: panesNow().map((each) => ({
-        defaultSize: each.size,
-        min: each.min,
-        max: each.max,
-        collapsible: each.collapsible,
-        collapseThreshold: each.threshold,
-      })),
+      panels: panelsNow(),
       collapsed: eachOf(isShut),
     },
     handle - 1,
@@ -351,11 +344,7 @@ export const collapse = (pane: PaneNumber) => {
 export const expand = (pane: PaneNumber) => {
   const index = indexes[pane - 1];
   const { min, max } = panesNow()[index];
-  const room = sumOf(
-    indexes
-      .filter((other) => other !== index)
-      .map((other) => Math.max(0, sizes[other] - panesNow()[other].min)),
-  );
+  const room = sumOf(indexes.filter((other) => other !== index).map(roomToGive));
   const wanted = Math.min(Math.max(wantedSize(index), min), max);
   const size = Math.min(wanted, room);
   const opens = isShut(index) && size > 0 && size >= min;

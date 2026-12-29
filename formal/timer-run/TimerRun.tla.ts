@@ -80,6 +80,17 @@ const endsOnlyAtItsEnd = (was: Phase) => {
   demand(!countdown || shown === endNow(), "aCompletedCountdownShowsItsEnd");
 };
 
+const showsItsTime = () => {
+  const ticked = Math.floor(countedOf(at) / interval) * interval;
+  const left = leftOf(at) <= 0 ? endNow() : start - ticked;
+  demand(shown === (countdown ? left : at), "aTimerShowsTheTimeOfItsLastWholeInterval");
+};
+
+const plansTheNextTick = (rule: string) => {
+  const sinceATick = ((countedOf(at) % interval) + interval) % interval;
+  demand(due === now + Math.min(interval - sinceATick, leftOf(at)), rule);
+};
+
 const act = (step: TimerStep, ticks = false) => {
   const was = phase;
   become(step(timerNow(), now, settingsNow()));
@@ -88,19 +99,25 @@ const act = (step: TimerStep, ticks = false) => {
 };
 
 const runsFrom = (time: number, rule: string) => {
+  showsItsTime();
   if (leftOf(time) <= 0) {
     demand(phase === "completed" && at === time, rule);
     return;
   }
   demand(phase === "running" && at === time && since === now, rule);
-  demand(due > now && due <= now + leftOf(at), "aTickPlansALaterOneNoLaterThanTheEnd");
+  plansTheNextTick("aRunPlansItsTickAtTheNextIntervalOrTheEnd");
+};
+
+const putBack = (rule: string) => {
+  demand(phase === "idle" && at === start, rule);
+  showsItsTime();
 };
 
 export const mount = () => {
   if (isMounted()) return;
   act(auto ? restarted : (_timer, _now, settings) => idleTimer(settings));
   if (auto) runsFrom(start, "anAutoStartRunsFromTheStart");
-  else demand(phase === "idle" && at === start, "aTimerRestsAtItsStart");
+  else putBack("aTimerRestsAtItsStart");
 };
 
 export const wait = () => {
@@ -115,8 +132,8 @@ export const tick = () => {
   act(ticked, true);
   if (phase === "running") {
     demand(leftOf(at) > 0, "aRunStopsNowhereButAtItsEnd");
-    demand(due > now && due <= now + leftOf(at), "aTickPlansALaterOneNoLaterThanTheEnd");
     demand(aRunKeepsItsTime(was), "aTickLosesNoTime");
+    plansTheNextTick("aRunPlansItsTickAtTheNextIntervalOrTheEnd");
   } else demand(phase === "completed" && at === endNow(), "aRunStopsNowhereButAtItsEnd");
   if (countdown) {
     demand(shown >= at && shown - at < interval, "aCountdownShowsTheTimeLeftRoundedUpToAnInterval");
@@ -148,9 +165,8 @@ export const pressPause = () => {
   }
   if (phase === "paused") demand(aRunKeepsItsTime(was), "aPauseLosesNoTime");
   else demand(phase === "completed", "aPauseStopsTheRun");
+  showsItsTime();
 };
-
-const putBack = (rule: string) => demand(phase === "idle" && at === start, rule);
 
 export const pressReset = () => {
   if (!isMounted()) return;
@@ -194,10 +210,7 @@ const retimed = (to: () => void) => {
   const passed = countdown ? was.at - (now - was.since) : was.at + (now - was.since);
   const kept = countdown ? Math.max(endNow(), passed) : Math.min(endNow(), passed);
   demand(at === kept && since === now, "aNewTargetOrIntervalLosesNoTime");
-  demand(
-    due >= now && due <= now + leftOf(at) && due <= now + interval,
-    "aNewTargetOrIntervalPlansTheTickAgain",
-  );
+  plansTheNextTick("aNewTargetOrIntervalPlansTheTickAgain");
 };
 
 export const setTarget = (to: -1 | 1 | 4) => {

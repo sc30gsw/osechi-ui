@@ -80,7 +80,7 @@ export default skillChecks({
     },
     {
       name: "the model's edit leaves the end of the selection where it was",
-      why: "The model's rule that an edit leaves one caret in the value must fail when the end stays.",
+      why: "The model's rule that the caret's start is never past its end must fail when the end stays.",
       edits: [
         {
           file: maskEdit,

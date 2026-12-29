@@ -68,7 +68,7 @@ export default skillChecks({
     },
     {
       name: "the model lets a pick write the value the app holds",
-      why: "The model's rule that only a request changes the value must fail when a picker the app holds writes it.",
+      why: "The model's rule that a controlled value changes only from outside must fail when a picker the app holds writes it.",
       edits: [
         {
           file: model,

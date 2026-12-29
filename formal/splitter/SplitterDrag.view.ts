@@ -23,6 +23,7 @@ const steps: Readonly<Record<string, string>> = {
 };
 
 const stray = "another pointer does something";
+const idlePress = "a pointer presses, and the drag goes on";
 
 export function step(action: string, from: Vars, to: Vars): string {
   if (action === "frame") return "the page repaints, and the panes go to its last move";
@@ -33,7 +34,7 @@ export function step(action: string, from: Vars, to: Vars): string {
   if (action === "press") {
     if (before === nobody) return told;
     const isAgain = to.resizing !== from.resizing || to.waits !== from.waits;
-    return isAgain ? "it presses again, and the first drag ends" : stray;
+    return isAgain ? "it presses again, and the first drag ends" : idlePress;
   }
   const isStray = action === "move" ? to.last === from.last : before === numberIn(to.holder, where);
   return isStray ? stray : told;

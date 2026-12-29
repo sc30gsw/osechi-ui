@@ -810,6 +810,14 @@ type OtherOutline = {
 
 const otherwiseOutlined: readonly OtherOutline[] = [
   {
+    file: "packages/core/src/Chip.tsx",
+    property: "outlineStyle",
+    value: '"var(--chip-outline)"',
+    alone: false,
+    reason:
+      "its input lies unseen over the label, so the label takes the ring while the input has the focus of the keyboard",
+  },
+  {
     file: "packages/core/src/PillsInputField.tsx",
     property: "outlineStyle",
     value: '"none"',

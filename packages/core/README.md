@@ -20,6 +20,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Card`, with `CardProps`, carries `Card.Section`
 - `Center`, with `CenterProps`
 - `Checkbox`, with `CheckboxProps`, carries `Checkbox.Group`, `Checkbox.Card`, `Checkbox.Indicator`
+- `Chip`, with `ChipProps`, carries `Chip.Group`
 - `CloseButton`, with `CloseButtonProps`
 - `Code`, with `CodeProps`
 - `Collapse`, with `CollapseProps`

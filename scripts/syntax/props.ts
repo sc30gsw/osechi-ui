@@ -102,7 +102,7 @@ function oncePerType<T>(read: (program: Program, type: Type) => T) {
 }
 
 function constrained(program: Program, type: Type): Type {
-  if ((type.flags & TypeFlags.TypeParameter) === 0) return type;
+  if ((type.flags & (TypeFlags.TypeParameter | TypeFlags.Conditional)) === 0) return type;
   return program.checker.getBaseConstraintOfType(type) ?? type;
 }
 

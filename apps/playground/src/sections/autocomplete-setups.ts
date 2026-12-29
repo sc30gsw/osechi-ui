@@ -2,7 +2,7 @@ export const autocompleteSectionId = "autocompletes";
 
 export const autocompleteNames = {
   live: "Home town",
-  store: "Street",
+  store: "Street name",
   form: "Dish",
 } as const;
 

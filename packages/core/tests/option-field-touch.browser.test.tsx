@@ -1,4 +1,4 @@
-import { render } from "@solidjs/web";
+import { type JSX, render } from "@solidjs/web";
 import { flush } from "solid-js";
 import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
 import { commands } from "vite-plus/test/browser";
@@ -25,36 +25,34 @@ const opened = {
   comboboxProps: { withinPortal: false, transitionProps: { duration: 0 } },
 } as const;
 
-const fields = {
-  Autocomplete: () => <Autocomplete {...opened} defaultValue="o" data={cities} />,
-  Select: () => <Select {...opened} defaultValue="Osaka" data={cities} />,
-};
-
 const pressables = [
   ["an option", '[role="option"]'],
   ["the clear button", ".osechi-InputClearButton-root"],
   ["the field", '[role="combobox"]'],
 ] as const;
 
-test.each(
-  Object.entries(fields).flatMap(([field, view]) =>
-    pressables.map(([name, pressable]) => ({ field, name, pressable, view })),
-  ),
-)(
-  "on a touch screen a finger has 40px or more for $name of $field",
-  async ({ pressable, view }) => {
-    const host = document.body.appendChild(document.createElement("div"));
-    const dispose = render(view, host);
-    onTestFinished(() => {
-      dispose();
-      host.remove();
-    });
-    flush();
-    await atRest();
-    const { width, height } = await commands.pressAreaOnATouchScreen(
-      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML.replaceAll(' popover="manual"', "")}`,
-      pressable,
-    );
-    expect({ width, height }).toEqual({ width: atLeast40, height: atLeast40 });
-  },
+const givesAFingerRoom = (view: () => JSX.Element) => async (_: string, pressable: string) => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const dispose = render(view, host);
+  onTestFinished(() => {
+    dispose();
+    host.remove();
+  });
+  flush();
+  await atRest();
+  const { width, height } = await commands.pressAreaOnATouchScreen(
+    `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML.replaceAll(' popover="manual"', "")}`,
+    pressable,
+  );
+  expect({ width, height }).toEqual({ width: atLeast40, height: atLeast40 });
+};
+
+test.each(pressables)(
+  "on a touch screen a finger has 40px or more for %s of Autocomplete",
+  givesAFingerRoom(() => <Autocomplete {...opened} defaultValue="o" data={cities} />),
+);
+
+test.each(pressables)(
+  "on a touch screen a finger has 40px or more for %s of Select",
+  givesAFingerRoom(() => <Select {...opened} defaultValue="Osaka" data={cities} />),
 );

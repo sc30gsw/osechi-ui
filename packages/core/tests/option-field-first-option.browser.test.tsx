@@ -7,10 +7,8 @@ import { optionFieldPage } from "#/tests/option-field-page.tsx";
 
 const { Autocomplete, Select } = (await import("#/dist/index.js")) as typeof Library;
 
-test.each(["Select", "Autocomplete"] as const)(
-  "the option that the keys select in %s stays selected when a load that the typing started ends",
-  async (name) => {
-    const Field = { Select: Select.withProps({ searchable: true }), Autocomplete }[name];
+const staysSelectedAsALoadEnds =
+  (Field: typeof Autocomplete | ReturnType<typeof Select.withProps>) => async () => {
     let land = () => {};
     const page = optionFieldPage(() => {
       const [sought, setSought] = createSignal("");
@@ -44,5 +42,14 @@ test.each(["Select", "Autocomplete"] as const)(
     await expect.poll(() => page.host.querySelector("output")?.textContent).toBe("c");
     await atRest();
     expect(page.selected()).toBe("Cherry");
-  },
+  };
+
+test(
+  "the option that the keys select in Select stays selected when a load that the typing started ends",
+  staysSelectedAsALoadEnds(Select.withProps({ searchable: true })),
+);
+
+test(
+  "the option that the keys select in Autocomplete stays selected when a load that the typing started ends",
+  staysSelectedAsALoadEnds(Autocomplete),
 );

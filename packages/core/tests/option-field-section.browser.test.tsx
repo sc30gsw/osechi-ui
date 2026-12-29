@@ -7,15 +7,21 @@ const { Autocomplete, Input, Select } = (await import("#/dist/index.js")) as typ
 
 beforeAll(linkLibraryStylesheets);
 
-test.each(["Select", "Autocomplete"] as const)(
-  "a clear button given as the right section of %s takes the size of the field",
-  (name) => {
-    const Field = { Select, Autocomplete }[name];
-    const page = optionFieldPage(() => (
-      <Field size="xl" data={["Apple"]} rightSection={<Input.ClearButton />} />
-    ));
-    expect(found(page.host.querySelector("button")).getAttribute("data-size")).toBe("xl");
-  },
+const givesItsSizeToTheClearButton = (Field: typeof Autocomplete | typeof Select) => () => {
+  const page = optionFieldPage(() => (
+    <Field size="xl" data={["Apple"]} rightSection={<Input.ClearButton />} />
+  ));
+  expect(found(page.host.querySelector("button")).getAttribute("data-size")).toBe("xl");
+};
+
+test(
+  "a clear button given as the right section of Select takes the size of the field",
+  givesItsSizeToTheClearButton(Select),
+);
+
+test(
+  "a clear button given as the right section of Autocomplete takes the size of the field",
+  givesItsSizeToTheClearButton(Autocomplete),
 );
 
 test("a clearable Autocomplete is given a wider section only beside a section of its own", () => {

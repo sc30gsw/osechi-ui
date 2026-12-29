@@ -78,7 +78,7 @@ export function AutocompleteSection() {
             comboboxProps={inThePortal(autocompletePortals.store)}
           />
           <p>
-            Pressed: <output aria-label="Pressed">{pressed()}</output>
+            Pressed street: <output aria-label="Pressed street">{pressed()}</output>
           </p>
           <Button type="button" onClick={() => street.setValue("Take street 3")}>
             Write my street

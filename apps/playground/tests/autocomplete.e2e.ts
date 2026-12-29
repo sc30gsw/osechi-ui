@@ -125,7 +125,9 @@ describe("the autocompletes of the playground", () => {
     await page.keyboard.press("Enter");
     await expect.poll(() => field.inputValue()).toBe("Matsu street");
     await expect
-      .poll(() => section.getByRole("status", { name: "Pressed", exact: true }).textContent())
+      .poll(() =>
+        section.getByRole("status", { name: "Pressed street", exact: true }).textContent(),
+      )
       .toBe("Matsu street");
     await caption(browser, component, "Keys: after. The arrow keys and Enter took Matsu street.");
 

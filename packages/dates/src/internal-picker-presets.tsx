@@ -76,6 +76,8 @@ type PickerPresetsProps = {
   onChoose: (value: PickerPreset<DatePickerType>["value"]) => void;
 };
 
+const keepFocusWhereItIs = (event: MouseEvent) => event.preventDefault();
+
 const stepOf: Readonly<Record<string, 1 | -1>> = { ArrowDown: 1, ArrowUp: -1 };
 
 export function PickerPresets(props: PickerPresetsProps): JSX.Element {
@@ -104,7 +106,7 @@ export function PickerPresets(props: PickerPresetsProps): JSX.Element {
             onClick={() => props.onChoose(preset().value)}
             onFocus={() => setReached(index)}
             onKeyDown={(event) => move(event, index)}
-            onMouseDown={(event) => event.preventDefault()}
+            onMouseDown={keepFocusWhereItIs}
           >
             {preset().label}
           </button>

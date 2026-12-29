@@ -220,7 +220,8 @@ test("the class, the style and the attributes go on the outermost element, with 
     expect(outer?.id).toBe("picker");
     expect(page.host.querySelectorAll(".mine")).toHaveLength(1);
     expect(outer?.classList.contains("mine")).toBe(true);
-    expect(outer).toHaveStyle("outline-width: 3px; --sx-m: 0.4375rem");
+    expect(outer).toHaveStyle("outline-width: 3px");
+    expect(outer?.classList.contains("sx-m")).toBe(true);
   }
   expect(plain.one("[data-calendar]")).toBe(plain.host.firstElementChild);
   expect(boxed.one("[data-calendar]").parentElement).toBe(boxed.host.firstElementChild);

@@ -359,7 +359,10 @@ export function createParts(
           classes: handedOn.classes,
           styles: handedOn.styles,
           get wrappedTheme() {
-            return { ...handedOn.theme, rootAttributes: outerAttributes() };
+            const { classes, styles } = handedOn.theme;
+            return isInside()
+              ? { classes, styles }
+              : { ...handedOn.theme, rootAttributes: outerAttributes() };
           },
           get attributes() {
             const given = isRecord(props.attributes) ? props.attributes : {};
@@ -421,11 +424,10 @@ export function createParts(
         return handsOnStylesApi() ? dataOf(given) : given;
       },
     ]),
+    outerAttributes,
   ];
   const rootData =
-    wraps === undefined
-      ? [...ownData, outerAttributes]
-      : ownData.map((read) => () => (isInside() ? read() : {}));
+    wraps === undefined ? ownData : ownData.map((read) => () => (isInside() ? read() : {}));
   const root = merge(
     ...(control === undefined && forwards === undefined ? heldByTheConsumer(rootData) : rootData),
     {
@@ -494,18 +496,19 @@ export function createParts(
     return fallenBackOn(name, given);
   };
   const controlPart = control === undefined ? undefined : partOf(control);
-  const insidePart = merge(stylesApi, {
-    get class() {
-      return partClass(styling, rootPart);
-    },
-    get style() {
-      return withConsumerStyle(partStyle(styling, rootPart));
-    },
-  });
+  const insidePart = () =>
+    merge(stylesApi, {
+      get class() {
+        return partClass(styling, rootPart);
+      },
+      get style() {
+        return withConsumerStyle(partStyle(styling, rootPart));
+      },
+    });
   const forwardedPart = forwardedPartOf(component, options, () => ownership.over(ownership.own));
   const part = (name: string, given?: GivenToPart): Part => {
     if (forwardedPart !== undefined && name === forwards) return forwardedPart;
-    if (name === rootPart) return insidePart;
+    if (name === rootPart) return insidePart();
     return controlPart !== undefined && name === control ? controlPart : partOf(name, given);
   };
   return { root: fallenBackOn(rootPart, root), part };

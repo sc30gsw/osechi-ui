@@ -3,6 +3,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, waitFor } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
+import { eachVariantNamed } from "#/variant-plays.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const photo =
@@ -92,6 +93,12 @@ export const EveryVariant: Story = {
   play: everyVariant.play,
 };
 
+const namedVariants = eachVariantNamed(
+  ["default", "filled", "light", "outline", "transparent", "white"],
+  (variant) => <Avatar variant={variant}>{variant}</Avatar>,
+);
+export const EachVariantIsNamedOnTheRoot: Story = { ...namedVariants, play: namedVariants.play };
+
 export const GivenGradient: Story = {
   args: { variant: "gradient", gradient: { from: "grape", to: "violet", deg: 135 } },
   play: async ({ canvas }) => {
@@ -113,6 +120,7 @@ export const AutoContrast: Story = {
   play: async ({ canvas }) => {
     const colorOf = (text: string) => getComputedStyle(canvas.getByText(text)).color;
     await expect(colorOf("AL")).not.toBe(colorOf("JM"));
+    await expect(colorOf("JM")).toBe("rgb(255, 255, 255)");
   },
 };
 

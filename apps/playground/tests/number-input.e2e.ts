@@ -2,6 +2,7 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import {
   numberInputSectionId,
+  numberLogNames,
   numberNames,
   outsideButtonName,
 } from "#/src/sections/number-input-setups.ts";
@@ -91,6 +92,49 @@ describe("the number inputs of the playground", () => {
 
     expect(await named(numberNames.disabled).isDisabled()).toBe(true);
     await caption(browser, component, "The disabled field takes no step.");
+  });
+
+  test("write other separators and groups, refuse what the app refuses, and keep the zeros of a code", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, numberInputSectionId, component);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, numberInputSectionId);
+    const named = (name: string) => section.getByLabel(name, { exact: true });
+    const textOf = (name: string) => () => named(name).inputValue();
+
+    const distance = named(numberNames.distance);
+    await caption(browser, component, "Before: groups of two after the first three digits.");
+    expect(await textOf(numberNames.distance)()).toBe("12.34.567,5 m");
+    await distance.click();
+    await page.keyboard.press("Alt+ArrowUp");
+    await expect.poll(textOf(numberNames.distance)).toBe("12.34.568 m");
+    await page.keyboard.press("PageUp");
+    await expect.poll(textOf(numberNames.distance)).toBe("12.35.568 m");
+    await caption(browser, component, "Alt steps by a half, and PageUp by a thousand.");
+
+    const floor = named(numberNames.floor);
+    await floor.click();
+    await page.keyboard.press("ArrowUp");
+    await expect.poll(textOf(numberNames.floor)).toBe("11");
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("ArrowUp");
+    await expect.poll(() => named(numberLogNames.end).textContent()).toBe("top");
+    await expect.poll(() => named(numberLogNames.digits).textContent()).toBe("12");
+    await caption(browser, component, "An empty field starts at 11, and a step past 12 is told.");
+    await floor.fill("");
+    await floor.pressSequentially("-4.", { delay: 60 });
+    await expect.poll(textOf(numberNames.floor)).toBe("");
+    await caption(browser, component, "No minus, no point, and no floor 4.");
+
+    const code = named(numberNames.code);
+    await code.click();
+    await code.pressSequentially("0042", { delay: 60 });
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("Tab");
+    await expect.poll(textOf(numberNames.code)).toBe("0042");
+    await caption(browser, component, "The code keeps its zeros, and an arrow does not step it.");
   });
 
   test("a held press on a phone repeats the step and opens no keyboard", async ({

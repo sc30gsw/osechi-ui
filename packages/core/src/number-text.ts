@@ -6,6 +6,7 @@ import {
   scaled,
   writtenDecimal,
 } from "#/src/number-format.ts";
+import { decimalOf, digitsOf, plainDigits } from "#/src/number-digits.ts";
 
 export type NumberRules = NumberLayout & {
   readonly allowedDecimalSeparators: readonly string[];
@@ -26,21 +27,6 @@ export type EditedNumber = { readonly digits: string; readonly caret: number };
 
 const charactersOfASafeNumber = 13;
 const nothingButSigns = /^-?\.?$/;
-
-function decimalOf(digits: string): Decimal {
-  const negative = digits.startsWith("-");
-  const [integer = "", fraction] = digits.slice(negative ? 1 : 0).split(".");
-  return { negative, integer, fraction };
-}
-
-function digitsOf({ negative, integer, fraction }: Decimal): string {
-  return `${negative ? "-" : ""}${integer}${fraction === undefined ? "" : `.${fraction}`}`;
-}
-
-export function plainDigits(value: number | bigint): string {
-  const decimal = parsedDecimal(String(value));
-  return decimal === undefined ? "" : digitsOf(decimal);
-}
 
 const allowsMinus = ({ allowNegative, prefix }: NumberRules) =>
   allowNegative && !prefix.startsWith("-");
@@ -204,10 +190,6 @@ function withItsValueShown({ digits, caret }: EditedNumber, rules: NumberRules):
 export function caretBefore(digits: string, edit: NumberEdit, rules: NumberRules): number {
   const { start, end, typed } = spliceBetween(textOf(digits, rules), edit);
   return typed === "" && !edit.erasesAhead ? end : start;
-}
-
-export function floatOf(digits: string): number | undefined {
-  return /\d/.test(digits) ? Number(digits) : undefined;
 }
 
 export function editedNumber(digits: string, edit: NumberEdit, rules: NumberRules): EditedNumber {

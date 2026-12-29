@@ -22,8 +22,9 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Price and seats.** Type into `Price`, press the control of `Seats`, type past its bound, and type into `Percent`. `apps/playground/tests/number-input.e2e.ts` drives "write a price as it is typed, step it with keys and controls, and keep it inside its bounds".
+- **Price and cups.** Type into `Price`, press the control of `Cups of tea`, type past its bound, and type into `Percent`. `apps/playground/tests/number-input.e2e.ts` drives "write a price as it is typed, step it with keys and controls, and keep it inside its bounds".
 - **App.** Press Shift and an arrow in `Room temperature`, press the button below `Counter`, and step `Serial number`. `apps/playground/tests/number-input.e2e.ts` drives "give their app each number, take steps from a button outside, and hold a big integer".
+- **Rules.** Step `Length of the river` with Alt and an arrow and with PageUp, step `Floor of the hotel` past 12, type a minus and a 4 into it, and leave zeros in `Code of the door`. `apps/playground/tests/number-input.e2e.ts` drives "write other separators and groups, refuse what the app refuses, and keep the zeros of a code".
 - **Phone.** Hold the plus of `Portion` on a screen 390 pixels wide. `apps/playground/tests/number-input.e2e.ts` drives "a held press on a phone repeats the step and opens no keyboard".
 
 ## Gotchas

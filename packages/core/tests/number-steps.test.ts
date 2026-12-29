@@ -2,12 +2,11 @@ import { expect, test } from "vite-plus/test";
 import {
   canStep,
   isAtBound,
-  largeStepOf,
-  type NumberBound,
   numberOnLeaving,
   type StepDirection,
   steppedNumber,
 } from "#/src/number-steps.ts";
+import { largeStepOf, type NumberBound } from "#/src/number-units.ts";
 
 const numbers = { startValue: 0, isBigInt: false, min: undefined, max: undefined };
 

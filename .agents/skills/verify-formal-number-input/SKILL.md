@@ -15,8 +15,8 @@ A `NumberInput` tells its app each new number once, with what changed it. A step
 
 | Covered code | What this skill checks |
 | --- | --- |
-| `packages/core/src/number-steps.ts`: `steppedNumber`, `numberOnLeaving`, `isWithin` | The pure kernel that decides where a step goes and what leaving the field makes of its number. |
-| `packages/core/src/number-text.ts`: `editedNumber`, `digitsToShow`, `textOf`, `valueOf` | The pure kernel that reads an edit of the shown text. |
+| `packages/core/src/number-steps.ts`: `steppedNumber`, `numberOnLeaving`, `isWithin`, `canStep`, `isAtBound` | The pure kernel that decides where a step goes and what leaving the field makes of its number. |
+| `packages/core/src/number-text.ts`: `editedNumber`, `digitsToShow`, `textOf`, `valueOf`, `caretRange`, `caretBefore` | The pure kernel that reads an edit of the shown text. |
 | `packages/core/src/create-number-field.ts`: `createNumberField` | The field that steps both kernels, which the browser replay drives. |
 | `formal/number-input` | The model `NumberInput.tla.ts`, its chart setup and its view. |
 | `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives, 967 states. |

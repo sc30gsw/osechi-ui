@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { createHoldRepeatHandlers, type HoldRepeatOptions } from "@osechi/primitives";
+import { createHoldRepeatHandlers } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
 import { children, Show, untrack } from "solid-js";
 import { agentField } from "#/src/agent-fields.ts";
@@ -21,7 +21,8 @@ import {
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import type { ThousandsGroupStyle } from "#/src/number-format.ts";
 import { NumberInputSign } from "#/src/number-input-sign.tsx";
-import { largeStepOf, type NumberBound, type StepDirection } from "#/src/number-steps.ts";
+import type { StepDirection } from "#/src/number-steps.ts";
+import { largeStepOf, type NumberBound } from "#/src/number-units.ts";
 import { numberInputVariables } from "#/src/NumberInput.variables.ts";
 import {
   createParts,
@@ -95,7 +96,6 @@ const styles = stylex.create({
     height: "100%",
     justifyContent: "center",
     opacity: { default: null, ":disabled": statuses.disabledOpacity },
-    outlineStyle: "none",
     padding: 0,
     touchAction: "manipulation",
     transform: { default: null, ":active:not(:disabled)": "scale(0.97)" },
@@ -169,7 +169,7 @@ export type NumberInputProps<T extends NumberBound = NumberBound> = ElementProps
       /** How long a control is held before it repeats, in milliseconds. It does not repeat without this and `stepHoldInterval`. */
       stepHoldDelay?: number;
       /** The time between the steps of a held control, in milliseconds, or a function of the number of steps so far. */
-      stepHoldInterval?: HoldRepeatOptions["interval"];
+      stepHoldInterval?: number | ((stepCount: number) => number);
       /** Whether the arrow keys, PageUp and PageDown step the number. */
       withKeyboardEvents?: boolean;
       /** Selects the whole text as the field gets the focus. */
@@ -230,10 +230,7 @@ function Section(props: { readonly given: JSX.Element; readonly controls: JSX.El
   );
 }
 
-export function NumberInput<T extends NumberBound = NumberBound>(
-  rawProps: NumberInputProps<T>,
-): JSX.Element;
-export function NumberInput(rawProps: NumberInputProps) {
+export function NumberInput<T extends NumberBound = NumberBound>(rawProps: NumberInputProps<T>) {
   const props = withDefaults(defaults, rawProps);
   const field = createNumberField(props);
   let input: HTMLInputElement | undefined;
@@ -294,32 +291,34 @@ export function NumberInput(rawProps: NumberInputProps) {
     }).ref;
   const holds = { decrement: held("decrement"), increment: held("increment") };
   const withControls = () => !props.hideControls && !props.readonly && field.canStep();
-  const Control = (control: { readonly direction: StepDirection }) => {
-    const up = () => control.direction === "increment";
-    return (
-      <button
-        {...part("control")}
-        {...buttonAttributes({}, "button")}
-        ref={holds[untrack(() => control.direction)]}
-        tabindex="-1"
-        aria-hidden="true"
-        data-direction={up() ? "up" : "down"}
-        data-side={onSides() ? (up() ? "end" : "start") : undefined}
-        disabled={props.disabled || field.isAtBound(up() ? "max" : "min")}
-        onMouseDown={(event) => {
-          event.preventDefault();
-        }}
-        onPointerDown={(event) => {
-          if (event.pointerType === "mouse") input?.focus();
-        }}
-      >
-        <NumberInputSign
-          sign={onSides() ? (up() ? "plus" : "minus") : up() ? "up" : "down"}
-          unstyled={props.unstyled}
-        />
-      </button>
-    );
+  const sideOf = (direction: StepDirection) => {
+    if (!onSides()) return undefined;
+    return direction === "increment" ? "end" : "start";
   };
+  const signOf = (direction: StepDirection) => {
+    if (onSides()) return direction === "increment" ? "plus" : "minus";
+    return direction === "increment" ? "up" : "down";
+  };
+  const control = (direction: StepDirection) => (
+    <button
+      {...part("control")}
+      {...buttonAttributes({}, "button")}
+      ref={holds[direction]}
+      tabindex="-1"
+      aria-hidden="true"
+      data-direction={direction === "increment" ? "up" : "down"}
+      data-side={sideOf(direction)}
+      disabled={props.disabled || field.isAtBound(direction === "increment" ? "max" : "min")}
+      onMouseDown={(event) => {
+        event.preventDefault();
+      }}
+      onPointerDown={(event) => {
+        if (event.pointerType === "mouse") input?.focus();
+      }}
+    >
+      <NumberInputSign sign={signOf(direction)} unstyled={props.unstyled} />
+    </button>
+  );
   const spinbutton = <Value,>(value: Value) => (props.withAria === false ? undefined : value);
   const pressable = () => (props.disabled ? "none" : "all");
   const stepOfTheKey = (event: KeyboardEvent) => {
@@ -340,7 +339,7 @@ export function NumberInput(rawProps: NumberInputProps) {
             given={props.leftSection}
             controls={
               <div {...part("controls")} data-side="start">
-                <Control direction="decrement" />
+                {control("decrement")}
               </div>
             }
           />
@@ -357,10 +356,8 @@ export function NumberInput(rawProps: NumberInputProps) {
             given={props.rightSection}
             controls={
               <div {...part("controls")} data-side={onSides() ? "end" : undefined}>
-                <Show when={!onSides()}>
-                  <Control direction="decrement" />
-                </Show>
-                <Control direction="increment" />
+                <Show when={!onSides()}>{control("decrement")}</Show>
+                {control("increment")}
               </div>
             }
           />
@@ -374,20 +371,20 @@ export function NumberInput(rawProps: NumberInputProps) {
         (onSides() ? "var(--input-height)" : "calc(var(--ni-control-width) * 2 + 0.0625rem)")
       }
       renderRoot={(given) => {
-        const control = given as JSX.InputHTMLAttributes<HTMLInputElement>;
+        const native = given as JSX.InputHTMLAttributes<HTMLInputElement>;
         return agentField(
           "input",
           <input
-            {...control}
+            {...native}
             inputmode={
-              control.inputmode ??
+              native.inputmode ??
               (field.holdsBigInts() || !props.allowDecimal ? "numeric" : "decimal")
             }
-            role={control.role ?? spinbutton("spinbutton")}
-            aria-valuemax={control["aria-valuemax"] ?? spinbutton(ariaBound(props.max))}
-            aria-valuemin={control["aria-valuemin"] ?? spinbutton(ariaBound(props.min))}
-            aria-valuenow={control["aria-valuenow"] ?? spinbutton(field.number())}
-            aria-valuetext={control["aria-valuetext"] ?? spinbutton(field.text() || undefined)}
+            role={native.role ?? spinbutton("spinbutton")}
+            aria-valuemax={native["aria-valuemax"] ?? spinbutton(ariaBound(props.max))}
+            aria-valuemin={native["aria-valuemin"] ?? spinbutton(ariaBound(props.min))}
+            aria-valuenow={native["aria-valuenow"] ?? spinbutton(field.number())}
+            aria-valuetext={native["aria-valuetext"] ?? spinbutton(field.text() || undefined)}
           />,
           (element) => field.edit(element),
         );

@@ -1,10 +1,14 @@
 import {
+  canStep,
+  isAtBound,
   isWithin,
   numberOnLeaving,
   type StepDirection,
   steppedNumber,
 } from "#/packages/core/src/number-steps.ts";
 import {
+  caretBefore,
+  caretRange,
   digitsToShow,
   editedNumber,
   type NumberRules,
@@ -49,11 +53,20 @@ const tell = (next: string, source: Told) => {
   if (owner !== "refusingApp") digits = next;
 };
 
-const edited = (from: string, text: string) =>
-  editedNumber(from, { text, caret: text.length, erasesAhead: false }, rules).digits;
+const changeTo = (text: string) => ({ text, caret: text.length, erasesAhead: false });
+
+const edited = (from: string, text: string) => {
+  const { digits: next, caret } = editedNumber(from, changeTo(text), rules);
+  const [first, last] = caretRange(next, rules);
+  if (caret < first || caret > last) throw new Error("theCaretStaysInTheNumber");
+  return next;
+};
 
 const edit = (text: string) => {
   const from = digits;
+  if (caretBefore(from, changeTo(text), rules) !== from.length) {
+    throw new Error("undoPutsTheCaretBackAtTheEnd");
+  }
   const next = edited(from, text);
   rest();
   if (next === from || (clamp === "strict" && !isWithin(next, bounds))) return;
@@ -78,7 +91,7 @@ export const stepBy = (direction: StepDirection) => {
     startValue: 0,
     isBigInt: false,
   });
-  if (stepped === undefined) throw new Error("everyNumberTakesAStep");
+  if (stepped === undefined || !canStep(from, false)) throw new Error("everyNumberTakesAStep");
   rest();
   const end = direction === "increment" ? "max" : "min";
   if (stepped.passed !== undefined && stepped.passed !== end) {
@@ -124,7 +137,7 @@ export const theFieldShowsItsNumberAsItIsHeld = () =>
   digitsToShow(valueOf(digits, rules), rules) === digits;
 
 export const anEndIsToldOnlyAtTheEnd = () =>
-  reached === "none" || Number(told === "none" ? digits : asked) === bounds[reached];
+  reached === "none" || isAtBound(told === "none" ? digits : asked, reached, bounds);
 
 /** @always */
 export const anAppThatRefusesKeepsItsNumber = (before: { digits: string }) =>

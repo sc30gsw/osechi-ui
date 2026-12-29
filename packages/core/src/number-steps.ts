@@ -1,6 +1,13 @@
-import { plainDigits } from "#/src/number-text.ts";
-
-export type NumberBound = number | bigint;
+import { plainDigits } from "#/src/number-digits.ts";
+import {
+  atScale,
+  boundOf,
+  compared,
+  type NumberBound,
+  type Units,
+  unitsOf,
+  valueOfUnits,
+} from "#/src/number-units.ts";
 
 export type NumberBounds = {
   readonly min: NumberBound | undefined;
@@ -18,33 +25,6 @@ export type Stepped = {
   readonly value: NumberBound;
   readonly passed: "min" | "max" | undefined;
 };
-
-const isBigInt = (value: NumberBound) => typeof value === "bigint";
-
-type Units = { readonly units: bigint; readonly scale: number };
-
-function unitsOf(digits: string): Units | undefined {
-  const [, sign, integer = "", fraction = ""] = /^(-?)(\d*)\.?(\d*)$/.exec(digits) ?? [];
-  if (integer + fraction === "") return undefined;
-  return { units: BigInt(`${sign}0${integer}${fraction}`), scale: fraction.length };
-}
-
-const boundOf = (bound: NumberBound | undefined) =>
-  bound === undefined ? undefined : unitsOf(plainDigits(bound));
-
-const atScale = ({ units, scale }: Units, to: number) => units * 10n ** BigInt(to - scale);
-
-function compared(left: Units, right: Units): number {
-  const scale = Math.max(left.scale, right.scale);
-  return Number(atScale(left, scale) - atScale(right, scale));
-}
-
-function valueOfUnits({ units, scale }: Units, isBigInt: boolean): NumberBound {
-  if (isBigInt) return units / 10n ** BigInt(scale);
-  const digits = String(units < 0n ? -units : units).padStart(scale + 1, "0");
-  const point = digits.length - scale;
-  return Number(`${units < 0n ? "-" : ""}${digits.slice(0, point)}.${digits.slice(point)}`);
-}
 
 function passedBound(value: Units, { min, max }: NumberBounds): "min" | "max" | undefined {
   const [least, most] = [boundOf(min), boundOf(max)];
@@ -85,13 +65,6 @@ export function steppedNumber(
   const passed = passedBound(next, { min: undefined, max: undefined, [end]: bounds[end] });
   const bound = passed && boundOf(bounds[passed]);
   return { value: valueOfUnits(bound ?? next, isBigInt), passed };
-}
-
-export function largeStepOf(step: NumberBound): NumberBound {
-  const units = boundOf(step);
-  return units === undefined
-    ? step
-    : valueOfUnits({ ...units, units: units.units * 10n }, isBigInt(step));
 }
 
 export function isAtBound(digits: string, end: "min" | "max", bounds: NumberBounds): boolean {

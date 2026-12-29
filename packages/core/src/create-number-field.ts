@@ -1,11 +1,11 @@
 import { createEffect, createMemo, onCleanup, untrack } from "solid-js";
 import { textPutBack } from "#/src/create-held-text.ts";
+import { floatOf, plainDigits } from "#/src/number-digits.ts";
 import { separatorOf, type ThousandsGroupStyle } from "#/src/number-format.ts";
 import {
   canStep,
   isAtBound,
   isWithin,
-  type NumberBound,
   numberOnLeaving,
   type StepDirection,
   steppedNumber,
@@ -15,13 +15,12 @@ import {
   caretRange,
   digitsToShow,
   editedNumber,
-  floatOf,
   type NumberRules,
   type NumberValue,
-  plainDigits,
   textOf,
   valueOf,
 } from "#/src/number-text.ts";
+import type { NumberBound } from "#/src/number-units.ts";
 import { newestOf } from "#/src/newest-of.ts";
 import { createShownValue } from "#/src/shown-value.ts";
 

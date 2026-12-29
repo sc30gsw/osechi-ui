@@ -39,7 +39,7 @@ const list = (): RovingList => ({
 const tabAt = (index: number | null): TabOrNone => {
   if (index === null) return none;
   const tab = tabs.find((each) => each === index);
-  if (tab === undefined) throw new Error("focusRestsOnATabOfTheList");
+  if (tab === undefined) throw new Error("everyIndexNamesATab");
   return tab;
 };
 
@@ -50,7 +50,11 @@ const requestAfter = (request: TabOrNone): -2 | TabOrNone =>
 
 const pressOn = (tab: TabOrNone) => {
   asked = tab === refused ? nothing : requestAfter(tab);
+};
+
+const holdsWhatAPressAsks = (tab: TabOrNone) => {
   if (tab === refused && asked !== nothing) throw new Error("aRefusedTabAsksForNothing");
+  if (tab !== refused && tab !== value && asked !== tab) throw new Error("aPressAsksForItsTab");
 };
 
 const moveOf = (from: Tab, key: Key) => {
@@ -66,12 +70,14 @@ export const click = (tab: Tab) => {
   if (asked !== nothing || !isEnabled(list(), tab)) return;
   focused = tab;
   pressOn(tab);
+  holdsWhatAPressAsks(tab);
 };
 
 export const press = (key: Key) => {
   if (asked !== nothing || focused === none) return;
   if (isPress(key)) {
     pressOn(focused);
+    holdsWhatAPressAsks(focused);
     return;
   }
   if (isAcross(list(), key)) return;
@@ -90,6 +96,10 @@ export const appSelectsNone = () => {
 export const agentSets = (request: TabOrNone) => {
   if (asked !== nothing || request >= size) return;
   asked = requestAfter(request);
+  const isAskedFor = request !== value && (request !== none || deselects);
+  if (isAskedFor && asked !== request) {
+    throw new Error("anAgentAsksForAnyTabAndForNoneWhereTheListDeselects");
+  }
 };
 
 /** @fair */

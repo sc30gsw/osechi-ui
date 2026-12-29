@@ -53,6 +53,12 @@ export default skillChecks({
       ],
     },
     {
+      name: "Tabs keep a request for no tab from an app that takes it",
+      why: "With allowTabDeactivation on, an agent that sets no tab must reach the app.",
+      edits: [{ file: "packages/core/src/tabs-request.ts", replace: "  return selected !== null || allowTabDeactivation;", with: "  return selected !== null;" }],
+      steps: [modelRun(controlled, "anAgentAsksForAnyTabAndForNoneWhereTheListDeselects")],
+    },
+    {
       name: "Tabs skip the guard",
       why: "Tabs must refuse an agent's request for no tab before it reaches onChange, not only keep the kernel that says so.",
       edits: [{ file: "packages/core/src/Tabs.tsx", replace: "      if (!reachesTheApp(selected, props.allowTabDeactivation)) {\n        sdk.cancel();\n        return;\n      }\n", with: "" }],
@@ -196,12 +202,18 @@ export default skillChecks({
       steps: [modelRun(controlled, "aRefusedTabAsksForNothing")],
     },
     {
+      name: "Enter on a refusing tab still asks the app",
+      why: "The rule holds each press by itself, not only the helper that a click and a key share.",
+      edits: [{ file: controlled, replace: "    pressOn(focused);", with: "    asked = requestAfter(focused);" }],
+      steps: [modelRun(controlled, "aRefusedTabAsksForNothing")],
+    },
+    {
       name: "End goes one past the last tab",
       why: "End must go to the last enabled tab, which every model of the roving list reads.",
       edits: [{ file: rovingSpec, replace: "  return enabledFrom(list, list.size - 1, -1);", with: "  return list.size;" }],
       steps: [
         modelRun(rovingList, "focusRestsOnAnEnabledTab"),
-        modelRun(controlled, "focusRestsOnATabOfTheList"),
+        modelRun(controlled, "focusRestsOnATabOfTheListItShows"),
       ],
     },
     {

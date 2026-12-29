@@ -52,7 +52,7 @@ if (selected !== none && !isEnabled(list(), selected)) process.exit();
 const tabAt = (index: number | null): -1 | Tab => {
   if (index === null) return none;
   const tab = tabs.find((each) => each === index);
-  if (tab === undefined) throw new Error("focusAndSelectionRestOnATabOfTheList");
+  if (tab === undefined) throw new Error("everyIndexNamesATab");
   return tab;
 };
 

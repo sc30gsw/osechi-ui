@@ -127,6 +127,7 @@ export function FileInput<Multiple extends boolean = false>(rawProps: FileInputP
   const showsTheGiven = () =>
     props.clearSectionMode !== "clear" && rendersSomething(rightSection());
   const { root, part } = createParts("FileInput", styles, props, {
+    drawnByComponents: ["placeholder"],
     keep: [
       "accept",
       "capture",

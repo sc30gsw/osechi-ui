@@ -1,4 +1,5 @@
-import { createMemo, createSignal, createStore, Errored, flush, Loading } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { createMemo, createSignal, createStore, Errored, flush, Loading, Show } from "solid-js";
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { ModalProps, PopoverProps, TransitionName } from "#/src/index.ts";
@@ -373,34 +374,118 @@ test("a press right after the page scrolled to its target shows the dropdown at 
   await expect.poll(() => document.activeElement?.textContent).toBe("Inside");
 });
 
-test("a dropdown that the app opens while its target is out of view stays hidden and leaves the focus where it was", async () => {
+function openedFromAfar(
+  dropdownOf: (opened: () => boolean, target: () => JSX.Element) => JSX.Element,
+  above: (opened: boolean) => string,
+  target: () => JSX.Element = () => <button type="button">Open</button>,
+) {
   const [opened, setOpened] = createSignal(false);
-  using page = shown(() => (
+  const page = shown(() => (
     <>
       <button data-testid="far" type="button" onClick={() => setOpened(true)}>
         Far
       </button>
       <div data-testid="scroller" style={{ height: "300px", overflow: "auto" }}>
+        <div style={{ height: above(opened()) }} />
+        {dropdownOf(opened, target)}
         <div style={{ height: "900px" }} />
-        <Popover opened={opened()} trapFocus withinPortal={false} transitionProps={{ duration: 0 }}>
-          <Popover.Target>
-            <button type="button">Open</button>
-          </Popover.Target>
-          <Popover.Dropdown data-testid="dropdown">
-            <button type="button">Inside</button>
-          </Popover.Dropdown>
-        </Popover>
       </div>
     </>
   ));
-  await framesDrawn(3);
-  page.get("far").focus();
-  page.get("far").click();
-  await framesDrawn(5);
+  return {
+    page,
+    open: async () => {
+      await framesDrawn(3);
+      page.get("far").focus();
+      page.get("far").click();
+      await framesDrawn(6);
+    },
+    display: () => getComputedStyle(page.get("dropdown")).display,
+    [Symbol.dispose]: () => page[Symbol.dispose](),
+  };
+}
+
+const trapping = (props: Partial<PopoverProps>, target: () => JSX.Element) => (
+  <Popover trapFocus withinPortal={false} transitionProps={{ duration: 0 }} {...props}>
+    <Popover.Target>{target()}</Popover.Target>
+    <Popover.Dropdown data-testid="dropdown">
+      <button type="button">Inside</button>
+    </Popover.Dropdown>
+  </Popover>
+);
+
+const openedByTheApp = (opened: () => boolean, target: () => JSX.Element) =>
+  trapping(
+    {
+      get opened() {
+        return opened();
+      },
+    },
+    target,
+  );
+const mountedOpen = (opened: () => boolean, target: () => JSX.Element) => (
+  <Show when={opened()}>{trapping({ defaultOpened: true }, target)}</Show>
+);
+
+test.for([
+  ["that the app opens", openedByTheApp],
+  ["that is open as it comes", mountedOpen],
+] as const)(
+  "a dropdown %s while its target is out of view stays hidden and leaves the focus where it was",
+  async ([, dropdownOf]) => {
+    using far = openedFromAfar(dropdownOf, () => "900px");
+    await far.open();
+    expect(document.activeElement?.textContent).toBe("Far");
+    expect(far.display()).toBe("none");
+    far.page.get("scroller").scrollTop = 900;
+    await expect.poll(far.display).not.toBe("none");
+  },
+);
+
+test("a dropdown whose target is not drawn stays hidden and leaves the focus where it was", async () => {
+  using far = openedFromAfar(
+    openedByTheApp,
+    () => "0px",
+    () => (
+      <button type="button" style={{ display: "none" }}>
+        Open
+      </button>
+    ),
+  );
+  await far.open();
   expect(document.activeElement?.textContent).toBe("Far");
-  expect(getComputedStyle(page.get("dropdown")).display).toBe("none");
-  page.get("scroller").scrollTop = 900;
-  await expect.poll(() => getComputedStyle(page.get("dropdown")).display).not.toBe("none");
+  expect(far.display()).toBe("none");
+});
+
+const inAPanel = (opened: () => boolean, target: () => JSX.Element) => (
+  <div hidden={!opened()}>{openedByTheApp(opened, target)}</div>
+);
+
+test.for([
+  ["scrolls its target into view", openedByTheApp, (opened: boolean) => (opened ? "0px" : "900px")],
+  ["shows the panel of its target", inAPanel, () => "0px"],
+] as const)(
+  "a dropdown that opens in the update that %s shows and takes the focus",
+  async ([, dropdownOf, above]) => {
+    using far = openedFromAfar(dropdownOf, above);
+    await far.open();
+    await expect.poll(() => document.activeElement?.textContent).toBe("Inside");
+    expect(far.display()).not.toBe("none");
+  },
+);
+
+test("a target beside a box that cuts off only what is above and below it counts as in view", async () => {
+  using far = openedFromAfar(
+    (opened, target) => (
+      <div style={{ position: "relative", width: "100px", "overflow-y": "clip" }}>
+        <div style={{ position: "absolute", left: "150px" }}>{openedByTheApp(opened, target)}</div>
+        <div style={{ height: "60px" }} />
+      </div>
+    ),
+    () => "0px",
+  );
+  await far.open();
+  await expect.poll(() => document.activeElement?.textContent).toBe("Inside");
 });
 
 test("the overlay covers the page under the dropdown, takes its props, and fades with the Popover", async () => {

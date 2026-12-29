@@ -168,6 +168,9 @@ test("an item's own checked and onChange come before its group", async () => {
         <Menu.RadioItem value="d" onChange={(value) => log.said.push(`own ${value}`)}>
           D
         </Menu.RadioItem>
+        <Menu.RadioItem value="e" checked onChange={(value) => log.said.push(`own ${value}`)}>
+          E
+        </Menu.RadioItem>
       </Menu.RadioGroup>
     </>
   ));
@@ -175,7 +178,8 @@ test("an item's own checked and onChange come before its group", async () => {
   await press("A");
   await press("B");
   await press("D");
-  expect(checkedNow()).toEqual(["A", "B", "C"]);
+  await press("E");
+  expect(checkedNow()).toEqual(["A", "B", "C", "E"]);
   expect(log.said).toEqual(["a false", "group", "own d"]);
 });
 

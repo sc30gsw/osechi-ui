@@ -94,6 +94,16 @@ export function PersonaSection() {
           presence="offline"
           presenceOnly
         />
+        <Persona data-testid="persona-team" name="Support team">
+          <Persona.Avatar
+            alt="The mark of the team"
+            name="Support"
+            color="teal"
+            radius="md"
+            size="lg"
+          />
+          <Persona.Text>Support team</Persona.Text>
+        </Persona>
         <ToggleButtons names={toggles} has={has} flip={flip} />
         <Group data-testid="persona-statuses">
           <For each={statuses}>{(status) => <Persona name={status} presence={status} />}</For>

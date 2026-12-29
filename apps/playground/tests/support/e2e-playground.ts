@@ -15,6 +15,7 @@ import {
 } from "../../../../tests/support/solid-diagnostics.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { sectionParameter } from "#/src/section-order.ts";
+import { takeStillsOf } from "#/tests/support/case-still.ts";
 import { consoleProblemsSinceLastAsked } from "#/tests/support/opening.ts";
 import { hydrationTimeout, notReady, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
 import { wholePageInParts } from "#/tests/support/shows-only.ts";
@@ -134,6 +135,7 @@ export const test = base.extend<{
   },
   hydrated: [
     async ({ app, browser, pagePath, reportsToTheConsole }, use) => {
+      takeStillsOf(app, browser);
       await openedHydrated(app, browser, pagePath);
       await use(browser);
       expect(

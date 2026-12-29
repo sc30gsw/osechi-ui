@@ -151,6 +151,7 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
     },
     carried: useContext(DropzoneCarrier) ?? undefined,
     keep: [...dropzoneOwnKeys, "autoFocus", "variant", "children"],
+    drawnByComponents: ["progress"],
     variables: { "dropzone-radius": "radius" },
     own: {
       get role() {

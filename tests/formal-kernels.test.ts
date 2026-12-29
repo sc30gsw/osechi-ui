@@ -96,8 +96,14 @@ function valueImportsOf(file: string): ValueImport[] {
   });
 }
 
-function importsOfFile(file: string): string[] {
-  return valueImportsOf(file).flatMap(({ source }) => (source === undefined ? [] : [source]));
+const importsRead = new Map<string, readonly string[]>();
+
+function importsOfFile(file: string): readonly string[] {
+  const imports =
+    importsRead.get(file) ??
+    valueImportsOf(file).flatMap(({ source }) => (source === undefined ? [] : [source]));
+  importsRead.set(file, imports);
+  return imports;
 }
 
 function filesReachedBy(kernel: string): string[] {

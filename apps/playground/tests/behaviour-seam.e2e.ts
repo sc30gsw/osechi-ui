@@ -147,7 +147,7 @@ describe("behaviour seam", () => {
     await clickTab(page, optional, notes);
     await expect.poll(() => stateOf(page, optional)).toMatchObject({ selected: null });
 
-    expect(await runTimeWrites(page)).toEqual(writesOnceTheSdkHasMeasured);
+    await expect.poll(() => runTimeWrites(page)).toEqual(writesOnceTheSdkHasMeasured);
   });
 
   test(

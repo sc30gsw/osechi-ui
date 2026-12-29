@@ -2,6 +2,7 @@ import { expect, test } from "vite-plus/test";
 import { paletteToken } from "#/src/color-table.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import {
+  hasShadesPerScheme,
   isVirtualColor,
   primaryPaletteOf,
   themePalettesOf,
@@ -91,4 +92,26 @@ test("the primary palette is a palette by name, but not the primary name itself"
   expect(primaryPaletteOf("red", () => false)).toBeUndefined();
   expect(primaryPaletteOf("primary", isAny)).toBeUndefined();
   expect(primaryPaletteOf(5, isAny)).toBeUndefined();
+});
+
+test.each([
+  ["red", true],
+  ["primary", false],
+  ["brand", false],
+  ["ofTheLibrary", true],
+  ["darkBrand", false],
+  ["lightBrand", false],
+  ["bothBrand", false],
+])("the shades of %s change with the scheme: %j", (name, changes) => {
+  const theme = {
+    ...colorsOf({
+      brand: ten("#111"),
+      ofTheLibrary: virtual("ofTheLibrary", "red", "blue"),
+      darkBrand: virtual("darkBrand", "red", "brand"),
+      lightBrand: virtual("lightBrand", "brand", "red"),
+      bothBrand: virtual("bothBrand", "brand", "brand"),
+    }),
+    primaryColor: "brand",
+  } as OsechiTheme;
+  expect(hasShadesPerScheme(theme, name)).toBe(changes);
 });

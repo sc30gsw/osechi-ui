@@ -44,6 +44,18 @@ test("the server writes an element child as it is, with no ARIA attribute", () =
   expect(Object.keys(rest).filter((name) => name === "id" || name.startsWith("aria-"))).toEqual([]);
 });
 
+test("the server refuses text and several elements as a target, and takes one element among what shows nothing", () => {
+  const target = (children: () => unknown) => () =>
+    rendered(() => (
+      <Popover>
+        <Popover.Target>{children() as never}</Popover.Target>
+      </Popover>
+    ));
+  expect(target(() => [false, null, "", <button type="button">One</button>])()).toContain("One");
+  expect(target(() => "text")).toThrow("Popover.Target takes one element");
+  expect(target(() => [<i>1</i>, <i>2</i>])).toThrow("Popover.Target takes one element");
+});
+
 test("the server writes an open dropdown in place, and nothing of one in a portal", () => {
   expect(rendered(() => opened({ withinPortal: false }))).toContain("<p>Content</p>");
   expect(rendered(() => opened({}))).not.toContain("Content");

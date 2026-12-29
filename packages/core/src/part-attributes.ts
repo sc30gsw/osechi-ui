@@ -6,13 +6,13 @@ import { handledKeys, type PartAttributes } from "#/src/part-props.ts";
 export const unwritable = (key: PropertyKey) => typeof key === "string" && !isAttributeName(key);
 
 export const asciiLowercase = (name: string) =>
-  name.replace(/[A-Z]+/g, (upper) => upper.toLowerCase());
+  name.replace(/[A-Z]/g, (upper) => upper.toLowerCase());
 
 export const ariaKey = /^aria-/i;
 
 export const ariaName = (key: string) => (ariaKey.test(key) ? asciiLowercase(key) : key);
 
-const ariaValue = <Value>(key: string, value: Value): Value | string =>
+export const ariaValue = <Value>(key: string, value: Value): Value | string =>
   typeof value === "boolean" && ariaKey.test(key) ? String(value) : value;
 
 export const isWritten = (value: unknown) =>

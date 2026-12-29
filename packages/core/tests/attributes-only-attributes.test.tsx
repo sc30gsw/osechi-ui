@@ -17,6 +17,7 @@ test.each([
   ["textContent", "text"],
   ["innerText", "text"],
   ["children", "text"],
+  ["ref", "text"],
 ])("an attributes entry named %s leaves the children in place", (key, value) => {
   expect(
     withoutKeys(renderBuilt("Box", { children: "real", attributes: { root: { [key]: value } } })),
@@ -40,6 +41,15 @@ test("an attributes value that is a string, a number or a boolean is written", (
       attributes: { root: { "data-text": "v", "data-number": 1, hidden: true, title: "" } },
     }),
   ).toEqual({ "data-text": "v", "data-number": "1", hidden: true, title: true });
+});
+
+test("a loading Button keeps its own aria-busy, in whatever case the prop is given", () => {
+  for (const name of ["aria-busy", "ARIA-BUSY"]) {
+    const { attributes } = rootElementOf(renderBuilt("Button", { loading: true, [name]: "false" }));
+    expect(attributes.filter(([key]) => key.toLowerCase() === "aria-busy")).toEqual([
+      ["aria-busy", "true"],
+    ]);
+  }
 });
 
 const propsOf = (name: string) => fixtures[name as keyof typeof fixtures].props;

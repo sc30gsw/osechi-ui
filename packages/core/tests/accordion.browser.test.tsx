@@ -499,6 +499,39 @@ test("a panel mounted on opening grows to the height of an accordion in it whose
   }
 });
 
+test("a panel that the browser opens to show found text is as tall as its content, and follows it", async () => {
+  const [height, setHeight] = createSignal(50);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <Accordion transitionDuration={0}>
+        <Accordion.Item value="a">
+          <Accordion.Control>A</Accordion.Control>
+          <Accordion.Panel>
+            <div style={{ height: `${height()}px` }}>Found</div>
+          </Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    ),
+    host,
+  );
+  try {
+    const panel = host.querySelector<HTMLElement>('[role="region"]') as HTMLElement;
+    panel.dispatchEvent(new Event("beforematch", { bubbles: true }));
+    flush();
+    await atRest();
+    const before = panel.getBoundingClientRect().height;
+    expect(before).toBeGreaterThanOrEqual(50);
+    setHeight(150);
+    flush();
+    expect(panel.getBoundingClientRect().height).toBe(before + 100);
+  } finally {
+    dispose();
+    host.remove();
+  }
+});
+
 for (const [from, pressFrom] of [
   ["onSettled", (press: () => void) => onSettled(press)],
   [

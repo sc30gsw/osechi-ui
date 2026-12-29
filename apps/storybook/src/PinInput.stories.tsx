@@ -1,5 +1,5 @@
 import { Button, createPinInput, PinInput, Stack } from "@osechi/core";
-import { For } from "solid-js";
+import { Errored, For } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -347,7 +347,9 @@ export const DrivenFromOutside: Story = {
     const code = createPinInput({ length: 4, defaultValue: "12" });
     return (
       <Stack>
-        <PinInput {...args} controller={code} />
+        <Errored fallback="The controller is not one of createPinInput.">
+          <PinInput {...args} controller={code} />
+        </Errored>
         <Button
           onClick={() => {
             code.clear();

@@ -133,6 +133,8 @@ export { TabsTab, type TabsTabProps } from "#/src/TabsTab.tsx";
 export { Text, type TextProps } from "#/src/Text.tsx";
 export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
 export { Textarea, type TextareaProps } from "#/src/Textarea.tsx";
+export { Tilt, type TiltProps } from "#/src/Tilt.tsx";
+export { TiltLayer, type TiltLayerProps } from "#/src/TiltLayer.tsx";
 export { Timer, type TimerProps } from "#/src/Timer.tsx";
 export { TimerControl, type TimerControlProps } from "#/src/TimerControl.tsx";
 export { TimerSegment, type TimerSegmentProps } from "#/src/TimerSegment.tsx";

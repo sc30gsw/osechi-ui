@@ -71,6 +71,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Text`, with `TextProps`
 - `TextInput`, with `TextInputProps`
 - `Textarea`, with `TextareaProps`
+- `Tilt`, with `TiltProps`, carries `Tilt.Layer`
 - `Timer`, with `TimerProps`, carries `Timer.Segment`, `Timer.Separator`, `Timer.Control`, `Timer.parse`
 - `Title`, with `TitleProps`
 - `Toggle`, with `ToggleProps`

@@ -25,19 +25,17 @@ const withDivider = "[data-with-divider]";
 const styles = stylex.create({
   root: {
     "--data-list-divider": { default: "0px", [withDivider]: "1px" },
-    "--data-list-divider-space": { default: "0px", [withDivider]: "var(--data-list-gap)" },
+    "--data-list-divider-space": { default: "0px", [withDivider]: "initial" },
     "--data-list-fz": tokens["--osechi-font-size-sm"],
     "--data-list-gap": tokens["--osechi-spacing-sm"],
     "--data-list-item-align": { default: "baseline", [vertical]: "stretch" },
     "--data-list-item-direction": { default: "row", [vertical]: "column" },
     "--data-list-item-gap": { default: tokens["--osechi-spacing-xs"], [vertical]: "0px" },
-    "--data-list-label-flex": {
-      default: "0 0 var(--data-list-label-width)",
-      [vertical]: "none",
-    },
+    "--data-list-label-column": { default: "initial", [vertical]: "auto" },
     "--data-list-label-width": "7.5rem",
     "--data-list-lh": tokens["--osechi-line-height-sm"],
     "--data-list-value-flex": { default: "1 1 0", [vertical]: "none" },
+    boxSizing: "border-box",
     display: "flex",
     flexDirection: "column",
     fontFamily: tokens["--osechi-font-family"],
@@ -55,7 +53,7 @@ export type DataListProps = ElementProps<
   {
     /** The font size and its line height: a key of both scales, a number of pixels or a CSS length, `sm` unless given. */
     size?: VariableProp<typeof dataListVariables, "data-list-fz">;
-    /** The space between two items: a key of the `spacing` scale, a number of pixels or any CSS length, `sm` unless given. */
+    /** The space between two items: a key of the `spacing` scale, a number of pixels or any CSS length, `sm` unless given. With `withDivider` it stands on both sides of the line. */
     gap?: VariableProp<typeof dataListVariables, "data-list-gap">;
     /** Puts each label beside its value, or above it. */
     orientation?: "horizontal" | "vertical";

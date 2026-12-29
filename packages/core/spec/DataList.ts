@@ -141,16 +141,73 @@ const entries: readonly Entry[] = [
     id: "DataList.layout.nested",
     says: "a list inside a value follows its own props and not those of the list around it",
     about: "prop withDivider",
-    fixture: unbuilt("DataList", { orientation: "vertical", withDivider: true }, [
-      unbuilt("DataListItem", {}, [
-        unbuilt("DataListItemValue", {}, [unbuilt("DataList", {}, [row(), row()])]),
-      ]),
-    ]),
+    fixture: unbuilt(
+      "DataList",
+      { gap: 30, labelWidth: 200, orientation: "vertical", size: "lg", withDivider: true },
+      [
+        unbuilt("DataListItem", {}, [
+          unbuilt("DataListItemValue", {}, [unbuilt("DataList", {}, [row(), row()])]),
+        ]),
+      ],
+    ),
     assert: ({ all }) => {
       const inner = all(item)[2];
       if (inner === undefined) throw new Error("no second item in the inner list");
       expect(computed(inner, "flex-direction"), "its direction").toBe("row");
       expect(computed(inner, "border-top-width"), "its line").toBe("0px");
+      const list = inner.parentElement ?? inner;
+      expect(computed(list, "row-gap"), "its gap").toBe("12px");
+      expect(computed(list, "font-size"), "its size").toBe("14px");
+      expect(computed(all(label)[0] ?? inner, "width"), "its labels").toBe("120px");
+    },
+    status: "holds",
+  },
+  {
+    id: "DataList.layout.one-label",
+    says: "w on one label sets its width beside its value, and leaves the other labels",
+    about: "part itemLabel",
+    fixture: unbuilt("DataList", { w: 400 }, [row({ DataListItemLabel: { w: 200 } }), row()]),
+    assert: ({ all }) => {
+      expect(all(label).map((each) => computed(each, "width"))).toEqual(["200px", "120px"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "DataList.layout.one-item",
+    says: "--data-list-label-width and --data-list-gap on one item change that item alone",
+    about: "part item",
+    fixture: unbuilt("DataList", { w: 400, withDivider: true }, [
+      row(),
+      row({
+        DataListItem: { style: { "--data-list-label-width": "90px", "--data-list-gap": "30px" } },
+      }),
+      row(),
+    ]),
+    assert: ({ all }) => {
+      expect(
+        all(label).map((each) => computed(each, "width")),
+        "the labels",
+      ).toEqual(["120px", "90px", "120px"]);
+      expect(
+        all(item).map((each) => computed(each, "padding-top")),
+        "under the lines",
+      ).toEqual(["0px", "30px", "12px"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "DataList.layout.border-box",
+    says: "padding on the list or on a part takes its space inside the width",
+    about: "every part",
+    fixture: listOf(
+      { p: 16, w: 400 },
+      { DataListItem: { p: 4 }, DataListItemLabel: { px: 16 }, DataListItemValue: { px: 16 } },
+    ),
+    assert: ({ at, root }) => {
+      expect(root.getBoundingClientRect().width, "the list").toBeCloseTo(400, 0);
+      expect(at(item).getBoundingClientRect().width, "the item").toBeCloseTo(368, 0);
+      expect(at(label).getBoundingClientRect().width, "the label").toBeCloseTo(120, 0);
+      expect(at(value).getBoundingClientRect().width, "the value").toBeCloseTo(232, 0);
     },
     status: "holds",
   },
@@ -260,7 +317,8 @@ const memberSuites = members.flatMap((name): MemberEntry[] => [
     component: name,
     id: (area) => `DataList.${partOf[name]}-${area}` as ContractId,
     reference: memberReference,
-    fixture: (props) => listOf({ orientation: "vertical" }, { [name]: props }),
+    fixture: (props) =>
+      listOf(name === "DataListItemValue" ? { orientation: "vertical" } : {}, { [name]: props }),
     statuses: memberStatuses,
   }).map((entry) => onMember(name, members, entry)),
   outsideItsRoot(

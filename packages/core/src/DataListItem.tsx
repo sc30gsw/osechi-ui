@@ -13,15 +13,22 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    alignItems: "var(--data-list-item-align, baseline)",
+    alignItems: "var(--data-list-item-align)",
     borderTopColor: tokens["--osechi-color-border"],
     borderTopStyle: "solid",
-    borderTopWidth: { default: 0, ":not(:first-of-type)": "var(--data-list-divider, 0px)" },
+    borderTopWidth: { default: 0, ":not(:first-of-type)": "var(--data-list-divider)" },
+    boxSizing: "border-box",
     display: "flex",
-    flexDirection: "var(--data-list-item-direction, row)",
-    gap: "var(--data-list-item-gap, 0px)",
-    marginTop: { default: null, ":not(:first-of-type)": "var(--data-list-divider-space, 0px)" },
-    paddingTop: { default: null, ":not(:first-of-type)": "var(--data-list-divider-space, 0px)" },
+    flexDirection: "var(--data-list-item-direction)",
+    gap: "var(--data-list-item-gap)",
+    marginTop: {
+      default: null,
+      ":not(:first-of-type)": "var(--data-list-divider-space, var(--data-list-gap))",
+    },
+    paddingTop: {
+      default: null,
+      ":not(:first-of-type)": "var(--data-list-divider-space, var(--data-list-gap))",
+    },
   },
 });
 

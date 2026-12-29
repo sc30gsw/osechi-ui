@@ -12,7 +12,8 @@ import { stableClass } from "#/src/stable-class.ts";
 
 const styles = stylex.create({
   root: {
-    flex: "var(--data-list-value-flex, none)",
+    boxSizing: "border-box",
+    flex: "var(--data-list-value-flex)",
     margin: 0,
     minWidth: 0,
     overflowWrap: "anywhere",

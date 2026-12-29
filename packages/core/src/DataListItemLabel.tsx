@@ -13,11 +13,13 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
+    boxSizing: "border-box",
     color: tokens["--osechi-color-muted"],
-    flex: "var(--data-list-label-flex, none)",
+    flex: "none",
     margin: 0,
     minWidth: 0,
     overflowWrap: "anywhere",
+    width: "var(--data-list-label-column, var(--data-list-label-width))",
   },
 });
 

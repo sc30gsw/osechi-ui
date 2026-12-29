@@ -3,6 +3,7 @@ import { expect } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
+import { eachVariantNamed } from "#/variant-plays.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const meta = {
@@ -27,6 +28,12 @@ export const Default: Story = {
 
 const everyVariant = everyValueOf(meta, "variant");
 export const EveryVariant: Story = { ...everyVariant, play: everyVariant.play };
+
+const namedVariants = eachVariantNamed(
+  ["default", "filled", "light", "outline", "transparent", "white"],
+  (variant) => <ThemeIcon variant={variant}>{variant}</ThemeIcon>,
+);
+export const EachVariantIsNamedOnTheRoot: Story = { ...namedVariants, play: namedVariants.play };
 
 export const Sizes: Story = {
   render: (args) => (
@@ -90,6 +97,7 @@ export const AutoContrast: Story = {
   play: async ({ canvas }) => {
     const [dark, white] = canvas.getAllByText("★").map((icon) => getComputedStyle(icon).color);
     await expect(dark).not.toBe(white);
+    await expect(white).toBe("rgb(255, 255, 255)");
   },
 };
 

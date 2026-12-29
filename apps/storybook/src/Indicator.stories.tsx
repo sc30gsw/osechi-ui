@@ -42,6 +42,30 @@ export const Dot: Story = {
 const everyPosition = everyValueOf(meta, "position");
 export const EveryPosition: Story = { ...everyPosition, play: everyPosition.play };
 
+const everyInline = everyValueOf(meta, "inline");
+export const EveryInline: Story = { ...everyInline, play: everyInline.play };
+
+const everyWithBorder = everyValueOf(meta, "withBorder");
+export const EveryWithBorder: Story = { ...everyWithBorder, play: everyWithBorder.play };
+
+const everyProcessing = everyValueOf(meta, "processing");
+export const EveryProcessing: Story = { ...everyProcessing, play: everyProcessing.play };
+
+const everyDisabled = everyValueOf(meta, "disabled");
+export const EveryDisabled: Story = { ...everyDisabled, play: everyDisabled.play };
+
+const everyShowZero = everyValueOf(meta, "showZero", { args: { label: 0 } });
+export const EveryShowZero: Story = { ...everyShowZero, play: everyShowZero.play };
+
+export const Square: Story = {
+  args: { radius: 4, zIndex: 5 },
+  play: async ({ canvas }) => {
+    const label = getComputedStyle(canvas.getByText("3"));
+    await expect(label.borderTopLeftRadius).toBe("4px");
+    await expect(label.zIndex).toBe("5");
+  },
+};
+
 export const MaxValue: Story = {
   render: (args) => (
     <Stack align="flex-start">

@@ -2,6 +2,7 @@ import { expect } from "vite-plus/test";
 import { computed, elementRoot, fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionSpec, PropsOf, Reference } from "#/spec/format.ts";
 import { fieldPartProps, fieldStatuses, inputMemberEntries } from "#/spec/input-members.ts";
+import { settled } from "#/spec/shared.ts";
 import { type MemberEntry, memberSuite } from "#/spec/system-props.ts";
 
 const reference = {
@@ -737,7 +738,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
         }
         const plain = height();
         update({ error: true });
-        expect(getComputedStyle(area).borderTopWidth, "the border of an error").toBe("2px");
+        expect(settled(area, "outline-width"), "the line of an error").toBe("1px");
         expect(height(), "one row with an error").toBe(plain);
         update({ error: false });
         update({ rows: 4 });

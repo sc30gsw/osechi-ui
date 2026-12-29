@@ -3,8 +3,9 @@ import { miniCalendarNames, miniCalendarSectionId } from "#/src/sections/mini-ca
 import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
 import { inEveryEngine } from "#/tests/support/playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = inject("playgroundUrl");
+const url = urlOfSections(inject("playgroundUrl"), "../src/sections/MiniCalendarSection.tsx");
 
 inEveryEngine((browser) => {
   test("a limit and a chosen day given as a Date are read by the reader's clock after hydration, where the first day is the server's", async () => {

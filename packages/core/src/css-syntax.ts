@@ -392,3 +392,9 @@ export function isWritable(text: string): boolean {
 export function isWritableValue(value: unknown): value is string {
   return typeof value === "string" && isWritable(value);
 }
+
+const sizeName = /^[\w-]+$/;
+
+export function isSizeName(name: string): boolean {
+  return sizeName.test(name);
+}

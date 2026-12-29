@@ -6,14 +6,6 @@ import {
   type ButtonLoadingPhase,
 } from "#/packages/core/src/button-states.ts";
 import {
-  atRest,
-  type CollapseMotion,
-  holdsContent,
-  isSettledBy,
-  motionAfter,
-  reportsEnd,
-} from "#/packages/core/src/collapse-states.ts";
-import {
   claimStep,
   type ClaimChange,
   fieldHolderOf,
@@ -23,7 +15,6 @@ import {
   unheldInputWiring,
   wrapperMessage,
 } from "#/packages/core/src/input-states.ts";
-import { isCovered, stackAfter, topOf } from "#/packages/core/src/modal-stack.ts";
 import {
   callsOnClose,
   type ModalCloseReason,
@@ -31,20 +22,11 @@ import {
 } from "#/packages/core/src/modal-states.ts";
 import {
   heldColorScheme,
-  nestedScheme,
   schemeChangeAccepted,
   writtenColorScheme,
   type HeldColorScheme,
   type WrittenColorScheme,
 } from "#/packages/core/src/color-scheme-states.ts";
-import {
-  classOnThePart,
-  hearsHandler,
-  idOnThePart,
-  idToldTheSdk,
-  stopsDispatch,
-} from "#/packages/core/src/seam-states.ts";
-import { stopAfter, type StopEvent } from "#/packages/core/src/transition-stop.ts";
 import { movementKeys, stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import { reachesTheApp, requestOfAKeyThatStays } from "#/packages/core/src/tabs-request.ts";
 import { acceptsTheRequest } from "#/packages/core/src/accordion-request.ts";
@@ -452,32 +434,6 @@ export function inputStatesSuccessors(vars: Vars): Successor[] {
   ];
 }
 
-const stackedModals = [0, 1, 2] as const;
-
-export function modalStackSuccessors(vars: Vars): Successor[] {
-  const stack = numbersIn(vars.stack, "ModalStack").map(String);
-  const become = (label: string, next: readonly string[]): Successor => ({
-    label,
-    to: {
-      ...vars,
-      stack: next.map(Number),
-      covered: next
-        .filter((id) => isCovered(next, id))
-        .map(Number)
-        .sort((one, other) => one - other),
-    },
-  });
-  const top = topOf(stack);
-  return [
-    ...stackedModals.flatMap((modal) => [
-      become(`open_${modal}`, stackAfter(stack, { opens: String(modal) })),
-      become(`close_${modal}`, stackAfter(stack, { closes: String(modal) })),
-    ]),
-    ...(top === undefined ? [] : [become("escape", stackAfter(stack, { closes: top }))]),
-    become("closeAll", stackAfter(stack, { closesAll: true })),
-  ];
-}
-
 export function modalSuccessors(vars: Vars): Successor[] {
   const where = "Modal";
   const dialog = stringIn(vars.dialog, where);
@@ -519,36 +475,6 @@ export function modalSuccessors(vars: Vars): Successor[] {
         typed: typed && mountsContent(!keepMounted, false),
       },
     },
-  ];
-}
-
-const stopEvents = [
-  "mount",
-  "change",
-  "serverChange",
-  "settle",
-  "unmount",
-] as const satisfies readonly StopEvent[];
-
-export function transitionStopSuccessors(vars: Vars): Successor[] {
-  const where = "TransitionStop";
-  const stop = {
-    alive: booleanIn(vars.alive, where),
-    keeps: booleanIn(vars.keeps, where),
-    stopped: booleanIn(vars.stopped, where),
-  };
-  return [
-    ...stopEvents.flatMap((event) => {
-      const next = stopAfter(stop, event);
-      const taken =
-        (event === "mount" && !stop.alive) ||
-        event === "change" ||
-        event === "serverChange" ||
-        (event === "settle" && stop.stopped) ||
-        (event === "unmount" && stop.alive);
-      return taken ? [{ label: event, to: { ...vars, ...next } }] : [];
-    }),
-    { label: "toggleKeep", to: { ...vars, keeps: !stop.keeps } },
   ];
 }
 
@@ -610,61 +536,6 @@ export function headroomSuccessors(vars: Vars): Successor[] {
     ...scrolls,
     { label: "resize", to: { ...silent, settling: true } },
     ...(settling ? [{ label: "settle", to: { ...silent, settling: false } }] : []),
-  ];
-}
-
-const seamPlaces = ["consumer", "component", "sdk"] as const;
-
-function seamId(value: string): string | undefined {
-  return value === "none" ? undefined : value;
-}
-
-function seamShown(value: unknown): string {
-  if (value === undefined) return "none";
-  if (typeof value === "string") return value;
-  throw new Error(`a seam id or class is not a string: ${typeof value}`);
-}
-
-function seamClick(vars: Vars, place: (typeof seamPlaces)[number], where: string): string {
-  if (place === "consumer") return stringIn(vars.styledClick, where);
-  if (place === "component") return stringIn(vars.componentClick, where);
-  return stringIn(vars.sdkClick, where);
-}
-
-function seamRan(vars: Vars, where: string, hears: typeof hearsHandler): string[] {
-  const heard: string[] = [];
-  let prevented = booleanIn(vars.alreadyPrevented, where);
-  let stopped = false;
-  for (const place of seamPlaces) {
-    if (!hears(place === "sdk", prevented, stopped)) continue;
-    const click = seamClick(vars, place, where);
-    if (click === "none") continue;
-    heard.push(place);
-    const after = click === "prevent";
-    stopped = stopsDispatch(prevented, after);
-    if (after) prevented = true;
-  }
-  return heard;
-}
-
-export function seamSuccessors(vars: Vars, hears: typeof hearsHandler = hearsHandler): Successor[] {
-  const where = "Seam";
-  if (booleanIn(vars.decided, where)) return [];
-  const styled = seamId(stringIn(vars.styledId, where));
-  const component = seamId(stringIn(vars.componentId, where));
-  const sdk = seamId(stringIn(vars.sdkId, where));
-  return [
-    {
-      label: "bind",
-      to: {
-        ...vars,
-        decided: true,
-        toldId: seamShown(idToldTheSdk(styled, component)),
-        partId: seamShown(idOnThePart(styled, component, sdk)),
-        class: seamShown(classOnThePart("ours")),
-        ran: seamRan(vars, where, hears),
-      },
-    },
   ];
 }
 
@@ -733,104 +604,4 @@ export function colorSchemeSuccessors(vars: Vars): Successor[] {
     after("forceDark", { force: "dark", written: writeIfRead("dark", stored, prefersDark) }),
     after("lift", { force: "none", written: writeIfRead(undefined, stored, prefersDark) }),
   ];
-}
-
-export function nestedSchemeSuccessors(vars: Vars): Successor[] {
-  const where = "NestedScheme";
-  if (booleanIn(vars.decided, where)) return [];
-  return [
-    {
-      label: "decide",
-      to: {
-        ...vars,
-        decided: true,
-        decision: nestedScheme(
-          booleanIn(vars.inside, where),
-          booleanIn(vars.hasRoot, where),
-          booleanIn(vars.givenScheme, where),
-        ),
-      },
-    },
-  ];
-}
-
-export function collapseSuccessors(vars: Vars): Successor[] {
-  const where = "Collapse";
-  const now: CollapseMotion = {
-    expanded: booleanIn(vars.expanded, where),
-    moving: booleanIn(vars.moving, where),
-  };
-  const interrupted: CollapseMotion = { ...now };
-  const shown = booleanIn(vars.shown, where);
-  const kept = booleanIn(vars.kept, where);
-  const onPage = booleanIn(vars.onPage, where);
-  const heard = stringIn(vars.heard, where);
-  const waits = Array.isArray(vars.waits) ? vars.waits.map((wait) => stringIn(wait, where)) : [];
-  const waitsWith = (wait: string) => [...new Set([...waits, wait])].toSorted();
-  const waitsWithout = (wait: string) => waits.filter((other) => other !== wait);
-  const ended = (change: CollapseMotion) => {
-    const reports = reportsEnd(now, change, !onPage);
-    const { moving } = reports ? atRest(now) : now;
-    return { moving, heard: reports ? "end" : heard };
-  };
-  const steps: Successor[] = [];
-  if (onPage) {
-    const next = motionAfter(now, !now.expanded);
-    steps.push(
-      {
-        label: "change",
-        to: {
-          ...vars,
-          ...next,
-          shown: true,
-          waits: waits.length === 0 ? [] : ["stale"],
-          content: holdsContent(kept, next.expanded, true),
-          heard: next.moving ? "start" : heard,
-        },
-      },
-      {
-        label: "switchKeep",
-        to: { ...vars, kept: !kept, content: holdsContent(!kept, now.expanded, shown) },
-      },
-      { label: "remove", to: { ...vars, onPage: false } },
-    );
-    if (isSettledBy(now, now.expanded) && !waits.includes("current")) {
-      steps.push({
-        label: "settle",
-        to: {
-          ...vars,
-          shown: now.expanded,
-          waits: waitsWith("current"),
-          content: holdsContent(kept, now.expanded, now.expanded),
-        },
-      });
-    }
-  }
-  if (waits.includes("current")) {
-    steps.push({
-      label: "finish",
-      to: { ...vars, ...ended(now), waits: waitsWithout("current") },
-    });
-  }
-  if (waits.includes("stale")) {
-    steps.push({
-      label: "finishStale",
-      to: { ...vars, ...ended(interrupted), waits: waitsWithout("stale") },
-    });
-  }
-  if (!onPage && waits.length === 0) {
-    const mounted = motionAfter(undefined, now.expanded);
-    steps.push({
-      label: "mount",
-      to: {
-        ...vars,
-        ...mounted,
-        shown: mounted.expanded,
-        content: holdsContent(kept, mounted.expanded, mounted.expanded),
-        onPage: true,
-        heard: "nothing",
-      },
-    });
-  }
-  return steps;
 }

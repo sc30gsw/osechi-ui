@@ -14,6 +14,11 @@ test.each([["value"], ["defaultValue"], ["children"]])(
   },
 );
 
+test("the server writes value inside the textarea when defaultValue is given too, in either order", () => {
+  expect(areaIn({ defaultValue: "first", value: "now" })).toMatch(/>now<\/textarea>$/);
+  expect(areaIn({ value: "now", defaultValue: "first" })).toMatch(/>now<\/textarea>$/);
+});
+
 test("the server's markup of an autosize Textarea already has its rows and its bounds, so nothing moves on hydration", () => {
   const area = areaIn({ autosize: true, minRows: 3, maxRows: 5 });
   expect(area).toContain('rows="3"');

@@ -5,12 +5,10 @@ export const title =
 
 type StopVars = { alive: TlaValue; keeps: TlaValue; stopped: TlaValue };
 
-export function state(vars: StopVars): Record<string, string> {
-  return {
-    Component: vars.alive === true ? "on the page" : "gone",
-    "Keep transitions": vars.keeps === true ? "on" : "off",
-    Transitions: vars.stopped === true ? "turned off" : "running",
-  };
+export function state({ alive, keeps, stopped }: StopVars): string {
+  if (alive !== true) return "The component is gone";
+  const kept = keeps === true ? "with keepTransitions" : "without keepTransitions";
+  return `Transitions ${stopped === true ? "turned off" : "running"}, ${kept}`;
 }
 
 export function step(action: string): string {

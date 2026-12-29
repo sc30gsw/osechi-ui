@@ -1,6 +1,6 @@
 import { createUncontrolled } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
-import { createMemo, latest, merge, Show } from "solid-js";
+import { createEffect, createMemo, latest, merge, Show, untrack } from "solid-js";
 import { createAskedValue } from "#/src/asked-value.ts";
 import { type ComboboxData, parsedComboboxData } from "#/src/combobox-data.ts";
 import { ComboboxHiddenInput } from "#/src/combobox-hidden-input.tsx";
@@ -68,7 +68,7 @@ type ComboboxPopoverOwnProps<
   onSearchChange?: (value: string) => void;
   /** The placeholder and the name of the search field. */
   searchPlaceholder?: string;
-  /** With `searchable`, gives the options to show for the text, with their groups. Without it, those whose label has the text, whatever its case. */
+  /** With `searchable`, gives the options to show for the text, with their groups. Without a `filter`, those whose label has the text, whatever its case. */
   filter?: OptionsFilter<Value, JSX.Element>;
   /** With `searchable`, the most options to show at a time. A `filter` of your own is given it and has to keep to it. */
   limit?: number;
@@ -140,14 +140,19 @@ export function ComboboxPopover<
     staticClasses: useStaticClasses(),
     ring: undefined,
   };
+  let isAskedToOpen = false;
   const dropdown = createDropdownStore(
     merge(props, {
       onDropdownOpen: (eventSource: ComboboxDropdownEventSource) => {
         props.onDropdownOpen?.(eventSource);
-        if (props.searchable) dropdown.focusSearchInput();
+        isAskedToOpen = true;
       },
     }),
   );
+  createEffect(dropdown.dropdownOpened, (isOpen) => {
+    if (isOpen && isAskedToOpen && untrack(() => props.searchable)) dropdown.focusSearchInput();
+    isAskedToOpen = false;
+  });
   const targetId = createElementId(dropdown.target);
   const store: ComboboxStore = {
     ...dropdown,
@@ -202,7 +207,7 @@ export function ComboboxPopover<
   const submit = (option: Value) => {
     props.onOptionSubmit?.(option);
     const held = heldValue.now();
-    const emptiesTheSearch = () => {
+    const emptyTheSearch = () => {
       if (props.searchable) writeSearch("");
     };
     if (props.multiple) {
@@ -210,7 +215,7 @@ export function ComboboxPopover<
       heldValue.ask(
         chosen.includes(option) ? chosen.filter((each) => each !== option) : [...chosen, option],
       );
-      emptiesTheSearch();
+      emptyTheSearch();
       store.updateSelectedOptionIndex("selected");
     } else {
       const next = valueOnceSubmitted(
@@ -219,7 +224,7 @@ export function ComboboxPopover<
         props.allowDeselect,
       );
       if (next !== held) heldValue.ask(next);
-      emptiesTheSearch();
+      emptyTheSearch();
       closeApartFromTheChoice(store);
     }
   };
@@ -227,7 +232,13 @@ export function ComboboxPopover<
     Object.fromEntries(parts.map((name) => [name, lookOf(styling, name)]));
 
   return (
-    <ComboboxPopoverContext value={{ label: () => props["aria-label"], targetId: targetId.shown }}>
+    <ComboboxPopoverContext
+      value={{
+        label: () => props["aria-label"],
+        targetId: targetId.shown,
+        giveTargetId: targetId.give,
+      }}
+    >
       <Combobox
         classes={onTheParts(partClass)}
         styles={onTheParts(partStyle)}

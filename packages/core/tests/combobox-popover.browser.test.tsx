@@ -7,7 +7,7 @@ import { atRest } from "#/tests/moments.ts";
 import { found } from "#/tests/option-field-page.tsx";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
-const { ComboboxPopover } = (await import("#/dist/index.js")) as typeof Library;
+const { ComboboxPopover, TextInput } = (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -315,6 +315,20 @@ for (const [where, targetWith] of [
   });
 }
 
+test("a field in place of the button keeps its id and the name of its label", async () => {
+  const page = pageOf(() => (
+    <ComboboxPopover data={fruit}>
+      <ComboboxPopover.Target>
+        <TextInput id="field" label="Fruit" readonly />
+      </ComboboxPopover.Target>
+    </ComboboxPopover>
+  ));
+  await atRest();
+  expect(page.button().id).toBe("field");
+  expect(page.button().hasAttribute("aria-labelledby")).toBe(false);
+  expect(page.host.querySelector("label")?.htmlFor).toBe("field");
+});
+
 test("a part whose id is undefined gives its target one", async () => {
   const page = pageOf(() => (
     <ComboboxPopover data={fruit}>
@@ -326,6 +340,32 @@ test("a part whose id is undefined gives its target one", async () => {
   await atRest();
   expect(page.button().id).not.toBe("");
   expect(new Set(named(page)).size).toBe(1);
+});
+
+test("an id taken off the part leaves the target, for another part to take", async () => {
+  const [isFirst, setFirst] = createSignal(true);
+  const popover = (id: () => string | undefined) => (
+    <ComboboxPopover data={fruit}>
+      <ComboboxPopover.Target id={id()}>
+        <button type="button">Pick</button>
+      </ComboboxPopover.Target>
+    </ComboboxPopover>
+  );
+  const page = pageOf(() => (
+    <>
+      {popover(() => (isFirst() ? "shared" : undefined))}
+      {popover(() => (isFirst() ? undefined : "shared"))}
+    </>
+  ));
+  await atRest();
+  setFirst(false);
+  await atRest();
+  const buttons = [...page.host.querySelectorAll<HTMLElement>('[role="combobox"]')];
+  expect(buttons.map((button) => button.id === "shared")).toEqual([false, true]);
+  expect(buttons.map((button) => button.getAttribute("aria-labelledby") === button.id)).toEqual([
+    true,
+    true,
+  ]);
 });
 
 test("a button that takes the place of another keeps its own id", async () => {
@@ -416,6 +456,26 @@ test("a list that starts open leaves the focus where it is", async () => {
   await atRest();
   expect(page.isOpen()).toBe(true);
   expect(document.activeElement).toBe(document.body);
+});
+
+test("the search takes the focus also when the app opens the list later than the press", async () => {
+  const [isOpen, setOpen] = createSignal(false);
+  const answer = Promise.withResolvers<void>();
+  const page = pageOf(() => (
+    <ComboboxPopover
+      searchable
+      data={fruit}
+      dropdownOpened={isOpen()}
+      onDropdownOpen={() => void answer.promise.then(() => setOpen(true))}
+    >
+      {target()}
+    </ComboboxPopover>
+  ));
+  await userEvent.click(page.button());
+  await atRest();
+  expect(page.isOpen()).toBe(false);
+  answer.resolve();
+  await expect.poll(() => document.activeElement).toBe(page.search());
 });
 
 test("a list as high as the viewport shows its last option under the search", async () => {

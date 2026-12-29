@@ -20,6 +20,11 @@ const test = base.extend(showsOnly("../src/sections/ComboboxPopoverSection.tsx")
 const component = "ComboboxPopover";
 const portals = Object.values(comboboxPopoverPortals).map((id) => `#${id}`);
 
+const labels = {
+  before: "操作の前: ラベルは Bug だけで、一覧は閉じています。",
+  after: "2 つ選んだ後: 3 つにチェックが付き、一覧は開いたままです。",
+} as const;
+
 describe("the combobox popovers of the playground", () => {
   test("a button opens a list of labels that stays open while several are chosen, and its search narrows it", async ({
     browser,
@@ -46,34 +51,30 @@ describe("the combobox popovers of the playground", () => {
     const [bug, feature, first, question] = issueLabels as [string, string, string, string];
     const take = (name: string) => list.getByRole("option", { name, exact: true }).click();
 
-    await caption(
-      browser,
-      component,
-      "Labels: before. The issue has one label, and no list shows.",
-    );
+    await caption(browser, component, labels.before);
     expect(await sent()).toBe(bug);
     await target.click();
     await expect.poll(names).toEqual(issueLabels);
     await expect.poll(() => search.evaluate((it) => it === document.activeElement)).toBe(true);
-    await caption(browser, component, "The button opened the list, and the search has the focus.");
+    await caption(browser, component, "ボタンを押すと一覧が開き、検索欄にフォーカスが入ります。");
     await take(question);
     await take(feature);
     await expect.poll(chosen).toEqual([bug, feature, question]);
     await expect.poll(sent).toBe([bug, question, feature].join(","));
-    await caption(browser, component, "Labels: after. Three are chosen and the list stays open.");
+    await caption(browser, component, labels.after);
 
     await search.fill("first");
     await expect.poll(names).toEqual([first]);
-    await caption(browser, component, "Search: only the label with this text shows.");
+    await caption(browser, component, "検索: first と打つと、その文字を含むラベルだけが残ります。");
     await search.fill("none");
     await expect
       .poll(() => list.getByText("No label has this name", { exact: true }).isVisible())
       .toBe(true);
-    await caption(browser, component, "Search: with no such label a message shows.");
+    await caption(browser, component, "検索: 合うラベルがないと、メッセージが出ます。");
     await page.keyboard.press("Escape");
     await expect.poll(() => target.getAttribute("aria-expanded")).toBe("false");
     await expect.poll(() => target.evaluate((it) => it === document.activeElement)).toBe(true);
-    await caption(browser, component, "Escape closed the list, and the button has the focus.");
+    await caption(browser, component, "Escape で一覧が閉じ、フォーカスがボタンに戻ります。");
 
     await press("Refuse the labels");
     await press("Drop the search");
@@ -81,7 +82,7 @@ describe("the combobox popovers of the playground", () => {
     await take(first);
     await expect.poll(() => asked.textContent()).toBe([bug, question, feature, first].join(", "));
     await expect.poll(chosen).toEqual([bug, feature, question]);
-    await caption(browser, component, "Refuse: after (on). The app was asked and took nothing.");
+    await caption(browser, component, "断る設定をオン: アプリに届きますが、選択は変わりません。");
     await page.keyboard.press("Escape");
 
     const tick = () =>
@@ -90,13 +91,13 @@ describe("the combobox popovers of the playground", () => {
         .evaluate((option) => option.lastElementChild?.tagName.toLowerCase());
     await target.click();
     await expect.poll(tick).not.toBe("svg");
-    await caption(browser, component, "Tick: before (left).");
+    await caption(browser, component, "チェックの位置を変える前: 名前の左にあります。");
     await page.keyboard.press("Escape");
     await press("Tick the labels at the end");
     await press("Line the labels up");
     await target.click();
     await expect.poll(tick).toBe("svg");
-    await caption(browser, component, "Tick: after (right), with room for it on every label.");
+    await caption(browser, component, "チェックの位置を変えた後: 名前の右にあります。");
   });
 
   test("the keys change the plan, choosing it again leaves none, and a setting keeps one chosen", async ({
@@ -116,7 +117,7 @@ describe("the combobox popovers of the playground", () => {
     const press = (name: (typeof comboboxPopoverToggles)[number]) =>
       section.getByRole("button", { name, exact: true }).click();
 
-    await caption(browser, component, "Plan: before. The form sends 12, the Team plan.");
+    await caption(browser, component, "操作の前: Team が選ばれ、フォームは 12 を送ります。");
     expect(await sent()).toBe("12");
     await target.focus();
     await page.keyboard.press("ArrowDown");
@@ -124,26 +125,34 @@ describe("the combobox popovers of the playground", () => {
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
     await expect.poll(sent).toBe("40");
-    await caption(browser, component, "Plan: after. The arrow keys and Enter took Company.");
+    await caption(browser, component, "矢印キーと Enter の後: Company に変わりました。");
 
     await target.click();
     await list.getByRole("option", { name: "Company", exact: true }).click();
     await expect.poll(sent).toBe("");
-    await caption(browser, component, "Choosing Company again left no plan.");
+    await caption(
+      browser,
+      component,
+      "Company をもう一度選ぶと、何も選ばれていない状態になります。",
+    );
 
     await press("Keep a plan chosen");
     await press("Mark the first plan");
     await press("Write the plans with a price");
     await target.click();
     await expect.poll(marked).toEqual(["Free, $0"]);
-    await caption(browser, component, "First plan: after (on). It is marked, with its price.");
+    await caption(
+      browser,
+      component,
+      "先頭に印を付ける設定をオン: 開くと先頭の Free に印が付きます。",
+    );
     await page.keyboard.press("Enter");
     await expect.poll(sent).toBe("0");
     await target.click();
     await list.getByRole("option", { name: "Free, $0", exact: true }).click();
     await expect.poll(() => target.getAttribute("aria-expanded")).toBe("false");
     expect(await sent()).toBe("0");
-    await caption(browser, component, "Keep: after (on). Choosing Free again keeps it.");
+    await caption(browser, component, "外せない設定をオン: Free をもう一度選んでも残ります。");
   });
 
   test("the app holds a list open and its search text, limits what it shows, and another form sends the rooms", async ({
@@ -159,11 +168,11 @@ describe("the combobox popovers of the playground", () => {
     const ticks = () => list.locator("[role=option] svg").count();
     const sent = section.getByTitle("The rooms that are sent", { exact: true });
 
-    await caption(browser, component, "Rooms: before. The app gave the search the text Room 2.");
+    await caption(browser, component, "操作の前: 検索の文字は、アプリが Room 2 にしています。");
     await target.click();
     expect(await target.getAttribute("id")).toBe(roomsButtonId);
     await expect.poll(names).toEqual(rooms.filter((room) => room.startsWith("Room 2")).slice(0, 8));
-    await caption(browser, component, "Rooms: its own filter shows 8 of the 11 at most.");
+    await caption(browser, component, "開いた後: 合う 11 部屋のうち、上限の 8 部屋だけが出ます。");
     expect(await ticks()).toBe(0);
     await list.getByRole("option", { name: "Room 20", exact: true }).click();
     await expect
@@ -174,7 +183,7 @@ describe("the combobox popovers of the playground", () => {
       "none",
     );
     await expect.poll(names).toEqual(rooms.slice(0, 8));
-    await caption(browser, component, "Rooms: after. Room 20 is added and the search is empty.");
+    await caption(browser, component, "Room 20 を選んだ後: 部屋が加わり、検索欄が空になります。");
     await page.keyboard.press("Escape");
     await expect.poll(() => target.getAttribute("aria-expanded")).toBe("false");
 
@@ -185,7 +194,11 @@ describe("the combobox popovers of the playground", () => {
     await target.click();
     await expect.poll(ticks).toBe(1);
     await expect.poll(() => list.locator("[data-scrollarea-viewport]").count()).toBe(0);
-    await caption(browser, component, "Ticks and no scroll area: after (on).");
+    await caption(
+      browser,
+      component,
+      "チェックを出し、スクロール領域を外す設定をオンにした後です。",
+    );
 
     await page.keyboard.press("Escape");
     await section
@@ -193,6 +206,6 @@ describe("the combobox popovers of the playground", () => {
       .click();
     const reviewers = inSection(page, comboboxPopoverPortals.reviewer).getByRole("option");
     await expect.poll(() => reviewers.allTextContents()).toEqual(["Haru"]);
-    await caption(browser, component, "Reviewer: the search starts with the text ha.");
+    await caption(browser, component, "別の例: 検索欄は、はじめから ha が入った状態で開きます。");
   });
 });

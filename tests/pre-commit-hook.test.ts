@@ -10,20 +10,17 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { afterEach, expect, test } from "vite-plus/test";
-import { commitRulesOptions, slowRuleFiles } from "#/scripts/commit-rules.ts";
+import { commitRulesOptions, slowRuleFiles, slowRuleFileSeconds } from "#/scripts/commit-rules.ts";
 import {
-  type Ceiling,
-  ceilingIn,
   ceilingSeconds,
-  ceilingSecondsInCi,
   commitSteps,
   hookCommand,
   runCommitSteps,
   type Step,
 } from "#/scripts/pre-commit.ts";
+import { testSeconds } from "#/scripts/test-seconds.ts";
 import { jobsRunning, workflowAt } from "#/tests/support/workflows.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
@@ -43,9 +40,9 @@ function nodeStep(name: string, source: string): Step {
   return { name, command: process.execPath, args: ["-e", source] };
 }
 
-async function run(steps: readonly Step[], ceiling: Ceiling) {
+async function run(steps: readonly Step[], ceilingMs: number) {
   const said: string[] = [];
-  const status = await runCommitSteps(steps, { ceiling, say: (line) => said.push(line) });
+  const status = await runCommitSteps(steps, { ceilingMs, say: (line) => said.push(line) });
   return { status, said: said.join("\n") };
 }
 
@@ -93,7 +90,7 @@ test(
     expect(readFileSync(join(repositoryRoot, ".vite-hooks/pre-commit"), "utf8")).toBe(
       `${hookCommand}\n`,
     );
-    expect([ceilingSeconds, ceilingSecondsInCi]).toEqual([30, 60]);
+    expect(ceilingSeconds).toBe(30);
     expect(
       commitSteps.map(({ name, command, args }) => ({
         name,
@@ -133,36 +130,30 @@ test(
 );
 
 test(
-  "the ceiling refuses only where CI is true, as GitHub Actions sets it, and not where CI is unset, empty, 0 or false",
+  "on a clock a thousand times faster, the hook script lets a step far past the ceiling finish and passes, in CI as on a contributor's machine, so a slow machine alone never refuses a change",
   { tags: ["rule:pre-commit-cheap-layers"] },
   () => {
-    const refusesWith = (env: NodeJS.ProcessEnv) => ceilingIn(env).refuses;
+    for (const ci of [undefined, "true"]) {
+      const { status, said } = runHookScript(ci, 100);
 
-    expect(ceilingIn({ CI: "true" })).toEqual({ ms: ceilingSecondsInCi * 1000, refuses: true });
-    expect(ceilingIn({}).ms).toBe(ceilingSeconds * 1000);
-    expect([{}, { CI: "" }, { CI: "0" }, { CI: "false" }].map(refusesWith)).toEqual([
-      false,
-      false,
-      false,
-      false,
-    ]);
+      expect(status, said).toBe(0);
+      expect(said).toContain("pre-commit: vp check --deny-warnings passed");
+      expect(said).toContain(`over the ${ceilingSeconds} s ceiling`);
+    }
   },
 );
 
 test(
-  "the hook script takes its ceiling from its own CI variable: on a clock a thousand times faster, a step past the ceiling finishes with CI unset and is stopped with CI=true",
+  "the commit steps leave out every rules test file that the daily run measured as slow, so the hook stays quick whatever the machine",
   { tags: ["rule:pre-commit-cheap-layers"] },
   () => {
-    const unset = runHookScript(undefined, 100);
-    const inCi = runHookScript("true", 10_000);
-
-    expect(unset.status).toBe(0);
-    expect(unset.said).toContain("pre-commit: vp check --deny-warnings passed");
-    expect(unset.said).toContain(`over the ${ceilingSeconds} s ceiling`);
-    expect(inCi.status).toBe(1);
-    expect(inCi.said).toContain(
-      `pre-commit: vp check --deny-warnings was still running at the ${ceilingSecondsInCi} s ceiling`,
+    const measured = Object.entries(testSeconds.rules ?? {});
+    const slow = measured.flatMap(([file, seconds]) =>
+      seconds >= slowRuleFileSeconds ? [file] : [],
     );
+
+    expect(slow.length).toBeGreaterThan(0);
+    expect(slow.filter((file) => !slowRuleFiles.includes(file))).toEqual([]);
   },
 );
 
@@ -186,7 +177,7 @@ test(
         nodeStep("fails", "process.exit(3)"),
         nodeStep("never runs", `require("node:fs").writeFileSync(${JSON.stringify(marker)}, "")`),
       ],
-      { ms: 10_000, refuses: true },
+      10_000,
     );
 
     expect(status).toBe(1);
@@ -201,10 +192,7 @@ test(
   { tags: ["rule:pre-commit-cheap-layers"] },
   async () => {
     const missing = join(scratchFolder(), "no-such-command");
-    const { status, said } = await run([{ name: "missing", command: missing, args: [] }], {
-      ms: 10_000,
-      refuses: true,
-    });
+    const { status, said } = await run([{ name: "missing", command: missing, args: [] }], 10_000);
 
     expect(status).toBe(1);
     expect(said).toContain("pre-commit: missing could not start:");
@@ -213,57 +201,10 @@ test(
 );
 
 test(
-  "where the ceiling stops the rules step, the refusal names slowRuleFiles and the command that times each rules file, with the reporter that prints those times in an agent's session too",
-  { tags: ["rule:pre-commit-cheap-layers"] },
-  async () => {
-    const rules = commitSteps.find(({ name }) => name === "rules tests");
-    if (rules === undefined) throw new Error("the commit steps have no rules tests step.");
-    const { status, said } = await run(
-      [{ ...rules, command: process.execPath, args: ["-e", "setTimeout(() => {}, 60000)"] }],
-      { ms: 300, refuses: true },
-    );
-
-    expect(status).toBe(1);
-    expect(said).toContain("slowRuleFiles");
-    expect(said).toContain("vp test --project rules --reporter=default");
-  },
-);
-
-test(
-  "where the ceiling refuses, as in CI, a step still running at it is stopped with every process it started, and the run is refused",
-  { tags: ["rule:pre-commit-cheap-layers"] },
-  async () => {
-    const folder = scratchFolder();
-    const late = join(folder, "grandchild-wrote");
-    const grandchild = `setTimeout(() => require("node:fs").writeFileSync(${JSON.stringify(late)}, ""), 1500)`;
-    const started = Date.now();
-    const { status, said } = await run(
-      [
-        nodeStep(
-          "outlives the ceiling",
-          `require("node:child_process").spawn(process.execPath, ["-e", ${JSON.stringify(grandchild)}], { stdio: "ignore" }); setTimeout(() => {}, 60000)`,
-        ),
-      ],
-      { ms: 500, refuses: true },
-    );
-    const waited = Date.now() - started;
-    await sleep(2000);
-
-    expect(status).toBe(1);
-    expect(said).toContain("outlives the ceiling was still running at the 0.5 s ceiling");
-    expect(waited).toBeLessThan(1500);
-    expect(existsSync(late)).toBe(false);
-  },
-);
-
-test(
   "the commit passes when every step passes within the ceiling",
   { tags: ["rule:pre-commit-cheap-layers"] },
   async () => {
-    const { status, said } = await run([nodeStep("one", ""), nodeStep("two", "")], {
-      ms: 10_000,
-      refuses: true,
-    });
+    const { status, said } = await run([nodeStep("one", ""), nodeStep("two", "")], 10_000);
 
     expect(status).toBe(0);
     expect(said).toMatch(/pre-commit: passed in \d+\.\d s of the 10 s ceiling/);
@@ -271,13 +212,10 @@ test(
 );
 
 test(
-  "where the ceiling does not refuse, as on a busy contributor machine, a step past it finishes and the commit passes, saying it went over",
+  "a step past the ceiling finishes and the commit passes, saying it went over",
   { tags: ["rule:pre-commit-cheap-layers"] },
   async () => {
-    const { status, said } = await run([nodeStep("slow", "setTimeout(() => {}, 600)")], {
-      ms: 200,
-      refuses: false,
-    });
+    const { status, said } = await run([nodeStep("slow", "setTimeout(() => {}, 600)")], 200);
 
     expect(status).toBe(0);
     expect(said).toContain("pre-commit: slow passed");

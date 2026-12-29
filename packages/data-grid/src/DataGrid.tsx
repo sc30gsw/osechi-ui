@@ -1,0 +1,465 @@
+import type { OsechiColor, ScrollAreaProps } from "@osechi/core";
+import {
+  callHandler,
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  rendersSomething,
+  sizeMod,
+  stableClass,
+  type VariableProp,
+  withDefaults,
+  withProps,
+} from "@osechi/core/authoring";
+import { tokens } from "@osechi/core/authoring/tokens.stylex";
+import type { JSX } from "@solidjs/web";
+import * as stylex from "@stylexjs/stylex";
+import { children, createMemo, For, omit, Show } from "solid-js";
+import { createDataGrid } from "#/src/create-data-grid.ts";
+import { dataGridVariables } from "#/src/DataGrid.variables.ts";
+import { CellContent, HeaderContent } from "#/src/internal-content.tsx";
+import { headerAttributes, headerKey } from "#/src/internal-header.ts";
+import { GridColumns } from "#/src/internal-grid-columns.tsx";
+import { GridScroller } from "#/src/internal-grid-scroller.tsx";
+import { RowPropsReadOnce } from "#/src/internal-row-props.tsx";
+import type { RowData } from "#/src/internal-table-core.ts";
+import type {
+  DataGridCell,
+  DataGridColumnDef,
+  DataGridEmptyStatePayload,
+  DataGridRow,
+  DataGridRowProps,
+  DataGridSize,
+  DataGridStore,
+} from "#/src/types.ts";
+
+declare module "@osechi/core" {
+  interface OsechiThemedComponents {
+    DataGrid: DataGridProps;
+  }
+}
+
+const canHover = "@media (hover: hover)";
+const striped = "[data-striped]";
+const hovered = "[data-hover]:hover";
+const trayRadius = `min(2rem, calc(${tokens["--osechi-radius-lg"]} * 2.5))`;
+
+const cellLook = {
+  borderInlineEndColor: "var(--data-grid-border-color)",
+  borderInlineEndStyle: "solid",
+  borderInlineEndWidth: { default: "var(--data-grid-column-border-width)", ":last-child": 0 },
+  boxSizing: "border-box",
+  height: "var(--data-grid-row-height)",
+  overflow: "clip",
+  paddingInline: "var(--data-grid-cell-padding-x)",
+  textAlign: { default: "start", '[data-align="center"]': "center", '[data-align="end"]': "end" },
+} as const;
+
+const styles = stylex.create({
+  root: {
+    "--data-grid-border-color": tokens["--osechi-color-separator"],
+    "--data-grid-cell-padding-x": {
+      default: "0.625rem",
+      '[data-size="xs"]': "0.5rem",
+      '[data-size="md"]': "0.75rem",
+      '[data-size="lg"]': "0.875rem",
+      '[data-size="xl"]': "1rem",
+    },
+    "--data-grid-cell-padding-y": {
+      default: "0.3125rem",
+      '[data-size="xs"]': "0.25rem",
+      '[data-size="md"]': "0.375rem",
+      '[data-size="lg"]': "0.4375rem",
+      '[data-size="xl"]': "0.5rem",
+    },
+    "--data-grid-column-border-width": {
+      default: "0px",
+      "[data-with-column-borders]": "0.0625rem",
+    },
+    "--data-grid-height": "auto",
+    "--data-grid-hover-color": "initial",
+    "--data-grid-min-height": "0px",
+    "--data-grid-radius": trayRadius,
+    "--data-grid-row-border-color": {
+      default: "var(--data-grid-border-color)",
+      '[data-row-borders="subtle"]': tokens["--osechi-color-fill"],
+    },
+    "--data-grid-row-border-width": { default: "0px", "[data-row-borders]": "0.0625rem" },
+    "--data-grid-row-height": {
+      default: "2rem",
+      '[data-size="xs"]': "1.75rem",
+      '[data-size="md"]': "2.25rem",
+      '[data-size="lg"]': "2.75rem",
+      '[data-size="xl"]': "3.25rem",
+    },
+    "--data-grid-striped-color": tokens["--osechi-color-fill"],
+    "--data-grid-text-overflow": { default: "ellipsis", '[data-text-overflow="clip"]': "clip" },
+    "--data-grid-tick-size": { default: "1rem", "[data-with-column-borders]": 0 },
+    "--data-grid-white-space": { default: "nowrap", '[data-text-overflow="wrap"]': "normal" },
+    backgroundColor: tokens["--osechi-color-surface-secondary"],
+    borderColor: "var(--data-grid-border-color)",
+    borderRadius: "var(--data-grid-radius)",
+    borderStyle: { default: "none", "[data-with-table-border]": "solid" },
+    borderWidth: "0.0625rem",
+    boxSizing: "border-box",
+    color: tokens["--osechi-color-text"],
+    fontSize: {
+      default: "0.8125rem",
+      '[data-size="xs"]': "0.75rem",
+      '[data-size="md"]': "0.875rem",
+      '[data-size="lg"]': "0.9375rem",
+      '[data-size="xl"]': "1rem",
+    },
+    fontVariantNumeric: { default: null, "[data-tabular-nums]": "tabular-nums" },
+    lineHeight: 1.55,
+    overflow: "clip",
+    paddingBottom: "0.25rem",
+    paddingInline: "0.25rem",
+    position: "relative",
+  },
+  scrollContainer: {
+    display: { default: "grid", "[data-native]": "block" },
+    gridTemplateColumns: "minmax(0, 1fr)",
+    gridTemplateRows: "minmax(0, 1fr)",
+    height: "var(--data-grid-height)",
+    minHeight: "var(--data-grid-min-height)",
+    overflow: { default: null, "[data-native]": "auto" },
+  },
+  table: {
+    borderCollapse: "separate",
+    borderSpacing: 0,
+    tableLayout: { default: "fixed", '[data-layout="auto"]': "auto" },
+    width: "100%",
+  },
+  thead: {},
+  tbody: {
+    backgroundColor: tokens["--osechi-color-surface"],
+    clipPath: "inset(0 round max(0px, var(--data-grid-radius) - 0.25rem))",
+  },
+  tr: {
+    "--data-grid-line-width": {
+      default: "var(--data-grid-row-border-width)",
+      ":first-child": "0px",
+    },
+    backgroundColor: {
+      default: null,
+      [striped]: "var(--data-grid-striped-color)",
+      [hovered]: {
+        default: null,
+        [canHover]: `var(--data-grid-hover-color, color-mix(in oklab, ${tokens["--osechi-color-surface"]} 40%, ${tokens["--osechi-color-surface-secondary"]}))`,
+      },
+      [`${striped}${hovered}`]: {
+        default: null,
+        [canHover]: `var(--data-grid-hover-color, color-mix(in oklab, ${tokens["--osechi-color-text"]} 5%, ${tokens["--osechi-color-fill"]}))`,
+      },
+    },
+  },
+  th: {
+    ...cellLook,
+    backgroundColor: tokens["--osechi-color-surface-secondary"],
+    color: tokens["--osechi-color-muted"],
+    borderBlockEndColor: "var(--data-grid-border-color)",
+    borderBlockEndStyle: "solid",
+    borderBlockEndWidth: { default: 0, "[data-header-group]": "0.0625rem" },
+    fontWeight: tokens["--osechi-font-weight-medium"],
+    paddingBlock: 0,
+    position: "relative",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    "::after": {
+      backgroundColor: "var(--data-grid-border-color)",
+      content: { default: null, ":not(:first-child)": '""' },
+      height: "var(--data-grid-tick-size)",
+      insetInlineStart: 0,
+      pointerEvents: "none",
+      position: "absolute",
+      top: "50%",
+      transform: "translateY(-50%)",
+      width: "0.0625rem",
+    },
+  },
+  td: {
+    ...cellLook,
+    borderBlockStartColor: "var(--data-grid-row-border-color)",
+    borderBlockStartStyle: "solid",
+    borderBlockStartWidth: "var(--data-grid-line-width)",
+    overflowWrap: "break-word",
+    paddingBlock: "var(--data-grid-cell-padding-y)",
+    textOverflow: "var(--data-grid-text-overflow)",
+    whiteSpace: "var(--data-grid-white-space)",
+  },
+  emptyState: {
+    backgroundColor: tokens["--osechi-color-surface"],
+    color: tokens["--osechi-color-muted"],
+    paddingBlock: "1.5rem",
+    textAlign: "center",
+    whiteSpace: "normal",
+  },
+});
+
+export type DataGridProps<Data extends RowData = RowData> = ElementProps<
+  "div",
+  typeof styles,
+  {
+    children?: never;
+    /** The state to show, from `createDataGrid`. Without it the grid makes its own from `data` and `columns`. */
+    store?: DataGridStore<Data> | undefined;
+    /** The records, for a grid with no `store`. */
+    data?: readonly Data[];
+    /** The columns, for a grid with no `store`. */
+    columns?: readonly DataGridColumnDef<Data>[];
+    /** The size of the rows and of the text, over the one of `store`. */
+    size?: DataGridSize;
+    /** Draws a line around the grid, on unless `false`. */
+    withTableBorder?: boolean;
+    /** Draws a line between the rows, on unless `false`. `subtle` draws a fainter one, which keeps its own colour. */
+    withRowBorders?: boolean | "subtle";
+    /** Draws a line between the columns. */
+    withColumnBorders?: boolean;
+    /** The corners of the grid: a key of the `radius` scale, a number of pixels or any CSS length. */
+    radius?: VariableProp<typeof dataGridVariables, "data-grid-radius">;
+    /** The colour of every line of the grid, but the `subtle` ones between the rows: a palette, a palette's shade or any CSS colour. */
+    borderColor?: OsechiColor;
+    /** Fills every other row, from the first row with `odd` or `true` and from the second with `even`. */
+    striped?: boolean | "odd" | "even";
+    /** The colour of the rows `striped` fills: a palette, a palette's shade or any CSS colour. */
+    stripedColor?: OsechiColor;
+    /** Fills the row that the pointer is over. */
+    highlightOnHover?: boolean;
+    /** The colour of the row `highlightOnHover` fills: a palette, a palette's shade or any CSS colour. */
+    highlightOnHoverColor?: OsechiColor;
+    /** Gives every digit the same width, so that the numbers of a column line up. */
+    tabularNums?: boolean;
+    /** With `fixed` the `size` of each column sets its width and the last one takes the rest. With `auto` the content sets them. */
+    tableLayout?: "fixed" | "auto";
+    /** What a cell of a row does with text wider than it: ends it with an ellipsis, wraps it or cuts it. A header always ends it with an ellipsis. */
+    textOverflow?: "ellipsis" | "wrap" | "clip";
+    /** Shown in one cell over all columns while there are no rows. A function receives the number of records and the table. */
+    emptyState?: JSX.Element | ((payload: DataGridEmptyStatePayload<Data>) => JSX.Element);
+    /** Gives attributes and handlers to a row. Its `onClick` and `onDblClick` run before `onRowClick` and `onRowDoubleClick`. */
+    getRowProps?: (row: DataGridRow<Data>) => DataGridRowProps | undefined;
+    onRowClick?: (row: DataGridRow<Data>, event: MouseEvent) => void;
+    onRowDoubleClick?: (row: DataGridRow<Data>, event: MouseEvent) => void;
+    onCellClick?: (cell: DataGridCell<Data>, event: MouseEvent) => void;
+    /** The height of the rows and the header together, which then scroll inside the grid. `h` and `mah` cut the rows off instead. */
+    height?: VariableProp<typeof dataGridVariables, "data-grid-height">;
+    /** The least height of the rows and the header together. */
+    minHeight?: VariableProp<typeof dataGridVariables, "data-grid-min-height">;
+    /** Scrolls in a ScrollArea, on unless `false`, which leaves the scrollbars of the browser. */
+    withScrollArea?: boolean;
+    /** The props of the ScrollArea, over the ones the grid gives it. */
+    scrollAreaProps?: ScrollAreaProps;
+  }
+>;
+
+type FixedProps = Parameters<ReturnType<typeof withProps<DataGridProps>>>[0];
+
+type FixedDataGrid = {
+  <Data extends RowData>(props: DataGridProps<Data>): JSX.Element;
+  extend: typeof extend<DataGridProps>;
+  withProps: (fixed: FixedProps) => FixedDataGrid;
+};
+
+const defaults = defaultsOf<DataGridProps>(dataGridVariables)({
+  withTableBorder: true,
+  withRowBorders: true,
+  tableLayout: "fixed",
+  textOverflow: "ellipsis",
+  withScrollArea: true,
+});
+
+function rowBordersOf(borders: DataGridProps["withRowBorders"]): string | undefined {
+  if (!borders) return undefined;
+  return borders === "subtle" ? "subtle" : "all";
+}
+
+function isStriped(striped: DataGridProps["striped"], index: number): boolean {
+  if (!striped) return false;
+  return (striped === "even") === (index % 2 === 1);
+}
+
+export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
+  const props = withDefaults(defaults, rawProps);
+  const own = props as DataGridProps<Data>;
+  const store = createMemo(
+    () =>
+      own.store ??
+      createDataGrid<Data>({ data: () => own.data ?? [], columns: () => own.columns ?? [] }),
+  );
+  const table = () => store().table;
+  const leaves = createMemo(() => [
+    ...table().getStartVisibleLeafColumns(),
+    ...table().getCenterVisibleLeafColumns(),
+    ...table().getEndVisibleLeafColumns(),
+  ]);
+  const isFixed = () => props.tableLayout !== "auto";
+  const widthOfTheColumns = () =>
+    `${leaves().reduce((sum, column) => sum + column.getSize(), 0)}px`;
+  const rows = () => table().getRowModel().rows;
+  const hasRows = createMemo(() => rows().length > 0);
+  const emptyState = children(() => {
+    if (hasRows()) return undefined;
+    const given = own.emptyState;
+    if (typeof given !== "function") return given;
+    return given({
+      rowCount: table().getCoreRowModel().rows.length,
+      table: table(),
+    });
+  });
+  const { root, part } = createParts(dataGridVariables, styles, props, {
+    keep: [
+      "borderColor",
+      "columns",
+      "data",
+      "emptyState",
+      "getRowProps",
+      "height",
+      "highlightOnHover",
+      "highlightOnHoverColor",
+      "minHeight",
+      "onCellClick",
+      "onRowClick",
+      "onRowDoubleClick",
+      "radius",
+      "scrollAreaProps",
+      "size",
+      "store",
+      "striped",
+      "stripedColor",
+      "tableLayout",
+      "tabularNums",
+      "textOverflow",
+      "withColumnBorders",
+      "withRowBorders",
+      "withScrollArea",
+      "withTableBorder",
+    ],
+    variables: {
+      "data-grid-border-color": "borderColor",
+      "data-grid-height": "height",
+      "data-grid-hover-color": "highlightOnHoverColor",
+      "data-grid-min-height": "minHeight",
+      "data-grid-radius": "radius",
+      "data-grid-striped-color": "stripedColor",
+    },
+    mod: () => [
+      sizeMod(props.size ?? store().size),
+      {
+        rowBorders: rowBordersOf(props.withRowBorders),
+        tabularNums: props.tabularNums,
+        textOverflow: props.textOverflow,
+        withColumnBorders: props.withColumnBorders,
+        withTableBorder: props.withTableBorder,
+      },
+    ],
+  });
+  return (
+    <div {...root}>
+      <div {...part("scrollContainer")} data-native={props.withScrollArea ? undefined : ""}>
+        <GridScroller
+          inScrollArea={props.withScrollArea}
+          limitsHeight={props.height !== undefined}
+          scrollAreaProps={props.scrollAreaProps}
+          unstyled={props.unstyled}
+        >
+          <table
+            {...part("table", () => ({
+              style: isFixed() ? { "min-width": widthOfTheColumns() } : undefined,
+            }))}
+            data-layout={props.tableLayout}
+          >
+            <Show when={isFixed()}>
+              <GridColumns columns={leaves()} />
+            </Show>
+            <thead {...part("thead")}>
+              <For each={table().getHeaderGroups()} keyed={(group) => group.id}>
+                {(group) => (
+                  <tr>
+                    <For each={group().headers} keyed={headerKey}>
+                      {(header) => (
+                        <th
+                          {...part("th")}
+                          {...headerAttributes(header())}
+                          scope="col"
+                          colspan={header().colSpan}
+                        >
+                          <HeaderContent header={header()} />
+                        </th>
+                      )}
+                    </For>
+                  </tr>
+                )}
+              </For>
+            </thead>
+            <tbody {...part("tbody")}>
+              <For
+                each={rows()}
+                keyed={(row) => row.id}
+                fallback={
+                  <Show when={rendersSomething(emptyState())}>
+                    <tr {...part("tr")} data-empty-row="">
+                      <td {...part("td")} colspan={leaves().length}>
+                        <div {...part("emptyState")}>{emptyState()}</div>
+                      </td>
+                    </tr>
+                  </Show>
+                }
+              >
+                {(row, index) => (
+                  <RowPropsReadOnce from={own.getRowProps?.(row())}>
+                    {(given) => (
+                      <tr
+                        {...omit(given(), "class", "style")}
+                        {...part("tr", () => ({ class: given().class, style: given().style }))}
+                        data-row-id={row().id}
+                        data-row-index={index()}
+                        data-striped={isStriped(props.striped, index()) ? "" : undefined}
+                        data-hover={props.highlightOnHover ? "" : undefined}
+                        onClick={(event) => {
+                          callHandler(given().onClick, event);
+                          own.onRowClick?.(row(), event);
+                        }}
+                        onDblClick={(event) => {
+                          callHandler(given().onDblClick, event);
+                          own.onRowDoubleClick?.(row(), event);
+                        }}
+                      >
+                        <For each={row().getVisibleCells()} keyed={(cell) => cell.column.id}>
+                          {(cell) => (
+                            <td
+                              {...part("td")}
+                              data-column-id={cell().column.id}
+                              data-align={cell().column.columnDef.meta?.align}
+                              onClick={(event) => own.onCellClick?.(cell(), event)}
+                            >
+                              <CellContent cell={cell()} />
+                            </td>
+                          )}
+                        </For>
+                      </tr>
+                    )}
+                  </RowPropsReadOnce>
+                )}
+              </For>
+            </tbody>
+          </table>
+        </GridScroller>
+      </div>
+    </div>
+  );
+}
+
+DataGrid.classes = {
+  root: stableClass("DataGrid", "root"),
+  scrollContainer: stableClass("DataGrid", "scrollContainer"),
+  table: stableClass("DataGrid", "table"),
+  thead: stableClass("DataGrid", "thead"),
+  tbody: stableClass("DataGrid", "tbody"),
+  tr: stableClass("DataGrid", "tr"),
+  th: stableClass("DataGrid", "th"),
+  td: stableClass("DataGrid", "td"),
+  emptyState: stableClass("DataGrid", "emptyState"),
+};
+DataGrid.extend = extend<DataGridProps>;
+DataGrid.withProps = withProps(DataGrid) as (fixed: FixedProps) => FixedDataGrid;

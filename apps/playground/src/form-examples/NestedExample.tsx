@@ -1,6 +1,6 @@
-import { Button, Group, Stack, TextInput } from "@osechi/core";
-import { createForm, hasLength } from "@osechi/form";
-import { For } from "solid-js";
+import { Button, Group, Input, Stack, TextInput } from "@osechi/core";
+import { createForm, formRootRule, hasLength } from "@osechi/form";
+import { For, Show } from "solid-js";
 import { Readout } from "#/src/Readout.tsx";
 
 export function NestedExample() {
@@ -9,9 +9,13 @@ export function NestedExample() {
       lead: { name: "", role: "" },
       crew: [{ name: "Aya" }, { name: "Ren" }],
     },
+    validateInputOnChange: ["crew"],
     validate: {
       lead: { name: hasLength({ min: 2 }, "Two letters or more") },
-      crew: { name: hasLength({ min: 2 }, "Two letters or more") },
+      crew: {
+        [formRootRule]: hasLength({ min: 1 }, "Keep at least one member"),
+        name: hasLength({ min: 2 }, "Two letters or more"),
+      },
     },
   });
 
@@ -38,6 +42,7 @@ export function NestedExample() {
             </Group>
           )}
         </For>
+        <Show when={form.errors.crew}>{(error) => <Input.Error>{error()}</Input.Error>}</Show>
         <Group>
           <Button onClick={() => form.insertListItem("crew", { name: "" })}>Add a member</Button>
           <Button onClick={() => form.reorderListItem("crew", { from: 0, to: 1 })}>

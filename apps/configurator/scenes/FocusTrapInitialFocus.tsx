@@ -8,7 +8,7 @@ export function Demo(props: FocusTrapInitialFocusProps) {
       <Button onClick={() => setActive((holding) => !holding)}>Hold focus</Button>
       <FocusTrap active={active()}>
         <div>
-          <FocusTrap.InitialFocus {...props} />
+          <FocusTrap.InitialFocus {...props}>Two buttons</FocusTrap.InitialFocus>
           <Button>First</Button>
           <Button>Second</Button>
         </div>

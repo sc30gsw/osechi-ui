@@ -706,6 +706,7 @@ const withNoError = ":not(:user-invalid, [data-error]";
 const focusesOfAField = {
   ":focus-visible": `:focus-visible${withNoError}`,
   "[focusedDatetime]": `[\`\${focusedDatetime}${withNoError}`,
+  "[fieldInside]": `[\`\${fieldInside}${withNoError}`,
 } as const;
 const statesOfAField = [":user-invalid", "[data-error]", "[data-success]"];
 const errorStates = [":user-invalid", "[data-error]"];
@@ -803,6 +804,13 @@ type OtherOutline = {
 };
 
 const otherwiseOutlined: readonly OtherOutline[] = [
+  {
+    file: "packages/core/src/PillsInputField.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "the box around it draws the ring",
+  },
   {
     file: "packages/core/src/PopoverDropdown.tsx",
     property: "outline",

@@ -31,6 +31,7 @@ const reference = {
     "theme.fontWeights",
     "theme.fontSmoothing",
     "theme.cursorType",
+    "theme.disabledOpacity",
     "theme.focusRing",
     "theme.focusClassName",
     "theme.activeClassName",
@@ -646,6 +647,25 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "a theme's disabledOpacity is the opacity of a disabled Button and TextInput, 0 included, one that is no number leaves the 0.5, and a Button that is not disabled stays opaque",
+      about: "prop theme.disabledOpacity",
+      fixture: fixture("OsechiProvider", { theme: { disabledOpacity: 0.3 } }, [
+        fixture("Button", {}, "Save"),
+        fixture("Button", { disabled: true }, "Sold out"),
+        fixture("TextInput", { disabled: true, "aria-label": "Dish" }),
+      ]),
+      assert: ({ container, update }) => {
+        const opacities = () =>
+          [...container.querySelectorAll("button, input")].map((each) => computed(each, "opacity"));
+        expect(opacities(), "0.3").toEqual(["1", "0.3", "0.3"]);
+        update({ theme: { disabledOpacity: 0 } });
+        expect(opacities(), "0").toEqual(["1", "0", "0"]);
+        update({ theme: { disabledOpacity: "faint" } });
+        expect(opacities(), "no number").toEqual(["1", "0.5", "0.5"]);
+      },
+      status: "holds",
+    },
+    {
       says: "a theme's focusRing of always draws the ring of a Button that a pointer focused, never draws none at the keyboard's focus, and auto draws it at the keyboard's alone",
       about: "prop theme.focusRing",
       fixture: fixture("OsechiProvider", { theme: { focusRing: "always" } }, [
@@ -691,6 +711,38 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         update({ theme: { focusClassName: "own-focus" } });
         expect(lines(true), "the app's own class").toEqual(["0px", "0px", "1px", "1px"]);
         expect(plain.classList.contains("own-focus"), "the class").toBe(true);
+      },
+      status: "holds",
+    },
+    {
+      says: "a chosen card with the focus shows one line: the ring of a theme's focusRing, or its own where the theme draws none",
+      about: "prop theme.focusRing",
+      fixture: fixture("OsechiProvider", { theme: {} }, [
+        fixture("CheckboxCard", { checked: true, style: { transition: "none" } }, "Bus"),
+        fixture("RadioCard", { checked: true, style: { transition: "none" } }, "Train"),
+      ]),
+      assert: ({ container, update }) => {
+        const lines = (focusVisible: boolean) =>
+          [...container.querySelectorAll("button")].map((card) => {
+            const chosen = computed(card, "border-top-color");
+            card.focus({ focusVisible });
+            const own = computed(card, "border-top-color") === chosen;
+            const ring = computed(card, "outline-style") === "solid";
+            card.blur();
+            return { own, ring };
+          });
+        const own = { own: true, ring: false };
+        const ring = { own: false, ring: true };
+        expect(lines(true), "auto, the keyboard").toEqual([ring, ring]);
+        update({ theme: { focusRing: "always" } });
+        expect(lines(false), "always, a press").toEqual([ring, ring]);
+        update({ theme: { focusRing: "never" } });
+        expect(lines(true), "never").toEqual([own, own]);
+        update({ theme: { focusClassName: "own-focus" } });
+        expect(lines(true), "the app's own class").toEqual([own, own]);
+        for (const card of container.querySelectorAll("button")) {
+          expect(computed(card, "outline-offset"), "nothing of the ring is left").toBe("0px");
+        }
       },
       status: "holds",
     },

@@ -8,6 +8,7 @@ const styles = stylex.create({
   inside: { display: "contents" },
   border: {
     marginInlineStart: `calc(-1 * ${gapInTheLine})`,
+    maxInlineSize: "100%",
     paddingInline: gapInTheLine,
   },
 });

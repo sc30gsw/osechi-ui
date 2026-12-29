@@ -290,6 +290,27 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Fieldset.legendPlacement.limits",
+      says: "a legend on the border stays on the top line of a grid that has a maximum width and height of its own",
+      about: "prop legendPlacement",
+      fixture: fieldset({
+        legendPlacement: "border",
+        display: "grid",
+        maw: 500,
+        mah: 400,
+        style: { "grid-template-columns": "1fr 1fr" },
+      }),
+      assert: ({ root, at }) => {
+        const { input, button } = controlsOf(root);
+        const legend = at(legendPart).getBoundingClientRect();
+        expect(legend.top, "the legend").toBe(root.getBoundingClientRect().top);
+        const field = input.getBoundingClientRect();
+        expect(field.top, "the field").toBeGreaterThan(legend.bottom);
+        expect(button.getBoundingClientRect().top, "the button").toBeLessThan(field.bottom);
+      },
+      status: "holds",
+    },
+    {
       id: "Fieldset.legendPlacement.height",
       says: "a height or a maximum height lower than the children holds with a legend in either place",
       about: "prop legendPlacement",

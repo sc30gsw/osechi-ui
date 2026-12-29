@@ -22,7 +22,6 @@ const onTheCard = '[data-variant="default"]';
 const filled = '[data-variant="filled"]';
 const unstyled = '[data-variant="unstyled"]';
 const legendOnTheBorder = '[data-legend-placement="border"]';
-const asNoneThatWebKitMeasures = "calc-size(fit-content, infinity * 1rem)";
 
 const styles = stylex.create({
   root: {
@@ -82,10 +81,6 @@ const styles = stylex.create({
     flexWrap: {
       default: null,
       [`:not(${legendOnTheBorder}):has(> legend)`]: "wrap",
-    },
-    maxInlineSize: {
-      default: null,
-      [`${legendOnTheBorder}:has(> legend)`]: asNoneThatWebKitMeasures,
     },
     minInlineSize: "auto",
     padding: {

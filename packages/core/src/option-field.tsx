@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import type { JSX } from "@solidjs/web";
+import { isServer, type JSX } from "@solidjs/web";
 import { children, createEffect, createUniqueId, Show, untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ParsedComboboxData } from "#/src/combobox-data.ts";
@@ -353,7 +353,7 @@ export function WithOptions<Value extends ComboboxOptionValue>(
   const inTheDropdown = <Look,>(lookOf: (name: DropdownPart) => Look) =>
     Object.fromEntries(dropdownParts.map((name) => [name, lookOf(name)]));
   return (
-    <Show when={props.data}>
+    <Show when={!isServer || props.data}>
       <Combobox
         size={of.size ?? undefined}
         classes={inTheDropdown((name) => props.part(name).class)}
@@ -376,19 +376,21 @@ export function WithOptions<Value extends ComboboxOptionValue>(
         >
           {props.children}
         </ComboboxTarget>
-        <OptionsDropdown
-          data={props.data}
-          look={props.look}
-          isChecked={props.isChecked}
-          hidden={!canInteract()}
-          nothingFoundMessage={props.nothingFoundMessage}
-          labelledBy={labelId()}
-          label={textId(of["aria-label"])}
-          unstyled={of.unstyled}
-          withScrollArea={of.withScrollArea}
-          maxDropdownHeight={of.maxDropdownHeight}
-          scrollAreaProps={of.scrollAreaProps}
-        />
+        <Show when={props.data}>
+          <OptionsDropdown
+            data={props.data}
+            look={props.look}
+            isChecked={props.isChecked}
+            hidden={!canInteract()}
+            nothingFoundMessage={props.nothingFoundMessage}
+            labelledBy={labelId()}
+            label={textId(of["aria-label"])}
+            unstyled={of.unstyled}
+            withScrollArea={of.withScrollArea}
+            maxDropdownHeight={of.maxDropdownHeight}
+            scrollAreaProps={of.scrollAreaProps}
+          />
+        </Show>
       </Combobox>
       {props.hiddenInput}
     </Show>

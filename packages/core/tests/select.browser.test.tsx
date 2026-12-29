@@ -722,6 +722,37 @@ test("options that load later under Loading show with the label of the value", a
   await expect.poll(() => page.host.querySelector("input")?.value).toBe("Banana");
 });
 
+for (const [does, act, text, labels] of [
+  ["typing", "an", "an", ["Banana"]],
+  ["choosing", "{ArrowDown}{Enter}", "Apple", fruit],
+] as const) {
+  test(`${does} while the options load again keeps the field, its focus and its text`, async () => {
+    const [round, setRound] = createSignal(0);
+    const loads = [Promise.resolve(fruit), Promise.withResolvers<string[]>()] as const;
+    const Page = () => {
+      const data = createMemo(() => (round() === 0 ? loads[0] : loads[1].promise));
+      return (
+        <Loading fallback="wait">
+          <Select searchable data={data()} />
+        </Loading>
+      );
+    };
+    const page = mounted(() => <Page />);
+    await expect.poll(() => page.host.querySelector("input")).not.toBeNull();
+    const field = page.field();
+    await userEvent.click(field);
+    setRound(1);
+    await atRest();
+    await userEvent.keyboard(act);
+    await atRest();
+    const now = () => [page.field() === field, document.activeElement === field, field.value];
+    expect(now()).toEqual([true, true, text]);
+    loads[1].resolve([...fruit]);
+    await atRest();
+    expect([...now(), page.labels()]).toEqual([true, true, text, labels]);
+  });
+}
+
 test("a change of data leaves the text that the app holds", async () => {
   const [text, setText] = createSignal("Ban");
   const [data, setData] = createSignal<readonly string[]>([]);

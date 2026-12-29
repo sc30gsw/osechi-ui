@@ -1,4 +1,3 @@
-import * as stylex from "@stylexjs/stylex";
 import type { JSX, ValidComponent } from "@solidjs/web";
 import { children, createUniqueId, omit } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
@@ -16,6 +15,7 @@ import {
 } from "#/src/input-field-props.ts";
 import { InputWrapperContent } from "#/src/input-wrapper-content.tsx";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
+import { labelledFieldLook } from "#/src/labelled-field-look.ts";
 import {
   carrierOf,
   createParts,
@@ -32,17 +32,9 @@ import { textId } from "#/src/text-id.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { wrappedRoot } from "#/src/wrapped-root.ts";
 
-const styles = stylex.create({
-  root: {
-    display: "grid",
-    lineHeight: 1.55,
-    rowGap: "0.25rem",
-  },
-});
-
 export type InputBaseProps<T extends ValidComponent = "input"> = PolymorphicProps<
   T,
-  typeof styles,
+  typeof labelledFieldLook,
   InputBaseOwnProps & InputControlChildren<T>,
   InputWrapperPart | InputFieldPart
 >;
@@ -69,7 +61,7 @@ export function InputBase(rawProps: InputBaseProps) {
   const description = children(() => props.description);
   const error = children(() => props.error);
   const success = children(() => props.success);
-  const { root, part } = createParts("InputBase", styles, props, {
+  const { root, part } = createParts("InputBase", labelledFieldLook, props, {
     forwards: "input",
     keep: [...inputFieldKeys, ...inputWrapperKeys, "children"],
     mod: () => [

@@ -1,10 +1,10 @@
-import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { sizeMod } from "#/src/box-mod.ts";
 import { createGroupTexts, groupDefaults, GroupField, groupKeys } from "#/src/group-field.tsx";
 import { type InputDivProps, type InputWrapperOwnProps } from "#/src/input-field-props.ts";
 import type { InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import { joinedLook } from "#/src/joined-look.ts";
+import { labelledFieldLook } from "#/src/labelled-field-look.ts";
 import {
   carrierOf,
   createParts,
@@ -20,17 +20,9 @@ import type { RadioSize, RadioValue } from "#/src/radio-types.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
-const styles = stylex.create({
-  root: {
-    display: "grid",
-    lineHeight: 1.55,
-    rowGap: "0.25rem",
-  },
-});
-
 export type RadioGroupProps<Value extends RadioValue = RadioValue> = ElementProps<
   "div",
-  typeof styles,
+  typeof labelledFieldLook,
   InputWrapperOwnProps & {
     /** The value of the chosen radio, and `null` for none. The group shows it, and changes only when it does. Giving `undefined` again gives the group back the value it had. */
     value?: Value | null;
@@ -64,7 +56,7 @@ export function RadioGroup<Value extends RadioValue = string>(rawProps: RadioGro
   const theme = useTheme();
   const texts = createGroupTexts(props);
   const group = createRadioGroup(props as RadioGroupProps);
-  const { root } = createParts("RadioGroup", styles, props, {
+  const { root } = createParts("RadioGroup", labelledFieldLook, props, {
     keep: groupKeys,
     mod: () => [sizeMod(props.size), texts.marks()],
   });

@@ -1,4 +1,3 @@
-import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, createUniqueId } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
@@ -10,6 +9,7 @@ import {
 } from "#/src/input-field-props.ts";
 import { InputWrapperContent } from "#/src/input-wrapper-content.tsx";
 import type { InputWrapperPart } from "#/src/input-wrapper-context.ts";
+import { labelledFieldLook } from "#/src/labelled-field-look.ts";
 import {
   carrierOf,
   createParts,
@@ -25,17 +25,9 @@ import type { ScaleValue } from "#/src/style-props.ts";
 import { textId } from "#/src/text-id.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
-const styles = stylex.create({
-  root: {
-    display: "grid",
-    lineHeight: 1.55,
-    rowGap: "0.25rem",
-  },
-});
-
 export type InputWrapperProps = ElementProps<
   "div",
-  typeof styles,
+  typeof labelledFieldLook,
   InputWrapperOwnProps & {
     /** Names the input, over the `id` of the `Input` inside. The label's `for` and the ids of the label and the messages follow it, and the root has none. */
     id?: string;
@@ -55,7 +47,7 @@ export function InputWrapper(rawProps: InputWrapperProps) {
   const description = children(() => props.description);
   const error = children(() => props.error);
   const success = children(() => props.success);
-  const { root } = createParts("InputWrapper", styles, props, {
+  const { root } = createParts("InputWrapper", labelledFieldLook, props, {
     keep: [...inputWrapperKeys, "children", "id", "size"],
     mod: () => [
       sizeMod(props.size),

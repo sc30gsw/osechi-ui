@@ -706,7 +706,7 @@ const withNoError = ":not(:user-invalid, [data-error]";
 const focusesOfAField = {
   ":focus-visible": `:focus-visible${withNoError}`,
   "[focusedDatetime]": `[\`\${focusedDatetime}${withNoError}`,
-  "[holdsTheFocus]": `[\`\${holdsTheFocus}${withNoError}`,
+  "[fieldInside]": `[\`\${fieldInside}${withNoError}`,
 } as const;
 const statesOfAField = [":user-invalid", "[data-error]", "[data-success]"];
 const errorStates = [":user-invalid", "[data-error]"];
@@ -805,6 +805,13 @@ type OtherOutline = {
 
 const otherwiseOutlined: readonly OtherOutline[] = [
   {
+    file: "packages/core/src/PillsInputField.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "the box around it draws the ring",
+  },
+  {
     file: "packages/core/src/PopoverDropdown.tsx",
     property: "outline",
     value: '{default:null,":focus":"none"}',
@@ -825,6 +832,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     value: '{default:"none",":has(>:focus-visible)":"solid"}',
     alone: false,
     reason: "the root draws the ring while its viewport holds the keyboard's focus",
+  },
+  {
+    file: "packages/core/src/Slider.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason:
+      "a press moves focus to the root so that the next key reaches the thumb: it is no tab stop, and the thumb takes the ring with that key",
   },
   {
     file: "packages/core/src/Switch.tsx",
@@ -923,9 +938,9 @@ const theDateFieldLine = `outlineColor: {
 const theFrameLine = theDateFieldLine
   .replace(
     "[`${focusedDatetime}:not(:user-invalid, [data-error])`]: focusRing.color,",
-    "$&\n    [`${holdsTheFocus}:not(:user-invalid, [data-error])`]: focusRing.color,",
+    "$&\n    [`${fieldInside}:not(:user-invalid, [data-error])`]: focusRing.color,",
   )
-  .replaceAll("[focusedDatetime]: focusRing.width", "$&, [holdsTheFocus]: focusRing.width");
+  .replaceAll("[focusedDatetime]: focusRing.width", "$&, [fieldInside]: focusRing.width");
 
 test.each([
   ["the line of a field", theFieldLine, 0],
@@ -997,7 +1012,7 @@ test.each([
   [
     "a field's line that is clear on the focus of a smaller field in it",
     theFrameLine.replace(
-      "[`${holdsTheFocus}:not(:user-invalid, [data-error])`]: focusRing.color,",
+      "[`${fieldInside}:not(:user-invalid, [data-error])`]: focusRing.color,",
       "",
     ),
     1,

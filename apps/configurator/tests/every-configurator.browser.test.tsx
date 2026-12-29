@@ -53,11 +53,6 @@ function outlineOf(element: Element, pseudo?: string): string {
   return `${outlineStyle} ${outlineWidth}`;
 }
 
-function framesOf(element: Element, end: Element): Element[] {
-  const frame = element.parentElement;
-  return frame === null || frame === end ? [] : [frame, ...framesOf(frame, end)];
-}
-
 function tabStopsWithoutTheFocusRing(shown: Element): string[] {
   return [...shown.querySelectorAll<HTMLElement>('[class*="osechi-"]')]
     .filter((element) => element.tabIndex >= 0 && element.checkVisibility())
@@ -65,7 +60,8 @@ function tabStopsWithoutTheFocusRing(shown: Element): string[] {
       element.focus({ focusVisible: true });
       if (document.activeElement !== element) return [];
       const around = element.parentElement ?? element;
-      for (const animation of shown.getAnimations({ subtree: true })) {
+      const fieldBox = element.closest("[data-field-box]");
+      for (const animation of (fieldBox ?? around).getAnimations({ subtree: true })) {
         if (animation instanceof CSSTransition) animation.finish();
       }
       const drawnFor = element.matches("input") ? element.nextElementSibling : null;
@@ -73,11 +69,11 @@ function tabStopsWithoutTheFocusRing(shown: Element): string[] {
         outlineOf(element),
         outlineOf(around, "::after"),
         ...(drawnFor === null ? [] : [outlineOf(drawnFor)]),
-        ...framesOf(element, shown).map((frame) => outlineOf(frame)),
+        ...(fieldBox === null ? [] : [outlineOf(fieldBox)]),
       ].includes("solid 2px")
         ? []
         : [
-            `${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, a frame around it, the ::after of the part around it, or the part right after an input, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
+            `${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, the ::after of the part around it, the part right after an input, or the box of a PillsInput, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
           ];
     });
 }

@@ -680,6 +680,23 @@ const dropdownEntries: readonly Entry[] = [
   },
   {
     ...holds,
+    id: "TimePicker.dropdown.attributes",
+    says: "an attribute given to the dropdown is written on it, one named like a prop of Popover.Dropdown too",
+    about: "prop withDropdown",
+    fixture: picker({
+      ...inlineDropdown,
+      attributes: { dropdown: { p: "5", "data-given": "v" } },
+    }),
+    assert: async ({ root, container }) => {
+      fieldsIn(root)[0].focus();
+      await expect.poll(() => isOpen(container)).toBe(true);
+      const [dropdown] = partsOf(container, "dropdown");
+      expect(dropdown.getAttribute("p"), "p").toBe("5");
+      expect(dropdown.getAttribute("data-given"), "data-given").toBe("v");
+    },
+  },
+  {
+    ...holds,
     id: "TimePicker.dropdown.lists",
     says: "the lists hold the values of each step, name themselves after the fields, and a press chooses one and marks it",
     about: "prop minutesStep",

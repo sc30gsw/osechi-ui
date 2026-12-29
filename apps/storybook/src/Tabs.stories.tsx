@@ -185,6 +185,30 @@ export const PillsVariant: Story = {
   play: listCarries("data-variant", "pills"),
 };
 
+export const InsetVariant: Story = {
+  args: { variant: "inset" },
+  play: listCarries("data-variant", "inset"),
+};
+
+export const PillCompactVariant: Story = {
+  args: { variant: "pill-compact" },
+  play: listCarries("data-variant", "pill-compact"),
+};
+
+export const ContainedVariant: Story = {
+  args: { variant: "contained" },
+  play: listCarries("data-variant", "contained"),
+};
+
+export const EnclosedVariant: Story = {
+  args: { variant: "enclosed" },
+  play: async ({ canvas }) => {
+    const list = canvas.getByRole("tablist").getBoundingClientRect();
+    const panel = canvas.getByRole("tabpanel").getBoundingClientRect();
+    await expect(list.bottom - panel.top).toBeCloseTo(1, 0);
+  },
+};
+
 export const PlacedLeft: Story = {
   args: { orientation: "vertical", placement: "left" },
   play: listCarries("data-placement", "left"),

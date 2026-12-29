@@ -41,6 +41,7 @@ export const timePickerFixtures = {
     hiddenBy: { success: "error" },
     controlPart: "input",
     wraps: "InputBase",
+    ringDrawnBy: "TimePicker",
   },
 } satisfies { readonly [Name in keyof LibraryExports]?: FixtureOf<Name> };
 

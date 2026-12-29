@@ -62,7 +62,7 @@ import type { TimePickerPresets } from "#/src/time-value.tsx";
 
 const controlFontSize = `var(--control-font-size, ${tokens["--osechi-font-size-sm"]})`;
 
-const control = {
+const choiceLook = {
   WebkitTapHighlightColor: "transparent",
   WebkitUserSelect: "none",
   alignItems: "center",
@@ -146,7 +146,7 @@ const styles = stylex.create({
   dropdown: { padding: "0.25rem" },
   controlsListGroup: { display: "flex", gap: "0.25rem" },
   controlsList: { display: "flex", flexDirection: "column" },
-  control: { ...control, minWidth: "3em", width: "max-content" },
+  control: { ...choiceLook, minWidth: "3em", width: "max-content" },
   presetsRoot: { display: "flex", flexDirection: "column", rowGap: tokens["--osechi-spacing-sm"] },
   presetsGroup: {},
   presetsGroupLabel: {
@@ -165,7 +165,7 @@ const styles = stylex.create({
       marginInlineStart: tokens["--osechi-spacing-xs"],
     },
   },
-  presetControl: { ...control },
+  presetControl: { ...choiceLook },
   scrollarea: {},
 });
 
@@ -356,6 +356,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
       "withDropdown",
       "withSeconds",
     ],
+    drawnByComponents: ["dropdown"],
     wraps: Object.keys(InputBase.classes),
   });
   const theme = useTheme();
@@ -500,6 +501,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
             {...target}
             {...root}
             component="div"
+            data-field-box=""
             id={id()}
             label={label()}
             size={props.size}

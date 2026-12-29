@@ -86,7 +86,6 @@ import {
 } from "#/tests/fixtures.ts";
 import {
   classesOf,
-  ancestorsByElement,
   declarationsIn,
   type Element,
   elementsOf,
@@ -328,7 +327,7 @@ function controlOf(name: string, html: string): Element {
 }
 
 test.for(playedComponents)(
-  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it, but the id of an Input.Wrapper, which its root leaves out, the aria-label of a Progress, which names its section, and one the component takes as an element, such as the title of an Alert",
+  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it, but the id of an Input.Wrapper, which its root leaves out, the aria-label of a Progress, which names its section, the names and the description of an Editable, which its field takes, and one the component takes as an element, such as the title of an Alert",
   async ([name, component], context) => {
     const rootClasses = builtComponents.map((other) => builtStableClass(other, builtRootPart));
     await assertProperty(
@@ -358,7 +357,7 @@ test.for(playedComponents)(
         for (const [attribute, value] of Object.entries(attributes)) {
           const isLeftOut =
             (attribute === "id" && component.rootTakesNoId) ||
-            (attribute.toLowerCase() === "aria-label" && component.namesAPart) ||
+            component.namesAPart?.includes(attribute) ||
             attribute in component.elementProps;
           const written = isLeftOut ? [] : [value];
           expect(valuesOf(control, attribute.toLowerCase()), attribute).toEqual(written);
@@ -368,7 +367,12 @@ test.for(playedComponents)(
         }
         expect(valuesOf(control, component.booleanAttribute)).toEqual(flag ? [true] : []);
       }),
-      { numRuns: generatedRuns },
+      {
+        numRuns: generatedRuns,
+        examples: ["aria-labelledby", ...(component.namesAPart ?? [])].map(
+          (name): [[], Readonly<Record<string, string>>, boolean] => [[], { [name]: "a" }, false],
+        ),
+      },
     );
   },
 );
@@ -483,8 +487,27 @@ test.each(playedComponents)(
 
 const valuesThePlatformRendersNothingFor = [null, undefined, false, true, "", []];
 
+function expectNothingFrom(
+  kind: true | "flag" | "state" | "removable",
+  prop: string,
+  renderedWith: (value: unknown) => string,
+): void {
+  const without = renderedWith(undefined);
+  const removed = renderedWith(null);
+  if (kind === "removable") {
+    expect(removed, `${prop}={null} removes the default`).not.toBe(without);
+  }
+  const setsAState = kind === "flag" || kind === "state";
+  for (const nothing of valuesThePlatformRendersNothingFor) {
+    if (nothing === undefined || (nothing === true && setsAState)) continue;
+    expect(renderedWith(nothing), `${prop}={${JSON.stringify(nothing)}}`).toBe(
+      kind === "removable" ? removed : without,
+    );
+  }
+}
+
 test.each(playedComponents)(
-  "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and refuses each of them for a prop that takes one element",
+  "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element",
   { tags: ["rule:exported-component-reads-prop"] },
   (name, { elementProps, hiddenBy, props, refusesAs }) => {
     const rendered = Object.keys(elementProps);
@@ -512,14 +535,7 @@ test.each(playedComponents)(
       } else {
         expect(zero, `${prop}={0}`).toContain(">0<");
       }
-      for (const nothing of valuesThePlatformRendersNothingFor.filter(
-        (value) => kind === true || value !== true,
-      )) {
-        expect(
-          render(name, { ...shown, [prop]: nothing }),
-          `${prop}={${JSON.stringify(nothing)}}`,
-        ).toBe(without);
-      }
+      expectNothingFrom(kind, prop, (value) => render(name, { ...shown, [prop]: value }));
     }
     expect(Object.keys(props)).toEqual(expect.arrayContaining(rendered));
   },
@@ -1617,12 +1633,13 @@ const classesOfRule = (rule: RegExp): ReadonlySet<string> =>
   );
 
 const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-style:solid\}/g);
-const wideOnFocusInside = classesOfRule(
-  /\.([\w-]+):has\(:focus\)\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,
-);
 const alwaysSolid = classesOfRule(/\.([\w-]+)\{outline-style:solid\}/g);
 const wideOnFocus = classesOfRule(
   /\.([\w-]+):focus-visible\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,
+);
+
+const wideAroundAFocusedField = classesOfRule(
+  /\.([\w-]+)\[data-field-box\]:has\(:is\(input,\s?select\):focus-visible\)\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,
 );
 
 const passesTheFocusOn = classesOfRule(
@@ -1633,12 +1650,8 @@ const takesTheFocus = classesOfRule(/\.([\w-]+)\{outline-style:var\(--switch-out
 const carries = (element: Element, rule: ReadonlySet<string>) =>
   classesOf(element).some((found) => rule.has(found));
 
-const drawsTheRing = (element: Element, ancestors: readonly Element[]) =>
-  carries(element, ringOnFocus) ||
-  (carries(element, alwaysSolid) && carries(element, wideOnFocus)) ||
-  ancestors.some(
-    (ancestor) => carries(ancestor, alwaysSolid) && carries(ancestor, wideOnFocusInside),
-  );
+const drawsTheRing = (element: Element) =>
+  carries(element, ringOnFocus) || (carries(element, alwaysSolid) && carries(element, wideOnFocus));
 
 const drawsTheRingOfItsInput = (elements: readonly Element[]) =>
   [passesTheFocusOn, takesTheFocus].every((rule) =>
@@ -1659,17 +1672,21 @@ function tabReaches(element: Element): boolean {
 }
 
 test.each(playedComponents)(
-  "%s draws the focus ring on each element that Tab reaches in the server's markup, or on a frame around it",
+  "%s draws the focus ring on each element that Tab reaches in the server's markup",
   (name) => {
-    const drawn = [...ancestorsByElement(render(name))];
-    const ringed = drawsTheRingOfItsInput(drawn.map(([element]) => element));
-    const withoutARing = drawn
-      .filter(([element]) => tabReaches(element))
-      .filter(
-        ([element, ancestors]) =>
-          !(drawsTheRing(element, ancestors) || (ringed && element.tag === "input")),
-      )
-      .map(([element]) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
+    const elements = elementsOf(render(name));
+    const { ringDrawnBy } = fixtureOf(name) ?? {};
+    const drawsTheRingAroundIt = (element: Element) =>
+      valuesOf(element, "data-field-box").length > 0 &&
+      carries(element, alwaysSolid) &&
+      carries(element, wideAroundAFocusedField);
+    const ringed =
+      drawsTheRingOfItsInput(elements) ||
+      (ringDrawnBy !== undefined && elementsOf(render(ringDrawnBy)).some(drawsTheRingAroundIt));
+    const withoutARing = elements
+      .filter(tabReaches)
+      .filter((element) => !(drawsTheRing(element) || (ringed && element.tag === "input")))
+      .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
 
     expect(
       withoutARing,

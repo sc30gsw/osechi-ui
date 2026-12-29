@@ -28,10 +28,10 @@ import {
   type Step,
 } from "#/tests/support/tab-order.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import {
   booleanIn,
+  booleansIn,
   keyOf,
   numberIn,
   stringIn,
@@ -758,8 +758,13 @@ test("Shift+Tab from the container keeps focus in the trap with the document sel
   expect(seen).toEqual(["container", "b", "b"]);
 });
 
-const tabHold = await modelGraph(formalModels.tabHold);
+const tabHold = await modelGraph("formal/focus/TabHold.tla.ts");
 const inTabHold = "the tab hold replay";
+const trapIsOnAfter = new Map([
+  ["turnOn", true],
+  ["turnOnAsFocusMoves", true],
+  ["turnOff", false],
+]);
 const lastStops: Record<string, string> = {
   outer: "outer-2",
   inner: "inner-2",
@@ -810,7 +815,7 @@ test(
     const take = async (edge: GraphEdge): Promise<{ expected: string; seen: string }> => {
       const { focus, tabHeldBy } = varsOf(tabHold, edge.to);
       const place = stringIn(focus, inTabHold);
-      if (edge.label === "pressTab") {
+      if (edge.action === "pressTab") {
         putFocus(place);
         await tab();
         const holder = stringIn(tabHeldBy, inTabHold);
@@ -818,13 +823,16 @@ test(
         putFocus(place);
         return { expected: holder === "browser" ? holder : nextStopIn(holder, place), seen };
       }
-      const [verb, name, movedTo] = edge.label.split("_");
-      if (verb === "turnOn" || verb === "turnOff") {
-        switches.get(name)?.(verb === "turnOn");
+      const isOn = trapIsOnAfter.get(edge.action);
+      if (isOn === undefined) {
+        putFocus(place);
+      } else {
+        const [trap, movedTo] = edge.parameters.map((name) => stringIn(name, inTabHold));
+        const turn = switches.get(trap);
+        if (turn === undefined) throw new Error(`the page takes no step ${edge.label}.`);
+        turn(isOn);
         flush();
         if (movedTo !== undefined) putFocus(movedTo);
-      } else {
-        putFocus(place);
       }
       await nextTask();
       return { expected: place, seen: placeOfFocus() };
@@ -848,13 +856,8 @@ test(
   },
 );
 
-const tabStep = await modelGraph(formalModels.tabStep);
+const tabStep = await modelGraph("formal/focus/TabStep.tla.ts");
 const inTabStep = "the tab step replay";
-
-function stopsIn(vars: Vars): boolean[] {
-  if (!Array.isArray(vars.stops)) throw new Error(`${keyOf(vars.stops)} is no list of stops.`);
-  return vars.stops.map((takes) => booleanIn(takes, inTabStep));
-}
 
 function placeIn(vars: Vars): string {
   const from = numberIn(vars.from, inTabStep);
@@ -873,7 +876,7 @@ for (const backwards of [false, true]) {
         const [edge] = tabStep.out.get(start.id) ?? [];
         if (edge === undefined)
           throw new Error(`the model takes no step from ${keyOf(start.vars)}.`);
-        const stops = stopsIn(start.vars);
+        const stops = booleansIn(start.vars.stops, inTabStep);
         const region = html(
           `<div id="container" tabindex="-1">${stops
             .map((takes, index) => {

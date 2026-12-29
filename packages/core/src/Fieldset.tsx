@@ -82,6 +82,7 @@ const styles = stylex.create({
       default: null,
       [`:not(${legendOnTheBorder}):has(> legend)`]: "wrap",
     },
+    minBlockSize: { default: null, [legendOnTheBorder]: "min-content" },
     minInlineSize: "auto",
     padding: {
       default: padding,

@@ -269,7 +269,7 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Fieldset.legendPlacement.layout",
-      says: "a legend on the border takes no place in a flex row or a grid of the root, which does not wrap for it",
+      says: "a legend on the border stays on the top line and takes no place in a flex row or a grid of the root, which does not wrap for it",
       about: "prop legendPlacement",
       fixture: fieldset({ legendPlacement: "border" }),
       assert: ({ root, at }) => {
@@ -279,9 +279,12 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
           Object.assign(root.style, { display, gridTemplateColumns: "1fr 1fr" });
           expect(computed(root, "flex-wrap"), display).toBe("nowrap");
           const field = input.getBoundingClientRect();
-          expect(field.top, `${display}: the field`).toBeGreaterThan(
-            at(legendPart).getBoundingClientRect().bottom,
+          const legend = at(legendPart).getBoundingClientRect();
+          expect(legend.top, `${display}: the legend`).toBeCloseTo(
+            root.getBoundingClientRect().top,
+            0,
           );
+          expect(field.top, `${display}: the field`).toBeGreaterThan(legend.bottom);
           expect(button.getBoundingClientRect().top, `${display}: the button`).toBeLessThan(
             field.bottom,
           );

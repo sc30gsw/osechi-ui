@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { applyRef, type JSX } from "@solidjs/web";
+import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
@@ -386,7 +386,6 @@ export function Checkbox(rawProps: CheckboxProps) {
             ref={(element) => {
               control = element;
               ref(element);
-              if (props.ref) applyRef(props.ref as (element: HTMLInputElement) => void, element);
             }}
             id={field.id()}
             aria-describedby={field.describedBy()}

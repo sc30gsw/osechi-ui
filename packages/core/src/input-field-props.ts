@@ -9,6 +9,7 @@ import type { InputErrorProps } from "#/src/InputError.tsx";
 import type { InputLabelProps } from "#/src/InputLabel.tsx";
 import type { InputSuccessProps } from "#/src/InputSuccess.tsx";
 import type { LoaderProps } from "#/src/Loader.tsx";
+import type { NativeSelectValue } from "#/src/native-select-value.ts";
 import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
 
 type NoContent = {
@@ -68,6 +69,17 @@ export type InputFieldProps = {
 
 export type InputControlChildren<T extends ValidComponent> = {
   children?: [T] extends ["input"] ? never : JSX.Element;
+};
+
+export type InputControlProps<T extends ValidComponent> = InputControlChildren<T> & {
+  /** The value an uncontrolled field starts at and goes back to when its form is reset. On a `select` it is the value of an option there at the start. */
+  defaultValue?:
+    | (NativeSelectValue & (T extends "input" | "select" | "textarea" ? unknown : never))
+    | ([T] extends ["select"]
+        ? NativeSelectValue
+        : ComponentProps<T> extends { defaultValue?: infer Value }
+          ? Value
+          : never);
 };
 
 export type InputWrapperOwnProps = {

@@ -321,6 +321,21 @@ export const AsASelect: Story = {
   },
 };
 
+export const AsASelectWithADefaultValue: Story = {
+  render: () => (
+    <Input component="select" aria-label="Tea" defaultValue="hojicha">
+      <option value="sencha">Sencha</option>
+      <option value="hojicha">Hojicha</option>
+    </Input>
+  ),
+  play: async ({ canvas }) => {
+    const select = canvas.getByRole("combobox", { name: "Tea" });
+    await expect(select).toHaveValue("hojicha");
+    await userEvent.selectOptions(select, "sencha");
+    await expect(select).toHaveValue("sencha");
+  },
+};
+
 export const RenderedAsAButton: Story = {
   render: () => (
     <Input

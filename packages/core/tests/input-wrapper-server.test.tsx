@@ -1,6 +1,6 @@
 import { createComponent, renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
-import { Input, TextInput } from "#/dist/index.js";
+import { createTheme, Input, OsechiProvider, TextInput } from "#/dist/index.js";
 import { compiledClassesOf } from "#/tests/built-library.ts";
 import { elementsOf, valuesInAnyCase, valuesOf } from "#/tests/markup.ts";
 
@@ -129,4 +129,36 @@ test("Input.Wrapper with unstyled drops the compiled classes of the label and me
 
   expect(carriedCompiledClassesIn(html(false), messageClasses)).not.toEqual([]);
   expect(carriedCompiledClassesIn(html(true), messageClasses)).toEqual([]);
+});
+
+test("a function of the theme or of the app reads the size that Input.Wrapper gives a label or a message, and a size of their own wins", () => {
+  const themed = "InputLabel";
+  const classes = (_: unknown, { size }: { readonly size?: unknown }) => ({
+    root: `seen-${String(size)}`,
+  });
+  const theme = createTheme({
+    components: { [themed]: Input.Label.extend({ defaultProps: { size: "xs" } }) },
+  });
+  const sizesSeen = (size?: string) =>
+    elementsOf(
+      renderToString(() =>
+        createComponent(OsechiProvider, {
+          theme,
+          get children() {
+            return createComponent(Input.Wrapper, {
+              size: "xl",
+              get children() {
+                return [Input.Label, Input.Description, Input.Error, Input.Success].map((Part) =>
+                  createComponent(Part, { size, classes, children: "Text" }),
+                );
+              },
+            });
+          },
+        }),
+      ),
+    )
+      .flatMap((element) => valuesOf(element, "class"))
+      .flatMap((given) => /(?<=seen-)\S+/.exec(String(given)) ?? []);
+  expect(sizesSeen()).toEqual(["xl", "xl", "xl", "xl"]);
+  expect(sizesSeen("sm")).toEqual(["sm", "sm", "sm", "sm"]);
 });

@@ -1,6 +1,7 @@
 import { createContext, createEffect, createMemo, omit, untrack, useContext } from "solid-js";
 import { callHandler, callHandlerWith } from "#/src/call-handler.ts";
 import { createFieldClaims } from "#/src/field-claims.ts";
+import { ownFieldRef } from "#/src/focus-once-added.ts";
 import { giveRef } from "#/src/give-ref.ts";
 import type { AnyProps } from "#/src/headless.ts";
 import { isHandler } from "#/src/sole-element.ts";
@@ -27,6 +28,7 @@ type Handlers = Readonly<Record<`on${string}`, (...given: readonly unknown[]) =>
 
 type OfferedProps = {
   readonly id: () => unknown;
+  readonly ref: () => unknown;
   readonly clicked: (event: MouseEvent) => void;
   readonly handlers: () => Handlers;
   readonly onTheField: () => AnyProps;
@@ -34,6 +36,7 @@ type OfferedProps = {
 
 const nothingOffered: OfferedProps = {
   id: () => undefined,
+  ref: () => undefined,
   clicked: () => {},
   handlers: () => ({}),
   onTheField: () => ({}),
@@ -49,7 +52,8 @@ export function takeOfferedProps(own: () => AnyProps): OfferedProps {
     field = element;
     if (untrack(held)) giveRef(given.ref, element);
   };
-  const ref = createMemo(() => [own().ref, reached]);
+  const ownRef = createMemo(ownFieldRef(own()));
+  const ref = createMemo(() => [ownRef(), reached]);
   createEffect(held, (holds, heldBefore) => {
     if (holds && heldBefore === false && field !== undefined) giveRef(given.ref, field);
   });
@@ -76,6 +80,7 @@ export function takeOfferedProps(own: () => AnyProps): OfferedProps {
     );
   return {
     id: () => (held() ? given.id : undefined),
+    ref,
     clicked: (event) => {
       if (untrack(held)) callHandler(given.onClick, event);
     },

@@ -1,6 +1,7 @@
 import { createContext, useContext } from "solid-js";
 import type { InputWiring } from "#/src/input-states.ts";
 import type { CarriedStyling } from "#/src/carried-styling.ts";
+import type { ScaleValue } from "#/src/style-props.ts";
 
 export type InputWrapperPart = "label" | "required" | "description" | "error" | "success";
 
@@ -37,9 +38,25 @@ type InputWrapperContextValue = Pick<InputCarriers, "field"> & {
   readonly labelIdOf: (nextInputId: string) => string | undefined;
 };
 
-export const InputMessagesContext = createContext<InputCarriers["messages"] | null>(null);
+type InputMessagesContextValue = {
+  readonly carry: InputCarriers["messages"];
+  readonly size: () => ScaleValue<"font-size"> | null | undefined;
+};
 
-export const useInputMessages = () => useContext(InputMessagesContext);
+export const InputMessagesContext = createContext<InputMessagesContextValue | null>(null);
+
+export function useInputMessages(): InputMessagesContextValue | null {
+  return useContext(InputMessagesContext);
+}
+
+export function wrapperSize() {
+  const messages = useInputMessages();
+  return {
+    get size() {
+      return messages?.size();
+    },
+  };
+}
 
 export const InputWrapperContext = createContext<InputWrapperContextValue | null>(null);
 

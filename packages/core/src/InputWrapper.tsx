@@ -40,6 +40,7 @@ export type InputWrapperProps = ElementProps<
   InputWrapperOwnProps & {
     /** Names the input, over the `id` of the `Input` inside. The label's `for` and the ids of the label and the messages follow it, and the root has none. */
     id?: string;
+    /** The size of the label and the messages, those written inside as `Input.Label`, `Input.Description`, `Input.Error` and `Input.Success` among them. A `size` on one of those wins. */
     size?: ScaleValue<"font-size">;
     /** Puts the content in one `<div>`, the part `childrenWrapper`, as far from the messages as an `Input` is. For content that is no `Input`, such as a group of buttons, whose elements the wrapper would lay out one below the other. */
     withBlockChildren?: boolean;

@@ -15,6 +15,7 @@ import {
   type NativeSelectValue,
   showDefaultValue,
   showValue,
+  ownValue,
 } from "#/src/native-select-value.ts";
 import { newestOf } from "#/src/newest-of.ts";
 import {
@@ -61,9 +62,6 @@ const optionChanges = {
   childList: true,
   subtree: true,
 };
-
-const ownValue = (value: NativeSelectValue | null | undefined) =>
-  typeof value === "object" && value !== null ? [...value] : (value ?? undefined);
 
 function RightSection(props: {
   readonly given: JSX.Element;

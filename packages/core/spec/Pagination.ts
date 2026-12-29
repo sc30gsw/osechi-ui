@@ -1333,6 +1333,29 @@ const entries: readonly PaginationEntry[] = [
     },
     status: "holds",
   },
+  {
+    id: "Pagination.theme.active-class",
+    says: "a theme's activeClassName is on the controls in place of the movement of a press, and on no disabled one, and an empty one leaves the movement out",
+    about: "every part",
+    fixture: unbuilt("OsechiProvider", { theme: { activeClassName: "own-active" } }, [
+      unbuilt("Box", {}, [
+        unbuilt("Pagination.Root", { total: 2 }, [
+          unbuilt("Pagination.Control", {}, "1"),
+          unbuilt("Pagination.Control", { disabled: true }, "2"),
+          unbuilt("Pagination.Previous", {}),
+          unbuilt("Pagination.Next", { icon: "next" }),
+        ]),
+      ]),
+    ]),
+    assert: ({ container, update }) => {
+      const held = () =>
+        [...container.querySelectorAll(".own-active")].map((element) => element.textContent);
+      expect(held()).toEqual(["1", "next"]);
+      update({ theme: { activeClassName: "" } });
+      expect(held(), "an empty class").toEqual([]);
+    },
+    status: "holds",
+  },
 ];
 
 const statuses = {

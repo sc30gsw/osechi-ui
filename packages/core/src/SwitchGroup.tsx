@@ -1,5 +1,7 @@
+import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { sizeMod } from "#/src/box-mod.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { SwitchGroupContext } from "#/src/switch-context.ts";
 import type { SwitchSize, SwitchValue } from "#/src/switch-types.ts";
 import { createGroupTexts, groupDefaults, GroupField, groupKeys } from "#/src/group-field.tsx";
@@ -24,9 +26,13 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
+const own = stylex.create({ root: {} });
+
+const styles = withSharedLook(labelledFieldLook, own);
+
 export type SwitchGroupProps<Value extends SwitchValue = SwitchValue> = ElementProps<
   "div",
-  typeof labelledFieldLook,
+  typeof styles,
   InputWrapperOwnProps & {
     /** The values of the switches that are on. The group shows it, and changes only when it does. Giving `undefined` again gives the group back the values it had. */
     value?: readonly Value[];
@@ -67,7 +73,7 @@ export function SwitchGroup<Value extends SwitchValue = string>(rawProps: Switch
   const theme = useTheme();
   const texts = createGroupTexts(props);
   const { values, ...group } = createGroupValues(props as SwitchGroupProps);
-  const { root } = createParts("SwitchGroup", labelledFieldLook, props, {
+  const { root } = createParts("SwitchGroup", styles, props, {
     keep: [...groupKeys, "hiddenInputProps", "hiddenInputValuesSeparator", "maxSelectedValues"],
     mod: () => [sizeMod(props.size), texts.marks()],
   });

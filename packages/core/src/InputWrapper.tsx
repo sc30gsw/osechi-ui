@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, createUniqueId } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
@@ -20,14 +21,19 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { given } from "#/src/renders-something.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleValue } from "#/src/style-props.ts";
 import { textId } from "#/src/text-id.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
+const own = stylex.create({ root: {} });
+
+const styles = withSharedLook(labelledFieldLook, own);
+
 export type InputWrapperProps = ElementProps<
   "div",
-  typeof labelledFieldLook,
+  typeof styles,
   InputWrapperOwnProps & {
     /** Names the input, over the `id` of the `Input` inside. The label's `for` and the ids of the label and the messages follow it, and the root has none. */
     id?: string;
@@ -48,7 +54,7 @@ export function InputWrapper(rawProps: InputWrapperProps) {
   const description = children(() => props.description);
   const error = children(() => props.error);
   const success = children(() => props.success);
-  const { root } = createParts("InputWrapper", labelledFieldLook, props, {
+  const { root } = createParts("InputWrapper", styles, props, {
     keep: [...inputWrapperKeys, "children", "id", "size"],
     mod: () => [
       sizeMod(props.size),

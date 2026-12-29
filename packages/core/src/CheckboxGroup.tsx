@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { sizeMod } from "#/src/box-mod.ts";
 import { CheckboxGroupContext } from "#/src/checkbox-context.ts";
@@ -21,12 +22,17 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
+const own = stylex.create({ root: {} });
+
+const styles = withSharedLook(labelledFieldLook, own);
+
 export type CheckboxGroupProps<Value extends CheckboxValue = CheckboxValue> = ElementProps<
   "div",
-  typeof labelledFieldLook,
+  typeof styles,
   InputWrapperOwnProps & {
     /** The values of the ticked boxes. The group shows it, and changes only when it does. Giving `undefined` again gives the group back the values it had. */
     value?: readonly Value[];
@@ -69,7 +75,7 @@ export function CheckboxGroup<Value extends CheckboxValue = string>(
   const theme = useTheme();
   const texts = createGroupTexts(props);
   const { values, ...group } = createGroupValues(props as CheckboxGroupProps);
-  const { root } = createParts("CheckboxGroup", labelledFieldLook, props, {
+  const { root } = createParts("CheckboxGroup", styles, props, {
     keep: [...groupKeys, "hiddenInputProps", "hiddenInputValuesSeparator", "maxSelectedValues"],
     mod: () => [sizeMod(props.size), texts.marks()],
   });

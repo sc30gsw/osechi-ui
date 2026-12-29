@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import type { JSX, ValidComponent } from "@solidjs/web";
 import { children, createUniqueId, omit } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
@@ -27,14 +28,19 @@ import {
 } from "#/src/parts.ts";
 import { createTicket, takesTheFieldBox } from "#/src/field-box.ts";
 import { given } from "#/src/renders-something.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { textId } from "#/src/text-id.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { wrappedRoot } from "#/src/wrapped-root.ts";
 
+const own = stylex.create({ root: {} });
+
+const styles = withSharedLook(labelledFieldLook, own);
+
 export type InputBaseProps<T extends ValidComponent = "input"> = PolymorphicProps<
   T,
-  typeof labelledFieldLook,
+  typeof styles,
   InputBaseOwnProps & InputControlProps<T>,
   InputWrapperPart | InputFieldPart
 >;
@@ -61,7 +67,7 @@ export function InputBase(rawProps: InputBaseProps) {
   const description = children(() => props.description);
   const error = children(() => props.error);
   const success = children(() => props.success);
-  const { root, part } = createParts("InputBase", labelledFieldLook, props, {
+  const { root, part } = createParts("InputBase", styles, props, {
     forwards: "input",
     keep: [...inputFieldKeys, ...inputWrapperKeys, "children", "defaultValue"],
     mod: () => [

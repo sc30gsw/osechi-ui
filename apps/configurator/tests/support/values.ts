@@ -119,15 +119,15 @@ export function controlValue(kind: ControlKind, text = fc.string({ maxLength: 24
   return kind.kind === "fixed" ? fc.constant(undefined) : fc.option(given, { nil: undefined });
 }
 
-const everyPageDrawn = fc.option(fc.integer({ min: -1, max: 4 }), { nil: undefined });
+const fewCalendarPages = fc.option(fc.integer({ min: -1, max: 4 }), { nil: undefined });
+const costlyToDraw: Readonly<Record<string, fc.Arbitrary<Value | undefined>>> = {
+  numberOfColumns: fewCalendarPages,
+};
 
 export function valuesOf(specs: readonly PropSpec[], text?: fc.Arbitrary<string>) {
   return fc.record(
     Object.fromEntries(
-      specs.map((spec) => [
-        spec.name,
-        spec.name === "numberOfColumns" ? everyPageDrawn : controlValue(kindOf(spec), text),
-      ]),
+      specs.map((spec) => [spec.name, costlyToDraw[spec.name] ?? controlValue(kindOf(spec), text)]),
     ),
     { requiredKeys: [] },
   );

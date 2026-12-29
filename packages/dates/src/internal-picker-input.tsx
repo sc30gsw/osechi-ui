@@ -1,14 +1,16 @@
 import type { JSX, ValidComponent } from "@solidjs/web";
 import { dynamic } from "@solidjs/web";
 import { pickProps, stableClassesLike } from "@osechi/core/authoring";
-import { merge, omit, onCleanup, untrack } from "solid-js";
+import { createRenderEffect, merge, omit, untrack } from "solid-js";
 import type {
   CreatePickerInputOptions,
   PickerInputController,
+  RegisteredPickerInput,
 } from "#/src/internal-picker-input-controller.ts";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { getDefaultClampedDate } from "#/src/get-default-clamped-date.ts";
 import { getFormattedDate } from "#/src/get-formatted-date.ts";
+import { clampLevel } from "#/src/internal-calendar.ts";
 import { calendarSettings } from "#/src/internal-calendar-settings.ts";
 import { createHeldDates } from "#/src/internal-held-dates.ts";
 import type { SettingsOfAPicker } from "#/src/internal-picker.tsx";
@@ -122,7 +124,8 @@ function createOwnController(props: PickerInputRootProps): PickerInputController
     },
     level: () => props.settings.level,
     get defaultLevel() {
-      return props.settings.defaultLevel;
+      const wanted = props.settings.defaultLevel;
+      return wanted && clampLevel(wanted, props.settings.minLevel, props.settings.maxLevel);
     },
     get onLevelChange() {
       return props.settings.onLevelChange;
@@ -151,23 +154,22 @@ export function PickerInputRoot(props: PickerInputRootProps): JSX.Element {
     closeOnChange: () => props.settings.closeOnChange,
     sortDates: () => props.settings.sortDates,
   });
-  onCleanup(
-    untrack(controller).registerPickerInput({
-      get valueDate() {
-        const fromTheInput = props.settings.controller ? null : props.settings.defaultDate;
-        return firstOf(held.latest().value) ?? toDateString(fromTheInput) ?? null;
-      },
-      get fallbackDate() {
-        return getDefaultClampedDate({
-          minDate: props.settings.minDate,
-          maxDate: props.settings.maxDate,
-        });
-      },
-      get disabled() {
-        return isOff();
-      },
-    }),
-  );
+  const registered: RegisteredPickerInput = {
+    get valueDate() {
+      const fromTheInput = props.settings.controller ? null : props.settings.defaultDate;
+      return firstOf(held.latest().value) ?? toDateString(fromTheInput) ?? null;
+    },
+    get fallbackDate() {
+      return getDefaultClampedDate({
+        minDate: props.settings.minDate,
+        maxDate: props.settings.maxDate,
+      });
+    },
+    get disabled() {
+      return isOff();
+    },
+  };
+  createRenderEffect(controller, (current) => current.registerPickerInput(registered));
   const formattedValue = () =>
     getFormattedDate({
       type: props.settings.type,

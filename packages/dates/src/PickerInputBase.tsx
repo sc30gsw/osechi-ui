@@ -6,6 +6,7 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
+  givenUnder,
   given,
   inputFamily,
   stableClass,
@@ -20,7 +21,7 @@ import { useDatesContext } from "#/src/dates-provider.tsx";
 import { HiddenDatesInput } from "#/src/hidden-dates-input.tsx";
 import { ClearSection } from "#/src/internal-clear-section.tsx";
 import { withDropdownRoom } from "#/src/internal-dropdown-room.ts";
-import { createPickerInputName } from "#/src/internal-picker-input-name.ts";
+import { createNameFromLabelAndValue } from "#/src/internal-picker-input-name.ts";
 import type { PickerInputSharedProps } from "#/src/internal-picker-input-shared.ts";
 import { datesOf } from "#/src/internal-selected-dates.ts";
 import { toDateString } from "#/src/to-date-string.ts";
@@ -111,7 +112,7 @@ const own = [
 export function PickerInputBase(rawProps: PickerInputBaseProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const label = children(() => props.label);
-  const { id, valueId, labelledBy } = createPickerInputName(props, label);
+  const { id, valueId, labelledBy } = createNameFromLabelAndValue(props, label);
   const { root, part } = createParts("PickerInputBase", styles, props, {
     keep: own,
     wraps: Object.keys(InputBase.classes),
@@ -119,6 +120,12 @@ export function PickerInputBase(rawProps: PickerInputBaseProps): JSX.Element {
   const context = useDatesContext();
   const isOff = () => Boolean(props.disabled || props.readOnly);
   const isPopover = () => props.dropdownType === "popover";
+  const modalId = () => props.modalProps?.id ?? `${id()}-modal`;
+  const nameOfTheModal = () => {
+    const attributes = props.modalProps?.attributes?.content;
+    const isNamed = props.modalProps?.label || givenUnder(attributes, "aria-label") !== undefined;
+    return isNamed ? {} : { "aria-labelledby": id() };
+  };
   const isOpen = () => props.dropdownOpened && !isOff();
   const opensAModal = () => !isPopover() && !props.readOnly;
   const error = children(() => props.error);
@@ -190,6 +197,9 @@ export function PickerInputBase(rawProps: PickerInputBaseProps): JSX.Element {
             {...target}
             aria-haspopup={opensAModal() ? "dialog" : target["aria-haspopup"]}
             aria-expanded={opensAModal() ? (isOpen() ? "true" : "false") : target["aria-expanded"]}
+            aria-controls={
+              opensAModal() && isOpen() ? `${modalId()}-body` : target["aria-controls"]
+            }
             {...root}
             component="button"
             aria-labelledby={labelledBy()}
@@ -260,9 +270,10 @@ export function PickerInputBase(rawProps: PickerInputBaseProps): JSX.Element {
           unstyled={props.unstyled}
           withCloseButton={false}
           {...props.modalProps}
+          id={modalId()}
           attributes={{
             ...props.modalProps?.attributes,
-            content: { "aria-labelledby": id(), ...props.modalProps?.attributes?.content },
+            content: { ...nameOfTheModal(), ...props.modalProps?.attributes?.content },
           }}
           opened={isOpen()}
           onClose={() => {

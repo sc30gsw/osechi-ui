@@ -4,7 +4,6 @@ import type { ClearSectionMode } from "#/src/internal-clear-section.tsx";
 
 export type PickerDropdownType = "popover" | "modal";
 
-/** What every picker input takes of its dropdown and its button. */
 export type PickerInputSharedProps = Omit<InputBaseOwnProps, "inputSize" | "multiline"> & {
   /** Where the calendar opens: beside the input, or in a modal over the page. */
   dropdownType?: PickerDropdownType;

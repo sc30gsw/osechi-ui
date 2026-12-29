@@ -12,8 +12,7 @@ type NamedInput = {
 
 const textOf = (id: unknown) => (typeof id === "string" && id !== "" ? id : undefined);
 
-/** Names a button that looks like an input by its label and by what it shows, since a label alone would hide the value from a screen reader. */
-export function createPickerInputName(props: NamedInput, label: () => JSX.Element) {
+export function createNameFromLabelAndValue(props: NamedInput, label: () => JSX.Element) {
   const generated = createUniqueId();
   const id = () => textOf(props.wrapperProps?.id) ?? textOf(props.id) ?? generated;
   const valueId = () => `${id()}-value`;

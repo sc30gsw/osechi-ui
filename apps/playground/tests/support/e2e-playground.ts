@@ -166,7 +166,8 @@ export const test = base.extend<{
 
 export const manuallyOpenedTest = test.extend({
   hydrated: [
-    async ({ browser }, use) => {
+    async ({ app, browser }, use) => {
+      takeStillsOf(app, browser);
       await use(browser);
       expect(
         consoleProblemsSinceLastAsked(),

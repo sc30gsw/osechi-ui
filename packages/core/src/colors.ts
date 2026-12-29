@@ -71,7 +71,7 @@ export type FilledColorOption = {
   readonly filled: { readonly color: `--${string}`; readonly text?: `--${string}` };
   readonly autoContrast?: () => boolean | undefined;
   readonly orPrimary?: true;
-  readonly unless?: () => boolean;
+  readonly color?: () => unknown;
 };
 
 export type ColorPropKey = keyof ColorProps;
@@ -162,9 +162,8 @@ function resolveFilled(
   props: Readonly<Record<string, unknown>>,
   theme: OsechiTheme,
 ): Resolved {
-  if (option.unless?.()) return nothingResolved;
   const parsed = parsedOrWarned(
-    props.color,
+    option.color === undefined ? props.color : option.color(),
     option.orPrimary ? takesTheDefaultPalette : "The component writes no colour",
     shadeCountsOf(theme),
   );

@@ -9,7 +9,7 @@ import type { OsechiTheme } from "#/src/create-theme.ts";
 import { type ThemeEntry, themeEntryOf } from "#/src/theme-entry.ts";
 import { type Interaction, withInteractionClasses } from "#/src/interaction-classes.ts";
 import { type StaticClasses, staticClassesOf } from "#/src/static-classes.ts";
-import { classesOf, inOrder, partsOf, stylesOf, varsOf } from "#/src/styles-api.ts";
+import { classOf, inOrder, partsOf, stylesOf, varsOf } from "#/src/styles-api.ts";
 
 export type CompiledPart = Readonly<Record<string, unknown>>;
 
@@ -53,16 +53,15 @@ function givenSource(given: Given, part: string, theme: () => OsechiTheme): Sour
 }
 
 function givenClass({ styling, props, part, theme }: Source): JSX.ClassValue {
-  return classesOf(styling().classes, theme(), props)[part];
+  return classOf(styling().classes, part, theme(), props);
 }
 
-function stylesOfParts(
+export function givenPartStyles(
   given: Given,
-  props: object,
   theme: OsechiTheme,
 ): Readonly<Record<string, JSX.CSSProperties>> {
-  const styles = partsOf(given.styles, theme, props);
-  const vars = varsOf(given.vars, theme, props);
+  const styles = partsOf(given.styles, theme, given);
+  const vars = varsOf(given.vars, theme, given);
   return Object.fromEntries(
     [...new Set([...Object.keys(styles), ...Object.keys(vars)])].map((part) => [
       part,
@@ -72,7 +71,11 @@ function stylesOfParts(
 }
 
 function givenStyle({ styling, props, part, theme }: Source): JSX.CSSProperties {
-  return stylesOfParts(styling(), props, theme())[part] ?? {};
+  const given = styling();
+  return {
+    ...stylesOf(partsOf(given.styles, theme(), props)[part]),
+    ...varsOf(given.vars, theme(), props)[part],
+  };
 }
 
 function wrappedThemeSources(
@@ -89,14 +92,13 @@ function themeSourcesOf(
   name: string,
 ): readonly Source[] {
   const carriers = carriersOf(carried(), name);
-  const own = themeSource(component, name, props, theme);
-  if (carriers.length === 0) return [own, ...wrappedThemeSources(props, name, theme)];
   return [
     ...carriers.flatMap((as) => [
       themeSource(as.component, as.as, as.from, as.theme),
       ...wrappedThemeSources(as.from, as.as, as.theme),
     ]),
-    own,
+    themeSource(component, name, props, theme),
+    ...wrappedThemeSources(props, name, theme),
   ];
 }
 
@@ -109,13 +111,6 @@ function givenSourcesOf({ props, theme, carried }: PartStyling, name: string): r
 
 function sourcesOf(styling: PartStyling, name: string): readonly Source[] {
   return [...themeSourcesOf(styling, name), ...givenSourcesOf(styling, name)];
-}
-
-export function givenPartStyles(
-  given: Given,
-  theme: OsechiTheme,
-): Readonly<Record<string, JSX.CSSProperties>> {
-  return stylesOfParts(given, given, theme);
 }
 
 function sourceClasses(styling: PartStyling, name: string): JSX.ClassValue {
@@ -145,6 +140,16 @@ export function isUnstyled(
   return props.unstyled || carriedUnstyled(carrier);
 }
 
+export function staticPartClasses(
+  { component, carried, staticClasses }: PartStyling,
+  name: string,
+): JSX.ClassValue {
+  return staticClassesOf(staticClasses(), [
+    [component, name],
+    ...carriersOf(carried(), name).map((as) => [as.component, as.as] as const),
+  ]);
+}
+
 export function libraryClass(
   { compiled, props, theme, carried, ring }: PartStyling,
   name: string,
@@ -163,13 +168,9 @@ export function partClass(
   name: string,
   isPressable?: Interaction["isPressable"],
 ): JSX.ClassValue {
-  const { component, carried, staticClasses } = styling;
   return [
     libraryClass(styling, name, isPressable),
-    staticClassesOf(staticClasses(), [
-      [component, name],
-      ...carriersOf(carried(), name).map((as) => [as.component, as.as] as const),
-    ]),
+    staticPartClasses(styling, name),
     sourceClasses(styling, name),
   ];
 }

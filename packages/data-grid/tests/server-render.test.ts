@@ -1,6 +1,6 @@
 import { createComponent, renderToString } from "@solidjs/web";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { createDataGrid } from "#/src/index.ts";
+import { createDataGrid } from "#/src/create-data-grid.ts";
 
 afterEach(() => {
   vi.unstubAllEnvs();

@@ -1,3 +1,7 @@
+declare module "#/dist/agent.jsx" {
+  export * from "#/src/agent.tsx";
+}
+
 declare module "#/dist/headless.js" {
   export * from "#/src/headless.ts";
 }

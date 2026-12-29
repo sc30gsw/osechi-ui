@@ -18,7 +18,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    color: tokens["--osechi-color-text"],
+    color: tokens["--osechi-color-muted"],
     display: "block",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: `var(--input-description-size, calc(${tokens["--osechi-font-size-sm"]} - 0.125rem))`,

@@ -24,12 +24,14 @@ export function createHeldDates(
     selected.type === props.type ? selected : first();
   const selected = createMemo(() => ofThisType(held.value()));
   const type = createMemo(() => props.type);
+  const askInTheNewShape = () => {
+    if (held.latest().type !== props.type && !held.controlled()) held.ask(first());
+  };
   createEffect(type, (_, before) => {
     if (before === undefined) return undefined;
     let isCurrent = true;
     onFlush(() => {
-      const isOfThisType = held.latest().type === props.type;
-      if (isCurrent && !isOfThisType && !held.controlled()) held.ask(first());
+      if (isCurrent) askInTheNewShape();
     });
     return () => {
       isCurrent = false;

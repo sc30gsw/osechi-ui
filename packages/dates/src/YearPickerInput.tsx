@@ -9,7 +9,6 @@ import {
   withProps,
 } from "@osechi/core/authoring";
 import * as stylex from "@stylexjs/stylex";
-import { createYearPickerInput } from "#/src/create-year-picker-input.ts";
 import { YearPicker } from "#/src/YearPicker.tsx";
 import {
   keptOffTheInput,
@@ -63,7 +62,7 @@ export function YearPickerInput<Type extends DatePickerType = "default">(
       root={root}
       settings={props as PickerInputRootSettings}
       picker={YearPicker}
-      create={createYearPickerInput}
+      firstLevel="decade"
     />
   );
 }

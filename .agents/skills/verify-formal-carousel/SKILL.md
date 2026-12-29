@@ -37,7 +37,7 @@ node scripts/run-skill-checks.ts verify-formal-carousel
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The browser replay runs with reduced motion and lets the slides come to rest before the next step.
 
 ## What this does not check

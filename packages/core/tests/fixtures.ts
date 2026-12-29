@@ -47,7 +47,10 @@ type Fixture<Component> = {
   booleanAttribute: string;
   takesDisplay: true & TakesDisplay<PropsOf<Component>>;
   polymorphic: Polymorphic<Component>;
-  elementProps: Record<ElementValued<PropsOf<Component>>, true | "flag" | "state" | "opened">;
+  elementProps: Record<
+    ElementValued<PropsOf<Component>>,
+    true | "flag" | "state" | "opened" | "sole" | "removable"
+  >;
   opened?: PropsOf<Component>;
   props: PropsOf<Component>;
   rendersWith?: readonly (keyof PropsOf<Component>)[];
@@ -55,17 +58,24 @@ type Fixture<Component> = {
   ownAttributes?: readonly (keyof PropsOf<Component>)[];
   hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
   standalone?: true;
+  ringDrawnBy?: ComponentName;
   within?: ComponentName;
+  besideItsTarget?: string;
+  refusesAs?: string;
   carrier?: keyof LibraryExports;
   carrierProps?: Readonly<Record<string, unknown>>;
   controlPart?: string;
   rootTakesNoId?: true;
-  namesAPart?: true;
+  namesAPart?: readonly string[];
   controlOwner?: ComponentName;
   wraps?: string;
   containerInsideRoot?: true;
   partsMissingFromServerMarkup?: readonly string[];
   drawnBy?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: ComponentName };
+  drawsLeastWith?: Readonly<Partial<PropsOf<Component>>>;
+  drawnWith?: {
+    readonly [Part in OtherPartOf<PropsOf<Component>>]?: Readonly<Partial<PropsOf<Component>>>;
+  };
   keptStyle?: Readonly<Record<string, string>>;
   behaviourWrites?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: readonly string[] };
   behaviourWritesUnstyled?: {

@@ -195,6 +195,53 @@ export const colorFunctionsSpec: FunctionSpec<typeof reference> = {
       },
     }),
     functionEntry({
+      id: "ColorTheme.toRgba.oklch",
+      says: "toRgba reads an oklch() colour as the channels the browser paints in sRGB, with a lightness and a chroma as numbers or percentages, a hue in each angle unit, none as 0, and an alpha after a slash",
+      about: "export toRgba",
+      assert: ({ container, exports }) => {
+        const toRgba = exportedFunction(exports, "toRgba");
+        const paintedInSrgb = (color: string) => {
+          const [r = 0, g = 0, b = 0, a = 1] = [
+            ...painted(container, `color(from ${color} srgb r g b / alpha)`).matchAll(
+              /(?<=[\s(])-?[\d.]+(?:e-?\d+)?/g,
+            ),
+          ].map(([number]) => Number(number));
+          const byte = (channel: number) => Math.round(Math.min(1, Math.max(0, channel)) * 255);
+          return { r: byte(r), g: byte(g), b: byte(b), a };
+        };
+
+        for (const color of [
+          "oklch(0.5 0 0)",
+          "oklch(62.04% 0.195 253.83)",
+          "OKLCH(.7 50% 0.4turn / 25%)",
+          "oklch(0.7 0.1 100grad)",
+          "oklch(0.7 0.1 2rad / 0.5)",
+          "oklch(0.7 0.1 -90deg)",
+          "oklch(0.7 none none)",
+          "oklch(0.8 0.4 150)",
+          "oklch(4e-1 5e-2 20)",
+        ]) {
+          expect(toRgba(color), color).toStrictEqual(paintedInSrgb(color));
+        }
+      },
+    }),
+    functionEntry({
+      id: "ColorTheme.mix.oklch",
+      says: "darken and lighten mix an oklch() colour as the rgba() colour it is, and keep its alpha",
+      about: "export darken",
+      assert: ({ exports }) => {
+        const darken = exportedFunction(exports, "darken");
+        const lighten = exportedFunction(exports, "lighten");
+
+        expect(darken("oklch(0.62796 0.25768 29.234 / 0.6)", 0.5), "darken").toBe(
+          "rgba(128, 0, 0, 0.6)",
+        );
+        expect(lighten("oklch(0.62796 0.25768 29.234 / 0.6)", 0.5), "lighten").toBe(
+          "rgba(255, 128, 128, 0.6)",
+        );
+      },
+    }),
+    functionEntry({
       id: "ColorTheme.toRgba.padded",
       says: "each function that reads a colour reads it with the spaces around it left out",
       about: "export toRgba",
@@ -235,7 +282,7 @@ export const colorFunctionsSpec: FunctionSpec<typeof reference> = {
     }),
     functionEntry({
       id: "ColorTheme.toRgba.unread",
-      says: "toRgba reads a colour that is no hex, rgb() or hsl() colour as opaque black: a named colour, any other colour function and a var()",
+      says: "toRgba reads a colour that is no hex, rgb(), hsl() or oklch() colour as opaque black: a named colour, any other colour function and a var()",
       about: "export toRgba",
       assert: ({ exports }) => {
         const toRgba = exportedFunction(exports, "toRgba");
@@ -243,7 +290,10 @@ export const colorFunctionsSpec: FunctionSpec<typeof reference> = {
         for (const color of [
           "red",
           "lab(50% 0 0)",
-          "oklch(50% 0 0)",
+          "oklch(50% 0)",
+          "oklch(50%, 0, 0)",
+          "oklch(calc(1 / 2) 0 0)",
+          "oklch(0.5 1e999 0)",
           "hwb(0 0% 0%)",
           "var(--tone)",
           "",
@@ -427,7 +477,7 @@ export const colorFunctionsSpec: FunctionSpec<typeof reference> = {
     }),
     functionEntry({
       id: "ColorTheme.luminance.relative",
-      says: "luminance gives the relative luminance of a colour and the lightness of an oklch()",
+      says: "luminance gives the relative luminance of a colour",
       about: "export luminance",
       assert: ({ exports }) => {
         const luminance = exportedFunction(exports, "luminance");
@@ -441,24 +491,32 @@ export const colorFunctionsSpec: FunctionSpec<typeof reference> = {
           ["#fff000ff", "0.84"],
           ["rgba(255, 255, 0, 0.5)", "0.93"],
           ["hsla(60, 100%, 50%, 0.5)", "0.93"],
-          ["oklch(100% 100 0 0)", "1.00"],
-          ["oklch(55.88% 100 0 0)", "0.56"],
+          ["oklch(1 0 0)", "1.00"],
+          ["oklch(0.5588 0 0)", "0.17"],
+          ["oklch(62.8% 0.2577 29.23)", "0.21"],
         ] as const) {
           expect((luminance(color) as number).toFixed(2), color).toBe(expected);
         }
       },
     }),
     functionEntry({
-      id: "ColorTheme.luminance.oklch-number",
-      says: "luminance reads an oklch() lightness written as a number, held between 0 and 1, as it reads a percentage",
+      id: "ColorTheme.luminance.oklch",
+      says: "luminance measures an oklch() colour as the hex colour it is, so its lightness alone does not make it light, before toRgba rounds its channels",
       about: "export luminance",
       assert: ({ exports }) => {
         const luminance = exportedFunction(exports, "luminance");
+        const isLightColor = exportedFunction(exports, "isLightColor");
 
-        expect(luminance("oklch(0.9702 0 0)"), "a number").toBe(0.9702);
-        expect(luminance("oklch(97.02% 0 0)"), "a percentage").toBe(0.9702);
-        expect(luminance("OKLCH(0.9702 0 0)"), "in capitals").toBe(0.9702);
-        expect(luminance("oklch(50 0 0)"), "a number above 1").toBe(1);
+        for (const [color, hex] of [
+          ["oklch(0.62796 0.25768 29.234)", "#ff0000"],
+          ["oklch(0.86644 0.29483 142.495)", "#00ff00"],
+          ["OKLCH(45.201% 0.31321 264.052)", "#0000ff"],
+        ] as const) {
+          expect(luminance(color), color).toBeCloseTo(Number(luminance(hex)), 3);
+          expect(isLightColor(color), color).toBe(isLightColor(hex));
+        }
+        expect(luminance("oklch(0.5 0 0)"), "a mid grey").toBeCloseTo(0.125, 6);
+        expect(isLightColor("oklch(0.5 0 0)"), "a mid grey is not light").toBe(false);
       },
     }),
     functionEntry({

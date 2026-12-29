@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
-import { formalModels } from "../../../scripts/formal-models.ts";
-import { booleanIn, keyOf, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
+import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
+import {
+  booleanIn,
+  keyOf,
+  recordIn,
+  stringIn,
+  type Vars,
+} from "../../../scripts/formal/tla-value.ts";
 import {
   createLocalStorage,
   removeLocalStorageValue,
@@ -32,23 +38,26 @@ test("a value equal to the one it shows, heard from another hook, changes nothin
   expect(seen).toEqual([{ page: 1 }, { page: 2 }]);
 });
 
-const model = await modelGraph(formalModels.storage);
+const model = await modelGraph("formal/storage/Storage.tla.ts");
 const inStorage = "the storage replay";
 
-type Move = { labels: readonly string[]; to: string };
+type Move = { edge: GraphEdge; to: string };
 type Way = { from: string; path: readonly Move[]; move: Move };
 
 function member(vars: Vars, record: string, name: string): string {
-  return stringIn(Reflect.get(Object(vars[record]), name), inStorage);
+  return stringIn(recordIn(vars[record], inStorage)[name], inStorage);
 }
 
 function movesFrom(id: string): Move[] {
-  return (model.out.get(id) ?? []).map(({ label, to }) => {
-    if (!label.startsWith("start_")) return { labels: [label], to };
-    const settle = label.replace("start_", "settle_");
-    const settled = model.out.get(to)?.find((edge) => edge.label === settle);
-    if (settled === undefined) throw new Error(`the model starts and never does ${settle}.`);
-    return { labels: [label, settle], to: settled.to };
+  return (model.out.get(id) ?? []).map((edge) => {
+    if (edge.action !== "start") return { edge, to: edge.to };
+    const settled = model.out
+      .get(edge.to)
+      ?.find(
+        ({ action, parameters }) => action === "settle" && parameters[0] === edge.parameters[0],
+      );
+    if (settled === undefined) throw new Error(`the model does ${edge.label} and never settles.`);
+    return { edge, to: settled.to };
   });
 }
 
@@ -71,7 +80,7 @@ function waysFrom(start: string): Way[] {
   for (const [from, path] of paths) {
     for (const move of movesFrom(from)) {
       if (!paths.has(move.to)) paths.set(move.to, [...path, move]);
-      const way = keyOf([seenHere(from), ...move.labels, seenHere(move.to)]);
+      const way = keyOf([seenHere(from), move.edge.label, seenHere(move.to)]);
       if (!ways.has(way)) ways.set(way, { from, path, move });
     }
   }
@@ -106,8 +115,8 @@ function pageOf(start: Vars, theirs: Storage, heard: readonly Event[]) {
     sent.count += 1;
   };
   const withoutHook: Partial<Record<string, () => void>> = {
-    write: () => writeLocalStorageValue({ key, value: "x" }),
-    drop: () => removeLocalStorageValue({ key }),
+    writeHere: () => writeLocalStorageValue({ key, value: "x" }),
+    dropHere: () => removeLocalStorageValue({ key }),
   };
   const byHook = (action: string, name: "first" | "second") => {
     if (action === "start") hooks[name] = mount(() => createLocalStorage<string>(setups[name]));
@@ -117,8 +126,9 @@ function pageOf(start: Vars, theirs: Storage, heard: readonly Event[]) {
     if (action === "remove") removeValue?.();
   };
   return {
-    take: async (from: Vars, { labels, to }: Move) => {
-      const [action, name] = labels[0].split("_");
+    take: async (from: Vars, { edge, to }: Move) => {
+      const { action } = edge;
+      const [name] = edge.parameters;
       const plain = withoutHook[action];
       if (plain) plain();
       else if (name === "here") await heardAll();
@@ -173,7 +183,7 @@ for (const start of model.initial) {
           const expected = page.modelled(varsOf(model, move.to));
           if (keyOf(got) !== keyOf(expected)) {
             wrong.push(
-              `from ${keyOf(varsOf(model, from))}, ${move.labels[0]}: ${keyOf(got)}, not ${keyOf(expected)}`,
+              `from ${keyOf(varsOf(model, from))}, ${move.edge.label}: ${keyOf(got)}, not ${keyOf(expected)}`,
             );
           }
           await page.settled();

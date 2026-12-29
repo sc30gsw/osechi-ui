@@ -1,13 +1,29 @@
 import { applyRef, type JSX, isServer } from "@solidjs/web";
-import { createEffect, omit, untrack } from "solid-js";
+import { createEffect, createMemo, omit, untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import { classNamesIn } from "#/src/class-names.ts";
 import type { AnyProps } from "#/src/headless.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { writeAttribute } from "#/src/write-attribute.ts";
 
+const panels = new WeakSet<object>();
+
+export function Panel(props: { readonly children: JSX.Element }): JSX.Element {
+  const rendered = untrack(() => props.children);
+  if (typeof rendered === "object" && rendered !== null) panels.add(rendered);
+  return rendered;
+}
+
+const isPortalMarker = (rendered: unknown) =>
+  !isServer && rendered instanceof Text && rendered.data === "";
+
+const isPanel = (rendered: unknown) =>
+  typeof rendered === "object" && rendered !== null && panels.has(rendered);
+
 export function soleOf(rendered: unknown, refusal: string): unknown {
-  const found = [rendered].flat(Number.POSITIVE_INFINITY).filter(rendersSomething);
+  const found = [rendered]
+    .flat(Number.POSITIVE_INFINITY)
+    .filter((each) => rendersSomething(each) && !isPortalMarker(each) && !isPanel(each));
   const [sole] = found;
   if (found.length !== 1 || (typeof sole !== "object" && typeof sole !== "function")) {
     throw new Error(refusal);
@@ -16,7 +32,23 @@ export function soleOf(rendered: unknown, refusal: string): unknown {
   return sole;
 }
 
-const isHandler = (name: string) => /^on[A-Z]/.test(name);
+export function attachedOnce<Rendered>(
+  rendered: () => Rendered,
+  sole: () => unknown,
+  attach: (element: Element) => void,
+): () => Rendered {
+  const kept = createMemo(sole);
+  const attached = createMemo(() => {
+    const element = kept();
+    if (!isServer && element instanceof Element) untrack(() => attach(element));
+  });
+  return () => {
+    attached();
+    return rendered();
+  };
+}
+
+export const isHandler = (name: string) => /^on[A-Z]/.test(name);
 
 const writtenApart = (name: PropertyKey) =>
   name === "class" || name === "ref" || (typeof name === "string" && isHandler(name));

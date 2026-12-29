@@ -1,4 +1,4 @@
-import { Accordion, Box } from "@osechi/core";
+import { Accordion, Box, Button, Group } from "@osechi/core";
 import { createSignal, For } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import {
@@ -10,13 +10,17 @@ import {
   keptAccordion,
   accordionPanelOf,
   bareItems,
+  besideButtonItems,
   styledItems,
 } from "#/src/sections/accordion-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 
+const { address, payment } = besideButtonItems;
+
 export function AccordionSection() {
   const [started, setStarted] = createSignal(0);
   const [ended, setEnded] = createSignal(0);
+  const [edits, setEdits] = createSignal(0);
   const [opened, setOpened] = createSignal<string[]>(["sizes"]);
   return (
     <Box component="section" id={accordionValues.href.slice(1)} aria-label={accordionSection}>
@@ -115,6 +119,29 @@ export function AccordionSection() {
           )}
         </For>
       </Accordion>
+      <h3>{accordionNames.besideButton}</h3>
+      <Accordion
+        aria-label={accordionNames.besideButton}
+        data-testid={accordionTestIds.besideButton}
+        transitionDuration={accordionValues.duration}
+      >
+        <Accordion.Item value={address.value}>
+          <Group gap="xs" wrap="nowrap">
+            <Accordion.Control>{address.label}</Accordion.Control>
+            <Button variant="subtle" flex="none" onClick={() => setEdits((count) => count + 1)}>
+              {accordionNames.edit}
+            </Button>
+          </Group>
+          <Accordion.Panel>{address.panel}</Accordion.Panel>
+        </Accordion.Item>
+        <Accordion.Item value={payment.value}>
+          <Accordion.Control>{payment.label}</Accordion.Control>
+          <Accordion.Panel>{payment.panel}</Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+      <p>
+        {accordionNames.edited}: <output>{edits()}</output>
+      </p>
     </Box>
   );
 }

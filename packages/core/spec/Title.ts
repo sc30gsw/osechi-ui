@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, testColours, unbuilt, pixelsInRem } from "#/spec/fixtures.ts";
 import type { Fixture, FunctionSpec, PropsOf, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -167,7 +167,7 @@ export const titleSpec: FunctionSpec<typeof reference> = {
       assert: ({ root, update }) => {
         for (const size of [60, "60"]) {
           update({ size });
-          expect(computed(root, "--title-fz"), "--title-fz").toBe("3.75rem");
+          expect(computed(root, "--title-fz"), "--title-fz").toBe(pixelsInRem(60));
           expectType(root, { size: 60, line: 80 }, JSON.stringify(size));
           expect(root.hasAttribute("data-size"), "data-size").toBe(false);
         }

@@ -1,6 +1,6 @@
 ---
 name: verify-formal-input-states
-description: Model-checks with TLC, on a hand-written TLA+ model, which Input under an Input.Wrapper holds the wrapper's field as Inputs mount and unmount, and the wiring and look the input family renders for every combination of the wrapper's required, the Input's required, withAsterisk, withAria, the label element, the wrapper's error and success messages and the Inputs' own error, and replays every step of the model's state graph against the kernel in packages/core/src/input-states.ts. Use when a change edits Input, Input.Wrapper, InputBase, TextInput, packages/core/src/input-states.ts, packages/core/src/input-wrapper-content.tsx, formal/input-states, tests/formal-differential.test.ts or tests/support/formal-successors.ts.
+description: Model-checks with TLC, on a hand-written TLA+ model, which Input under an Input.Wrapper holds the wrapper's field as Inputs mount and unmount, and the wiring and look the input family renders for every combination of the wrapper's required, the Input's required, withAsterisk, withAria, the label element, the wrapper's error and success messages and the Inputs' own error, and replays every step of the model's state graph against the kernel in packages/core/src/input-states.ts. Use when a change edits Input, Input.Wrapper, InputBase, TextInput, packages/core/src/input-states.ts, packages/core/src/field-claims.ts, packages/core/src/input-wrapper-content.tsx, formal/input-states, tests/formal-differential.test.ts or tests/support/formal-successors.ts.
 ---
 
 # Verify formal input states
@@ -16,7 +16,7 @@ Under an `Input.Wrapper`, exactly one mounted Input holds the wrapper's field: t
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/input-states.ts`: `claimStep`, `fieldHolderOf`, `holdsTheField`, `inputWiring`, `unheldInputWiring`, `wrapperMessage`, `inputLook` | The pure kernel the wrapper and the Input call: the step that adds or removes a mounted Input and says whether the holder changed, which the wrapper renders again on, whether an Input holds the field, the wiring of the holder and of any other Input, and the look. |
-| `packages/core/src/input-wrapper-content.tsx`: `InputWrapperContent`, `packages/core/src/Input.tsx`: `Input`, `packages/core/src/InputWrapper.tsx`: `InputWrapper`, `packages/core/src/InputBase.tsx`: `InputBase`, `packages/core/src/TextInput.tsx`: `TextInput` | The wrapper's content keeps its mounted Inputs through `claimStep` and renders the label again when it says the holder changed, and the input family renders the wiring and look the kernel gives. No check of this skill renders them: `tests/formal-kernels.test.ts` holds only that a library source imports the kernel. |
+| `packages/core/src/field-claims.ts`: `createFieldClaims`, `packages/core/src/input-wrapper-content.tsx`: `InputWrapperContent`, `packages/core/src/Input.tsx`: `Input`, `packages/core/src/InputWrapper.tsx`: `InputWrapper`, `packages/core/src/InputBase.tsx`: `InputBase`, `packages/core/src/TextInput.tsx`: `TextInput` | The wrapper's content keeps its mounted Inputs through `claimStep` and renders the label again when it says the holder changed, and the input family renders the wiring and look the kernel gives. No check of this skill renders them: `tests/formal-kernels.test.ts` holds only that a library source imports the kernel. |
 | `formal/input-states` | The model `InputStates.tla` with its `.cfg`, its chart setup `InputStates.chart.ts` and its view `InputStates.view.ts`. |
 | `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 1920. |
 
@@ -41,7 +41,7 @@ node scripts/run-skill-checks.ts verify-formal-input-states
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Two Inputs stand for any number: the claim only compares the first mounted Input with the rest.
 - Both Inputs take the same props, and the label and the description are always given, so the count of states stays one a reader can check by hand.
 - The look is modelled for an Input's own error with `withErrorStyles` on. An Input's own `success`, `withSuccessStyles` and `withErrorStyles={false}` are not modelled: `inputLook` is replayed for the error and the rest look only.

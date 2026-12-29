@@ -50,6 +50,7 @@ export function keepMeasures(
   if (isServer) return part;
   const own = (made: HTMLElement) => {
     element = made;
+    written = {};
     write();
   };
   return merge(omit(part, "style"), { ref: [own, untrack(() => part.ref) ?? []] });

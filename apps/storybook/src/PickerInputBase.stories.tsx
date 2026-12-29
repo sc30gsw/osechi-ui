@@ -32,12 +32,14 @@ const fieldStories = fieldStoriesOf(null, { label: "Arrival", error: "Too early"
 
 const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
+const contentWithPresets = () => document.querySelector("[data-with-presets]");
+
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {};
 
 export const ContentOfTheApp: Story = {
-  args: { withPresets: true },
+  args: { withPresets: true, onDropdownClose: fn() },
   render: (args) => {
     const [isOpen, setOpen] = createSignal(false);
     const [text, setText] = createSignal("");
@@ -61,25 +63,29 @@ export const ContentOfTheApp: Story = {
       </PickerInputBase>
     );
   },
-  play: async ({ canvas }) => {
+  play: async ({ args, canvas }) => {
     await expect(canvas.getByLabelText(name)).toHaveTextContent("Not yet");
     await userEvent.click(canvas.getByLabelText(name));
+    await screen.findByRole("dialog");
+    await expect(contentWithPresets()).not.toBeNull();
     await userEvent.click(await screen.findByRole("button", { name: "Tomorrow" }));
     await closed();
     await expect(canvas.getByLabelText(name)).toHaveTextContent("Tomorrow");
+    await expect(args.onDropdownClose).toHaveBeenCalledOnce();
   },
 };
 
 export const OpenWithoutPresets: Story = {
   args: {
     dropdownOpened: true,
+    dropdownType: "popover",
     withPresets: false,
     popoverProps: { withinPortal: false },
     children: "The content",
-    onDropdownClose: fn(),
   },
   play: async ({ canvas }) => {
     await waitFor(() => expect(canvas.getByRole("dialog")).toBeVisible());
+    await expect(contentWithPresets()).toBeNull();
   },
 };
 
@@ -183,6 +189,13 @@ export const NotReadOnly: Story = {
 };
 
 const sentIn = (canvasElement: HTMLElement) => canvasElement.querySelector('input[name="when"]');
+
+export const OneInAForm: Story = {
+  args: { type: "default", name: "when" },
+  play: async ({ canvasElement }) => {
+    await expect(sentIn(canvasElement)).toHaveValue("2026-03-14");
+  },
+};
 
 export const SeveralInAForm: Story = {
   args: {

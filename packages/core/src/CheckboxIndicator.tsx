@@ -3,8 +3,13 @@ import { sizeMod } from "#/src/box-mod.ts";
 import { useCheckboxCard } from "#/src/checkbox-context.ts";
 import { CheckboxIcon } from "#/src/checkbox-icon.tsx";
 import { checkboxLengths } from "#/src/checkbox-shape.stylex.ts";
+import { fieldGround } from "#/src/field-ground.stylex.ts";
 import { indicatorLook } from "#/src/inline-control-look.ts";
-import { inlineControlLengths, inlineControlSizes } from "#/src/inline-control.stylex.ts";
+import {
+  inlineControlLengths,
+  inlineControlMotion,
+  inlineControlSizes,
+} from "#/src/inline-control.stylex.ts";
 import { isNamedSize } from "#/src/named-size.ts";
 import {
   type CheckboxIconComponent,
@@ -32,6 +37,8 @@ import { variantColors } from "#/src/variant-colors.stylex.ts";
 
 const checked = "[data-checked]";
 
+const drawn = "[data-drawn]";
+
 const own = stylex.create({
   root: {
     "--checkbox-indicator-icon-color": variantColors.color,
@@ -43,17 +50,52 @@ const own = stylex.create({
       '[data-size="lg"]': inlineControlSizes.lg,
       '[data-size="xl"]': inlineControlSizes.xl,
     },
+    "--checkbox-indicator-icon-undrawn": { default: checkboxLengths.undrawn, [checked]: "0" },
     "--checkbox-indicator-icon-opacity": { default: 0, [checked]: 1 },
     "--checkbox-indicator-icon-transform": { default: "scale(0.7)", [checked]: "none" },
     borderRadius: "var(--checkbox-indicator-radius)",
     height: "var(--checkbox-indicator-size)",
+    transitionDuration: {
+      default: inlineControlMotion.duration,
+      [checked]: "0s",
+    },
     width: "var(--checkbox-indicator-size)",
+    "::before": {
+      borderRadius: "inherit",
+      boxShadow: {
+        default: `inset 0 0 0 calc(var(--checkbox-indicator-size) / 2) ${fieldGround.color}`,
+        [checked]: `inset 0 0 0 0 ${fieldGround.color}`,
+      },
+      content: '""',
+      inset: `calc(-1 * ${inlineControlLengths.border})`,
+      opacity: {
+        default: 0,
+        [checked]: 1,
+      },
+      position: "absolute",
+      transitionDuration: {
+        default: "0s",
+        [checked]: inlineControlMotion.duration,
+      },
+      transitionProperty: {
+        default: "box-shadow",
+        "@media (prefers-reduced-motion: reduce)": "none",
+      },
+      transitionTimingFunction: tokens["--osechi-ease-out"],
+    },
   },
   icon: {
     color: "var(--checkbox-indicator-icon-color)",
     inset: `calc(${checkboxLengths.iconInset} - ${inlineControlLengths.border})`,
     opacity: "var(--checkbox-indicator-icon-opacity)",
-    transform: "var(--checkbox-indicator-icon-transform)",
+    strokeDashoffset: {
+      default: null,
+      [drawn]: "var(--checkbox-indicator-icon-undrawn)",
+    },
+    transform: {
+      default: "var(--checkbox-indicator-icon-transform)",
+      [drawn]: "none",
+    },
   },
 });
 
@@ -110,7 +152,7 @@ export function CheckboxIndicator(rawProps: CheckboxIndicatorProps) {
   });
   return (
     <div {...root}>
-      <span {...part("icon")}>
+      <span {...part("icon")} data-drawn={isGiven(props.icon) ? undefined : ""}>
         <CheckboxIcon icon={props.icon} indeterminate={indeterminate()} />
       </span>
     </div>

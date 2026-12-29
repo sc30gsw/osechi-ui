@@ -16,6 +16,7 @@ const reference = {
     "visible",
     "zIndex",
     "loaderProps",
+    "loadingLabel",
     "overlayProps",
     "transitionProps",
     "onEnter",
@@ -101,14 +102,50 @@ export const loadingOverlaySpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "LoadingOverlay.loading-label.status",
+      says: "the root is the one status of the overlay and holds Loading, or loadingLabel, as text that is read and not seen, with unstyled too",
+      about: "prop loadingLabel",
+      fixture: loading(),
+      assert: ({ root, update }) => {
+        const said = () => {
+          const text = root.firstElementChild;
+          if (!(text instanceof HTMLElement)) throw new Error("the overlay holds no text");
+          expect(text.getBoundingClientRect().width, "what is seen of it").toBeLessThanOrEqual(1);
+          return text.textContent;
+        };
+        expect(root.getAttribute("role"), "role").toBe("status");
+        expect(root.querySelectorAll('[role="status"]').length, "others inside").toBe(0);
+        expect(said(), "with none given").toBe("Loading");
+        update({ loadingLabel: "Saving your profile" });
+        expect(said(), "given").toBe("Saving your profile");
+        update({ unstyled: true });
+        expect(said(), "unstyled").toBe("Saving your profile");
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.loading-label.role",
+      says: "a role given to LoadingOverlay takes the place of status",
+      about: "prop loadingLabel",
+      fixture: loading({ role: "alert" }),
+      assert: ({ root }) => {
+        expect(root.getAttribute("role"), "role").toBe("alert");
+      },
+      status: "holds",
+    },
+    {
       id: "LoadingOverlay.loader.name",
-      says: "the loader is a status named Loading",
+      says: "the loader and content in its place have no role or name of their own, and take the ones loaderProps give",
       about: "part loader",
       fixture: loading(),
-      assert: ({ at }) => {
-        const loader = at(drawnLoader);
-        expect(loader.getAttribute("role"), "role").toBe("status");
-        expect(loader.getAttribute("aria-label"), "name").toBe("Loading");
+      assert: async ({ at, axe, update }) => {
+        const heard = () => ["role", "aria-label"].map((name) => at(loaderPart).getAttribute(name));
+        expect(heard(), "the loader").toEqual(["presentation", null]);
+        expect(await axe(), "axe").toEqual([]);
+        update({ loaderProps: { children: "Saving" } });
+        expect(heard(), "content in its place").toEqual(["presentation", null]);
+        update({ loaderProps: { role: "img", "aria-label": "Saving" } });
+        expect(heard(), "given").toEqual(["img", "Saving"]);
       },
       status: "holds",
     },

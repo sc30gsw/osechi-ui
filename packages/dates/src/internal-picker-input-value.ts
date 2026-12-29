@@ -22,8 +22,9 @@ type PickerInputValueOptions = {
 
 export function createPickerInputValue(options: PickerInputValueOptions) {
   const value = createMemo(() => options.held.selected(), { equals: isSameSelection });
+  const isShown = createMemo(() => options.isShown());
   const [draft, setDraft] = createSignal<SelectedDates>(() => {
-    options.isShown();
+    isShown();
     return value();
   });
   const ask = (dates: SelectedDates) =>
@@ -39,20 +40,20 @@ export function createPickerInputValue(options: PickerInputValueOptions) {
       if (step.asked !== undefined) ask(step.asked);
       if (step.opened !== undefined) options.controller().setDropdownOpened(step.opened);
     });
+  const emptyAnUnfinishedRange = () => {
+    const emptied = untrack(() => askedAtClose(options.held.latest()));
+    if (emptied !== undefined) options.held.ask(emptied);
+  };
   createEffect(
     createMemo(() => options.controller().isDropdownOpened()),
     (isOpened, before) => {
-      if (isOpened || !before) return;
-      onFlush(() => {
-        const emptied = untrack(() => askedAtClose(options.held.latest()));
-        if (emptied !== undefined) options.held.ask(emptied);
-      });
+      if (!isOpened && before) onFlush(emptyAnUnfinishedRange);
     },
   );
   return {
     isDrafting: options.isDrafting,
     canClear: () => !isEmptySelection(value()),
-    shown: () => (options.isDrafting() && options.isShown() ? draft() : value()),
+    shown: () => (options.isDrafting() && isShown() ? draft() : value()),
     canSubmit: () => askedAtClose(draft()) === undefined,
     choose: (dates: SelectedDates) => take({ kind: "choose", dates }),
     submit: () => take({ kind: "submit" }),

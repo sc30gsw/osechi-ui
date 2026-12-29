@@ -54,6 +54,14 @@ function shown(given: Partial<DropzoneProps> = {}, theme?: OsechiTheme) {
   return { parent, root, input, dropped };
 }
 
+test("the overlay of a loading Dropzone has the corners of the root under a theme's scale", () => {
+  const { root } = shown({ loading: true }, { scale: 2, radius: { "3xl": "100px" } });
+  const overlay = root.querySelector(".osechi-Overlay-root");
+  const cornerOf = (element: Element) => getComputedStyle(element).borderTopLeftRadius;
+  expect(cornerOf(root)).toBe("64px");
+  expect(overlay && cornerOf(overlay)).toBe("64px");
+});
+
 test("a Dropzone takes the focus looks of the theme, though its package compiles its own styles", () => {
   const ringOf = (theme: OsechiTheme, focusVisible: boolean) => {
     const { root } = shown({}, theme);

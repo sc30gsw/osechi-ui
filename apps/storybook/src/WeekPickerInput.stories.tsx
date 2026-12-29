@@ -1,9 +1,13 @@
 import { createWeekPickerInput, WeekPickerInput } from "@osechi/dates";
+import { Button } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
+import { calendarStoriesOf } from "#/calendar-stories.tsx";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { fieldStoriesOf, inputStories, pointerEventsOf } from "#/input-plays.ts";
 import { pickerInputStories } from "#/picker-input-plays.ts";
+import { openedAs, openedPicker, playOf } from "#/opened-picker.ts";
+import * as picked from "#/src/WeekPicker.stories.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const name = "When";
@@ -27,6 +31,8 @@ const picker = pickerInputStories({
   range: "Mar 9, 2026 – Mar 22, 2026",
 });
 
+const pages = calendarStoriesOf((props) => <WeekPickerInput {...openedPicker} {...props} />, ["#"]);
+
 const input = inputStories({ error: "Too early", success: "Looks good", role: null, name });
 
 const fieldStories = fieldStoriesOf(null, { label: "Arrival", error: "Too early" });
@@ -36,6 +42,8 @@ export const Configurator: Story = configuratorOf(meta);
 export const Default: Story = {};
 
 export const Picked: Story = { ...picker.Picked, play: picker.Picked.play };
+
+export const Held: Story = { ...picker.Held, play: picker.Held.play };
 
 export const StaysOpen: Story = { ...picker.StaysOpen, play: picker.StaysOpen.play };
 
@@ -81,9 +89,7 @@ export const OpenedByTheApp: Story = {
     const controller = createWeekPickerInput({ defaultDate: "2026-03-14" });
     return (
       <>
-        <button type="button" onClick={() => controller.openDropdown()}>
-          Open it
-        </button>
+        <Button onClick={() => controller.openDropdown()}>Open it</Button>
         <WeekPickerInput {...args} controller={controller} />
       </>
     );
@@ -370,4 +376,119 @@ export const RightSectionVisiblePainted: Story = {
 export const RightSectionVisibleStroke: Story = {
   ...pointerEventsOf("right", "visibleStroke", name),
   play: pointerEventsOf("right", "visibleStroke", name).play,
+};
+
+export const Deselects: Story = { ...openedAs(picked.Deselects), play: playOf(picked.Deselects) };
+
+export const SeveralWeeks: Story = {
+  ...openedAs(picked.SeveralWeeks),
+  play: playOf(picked.SeveralWeeks),
+};
+
+export const RangeOfWeeks: Story = {
+  ...openedAs(picked.RangeOfWeeks),
+  play: playOf(picked.RangeOfWeeks),
+};
+
+export const RangeOfOneWeek: Story = {
+  ...openedAs(picked.RangeOfOneWeek),
+  play: playOf(picked.RangeOfOneWeek),
+};
+
+export const FromSunday: Story = {
+  ...openedAs(picked.FromSunday),
+  play: playOf(picked.FromSunday),
+};
+
+export const Presets: Story = { ...openedAs(picked.Presets), play: playOf(picked.Presets) };
+
+export const WeeksThatAreOff: Story = {
+  ...openedAs(picked.WeeksThatAreOff),
+  play: playOf(picked.WeeksThatAreOff),
+};
+
+export const Large: Story = { ...openedAs(picked.Large), play: playOf(picked.Large) };
+
+export const RangeNotOfOne: Story = {
+  ...openedAs(picked.RangeNotOfOne),
+  play: playOf(picked.RangeNotOfOne),
+};
+
+export const DefaultPages: Story = { ...openedAs(pages.defaults), play: pages.defaults.play };
+
+export const LowestYear: Story = { ...openedAs(pages.lowestYear), play: pages.lowestYear.play };
+
+export const TurnsThePage: Story = {
+  ...openedAs(pages.turnsThePage),
+  play: pages.turnsThePage.play,
+};
+
+export const EveryTurn: Story = { ...openedAs(pages.everyTurn), play: pages.everyTurn.play };
+
+export const Picks: Story = { ...openedAs(pages.picks), play: pages.picks.play };
+
+export const HeldPage: Story = { ...pages.heldPage, play: pages.heldPage.play };
+
+export const EveryLevel: Story = { ...pages.everyLevel, play: pages.everyLevel.play };
+
+export const LowestAndHighest: Story = {
+  ...openedAs(pages.lowestAndHighest),
+  play: pages.lowestAndHighest.play,
+};
+
+export const OneLevel: Story = { ...pages.oneLevel, play: pages.oneLevel.play };
+
+export const YearKeys: Story = { ...openedAs(pages.yearKeys), play: pages.yearKeys.play };
+
+export const NoYearKeys: Story = { ...openedAs(pages.noYearKeys), play: pages.noYearKeys.play };
+
+export const NativeSelects: Story = {
+  ...openedAs(pages.nativeSelects),
+  play: pages.nativeSelects.play,
+};
+
+export const Named: Story = { ...openedAs(pages.named), play: pages.named.play };
+
+export const Japanese: Story = { ...openedAs(pages.japanese), play: pages.japanese.play };
+
+export const FullWidth: Story = {
+  args: {
+    ...openedPicker,
+    fullWidth: true,
+    popoverProps: { ...openedPicker.popoverProps, width: "target" },
+  },
+  play: async ({ canvas }) => {
+    const { width } = canvas.getByLabelText(name).getBoundingClientRect();
+    await waitFor(() =>
+      expect(canvas.getByRole("grid").getBoundingClientRect().width).toBeGreaterThan(width / 2),
+    );
+  },
+};
+
+export const NoCellSpacing: Story = {
+  ...openedAs(pages.noCellSpacing),
+  play: pages.noCellSpacing.play,
+};
+
+export const CustomControls: Story = {
+  ...openedAs(pages.customControls),
+  play: pages.customControls.play,
+};
+
+export const CustomDays: Story = { ...openedAs(pages.customDays), play: pages.customDays.play };
+
+export const EveryFirstDay: Story = {
+  ...pages.everyFirstDay,
+  play: pages.everyFirstDay.play,
+};
+
+export const OutsideDays: Story = { ...openedAs(pages.outsideDays), play: pages.outsideDays.play };
+
+export const NoWeekdays: Story = { ...openedAs(pages.noWeekdays), play: pages.noWeekdays.play };
+
+export const Today: Story = { ...openedAs(pages.today), play: pages.today.play };
+
+export const KeepsThePressedOne: Story = {
+  ...openedAs(picked.Default),
+  play: playOf(picked.Default),
 };

@@ -34,6 +34,11 @@ function parseVars(text: string): Vars {
 }
 
 export function parseAction(label: string): { action: string; parameters: TlaValue[] } {
+  const [, called, values] = /^(\w+)\((.*)\)$/.exec(label) ?? [];
+  if (called !== undefined && values !== undefined) {
+    const parameters = parseValue(`<<${values}>>`);
+    return { action: called, parameters: Array.isArray(parameters) ? parameters : [] };
+  }
   const [action, ...parameters] = label.split("_");
   return {
     action,

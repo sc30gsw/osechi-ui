@@ -181,7 +181,7 @@ function rootAfterItsRules(fragment: ts.JsxFragment): JsxTag[] {
   return root && intrinsicElement.test(root.tagName.getText()) ? [root] : [];
 }
 
-const placements = ["OptionalPortal", "Show"];
+const placements = ["AroundAField", "OptionalPortal", "Panel", "Show"];
 
 function hasFallback({ attributes }: JsxTag): boolean {
   return attributes.properties.some(
@@ -202,7 +202,20 @@ function drawnInTheTarget(children: readonly ts.JsxChild[]): ts.Node | undefined
   return ts.isParenthesizedExpression(drawn.body) ? unwrapped(drawn.body) : drawn.body;
 }
 
+const targetCall = "target()";
+
+function besideItsTarget(fragment: ts.JsxFragment): ts.Node | undefined {
+  const [first, placed, ...others] = rendered(fragment.children);
+  const isTheTarget =
+    first !== undefined && ts.isJsxExpression(first) && first.expression?.getText() === targetCall;
+  return isTheTarget && others.length === 0 ? placed : undefined;
+}
+
 function inItsPlacement(returned: ts.Node): ts.Node {
+  if (ts.isJsxFragment(returned)) {
+    const placed = besideItsTarget(returned);
+    return placed === undefined ? returned : inItsPlacement(placed);
+  }
   if (!ts.isJsxElement(returned)) return returned;
   if (returned.openingElement.tagName.getText() === anchoredLayer) {
     return drawnInTheTarget(returned.children) ?? returned;
@@ -241,6 +254,7 @@ const rootComponents: ReadonlyMap<string, string> = new Map([
   ["DatePicker", "PickerRoot"],
   ["DatePickerInput", "PickerInputRoot"],
   ["List", "ListRoot"],
+  ["TableScrollContainer", "TableScroller"],
   ["Loader", "LoaderRoot"],
   ["MonthPicker", "PickerRoot"],
   ["MonthPickerInput", "PickerInputRoot"],
@@ -952,7 +966,9 @@ function takesEachPartFromSharedStyles(initializer: ts.Expression | undefined): 
 
 function sharesALook(source: ts.SourceFile, node: ts.Expression | undefined): boolean {
   const own = sharedLookCall(node)?.own.getText();
-  return own !== undefined && makesStyles(variableNamed(source, own)?.initializer);
+  if (own === undefined) return false;
+  const drawn = variableNamed(source, own)?.initializer;
+  return makesStyles(drawn) || sharesALook(source, drawn);
 }
 
 function stylesProblems(source: ts.SourceFile, shape: PropsShape): string[] {
@@ -1112,6 +1128,11 @@ const bindsWithoutParts: readonly { file: string; reason: string }[] = [
     reason:
       "ScrollArea draws a scrollbar for each axis and takes one away while it lives, so each binds its parts as it is drawn, and the behaviour lets go of them with it",
   },
+  {
+    file: "packages/core/src/tooltip-base.ts",
+    reason:
+      "it puts the behaviour's props of the trigger on the element the app gives, which keeps its own look",
+  },
 ];
 
 const styledOutsideAComponent: readonly { file: string; reason: string }[] = [
@@ -1159,6 +1180,32 @@ test(
         `${file} is listed because ${reason}, so it binds once and calls ${partsHelper} nowhere`,
       ).toEqual([1, 0]);
     }
+  },
+);
+
+function childlessPartsMadeInline(source: ts.SourceFile): string[] {
+  return descendants(source)
+    .filter(ts.isJsxSpreadAttribute)
+    .filter(
+      (spread) =>
+        ts.isCallExpression(spread.expression) &&
+        ts.isPropertyAccessExpression(spread.expression.expression) &&
+        spread.expression.expression.name.text === partBinding &&
+        isChildless(elementUnder(spread)),
+    )
+    .map(
+      (spread) =>
+        `${relativePath(source.fileName)}:${lineOf(spread)}: make ${spread.expression.getText()} a constant in the function that draws the element, and spread the constant: the browser reads the spread of an element with no children twice and the server once, so an inline call shifts the hydration ids of all that follows.`,
+    );
+}
+
+test(
+  "a module that a component hands its part to makes the part of a childless element once, as the component itself does",
+  { tags: ["rule:childless-part-is-made-once"] },
+  () => {
+    expect(
+      librarySourceFiles.flatMap((file) => childlessPartsMadeInline(typedSource(file))),
+    ).toEqual([]);
   },
 );
 

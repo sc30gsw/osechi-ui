@@ -39,11 +39,17 @@ function Profile() {
 
 A list command moves touched state with the items, as it moves errors: after `removeListItem("items", 0)` the touched state of `items.1` is that of `items.0`.
 
-A list command also moves a validation in flight with its rows, so each error lands on the row it judged, a removed row gets none, and a replaced row counts as the same row. `validate()` and `handleFailure` get the errors at the paths they were judged at, and `form.errors` holds them at the new paths. The reference writes a late `validate()` result to the old index.
+A list command also moves a validation in flight with its rows, so each error lands on the row it judged. A replaced row is a new row: the errors, the touched state and the validation of the one before go, as those of a removed row do. A validation in flight of the list itself, or of an object that holds it, is dropped. One that waits still runs, on the values it then finds; the reference drops it. `validate()` and `handleFailure` get the errors at the paths they were judged at, and `form.errors` holds them at the new paths. The reference drops a validation in flight of a row that moved, and the errors of a `validate()` in flight across a list command.
+
+`validate()` in flight across a list command still lands what it judged, the error of the list itself included.
+
+`validateField` and `isValid` of an object or a list run its `formRootRule` alone, or else only the rules inside it. A `formRootRule` runs whatever its value is, also when that is `undefined`.
+
+A list command clears the error of the list itself unless `clearInputErrorOnChange` is `false`. When the list has a rule of its own, a function or a `formRootRule`, and `validateInputOnChange` is `true` or names the list, the command runs that rule instead.
 
 `getInputProps`' handler reads `currentTarget.value` only from an `input`, a `textarea` or a `select`: a custom element that fires `change` does not update the field. From a native radio bound with `getInputProps(path, { type: "radio", value })` the handler stores that `value`, so a number stays a number and its radio stays checked; the reference stores the radio's string `value`, which unchecks a radio whose option is not a string.
 
-`resetField(path)` returns a field whose initial value is an own `undefined` to `undefined`, and leaves a path the initial values do not hold as it is. The reference leaves both, since it cannot tell them apart.
+`resetField(path)` returns a field whose initial value is an own `undefined` to `undefined`, and leaves the value of a path the initial values do not hold as it is. The reference leaves both, since it cannot tell them apart.
 
 `isDirty(path)` answers with the dirty flag of exactly that path, so after `setDirty({ "address.city": true })` both `isDirty()` and `isDirty("address.city")` are `true`, while `isDirty("address")` compares the values. A write sets the flag of its path. `setInitialValues` and the first `initialize` compare the values with the new initial ones and set each flag again. A flag you set through `setDirty` or `initialDirty` stays until that path, or one above or under it, is written.
 
@@ -63,7 +69,7 @@ To check the values as a whole, pass a function as `validate`. `setInitialValues
 
 A superseded validation's `AbortSignal` is aborted, and it writes nothing. An older `validate()` resolves with the newest validation's result as soon as there is one, so `if (!(await form.validate()).hasErrors)` never passes on values the newest validation refused. A validation that throws at once gives no result, so the older ones wait for their own rules, also when a later validation settles first; each then resolves with that later result, or with its own when there is none. So does a `validate()` from before a `reset()`, with the result of the newest validation since the reset. An older `validateField()` resolves with `superseded: true` beside `hasError: false`.
 
-`validateInputOnChange` and `validateInputOnBlur` take `true` or a list of paths. A path in the list names a list item by its index (`"jobs.0.title"` is the first job only), or by `FORM_INDEX` for any index; the reference matches only `FORM_INDEX`, so its list never names one item. `validateDebounce` waits that many milliseconds after the last change or blur of a path. `reset`, a direct `validateField` of the path and the disposal of the form's owner drop a pending wait; the reference keeps it through a direct `validateField`.
+`validateInputOnChange` and `validateInputOnBlur` take `true` or a list of paths. A path in the list names a list item by its index (`"jobs.0.title"` is the first job only), or by `FORM_INDEX` for any index; the reference matches only `FORM_INDEX`, so its list never names one item. `validateDebounce` waits that many milliseconds after the last change or blur of a path. The error of the path goes when the wait starts, and `isValidating` answers `true` for it until the result is in. `reset`, a direct `validateField` of the path and the disposal of the form's owner drop a pending wait; the reference keeps it through a direct `validateField`.
 
 Give `getInputProps` to the root of a group of inputs, such as `Checkbox.Group` or `PinInput`, and the field hears the focus of each input inside: the first focus touches it, and `validateInputOnBlur` validates it each time an input loses the focus, also to the next one of the group. An `onBlur` of your own on the root does not turn this off; `withFocus: false` does.
 
@@ -76,6 +82,20 @@ Give `getInputProps` to the root of a group of inputs, such as `Checkbox.Group` 
 ## Inputs, fields, context and actions
 
 `getInputProps` also gives a `ref`, and `getInputNode(path)` returns the element of the form bound to that path through it, the first in document order when several are, or `null`. It finds an element only while it is in the document, and again once it is put back, so two forms with no `name` and the same path, or a path a CSS selector cannot hold, find their own. It holds each element weakly, so a form that outlives its inputs keeps none of them alive. The reference queries the document for the `data-path`. A value that is a class instance with no property of its own, such as one that holds all its state in `#private` fields, is served as it is by `form.values`, `watchValue`, `getInputProps` and `createField`. The form marks such an instance raw for every Solid store of the page, so do not share it with a store of your own that should track it. A write at a path into it, as `setFieldValue("price.cents", 5)`, is not supported: set the instance as a whole. An instance with public and `#private` fields is served as a copy, as any other object, and its methods then throw on a private field: give its class to `markRaw` from `solid-js`, once, and the form serves each instance as it is and writes nothing at a path into it, so set it as a whole. The reference serves the instance itself until the first write, and a copy with no private fields from then on.
+
+`getField(path)` gives a field of the form with the members of `createField`, so one component takes either:
+
+```tsx
+function MailInput(props: { field: CreateFieldReturn<string> }) {
+  return <TextInput label="Mail" {...props.field.getInputProps()} />;
+}
+
+<MailInput field={form.getField("contact.mail")} />;
+```
+
+`FormPath<Values, string>` is the type of the paths that hold a string, for a component that takes the form and a path. A field of a form resolves `validate()` with `null` when a newer validation, a reset or the removal of its row supersedes it, where a field of `createField` resolves with the newest error.
+
+`focusInput(path, options)` focuses the element `getInputNode(path)` finds. When that element cannot take the focus, as the root of a `Radio.Group`, it focuses the first `input`, `textarea`, `select`, `button`, editable element or element with a `tabindex` other than `-1` inside that can. One of those marked with `data-form-focus` comes before all others. For a native radio that is disabled, it focuses the next one of its group that can take the focus. A custom element with none of these inside is asked to take the focus itself, which a shadow root with `delegatesFocus` does. Nothing in a hidden or inert part gets the focus.
 
 An object or list value reaches an input as a plain copy, so a `<select multiple>` bound to a list reads it without a Solid diagnostic. A `<select multiple>` writes its chosen values, as a new list, on its `change` event alone, so one choice, which a browser reports with an `input` and a `change` event, writes the value once; a direct `setValue` or `setFieldValue` still writes every new list it is given. The reference reads a select's `value`, its first chosen option, on its `onChange` alone.
 

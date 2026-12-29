@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, pixelsInRem, unbuilt } from "#/spec/fixtures.ts";
 import type {
   FunctionEntry,
   FunctionSpec,
@@ -458,7 +458,7 @@ export const calendarHeaderSpec: FunctionSpec<typeof reference> = {
       assert: (rendered) => {
         const { root, update } = rendered;
         const height = () => computed(levelOf(rendered), "height");
-        expect(computed(root, "--dch-control-size"), "of a number").toBe("2.5rem");
+        expect(computed(root, "--dch-control-size"), "of a number").toBe(pixelsInRem(40));
         expect(height(), "height of a number").toBe("40px");
         update({ size: "5rem" });
         expect(height(), "height of a length").toBe("80px");

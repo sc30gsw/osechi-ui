@@ -44,7 +44,7 @@ export type PickerInputController = CalendarController & {
   readonly registerPickerInput: (input: RegisteredPickerInput) => () => void;
 };
 
-type OpeningRules = {
+export type OpeningRules = {
   readonly firstLevel: CalendarLevel;
   /** Leaves the page as the user left it, where the others go back to the value. */
   readonly keepsThePage?: boolean;
@@ -52,9 +52,9 @@ type OpeningRules = {
 
 export function createPickerInput(
   options: CreatePickerInputOptions,
-  { firstLevel, keepsThePage = false }: OpeningRules,
+  rules: OpeningRules,
 ): PickerInputController {
-  const levelAtFirst = () => untrack(() => options.defaultLevel) ?? firstLevel;
+  const levelAtFirst = () => untrack(() => options.defaultLevel) ?? rules.firstLevel;
   const calendar = createCalendar(
     merge(options, {
       get defaultLevel() {
@@ -75,7 +75,7 @@ export function createPickerInput(
     const heldDate = options.date?.();
     const heldLevel = options.level?.();
     const shownDate = calendar.getDate();
-    if (heldDate === undefined && !(keepsThePage && shownDate !== null)) {
+    if (heldDate === undefined && !(rules.keepsThePage && shownDate !== null)) {
       const date =
         input()?.valueDate ?? toDateString(options.defaultDate) ?? input()?.fallbackDate ?? null;
       if (date !== null && date !== shownDate) calendar.setDate(date);

@@ -1,7 +1,6 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.dateInput;
+const model = "formal/date-input/DateInput.tla.ts";
 const kernel = "packages/dates/src/internal-date-input-states.ts";
 const differential = "tests/formal-date-input-differential.test.ts";
 const replay =
@@ -12,10 +11,26 @@ const kernelRun = {
   expect: { fail: [{ file: differential, test: replay }] },
 } as const;
 
+const refused = (broken: {
+  readonly name: string;
+  readonly why: string;
+  readonly replace: string;
+  readonly with: string;
+  readonly saying: string;
+}) =>
+  ({
+    name: broken.name,
+    why: broken.why,
+    edits: [{ file: model, replace: broken.replace, with: broken.with }],
+    steps: [
+      { run: { tool: "tlc", model }, expect: { fail: [{ file: model, saying: broken.saying }] } },
+    ],
+  }) as const;
+
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: [differential, "tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
   ],
   breaks: [
     {
@@ -48,8 +63,8 @@ export default skillChecks({
       edits: [
         {
           file: model,
-          replace: "Taken(date) == IF valueHeld THEN value ELSE date",
-          with: "Taken(date) == date",
+          replace: 'const next = ask === "nothing" || valueHeld ? value : ask;',
+          with: 'const next = ask === "nothing" ? value : ask;',
         },
       ],
       steps: [
@@ -67,5 +82,33 @@ export default skillChecks({
         kernelRun,
       ],
     },
+    refused({
+      name: "the model keeps the text beside a value from elsewhere",
+      why: "A value from elsewhere replaces the text, unless the text names it.",
+      replace: '  if (beside !== date) typed = "nothing";\n',
+      with: "",
+      saying: "Action property aValueFromElsewhereReplacesTheText is violated",
+    }),
+    refused({
+      name: "the model asks for the value beside a text that names no date",
+      why: "A text that names no date asks for nothing.",
+      replace: 'written(text, value, "nothing");',
+      with: "written(text, value, value);",
+      saying: "Invariant aTextWithoutADateAsksForNothing is violated",
+    }),
+    refused({
+      name: "the model empties an input that cannot be empty",
+      why: "Only a clearable input, or one that allows deselection, asks for no date.",
+      replace: ' || (text === "none" && !canEmpty)',
+      with: "",
+      saying: "Invariant onlyAnInputThatCanBeEmptyAsksForNoDate is violated",
+    }),
+    refused({
+      name: "the model opens a dropdown that the app holds",
+      why: "The app alone opens and closes a dropdown that it holds.",
+      replace: "(openedHeld ? opened : isOpen)",
+      with: "isOpen",
+      saying: "Action property aHeldDropdownChangesOnlyFromOutside is violated",
+    }),
   ],
 });

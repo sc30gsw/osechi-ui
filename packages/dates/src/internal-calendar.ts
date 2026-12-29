@@ -1,6 +1,5 @@
 import { type DateBounds } from "#/src/internal-bounds.ts";
 import {
-  clampLevel,
   jumpedDate,
   type ShownPages,
   type Turn,
@@ -29,6 +28,17 @@ export type CalendarRequest = {
   readonly turned?: { readonly to: Turn; readonly period: CalendarLevel };
   readonly picked?: "month" | "year";
 };
+
+const levels = ["month", "year", "decade"] as const satisfies readonly CalendarLevel[];
+
+export function clampLevel(
+  level: CalendarLevel = "month",
+  minLevel: CalendarLevel = "month",
+  maxLevel: CalendarLevel = "decade",
+): CalendarLevel {
+  const raised = Math.max(levels.indexOf(level), levels.indexOf(minLevel));
+  return levels[Math.min(raised, levels.indexOf(maxLevel))];
+}
 
 const pickedAt = { month: undefined, year: "month", decade: "year" } as const;
 

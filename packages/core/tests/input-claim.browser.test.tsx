@@ -114,3 +114,54 @@ test("a wrapper whose inputWrapperOrder leaves out the input never creates its c
   expect(field.inputs()).toEqual([]);
   expect(created).toBe(0);
 });
+
+test("an InputBase that is a div without its own ARIA is named by its label and keeps the look of what it holds apart", () => {
+  const { InputBase, Checkbox } = library;
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <InputBase
+        component="div"
+        withAria={false}
+        label="Plan"
+        wrapperProps={{ id: "plan" }}
+        data-testid="box"
+      >
+        <Checkbox disabled label="Later" />
+        <Checkbox label="Now" />
+      </InputBase>
+    ),
+    host,
+  );
+  flush();
+  const box = host.querySelector<HTMLElement>("[data-testid=box]");
+  if (box === null) throw new Error("The box is missing.");
+  expect(box.id).toBe("plan");
+  expect(getComputedStyle(box).opacity).toBe("1");
+  host.querySelector<HTMLElement>("input:enabled")?.focus({ focusVisible: true });
+  expect(getComputedStyle(box).outlineStyle).toBe("none");
+  dispose();
+  host.remove();
+});
+
+test("a TextInput in a section of a PillsInput keeps its own label, and the field of the PillsInput takes the other", () => {
+  using field = mounted(() => (
+    <library.PillsInput
+      label="Tastes"
+      leftSection={<library.TextInput label="Search" />}
+      aria-labelleDby="outer"
+    >
+      <library.PillsInput.Field />
+    </library.PillsInput>
+  ));
+  const inputOf = (label: string) =>
+    [...field.host.querySelectorAll("label")].find((each) => each.textContent === label)?.control;
+
+  expect(inputOf("Search")?.closest(".osechi-TextInput-root")).not.toBeNull();
+  expect(inputOf("Tastes")?.classList).toContain("osechi-PillsInputField-root");
+  expect(field.host.querySelectorAll("[data-field-box]")).toHaveLength(1);
+  expect(field.host.querySelector("[data-field-box]")?.getAttribute("aria-labelledby")).toBe(
+    "outer",
+  );
+});

@@ -1,6 +1,6 @@
 ---
 name: hydration-safe-code
-description: Write Solid 2.0 code that renders the same on the server and in the browser. Know where each line runs, keep browser APIs in an effect function or onSettled, compute per-run values (Date.now, Math.random, ids, localStorage, locale and timezone output) once on the server or read them after hydration, avoid markup the browser rewrites, read hydration warnings, and keep browser-only libraries off the server. Use this skill whenever code touches window, document, localStorage, random or time values, generated ids or HTML nesting in a Solid 2.0 app with ssr true, or when a window is not defined error or a Hydration warning appears, even if the user does not mention hydration.
+description: Write Solid 2.0 code that renders the same on the server and in the browser. Know where each line runs, keep browser APIs in an effect function or onSettled, compute per-run values (Date.now, Math.random, ids, localStorage, locale and timezone output) once on the server or read them after hydration, avoid markup the browser rewrites, read hydration warnings, keep browser-only libraries off the server, and write primitives that hand core a real source (transparent client-only nodes, onSettled, ssrSource client) instead of gating on hydration. Use this skill whenever code touches window, document, localStorage, random or time values, generated ids or HTML nesting in a Solid 2.0 app with ssr true, when writing a reusable primitive or hook that reads browser state, or when a window is not defined error or a Hydration warning appears, even if the user does not mention hydration.
 ---
 
 # Hydration-safe code
@@ -40,7 +40,7 @@ onSettled(() => {
 ```
 
 - A helper with no owner may guard with `isServer` from `@solidjs/web`. It stops the crash. It does not make the renders agree, so never use it in JSX that decides which elements exist.
-- `isHydrating()` from `solid-js` is true while the browser claims server HTML. Read it where the signal is created, to seed from the browser outside hydration.
+- Never branch on hydration state, such as `isHydrating()` or `if (hydrating) createEffect(...)`. The branch freezes what the first run decided, and readers that claim server HTML later in a stream see the wrong value. Seed with the server value and write the browser value from `onSettled`.
 - A component that cannot be made safe goes behind `clientOnly`. See `components-jsx`.
 
 ## Values that differ between server and client
@@ -78,6 +78,84 @@ The compiler fails the build with `The HTML provided is malformed` when the nest
 ## Third-party code
 
 A library that reads `window` at import fails before any component runs. Wrap the component in `clientOnly`, or import the library inside `onSettled`. Never import a browser-only library from a module the server loads.
+
+## Writing a primitive or hook
+
+A reusable function that reads browser state hands core a real reactive source. Core snapshots the server value and replays it to the readers that claim server HTML. The caller never needs to know about hydration.
+
+1. **Create shared nodes on both sides, before any `isServer` guard.** Signals, memos read in JSX, `onSettled` and `createUniqueId` take hydration ids on the server and in the browser, so both sides must create them in the same order.
+2. **Create client-only nodes after `if (isServer) return ...`, with `{ transparent: true }`.** Listeners, observers, timers and effects that touch the DOM have no server counterpart. A transparent node takes no hydration id, so later siblings keep theirs. Outside hydration the option does nothing.
+3. **Start a signal at the server value and write the live value from `onSettled`.** Or use a memo with `ssrSource: 'client'` and a `loadingValue`: the server and the claiming client render `loadingValue`, and the compute runs once hydration is done.
+4. **Return the real signal or memo.** Do not copy a memo's value onto another function with `Object.assign`.
+5. **Make a value that can change an accessor.** A plain `boolean` returned from the call cannot be the server value and then the client value. Use a plain value only for a capability check that is never rendered.
+
+```ts
+import { isServer } from '@solidjs/web';
+import { createEffect, createSignal, onSettled, type Accessor } from 'solid-js';
+
+export function createElementWidth(target: Accessor<HTMLElement | undefined>): Accessor<number> {
+  // Shared: both sides create these
+  const [width, setWidth] = createSignal(0);
+  onSettled(() => {
+    const el = target();
+    if (el) setWidth(el.offsetWidth);
+  });
+  if (isServer) return width;
+
+  // Client-only: no hydration id
+  createEffect(
+    target,
+    el => {
+      if (!el) return;
+      const observer = new ResizeObserver(() => setWidth(el.offsetWidth));
+      observer.observe(el);
+      return () => observer.disconnect();
+    },
+    { transparent: true },
+  );
+  return width;
+}
+```
+
+```ts
+import { createMemo } from 'solid-js';
+
+const language = createMemo(() => navigator.language, {
+  ssrSource: 'client',
+  loadingValue: 'en-US',
+});
+```
+
+### Module-level sources
+
+A source created at module scope may already be live before `hydrate()` runs. Keep one shared subscription and give each caller its own view: a signal that starts at the server value and an `onSettled` that subscribes it.
+
+```ts
+import { isServer } from '@solidjs/web';
+import { createSignal, onSettled, type Accessor } from 'solid-js';
+
+// One pair of window listeners for the whole app
+const setters = new Set<(online: boolean) => void>();
+if (!isServer) {
+  const notify = () => {
+    for (const set of setters) set(navigator.onLine);
+  };
+  window.addEventListener('online', notify);
+  window.addEventListener('offline', notify);
+}
+
+export function useOnline(): Accessor<boolean> {
+  const [online, setOnline] = createSignal(true);
+  onSettled(() => {
+    setOnline(navigator.onLine);
+    setters.add(setOnline);
+    return () => setters.delete(setOnline);
+  });
+  return online;
+}
+```
+
+Never export hydration helpers from a primitive library, and never put hydration rules in its README. If a primitive needs one, its API is wrong.
 
 ## Never cache a promise made in a computation
 

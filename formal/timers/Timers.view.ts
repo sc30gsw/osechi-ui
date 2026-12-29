@@ -1,4 +1,5 @@
 import { numberIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stepWords } from "#/scripts/formal/view-words.ts";
 
 const where = "the timers view";
 
@@ -28,7 +29,6 @@ export function state({ hook, left, value, gone }: Vars): string {
 }
 
 export function step(action: string, _from: Vars, to: Vars): string {
-  const told = steps[action];
-  if (told === undefined) throw new Error(`${action} is no action of the timers model.`);
+  const told = stepWords(steps, action, where);
   return to.called === true ? `${told} (the callback runs)` : told;
 }

@@ -1,4 +1,6 @@
-import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { parseAction } from "#/scripts/formal/state-graph.ts";
+import { recordIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stepWords, wordsFor } from "#/scripts/formal/view-words.ts";
 
 const where = "the click outside view";
 
@@ -23,13 +25,12 @@ const ends = new Set(["upInside", "upOutside", "upStopped", "cancel"]);
 
 type Vars = { start: TlaValue; called: TlaValue };
 
+function startOfFirst(start: TlaValue): string {
+  return stringIn(recordIn(start, where).first, where);
+}
+
 export function state({ start }: Vars): string {
-  if (typeof start !== "object" || start === null || Array.isArray(start)) {
-    throw new Error(`${where} reads a start for each pointer.`);
-  }
-  const told = starts[stringIn(start["first"], where)];
-  if (told === undefined) throw new Error(`${where} knows no such start.`);
-  return told;
+  return wordsFor(starts, startOfFirst(start), where);
 }
 
 function endOf(from: Vars, to: Vars): string {
@@ -40,9 +41,6 @@ function endOf(from: Vars, to: Vars): string {
 }
 
 export function step(action: string, from: Vars, to: Vars): string {
-  const [verb = "", pointer] = action.split("_");
-  if (pointer !== "first") return "the other pointer moves";
-  const told = ends.has(verb) ? endOf(from, to) : steps[verb];
-  if (told === undefined) throw new Error(`${action} is no action of the click outside model.`);
-  return told;
+  if (startOfFirst(from.start) === startOfFirst(to.start)) return "the other pointer moves";
+  return ends.has(parseAction(action).action) ? endOf(from, to) : stepWords(steps, action, where);
 }

@@ -6,7 +6,7 @@ import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
-const { MonthPicker, QuarterPicker, YearPicker, createCalendar } =
+const { MonthPicker, OsechiProvider, QuarterPicker, YearPicker, createCalendar } =
   await builtLibraries<LibraryExports>();
 
 function mounted(view: () => JSX.Element) {
@@ -27,6 +27,11 @@ function mounted(view: () => JSX.Element) {
     marked: (mark: string) =>
       [...host.querySelectorAll(`[data-${mark}]`)].map((each) => each.textContent),
     label: () => host.querySelector("[data-level-control]")?.textContent,
+    drawn: (selector: string) => {
+      const found = host.querySelector<HTMLElement>(selector);
+      if (found === null) throw new Error(`Nothing matches ${selector}.`);
+      return found;
+    },
     [Symbol.dispose]() {
       dispose();
       host.remove();
@@ -44,6 +49,7 @@ type Given = {
   readonly allowSingleDateInRange?: boolean;
   readonly presets?: unknown;
   readonly maxDate?: string;
+  readonly mt?: number;
 };
 
 const pickers = [
@@ -183,6 +189,38 @@ test("the months never show days, whatever level the app or a controller asks fo
   expect(page.label()).toBe("2021");
   expect(page.marked("selected")).toEqual([]);
 });
+
+test.each(pickers)(
+  "a highest level that the theme gives to every calendar leaves the controls of $name",
+  async ({ draw, names, dates }) => {
+    const drawn = "Calendar";
+    const onChange = vi.fn();
+    using page = mounted(() => (
+      <OsechiProvider theme={{ components: { [drawn]: { defaultProps: { maxLevel: "month" } } } }}>
+        {draw({ onChange })}
+      </OsechiProvider>
+    ));
+    await page.press(names[2]);
+    expect(onChange).toHaveBeenLastCalledWith(dates[2]);
+  },
+);
+
+test.each(pickers)(
+  "a style prop of $name with presets styles its box and leaves the theme's style of the calendar inside",
+  ({ name, draw, dates }) => {
+    const drawn = "Calendar";
+    const theme = { components: { [drawn]: { styles: { root: { margin: "10px" } } } } };
+    using page = mounted(() => (
+      <OsechiProvider theme={theme}>
+        {draw({ presets: [{ value: dates[0], label: "Now" }], mt: 20 })}
+      </OsechiProvider>
+    ));
+    const calendar = page.drawn(`.osechi-${name}-root`);
+    expect(calendar.parentElement?.closest("[class*='sx-mt']")).not.toBeNull();
+    expect(calendar.classList.contains("sx-mt")).toBe(false);
+    expect(calendar.style.marginTop).toBe("10px");
+  },
+);
 
 test("one month marks its year among the years, and a year of getYearControlProps wins", async () => {
   using page = mounted(() => (

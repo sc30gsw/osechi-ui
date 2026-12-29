@@ -72,9 +72,17 @@ function givenToAPart(props: ConsumerProps): ReadonlySet<string> {
   );
 }
 
+function withoutItsTarget(name: string, html: string): string {
+  const target = isComponentName(name) ? fixtures[name].besideItsTarget : undefined;
+  if (target === undefined) return html;
+  const written = new RegExp(`<${target}[^>]*>[^<]*</${target}>`).exec(html);
+  if (written === null) throw new Error(`${name}: its fixture renders no <${target}> beside it.`);
+  return html.replace(written[0], "");
+}
+
 export function render(name: string, props: ConsumerProps = {}): string {
   const fixtureProps = fixturePropsOf(name);
-  const html = renderGiven(name, { ...fixtureProps, ...props });
+  const html = withoutItsTarget(name, renderGiven(name, { ...fixtureProps, ...props }));
   const writesItself: readonly PropertyKey[] = isComponentName(name)
     ? (fixtures[name].ownAttributes ?? [])
     : [];

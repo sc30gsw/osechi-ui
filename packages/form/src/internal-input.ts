@@ -1,4 +1,5 @@
 import { deep, snapshot } from "solid-js";
+import { focusFieldOf } from "#/src/internal-focus.ts";
 import { isContainer, isCopyable } from "#/src/internal-values.ts";
 import { type GetInputPropsType } from "#/src/types.ts";
 
@@ -132,6 +133,10 @@ export function createInputNodes() {
   const nodes = new Map<string, WeakRef<HTMLElement>[]>();
   const elementsAt = (path: string) =>
     (nodes.get(path) ?? []).flatMap((bound) => bound.deref() ?? []);
+  const connectedAt = (path: string) =>
+    elementsAt(path)
+      .filter((node) => node.isConnected)
+      .toSorted(inDocumentOrder);
   return {
     bind: (path: string) => (node: HTMLElement) => {
       nodes.set(
@@ -139,10 +144,11 @@ export function createInputNodes() {
         [...elementsAt(path), node].map((element) => new WeakRef(element)),
       );
     },
-    first: (path: string) =>
-      elementsAt(path)
-        .filter((node) => node.isConnected)
-        .toSorted(inDocumentOrder)
-        .at(0) ?? null,
+    first: (path: string) => connectedAt(path).at(0) ?? null,
+    focus: (path: string, options?: FocusOptions) => {
+      const bound = connectedAt(path);
+      const first = bound.at(0);
+      if (first !== undefined) focusFieldOf(first, bound, options);
+    },
   };
 }

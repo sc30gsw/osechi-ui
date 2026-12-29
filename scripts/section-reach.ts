@@ -108,12 +108,14 @@ export function sectionReachOf({
   app,
   sections,
   base,
+  changed,
 }: {
   readonly projectRoot: string;
   readonly configFile: string;
   readonly app: string;
   readonly sections: string;
   readonly base: string;
+  readonly changed: readonly string[];
 }): TestReach {
   const workspace = workspaceAt(projectRoot);
   const directories = [...directoriesBuiltInto(workspace, [app])];
@@ -141,17 +143,23 @@ export function sectionReachOf({
     });
   };
 
-  const closureOf = (entries: readonly string[], literals: boolean): ReadonlySet<string> => {
+  const closureOf = (
+    entries: readonly string[],
+    literals: boolean,
+    leavesOut?: (file: string) => boolean,
+  ): ReadonlySet<string> => {
     const reached = new Set<string>();
     let next = [...entries];
     while (next.length > 0) {
       const found = importClosure(next, {
         atRunTime: true,
+        changed: changed.map((file) => join(projectRoot, file)),
+        ...(leavesOut ? { leavesOut } : {}),
         ...(literals ? { literalsFrom: projectRoot } : {}),
       }).filter((file) => !reached.has(file));
       for (const file of found) reached.add(file);
       next = found
-        .filter((file) => sourceExtensions.includes(extname(file)))
+        .filter((file) => sourceExtensions.includes(extname(file)) && existsSync(file))
         .flatMap((file) => importsOf(withoutTypeImports(read(file))).flatMap(modulesOf))
         .filter((file) => !reached.has(file));
     }
@@ -176,7 +184,9 @@ export function sectionReachOf({
   });
   const everyTestReads = new Set([
     ...everyRunReads,
-    ...closureOf([join(projectRoot, configFile), ...frame, ...builds], true),
+    ...closureOf([join(projectRoot, configFile), ...frame, ...builds], true, (file) =>
+      sectionFiles.includes(file),
+    ),
   ]);
 
   const reachesEveryTest = (file: string): boolean => {

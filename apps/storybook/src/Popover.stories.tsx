@@ -1,6 +1,7 @@
 import {
   Button,
   type FloatingPosition,
+  Mark,
   Modal,
   Popover,
   type PopoverProps,
@@ -11,6 +12,7 @@ import { createDisclosure } from "@osechi/primitives";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { drawnIn, drawnUntil, isVisible } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const opener = "Edit profile";
@@ -45,11 +47,9 @@ const field = () => screen.getByLabelText("Name", { selector: "input" });
 const part = (name: "arrow" | "overlay") =>
   document.querySelector<HTMLElement>(`.osechi-Popover-${name}`);
 
-const settling = { timeout: 3000 };
-
 async function shown(): Promise<HTMLElement> {
   const found = await screen.findByTestId("dropdown");
-  await waitFor(() => expect(found).toBeVisible(), settling);
+  await drawnIn(found);
   return found;
 }
 
@@ -421,12 +421,75 @@ export const TwentyPixelsAway: Story = {
   play: async () => {
     const found = await shown();
     await expect(found).toHaveAttribute("data-position", "right");
-    await waitFor(() =>
-      expect(
-        Math.round(found.getBoundingClientRect().left - target().getBoundingClientRect().right),
-      ).toBe(20),
-    );
+    const gap = () => found.getBoundingClientRect().left - target().getBoundingClientRect().right;
+    await drawnUntil(() => Math.round(gap()) === 20, "the dropdown is not 20 pixels away");
   },
+};
+
+export const MovedAlongBothAxes: Story = {
+  args: {
+    defaultOpened: true,
+    middlewares: { flip: false, shift: false },
+    offset: { mainAxis: 24, crossAxis: 40 },
+    position: "bottom-start",
+  },
+  play: async () => {
+    const found = await shown();
+    await drawnUntil(() => {
+      const panel = found.getBoundingClientRect();
+      const { bottom, left } = target().getBoundingClientRect();
+      return Math.round(panel.top - bottom) === 24 && Math.round(panel.left - left) === 40;
+    }, "the dropdown is not 24 pixels below and 40 pixels along its target");
+  },
+};
+
+const wrappedText = "a dish that is served at the start of the year";
+
+function besideItsWrappedText(inline: boolean): Story {
+  return {
+    tags: ["play-fn"],
+    args: { defaultOpened: true, middlewares: { flip: false, inline }, position: "bottom" },
+    render: (args) => (
+      <Text style={{ width: "14rem", padding: "6rem 2rem" }}>
+        Osechi is the name for{" "}
+        <Popover {...args}>
+          <Popover.Target>
+            <Mark role="button" tabindex={0}>
+              {wrappedText}
+            </Mark>
+          </Popover.Target>
+          <Popover.Dropdown data-testid="dropdown">New year</Popover.Dropdown>
+        </Popover>
+        .
+      </Text>
+    ),
+    play: async () => {
+      const found = await shown();
+      const text = screen.getByText(wrappedText);
+      const lines = [...text.getClientRects()];
+      const middleOf = ({ left, width }: DOMRect) => left + width / 2;
+      await expect(lines.length).toBeGreaterThan(1);
+      const last = lines.at(-1);
+      if (last === undefined) throw new Error("The text has no line.");
+      const all = text.getBoundingClientRect();
+      await expect(Math.abs(middleOf(all) - middleOf(last))).toBeGreaterThan(4);
+      const beside = inline ? last : all;
+      await drawnUntil(
+        () => Math.abs(middleOf(found.getBoundingClientRect()) - middleOf(beside)) < 2,
+        "the dropdown is not in the middle of its text",
+      );
+    },
+  };
+}
+
+export const BesideOneLineOfItsText: Story = {
+  ...besideItsWrappedText(true),
+  play: besideItsWrappedText(true).play,
+};
+
+export const BesideAllLinesOfItsText: Story = {
+  ...besideItsWrappedText(false),
+  play: besideItsWrappedText(false).play,
 };
 
 function movesTheTargetTo(top: string): void {
@@ -452,7 +515,7 @@ export const ChangesItsSideWhileOpen: Story = {
   play: async ({ args }) => {
     const found = await shown();
     movesTheTargetTo("calc(100vh - 3rem)");
-    await waitFor(() => expect(found).toHaveAttribute("data-position", "top"));
+    await drawnUntil(() => found.dataset["position"] === "top", "the dropdown is not above");
     await expect(args.onPositionChange).toHaveBeenCalledWith("top");
   },
 };
@@ -462,7 +525,7 @@ export const HiddenWhileItsTargetIsOutOfView: Story = {
   play: async () => {
     const found = await shown();
     movesTheTargetTo("-20rem");
-    await waitFor(() => expect(found).not.toBeVisible());
+    await drawnUntil(() => !isVisible(found), "the dropdown is still visible");
   },
 };
 
@@ -554,12 +617,13 @@ export const InAModalThatStaysOpen: Story = {
     );
   },
   play: async ({ args }) => {
-    await waitFor(() => expect(target()).toBeVisible(), settling);
+    await drawnIn(await screen.findByRole("button", { name: opener }));
     await pressesTheTarget();
     const overlay = document.querySelector<HTMLElement>(".osechi-Modal-overlay");
     if (overlay === null) throw new Error("The Modal has no overlay.");
     await userEvent.click(overlay);
     await isClosed();
+    await aWhile();
     await expect(args.onDismiss).toHaveBeenCalledOnce();
     await expect(target()).toBeVisible();
   },

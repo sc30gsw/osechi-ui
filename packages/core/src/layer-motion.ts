@@ -82,9 +82,7 @@ export function layerMotion(
   const hidden: JSX.CSSProperties = { ...styles?.common, ...styles?.out };
   const entersAtOnce = timing.enter === 0 && timing.enterDelay === undefined;
   const start = isDefault(styles) ? styles[enterFrom] : hidden.transform;
-  const from = openSinceMount
-    ? shown
-    : { ...hidden, transform: entersAtOnce ? shown.transform : start };
+  const from = openSinceMount || entersAtOnce ? shown : { ...hidden, transform: start };
   return written({
     "--layer-transition-property": styles?.transitionProperty,
     "--layer-in-opacity": shown.opacity,

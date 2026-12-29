@@ -9,7 +9,7 @@ import { type ComponentName, components, fixtures } from "#/tests/fixtures.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const library = await builtLibraries<LibraryExports>();
-const { Accordion, DirectionProvider, PinInput, Popover, Tabs } = library;
+const { Accordion, Combobox, DirectionProvider, PinInput, Popover, Tabs } = library;
 
 await linkLibraryStylesheets();
 
@@ -48,26 +48,45 @@ function carrierOf(name: ComponentName): ComponentName | undefined {
 
 const propsOf = (member: string | undefined): object =>
   member !== undefined && Object.hasOwn(fixtures, member)
-    ? fixtures[member as ComponentName].props
+    ? { "aria-label": member, ...fixtures[member as ComponentName].props }
     : {};
 
 const centredOnWholePixels = { target: 120, dropdown: 80 };
 
-function besideItsTarget(member: () => JSX.Element): JSX.Element {
+type Target = (props: { children: JSX.Element }) => JSX.Element;
+
+const targets: Partial<Record<keyof LibraryExports, Target>> = {
+  Combobox: Combobox.Target,
+  Popover: Popover.Target,
+};
+
+function besideItsTarget(Target: Target | undefined, member: () => JSX.Element): JSX.Element {
+  if (Target === undefined) return member();
   return (
     <>
-      <Popover.Target>
+      <Target>
         <button type="button" style={{ width: `${centredOnWholePixels.target}px` }}>
           Target
         </button>
-      </Popover.Target>
+      </Target>
       {member()}
     </>
   );
 }
 
+function givenTo(name: ComponentName): Record<string, unknown> {
+  const props = { ...propsOf(name) };
+  if (name !== "ComboboxGroup") return props;
+  return {
+    ...props,
+    get children() {
+      return <Combobox.Option value="osechi">Option</Combobox.Option>;
+    },
+  };
+}
+
 function created(name: ComponentName): JSX.Element {
-  const { props, standalone, within, carrier: given, carrierProps } = fixtures[name];
+  const { standalone, within, carrier: given, carrierProps } = fixtures[name];
   const placed = (
     member: keyof LibraryExports | undefined,
     inside: () => JSX.Element,
@@ -79,13 +98,13 @@ function created(name: ComponentName): JSX.Element {
           ...memberProps,
           ...(member === "Popover" ? { width: centredOnWholePixels.dropdown } : {}),
           get children() {
-            return member === "Popover" ? besideItsTarget(inside) : inside();
+            return besideItsTarget(targets[member], inside);
           },
         });
   const carrier = standalone ? undefined : (given ?? carrierOf(name));
   return placed(
     carrier,
-    () => placed(within, () => createComponent(built(name), props)),
+    () => placed(within, () => createComponent(built(name), givenTo(name))),
     carrierProps,
   );
 }
@@ -124,10 +143,13 @@ afterEach(() => document.documentElement.removeAttribute("dir"));
 
 const partless = "ModalRoot" satisfies ComponentName;
 
-function shownPartsFromTheInlineStart(dir: Direction, name: ComponentName) {
+const placedInThisFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+async function shownPartsFromTheInlineStart(dir: Direction, name: ComponentName) {
   const page = document.documentElement;
   page.dir = dir;
   using _ = mounted(() => created(name));
+  await placedInThisFrame();
   const around = page.getBoundingClientRect();
   return [...document.querySelectorAll('[class*="osechi-"]:not(body [dir="ltr"] *)')]
     .filter((part) => part.getClientRects().length > 0)
@@ -142,10 +164,10 @@ function shownPartsFromTheInlineStart(dir: Direction, name: ComponentName) {
 }
 
 for (const name of named) {
-  test(`every shown part of ${name} lies on a dir="rtl" page at the mirror image of its place on a dir="ltr" page`, () => {
-    const shown = shownPartsFromTheInlineStart("ltr", name);
+  test(`every shown part of ${name} lies on a dir="rtl" page at the mirror image of its place on a dir="ltr" page`, async () => {
+    const shown = await shownPartsFromTheInlineStart("ltr", name);
     expect(shown.length > 0).toBe(name !== partless);
-    expect(shownPartsFromTheInlineStart("rtl", name)).toEqual(shown);
+    expect(await shownPartsFromTheInlineStart("rtl", name)).toEqual(shown);
   });
 }
 

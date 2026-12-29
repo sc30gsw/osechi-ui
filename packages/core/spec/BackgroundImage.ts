@@ -1,5 +1,13 @@
 import { expect } from "vite-plus/test";
-import { computed, elementRoot, fixture, innerOf, testColours, unbuilt } from "#/spec/fixtures.ts";
+import {
+  computed,
+  elementRoot,
+  fixture,
+  innerOf,
+  testColours,
+  unbuilt,
+  pixelsInRem,
+} from "#/spec/fixtures.ts";
 import { type FunctionSpec, linkRoot, type PropsOf, type Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -114,7 +122,7 @@ export const backgroundImageSpec: FunctionSpec<typeof reference> = {
         expect(pictureOf(root), "the picture").toBe(drawnFrom(picture));
         expect(root.classList.contains(classOf({ part: "root" })), "the part's class").toBe(true);
         expect(computed(root, "--background-image-radius"), "--background-image-radius").toBe(
-          "10px",
+          pixelsInRem(10),
         );
       },
       status: "holds",

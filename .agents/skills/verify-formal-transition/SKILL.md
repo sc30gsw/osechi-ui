@@ -38,7 +38,7 @@ node scripts/run-skill-checks.ts verify-formal-transition
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The duration and the delay change only at rest in the model. A change while a wait is on holds for the next change of `mounted`; the differential run against the reference drives those.
 - The model has no clock: a wait ends when its step is taken.
 

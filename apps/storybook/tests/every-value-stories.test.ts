@@ -23,6 +23,8 @@ beforeAll(async () => {
 
 analyseTheLibraryFirst();
 
+const isAnotherNamedType = (type: string) => /^\w+$/.test(type) && !type.endsWith("Breakpoint");
+
 const byText = (a: string, b: string) => a.localeCompare(b);
 
 type EveryValue = {
@@ -83,8 +85,9 @@ test("the widths that separate the breakpoints lie between each two neighbours, 
 test("every prop that takes a breakpoint has an everyValueOf story at each width that separates two breakpoints, and none at another width or at none", async () => {
   const breakpointProps = new Set(
     Object.values(specsOfEachComponent()).flatMap((specs) =>
-      specs.flatMap(({ name, options, scale }) =>
+      specs.flatMap(({ name, options, scale, type }) =>
         scale === undefined &&
+        !isAnotherNamedType(type) &&
         JSON.stringify((options ?? []).map(String).sort(byText)) ===
           JSON.stringify([...breakpointNames].sort(byText))
           ? [name]

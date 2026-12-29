@@ -1,10 +1,13 @@
-import { matchesGlob } from "node:path";
-
+import { globSync, readFileSync } from "node:fs";
+import { join, matchesGlob, relative } from "node:path";
+import { withoutTypeImports } from "#/scripts/import-closure.ts";
+import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { formalSkillPrefix } from "#/scripts/skill-prefixes.ts";
+import { fileNamedBy, posix } from "#/scripts/subpath.ts";
 
 export { formalModels, type FormalModel } from "#/scripts/formal-models.ts";
 
-export const modelFilePatterns = ["**/*.tla", "**/*.cfg"] as const;
+export const modelFilePatterns = ["**/*.tla", "**/*.tla.ts", "**/*.cfg"] as const;
 const formalSkillFiles = `.agents/skills/${formalSkillPrefix}*/**`;
 
 export function isModelFile(path: string): boolean {
@@ -15,55 +18,21 @@ export function isFormalVerificationFile(path: string): boolean {
   return isModelFile(path) || matchesGlob(path, formalSkillFiles);
 }
 
-export const kernelModules = [
-  "packages/carousel/src/internal-carousel-states.ts",
-  "packages/core/src/accordion-request.ts",
-  "packages/core/src/button-states.ts",
-  "packages/core/src/collapse-states.ts",
-  "packages/core/src/color-scheme-states.ts",
-  "packages/core/src/delayed-hover-states.ts",
-  "packages/core/src/direction-states.ts",
-  "packages/core/src/group-values-states.ts",
-  "packages/core/src/held-text-states.ts",
-  "packages/core/src/input-states.ts",
-  "packages/core/src/modal-stack.ts",
-  "packages/core/src/modal-states.ts",
-  "packages/core/src/native-select-states.ts",
-  "packages/core/src/pin-input-states.ts",
-  "packages/core/src/popover-states.ts",
-  "packages/core/src/radio-group-states.ts",
-  "packages/core/src/roving-step.ts",
-  "packages/core/src/scroll-area-states.ts",
-  "packages/core/src/seam-states.ts",
-  "packages/core/src/tabs-request.ts",
-  "packages/core/src/transition-states.ts",
-  "packages/core/src/transition-stop.ts",
-  "packages/dates/src/internal-calendar.ts",
-  "packages/dates/src/internal-date-input-states.ts",
-  "packages/dates/src/internal-picker-input-states.ts",
-  "packages/dates/src/internal-selection.ts",
-  "packages/dropzone/src/internal-drag-targets.ts",
-  "packages/dropzone/src/internal-dropzone-states.ts",
-  "packages/form/src/internal-lists.ts",
-  "packages/form/src/internal-timing.ts",
-  "packages/modals/src/internal-order.ts",
-  "packages/primitives/src/internal-clipboard-decisions.ts",
-  "packages/primitives/src/internal-countdown-decisions.ts",
-  "packages/primitives/src/internal-drag-decisions.ts",
-  "packages/primitives/src/internal-floating-window-decisions.ts",
-  "packages/primitives/src/internal-focus-decisions.ts",
-  "packages/primitives/src/internal-focus-within-decisions.ts",
-  "packages/primitives/src/internal-hold-repeat-decisions.ts",
-  "packages/primitives/src/internal-long-press-decisions.ts",
-  "packages/primitives/src/internal-mask-decisions.ts",
-  "packages/primitives/src/internal-pace-decisions.ts",
-  "packages/primitives/src/internal-press-decisions.ts",
-  "packages/primitives/src/internal-roving-decisions.ts",
-  "packages/primitives/src/internal-scroll-decisions.ts",
-  "packages/primitives/src/internal-scroll-into-view-decisions.ts",
-  "packages/primitives/src/internal-scroller-decisions.ts",
-  "packages/primitives/src/internal-scrub-decisions.ts",
-  "packages/primitives/src/internal-splitter-decisions.ts",
-  "packages/primitives/src/internal-storage-decisions.ts",
-  "packages/primitives/src/internal-timer-decisions.ts",
-] as const;
+const modelsAndReplays = ["formal/**/*.tla.ts", "tests/support/formal-*successors.ts"];
+const importedFile = /\bfrom\s*["']([^"']+)["']/g;
+
+function filesImportedBy(file: string): string[] {
+  const source = withoutTypeImports(readFileSync(file, "utf8"));
+  return [...source.matchAll(importedFile)].flatMap(
+    ([, specifier]) => fileNamedBy(file, specifier) ?? [],
+  );
+}
+
+export const kernelModules: readonly string[] = [
+  ...new Set(
+    globSync(modelsAndReplays, { cwd: repositoryRoot })
+      .flatMap((file) => filesImportedBy(join(repositoryRoot, file)))
+      .map((file) => posix(relative(repositoryRoot, file)))
+      .filter((file) => matchesGlob(file, "packages/*/src/**")),
+  ),
+].sort();

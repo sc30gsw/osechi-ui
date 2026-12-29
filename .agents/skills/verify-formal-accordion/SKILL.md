@@ -43,7 +43,7 @@ node scripts/run-skill-checks.ts verify-formal-accordion
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Three controls stand for any number: each rule speaks of a control and its neighbours, and three give a first, a middle and a last.
 - A disabled control is a native disabled button: no press reaches it and Tab skips it, so the model gives it no step.
 - The open set is the SDK's protocol, restated. The model has no `value` change from the app: a controlled `Accordion` pushes the value it is given to the SDK as the SDK's own step.

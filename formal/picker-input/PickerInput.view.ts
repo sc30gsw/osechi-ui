@@ -1,4 +1,4 @@
-import { booleanIn, numberIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { booleanIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 
 const where = "the picker input view";
 
@@ -7,22 +7,22 @@ export const title =
 
 type Vars = { opened: TlaValue; value: TlaValue; draft: TlaValue };
 
-function datesIn(value: TlaValue): number[] {
-  if (typeof value !== "object" || value === null) throw new Error(`${where}: no list of dates.`);
-  return Object.values(value).map((date) => numberIn(date, where));
-}
+const ranges: Readonly<Record<string, string>> = {
+  none: "no range",
+  first: "a start with no end",
+  last: "a whole range",
+};
 
-function rangeText(value: TlaValue): string {
-  const [start, end] = datesIn(value);
-  if (start === 0) return "no range";
-  return end === 0 ? "a start with no end" : "a whole range";
-}
-
-const isDrafted = (vars: Vars) => datesIn(vars.draft).join() !== datesIn(vars.value).join();
+const rangeText = (dates: TlaValue) => ranges[stringIn(dates, where)];
 
 export function state(vars: Vars): string {
-  const held = `${group(vars)}, and the input holds ${rangeText(vars.value)}`;
-  return isDrafted(vars) ? `${held} while ${rangeText(vars.draft)} waits for the submit` : held;
+  if (!booleanIn(vars.opened, where)) {
+    return `${group(vars)}, and the input holds ${rangeText(vars.value)}`;
+  }
+  if (vars.draft === vars.value) return `${group(vars)}, and nothing waits for the submit`;
+  return vars.draft === "first"
+    ? `${group(vars)}, and a start with no end waits, which the submit does not take`
+    : `${group(vars)}, and a change waits for the submit`;
 }
 
 export const colors = { "The dropdown is closed": "blue", "The dropdown is open": "teal" };
@@ -43,7 +43,7 @@ const steps: Readonly<Record<string, string>> = {
 };
 
 export function step(action: string): string {
-  const said = steps[action.split("_")[0]];
+  const said = steps[action.split("(")[0]];
   if (said === undefined) throw new Error(`${action} is no action of the picker input model.`);
   return said;
 }

@@ -1,6 +1,5 @@
 import * as fc from "fast-check";
 import { expect, onTestFinished, test, vi } from "vite-plus/test";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { keyOf, numberIn, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
 import { createClipboard } from "#/src/index.ts";
@@ -32,7 +31,7 @@ function settledByTheTest(): Settle[] {
   return writes;
 }
 
-const graph = await modelGraph(formalModels.clipboard);
+const graph = await modelGraph("formal/clipboard/Clipboard.tla.ts");
 const inClipboard = "the clipboard replay";
 
 function errorOf(copy: number): Error {

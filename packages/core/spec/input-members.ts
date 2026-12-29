@@ -54,8 +54,7 @@ const marksOf = (element: Element) => [
   element.classList.contains("given"),
 ];
 
-/** What names an input beside a label's `for`. A picker input lists its value after its label, and those two are left out. */
-export function labelsOf(input: Element): string | null {
+export function labelIdBesideFor(input: Element): string | null {
   const given = input.getAttribute("aria-labelledby");
   const [label = "", value] = given?.split(" ") ?? [];
   if (value !== `${input.id}-value`) return given;
@@ -149,7 +148,7 @@ export function wrapperPartProps(
       assert: ({ root, at, update }) => {
         const field = input(root);
         expect(at({ part: "label" }).id, "the label's id").toBe("the-label");
-        expect(labelsOf(field), "labelled by").toBe("the-label");
+        expect(labelIdBesideFor(field), "labelled by").toBe("the-label");
         expect(at({ part: "error" }).id, "the error's id").toBe(`${field.id}-error`);
         expect(field.getAttribute("aria-describedby"), "described by").toBe(
           `${field.id}-error the-description`,
@@ -196,7 +195,7 @@ export function wrapperPartProps(
       fixture: fixtureOf({ label: "Mail", labelProps: { component: "h2" } }),
       assert: ({ root, at, update }) => {
         const label = () => at({ part: "label" });
-        const labelledBy = () => labelsOf(input(root));
+        const labelledBy = () => labelIdBesideFor(input(root));
         expect(label().localName, "the element").toBe("h2");
         expect(label().hasAttribute("for"), "for").toBe(false);
         expect(labelledBy(), "labelled by").toBe(label().id);
@@ -226,7 +225,7 @@ export function wrapperPartProps(
         const described = () => field.getAttribute("aria-describedby");
         expect(field.id, "the input's id").not.toBe("");
         expect(at({ part: "label" }).id, "the label's id").toBe(`${field.id}-label`);
-        expect(labelsOf(field), "labelled by").toBe(`${field.id}-label`);
+        expect(labelIdBesideFor(field), "labelled by").toBe(`${field.id}-label`);
         for (const part of messageProps) {
           expect(at({ part }).id, part).toBe(`${field.id}-${part}`);
         }

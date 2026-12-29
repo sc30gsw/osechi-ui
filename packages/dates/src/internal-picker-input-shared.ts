@@ -5,7 +5,7 @@ import type { ClearSectionMode } from "#/src/internal-clear-section.tsx";
 export type PickerDropdownType = "popover" | "modal";
 
 /** What every input with a dropdown of dates takes. */
-export type DatesInputSharedProps = {
+export type DatesInputSharedProps = Omit<InputBaseOwnProps, "inputSize" | "multiline"> & {
   /** The props of the `Popover` of the dropdown. */
   popoverProps?: Omit<PopoverProps, "children">;
   /** Shows a button that empties the input, while it has a value. */
@@ -25,16 +25,15 @@ export type DatesInputSharedProps = {
 };
 
 /** What every picker input takes of its dropdown and its button. */
-export type PickerInputSharedProps = Omit<InputBaseOwnProps, "inputSize" | "multiline"> &
-  DatesInputSharedProps & {
-    /** Where the calendar opens: beside the input, or in a modal over the page. */
-    dropdownType?: PickerDropdownType;
-    /** The props of the `Modal` of the dropdown. */
-    modalProps?: Omit<ModalProps, "children" | "opened">;
-    /** What the button says that takes the dates picked in a modal, that of the `DatesProvider` unless given. */
-    submitButtonLabel?: string;
-    /** The props of that button. */
-    submitButtonProps?: ButtonProps;
-    /** Called each time the dropdown closes. */
-    onDropdownClose?: () => void;
-  };
+export type PickerInputSharedProps = DatesInputSharedProps & {
+  /** Where the calendar opens: beside the input, or in a modal over the page. */
+  dropdownType?: PickerDropdownType;
+  /** The props of the `Modal` of the dropdown. */
+  modalProps?: Omit<ModalProps, "children" | "opened">;
+  /** What the button says that takes the dates picked in a modal, that of the `DatesProvider` unless given. */
+  submitButtonLabel?: string;
+  /** The props of that button. */
+  submitButtonProps?: ButtonProps;
+  /** Called each time the dropdown closes. */
+  onDropdownClose?: () => void;
+};

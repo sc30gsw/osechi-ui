@@ -24,6 +24,8 @@ type PasteOptions = WrittenTime & {
   pasteSplit: TimePickerPasteSplit | undefined;
 };
 
+export const defaultAmPmLabels = { am: "AM", pm: "PM" } as const satisfies TimePickerAmPmLabels;
+
 function dayPeriodOf(hour: number, labels: TimePickerAmPmLabels): string {
   return hour >= 12 ? labels.pm : labels.am;
 }

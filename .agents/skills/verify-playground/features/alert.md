@@ -17,7 +17,7 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Each setting, before and after, then the close.** `apps/playground/tests/alert.e2e.ts` drives "each setting changes the message, and its close button takes it off the page": it captions each switch, reads the colours, the corner, the accessible name and the parts on both sides, and closes the message with the keyboard and with the mouse.
+- **Each setting, before and after, then the close.** `apps/playground/tests/alert.e2e.ts` drives "each setting changes the message, and its close button takes it off the page": it captions each switch, reads the colours, the corner, the accessible name and the parts on both sides, puts the pointer on the cross and reads the disc behind it, and closes the message with the keyboard and with the mouse.
 
 ## Gotchas
 

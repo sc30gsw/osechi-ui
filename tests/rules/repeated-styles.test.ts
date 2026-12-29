@@ -9,7 +9,10 @@ type PartStyle = { readonly part: string; readonly declarations: ReadonlySet<str
 const fewestRepeated = 9;
 const shareRepeated = 0.8;
 
-const repeatedUntilShared: readonly (readonly string[])[] = [["Checkbox.root", "Radio.root"]];
+const repeatedUntilShared: readonly (readonly string[])[] = [
+  ["Checkbox.input", "Radio.radio"],
+  ["Checkbox.root", "Radio.root"],
+];
 
 const wordsOf = (name: string) => name.replaceAll(/(?<=[a-z])(?=[A-Z])/g, "-").toLowerCase();
 

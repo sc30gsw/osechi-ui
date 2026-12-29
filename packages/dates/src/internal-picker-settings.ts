@@ -12,7 +12,7 @@ import type {
 
 /** A value that one press picks, shown beside a picker of the same type. */
 export type PickerPreset<Type extends DatePickerType = "default"> = {
-  /** What the picker then holds, each date as `YYYY-MM-DD`. */
+  /** What the picker then holds, each date as `YYYY-MM-DD`. `WeekPicker` and `QuarterPicker` hold the first day of its week or quarter. */
   value: DatePickerValue<Type, DateStringValue>;
   label: JSX.Element;
 };
@@ -34,6 +34,8 @@ export type PickerSettings<Type extends DatePickerType> = {
   presets?: readonly PickerPreset<Type>[];
 };
 
+type LevelOfMonths = Exclude<CalendarLevel, "month">;
+
 export type MonthsSettings = Omit<
   CalendarSettings,
   | "excludeDate"
@@ -52,7 +54,20 @@ export type MonthsSettings = Omit<
   | "monthLabelFormat"
   | "onNextMonth"
   | "onPreviousMonth"
->;
+  | "level"
+  | "defaultLevel"
+  | "maxLevel"
+  | "onLevelChange"
+> & {
+  /** What to show: the months of a year or the years of a decade. Giving it makes the level controlled: a press then only calls `onLevelChange`. */
+  level?: LevelOfMonths;
+  /** What to show at first while `level` is not given, `year` unless given. */
+  defaultLevel?: LevelOfMonths;
+  /** The highest level a press reaches. At `year` the label is no button. */
+  maxLevel?: LevelOfMonths;
+  /** Called with the level to show when the label or a year is pressed. */
+  onLevelChange?: (level: LevelOfMonths) => void;
+};
 
 export type YearsSettings = Omit<
   MonthsSettings,
@@ -66,7 +81,9 @@ export type YearsSettings = Omit<
   | "onMonthSelect"
   | "onNextYear"
   | "onPreviousYear"
+  | "withNativeLevelSelect"
   | "yearLabelFormat"
+  | "yearsSelectRange"
 >;
 
 export type WeeksSettings = Omit<CalendarSettings, "withWeekNumbers"> & {
@@ -74,28 +91,14 @@ export type WeeksSettings = Omit<CalendarSettings, "withWeekNumbers"> & {
   getWeekControlProps?: GetWeekControlProps;
 };
 
-type LevelAboveTheDays = Exclude<CalendarLevel, "month">;
-
 export type QuartersSettings = Omit<
   MonthsSettings,
-  | "defaultLevel"
   | "enableKeyboardNavigation"
   | "getMonthControlProps"
-  | "level"
-  | "maxLevel"
   | "monthsListFormat"
-  | "onLevelChange"
   | "onMonthMouseEnter"
   | "onMonthSelect"
 > & {
-  /** What to show: the quarters of a year or the years of a decade. Giving it makes the level controlled: a press then only calls `onLevelChange`. */
-  level?: LevelAboveTheDays;
-  /** What to show at first while `level` is not given, `year` unless given. */
-  defaultLevel?: LevelAboveTheDays;
-  /** The highest level a press reaches. With `year` the label is no button. */
-  maxLevel?: LevelAboveTheDays;
-  /** Called with the level to show when a label or a year is pressed. */
-  onLevelChange?: (level: LevelAboveTheDays) => void;
   /** Writes the label of each quarter: format tokens, or a function that gets the first day of the quarter as `YYYY-MM-DD`. */
   quartersListFormat?: DateLabelFormat<JSX.Element>;
   /** Gives the `PickerControl` of a quarter its props, such as `disabled`, from the first day of the quarter as `YYYY-MM-DD`. They win over the props of the selection, and `disabled` over the bounds. */

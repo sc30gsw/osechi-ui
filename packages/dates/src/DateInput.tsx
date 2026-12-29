@@ -6,15 +6,14 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
-  type InputBaseOwnProps,
   inputFamily,
   pickProps,
   stableClassesLike,
   withDefaults,
   withProps,
 } from "@osechi/core/authoring";
-import { children, omit, onCleanup, untrack } from "solid-js";
-import { createDateInput } from "#/src/create-date-input.ts";
+import { children, createRenderEffect, omit, untrack } from "solid-js";
+import { dateInputOpening } from "#/src/create-date-input.ts";
 import { DatePicker } from "#/src/DatePicker.tsx";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { HiddenDatesInput } from "#/src/hidden-dates-input.tsx";
@@ -23,7 +22,10 @@ import { ClearSection } from "#/src/internal-clear-section.tsx";
 import { createDateInputValue } from "#/src/internal-date-input-value.ts";
 import { withDropdownRoom } from "#/src/internal-dropdown-room.ts";
 import { dateLabel } from "#/src/internal-labels.ts";
-import type { PickerInputController } from "#/src/internal-picker-input-controller.ts";
+import type {
+  PickerInputController,
+  RegisteredPickerInput,
+} from "#/src/internal-picker-input-controller.ts";
 import type { DatesInputSharedProps } from "#/src/internal-picker-input-shared.ts";
 import { createOwnController } from "#/src/internal-picker-input.tsx";
 import {
@@ -57,8 +59,7 @@ type WrappedPart =
 export type DateInputProps = ElementProps<
   "input",
   typeof styles,
-  Omit<InputBaseOwnProps, "inputSize" | "multiline"> &
-    Omit<CalendarSettings, "static" | "controller" | "size"> &
+  Omit<CalendarSettings, "static" | "controller" | "size"> &
     DatesInputSharedProps & {
       /** Holds the dropdown, the date and the level outside, made by `createDateInput`. The input then ignores `date`, `defaultDate`, `onDateChange`, `level`, `defaultLevel`, `onLevelChange` and the `opened` and `onChange` of `popoverProps`. */
       controller?: PickerInputController;
@@ -132,23 +133,22 @@ export function DateInput(rawProps: DateInputProps): JSX.Element {
   const context = useDatesContext();
   const locale = () => context.getLocale(props.locale);
   const ownController = untrack(() =>
-    createOwnController({ create: createDateInput, settings: props }),
+    createOwnController({ settings: props, ...dateInputOpening }),
   );
   const controller = () => props.controller ?? ownController;
   const isOff = () => Boolean(props.disabled || props.readOnly);
   const canEmpty = () => Boolean(props.allowDeselect || props.clearable);
   const { value, typed, take } = createDateInputValue(props, canEmpty, controller);
-  onCleanup(
-    untrack(controller).registerPickerInput({
-      get valueDate() {
-        return toDateString(value());
-      },
-      fallbackDate: null,
-      get disabled() {
-        return isOff();
-      },
-    }),
-  );
+  const registered: RegisteredPickerInput = {
+    get valueDate() {
+      return toDateString(value());
+    },
+    fallbackDate: null,
+    get disabled() {
+      return isOff();
+    },
+  };
+  createRenderEffect(controller, (current) => current.registerPickerInput(registered));
   const text = () => {
     const date = value();
     const written =

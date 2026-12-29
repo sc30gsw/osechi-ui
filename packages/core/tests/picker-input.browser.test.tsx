@@ -3,6 +3,7 @@ import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
+import type { ModalProps } from "#/src/Modal.tsx";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
@@ -10,6 +11,7 @@ const {
   createDatePickerInput,
   DatePickerInput,
   MonthPickerInput,
+  OsechiProvider,
   QuarterPickerInput,
   WeekPickerInput,
   YearPickerInput,
@@ -125,6 +127,145 @@ test("a modal takes the picked days only when its button is pressed, and a close
   await shown.pick("Save");
   await shown.closed();
   expect(told).toEqual([["2026-03-10", "2026-03-12"]]);
+});
+
+test("a modal keeps the picked days while the app changes something else that its disabled reads", async () => {
+  const told: unknown[] = [];
+  const [seats, setSeats] = createSignal(5);
+  using shown = mounted(() => (
+    <DatePickerInput
+      dropdownType="modal"
+      type="multiple"
+      label="Days"
+      defaultDate="2026-03-01"
+      disabled={seats() < 1}
+      onChange={(days) => told.push(days)}
+    />
+  ));
+  await shown.open();
+  await shown.pick("12 March 2026");
+  setSeats(4);
+  flush();
+  await shown.pick("Save");
+  await shown.closed();
+  expect(told).toEqual([["2026-03-12"]]);
+});
+
+test("a modal is named by its input unless the app names it, and the open input says which element it controls", async () => {
+  const [modalProps, setModalProps] = createSignal<Omit<ModalProps, "children" | "opened">>();
+  using shown = mounted(() => (
+    <DatePickerInput
+      dropdownType="modal"
+      label="Visit"
+      placeholder="Pick a day"
+      modalProps={modalProps()}
+    />
+  ));
+  const names = () => {
+    const dialog = found(shown.dropdown());
+    const labels = (dialog.getAttribute("aria-labelledby") ?? "").split(" ").filter(Boolean);
+    return [
+      dialog.getAttribute("aria-label"),
+      ...labels.map((id) => document.getElementById(id)?.textContent),
+    ];
+  };
+  expect(shown.input().getAttribute("aria-controls")).toBeNull();
+  await shown.open();
+  expect(names()).toEqual([null, "Pick a day"]);
+  const controlled = document.getElementById(shown.input().getAttribute("aria-controls") ?? "");
+  expect(shown.dropdown()?.contains(controlled)).toBe(true);
+  setModalProps({ label: "Choose days" });
+  flush();
+  expect(names()).toEqual([null, "Choose days"]);
+  setModalProps({ label: true });
+  flush();
+  expect(names()).toEqual([null, "Pick a day"]);
+  setModalProps({ attributes: { content: { "aria-label": "Your days" } } });
+  flush();
+  expect(names()).toEqual(["Your days"]);
+});
+
+test("an input that changes its controller tells the new one its value and whether it is disabled", async () => {
+  const controllers = [createDatePickerInput(), createDatePickerInput()];
+  const [at, setAt] = createSignal(0);
+  const [disabled, setDisabled] = createSignal(false);
+  using shown = mounted(() => (
+    <DatePickerInput
+      label="Visit"
+      controller={controllers[at()]}
+      defaultValue="2026-03-14"
+      disabled={disabled()}
+    />
+  ));
+  setAt(1);
+  setDisabled(true);
+  flush();
+  controllers[1].openDropdown();
+  flush();
+  expect(controllers[1].isDropdownOpened()).toBe(false);
+  setDisabled(false);
+  flush();
+  controllers[1].openDropdown();
+  flush();
+  await expect.poll(shown.dropdown).not.toBeNull();
+  expect(controllers[1].getDate()).toBe("2026-03-14");
+});
+
+test("an opening goes to the first level within the limits, and tells no level beyond them", async () => {
+  const told: string[] = [];
+  using shown = mounted(() => (
+    <DatePickerInput
+      label="Visit"
+      defaultLevel="decade"
+      maxLevel="year"
+      defaultDate="2026-03-14"
+      onLevelChange={(level) => told.push(level)}
+    />
+  ));
+  await shown.open();
+  await shown.pick("Apr");
+  await userEvent.keyboard("{Escape}");
+  await shown.closed();
+  await shown.open();
+  expect(told).toEqual(["month", "year"]);
+});
+
+test("an input of no first level opens at the lowest one it allows, and tells that level", async () => {
+  const told: string[] = [];
+  using shown = mounted(() => (
+    <DatePickerInput
+      label="Visit"
+      minLevel="year"
+      defaultDate="2026-03-14"
+      onLevelChange={(level) => told.push(level)}
+    />
+  ));
+  await shown.open();
+  await shown.pick("2026");
+  await userEvent.keyboard("{Escape}");
+  await shown.closed();
+  await shown.open();
+  expect(told).toEqual(["decade", "year"]);
+});
+
+test("a calendar of the full width stays within the window", async () => {
+  const sheets = ["../dist/styles.css", "../../dates/dist/styles.css"].map((path) => {
+    const sheet = document.createElement("link");
+    sheet.rel = "stylesheet";
+    sheet.href = new URL(path, import.meta.url).href;
+    return sheet;
+  });
+  const loaded = sheets.map((sheet) => new Promise((resolve) => (sheet.onload = resolve)));
+  document.head.append(...sheets);
+  await Promise.all(loaded);
+  using shown = mounted(() => (
+    <OsechiProvider>
+      <DatePickerInput label="Visit" fullWidth />
+    </OsechiProvider>
+  ));
+  await shown.open();
+  expect(found(shown.dropdown()).getBoundingClientRect().width).toBeLessThanOrEqual(innerWidth);
+  for (const sheet of sheets) sheet.remove();
 });
 
 test("the clear button empties the input without opening it", async () => {

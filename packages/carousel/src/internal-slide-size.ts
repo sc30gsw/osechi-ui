@@ -1,3 +1,5 @@
+import { pixelsInRem } from "@osechi/core/authoring";
+
 type SlideSize = {
   readonly gap: string;
   readonly includesGap: boolean;
@@ -18,13 +20,8 @@ function withoutGap(size: string, gap: string): string {
   return share === undefined ? `${size} - ${gap}` : `${size} + ${gap} * ${share - 1}`;
 }
 
-function lengthOf(written: string | number): string {
-  const isNumber = String(written).trim() !== "" && Number.isFinite(Number(written));
-  return isNumber ? `${Number(written) / 16}rem` : String(written);
-}
-
 export function slideSizeOf(written: string | number, by: SlideSize): string {
-  const size = lengthOf(written);
+  const size = pixelsInRem(String(written));
   if (isKeyword(size)) return size;
   return `round(down, ${by.includesGap ? withoutGap(size, by.gap) : size} + ${by.step} / 50, ${by.step})`;
 }

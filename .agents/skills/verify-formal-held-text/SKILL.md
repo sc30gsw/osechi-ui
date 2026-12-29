@@ -34,7 +34,7 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Two texts stand for every text.
 - The user's edit and the app's answer are one step. The look after an edit is a microtask of the event, so it comes before the next event. Solid delegates `input`, so every Solid handler of the event has run by then.
 - The look after a change is a task of its own, because Solid does not delegate `change`: a handler on a form runs after the field's, and a blur follows. The look after a composition is one too, because some browsers send the last `input` event after `compositionend`.

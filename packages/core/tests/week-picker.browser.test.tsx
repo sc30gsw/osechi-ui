@@ -6,7 +6,7 @@ import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
-const { DatesProvider, WeekPicker } = await builtLibraries<LibraryExports>();
+const { DatesProvider, OsechiProvider, WeekPicker } = await builtLibraries<LibraryExports>();
 
 function mounted(view: () => JSX.Element) {
   const host = document.createElement("div");
@@ -42,6 +42,17 @@ function mounted(view: () => JSX.Element) {
     },
   };
 }
+
+test("a highest level that the theme gives to every calendar holds in a WeekPicker too", () => {
+  const drawn = "Calendar";
+  using page = mounted(() => (
+    <OsechiProvider theme={{ components: { [drawn]: { defaultProps: { maxLevel: "month" } } } }}>
+      <WeekPicker defaultDate="2022-04-11" />
+    </OsechiProvider>
+  ));
+  expect(page.label()).toBe("April 2022");
+  expect(() => page.button("April 2022")).toThrow("No button");
+});
 
 test("ArrowDown and ArrowUp go from week to week, past the ones that are off, and turn the month at its ends", async () => {
   using page = mounted(() => (

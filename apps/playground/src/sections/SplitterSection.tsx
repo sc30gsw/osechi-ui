@@ -1,4 +1,4 @@
-import { createSplitter, type SplitterPaneSize } from "@osechi/primitives";
+import { createSplitter } from "@osechi/primitives";
 import { createSignal } from "solid-js";
 import { placeOnPage } from "#/src/section-order.ts";
 
@@ -15,20 +15,20 @@ export function SplitterSection() {
   const [fixed, setFixed] = createSignal(false);
   const [disabled, setDisabled] = createSignal(false);
   const [narrow, setNarrow] = createSignal(false);
+  const [rtl, setRtl] = createSignal(false);
   const [drags, setDrags] = createSignal(0);
   const splitter = createSplitter({
     panels: () => [fixed() ? pixels : share, { defaultSize: 70, min: 20 }],
     onResizeEnd: () => setDrags((count) => count + 1),
   });
-  const lengthOf = (size: SplitterPaneSize) =>
-    typeof size === "number"
-      ? { flex: `${size} 1 0`, width: "auto" }
-      : { flex: "0 0 auto", width: size };
   const pane = (index: number) => ({
-    ...lengthOf(splitter.sizes()[index] ?? 0),
-    "min-width": "0",
+    ...splitter.getPaneStyle(index),
     overflow: "hidden",
   });
+  const reach = () => {
+    const handle = splitter.getHandleProps({ index: 0 });
+    return `${handle["aria-valuemin"]} to ${handle["aria-valuemax"]}`;
+  };
   const setUnit = (isFixed: boolean) => {
     setFixed(isFixed);
     splitter.setSizes(isFixed ? [pixels.defaultSize, 70] : [share.defaultSize, 70]);
@@ -61,9 +61,18 @@ export function SplitterSection() {
         />
         Handle disabled
       </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={rtl()}
+          onChange={(event) => setRtl(event.currentTarget.checked)}
+        />
+        Right to left
+      </label>
       <div
         ref={splitter.ref}
         data-testid="splitter-panes"
+        dir={rtl() ? "rtl" : "ltr"}
         style={{ display: "flex", width: narrow() ? "400px" : "600px", height: "160px" }}
       >
         <div data-testid="splitter-sidebar" style={{ ...pane(0), background: "#dbe4ff" }}>
@@ -96,7 +105,8 @@ export function SplitterSection() {
             .map((size) => (typeof size === "number" ? `${Math.round(size)}` : size))
             .join(" and ")}
         </output>
-        , drags ended: <output data-testid="splitter-drags">{drags()}</output>
+        , the handle goes from <output data-testid="splitter-reach">{reach()}</output>, drags ended:{" "}
+        <output data-testid="splitter-drags">{drags()}</output>
       </p>
     </section>
   );

@@ -1,43 +1,26 @@
 import { createMemo } from "solid-js";
+import type { OsechiTheme } from "#/src/create-theme.ts";
+import { breakpointLayer, inLibraryLayers } from "#/src/layers.ts";
+import { isQueryWidth, pixelsOf, widthOf } from "#/src/query-width.ts";
 import {
-  type Breakpoint,
-  breakpointWidths,
   containerVariableClass,
-  isBreakpoint,
-  pixelsPerRem,
   readerRule,
   registrationRule,
   variableProperty,
 } from "#/src/style-prop-table.ts";
+import { breakpointsOf } from "#/src/theme-breakpoints.ts";
 import type { Variables } from "#/src/variables.ts";
 
-const containerWidthUnits = ["rem", "px", "em"] as const;
-const fractionLeadingZeros = ["", "0", "00", "000"] as const;
-const unsignedInteger = "(?:0|[1-9]\\d*)";
-const fractionDigits = `0{0,${fractionLeadingZeros.length - 1}}${unsignedInteger}`;
-const containerWidthPattern = new RegExp(
-  `^(${unsignedInteger}(?:\\.${fractionDigits})?|\\.${fractionDigits})(${containerWidthUnits.join("|")})$`,
-);
 const characterOutsideAClassName = /[^\w-]/g;
 
-type NonZeroDigit = "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
-type UnsignedInteger = `${bigint}` & (`${NonZeroDigit}${string}` | "0");
-type FractionDigits = `${(typeof fractionLeadingZeros)[number]}${UnsignedInteger}`;
-type ContainerWidthUnit = (typeof containerWidthUnits)[number];
+type Keyed = readonly (readonly [key: string, width: string])[];
 
-/**
- * A container width that a value keyed for container queries applies from: a non-negative
- * decimal length in `rem`, `px` or `em` with no space, such as `"40em"` or `"2.5rem"`.
- */
-export type ContainerWidth =
-  | `${UnsignedInteger}${ContainerWidthUnit}`
-  | `${UnsignedInteger}.${FractionDigits}${ContainerWidthUnit}`
-  | `.${FractionDigits}${ContainerWidthUnit}`;
-
-export type ContainerQueries = {
-  readonly scope: string;
-  readonly widths: readonly (readonly [key: string, width: string])[];
+export type QueriedWidths = {
+  readonly query: "container" | "media";
+  readonly widths: Keyed;
 };
+
+export type ContainerQueries = QueriedWidths & { readonly scope: string };
 
 export type Used = readonly [name: string, slot: number];
 
@@ -47,31 +30,30 @@ export type QueryContainer = {
   readonly rules: () => string | undefined;
 };
 
-function widthOf(written: string): { amount: number; unit: ContainerWidthUnit } | undefined {
-  const [, amount, given] = containerWidthPattern.exec(written) ?? [];
-  const unit = containerWidthUnits.find((found) => found === given);
-  return unit === undefined ? undefined : { amount: Number(amount), unit };
+function containerWidthOf(written: string): string {
+  const parsed = widthOf(written);
+  return parsed?.unit === "em" ? `${parsed.amount}rem` : written;
 }
 
-export function isContainerWidth(written: string): written is ContainerWidth {
-  return containerWidthPattern.test(written);
+export function containerBreakpointsOf(theme: OsechiTheme): Keyed {
+  return breakpointsOf(theme).widths.map(([name, width]) => [name, containerWidthOf(width)]);
 }
 
-export function containerWidthOf(breakpoint: Breakpoint): string {
-  return breakpointWidths[breakpoint].replace("em", "rem");
-}
-
-export function containerKeysOf(value: unknown): [key: string, width: string][] {
+export function containerKeysOf(
+  value: unknown,
+  theme: OsechiTheme,
+): [key: string, width: string][] {
   if (typeof value !== "object" || value === null) return [];
+  const breakpoints = new Map(containerBreakpointsOf(theme));
   return Object.keys(value).flatMap((key): [string, string][] => {
-    if (isBreakpoint(key)) return [[key, containerWidthOf(key)]];
-    return isContainerWidth(key) ? [[key, key]] : [];
+    const width = breakpoints.get(key) ?? (isQueryWidth(key) ? key : undefined);
+    return width === undefined ? [] : [[key, width]];
   });
 }
 
-function pixelsOf(width: string): number {
-  const { amount = 0, unit = "px" } = widthOf(width) ?? {};
-  return amount * (unit === "px" ? 1 : pixelsPerRem);
+export function themeWidthsOf(theme: OsechiTheme): QueriedWidths | undefined {
+  const { id, widths } = breakpointsOf(theme);
+  return id === undefined ? undefined : { query: "media", widths };
 }
 
 function rulesFor(queries: ContainerQueries, used: readonly Used[]): string | undefined {
@@ -85,9 +67,10 @@ function rulesFor(queries: ContainerQueries, used: readonly Used[]): string | un
     const read = atSlot.map(([name]) =>
       readerRule(containerVariableClass(name, queries.scope, slot), variableProperty(name)),
     );
-    return [`@container (min-width: ${width}){${read.join("")}}`];
+    return [`@${queries.query} (min-width: ${width}){${read.join("")}}`];
   });
-  return [...registrations, ...readers].join("");
+  const rules = [...registrations, ...readers].join("");
+  return queries.query === "media" ? inLibraryLayers([[breakpointLayer, rules]]) : rules;
 }
 
 function uniqueUsed(used: readonly Used[]): Used[] {
@@ -109,7 +92,7 @@ function everyPairOf(
 
 export function createQueryContainer(
   scope: string,
-  widths: () => ContainerQueries["widths"] | undefined,
+  widths: () => QueriedWidths | undefined,
   descendants?: Variables,
 ): QueryContainer {
   const queries = createMemo(
@@ -118,7 +101,8 @@ export function createQueryContainer(
       if (given === undefined) return undefined;
       return {
         scope: scope.replace(characterOutsideAClassName, "_"),
-        widths: given
+        query: given.query,
+        widths: given.widths
           .flatMap(([key, width]): [string, string][] => {
             const parsed = widthOf(width);
             return parsed ? [[key, `${parsed.amount}${parsed.unit}`]] : [];

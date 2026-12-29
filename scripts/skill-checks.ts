@@ -168,8 +168,9 @@ function tlcRunProblems(prefix: string, run: TlcRun, tree: CheckTree): string[] 
   if (!tree.isTracked(run.model)) {
     problems.push(`${prefix}: TLC model \`${run.model}\` is not tracked.`);
   }
-  if (!run.model.endsWith(".tla")) problems.push(`${prefix}: \`${run.model}\` is not a .tla spec.`);
-  if (!isModelFile(run.model)) problems.push(`${prefix}: \`${run.model}\` is not a model file.`);
+  if (!isModelFile(run.model) || run.model.endsWith(".cfg")) {
+    problems.push(`${prefix}: \`${run.model}\` is not a .tla or .tla.ts model.`);
+  }
   return problems;
 }
 

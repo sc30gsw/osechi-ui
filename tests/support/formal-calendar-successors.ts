@@ -26,7 +26,7 @@ const levels = ["month", "year", "decade"] as const;
 const monthsIn = { month: 1, year: 12, decade: 120 } as const;
 const months = [119, 120, 121, 122] as const;
 const years = [108, 120] as const;
-const nothing: TlaValue = { level: "none", date: nowhere, told: "nothing" };
+const nothing: TlaValue = { by: "none", level: "none", date: nowhere, told: "nothing" };
 
 const jumps = {
   yearBack: { kind: "jump", to: "previous", period: "year" },
@@ -94,7 +94,7 @@ export function calendarSuccessors(
     if (held === "previous" || held === "next") return canTurn(held, next) ? held : "grid";
     return held;
   };
-  const taken = (label: string, event: CalendarEvent, held: string): Successor => {
+  const taken = (label: string, event: CalendarEvent, held: string, by = held): Successor => {
     const { level, date, turned, picked } = step(
       { level: shown.level, date: dateOf(shown.date) },
       event,
@@ -105,12 +105,14 @@ export function calendarSuccessors(
       level: level ?? shown.level,
       date: date === undefined ? shown.date : numberOf(date),
     };
+    const hasAsked = level !== undefined || date !== undefined || turned || picked;
     return {
       label,
       to: {
         ...vars,
         ...(isHeldByTheApp ? { focus: held } : { ...next, focus: focusOn(held, next) }),
         asked: {
+          by: hasAsked ? by : "none",
           level: level ?? "none",
           date: date === undefined ? nowhere : numberOf(date),
           told: turned ? `${turned.to}${period}` : picked ? `${picked}Select` : "nothing",
@@ -138,15 +140,22 @@ export function calendarSuccessors(
       .map((to) => taken(to, { kind: "turn", to }, to)),
     ...picks.flatMap((month, at) =>
       isShown(month)
-        ? [taken(`${pickLabel}_${at + 1}`, { kind: "pick", date: dateOf(month) }, "grid")]
+        ? [
+            taken(
+              `${pickLabel}(${at + 1})`,
+              { kind: "pick", date: dateOf(month) },
+              "grid",
+              pickLabel,
+            ),
+          ]
         : [],
     ),
     ...(focus === "outside"
       ? [{ label: "enter", to: { ...vars, focus: "grid" } }]
       : [
           { label: "leave", to: { ...vars, focus: "outside" } },
-          ...Object.entries(jumps).map(([label, event]) => taken(label, event, focus)),
-          ...(shown.level === "month" ? [taken("yearsKey", { kind: "rise" }, focus)] : []),
+          ...Object.entries(jumps).map(([label, event]) => taken(label, event, focus, "key")),
+          ...(shown.level === "month" ? [taken("yearsKey", { kind: "rise" }, focus, "key")] : []),
         ]),
     ...(isHeldByTheApp && (askedLevel !== "none" || askedDate !== nowhere)
       ? [
@@ -165,7 +174,7 @@ export function calendarSuccessors(
           .filter((level) => level !== shown.level)
           .map((level) => {
             const next = { level, date: shown.date };
-            return given(`give_${level}`, next, focusOn(focus, next));
+            return given(`giveLevel("${level}")`, next, focusOn(focus, next));
           })
       : []),
   ];

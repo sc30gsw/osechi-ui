@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import type { Locator } from "playwright";
-import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
+import { ruleReadFromDisk } from "../../../tests/support/contrast-rule-on-disk.ts";
 import { paletteToken, primaryPalette } from "../../../packages/core/src/color-table.ts";
 import { builtRootPart, builtStableClass } from "../../../packages/core/tests/built-library.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
@@ -71,9 +71,7 @@ describe("Tabs", () => {
     );
   });
 
-  test("the background of a pill runs its transition when the selection moves to it", async ({
-    hydrated,
-  }) => {
+  test("the pill slides to the tab the selection moves to", async ({ hydrated }) => {
     const page = playwrightPage(hydrated);
     const transitions = () =>
       page.evaluate(() => (window as Window & { transitionsRun?: string[] }).transitionsRun ?? []);
@@ -89,7 +87,7 @@ describe("Tabs", () => {
 
     await tabNamed(page, pillsList, tabsLooksNames.second).click();
 
-    await expect.poll(transitions).toContain("background-color");
+    await expect.poll(transitions).toContain("left");
   });
 
   test("a disabled tab is disabled, and a click on it selects nothing", async ({ hydrated }) => {
@@ -105,18 +103,19 @@ describe("Tabs", () => {
     expect(await stateOf(page, account)).toMatchObject({ selected, shown });
   });
 
-  test("the selected tab and every other enabled tab take the text colour", async ({
+  test("the selected tab takes the text colour, and every other enabled tab the muted one", async ({
     expected,
     hydrated,
   }) => {
     const page = playwrightPage(hydrated);
     const enabled = setupOf(account).tabs.filter(({ disabled }) => !disabled);
+    const { selected } = await stateOf(page, account);
 
     expect(enabled).not.toEqual([]);
     for (const { name } of enabled) {
       await expect
         .poll(() => computed(tabNamed(page, account, name), "color"))
-        .toBe(expected("--osechi-color-text"));
+        .toBe(expected(name === selected ? "--osechi-color-text" : "--osechi-color-muted"));
     }
   });
 
@@ -482,7 +481,7 @@ describe("Tabs", () => {
               `${id}: ${help} (${nodes.map(({ target, failureSummary }) => `${target.join(" ")}: ${failureSummary}`).join(", ")})`,
           );
         },
-        [tabsRegion, wcag2AAndAATags, colorContrastRule] as const,
+        [tabsRegion, wcag2AAndAATags, ruleReadFromDisk] as const,
       );
 
       expect(found).toEqual([]);
@@ -495,7 +494,7 @@ describe("Tabs", () => {
     const page = playwrightPage(hydrated);
 
     expect(await computed(tabNamed(page, account, members), "transition-property")).toBe(
-      "color, background-color, box-shadow, opacity",
+      "color, opacity",
     );
 
     await hydrated.emulateMedia({ reducedMotion: "reduce" });

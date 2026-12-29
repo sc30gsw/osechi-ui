@@ -143,16 +143,20 @@ async function seenOf(
   execute: Execute,
   known: KnownRed[],
   failedOnBase: FailedOnBase,
+  changed: readonly string[],
 ): Promise<Seen[]> {
   const seen: Seen[] = [];
   for (const check of plan) {
     say(`running ${check.id}${check.files.length === 0 ? "" : `, ${check.files.length} files`}`);
     const ended = await execute(check);
     seen.push(ended);
-    const failed = new Set(
-      ended.tests.filter(({ state }) => state === "failed").map(({ file }) => file),
-    );
-    if (failed.size > 0) known.push(...(await failedOnBase(check, [...failed])));
+    const failed = [
+      ...new Set(ended.tests.filter(({ state }) => state === "failed").map(({ file }) => file)),
+    ];
+    if (failed.length > 0 && !failed.some((file) => changed.includes(file))) {
+      say(`running ${failed.length} failed files again on the base`);
+      known.push(...(await failedOnBase(check, failed)));
+    }
     if (problemsOf(ended, known).length > 0) break;
   }
   return seen;
@@ -171,11 +175,7 @@ export async function checkRelated(
   const { changed, plan } = planFrom(cwd, branchedAt);
   const known: KnownRed[] = [];
   const here = plan.filter(({ id }) => id !== onlyOnSource);
-  const seen = await seenOf(here, reusing(execute, cwd), known, async (check, failed) => {
-    if (failed.some((file) => changed.includes(file))) return [];
-    say(`running ${failed.length} failed files again on the base`);
-    return failedOnBase(check, failed);
-  });
+  const seen = await seenOf(here, reusing(execute, cwd), known, failedOnBase, changed);
   const made = recordOf({
     before,
     after: checkoutAt(cwd),
@@ -218,10 +218,8 @@ export async function repeatOnSource(
     }))
     .filter(({ id, files }) => id === "static" || files.length > 0);
   const { execute, failedOnBase } = machineAgainst(base);
-  const known = record.redOnBase.filter(({ check }) => check !== onlyOnSource);
-  const seen = await seenOf(again, execute, known, (check, failed) =>
-    check.id === onlyOnSource ? failedOnBase(check, failed) : Promise.resolve([]),
-  );
+  const known: KnownRed[] = [];
+  const seen = await seenOf(again, execute, known, failedOnBase, changed);
   return seen.flatMap((each) => problemsOf(each, known));
 }
 

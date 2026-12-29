@@ -127,7 +127,7 @@ export function newestSolidReleases(
     );
     if (left.every((refusal) => refusal?.from === "above")) {
       throw new Error(
-        `${left[0]?.why} from above, and so does every older release of ${refusing} that is left. The canary steps back only the package whose own range refuses, which assumes that a Solid package's range for another has no upper bound below that package's newest release. Pick these releases by hand.`,
+        `${left[0]?.why} from above, and so does every older release of ${refusing} that is left. The move steps back only the package whose own range refuses, which assumes that a Solid package's range for another has no upper bound below that package's newest release. Pick these releases by hand.`,
       );
     }
     candidates[refusing]?.shift();

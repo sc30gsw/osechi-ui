@@ -17,6 +17,9 @@ const listParts = [
   "yearsListControl",
 ] as const;
 
+const eachListPart = (given: (part: (typeof listParts)[number]) => unknown): Props =>
+  Object.fromEntries(listParts.map((part) => [part, given(part)]));
+
 const reference = {
   props: [
     "level",
@@ -775,6 +778,27 @@ const keyEntries: readonly CalendarEntry[] = [
     status: "holds",
   },
   {
+    id: "Calendar.enable-keyboard-navigation.only-label",
+    says: "a month picked where no day and no arrow is enabled hands the focus to the label",
+    about: "prop enableKeyboardNavigation",
+    fixture: node({
+      defaultLevel: "year",
+      defaultDate: "2026-01-01",
+      minDate: "2026-01-01",
+      maxDate: "2026-01-31",
+      excludeDate: () => true,
+    }),
+    assert: (rendered) => {
+      const [january] = rendered.all({ part: "monthsListControl" });
+      january.focus();
+      january.click();
+      rendered.update({});
+      expect(shownIn(rendered), "the days").toEqual(["January 2026"]);
+      expect(document.activeElement).toBe(labelsOf(rendered)[0]);
+    },
+    status: "holds",
+  },
+  {
     id: "Calendar.enable-keyboard-navigation.prevented",
     says: "a key whose default the app prevents asks for nothing",
     about: "prop enableKeyboardNavigation",
@@ -943,26 +967,26 @@ const lookEntries: readonly CalendarEntry[] = [
     says: "each level names its own parts, and classes, styles and attributes reach them",
     about: "every part",
     fixture: node({
-      classes: { yearsListControl: "mine-year", monthsListControl: "mine-month" },
-      styles: { levelsGroup: { "outline-color": "rgb(1, 2, 3)" } },
-      attributes: { levelsGroup: { "data-mine": "group" } },
+      classes: eachListPart((part) => `mine-${part}`),
+      styles: eachListPart(() => ({ "outline-color": "rgb(1, 2, 3)" })),
+      attributes: eachListPart((part) => ({ "data-mine": part })),
       ...still,
     }),
-    assert: (rendered) => {
-      const { root, all, at } = rendered;
-      for (const [level, table, mine, controls] of [
-        ["year", "monthsList", "mine-month", 12],
-        ["decade", "yearsList", "mine-year", 10],
+    assert: ({ all, update }) => {
+      for (const [level, table] of [
+        ["year", "monthsList"],
+        ["decade", "yearsList"],
       ] as const) {
-        rendered.update({ level });
+        update({ level });
         for (const part of listParts.filter((name) => name.startsWith(table))) {
-          expect(all({ part }).length, part).toBeGreaterThan(0);
+          const drawn = all({ part });
+          expect(drawn.length, part).toBeGreaterThan(0);
+          for (const element of drawn) {
+            expect(element.classList.contains(`mine-${part}`), `${part}, a class`).toBe(true);
+            expect(computed(element, "outline-color"), `${part}, a style`).toBe("rgb(1, 2, 3)");
+            expect(element.dataset.mine, `${part}, an attribute`).toBe(part);
+          }
         }
-        expect(root.getElementsByClassName(mine).length, "a class").toBe(controls);
-        expect(computed(at({ part: "levelsGroup" }), "outline-color"), "a style").toBe(
-          "rgb(1, 2, 3)",
-        );
-        expect(root.querySelectorAll("[data-mine=group]").length, "an attribute").toBe(1);
       }
     },
     status: "holds",

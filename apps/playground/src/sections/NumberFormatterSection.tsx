@@ -31,11 +31,13 @@ export function NumberFormatterSection() {
       <h2>NumberFormatter</h2>
       <Stack>
         <For each={sales}>
-          {({ name, total }) => (
+          {({ name, total }, index) => (
             <Group justify="space-between" maw={420}>
               <Text>{name}</Text>
               <NumberFormatter
-                ref={refOf("NumberFormatter")}
+                ref={(element) => {
+                  if (index() === 0) refOf("NumberFormatter")(element);
+                }}
                 data-sale={name}
                 value={total}
                 {...markets[market()]}

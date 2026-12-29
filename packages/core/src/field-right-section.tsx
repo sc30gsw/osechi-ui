@@ -14,7 +14,19 @@ const styles = stylex.create({
     gap: "0.125rem",
     justifyContent: "center",
   },
+  clear: {
+    "::after": {
+      insetBlock: {
+        default: null,
+        "@media (pointer: coarse)": "calc((100% - 2.5rem) / 2)",
+      },
+      insetInlineEnd: { default: null, "@media (pointer: coarse)": "-0.125rem" },
+      insetInlineStart: { default: null, "@media (pointer: coarse)": "calc(100% - 2.375rem)" },
+    },
+  },
 });
+
+export const clearButtonTarget = compiledClass(styles.clear);
 
 type FieldRightSectionProps = {
   readonly given: JSX.Element;

@@ -19,6 +19,12 @@ const styles = stylex.create({
   area: {
     marginInlineEnd: "calc(var(--combobox-padding) * -1)",
   },
+  option: {
+    minHeight: {
+      default: null,
+      "@media (pointer: coarse)": "2.5rem",
+    },
+  },
   label: {
     flexBasis: 0,
     flexGrow: 1,
@@ -101,6 +107,7 @@ function DropdownOption<Value extends ComboboxOptionValue>(props: {
       disabled={props.item.disabled}
       active={checked()}
       mod={{ checked: checked() }}
+      class={props.of.unstyled ? undefined : compiledClass(styles.option)}
     >
       {props.of.look.renderOption?.({ option: props.item, checked: checked() }) ?? (
         <OptionContent

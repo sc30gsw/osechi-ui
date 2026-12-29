@@ -16,7 +16,11 @@ import { ComboboxClearButton, type ComboboxClearButtonProps } from "#/src/Combob
 import { createSelect, type SelectStore, type SelectStoreOptions } from "#/src/create-select.ts";
 import type { OsechiColor } from "#/src/colors.ts";
 import { editOf } from "#/src/field-edit.ts";
-import { type ClearSectionMode, FieldRightSection } from "#/src/field-right-section.tsx";
+import {
+  clearButtonTarget,
+  type ClearSectionMode,
+  FieldRightSection,
+} from "#/src/field-right-section.tsx";
 import { InputBase } from "#/src/InputBase.tsx";
 import { inputFamily, type InputBaseOwnProps } from "#/src/input-field-props.ts";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
@@ -413,6 +417,10 @@ export function Select(rawProps: SelectProps) {
                 clearButton={
                   <ComboboxClearButton
                     {...props.clearButtonProps}
+                    class={[
+                      props.unstyled ? undefined : clearButtonTarget,
+                      props.clearButtonProps?.class,
+                    ]}
                     onClear={() => {
                       store.setValue(null);
                       store.resetSearch();

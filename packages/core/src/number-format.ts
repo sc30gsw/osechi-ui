@@ -11,6 +11,8 @@ export type NumberLayout = {
   readonly thousandSeparator: string;
 };
 
+export type DecimalLayout = Pick<NumberLayout, "decimalScale" | "fixedDecimalScale">;
+
 export type Decimal = {
   readonly negative: boolean;
   readonly integer: string;
@@ -85,7 +87,7 @@ function read(value: number | string, layout: NumberLayout): Decimal | undefined
 
 export function scaled(
   decimal: Decimal,
-  { decimalScale = Infinity, fixedDecimalScale }: NumberLayout,
+  { decimalScale = Infinity, fixedDecimalScale }: DecimalLayout,
 ): Decimal {
   if (!Number.isFinite(decimalScale)) return decimal;
   const scale = Math.max(0, Math.trunc(decimalScale));
@@ -108,6 +110,18 @@ function grouped(
   );
 }
 
+export function separatorOf(given: string | boolean): string {
+  if (typeof given === "string") return given;
+  return given ? "," : "";
+}
+
+export function decimalOf(value: number, layout: DecimalLayout): Decimal {
+  const decimal = parsedDecimal(String(value));
+  return decimal === undefined
+    ? { negative: false, integer: "0", fraction: undefined }
+    : scaled(decimal, layout);
+}
+
 export function writtenDecimal(decimal: Decimal, layout: NumberLayout): string {
   const { allowNegative, decimalSeparator, prefix, suffix } = layout;
   const { negative, integer, fraction } = decimal;
@@ -118,9 +132,4 @@ export function writtenDecimal(decimal: Decimal, layout: NumberLayout): string {
 export function formatNumber(value: number | string | undefined, layout: NumberLayout): string {
   const decimal = value === undefined ? undefined : read(value, layout);
   return decimal === undefined ? "" : writtenDecimal(scaled(decimal, layout), layout);
-}
-
-export function separatorOf(given: string | boolean): string {
-  if (typeof given === "string") return given;
-  return given ? "," : "";
 }

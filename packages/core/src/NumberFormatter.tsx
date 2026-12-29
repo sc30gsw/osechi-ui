@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { Show } from "solid-js";
-import { formatNumber, separatorOf, type ThousandsGroupStyle } from "#/src/number-format.ts";
+import { formatNumber, type ThousandsGroupStyle, separatorOf } from "#/src/number-format.ts";
 import {
   createParts,
   defaultsOf,

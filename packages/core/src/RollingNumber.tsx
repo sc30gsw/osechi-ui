@@ -193,10 +193,9 @@ export function RollingNumber(rawProps: RollingNumberProps) {
               {(roll) => (
                 <span {...part("digit")} data-empty={slot().leaves} aria-hidden="true">
                   <Show when={slot().text} keyed>
-                    {(shown) => {
-                      const column = columnAt(shown, untrack(roll));
-                      return <span {...part("digitColumn", () => column)}>{strip}</span>;
-                    }}
+                    {(shown, column = columnAt(shown, untrack(roll))) => (
+                      <span {...part("digitColumn", () => column)}>{strip}</span>
+                    )}
                   </Show>
                 </span>
               )}

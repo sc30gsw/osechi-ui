@@ -7,6 +7,7 @@ export const rollingNumberFixtures = {
     booleanAttribute: "hidden",
     takesDisplay: true,
     polymorphic: false,
+    behaviourWrites: { digitColumn: ["--rn-digit-offset", "--rn-roll-from", "--rn-roll-to"] },
     elementProps: {},
     props: { value: 1234.5 },
   },

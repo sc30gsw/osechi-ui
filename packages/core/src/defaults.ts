@@ -46,6 +46,7 @@ export type ElementKey =
   | "rightSection"
   | "success"
   | "suffix"
+  | "thumbChildren"
   | "thumbIcon"
   | "title";
 
@@ -68,6 +69,7 @@ const unfilled = {
   chevron: true,
   success: true,
   suffix: true,
+  thumbChildren: true,
   thumbIcon: true,
   title: true,
 } satisfies Record<ControlledKey | ElementKey, true>;

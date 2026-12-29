@@ -1,6 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { componentPackages, composedPackages, primitivePackages } from "#/scripts/libraries.ts";
+import {
+  componentPackages,
+  composedPackages,
+  logicPackages,
+  primitivePackages,
+} from "#/scripts/libraries.ts";
 import { listed, repositoryRoot } from "#/scripts/repository.ts";
 import type { TestFilesOfEachProject } from "#/tests/support/global-setup.ts";
 
@@ -304,7 +309,9 @@ const builtLibrary: Source = {
 };
 
 export const hookPackages = listed(
-  [...componentPackages, ...composedPackages, ...primitivePackages].map(({ name }) => name),
+  [...componentPackages, ...composedPackages, ...logicPackages, ...primitivePackages].map(
+    ({ name }) => name,
+  ),
 );
 
 const builtPackages: Source = {

@@ -55,4 +55,6 @@ export const componentPackages: readonly NamedLibrary[] = componentKinds.flatMap
 
 export const composedPackages: readonly NamedLibrary[] = librariesOfKind("composed");
 
+export const logicPackages: readonly NamedLibrary[] = librariesOfKind("logic");
+
 export const primitivePackages: readonly NamedLibrary[] = librariesOfKind("primitives");

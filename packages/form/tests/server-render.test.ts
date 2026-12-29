@@ -3,6 +3,7 @@ import { expect, test } from "vite-plus/test";
 import {
   createField,
   createForm,
+  createFormField,
   createFormActions,
   createFormContext,
   type FormActions,
@@ -186,7 +187,7 @@ test(
 );
 
 test(
-  "createField, createFormContext and createFormActions render on the server, start no timer and read no browser resource",
+  "createField, createFormField, createFormContext and createFormActions render on the server, start no timer and read no browser resource",
   { tags: ["rule:form-create-form-server-render"] },
   () => {
     const rendered = {
@@ -224,6 +225,7 @@ test(
             touched: field.isTouched(),
             dirty: field.isDirty(),
             blur: typeof props.onBlur,
+            bound: createFormField(() => props.onChange).value(),
           };
           const form = createNamedForm({ name: "profile", initialValues: { name: "Grace" } });
           rendered.actions = Object.entries(createFormActions<{ name: string }>("profile")).map(
@@ -251,6 +253,7 @@ test(
       touched: false,
       dirty: false,
       blur: "function",
+      bound: "Ada",
     });
     expect(rendered.named).toStrictEqual({ value: "Grace", path: "profile-name", node: null });
     expect(rendered.actions.toSorted()).toStrictEqual(

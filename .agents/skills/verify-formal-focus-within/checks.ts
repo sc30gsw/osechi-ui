@@ -1,20 +1,17 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.focusWithin;
+const model = "formal/focus-within/FocusWithin.tla.ts";
 const kernel = "packages/primitives/src/internal-focus-within-decisions.ts";
 const primitive = "packages/primitives/src/create-focus-within.ts";
-const differential = "tests/formal-differential.test.ts";
 const page = "packages/primitives/tests/create-focus-within.browser.test.ts";
-const replay =
-  "the focus within model takes, from each state it reaches, the value and the callback that insideAfter in packages/primitives/src/internal-focus-within-decisions.ts gives for each move of focus and each look at the page";
 const pageReplay =
   "every step the focus within model takes with focus inside at the start, and the second look it leaves waiting, calls what the model says and gives the value it holds";
 
-const kernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: { fail: [{ file: differential, test: replay }] },
-} as const;
+const modelRun = (saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 const pageRun = {
   run: { tool: "vitest", files: [page], testNamePattern: "model takes" },
   expect: { fail: [{ file: page, test: pageReplay }] },
@@ -23,7 +20,7 @@ const pageRun = {
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page], testNamePattern: "model takes" },
   ],
   breaks: [
@@ -49,7 +46,7 @@ export default skillChecks({
           with: '  if (signal === "leftForAnElement") return false;',
         },
       ],
-      steps: [kernelRun, pageRun],
+      steps: [modelRun("onceSettledItIsWhatThePageSays")],
     },
     {
       name: "a removal is not watched",
@@ -64,29 +61,16 @@ export default skillChecks({
       steps: [pageRun],
     },
     {
-      name: "the model calls onBlur for focus that is back inside",
-      why: "The model's rule that focus back before the wait ends calls nothing must fail when the second look ignores where focus is.",
+      name: "the second look ends focus that is back inside",
+      why: "Focus that came back before the second look never left the region.",
       edits: [
         {
-          file: model,
-          replace: '  /\\ Become(IF focus = "inside" THEN inside ELSE FALSE)',
-          with: "  /\\ Become(FALSE)",
+          file: kernel,
+          replace: '  return inside;',
+          with: '  return false;',
         },
       ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [
-              {
-                file: model,
-                saying: "Invariant onceSettledItIsWhatThePageSays is violated",
-              },
-            ],
-          },
-        },
-        kernelRun,
-      ],
+      steps: [modelRun("onceSettledItIsWhatThePageSays")],
     },
   ],
 });

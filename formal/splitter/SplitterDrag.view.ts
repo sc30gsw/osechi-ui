@@ -3,7 +3,7 @@ import { booleanIn, numberIn, type TlaValue } from "#/scripts/formal/tla-value.t
 const where = "the splitter drag view";
 const nobody = 0;
 
-export const title = "Two pointers over one handle of a splitter: whose drag it is";
+export const title = "Whose drag it is, with two pointers over one handle of a splitter";
 
 type Vars = { holder: TlaValue; resizing: TlaValue; waits: TlaValue };
 

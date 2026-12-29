@@ -18,7 +18,7 @@ const releases: Listing[] = [
   ["2.0.1", 3],
 ];
 
-test("the Solid 2 canary takes each Solid package's own newest release old enough to install, so a package with no newer release stays on its own", () => {
+test("the Solid 2 move takes each Solid package's own newest release old enough to install, so a package with no newer release stays on its own", () => {
   const documents = solidLine(() => "*", [...releases, ["2.0.2", 2]]);
   documents["@solidjs/compiler"] = registryDocument(releases);
 
@@ -31,7 +31,7 @@ test("the Solid 2 canary takes each Solid package's own newest release old enoug
 });
 
 test(
-  "the Solid 2 canary steps a package down while a release it needs is too young, or while its own range refuses the release another Solid package takes",
+  "the Solid 2 move steps a package down while a release it needs is too young, or while its own range refuses the release another Solid package takes",
   { tags: ["rule:week-project-runs-vp"] },
   () => {
     const signalsTooYoung = solidLine((version) => `^${version}`, releases);
@@ -53,7 +53,7 @@ test(
   },
 );
 
-test("the Solid 2 canary refuses a range it cannot read, fails by name when the registry answer holds no document for a Solid package, and says when a package has no release that will do", () => {
+test("the Solid 2 move refuses a range it cannot read, fails by name when the registry answer holds no document for a Solid package, and says when a package has no release that will do", () => {
   const unreadable = solidLine((version) => (version === "2.0.1" ? "workspace:^" : "*"), releases);
 
   expect(() => newestSolidReleases(unreadable, policy, now)).toThrow(
@@ -86,7 +86,7 @@ function withBuilds(listings: Listing[], builds: Listing[]) {
   };
 }
 
-test("the Solid 2 canary waits until every release a Solid package lists at an exact version is old enough too, and fails by name when the registry answer holds no document for one", () => {
+test("the Solid 2 move waits until every release a Solid package lists at an exact version is old enough too, and fails by name when the registry answer holds no document for one", () => {
   const buildTooYoung = withBuilds(releases, [
     ["2.0.0", 20],
     ["2.0.1", 0.5],
@@ -104,7 +104,7 @@ test("the Solid 2 canary waits until every release a Solid package lists at an e
   );
 });
 
-test("the Solid 2 canary takes the newest stable 2.x release, not a 2.x prerelease and not a Solid 3 prerelease", () => {
+test("the Solid 2 move takes the newest stable 2.x release, not a 2.x prerelease and not a Solid 3 prerelease", () => {
   const listings: Listing[] = [
     ["2.0.0-rc.22", 30],
     ["2.0.0", 20],
@@ -132,7 +132,7 @@ test("the releases a Solid package's version installs are that package at that v
   ]);
 });
 
-test("the canary moves each Solid package of the catalog to the release it takes, and says so", () => {
+test("the move takes each Solid package of the catalog to the release it takes, and says so", () => {
   const documents = solidLine(() => "*", [...releases, ["2.0.2", 2]]);
   documents["@solidjs/compiler"] = registryDocument(releases);
 
@@ -148,7 +148,7 @@ test("the canary moves each Solid package of the catalog to the release it takes
   });
 });
 
-test("a published version with no publish time stops the canary by name", () => {
+test("a published version with no publish time stops the move by name", () => {
   const noTime = registryDocument([["2.0.0", 10]]);
   noTime.versions = { ...noTime.versions, "2.0.1": {} };
 
@@ -161,7 +161,7 @@ test("a published version with no publish time stops the canary by name", () => 
   ).toThrow("solid-js: the registry gives no publish time for solid-js@2.0.1");
 });
 
-test("the Solid 2 canary stops, naming its assumption, when every release left of a Solid package refuses another's newest release from above, since stepping it back further cannot help", () => {
+test("the Solid 2 move stops, naming its assumption, when every release left of a Solid package refuses another's newest release from above, since stepping it back further cannot help", () => {
   const exactPeer = solidLine((version) => version, releases);
   exactPeer["solid-js"] = registryDocument([...releases, ["2.0.2", 2]]);
 
@@ -170,7 +170,7 @@ test("the Solid 2 canary stops, naming its assumption, when every release left o
   );
 });
 
-test("the Solid 2 canary holds a Solid package to each of its ranges for another, dependency, optional and peer alike, and not only to the last list that names it", () => {
+test("the Solid 2 move holds a Solid package to each of its ranges for another, dependency, optional and peer alike, and not only to the last list that names it", () => {
   const twoLists = solidLine(() => "*", releases);
   twoLists["solid-js"] = registryDocument([
     ["2.0.0", 20],
@@ -188,7 +188,7 @@ test("the Solid 2 canary holds a Solid package to each of its ranges for another
   expect(newestSolidReleases(twoLists, policy, now)["solid-js"]).toBe("2.0.0");
 });
 
-test("the Solid 2 canary steps back a package whose range refuses another's newest release from above while an older release of it is left that does not", () => {
+test("the Solid 2 move steps back a package whose range refuses another's newest release from above while an older release of it is left that does not", () => {
   const olderAccepts = solidLine((version) => (version === "2.0.1" ? "2.0.1" : "^2.0.0"), releases);
   olderAccepts["solid-js"] = registryDocument([...releases, ["2.0.2", 2]]);
 

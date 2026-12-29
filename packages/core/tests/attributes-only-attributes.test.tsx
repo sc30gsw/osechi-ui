@@ -206,3 +206,14 @@ test("an attribute given as nothing leaves the one the theme gives", () => {
     'data-theme="v"',
   );
 });
+
+test("an attribute given in another case takes the place of the one the theme gives", () => {
+  const theme = {
+    components: { UnstyledButton: { defaultProps: { attributes: { root: { tabindex: 0 } } } } },
+  };
+  const given = { ...propsOf("Burger"), attributes: { root: { tabIndex: -1 } } };
+  const html = renderBuiltUnder(theme, "Burger", given, undefined);
+  expect(html.match(/tabindex="[^"]*"/gi)?.map((each) => each.toLowerCase())).toEqual([
+    'tabindex="-1"',
+  ]);
+});

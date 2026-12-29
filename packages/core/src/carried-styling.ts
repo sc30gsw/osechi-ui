@@ -16,7 +16,7 @@ export type WrappedTheme = {
   readonly vars?: unknown;
   readonly rootStyleProps?: () => readonly StyleProps[];
   readonly rootAttributes?: PartAttributes;
-  readonly attributes?: unknown;
+  readonly attributes?: Readonly<Record<string, unknown>> | undefined;
 };
 
 export type CarriedStyling<OwnPart extends string = string, OuterPart extends string = string> = {

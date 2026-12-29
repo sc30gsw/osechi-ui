@@ -61,16 +61,23 @@ export function dataOf(attributes: PartAttributes): PartAttributes {
   return Object.fromEntries(Object.entries(attributes).filter(([key]) => key.startsWith("data-")));
 }
 
-const written = (attributes: Readonly<Record<string, unknown>>) =>
-  Object.fromEntries(Object.entries(attributes).filter(([, value]) => isWritten(value)));
+function joinedPart(under: object, over: object): Readonly<Record<string, unknown>> {
+  const winning = Object.entries(over).filter(([, value]) => isWritten(value));
+  const replaced = new Set(winning.map(([key]) => asciiLowercase(key)));
+  const kept = Object.entries(under).filter(([key]) => !replaced.has(asciiLowercase(key)));
+  return Object.fromEntries([...kept, ...winning]);
+}
 
 export function joinedAttributes(
   under: Readonly<Record<string, unknown>>,
   over: Readonly<Record<string, unknown>>,
 ): Readonly<Record<string, unknown>> {
-  const joined = (name: string) => [under[name], over[name]].filter(isRecord).map(written);
+  const partOf = (given: unknown) => (isRecord(given) ? given : {});
   return Object.fromEntries(
-    Object.keys({ ...under, ...over }).map((name) => [name, Object.assign({}, ...joined(name))]),
+    Object.keys({ ...under, ...over }).map((name) => [
+      name,
+      joinedPart(partOf(under[name]), partOf(over[name])),
+    ]),
   );
 }
 

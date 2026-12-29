@@ -59,6 +59,7 @@ const takesAFunction = (name: string) =>
   name === "FileButton" ||
   name === "Transition";
 
+const takesText = (name: string) => name === "Highlight";
 const holdsAList = (name: string) => name === "CheckboxGroup" || name === "SwitchGroup";
 
 const required = (name: string) => ({
@@ -67,6 +68,7 @@ const required = (name: string) => ({
   ...(holdsAList(name) ? { value: ["first"] } : {}),
   ...(name === "Transition" ? { mounted: true } : {}),
   ...(takesAFunction(name) ? { children: () => null } : {}),
+  ...(takesText(name) ? { children: "" } : {}),
   ...neededToRender(name),
 });
 
@@ -114,7 +116,8 @@ function mount(
     createComponent(component, {
       ...props,
       get children() {
-        return takesAFunction(name) ? child : child();
+        if (takesAFunction(name)) return child;
+        return takesText(name) ? child().textContent : child();
       },
     });
   const created = () =>

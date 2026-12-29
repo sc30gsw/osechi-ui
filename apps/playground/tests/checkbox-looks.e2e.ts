@@ -41,6 +41,36 @@ function partsOf(page: Page) {
 }
 
 describe("the looks of the checkboxes of the playground", () => {
+  test("a checkbox shrinks a little while a press is held, on its box or on its label", async ({
+    browser,
+    hydrated,
+  }) => {
+    const component = "Checkbox";
+    await focusOn(browser, checkboxLooksSectionId, component);
+    const page = playwrightPage(hydrated);
+    const { section, gift } = partsOf(page);
+    const width = async () => (await gift.boundingBox())?.width ?? 0;
+    const label = section.getByText(checkboxLooksNames.wrap, { exact: true });
+    const atRest = await width();
+    await caption(browser, component, "Press: before. The box has its full size.");
+
+    for (const [part, name] of [
+      [gift, "box"],
+      [label, "label"],
+    ] as const) {
+      const ticked = await gift.isChecked();
+      await part.hover();
+      await page.mouse.down();
+      await expect.poll(async () => (await width()) / atRest).toBeCloseTo(0.95, 3);
+      expect(await gift.isChecked()).toBe(ticked);
+      await caption(browser, component, `Press: held on the ${name}, the box is a little smaller.`);
+      await page.mouse.up();
+      await expect.poll(width).toBeCloseTo(atRest, 3);
+      expect(await gift.isChecked()).toBe(!ticked);
+    }
+    await caption(browser, component, "Press: after. The box is back at its full size.");
+  });
+
   test("a checkbox and a mark alone take each setting of their looks", async ({
     browser,
     hydrated,

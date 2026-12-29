@@ -336,6 +336,16 @@ specTest("a look entry's scheme reaches its provider as the forced scheme", ({ s
   expect(container.getAttribute(String(exports.colorSchemeAttribute))).toBe("dark");
 });
 
+test("the portal node that a component of a fixture makes in the page leaves with the fixture", async () => {
+  const portals = () => document.querySelectorAll("[data-osechi-shared-portal-node]").length;
+  const { scope, close } = scoped();
+  mount(scope, fixture("Autocomplete", { label: "City" }), "light", "function");
+  await atRest();
+  expect(portals()).toBe(1);
+  await close();
+  expect(portals()).toBe(0);
+});
+
 test("an expected value that reads a custom property, in any case, is a SpecError", () => {
   expect(() => expected("color", "VAR(--osechi-color-blue-6)")).toThrow(SpecError);
   expect(() => expected("color", "var(--osechi-color-blue-6)")).toThrow(SpecError);

@@ -9,7 +9,7 @@ export const editableFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Content", defaultValue: "Tea" },
-    namesAPart: true,
+    namesAPart: ["aria-label", "aria-labelledby", "aria-describedby"],
     standalone: true,
   },
   EditableArea: {

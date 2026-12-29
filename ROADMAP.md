@@ -44,7 +44,7 @@ The work comes in this order. Each step has a status: not started, in progress o
 20. **Dropzone** (merged): Dropzone.
 21. **Data grid** (in progress): DataGrid.
     - Hooks: `createDataGrid`, `createDataGridColumnFilter` and `createDataGridState`.
-22. **The remaining functions** (not started).
+22. **The remaining functions** (in progress).
 23. **Agent skills and text files for agents** (not started).
 24. **Reference coverage and look match** (not started).
 25. **Final audit** (not started).
@@ -97,6 +97,8 @@ The components and hooks that are already built are audited again to this standa
 Every hook of the reference ships in v1.0 as a primitive that matches it, except twelve. A primitive is a `create` function that a component or an app calls for one piece of state or one browser behaviour. `@osechi/primitives`, `@osechi/core` or the package that needs it exports it. Eight of the twelve work around the reference's rendering model, which Solid does not share: they run code after an update, force a render, make an id, tell the first render, pick the effect for the server or the browser, merge refs, tell whether the component is mounted, and compare an effect's inputs shallowly. The ninth fetches data, and Solid 2.0 loads data on its own, so a fetch hook has nothing to add. The last three subscribe a component to a value of a form, to whether it changed and to whether it was touched. In Solid, reading these from the form subscribes already. A hook that is not built yet goes to step 16, whether or not a component uses it. The one exception is a hook that works only with its component, such as `createCombobox` or `createAccordion`: it goes to the step of that component, because only the component can show that it works.
 
 `@osechi/core` already owns `createColorScheme`, which sets the provider's colour scheme, so `createPreferredColorScheme` is a working name. So are the names of four hooks that the reference exports without a page of documentation: `createComboboxTargetProps`, `createDelayedHover`, `createHovered` and `createPillsReorder`.
+
+`createVirtualRows` of `@osechi/core` is our own. The reference has no hook for it. It draws only the rows of a long `Table` that are in view.
 
 ### Functions
 

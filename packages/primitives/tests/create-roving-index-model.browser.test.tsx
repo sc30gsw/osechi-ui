@@ -2,12 +2,13 @@ import { For, render } from "@solidjs/web";
 import { createSignal, onCleanup } from "solid-js";
 import { expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { formalModels } from "../../../scripts/formal-models.ts";
+import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import {
+  booleansIn,
   keyOf,
   numberIn,
-  numbersIn,
   stringIn,
+  type TlaValue,
   type Vars,
 } from "../../../scripts/formal/tla-value.ts";
 import { createRovingIndex } from "#/src/index.ts";
@@ -15,7 +16,7 @@ import { flush, mount } from "#/tests/support/browser-harness.ts";
 import { attached } from "#/tests/support/dom.ts";
 import { modelGraph } from "#/tests/support/model-graph.ts";
 
-const graph = await modelGraph(formalModels.rovingIndex);
+const graph = await modelGraph("formal/roving-index/RovingIndex.tla.ts");
 const where = "the roving index replay";
 const none = -1;
 const places = [0, 1, 2, 3];
@@ -34,6 +35,10 @@ const keys: Readonly<Record<string, KeyboardEventInit>> = {
 function keyOfPress(name: string, group: string): KeyboardEventInit {
   const whole = { first: "Home", last: "End" }[name];
   return whole === undefined ? keys[name] : { key: whole, ctrlKey: group === "grid" };
+}
+
+function disabledIn(vars: Vars): number[] {
+  return booleansIn(vars.disabled, where).flatMap((isOff, index) => (isOff ? [index] : []));
 }
 
 function modelledGroup(group: string) {
@@ -73,27 +78,28 @@ function modelledGroup(group: string) {
     if (place !== none) items()[place].focus();
     else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   };
-  const acts: Readonly<Record<string, (value: string) => void>> = {
+  const acts: Readonly<Record<string, (value: TlaValue) => void>> = {
     press: (name) =>
       items()[focus()].dispatchEvent(
         new KeyboardEvent("keydown", {
           bubbles: true,
           cancelable: true,
-          ...keyOfPress(name, group),
+          ...keyOfPress(stringIn(name, where), group),
         }),
       ),
-    focusOn: (place) => focusOn(Number(place)),
-    click: (place) => {
-      focusOn(Number(place));
-      items()[Number(place)].click();
+    focusOn: (place) => focusOn(numberIn(place, where)),
+    click: (value) => {
+      const place = numberIn(value, where);
+      focusOn(place);
+      items()[place].click();
     },
-    setTotal: (count) => setTotal(Number(count)),
-    switch: (place) =>
+    setTotal: (count) => setTotal(numberIn(count, where)),
+    switchItem: (value) => {
+      const place = numberIn(value, where);
       setDisabled((held) =>
-        held.includes(Number(place))
-          ? held.filter((kept) => kept !== Number(place))
-          : [...held, Number(place)],
-      ),
+        held.includes(place) ? held.filter((kept) => kept !== place) : [...held, place],
+      );
+    },
   };
   return {
     startAt: (vars: Vars) => {
@@ -104,13 +110,12 @@ function modelledGroup(group: string) {
       flush();
       setTotal(numberIn(vars.total, where));
       flush();
-      setDisabled(numbersIn(vars.disabled, where));
+      setDisabled(disabledIn(vars));
       flush();
       focusOn(numberIn(vars.focus, where));
       calls.length = 0;
     },
-    take: (label: string) => {
-      const [action, value] = label.split("_");
+    take: ({ action, parameters: [value] }: GraphEdge) => {
       acts[action](value);
       flush();
     },
@@ -159,7 +164,7 @@ for (const { group, steps } of [
           const to = graph.states.get(edge.to)?.vars;
           if (to === undefined) throw new Error(`the model's graph has no state ${edge.to}.`);
           page.startAt(vars);
-          page.take(edge.label);
+          page.take(edge);
           taken += 1;
           const got = page.got();
           const expected = expectedOf(vars, to);

@@ -311,6 +311,22 @@ const pictureEntries: AvatarEntry[] = [
     status: "holds",
   },
   {
+    id: "Avatar.attributes.over-own",
+    says: "attributes gives the picture an alt and the placeholder a title that win over the Avatar's own",
+    about: "part placeholder",
+    fixture: avatar({
+      src: photo,
+      alt,
+      attributes: { image: { alt: "Another" }, placeholder: { title: "Someone" } },
+    }),
+    assert: ({ at, update }) => {
+      expect(at(image).getAttribute("alt"), "alt").toBe("Another");
+      update({ src: null });
+      expect(at(placeholder).getAttribute("title"), "title").toBe("Someone");
+    },
+    status: "holds",
+  },
+  {
     id: "Avatar.image-props.under-own",
     says: "the src and alt of the Avatar win over those of imageProps, whose alt stands where the Avatar has none and whose src alone shows no picture",
     about: "prop imageProps",

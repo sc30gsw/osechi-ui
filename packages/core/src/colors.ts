@@ -49,11 +49,8 @@ export type OsechiGradient = {
 };
 
 /** @public */
-export type ColorProps<
-  Variant extends ColorVariant = ColorVariant,
-  Keyword extends string = never,
-> = {
-  color?: [Keyword] extends [never] ? OsechiColor : Palette | Keyword | (string & {});
+export type ColorProps<Variant extends ColorVariant = ColorVariant> = {
+  color?: OsechiColor;
   variant?: Variant;
   /** The theme's `autoContrast` unless given. On, the text on a solid colour is the one that meets its contrast: a palette's own text, or black or white for a shade or any other colour. `false` makes it the theme's white. */
   autoContrast?: boolean;
@@ -68,6 +65,7 @@ export type ColorOption<Variant extends ColorVariant = ColorVariant> = {
   readonly variants: readonly Variant[];
   readonly default: NoInfer<Variant>;
   readonly painted?: () => Readonly<Partial<Record<ColorPropKey, unknown>>>;
+  readonly color?: never;
 };
 
 export type FilledColorOption = {

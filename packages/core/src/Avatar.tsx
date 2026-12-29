@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { type ComponentProps, dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { createMemo, createSignal, onSettled, Show, untrack, useContext } from "solid-js";
-import { type AvatarColorProps, paintedAvatar, variantsOfAvatar } from "#/src/avatar-colors.ts";
+import { paintedAvatar, variantsOfAvatar } from "#/src/avatar-colors.ts";
 import { AvatarGroupContext } from "#/src/avatar-group-context.ts";
 import { AvatarPlaceholder } from "#/src/avatar-placeholder.tsx";
 import { type AvatarSize, avatarSizeLengths } from "#/src/avatar-size.ts";
@@ -9,7 +9,8 @@ import { avatarVariables } from "#/src/Avatar.variables.ts";
 import { AvatarGroup } from "#/src/AvatarGroup.tsx";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
-import type { ColorOption, OsechiColor } from "#/src/colors.ts";
+import type { Palette } from "#/src/color-table.ts";
+import type { ColorOption, OsechiColor, OsechiGradient } from "#/src/colors.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { noRing, type RingStyles, themeRings } from "#/src/interaction-classes.ts";
 import { isLinkOrButton } from "#/src/is-link-or-button.ts";
@@ -105,7 +106,7 @@ const styles = stylex.create({
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--avatar-placeholder-fz)",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     height: "100%",
     justifyContent: "center",
     userSelect: "none",
@@ -123,14 +124,21 @@ const groupedRings: RingStyles = {
   ownClass: { ...noRing, ...overTheNext.focused },
 };
 
-export type AvatarOwnProps = AvatarColorProps & {
+export type AvatarOwnProps = {
+  /** A palette, a palette's shade or any CSS colour, or `initials` for a colour that `name` gives. */
+  color?: Palette | "initials" | (string & {});
+  variant?: (typeof variantsOfAvatar)[number];
+  /** The theme's `autoContrast` unless given. On, the text on a solid colour is the one that meets its contrast. `false` makes it the theme's white. With neither `color` nor `variant` it changes nothing. */
+  autoContrast?: boolean;
+  /** The `gradient` variant's colours and angle. */
+  gradient?: OsechiGradient;
   /** The width and the height: `xs` to `xl`, `md` when unset, a number of pixels or any CSS length. */
   size?: VariableProp<typeof avatarVariables, "avatar-size", AvatarSize>;
   /** Fully round when unset, also under a theme's `defaultRadius`. */
   radius?: VariableProp<typeof avatarVariables, "avatar-radius">;
   /** The address of the picture. Without one, and once it fails to load, the placeholder shows. */
   src?: string | null;
-  /** The `alt` of the picture, and the `title` of the placeholder. Unset, the picture is one that assistive technology skips, and the `title` is `name`. */
+  /** The `alt` of the picture, and the `title` of the placeholder. Unset, the `title` is `name`, and the picture takes the `alt` of `imageProps`. With neither, assistive technology skips the picture. */
   alt?: string;
   /** The props of the picture's `img`. Its `src` is ignored, and an `alt` of the Avatar wins over its own. */
   imageProps?: ComponentProps<"img">;
@@ -161,12 +169,16 @@ export function Avatar(rawProps: AvatarProps) {
     keep: [
       "allowedInitialsColors",
       "alt",
+      "autoContrast",
       "children",
+      "color",
+      "gradient",
       "imageProps",
       "name",
       "radius",
       "size",
       "src",
+      "variant",
     ],
     variables: {
       "avatar-placeholder-fz": () => avatarSizeLengths(props.size).fontSize,
@@ -182,6 +194,10 @@ export function Avatar(rawProps: AvatarProps) {
       painted: () => paintedAvatar(props),
     } satisfies ColorOption,
   });
+  const picture = part("image", () => ({
+    ...props.imageProps,
+    alt: props.alt ?? props.imageProps?.alt ?? "",
+  }));
   let image: HTMLImageElement | undefined;
   onSettled(() => reloadIfFailedBeforeHydration(image));
   const Root = dynamic(() => props.renderRoot ?? props.component);
@@ -190,19 +206,18 @@ export function Avatar(rawProps: AvatarProps) {
       <Show
         when={!failed()}
         fallback={
-          <span {...part("placeholder")} title={props.alt ?? props.name}>
+          <span {...part("placeholder", () => ({ title: props.alt ?? props.name }))}>
             <AvatarPlaceholder name={props.name}>{props.children}</AvatarPlaceholder>
           </span>
         }
       >
         <img
-          {...part("image", () => props.imageProps)}
+          {...picture}
           ref={[
             (element: HTMLImageElement) => (image = element),
             untrack(() => props.imageProps?.ref) ?? [],
           ]}
           src={src() ?? undefined}
-          alt={props.alt ?? props.imageProps?.alt ?? ""}
           onError={(event: Event) => {
             const isOfAReplacedPicture = event.currentTarget !== image;
             if (isOfAReplacedPicture) return;

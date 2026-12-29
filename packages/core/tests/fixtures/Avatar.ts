@@ -9,7 +9,7 @@ export const avatarFixtures = {
     polymorphic: true,
     elementProps: { children: true },
     props: { children: "AL" },
-    drawings: [{ src: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", alt: "Ada Lovelace" }],
+    partsMissingFromServerMarkup: ["image"],
   },
   AvatarGroup: {
     tag: "div",

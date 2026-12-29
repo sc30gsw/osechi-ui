@@ -1,6 +1,6 @@
 ---
 name: solid-library
-description: Publish a Solid 2.0 component library to npm so apps compile it for their own target (client, server or hydratable). Ship JSX source under a solid export condition built with tsc, list solid-js and @solidjs/web as peer dependencies, and add a compiled fallback with Vite library mode. Use this skill whenever creating, building, packaging or reviewing a Solid 2.0 library, its package.json exports, tsconfig or build script, or when a library fails during SSR or hydration, even if the user does not say "export condition".
+description: Publish a Solid 2.0 component library to npm so apps compile it for their own target (client, server or hydratable). Ship JSX source under a solid export condition built with tsc, list solid-js and @solidjs/web as peer dependencies, add a compiled fallback with Vite library mode, and write primitives that hydrate without hydration rules for their users. Use this skill whenever creating, building, packaging or reviewing a Solid 2.0 library, its package.json exports, tsconfig or build script, or when a library fails during SSR or hydration, even if the user does not say "export condition".
 ---
 
 # Solid library
@@ -89,6 +89,19 @@ export default defineConfig({
 
 An app with `@solidjs/vite-plugin` needs no configuration. The plugin adds the `solid` condition and excludes packages with a `solid` export from dependency pre-bundling. This also works for a workspace package in a monorepo.
 
+## Primitives that render on the server
+
+A primitive that reads browser state must work in every app, with or without SSR, and its users must not need to know about hydration.
+
+- Create signals, memos read in JSX and `onSettled` on both sides. Return a server value with `if (isServer) return ...` from `@solidjs/web` only after them.
+- Create listeners, observers, timers and DOM effects after that guard, with `{ transparent: true }`. They take no hydration id, so the app's own nodes keep theirs.
+- Return the real signal or memo, and make values that can change accessors.
+- Never export hydration helpers, gate on hydration state, or put hydration rules in the README. When a primitive needs a rule like "create it inside the app" or "read this as a property", change its API instead.
+- Test each primitive with a server render followed by `hydrate`, and assert that no hydration warning is logged.
+
+`hydration-safe-code` has the full pattern with examples.
+
 ## Related
 
+- `hydration-safe-code` covers the server and client patterns for primitives.
 - `components-jsx` covers `lazy` and `clientOnly`, which a library may export.

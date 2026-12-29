@@ -806,6 +806,12 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         unbuilt("Avatar", { component: "a" }, "+9"),
         unbuilt("Avatar", { component: "a", href: "#test-link" }, "+10"),
         unbuilt("Avatar", { component: "a", href: "#test-link", "aria-disabled": "true" }, "+11"),
+        unbuilt("Avatar", { component: "a", attributes: { root: { href: "#test-link" } } }, "+12"),
+        unbuilt(
+          "Avatar",
+          { component: "button", attributes: { root: { "aria-disabled": "true" } } },
+          "+13",
+        ),
       ]),
       assert: ({ container, update }) => {
         const button = container.querySelector("button") ?? container;
@@ -817,6 +823,7 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
           "3",
           "+5",
           "+10",
+          "+12",
         ]);
         expect(button.classList.contains("own-active")).toBe(true);
         update({ theme: { activeClassName: "" } });

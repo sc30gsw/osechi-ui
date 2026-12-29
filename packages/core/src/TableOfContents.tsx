@@ -47,11 +47,12 @@ const railWidth = "0.125rem";
 const withGuideline = "[data-with-guideline]";
 const onRightToLeft = `:where(${writingDirection.rightToLeft})`;
 
-const guidelineTo = (end: string) =>
-  `linear-gradient(to ${end}, ${tokens["--osechi-color-separator"]} ${guidelineWidth}, transparent 0)`;
+const guidelineStops = `${tokens["--osechi-color-separator"]} ${guidelineWidth}, transparent 0`;
+const guidelineToRight = `linear-gradient(to right, ${guidelineStops})`;
+const guidelineToLeft = `linear-gradient(to left, ${guidelineStops})`;
 
-const lineFrom = (start: "left" | "right") =>
-  `inset ${start === "left" ? "" : "-"}${guidelineWidth} 0 ${tokens["--osechi-color-separator"]}`;
+const lineFromLeft = `inset ${guidelineWidth} 0 ${tokens["--osechi-color-separator"]}`;
+const lineFromRight = `inset -${guidelineWidth} 0 ${tokens["--osechi-color-separator"]}`;
 
 const styles = stylex.create({
   root: {
@@ -65,7 +66,7 @@ const styles = stylex.create({
     "--toc-bg": variantColors.background,
     "--toc-line": {
       default: null,
-      [withGuideline]: { default: lineFrom("left"), [onRightToLeft]: lineFrom("right") },
+      [withGuideline]: { default: lineFromLeft, [onRightToLeft]: lineFromRight },
     },
     "--toc-color": variantColors.color,
     "--toc-depth-offset": "calc(0.75rem + var(--osechic-size-step))",
@@ -82,8 +83,8 @@ const styles = stylex.create({
     backgroundImage: {
       default: null,
       [withGuideline]: {
-        default: guidelineTo("right"),
-        [onRightToLeft]: guidelineTo("left"),
+        default: guidelineToRight,
+        [onRightToLeft]: guidelineToLeft,
         [forcedColors]: "none",
       },
     },

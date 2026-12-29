@@ -1,4 +1,4 @@
-import { render } from "@solidjs/web";
+import { type JSX, render } from "@solidjs/web";
 import { createSignal, flush, Repeat } from "solid-js";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import type { CarouselApi, CarouselAutoplay } from "#/src/types.ts";
@@ -38,10 +38,12 @@ const settled = async () => {
   flush();
 };
 
-async function mounted(autoplay: CarouselAutoplay, given: CarouselProps & { count?: number } = {}) {
+type Given = CarouselProps & { count?: number; inside?: () => JSX.Element };
+
+async function mounted(autoplay: CarouselAutoplay, given: Given = {}) {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
   givenReducedMotion(false);
-  const { count = 3, ...props } = given;
+  const { count = 3, inside = () => null, ...props } = given;
   const [settings, setSettings] = createSignal<{ autoplay: CarouselAutoplay }>({ autoplay });
   let api: CarouselApi | undefined;
   const heard: string[] = [];
@@ -64,6 +66,7 @@ async function mounted(autoplay: CarouselAutoplay, given: CarouselProps & { coun
             <Carousel.Slide>
               <button>{index}</button>
               <input aria-label={`Name ${index}`} />
+              {inside()}
             </Carousel.Slide>
           )}
         </Repeat>
@@ -300,9 +303,81 @@ test("a single slide has no next slide to wait for", async () => {
   expect(carousel.api.timeUntilNext()).toBeNull();
 });
 
+test("without autoplay the slides stand still", async () => {
+  const carousel = await mounted(false);
+  expect(carousel.api.isPlaying()).toBe(false);
+  await carousel.after(9000);
+  expect(carousel.shown()).toBe("Slide 1 of 3");
+});
+
+test("autoplay that is turned on later with playOnInit false waits for play", async () => {
+  const carousel = await mounted(false);
+  givenReducedMotion(false);
+  await carousel.set({ playOnInit: false });
+  expect(carousel.api.isPlaying()).toBe(false);
+  await carousel.set(false);
+  await carousel.set(true);
+  expect(carousel.api.isPlaying()).toBe(true);
+});
+
+test.each([1, 2 ** 31 - 1])("a delay of %d milliseconds is kept", async (delay) => {
+  const carousel = await mounted({ delay });
+  expect(carousel.api.timeUntilNext()).toBe(delay);
+});
+
+test("a delay longer than any timer leaves each slide its 4000 ms", async () => {
+  const carousel = await mounted({ delay: 2 ** 31 });
+  expect(carousel.api.timeUntilNext()).toBe(4000);
+});
+
+test("unless told otherwise a press of a slide stops the slides for good", async () => {
+  const carousel = await mounted({ delay: 1000 });
+  carousel.slide(0).dispatchEvent(pointer("pointerdown"));
+  expect(carousel.api.isPlaying()).toBe(false);
+  document.dispatchEvent(pointer("pointerup"));
+  expect(carousel.api.isPlaying()).toBe(false);
+});
+
+test("a press of the second mouse button leaves the slides moving", async () => {
+  const carousel = await mounted({ delay: 1000 });
+  carousel
+    .slide(0)
+    .dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 2, pointerId: 1 }));
+  expect(carousel.api.isPlaying()).toBe(true);
+});
+
+test("a press and its release start no slides that stood still", async () => {
+  const carousel = await mounted({ delay: 1000, playOnInit: false, stopOnInteraction: false });
+  carousel.slide(0).dispatchEvent(pointer("pointerdown"));
+  document.dispatchEvent(pointer("pointerup"));
+  expect(carousel.api.isPlaying()).toBe(false);
+});
+
+test("with stopOnInteraction false the slides move again after a press that the browser takes over", async () => {
+  const carousel = await mounted({ delay: 1000, stopOnInteraction: false });
+  carousel.slide(0).addEventListener("pointercancel", (event) => event.stopPropagation());
+  carousel.slide(0).dispatchEvent(pointer("pointerdown"));
+  expect(carousel.api.isPlaying()).toBe(false);
+  carousel.slide(0).dispatchEvent(pointer("pointercancel"));
+  expect(carousel.api.isPlaying()).toBe(true);
+});
+
+test("slides that wait under the mouse are timed by neither reset nor stop", async () => {
+  const carousel = await mounted({ delay: 1000 });
+  await carousel.point("pointerenter");
+  carousel.heard();
+  carousel.api.reset();
+  await settled();
+  expect(carousel.api.timeUntilNext()).toBeNull();
+  expect(carousel.heard()).toEqual([]);
+  carousel.api.stop();
+  await settled();
+  expect(carousel.heard()).toEqual(["autoplay:stop"]);
+});
+
 const nextFrame = () => new Promise(requestAnimationFrame);
 
-async function jumping(given: CarouselProps & { count?: number }, transform = "none") {
+async function jumping(given: Given, transform = "none") {
   const carousel = await mounted({ delay: 1000, jump: true }, { count: 6, ...given });
   carousel.host.style.margin = "2rem";
   carousel.host.style.transform = transform;
@@ -345,6 +420,10 @@ test.for<[string, CarouselProps]>([
   ["past several slides that rest at one end", { slideSize: 40 }],
   ["by as many as fit", { slideSize: 40, options: { slidesToScroll: "auto" } }],
   ["between slides that rest anywhere", { options: { dragFree: true } }],
+  [
+    "to the start between slides that rest anywhere",
+    { slideSize: "60%", slideGap: 20, options: { dragFree: true, align: "start" } },
+  ],
 ])("with jump the slides are at once where a scroll would bring them, %s", async ([, props]) => {
   const carousel = await jumping(props);
   expect(carousel.rests.length).toBeGreaterThan(1);
@@ -355,6 +434,48 @@ test.for<[string, CarouselProps]>([
     await nextFrame();
     expect(carousel.place()).toEqual(rest);
   }
+});
+
+test("with jump the first move of the slides is at once too", async () => {
+  const carousel = await mounted({ delay: 1000, jump: true });
+  await nextFrame();
+  await nextFrame();
+  givenReducedMotion(false);
+  await carousel.after(1000);
+  expect(carousel.shown()).toBe("Slide 2 of 3");
+  const viewport = carousel.host.querySelector<HTMLElement>(".osechi-Carousel-viewport");
+  expect(viewport?.scrollLeft).toBe(viewport?.clientWidth);
+  expect(viewport?.style.scrollSnapType).toContain("mandatory");
+});
+
+test("with jump the slides of a carousel inside a slide are not taken for its own", async () => {
+  const carousel = await jumping({
+    inside: () => (
+      <Carousel aria-label="Inner" slideSize="50%">
+        <Carousel.Slide>One</Carousel.Slide>
+        <Carousel.Slide>Two</Carousel.Slide>
+      </Carousel>
+    ),
+    options: { dragFree: true },
+    count: 3,
+  });
+  await carousel.after(1000);
+  const viewport = carousel.host.querySelector<HTMLElement>(".osechi-Carousel-viewport");
+  expect(viewport?.scrollLeft).toBe(viewport?.clientWidth);
+});
+
+test("with jump slides inside a placed element are at once in place", async () => {
+  const carousel = await jumping({ count: 3, options: { dragFree: true, align: "start" } });
+  const group = document.createElement("div");
+  group.style.cssText =
+    "display: flex; position: relative; flex: 0 0 100%; min-width: 0; margin-inline-start: 50px";
+  carousel.slide(0).before(group);
+  group.append(carousel.slide(0), carousel.slide(1), carousel.slide(2));
+  await nextFrame();
+  await nextFrame();
+  await carousel.after(1000);
+  const viewport = carousel.host.querySelector<HTMLElement>(".osechi-Carousel-viewport");
+  expect(viewport?.scrollLeft).toBe((viewport?.clientWidth ?? 0) + 50);
 });
 
 test.for([0, 1, 2, 3])(
@@ -484,3 +605,27 @@ test.for<[string, CarouselProps]>([
       await vi.waitFor(() => expect(carousel.place()).toEqual(carousel.rests[1]));
     }),
 );
+
+test("without the scrollend event each jump in a vertical carousel, also back to the first slide, is at once near its slide", () =>
+  withoutScrollEnd(async () => {
+    const carousel = await jumping({ orientation: "vertical", count: 3 });
+    for (const rest of [...carousel.rests.slice(1), carousel.rests[0]]) {
+      await carousel.after(1000);
+      expect(carousel.shown()).toBe(rest?.shown);
+      expect(Math.abs(carousel.place().top - (rest?.top ?? 0))).toBeLessThan(3);
+      await vi.waitFor(() => expect(carousel.place()).toEqual(rest));
+      await carousel.after(200);
+      await nextFrame();
+    }
+  }));
+
+test("without the scrollend event a jump between slides that rest at one place leaves them there", () =>
+  withoutScrollEnd(async () => {
+    const carousel = await jumping({ slideSize: 40, count: 3 });
+    const viewport = carousel.host.querySelector<HTMLElement>(".osechi-Carousel-viewport");
+    for (const rest of carousel.rests.slice(1)) {
+      await carousel.after(1000);
+      await vi.waitFor(() => expect(viewport?.style.scrollSnapType).toContain("mandatory"));
+      expect(carousel.place()).toEqual(rest);
+    }
+  }));

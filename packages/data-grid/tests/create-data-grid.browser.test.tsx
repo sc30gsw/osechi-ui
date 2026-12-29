@@ -207,6 +207,59 @@ test("a row is a new object once the rows under it change, though its record sta
   expect(after[1]).toBe(bo);
 });
 
+test("a row keeps its object while the rows under it stay, and is a new one once they change", () => {
+  type Leader = Person & { reports?: Person[] };
+  const [ada, bo, cy] = people();
+  if (!ada || !bo || !cy) throw new Error("there are three people.");
+  const [reports, setReports] = createSignal<Person[]>([bo, cy]);
+  const [data, setData] = createSignal<Leader[]>([ada]);
+  const grid = mount(() =>
+    createDataGrid<Leader>({
+      data,
+      columns: [{ accessorKey: "name" }],
+      getRowId: (person) => person.id,
+      tableOptions: { getSubRows: (person) => (person.id === "a" ? reports() : undefined) },
+    }),
+  );
+  const rowOf = (next: Person[]) => {
+    setReports(next);
+    setData((all) => all.slice());
+    flush();
+    const [row] = grid.table.getRowModel().rows;
+    return { row, ids: row?.subRows.map(({ original, depth }) => `${original.name} ${depth}`) };
+  };
+
+  const first = rowOf([bo, cy]);
+  expect(first.ids).toEqual(["Bo 1", "Cy 1"]);
+  expect(rowOf([bo, cy]).row).toBe(first.row);
+  const renamed = rowOf([bo, { ...cy, name: "Cyd" }]);
+  expect(renamed.ids).toEqual(["Bo 1", "Cyd 1"]);
+  expect(renamed.row).not.toBe(first.row);
+  const fewer = rowOf([bo]);
+  expect(fewer.ids).toEqual(["Bo 1"]);
+  expect(fewer.row).not.toBe(renamed.row);
+});
+
+test("a row is found by its id after its record changed", () => {
+  const { grid, setData } = peopleGrid();
+  grid.table.getRowModel();
+  setData((all) => all.map((person) => (person.id === "b" ? { ...person, name: "Bob" } : person)));
+  flush();
+  expect(grid.table.getRow("b").original.name).toBe("Bob");
+  expect(Object.keys(grid.table.getRowModel().rowsById)).toEqual(["a", "b", "c"]);
+});
+
+test("an array of plain records and a store's record follows the record of the store", () => {
+  const [store, setStore] = createStore({ person: { id: "d", name: "Di", age: 50 } });
+  const { texts } = drawnTable({ data: () => [...people().slice(0, 1), store.person] });
+  expect(texts()).toEqual(["Ada 36", "Di 50"]);
+  setStore((draft) => {
+    draft.person.name = "Dee";
+  });
+  flush();
+  expect(texts()).toEqual(["Ada 36", "Dee 50"]);
+});
+
 test("a new array of columns shows its values at once, also under an id used before", () => {
   const [shownColumns, setColumns] = createSignal<readonly DataGridColumnDef<Person>[]>(columns);
   const { grid } = peopleGrid({ columns: shownColumns });
@@ -479,5 +532,21 @@ test("a subscriber of a part of the state hears each change until it leaves", ()
   grid.table.getRow("b").toggleSelected(true);
   flush();
 
+  expect(heard).toEqual([["a"]]);
+});
+
+test("a subscriber hears nothing at first nor of a change to the same value, and may be an object", () => {
+  const { grid } = peopleGrid();
+  const heard: string[][] = [];
+  grid.table.atoms.rowSelection.subscribe({
+    next: (selection) => heard.push(Object.keys(selection)),
+  });
+  flush();
+  expect(heard).toEqual([]);
+  grid.table.setRowSelection((before) => before);
+  flush();
+  expect(heard).toEqual([]);
+  grid.table.getRow("a").toggleSelected(true);
+  flush();
   expect(heard).toEqual([["a"]]);
 });

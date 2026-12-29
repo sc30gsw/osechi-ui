@@ -352,3 +352,17 @@ test.each([0, -5, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 31])(
     expect(passed).toEqual([]);
   },
 );
+
+test("a press that focuses a button in a slide holds the slides only while it lasts", async () => {
+  let api: CarouselApi | undefined;
+  mounted({
+    autoplay: { delay: 60_000, stopOnInteraction: false },
+    getApi: (given) => (api = given),
+  });
+  await expect.poll(status).toBe("Slide 1 of 3");
+  api?.play();
+  const button = page.getByRole("button", { name: "In slide 1" });
+  await button.click();
+  expect(document.activeElement).toBe(button.element());
+  await vi.waitFor(() => expect(api?.isPlaying()).toBe(true));
+});

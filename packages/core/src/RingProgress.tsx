@@ -122,31 +122,34 @@ export function RingProgress(rawProps: RingProgressProps) {
     () => ({ value: total(), getValueLabel: percentText }),
     () => props.withAria && isSegmented(),
   );
-  const parts = createParts(ringProgressVariables, styles, props, {
-    keep: [
-      "children",
-      "label",
-      "roundCaps",
-      "sectionGap",
-      "sections",
-      "segments",
-      "size",
-      "startAngle",
-      "thickness",
-      "transitionDuration",
-      "withAria",
-    ],
-    variables: {
-      "rp-label-offset": () => thickness() * 2,
-      "rp-root-color": "rootColor",
-      "rp-size": "size",
-      "rp-start-angle": ({ startAngle }) => `${startAngle}deg`,
-      "rp-transition-duration": ({ transitionDuration }) =>
-        transitionDuration === undefined ? undefined : `${transitionDuration}ms`,
-    },
-    mod: () => sizeMod(props.size),
-  });
-  const { root, part } = behaviour.bind(parts, { root: whatTheRingWrites });
+  const { root, part } = behaviour.bind(
+    createParts(ringProgressVariables, styles, props, {
+      keep: [
+        "children",
+        "label",
+        "roundCaps",
+        "sectionGap",
+        "sections",
+        "segments",
+        "size",
+        "startAngle",
+        "thickness",
+        "transitionDuration",
+        "withAria",
+      ],
+      variables: {
+        "rp-label-offset": () => thickness() * 2,
+        "rp-root-color": "rootColor",
+        "rp-size": "size",
+        "rp-start-angle": ({ startAngle }) => `${startAngle}deg`,
+        "rp-transition-duration": ({ transitionDuration }) =>
+          transitionDuration === undefined ? undefined : `${transitionDuration}ms`,
+      },
+      mod: () => sizeMod(props.size),
+    }),
+    { root: whatTheRingWrites },
+  );
+  const curve = part("curve");
   const drawnAs = ({ length, round, start }: RingArc) => ({
     cx: props.size / 2,
     cy: props.size / 2,
@@ -165,7 +168,7 @@ export function RingProgress(rawProps: RingProgressProps) {
     <div {...root}>
       <svg viewBox={`0 0 ${props.size} ${props.size}`} {...part("svg")}>
         <For each={layout().track} keyed={false}>
-          {(arc) => <circle {...drawnAs(arc())} {...part("curve")} />}
+          {(arc) => <circle {...drawnAs(arc())} {...curve} />}
         </For>
         <For each={layout().sections} keyed={false}>
           {(drawn) => (
@@ -173,7 +176,7 @@ export function RingProgress(rawProps: RingProgressProps) {
               section={props.sections[drawn().index]}
               arcs={drawn().arcs.map(drawnAs)}
               withAria={props.withAria && !isSegmented()}
-              part={parts.part}
+              part={part}
             />
           )}
         </For>

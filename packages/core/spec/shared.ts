@@ -434,7 +434,7 @@ const stylePropGroups: readonly (readonly [
       ["p", 21, sides("padding"), "21px"],
       ["px", 2, inline("padding"), "2px"],
       ["py", 3, block("padding"), "3px"],
-      ["pt", 4, ["padding-top"], "4px"],
+      ["pt", 22, ["padding-top"], "22px"],
       ["pb", 5, ["padding-bottom"], "5px"],
       ["pl", 26, ["padding-left"], "26px"],
       ["pr", 7, ["padding-right"], "7px"],

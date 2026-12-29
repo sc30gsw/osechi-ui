@@ -1,4 +1,5 @@
 import { expect, test } from "vite-plus/test";
+import { pinnedAction } from "#/tests/support/pinned-action.ts";
 import { catalogVitePlus, type Step, workflowAt } from "#/tests/support/workflows.ts";
 
 const file = ".github/workflows/receipts-fresh.yml";
@@ -9,7 +10,7 @@ type PullRequestTrigger = { pull_request?: { types?: string[] } };
 type SkillChecksJob = { needs?: string; if?: string; permissions?: unknown; steps?: Step[] };
 
 const setUp = {
-  uses: "voidzero-dev/setup-vp@v1.22.0",
+  uses: pinnedAction("voidzero-dev/setup-vp"),
   with: { version: catalogVitePlus(), "node-version-file": "package.json", cache: true },
 };
 
@@ -24,7 +25,7 @@ test(
     expect(workflow.on?.pull_request?.types).toEqual(pullRequestTypes);
     expect(workflow.permissions).toEqual({ contents: "read", actions: "read" });
     expect(steps[0]).toEqual({
-      uses: "actions/checkout@v7",
+      uses: pinnedAction("actions/checkout"),
       with: {
         ref: "${{ github.event.pull_request.head.sha }}",
         "fetch-depth": 0,
@@ -59,7 +60,7 @@ test(
     );
     expect(job.permissions).toEqual({ contents: "read", actions: "write" });
     expect(job.steps?.[0]).toEqual({
-      uses: "actions/checkout@v7",
+      uses: pinnedAction("actions/checkout"),
       with: { "fetch-depth": 0, ref: "${{ inputs.ref }}", "persist-credentials": false },
     });
     expect(job.steps?.at(-1)).toEqual({

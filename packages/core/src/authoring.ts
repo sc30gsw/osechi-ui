@@ -25,6 +25,8 @@ export { containerKeysOf, createQueryContainer, themeWidthsOf } from "#/src/quer
 export { rendersSomething } from "#/src/renders-something.ts";
 export { createRovingItems } from "#/src/roving-items.ts";
 export { pixelsInRem } from "#/src/scale.ts";
+export { createShownValue } from "#/src/shown-value.ts";
+export { withSharedLook } from "#/src/shared-look.ts";
 export { stableClass, stableClassesLike } from "#/src/stable-class.ts";
 export {
   type ContainerProp,
@@ -36,3 +38,4 @@ export {
 } from "#/src/style-props.ts";
 export { useTheme } from "#/src/theme-context.ts";
 export { defineVariables, type Variables } from "#/src/variables.ts";
+export { textId } from "#/src/text-id.ts";

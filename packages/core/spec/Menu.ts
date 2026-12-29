@@ -3,16 +3,16 @@ import { computed, givesBackItsEntry, staticOf, testColours, unbuilt } from "#/s
 import type { Fixture, FunctionSpec } from "#/spec/format.ts";
 import { menuMembers } from "#/spec/menu-members.ts";
 import {
-  dropdownOf,
+  menuDropdownOf,
   everyPart,
-  isShown,
+  menuIsShown,
   item,
   itemOf,
   itemsOf,
   menu,
   type MenuEntry,
   menuReference as reference,
-  opened,
+  openedMenu,
 } from "#/spec/menu-reference.ts";
 import { soon } from "#/spec/popover-reference.ts";
 
@@ -95,9 +95,9 @@ const inTheDropdown: readonly MenuEntry[] = [
     id: "Menu.dropdown.role",
     says: "the dropdown is a vertical menu that its target names, with tabindex -1",
     about: "export MenuDropdown",
-    fixture: opened(),
+    fixture: openedMenu(),
     assert: (rendered) => {
-      const dropdown = dropdownOf(rendered);
+      const dropdown = menuDropdownOf(rendered);
       expect(dropdown.getAttribute("role")).toBe("menu");
       expect(dropdown.getAttribute("aria-orientation")).toBe("vertical");
       expect(dropdown.getAttribute("tabindex")).toBe("-1");
@@ -108,9 +108,9 @@ const inTheDropdown: readonly MenuEntry[] = [
     id: "Menu.dropdown.width",
     says: "the dropdown is 220px wide or wider, and as wide as width or its own w says, also when that is less",
     about: "prop width",
-    fixture: opened(),
+    fixture: openedMenu(),
     assert: (rendered) => {
-      const width = () => computed(dropdownOf(rendered), "width");
+      const width = () => computed(menuDropdownOf(rendered), "width");
       expect(width()).toBe("220px");
       rendered.update({ width: 120 });
       expect(width()).toBe("120px");
@@ -123,9 +123,9 @@ const inTheDropdown: readonly MenuEntry[] = [
     fixture: menu({ menuItemTabIndex: 0 }),
     assert: async (rendered) => {
       rendered.root.click();
-      await soon(() => expect(document.activeElement).toBe(dropdownOf(rendered)));
+      await soon(() => expect(document.activeElement).toBe(menuDropdownOf(rendered)));
       rendered.root.click();
-      await soon(() => expect(isShown(rendered)).toBe(false));
+      await soon(() => expect(menuIsShown(rendered)).toBe(false));
       rendered.update({ withInitialFocusPlaceholder: false });
       rendered.root.click();
       await soon(() => expect(document.activeElement).toBe(itemOf(rendered)));
@@ -139,7 +139,7 @@ const inTheDropdown: readonly MenuEntry[] = [
     assert: async (rendered) => {
       rendered.root.focus();
       rendered.root.click();
-      await soon(() => expect(isShown(rendered)).toBe(true));
+      await soon(() => expect(menuIsShown(rendered)).toBe(true));
       await new Promise((resolve) => setTimeout(resolve));
       expect(document.activeElement).toBe(rendered.root);
     },
@@ -151,7 +151,7 @@ const inAnItem: readonly MenuEntry[] = [
     id: "Menu.item.role",
     says: "an item is a menuitem and a button with type button, whose tabindex is menuItemTabIndex, -1 unless given",
     about: "prop menuItemTabIndex",
-    fixture: opened(),
+    fixture: openedMenu(),
     assert: (rendered) => {
       const apple = itemOf(rendered);
       expect(apple.localName).toBe("button");
@@ -166,7 +166,7 @@ const inAnItem: readonly MenuEntry[] = [
     id: "Menu.item.link",
     says: "component makes an item a link, with no type",
     about: "export MenuItem",
-    fixture: opened({}, [item("Docs", { component: "a", href: "#docs" })]),
+    fixture: openedMenu({}, [item("Docs", { component: "a", href: "#docs" })]),
     assert: (rendered) => {
       const link = itemOf(rendered);
       expect(link.localName).toBe("a");
@@ -179,7 +179,7 @@ const inAnItem: readonly MenuEntry[] = [
     id: "Menu.item.sections",
     says: "an item shows its sections around its label, and its description under it",
     about: "export MenuItem",
-    fixture: opened({}, [
+    fixture: openedMenu({}, [
       item("Apple", { leftSection: "L", rightSection: "R", description: "Sweet" }),
       item("Pear"),
     ]),
@@ -198,7 +198,7 @@ const inAnItem: readonly MenuEntry[] = [
     id: "Menu.item.disabled",
     says: "a disabled item and one with data-disabled have aria-disabled and data-disabled, only the first is a disabled button, and a press on either calls nothing",
     about: "export MenuItem",
-    fixture: opened({ onChange: says("change") }, [
+    fixture: openedMenu({ onChange: says("change") }, [
       item("Off", { disabled: true, onClick: says("click") }),
       item("Marked", { "data-disabled": true, onClick: says("click") }),
     ]),
@@ -217,7 +217,7 @@ const inAnItem: readonly MenuEntry[] = [
     id: "Menu.item.mouse-down",
     says: "a mouse that goes down on an item leaves the focus where it is, and the item's onMouseDown is called",
     about: "export MenuItem",
-    fixture: opened({}, [item("Apple", { onMouseDown: says("down") })]),
+    fixture: openedMenu({}, [item("Apple", { onMouseDown: says("down") })]),
     assert: (rendered) => {
       pressesOf.length = 0;
       const event = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
@@ -230,7 +230,7 @@ const inAnItem: readonly MenuEntry[] = [
     id: "Menu.item.color",
     says: "color colours the text of an item, and with variant filled the ground of the focused one",
     about: "prop variant",
-    fixture: opened({ menuItemTabIndex: 0 }, [item("Delete", { color: navy }), item("Copy")]),
+    fixture: openedMenu({ menuItemTabIndex: 0 }, [item("Delete", { color: navy }), item("Copy")]),
     assert: (rendered) => {
       const remove = itemOf(rendered);
       expect(computed(remove, "color")).toBe(navy);
@@ -289,7 +289,7 @@ const itself: readonly MenuEntry[] = [
     ),
     assert: (rendered) => {
       const lemon = itemOf(rendered);
-      expect(computed(dropdownOf(rendered), "z-index")).toBe("20");
+      expect(computed(menuDropdownOf(rendered), "z-index")).toBe("20");
       expect(lemon.classList).toContain("theme-item");
       expect(computed(lemon, "outline-color")).toBe(salmon);
       expect(computed(lemon, "text-align")).toBe("end");
@@ -301,7 +301,7 @@ const itself: readonly MenuEntry[] = [
     about: "every part",
     fixture: everyPart({}, { unstyled: true }),
     assert: (rendered) => {
-      expect(computed(dropdownOf(rendered), "box-shadow")).toBe("none");
+      expect(computed(menuDropdownOf(rendered), "box-shadow")).toBe("none");
       expect(computed(itemOf(rendered), "border-top-left-radius")).toBe("0px");
     },
   }),
@@ -329,10 +329,10 @@ const itself: readonly MenuEntry[] = [
     id: "Menu.statics.extend-with-props",
     says: "Menu.extend gives back the entry it is given, and Menu.withProps gives a component whose unset props are the ones it fixes",
     about: "shared extend and withProps",
-    fixture: { ...opened({ zIndex: 3 }), withProps: { zIndex: 7, menuItemTabIndex: 0 } },
+    fixture: { ...openedMenu({ zIndex: 3 }), withProps: { zIndex: 7, menuItemTabIndex: 0 } },
     assert: (rendered) => {
       givesBackItsEntry(rendered.exports, "Menu");
-      expect(computed(dropdownOf(rendered), "z-index"), "its own").toBe("3");
+      expect(computed(menuDropdownOf(rendered), "z-index"), "its own").toBe("3");
       expect(itemOf(rendered).getAttribute("tabindex"), "a fixed one").toBe("0");
     },
   }),

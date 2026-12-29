@@ -49,7 +49,7 @@ export function menu(props: Props = {}, inside: Children = [item("Apple")]): Nod
   ]);
 }
 
-export const opened = (props: Props = {}, inside?: Children) =>
+export const openedMenu = (props: Props = {}, inside?: Children) =>
   menu({ defaultOpened: true, ...props }, inside);
 
 export function everyPart(
@@ -78,7 +78,7 @@ export function everyPart(
 
 type Shown = Pick<Rendered, "all" | "at">;
 
-export const dropdownOf = ({ at }: Shown) => at({ of: "MenuDropdown", part: "root" });
+export const menuDropdownOf = ({ at }: Shown) => at({ of: "MenuDropdown", part: "root" });
 
 export const itemsOf = ({ all }: Shown) => all({ of: "MenuItem", part: "root" });
 
@@ -88,5 +88,5 @@ export const itemOf = (rendered: Shown, index = 0): HTMLElement => {
   return found;
 };
 
-export const isShown = ({ all }: Shown): boolean =>
+export const menuIsShown = ({ all }: Shown): boolean =>
   all({ of: "MenuDropdown", part: "root" }).some((dropdown) => dropdown.matches(":popover-open"));

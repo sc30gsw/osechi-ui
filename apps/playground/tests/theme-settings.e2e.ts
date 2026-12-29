@@ -5,6 +5,7 @@ import {
   themeSettingsClasses,
   themeSettingsFont,
   themeSettingsHero,
+  themeSettingsDisabledOpacity,
   themeSettingsId,
   themeSettingsNames,
   themeSettingsOwnSize,
@@ -255,6 +256,28 @@ describe("the names, the shades and the font of the Theme settings section", () 
     expect(await look()).toEqual(before);
   });
 
+  test("a component reads the theme of its provider, over the page's theme and the library's own sizes", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, themeSettingsId, component);
+    const page = playwrightPage(hydrated);
+    const readout = () =>
+      inSection(page, themeSettingsId)
+        .getByRole("status", { name: themeSettingsNames.readout })
+        .textContent();
+    const text = (hero: string) =>
+      `The hero is ${hero} tall. The medium space of the page is 36px, and the library's large one is 20px.`;
+    expect(await readout()).toBe(text(themeSettingsHero.off));
+    await caption(browser, component, "Step 1. Before: the last line reads the theme.");
+
+    await press(page, "other", true);
+    expect(await readout()).toBe(text(themeSettingsHero.on));
+    await caption(browser, component, "Step 2. The hero grows, and the line reads its new height.");
+    await press(page, "other", false);
+    expect(await readout()).toBe(text(themeSettingsHero.off));
+  });
+
   test("breakpoints give a name of the library's another width and add one of the app's own", async ({
     browser,
     hydrated,
@@ -310,5 +333,36 @@ describe("the names, the shades and the font of the Theme settings section", () 
     await press(page, "scale", false);
     expect(await sizes()).toEqual(before);
     await caption(browser, component, "Step 3. The sizes are back.");
+  });
+  test("disabledOpacity draws the disabled button fainter, and leaves the others opaque", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, themeSettingsId, component);
+    const page = playwrightPage(hydrated);
+    const opacities = async () =>
+      Promise.all(
+        [themeSettingsNames.soldOut, themeSettingsNames.button].map(async (name) =>
+          buttonOf(page, name).evaluate((element) => getComputedStyle(element).opacity),
+        ),
+      );
+    expect(await opacities()).toEqual(["0.5", "1"]);
+    await caption(
+      browser,
+      component,
+      "Step 1. Before: the disabled button is at the library's 0.5.",
+    );
+
+    await press(page, "disabledOpacity", true);
+    expect(await opacities()).toEqual([String(themeSettingsDisabledOpacity), "1"]);
+    await caption(
+      browser,
+      component,
+      "Step 2. The disabled button is at 0.25, and the others stay.",
+    );
+
+    await press(page, "disabledOpacity", false);
+    expect(await opacities()).toEqual(["0.5", "1"]);
+    await caption(browser, component, "Step 3. The library's 0.5 is back.");
   });
 });

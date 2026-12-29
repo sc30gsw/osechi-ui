@@ -54,8 +54,12 @@ const neededToRender = (name: string): Record<string, unknown> => {
 };
 
 const takesAFunction = (name: string) =>
-  name === "CopyButton" || name === "FileButton" || name === "Transition";
+  name === "CopyButton" ||
+  name === "DownloadTrigger" ||
+  name === "FileButton" ||
+  name === "Transition";
 
+const takesText = (name: string) => name === "Highlight";
 const holdsAList = (name: string) => name === "CheckboxGroup" || name === "SwitchGroup";
 
 const required = (name: string) => ({
@@ -64,6 +68,7 @@ const required = (name: string) => ({
   ...(holdsAList(name) ? { value: ["first"] } : {}),
   ...(name === "Transition" ? { mounted: true } : {}),
   ...(takesAFunction(name) ? { children: () => null } : {}),
+  ...(takesText(name) ? { children: "" } : {}),
   ...neededToRender(name),
 });
 
@@ -111,7 +116,8 @@ function mount(
     createComponent(component, {
       ...props,
       get children() {
-        return takesAFunction(name) ? child : child();
+        if (takesAFunction(name)) return child;
+        return takesText(name) ? child().textContent : child();
       },
     });
   const created = () =>
@@ -243,6 +249,11 @@ const followed: {
     shows: (child) => child?.hasAttribute("aria-expanded") === true,
   },
   CopyButton: {
+    prop: "data-given",
+    unset: false,
+    shows: (child) => child?.hasAttribute("data-given") === true,
+  },
+  DownloadTrigger: {
     prop: "data-given",
     unset: false,
     shows: (child) => child?.hasAttribute("data-given") === true,

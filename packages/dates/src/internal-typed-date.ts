@@ -19,7 +19,7 @@ type TypedDateOptions = DateBounds & {
 };
 
 const yearFirst =
-  /^\d{4}(?:[-/](\d{1,2})(?:[-/](\d{1,2})(?:[ T](?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?)?)?)?$/i;
+  /^\d{4}(?:[-/](\d{1,2})(?:[-/](\d{1,2})(?:(?:T|\s+)(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?)?)?)?$/i;
 
 function hasTheNumbersOf(dateTime: Temporal.PlainDateTime, text: string): boolean {
   const matched = yearFirst.exec(text);
@@ -31,7 +31,8 @@ function hasTheNumbersOf(dateTime: Temporal.PlainDateTime, text: string): boolea
 function isPastTheEndOfAMonth(dateTime: Temporal.PlainDateTime, text: string): boolean {
   const withoutTimes = text.replaceAll(/\d+:[\d:.]+/g, " ");
   const numbers = (withoutTimes.match(/\d+/g) ?? []).map(Number);
-  const namesTheDay = numbers.includes(dateTime.month) && numbers.includes(dateTime.day);
+  const namesTheMonth = /\p{L}{3}/u.test(text) || numbers.includes(dateTime.month);
+  const namesTheDay = namesTheMonth && numbers.includes(dateTime.day);
   const monthBefore = dateTime.subtract({ months: 1 });
   return !namesTheDay && numbers.includes(monthBefore.daysInMonth + dateTime.day);
 }

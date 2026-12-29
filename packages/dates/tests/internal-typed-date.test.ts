@@ -28,11 +28,14 @@ test("a date in numbers is read with spaces around it, other separators, a fract
     "2026-03-14T12:30:00.000",
     "2026-03-14T12:30+00:00",
     "03/14/2026 10:30",
+    "2026-03-14  12:30",
     "March 1, 2026 10:31",
+    "March 1, 29",
   ];
   expect(texts.map((text) => typedDate(text, options))).toEqual([
-    ...Array.from({ length: 6 }, () => "2026-03-14"),
+    ...Array.from({ length: 7 }, () => "2026-03-14"),
     "2026-03-01",
+    "2029-03-01",
   ]);
 });
 

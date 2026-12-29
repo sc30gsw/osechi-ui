@@ -34,6 +34,7 @@ export type ElementKey =
   | "bottomSection"
   | "children"
   | "chevron"
+  | "cite"
   | "description"
   | "error"
   | "icon"
@@ -56,6 +57,7 @@ const unfilled = {
   onChange: true,
   bottomSection: true,
   children: true,
+  cite: "text",
   description: true,
   error: true,
   icon: true,
@@ -64,22 +66,22 @@ const unfilled = {
   legend: true,
   offLabel: true,
   onLabel: true,
-  prefix: true,
+  prefix: "text",
   rightSection: true,
   chevron: true,
   success: true,
-  suffix: true,
+  suffix: "text",
   thumbChildren: true,
   thumbIcon: true,
-  title: true,
-} satisfies Record<ControlledKey | ElementKey, true>;
+  title: "text",
+} as const satisfies Record<ControlledKey | ElementKey, true | "text">;
 
-const textKeys = ["title", "prefix", "suffix"] as const satisfies readonly ElementKey[];
-
-type TextKey = (typeof textKeys)[number];
+type TextKey = {
+  [K in keyof typeof unfilled]: (typeof unfilled)[K] extends "text" ? K : never;
+}[keyof typeof unfilled];
 
 const isPlainText = (key: string, value: unknown) =>
-  textKeys.some((each) => each === key) && (typeof value === "string" || value === false);
+  Reflect.get(unfilled, key) === "text" && (typeof value === "string" || value === false);
 
 const fillable = (key: string, value: unknown, fillChevron: boolean) =>
   key !== "__proto__" &&
@@ -229,7 +231,7 @@ export type FixedComponent<P> = ((props: P) => JSX.Element) & {
   withProps: (fixed: Fixed<P>) => FixedComponent<P>;
 };
 
-/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `title`, a `prefix` or a `suffix` only as text or `false`. */
+/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `cite`, a `prefix`, a `suffix` or a `title` only as text or `false`. */
 export function withProps<P extends object>(
   component: (props: P) => JSX.Element,
 ): (fixed: Fixed<P>) => FixedComponent<P> {

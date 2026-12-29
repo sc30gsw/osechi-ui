@@ -168,9 +168,9 @@ export function compileErrorsWith(
   files: readonly string[],
 ): Map<string, readonly CompileError[]> {
   const paths = [...replaced.keys()].map(normalised);
-  for (const [file, text] of replaced) virtualFiles.set(normalised(file), text);
-  rereadFiles(paths);
   try {
+    for (const [file, text] of replaced) virtualFiles.set(normalised(file), text);
+    rereadFiles(paths);
     return compileErrorsOf(files);
   } finally {
     for (const path of paths) virtualFiles.delete(path);

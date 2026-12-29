@@ -159,13 +159,5 @@ export function defineVariables<
 }
 
 export function isVariables(value: unknown): value is Variables {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "component" in value &&
-    typeof value.component === "string" &&
-    "rows" in value &&
-    typeof value.rows === "object" &&
-    value.rows !== null
-  );
+  return typeof value === "object" && value !== null && "component" in value && "rows" in value;
 }

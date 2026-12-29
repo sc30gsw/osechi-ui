@@ -33,8 +33,7 @@ const stylesOfThePage = () =>
     .map((rule) => rule.cssText)
     .join("\n");
 
-const pageOf = (host: HTMLElement) =>
-  `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`;
+const pageOf = (markup: string) => `<!doctype html><style>${stylesOfThePage()}</style>${markup}`;
 
 function mounted(view: () => JSX.Element) {
   const host = document.createElement("div");
@@ -50,8 +49,10 @@ function mounted(view: () => JSX.Element) {
 test.for(casesOf("look"))(
   "on a touch screen, a %s that keeps :hover after a tap looks as at rest, and it changes while it is pressed",
   async ([, { view, drawn = "button", pressable = "button" }]) => {
+    const host = mounted(view);
+    const drawnAlone = drawn === pressable ? host.querySelector(drawn)?.outerHTML : undefined;
     const { atRest, hovered, pressed } = await commands.looksOnATouchScreen(
-      pageOf(mounted(view)),
+      pageOf(drawnAlone ?? host.innerHTML),
       drawn,
       pressable,
     );
@@ -72,7 +73,7 @@ test("on a touch screen, each link of a wrapped path is at least 44 pixels high 
       </Breadcrumbs>
     </div>
   ));
-  const targets = await commands.targetsOnATouchScreen(pageOf(host), "a");
+  const targets = await commands.targetsOnATouchScreen(pageOf(host.innerHTML), "a");
 
   expect(targets.map(({ isReached }) => isReached)).toEqual(folders.map(() => true));
   expect(Math.min(...targets.map(({ height }) => height))).toBeGreaterThanOrEqual(44);
@@ -86,7 +87,7 @@ test("on a touch screen, the least size of a link in a path follows the theme's 
     </Breadcrumbs>
   ));
   const [target] = await commands.targetsOnATouchScreen(
-    `${pageOf(host)}<style>:root{--osechi-scale:2!important}</style>`,
+    `${pageOf(host.innerHTML)}<style>:root{--osechi-scale:2!important}</style>`,
     "a",
   );
 
@@ -100,7 +101,7 @@ test("on a touch screen, a drawn button in a path keeps the size it has elsewher
     </IconButton>
   );
   const sizeOf = async (view: () => JSX.Element) => {
-    const [target] = await commands.targetsOnATouchScreen(pageOf(mounted(view)), "a");
+    const [target] = await commands.targetsOnATouchScreen(pageOf(mounted(view).innerHTML), "a");
     return [target.width, target.height];
   };
 

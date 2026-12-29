@@ -87,7 +87,8 @@ export function pickerInputSuccessors(
   }
 
   const isEmpty = isEmptySelection(value);
-  const canSubmit = opened && rules.isDrafting && atClose(draft) === undefined;
+  const submitted = after({ value, draft }, { kind: "submit" }, rules);
+  const canSubmit = opened && rules.isDrafting && submitted.opened !== undefined;
   return [
     ...(opened
       ? [

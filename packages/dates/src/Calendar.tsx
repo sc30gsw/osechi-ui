@@ -145,6 +145,7 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const { root, part } = createParts("Calendar", styles, props, {
+    drawnByComponents: ["monthsListControl", "yearsListControl"],
     keep: [
       ...calendarPagesSettings,
       "controller",

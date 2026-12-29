@@ -47,12 +47,16 @@ type Fixture<Component> = {
   booleanAttribute: string;
   takesDisplay: true & TakesDisplay<PropsOf<Component>>;
   polymorphic: Polymorphic<Component>;
-  elementProps: Record<ElementValued<PropsOf<Component>>, true | "flag" | "state" | "sole">;
+  elementProps: Record<
+    ElementValued<PropsOf<Component>>,
+    true | "flag" | "state" | "sole" | "removable"
+  >;
   props: PropsOf<Component>;
   rendersWith?: readonly (keyof PropsOf<Component>)[];
   drawings?: readonly PropsOf<Component>[];
   hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
   standalone?: true;
+  ringDrawnBy?: ComponentName;
   within?: ComponentName;
   besideItsTarget?: string;
   refusesAs?: string;
@@ -60,7 +64,7 @@ type Fixture<Component> = {
   carrierProps?: Readonly<Record<string, unknown>>;
   controlPart?: string;
   rootTakesNoId?: true;
-  namesAPart?: true;
+  namesAPart?: readonly string[];
   controlOwner?: ComponentName;
   wraps?: string;
   containerInsideRoot?: true;

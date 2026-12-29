@@ -17,6 +17,7 @@ export const calendarFixtures = {
       "yearsListCell",
       "yearsListControl",
     ],
+    drawnBy: { monthsListControl: "PickerControl", yearsListControl: "PickerControl" },
     elementProps: { nextIcon: true, previousIcon: true },
     props: {
       defaultDate: "2026-01-15",

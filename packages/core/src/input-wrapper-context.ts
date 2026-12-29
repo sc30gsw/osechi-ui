@@ -24,6 +24,7 @@ export type ClaimingInput = {
 };
 
 type ClaimedField = {
+  readonly holdsAField: boolean;
   readonly held: () => boolean;
   readonly id: () => string;
   readonly wiring: () => InputWiring;

@@ -20,6 +20,7 @@ import {
   dataOf,
   givenAttributes,
   givenToAComponent,
+  givenUnder,
   isWritten,
   nothingRefused,
 } from "#/src/part-attributes.ts";
@@ -235,7 +236,14 @@ function forwardedPartOf(
   return forwarded() as Part;
 }
 
-function withFallback(given: Part, fallback: readonly [string, () => unknown][]): Part {
+const givenUnderRoot = (attributes: unknown) =>
+  isRecord(attributes) ? attributes["root"] : undefined;
+
+function withFallback(
+  given: Part,
+  fallback: readonly [string, () => unknown][],
+  handedOn: () => unknown,
+): Part {
   if (fallback.length === 0) return given;
   return merge(
     given,
@@ -248,7 +256,7 @@ function withFallback(given: Part, fallback: readonly [string, () => unknown][])
             enumerable: true,
             configurable: true,
             get: () => {
-              const value: unknown = Reflect.get(given, key);
+              const value: unknown = Reflect.get(given, key) ?? givenUnder(handedOn(), key);
               return isWritten(value) ? value : make();
             },
           },
@@ -401,7 +409,9 @@ export function createParts(
   const fallback = Object.entries(options?.fallback ?? {});
   const fallenBackOn = (name: string, given: Part): Part => {
     if (name !== (control ?? rootPart)) return given;
-    const holder = withFallback(given, fallback);
+    const holder = withFallback(given, fallback, () =>
+      wraps === undefined ? undefined : givenUnderRoot(Reflect.get(stylesApi, "attributes")),
+    );
     return wraps === undefined && forwards === undefined ? focusOnceAdded(rest, holder) : holder;
   };
   const givenTo = (name: string, sources: readonly (() => PartAttributes)[]) =>

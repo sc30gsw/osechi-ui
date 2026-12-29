@@ -20,9 +20,9 @@ export type PersonaPresenceStatus = ShownStatus | "none";
 export type PersonaPresenceConfig = {
   /** What the badge says of the person. `none` draws no badge. */
   readonly status: PersonaPresenceStatus;
-  /** Draws the badge as a ring with an arrow, for a person who is out of the office and still has a status. */
+  /** Outlines the badge and adds "out of office" to its words, for a person who is away from the office and still has a status. */
   readonly outOfOffice?: boolean;
-  /** Sends rings out from the badge. It stands still for a user who asks for reduced motion. */
+  /** Sends rings out from the badge, but not for a user who asks for reduced motion. */
   readonly processing?: boolean;
 };
 

@@ -1,6 +1,5 @@
 import type { JSX } from "@solidjs/web";
 import { children, createMemo, Show } from "solid-js";
-import type { AvatarOwnProps } from "#/src/avatar-own-props.ts";
 import { isRecord } from "#/src/box-mod.ts";
 import { KeptUntilHydrated } from "#/src/kept-until-hydrated.tsx";
 import { personaName } from "#/src/persona-context.ts";
@@ -9,8 +8,9 @@ import { personaVariables } from "#/src/Persona.variables.ts";
 import { PersonaAvatar, type PersonaAvatarProps } from "#/src/PersonaAvatar.tsx";
 import { PersonaPresence } from "#/src/PersonaPresence.tsx";
 import { PersonaText } from "#/src/PersonaText.tsx";
-import { sortedForPersona } from "#/src/placed-in-persona.tsx";
+import { radiusOfThePlaced, sortedForPersona } from "#/src/placed-in-persona.tsx";
 import { rendersSomething } from "#/src/renders-something.ts";
+import { isPortalMarker } from "#/src/sole-element.ts";
 import { cssValue } from "#/src/style-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
@@ -22,8 +22,10 @@ type Holders = {
   ) => JSX.Element;
 };
 
+const isServerNode = (value: object) => "$" in value;
+
 function isAvatarProps(avatar: PersonaProps["avatar"]): avatar is PersonaAvatarProps {
-  if (!isRecord(avatar) || "$" in avatar) return false;
+  if (!isRecord(avatar) || isServerNode(avatar)) return false;
   const prototype: unknown = Object.getPrototypeOf(avatar);
   return prototype === Object.prototype || prototype === null;
 }
@@ -32,22 +34,25 @@ function Layout(props: {
   readonly holders: Holders;
   readonly body: JSX.Element;
   readonly avatar: JSX.Element;
-  readonly avatarRadius?: AvatarOwnProps["radius"];
   readonly presence: JSX.Element;
 }) {
   const theme = useTheme();
   const body = children(() => props.body);
   const avatar = children(() => props.avatar);
   const presence = children(() => props.presence);
+  const hasText = () =>
+    body.toArray().some((node) => rendersSomething(node) && !isPortalMarker(node));
   const ownRadius = () => {
-    const radius = props.avatarRadius;
-    return radius === undefined || radius === null
+    const radius = radiusOfThePlaced(avatar.toArray());
+    return radius === undefined
       ? undefined
       : { "--persona-radius": cssValue(personaVariables.rows["persona-radius"], radius, theme()) };
   };
   return (
     <>
-      <Show when={rendersSomething(body())}>{props.holders.body(body)}</Show>
+      <Show when={hasText()} fallback={body()}>
+        {props.holders.body(body)}
+      </Show>
       <Show when={rendersSomething(avatar())} fallback={presence()}>
         {props.holders.avatarWrapper(
           () => (
@@ -65,9 +70,9 @@ function Layout(props: {
 
 function FromProps(props: { readonly given: PersonaProps; readonly holders: Holders }) {
   const given = props.given;
-  const avatar = createMemo(() => given.avatar);
+  const avatar = createMemo(() => given.avatar, { lazy: true });
   const lines = [
-    { level: 1, content: children(() => personaName(given.name)) },
+    { level: 1, content: () => personaName(given.name) },
     { level: 2, content: children(() => given.secondaryText) },
     { level: 3, content: children(() => given.tertiaryText) },
     { level: 4, content: children(() => given.quaternaryText) },
@@ -95,7 +100,6 @@ function FromProps(props: { readonly given: PersonaProps; readonly holders: Hold
           </Show>
         </Show>
       }
-      avatarRadius={avatarProps()?.radius}
       presence={<PersonaPresence presence={given.presence} />}
     />
   );

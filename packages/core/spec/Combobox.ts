@@ -554,9 +554,12 @@ const itself: readonly ComboboxEntry[] = [
     id: "Combobox.attributes.per-part",
     says: "attributes puts its attributes on each part",
     about: "shared attributes",
-    fixture: whole({ attributes: eachPart((part) => ({ "data-given": part })) }),
+    fixture: whole({ attributes: eachPart((part) => ({ "data-given": part, title: part })) }),
     assert: ({ at }) => {
-      for (const part of parts) expect(at({ part }).dataset.given).toBe(part);
+      for (const part of parts) {
+        expect(at({ part }).dataset.given).toBe(part);
+        expect(at({ part }).title).toBe(part);
+      }
     },
   }),
   holds({

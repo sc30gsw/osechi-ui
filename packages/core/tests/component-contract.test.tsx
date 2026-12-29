@@ -272,7 +272,8 @@ function writesItsVariable(component: string, className: string): boolean {
   );
 }
 
-function namesAColour(className: string): boolean {
+function paintsItsColour(component: string, className: string): boolean {
+  if (fixtureOf(component)?.paintsAColor !== true) return false;
   return className === colorClass || className.startsWith(`${colorClass}-`);
 }
 
@@ -296,7 +297,7 @@ function expectCompiledClassesFirst(name: string, part: string, element: Element
         !(
           writesItsVariable(wrapped, found) ||
           writtenByItsCarrier(wrapped, found) ||
-          namesAColour(found)
+          paintsItsColour(wrapped, found)
         )),
   );
   expect(

@@ -1,9 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
-import { createMemo } from "solid-js";
 import type { AvatarOwnProps } from "#/src/avatar-own-props.ts";
 import { sizeMod } from "#/src/box-mod.ts";
-import { safeButtonType } from "#/src/button-behaviour.ts";
+import { buttonAttributes, buttonType } from "#/src/button-behaviour.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { isLinkOrButton } from "#/src/is-link-or-button.ts";
 import {
@@ -109,19 +108,19 @@ export type PersonaProps<T extends ValidComponent = "div"> = PolymorphicProps<
     avatar?: PersonaAvatarProps | JSX.Element;
     /** The badge on the avatar: a status, or an object with a `status`, `outOfOffice` and `processing`. No badge unless given. */
     presence?: PersonaPresenceValue;
-    /** The words a screen reader says for each status, such as `{ available: "Free" }`. English unless given. An empty string says nothing. */
+    /** The words a screen reader says for each status and for `outOfOffice`, such as `{ available: "Free" }`. English unless given. An empty string says nothing. */
     labels?: PersonaPresenceLabels;
-    /** Shows the badge beside the text, with no avatar. */
+    /** Leaves the avatar out and shows the badge with the text. */
     presenceOnly?: boolean;
     /** The size of the avatar, the badge and the text. `md` unless given. */
     size?: PersonaSize;
-    /** Where the text stands from the avatar. */
+    /** Where the text stands from the avatar. `after` unless given. */
     textPosition?: "after" | "before" | "below";
-    /** How the lines of the text line up. */
+    /** How the lines of the text line up. `start` unless given. */
     textAlignment?: "start" | "center";
     /** The corners of the avatar. Fully round unless given. The badge stays on the edge of the avatar. */
     radius?: AvatarOwnProps["radius"];
-    /** `Persona.Avatar`, `Persona.Presence` and `Persona.Text` in any order, in place of the props above that give the content. The avatar and the badge go to their places, and everything else is the text. */
+    /** The parts, in any order, in place of the lines, `avatar` and `presence`. `name` still names the avatar. Anything but `Persona.Avatar` and `Persona.Presence` is the text, and so is an element that holds one of them. */
     children?: JSX.Element;
   },
   "avatar" | "presence" | "text"
@@ -172,7 +171,6 @@ export function Persona(rawProps: PersonaProps) {
       },
     ],
   });
-  const type = createMemo(() => safeButtonType(props));
   const context = {
     name: () => personaName(props.name),
     size: () => props.size,
@@ -182,7 +180,7 @@ export function Persona(rawProps: PersonaProps) {
   };
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return (
-    <Root {...root} {...type()}>
+    <Root {...root} {...buttonAttributes(props, buttonType(props))}>
       <PersonaContext value={context}>
         <PersonaContent
           given={props}

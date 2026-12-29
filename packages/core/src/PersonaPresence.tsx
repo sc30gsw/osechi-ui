@@ -29,8 +29,7 @@ const pulse = stylex.keyframes({
 });
 
 const overTheAvatar = "[data-persona-avatar] > *";
-const onItsOwn = "[data-presence-only] > *";
-const afterTheText = '[data-text-position="before"] > *';
+const beforeTheText = '[data-text-position]:not([data-text-position="before"]) > *';
 const besideTheText = '[data-presence-only]:not([data-text-position="below"]) > *';
 const middleOnTheEdge =
   "calc(var(--persona-presence-offset, min(14.6%, var(--persona-radius) * 0.293)) - var(--persona-presence-size) / 2)";
@@ -79,7 +78,7 @@ const styles = stylex.create({
       [`:is(${besideTheText})`]:
         "calc((var(--persona-primary-fz) * var(--persona-line-height) - var(--persona-presence-size)) / 2)",
     },
-    order: { default: null, [`:is(${onItsOwn}):not(${afterTheText})`]: -1 },
+    order: { default: null, [`:is(${beforeTheText})`]: -1 },
     position: { default: "relative", [`:is(${overTheAvatar})`]: "absolute" },
     width: "var(--persona-presence-size)",
     "::after": {
@@ -107,7 +106,7 @@ export type PersonaPresenceProps = ElementProps<
   {
     /** The status, or an object with a `status`, `outOfOffice` and `processing`. `none`, or nothing, draws no badge. */
     presence?: PersonaPresenceValue;
-    /** The words a screen reader says for each status. They win over the `labels` of the Persona. An empty string says nothing. */
+    /** The words a screen reader says for each status and for `outOfOffice`. They win over the `labels` of the Persona. An empty string says nothing. */
     labels?: PersonaPresenceLabels;
     children?: never;
   }
@@ -126,7 +125,11 @@ export function PersonaPresence(rawProps: PersonaPresenceProps) {
     const presence = shown();
     return (
       presence &&
-      presenceLabel(presence, { ...themeLabels(), ...persona.labels(), ...rawProps.labels })
+      presenceLabel(presence, {
+        ...themeLabels(),
+        ...labelsIn(persona.labels()),
+        ...labelsIn(rawProps.labels),
+      })
     );
   };
   const { root } = createParts("PersonaPresence", styles, props, {

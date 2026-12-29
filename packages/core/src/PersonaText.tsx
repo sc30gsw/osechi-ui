@@ -43,7 +43,7 @@ export type PersonaTextProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** The weight of the line: 1, unless given, is the name's, and 2 to 4 are smaller and softer. */
+    /** Which line it is. 1, unless given, looks like the name. 2 to 4 look alike, softer and usually smaller. */
     level?: PersonaTextLevel;
     /** One line, cut with an ellipsis where it does not fit. Plain text is the `title` too, so it can be read in full. */
     children?: JSX.Element;

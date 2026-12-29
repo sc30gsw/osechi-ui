@@ -1,5 +1,5 @@
 import { For } from "solid-js";
-import { Group, Persona, Stack } from "@osechi/core";
+import { Avatar, Group, Persona, Stack } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 import { portraitOfAda } from "#/src/sections/avatar-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
@@ -86,6 +86,13 @@ export function PersonaSection() {
           size="lg"
           textPosition="below"
           textAlignment="center"
+        />
+        <Persona
+          data-testid="persona-badge-alone"
+          name="Lena Vogt"
+          avatar={<Avatar src={portraitOfAda} name="Lena Vogt" />}
+          presence="offline"
+          presenceOnly
         />
         <ToggleButtons names={toggles} has={has} flip={flip} />
         <Group data-testid="persona-statuses">

@@ -33,7 +33,9 @@ const reference = {
   parts: ["root", "avatarWrapper", "body", "avatar", "presence", "text"],
   variables: [
     "--persona-gap",
+    "--persona-line-height",
     "--persona-presence-size",
+    "--persona-radius",
     "--persona-primary-fz",
     "--persona-secondary-fz",
     "--persona-presence-offset",
@@ -352,6 +354,95 @@ const avatarEntries: PersonaEntry[] = [
     status: "holds",
   },
   {
+    id: "Persona.presence.edge-of-its-avatar",
+    says: "the badge lies on the edge of the avatar where the radius is given to Persona.Avatar",
+    about: "variable --persona-presence-offset",
+    fixture: composed([avatar({ name: ada, radius: 0 }), presence()], { size: "xl" }),
+    assert: ({ at, update }) => {
+      const inwards = () => boxOf(at(avatars)).right - middleOf(at(badges)).x;
+      expect(inwards(), "its own").toBeCloseTo(0, 0);
+      update({ radius: undefined }, 1);
+      expect(inwards(), "round").toBeCloseTo(56 * 0.146, 0);
+    },
+    status: "holds",
+  },
+  ...(["PersonaAvatar", "Avatar"] as const).map((name): PersonaEntry => ({
+    id: `Persona.presence.edge-by-the-theme-of-${name}`,
+    says: `the badge lies on the edge of the avatar where a theme gives ${name} its radius`,
+    about: "variable --persona-presence-offset",
+    fixture: {
+      ...persona({ presence: "available", size: "xl" }),
+      provider: { props: { theme: { components: { [name]: { defaultProps: { radius: 0 } } } } } },
+    },
+    assert: ({ at }) => {
+      expect(boxOf(at(avatars)).right - middleOf(at(badges)).x).toBeCloseTo(0, 0);
+    },
+    status: "holds",
+  })),
+  {
+    id: "Persona.presence.in-a-tooltip",
+    says: "a Persona.Presence inside a Tooltip is on the avatar and keeps its words",
+    about: "export Persona.Presence",
+    fixture: composed([
+      avatar({ name: ada }),
+      unbuilt("Tooltip", { label: "In a meeting" }, [presence({ presence: "busy" })]),
+      text(ada),
+    ]),
+    assert: (rendered) => {
+      expect(rendered.at(wrapper).contains(rendered.at(badges)), "on the avatar").toBe(true);
+      expect(said(rendered), "words").toEqual(["Busy"]);
+      expect([...rendered.at(body).children].map((each) => each.textContent)).toEqual([ada]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Persona.children.badge-alone",
+    says: "a Persona.Presence with no Persona.Avatar stands before the text, and after it with textPosition before",
+    about: "export Persona.Presence",
+    fixture: composed([presence(), text(ada)]),
+    assert: ({ at, update }) => {
+      expect(boxOf(at(badges)).right, "before").toBeLessThan(boxOf(at(lines)).left);
+      update({ textPosition: "before" });
+      expect(boxOf(at(badges)).left, "after").toBeGreaterThan(boxOf(at(lines)).right);
+    },
+    status: "holds",
+  },
+  {
+    id: "Persona.children.no-empty-body",
+    says: "a Persona whose only child is an avatar in a Tooltip has no body",
+    about: "part body",
+    fixture: composed([
+      unbuilt("Tooltip", { label: ada, defaultOpened: true }, [avatar({ name: ada })]),
+    ]),
+    assert: ({ at, all }) => {
+      expect(at(wrapper).contains(at(avatars)), "the avatar").toBe(true);
+      expect(all(body).length, "bodies").toBe(0);
+    },
+    status: "holds",
+  },
+  {
+    id: "Persona.labels.undefined",
+    says: "a word that is undefined leaves the one of the Persona or the theme",
+    about: "prop labels",
+    fixture: composed([presence({ presence: "available", labels: { available: undefined } })], {
+      labels: { available: "Free" },
+    }),
+    assert: (rendered) => {
+      expect(said(rendered)).toEqual(["Free"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Persona.avatar.told",
+    says: "attributes gives the avatar an aria-hidden of its own",
+    about: "part avatar",
+    fixture: persona({ attributes: { avatar: { "aria-hidden": "false" } } }),
+    assert: ({ at }) => {
+      expect(at(avatars).getAttribute("aria-hidden")).toBe("false");
+    },
+    status: "holds",
+  },
+  {
     id: "Persona.presence.offset-given",
     says: "vars moves the badge by --persona-presence-offset",
     about: "variable --persona-presence-offset",
@@ -369,7 +460,7 @@ const avatarEntries: PersonaEntry[] = [
 const presenceEntries: PersonaEntry[] = [
   {
     id: "Persona.presence.statuses",
-    says: "each status has a filled or an outlined badge, a mark where the colour alone would not tell, and words for a screen reader, and a status it does not know is unknown",
+    says: "each status has a filled or an outlined badge, a mark on some, and words for a screen reader, and a status it does not know is unknown",
     about: "prop presence",
     fixture: persona(),
     assert: (rendered) => {

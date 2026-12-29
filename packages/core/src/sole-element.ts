@@ -14,7 +14,7 @@ export function Panel(props: { readonly children: JSX.Element }): JSX.Element {
   return rendered;
 }
 
-const isPortalMarker = (rendered: unknown) =>
+export const isPortalMarker = (rendered: unknown) =>
   !isServer && rendered instanceof Text && rendered.data === "";
 
 const isPanel = (rendered: unknown) =>

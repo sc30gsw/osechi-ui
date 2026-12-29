@@ -89,6 +89,7 @@ export { NativeSelect, type NativeSelectProps } from "#/src/NativeSelect.tsx";
 export { NumberFormatter, type NumberFormatterProps } from "#/src/NumberFormatter.tsx";
 export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { Paper, type PaperProps } from "#/src/Paper.tsx";
+export { PasswordInput, type PasswordInputProps } from "#/src/PasswordInput.tsx";
 export { Pill, type PillProps } from "#/src/Pill.tsx";
 export { PillGroup, type PillGroupProps } from "#/src/PillGroup.tsx";
 export { PinInput, type PinInputProps } from "#/src/PinInput.tsx";

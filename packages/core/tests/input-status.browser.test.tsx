@@ -150,6 +150,7 @@ const fields = {
   Input: () => createComponent(library.Input, { ...named, error: true }),
   InputBase: () => createComponent(library.InputBase, { ...named, error: "Wrong" }),
   NativeSelect: () => createComponent(library.NativeSelect, { ...named, data: ["a"], error: true }),
+  PasswordInput: () => createComponent(library.PasswordInput, { ...named, error: "Wrong" }),
   PinInput: () => createComponent(library.PinInput, { ...named, error: true, length: 1 }),
   Radio: () => createComponent(library.Radio, { ...named, error: "Wrong", value: "a" }),
   TextInput: () => createComponent(library.TextInput, { ...named, error: "Wrong" }),

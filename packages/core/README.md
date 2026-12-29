@@ -52,6 +52,7 @@ The package exports each component below with its props type, such as `Accordion
 - `NumberFormatter`, with `NumberFormatterProps`
 - `Overlay`, with `OverlayProps`
 - `Paper`, with `PaperProps`
+- `PasswordInput`, with `PasswordInputProps`
 - `Pill`, with `PillProps`, carries `Pill.Group`
 - `PinInput`, with `PinInputProps`
 - `PopoverDropdown`, with `PopoverDropdownProps`

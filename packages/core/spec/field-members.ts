@@ -10,7 +10,13 @@ import {
 } from "#/spec/input-members.ts";
 import { type IdOf, type MemberEntry, memberSuite, named } from "#/spec/system-props.ts";
 
-type Field = "TextInput" | "InputBase" | "NativeSelect" | "Textarea" | "TimeInput";
+type Field =
+  | "TextInput"
+  | "InputBase"
+  | "NativeSelect"
+  | "PasswordInput"
+  | "Textarea"
+  | "TimeInput";
 
 type WrapperProp = "label" | "error" | "success" | "required" | "inputWrapperOrder";
 
@@ -216,11 +222,10 @@ function overInputBase(component: Exclude<Field, "InputBase">, id: IdOf): FieldE
     about: "shared attributes",
     fixture: unbuilt(component, { label: "Mail", leftSection: "L", class: "given" }),
     assert: ({ root, at }) => {
-      expect([...root.classList].slice(-3), "the root's classes").toEqual([
-        "osechi-InputBase-root",
-        `osechi-${component}-root`,
-        "given",
-      ]);
+      expect(
+        [...root.classList].filter((name) => name === "given" || name.startsWith("osechi-")),
+        "the root's classes",
+      ).toEqual(["osechi-InputBase-root", `osechi-${component}-root`, "given"]);
       for (const part of ["label", "wrapper", "input", "section"]) {
         expect(
           [...at({ part }).classList].filter((name) =>
@@ -516,7 +521,7 @@ export function fieldEntries(component: Field, id: IdOf, control = "input"): rea
 type OwnDefaults = { readonly size?: string; readonly rightSectionPointerEvents?: string };
 
 export function entriesOverInputBase(
-  component: "TextInput" | "NativeSelect" | "TimeInput",
+  component: "TextInput" | "NativeSelect" | "PasswordInput" | "TimeInput",
   id: IdOf,
   own: OwnDefaults = {},
 ): readonly MemberEntry<"shared attributes" | "prop success" | "variable --input-height">[] {

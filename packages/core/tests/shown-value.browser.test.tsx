@@ -25,6 +25,7 @@ const {
   Input,
   InputBase,
   NativeSelect,
+  PasswordInput,
   PinInput,
   Popover,
   Radio,
@@ -356,6 +357,23 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       )),
       act: (target, round) => userEvent.selectOptions(target, round % 2 === 1 ? "b" : "a"),
       state: valueOf,
+    },
+  },
+  PasswordInput: {
+    alone: {
+      view: holding(false, ({ given, changed }) => (
+        <PasswordInput
+          aria-label="PasswordInput"
+          visible={given()}
+          onVisibilityChange={changed}
+          visibilityToggleButtonProps={{ "data-testid": "target" }}
+        />
+      )),
+      act: press,
+      state: (target) => ({
+        pressed: target.getAttribute("aria-pressed"),
+        type: target.closest(".osechi-PasswordInput-root")?.querySelector("input")?.type,
+      }),
     },
   },
   PinInput: {

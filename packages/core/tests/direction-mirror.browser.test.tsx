@@ -52,6 +52,7 @@ const propsOf = (member: string | undefined): object =>
     : {};
 
 const centredOnWholePixels = { target: 120, dropdown: 80 };
+const sameWidthInBothDirections = 200;
 
 type Target = (props: { children: JSX.Element }) => JSX.Element;
 
@@ -77,6 +78,7 @@ function besideItsTarget(Target: Target | undefined, member: () => JSX.Element):
 
 function givenTo(name: ComponentName): Record<string, unknown> {
   const props = { ...propsOf(name) };
+  if (name === "PillsInputField") return { ...props, w: sameWidthInBothDirections };
   if (name !== "ComboboxGroup") return props;
   return {
     ...props,

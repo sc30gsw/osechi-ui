@@ -767,7 +767,7 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "a theme's activeClassName is on a Button, a Burger and a Day in place of the movement of a press, and on no disabled, loading or static one, and an empty one leaves the movement out",
+      says: "a theme's activeClassName is on a Button, a Burger, a NavLink and a Day in place of the movement of a press, and on no disabled, loading or static one, and an empty one leaves the movement out",
       about: "prop theme.activeClassName",
       fixture: fixture("OsechiProvider", { theme: { activeClassName: "own-active" } }, [
         fixture("Button", {}, "Save"),
@@ -776,6 +776,8 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         fixture("Button", { unstyled: true }, "Plain"),
         fixture("Burger", {}, "Menu"),
         fixture("Burger", { disabled: true }, "No menu"),
+        fixture("NavLink", { href: "#reports", label: "Reports" }),
+        fixture("NavLink", { href: "#orders", label: "Orders", disabled: true }),
         fixture("Day", { date: "2022-02-03" }),
         fixture("Day", { date: "2022-02-03", disabled: true }),
         fixture("Day", { date: "2022-02-03", static: true }),
@@ -784,7 +786,12 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         const button = container.querySelector("button") ?? container;
         const plain = button.className;
         const pressed = [...container.querySelectorAll(".own-active")];
-        expect(pressed.map((element) => element.textContent)).toEqual(["Save", "Menu", "3"]);
+        expect(pressed.map((element) => element.textContent)).toEqual([
+          "Save",
+          "Menu",
+          "Reports",
+          "3",
+        ]);
         expect(button.classList.contains("own-active")).toBe(true);
         update({ theme: { activeClassName: "" } });
         expect(container.querySelectorAll(".own-active").length).toBe(0);

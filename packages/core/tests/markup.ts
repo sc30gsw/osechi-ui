@@ -78,7 +78,7 @@ export function topLevelTags(html: string): string[] {
   return found;
 }
 
-function topLevelMarkup(html: string): string[] {
+export function topLevelMarkup(html: string): string[] {
   let depth = 0;
   let from = 0;
   const found: string[] = [];

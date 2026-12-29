@@ -92,6 +92,7 @@ import {
   elementCarrying,
   rootElementOf,
   rulesOf,
+  topLevelMarkup,
   topLevelTags,
   valuesInAnyCase,
   valuesOf,
@@ -1374,7 +1375,7 @@ test.each(playedBuiltComponents)(
 );
 
 test.each(playedBuiltComponents)(
-  "%s renders under its fixture its rules first, if any, and then one element, the root or, when its styles have a container part, that part with the root as its only element child",
+  "%s renders under its fixture its rules first, if any, and then one element, the root or, when its styles have a container part, that part with the root as its only element child, and then, when its fixture names a part that follows the root, one element that carries that part and that the root's aria-controls names",
   (name) => {
     const html = render(name);
     const outer = withoutLeadingRules(html);
@@ -1382,7 +1383,22 @@ test.each(playedBuiltComponents)(
     const first = rootElementOf(outer);
     const inside = outer.slice(outer.indexOf(">") + 1, outer.lastIndexOf("</"));
 
-    expect(topLevelTags(html)).toEqual([...(outer === html ? [] : ["style"]), first.tag]);
+    const followers = topLevelMarkup(outer).slice(1).map(rootElementOf);
+    const followedBy = fixtureOf(name)?.followedBy;
+
+    expect(topLevelTags(html).slice(0, topLevelTags(html).length - followers.length)).toEqual([
+      ...(outer === html ? [] : ["style"]),
+      first.tag,
+    ]);
+    expect(
+      followers.map((follower) => partsOn(name, follower)),
+      "the elements after the root",
+    ).toEqual(followedBy === undefined ? [] : [[followedBy]]);
+    if (followedBy !== undefined) {
+      const ids = followers.flatMap((follower) => valuesOf(follower, "id"));
+      expect(ids, "the ids of the element after the root").toHaveLength(1);
+      expect(valuesOf(first, "aria-controls"), "the root's aria-controls").toEqual(ids);
+    }
     expect(classesOf(first)).toContain(
       builtStableClass(name, wrapped ? containerPart : builtRootPart),
     );

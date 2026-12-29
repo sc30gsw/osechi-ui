@@ -17,6 +17,7 @@ const kindByPrefix = [
   ["--osechi-text-wrap-", "wrap"],
   ["--osechi-cursor-", "cursor"],
   ["--osechi-scale", "factor"],
+  ["--osechi-disabled-opacity", "opacity"],
   ["--osechi-font-smoothing-", "smoothing"],
   ["--osechi-line-height-h", "ratio"],
 ] as const;

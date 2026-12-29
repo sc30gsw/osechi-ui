@@ -253,9 +253,15 @@ describe("the Form section in a freshly hydrated page", () => {
     await timing.silent("Choose a day");
     await timing.field("On leaving").focus();
     await timing.says("Choose a day");
-    await timing.field("PinInput").first().focus();
+    await timing.field("PinInput 1 of 4").focus();
     await timing.reads("Code touched", "true");
     await timing.silent("Four characters");
+    await timing.field("On leaving").focus();
+    await timing.says("Four characters");
+    await timing.field("PinInput 1 of 4").pressSequentially("1234");
+    await timing.field("On leaving").focus();
+    await timing.silent("Four characters");
+    await timing.field("PinInput 2 of 4").press("Delete");
     await timing.field("On leaving").focus();
     await timing.says("Four characters");
     await caption(

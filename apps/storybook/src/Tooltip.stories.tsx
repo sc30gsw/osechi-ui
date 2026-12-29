@@ -32,11 +32,92 @@ const arrow = () => document.querySelector<HTMLElement>(".osechi-Tooltip-arrow")
 
 const settling = { timeout: 3000 };
 
+const heard: string[] = [];
+const drawn = { frames: 0 };
+
+function note(what: string): void {
+  heard.push(`${Math.round(performance.now())} ${what}`);
+}
+
+function watchPage(): void {
+  heard.length = 0;
+  drawn.frames = 0;
+  note("watch");
+  for (const type of [
+    "pointerenter",
+    "pointerleave",
+    "mouseenter",
+    "mouseleave",
+    "mousemove",
+    "pointerdown",
+    "keydown",
+    "focusin",
+    "focusout",
+  ]) {
+    document.addEventListener(
+      type,
+      (event) => {
+        const at = event.target;
+        const point = event instanceof MouseEvent ? `${event.clientX},${event.clientY}` : "";
+        note(
+          `${type}${event.isTrusted ? "!" : ""} ${at instanceof Element ? at.tagName : "doc"} ${point}`,
+        );
+      },
+      true,
+    );
+  }
+  new MutationObserver((records) => {
+    for (const { type, attributeName, target: at } of records) {
+      if (at instanceof HTMLElement && at.matches(".osechi-Tooltip-root")) {
+        note(`${type} ${attributeName ?? ""}=${at.getAttribute(attributeName ?? "")}`);
+      } else if (type === "childList") {
+        const inPage = tooltip();
+        if (inPage !== null) note("tooltip in page");
+      }
+    }
+  }).observe(document, { attributes: true, childList: true, subtree: true });
+  const seen = new IntersectionObserver((entries) => {
+    for (const { isIntersecting, boundingClientRect: box, rootBounds: root } of entries) {
+      note(
+        `intersects ${isIntersecting} ${box.x},${box.y},${box.width},${box.height} in ${root?.width}x${root?.height}`,
+      );
+    }
+  });
+  seen.observe(target());
+  const count = () => {
+    drawn.frames += 1;
+    requestAnimationFrame(count);
+  };
+  requestAnimationFrame(count);
+}
+
+function stateOfThePage(found: HTMLElement): string {
+  const look = getComputedStyle(found);
+  const box = target().getBoundingClientRect();
+  return [
+    `connected=${found.isConnected} same=${found === tooltip()} open=${found.matches(":popover-open")}`,
+    `display=${look.display} visibility=${look.visibility} opacity=${look.opacity}`,
+    `attributes=${found.getAttributeNames().join(",")}`,
+    `style=${found.getAttribute("style")}`,
+    `animations=${found
+      .getAnimations()
+      .map((animation) => `${animation.playState}@${String(animation.currentTime)}`)
+      .join(",")}`,
+    `target=${box.x},${box.y},${box.width},${box.height} page=${innerWidth}x${innerHeight} ${document.visibilityState}`,
+    `frames=${drawn.frames} now=${Math.round(performance.now())} timeline=${String(document.timeline.currentTime)}`,
+    `heard=${heard.slice(0, 80).join(" | ")}`,
+  ].join(" ## ");
+}
+
 async function shown(): Promise<HTMLElement> {
   await waitFor(() => expect(tooltip()?.matches(":popover-open")).toBe(true), settling);
   const found = tooltip();
   if (found === null) throw new Error("The story shows no tooltip.");
-  await waitFor(() => expect(found).toBeVisible(), settling);
+  try {
+    await waitFor(() => expect(found).toBeVisible(), settling);
+  } catch {
+    throw new Error(`DIAG ${stateOfThePage(found)}`);
+  }
   return found;
 }
 
@@ -55,6 +136,7 @@ export const OnHover: Story = {
   args: { defaultOpened: false, disabled: false },
   play: async () => {
     await expect(tooltip()).toBeNull();
+    watchPage();
     await userEvent.hover(target());
     await expect(await shown()).toHaveTextContent(label);
     await expect(target()).toHaveAccessibleDescription(label);

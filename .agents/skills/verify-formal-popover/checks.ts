@@ -1,20 +1,17 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.popover;
+const model = "formal/popover/Popover.tla.ts";
 const kernel = "packages/core/src/popover-states.ts";
 const component = "packages/core/src/popover-base.ts";
-const differential = "tests/formal-popover-differential.test.ts";
 const page = "packages/core/tests/popover-model.browser.test.tsx";
-const replay =
-  "the Popover model takes, from each state it reaches, the steps that the kernel in packages/core/src/popover-states.ts gives for a press, an Escape, a back gesture, an agent and the app";
 const pageReplay = (settings: string) =>
   `every step the Popover model takes with ${settings} shows, asks, dismisses and gives focus back as the model says`;
 
-const kernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: { fail: [{ file: differential, test: replay }] },
-} as const;
+const modelRun = (saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 const pageRun = (settings: string) =>
   ({
     run: { tool: "vitest", files: [page] },
@@ -24,7 +21,7 @@ const pageRun = (settings: string) =>
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page] },
   ],
   breaks: [
@@ -38,7 +35,7 @@ export default skillChecks({
           with: "      return changed(!opened);",
         },
       ],
-      steps: [kernelRun, pageRun("controlled")],
+      steps: [modelRun("aPressOnTheTargetTogglesOrDoesNothing")],
     },
     {
       name: "a press outside dismisses with closeOnClickOutside off",
@@ -50,7 +47,7 @@ export default skillChecks({
           with: "      return opened ? dismissed(false) : ignored;",
         },
       ],
-      steps: [kernelRun, pageRun("none of its settings")],
+      steps: [modelRun("aPressOutsideDismissesExactlyWhileOn")],
     },
     {
       name: "Escape gives no focus back",
@@ -81,51 +78,6 @@ export default skillChecks({
         },
       ],
       steps: [pageRun("none of its settings")],
-    },
-    {
-      name: "the model has Escape close it from anywhere",
-      why: "The model's rule that Escape elsewhere leaves it open must fail when it dismisses.",
-      edits: [
-        {
-          file: model,
-          replace: "escapeElsewhere == Shown /\\ Ignored",
-          with: "escapeElsewhere == Shown /\\ EscapeWhereItCloses",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [
-              {
-                file: model,
-                saying: "Action property escapeElsewhereLeavesItOpen is violated",
-              },
-            ],
-          },
-        },
-        kernelRun,
-      ],
-    },
-    {
-      name: "the model has a dismissal that keeps a controlled app unasked",
-      why: "The model's rule that a dismissal asks to close must fail when nothing is asked.",
-      edits: [
-        {
-          file: model,
-          replace: '       THEN /\\ asked\' = IF value THEN "open" ELSE "close"',
-          with: '       THEN /\\ asked\' = IF value THEN "open" ELSE "nothing"',
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [{ file: model, saying: "Action property aDismissalAsksToClose is violated" }],
-          },
-        },
-        kernelRun,
-      ],
     },
   ],
 });

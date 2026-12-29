@@ -23,7 +23,7 @@ A user opens the `Settings` modal, types in it, and closes it with Escape, a pre
 - `modal-initial-focus` puts focus on the hidden text of a `FocusTrap.InitialFocus` while `Start on a hidden element` is on, and on `Close` while it is off.
 - `modal-portal` renders the modal in a portal of its own, `#modal-portal`, while `Within portal` is on, as it is at first, and in its section while it is off. The server writes nothing of a modal in a portal.
 - `modal-open-on-load` shows the modal once the page `/?open-modal` is hydrated.
-- `modal-model` agrees with `formal/modal/Modal.tla` at every step from every state it reaches.
+- `modal-model` agrees with `formal/modal/Modal.tla.ts` at every step from every state it reaches.
 
 ## How to get to it (user POV)
 
@@ -53,4 +53,4 @@ Preconditions:
 
 - Safari does not focus a button on press.
 - Tab may leave the page for the browser's own controls.
-- `verify-modal-protocol` holds the open state against its model for generated sequences, and `verify-formal-modal` holds one Modal's open and close against `formal/modal/Modal.tla` from every state.
+- `verify-modal-protocol` holds the open state against its model for generated sequences, and `verify-formal-modal` holds one Modal's open and close against `formal/modal/Modal.tla.ts` from every state.

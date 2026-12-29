@@ -63,6 +63,7 @@ The package exports each component below with its props type, such as `Accordion
 - `SemiCircleProgress`, with `SemiCircleProgressProps`
 - `SimpleGrid`, with `SimpleGridProps`
 - `Skeleton`, with `SkeletonProps`
+- `Slider`, with `SliderProps`
 - `Space`, with `SpaceProps`
 - `Stack`, with `StackProps`
 - `Switch`, with `SwitchProps`, carries `Switch.Group`

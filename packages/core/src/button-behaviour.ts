@@ -32,6 +32,10 @@ export function buttonType(props: ButtonRootProps): unknown {
   return isGiven(props.type) ? props.type : givenUnder(props.attributes?.root, "type");
 }
 
+export function safeButtonType(props: ButtonRootProps): { readonly type?: unknown } {
+  return isNativeButton(props) ? { type: buttonType(props) ?? "button" } : {};
+}
+
 type DataDisabled = string | number | true | undefined;
 
 function givenDataDisabled(props: ButtonRootProps): DataDisabled {

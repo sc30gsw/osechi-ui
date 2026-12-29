@@ -2,16 +2,13 @@ import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, latest, untrack } from "solid-js";
 import { parsedComboboxData, type ComboboxData } from "#/src/combobox-data.ts";
-import {
-  ComboboxHiddenInput,
-  type ComboboxHiddenInputProps,
-} from "#/src/combobox-hidden-input.tsx";
+import { ComboboxHiddenInput } from "#/src/combobox-hidden-input.tsx";
 import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
 import { createSelect, type SelectStore, type SelectStoreOptions } from "#/src/create-select.ts";
 import type { OsechiColor } from "#/src/colors.ts";
 import { editOf } from "#/src/field-edit.ts";
 import { InputBase } from "#/src/InputBase.tsx";
-import { inputFamily } from "#/src/input-field-props.ts";
+import { type HiddenInputProps, inputFamily } from "#/src/input-field-props.ts";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import { ifLoaded } from "#/src/if-loaded.ts";
 import {
@@ -92,8 +89,8 @@ export type SelectProps<Value extends ComboboxOptionValue = string> = ElementPro
     onOptionSubmit?: (value: Value) => void;
     /** Opens the dropdown when a `searchable` field takes the focus. */
     openOnFocus?: boolean;
-    /** The props of the hidden input that a form sends. */
-    hiddenInputProps?: Omit<ComboboxHiddenInputProps, "value">;
+    /** The props of the hidden input that a form sends, without `prop:` keys. */
+    hiddenInputProps?: Omit<HiddenInputProps, "type" | "value">;
     /** The store of `createSelect`. It keeps the value, the text and the dropdown, in place of the props that give them or hear of them. It is read once. */
     store?: SelectStore<Value>;
   },

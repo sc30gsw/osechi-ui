@@ -16,10 +16,13 @@ const ranges: Readonly<Record<string, string>> = {
 const rangeText = (dates: TlaValue) => ranges[stringIn(dates, where)];
 
 export function state(vars: Vars): string {
-  const held = `${group(vars)}, and the input holds ${rangeText(vars.value)}`;
-  return vars.draft !== vars.value
-    ? `${held} while ${rangeText(vars.draft)} waits for the submit`
-    : held;
+  if (!booleanIn(vars.opened, where)) {
+    return `${group(vars)}, and the input holds ${rangeText(vars.value)}`;
+  }
+  if (vars.draft === vars.value) return `${group(vars)}, and nothing waits for the submit`;
+  return vars.draft === "first"
+    ? `${group(vars)}, and a start with no end waits, which the submit does not take`
+    : `${group(vars)}, and a change waits for the submit`;
 }
 
 export const colors = { "The dropdown is closed": "blue", "The dropdown is open": "teal" };

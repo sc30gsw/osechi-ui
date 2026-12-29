@@ -82,6 +82,7 @@ export default defineWorkflow("ci", {
       { name: "Format, lint and types", run: "vp check --deny-warnings" },
       { name: "Solid lint", run: "vp run lint:solid" },
       { name: "Fallow", run: "vp run check:fallow" },
+      { name: "Workflows", run: "vp run check:workflows" },
     ],
   })
   .job("test", {

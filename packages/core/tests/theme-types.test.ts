@@ -6,6 +6,7 @@ import type {
   AccordionPanelProps,
   AccordionProps,
   Alert,
+  Blockquote,
   Button,
   ButtonProps,
   CollapseProps,
@@ -108,6 +109,8 @@ test("a theme's defaultProps and withProps take no element, and still take a fun
   expectTypeOf<FixedBy<typeof AccordionControl>>().not.toHaveProperty("chevron");
   expectTypeOf<DefaultsOf<"Alert">["title"]>().toEqualTypeOf<string | false | undefined>();
   expectTypeOf<FixedBy<typeof Alert>["title"]>().toEqualTypeOf<string | false | undefined>();
+  expectTypeOf<DefaultsOf<"Blockquote">["cite"]>().toEqualTypeOf<string | false | undefined>();
+  expectTypeOf<FixedBy<typeof Blockquote>["cite"]>().toEqualTypeOf<string | false | undefined>();
   expectTypeOf<DefaultsOf<"Alert">>().not.toHaveProperty("icon");
   expectTypeOf<{ title: false }>().toExtend<DefaultsOf<"Button">>();
   expectTypeOf<{ title: false }>().toExtend<FixedBy<typeof AccordionControl>>();

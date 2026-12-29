@@ -67,7 +67,7 @@ export function Card(rawProps: CardProps) {
     keep: ["children", "orientation"],
     variables: { "card-padding": "padding" },
     mod: () => ({ card: true, orientation: props.orientation }),
-    wraps: Object.keys(Paper.classes),
+    wraps: [],
   });
   const context = {
     orientation: () => props.orientation,

@@ -1,0 +1,39 @@
+import { Badge, Button, Card, Marquee, Stack } from "@osechi/core";
+import { refOf } from "#/src/ref-of.ts";
+import { placeOnPage } from "#/src/section-order.ts";
+import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
+
+const settings = ["Paused", "Reversed", "Vertical", "Without fades"] as const;
+
+export function MarqueeSection() {
+  const { has, flip } = createToggles<(typeof settings)[number]>([]);
+  return (
+    <section id="marquee" aria-label="Marquee">
+      <h2>Marquee</h2>
+      <Stack>
+        <Card>
+          <Marquee
+            ref={refOf("Marquee")}
+            duration={12_000}
+            fadeEdgeColor="var(--osechi-color-surface)"
+            fadeEdges={!has("Without fades")}
+            mah={has("Vertical") ? 120 : undefined}
+            orientation={has("Vertical") ? "vertical" : "horizontal"}
+            pauseOnHover
+            playing={!has("Paused")}
+            reverse={has("Reversed")}
+          >
+            <Badge size="lg">Sencha</Badge>
+            <Badge size="lg">Matcha</Badge>
+            <Button size="xs" variant="light">
+              Order
+            </Button>
+          </Marquee>
+        </Card>
+        <ToggleButtons names={settings} has={has} flip={flip} />
+      </Stack>
+    </section>
+  );
+}
+
+placeOnPage(MarqueeSection, 518);

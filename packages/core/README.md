@@ -48,6 +48,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Loader`, with `LoaderProps`
 - `LoadingOverlay`, with `LoadingOverlayProps`
 - `Mark`, with `MarkProps`
+- `Marquee`, with `MarqueeProps`
 - `Modal`, with `ModalProps`, carries `Modal.Root`, `Modal.Overlay`, `Modal.Content`, `Modal.Header`, `Modal.Title`, `Modal.CloseButton`, `Modal.Body`, `Modal.Stack`
 - `NativeSelect`, with `NativeSelectProps`
 - `NumberFormatter`, with `NumberFormatterProps`

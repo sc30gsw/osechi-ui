@@ -7,10 +7,15 @@ import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { Collapse } from "#/src/Collapse.tsx";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
+import type { OsechiTheme } from "#/src/create-theme.ts";
 import { declarable } from "#/src/css-syntax.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { giveRef } from "#/src/give-ref.ts";
-import { isNamedSize } from "#/src/named-size.ts";
+import {
+  childrenOffsets,
+  isNamedNavLinkSize,
+  type NamedNavLinkSize,
+} from "#/src/nav-link-offsets.ts";
 import { navLinkOutcome, type NavLinkPress } from "#/src/nav-link-states.ts";
 import { navLinkVariables } from "#/src/NavLink.variables.ts";
 import {
@@ -230,16 +235,6 @@ const styles = stylex.create({
 
 const variantsOfNavLink = ["filled", "light", "subtle", "rail"] as const;
 
-const childrenOffsets = {
-  xs: "1.5rem",
-  sm: "1.75rem",
-  md: "2rem",
-  lg: "2.25rem",
-  xl: "2.5rem",
-} as const;
-
-type NamedNavLinkSize = keyof typeof childrenOffsets;
-
 export type NavLinkProps<T extends ValidComponent = "a"> = PolymorphicProps<
   T,
   typeof styles,
@@ -285,20 +280,18 @@ const defaults = defaultsOf<NavLinkProps>(navLinkVariables)({
   keepMounted: true,
 });
 
-function isNamed(size: NavLinkProps["size"]): size is NamedNavLinkSize {
-  return isNamedSize(size);
-}
-
 function lengthOf(size: NavLinkProps["size"]): string | number | undefined {
-  return isNamed(size) ? undefined : size;
+  return isNamedNavLinkSize(size) ? undefined : size;
 }
 
-function offsetOf({ childrenOffset, size }: Pick<NavLinkProps, "childrenOffset" | "size">): string {
+function offsetOf(
+  { childrenOffset, size }: Pick<NavLinkProps, "childrenOffset" | "size">,
+  theme: OsechiTheme,
+): string {
   const given = declarable(childrenOffset);
-  if (given !== undefined) return cssValue({ kind: "length", scale: "spacing" }, given);
-  if (isNamed(size)) return childrenOffsets[size];
-  const length = declarable(size);
-  return length === undefined ? childrenOffsets.sm : cssValue({ kind: "length" }, length);
+  if (given !== undefined) return cssValue({ kind: "length", scale: "spacing" }, given, theme);
+  const length = isNamedNavLinkSize(size) ? childrenOffsets[size] : declarable(size);
+  return cssValue({ kind: "length" }, length ?? childrenOffsets.sm);
 }
 
 export function NavLink<T extends ValidComponent = "a">(props: NavLinkProps<T>): JSX.Element;
@@ -463,7 +456,7 @@ export function NavLink(rawProps: NavLinkProps) {
           id={collapseId()}
           expanded={opened()}
           keepMounted={props.keepMounted}
-          vars={() => ({ root: { "--nl-offset": offsetOf(props) } })}
+          vars={(theme) => ({ root: { "--nl-offset": offsetOf(props, theme) } })}
         >
           <div {...part("children")}>{nested()}</div>
         </Collapse>

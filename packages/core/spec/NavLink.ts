@@ -883,6 +883,38 @@ const lookEntries: NavLinkEntry[] = [
     status: "holds",
   },
   {
+    id: "NavLink.offset.theme-scale",
+    says: "under a theme's scale the label of a nested link still starts where the label of its parent does, at every size with an icon that the scale reaches",
+    about: "prop size",
+    fixture: {
+      ...nested({ defaultOpened: true }, [leaf({ label: "Child" })]),
+      provider: { props: { theme: { scale: 2 } } },
+    },
+    assert: ({ all, update }) => {
+      for (const size of sizes) {
+        update({ size, leftSection: icon(iconSides[size] * 2) });
+        update({ size }, 1);
+        const [parent, child] = all({ part: "label" });
+        const paddings = all(link).map((each) => Number.parseFloat(indent(each)));
+        expect(startOf(child) - paddings[1], size).toBeCloseTo(startOf(parent) - paddings[0], 1);
+      }
+    },
+    status: "holds",
+  },
+  {
+    id: "NavLink.offset.theme-step",
+    says: "childrenOffset takes a step that the theme adds to the spacing scale",
+    about: "prop childrenOffset",
+    fixture: {
+      ...nested({ childrenOffset: "huge" }),
+      provider: { props: { theme: { spacing: { huge: "80px" } } } },
+    },
+    assert: ({ at }) => {
+      expect(indent(at({ part: "children" })), "huge").toBe("80px");
+    },
+    status: "holds",
+  },
+  {
     id: "NavLink.offset.scale",
     says: "childrenOffset indents the nested links by a step of the spacing scale, a number of pixels or a length, over the indent of size",
     about: "prop childrenOffset",

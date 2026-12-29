@@ -18,8 +18,8 @@ catalog:
   "@storybook/addon-a11y": 11.1.0
   "@storybook/addon-docs": 11.1.0
   "@storybook/addon-vitest": 11.1.0
-  "@stryker-mutator/core": 10.2.0
-  "@stryker-mutator/vitest-runner": 10.2.0
+  "@stryker-mutator/core": 10.3.0
+  "@stryker-mutator/vitest-runner": 10.3.0
   "@stylexjs/babel-plugin": 0.19.2
   "@stylexjs/stylex": 0.19.2
   "@stylexjs/unplugin": 0.19.2

@@ -3,6 +3,7 @@ import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
 import { commands } from "vite-plus/test/browser";
 import { merged, tablesIn } from "#/spec/collected.ts";
 import { library } from "#/tests/font-family.ts";
+import { thisPage } from "#/tests/touch-screen/TableOfContents.tsx";
 import type { TouchCases } from "#/tests/touch-screen.ts";
 import {
   libraryStylesheets,
@@ -10,7 +11,6 @@ import {
 } from "../../../tests/support/built-libraries.ts";
 
 const { Day, TableOfContents } = library;
-const thisPage = { selector: "body", getDepth: () => 1, getValue: () => "Guide" };
 
 beforeAll(linkLibraryStylesheets);
 

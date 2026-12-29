@@ -3,7 +3,7 @@ import type { TouchCases } from "#/tests/touch-screen.ts";
 
 const { TableOfContents } = library;
 
-const thisPage = { selector: "body", getDepth: () => 1, getValue: () => "Guide" };
+export const thisPage = { selector: "body", getDepth: () => 1, getValue: () => "Guide" };
 
 export const tableOfContentsTouch: TouchCases = Object.fromEntries(
   (["rail", "filled", "light"] as const).map((variant) => [

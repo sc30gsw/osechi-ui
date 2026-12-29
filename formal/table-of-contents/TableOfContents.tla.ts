@@ -139,8 +139,10 @@ const press = (at: Place) => {
   if (at >= headingsIn(shown).length) return;
   focus = nameAt(shown, read, at);
   const topBefore = top;
+  const shownBefore = shown;
   const node = read ? nodeOf(shown, at, page) : "gone";
   if (node !== "gone") scrollTo(positionOf(node));
+  if (shown !== shownBefore) throw new Error("aPressLeavesTheListAlone");
   if (!read && top !== topBefore) throw new Error("aPressBeforeTheReadingScrollsNothing");
   const heading = headingsIn(shown)[at];
   if (!read || !has(page, heading)) return;

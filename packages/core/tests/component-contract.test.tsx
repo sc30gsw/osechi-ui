@@ -1661,9 +1661,11 @@ const wideAroundAFocusedField = classesOfRule(
 );
 
 const passesTheFocusOn = classesOfRule(
-  /\.([\w-]+):has\(> \* > :focus-visible\)\{--switch-outline:solid\}/g,
+  /\.([\w-]+):has\((?:> :focus-visible\)\{--chip|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
 );
-const takesTheFocus = classesOfRule(/\.([\w-]+)\{outline-style:var\(--switch-outline\)\}/g);
+const takesTheFocus = classesOfRule(
+  /\.([\w-]+)\{outline-style:var\(--(?:chip|switch)-outline\)\}/g,
+);
 
 const carries = (element: Element, rule: ReadonlySet<string>) =>
   classesOf(element).some((found) => rule.has(found));

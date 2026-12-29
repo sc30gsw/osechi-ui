@@ -9,7 +9,7 @@ type DatesSettings = {
   weekendDays: readonly DayOfWeek[];
   /** What stands between the two dates of a range. */
   labelSeparator: string;
-  /** Shows six weeks for every month, so that each is as tall as the others. */
+  /** Shows six weeks for every month, so that each is as tall as the others. `false` shows only the weeks that hold a day of the month. */
   consistentWeeks: boolean;
 };
 
@@ -34,7 +34,7 @@ export const DATES_PROVIDER_DEFAULT_SETTINGS = {
   firstDayOfWeek: 1,
   weekendDays: [0, 6],
   labelSeparator: "–",
-  consistentWeeks: false,
+  consistentWeeks: true,
 } as const satisfies DatesSettings;
 
 const defaults: DatesSettings = DATES_PROVIDER_DEFAULT_SETTINGS;

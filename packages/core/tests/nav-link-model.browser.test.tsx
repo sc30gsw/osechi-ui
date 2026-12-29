@@ -6,13 +6,10 @@ import {
   reachedFrom,
   varsOf,
 } from "../../primitives/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { Vars } from "../../../scripts/formal/tla-value.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
 const { NavLink } = library;
-
-const model = formalModels.navLink;
 
 function mountedIn(vars: Vars) {
   const owned = vars.owned === true;
@@ -90,7 +87,7 @@ test(
   "a NavLink takes every step of its model from every state: whether its nested links are open, what its app is asked for, the handler that ran, and whether the browser's own action was stopped",
   { tags: ["rule:restated-model-nav-link-tied"], timeout: 120_000 },
   async () => {
-    const graph = await modelGraph(model);
+    const graph = await modelGraph("formal/nav-link/NavLink.tla.ts");
     const reached = new Map(
       graph.initial.map((start) => [start.id, new Set(reachedFrom(graph, start.id))]),
     );

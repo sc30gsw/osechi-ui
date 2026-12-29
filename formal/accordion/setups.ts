@@ -1,8 +1,7 @@
 import type { AccordionSetup } from "#/apps/playground/src/sections/accordion-setups.ts";
-import { formalModels } from "#/scripts/formal-verification.ts";
 import type { TlaValue } from "#/scripts/formal/tla-value.ts";
 
-export const accordionModel = formalModels.accordion;
+export const accordionModel = "formal/accordion/Accordion.tla.ts";
 
 const modelledControls = 3;
 
@@ -13,7 +12,6 @@ export function accordionStartOf(setup: AccordionSetup): Record<string, TlaValue
     );
   }
   return {
-    size: setup.items.length,
     disabled: setup.items.flatMap(({ disabled }, index) => (disabled ? [index] : [])),
     multiple: setup.multiple,
     keepsOne: setup.disableCollapse,

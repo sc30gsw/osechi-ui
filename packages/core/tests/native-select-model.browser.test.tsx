@@ -8,20 +8,20 @@ import {
   takeEveryStepFromAStart,
   varsOf,
 } from "../../primitives/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { stringIn, type TlaValue, type Vars } from "../../../scripts/formal/tla-value.ts";
 
 const { NativeSelect } = (await import("#/dist/index.js")) as typeof Library;
 
-const model = formalModels.nativeSelect;
+const model = "formal/native-select/NativeSelect.tla.ts";
 
 const settled = () => new Promise((resolve) => setTimeout(resolve));
 
 type Listed = { readonly text: string; readonly disabled: boolean };
 
-const listOf = (names: readonly TlaValue[]): Listed[] =>
-  names
+const listOf = ([list]: readonly TlaValue[]): Listed[] =>
+  stringIn(list, model)
+    .split("_")
     .filter((name) => name !== "none")
     .map((name) => ({ text: name === "b" ? "b" : "a", disabled: name === "aOff" }));
 

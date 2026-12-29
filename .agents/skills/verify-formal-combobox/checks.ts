@@ -1,21 +1,18 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.combobox;
+const model = "formal/combobox/Combobox.tla.ts";
 const kernel = "packages/core/src/combobox-states.ts";
-const differential = "tests/formal-combobox-differential.test.ts";
 const page = "packages/core/tests/combobox-model.browser.test.tsx";
-const replay =
-  "the Combobox model takes, from each state it reaches, the steps that the kernel in packages/core/src/combobox-states.ts gives for a key, the app and an update of the index";
 const pageReplay = (target: string, loop: string) =>
   `a Combobox on a target of type ${target}, ${loop} a loop, takes every step of its model from every state: whether it is open, the option its store counts from, the one with the mark, the one the target names and the one Enter clicks`;
 
 const field = pageReplay("input", "with");
 const button = pageReplay("button", "without");
-const kernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: { fail: [{ file: differential, test: replay }] },
-} as const;
+const modelRun = (saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 const pageRun = (...tests: readonly string[]) =>
   ({
     run: { tool: "vitest", files: [page] },
@@ -25,7 +22,7 @@ const pageRun = (...tests: readonly string[]) =>
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page] },
   ],
   breaks: [
@@ -39,7 +36,7 @@ export default skillChecks({
           with: "    if (!isDisabled(index) || by === 1) return index;",
         },
       ],
-      steps: [kernelRun, pageRun(field, button)],
+      steps: [modelRun("theFirstIsTheFirstEnabledOption"), pageRun(field, button)],
     },
     {
       name: "a list without a loop goes round",
@@ -51,7 +48,7 @@ export default skillChecks({
           with: "  const around = firstIndex(options);",
         },
       ],
-      steps: [kernelRun, pageRun(button)],
+      steps: [modelRun("downGoesToTheNextOption"), pageRun(button)],
     },
     {
       name: "Enter opens the list of a field",
@@ -63,7 +60,7 @@ export default skillChecks({
           with: '      return "open";',
         },
       ],
-      steps: [kernelRun, pageRun(field)],
+      steps: [modelRun("enterClicksTheSelectedOptionOrOpensAButton"), pageRun(field)],
     },
     {
       name: "End goes to the first option",
@@ -75,49 +72,25 @@ export default skillChecks({
           with: '  if (key === "End") return "select-first";',
         },
       ],
-      steps: [kernelRun, pageRun(button)],
+      steps: [modelRun("homeAndEndSelectTheEndsOfAnOpenButton"), pageRun(button)],
     },
     {
       name: "the model selects a disabled option",
       why: "The model's rule that the selected option is enabled must fail when a disabled one gets the mark.",
-      edits: [
-        {
-          file: model,
-          replace: "Marks(place) == Wrapped(place) \\in On",
-          with: "Marks(place) == Wrapped(place) \\in Listed",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [{ file: model, saying: "Invariant theSelectedOptionIsEnabled is violated" }],
-          },
-        },
-        kernelRun,
-      ],
+      edits: [{ file: model, replace: "  if (!isOn(place)) return;\n", with: "" }],
+      steps: [modelRun("theSelectedOptionIsEnabled")],
     },
     {
-      name: "the model has Enter click a closed list",
-      why: "The model's rule that only an open list is clicked must fail when a closed one is.",
+      name: "the model has Enter click a disabled option",
+      why: "The model's rule on Enter must fail when it clicks an option that cannot be chosen.",
       edits: [
         {
           file: model,
-          replace: "  \\/ /\\ opened /\\ index # None",
-          with: "  \\/ /\\ index # None",
+          replace: 'action === "click-selected" && isOn(index)',
+          with: 'action === "click-selected"',
         },
       ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [
-              { file: model, saying: "Action property onlyEnterOnAnOpenListClicks is violated" },
-            ],
-          },
-        },
-        kernelRun,
-      ],
+      steps: [modelRun("enterClicksTheSelectedOptionOrOpensAButton")],
     },
   ],
 });

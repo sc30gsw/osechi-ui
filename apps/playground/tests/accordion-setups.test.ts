@@ -5,7 +5,7 @@ import {
   keptAccordion,
   modelledAccordion,
 } from "#/src/sections/accordion-setups.ts";
-import { accordionStartOf } from "../../../formal/accordion/setups.ts";
+import { accordionModel, accordionStartOf } from "../../../formal/accordion/setups.ts";
 
 test(
   "the playground models a disableCollapse accordion beside the collapsible one, so a page replay can reach the request acceptsTheRequest cancels",
@@ -22,5 +22,18 @@ test(
     expect(keptAccordion.items.map(({ value }) => value)).not.toEqual(
       modelledAccordion.items.map(({ value }) => value),
     );
+  },
+);
+
+test(
+  "accordionStartOf refuses a setup whose number of items is not the three controls the accordion model has, naming the model",
+  { tags: ["rule:restated-model-tied"] },
+  () => {
+    for (const items of [
+      modelledAccordion.items.slice(0, 2),
+      [...modelledAccordion.items, ...modelledAccordion.items.slice(0, 1)],
+    ]) {
+      expect(() => accordionStartOf({ ...modelledAccordion, items })).toThrow(accordionModel);
+    }
   },
 );

@@ -40,20 +40,25 @@ export async function expectLoadedPaths(
   }
 }
 
-export async function changeThePathWhileOthersWait(
+export async function openWhileFoldersWait(
   app: App,
   browser: Browser,
   pagePath: string,
 ): Promise<void> {
-  const name = "Changed while others wait";
   const page = playwrightPage(browser);
   await opened(page, playgroundUrl(app, withParameter(pagePath, lateFolders)), "commit");
   await page.locator(`html[${hydratedMark}]`).waitFor({ state: "attached" });
+  expect(await loadedPathIn(browser, latePage), "the page still streams").not.toContain("Data");
+}
+
+const changedPath = "Changed while others wait";
+
+export async function changeThePathWhileOthersWait(browser: Browser): Promise<void> {
+  const page = playwrightPage(browser);
   await inSection(page, "breadcrumbs-loaded")
     .getByRole("button", { name: "Open the settings", exact: true })
     .click();
-  const changed = await loadedPathIn(browser, name);
+  const changed = await loadedPathIn(browser, changedPath);
   expect(await loadedPathIn(browser, latePage), "the page still streams").not.toContain("Data");
   expect(changed).toEqual(["Home", ">", "Settings"]);
-  await page.waitForLoadState("load");
 }

@@ -38,50 +38,81 @@ describe("Breadcrumbs in a freshly hydrated page", () => {
         }),
       );
 
-    await caption(browser, component, "Before: the path is Home, then Library, the current page.");
-    expect(await drawn()).toEqual(["Home", ">", "Library"]);
-    expect(await path.locator("[aria-current]").textContent()).toBe("Library");
+    const button = (name: string) => section.getByRole("button", { name, exact: true });
+    const still = (image: string, name?: string) => ({
+      image,
+      parts: name === undefined ? [path] : [path, button(name)],
+    });
 
-    await press("Open the next folder");
+    const next = "Open the next folder";
     await caption(
       browser,
       component,
-      "After Open the next folder: Library is a link, and Data follows it behind a second chevron.",
+      "押す前：道のりは Home と、今のページの Library。",
+      still("open-the-next-folder", next),
+    );
+    expect(await drawn()).toEqual(["Home", ">", "Library"]);
+    expect(await path.locator("[aria-current]").textContent()).toBe("Library");
+
+    await press(next);
+    await caption(
+      browser,
+      component,
+      "押した後：Library がリンクになり、区切りの後ろに Data が並んだ。",
+      still("open-the-next-folder", next),
     );
     expect(await drawn()).toEqual(["Home", ">", "Library", ">", "Data"]);
     expect(await path.locator("[aria-current]").textContent()).toBe("Data");
 
-    await path.getByRole("link", { name: "Home", exact: true }).click();
-    await caption(browser, component, "After a click on Home: only Home is left, with no chevron.");
-    expect(await drawn()).toEqual(["Home"]);
-    await press("Open the next folder");
-    await press("Open the next folder");
-
-    await caption(browser, component, "Arrows: before (off). A chevron stands between folders.");
-    const chevron = { text: "", icon: 12, margins: ["4px", "6px"] };
-    expect(await eachSeparator()).toEqual([chevron, chevron]);
-    await press("Arrows");
-    await caption(browser, component, "Arrows: after (on). An arrow stands there.");
-    const arrow = { text: "→", icon: 0, margins: ["4px", "6px"] };
-    expect(await eachSeparator()).toEqual([arrow, arrow]);
-    await press("Arrows");
-
-    await caption(browser, component, "Dots: before (off). A chevron stands between folders.");
-    expect(await eachSeparator()).toEqual([chevron, chevron]);
-    await press("Dots");
-    await caption(browser, component, "Dots: after (on). A dot that the app draws stands there.");
-    const dot = { text: "", icon: 4, margins: ["4px", "6px"] };
-    expect(await eachSeparator()).toEqual([dot, dot]);
-    await press("Dots");
-
     await caption(
       browser,
       component,
-      "Wide margins: before (off). A chevron is 4 pixels after a folder, 6 before the next.",
+      "Home を押す前：Home の後ろに Library と Data が並んでいる。",
+      still("go-back"),
     );
-    await press("Wide margins");
-    await caption(browser, component, "Wide margins: after (on). It has 16 pixels on both sides.");
-    const wide = { ...chevron, margins: ["16px", "16px"] };
-    expect(await eachSeparator()).toEqual([wide, wide]);
+    await path.getByRole("link", { name: "Home", exact: true }).click();
+    await caption(
+      browser,
+      component,
+      "Home を押した後：Home だけが残り、区切りも消えた。",
+      still("go-back"),
+    );
+    expect(await drawn()).toEqual(["Home"]);
+    await press(next);
+    await press(next);
+
+    const chevron = { text: "", icon: 12, margins: ["4px", "6px"] };
+    const switches = [
+      {
+        name: "Arrows",
+        image: "arrows",
+        off: "区切りは山形。",
+        on: "区切りが矢印に変わった。",
+        separator: { text: "→", icon: 0, margins: ["4px", "6px"] },
+      },
+      {
+        name: "Dots",
+        image: "dots",
+        off: "区切りは山形。",
+        on: "区切りが、アプリの描いた点に変わった。",
+        separator: { text: "", icon: 4, margins: ["4px", "6px"] },
+      },
+      {
+        name: "Wide margins",
+        image: "wide-margins",
+        off: "区切りの余白は、前が 4px、後ろが 6px。",
+        on: "区切りの余白が、前も後ろも 16px に広がった。",
+        separator: { ...chevron, margins: ["16px", "16px"] },
+      },
+    ];
+    for (const { name, image, off, on, separator } of switches) {
+      await caption(browser, component, `${name} を入れる前：${off}`, still(image, name));
+      expect(await eachSeparator()).toEqual([chevron, chevron]);
+      await press(name);
+      await caption(browser, component, `${name} を入れた後：${on}`, still(image, name));
+      expect(await eachSeparator()).toEqual([separator, separator]);
+      await press(name);
+      expect(await eachSeparator()).toEqual([chevron, chevron]);
+    }
   });
 });

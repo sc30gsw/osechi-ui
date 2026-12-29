@@ -4,6 +4,7 @@ import {
   changeThePathWhileOthersWait,
   expectLoadedPaths,
   latePaths,
+  openWhileFoldersWait,
 } from "#/tests/support/breadcrumbs.ts";
 import { openHydrated, test } from "#/tests/support/e2e-playground.ts";
 import { showsOnly, withParameter } from "#/tests/support/shows-only.ts";
@@ -29,7 +30,8 @@ configuredTest(
 configuredTest(
   "a path that changes while another path still waits for its folder shows its new folders, and the page reports nothing",
   async ({ app, hydrated, pagePath }) => {
-    await changeThePathWhileOthersWait(app, hydrated, pagePath);
+    await openWhileFoldersWait(app, hydrated, pagePath);
+    await changeThePathWhileOthersWait(hydrated);
     await expectLoadedPaths(hydrated, latePaths);
   },
 );

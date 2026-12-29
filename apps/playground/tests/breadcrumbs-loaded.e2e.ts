@@ -1,4 +1,3 @@
-import { lateFolders } from "#/src/sections/breadcrumbs-setups.ts";
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import {
@@ -6,12 +5,13 @@ import {
   expectLoadedPaths,
   latePaths,
   loadedPathIn,
+  openWhileFoldersWait,
 } from "#/tests/support/breadcrumbs.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { openHydrated, test as base } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
-import { showsOnly, withParameter } from "#/tests/support/shows-only.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 
 const test = base.extend(showsOnly("../src/sections/BreadcrumbsLoadedSection.tsx"));
 
@@ -28,21 +28,34 @@ describe("Breadcrumbs of loaded folders", () => {
     const drawnIn = (name: string) => loadedPathIn(hydrated, name);
     const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
 
-    await caption(browser, component, "Before: every folder is loaded, and two are pinned");
+    const pinned = {
+      image: "toggle-the-pinned-folder",
+      parts: [
+        section.getByRole("navigation", { name: "Toggled", exact: true }),
+        section.getByRole("button", { name: "Toggle the pinned folder", exact: true }),
+      ],
+    };
+    await caption(
+      browser,
+      component,
+      "押す前：どのフォルダーも届いて並び、Pinned と Starred がある。",
+      pinned,
+    );
     await expectLoadedPaths(hydrated);
 
     await press("Toggle the pinned folder");
     await caption(
       browser,
       component,
-      "After Toggle the pinned folder: both pinned folders are gone",
+      "押した後：Pinned と Starred が、区切りと一緒に消えた。",
+      pinned,
     );
     await expect.poll(() => drawnIn("Toggled")).toEqual(["Current"]);
     await press("Count removals");
     await expect.poll(() => section.locator("output").textContent()).toBe("1");
 
     await press("Toggle the pinned folder");
-    await caption(browser, component, "After it is pressed again: both are back");
+    await caption(browser, component, "もう一度押した後：Pinned と Starred が戻った。", pinned);
     await expect.poll(() => drawnIn("Toggled")).toEqual(["Pinned", ">", "Starred", ">", "Current"]);
   });
 
@@ -52,10 +65,25 @@ describe("Breadcrumbs of loaded folders", () => {
     hydrated,
     pagePath,
   }) => {
-    await openHydrated(app, browser, withParameter(pagePath, lateFolders));
+    await openWhileFoldersWait(app, hydrated, pagePath);
+    const section = inSection(playwrightPage(hydrated), "breadcrumbs-loaded");
+    const late = {
+      image: "late-folders",
+      parts: [
+        section.getByRole("navigation", { name: "A late text beside a button", exact: true }),
+        section.getByRole("navigation", { name: "A late page without a fallback", exact: true }),
+      ],
+    };
     await focusOn(browser, "breadcrumbs-loaded", component);
+    await caption(browser, component, "届く前：Home と More の間は、まだ空いている。", late);
+    await playwrightPage(hydrated).waitForLoadState("load");
     await expectLoadedPaths(hydrated, latePaths);
-    await caption(browser, component, "The late text and the late page stand between two buttons");
+    await caption(
+      browser,
+      component,
+      "届いた後：2026 と Data が、区切り 1 つと一緒に間へ入った。",
+      late,
+    );
   });
 
   test("a path that changes while another path still waits for its folder shows its new folders", async ({
@@ -64,9 +92,31 @@ describe("Breadcrumbs of loaded folders", () => {
     hydrated,
     pagePath,
   }) => {
-    await changeThePathWhileOthersWait(app, hydrated, pagePath);
-    await expectLoadedPaths(hydrated, latePaths);
+    await openWhileFoldersWait(app, hydrated, pagePath);
+    const section = inSection(playwrightPage(hydrated), "breadcrumbs-loaded");
+    const settings = {
+      image: "change-while-others-wait",
+      parts: [
+        section.getByRole("navigation", { name: "Changed while others wait", exact: true }),
+        section.getByRole("button", { name: "Open the settings", exact: true }),
+        section.getByRole("navigation", { name: "A late page without a fallback", exact: true }),
+      ],
+    };
     await focusOn(browser, "breadcrumbs-loaded", component);
-    await caption(browser, component, "After Open the settings: Settings follows Home");
+    await caption(
+      browser,
+      component,
+      "押す前：Home、Library、Data が並び、下の道のりは Data を待っている。",
+      settings,
+    );
+    await changeThePathWhileOthersWait(hydrated);
+    await caption(
+      browser,
+      component,
+      "押した後：待つ間に、Home と Settings だけに変わった。",
+      settings,
+    );
+    await playwrightPage(hydrated).waitForLoadState("load");
+    await expectLoadedPaths(hydrated, latePaths);
   });
 });

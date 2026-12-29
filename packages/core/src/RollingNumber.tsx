@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { createMemo, For, Show, untrack } from "solid-js";
+import { separatorOf } from "#/src/number-format.ts";
 import {
   createParts,
   defaultsOf,
@@ -97,7 +98,7 @@ export type RollingNumberProps = ElementProps<
     animationDuration?: number;
     /** The CSS easing function of a change. */
     timingFunction?: string;
-    /** Gives every digit the same width where the font can, so that the number does not shift as it changes. */
+    /** Gives every digit the same width where the font can. */
     tabularNumbers?: boolean;
     /** Makes the root a `status` that a screen reader reads again after each change. Without it the root is an `img` named by the number, and a change is not read out. */
     withLiveRegion?: boolean;
@@ -141,12 +142,7 @@ export function RollingNumber(rawProps: RollingNumberProps) {
       fixedDecimalScale: props.fixedDecimalScale,
       prefix: props.prefix,
       suffix: props.suffix,
-      thousandSeparator:
-        typeof props.thousandSeparator === "string"
-          ? props.thousandSeparator
-          : props.thousandSeparator
-            ? ","
-            : "",
+      thousandSeparator: separatorOf(props.thousandSeparator),
     }),
   );
   const text = () => shownText(slots());
@@ -197,11 +193,10 @@ export function RollingNumber(rawProps: RollingNumberProps) {
               {(roll) => (
                 <span {...part("digit")} data-empty={slot().leaves} aria-hidden="true">
                   <Show when={slot().text} keyed>
-                    {(shown) => (
-                      <span {...part("digitColumn", () => columnAt(shown, untrack(roll)))}>
-                        {strip}
-                      </span>
-                    )}
+                    {(shown) => {
+                      const column = columnAt(shown, untrack(roll));
+                      return <span {...part("digitColumn", () => column)}>{strip}</span>;
+                    }}
                   </Show>
                 </span>
               )}

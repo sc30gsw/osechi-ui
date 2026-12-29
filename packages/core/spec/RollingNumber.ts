@@ -107,7 +107,7 @@ export const rollingNumberSpec: FunctionSpec<typeof reference> = {
     ...rootPromises<typeof reference>("RollingNumber", given),
     {
       id: "RollingNumber.value.shown",
-      says: "value is drawn, copied and read as the same text, with no exponent and no minus sign on a zero; NaN and an infinity show 0",
+      says: "value is drawn, copied and read as the same text, with no exponent, at most 20 decimals and no minus sign on a zero; NaN and an infinity show 0",
       about: "prop value",
       fixture: given({}),
       assert: (rendered) => {
@@ -118,6 +118,7 @@ export const rollingNumberSpec: FunctionSpec<typeof reference> = {
           [{ value: 9_876_543_210 }, "9876543210"],
           [{ value: 1e21 }, "1000000000000000000000"],
           [{ value: 1e-7 }, "0.0000001"],
+          [{ value: -5e-324 }, "0"],
           [{ value: Number.NaN }, "0"],
           [{ value: Number.POSITIVE_INFINITY }, "0"],
           [{ value: -0.4, decimalScale: 0 }, "0"],
@@ -154,7 +155,7 @@ export const rollingNumberSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "RollingNumber.value.keeps-turning",
-      says: "a digit that a later change leaves alone finishes the turn it began, and one that changes again starts a new turn",
+      says: "a digit that a later change leaves alone finishes the turn it began, also when other props change with it, and one that changes again starts a new turn",
       about: "part digitColumn",
       fixture: slow({ value: 9 }),
       assert: ({ all, update }) => {
@@ -163,7 +164,8 @@ export const rollingNumberSpec: FunctionSpec<typeof reference> = {
         const turning = last();
         const [animation] = turning?.getAnimations() ?? [];
         expect(animation, "9 to 10").toBeDefined();
-        update({ value: 20 });
+        update({ value: 20, classes: { digitColumn: "consumer" } });
+        expect(last()?.classList.contains("consumer"), "10 to 20").toBe(true);
         expect(last(), "10 to 20").toBe(turning);
         expect(last()?.getAnimations()[0], "10 to 20").toBe(animation);
         update({ value: 21 });
@@ -198,7 +200,7 @@ export const rollingNumberSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "RollingNumber.decimal-scale.rounds",
-      says: "decimalScale rounds to that many decimals and drops the zeros at their end, and fixedDecimalScale fills them up to it",
+      says: "decimalScale rounds to that many decimals and drops the zeros at their end",
       about: "prop decimalScale",
       fixture: given({ value: 3.14159 }),
       assert: (rendered) => {

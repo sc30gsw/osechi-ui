@@ -1,9 +1,7 @@
-import { formatNumber } from "#/src/number-format.ts";
+import { type DecimalLayout, decimalOf } from "#/src/number-format.ts";
 
-export type RollingLayout = {
-  readonly decimalScale: number | undefined;
+export type RollingLayout = DecimalLayout & {
   readonly decimalSeparator: string;
-  readonly fixedDecimalScale: boolean;
   readonly prefix: string;
   readonly suffix: string;
   readonly thousandSeparator: string;
@@ -24,6 +22,8 @@ type Written = { readonly negative: boolean; readonly integer: string; readonly 
 
 const digitsPerTurn = 10;
 
+const mostDecimals = 20;
+
 export function shownNumber(value: number): number {
   return Number.isFinite(value) ? value : 0;
 }
@@ -33,22 +33,20 @@ export function nextChange(last: Change | undefined, to: number): Change {
   return last.to === to ? last : { from: last.to, to };
 }
 
-function written(value: number, { decimalScale, fixedDecimalScale }: RollingLayout): Written {
-  const text = formatNumber(Math.abs(value), {
-    allowNegative: true,
-    decimalScale,
-    decimalSeparator: ".",
-    fixedDecimalScale,
-    prefix: "",
-    suffix: "",
-    thousandSeparator: "",
-    thousandsGroupStyle: "none",
-  });
-  const [integer = "", fraction = ""] = text.split(".");
-  return {
-    negative: value < 0 && /[1-9]/.test(text),
+function written(value: number, layout: DecimalLayout): Written {
+  const { decimalScale = mostDecimals, fixedDecimalScale } = layout;
+  const {
+    negative,
     integer,
-    fraction: fixedDecimalScale ? fraction : fraction.replace(/0+$/, ""),
+    fraction = "",
+  } = decimalOf(value, { decimalScale, fixedDecimalScale });
+  return {
+    negative: negative && /[1-9]/.test(integer + fraction),
+    integer,
+    fraction:
+      fixedDecimalScale && layout.decimalScale !== undefined
+        ? fraction
+        : fraction.replace(/0+$/, ""),
   };
 }
 
@@ -66,8 +64,6 @@ export function rollingSlots(change: Change, layout: RollingLayout): readonly Ro
   const integerPlaces = Math.max(from.integer.length, to.integer.length);
   const fractionPlaces = Math.max(from.fraction.length, to.fraction.length);
 
-  const affix = (key: string, text: string): RollingSlot[] =>
-    text === "" ? [] : [{ key, text, leaves: false }];
   const mark = (key: string, text: string, was: boolean, is: boolean): RollingSlot[] =>
     text !== "" && (was || is) ? [{ key, text, leaves: !is }] : [];
   const digit = (key: string, was: string, is: string): RollingSlot => {
@@ -79,7 +75,7 @@ export function rollingSlots(change: Change, layout: RollingLayout): readonly Ro
   const integerBefore = from.integer.padStart(integerPlaces);
   const fractionBefore = from.fraction.padEnd(fractionPlaces);
   return [
-    ...affix("prefix", layout.prefix),
+    ...mark("prefix", layout.prefix, true, true),
     ...mark("sign", "-", from.negative, to.negative),
     ...to.integer
       .padStart(integerPlaces)
@@ -102,7 +98,7 @@ export function rollingSlots(change: Change, layout: RollingLayout): readonly Ro
       .padEnd(fractionPlaces)
       .split("")
       .map((is, index) => digit(`fraction-${index}`, fractionBefore.charAt(index), is)),
-    ...affix("suffix", layout.suffix),
+    ...mark("suffix", layout.suffix, true, true),
   ];
 }
 

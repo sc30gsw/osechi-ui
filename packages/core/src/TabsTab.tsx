@@ -1,6 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
-import { buttonAttributes, buttonType, isNativeButton } from "#/src/button-behaviour.ts";
+import {
+  buttonAttributes,
+  buttonType,
+  isNativeButton,
+  opensNoLinkWhile,
+} from "#/src/button-behaviour.ts";
 import { children, createMemo, onSettled, Show } from "solid-js";
 import type { OsechiColor } from "#/src/colors.ts";
 import { booleanAttribute } from "#/src/css-syntax.ts";
@@ -382,6 +387,7 @@ export function TabsTab(rawProps: TabsTabProps) {
             tab.blur();
             tab.focus({ preventScroll: true });
           },
+          onAuxClick: opensNoLinkWhile(() => booleanAttribute(props.disabled)),
           onClick: (event: MouseEvent & { currentTarget: HTMLElement }) => {
             if (booleanAttribute(props.disabled)) {
               event.preventDefault();

@@ -86,6 +86,8 @@ export type FileInputProps<Multiple extends boolean = boolean> = ElementProps<
   InputWrapperPart | InputFieldPart
 >;
 
+const ownClearButton: Pick<InputClearButtonProps, "variant"> = { variant: "subtle" };
+
 const defaults = defaultsOf<FileInputProps>(
   "FileInput",
   inputFamily,
@@ -166,7 +168,7 @@ export function FileInput<Multiple extends boolean = false>(rawProps: FileInputP
       miw="1.5rem"
       {...props.clearButtonProps}
       aria-label={props.clearButtonProps?.["aria-label"] ?? "Clear"}
-      variant={props.clearButtonProps?.variant ?? "subtle"}
+      variant={props.clearButtonProps?.variant ?? ownClearButton.variant}
       onClick={clear}
     />
   );

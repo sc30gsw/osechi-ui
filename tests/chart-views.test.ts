@@ -137,6 +137,17 @@ async function chartStepsOfModel(model: string): Promise<ChartStep[]> {
 }
 
 test.each(chartModels)(
+  "the title of %s holds no colon that ends the title in the chart's settings",
+  async (model) => {
+    const view: { title: string } = await import(
+      pathToFileURL(join(repositoryRoot, besideModel(model, ".view.ts"))).href
+    );
+
+    expect(view.title).not.toMatch(/: |:$/);
+  },
+);
+
+test.each(chartModels)(
   "the view of %s tells each step of its chart in the operator's words, never by the name of its action",
   async (model) => {
     const view: View = await import(
@@ -153,6 +164,15 @@ test.each(chartModels)(
       "a view that hides every step leaves a chart with no arrow to read",
     ).not.toHaveLength(0);
     expect(wordsOfSteps(view, steps)).toEqual([]);
+    expect(
+      steps.filter(
+        ({ label, from, to }) =>
+          label.includes("(") &&
+          view.step(label.replace(/\(.*$/, ""), asThePluginGives(from), asThePluginGives(to)) ===
+            "",
+      ),
+      "the statechart tool gives a view the name of a step without its arguments",
+    ).toEqual([]);
   },
   180_000,
 );

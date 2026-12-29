@@ -149,6 +149,7 @@ const defaultGrid: SimpleGridProps = { cols: 3, spacing: "xs" };
 export function TimeGrid(rawProps: TimeGridProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts(timeGridVariables, styles, props, {
+    drawnByComponents: ["simpleGrid"],
     keep: [
       "data",
       "value",

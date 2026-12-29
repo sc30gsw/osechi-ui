@@ -87,6 +87,13 @@ type ToggleProps = { readonly color: "gray"; readonly variant: "subtle" } & Pick
   "aria-label" | "disabled" | "radius" | "size" | "tabindex" | "unstyled"
 >;
 
+const ownToggle: Required<Pick<ToggleProps, "aria-label" | "color" | "size" | "variant">> = {
+  "aria-label": "Toggle password visibility",
+  color: "gray",
+  size: "var(--psi-button-size)",
+  variant: "subtle",
+};
+
 const defaults = defaultsOf<PasswordInputProps>(
   passwordInputVariables,
   inputFamily,
@@ -146,11 +153,11 @@ export function PasswordInput(rawProps: PasswordInputProps) {
           toggle={
             <IconButton
               {...part("visibilityToggle", () => props.visibilityToggleButtonProps)}
-              aria-label={toggle()["aria-label"] ?? "Toggle password visibility"}
-              color={toggle().color ?? "gray"}
-              variant={toggle().variant ?? "subtle"}
+              aria-label={toggle()["aria-label"] ?? ownToggle["aria-label"]}
+              color={toggle().color ?? ownToggle.color}
+              variant={toggle().variant ?? ownToggle.variant}
               radius={toggle().radius ?? props.radius}
-              size={toggle().size ?? "var(--psi-button-size)"}
+              size={toggle().size ?? ownToggle.size}
               disabled={toggle().disabled ?? props.disabled}
               unstyled={toggle().unstyled ?? props.unstyled}
               tabindex={toggle().tabindex ?? (props.visibilityToggleFocusable ? undefined : -1)}

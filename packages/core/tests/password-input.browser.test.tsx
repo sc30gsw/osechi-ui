@@ -193,11 +193,15 @@ test("a prop of the toggle given as undefined keeps the toggle's own value", () 
   expect(toggle?.disabled).toBe(true);
 });
 
+const themedButton: keyof typeof Library = "IconButton";
+
 test("a theme's size for IconButton leaves the toggle as wide as its field asks", () => {
   const { toggle } = mounted(() => (
     <OsechiProvider
       theme={createTheme({
-        components: { IconButton: IconButton.extend({ defaultProps: { size: "xl" } }) },
+        components: Object({
+          [themedButton]: IconButton.extend({ defaultProps: { size: "xl" } }),
+        }),
       })}
     >
       <PasswordInput label="Password" />

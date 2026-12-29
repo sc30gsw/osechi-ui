@@ -13,7 +13,7 @@ import {
   timeStep,
 } from "#/src/internal-time-picker.ts";
 import {
-  defaultAmPmLabels,
+  amPmLabelsOf,
   inFormat,
   readTimeFields,
   type TimeFields,
@@ -111,7 +111,7 @@ export function createTimePicker(options: CreateTimePickerOptions = {}): TimePic
       return this.type === "duration" ? "24h" : (options.format?.() ?? "24h");
     },
     get amPmLabels() {
-      return options.amPmLabels?.() ?? defaultAmPmLabels;
+      return amPmLabelsOf(options.amPmLabels?.());
     },
     get withSeconds() {
       return Boolean(options.withSeconds?.());

@@ -36,7 +36,11 @@ export type TimeSettings = WrittenTime & {
   readonly max: string | undefined;
 };
 
-export const defaultAmPmLabels = { am: "AM", pm: "PM" } as const satisfies TimePickerAmPmLabels;
+export function amPmLabelsOf(
+  given: Partial<TimePickerAmPmLabels> | undefined,
+): TimePickerAmPmLabels {
+  return { am: given?.am ?? "AM", pm: given?.pm ?? "PM" };
+}
 
 export const noFields = {
   hours: null,

@@ -4,7 +4,7 @@ import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 import { shown } from "#/tests/popover-pages.tsx";
 
-const { createTimePicker, TimePicker } = await builtLibraries<LibraryExports>();
+const { createTimePicker, TimePicker, TimeValue } = await builtLibraries<LibraryExports>();
 
 const names = {
   hoursInputLabel: "Hours",
@@ -100,6 +100,31 @@ test("a duration passes the day and a time ends at 23:59", () => {
   const length = createTimePicker({ defaultValue: "30:15", type: () => "duration" });
   expect(length.getValue()).toBe("30:15");
   expect(length.settings.format).toBe("24h");
+});
+
+test.each([
+  ["{}", { am: "AM", pm: "PM" }],
+  ['{ "am": "vorm." }', { am: "vorm.", pm: "PM" }],
+])("the labels %s, read from JSON, leave out no half of the day", (written, labels) => {
+  using page = shown(() => (
+    <>
+      <TimePicker
+        label="Start"
+        {...names}
+        format="12h"
+        defaultValue="13:20"
+        amPmLabels={JSON.parse(written)}
+      />
+      <output>
+        <TimeValue value="13:20" format="12h" amPmLabels={JSON.parse(written)} />
+      </output>
+    </>
+  ));
+  const options = [...document.querySelectorAll("[data-am-pm] option")];
+  expect(options.map(({ textContent }) => textContent)).toEqual(
+    expect.arrayContaining([labels.am, labels.pm]),
+  );
+  expect(page.host.querySelector("output")?.textContent).toBe("1:20 PM");
 });
 
 test("the controller follows the value of the app", () => {

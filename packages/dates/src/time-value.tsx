@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { defaultsOf, withDefaults } from "@osechi/core/authoring";
-import { defaultAmPmLabels, timeLabel } from "#/src/internal-time-fields.ts";
+import { amPmLabelsOf, timeLabel } from "#/src/internal-time-fields.ts";
 import type { TimePickerAmPmLabels, TimePickerFormat } from "#/src/types.ts";
 
 /** A name over some of the times that a `TimePicker` offers. */
@@ -29,7 +29,7 @@ export function TimeValue(rawProps: TimeValueProps): JSX.Element {
     <>
       {timeLabel(props.value, {
         format: props.format,
-        amPmLabels: props.amPmLabels ?? defaultAmPmLabels,
+        amPmLabels: amPmLabelsOf(props.amPmLabels),
         withSeconds: Boolean(props.withSeconds),
       })}
     </>

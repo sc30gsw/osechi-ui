@@ -23,22 +23,23 @@ test.for([
 });
 
 test.for([
-  ["1", [1600]],
-  ["", []],
+  ["1", 1600],
+  ["", 0],
 ] as const)(
-  "with the recording variable at %j a caption waits %j ms before the test goes on",
+  "with the recording variable at %j a caption shows its text, then waits %d ms before the test goes on",
   async ([recording, wanted]) => {
     vi.stubEnv("OSECHI_E2E_RECORDS_VIDEO", recording);
     onTestFinished(() => {
       vi.unstubAllEnvs();
     });
+    const check = "変更前：小さい。";
     const evaluate = vi.fn(async (_page: unknown, _given: unknown) => null);
 
-    await caption({ evaluate } as unknown as Browser, "Badge", "Large: before (off).");
+    await caption({ evaluate } as unknown as Browser, "Badge", check);
 
-    const waits = evaluate.mock.calls.flatMap(([, given]) =>
-      typeof given === "number" ? [given] : [],
-    );
-    expect(waits).toEqual(wanted);
+    expect(evaluate.mock.calls.map(([, given]) => given)).toEqual([
+      expect.arrayContaining(["Badge", check]),
+      wanted,
+    ]);
   },
 );

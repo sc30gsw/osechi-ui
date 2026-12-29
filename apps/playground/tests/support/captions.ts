@@ -63,8 +63,9 @@ export async function caption(
   check: string,
   shown: number | CaseStill = readingTime,
 ) {
-  const still = typeof shown === "number" ? undefined : shown;
-  if (isRecording()) refuseUnreadable(check);
+  const recording = isRecording();
+  const still = recording && typeof shown !== "number" ? shown : undefined;
+  if (recording) refuseUnreadable(check);
   const pauseMs = typeof shown === "number" ? shown : readingTime;
   await browser.evaluate(
     ([name, text, banner]) => {
@@ -78,11 +79,10 @@ export async function caption(
     },
     [component, check, bannerId] as const,
   );
-  if (!isRecording()) return;
   if (still !== undefined) await takeStill(browser, bannerId, still);
   await browser.evaluate(
     (ms) => new Promise<null>((done) => setTimeout(() => done(null), ms)),
-    pauseMs,
+    recording ? pauseMs : 0,
   );
   if (still !== undefined) await clearFrames(browser);
 }

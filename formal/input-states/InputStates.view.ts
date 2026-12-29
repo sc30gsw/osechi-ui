@@ -1,5 +1,5 @@
 export const title =
-  "Two Inputs under one Input.Wrapper: the field they claim, its wiring and look";
+  "Two Inputs under one Input.Wrapper, the field they claim, its wiring and look";
 
 type InputVars = {
   alive: unknown;

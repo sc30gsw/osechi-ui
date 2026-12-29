@@ -16,7 +16,7 @@ export function StatSection() {
     <section id="stat" aria-label="Stat">
       <h2>Stat</h2>
       <Stack>
-        <SimpleGrid minColWidth={180}>
+        <SimpleGrid minColWidth={240}>
           <Card>
             <Stat
               ref={refOf("Stat")}

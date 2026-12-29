@@ -59,6 +59,9 @@ function createAsked<T extends object>(
   };
 }
 
+const nextOf = <T extends object>(value: T | ((previous: T) => T), previous: () => T): T =>
+  typeof value === "function" ? value(previous()) : value;
+
 const isSameList = (one: readonly string[], other: readonly string[]) =>
   one.length === other.length && one.every((value, index) => value === other[index]);
 
@@ -248,12 +251,12 @@ export function createTree(options: TreeStoreOptions = {}): TreeStore {
     },
     collapseAllNodes: () =>
       expanded.ask(Object.fromEntries(everyNode().map((value) => [value, false]))),
-    setExpandedState: expanded.ask,
+    setExpandedState: (value) => expanded.ask(nextOf(value, expanded.now)),
     toggleSelected: (value) => selects({ type: "toggle", value }),
     select: (value) => selects({ type: "select", value }),
     deselect: (value) => selects({ type: "deselect", value }),
     clearSelected: () => selects({ type: "clear" }),
-    setSelectedState: selected.ask,
+    setSelectedState: (value) => selected.ask(nextOf(value, selected.now)),
     checkNode: (value) => {
       if (isStrict() && checked.now().includes(value)) return;
       const added = isStrict() ? [value] : under(value);
@@ -263,7 +266,8 @@ export function createTree(options: TreeStoreOptions = {}): TreeStore {
     checkAllNodes: () =>
       checked.ask(isStrict() ? [...data.now().index.keys()] : allLeavesOf(data.now().shape)),
     uncheckAllNodes: () => checked.ask([]),
-    setCheckedState: (values) => checked.ask(checkedOf(data.now(), values, isStrict())),
+    setCheckedState: (value) =>
+      checked.ask(checkedOf(data.now(), nextOf(value, checked.now), isStrict())),
     getCheckedNodes: checkedNodes,
     isNodeChecked: (value) => statusOf(value) === "checked",
     isNodeIndeterminate: (value) => statusOf(value) === "indeterminate",

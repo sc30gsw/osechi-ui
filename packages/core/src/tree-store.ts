@@ -71,20 +71,25 @@ export type TreeStore = {
   expand: (value: string) => void;
   expandAllNodes: () => void;
   collapseAllNodes: () => void;
-  setExpandedState: (value: TreeExpandedState) => void;
+  /** Takes the expanded state, or a function that is given the one at the call and returns the next. */
+  setExpandedState: (
+    value: TreeExpandedState | ((previous: TreeExpandedState) => TreeExpandedState),
+  ) => void;
   toggleSelected: (value: string) => void;
   /** Selects a node: beside the selected ones with `multiple`, in their place otherwise. */
   select: (value: string) => void;
   deselect: (value: string) => void;
   clearSelected: () => void;
-  setSelectedState: (value: string[]) => void;
+  /** Takes the selected nodes, or a function that is given the ones at the call and returns the next. */
+  setSelectedState: (value: string[] | ((previous: string[]) => string[])) => void;
   /** Checks a node and everything in it, or the node alone with `checkStrictly`. */
   checkNode: (value: string) => void;
   /** Unchecks a node and everything in it, or the node alone with `checkStrictly`. */
   uncheckNode: (value: string) => void;
   checkAllNodes: () => void;
   uncheckAllNodes: () => void;
-  setCheckedState: (value: string[]) => void;
+  /** Takes the checked nodes, or a function that is given the ones at the call and returns the next. */
+  setCheckedState: (value: string[] | ((previous: string[]) => string[])) => void;
   /** Every node that is checked or that holds a checked one. With `checkStrictly`, only the checked ones. */
   getCheckedNodes: () => CheckedNodeStatus[];
   isNodeChecked: (value: string) => boolean;

@@ -119,6 +119,15 @@ function FileTree() {
       <Group>
         <Button onClick={() => tree.expandAllNodes()}>Expand all</Button>
         <Button onClick={() => tree.collapseAllNodes()}>Collapse all</Button>
+        <Button
+          onClick={() =>
+            tree.setExpandedState((previous) =>
+              Object.fromEntries(Object.entries(previous).map(([value, open]) => [value, !open])),
+            )
+          }
+        >
+          Swap open and closed
+        </Button>
         <Button onClick={() => tree.scrollTo("src/components/Card.tsx")}>Go to Card.tsx</Button>
       </Group>
       <Readout label="Selected files" value={listed(tree.selectedState())} />

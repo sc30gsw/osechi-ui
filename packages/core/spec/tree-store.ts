@@ -163,6 +163,37 @@ export const treeStoreEntries: readonly Entry[] = [
     },
   }),
   functionEntry({
+    id: "Tree.store.from-previous",
+    says: "each setter also takes a function of the state as it is at the call, so two calls in a row both count, whoever holds the state",
+    about: "export createTree",
+    assert: async (rendered) => {
+      const onExpandedStateChange = vi.fn();
+      const onSelectedStateChange = vi.fn();
+      const onCheckedStateChange = vi.fn();
+      const callbacks = { onExpandedStateChange, onSelectedStateChange, onCheckedStateChange };
+      const held = { expandedState: {}, selectedState: [], checkedState: [] };
+      for (const options of [callbacks, { ...callbacks, ...held }]) {
+        const store = await storeOf(rendered, { ...options, multiple: true });
+        store.setExpandedState((previous) => ({ ...previous, src: true }));
+        store.setExpandedState((previous) => ({ ...previous, "src/components": true }));
+        store.setSelectedState((previous) => [...previous, "src"]);
+        store.setSelectedState((previous) => [...previous, "package.json"]);
+        store.setCheckedState((previous) => [...previous, "src/components"]);
+        store.setCheckedState((previous) => [...previous, "package.json"]);
+        await settle();
+        expect(onExpandedStateChange, "expanded").toHaveBeenLastCalledWith(
+          expect.objectContaining({ src: true, "src/components": true }),
+        );
+        expect(onSelectedStateChange, "selected").toHaveBeenLastCalledWith(["src", "package.json"]);
+        expect(onCheckedStateChange, "checked").toHaveBeenLastCalledWith([
+          button,
+          card,
+          "package.json",
+        ]);
+      }
+    },
+  }),
+  functionEntry({
     id: "Tree.store.path",
     says: "getNodePath gives the values down to a node or null, and expandParents opens the nodes above it, tells onNodeExpand of each and leaves the node closed",
     about: "export createTree",

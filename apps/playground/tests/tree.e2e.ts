@@ -55,6 +55,14 @@ describe("Tree in a freshly hydrated page", () => {
     await nodeIn(tree, "node_modules/solid-js").waitFor();
     await caption(browser, name, "node_modules loaded what is in it when it opened.");
 
+    const swap = card.getByRole("button", { name: "Swap open and closed", exact: true });
+    await caption(browser, name, "Swap open and closed: before.");
+    await swap.click();
+    await expect.poll(() => src.getAttribute("aria-expanded")).toBe("false");
+    await caption(browser, name, "Swap open and closed: after. src was open and is closed.");
+    await swap.click();
+    await expect.poll(() => src.getAttribute("aria-expanded")).toBe("true");
+
     await card.getByRole("button", { name: "Collapse all", exact: true }).click();
     await expect.poll(() => valuesIn(tree)).toHaveLength(4);
     await card.getByRole("button", { name: "Go to Card.tsx", exact: true }).click();

@@ -50,6 +50,7 @@ export function TableScrollContainer(rawProps: TableScrollContainerProps) {
   const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts(tableScrollContainerVariables, styles, props, {
     keep: ["children", "scrollAreaProps", "type"],
+    drawnByComponents: ["root"],
     variables: {
       "table-max-height": "maxHeight",
       "table-min-width": "minWidth",

@@ -47,7 +47,10 @@ type Fixture<Component> = {
   booleanAttribute: string;
   takesDisplay: true & TakesDisplay<PropsOf<Component>>;
   polymorphic: Polymorphic<Component>;
-  elementProps: Record<ElementValued<PropsOf<Component>>, true | "flag" | "state" | "sole">;
+  elementProps: Record<
+    ElementValued<PropsOf<Component>>,
+    true | "flag" | "state" | "sole" | "removable"
+  >;
   props: PropsOf<Component>;
   rendersWith?: readonly (keyof PropsOf<Component>)[];
   drawings?: readonly PropsOf<Component>[];

@@ -565,7 +565,8 @@ function neverHolds(failure: string): string[] {
 
 export function verdictOf(expectation: Expect, observed: Observed): string[] {
   const { end } = observed;
-  if (end.kind !== "exited") return neverHolds(runFailures[end.kind]);
+  if (end.kind !== "exited")
+    return neverHolds(runFailures[end.kind]).map((line) => withOutputTail(line, observed));
   const unloaded = observed.tests.filter((test) => test.collectionError);
   if (unloaded.length > 0) {
     const causes = unloaded.flatMap(({ file, messages }) =>

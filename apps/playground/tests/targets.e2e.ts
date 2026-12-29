@@ -6,7 +6,7 @@ import { sectionFileName } from "#/src/section-order.ts";
 import { styledItems } from "#/src/sections/accordion-setups.ts";
 import { tabNames, tabsSectionId, tabsSetups } from "#/src/sections/tabs-setups.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { located, test } from "#/tests/support/e2e-playground.ts";
+import { located, test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { showsSections } from "#/tests/support/shows-only.ts";
 import {
@@ -29,6 +29,16 @@ const targets: [Target, string][] = [
   ...sectioned.map((name): [Target, string] => [{ role: "tab", name }, "flex"]),
   [{ role: "tab", name: `In ${tabNames.controlled.inbox}` }, "flex"],
 ];
+
+const test = base.extend(
+  showsSections([
+    "AccordionSection",
+    "ButtonSection",
+    "CenterSection",
+    "TabsSection",
+    "TextInputSection",
+  ]),
+);
 
 describe("styleOf reads the element the runner's own locator finds", () => {
   test(
@@ -106,7 +116,7 @@ const pages = Array.from({ length: Math.ceil(sections.length / sectionsOnOnePage
 );
 
 for (const shown of pages) {
-  const onThePage = test.extend(showsSections(shown));
+  const onThePage = base.extend(showsSections(shown));
 
   onThePage(
     `for every role and name in the accessibility tree of ${shown.join(", ")}, the style read through the element number is the style of the element getByRole finds, and the read fails where a locator finds several`,
@@ -144,7 +154,7 @@ for (const shown of pages) {
   );
 }
 
-test.extend(showsSections(["TabsSection"]))(
+base.extend(showsSections(["TabsSection"]))(
   "the style of a locator that finds several tabs is refused",
   { tags: ["rule:e2e-suite-config-ts"] },
   async ({ hydrated }) => {

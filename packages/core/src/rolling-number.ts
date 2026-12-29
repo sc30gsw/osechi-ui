@@ -34,19 +34,19 @@ export function nextChange(last: Change | undefined, to: number): Change {
 }
 
 function written(value: number, layout: DecimalLayout): Written {
-  const { decimalScale = mostDecimals, fixedDecimalScale } = layout;
+  const isFilled = layout.fixedDecimalScale && layout.decimalScale !== undefined;
   const {
     negative,
     integer,
     fraction = "",
-  } = decimalOf(value, { decimalScale, fixedDecimalScale });
+  } = decimalOf(value, {
+    decimalScale: layout.decimalScale ?? mostDecimals,
+    fixedDecimalScale: isFilled,
+  });
   return {
     negative: negative && /[1-9]/.test(integer + fraction),
     integer,
-    fraction:
-      fixedDecimalScale && layout.decimalScale !== undefined
-        ? fraction
-        : fraction.replace(/0+$/, ""),
+    fraction: isFilled ? fraction : fraction.replace(/0+$/, ""),
   };
 }
 

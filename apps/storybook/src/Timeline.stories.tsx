@@ -1,6 +1,7 @@
 import { Button, Stack, Timeline, type TimelineProps } from "@osechi/core";
-import { createSignal } from "solid-js";
-import { expect, userEvent, type within } from "storybook/test";
+import { createSignal, For, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { expect, userEvent, waitFor, type within } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
@@ -60,6 +61,47 @@ export const NextStep: Story = {
     await expect(reachedIn(canvas)).toEqual([false, false]);
     await userEvent.click(canvas.getByRole("button", { name: "Next step" }));
     await expect(reachedIn(canvas)).toEqual([true, false]);
+  },
+};
+
+function Extra(props: { readonly shown: boolean }) {
+  const item: JSX.Element = <Timeline.Item title="Rated">Five stars</Timeline.Item>;
+  return <Show when={props.shown}>{item}</Show>;
+}
+
+export const ChangingItems: Story = {
+  args: { active: 0, reverseActive: true },
+  render: (args) => {
+    const [steps, setSteps] = createSignal<readonly string[]>(["Ordered", "Packed", "Delivered"]);
+    const [isRated, setRated] = createSignal(false);
+    return (
+      <Stack>
+        <Timeline {...args}>
+          <For each={steps()}>{(step) => <Timeline.Item title={step} />}</For>
+          <Extra shown={isRated()} />
+        </Timeline>
+        <Button onClick={() => setSteps((now) => now.toReversed())}>Turn round</Button>
+        <Button onClick={() => setSteps((now) => now.slice(0, -1))}>Drop the last</Button>
+        <Button onClick={() => setRated((now) => !now)}>Rate</Button>
+      </Stack>
+    );
+  },
+  play: async ({ canvas }) => {
+    const press = (name: string) => userEvent.click(canvas.getByRole("button", { name }));
+    const current = () =>
+      canvas
+        .getAllByRole("listitem")
+        .filter((item) => item.getAttribute("aria-current") === "step")
+        .map((item) => item.textContent);
+    await expect(current()).toEqual(["Delivered"]);
+    await press("Turn round");
+    await waitFor(() => expect(current()).toEqual(["Ordered"]));
+    await press("Drop the last");
+    await waitFor(() => expect(current()).toEqual(["Packed"]));
+    await press("Rate");
+    await waitFor(() => expect(current()).toEqual(["RatedFive stars"]));
+    await press("Rate");
+    await waitFor(() => expect(current()).toEqual(["Packed"]));
   },
 };
 

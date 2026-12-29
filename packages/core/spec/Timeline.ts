@@ -188,6 +188,23 @@ const entries: readonly Entry[] = [
     status: "holds",
   },
   {
+    id: "Timeline.radius.nested",
+    says: "the radius of an item stays off a Timeline inside it",
+    about: "prop radius",
+    fixture: unbuilt("Timeline", {}, [
+      unbuilt("TimelineItem", { radius: "md" }, [
+        unbuilt("Timeline", { radius: 3 }, [unbuilt("TimelineItem", { title: "Inside" })]),
+      ]),
+    ]),
+    assert: ({ all }) => {
+      expect(all(bullet).map((each) => computed(each, "border-top-left-radius"))).toEqual([
+        "6px",
+        "3px",
+      ]);
+    },
+    status: "holds",
+  },
+  {
     id: "Timeline.layout.align",
     says: "the bullets stand on the side align says, with the texts turned to them",
     about: "prop align",

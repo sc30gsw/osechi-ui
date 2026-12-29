@@ -14,14 +14,24 @@ export type JoinedItem = {
 
 export function createTimelinePlaces() {
   const [items, setItems] = createSignal<readonly Element[]>([]);
-  const placed = createMemo(() => items().toSorted(inPageOrder), { equals: sameItems });
-  const listRef: (list: HTMLDivElement) => void = createMutationObserver(
+  let list: Element | undefined;
+  const placed = createMemo(
+    () =>
+      items()
+        .filter((item) => list?.contains(item))
+        .toSorted(inPageOrder),
+    { equals: sameItems },
+  );
+  const observe: (list: HTMLDivElement) => void = createMutationObserver(
     () => setItems((before) => [...before]),
     { childList: true, subtree: true },
   );
   let made = 0;
   return {
-    listRef,
+    listRef: (element: HTMLDivElement) => {
+      list = element;
+      observe(element);
+    },
     count: () => placed().length || undefined,
     join: (): JoinedItem => {
       const order = made;

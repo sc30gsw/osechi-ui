@@ -22,6 +22,7 @@ const alternate = "[data-alternate]";
 
 const styles = stylex.create({
   root: {
+    "--tli-radius": "initial",
     "--tl-body-column": {
       default: "var(--tl-own-column)",
       [alternate]: "var(--tl-other-column)",
@@ -125,7 +126,7 @@ export type TimelineItemProps = ElementProps<
     title?: JSX.Element;
     /** Stands in the bullet, such as an icon. */
     bullet?: JSX.Element;
-    /** Stands across the line from the item's text, such as its time. One item with it puts the line of every item in the middle. */
+    /** Stands across the line from the item's text, such as its time. One item with it puts the line of every item in the middle, when it stands in the Timeline itself or in one element of it. */
     opposite?: JSX.Element;
     /** Puts the item's text and its `opposite` in each other's place. */
     alternate?: boolean;

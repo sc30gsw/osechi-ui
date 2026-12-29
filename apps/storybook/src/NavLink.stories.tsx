@@ -27,25 +27,36 @@ const nested = () => [
   <NavLink href="#yearly" label="Yearly" />,
 ];
 
+const styleOf = (element: Element, pseudo?: string) => getComputedStyle(element, pseudo);
+
 const withLinks = (args: NavLinkProps) => <NavLink {...args}>{nested()}</NavLink>;
 
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
-  args: { href: "#reports", onClick: fn((event: MouseEvent) => event.preventDefault()) },
+  args: {
+    href: "#reports",
+    active: false,
+    disabled: false,
+    onClick: fn((event: MouseEvent) => event.preventDefault()),
+  },
   play: async ({ args, canvas, userEvent }) => {
     const link = canvas.getByRole("link", { name: "Reports" });
     await expect(link).not.toHaveAttribute("aria-expanded");
+    await expect(link).not.toHaveAttribute("data-active");
+    await expect(link).not.toHaveAttribute("aria-disabled");
     await userEvent.click(link);
     await expect(args.onClick).toHaveBeenCalledOnce();
   },
 };
 
 export const WithNestedLinks: Story = {
-  args: { onChange: fn() },
+  args: { onChange: fn(), defaultOpened: false, keepMounted: true, withGuideline: false },
   render: withLinks,
-  play: async ({ args, canvas, userEvent }) => {
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
     const parent = canvas.getByRole("button", { name: "Reports", expanded: false });
+    await expect(canvas.getByText("Monthly")).not.toBeVisible();
+    await expect(styleOf(partOf(canvasElement, "children"), "::before").content).toBe("none");
     await userEvent.click(parent);
     await expect(parent).toHaveAttribute("aria-expanded", "true");
     await expect(args.onChange).toHaveBeenLastCalledWith(true);
@@ -122,6 +133,62 @@ const everyDisabled = everyValueOf(meta, "disabled", { args: { href: "#reports" 
 export const EveryDisabled: Story = { ...everyDisabled, play: everyDisabled.play };
 
 const longLabel = "Reports about every order, every guest and every box of the year";
+export const AsAButton: Story = {
+  render: () => <NavLink component="button" label="Reports" />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Reports" })).toBeVisible();
+  },
+};
+
+export const RenderedAsALink: Story = {
+  render: () => <NavLink label="Reports" renderRoot={(root) => <a {...root} href="#rendered" />} />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("link", { name: "Reports" })).toHaveAttribute(
+      "href",
+      "#rendered",
+    );
+  },
+};
+
+export const Active: Story = {
+  args: { href: "#reports", active: true, variant: "light" },
+  play: async ({ canvas }) => {
+    const link = canvas.getByRole("link", { name: "Reports" });
+    await expect(link).toHaveAttribute("data-active");
+    await expect(link).toHaveAttribute("data-variant", "light");
+  },
+};
+
+export const Subtle: Story = {
+  args: { href: "#reports", active: true, variant: "subtle" },
+  play: async ({ canvas }) => {
+    const link = canvas.getByRole("link", { name: "Reports" });
+    await expect(link).toHaveAttribute("data-variant", "subtle");
+  },
+};
+
+export const Disabled: Story = {
+  args: { href: "#reports", disabled: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Reports").closest("a")).toHaveAttribute("aria-disabled", "true");
+  },
+};
+
+export const OneLine: Story = {
+  args: { href: "#reports", label: longLabel, noWrap: true, w: 240 },
+  play: async ({ canvas }) => {
+    const { offsetHeight, scrollHeight } = canvas.getByRole("link");
+    await expect([offsetHeight, scrollHeight]).toEqual([36, 36]);
+  },
+};
+
+export const ManyLines: Story = {
+  args: { href: "#reports", label: longLabel, noWrap: false, w: 240 },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("link").offsetHeight).toBeGreaterThan(50);
+  },
+};
+
 const everyNoWrap = everyValueOf(meta, "noWrap", {
   args: { href: "#reports", label: longLabel, description: longLabel, w: 240 },
 });
@@ -158,7 +225,7 @@ export const Radii: Story = {
   ),
   play: async ({ canvas }) => {
     const link = canvas.getByRole("link", { name: "xs" });
-    await expect(getComputedStyle(link).borderTopLeftRadius).toBe("2px");
+    await expect(styleOf(link).borderTopLeftRadius).toBe("2px");
   },
 };
 
@@ -171,7 +238,7 @@ export const Rail: Story = {
     </NavLink>
   ),
   play: async ({ canvas }) => {
-    const bar = (name: string) => getComputedStyle(canvas.getByRole("link", { name }), "::before");
+    const bar = (name: string) => styleOf(canvas.getByRole("link", { name }), "::before");
     await expect([bar("Monthly").content, bar("Yearly").content]).toEqual(['""', "none"]);
     await expect(bar("Monthly").backgroundColor).toBe("rgb(1, 119, 60)");
   },
@@ -181,7 +248,7 @@ export const Guideline: Story = {
   args: { withGuideline: true, defaultOpened: true },
   render: withLinks,
   play: async ({ canvasElement }) => {
-    const line = getComputedStyle(partOf(canvasElement, "children"), "::before");
+    const line = styleOf(partOf(canvasElement, "children"), "::before");
     await expect([line.content, line.width]).toEqual(['""', "1px"]);
   },
 };
@@ -190,7 +257,7 @@ export const ChildrenOffset: Story = {
   args: { childrenOffset: 64, defaultOpened: true },
   render: withLinks,
   play: async ({ canvasElement }) => {
-    const links = getComputedStyle(partOf(canvasElement, "children"));
+    const links = styleOf(partOf(canvasElement, "children"));
     await expect(links.paddingInlineStart).toBe("64px");
   },
 };
@@ -200,7 +267,42 @@ export const StillChevron: Story = {
   render: withLinks,
   play: async ({ canvas }) => {
     const parent = canvas.getByRole("button", { name: "Reports" });
-    await expect(getComputedStyle(partOf(parent, "section")).transform).toBe("none");
+    await expect(styleOf(partOf(parent, "section")).transform).toBe("none");
+  },
+};
+
+export const TurningChevron: Story = {
+  args: { disableRightSectionRotation: false, defaultOpened: true },
+  render: withLinks,
+  play: async ({ canvas }) => {
+    const parent = canvas.getByRole("button", { name: "Reports" });
+    await expect(styleOf(partOf(parent, "section")).transform).not.toBe("none");
+  },
+};
+
+export const HeldClosed: Story = {
+  args: { opened: false, onChange: fn() },
+  render: withLinks,
+  play: async ({ args, canvas, userEvent }) => {
+    const parent = canvas.getByRole("button", { name: "Reports" });
+    await userEvent.click(parent);
+    await expect(args.onChange).toHaveBeenCalledWith(true);
+    await expect(parent).toHaveAttribute("aria-expanded", "false");
+  },
+};
+
+export const ContrastingText: Story = {
+  args: {
+    href: "#reports",
+    active: true,
+    variant: "filled",
+    color: "rgb(255, 255, 0)",
+    autoContrast: true,
+  },
+  play: async ({ canvas }) => {
+    await expect(styleOf(canvas.getByRole("link", { name: "Reports" })).color).not.toBe(
+      "rgb(255, 255, 255)",
+    );
   },
 };
 
@@ -213,7 +315,7 @@ export const WithoutAutoContrast: Story = {
     autoContrast: false,
   },
   play: async ({ canvas }) => {
-    await expect(getComputedStyle(canvas.getByRole("link", { name: "Reports" })).color).toBe(
+    await expect(styleOf(canvas.getByRole("link", { name: "Reports" })).color).toBe(
       "rgb(255, 255, 255)",
     );
   },

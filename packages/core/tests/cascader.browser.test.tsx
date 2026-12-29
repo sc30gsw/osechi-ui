@@ -363,6 +363,33 @@ test("no more columns than maxDisplayedLevels are shown, and controls show the o
   expect(page.columns().map(([first]) => first)).toEqual(["Japan", "Tokyo"]);
 });
 
+test.each([
+  ["ltr", { "Show previous levels": 1, "Show next levels": -1 }],
+  ["rtl", { "Show previous levels": -1, "Show next levels": 1 }],
+] as const)("each control points towards the levels it shows, in %s", async (dir, turns) => {
+  const page = cascaderPage(() => (
+    <div dir={dir}>
+      <Cascader
+        data={places}
+        defaultValue={tokyo}
+        maxDisplayedLevels={1}
+        comboboxProps={{ withinPortal: false }}
+      />
+    </div>
+  ));
+  await userEvent.click(page.field());
+  await userEvent.click(found(document.querySelector('[aria-label="Show previous levels"]')));
+  await atRest();
+  const turnOf = (name: string) => {
+    const icon = document.querySelector(`[aria-label="${name}"] svg`)?.parentElement;
+    return Math.round(new DOMMatrix(getComputedStyle(found(icon)).transform).b);
+  };
+  expect({
+    "Show previous levels": turnOf("Show previous levels"),
+    "Show next levels": turnOf("Show next levels"),
+  }).toEqual(turns);
+});
+
 test("aria-controls names each shown column, and each column has a name", async () => {
   const page = cascaderPage(() => <Cascader label="Place" data={places} defaultValue={tokyo} />);
   await userEvent.click(page.field());

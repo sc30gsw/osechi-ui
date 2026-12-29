@@ -92,6 +92,14 @@ const styles = stylex.create({
     marginInlineEnd: "calc(var(--combobox-padding) * -1)",
   },
   columnsOverflow: {
+    "--cascader-control-turn": {
+      default: "90deg",
+      '[data-position="end"]': "-90deg",
+      [`:where(${writingDirection.rightToLeft})`]: {
+        default: "-90deg",
+        '[data-position="end"]': "90deg",
+      },
+    },
     alignItems: "center",
     backgroundColor: {
       default: "transparent",

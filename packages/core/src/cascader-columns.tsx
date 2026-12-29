@@ -116,7 +116,10 @@ export function CascaderColumns(props: CascaderColumnsProps): JSX.Element {
         onMouseDown={(event) => event.preventDefault()}
         onClick={side === "start" ? store.showEarlier : store.showLater}
       >
-        <AccordionChevron unstyled={props.unstyled} />
+        <AccordionChevron
+          style={{ transform: "rotate(var(--cascader-control-turn))" }}
+          unstyled={props.unstyled}
+        />
       </UnstyledButton>
     );
   };

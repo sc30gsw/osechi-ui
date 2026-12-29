@@ -1,5 +1,5 @@
 import { applyRef, type JSX, isServer } from "@solidjs/web";
-import { createEffect, untrack } from "solid-js";
+import { createEffect, createMemo, untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import { classNamesIn } from "#/src/class-names.ts";
 import type { AnyProps } from "#/src/headless.ts";
@@ -7,13 +7,46 @@ import { ariaValue } from "#/src/part-attributes.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { writeAttribute } from "#/src/write-attribute.ts";
 
-const isAnElement = (rendered: unknown) =>
-  isServer ? typeof rendered === "object" : rendered instanceof Element;
+const panels = new WeakSet<object>();
+
+export function Panel(props: { readonly children: JSX.Element }): JSX.Element {
+  const rendered = untrack(() => props.children);
+  if (typeof rendered === "object" && rendered !== null) panels.add(rendered);
+  return rendered;
+}
+
+const isPortalMarker = (rendered: unknown) =>
+  !isServer && rendered instanceof Text && rendered.data === "";
+
+const isPanel = (rendered: unknown) =>
+  typeof rendered === "object" && rendered !== null && panels.has(rendered);
 
 export function soleOf(rendered: unknown, refusal: string): unknown {
-  const [sole, ...others] = [rendered].flat().filter(rendersSomething);
-  if (!isAnElement(sole) || others.length > 0) throw new Error(refusal);
+  const found = [rendered]
+    .flat(Number.POSITIVE_INFINITY)
+    .filter((each) => rendersSomething(each) && !isPortalMarker(each) && !isPanel(each));
+  const [sole] = found;
+  if (found.length !== 1 || (typeof sole !== "object" && typeof sole !== "function")) {
+    throw new Error(refusal);
+  }
+  if (!isServer && !(sole instanceof Element)) throw new Error(refusal);
   return sole;
+}
+
+export function attachedOnce<Rendered>(
+  rendered: () => Rendered,
+  sole: () => unknown,
+  attach: (element: Element) => void,
+): () => Rendered {
+  const kept = createMemo(sole);
+  const attached = createMemo(() => {
+    const element = kept();
+    if (!isServer && element instanceof Element) untrack(() => attach(element));
+  });
+  return () => {
+    attached();
+    return rendered();
+  };
 }
 
 export const isHandler = (name: string) => /^on[A-Z]/.test(name);

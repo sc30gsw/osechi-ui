@@ -54,8 +54,12 @@ const neededToRender = (name: string): Record<string, unknown> => {
 };
 
 const takesAFunction = (name: string) =>
-  name === "CopyButton" || name === "FileButton" || name === "Transition";
+  name === "CopyButton" ||
+  name === "DownloadTrigger" ||
+  name === "FileButton" ||
+  name === "Transition";
 
+const takesText = (name: string) => name === "Highlight";
 const holdsAList = (name: string) => name === "CheckboxGroup" || name === "SwitchGroup";
 
 const required = (name: string) => ({
@@ -64,6 +68,7 @@ const required = (name: string) => ({
   ...(holdsAList(name) ? { value: ["first"] } : {}),
   ...(name === "Transition" ? { mounted: true } : {}),
   ...(takesAFunction(name) ? { children: () => null } : {}),
+  ...(takesText(name) ? { children: "" } : {}),
   ...neededToRender(name),
 });
 
@@ -77,7 +82,8 @@ const itemOf = new Map<unknown, Untyped>([
 function standsAlone(component: Untyped, props: Record<string, unknown>): boolean {
   const host = document.createElement("div");
   try {
-    render(() => createComponent(component, props), host)();
+    const child = document.createElement("span");
+    render(() => createComponent(component, { children: child, ...props }), host)();
     return true;
   } catch {
     return false;
@@ -110,7 +116,8 @@ function mount(
     createComponent(component, {
       ...props,
       get children() {
-        return takesAFunction(name) ? child : child();
+        if (takesAFunction(name)) return child;
+        return takesText(name) ? child().textContent : child();
       },
     });
   const created = () =>
@@ -215,7 +222,11 @@ type WithoutParts = {
     : never;
 }[keyof LibraryExports];
 
-const followed: { readonly [Name in WithoutParts]: Followed } = {
+const followedInItsOwnTest = "TooltipGroup";
+
+const followed: {
+  readonly [Name in Exclude<WithoutParts, typeof followedInItsOwnTest>]: Followed;
+} = {
   Combobox: {
     prop: "withOverlay",
     unset: false,
@@ -238,6 +249,11 @@ const followed: { readonly [Name in WithoutParts]: Followed } = {
     shows: (child) => child?.hasAttribute("aria-expanded") === true,
   },
   CopyButton: {
+    prop: "data-given",
+    unset: false,
+    shows: (child) => child?.hasAttribute("data-given") === true,
+  },
+  DownloadTrigger: {
     prop: "data-given",
     unset: false,
     shows: (child) => child?.hasAttribute("data-given") === true,
@@ -288,7 +304,7 @@ const followed: { readonly [Name in WithoutParts]: Followed } = {
   },
 };
 
-test.for(themed.filter((name) => !Object.hasOwn(followed, name)))(
+test.for(themed.filter((name) => !Object.hasOwn(followed, name) && name !== followedInItsOwnTest))(
   "%s writes a default the provider's theme adds or changes after the first render, and drops one it removes",
   (name) => {
     const [theme, setTheme] = createSignal(firstTheme(name));

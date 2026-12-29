@@ -2,7 +2,7 @@ import { globSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
-import { besideModel, type ChartSetup, modelSuffix } from "#/scripts/formal/chart.ts";
+import { besideModel, type ChartSetup, modelOfChart } from "#/scripts/formal/chart.ts";
 import { checkedGraph } from "#/scripts/formal/tlc.ts";
 import { edgesFrom, type StateGraph } from "#/scripts/formal/state-graph.ts";
 import { tlaText, type TlaValue, type Vars, varsMatch } from "#/scripts/formal/tla-value.ts";
@@ -83,7 +83,7 @@ type View = { step: (action: string, from: unknown, to: unknown) => string | nul
 type ChartStep = { label: string; from: Vars; to: Vars };
 
 const chartModels = globSync("formal/**/*.chart.ts", { cwd: repositoryRoot }).map((file) =>
-  file.replace(/\.chart\.ts$/, modelSuffix),
+  modelOfChart(file),
 );
 
 function asThePluginGives(value: TlaValue): unknown {
@@ -137,6 +137,17 @@ async function chartStepsOfModel(model: string): Promise<ChartStep[]> {
 }
 
 test.each(chartModels)(
+  "the title of %s holds no colon that ends the title in the chart's settings",
+  async (model) => {
+    const view: { title: string } = await import(
+      pathToFileURL(join(repositoryRoot, besideModel(model, ".view.ts"))).href
+    );
+
+    expect(view.title).not.toMatch(/: |:$/);
+  },
+);
+
+test.each(chartModels)(
   "the view of %s tells each step of its chart in the operator's words, never by the name of its action",
   async (model) => {
     const view: View = await import(
@@ -153,8 +164,17 @@ test.each(chartModels)(
       "a view that hides every step leaves a chart with no arrow to read",
     ).not.toHaveLength(0);
     expect(wordsOfSteps(view, steps)).toEqual([]);
+    expect(
+      steps.filter(
+        ({ label, from, to }) =>
+          label.includes("(") &&
+          view.step(label.replace(/\(.*$/, ""), asThePluginGives(from), asThePluginGives(to)) ===
+            "",
+      ),
+      "the statechart tool gives a view the name of a step without its arguments",
+    ).toEqual([]);
   },
-  60_000,
+  180_000,
 );
 
 test.each(chartModels)(
@@ -175,7 +195,7 @@ test.each(chartModels)(
 
     expect([...new Set(parents)].filter((parent) => states.has(parent))).toEqual([]);
   },
-  60_000,
+  180_000,
 );
 
 const statechartColors = ["blue", "orange", "purple", "yellow", "teal", "tan", "pink"];

@@ -8,20 +8,22 @@ import {
 } from "#/tests/support/contrast-parts.ts";
 
 export const fieldsetContrast: PartContrast = {
-  exceptions: [
-    ...excused(
+  exceptions: (
+    [
+      ["default", "--osechi-color-surface"],
+      ["filled", "--osechi-color-fill"],
+    ] as const
+  ).flatMap(([variant, ground]) =>
+    excused(
       "edge",
       border,
-      "--osechi-color-body",
+      ground,
       bothSchemes,
-      componentPart("Fieldset", rootPart, '[data-variant="default"]'),
+      componentPart(
+        "Fieldset",
+        rootPart,
+        `[data-variant="${variant}"][data-legend-placement="border"]`,
+      ),
     ),
-    ...excused(
-      "edge",
-      border,
-      "--osechi-color-surface",
-      bothSchemes,
-      componentPart("Fieldset", rootPart, '[data-variant="filled"]'),
-    ),
-  ],
+  ),
 };

@@ -1,9 +1,15 @@
 import { spawnSync } from "node:child_process";
-import { globSync, readFileSync, rmSync } from "node:fs";
+import { globSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
-import { besideModel, type ChartSetup, checkAndWriteChartFiles } from "#/scripts/formal/chart.ts";
+import {
+  besideModel,
+  type ChartSetup,
+  checkAndWriteChartFiles,
+  checkedTypeScriptChart,
+  modelOfChart,
+} from "#/scripts/formal/chart.ts";
 import { checkerCommand } from "#/scripts/formal/tlc.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -86,11 +92,26 @@ test.each(chartSetups)(
     const loaded: { setup: ChartSetup } = await import(
       pathToFileURL(join(repositoryRoot, file)).href
     );
-    const files = await checkAndWriteChartFiles(file.replace(/\.chart\.ts$/, ".tla"), loaded.setup);
+    const model = modelOfChart(file);
+    if (model.endsWith(".ts")) {
+      await checkedTypeScriptChart(model, loaded.setup);
+      return;
+    }
+    const files = await checkAndWriteChartFiles(model, loaded.setup);
     rmSync(files.folder, { recursive: true, force: true });
   },
   60_000,
 );
+
+test("checking a chart of a TypeScript model writes nothing beside the models, where other checks read every file", async () => {
+  const models = () => readdirSync(join(repositoryRoot, "formal/press-drag"));
+  const before = models();
+
+  const checked = checkedTypeScriptChart("formal/press-drag/HoldRepeat.tla.ts", { repeats: true });
+
+  expect(models()).toEqual(before);
+  await checked;
+}, 60_000);
 
 test("a setup that no initial state of the model matches is refused, because the chart would draw nothing and pass every rule", async () => {
   await expect(inChartFiles(() => undefined, { limit: 4, count: 0 })).rejects.toThrow(
@@ -112,7 +133,7 @@ test("the view and the setup are named beside the model", () => {
     "formal/tabs/RovingList.chart.ts",
   );
   expect(() => besideModel("formal/tabs/roving-list.ts", ".view.ts")).toThrow(
-    /a model's name ends with \.tla/,
+    /a model's name ends with \.tla\.ts or \.tla/,
   );
 });
 
@@ -179,6 +200,9 @@ test.each(["check-model.ts", "chart-model.ts"])(
       [join(repositoryRoot, "scripts", script)],
       repositoryRoot,
     );
-    expect([printed.status, printed.stderr]).toEqual([2, `usage: ${script} <model>.tla\n`]);
+    expect([printed.status, printed.stderr]).toEqual([
+      2,
+      `usage: ${script} <model>{.tla.ts,.tla}\n`,
+    ]);
   },
 );

@@ -89,7 +89,7 @@ test(
         ].map((entry) => ({ file: "tests/a.test.ts", ...entry })),
       );
       expect(observed.tests.find(({ name }) => name === "an assertion judges")?.messages).toEqual([
-        expect.stringContaining("expected 1 to be 2"),
+        expect.stringMatching(/expected 1 to be 2[^]*\n- 2\n\+ 1\n/),
       ]);
       expect(
         verdictOf(

@@ -140,6 +140,7 @@ type TakesAnError = {
 const named = { "aria-label": "Field" } as const;
 
 const fields = {
+  Checkbox: () => createComponent(library.Checkbox, { ...named, error: true }),
   ComboboxSearch: () =>
     createComponent(library.Combobox, {
       store: library.createCombobox(),
@@ -150,6 +151,13 @@ const fields = {
   Input: () => createComponent(library.Input, { ...named, error: true }),
   InputBase: () => createComponent(library.InputBase, { ...named, error: "Wrong" }),
   NativeSelect: () => createComponent(library.NativeSelect, { ...named, data: ["a"], error: true }),
+  PillsInput: () =>
+    createComponent(library.PillsInput, {
+      error: "Wrong",
+      get children() {
+        return createComponent(library.PillsInput.Field, named);
+      },
+    }),
   PinInput: () => createComponent(library.PinInput, { ...named, error: true, length: 1 }),
   Radio: () => createComponent(library.Radio, { ...named, error: "Wrong", value: "a" }),
   TextInput: () => createComponent(library.TextInput, { ...named, error: "Wrong" }),
@@ -159,7 +167,6 @@ const fields = {
   readonly [
     Name in keyof LibraryExports as Name extends Exclude<
       TakesAnError,
-      | "Checkbox"
       | "CheckboxGroup"
       | "ComboboxChevron"
       | "InputPlaceholder"
@@ -183,9 +190,10 @@ test.for(Object.entries(fields))(
     const dispose = render(field, host);
     flush();
     const control = host.querySelector("input, select, textarea") as HTMLElement;
-    control.style.transition = "none";
+    const box = control.closest<HTMLElement>("[data-field-box]") ?? control;
+    box.style.transition = "none";
     const lines = () => {
-      const style = getComputedStyle(control);
+      const style = getComputedStyle(box);
       return [
         [style.borderTopColor, style.borderTopStyle, style.borderTopWidth],
         [style.outlineColor, style.outlineStyle, style.outlineWidth],

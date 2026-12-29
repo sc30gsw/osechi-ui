@@ -153,7 +153,16 @@ export function Marquee(rawProps: MarqueeProps) {
   });
   const copies = createMemo(() => Array.from({ length: count() }, (_, index) => index));
   const { root, part } = createParts(marqueeVariables, styles, props, {
-    keep: ["children", "fadeEdges", "orientation", "pauseOnHover", "playing", "repeat", "reverse"],
+    keep: [
+      "children",
+      "duration",
+      "fadeEdges",
+      "orientation",
+      "pauseOnHover",
+      "playing",
+      "repeat",
+      "reverse",
+    ],
     variables: {
       "marquee-duration": ({ duration }) => (duration === undefined ? undefined : `${duration}ms`),
       "marquee-fade-color": "fadeEdgeColor",

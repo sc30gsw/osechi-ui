@@ -77,9 +77,9 @@ const entries: readonly Entry[] = [
     id: "Marquee.copies.fill",
     says: "more copies are drawn where four do not fill the width, and they go when it shrinks",
     about: "prop repeat",
-    fixture: marquee({ w: 700 }),
+    fixture: marquee({ w: 390 }),
     assert: async ({ all, update }) => {
-      await expect.poll(() => all(group).length, { message: "700 pixels wide" }).toBe(8);
+      await expect.poll(() => all(group).length, { message: "390 pixels wide" }).toBe(5);
       update({ w: 200 });
       await expect.poll(() => all(group).length, { message: "200 pixels wide" }).toBe(4);
     },

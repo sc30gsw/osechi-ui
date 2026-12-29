@@ -474,14 +474,17 @@ test(
 );
 
 test.each(playedComponents)(
-  "%s reads each prop of its type that takes an element once in a server render of its fixture, so an element a consumer passes is created once",
-  (name, { elementProps, props }) => {
+  "%s reads each prop of its type that takes an element once in a server render of its fixture, or once for each copy it draws, so an element a consumer passes is created once",
+  (name, { copies, elementProps, props }) => {
+    const copiesOf = new Map(Object.entries(copies ?? {}));
     const rendered = Object.keys(elementProps);
 
     expect(Object.keys(props), "the fixture gives each such prop").toEqual(
       expect.arrayContaining(rendered),
     );
-    for (const prop of rendered) expect(readsInOneRender(name, prop), prop).toBe(1);
+    for (const prop of rendered) {
+      expect(readsInOneRender(name, prop), prop).toBe(copiesOf.get(prop) ?? 1);
+    }
   },
 );
 

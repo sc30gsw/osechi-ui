@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { brandShades, computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Props, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -266,6 +266,36 @@ export const blockquoteSpec: FunctionSpec<typeof reference> = {
           update({ icon: undefined });
           expect(lineOf(root), `${palette}, no icon`).toBe(icon);
           update({ icon: "i", iconPosition: "line" });
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Blockquote.color.one-list",
+      says: "beside or above the quote, the icon takes the theme's primaryShade of a palette that is a list of the theme's colors, whose shades are the same in both schemes, and of the primary palette when it names one",
+      about: "variable --bq-icon-color",
+      fixture: {
+        ...full({ color: "brand" }),
+        provider: {
+          props: {
+            theme: {
+              primaryColor: "brand",
+              primaryShade: 4,
+              colors: { brand: brandShades },
+            },
+          },
+        },
+      },
+      assert: ({ at, update }) => {
+        for (const palette of ["brand", "primary"]) {
+          update({ color: `${palette}.4` });
+          const shown = inkOf(at(iconPart));
+          update({ color: `${palette}.9` });
+          expect(inkOf(at(iconPart)), `${palette} has two shades`).not.toBe(shown);
+          for (const iconPosition of ["start", "top"]) {
+            update({ color: palette, iconPosition });
+            expect(inkOf(at(iconPart)), `${palette}, ${iconPosition}`).toBe(shown);
+          }
         }
       },
       status: "holds",

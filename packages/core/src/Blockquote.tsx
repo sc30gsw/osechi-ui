@@ -20,6 +20,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import type { TextWrap } from "#/src/text-wrap.ts";
 import { useTheme } from "#/src/theme-context.ts";
+import { hasShadesPerScheme } from "#/src/theme-palettes.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const iconPositions = ["start", "line", "top"] as const;
@@ -114,7 +115,7 @@ export type BlockquoteProps = ElementProps<
     iconPosition?: (typeof iconPositions)[number];
     /** The width, height and font size of the box that holds `icon`, 24 unless given: a number of pixels or any CSS length. An icon drawn in `em` follows it, and the circle of `line` is a third wider. */
     iconSize?: VariableProp<typeof blockquoteVariables, "bq-icon-size">;
-    /** The colour of the side line and the icon: a palette, a palette's shade or any CSS colour, the primary palette unless given. A palette without a shade gives the icon its shade 9, the one that coloured text takes. Where `iconPosition` is `line`, `color` paints the circle, the icon takes the text colour that reads on it, or white where the theme's `autoContrast` is off, and a palette gives the side line its lighter shade 3. */
+    /** The colour of the side line and the icon: a palette, a palette's shade or any CSS colour, the primary palette unless given. A palette without a shade gives the icon its shade 9, the one that coloured text takes, or the theme's `primaryShade` where the palette is a list of the theme's `colors`. Where `iconPosition` is `line`, `color` paints the circle, the icon takes the text colour that reads on it, or white where the theme's `autoContrast` is off, and a palette gives the side line its lighter shade 3. */
     color?: OsechiColor;
     /** The source of the quote, in a `<cite>` under it, which renders only when this holds something to show. A theme's `defaultProps` and `withProps` take it only as text or `false`. Give the element's own `cite` address in `attributes.root`. */
     cite?: JSX.Element;
@@ -130,10 +131,20 @@ const defaults = defaultsOf<BlockquoteProps>(blockquoteVariables)({
   iconSize: 24,
 });
 
-function shadeOf(color: OsechiColor, shade: 3 | 9, theme: OsechiTheme): string {
+function barePaletteOf(color: OsechiColor, theme: OsechiTheme): string | undefined {
   const named = parseThemeColor({ color, theme });
-  const isBarePalette = named.isThemeColor && named.shade === undefined;
-  return getThemeColor(isBarePalette ? `${named.color}.${shade}` : color, theme);
+  return named.isThemeColor && named.shade === undefined ? named.color : undefined;
+}
+
+function lineColor(color: OsechiColor, theme: OsechiTheme): string {
+  const palette = barePaletteOf(color, theme);
+  return getThemeColor(palette === undefined ? color : `${palette}.3`, theme);
+}
+
+function iconColor(color: OsechiColor, theme: OsechiTheme): string {
+  const palette = barePaletteOf(color, theme);
+  const readsAtNine = palette !== undefined && hasShadesPerScheme(theme, palette);
+  return getThemeColor(readsAtNine ? `${palette}.9` : color, theme);
 }
 
 export function Blockquote(rawProps: BlockquoteProps) {
@@ -149,9 +160,9 @@ export function Blockquote(rawProps: BlockquoteProps) {
     keep: ["children", "cite", "color", "icon", "iconPosition"],
     variables: {
       "bq-bd": () =>
-        isOnTheLine() ? shadeOf(props.color, 3, theme()) : getThemeColor(props.color, theme()),
+        isOnTheLine() ? lineColor(props.color, theme()) : getThemeColor(props.color, theme()),
       "bq-icon-color": () =>
-        isOnTheLine() ? getThemeColor(props.color, theme()) : shadeOf(props.color, 9, theme()),
+        isOnTheLine() ? getThemeColor(props.color, theme()) : iconColor(props.color, theme()),
       "bq-icon-contrast": () => getContrastColor({ color: props.color, theme: theme() }),
       "bq-icon-size": "iconSize",
       "bq-text-wrap": "textWrap",

@@ -14,6 +14,11 @@ export function pickerInputLooks(drawn: (given: Drawn) => LookEntry["fixture"]):
         at,
         scheme,
       }),
+      looks(drawn({}), "background-color", visualReference[scheme].neutral, undefined, {
+        at,
+        scheme,
+        state: "pressed",
+      }),
     ]),
     looks(drawn({}), "height", "40px", undefined, { at }),
     looks(drawn({}), "height", "36px", undefined, { at, media: { width: "md" } }),

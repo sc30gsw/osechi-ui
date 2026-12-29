@@ -34,6 +34,13 @@ export const delayEnds = () => {
   waiting = "none";
 };
 
+export const dropWhatWaits = () => {
+  if (!live) return;
+  waiting = "none";
+  last = told;
+  called = "none";
+};
+
 export const switchOpenDelay = () => {
   if (!live) return;
   openDelays = !openDelays;

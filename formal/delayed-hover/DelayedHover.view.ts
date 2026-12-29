@@ -16,6 +16,7 @@ const steps: Readonly<Record<string, string | null>> = {
   askOpen: "the pointer comes",
   askClose: "the pointer goes",
   delayEnds: "the delay ends",
+  dropWhatWaits: "clearTimeouts is called",
   switchOpenDelay: null,
   switchCloseDelay: null,
   leave: "the component is removed",

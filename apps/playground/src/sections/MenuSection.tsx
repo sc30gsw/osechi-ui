@@ -36,13 +36,9 @@ function FileMenu() {
         <Menu.Target>
           <Button>Edit the file</Button>
         </Menu.Target>
-        <Menu.Dropdown ref={refOf("MenuDropdown")} data-testid="menu-file-dropdown">
-          <Menu.Label ref={refOf("MenuLabel")}>File</Menu.Label>
-          <Menu.Item
-            ref={refOf("MenuItem")}
-            description="Change the name only"
-            onClick={() => setPicked("Rename")}
-          >
+        <Menu.Dropdown data-testid="menu-file-dropdown">
+          <Menu.Label>File</Menu.Label>
+          <Menu.Item description="Change the name only" onClick={() => setPicked("Rename")}>
             Rename
           </Menu.Item>
           <Menu.Item disabled onClick={() => setPicked("Move")}>
@@ -54,7 +50,7 @@ function FileMenu() {
           <Menu.Item component="a" href="#menu">
             Open its page
           </Menu.Item>
-          <Menu.Divider ref={refOf("MenuDivider")} />
+          <Menu.Divider />
           <Menu.Item color="red" onClick={() => setPicked("Delete")}>
             Delete
           </Menu.Item>
@@ -110,16 +106,19 @@ function AccountMenu() {
         onChange={(next) => setOpened(next)}
         position="bottom-start"
         withinPortal={false}
+        keepMounted
         trapFocus={false}
         returnFocus={false}
         clickOutsideEvents={["mousedown", "touchstart"]}
       >
         <Menu.Target>{(target) => <Button {...target}>Hana Sato</Button>}</Menu.Target>
-        <Menu.Dropdown data-testid="menu-account-dropdown">
+        <Menu.Dropdown ref={refOf("MenuDropdown")} data-testid="menu-account-dropdown">
+          <Menu.Label ref={refOf("MenuLabel")}>Account</Menu.Label>
           <Menu.Item closeMenuOnClick={false} onClick={() => setQuiet((before) => !before)}>
             {quiet() ? "Turn sound on" : "Turn sound off"}
           </Menu.Item>
-          <Menu.Item>Sign out</Menu.Item>
+          <Menu.Divider ref={refOf("MenuDivider")} />
+          <Menu.Item ref={refOf("MenuItem")}>Sign out</Menu.Item>
         </Menu.Dropdown>
       </Menu>
       <output data-testid="menu-account-state">{opened() ? "open" : "closed"}</output>

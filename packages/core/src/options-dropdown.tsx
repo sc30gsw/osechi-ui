@@ -19,7 +19,8 @@ import { keepsTheFocus } from "#/src/keeps-the-focus.ts";
 import { itemsOf } from "#/src/options-filter.ts";
 import { compiledClass } from "#/src/part-sources.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
-import { ScrollAreaAutosize, type ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
+import { ScrollArea } from "#/src/ScrollArea.tsx";
+import type { ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
 
 const styles = stylex.create({
   area: {
@@ -180,7 +181,7 @@ export function OptionsDropdown<Value extends ComboboxOptionValue>(
       onMouseDown={keepsTheFocus(() => undefined)}
     >
       <Show when={props.withScrollArea} fallback={list()}>
-        <ScrollAreaAutosize
+        <ScrollArea.Autosize
           mah={
             combobox.floatingHeight() === "viewport"
               ? "var(--combobox-floating-options-max-height)"
@@ -193,7 +194,7 @@ export function OptionsDropdown<Value extends ComboboxOptionValue>(
           {...props.scrollAreaProps}
         >
           {list()}
-        </ScrollAreaAutosize>
+        </ScrollArea.Autosize>
       </Show>
     </ComboboxDropdown>
   );

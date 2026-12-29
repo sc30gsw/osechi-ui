@@ -6,7 +6,7 @@ import {
   Stack,
 } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, spyOn, userEvent, waitFor } from "storybook/test";
 import { fieldStoriesOf, inAContainer, inputStories, pointerEventsOf } from "#/input-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -156,9 +156,11 @@ export const OpensOnFocus: Story = {
 };
 
 export const StaysShutOnFocus: Story = {
-  args: { openOnFocus: false },
+  args: { openOnFocus: false, defaultDropdownOpened: false },
   play: async () => {
+    await expect(field()).toHaveAttribute("aria-expanded", "false");
     field().focus();
+    await new Promise(requestAnimationFrame);
     await expect(field()).toHaveAttribute("aria-expanded", "false");
   },
 };
@@ -182,6 +184,10 @@ export const SelectsNoOptionItself: Story = {
     selectFirstOptionOnDropdownOpen: false,
   },
   play: async () => {
+    await userEvent.click(field());
+    await isShown();
+    await new Promise(requestAnimationFrame);
+    await expect(selected()).toBeUndefined();
     await userEvent.type(field(), "ta");
     await waitFor(() => expect(options()).toEqual(["take@example.com"]));
     await expect(selected()).toBeUndefined();
@@ -279,11 +285,17 @@ const many = Array.from({ length: 60 }, (_, index) => `Room ${index + 1}`);
 const heightOfTheOptions = () =>
   screen.getByRole("listbox").closest<HTMLElement>("[data-scrollarea-viewport]")?.offsetHeight;
 
-async function goesToTheLast(): Promise<void> {
+async function goesToTheLast({ args }: { args: { scrollBehavior?: ScrollBehavior } }) {
   await isShown();
   field().focus();
+  const scrolled = spyOn(Element.prototype, "scrollIntoView");
   await userEvent.keyboard("{ArrowUp}");
   await waitFor(() => expect(selected()).toBe("Room 60"));
+  await expect(scrolled).toHaveBeenLastCalledWith({
+    block: "nearest",
+    behavior: args.scrollBehavior,
+  });
+  scrolled.mockRestore();
 }
 
 export const ManyOptions: Story = {
@@ -295,8 +307,8 @@ export const ManyOptions: Story = {
     scrollAreaProps: { type: "always" },
     scrollBehavior: "instant",
   },
-  play: async () => {
-    await goesToTheLast();
+  play: async (context) => {
+    await goesToTheLast(context);
     await expect(heightOfTheOptions()).toBe(150);
   },
 };
@@ -459,8 +471,10 @@ export const Sections: Story = {
     bottomSectionProps: { title: "The bottom section" },
     size: "lg",
     radius: "xs",
+    inputSize: "30",
   },
   play: async ({ canvas }) => {
+    await expect(field()).toHaveAttribute("size", "30");
     await expect(canvas.getByText("L")).toBeInTheDocument();
     await expect(canvas.getByText("R")).toBeInTheDocument();
     await expect(canvas.getByTitle("The bottom section")).toHaveTextContent("B");

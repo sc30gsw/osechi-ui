@@ -334,6 +334,20 @@ function sharedStyle(
     : undefined;
 }
 
+function styleOf(
+  part: ts.ObjectLiteralElementLike,
+  file: string,
+  where: string,
+): ts.ObjectLiteralExpression {
+  const given = ts.isPropertyAssignment(part) ? part.initializer : undefined;
+  const style =
+    given !== undefined && ts.isPropertyAccessExpression(given) ? sharedStyle(given, file) : given;
+  if (style === undefined || !ts.isObjectLiteralExpression(style)) {
+    throw new Error(`${where}: compile ${part.getText()} to an object of class names.`);
+  }
+  return style;
+}
+
 export function compiledClassesOf(name: string): Record<string, string[]> {
   const file = builtFileOf(name);
   const where = relative(repositoryRoot, file);
@@ -342,18 +356,10 @@ export function compiledClassesOf(name: string): Record<string, string[]> {
   const classes = new Map<string, string[]>();
   for (const styles of written) {
     for (const part of styles.properties.filter((each) => drawn.includes(keyOf(each, where)))) {
-      const given = ts.isPropertyAssignment(part) ? part.initializer : undefined;
-      const style =
-        given !== undefined && ts.isPropertyAccessExpression(given)
-          ? sharedStyle(given, file)
-          : given;
-      if (style === undefined || !ts.isObjectLiteralExpression(style)) {
-        throw new Error(`${where}: compile ${part.getText()} to an object of class names.`);
-      }
       const key = keyOf(part, where);
       classes.set(key, [
         ...(classes.get(key) ?? []),
-        ...style.properties.flatMap((entry) => classesIn(entry, where)),
+        ...styleOf(part, file, where).properties.flatMap((entry) => classesIn(entry, where)),
       ]);
     }
   }

@@ -426,8 +426,7 @@ export function createParts(
     ]),
     outerAttributes,
   ];
-  const rootData =
-    wraps === undefined ? ownData : ownData.map((read) => () => (isInside() ? read() : {}));
+  const rootData = ownData.map((read) => () => (handsRootToWrapped() ? {} : read()));
   const root = merge(
     ...(control === undefined && forwards === undefined ? heldByTheConsumer(rootData) : rootData),
     {

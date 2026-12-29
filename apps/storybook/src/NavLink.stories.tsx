@@ -132,7 +132,6 @@ export const EveryActive: Story = { ...everyActive, play: everyActive.play };
 const everyDisabled = everyValueOf(meta, "disabled", { args: { href: "#reports" } });
 export const EveryDisabled: Story = { ...everyDisabled, play: everyDisabled.play };
 
-const longLabel = "Reports about every order, every guest and every box of the year";
 export const AsAButton: Story = {
   render: () => <NavLink component="button" label="Reports" />,
   play: async ({ canvas }) => {
@@ -173,6 +172,8 @@ export const Disabled: Story = {
     await expect(canvas.getByText("Reports").closest("a")).toHaveAttribute("aria-disabled", "true");
   },
 };
+
+const longLabel = "Reports about every order, every guest and every box of the year";
 
 export const OneLine: Story = {
   args: { href: "#reports", label: longLabel, noWrap: true, w: 240 },

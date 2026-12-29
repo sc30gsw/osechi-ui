@@ -42,8 +42,8 @@ export function createDelayedHover(options: DelayedHoverOptions): DelayedHoverHa
   };
   const ask = (request: HoverRequest, delayNow: () => number | undefined) => {
     if (!owner.live) return;
-    const delay = untrack(delayNow);
     clearTimeout(waiting.timer);
+    const delay = untrack(delayNow);
     const { runs, waits } = askedAfter(request, delay);
     if (waits !== undefined) waiting.timer = setTimeout(() => run(waits), delay);
     if (runs !== undefined) run(runs);

@@ -288,6 +288,21 @@ test("a theme's defaultProps and withProps give Blockquote a source of text, and
   expect(under([], () => createComponent(Quote, {}))).toContain('cite="/source"');
 });
 
+test("a theme's defaultProps and withProps give JsonInput the text of its error, and no error that is an element", () => {
+  const { JsonInput } = library;
+  const shown = (validationError: unknown) => [
+    under([themeOf("JsonInput", { defaultProps: { validationError } })], () =>
+      createComponent(JsonInput, { defaultValue: "{" }),
+    ),
+    under([], () =>
+      createComponent(JsonInput.withProps(Object({ validationError })), { defaultValue: "{" }),
+    ),
+  ];
+
+  for (const html of shown("Theme text")) expect(html).toContain("Theme text");
+  for (const html of shown(["Theme text"])) expect(html).not.toContain("Theme text");
+});
+
 test("a title of false in withProps takes the theme's title off the button", () => {
   const Untitled = Button.withProps({ title: false });
   const titleOf = (render: () => JSX.Element) =>

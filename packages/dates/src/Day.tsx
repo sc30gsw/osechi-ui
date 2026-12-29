@@ -152,7 +152,7 @@ export type DayProps = ElementProps<
     inRange?: boolean;
     firstInRange?: boolean;
     lastInRange?: boolean;
-    /** Replaces the day's number, which stays where this gives nothing, `""` or `0`. It is given the day as `YYYY-MM-DD`. */
+    /** Replaces the day's number, which stays where this gives `null` or `undefined`. It is given the day as `YYYY-MM-DD`. `false` leaves the day empty. */
     renderDay?: (date: DateStringValue) => JSX.Element;
     /** Paints today, which the browser's clock and time zone decide after hydration and again at each midnight. */
     highlightToday?: boolean;
@@ -222,7 +222,7 @@ export function Day(rawProps: DayProps): JSX.Element {
   const Root = dynamic(() => (props.static ? "div" : "button"));
   return (
     <Root {...root} disabled={!props.static && props.disabled}>
-      {renderDay()?.(given()) || Number(date().slice(-2))}
+      {renderDay()?.(given()) ?? Number(date().slice(-2))}
     </Root>
   );
 }

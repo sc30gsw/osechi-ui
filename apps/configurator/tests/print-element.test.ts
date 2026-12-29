@@ -208,6 +208,17 @@ test("a control's kind is the one its generated control allows for every prop of
   expect(problems).toEqual([]);
 });
 
+test("no value and no defaultValue of a component is written as JSON, since each takes text or a number", () => {
+  const values = components.flatMap((name) =>
+    (specs[name] ?? [])
+      .filter((given) => ["value", "defaultValue"].includes(given.name))
+      .map((given) => ({ prop: `${name}'s ${given.name}`, kind: kindOf(given).kind })),
+  );
+
+  expect(values).not.toEqual([]);
+  expect(values.filter(({ kind }) => kind === "json")).toEqual([]);
+});
+
 const spec = (given: Partial<PropSpec>): PropSpec => ({
   name: "prop",
   group: "Props",

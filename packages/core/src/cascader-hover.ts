@@ -21,7 +21,7 @@ const isAfter = (apex: Point, column: Rect, buffer: number) => column.left >= ap
 const nearEdgeOf = (apex: Point, column: Rect, buffer: number) =>
   isAfter(apex, column, buffer) ? column.left : column.right;
 
-export function isInTheSafeArea(point: Point, apex: Point, column: Rect, buffer: number): boolean {
+function isInTheSafeArea(point: Point, apex: Point, column: Rect, buffer: number): boolean {
   const near = nearEdgeOf(apex, column, buffer);
   const start = { x: apex.x + (isAfter(apex, column, buffer) ? -buffer : buffer), y: apex.y };
   const top = { x: near, y: column.top - buffer };

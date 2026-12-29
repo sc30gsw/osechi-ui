@@ -36,7 +36,7 @@ export const cascaderColumnClasses = Object.fromEntries(
   columnParts.map((part) => [part, stableClass("Cascader", part)]),
 ) as { readonly [Part in CascaderColumnPart]: string };
 
-export type CascaderPartOf = (
+type CascaderPartOf = (
   name: CascaderColumnPart,
   given?: GivenToPart,
 ) => { readonly class: JSX.ClassValue; readonly style: Style | undefined };

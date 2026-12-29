@@ -131,10 +131,10 @@ export type AvatarProps<T extends ValidComponent = "div"> = PolymorphicProps<
   T,
   typeof styles,
   {
-    /** A palette or any CSS colour, or `initials` for a colour that `name` gives. */
+    /** A palette, a palette's shade or any CSS colour, or `initials` for a colour that `name` gives. */
     color?: Palette | "initials" | (string & {});
     variant?: (typeof variantsOfAvatar)[number];
-    /** The theme's `autoContrast` unless given. On, the text on a solid colour is the one that meets its contrast. */
+    /** The theme's `autoContrast` unless given. On, the text on a solid colour is the one that meets its contrast. `false` makes it the theme's white. With neither `color` nor `variant` it changes nothing. */
     autoContrast?: boolean;
     /** The `gradient` variant's colours and angle. */
     gradient?: OsechiGradient;

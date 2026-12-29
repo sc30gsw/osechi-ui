@@ -9,6 +9,7 @@ export const pickerNames = {
   held: "A picker whose day the app holds",
   month: "A picker of months from and to",
   year: "A picker of one year",
+  own: "A picker with the look of the app",
 } as const;
 
 export const pickedNames = {
@@ -18,6 +19,7 @@ export const pickedNames = {
   held: "What the held picker asked for",
   month: "The months picked",
   year: "The year picked",
+  own: "The day picked in the look of the app",
 } as const satisfies Readonly<Record<keyof typeof pickerNames, string>>;
 
 export const pickersFrom = { defaultDate: "2026-03-14" } as const;

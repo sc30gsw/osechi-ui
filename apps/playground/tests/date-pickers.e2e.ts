@@ -41,13 +41,12 @@ function pickerOf(browser: Browser, name: keyof typeof pickerNames) {
 }
 
 describe("the date pickers section in a freshly hydrated page", () => {
-  test("a press picks a day in place of the one before, and the app's class and padding are on the picker", async ({
+  test("a press picks a day in place of the one before, and the months mark its month", async ({
     browser,
     hydrated,
-    expected,
   }) => {
     await focusOn(browser, datePickersSectionId, component);
-    const { group, press, selected, tells, button } = pickerOf(browser, "day");
+    const { press, selected, tells, button } = pickerOf(browser, "day");
     await selected("10 March 2026");
     await caption(browser, component, "Before: 10 March is picked from the start.");
     await press("12 March 2026");
@@ -60,15 +59,6 @@ describe("the date pickers section in a freshly hydrated page", () => {
     await button("March 2026").click();
     await selected("Mar");
     await caption(browser, component, "One level up, the month of the picked day is marked.");
-    expect(
-      await group.locator(":scope > div").evaluate((root) => {
-        const { backgroundColor, paddingTop } = getComputedStyle(root);
-        return { backgroundColor, paddingTop };
-      }),
-    ).toEqual({
-      backgroundColor: "oklch(0.58 0.22 20)",
-      paddingTop: expected("--osechi-spacing-md"),
-    });
   });
 
   test("a press adds a day to several, and a second press takes it out", async ({
@@ -185,5 +175,24 @@ describe("the date pickers section in a freshly hydrated page", () => {
     await years.tells("2024-01-01");
     await expect.poll(() => years.button("2025").count()).toBe(1);
     await caption(browser, "YearPicker", "2024 is picked, and the years stay.");
+  });
+
+  test("the app's class and a style prop win over the look of a picker", async ({
+    browser,
+    hydrated: _hydrated,
+    expected,
+  }) => {
+    await focusOn(browser, datePickersSectionId, component);
+    const { group } = pickerOf(browser, "own");
+    await caption(browser, component, "The app gave the picker a red background and padding.");
+    expect(
+      await group.locator(":scope > div").evaluate((root) => {
+        const { backgroundColor, paddingTop } = getComputedStyle(root);
+        return { backgroundColor, paddingTop };
+      }),
+    ).toEqual({
+      backgroundColor: "oklch(0.58 0.22 20)",
+      paddingTop: expected("--osechi-spacing-md"),
+    });
   });
 });

@@ -28,11 +28,13 @@ jobs:
       - shell: bash
         env:
           OSECHI_PACKAGES_BUILT: production
+          OSECHI_ENGINES: chromium webkit
         run: |
           set +e
-          vp test run --project "stories in*(chromium)" apps/storybook/src/A apps/storybook/src/C apps/storybook/src/T > chromium.log 2>&1 &
+          vp test run --project "stories in*(chromium)" apps/storybook/src > chromium.log 2>&1 &
           for turn in 1 2; do
             vp test run --project "stories*(webkit)" $(node scripts/probe-shard.ts) > "webkit-$turn.log" 2>&1
             grep -aE "DIAG|FAIL|Tests " "webkit-$turn.log" | sort -u | cut -c1-9000
+            grep -aq "Tests " "webkit-$turn.log" || { tail -30 "webkit-$turn.log"; exit 1; }
           done
           ! grep -aq DIAG webkit-*.log

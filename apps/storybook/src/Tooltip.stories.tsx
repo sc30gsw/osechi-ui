@@ -32,66 +32,23 @@ const arrow = () => document.querySelector<HTMLElement>(".osechi-Tooltip-arrow")
 
 const settling = { timeout: 3000 };
 
-const heard: string[] = [];
-const drawn = { frames: 0 };
-
-function note(what: string): void {
-  heard.push(`${Math.round(performance.now())} ${what}`);
-}
-
-function watchPage(): void {
-  heard.length = 0;
-  drawn.frames = 0;
-  note("watch");
-  for (const type of [
-    "pointerenter",
-    "pointerleave",
-    "mouseenter",
-    "mouseleave",
-    "mousemove",
-    "pointerdown",
-    "keydown",
-    "focusin",
-    "focusout",
-  ]) {
-    document.addEventListener(
-      type,
-      (event) => {
-        const at = event.target;
-        const point = event instanceof MouseEvent ? `${event.clientX},${event.clientY}` : "";
-        note(
-          `${type}${event.isTrusted ? "!" : ""} ${at instanceof Element ? at.tagName : "doc"} ${point}`,
-        );
-      },
-      true,
-    );
-  }
-  new MutationObserver((records) => {
-    for (const { type, attributeName, target: at } of records) {
-      if (at instanceof HTMLElement && at.matches(".osechi-Tooltip-root")) {
-        note(`${type} ${attributeName ?? ""}=${at.getAttribute(attributeName ?? "")}`);
-      } else if (type === "childList") {
-        const inPage = tooltip();
-        if (inPage !== null) note("tooltip in page");
-      }
-    }
-  }).observe(document, { attributes: true, childList: true, subtree: true });
-  const seen = new IntersectionObserver((entries) => {
-    for (const { isIntersecting, boundingClientRect: box, rootBounds: root } of entries) {
-      note(
-        `intersects ${isIntersecting} ${box.x},${box.y},${box.width},${box.height} in ${root?.width}x${root?.height}`,
-      );
-    }
+const afterOneFrame = () =>
+  new Promise<string>((resolve) => {
+    const asked = performance.now();
+    requestAnimationFrame(() => resolve(`${Math.round(performance.now() - asked)}ms`));
+    setTimeout(() => resolve("none in 2s"), 2000);
   });
-  seen.observe(target());
-  const count = () => {
-    drawn.frames += 1;
-    requestAnimationFrame(count);
-  };
-  requestAnimationFrame(count);
-}
 
-function stateOfThePage(found: HTMLElement): string {
+const intersectionNow = () =>
+  new Promise<string>((resolve) => {
+    new IntersectionObserver((entries) => {
+      const [entry] = entries;
+      resolve(`${entry?.isIntersecting} ${JSON.stringify(entry?.boundingClientRect)}`);
+    }).observe(target());
+    setTimeout(() => resolve("none in 2s"), 2000);
+  });
+
+function lookOf(found: HTMLElement): string {
   const look = getComputedStyle(found);
   const box = target().getBoundingClientRect();
   return [
@@ -104,8 +61,7 @@ function stateOfThePage(found: HTMLElement): string {
       .map((animation) => `${animation.playState}@${String(animation.currentTime)}`)
       .join(",")}`,
     `target=${box.x},${box.y},${box.width},${box.height} page=${innerWidth}x${innerHeight} ${document.visibilityState}`,
-    `frames=${drawn.frames} now=${Math.round(performance.now())} timeline=${String(document.timeline.currentTime)}`,
-    `heard=${heard.slice(0, 80).join(" | ")}`,
+    `now=${Math.round(performance.now())} timeline=${String(document.timeline.currentTime)}`,
   ].join(" ## ");
 }
 
@@ -116,7 +72,12 @@ async function shown(): Promise<HTMLElement> {
   try {
     await waitFor(() => expect(found).toBeVisible(), settling);
   } catch {
-    throw new Error(`DIAG ${stateOfThePage(found)}`);
+    const before = lookOf(found);
+    const frame = await afterOneFrame();
+    const intersection = await intersectionNow();
+    throw new Error(
+      `DIAG ${before} ## frame=${frame} intersection=${intersection} ## AFTER ${lookOf(found)}`,
+    );
   }
   return found;
 }
@@ -136,7 +97,6 @@ export const OnHover: Story = {
   args: { defaultOpened: false, disabled: false },
   play: async () => {
     await expect(tooltip()).toBeNull();
-    watchPage();
     await userEvent.hover(target());
     await expect(await shown()).toHaveTextContent(label);
     await expect(target()).toHaveAccessibleDescription(label);

@@ -9,7 +9,7 @@ import {
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const { Button, CloseButton, IconButton, NativeSelect, NavLink, PinInput, Textarea, TextInput } =
+const { Button, CloseButton, IconButton, NativeSelect, PinInput, Textarea, TextInput } =
   await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
@@ -23,6 +23,8 @@ beforeEach(() => {
 afterEach(() => {
   expect(gate.finishDescribed()).toEqual([]);
 });
+
+const { NavLink } = await builtLibraries<LibraryExports>();
 
 function shown(form: () => JSX.Element, selector: string) {
   const host = document.createElement("div");

@@ -13,11 +13,12 @@ const {
   Button,
   CloseButton,
   IconButton,
+  JsonInput,
   NativeSelect,
   NumberInput,
   PinInput,
-  Textarea,
   TextInput,
+  Textarea,
 } = await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
@@ -49,6 +50,7 @@ const press = (element: HTMLElement) => userEvent.click(element, { force: true }
 
 test.each<[string, () => JSX.Element, string]>([
   ["TextInput", () => <TextInput label="Name" disabled />, "input"],
+  ["JsonInput", () => <JsonInput label="Settings" disabled />, "textarea"],
   ["Textarea", () => <Textarea label="Note" disabled />, "textarea"],
   ["NativeSelect", () => <NativeSelect label="Size" data={["S"]} disabled />, "select"],
   ["NumberInput", () => <NumberInput label="Price" disabled />, "input"],

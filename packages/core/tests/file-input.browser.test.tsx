@@ -137,3 +137,16 @@ test("a FileInput takes the props of a form's field, and the form holds its file
   form().requestSubmit();
   await expect.poll(() => submitted).toEqual(["tea.png"]);
 });
+
+test("a prop of the clear button given as undefined keeps the button's own name", () => {
+  const { shown } = mounted(() => (
+    <FileInput
+      label="Photo"
+      clearable
+      defaultValue={tea}
+      clearButtonProps={{ "aria-label": undefined, variant: undefined }}
+    />
+  ));
+  expect(shown()).toBe("tea.png");
+  expect(document.querySelector('[aria-label="Clear"]')).not.toBeNull();
+});

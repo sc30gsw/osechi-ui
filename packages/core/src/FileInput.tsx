@@ -161,11 +161,11 @@ export function FileInput<Multiple extends boolean = false>(rawProps: FileInputP
   };
   const clearButton = () => (
     <InputClearButton
-      aria-label="Clear"
-      variant="subtle"
       mih="1.5rem"
       miw="1.5rem"
       {...props.clearButtonProps}
+      aria-label={props.clearButtonProps?.["aria-label"] ?? "Clear"}
+      variant={props.clearButtonProps?.variant ?? "subtle"}
       onClick={clear}
     />
   );

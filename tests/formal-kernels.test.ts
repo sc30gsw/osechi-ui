@@ -144,15 +144,16 @@ function librarySourcesTakenBy(replay: string): string[] {
 }
 
 function modelsReplayedBy(page: string): string[] {
-  return [...read(page).matchAll(/"(formal\/[^"]+\.tla\.ts)"/g)].flatMap(
-    ([, model]) => model ?? [],
+  const named = filesReachedBy(page).flatMap((file) =>
+    [...read(file).matchAll(/"(formal\/[^"*]+\.tla\.ts)"/g)].flatMap(([, model]) => model ?? []),
   );
+  return [...new Set(named)];
 }
 
 function pageRunsThatNeverStart(skill: string, { breaks }: Pick<SkillChecks, "breaks">): string[] {
   return breaks.flatMap(({ name, edits, steps }) =>
     steps.flatMap(({ run }) =>
-      run.tool !== "vitest"
+      !("files" in run)
         ? []
         : run.files.flatMap((page) =>
             modelsReplayedBy(page).flatMap((model) =>

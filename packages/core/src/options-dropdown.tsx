@@ -61,6 +61,8 @@ export type OptionLook<Value extends ComboboxOptionValue> = {
   readonly renderOption?: (rendered: RenderedOption<Value>) => JSX.Element;
 };
 
+export type OwnColumns = (nothingFoundMessage: () => JSX.Element) => JSX.Element;
+
 type OptionsDropdownProps<Value extends ComboboxOptionValue> = {
   readonly data: ParsedComboboxData<Value, JSX.Element>;
   readonly look: OptionLook<Value>;
@@ -68,6 +70,7 @@ type OptionsDropdownProps<Value extends ComboboxOptionValue> = {
   readonly hidden?: boolean;
   readonly multiple?: boolean;
   readonly search?: JSX.Element;
+  readonly columns?: OwnColumns | undefined;
   readonly nothingFoundMessage: JSX.Element;
   readonly labelledBy: string | undefined;
   readonly label: string | undefined;
@@ -187,8 +190,28 @@ export function OptionsDropdown<Value extends ComboboxOptionValue>(
       </Show>
     </>
   );
+  const hasColumns = () => props.columns !== undefined;
+  const area = () => (
+    <Show when={props.withScrollArea} fallback={list()}>
+      <ScrollArea.Autosize
+        mah={
+          combobox.floatingHeight() === "viewport"
+            ? "var(--combobox-floating-options-max-height)"
+            : props.maxDropdownHeight
+        }
+        type="scroll"
+        scrollbarSize="var(--combobox-padding)"
+        offsetScrollbars="y"
+        class={props.unstyled ? undefined : compiledClass(styles.area)}
+        {...props.scrollAreaProps}
+      >
+        {list()}
+      </ScrollArea.Autosize>
+    </Show>
+  );
   return (
     <ComboboxDropdown
+      p={hasColumns() && !props.unstyled ? 0 : undefined}
       hidden={props.hidden || (isEmpty() && !hasSearch() && !rendersSomething(message()))}
       class={hasSearch() && !props.unstyled ? compiledClass(styles.shared) : undefined}
       onMouseDown={(event) => {
@@ -196,21 +219,8 @@ export function OptionsDropdown<Value extends ComboboxOptionValue>(
       }}
     >
       {search()}
-      <Show when={props.withScrollArea} fallback={list()}>
-        <ScrollArea.Autosize
-          mah={
-            combobox.floatingHeight() === "viewport"
-              ? "var(--combobox-floating-options-max-height)"
-              : props.maxDropdownHeight
-          }
-          type="scroll"
-          scrollbarSize="var(--combobox-padding)"
-          offsetScrollbars="y"
-          class={props.unstyled ? undefined : compiledClass(styles.area)}
-          {...props.scrollAreaProps}
-        >
-          {list()}
-        </ScrollArea.Autosize>
+      <Show when={hasColumns()} fallback={area()}>
+        {props.columns?.(message)}
       </Show>
     </ComboboxDropdown>
   );

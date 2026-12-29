@@ -12,6 +12,7 @@ import type {
   PropsOf,
   Rendered,
   Reference,
+  UnbuiltNode,
 } from "#/spec/format.ts";
 
 export function fixture<C extends ComponentPath>(
@@ -30,7 +31,7 @@ export function unbuilt<C extends ComponentPath>(
   component: C,
   props: Props,
   children?: Children,
-): Node<C> {
+): UnbuiltNode<C> {
   return { component, unbuilt: props, ...(children === undefined ? {} : { children }) };
 }
 

@@ -12,6 +12,7 @@ import { type IdOf, type MemberEntry, memberSuite, named } from "#/spec/system-p
 
 type Field =
   | "Autocomplete"
+  | "Cascader"
   | "TextInput"
   | "InputBase"
   | "NativeSelect"
@@ -50,6 +51,7 @@ const ariaNames = ["aria-labelledby", "aria-describedby", "aria-invalid"] as con
 
 const ariaOfItsOwn: Partial<Record<Field, readonly string[]>> = {
   Autocomplete: ["aria-haspopup", "aria-expanded", "aria-autocomplete"],
+  Cascader: ["aria-haspopup", "aria-expanded"],
   Select: ["aria-haspopup", "aria-expanded"],
 };
 
@@ -537,7 +539,7 @@ export function fieldEntries(
 type OwnDefaults = { readonly size?: string; readonly rightSectionPointerEvents?: string };
 
 export function entriesOverInputBase(
-  component: "Autocomplete" | "TextInput" | "NativeSelect" | "Select" | "TimeInput",
+  component: "Autocomplete" | "Cascader" | "TextInput" | "NativeSelect" | "Select" | "TimeInput",
   id: IdOf,
   own: OwnDefaults = {},
 ): readonly MemberEntry<"shared attributes" | "prop success" | "variable --input-height">[] {

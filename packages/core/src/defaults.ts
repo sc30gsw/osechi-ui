@@ -45,6 +45,7 @@ export type ElementKey =
   | "offLabel"
   | "onLabel"
   | "rightSection"
+  | "separator"
   | "success"
   | "thumbChildren"
   | "thumbIcon"
@@ -68,6 +69,7 @@ const unfilled = {
   onLabel: true,
   rightSection: true,
   chevron: true,
+  separator: "text",
   success: true,
   thumbChildren: true,
   thumbIcon: true,

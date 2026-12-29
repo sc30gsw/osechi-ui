@@ -1,0 +1,191 @@
+import { describe } from "@e2e-dev/web";
+import { expect } from "e2e";
+import {
+  cascaderNames,
+  cascaderPortals,
+  cascaderSectionId,
+  type cascaderToggles,
+} from "#/src/sections/cascader-setups.ts";
+import { caption, focusOn } from "#/tests/support/captions.ts";
+import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { inSection } from "#/tests/support/in-section.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
+
+const test = base.extend(showsOnly("../src/sections/CascaderSection.tsx"));
+
+const component = "Cascader";
+const portals = Object.values(cascaderPortals).map((id) => `#${id}`);
+
+const labels = {
+  before: "操作の前: Shibuya までの道筋が選ばれ、一覧は閉じています。",
+  after: "Yokohama を選んだ後: 欄の道筋が変わり、一覧は開いたままです。",
+} as const;
+
+const shibuya = "Kanto / Tokyo-to / Shibuya";
+const yokohama = "Kanto / Kanagawa / Yokohama";
+
+describe("the cascaders of the playground", () => {
+  test("each press opens the next column, the last one chooses, and the app can refuse", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, cascaderSectionId, component, portals);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, cascaderSectionId);
+    const field = section.getByRole("combobox", { name: cascaderNames.live, exact: true });
+    const list = inSection(page, cascaderPortals.live);
+    const columns = () =>
+      list
+        .getByRole("listbox")
+        .evaluateAll((lists) =>
+          lists.map((each) =>
+            [...each.querySelectorAll("[role=option]")].map((option) => option.textContent),
+          ),
+        );
+    const take = (name: string) => list.getByRole("option", { name, exact: true }).click();
+    const press = (name: (typeof cascaderToggles)[number]) =>
+      section.getByRole("button", { name, exact: true }).click();
+    const asked = section.getByRole("status", { name: "Area asked for", exact: true });
+    const shown = () => field.inputValue();
+
+    await caption(browser, component, labels.before);
+    expect(await shown()).toBe(shibuya);
+    await field.click();
+    await expect.poll(columns).toEqual([
+      ["Kanto", "Kansai-chiho", "Abroad"],
+      ["Tokyo-to", "Kanagawa"],
+      ["Shibuya", "Ueno"],
+    ]);
+    await caption(browser, component, "欄を押すと、選ばれた道筋の列が 3 つ並んで開きます。");
+    await take("Kanagawa");
+    await expect.poll(async () => (await columns())[2]).toEqual(["Yokohama"]);
+    expect(await shown()).toBe(shibuya);
+    await caption(browser, component, "Kanagawa を押すと、次の列だけが変わります。");
+    await take("Yokohama");
+    await expect.poll(shown).toBe(yokohama);
+    await caption(browser, component, labels.after);
+    await page.keyboard.press("Escape");
+
+    await press("Refuse the area");
+    await field.click();
+    await take("Abroad");
+    await expect.poll(() => asked.textContent()).toBe("abroad");
+    expect(await shown()).toBe(yokohama);
+    await caption(browser, component, "断る設定をオン: アプリに届きますが、欄は変わりません。");
+    await page.keyboard.press("Escape");
+    await press("Refuse the area");
+
+    await press("Choose any level");
+    await press("Close once chosen");
+    await field.click();
+    await take("Kansai-chiho");
+    await expect.poll(shown).toBe("Kansai-chiho");
+    await caption(browser, component, "途中の段も選べる設定をオン: Kansai-chiho だけで選べます。");
+    await take("Kobe");
+    await expect.poll(() => field.getAttribute("aria-expanded")).toBe("false");
+    await caption(browser, component, "選ぶと閉じる設定をオン: Kobe を選ぶと一覧が閉じます。");
+    await press("Keep the area chosen");
+    await field.click();
+    await take("Kobe");
+    await expect.poll(() => field.getAttribute("aria-expanded")).toBe("false");
+    expect(await shown()).toBe("Kansai-chiho / Kobe");
+    await caption(browser, component, "外せない設定をオン: Kobe をもう一度押しても残ります。");
+    await press("Let the area be cleared");
+    await section.locator('[title="Clear the area"]').click();
+    await expect.poll(shown).toBe("");
+    await caption(browser, component, "消せる設定をオン: クリアボタンで欄が空になります。");
+  });
+
+  test("the keys go through the columns, the pointer opens them, and few of them are shown", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, cascaderSectionId, component, portals);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, cascaderSectionId);
+    const field = section.getByRole("combobox", { name: cascaderNames.live, exact: true });
+    const list = inSection(page, cascaderPortals.live);
+    const press = (name: (typeof cascaderToggles)[number]) =>
+      section.getByRole("button", { name, exact: true }).click();
+    const marked = () => list.locator("[data-combobox-selected]").allTextContents();
+    const count = () => list.getByRole("listbox").count();
+    const shown = () => field.inputValue();
+
+    await caption(browser, component, "操作の前: 欄にフォーカスを入れます。");
+    await field.focus();
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(marked).toEqual(["Shibuya"]);
+    await page.keyboard.press("ArrowLeft");
+    await expect.poll(marked).toEqual(["Tokyo-to"]);
+    await caption(browser, component, "左矢印キーの後: 1 つ前の列に戻ります。");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(marked).toEqual(["Yokohama"]);
+    await page.keyboard.press("Enter");
+    await expect.poll(shown).toBe(yokohama);
+    await caption(browser, component, "下、右、Enter の後: Yokohama に変わりました。");
+    await page.keyboard.press("Escape");
+
+    await press("Open columns on hover");
+    await field.click();
+    await list.getByRole("option", { name: "Abroad", exact: true }).hover();
+    await expect.poll(count).toBe(1);
+    await list.getByRole("option", { name: "Kansai-chiho", exact: true }).hover();
+    await expect.poll(count).toBe(2);
+    await caption(browser, component, "ポインターで開く設定をオン: 乗せるだけで次の列が開きます。");
+    await page.keyboard.press("Escape");
+    await press("Open columns on hover");
+
+    await press("Show two columns at most");
+    await field.click();
+    await expect.poll(count).toBe(2);
+    await caption(browser, component, "2 列までの設定をオン: 後ろの 2 列だけが出ます。");
+    await list.getByRole("button", { name: "Show previous levels", exact: true }).click();
+    await expect
+      .poll(() => list.getByRole("option", { name: "Kansai-chiho", exact: true }).count())
+      .toBe(1);
+    await caption(browser, component, "前の列を出すボタンの後: 最初の列に戻れます。");
+    await page.keyboard.press("Escape");
+
+    await press("Show whole paths");
+    await field.click();
+    await expect
+      .poll(() => list.getByRole("option", { name: shibuya, exact: true }).count())
+      .toBe(1);
+    await caption(browser, component, "列にしない設定をオン: 道筋がまるごと並ぶ一覧になります。");
+  });
+
+  test("typing finds a path, and a form sends the values of one", async ({ browser, hydrated }) => {
+    await focusOn(browser, cascaderSectionId, component, portals);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, cascaderSectionId);
+    const field = section.getByRole("combobox", { name: cascaderNames.search, exact: true });
+    const list = inSection(page, cascaderPortals.search);
+    const names = () => list.getByRole("option").allTextContents();
+
+    await caption(browser, component, "操作の前: 棚の欄は空です。");
+    await field.pressSequentially("book");
+    await expect.poll(names).toEqual(["Books > Novels", "Books > Maps"]);
+    await caption(browser, component, "book と打った後: その文字を含む道筋だけが並びます。");
+    await list.getByRole("option", { name: "Books > Maps", exact: true }).click();
+    await expect.poll(() => field.inputValue()).toBe("Books > Maps");
+    await caption(browser, component, "Maps を選んだ後: 欄に道筋が入ります。");
+    await page.keyboard.press("Escape");
+
+    const department = section.getByRole("combobox", { name: cascaderNames.form, exact: true });
+    const sent = () =>
+      section
+        .locator("form")
+        .evaluate((form) => new FormData(form as HTMLFormElement).get("department"));
+    expect(await department.inputValue()).toBe("web in design");
+    expect(await sent()).toBe("design,web");
+    await department.click();
+    await inSection(page, cascaderPortals.form)
+      .getByRole("option", { name: "PRINT", exact: true })
+      .click();
+    await expect.poll(sent).toBe("design,print");
+    await expect.poll(() => department.inputValue()).toBe("print in design");
+    await caption(browser, component, "部署の欄: 欄の文字の書き方と、送る値は別に決まります。");
+  });
+});

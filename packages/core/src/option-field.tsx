@@ -27,7 +27,7 @@ import type { InputBaseProps } from "#/src/InputBase.tsx";
 import { madeInInput } from "#/src/input-context.ts";
 import type { InputBaseOwnProps } from "#/src/input-field-props.ts";
 import { createMarkOnceChanged, createMarkOnOpening } from "#/src/option-marks.ts";
-import { type OptionLook, OptionsDropdown } from "#/src/options-dropdown.tsx";
+import { type OptionLook, OptionsDropdown, type OwnColumns } from "#/src/options-dropdown.tsx";
 import {
   optionsDropdownDefaults,
   type OptionsDropdownOwnProps,
@@ -170,6 +170,7 @@ type OptionFieldSetup = {
   readonly onEdited: (event: Edited) => boolean;
   readonly onEmptied: () => void;
   readonly onLeft?: () => void;
+  readonly onKeyDown?: (event: KeyboardEvent) => void;
 };
 
 type OptionField = {
@@ -321,6 +322,7 @@ type WithOptionsProps<Value extends ComboboxOptionValue> = {
   readonly nothingFoundMessage?: JSX.Element;
   readonly onSubmitted: (value: Value, isLeaving: boolean) => void;
   readonly hiddenInput?: JSX.Element;
+  readonly columns?: OwnColumns | undefined;
   readonly children: JSX.Element;
 };
 
@@ -342,6 +344,8 @@ export function WithOptions<Value extends ComboboxOptionValue>(
         unstyled={of.unstyled}
         floatingHeight={of.floatingHeight}
         transitionProps={setup.takesText() ? { ...opensQuickly, exitDuration: 0 } : opensQuickly}
+        width={props.columns === undefined ? "target" : "max-content"}
+        position={props.columns === undefined ? undefined : "bottom-start"}
         {...of.comboboxProps}
         store={store}
         readOnly={of.readOnly}
@@ -352,6 +356,7 @@ export function WithOptions<Value extends ComboboxOptionValue>(
       >
         <ComboboxTarget
           targetType={setup.takesText() ? "input" : "button"}
+          onKeyDown={setup.onKeyDown}
           autocomplete={typeof of.autocomplete === "string" ? of.autocomplete : undefined}
         >
           {props.children}
@@ -360,6 +365,7 @@ export function WithOptions<Value extends ComboboxOptionValue>(
           <OptionsDropdown
             data={props.data}
             look={props.look}
+            columns={props.columns}
             isChecked={props.isChecked}
             hidden={!canInteract()}
             nothingFoundMessage={props.nothingFoundMessage}

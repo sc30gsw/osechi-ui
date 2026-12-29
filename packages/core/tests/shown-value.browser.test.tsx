@@ -22,6 +22,7 @@ const {
   Autocomplete,
   Checkbox,
   Editable,
+  Cascader,
   Combobox,
   ComboboxPopover,
   createAutocomplete,
@@ -484,6 +485,23 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       )),
       act: pressesAnOption,
       state: () => document.querySelector<HTMLInputElement>('input[type="hidden"]')?.value,
+    },
+  },
+  Cascader: {
+    "its value": {
+      view: holding<readonly string[] | null>(["a"], ({ given, changed }) => (
+        <Cascader
+          aria-label="Cascader"
+          closeOnSelect
+          data={[{ value: "a" }, { value: "b" }]}
+          data-testid="target"
+          defaultValue={["a"]}
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: pressesAnOption,
+      state: valueOf,
     },
   },
   Autocomplete: {

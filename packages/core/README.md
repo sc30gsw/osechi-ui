@@ -18,6 +18,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Burger`, with `BurgerProps`
 - `Button`, with `ButtonProps`, carries `Button.Group`, `Button.GroupSection`
 - `Card`, with `CardProps`, carries `Card.Section`
+- `Cascader`, with `CascaderProps`
 - `Center`, with `CenterProps`
 - `Checkbox`, with `CheckboxProps`, carries `Checkbox.Group`, `Checkbox.Card`, `Checkbox.Indicator`
 - `CloseButton`, with `CloseButtonProps`

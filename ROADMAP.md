@@ -44,7 +44,7 @@ The work comes in this order. Each step has a status: not started, in progress o
 20. **Dropzone** (merged): Dropzone.
 21. **Data grid** (in progress): DataGrid.
     - Hooks: `createDataGrid`, `createDataGridColumnFilter` and `createDataGridState`.
-22. **The remaining functions** (not started).
+22. **The remaining functions** (in progress).
 23. **Agent skills and text files for agents** (not started).
 24. **Reference coverage and look match** (not started).
 25. **Final audit** (not started).
@@ -98,6 +98,8 @@ Every hook of the reference ships in v1.0 as a primitive that matches it, except
 
 `@osechi/core` already owns `createColorScheme`, which sets the provider's colour scheme, so `createPreferredColorScheme` is a working name. So are the names of four hooks that the reference exports without a page of documentation: `createComboboxTargetProps`, `createDelayedHover`, `createHovered` and `createPillsReorder`.
 
+`createVirtualRows` of `@osechi/core` is our own. The reference has no hook for it. It draws only the rows of a long `Table` that are in view.
+
 ### Functions
 
 The reference also documents plain functions, which keep no state. A function ships in the pull request that builds or audits the component or hook it serves. For example, the function that reads a stored value without a hook ships with `createLocalStorage`, and the functions that filter and move tree nodes ship with Tree. Step 22 holds the documented functions that serve no single component or hook:
@@ -140,7 +142,7 @@ These will follow v1.0. A library named as a candidate is not chosen yet: the ch
 
 ## Revisits
 
-A revisit is a choice deferred on purpose. Each one says why not now and gives a condition. The weekly `Newest releases` workflow evaluates every condition against the npm registry and fails, naming the revisit, once one is met.
+A revisit is a choice deferred on purpose. Each one says why not now and gives a condition. The daily `Newest releases` workflow evaluates every condition against the npm registry and fails, naming the revisit, once one is met.
 
 ### ReactiveScript
 

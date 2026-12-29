@@ -44,6 +44,7 @@ export type ElementKey =
   | "onLabel"
   | "rightSection"
   | "success"
+  | "thumbChildren"
   | "thumbIcon"
   | "title"
   | "validationError";
@@ -65,6 +66,7 @@ const unfilled = {
   rightSection: true,
   chevron: true,
   success: true,
+  thumbChildren: true,
   thumbIcon: true,
   title: true,
   validationError: true,

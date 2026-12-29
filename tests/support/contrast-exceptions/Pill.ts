@@ -1,5 +1,7 @@
-import { componentPart, type PartContrast } from "#/tests/support/contrast-parts.ts";
+import { componentPart, rootPart, type PartContrast } from "#/tests/support/contrast-parts.ts";
 
 export const pillContrast: PartContrast = {
-  inactiveText: [componentPart("Pill", "label", "[data-disabled]")],
+  inactiveText: [
+    `${componentPart("Pill", rootPart, "[data-disabled]")} ${componentPart("Pill", "label", "default")}`,
+  ],
 };

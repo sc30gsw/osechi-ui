@@ -10,4 +10,4 @@ export const pinCommandsNames = {
   state: "State of the code",
 } as const;
 
-export const sampleCode = "4711";
+export const sampleCode = "5062";

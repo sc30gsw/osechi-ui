@@ -195,7 +195,6 @@ export function Avatar(rawProps: AvatarProps) {
     ...props.imageProps,
     alt: props.alt ?? props.imageProps?.alt ?? "",
   }));
-  const placeholder = part("placeholder", () => ({ title: props.alt ?? props.name }));
   let image: HTMLImageElement | undefined;
   onSettled(() => reloadIfFailedBeforeHydration(image));
   const Root = dynamic(() => props.renderRoot ?? props.component);
@@ -204,7 +203,7 @@ export function Avatar(rawProps: AvatarProps) {
       <Show
         when={!failed()}
         fallback={
-          <span {...placeholder}>
+          <span {...part("placeholder", () => ({ title: props.alt ?? props.name }))}>
             <AvatarPlaceholder name={props.name}>{props.children}</AvatarPlaceholder>
           </span>
         }

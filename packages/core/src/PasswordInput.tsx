@@ -118,6 +118,7 @@ export function PasswordInput(rawProps: PasswordInputProps) {
   const toggle = () => (props.visibilityToggleButtonProps ?? {}) as Partial<ToggleProps>;
   const givenLength = () => (isNamedSize(props.size) ? undefined : props.size);
   const { root, part } = createParts(passwordInputVariables, styles, props, {
+    drawnByComponents: ["visibilityToggle"],
     keep: [
       "children",
       "defaultVisible",

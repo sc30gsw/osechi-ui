@@ -18,3 +18,10 @@ test("the type of PasswordInput takes no pointer, type, component or renderRoot,
   expectTypeOf<PasswordInputProps["type"]>().toEqualTypeOf<undefined>();
   expectTypeOf<{ ref: (element: HTMLInputElement) => void }>().toExtend<PasswordInputProps>();
 });
+
+test("an attributes entry of the toggle is written on it, also when IconButton has a prop of that name", () => {
+  const html = renderToString(() => (
+    <PasswordInput attributes={{ visibilityToggle: { size: "from-the-app" } }} />
+  ));
+  expect(/<button[^>]*\ssize="?from-the-app/.test(html), html).toBe(true);
+});

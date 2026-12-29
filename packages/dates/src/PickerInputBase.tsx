@@ -110,13 +110,13 @@ const own = [
 
 export function PickerInputBase(rawProps: PickerInputBaseProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
+  const label = children(() => props.label);
+  const { id, valueId, labelledBy } = createPickerInputName(props, label);
   const { root, part } = createParts("PickerInputBase", styles, props, {
     keep: own,
     wraps: Object.keys(InputBase.classes),
   });
   const context = useDatesContext();
-  const label = children(() => props.label);
-  const { id, valueId, labelledBy } = createPickerInputName(props, label);
   const isOff = () => Boolean(props.disabled || props.readOnly);
   const isPopover = () => props.dropdownType === "popover";
   const isOpen = () => props.dropdownOpened && !isOff();

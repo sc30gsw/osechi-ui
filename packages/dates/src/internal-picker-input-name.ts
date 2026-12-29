@@ -1,11 +1,9 @@
 import type { JSX } from "@solidjs/web";
-import { rendersSomething } from "@osechi/core/authoring";
+import { givenUnder, rendersSomething } from "@osechi/core/authoring";
 import { createUniqueId } from "solid-js";
 
 type NamedInput = {
   readonly id?: unknown;
-  readonly "aria-label"?: unknown;
-  readonly "aria-labelledby"?: JSX.AriaAttributes["aria-labelledby"];
   readonly inputWrapperOrder?: readonly string[];
   readonly labelProps?: { readonly id?: unknown };
   readonly withAria?: boolean;
@@ -25,9 +23,10 @@ export function createPickerInputName(props: NamedInput, label: () => JSX.Elemen
     return isShown ? (textOf(props.labelProps?.id) ?? `${id()}-label`) : undefined;
   };
   const labelledBy = () => {
-    const given = props["aria-labelledby"];
+    const given = textOf(givenUnder(props, "aria-labelledby"));
     if (given !== undefined || props.withAria === false) return given;
-    const named = labelId() ?? (textOf(props["aria-label"]) === undefined ? undefined : id());
+    const named =
+      labelId() ?? (textOf(givenUnder(props, "aria-label")) === undefined ? undefined : id());
     return named === undefined ? undefined : `${named} ${valueId()}`;
   };
   return { id, valueId, labelledBy };

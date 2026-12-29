@@ -18,7 +18,7 @@ export function ClearSection(props: ClearSectionProps): JSX.Element {
   const showsBoth = () => showsButton() && rendersSomething(section());
   return (
     <Show when={showsBoth()} fallback={showsButton() ? props.button : section()}>
-      <Group gap={2} wrap="nowrap" pe="0.5rem">
+      <Group gap={2} wrap="nowrap" pe={8}>
         {props.button}
         {section()}
       </Group>

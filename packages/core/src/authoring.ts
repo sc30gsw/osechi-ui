@@ -14,6 +14,7 @@ export {
   defaultsOf,
   type ElementProps,
   extend,
+  givenUnder,
   type PolymorphicProps,
   withDefaults,
   withProps,

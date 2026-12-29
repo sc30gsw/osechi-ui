@@ -7,8 +7,9 @@ import {
 } from "#/packages/core/src/pin-focus-states.ts";
 
 type Place = 0 | 1 | 2;
+type Length = 1 | 2 | 3;
 
-let length: 2 | 3 = 3;
+let length: Length = 3;
 let shown = true;
 let now = neverFocused.now;
 let last = neverFocused.last;
@@ -52,8 +53,8 @@ export const blur = () => {
   if (inPage !== -1) moveInPage(-1);
 };
 
-export const resize = () => {
-  length = length === 3 ? 2 : 3;
+export const resize = (to: Length) => {
+  length = to;
   if (inPage >= length) inPage = -1;
   if (shown) hold(focusWithin({ now, last }, length));
 };

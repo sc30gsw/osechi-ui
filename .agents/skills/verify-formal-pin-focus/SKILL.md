@@ -32,7 +32,7 @@ When the kernel or the model changes, run `node scripts/check-model-guards.ts fo
 ## Assumptions
 
 - tla-ts, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
-- Two or three cells, and one `PinInput` for the controller at a time.
+- One to three cells, and one `PinInput` for the controller at a time.
 
 ## What this does not check
 

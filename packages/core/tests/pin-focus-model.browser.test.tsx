@@ -30,13 +30,13 @@ function modelled() {
   const { code } = held;
   if (code === undefined) throw new Error("The page made no code.");
   const inputs = () => [...page.get("code").querySelectorAll("input")];
-  const steps: Readonly<Record<string, (place: number) => void>> = {
+  const steps: Readonly<Record<string, (given: number) => void>> = {
     press: (place) => inputs()[place]?.focus(),
     focus: code.focus,
     focusNext: code.focusNext,
     focusPrevious: code.focusPrevious,
     blur: () => (document.activeElement as HTMLElement).blur(),
-    resize: () => setLength((now) => (now === 3 ? 2 : 3)),
+    resize: (to) => setLength(to),
     connect: () => setConnected((now) => !now),
   };
   return {

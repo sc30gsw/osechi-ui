@@ -143,7 +143,8 @@ function sectionsFromTheInlineStart(dir: Direction, name: ComponentName) {
 
 afterEach(() => document.documentElement.removeAttribute("dir"));
 
-const drawsNoBox = (name: ComponentName) => /^(?:Modal|Drawer)Root$/.test(name);
+const boxless = "ChipGroup" satisfies ComponentName;
+const drawsNoBox = (name: ComponentName) => name === boxless || /^(?:Modal|Drawer)Root$/.test(name);
 
 const placedInThisFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 

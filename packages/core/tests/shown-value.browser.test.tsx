@@ -28,10 +28,12 @@ const {
   Drawer,
   Input,
   InputBase,
+  JsonInput,
   NativeSelect,
   PinInput,
   PillsInput,
   Popover,
+  Chip,
   Radio,
   Slider,
   Switch,
@@ -455,6 +457,39 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         : userEvent.click(document.body, { position: { x: 1, y: 300 } }),
     ),
   },
+  Chip: {
+    alone: {
+      view: holding(false, ({ given, changed }) => (
+        <Chip checked={given()} data-testid="target" onChange={(next) => changed(next)}>
+          Tea
+        </Chip>
+      )),
+      act: press,
+      state: (target) => (target as HTMLInputElement).checked,
+    },
+  },
+  ChipGroup: {
+    "of one": {
+      view: holding<string | number | boolean | null>(null, ({ given, changed }) => (
+        <Chip.Group data-testid="target" value={given()} onChange={(next) => changed(next)}>
+          <Chip value="a">A</Chip>
+          <Chip value="b">B</Chip>
+        </Chip.Group>
+      )),
+      ...chosenOf(":checked"),
+    },
+    "of several": {
+      view: holding<string[]>([], ({ given, changed }) => (
+        <Chip.Group multiple value={given()} onChange={(next) => changed(next)}>
+          <Chip data-testid="target" value="a">
+            A
+          </Chip>
+        </Chip.Group>
+      )),
+      act: press,
+      state: (target) => (target as HTMLInputElement).checked,
+    },
+  },
   Radio: {
     "two of one name": {
       view: holding<string | null>(null, ({ given, changed }) => {
@@ -551,6 +586,11 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
     "with every panel kept": tabsOf({}),
     "with the panels not shown out of the layout": tabsOf({ keepMountedMode: "display-none" }),
     "with only the shown panel on the page": tabsOf({ keepMounted: false }),
+  },
+  JsonInput: {
+    alone: typed(({ given, changed }) => (
+      <JsonInput aria-label="JsonInput" data-testid="target" value={given()} onChange={changed} />
+    )),
   },
   Textarea: {
     alone: typed(({ given, changed }) => (

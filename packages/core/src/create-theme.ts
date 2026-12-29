@@ -168,7 +168,7 @@ type ThemedExports = Factories<
 >;
 
 export type ThemeComponent<Props> = {
-  /** Each fills a prop the component is given `undefined`, `null` or nothing for, over the component's own default and under `withProps`. It gives no `value`, `defaultValue` or `onChange`, so `null` given to one of them keeps its meaning, and no `children`, `leftSection` or `rightSection`: one element would be one node for every instance, so a theme gives text and values, and an element is the component's to render. A `cite` or a `title` is taken only as text or `false`. */
+  /** Each fills a prop the component is given `undefined`, `null` or nothing for, over the component's own default and under `withProps`. It gives no `value`, `defaultValue` or `onChange`, so `null` given to one of them keeps its meaning, and no `children`, `leftSection` or `rightSection`: one element would be one node for every instance, so a theme gives text and values, and an element is the component's to render. A `cite`, a `title` or a `validationError` is taken only as text or `false`. */
   defaultProps?: {
     readonly [Key in keyof Fixed<Props>]?: Key extends "component"
       ? ValidComponent
@@ -235,7 +235,7 @@ export type OsechiTheme = {
   focusRing?: FocusRing | null;
   /** A class of the app's own for each part that has the ring, in place of the ring and of `focusRing`. The part holds it at all times, a `Text` or a `Paper` that an app may make focusable too, so write its rules under `:focus-visible` or `:focus`. A field for text and a `ScrollArea` keep the library's ring. An empty string drops the class of an outer theme, so `focusRing` applies again. */
   focusClassName?: string | null;
-  /** A class of the app's own for each `Button`, `IconButton`, `CloseButton`, `Burger`, `Toggle` and `Day`, in place of the movement a press gives it. The button holds it unless it is disabled, loading or static, so write its rules under `:active`. An empty string leaves the movement out and adds no class. */
+  /** A class of the app's own for each `Button`, `IconButton`, `CloseButton`, `Burger`, `Toggle` and `Day`, and each `Avatar` that is a link or a button, in place of the movement a press gives it. The button holds it unless it is disabled, loading or static, so write its rules under `:active`. An empty string leaves the movement out and adds no class. */
   activeClassName?: string | null;
   /** The font of the headings: `fontFamily` is the theme's `fontFamily` unless given, and an inner theme's `fontFamily` replaces the one of an outer theme's headings too. `fontWeight` is 600 and `textWrap` is `wrap`. `sizes` gives `h1` to `h6` a font size, over the same key of `fontSizes`, a line height, over the one of `lineHeights`, and a weight, over `fontWeight`. */
   headings?: {

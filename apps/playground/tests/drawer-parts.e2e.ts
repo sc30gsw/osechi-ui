@@ -31,29 +31,29 @@ describe("a drawer built from its parts in a freshly hydrated page", () => {
     const readout = section.getByText(/^The app records the route as/);
     const half = await page.evaluate(() => innerHeight * 0.42);
 
-    await caption(browser, component, "Before (closed).");
+    await caption(browser, component, "押す前：閉じている。");
     await section.getByRole("button", { name: "Show the route", exact: true }).click();
     await expect.poll(isOpen).toBe(true);
     await settled(page);
-    await caption(browser, component, "Before the pull (open at half the page).");
+    await caption(browser, component, "引く前：ページの半分の高さで開いている。");
     await expect.poll(shown).toBe(50);
     await expect
       .poll(() => readout.textContent())
       .toBe("The app records the route as opened at 0.5.");
 
     await pullTo(page, dialog, "top", half);
-    await caption(browser, component, "After a pull up, it rests at the larger height.");
+    await caption(browser, component, "上へ引いた後：大きい高さで止まる。");
     await expect.poll(shown).toBe(92);
     await expect
       .poll(() => readout.textContent())
       .toBe("The app records the route as opened at 0.92.");
 
     await pullTo(page, dialog, "bottom", half);
-    await caption(browser, component, "After a pull down, it rests at half the page again.");
+    await caption(browser, component, "下へ引いた後：ページの半分の高さに戻る。");
     await expect.poll(shown).toBe(50);
 
     await pullTo(page, dialog, "bottom", half * 0.45);
-    await caption(browser, component, "After a pull down from the half, it closes.");
+    await caption(browser, component, "半分の高さから下へ引いた後：閉じる。");
     await expect.poll(isOpen).toBe(false);
     await expect.poll(() => readout.textContent()).toBe("The app records the route as closed.");
   });

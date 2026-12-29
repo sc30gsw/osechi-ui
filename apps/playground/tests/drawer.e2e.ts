@@ -37,7 +37,7 @@ describe("a drawer in a freshly hydrated page", () => {
     const readout = section.getByText(/^The app records the drawer as/);
 
     for (const side of sides) {
-      await caption(browser, component, `At the ${side}: before (closed).`);
+      await caption(browser, component, `${side} のボタンを押す前：閉じている。`);
       await section.getByRole("button", { name: `Open at the ${side}`, exact: true }).click();
       await expect.poll(isOpen).toBe(true);
       await settled(page);
@@ -46,16 +46,12 @@ describe("a drawer in a freshly hydrated page", () => {
       expect(await dialog.getAttribute("data-position")).toBe(side);
       await expect.poll(() => readout.textContent()).toBe("The app records the drawer as opened.");
 
-      await caption(browser, component, `At the ${side}: before it is pulled (open).`);
+      await caption(browser, component, `${side} で引く前：開いている。`);
       await pullTo(page, dialog, side, 40);
       await expect.poll(place).toEqual(rests);
       expect(await isOpen()).toBe(true);
 
-      await caption(
-        browser,
-        component,
-        `At the ${side}: after a little pull it went back, and a long one closes it.`,
-      );
+      await caption(browser, component, `${side} で少し引いた後：元に戻った。大きく引くと閉じる。`);
       await pullTo(page, dialog, side, 180);
       await expect.poll(isOpen).toBe(false);
       await expect.poll(() => readout.textContent()).toBe("The app records the drawer as closed.");
@@ -82,21 +78,17 @@ describe("a drawer in a freshly hydrated page", () => {
     await flip("Long list");
     await open();
     await list.evaluate((node) => node.scrollTo(0, 200));
-    await caption(
-      browser,
-      component,
-      "Before: scrolled down, a pull leaves the Drawer where it is.",
-    );
+    await caption(browser, component, "一覧の先頭に戻る前：引いても Drawer は動かない。");
     await pullTo(page, dialog, "bottom", 180);
     expect(await isOpen()).toBe(true);
     await list.evaluate((node) => node.scrollTo(0, 0));
-    await caption(browser, component, "After: at the top of the list, the same pull closes it.");
+    await caption(browser, component, "一覧の先頭に戻った後：同じだけ引くと閉じる。");
     await pullTo(page, dialog, "bottom", 180);
     await expect.poll(isOpen).toBe(false);
 
     await flip("Pull to close");
     await open();
-    await caption(browser, component, "With Pull to close off, no pull moves it.");
+    await caption(browser, component, "Pull to close がオフのとき：引いても動かない。");
     await pullTo(page, dialog, "bottom", 180);
     expect(await isOpen()).toBe(true);
     await page.keyboard.press("Escape");

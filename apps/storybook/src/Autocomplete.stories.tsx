@@ -8,6 +8,7 @@ import {
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, screen, spyOn, userEvent, waitFor } from "storybook/test";
 import { fieldStoriesOf, inAContainer, inputStories, pointerEventsOf } from "#/input-plays.ts";
+import { drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -34,7 +35,7 @@ const fieldStories = fieldStoriesOf("combobox");
 const field = () => screen.getByRole("combobox");
 const options = () => screen.queryAllByRole("option").map((option) => option.textContent);
 const option = (name: string) => screen.findByRole("option", { name });
-const isShown = () => waitFor(() => expect(screen.getByRole("listbox")).toBeVisible());
+const isShown = async () => drawnIn(await screen.findByRole("listbox"));
 const isShut = () =>
   waitFor(async () => {
     await expect(field()).toHaveAttribute("aria-expanded", "false");

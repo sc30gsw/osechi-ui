@@ -280,14 +280,28 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
           expect(computed(root, "flex-wrap"), display).toBe("nowrap");
           const field = input.getBoundingClientRect();
           const legend = at(legendPart).getBoundingClientRect();
-          expect(legend.top, `${display}: the legend`).toBeCloseTo(
-            root.getBoundingClientRect().top,
-            0,
-          );
+          expect(legend.top, `${display}: the legend`).toBe(root.getBoundingClientRect().top);
           expect(field.top, `${display}: the field`).toBeGreaterThan(legend.bottom);
           expect(button.getBoundingClientRect().top, `${display}: the button`).toBeLessThan(
             field.bottom,
           );
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Fieldset.legendPlacement.height",
+      says: "a height or a maximum height lower than the children holds with a legend in either place",
+      about: "prop legendPlacement",
+      fixture: fieldset(),
+      assert: ({ root, update }) => {
+        for (const legendPlacement of ["inside", "border"]) {
+          update({ legendPlacement });
+          for (const limit of ["height", "maxHeight"] as const) {
+            root.style[limit] = "80px";
+            expect(root.offsetHeight, `${legendPlacement}: ${limit}`).toBe(80);
+            root.style[limit] = "";
+          }
         }
       },
       status: "holds",

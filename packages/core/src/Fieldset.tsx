@@ -22,6 +22,7 @@ const onTheCard = '[data-variant="default"]';
 const filled = '[data-variant="filled"]';
 const unstyled = '[data-variant="unstyled"]';
 const legendOnTheBorder = '[data-legend-placement="border"]';
+const asNoneThatWebKitMeasures = "calc-size(max-content, infinity * 1px)";
 
 const styles = stylex.create({
   root: {
@@ -82,7 +83,7 @@ const styles = stylex.create({
       default: null,
       [`:not(${legendOnTheBorder}):has(> legend)`]: "wrap",
     },
-    minBlockSize: { default: null, [legendOnTheBorder]: "min-content" },
+    maxInlineSize: { default: null, [legendOnTheBorder]: asNoneThatWebKitMeasures },
     minInlineSize: "auto",
     padding: {
       default: padding,

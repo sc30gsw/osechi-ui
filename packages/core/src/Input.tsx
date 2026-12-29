@@ -55,10 +55,12 @@ const fieldBox = "[data-field-box]";
 
 const fieldInside = `${fieldBox}:has(:is(input, select):focus-visible)`;
 
-const disabledInside = `${fieldBox}:has(input:disabled)`;
+const disabledField = 'input:disabled:not([type="hidden"])';
+
+const disabledInside = `${fieldBox}:has(${disabledField})`;
 
 const mouse = "@media (hover: hover)";
-const notInUse = `:hover:not(:focus, :disabled, [data-disabled], ${fieldBox}:has(:is(input, select):is(:focus, :disabled)))`;
+const notInUse = `:hover:not(:focus, :disabled, [data-disabled], ${fieldBox}:has(:is(input, select):focus, ${disabledField}))`;
 const filled = '[data-variant="filled"]';
 const unstyled = '[data-variant="unstyled"]';
 const phoneFontSize = "@media (max-width: 39.99rem)";

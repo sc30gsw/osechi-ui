@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { fixture } from "#/spec/fixtures.ts";
+import { computed, fixture } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, PropsOf, Reference } from "#/spec/format.ts";
 import { entriesOverInputBase } from "#/spec/field-members.ts";
 
@@ -1045,6 +1045,20 @@ const formEntries: readonly Entry[] = [
     fixture: picker({ name: "start", hiddenInputProps: { name: "own", id: "sent" } }),
     assert: ({ root }) => {
       expect([hiddenIn(root).name, hiddenIn(root).id]).toEqual(["own", "sent"]);
+    },
+  },
+  {
+    ...holds,
+    id: "TimePicker.hidden-input-props.disabled",
+    says: "a disabled hidden input is left out of a form, and the picker keeps the look of one in use",
+    about: "prop hiddenInputProps",
+    fixture: picker({ hiddenInputProps: { disabled: true } }),
+    assert: ({ root }) => {
+      const [first] = fieldsIn(root);
+      const box = first.closest("[data-field-box]");
+      if (box === null) throw new Error("TimePicker has no box around its fields");
+      expect(hiddenIn(root).disabled).toBe(true);
+      expect([computed(box, "opacity"), computed(box, "cursor")]).toEqual(["1", "text"]);
     },
   },
   {

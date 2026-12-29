@@ -12,6 +12,8 @@ import {
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
 const { createAgent } = await import("#/dist/headless.js");
@@ -30,6 +32,7 @@ const {
   PillsInput,
   Popover,
   Radio,
+  Slider,
   Switch,
   Tabs,
   Textarea,
@@ -37,6 +40,7 @@ const {
   Toggle,
   Tooltip,
 } = library;
+const { TimeGrid } = await builtLibraries<LibraryExports>();
 
 type DefaultsOf<Props> = Props extends unknown ? Extract<keyof Props, `default${string}`> : never;
 
@@ -55,7 +59,7 @@ type NotPressed =
   | "createTheme"
   | "mergeThemes";
 type HeldByEditable = "EditableInput" | "EditableTextarea" | "createEditable";
-type ValueHolder = Exclude<ExportWithADefault, NotPressed | HeldByEditable>;
+type ValueHolder = Exclude<ExportWithADefault, NotPressed | HeldByEditable> | "TimeGrid";
 
 type Held<Value> = {
   readonly given: () => Value | undefined;
@@ -466,6 +470,23 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       },
     },
   },
+  Slider: {
+    alone: {
+      view: holding(0, ({ given, changed }) => (
+        <Slider
+          thumbLabel="Slider"
+          thumbProps={{ "data-testid": "target" }}
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: async (target) => {
+        target.focus();
+        await userEvent.keyboard("{ArrowRight}");
+      },
+      state: attribute("aria-valuenow"),
+    },
+  },
   Switch: {
     alone: {
       view: holding(false, ({ given, changed }) => (
@@ -515,6 +536,21 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         onInput={(event) => changed(event.currentTarget.value)}
       />
     )),
+  },
+  TimeGrid: {
+    alone: {
+      view: holding<string | null>(null, ({ given, changed }) => (
+        <TimeGrid
+          data={["10:00", "11:00"]}
+          data-testid="target"
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: (target, round) => userEvent.click(target.querySelectorAll("button")[round % 2]),
+      state: (target) => target.querySelector('[aria-pressed="true"]')?.textContent,
+      last: "10:00",
+    },
   },
   Toggle: {
     alone: {

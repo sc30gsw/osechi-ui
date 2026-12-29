@@ -1,4 +1,5 @@
 import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stepWords, wordsFor } from "#/scripts/formal/view-words.ts";
 
 const where = "the scroll into view view";
 
@@ -28,16 +29,9 @@ const callbacks: Readonly<Record<string, string>> = {
 type Vars = { phase: TlaValue; called: TlaValue };
 
 export function state({ phase }: Vars): string {
-  const told = phases[stringIn(phase, where)];
-  if (told === undefined) throw new Error(`${where} knows no such phase.`);
-  return told;
+  return wordsFor(phases, stringIn(phase, where), where);
 }
 
 export function step(action: string, _from: Vars, to: Vars): string {
-  const told = steps[action];
-  const callback = callbacks[stringIn(to.called, where)];
-  if (told === undefined || callback === undefined) {
-    throw new Error(`${action} is no action of the scroll into view model.`);
-  }
-  return `${told}${callback}`;
+  return `${stepWords(steps, action, where)}${wordsFor(callbacks, stringIn(to.called, where), where)}`;
 }

@@ -65,6 +65,7 @@ The package exports each component below with its props type, such as `CalendarH
 - `MonthsList`, with `MonthsListProps`
 - `PickerControl`, with `PickerControlProps`
 - `QuartersList`, with `QuartersListProps`
+- `TimeGrid`, with `TimeGridProps`
 - `TimeInput`, with `TimeInputProps`
 - `WeekdaysRow`, with `WeekdaysRowProps`
 - `YearsList`, with `YearsListProps`
@@ -87,6 +88,22 @@ import { DatesProvider, WeekdaysRow } from "@osechi/dates";
 
 A component of your own reads the same settings with `useDatesContext`. Read each one from the object it returns, such as `dates.locale`: a setting taken out of the object misses later changes.
 
+## Sending dates with a form
+
+`HiddenDatesInput` puts picked dates into the data of a form, under its `name`. `type` says how much is picked, and `withTime` sends the time too.
+
+```tsx
+import { HiddenDatesInput } from "@osechi/dates";
+
+<form>
+  <HiddenDatesInput type="range" value={["2026-03-14", "2026-03-20"]} name="stay" />
+</form>;
+```
+
+The form sends `2026-03-14 – 2026-03-20` as `stay`. Several dates are separated by `, `. A range that has no end yet sends `2026-03-14 –`. No date, and a range without a start, send an empty text.
+
+Give strings here when the server renders the form. A `Date` gives the day of the zone it is read in, and the browser keeps the text the server wrote until the value changes.
+
 ## Temporal
 
 The package calls the global `Temporal` and bundles no polyfill. In a browser or a server without it, load `temporal-polyfill` 0.3.0 or later, or `@js-temporal/polyfill` 0.5.0 or later, as the global before any date is read. Without either, the first call throws an error that names both.
@@ -108,6 +125,8 @@ The separators of that form may be missing, so `20210913103055` is read too. A p
 ## Times
 
 A time is a string such as `18:30` or `18:30:15`, with no date and no time zone. Hours may pass 23, so the same string can hold a duration. A list from `getTimeRange` always has the seconds.
+
+`TimeValue`, with `TimeValueProps`, writes one time as text, on the 24-hour or the 12-hour clock, and renders no element of its own.
 
 `assignTime` needs the hours and the minutes. The other functions count a missing part as zero. A string with a part that is no number, such as `9:30 AM`, is neither before nor after any time.
 

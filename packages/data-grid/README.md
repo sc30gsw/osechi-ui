@@ -45,6 +45,30 @@ const store = createDataGrid({ data: parts, columns, getRowId: (part) => part.id
 <DataGrid<Part> store={store} />;
 ```
 
+## Rows by keyboard
+
+Tab enters the rows at one of them: the row that had focus last, or the first. A key works while a row itself has focus, not a control in it.
+
+| Key       | What it does                      |
+| --------- | --------------------------------- |
+| Up, Down  | Focuses the row before or after   |
+| Home, End | Focuses the first or the last row |
+| Enter     | Calls `onRowClick`                |
+| Escape    | Takes focus away from the row     |
+
+Give a row more keys through `getRowProps`. Its `onKeyDown` runs before the grid's own, which do nothing after `preventDefault()`. It also hears the keys pressed in a control of the row, so ask which one has focus.
+
+```tsx
+<DataGrid<Part>
+  store={store}
+  getRowProps={(row) => ({
+    onKeyDown: (event) => {
+      if (event.key === "Delete" && event.target === event.currentTarget) remove(row.id);
+    },
+  })}
+/>
+```
+
 ## A cell of your own
 
 Give a column a `cell` template to draw its cells. Take the whole context and read it inside the JSX. The template then runs once, and an input in the cell keeps its element and its focus while its record changes. A template that destructures `row` runs again for each change of the record.

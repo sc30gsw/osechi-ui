@@ -16,43 +16,37 @@ const noTab = -1;
 const noRequest = -2;
 const onDrafts = { value: 0, focused: 1, asked: noRequest, refused: 2 };
 
-test("a click on the tab that has focus is told as a click, and a key that stays on it as a key", () => {
+test("a click tells whether the tab refuses it or has focus, and a key is told as a key", () => {
   const asked = { ...onDrafts, asked: 1 };
 
-  expect(controlled.step("click", onDrafts, asked)).toBe("you click Drafts, which has focus");
-  expect(controlled.step("press", onDrafts, asked)).toBe("you press a key");
+  expect(controlled.step("click", onDrafts, asked)).toBe("you click the tab that has focus");
   expect(controlled.step("click", onDrafts, { ...onDrafts, focused: 2 })).toBe(
-    "you click Locked, which it refuses",
+    "you click the tab that refuses it",
   );
-  expect(controlled.step("click", { ...onDrafts, focused: noTab }, asked)).toBe("you go to Drafts");
-  expect(controlled.step("press", onDrafts, { ...onDrafts, focused: 0 })).toBe("you go to Inbox");
+  expect(controlled.step("click", { ...onDrafts, focused: noTab }, asked)).toBe("you click a tab");
+  expect(controlled.step("press", onDrafts, asked)).toBe("you press a key");
 });
 
-test("an agent's request is told by the tab the app is asked for, or as one that asks the app for nothing", () => {
+test("an agent's request is told by whether the app is asked for a tab, for no tab or for nothing", () => {
   expect(controlled.step("agentSets", onDrafts, { ...onDrafts, asked: 1 })).toBe(
-    "an agent sets Drafts",
+    "an agent asks for a tab",
   );
   expect(controlled.step("agentSets", onDrafts, { ...onDrafts, asked: noTab })).toBe(
-    "an agent sets no tab",
+    "an agent asks for no tab",
   );
   expect(controlled.step("agentSets", onDrafts, onDrafts)).toBe(
-    "an agent sets what the app holds, or a value the list keeps from the app",
+    "an agent sets what the app holds, or no tab",
   );
 });
 
 test("a view reads the model's numbers for no tab and no request in words", () => {
-  expect(controlled.state({ ...onDrafts, value: noTab, focused: noTab })).toEqual([
-    "the app holds none",
-    "focus on no tab",
-  ]);
-  expect(controlled.state({ ...onDrafts, asked: 1 })).toEqual([
-    "the app holds Inbox",
-    "focus on Drafts, which the app is asked for",
-  ]);
-  expect(controlled.state({ ...onDrafts, focused: noTab, asked: 1 })).toEqual([
-    "the app holds Inbox",
-    "focus on no tab, and the app is asked for Drafts",
-  ]);
+  expect(controlled.state(onDrafts)).toBe("Focus is on a tab the app does not hold");
+  expect(controlled.state({ ...onDrafts, value: 1 })).toBe("Focus is on the tab the app holds");
+  expect(controlled.state({ ...onDrafts, value: noTab })).toBe("The app holds no tab");
+  expect(controlled.state({ ...onDrafts, focused: noTab })).toBe(
+    "The app holds a tab, and focus is on none",
+  );
+  expect(controlled.state({ ...onDrafts, asked: noTab })).toBe("The app has a request to hear");
   expect(roving.state({ selected: noTab, focused: 1, inPanel: false })).toBe(
     "no tab selected, focus on Notes",
   );
@@ -66,9 +60,6 @@ test("a view reads the model's numbers for no tab and no request in words", () =
 });
 
 test("a view refuses a tab its list does not have, rather than drawing it as undefined", () => {
-  expect(() => controlled.state({ ...onDrafts, focused: 3 })).toThrow(
-    "3 is no tab of Inbox, Drafts, Locked.",
-  );
   expect(() => roving.state({ selected: 4, focused: noTab, inPanel: false })).toThrow(
     "4 is no tab of Archive, Notes, Files, Trash.",
   );

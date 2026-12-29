@@ -3,8 +3,7 @@ import {
   controlledSetupOf,
   tabNamesOf,
 } from "#/apps/playground/src/sections/tabs-setups.ts";
-import { nothingAsked } from "#/formal/tabs/setups.ts";
-import { tabWord } from "#/formal/tabs/view-words.ts";
+import { noTab, nothingAsked } from "#/formal/tabs/setups.ts";
 import { listed } from "#/scripts/repository.ts";
 
 const names = tabNamesOf(controlled);
@@ -15,33 +14,23 @@ export const title = `Controlled Tabs as the playground's ${controlled} list, wi
 
 type Controlled = { value: unknown; focused: unknown; asked: unknown; refused: unknown };
 
-export function state(vars: Controlled): string[] {
-  const asked =
-    vars.asked === nothingAsked
-      ? ""
-      : vars.asked === vars.focused
-        ? ", which the app is asked for"
-        : `, and the app is asked for ${tabWord(names, vars.asked, "none")}`;
-  return [
-    `the app holds ${tabWord(names, vars.value, "none")}`,
-    `focus on ${tabWord(names, vars.focused, "no tab")}${asked}`,
-  ];
+export function state({ value, focused, asked }: Controlled): string {
+  if (asked !== nothingAsked) return "The app has a request to hear";
+  if (value === noTab) return "The app holds no tab";
+  if (focused === noTab) return "The app holds a tab, and focus is on none";
+  return focused === value
+    ? "Focus is on the tab the app holds"
+    : "Focus is on a tab the app does not hold";
 }
 
 export function step(action: string, from: Controlled, to: Controlled): string {
   if (action === "appSelectsNone") return "you press the app's Select none";
   if (action === "appHearsTheRequest") return "the app hears the request";
   if (action === "agentSets") {
-    return to.asked === nothingAsked
-      ? "an agent sets what the app holds, or a value the list keeps from the app"
-      : `an agent sets ${tabWord(names, to.asked, "no tab")}`;
+    if (to.asked === nothingAsked) return "an agent sets what the app holds, or no tab";
+    return to.asked === noTab ? "an agent asks for no tab" : "an agent asks for a tab";
   }
-  const onto = tabWord(names, to.focused, "no tab");
-  if (action === "click") {
-    if (to.focused === from.refused) return `you click ${onto}, which it refuses`;
-    if (from.focused === to.focused) return `you click ${onto}, which has focus`;
-  } else if (from.focused === to.focused) {
-    return "you press a key";
-  }
-  return `you go to ${onto}`;
+  if (action === "press") return "you press a key";
+  if (to.focused === from.refused) return "you click the tab that refuses it";
+  return from.focused === to.focused ? "you click the tab that has focus" : "you click a tab";
 }

@@ -35,6 +35,8 @@ export const checkItem = (name: string | RegExp) => screen.getByRole("menuitemch
 
 export const radioItem = (name: string | RegExp) => screen.getByRole("menuitemradio", { name });
 
+export const aWhile = () => new Promise((resolve) => setTimeout(resolve, 300));
+
 export async function shownDropdown(): Promise<HTMLElement> {
   const found = await screen.findByTestId("dropdown");
   await drawnIn(found);

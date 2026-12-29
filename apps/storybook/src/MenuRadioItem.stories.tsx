@@ -2,7 +2,7 @@ import { Menu } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { dropdown, MenuScene, radioItem, shownDropdown } from "#/menu-scene.tsx";
+import { aWhile, dropdown, MenuScene, radioItem, shownDropdown } from "#/menu-scene.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const meta = {
@@ -28,12 +28,14 @@ export const Configurator: Story = configuratorOf(meta);
 const large = () => radioItem("Large");
 
 export const ChosenByAPress: Story = {
+  args: { closeMenuOnClick: false, disabled: false },
   play: async () => {
     await shownDropdown();
     await expect(radioItem("Small")).toBeChecked();
     await userEvent.click(large());
     await waitFor(() => expect(large()).toBeChecked());
     await expect(radioItem("Small")).not.toBeChecked();
+    await aWhile();
     await expect(dropdown()).toBeVisible();
   },
 };
@@ -56,12 +58,27 @@ export const HeldCheckedByTheApp: Story = {
   },
 };
 
+export const HeldUncheckedByTheApp: Story = {
+  args: { checked: false, onChange: fn() },
+  play: async ({ args }) => {
+    await shownDropdown();
+    await userEvent.click(large());
+    await expect(args.onChange).toHaveBeenCalledWith("large");
+    await expect(large()).not.toBeChecked();
+  },
+};
+
 export const ClosesTheMenu: Story = {
   args: { closeMenuOnClick: true },
+  render: (args) => (
+    <MenuScene menu={{ defaultOpened: true, keepMounted: true }}>
+      <Menu.RadioItem {...args} />
+    </MenuScene>
+  ),
   play: async () => {
     await shownDropdown();
     await userEvent.click(large());
-    await waitFor(() => expect(dropdown()).toBeNull());
+    await waitFor(() => expect(dropdown()).not.toBeVisible());
   },
 };
 

@@ -2,7 +2,7 @@ import { Menu } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { checkItem, dropdown, MenuScene, shownDropdown } from "#/menu-scene.tsx";
+import { aWhile, checkItem, dropdown, MenuScene, shownDropdown } from "#/menu-scene.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const meta = {
@@ -26,12 +26,13 @@ export const Configurator: Story = configuratorOf(meta);
 const grid = () => checkItem("Show the grid");
 
 export const ChangesOnAPress: Story = {
-  args: { defaultChecked: false, onChange: fn() },
+  args: { closeMenuOnClick: false, defaultChecked: false, disabled: false, onChange: fn() },
   play: async ({ args }) => {
     await shownDropdown();
     await userEvent.click(grid());
     await waitFor(() => expect(grid()).toBeChecked());
     await expect(args.onChange).toHaveBeenLastCalledWith(true);
+    await aWhile();
     await expect(dropdown()).toBeVisible();
   },
 };
@@ -54,12 +55,27 @@ export const HeldCheckedByTheApp: Story = {
   },
 };
 
+export const HeldUncheckedByTheApp: Story = {
+  args: { checked: false, onChange: fn() },
+  play: async ({ args }) => {
+    await shownDropdown();
+    await userEvent.click(grid());
+    await expect(args.onChange).toHaveBeenCalledWith(true);
+    await expect(grid()).not.toBeChecked();
+  },
+};
+
 export const ClosesTheMenu: Story = {
   args: { closeMenuOnClick: true },
+  render: (args) => (
+    <MenuScene menu={{ defaultOpened: true, keepMounted: true }}>
+      <Menu.CheckboxItem {...args} />
+    </MenuScene>
+  ),
   play: async () => {
     await shownDropdown();
     await userEvent.click(grid());
-    await waitFor(() => expect(dropdown()).toBeNull());
+    await waitFor(() => expect(dropdown()).not.toBeVisible());
   },
 };
 

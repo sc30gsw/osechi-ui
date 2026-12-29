@@ -2,7 +2,7 @@ import { Menu } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { dropdown, item, MenuScene, shownDropdown } from "#/menu-scene.tsx";
+import { aWhile, dropdown, item, MenuScene, shownDropdown } from "#/menu-scene.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const meta = {
@@ -22,8 +22,6 @@ export default meta;
 type Story = ComponentStory<typeof meta>;
 
 export const Configurator: Story = configuratorOf(meta);
-
-const aWhile = () => new Promise((resolve) => setTimeout(resolve, 300));
 
 export const ClosesTheMenu: Story = {
   args: { closeMenuOnClick: true, onClick: fn() },

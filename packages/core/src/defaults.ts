@@ -32,6 +32,7 @@ export type ControlledKey = keyof ControlledProps<unknown>;
 
 export type ElementKey =
   | "bottomSection"
+  | "bullet"
   | "children"
   | "chevron"
   | "description"
@@ -42,6 +43,7 @@ export type ElementKey =
   | "legend"
   | "offLabel"
   | "onLabel"
+  | "opposite"
   | "rightSection"
   | "success"
   | "thumbIcon"
@@ -52,6 +54,7 @@ const unfilled = {
   defaultValue: true,
   onChange: true,
   bottomSection: true,
+  bullet: true,
   children: true,
   description: true,
   error: true,
@@ -61,6 +64,7 @@ const unfilled = {
   legend: true,
   offLabel: true,
   onLabel: true,
+  opposite: true,
   rightSection: true,
   chevron: true,
   success: true,

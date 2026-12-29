@@ -137,6 +137,8 @@ export { Timer, type TimerProps } from "#/src/Timer.tsx";
 export { TimerControl, type TimerControlProps } from "#/src/TimerControl.tsx";
 export { TimerSegment, type TimerSegmentProps } from "#/src/TimerSegment.tsx";
 export { TimerSeparator, type TimerSeparatorProps } from "#/src/TimerSeparator.tsx";
+export { Timeline, type TimelineProps } from "#/src/Timeline.tsx";
+export { TimelineItem, type TimelineItemProps } from "#/src/TimelineItem.tsx";
 export { Title, type TitleProps } from "#/src/Title.tsx";
 export { Toggle, type ToggleProps } from "#/src/Toggle.tsx";
 export { Tooltip, type TooltipProps } from "#/src/Tooltip.tsx";

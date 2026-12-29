@@ -17,6 +17,7 @@ import {
   variantAttribute,
 } from "#/src/color-table.ts";
 import { stableClass, stableClassPrefix } from "#/src/stable-class.ts";
+import { typographyStyles } from "#/src/typography-rules.ts";
 import { sharedLookCall } from "../../../tests/support/shared-look-call.ts";
 import { colorContrastRule, partContrasts } from "../../../tests/support/contrast-exceptions.ts";
 import {
@@ -25,6 +26,7 @@ import {
   type ContrastKind,
   inPalette,
   inScheme,
+  rootOf,
   variantPart,
 } from "../../../tests/support/contrast-parts.ts";
 import { ruleReadFromDisk } from "../../../tests/support/contrast-rule-on-disk.ts";
@@ -817,12 +819,45 @@ function pairingsIn(
   });
 }
 
-const pairings = componentPackages.flatMap(({ directory }) =>
-  readdirSync(join(directory, "src"))
-    .filter((entry) => entry.endsWith(".tsx"))
-    .sort()
-    .flatMap((entry) => pairingsIn(relative(repositoryRoot, join(directory, "src", entry)))),
-);
+const onlyElement = /^:where\(([^:]*)\)$/;
+const onlyColorToken = /^var\((--osechi-color-[\w-]+)\)$/;
+
+function typographyPairings(): Pairing[] {
+  const rules = typographyStyles.map(([selector, declarations]) => ({
+    element: onlyElement.exec(selector)?.[1] ?? selector,
+    declarations,
+  }));
+  return rules.flatMap(({ element, declarations }) => {
+    const around = rules.find((rule) => element.startsWith(`${rule.element} `));
+    const color = declarations.color ?? around?.declarations.color;
+    if (color === undefined || color === "inherit") return [];
+    const background = declarations["background-color"] ?? `var(${pageBackground})`;
+    return [
+      {
+        where: `packages/core/src/typography-rules.ts ${element}`,
+        part: `${rootOf("Typography")} ${element}`,
+        variants: [],
+        foreground: { property: "color", token: onlyColorToken.exec(color)?.[1], written: color },
+        background: {
+          property: "background-color",
+          token: onlyColorToken.exec(background)?.[1],
+          written: background,
+        },
+        minimum: { ratio: textMinimum, criterion: "WCAG 1.4.3" },
+      },
+    ];
+  });
+}
+
+const pairings = [
+  ...componentPackages.flatMap(({ directory }) =>
+    readdirSync(join(directory, "src"))
+      .filter((entry) => entry.endsWith(".tsx"))
+      .sort()
+      .flatMap((entry) => pairingsIn(relative(repositoryRoot, join(directory, "src", entry)))),
+  ),
+  ...typographyPairings(),
+];
 
 test("every colour token is written in OKLCH, once for the light scheme and once for the dark", () => {
   const violations = colourTokens
@@ -1081,12 +1116,12 @@ test("the end-to-end tests, which read the exceptions files from the disk, give 
 test("an exceptions file excuses only what its own component or a part of it draws, and only the file of the palettes excuses a whole variant", () => {
   const componentIn = new RegExp(`\\.${stableClassPrefix}([A-Z]\\w*)-`, "g");
   const strangers = partContrasts.flatMap(([file, part]) => {
-    const { exceptions = [], textOfRules = [], drawnOverAPart = [] } = part;
+    const { exceptions = [], drawnOverAPart = [] } = part;
     const classes = [part.labels, part.labelsWhenFilled, part.inactiveText].flatMap(
       (each) => each ?? [],
     );
     const drawings = [
-      ...[...exceptions, ...textOfRules].map(({ drawnIn }) => drawnIn),
+      ...exceptions.map(({ drawnIn }) => drawnIn),
       ...classes.map((each) => (each.startsWith(".") ? each : `.${each}`)),
       ...drawnOverAPart.map(({ component, name }) => `.${stableClass(component, name)}`),
     ];

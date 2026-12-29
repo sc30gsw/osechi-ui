@@ -12,7 +12,7 @@ export function colorContrastRuleOf(parts: readonly PartContrast[]) {
     selector.includes(`[${variantAttribute}="filled"]`) ? [...labels, ...labelsWhenFilled] : labels;
   const excepted = new Set(
     parts
-      .flatMap(({ exceptions = [], textOfRules = [] }) => [...exceptions, ...textOfRules])
+      .flatMap(({ exceptions = [] }) => exceptions)
       .filter(({ checkedByAxe, kind }) => kind === "text" && !checkedByAxe)
       .flatMap(({ drawnIn }) => drawnIn.split(betweenSelectors))
       .filter((selector) => !pseudoClassAxeCannotRead.test(selector)),

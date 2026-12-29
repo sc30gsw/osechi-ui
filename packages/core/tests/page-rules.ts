@@ -1,5 +1,6 @@
 import type postcss from "postcss";
 import selectorParser from "postcss-selector-parser";
+import { noPartCondition } from "#/src/stable-class.ts";
 import { typographyClass } from "#/src/typography-class.ts";
 
 type Described = { text: string; namesAnElementType: boolean; requiresAClass: boolean };
@@ -39,7 +40,11 @@ function isInsideTypography(selector: selectorParser.Selector): boolean {
   return (
     selectorParser.isClassName(first) &&
     first.value === typographyClass &&
-    selectorParser.isCombinator(next)
+    selectorParser.isCombinator(next) &&
+    selector
+      .toString()
+      .replace(/::[\w-]+$/, "")
+      .endsWith(noPartCondition)
   );
 }
 
@@ -100,7 +105,7 @@ export function rulesThatStyleThePage(stylesheet: postcss.Root): string[] {
     for (const selector of selectorsOf(node)) {
       if (selector.namesAnElementType) {
         problems.push(
-          `${selector.text}: its subject names an element type. Select a class the library puts on its own element, or an element inside .${typographyClass}, and leave <body>, <html> and every other element of the page to the app.`,
+          `${selector.text}: its subject names an element type. Select a class the library puts on its own element, or an element inside .${typographyClass} that ends in ${noPartCondition}, and leave <body>, <html> and every other element of the page to the app.`,
         );
       }
       if (!selector.requiresAClass && more.length > 0) {

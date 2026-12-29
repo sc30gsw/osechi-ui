@@ -1,4 +1,5 @@
 import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stepWords, withCall } from "#/scripts/formal/view-words.ts";
 
 const where = "the floating window view";
 
@@ -33,10 +34,5 @@ export function state({ dragging }: Vars): string {
 }
 
 export function step(action: string, _: Vars, to: Vars): string {
-  const told = steps[action.split("_")[0]];
-  if (told === undefined) throw new Error(`${action} is no action of the floating window model.`);
-  const called = stringIn(to.called, where);
-  return called === "none"
-    ? `${told}, and nothing runs`
-    : `${told}, and ${called.replace(" ", " then ")} runs`;
+  return withCall(stepWords(steps, action, where), stringIn(to.called, where));
 }

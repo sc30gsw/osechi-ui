@@ -33,11 +33,8 @@ export class ShardSequencer extends BaseSequencer {
   override async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
     const sorted = await super.sort(files);
     if (process.env.OSECHI_MUTATED_PACKAGE === undefined) return sorted;
-    return sorted.toSorted(
-      (a, b) =>
-        a.project.config.sequence.groupOrder - b.project.config.sequence.groupOrder ||
-        compared(a.project.name, b.project.name) ||
-        secondsOf(a) - secondsOf(b),
+    return [...Map.groupBy(sorted, ({ project }) => project.name).values()].flatMap((ofAProject) =>
+      ofAProject.toSorted((a, b) => secondsOf(a) - secondsOf(b)),
     );
   }
 }

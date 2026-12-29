@@ -1,5 +1,10 @@
 import { expect, test } from "vite-plus/test";
-import { fullscreenRefused, pointerAway, uiSdkStrict } from "#/tests/support/project-setups.ts";
+import {
+  elementsByIdentity,
+  fullscreenRefused,
+  pointerAway,
+  uiSdkStrict,
+} from "#/tests/support/project-setups.ts";
 import { allProjectSettings } from "#/tests/support/run-settings.ts";
 
 test(
@@ -28,6 +33,21 @@ test("every browser project takes the pointer away before each test file", () =>
     .map(
       ([name]) =>
         `${name}: its setupFiles lack ${pointerAway}, so the pointer stays where the last test file of the same page left it, and holds or opens what the next one shows there. Give the project the setup through withBrowserSetups in vite.config.ts.`,
+    );
+
+  expect(settings.length).toBeGreaterThan(0);
+  expect(lacking).toEqual([]);
+});
+
+test("every browser project compares elements by identity", () => {
+  const settings = Object.entries(
+    allProjectSettings("whether every browser project compares elements by identity"),
+  ).filter(([, { browser }]) => browser.enabled);
+  const lacking = settings
+    .filter(([, { setupFiles }]) => !setupFiles.includes(elementsByIdentity))
+    .map(
+      ([name]) =>
+        `${name}: its setupFiles lack ${elementsByIdentity}, so toEqual there takes an element drawn again for the one it replaced. Give the project the setup through withBrowserSetups in vite.config.ts.`,
     );
 
   expect(settings.length).toBeGreaterThan(0);

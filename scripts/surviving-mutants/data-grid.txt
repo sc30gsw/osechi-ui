@@ -9,11 +9,8 @@ packages/data-grid/src/DataGrid.tsx: "radius", | "radius" => ""
 packages/data-grid/src/DataGrid.tsx: "size", | "size" => ""
 packages/data-grid/src/DataGrid.tsx: "store", | "store" => ""
 packages/data-grid/src/DataGrid.tsx: "stripedColor", | "stripedColor" => ""
-packages/data-grid/src/DataGrid.tsx: <For each={row().getVisibleCells()} keyed={(cell) => cell.column.id}> | (cell) => cell.column.id => () => undefined
 packages/data-grid/src/DataGrid.tsx: <For each={table().getHeaderGroups()} keyed={(group) => group.id}> | (group) => group.id => () => undefined
 packages/data-grid/src/DataGrid.tsx: <div {...part("scrollContainer")} data-native={props.withScrollArea ? undefined : ""}> | "" => "Stryker was here!"
-packages/data-grid/src/DataGrid.tsx: createDataGrid<Data>({ data: () => own.data ?? [], columns: () => own.columns ?? [] }), | [] => ["Stryker was here"] (1 of 2)
-packages/data-grid/src/DataGrid.tsx: createDataGrid<Data>({ data: () => own.data ?? [], columns: () => own.columns ?? [] }), | [] => ["Stryker was here"] (2 of 2)
 packages/data-grid/src/DataGrid.tsx: tableLayout: "fixed", | "fixed" => ""
 packages/data-grid/src/DataGrid.tsx: textOverflow: "ellipsis", | "ellipsis" => "" (2 of 2)
 packages/data-grid/src/DataGrid.tsx: {...omit(given(), "class", "style")} | "class" => ""
@@ -31,15 +28,10 @@ packages/data-grid/src/create-data-grid.ts: const getSubRows = createMemo(() => 
 packages/data-grid/src/create-data-grid.ts: get getSubRows() { | { … => {}
 packages/data-grid/src/create-data-grid.ts: return shared === undefined ? written : [...written]; | shared === undefined => false
 packages/data-grid/src/internal-grid-columns.tsx: <For each={props.columns} keyed={(column) => column.id}> | (column) => column.id => () => undefined
-packages/data-grid/src/internal-grid-scroller.tsx: scrollbars={props.limitsHeight ? "xy" : "x"} | "xy" => ""
 packages/data-grid/src/internal-header.ts: const places = header.headerGroup?.headers.filter(({ column }) => column.id === header.column.id); | ({ column }) => column.id === header.column.id => () => undefined
 packages/data-grid/src/internal-header.ts: const places = header.headerGroup?.headers.filter(({ column }) => column.id === header.column.id); | column.id === header.column.id => column.id !== header.column.id
 packages/data-grid/src/internal-header.ts: const places = header.headerGroup?.headers.filter(({ column }) => column.id === header.column.id); | column.id === header.column.id => false
-packages/data-grid/src/internal-header.ts: const places = header.headerGroup?.headers.filter(({ column }) => column.id === header.column.id); | column.id === header.column.id => true
 packages/data-grid/src/internal-header.ts: const places = header.headerGroup?.headers.filter(({ column }) => column.id === header.column.id); | header.headerGroup?.headers => header.headerGroup.headers
-packages/data-grid/src/internal-header.ts: const places = header.headerGroup?.headers.filter(({ column }) => column.id === header.column.id); | header.headerGroup?.headers.filter(({ column }) => column.id === header.column.id) => header.headerGroup?.headers
-packages/data-grid/src/internal-header.ts: export function headerKey<Data extends RowData>(header: DataGridHeader<Data>): string { | { … => {}
-packages/data-grid/src/internal-header.ts: return `${places?.indexOf(header)}_${header.column.id}`; | `${places?.indexOf(header)}_${header.column.id}` => ``
 packages/data-grid/src/internal-header.ts: return `${places?.indexOf(header)}_${header.column.id}`; | places?.indexOf => places.indexOf
 packages/data-grid/src/internal-reactivity.ts: else observer.next?.(value); | observer.next?.(value) => observer.next(value)
 packages/data-grid/src/internal-reactivity.ts: if ((options?.compare ?? Object.is)(staged.value, value)) return; | (options?.compare ?? Object.is)(staged.value, value) => false
@@ -63,6 +55,5 @@ packages/data-grid/src/internal-reusing-row-model.ts: inputs.columns === before.
 packages/data-grid/src/internal-reusing-row-model.ts: inputs.columns === before.columns && | inputs.columns === before.columns => inputs.columns !== before.columns
 packages/data-grid/src/internal-reusing-row-model.ts: inputs.columns === before.columns && | inputs.columns === before.columns => true
 packages/data-grid/src/internal-reusing-row-model.ts: return true; | true => false
-packages/data-grid/src/internal-reusing-row-model.ts: row.depth === place.depth && | row.depth === place.depth => true
 packages/data-grid/src/internal-table.ts: columns: [], | [] => ["Stryker was here"]
 packages/data-grid/src/internal-table.ts: data: [], | [] => ["Stryker was here"]

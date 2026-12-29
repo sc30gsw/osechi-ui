@@ -29,13 +29,11 @@ packages/carousel/src/Carousel.tsx: props: () => ({ page: index + 1, id: String(
 packages/carousel/src/Carousel.tsx: type: "media", | "media" => ""
 packages/carousel/src/Carousel.tsx: widget === undefined || widget === indicatorsElement | widget === indicatorsElement => false
 packages/carousel/src/Carousel.variables.ts: "carousel-control-size": { kind: "length", responsive: false }, | false => true
-packages/carousel/src/Carousel.variables.ts: "carousel-controls-offset": { kind: "length", scale: "spacing", responsive: false }, | "length" => ""
 packages/carousel/src/Carousel.variables.ts: "carousel-controls-offset": { kind: "length", scale: "spacing", responsive: false }, | false => true
 packages/carousel/src/Carousel.variables.ts: "carousel-height": { kind: "length", responsive: false }, | false => true
 packages/carousel/src/Carousel.variables.ts: "carousel-slide-size": { kind: "length", responsive: true }, | "length" => ""
 packages/carousel/src/CarouselSlide.tsx: keep: ["children"], | "children" => ""
 packages/carousel/src/CarouselSlide.tsx: keep: ["children"], | ["children"] => []
-packages/carousel/src/internal-autoplay-clock.ts: const isAnew = starts || turn.index !== before.index || turn.delay !== before.delay; | turn.delay !== before.delay => false
 packages/carousel/src/internal-autoplay-clock.ts: let before: Turn = { playing: false, waits: false, index: 0, delay: 0 }; | false => true (1 of 2)
 packages/carousel/src/internal-autoplay-clock.ts: let before: Turn = { playing: false, waits: false, index: 0, delay: 0 }; | false => true (2 of 2)
 packages/carousel/src/internal-autoplay-clock.ts: let before: Turn = { playing: false, waits: false, index: 0, delay: 0 }; | { playing: false, waits: false, index: 0, delay: 0 } => {}
@@ -55,11 +53,8 @@ packages/carousel/src/internal-carousel-autoplay.ts: { defer: true }, | true => 
 packages/carousel/src/internal-carousel-autoplay.ts: { defer: true }, | true => false (2 of 2)
 packages/carousel/src/internal-carousel-autoplay.ts: { defer: true }, | { defer: true } => {} (1 of 2)
 packages/carousel/src/internal-carousel-autoplay.ts: { defer: true }, | { defer: true } => {} (2 of 2)
-packages/carousel/src/internal-carousel-jump.ts: axis === "vertical" ? viewport.scrollTop : viewport.scrollLeft; | axis === "vertical" => true
 packages/carousel/src/internal-carousel-jump.ts: if (!tellsOfTheEnd && Math.abs(to - from) < leftForTheSpring) return; | !tellsOfTheEnd && Math.abs(to - from) < leftForTheSpring => false
 packages/carousel/src/internal-carousel-jump.ts: if (!tellsOfTheEnd && Math.abs(to - from) < leftForTheSpring) return; | !tellsOfTheEnd => tellsOfTheEnd
-packages/carousel/src/internal-carousel-jump.ts: if (!tellsOfTheEnd && Math.abs(to - from) < leftForTheSpring) return; | to - from => to + from
-packages/carousel/src/internal-carousel-jump.ts: if (!tellsOfTheEnd) viewport.style.scrollSnapType = "none"; | "none" => ""
 packages/carousel/src/internal-carousel-jump.ts: if (next !== undefined) scrollToRest(viewport, restOf(next, viewport, axis), axis); | next !== undefined => true
 packages/carousel/src/internal-carousel-jump.ts: parent !== null && parent !== viewport && "offsetParent" in parent; | parent !== null => true
 packages/carousel/src/internal-carousel-keys.ts: return from === null || from === viewport | from === null => false

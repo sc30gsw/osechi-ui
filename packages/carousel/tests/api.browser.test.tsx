@@ -1,34 +1,21 @@
-import { render } from "@solidjs/web";
-import { flush, Repeat } from "solid-js";
-import { afterEach, expect, test, vi } from "vite-plus/test";
+import { Repeat } from "solid-js";
+import { expect, test, vi } from "vite-plus/test";
 import type { CarouselProps } from "#/src/Carousel.tsx";
 import type { CarouselApi } from "#/src/types.ts";
 import { builtStylesheetLoaded } from "#/tests/support/built-stylesheet.ts";
+import { drawn } from "#/tests/support/drawn.ts";
 
 const { Carousel } = await import("#/dist/Carousel.jsx");
 
 await builtStylesheetLoaded();
 
-let leave: (() => void) | undefined;
-afterEach(() => leave?.());
-
 async function mounted(props: CarouselProps = {}, count = 3) {
-  const host = document.createElement("div");
-  document.body.append(host);
   let api: CarouselApi | undefined;
-  const dispose = render(
-    () => (
-      <Carousel aria-label="Photos" height={120} {...props} getApi={(given) => (api = given)}>
-        <Repeat count={count}>{(index) => <Carousel.Slide>{index}</Carousel.Slide>}</Repeat>
-      </Carousel>
-    ),
-    host,
-  );
-  flush();
-  leave = () => {
-    dispose();
-    host.remove();
-  };
+  drawn(() => (
+    <Carousel aria-label="Photos" height={120} {...props} getApi={(given) => (api = given)}>
+      <Repeat count={count}>{(index) => <Carousel.Slide>{index}</Carousel.Slide>}</Repeat>
+    </Carousel>
+  ));
   await vi.waitFor(() => expect(api).toBeDefined());
   if (api === undefined) throw new Error("the carousel gave no api.");
   return api;

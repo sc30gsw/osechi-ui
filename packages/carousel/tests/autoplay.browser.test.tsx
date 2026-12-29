@@ -126,6 +126,7 @@ test("a new delay gives the slide that shows its whole time", async () => {
   const carousel = await mounted({ delay: 8000 });
   await carousel.after(3000);
   await carousel.set({ delay: 1000 });
+  expect(carousel.api.timeUntilNext()).toBe(1000);
   await carousel.after(999);
   expect(carousel.shown()).toBe("Slide 1 of 3");
   await carousel.after(1);
@@ -606,18 +607,24 @@ test.for<[string, CarouselProps]>([
     }),
 );
 
-test("without the scrollend event each jump in a vertical carousel, also back to the first slide, is at once near its slide", () =>
-  withoutScrollEnd(async () => {
-    const carousel = await jumping({ orientation: "vertical", count: 3 });
-    for (const rest of [...carousel.rests.slice(1), carousel.rests[0]]) {
-      await carousel.after(1000);
-      expect(carousel.shown()).toBe(rest?.shown);
-      expect(Math.abs(carousel.place().top - (rest?.top ?? 0))).toBeLessThan(3);
-      await vi.waitFor(() => expect(carousel.place()).toEqual(rest));
-      await carousel.after(200);
-      await nextFrame();
-    }
-  }));
+test.for([
+  ["horizontal", "left"],
+  ["vertical", "top"],
+] as const)(
+  "without the scrollend event each jump in a %s carousel, also back to the first slide, is at once near its slide",
+  ([orientation, side]) =>
+    withoutScrollEnd(async () => {
+      const carousel = await jumping({ orientation, count: 3 });
+      for (const rest of [...carousel.rests.slice(1), carousel.rests[0]]) {
+        await carousel.after(1000);
+        expect(carousel.shown()).toBe(rest?.shown);
+        expect(Math.abs(carousel.place()[side] - (rest?.[side] ?? 0))).toBeLessThan(3);
+        await vi.waitFor(() => expect(carousel.place()).toEqual(rest));
+        await carousel.after(200);
+        await nextFrame();
+      }
+    }),
+);
 
 test("without the scrollend event a jump between slides that rest at one place leaves them there", () =>
   withoutScrollEnd(async () => {

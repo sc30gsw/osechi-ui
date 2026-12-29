@@ -1,31 +1,18 @@
-import { type JSX, render } from "@solidjs/web";
-import { Errored, flush } from "solid-js";
-import { afterEach, expect, test } from "vite-plus/test";
+import type { JSX } from "@solidjs/web";
+import { Errored } from "solid-js";
+import { expect, test } from "vite-plus/test";
 import type { CarouselProps } from "#/src/Carousel.tsx";
 import type { CarouselSlideProps } from "#/src/CarouselSlide.tsx";
 import { builtStylesheetLoaded } from "#/tests/support/built-stylesheet.ts";
+import { drawn } from "#/tests/support/drawn.ts";
 
 const { Carousel } = await import("#/dist/Carousel.jsx");
 const { OsechiProvider } = await import("@osechi/core");
 
 await builtStylesheetLoaded();
 
-let leave: (() => void) | undefined;
-afterEach(() => {
-  leave?.();
-  leave = undefined;
-});
-
 function shown(content: () => JSX.Element) {
-  const host = document.createElement("div");
-  host.style.width = "400px";
-  document.body.append(host);
-  const dispose = render(content, host);
-  flush();
-  leave = () => {
-    dispose();
-    host.remove();
-  };
+  const host = drawn(content);
   const found = (selector: string) => {
     const element = host.querySelector<HTMLElement>(selector);
     if (element === null) throw new Error(`the page has no ${selector}.`);
@@ -95,7 +82,6 @@ test("a slide is named, tells its orientation and takes the name an app gives it
   expect(plain.getAttribute("aria-label")).toBe("Carousel slide");
   expect(plain.dataset.orientation).toBe("vertical");
   expect(plain.classList).toContain(Carousel.Slide.classes.root);
-  leave?.();
   expect(withOneSlide({}, { "aria-label": "Sea" }).slide().getAttribute("aria-label")).toBe("Sea");
 });
 
@@ -126,6 +112,10 @@ test("the sizes and spaces of a carousel take a number, a length and a step of t
   expect(found('[aria-label="Next slide"]').getBoundingClientRect().width).toBe(50);
   expect(getComputedStyle(found(".osechi-Carousel-controls")).paddingInlineStart).toBe("32px");
   expect(getComputedStyle(found(".osechi-Carousel-container")).columnGap).toBe("20px");
+  const numbered = withOneSlide({ controlsOffset: 30 });
+  expect(getComputedStyle(numbered.found(".osechi-Carousel-controls")).paddingInlineStart).toBe(
+    "30px",
+  );
 });
 
 test("a slide size and a gap keyed by a breakpoint follow the width of the page", () => {

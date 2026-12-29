@@ -1,33 +1,20 @@
-import { type JSX, render } from "@solidjs/web";
-import { flush, Repeat } from "solid-js";
-import { afterEach, expect, test } from "vite-plus/test";
+import type { JSX } from "@solidjs/web";
+import { Repeat } from "solid-js";
+import { expect, test } from "vite-plus/test";
 import type { CarouselProps } from "#/src/Carousel.tsx";
 import { builtStylesheetLoaded } from "#/tests/support/built-stylesheet.ts";
+import { drawn } from "#/tests/support/drawn.ts";
 
 const { Carousel } = await import("#/dist/Carousel.jsx");
 
 await builtStylesheetLoaded();
 
-let leave: (() => void) | undefined;
-afterEach(() => leave?.());
-
 function mounted(props: CarouselProps, inside: () => JSX.Element) {
-  const host = document.createElement("div");
-  document.body.append(host);
-  const dispose = render(
-    () => (
-      <Carousel aria-label="Photos" height={120} {...props}>
-        <Repeat count={3}>{() => <Carousel.Slide>{inside()}</Carousel.Slide>}</Repeat>
-      </Carousel>
-    ),
-    host,
-  );
-  flush();
-  leave = () => {
-    dispose();
-    host.remove();
-  };
-  return host;
+  return drawn(() => (
+    <Carousel aria-label="Photos" height={120} {...props}>
+      <Repeat count={3}>{() => <Carousel.Slide>{inside()}</Carousel.Slide>}</Repeat>
+    </Carousel>
+  ));
 }
 
 function isKeptFromTheBrowser(target: Element | null | undefined, key: string) {

@@ -6,6 +6,7 @@ export const packagesBuiltFirst = [
 export const uiSdkStrict = "tests/support/ui-sdk-strict.ts";
 
 export const pointerAway = "tests/support/pointer-away.ts";
+export const elementsByIdentity = "tests/support/elements-by-identity.ts";
 export const fullscreenRefused = "tests/support/fullscreen-refused.ts";
 
 export const nodeTestFiles = [

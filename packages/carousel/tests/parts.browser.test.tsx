@@ -1,20 +1,15 @@
-import { type JSX, render } from "@solidjs/web";
+import type { JSX } from "@solidjs/web";
 import { createSignal, flush, Repeat } from "solid-js";
-import { afterEach, expect, test, vi } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 import type { CarouselProps } from "#/src/Carousel.tsx";
 import type { CarouselApi } from "#/src/types.ts";
 import { builtStylesheetLoaded } from "#/tests/support/built-stylesheet.ts";
+import { drawn } from "#/tests/support/drawn.ts";
 
 const { Carousel } = await import("#/dist/Carousel.jsx");
 const { OsechiProvider } = await import("@osechi/core");
 
 await builtStylesheetLoaded();
-
-let leave: (() => void) | undefined;
-afterEach(() => {
-  leave?.();
-  leave = undefined;
-});
 
 const threeSlides = () => (
   <Repeat count={3}>
@@ -27,15 +22,7 @@ const threeSlides = () => (
 );
 
 async function shown(content: () => JSX.Element) {
-  const host = document.createElement("div");
-  host.style.width = "400px";
-  document.body.append(host);
-  const dispose = render(content, host);
-  flush();
-  leave = () => {
-    dispose();
-    host.remove();
-  };
+  const host = drawn(content);
   const all = (selector: string) => [...host.querySelectorAll<HTMLElement>(selector)];
   const part = (name: string, at = 0) => {
     const element = all(`.osechi-Carousel-${name}`)[at];
@@ -398,7 +385,6 @@ test("an unstyled carousel leaves its slides unstyled, and classes reach the sli
   const styled = await mounted({ classes: { slide: "app-slide" } });
   expect(styled.all(".app-slide")).toHaveLength(3);
   expect(getComputedStyle(styled.slide(0)).position).toBe("relative");
-  leave?.();
   const plain = await mounted({ unstyled: true });
   expect(getComputedStyle(plain.slide(0)).position).toBe("static");
 });

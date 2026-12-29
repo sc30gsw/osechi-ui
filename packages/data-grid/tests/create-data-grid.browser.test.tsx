@@ -240,6 +240,26 @@ test("a row keeps its object while the rows under it stay, and is a new one once
   expect(fewer.row).not.toBe(renamed.row);
 });
 
+test("a row that goes deeper with the row above it takes its new depth, though its record stays", () => {
+  type Leader = Person & { reports?: Leader[] };
+  const bo: Leader = { id: "b", name: "Bo", age: 20 };
+  const ada: Leader = { id: "a", name: "Ada", age: 36, reports: [bo] };
+  const [data, setData] = createSignal<Leader[]>([ada]);
+  const grid = mount(() =>
+    createDataGrid<Leader>({
+      data,
+      columns: [{ accessorKey: "name" }],
+      getRowId: (person) => person.id,
+      tableOptions: { getSubRows: ({ reports }) => reports },
+    }),
+  );
+  const depths = () => grid.table.getRowModel().flatRows.map(({ id, depth }) => `${id} ${depth}`);
+  expect(depths()).toEqual(["a 0", "b 1"]);
+  setData([{ id: "x", name: "Xe", age: 50, reports: [ada] }]);
+  flush();
+  expect(depths()).toEqual(["x 0", "a 1", "b 2"]);
+});
+
 test("a row is found by its id after its record changed", () => {
   const { grid, setData } = peopleGrid();
   grid.table.getRowModel();

@@ -135,15 +135,19 @@ test("a colour is a palette of the theme or any colour, a radius a step, a numbe
 test("minHeight and height set the height of the rows and the header together", () => {
   const [props, setProps] = createSignal<DataGridProps<Person>>({ minHeight: 300 });
   const { all, look } = drawn(props);
+  const scrollbars = () =>
+    all(".osechi-ScrollArea-scrollbar").map(({ dataset }) => dataset.orientation);
   const height = () => all(".osechi-DataGrid-scrollContainer")[0]?.getBoundingClientRect().height;
   expect(height()).toBe(300);
   expect(look(".osechi-ScrollArea-viewport").overflowY).toBe("hidden");
   expect(look(".osechi-ScrollArea-viewport").overflowX).not.toBe("hidden");
+  expect(scrollbars()).toEqual(["horizontal"]);
   setProps({ height: 60 });
   flush();
   expect(height()).toBe(60);
   expect(look(".osechi-ScrollArea-viewport").overflowY).not.toBe("hidden");
   expect(look(".osechi-ScrollArea-viewport").overflowX).not.toBe("hidden");
+  expect(scrollbars()).toEqual(["horizontal", "vertical"]);
 });
 
 test("with tableLayout auto the content sets the widths of the columns", () => {

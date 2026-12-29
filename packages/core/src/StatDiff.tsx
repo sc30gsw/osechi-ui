@@ -51,7 +51,7 @@ export type StatDiffProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** The change. Above zero it points up, below zero down, and at zero it has no arrow. The written percentage decides that after rounding, so that 0.04 has no arrow; with a `formatter` or `children` the exact value does. `NaN` and an infinity write nothing. */
+    /** The change. Above zero it points up, below zero down, and at zero it has no arrow. The written percentage decides that after rounding, so that 0.04 has no arrow; with a `formatter` or `children` the exact value does. `NaN` and an infinity are not written. */
     value?: number;
     /** Which way is good, and green; the other is red. `none` keeps both grey. That of the `Stat` around it unless given, then that of the theme, then `up`. */
     positiveDirection?: StatDirection;

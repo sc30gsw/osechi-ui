@@ -30,7 +30,7 @@ export type StatCountdownProps = ElementProps<
     value?: Date | number;
     /** How the time left is written: `D`, `H`, `m` and `s`, each repeated for its fewest digits, and `S` for tenths, `SS` for hundredths and `SSS` for thousandths of a second. Each of `D` to `s` holds the larger ones left out before it, so that `mm:ss` writes 62 minutes as `62:00`, and `S` holds only the part of a second. Without `S` the time is rounded up to the smallest unit. Text in square brackets stays as it is. */
     format?: string;
-    /** Called once for each `value` when its moment comes, and at once when it is already past. */
+    /** Called once when the moment comes, and at once when a `value` is already past, unless it was called since the last countdown ran. */
     onFinish?: () => void;
     /** Called at each tick with the milliseconds left. */
     onTick?: (remainingMs: number) => void;

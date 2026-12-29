@@ -69,7 +69,7 @@ export type StatProps = ElementProps<
     formatter?: (value: number | string) => JSX.Element;
     /** The change since before, under the value: a percentage that points up above zero and down below it. */
     diff?: number;
-    /** Which way is good, and green; the other is red. `none` keeps both grey. `up` unless given. */
+    /** Which way is good, and green; the other is red. `none` keeps both grey. That of the theme for `Stat.Diff` unless given, then `up`. */
     positiveDirection?: StatDirection;
     /** Writes the change in place of a signed percentage with one decimal at most, such as `+12.4%`. */
     diffFormatter?: (diff: number) => JSX.Element;

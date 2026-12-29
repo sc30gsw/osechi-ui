@@ -51,7 +51,7 @@ const styles = stylex.create({
     borderColor: { default: null, [forcedColors]: "Highlight" },
     borderRadius: `var(--pagination-control-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`,
     color: {
-      default: null,
+      default: "inherit",
       "[data-active]": "var(--pagination-active-color, inherit)",
     },
     cursor: { default: null, "[data-disabled]": "not-allowed" },

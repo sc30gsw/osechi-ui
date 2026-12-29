@@ -411,9 +411,11 @@ function constantReadBy(value: ts.Expression, file: string): string | undefined 
   return readProperty.exec(constantValue(value, file) ?? "")?.[1];
 }
 
+const inherits = /^(?:inherit|var\(--[\w-]+, inherit\))$/;
+
 function tokenForAWord(word: string, property: string | undefined): string | undefined {
   if (property === "backgroundColor" && word === "transparent") return pageBackground;
-  if (property === "color" && word === "inherit") return "--osechi-color-text";
+  if (property === "color" && inherits.test(word)) return "--osechi-color-text";
   return Object.hasOwn(namedColours, word) ? word : undefined;
 }
 
@@ -477,8 +479,6 @@ const shadeReads: ReadonlyMap<string, Shade> = new Map(
 function shadeReferencedBy(value: ts.Expression | undefined): Shade | undefined {
   return value && ts.isStringLiteral(value) ? shadeReads.get(value.text) : undefined;
 }
-
-const inherits = /^(?:inherit|var\(--[\w-]+, inherit\))$/;
 
 function isInherit(value: ts.Expression | undefined): boolean {
   return value !== undefined && ts.isStringLiteral(value) && inherits.test(value.text);
@@ -1068,6 +1068,8 @@ test.for(["inherit", "var(--set-by-an-app, inherit)"])(
 
     expect(violationsOf(root, `color: "${inherited}", backgroundColor: ${body}`)).toEqual([]);
     expect(violationsOf(root, `color: "${inherited}", backgroundColor: ${text}`)).not.toEqual([]);
+    expect(violationsOf(`color: "${inherited}", backgroundColor: ${body}`)).toEqual([]);
+    expect(violationsOf(`color: "${inherited}", backgroundColor: ${text}`)).not.toEqual([]);
   },
 );
 

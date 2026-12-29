@@ -18,6 +18,8 @@ export type DelayedHoverOptions = {
 export type DelayedHoverHandlers = {
   readonly openDropdown: () => void;
   readonly closeDropdown: () => void;
+  /** Drops the call that still waits, for content that opens or closes another way. */
+  readonly clearTimeouts: () => void;
 };
 
 /**
@@ -48,6 +50,7 @@ export function createDelayedHover(options: DelayedHoverOptions): DelayedHoverHa
     if (waits !== undefined) waiting.timer = setTimeout(() => run(waits), delay);
     if (runs !== undefined) run(runs);
   };
+  const clearTimeouts = () => clearTimeout(waiting.timer);
   onCleanup(() => {
     owner.live = false;
     clearTimeout(waiting.timer);
@@ -55,5 +58,6 @@ export function createDelayedHover(options: DelayedHoverOptions): DelayedHoverHa
   return {
     openDropdown: () => ask("open", () => access(options.openDelay)),
     closeDropdown: () => ask("close", () => access(options.closeDelay)),
+    clearTimeouts,
   };
 }

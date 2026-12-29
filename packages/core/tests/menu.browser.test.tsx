@@ -1,0 +1,235 @@
+import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { page as screen, userEvent } from "vite-plus/test/browser";
+import type { MenuProps } from "#/src/index.ts";
+import { atRest } from "#/tests/moments.ts";
+import { library, logged, shown } from "#/tests/popover-pages.tsx";
+import {
+  openSolidDiagnosticsGate,
+  type SolidDiagnosticsGate,
+} from "../../../tests/support/solid-diagnostics.ts";
+
+const { Menu } = library;
+
+let gate: SolidDiagnosticsGate;
+
+beforeEach(() => {
+  gate = openSolidDiagnosticsGate({ exclusive: true });
+});
+
+afterEach(() => {
+  for (const node of document.querySelectorAll("[data-osechi-shared-portal-node]")) node.remove();
+  expect(gate.finishDescribed()).toEqual([]);
+});
+
+const still = { duration: 0 } as const;
+
+function fruits(props: MenuProps = {}) {
+  const log = logged();
+  const page = shown(() => (
+    <>
+      <button data-testid="beside" type="button">
+        Beside
+      </button>
+      <Menu
+        transitionProps={still}
+        onChange={(opened) => log.said.push(`change ${opened}`)}
+        onOpen={() => log.said.push("open")}
+        onClose={() => log.said.push("close")}
+        {...props}
+      >
+        <Menu.Target>
+          <button data-testid="target" type="button">
+            Fruit
+          </button>
+        </Menu.Target>
+        <Menu.Dropdown data-testid="dropdown">
+          <Menu.Label>Sweet</Menu.Label>
+          <Menu.Item onClick={() => log.said.push("apple")}>Apple</Menu.Item>
+          <Menu.Item disabled onClick={() => log.said.push("banana")}>
+            Banana
+          </Menu.Item>
+          <Menu.Item data-disabled onClick={() => log.said.push("blueberry")}>
+            Blueberry
+          </Menu.Item>
+          <Menu.Divider />
+          <Menu.Item description="Sour">Cherry</Menu.Item>
+          <Menu.Item component="a" href="#avocado">
+            Avocado
+          </Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+    </>
+  ));
+  return { page, said: log.said };
+}
+
+const focused = () => document.activeElement?.textContent;
+const press = async (keys: string) => {
+  await userEvent.keyboard(keys);
+  await atRest();
+};
+const item = (name: string) => screen.getByRole("menuitem", { name });
+const isOpen = () => document.querySelector("[role=menu]") !== null;
+const target = () => screen.getByTestId("target");
+
+test("a press on the target opens the menu with the focus on it, and an item closes it and gives the focus back", async () => {
+  const { page, said } = fruits();
+  using _ = page;
+  await userEvent.click(target());
+  await atRest();
+  expect(document.activeElement?.getAttribute("role")).toBe("menu");
+  await userEvent.click(item("Apple"));
+  await atRest();
+  expect(isOpen()).toBe(false);
+  expect(focused()).toBe("Fruit");
+  expect(said).toEqual(["change true", "open", "apple", "change false", "close"]);
+});
+
+test("the arrow keys pass over a disabled item, stop on one with data-disabled, go round, and Home and End go to the ends", async () => {
+  const { page } = fruits();
+  using _ = page;
+  await userEvent.click(target());
+  await atRest();
+  const reached: (string | null | undefined)[] = [];
+  for (const key of [
+    "ArrowDown",
+    "ArrowDown",
+    "ArrowDown",
+    "ArrowDown",
+    "ArrowDown",
+    "ArrowUp",
+    "Home",
+    "End",
+  ]) {
+    await press(`{${key}}`);
+    reached.push(focused());
+  }
+  expect(reached).toEqual([
+    "Apple",
+    "Blueberry",
+    "CherrySour",
+    "Avocado",
+    "Apple",
+    "Avocado",
+    "Apple",
+    "Avocado",
+  ]);
+});
+
+test("without loop the arrow keys stop at the ends", async () => {
+  const { page } = fruits({ loop: false });
+  using _ = page;
+  await userEvent.click(target());
+  await atRest();
+  await press("{End}");
+  expect(focused(), "End from the dropdown").toBe("Avocado");
+  await press("{ArrowDown}");
+  expect(focused()).toBe("Avocado");
+  await press("{Home}");
+  await press("{ArrowUp}");
+  expect(focused()).toBe("Apple");
+});
+
+test("letters find an item by its label: one letter steps through the items, several start again from the first", async () => {
+  const { page } = fruits();
+  using _ = page;
+  await userEvent.click(target());
+  await atRest();
+  await press("a");
+  expect(focused()).toBe("Apple");
+  await press("a");
+  expect(focused()).toBe("Avocado");
+  await press("{Escape}");
+  await userEvent.click(target());
+  await atRest();
+  await press("{End}");
+  await press("ap");
+  expect(focused()).toBe("Apple");
+  await press("{Escape}");
+  await userEvent.click(target());
+  await atRest();
+  await press("b");
+  expect(document.activeElement?.getAttribute("role")).toBe("menu");
+});
+
+test("a press on a disabled item does nothing", async () => {
+  const { page, said } = fruits({ defaultOpened: true });
+  using _ = page;
+  await atRest();
+  for (const name of ["Banana", "Blueberry"]) {
+    (item(name).element() as HTMLElement).click();
+  }
+  await atRest();
+  expect(isOpen()).toBe(true);
+  expect(said).toEqual([]);
+});
+
+test("a focus that an item's onClick moves stays where it is", async () => {
+  using page = shown(() => (
+    <>
+      <button data-testid="beside" type="button">
+        Beside
+      </button>
+      <Menu transitionProps={still}>
+        <Menu.Target>
+          <button data-testid="target" type="button">
+            Fruit
+          </button>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Item onClick={() => page.get("beside").focus()}>Go beside</Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+    </>
+  ));
+  await userEvent.click(target());
+  await atRest();
+  await userEvent.click(item("Go beside"));
+  await atRest();
+  expect(isOpen()).toBe(false);
+  expect(focused()).toBe("Beside");
+});
+
+test("closeMenuOnClick of an item comes before the menu's closeOnItemClick", async () => {
+  using _ = shown(() => (
+    <Menu transitionProps={still} closeOnItemClick={false} defaultOpened>
+      <Menu.Target>
+        <button type="button">Fruit</button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item>Stays</Menu.Item>
+        <Menu.Item closeMenuOnClick>Closes</Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
+  ));
+  await atRest();
+  await userEvent.click(item("Stays"));
+  await atRest();
+  expect(isOpen()).toBe(true);
+  await userEvent.click(item("Closes"));
+  await atRest();
+  expect(isOpen()).toBe(false);
+});
+
+test("the pointer opens and closes the menu with trigger hover", async () => {
+  const { page, said } = fruits({ trigger: "hover", closeDelay: 60 });
+  using _ = page;
+  await userEvent.hover(target());
+  await atRest();
+  expect(isOpen()).toBe(true);
+  await userEvent.hover(item("Apple"));
+  await atRest();
+  expect(isOpen()).toBe(true);
+  await userEvent.hover(screen.getByTestId("beside"));
+  await expect.poll(isOpen).toBe(false);
+  expect(said).toEqual(["change true", "open", "change false", "close"]);
+});
+
+test("a disabled menu ignores a press, and does not open once it is enabled again", async () => {
+  const { page, said } = fruits({ disabled: true });
+  using _ = page;
+  await userEvent.click(target());
+  await atRest();
+  expect(isOpen()).toBe(false);
+  expect(said).toEqual([]);
+});

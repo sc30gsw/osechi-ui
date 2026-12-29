@@ -2,7 +2,6 @@ import type { Page } from "playwright";
 import { afterEach, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { calendarNames, calendarSectionId } from "#/src/sections/calendar-setups.ts";
-import { formalModels } from "../../../scripts/formal-verification.ts";
 import { initialStateWhere, parseAction } from "../../../scripts/formal/state-graph.ts";
 import { stepTable } from "../../../scripts/formal/step-table.ts";
 import { checkedGraph } from "../../../scripts/formal/tlc.ts";
@@ -24,7 +23,7 @@ afterEach(() => {
   ).toEqual([]);
 });
 
-const model = formalModels.calendar;
+const model = "formal/calendar/Calendar.tla.ts";
 const where = "the playground's calendar of four months";
 const component = "Calendar";
 const noPause = 0;

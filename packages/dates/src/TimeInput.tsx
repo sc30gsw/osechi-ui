@@ -2,6 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { InputBase } from "@osechi/core";
 import {
   callHandler,
+  agentField,
   createParts,
   defaultsOf,
   type ElementProps,
@@ -108,9 +109,13 @@ export function TimeInput(rawProps: TimeInputProps): JSX.Element {
       step={props.step ?? (countsSeconds() ? 1 : 60)}
       min={props.min ?? nativeLimits().min}
       max={props.max ?? nativeLimits().max}
-      renderRoot={(control) => (
-        <input {...control} ref={[control.ref as JSX.Ref<HTMLInputElement>, watch]} />
-      )}
+      renderRoot={(control) =>
+        agentField(
+          "input",
+          <input {...control} ref={[control.ref as JSX.Ref<HTMLInputElement>, watch]} />,
+          keepToTheLimits,
+        )
+      }
       size={props.size}
       variant={props.variant}
       onBlur={(event) => {

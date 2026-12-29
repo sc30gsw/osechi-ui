@@ -7,6 +7,9 @@ export const yearPickerFixtures = {
     booleanAttribute: "hidden",
     takesDisplay: true,
     polymorphic: false,
+    partsMissingFromServerMarkup: ["yearPickerRoot", "presetsList", "presetButton"],
+    drawnBy: { yearsListControl: "PickerControl" },
+    wraps: "Calendar",
     elementProps: { nextIcon: true, previousIcon: true },
     props: {
       defaultDate: "2026-01-15",

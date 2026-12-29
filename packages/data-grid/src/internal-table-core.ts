@@ -1,4 +1,7 @@
 export {
+  columnPinningFeature,
+  columnSizingFeature,
+  columnVisibilityFeature,
   constructRow,
   constructTable,
   createColumnHelper,
@@ -9,6 +12,7 @@ export type {
   Cell,
   Column,
   ColumnHelper,
+  Header,
   Row,
   RowData,
   RowModel,

@@ -7,6 +7,10 @@ export const monthPickerFixtures = {
     booleanAttribute: "hidden",
     takesDisplay: true,
     polymorphic: false,
+    partsMissingFromServerMarkup: ["monthPickerRoot", "presetsList", "presetButton"],
+    drawnBy: { monthsListControl: "PickerControl", yearsListControl: "PickerControl" },
+    drawnWith: { yearsListControl: { level: "decade" } },
+    wraps: "Calendar",
     elementProps: { nextIcon: true, previousIcon: true },
     props: {
       defaultDate: "2026-01-15",

@@ -1,10 +1,11 @@
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
-import { createRoot, createSignal, flush, onSettled, Show } from "solid-js";
+import { action, createEffect, createRoot, createSignal, flush, onSettled, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
+import { openSolidDiagnosticsGate } from "../../../tests/support/solid-diagnostics.ts";
 
 const { Calendar, createCalendar } = await builtLibraries<LibraryExports>();
 
@@ -247,3 +248,48 @@ test("a part that a press mounts can ask for a level as it settles", async () =>
   expect(held.controller.getLevel()).toBe("year");
   expect(page.host.querySelector("[data-calendar]")).not.toBeNull();
 });
+
+for (const [from, startedBy] of [
+  [
+    "the body of an action",
+    (step: () => void) => {
+      const run = action(function* () {
+        step();
+        yield Promise.resolve();
+      });
+      return () => void run();
+    },
+  ],
+  [
+    "an effect",
+    (step: () => void) => {
+      const [isAsked, askFor] = createSignal(false);
+      createEffect(isAsked, (asked) => {
+        if (asked) step();
+      });
+      return () => askFor(true);
+    },
+  ],
+] as const) {
+  test(`a step from ${from} that a press starts turns the calendar, tells the app and reports no Solid diagnostic`, async () => {
+    const diagnostics = openSolidDiagnosticsGate();
+    const asked: string[] = [];
+    using held = alone({ defaultDate: "2022-04-11", onDateChange: (date) => asked.push(date) });
+    function Page() {
+      const start = startedBy(held.controller.next);
+      return (
+        <>
+          <button type="button" onClick={start}>
+            Start
+          </button>
+          <Calendar controller={held.controller} />
+        </>
+      );
+    }
+    using page = mounted(() => <Page />);
+    await userEvent.click(page.host.querySelector("button") ?? page.host);
+    await expect.poll(page.labels).toEqual(["May 2022"]);
+    expect(asked).toEqual(["2022-05-11"]);
+    expect(diagnostics.finish()).toEqual([]);
+  });
+}

@@ -17,6 +17,7 @@ import { test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { computed } from "#/tests/support/playground.ts";
+import { selectionMark, tabList } from "#/tests/support/tabs.ts";
 
 const test = base.extend(showsOnly("../src/sections/TabsLooksSection.tsx"));
 
@@ -36,6 +37,50 @@ async function widthsOf(page: Page, list: string): Promise<number[]> {
   );
   return [...new Set(boxes)];
 }
+
+const slides = [
+  { list: "Default variant", mark: "The line" },
+  { list: pillsList, mark: "The pill" },
+  { list: "Inset variant", mark: "The short line" },
+  { list: "Pill-compact variant", mark: "The small pill" },
+  { list: "Contained variant", mark: "The pill" },
+  { list: "Enclosed variant", mark: "The open edge" },
+  { list: "Vertical on the left", mark: "The line" },
+];
+
+describe("the mark of the selected tab", () => {
+  test("it slides to the tab a user picks and then stays with that tab, as a line and as a pill", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, sectionId, component);
+    const page = playwrightPage(hydrated);
+
+    for (const { list, mark: drawn } of slides) {
+      const shown = tabList(page, list);
+      const mark = selectionMark(shown);
+      await shown.scrollIntoViewIfNeeded();
+      await caption(
+        browser,
+        component,
+        `Before, ${list}: ${first} is selected. ${drawn} is on it.`,
+      );
+      await expect.poll(() => mark.count()).toBe(0);
+      const slid = shown.evaluate(
+        (element: HTMLElement) =>
+          new Promise<string>((resolve) => {
+            element.addEventListener("transitionrun", ({ propertyName, target }) => {
+              if ((target as Element).role === "presentation") resolve(propertyName);
+            });
+          }),
+      );
+      await tabsOf(page, list).nth(2).click();
+      await caption(browser, component, `After: a press on ${third}. ${drawn} slides to it.`);
+      expect(["left", "top", "width", "height"]).toContain(await slid);
+      await expect.poll(() => mark.count()).toBe(0);
+    }
+  });
+});
 
 describe("a member of Tabs with its own props", () => {
   test("every tab of a grown list is as wide as the others, whatever its label", async ({
@@ -156,5 +201,30 @@ describe("a member of Tabs with its own props", () => {
       inSection(page, sectionId).getByText(lookPanelOf(unstyledList, tab), { exact: true });
     expect(await panel(second).isVisible()).toBe(true);
     expect(await panel(first).isVisible()).toBe(false);
+  });
+
+  test("with forced colours the selected tab of every variant draws a line, and the others draw none", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, sectionId, component);
+    const page = playwrightPage(hydrated);
+    await page.emulateMedia({ forcedColors: "active" });
+    const lines = (list: string) =>
+      tabsOf(page, list).evaluateAll((tabs) =>
+        tabs.map((tab) => {
+          const { borderTopWidth, borderBottomWidth, borderLeftWidth } = getComputedStyle(tab);
+          return (
+            [borderTopWidth, borderBottomWidth, borderLeftWidth].some((width) => width !== "0px") ||
+            getComputedStyle(tab, "::after").content !== "none"
+          );
+        }),
+      );
+
+    for (const { list } of [...slides, { list: "Outline variant" }]) {
+      await tabList(page, list).scrollIntoViewIfNeeded();
+      await caption(browser, component, `Forced colours, ${list}: only ${first} draws a line.`);
+      expect(await lines(list)).toEqual([true, false, false]);
+    }
   });
 });

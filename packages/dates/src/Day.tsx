@@ -173,7 +173,7 @@ const defaults = defaultsOf<DayProps>(dayVariables)({ size: "sm" });
 
 export function Day(rawProps: DayProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
-  const date = () => toDateString(props.date);
+  const date = createMemo(() => toDateString(props.date));
   const today = createToday(date);
   const isToday = () => today() === date();
   const enabled = (given: boolean | undefined) => Boolean(given) && !props.disabled;

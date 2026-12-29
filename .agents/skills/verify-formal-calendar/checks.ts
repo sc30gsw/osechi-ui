@@ -1,7 +1,6 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.calendar;
+const model = "formal/calendar/Calendar.tla.ts";
 const kernel = "packages/dates/src/internal-calendar.ts";
 const pages = "packages/dates/src/internal-pages.ts";
 const differential = "tests/formal-calendar-differential.test.ts";
@@ -44,7 +43,7 @@ const disagrees = (broken: Break & { readonly file?: string }) =>
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: [differential, "tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
   ],
   breaks: [
     disagrees({
@@ -76,15 +75,15 @@ export default skillChecks({
     refused({
       name: "the model lets y pass the highest level",
       why: "A calendar never shows a level above maxLevel.",
-      replace: "  /\\ IF HasLabel(level)\n       THEN Ask(\"year\"",
-      with: "  /\\ IF TRUE\n       THEN Ask(\"year\"",
+      replace: "  if (hasLevelAbove(level, highest)) ask(\"year\", date, \"nothing\", \"key\", focus);",
+      with: "  if (focus !== \"outside\") ask(\"year\", date, \"nothing\", \"key\", focus);",
       saying: "Invariant theLevelIsBetweenTheLowestAndTheHighest is violated",
     }),
     refused({
       name: "the model keeps the focus on a label that is no button",
       why: "At the highest level the label is text, so the focus must go to the grid.",
-      replace: "IF held \\in Labels /\\ HasLabel(at) THEN held",
-      with: "IF held \\in Labels THEN held",
+      replace: "hasLevelAbove(at, highest) ? columns : 0",
+      with: "columns",
       saying: "Invariant aLabelHasFocusOnlyWhileItIsAButton is violated",
     }),
     disagrees({
@@ -96,93 +95,93 @@ export default skillChecks({
     refused({
       name: "the model turns the pages for a pick at the lowest level",
       why: "A month picked where the days are left out keeps the years shown.",
-      replace: "PickedAt(at, day) == IF at = level THEN date ELSE day",
-      with: "PickedAt(at, day) == day",
-      saying: "Action property aPickThatStaysAtItsLevelKeepsTheDate is violated",
+      replace: "at === level ? date : day, told",
+      with: "day, told",
+      saying: "Invariant aPickThatStaysAtItsLevelKeepsTheDate is violated",
     }),
     refused({
       name: "the model keeps the focus on a disabled arrow",
       why: "A browser takes the focus off a button that becomes disabled, so the focus must go to the grid.",
-      replace: "IF CanTurn(held, at, day) THEN held ELSE \"grid\"",
+      replace: "isTurn(held) && !canTurn(held, at, day) ? \"grid\" : held",
       with: "held",
       saying: "Invariant aTurnButtonHasFocusOnlyWhileItIsEnabled is violated",
     }),
     refused({
+      name: "a pick hands the focus to the first label",
+      why: "After a month or a year is picked the arrow keys go on in the grid that shows.",
+      replace: 'told, picked, "grid");',
+      with: 'told, picked, holder === "app" || at === level ? "grid" : "label_1");',
+      saying: "Action property aPickHandsFocusToTheGrid is violated",
+    }),
+    refused({
       name: "the model turns past the bounds",
       why: "An arrow is disabled at the first and at the last page.",
-      replace: "  /\\ CanTurn(turn, level, date)\n",
-      with: "  /\\ date \\in 0..400\n",
+      replace: "  if (!canTurn(to, level, date)) return;",
+      with: '  if (holder === "app" ? !canTurn(to, level, date) : date < 0 || date > 400) return;',
       saying: "Invariant aPageThatTheUserReachesHoldsADateInTheBounds is violated",
     }),
     refused({
       name: "the model writes the level and the date that the app holds",
       why: "A request changes what the app holds only when the app takes it.",
-      replace: "  /\\ IF holder = \"calendar\"\n       THEN /\\ level' = at",
-      with: "  /\\ IF TRUE\n       THEN /\\ level' = at",
+      replace: "  if (holder === \"calendar\") show(at, day, held);",
+      with: "  if (holder === \"calendar\" || at !== level) show(at, day, held);",
       saying: "Action property whatTheAppHoldsChangesOnlyFromTheApp is violated",
     }),
     refused({
       name: "the model does not take the date it asks for",
       why: "A calendar that holds its own page shows what it asks for.",
-      replace: "            /\\ date' = day\n",
-      with: "            /\\ date' = date\n",
+      replace: "if (holder === \"calendar\") show(at, day, held);",
+      with: "if (holder === \"calendar\") show(at, date, held);",
       saying: "Action property aCalendarThatHoldsItsOwnTakesWhatItAsksFor is violated",
     }),
     refused({
       name: "the model leads from the days to the years",
       why: "A label goes one level up, from the days to the months.",
-      replace: "IF at = \"month\" THEN \"year\" ELSE \"decade\"",
-      with: "\"decade\"",
+      replace: "const levelAbove = () => (level === \"month\" ? \"year\" : \"decade\");",
+      with: "const levelAbove = () => \"decade\" as const;",
       saying: "Action property aLabelLeadsOneLevelUpAndKeepsTheDate is violated",
     }),
     refused({
       name: "the model leads from a year to the days",
       why: "A year shows its months, one level down.",
-      replace: "Ask(Clamped(\"year\"), PickedAt(",
-      with: "Ask(Clamped(\"month\"), PickedAt(",
+      replace: "clampLevel(picked, lowest, highest)",
+      with: "clampLevel(\"month\", lowest, highest)",
       saying: "Action property aPickLeadsOneLevelDownUnlessItIsTheLowest is violated",
     }),
     refused({
       name: "the model changes the level with a turn",
       why: "An arrow turns the page of the level it is on.",
-      replace: "Ask(level, date + Onward(turn) * Scroll * Size(level), Told",
-      with: "Ask(highest, date + Onward(turn) * Scroll * Size(level), Told",
-      saying: "Action property aTurnKeepsTheLevel is violated",
+      replace: "  ask(level, date + pagesPerTurn",
+      with: "  ask(highest, date + pagesPerTurn",
+      saying: "Invariant aTurnKeepsTheLevel is violated",
     }),
     refused({
       name: "the model lets a year key pass the first date by a month",
       why: "A year key stops at the first allowed date.",
-      replace: "CASE day < MinDate -> MinDate\n",
-      with: "CASE day < MinDate -> MinDate - 1\n",
-      saying: "Action property aKeyNeverLeavesTheBounds is violated",
+      replace: "Math.max(bounds.first, ",
+      with: "Math.max(bounds.first - 1, ",
+      saying: "Invariant aKeyNeverLeavesTheBounds is violated",
     }),
     refused({
       name: "the model hands the focus of a label to the grid",
       why: "The label that was pressed hands the focus to the label that takes its place.",
-      replace: "IF held \\in Labels /\\ HasLabel(at) THEN held ELSE \"grid\"",
-      with: "\"grid\"",
+      replace: "if (target.on === \"grid\") return \"grid\";",
+      with: "if (target.on === \"grid\" || level !== at) return \"grid\";",
       saying: "Action property aPressedLabelHandsFocusToTheLabelOfItsColumn is violated",
     }),
     refused({
       name: "the model drops the focus of the grid when a key changes the date",
       why: "Only the user ends the focus.",
-      replace: "    [] OTHER -> held\n\nInit",
-      with: "    [] OTHER -> IF day # date THEN \"outside\" ELSE held\n\nInit",
+      replace: "isTurn(held) && !canTurn(held, at, day) ? \"grid\" : held",
+      with: "day === date ? held : \"outside\"",
       saying: "Action property focusLeavesOnlyWithTheUser is violated",
     }),
     refused({
       name: "the model takes the focus from elsewhere",
       why: "A page that the app gives while the user is elsewhere must not move the focus.",
-      replace: "  CASE held = \"outside\" -> \"outside\"\n    [] at",
-      with: "  CASE held = \"outside\" -> \"grid\"\n    [] at",
+      replace: "  if (held === \"outside\") return held;",
+      with: "  if (held === \"outside\") return \"grid\";",
       saying: "Action property theCalendarNeverTakesFocusFromElsewhere is violated",
-    }),
-    refused({
-      name: "the model gives the focus a place that it does not have",
-      why: "A name written wrong in the model must fail its own rule.",
-      replace: "  /\\ focus' = \"grid\"\n",
-      with: "  /\\ focus' = \"table\"\n",
-      saying: "Invariant theStateIsTyped is violated",
     }),
   ],
 });

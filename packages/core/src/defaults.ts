@@ -44,6 +44,7 @@ export type ElementKey =
   | "onLabel"
   | "rightSection"
   | "success"
+  | "thumbChildren"
   | "thumbIcon"
   | "title";
 
@@ -64,6 +65,7 @@ const unfilled = {
   rightSection: true,
   chevron: true,
   success: true,
+  thumbChildren: true,
   thumbIcon: true,
   title: true,
 } satisfies Record<ControlledKey | ElementKey, true>;
@@ -100,8 +102,12 @@ export type Fixed<P> = {
 } & TextChevron<P> &
   PlainTitle<P>;
 
+type RefusedKey<P> = "defaultValue" extends keyof P
+  ? ControlledKey
+  : Exclude<ControlledKey, "value">;
+
 type DefaultsFor<P, D> = {
-  readonly [K in keyof D]: K extends ControlledKey
+  readonly [K in keyof D]: K extends RefusedKey<P>
     ? never
     : K extends keyof P
       ? OneLiteral<D[K]> & Exclude<P[K], undefined>
@@ -169,7 +175,7 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
   const fillChevron = component === "Accordion";
   const own = merge(
     props,
-    filled(props, givenKeys(values, fillChevron), () => [values]),
+    filled(props, new Set(Object.keys(values)), () => [values]),
   );
   if (component === undefined) return own as WithDefaults<P, D>;
   const theme = useTheme();

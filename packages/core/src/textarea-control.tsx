@@ -1,5 +1,6 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { omit } from "solid-js";
+import { agentField } from "#/src/agent-fields.ts";
 import { createTextFit } from "#/src/create-text-fit.ts";
 import type { AnyProps } from "#/src/headless.ts";
 import { inOrder, type Style, withConsumerStyle } from "#/src/styles-api.ts";
@@ -26,42 +27,51 @@ function sizedByText({ minRows, maxRows = Infinity }: Rows, cols: unknown): JSX.
   } as JSX.CSSProperties;
 }
 
-export function TextareaControl(
-  props: Rows & {
-    readonly control: AnyProps;
-    readonly autosize: boolean;
-    readonly followsText: boolean;
-    readonly resize?: JSX.CSSProperties["resize"];
-  },
-) {
-  const given = omit(props.control, "children", "ref", "rows", "style") as Control;
+type Sizing = Rows & {
+  readonly control: AnyProps;
+  readonly followsText: boolean;
+  readonly resize?: JSX.CSSProperties["resize"];
+};
+
+export function createTextareaSize(props: Sizing) {
   const fit = createTextFit(
     () => props.followsText,
     () => props.control.value,
     () => props.control.placeholder,
   );
-  const rows = () => {
-    const leastRows = props.followsText ? Math.max(1, props.minRows ?? 1) : undefined;
-    return (props.control.rows as number | undefined) ?? leastRows;
+  const leastRows = () => (props.followsText ? Math.max(1, props.minRows ?? 1) : undefined);
+  return {
+    fit,
+    size: {
+      get rows() {
+        return (props.control.rows as number | undefined) ?? leastRows();
+      },
+      get style() {
+        return withConsumerStyle(
+          inOrder([
+            props.followsText ? sizedByText(props, props.control.cols) : {},
+            { "--input-resize": props.resize },
+          ]),
+          props.control.style as Style | undefined,
+        );
+      },
+    },
   };
-  const style = () =>
-    withConsumerStyle(
-      inOrder([
-        props.followsText ? sizedByText(props, props.control.cols) : {},
-        { "--input-resize": props.resize },
-      ]),
-      props.control.style as Style | undefined,
-    );
-  return (
+}
+
+export function TextareaControl(props: Sizing & { readonly autosize: boolean }) {
+  const given = omit(props.control, "children", "ref", "rows", "style") as Control;
+  const { fit, size } = createTextareaSize(props);
+  return agentField(
+    "textarea",
     <textarea
       {...given}
+      {...size}
       ref={[props.control.ref as JSX.Ref<HTMLTextAreaElement>, fit]}
-      rows={rows()}
-      style={style()}
       data-no-overflow={props.autosize && props.maxRows === undefined ? "" : undefined}
       data-resizable={(props.resize ?? "none") === "none" ? undefined : ""}
     >
       {props.control.children as JSX.Element}
-    </textarea>
+    </textarea>,
   );
 }

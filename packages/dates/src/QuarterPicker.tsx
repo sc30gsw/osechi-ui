@@ -56,6 +56,7 @@ export function QuarterPicker<Type extends DatePickerType = "default">(
 ) {
   const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts(quarterPickerVariables, styles, props, {
+    drawnByComponents: ["quartersListControl"],
     keep: keptOffThePicker<QuarterPickerProps<Type>>(),
     wraps: wrappedByAPicker,
     outerPart: () => (props.presets ? "quarterPickerRoot" : undefined),

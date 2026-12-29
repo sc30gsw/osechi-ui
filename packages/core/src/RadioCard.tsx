@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { createMemo } from "solid-js";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
-import { inlineCardLook } from "#/src/inline-control-look.ts";
+import { inlineCardLook, inlineCardRings } from "#/src/inline-control-look.ts";
 import {
   createParts,
   defaultsOf,
@@ -31,8 +31,9 @@ export type RadioCardProps = ElementProps<
   {
     /** Whether the card is chosen, over the value of the `Radio.Group` around it. With neither it is not. */
     checked?: boolean;
+    /** Draws a line in the primary colour round a card that is chosen, on unless `false` is given. */
     withBorder?: boolean;
-    /** The theme's `defaultRadius` unless given, or the `md` radius when the theme has none. */
+    /** The theme's `defaultRadius` unless given, or the `3xl` radius when the theme has none. */
     radius?: VariableProp<typeof radioCardVariables, "card-radius">;
     /** The value a press gives the `Radio.Group` around it. A press on a card with none leaves the group's. */
     value?: RadioValue;
@@ -55,6 +56,7 @@ export function RadioCard(rawProps: RadioCardProps) {
   const place = group?.join();
   const { root } = createParts(radioCardVariables, styles, props, {
     keep: ["checked", "children", "name", "type", "value", "withBorder"],
+    ring: inlineCardRings,
     variables: { "card-radius": "radius" },
     mod: () => ({
       checked: checked(),

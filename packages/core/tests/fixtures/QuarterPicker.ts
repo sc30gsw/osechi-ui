@@ -7,6 +7,9 @@ export const quarterPickerFixtures = {
     booleanAttribute: "hidden",
     takesDisplay: true,
     polymorphic: false,
+    partsMissingFromServerMarkup: ["quarterPickerRoot", "presetsList", "presetButton"],
+    wraps: "Calendar",
+    drawnBy: { quartersListControl: "PickerControl" },
     elementProps: { nextIcon: true, previousIcon: true },
     props: {
       defaultDate: "2026-01-15",

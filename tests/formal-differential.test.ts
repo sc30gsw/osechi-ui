@@ -7,7 +7,6 @@ import {
 } from "#/apps/playground/src/sections/accordion-setups.ts";
 import { accordionModel, accordionStartOf } from "#/formal/accordion/setups.ts";
 import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
-import { timingAfter } from "#/packages/form/src/internal-timing.ts";
 import { disagreementsOf } from "#/scripts/formal/differential.ts";
 import type { StateGraph } from "#/scripts/formal/state-graph.ts";
 import { checkedGraph, runTlc } from "#/scripts/formal/tlc.ts";
@@ -15,11 +14,8 @@ import { stringIn } from "#/scripts/formal/tla-value.ts";
 import {
   accordionSuccessors,
   buttonStatesSuccessors,
-  clickOutsideSuccessors,
   collapseSuccessors,
   controlledTabsSuccessors,
-  focusReturnSuccessors,
-  focusWithinSuccessors,
   headroomGoingLive,
   headroomSuccessors,
   inputStatesSuccessors,
@@ -31,9 +27,6 @@ import {
   nestedSchemeSuccessors,
   seamSuccessors,
   transitionStopSuccessors,
-  tabHoldSuccessors,
-  tabStepSuccessors,
-  validationTimingSuccessors,
 } from "#/tests/support/formal-successors.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { formalModels, type FormalModel } from "#/scripts/formal-verification.ts";
@@ -48,15 +41,9 @@ const inputStates = formalModels.inputStates;
 const modalStack = formalModels.modalStack;
 const modal = formalModels.modal;
 const transitionStop = formalModels.transitionStop;
-const validationTiming = formalModels.validationTiming;
 const seam = formalModels.seam;
 const colorScheme = formalModels.colorScheme;
 const nestedScheme = formalModels.nestedScheme;
-const tabHold = formalModels.tabHold;
-const tabStep = formalModels.tabStep;
-const focusReturn = formalModels.focusReturn;
-const focusWithin = formalModels.focusWithin;
-const clickOutside = formalModels.clickOutside;
 const headroom = formalModels.headroom;
 
 type Model = FormalModel;
@@ -281,53 +268,6 @@ test(
   },
 );
 
-test(
-  "TLC passes ValidationTiming and reaches 5835 states: a form validation, a field validation and a submit started up to three times in all, or twice after one spent ticket, with and without a debounce, each result arriving in any order, current or superseded, and each submit's handler settling",
-  { tags: ["rule:restated-model-validation-timing-tied"] },
-  async () => {
-    expect((await graphOf(validationTiming)).states.size).toBe(5835);
-  },
-);
-
-test(
-  "the validation timing model takes, from each state it reaches, the steps that the kernel in packages/form/src/internal-timing.ts gives for a start, a settle, a wait, a fire, a reset, a submit and a settled submit",
-  { tags: ["rule:restated-model-validation-timing-tied"] },
-  async () => {
-    expect(
-      disagreementsOf(
-        await graphOf(validationTiming),
-        validationTiming,
-        validationTimingSuccessors,
-      ),
-    ).toEqual([]);
-  },
-);
-
-test(
-  "TLC refuses the validation timing model when a superseded result writes its errors, and the model disagrees with a kernel that takes a superseded result as current",
-  { tags: ["rule:restated-model-validation-timing-tied"] },
-  async () => {
-    const written =
-      "  /\\ shown' = IF IsCurrent(t) THEN [shown EXCEPT ![run.scope] = t] ELSE shown";
-    const source = readFileSync(join(repositoryRoot, validationTiming), "utf8");
-    expect(source).toContain(written);
-    const broken = await runTlc(validationTiming, {
-      source: source.replace(written, "  /\\ shown' = [shown EXCEPT ![run.scope] = t]"),
-    });
-    const takesStale = (vars: Parameters<typeof validationTimingSuccessors>[0]) =>
-      validationTimingSuccessors(vars, (timing, event) =>
-        event.kind === "settle"
-          ? { timing: timingAfter(timing, event).timing, current: true }
-          : timingAfter(timing, event),
-      );
-
-    expect(broken.rule).toBe("aStaleResultNeverWrites");
-    expect(
-      disagreementsOf(await graphOf(validationTiming), validationTiming, takesStale),
-    ).not.toEqual([]);
-  },
-);
-
 test("a kernel that ends one tab early and a spec that ignores the wrap each disagree with the model, and stepPastDisabled leaves End to the roving list when the last tab is enabled", async () => {
   const endsEarly = (vars: Parameters<typeof stepOverSuccessors>[0]) =>
     stepOverSuccessors(vars).map(({ label, to }) => {
@@ -357,96 +297,10 @@ test("a kernel that ends one tab early and a spec that ignores the wrap each dis
 });
 
 test(
-  "TLC passes TabHold and reaches 80 states: three traps, one of them inside another, each on or off, with focus in each, outside them all or on the body, before Tab and after it",
-  { tags: ["rule:restated-model-tied"] },
-  async () => {
-    expect((await graphOf(tabHold)).states.size).toBe(80);
-  },
-);
-
-test(
-  "the tab hold model takes, from each state it reaches, the trap that holdsTab in packages/primitives/src/internal-focus-decisions.ts gives Tab to, or the browser",
-  { tags: ["rule:restated-model-tied"] },
-  async () => {
-    expect(disagreementsOf(await graphOf(tabHold), tabHold, tabHoldSuccessors)).toEqual([]);
-  },
-);
-
-test(
-  "TLC passes TabStep and reaches 264 states: Tab or Shift+Tab from each stop that takes focus and from each place that is no stop, in 15 lists of up to three stops that take focus or not, each before and after the press",
-  { tags: ["rule:restated-model-tied"] },
-  async () => {
-    expect((await graphOf(tabStep)).states.size).toBe(264);
-  },
-);
-
-test(
-  "the tab step model takes, from each place focus is at, the stop that tabTargets and firstTaking in packages/primitives/src/internal-focus-decisions.ts give focus",
-  { tags: ["rule:restated-model-tied"] },
-  async () => {
-    expect(disagreementsOf(await graphOf(tabStep), tabStep, tabStepSuccessors)).toEqual([]);
-  },
-);
-
-test(
-  "TLC passes FocusReturn and reaches 32 states: focus on nothing, the body, inside the surface or elsewhere, with a surface given or not and shouldReturnFocus on or off, each before and after the close",
-  { tags: ["rule:restated-model-tied"] },
-  async () => {
-    expect((await graphOf(focusReturn)).states.size).toBe(32);
-  },
-);
-
-test(
-  "the focus return model takes, from each place focus is at the close, the decision that returnsFocus in packages/primitives/src/internal-focus-decisions.ts gives",
-  { tags: ["rule:restated-model-tied"] },
-  async () => {
-    expect(disagreementsOf(await graphOf(focusReturn), focusReturn, focusReturnSuccessors)).toEqual(
-      [],
-    );
-  },
-);
-
-test(
-  "TLC passes FocusWithin and reaches 11 states: focus inside the region, on an element outside or on nothing, what the primitive holds, whether it waits to look again, and the callback of the last step",
-  { tags: ["rule:restated-model-focus-within-tied"] },
-  async () => {
-    expect((await graphOf(focusWithin)).states.size).toBe(11);
-  },
-);
-
-test(
-  "TLC passes ClickOutside and reaches 23 states: two pointers whose presses each started inside, outside, outside on an element that left the page since, or not at all, and the handler called by the last step or not",
-  { tags: ["rule:restated-model-click-outside-tied"] },
-  async () => {
-    expect((await graphOf(clickOutside)).states.size).toBe(23);
-  },
-);
-
-test(
   "TLC passes Headroom and reaches 486 states: a header fixed at 0 or 1 that hides over 0, 2 or 3 steps, five scroll positions, a resize that settles or none, the last direction, the progress and the callbacks the last step ran",
   { tags: ["rule:restated-model-tied"] },
   async () => {
     expect((await graphOf(headroom)).states.size).toBe(486);
-  },
-);
-
-test(
-  "the focus within model takes, from each state it reaches, the value and the callback that insideAfter in packages/primitives/src/internal-focus-within-decisions.ts gives for each move of focus and each look at the page",
-  { tags: ["rule:restated-model-focus-within-tied"] },
-  async () => {
-    expect(disagreementsOf(await graphOf(focusWithin), focusWithin, focusWithinSuccessors)).toEqual(
-      [],
-    );
-  },
-);
-
-test(
-  "the click outside model takes, from each state it reaches, the starts and the calls that startsAfter and startedOutside in packages/primitives/src/internal-press-decisions.ts give for each event of each pointer",
-  { tags: ["rule:restated-model-click-outside-tied"] },
-  async () => {
-    expect(
-      disagreementsOf(await graphOf(clickOutside), clickOutside, clickOutsideSuccessors),
-    ).toEqual([]);
   },
 );
 

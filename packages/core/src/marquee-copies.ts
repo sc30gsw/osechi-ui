@@ -2,6 +2,7 @@ import { createMutationObserver } from "@osechi/primitives";
 import { createEffect, createSignal, onSettled } from "solid-js";
 
 const defaultRepeat = 4;
+const roundedAway = 1;
 
 const takesFocus =
   'a[href], area[href], button, input, select, textarea, iframe, summary, audio[controls], video[controls], [tabindex], [contenteditable]:not([contenteditable="false"])';
@@ -31,7 +32,7 @@ function roomIn(root: HTMLElement, isVertical: boolean): number {
 
 function roomToFill(root: HTMLElement, strip: HTMLElement, isVertical: boolean): number {
   const room = roomIn(root, isVertical);
-  if (lengthOf(strip, isVertical) > room) return room;
+  if (lengthOf(strip, isVertical) > room + roundedAway) return room;
   const position = strip.style.getPropertyValue("position");
   strip.style.setProperty("position", "absolute");
   const roomOfItsOwn = roomIn(root, isVertical);

@@ -98,16 +98,37 @@ const entries: readonly Entry[] = [
   },
   {
     id: "Marquee.copies.limited",
-    says: "a marquee that only a limit holds is filled too, and so is one that is an item of a row",
+    says: "a marquee that only a limit holds is filled too",
     about: "prop repeat",
     fixture: marquee({ w: undefined, orientation: "vertical", mah: 100 }),
-    assert: async ({ all, root, update }) => {
-      await expect.poll(() => all(group).length, { message: "100 pixels high" }).toBe(5);
+    assert: async ({ all }) => {
+      await expect.poll(() => all(group).length).toBe(5);
+    },
+    status: "holds",
+  },
+  {
+    id: "Marquee.copies.in-a-row",
+    says: "a marquee that is an item of a row is filled where its copies are longer than the row",
+    about: "prop repeat",
+    fixture: marquee({ w: undefined }),
+    assert: async ({ all, root }) => {
       const parent = root.parentElement;
       if (parent === null) throw new Error("the marquee stands nowhere");
-      parent.style.cssText = "display: flex; width: 480px";
-      update({ mah: undefined, orientation: "horizontal" });
-      await expect.poll(() => all(group).length, { message: "in a row" }).toBe(6);
+      parent.style.cssText = "display: flex; width: 380px";
+      await expect.poll(() => all(group).length).toBe(5);
+    },
+    status: "holds",
+  },
+  {
+    id: "Marquee.copies.part-of-a-pixel",
+    says: "a marquee as wide as its content draws no more copies than asked, also where its width ends in part of a pixel",
+    about: "prop repeat",
+    fixture: unbuilt("Marquee", { w: "max-content", gap: 10 }, [
+      unbuilt("Box", { w: "90.05px", h: 20 }, "Tea"),
+    ]),
+    assert: async ({ all }) => {
+      await atRest();
+      expect(all(group)).toHaveLength(4);
     },
     status: "holds",
   },

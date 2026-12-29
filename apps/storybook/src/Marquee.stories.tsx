@@ -74,6 +74,7 @@ export const KeepsMoving: Story = {
   render: withButtons,
   play: async ({ canvasElement }) => {
     await userEvent.tab();
+    await expect(rootOf(canvasElement).contains(document.activeElement)).toBe(true);
     await expect(contentOf(canvasElement).animationPlayState).toBe("running");
   },
 };

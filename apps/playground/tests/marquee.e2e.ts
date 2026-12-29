@@ -36,6 +36,8 @@ describe("a row of teas that moves", () => {
     await press("Reversed");
     await caption(browser, component, "Reversed: after (on). They move to the right.");
     await expect.poll(() => styleOf("animation-direction")).toBe("reverse");
+    await press("Reversed");
+    await expect.poll(() => styleOf("animation-direction")).toBe("normal");
 
     await press("Without fades");
     await caption(browser, component, "Without fades: after (on). The edges are sharp.");

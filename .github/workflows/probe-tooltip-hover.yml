@@ -9,13 +9,17 @@ permissions:
 
 jobs:
   hover:
-    name: hover ${{ matrix.machine }}
+    name: hover ${{ matrix.waits }} ${{ matrix.machine }}
     timeout-minutes: 25
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
+        waits: [without, with]
         machine: [1, 2, 3, 4, 5, 6, 7, 8]
+        exclude:
+          - { waits: without, machine: 7 }
+          - { waits: without, machine: 8 }
     steps:
       - uses: actions/checkout@v7
       - uses: voidzero-dev/setup-vp@v1.22.0
@@ -30,11 +34,14 @@ jobs:
           OSECHI_PACKAGES_BUILT: production
           OSECHI_ENGINES: chromium webkit
         run: |
+          [ "${{ matrix.waits }}" = with ] || sed -i '/await new Promise((drawn)/d' apps/storybook/frames-drawn.setup.ts
+          grep -c 'await new Promise' apps/storybook/frames-drawn.setup.ts || true
           set +e
           vp test run --project "stories in*(chromium)" apps/storybook/src > chromium.log 2>&1 &
-          for turn in 1 2; do
-            vp test run --project "stories*(webkit)" $(node scripts/probe-shard.ts) > "webkit-$turn.log" 2>&1
+          for turn in 1; do
+            vp test run --reporter=default --reporter=json --outputFile.json=frames.json --project "stories*(webkit)" $(node scripts/probe-shard.ts) > "webkit-$turn.log" 2>&1
             grep -aE "DIAG|FAIL|Tests " "webkit-$turn.log" | sort -u | cut -c1-9000
             grep -aq "Tests " "webkit-$turn.log" || { tail -30 "webkit-$turn.log"; exit 1; }
+            jq -r '.testResults[] | select(.name | endswith("/Tooltip.stories.tsx")) | .assertionResults[] | select(.title | test("^(Configurator|On Hover)$")) | ["FRAMES", .title, .status, .meta.frames] | @tsv' frames.json
           done
           ! grep -aq DIAG webkit-*.log

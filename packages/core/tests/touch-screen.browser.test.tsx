@@ -61,8 +61,8 @@ test.for(casesOf("look"))(
 
 test.for(casesOf("tap"))(
   "a %s has no tap highlight, and its text is not selected, by the prefixed property that Safari reads too",
-  async ([, { view }]) => {
-    const root = mounted(view).querySelector("button") as HTMLButtonElement;
+  async ([, { view, pressable = "button" }]) => {
+    const root = mounted(view).querySelector(pressable) as HTMLButtonElement;
     const look = getComputedStyle(root);
     const sheets = Object.values(libraryStylesheets).map(async (url) =>
       (await fetch(url, { headers: { Accept: "text/css" } })).text(),

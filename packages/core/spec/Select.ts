@@ -3,7 +3,7 @@ import {
   dropdownOf,
   isShown,
   key,
-  type LibraryExports,
+  type ExportsOfTheLibrary,
   listOf,
   marked,
   optionAt,
@@ -727,7 +727,7 @@ const partEntries: readonly Entry[] = [
     about: "export createSelect",
     fixture: page,
     assert: async (rendered) => {
-      const { createSelect } = rendered.exports as unknown as LibraryExports;
+      const { createSelect } = rendered.exports as unknown as ExportsOfTheLibrary;
       const store = rendered.inside(() => createSelect({ defaultValue: "Osaka" }));
       rendered.beside(select({ store, value: "Tokyo" }));
       const field = () => rendered.container.querySelector<HTMLInputElement>("[role=combobox]");
@@ -744,7 +744,7 @@ const partEntries: readonly Entry[] = [
     about: "prop store",
     fixture: page,
     assert: async (rendered) => {
-      const { createSelect } = rendered.exports as unknown as LibraryExports;
+      const { createSelect } = rendered.exports as unknown as ExportsOfTheLibrary;
       const store = rendered.inside(() => createSelect());
       rendered.beside(select({ store }));
       store.toggleDropdown();

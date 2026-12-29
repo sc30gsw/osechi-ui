@@ -81,7 +81,7 @@ export const holds = (entry: Omit<ComboboxEntry, "status">): ComboboxEntry => ({
 
 const nothing = () => {};
 
-export type LibraryExports = typeof Library;
+export type ExportsOfTheLibrary = typeof Library;
 
 export const heldOpen: Library.ComboboxStore = {
   dropdownOpened: () => true,

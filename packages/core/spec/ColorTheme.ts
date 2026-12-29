@@ -301,18 +301,20 @@ export const colorThemeSpec: FunctionSpec<typeof reference> = {
     },
     functionEntry({
       id: "ColorTheme.parseThemeColor.oklch",
-      says: "parseThemeColor's isLight reads the lightness of an oklch() colour as its luminance, while getContrastColor gives the text the browser finds to contrast more",
+      says: "parseThemeColor's isLight measures the luminance of an oklch() colour in sRGB, so it agrees with the text getContrastColor gives a colour that sRGB holds",
       about: "export parseThemeColor",
       assert: ({ container, exports }) => {
         const parseThemeColor = exportedFunction(exports, "parseThemeColor");
         const getContrastColor = exportedFunction(exports, "getContrastColor");
 
-        const color = "oklch(0.5 0 0)";
-        const parsed: unknown = parseThemeColor({ color, theme: {} });
-        expect(Reflect.get(Object(parsed), "isLight"), "isLight").toBe(true);
-        expect(painted(container, getContrastColor({ color, theme: {} })), "text").toBe(
-          pickedText.white,
-        );
+        for (const [color, isLight, text] of [
+          ["oklch(0.5 0 0)", false, pickedText.white],
+          ["oklch(0.7 0 0)", true, pickedText.black],
+        ] as const) {
+          const parsed: unknown = parseThemeColor({ color, theme: {} });
+          expect(Reflect.get(Object(parsed), "isLight"), `isLight of ${color}`).toBe(isLight);
+          expect(painted(container, getContrastColor({ color, theme: {} })), color).toBe(text);
+        }
       },
     }),
     {

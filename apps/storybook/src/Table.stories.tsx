@@ -1,4 +1,4 @@
-import { Paper, Table, type TableProps } from "@osechi/core";
+import { createVirtualRows, Paper, Table, type TableProps } from "@osechi/core";
 import { For } from "solid-js";
 import { expect, waitFor } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
@@ -238,6 +238,63 @@ export const StickyHeader: Story = {
     await expect(Math.round(heading.getBoundingClientRect().top)).toBe(
       Math.round(viewport.getBoundingClientRect().top) + 8,
     );
+  },
+};
+
+const plantNumbers = Array.from({ length: 5000 }, (_, index) => String(index + 1));
+
+function FiveThousandRows(props: TableProps) {
+  const rows = createVirtualRows({
+    keys: () => plantNumbers,
+    estimateHeight: 45,
+    headerHeight: 36,
+  });
+  return (
+    <Table.ScrollContainer
+      minWidth={300}
+      maxHeight={400}
+      scrollAreaProps={{ viewportRef: rows.scrollerRef }}
+    >
+      <Table {...props} aria-label="Every plant" aria-rowcount={5001}>
+        <Table.Thead>
+          <Table.Tr aria-rowindex={1}>
+            <Table.Th>Number</Table.Th>
+            <Table.Th>Bed</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          <For each={rows.entries()}>
+            {(entry) =>
+              entry.kind === "space" ? (
+                <tr aria-hidden="true">
+                  <td colspan={2} style={{ height: `${entry.height}px`, padding: 0 }} />
+                </tr>
+              ) : (
+                <Table.Tr ref={entry.ref} aria-rowindex={entry.index + 2}>
+                  <Table.Td>{entry.key}</Table.Td>
+                  <Table.Td>{(entry.index % 12) + 1}</Table.Td>
+                </Table.Tr>
+              )
+            }
+          </For>
+        </Table.Tbody>
+      </Table>
+    </Table.ScrollContainer>
+  );
+}
+
+export const OnlyTheRowsInView: Story = {
+  args: { layout: "fixed", stickyHeader: true, striped: true },
+  render: (args: TableProps) => <FiveThousandRows {...args} />,
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole("row", { name: "3 3" })).toBeVisible();
+    const viewport = canvasElement.querySelector("[data-scrollarea-viewport]") as HTMLElement;
+    viewport.scrollTop = 45 * 2501;
+    const row = await waitFor(() => canvas.getByRole("row", { name: "2505 9" }));
+    await expect(row).toBeVisible();
+    await expect(row).toHaveAttribute("aria-rowindex", "2506");
+    await expect(getComputedStyle(row).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    await expect(canvas.getAllByRole("row").length).toBeLessThan(40);
   },
 };
 

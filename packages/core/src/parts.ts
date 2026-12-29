@@ -23,6 +23,7 @@ import {
   nothingRefused,
 } from "#/src/part-attributes.ts";
 import { focusOnceAdded } from "#/src/focus-once-added.ts";
+import { FieldBox } from "#/src/field-box.ts";
 import { ownershipOf } from "#/src/part-ownership.ts";
 import { type MovingPanel, panelMotionClass } from "#/src/panel-motion.ts";
 import {
@@ -301,7 +302,10 @@ export function createParts(
   const outerStyleProps = () => wrappedThemeOf(props)?.rootStyleProps?.() ?? [];
   const rootStyleProps = () => [rest, ...outerStyleProps()];
   const wraps = options?.wraps;
-  const rootIsGivenAFunction = () => typeof componentOf(props) === "function";
+  const rootIsGivenAFunction = () => {
+    const given = componentOf(props);
+    return typeof given === "function" && given !== FieldBox;
+  };
   const wrapsAComponent = () => wraps !== undefined || rootIsGivenAFunction();
   const handsOnStylesApi = () =>
     wraps !== undefined || (options?.handsOnStylesApi === true && rootIsGivenAFunction());

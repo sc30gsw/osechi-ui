@@ -26,8 +26,10 @@ const {
   InputBase,
   NativeSelect,
   PinInput,
+  PillsInput,
   Popover,
   Radio,
+  Slider,
   Switch,
   Tabs,
   Textarea,
@@ -46,7 +48,12 @@ type ExportWithADefault = {
     : never;
 }[keyof typeof Library];
 
-type NotPressed = "ColorSchemeScript" | "ComboboxHiddenInput" | "OsechiProvider" | "createTheme";
+type NotPressed =
+  | "ColorSchemeScript"
+  | "ComboboxHiddenInput"
+  | "OsechiProvider"
+  | "createTheme"
+  | "mergeThemes";
 type HeldByEditable = "EditableInput" | "EditableTextarea" | "createEditable";
 type ValueHolder = Exclude<ExportWithADefault, NotPressed | HeldByEditable>;
 
@@ -358,6 +365,16 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       state: valueOf,
     },
   },
+  PillsInputField: {
+    alone: typed(({ given, changed }) => (
+      <PillsInput.Field
+        aria-label="PillsInputField"
+        data-testid="target"
+        value={given()}
+        onInput={(event) => changed(event.currentTarget.value)}
+      />
+    )),
+  },
   PinInput: {
     alone: {
       view: holding("", ({ given, changed }) => (
@@ -430,6 +447,23 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         target.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
         return userEvent.keyboard("{ArrowDown}");
       },
+    },
+  },
+  Slider: {
+    alone: {
+      view: holding(0, ({ given, changed }) => (
+        <Slider
+          thumbLabel="Slider"
+          thumbProps={{ "data-testid": "target" }}
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: async (target) => {
+        target.focus();
+        await userEvent.keyboard("{ArrowRight}");
+      },
+      state: attribute("aria-valuenow"),
     },
   },
   Switch: {

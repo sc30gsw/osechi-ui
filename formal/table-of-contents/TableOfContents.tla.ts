@@ -120,7 +120,15 @@ export const reinitialize = () => {
   if (read) readNow();
 };
 
-export const scroll = () => scrollTo(top === 0 ? 1 : 0);
+const mustStillList = (before: Listed) => {
+  if (shown !== before) throw new Error("onlyAReadingChangesTheList");
+};
+
+export const scroll = () => {
+  const before = shown;
+  scrollTo(top === 0 ? 1 : 0);
+  mustStillList(before);
+};
 
 const turn = (heading: Heading, isThere: boolean) => {
   if (has(page, heading) === isThere) return;
@@ -139,10 +147,8 @@ const press = (at: Place) => {
   if (at >= headingsIn(shown).length) return;
   focus = nameAt(shown, read, at);
   const topBefore = top;
-  const shownBefore = shown;
   const node = read ? nodeOf(shown, at, page) : "gone";
   if (node !== "gone") scrollTo(positionOf(node));
-  if (shown !== shownBefore) throw new Error("aPressLeavesTheListAlone");
   if (!read && top !== topBefore) throw new Error("aPressBeforeTheReadingScrollsNothing");
   const heading = headingsIn(shown)[at];
   if (!read || !has(page, heading)) return;
@@ -153,8 +159,17 @@ const press = (at: Place) => {
   }
 };
 
-export const pressFirst = () => press(0);
-export const pressSecond = () => press(1);
+export const pressFirst = () => {
+  const before = shown;
+  press(0);
+  mustStillList(before);
+};
+
+export const pressSecond = () => {
+  const before = shown;
+  press(1);
+  mustStillList(before);
+};
 
 export const nothingIsActiveBeforeTheHeadingsAreRead = () => read || active === 0;
 

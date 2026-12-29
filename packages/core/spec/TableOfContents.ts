@@ -504,6 +504,27 @@ const activeEntries: TableOfContentsEntry[] = [
     status: "holds",
   },
   {
+    id: "TableOfContents.control-props.some",
+    says: "a heading for which getControlProps returns nothing keeps its text and the click that scrolls to it",
+    about: "prop getControlProps",
+    fixture: unread(),
+    assert: ({ container, all, update }) => {
+      const heading = placed(container, guide)[1];
+      const scrollIntoView = vi.fn();
+      heading.scrollIntoView = scrollIntoView;
+      update({
+        scrollSpyOptions: inTheBox,
+        getControlProps: ({ data }: Payload) =>
+          data.id === "guide" ? { children: "Start" } : undefined,
+      });
+      const [first, second] = all(control);
+      expect(textsOf([first, second]), "the texts").toEqual(["Start", "Install"]);
+      second.click();
+      expect(scrollIntoView, "the click").toHaveBeenCalledOnce();
+    },
+    status: "holds",
+  },
+  {
     id: "TableOfContents.control-props.calls",
     says: "getControlProps runs once for each control, again for the two whose active changed when it reads active, and for none when it does not",
     about: "prop getControlProps",

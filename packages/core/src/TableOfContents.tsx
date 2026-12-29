@@ -174,10 +174,10 @@ export type TableOfContentsProps = ElementProps<
     scrollSpyOptions?: TableOfContentsScrollSpyOptions;
     /** The headings to show until those of the page are read, on the server too. Without it nothing shows until then. */
     initialData?: readonly InitialTableOfContentsData[];
-    /** Gives the props of each control, in place of the heading's text and the `onClick` that scrolls to it. */
+    /** Gives the props of each control, in place of the heading's text and the `onClick` that scrolls to it. A heading it returns nothing for keeps both. */
     getControlProps?: (
       payload: TableOfContentsGetControlPropsPayload,
-    ) => TableOfContentsControlProps;
+    ) => TableOfContentsControlProps | undefined;
     /** The headings one level below this depth, and those above, have no offset. */
     minDepthToOffset?: number;
     /** The offset of each further level, a number of pixels or any CSS length. It follows `size` unless given. */

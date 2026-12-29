@@ -13,7 +13,7 @@ type Given = {
   readonly initialData?: readonly InitialTableOfContentsData[];
   readonly getControlProps?: (
     payload: TableOfContentsGetControlPropsPayload,
-  ) => TableOfContentsControlProps;
+  ) => TableOfContentsControlProps | undefined;
 };
 
 type HeadingControl = {
@@ -22,7 +22,9 @@ type HeadingControl = {
   readonly given: Accessor<TableOfContentsControlProps>;
 };
 
-const showsItsHeading: NonNullable<Given["getControlProps"]> = ({ data }) => ({
+const showsItsHeading = ({
+  data,
+}: TableOfContentsGetControlPropsPayload): TableOfContentsControlProps => ({
   children: data.value,
   onClick: () => data.getNode()?.scrollIntoView(),
 });
@@ -47,16 +49,15 @@ export function createHeadingControls(props: Given): {
     headings,
     (heading, index): HeadingControl => {
       const isActive = createMemo(() => spy.active() === index());
-      const given = createMemo(() =>
-        (props.getControlProps ?? showsItsHeading)({
-          get active() {
-            return isActive();
-          },
-          get data() {
-            return heading().data;
-          },
-        }),
-      );
+      const payload: TableOfContentsGetControlPropsPayload = {
+        get active() {
+          return isActive();
+        },
+        get data() {
+          return heading().data;
+        },
+      };
+      const given = createMemo(() => props.getControlProps?.(payload) ?? showsItsHeading(payload));
       return { isActive, given, depth: () => heading().data.depth };
     },
     { keyed: ({ key }) => key },

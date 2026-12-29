@@ -63,6 +63,7 @@ const styleOf = (element: Element, pseudo?: string) => getComputedStyle(element,
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
+  args: { variant: "rail", withGuideline: true },
   play: async ({ canvas, canvasElement, userEvent }) => {
     await waitFor(() => expect(partsIn(canvasElement).controls).toHaveLength(recipe.length));
     const { root, active, controls } = partsIn(canvasElement);
@@ -106,6 +107,14 @@ export const Coloured: Story = {
   },
 };
 
+export const ContrastingText: Story = {
+  args: { variant: "filled", color: "rgb(255, 255, 0)", autoContrast: true },
+  play: async ({ canvasElement }) => {
+    const { active } = partsIn(canvasElement);
+    await expect(styleOf(active).color).not.toBe("rgb(255, 255, 255)");
+  },
+};
+
 export const WithoutAutoContrast: Story = {
   args: { variant: "filled", color: "#767676", autoContrast: false },
   play: async ({ canvasElement }) => {
@@ -119,6 +128,15 @@ export const Radius: Story = {
   play: async ({ canvasElement }) => {
     const { active } = partsIn(canvasElement);
     await expect(styleOf(active).borderTopLeftRadius).toBe("2px");
+    await expect(active).toHaveAttribute("data-variant", "light");
+  },
+};
+
+export const WithoutALook: Story = {
+  args: { variant: "none" },
+  play: async ({ canvasElement }) => {
+    const { active } = partsIn(canvasElement);
+    await expect(active).toHaveAttribute("data-variant", "none");
   },
 };
 

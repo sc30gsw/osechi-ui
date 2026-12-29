@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { isServer, type JSX } from "@solidjs/web";
+import type { JSX } from "@solidjs/web";
 import { children, createMemo, For, latest, Show, untrack } from "solid-js";
 import { cascaderColumnClasses, CascaderColumns } from "#/src/cascader-columns.tsx";
 import {
@@ -38,6 +38,7 @@ import {
   type OptionFieldOwnProps,
   WithOptions,
 } from "#/src/option-field.tsx";
+import { createPlacedOnce } from "#/src/placed-once.ts";
 import { plainText } from "#/src/options-filter.ts";
 import {
   createParts,
@@ -299,11 +300,6 @@ const ownKeys = [
   "withColumns",
 ] as const;
 
-function copyOf(label: JSX.Element): JSX.Element {
-  if (Array.isArray(label)) return label.map(copyOf);
-  return !isServer && label instanceof Node ? (label.cloneNode(true) as JSX.Element) : label;
-}
-
 export function Cascader(rawProps: CascaderProps) {
   const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts("Cascader", styles, props, {
@@ -379,18 +375,13 @@ export function Cascader(rawProps: CascaderProps) {
     const known = nodesAlong(nodes(), pathOfKey(key) ?? []).at(-1);
     return known === undefined ? items : items.set(key, itemOf(known, key));
   });
-  const choosable = createMemo(
-    () =>
-      new Map(
-        flat()
-          .filter(isChoosable)
-          .map((node) => [node.key, itemOf(node)]),
-      ),
-  );
   const { isEdited, empty, hearEdit } = createSearchedChoice({
     store: select,
     lookup,
-    choosable,
+    isChoosable: (key) => {
+      const node = ifLoaded(byKey)?.get(key);
+      return node !== undefined && isChoosable(node);
+    },
     of: props,
   });
 
@@ -452,6 +443,7 @@ export function Cascader(rawProps: CascaderProps) {
       <CheckIcon {...part("columnOptionCheck")} />
     </Show>
   );
+  const placed = createPlacedOnce();
   const pathContent = (node: CascaderNode) => (
     <For each={node.chain}>
       {(each, index) => (
@@ -462,7 +454,7 @@ export function Cascader(rawProps: CascaderProps) {
               {hasSeparatorElement() ? props.separator : between()}
             </span>{" "}
           </Show>
-          {copyOf(each.option.label) ?? each.value}
+          {placed(each.option.label) ?? each.value}
         </>
       )}
     </For>

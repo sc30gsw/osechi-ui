@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createMemo, createSignal, Loading } from "solid-js";
+import { createMemo, createSignal, Loading, Show } from "solid-js";
 import { beforeAll, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -568,15 +568,45 @@ test("typing asks formatValue for no path but that of the value", async () => {
 });
 
 test("a label that is an element shows in each path it is in", async () => {
+  const [flag, setFlag] = createSignal(true);
   const page = cascaderPage(() => {
+    const children = [{ value: "Japan" }, { value: "India" }];
     const data = [
-      { value: "asia", label: <b>Asia</b>, children: [{ value: "Japan" }, { value: "India" }] },
+      { value: "one", label: <b>One</b>, children },
+      {
+        value: "two",
+        label: (
+          <Show when={flag()}>
+            <i>Two</i>
+          </Show>
+        ),
+        children,
+      },
     ];
     return <Cascader data={data} withColumns={false} />;
   });
   await userEvent.click(page.field());
-  expect(page.columns()).toEqual([["Asia / Japan", "Asia / India"]]);
-  expect(document.querySelectorAll('[role="option"] b')).toHaveLength(2);
+  expect(page.columns()).toEqual([["One / Japan", "One / India", "Two / Japan", "Two / India"]]);
+  setFlag(false);
+  await atRest();
+  expect(page.columns()).toEqual([["One / Japan", "One / India", " / Japan", " / India"]]);
+});
+
+test("a label that a function makes follows its signal in each path", async () => {
+  const [name, setName] = createSignal("Asia");
+  const [withColumns, setWithColumns] = createSignal(false);
+  const page = cascaderPage(() => {
+    const label = () => <b>{name()}</b>;
+    const data = [{ value: "asia", label, children: [{ value: "Japan" }, { value: "India" }] }];
+    return <Cascader data={data} withColumns={withColumns()} />;
+  });
+  await userEvent.click(page.field());
+  setName("Asie");
+  await atRest();
+  expect(page.columns()).toEqual([["Asie / Japan", "Asie / India"]]);
+  setWithColumns(true);
+  await atRest();
+  expect(page.columns()).toEqual([["Asie"]]);
 });
 
 test("the typed text stays while the text of the value changes under an open dropdown", async () => {

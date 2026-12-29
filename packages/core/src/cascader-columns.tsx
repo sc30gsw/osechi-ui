@@ -3,7 +3,7 @@ import { createWindowEvent } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
 import { createEffect, For, onCleanup, Show, untrack } from "solid-js";
 import { AccordionChevron } from "#/src/AccordionChevron.tsx";
-import { type CascaderNode, type CascaderOption } from "#/src/cascader-data.ts";
+import { type CascaderNode, type CascaderOption, labelOf } from "#/src/cascader-data.ts";
 import { type CascaderSafeAreaPolygonOptions, createCascaderHover } from "#/src/cascader-hover.ts";
 import { pathInto } from "#/src/cascader-states.ts";
 import { ComboboxOption } from "#/src/ComboboxOption.tsx";
@@ -140,7 +140,7 @@ export function CascaderColumns(props: CascaderColumnsProps): JSX.Element {
     >
       {props.check(node(), "left")}
       <span {...props.part("columnOptionLabel")}>
-        {props.renderOption?.(node().option, node().level) ?? node().option.label ?? node().value}
+        {props.renderOption?.(node().option, node().level) ?? labelOf(node())}
       </span>
       {props.check(node(), "right")}
       <Show when={node().children.length > 0}>

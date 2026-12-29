@@ -9,7 +9,7 @@ import { answerToEdit } from "#/src/select-states.ts";
 type SearchedChoice<Value extends ComboboxOptionValue> = {
   readonly store: SelectStore<Value>;
   readonly lookup: () => OptionsLookup<Value>;
-  readonly choosable?: () => OptionsLookup<Value>;
+  readonly isChoosable?: (value: Value) => boolean;
   readonly of: { readonly searchable: boolean; readonly readOnly: boolean };
 };
 
@@ -18,7 +18,7 @@ type Edited = InputEvent & { readonly currentTarget: HTMLInputElement };
 export function createSearchedChoice<Value extends ComboboxOptionValue>({
   store,
   lookup,
-  choosable = lookup,
+  isChoosable = () => true,
   of,
 }: SearchedChoice<Value>) {
   let isRegistered = false;
@@ -44,7 +44,10 @@ export function createSearchedChoice<Value extends ComboboxOptionValue>({
       const named =
         edit === "typed"
           ? undefined
-          : optionLabelled(ifLoaded(choosable) ?? new Map<Value, never>(), text);
+          : optionLabelled(
+              new Map([...(ifLoaded(lookup) ?? [])].filter(([key]) => isChoosable(key))),
+              text,
+            );
       const answer = answerToEdit(edit, {
         searchable: of.searchable,
         readOnly: of.readOnly,

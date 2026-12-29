@@ -28,6 +28,9 @@ const flagged = [
   ":root{font-family:var(--osechi-font-family)}",
   `h1.${typographyClass}{margin:0}`,
   `.${typographyClass} h1{margin:0}`,
+  `.${typographyClass} :first-child{margin:0}`,
+  `.${typographyClass}~h1${noPartCondition}{margin:0}`,
+  `.${typographyClass}+h1${noPartCondition}{margin:0}`,
   `.a:not(.${typographyClass}) h1{margin:0}`,
   `.a h1,.${typographyClass} h1${noPartCondition}{margin:0}`,
   "::selection{color:red}",
@@ -67,7 +70,7 @@ function problemsOf(css: string): string[] {
 }
 
 test.each(flagged)(
-  "the page rule flags %s once: a subject that names an element type outside the class of Typography, alone or in a branch of :is() or :where(), a selector that requires no class beside more than custom properties and color-scheme, or a rule or at-rule nested in a style rule",
+  "the page rule flags %s once: a subject that names an element type outside the class of Typography, alone or in a branch of :is() or :where(), a selector that reaches out of that class or takes the parts of the library in it, a selector that requires no class beside more than custom properties and color-scheme, or a rule or at-rule nested in a style rule",
   { tags: ["rule:library-styles-page-own"] },
   (css) => {
     expect(problemsOf(css)).toHaveLength(1);

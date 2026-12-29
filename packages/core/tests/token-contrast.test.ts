@@ -992,7 +992,7 @@ function measured({ where, part, foreground, background, minimum }: Pairing): st
 const violations = pairings.flatMap(measured);
 
 test(
-  "in every stylex.create block and condition, in the light and the dark scheme, text and borders meet their contrast against the background, but for a pair an exceptions file lists",
+  "in every stylex.create block and condition and in the rules of Typography, in the light and the dark scheme, text and borders meet their contrast against the background, but for a pair an exceptions file lists",
   { tags: ["rule:colour-token-written-light-dark"] },
   () => {
     expect(pairings.length).toBeGreaterThan(0);

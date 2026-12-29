@@ -486,7 +486,9 @@ const wrapperEntries: readonly MemberEntry[] = [
       expect(computed(block, "color"), "styles").toBe(olive);
       expect(block.getAttribute("title"), "attributes").toBe("Hint");
       expect(gaps(block), "the space above and below").toEqual([4, 4]);
-      update({ withBlockChildren: false });
+      update({ inputContainer: () => "In a frame" });
+      expect(block.textContent, "what inputContainer returns").toBe("In a frame");
+      update({ inputContainer: undefined, withBlockChildren: false });
       expect(buttons[0].parentElement, "taken away").toBe(root);
     },
   },

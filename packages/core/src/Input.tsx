@@ -310,7 +310,7 @@ const styles = stylex.create({
     },
     pointerEvents: {
       default: null,
-      "[data-multiline]": "var(--textarea-bottom-section-pointer-events, none)",
+      "[data-multiline]": "var(--textarea-bottom-section-pointer-events, auto)",
     },
     position: {
       default: null,

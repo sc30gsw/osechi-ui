@@ -35,7 +35,7 @@ export type TextareaProps = ElementProps<
     maxRows?: number;
     /** The directions in which the user can drag the textarea to another size. `none` unless given. */
     resize?: JSX.CSSProperties["resize"];
-    /** Whether the `bottomSection` takes a press. Unless given it is `none`, and a press there goes to the textarea. Give `all` for a section with a button or a link. */
+    /** The `pointer-events` of the `bottomSection`. With `none` a press there goes to the textarea. Give `all` for a section with a button or a link. */
     bottomSectionPointerEvents?: VariableProp<
       typeof textareaVariables,
       "textarea-bottom-section-pointer-events",
@@ -45,7 +45,13 @@ export type TextareaProps = ElementProps<
   InputWrapperPart | InputFieldPart
 >;
 
-const defaults = defaultsOf<TextareaProps>(textareaVariables, inputFamily)({ autosize: false });
+const defaults = defaultsOf<TextareaProps>(
+  textareaVariables,
+  inputFamily,
+)({
+  autosize: false,
+  bottomSectionPointerEvents: "none",
+});
 
 export function Textarea(rawProps: TextareaProps) {
   const props = withDefaults(defaults, rawProps);

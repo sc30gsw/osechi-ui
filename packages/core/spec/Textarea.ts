@@ -530,10 +530,11 @@ export const textareaSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Textarea.bottom-section.props",
-      says: "bottomSectionProps name the bottom section inside the border and hear a press on it",
+      says: "bottomSectionProps name the bottom section inside the border and hear a press that it takes",
       about: "prop bottomSectionProps",
       fixture: textarea({
         bottomSection: "0/500",
+        bottomSectionPointerEvents: "all",
         bottomSectionProps: {
           role: "status",
           class: "given",

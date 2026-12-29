@@ -46,6 +46,7 @@ type InputWrapperContentProps = {
   readonly size: ScaleValue<"font-size"> | null | undefined;
   readonly variant: string | undefined;
   readonly box?: Ticket;
+  readonly inOneBlock?: (content: () => JSX.Element) => JSX.Element;
   readonly children: JSX.Element;
 };
 
@@ -126,6 +127,8 @@ type InputWrapperLayoutProps = {
 
 function InputWrapperLayout(props: InputWrapperLayoutProps): JSX.Element {
   const field = children(() => props.content.children);
+  const contained = () =>
+    props.content.wrapper.inputContainer ? props.content.wrapper.inputContainer(field()) : field();
   const order = () => props.content.wrapper.inputWrapperOrder ?? defaultOrder;
   const messageProps = (message: "description" | "error" | "success") => {
     const given = () => props.content.wrapper[`${message}Props`];
@@ -167,9 +170,7 @@ function InputWrapperLayout(props: InputWrapperLayoutProps): JSX.Element {
               </InputDescription>
             </Show>
             <Show when={item === "input"}>
-              {props.content.wrapper.inputContainer
-                ? props.content.wrapper.inputContainer(field())
-                : field()}
+              {props.content.inOneBlock ? props.content.inOneBlock(contained) : contained()}
             </Show>
             <Show when={item === "error" && props.message() === "error"}>
               <InputError<ValidComponent>

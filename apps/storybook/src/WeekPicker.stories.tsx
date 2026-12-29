@@ -24,7 +24,7 @@ type Story = ComponentStory<typeof meta>;
 type Canvas = ReturnType<typeof within>;
 
 const told = fn();
-const stories = calendarStoriesOf(WeekPicker);
+const stories = calendarStoriesOf(WeekPicker, ["#"]);
 
 const week = (canvas: Canvas, number: number) =>
   canvas.getByRole("button", { name: new RegExp(`^${number}, `) });
@@ -65,7 +65,8 @@ export const SeveralWeeks: Story = {
   args: { type: "multiple", defaultValue: ["2026-03-10"] },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(week(canvas, 13));
-    await expect(picked(canvas)).toEqual(["11", "13"]);
+    await userEvent.click(week(canvas, 12));
+    await expect(picked(canvas)).toEqual(["11", "12", "13"]);
   },
 };
 
@@ -136,10 +137,12 @@ export const HeldByTheApp: Story = {
 export const WeeksThatAreOff: Story = {
   args: {
     minDate: "2026-03-04",
+    maxDate: "2026-03-29",
     getWeekControlProps: (first) => ({ disabled: first === "2026-03-16" }),
   },
   play: async ({ canvas, userEvent }) => {
     await expect(week(canvas, 12)).toBeDisabled();
+    await expect(week(canvas, 14)).toBeDisabled();
     await expect(canvas.getByRole("button", { name: "18 March 2026" })).toBeDisabled();
     week(canvas, 11).focus();
     await userEvent.keyboard("{ArrowDown}");

@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import type { CalendarLevel, CalendarProps } from "@osechi/dates";
 import { createSignal, For } from "solid-js";
-import { expect, fn, type userEvent, type within } from "storybook/test";
+import { expect, fn, type userEvent, within } from "storybook/test";
 import { headerNames } from "#/header-names.ts";
 
 type Played = { canvas: ReturnType<typeof within>; userEvent: ReturnType<typeof userEvent.setup> };
@@ -96,7 +96,7 @@ export async function expectPlainPage(canvas: Played["canvas"]): Promise<void> {
   await expect(canvas.getByRole("button", { name: "Next" })).toBeEnabled();
   await expect(canvas.queryByRole("combobox")).toBeNull();
   await expect(canvas.getByRole("grid").getBoundingClientRect().width).toBeLessThan(300);
-  await expect(canvas.getAllByRole("cell")[0]).toHaveStyle({ padding: "0.5px" });
+  await expect(canvas.getAllByRole("cell").at(-1)).toHaveStyle({ padding: "0.5px" });
 }
 
 function pagesStoriesOf(Shown: (props: YearsArgs) => JSX.Element) {
@@ -115,7 +115,7 @@ function pagesStoriesOf(Shown: (props: YearsArgs) => JSX.Element) {
     noCellSpacing: {
       args: { withCellSpacing: false },
       play: async ({ canvas }) => {
-        await expect(canvas.getAllByRole("cell")[0]).toHaveStyle({ padding: "0px" });
+        await expect(canvas.getAllByRole("cell").at(-1)).toHaveStyle({ padding: "0px" });
       },
     },
     namedArrows: {
@@ -408,7 +408,10 @@ export function yearsStoriesOf(Shown: (props: YearsArgs) => JSX.Element) {
   } satisfies Readonly<Record<string, StoryOf<YearsArgs>>>;
 }
 
-export function calendarStoriesOf(Shown: (props: CalendarArgs) => JSX.Element) {
+export function calendarStoriesOf(
+  Shown: (props: CalendarArgs) => JSX.Element,
+  beforeTheDays: readonly string[] = [],
+) {
   return {
     ...pagesStoriesOf(Shown),
     ...turnsStoriesOf(Shown),
@@ -432,7 +435,16 @@ export function calendarStoriesOf(Shown: (props: CalendarArgs) => JSX.Element) {
       play: async ({ canvas, userEvent }) => {
         const button = (name: string) => canvas.getByRole("button", { name });
         await expectPlainPage(canvas);
-        await expect(headerNames(canvas)).toEqual(["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]);
+        await expect(headerNames(canvas)).toEqual([
+          ...beforeTheDays,
+          "Mo",
+          "Tu",
+          "We",
+          "Th",
+          "Fr",
+          "Sa",
+          "Su",
+        ]);
         await userEvent.click(button("March 2026"));
         await expect(focusedElement()).toBe(button("2026"));
         await userEvent.click(button("2026"));
@@ -680,7 +692,7 @@ export function calendarStoriesOf(Shown: (props: CalendarArgs) => JSX.Element) {
       play: async ({ canvas }) => {
         const first = canvas
           .getAllByRole("grid")
-          .map((table: HTMLElement) => table.querySelector("th")?.textContent);
+          .map((table: HTMLElement) => headerNames(within(table))[beforeTheDays.length]);
         await expect(first).toEqual(["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]);
       },
     },

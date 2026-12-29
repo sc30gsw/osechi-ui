@@ -228,6 +228,7 @@ function returnedNoOp(program: Program, type: Type, depth: number): NoOp | undef
     return resolves === undefined ? undefined : { resolves };
   }
   if (program.checker.isArrayType(type)) return { gives: [] };
+  if ((type.flags & TypeFlags.Number) !== 0) return { gives: 0 };
   const gives = firstLiteralOf(type);
   return gives === undefined ? callbackNoOp(program, type, depth) : { gives };
 }

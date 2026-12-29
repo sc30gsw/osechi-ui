@@ -7,6 +7,16 @@ export const calendarFixtures = {
     booleanAttribute: "hidden",
     takesDisplay: true,
     polymorphic: false,
+    partsMissingFromServerMarkup: [
+      "monthsList",
+      "monthsListRow",
+      "monthsListCell",
+      "monthsListControl",
+      "yearsList",
+      "yearsListRow",
+      "yearsListCell",
+      "yearsListControl",
+    ],
     elementProps: { nextIcon: true, previousIcon: true },
     props: {
       defaultDate: "2026-01-15",

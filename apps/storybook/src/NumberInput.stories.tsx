@@ -219,9 +219,11 @@ export const OnlyAllowedNumbers: Story = {
 const selecting = (selectAllOnFocus: boolean, selected: string) => ({
   args: { defaultValue: 12, selectAllOnFocus },
   play: async ({ canvas }: { readonly canvas: Canvas }) => {
-    await userEvent.click(field(canvas));
+    const input = field(canvas) as HTMLInputElement;
+    await userEvent.click(input);
     await new Promise((resolve) => setTimeout(resolve));
-    await expect(getSelection()?.toString()).toBe(selected);
+    const { value, selectionStart, selectionEnd } = input;
+    await expect(value.slice(selectionStart ?? 0, selectionEnd ?? 0)).toBe(selected);
   },
 });
 

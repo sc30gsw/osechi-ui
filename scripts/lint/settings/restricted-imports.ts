@@ -117,6 +117,7 @@ const lookSpecDocumentImports = [
   "\\#/spec/look/reference.ts",
   "\\#/spec/look/button-family.ts",
   "\\#/spec/look/picker-presets.ts",
+  "\\#/spec/look/picker-input-looks.ts",
   "\\#/spec/look/inline-card.ts",
 ];
 const specBrowserModules = [

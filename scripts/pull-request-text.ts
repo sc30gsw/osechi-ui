@@ -9,10 +9,15 @@ import {
   outsideCodeSpans,
   parseMarkdown,
   type Section,
+  sectionNamed,
 } from "#/scripts/markdown.ts";
+import { caseImageProblems, caseLine } from "#/scripts/pull-request-cases.ts";
 
 export type AppSkill = { skill: string; paths: readonly string[] };
-export type PullRequestChanges = OwnChanges & { appSkills: readonly AppSkill[] };
+export type PullRequestChanges = OwnChanges & {
+  appSkills: readonly AppSkill[];
+  owesCaseImages: boolean;
+};
 
 export const reviewLines = {
   "comment-sicko": "- comment-sicko: clean at ",
@@ -21,7 +26,6 @@ export const reviewLines = {
 export type ReviewName = keyof typeof reviewLines;
 export const videoLine = "- Video: ";
 export const breakLine = "- Still breaks: ";
-export const caseLine = "- Case: ";
 export const noImagesLine = "- No images: ";
 export const imagesStart = "<!-- before-after -->";
 export const imagesEnd = "<!-- /before-after -->";
@@ -83,10 +87,6 @@ export function imagesBlockOf({ lines, sections }: Markdown): { lines: number; i
   const prose = new Set(sections.flatMap((section) => section.prose));
   const images = block.filter((line) => shownImage.test(line) && prose.has(line)).length;
   return { lines: block.length, images };
-}
-
-export function sectionNamed({ sections }: Markdown, name: string): Section | undefined {
-  return sections.find(({ level, heading }) => level === 2 && heading === name);
 }
 
 function verificationOf(markdown: Markdown) {
@@ -284,6 +284,9 @@ function owedVideosOf(changes: PullRequestChanges) {
 
 function caseProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {
   const cases = (verificationOf(markdown)?.prose ?? []).filter((line) => line.startsWith(caseLine));
+  const recorded = (verificationOf(markdown)?.prose ?? []).some(
+    (line) => line.startsWith(videoLine) && videoEntryOf(line).kind === "recorded",
+  );
   const malformed = cases
     .filter((line) => !statesAResult(line.slice(caseLine.length)))
     .map((line) => `The case line "${line}" is not ${caseForm}.`);
@@ -292,7 +295,10 @@ function caseProblems(markdown: Markdown, changes: PullRequestChanges | undefine
     ? [
         `${owed.map(({ app }) => app.skill).join(" and ")} owes a video, but ## Verification has no line that starts "${caseLine}". Write one line for each case the drive checks, as ${caseForm}.`,
       ]
-    : malformed;
+    : [
+        ...malformed,
+        ...(recorded && changes?.owesCaseImages === true ? caseImageProblems(markdown) : []),
+      ];
 }
 
 function videoProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {

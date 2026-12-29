@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { sharedSkills } from "#/scripts/agent-kit.ts";
 import { gitRun } from "#/scripts/git.ts";
 import { mainRef } from "#/scripts/pull-request-check/base.ts";
-import { ownChangesBetween } from "#/scripts/pull-request-check/own-changes.ts";
+import { type OwnChanges, ownChangesBetween } from "#/scripts/pull-request-check/own-changes.ts";
 import {
   featureMapIndex,
   pathsReachingTheMap,
@@ -64,6 +64,15 @@ function appSkills(): AppSkill[] {
     }));
 }
 
+const caseImagesRule = "scripts/pull-request-cases.ts";
+
+function startedWithCaseImages({ commits }: OwnChanges): boolean {
+  const own = new Set(commits.map(({ sha }) => sha));
+  return commits
+    .filter(({ parents }) => !parents.some((parent) => own.has(parent)))
+    .every(({ sha }) => gitRun(["cat-file", "-e", `${sha}:${caseImagesRule}`]).status === 0);
+}
+
 type ChangesReading = { changes: PullRequestChanges } | { cannotRead: string };
 
 function cannotRead(why: string, remedy?: string): ChangesReading {
@@ -86,7 +95,9 @@ function changesOf({ baseBranch, head }: PullRequest): ChangesReading {
     return cannotRead(`This clone has no ${mainRef}`, "Fetch it.");
   const own = ownChangesBetween(base, head);
   if (own === undefined) return cannotRead(`git cannot compare ${remote} with ${head}`);
-  return { changes: { ...own, appSkills: appSkills() } };
+  return {
+    changes: { ...own, appSkills: appSkills(), owesCaseImages: startedWithCaseImages(own) },
+  };
 }
 
 function privateTermProblems({ title, body }: PullRequest): string[] {

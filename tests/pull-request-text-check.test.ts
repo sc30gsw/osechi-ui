@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
-import { caseLine, videoLine } from "#/scripts/pull-request-text.ts";
+import { caseLine } from "#/scripts/pull-request-cases.ts";
+import { videoLine } from "#/scripts/pull-request-text.ts";
 import { sessionTrailer } from "#/scripts/session-trailer.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import {
@@ -165,6 +166,31 @@ describe("the text check", () => {
       });
     },
   );
+
+  test("asks the image of each case only when every line of the pull request's commits began with the rule: a branch from before it stays free after it merges main", async () => {
+    await inScratchPullRequest(({ root, git, commit, check }) => {
+      const bodyAt = (sha: string) =>
+        inVerification(
+          bodyWith(minimal, undefined, sha),
+          `${videoLine}verify-page ${sha} https://example.com/page.mp4\n${caseLine}press Save → the page shows Saved`,
+        );
+      const asked = 'The case line "- Case: press Save → the page shows Saved" has no image';
+      git("switch", "--quiet", "main");
+      mkdirSync(join(root, "scripts"));
+      writeFileSync(join(root, "scripts/pull-request-cases.ts"), "export {};\n");
+      git("add", "--all");
+      git("commit", "--quiet", messageWithSession("add the rule"));
+      git("update-ref", "refs/remotes/origin/main", "main");
+      git("switch", "--quiet", "topic");
+      git("merge", "--quiet", "--no-ff", messageWithSession("merge main"), "main");
+      const begunBefore = commit("src/later.ts");
+      expect(check({ title, body: bodyAt(begunBefore) }, begunBefore).stderr).not.toContain(asked);
+
+      git("switch", "--quiet", "--create", "new", "main");
+      const begunAfter = commit("src/new.ts");
+      expect(check({ title, body: bodyAt(begunAfter) }, begunAfter).stderr).toContain(asked);
+    });
+  });
 
   test("counts nothing that a merge from the base branch brings in after the review, read from the base branch's tip", async () => {
     await inScratchPullRequest(({ git, head, commit, check }) => {

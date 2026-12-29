@@ -104,14 +104,14 @@ export type MonthProps = ElementProps<
     minDate?: DateValue;
     /** Disables the days after it. */
     maxDate?: DateValue;
-    /** Replaces the number of each day, which stays where this gives nothing, `""` or `0`. */
+    /** Replaces the number of each day, which stays where this gives `null` or `undefined`. `false` leaves the day empty. */
     renderDay?: (date: DateStringValue) => JSX.Element;
     /** Hides the days of the months before and after. Their cells stay. */
     hideOutsideDates?: boolean;
     hideWeekdays?: boolean;
     /** Names each day for assistive technology. A day it gives nothing or `""` for keeps its date as its name, such as `15 April 2022` in the month's language. */
     getDayAriaLabel?: (date: DateStringValue) => string | undefined;
-    /** Puts half a pixel around each day. */
+    /** Puts a little space around each day. */
     withCellSpacing?: boolean;
     /** Paints today, which the browser's clock and time zone decide after hydration and again at each midnight. */
     highlightToday?: boolean;
@@ -154,6 +154,11 @@ export function Month(rawProps: MonthProps): JSX.Element {
       "fullWidth",
       "children",
     ],
+    own: {
+      get role() {
+        return props.static ? undefined : "grid";
+      },
+    },
     variables: { "wn-size": () => (isNamedSize(props.size) ? undefined : props.size) },
     mod: () => [sizeMod(props.size), { fullWidth: props.fullWidth }],
   });

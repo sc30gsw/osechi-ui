@@ -6,7 +6,7 @@ import { MenuCheckboxGroupContext } from "#/src/menu-context.ts";
 export type MenuCheckboxGroupProps = {
   /** The values of the checked items. Giving it makes the group controlled: it changes only when this does. */
   value?: readonly string[];
-  /** The values checked at first, when no `value` is given. */
+  /** The values checked at first, when no `value` is given. It starts from this again each time the Menu opens, unless the Menu has `keepMounted`. */
   defaultValue?: readonly string[];
   /** Called with the values that a press on an item asks for: its value at the end, or taken out. */
   onChange?: (value: string[]) => void;

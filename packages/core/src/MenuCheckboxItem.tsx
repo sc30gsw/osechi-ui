@@ -1,12 +1,13 @@
+import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { untrack } from "solid-js";
+import { Show, untrack } from "solid-js";
 import { CheckIcon } from "#/src/check-icon.tsx";
 import { createAskedValue } from "#/src/asked-value.ts";
 import {
   createMenuCheckItem,
+  MenuCheckItemContent,
   menuCheckItemKeys,
   type MenuCheckItemOwnProps,
-  MenuCheckRow,
 } from "#/src/menu-check-item.tsx";
 import { useMenu, useMenuCheckboxGroup } from "#/src/menu-context.ts";
 import { menuItemLook } from "#/src/menu-item-look.ts";
@@ -19,15 +20,20 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { createShownValue } from "#/src/shown-value.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
+
+const own = stylex.create({ root: {}, indicator: {}, label: {}, section: {} });
+
+const styles = withSharedLook(menuItemLook, own);
 
 export type MenuCheckboxItemProps = ElementProps<
   "button",
-  typeof menuItemLook,
+  typeof styles,
   MenuCheckItemOwnProps & {
     /** Whether the item is checked, over the values of its `Menu.CheckboxGroup`. Giving it makes the item controlled: it changes only when this does. */
     checked?: boolean;
-    /** Whether an item in no group is checked at first, when no `checked` is given. */
+    /** Whether an item in no group is checked at first, when no `checked` is given. It starts from this again each time the Menu opens, unless the Menu has `keepMounted`. */
     defaultChecked?: boolean;
     /** Called with the state that a press asks for. An item that has it leaves the values of its `Menu.CheckboxGroup` as they are. */
     onChange?: (checked: boolean) => void;
@@ -56,22 +62,26 @@ export function MenuCheckboxItem(rawProps: MenuCheckboxItemProps): JSX.Element {
       if (value !== undefined && group !== null && props.onChange === undefined) group.press(value);
       else asked.ask(!asked.now());
     });
-  const item = createMenuCheckItem(props, menu, { checked, select });
-  const { root, part } = createParts("MenuCheckboxItem", menuItemLook, props, {
+  const { firstLoad, onRoot, partsOptions } = createMenuCheckItem(props, menu, {
+    checked,
+    select,
+  });
+  const { root, part } = createParts("MenuCheckboxItem", styles, props, {
     keep: [...menuCheckItemKeys, "defaultChecked"],
-    ...item.partsOptions,
+    ...partsOptions,
   });
   return (
-    <MenuCheckRow
-      item={item}
-      checked={checked()}
-      role="menuitemcheckbox"
-      root={root}
-      part={part}
-      icon={<CheckIcon size={10} />}
-      given={props}
-      menu={menu}
-    />
+    <Show when={firstLoad()}>
+      <button {...root} {...onRoot()} role="menuitemcheckbox">
+        <MenuCheckItemContent
+          checked={checked()}
+          part={part}
+          icon={<CheckIcon size={10} />}
+          given={props}
+          menu={menu}
+        />
+      </button>
+    </Show>
   );
 }
 

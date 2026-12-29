@@ -56,6 +56,10 @@ export function createMenuCheckItem(
   });
   return {
     ...item,
+    onRoot: () => ({
+      ...item.onRoot(),
+      "aria-checked": checked() ? ("true" as const) : ("false" as const),
+    }),
     partsOptions: {
       ...item.partsOptions,
       mod: () => ({ ...item.partsOptions.mod(), checked: checked() }),
@@ -65,47 +69,37 @@ export function createMenuCheckItem(
   };
 }
 
-type MenuCheckRowProps = {
-  readonly item: ReturnType<typeof createMenuCheckItem>;
+type MenuCheckItemContentProps = {
   readonly checked: boolean;
-  readonly role: "menuitemcheckbox" | "menuitemradio";
-  readonly root: object;
   readonly part: (name: "indicator" | "label" | "section") => object;
   readonly icon: JSX.Element;
   readonly given: MenuCheckItemOwnProps;
   readonly menu: ReturnType<typeof useMenu>;
 };
 
-export function MenuCheckRow(props: MenuCheckRowProps): JSX.Element {
+export function MenuCheckItemContent(props: MenuCheckItemContentProps): JSX.Element {
   const right = children(() => props.given.rightSection);
   const label = children(() => props.given.children);
   const hasRoom = () => props.menu.alignItemsLabels() !== "none" || props.checked;
   return (
-    <Show when={props.item.firstLoad()}>
-      <button
-        {...props.root}
-        {...props.item.onRoot()}
-        role={props.role}
-        aria-checked={props.checked ? "true" : "false"}
-      >
-        <Show when={hasRoom()}>
-          <div {...props.part("indicator")}>
-            <Show when={props.checked}>
-              {props.given.checkIcon ?? props.menu.checkIcon() ?? props.icon}
-            </Show>
-          </div>
-        </Show>
-        <Show when={rendersSomething(label())}>
-          <div {...props.part("label")} data-menu-item-label="">
-            {label()}
-          </div>
-        </Show>
-        <Show when={rendersSomething(right())}>
-          <div {...props.part("section")} data-position="right">
-            {right()}
-          </div>
-        </Show>
-      </button>
-    </Show>
+    <>
+      <Show when={hasRoom()}>
+        <div {...props.part("indicator")}>
+          <Show when={props.checked}>
+            {props.given.checkIcon ?? props.menu.checkIcon() ?? props.icon}
+          </Show>
+        </div>
+      </Show>
+      <Show when={rendersSomething(label())}>
+        <div {...props.part("label")} data-menu-item-label="">
+          {label()}
+        </div>
+      </Show>
+      <Show when={rendersSomething(right())}>
+        <div {...props.part("section")} data-position="right">
+          {right()}
+        </div>
+      </Show>
+    </>
   );
 }

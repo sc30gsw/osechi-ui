@@ -22,7 +22,6 @@ export type MenuPart =
   | "divider";
 
 type MenuContextValue = {
-  readonly opened: () => boolean;
   readonly ask: (what: MenuAsk) => void;
   readonly variant: () => MenuVariant;
   readonly loop: () => boolean;

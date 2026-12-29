@@ -8,7 +8,7 @@ import { createShownValue } from "#/src/shown-value.ts";
 export type MenuRadioGroupProps = {
   /** The value of the checked item, and `null` for none. Giving it makes the group controlled: it changes only when this does. */
   value?: string | null;
-  /** The value checked at first, when no `value` is given. */
+  /** The value checked at first, when no `value` is given. It starts from this again each time the Menu opens, unless the Menu has `keepMounted`. */
   defaultValue?: string | null;
   /** Called with the value of the item that a press asks for. A press on the checked item does not call it. */
   onChange?: (value: string) => void;

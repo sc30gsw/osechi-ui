@@ -1,11 +1,12 @@
+import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { createMemo, latest, untrack } from "solid-js";
+import { createMemo, latest, Show, untrack } from "solid-js";
 import { RadioIcon } from "#/src/radio-icon.tsx";
 import {
   createMenuCheckItem,
+  MenuCheckItemContent,
   menuCheckItemKeys,
   type MenuCheckItemOwnProps,
-  MenuCheckRow,
 } from "#/src/menu-check-item.tsx";
 import { useMenu, useMenuRadioGroup } from "#/src/menu-context.ts";
 import { menuItemLook } from "#/src/menu-item-look.ts";
@@ -17,11 +18,16 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
+
+const own = stylex.create({ root: {}, indicator: {}, label: {}, section: {} });
+
+const styles = withSharedLook(menuItemLook, own);
 
 export type MenuRadioItemProps = ElementProps<
   "button",
-  typeof menuItemLook,
+  typeof styles,
   MenuCheckItemOwnProps & {
     /** What the item stands for in its `Menu.RadioGroup`, which checks the item whose value it holds. */
     value: string;
@@ -45,22 +51,26 @@ export function MenuRadioItem(rawProps: MenuRadioItemProps): JSX.Element {
       if (props.onChange === undefined) group?.press(props.value);
       else props.onChange(props.value);
     });
-  const item = createMenuCheckItem(props, menu, { checked, select });
-  const { root, part } = createParts("MenuRadioItem", menuItemLook, props, {
+  const { firstLoad, onRoot, partsOptions } = createMenuCheckItem(props, menu, {
+    checked,
+    select,
+  });
+  const { root, part } = createParts("MenuRadioItem", styles, props, {
     keep: menuCheckItemKeys,
-    ...item.partsOptions,
+    ...partsOptions,
   });
   return (
-    <MenuCheckRow
-      item={item}
-      checked={checked()}
-      role="menuitemradio"
-      root={root}
-      part={part}
-      icon={<RadioIcon size={8} />}
-      given={props}
-      menu={menu}
-    />
+    <Show when={firstLoad()}>
+      <button {...root} {...onRoot()} role="menuitemradio">
+        <MenuCheckItemContent
+          checked={checked()}
+          part={part}
+          icon={<RadioIcon size={8} />}
+          given={props}
+          menu={menu}
+        />
+      </button>
+    </Show>
   );
 }
 

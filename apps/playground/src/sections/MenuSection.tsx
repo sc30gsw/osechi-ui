@@ -168,6 +168,55 @@ function ViewMenu() {
   );
 }
 
+function SortMenu() {
+  const [newestFirst, setNewestFirst] = createSignal(true);
+  return (
+    <div data-testid="menu-sort" style={{ padding: "1rem 1rem 18rem" }}>
+      <Menu position="bottom-start" withinPortal={false} keepMounted checkIcon="●">
+        <Menu.Target>
+          <Button>Sort the list</Button>
+        </Menu.Target>
+        <Menu.Dropdown data-testid="menu-sort-dropdown">
+          <Menu.RadioItem
+            value="newest"
+            checked={newestFirst()}
+            onChange={() => setNewestFirst(true)}
+          >
+            Newest first
+          </Menu.RadioItem>
+          <Menu.RadioItem
+            value="oldest"
+            checked={!newestFirst()}
+            onChange={() => setNewestFirst(false)}
+          >
+            Oldest first
+          </Menu.RadioItem>
+          <Menu.Divider />
+          <Menu.RadioGroup defaultValue="all">
+            <Menu.RadioItem value="all">Every file</Menu.RadioItem>
+            <Menu.RadioItem value="mine" color="indigo" closeMenuOnClick>
+              My files, and close
+            </Menu.RadioItem>
+          </Menu.RadioGroup>
+          <Menu.Divider />
+          <Menu.CheckboxGroup defaultValue={["size"]}>
+            <Menu.CheckboxItem value="size" checkIcon="✓">
+              Size
+            </Menu.CheckboxItem>
+            <Menu.CheckboxItem value="owner" disabled>
+              Owner
+            </Menu.CheckboxItem>
+          </Menu.CheckboxGroup>
+          <Menu.CheckboxItem defaultChecked color="red">
+            Deleted files
+          </Menu.CheckboxItem>
+        </Menu.Dropdown>
+      </Menu>
+      <output data-testid="menu-sort-state">{newestFirst() ? "newest" : "oldest"}</output>
+    </div>
+  );
+}
+
 export function MenuSection() {
   return (
     <section id="menu" aria-label="Menu">
@@ -176,6 +225,7 @@ export function MenuSection() {
       <HoverMenus />
       <AccountMenu />
       <ViewMenu />
+      <SortMenu />
     </section>
   );
 }

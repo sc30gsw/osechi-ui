@@ -88,6 +88,7 @@ export function MenuItem(rawProps: MenuItemProps) {
     }),
   });
   const Root = dynamic(() => props.renderRoot ?? props.component);
+  const placeholder = part("indicator");
   const Label = () => (
     <Show when={rendersSomething(label())}>
       <div {...part("label")} data-menu-item-label="">
@@ -99,7 +100,7 @@ export function MenuItem(rawProps: MenuItemProps) {
     <Show when={firstLoad()}>
       <Root {...root} {...onRoot()} role="menuitem">
         <Show when={menu.alignItemsLabels() === "all"}>
-          <div {...part("indicator")} data-placeholder="" />
+          <div {...placeholder} data-placeholder="" />
         </Show>
         <Show when={rendersSomething(left())}>
           <div {...part("section")} data-position="left">

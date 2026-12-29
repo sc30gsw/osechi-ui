@@ -15,6 +15,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import type { PlacedByPopover } from "#/src/placed-by-popover.ts";
+import { usePopover } from "#/src/popover-context.ts";
 import { PopoverDropdown } from "#/src/PopoverDropdown.tsx";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -42,8 +43,9 @@ const defaults = defaultsOf<MenuDropdownProps>("MenuDropdown")({});
 export function MenuDropdown(rawProps: MenuDropdownProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const menu = useMenu("Menu.Dropdown");
+  const popover = usePopover("Menu.Dropdown");
   const keys = createMenuKeys(menu.loop);
-  createEffect(menu.opened, (opened) => {
+  createEffect(popover.opened, (opened) => {
     if (!opened) keys.forget();
   });
   const { root } = createParts("MenuDropdown", styles, props, {

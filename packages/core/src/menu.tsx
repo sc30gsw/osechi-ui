@@ -65,7 +65,7 @@ type MenuOwnProps = Omit<
   withInitialFocusPlaceholder?: boolean;
   /** Moves focus into the open dropdown and keeps Tab inside, unless `keepMounted` is on. */
   trapFocus?: boolean;
-  /** Gives focus back when the dropdown closes, if it is still inside or on nothing: to the target after a press on an item, and otherwise to where it was. */
+  /** Gives focus back when the dropdown closes, if it is still inside or on nothing: to the target after a press on an item inside, and otherwise to where it was. Escape gives it back with `false` too. */
   returnFocus?: boolean;
   /** The events that count as a press outside, `mousedown`, `touchstart` and `keydown` unless given. */
   clickOutsideEvents?: readonly (keyof DocumentEventMap)[];
@@ -132,10 +132,11 @@ const ownKeys = [
 
 type LoadedMenuProps = WithDefaults<MenuProps, typeof menuDefaults>;
 
-const isMadeByCode = ({ isTrusted, type }: Event) => !isTrusted || /^(?:focus|blur)/.test(type);
+const mayComeDuringAnUpdate = ({ isTrusted, type }: Event) =>
+  !isTrusted || /^(?:focus|blur)/.test(type);
 
-function landUnlessCodeAsks(): void {
-  if (window.event === undefined || !isMadeByCode(window.event)) flush();
+function landUnlessUpdating(): void {
+  if (window.event === undefined || !mayComeDuringAnUpdate(window.event)) flush();
 }
 
 function createMenuState(props: LoadedMenuProps) {
@@ -165,10 +166,10 @@ function createMenuState(props: LoadedMenuProps) {
       asks: props.onChange,
       told: next ? props.onOpen : props.onClose,
     }));
-    landUnlessCodeAsks();
+    landUnlessUpdating();
     if (disposed) asks?.(next);
     else setOpened(next);
-    landUnlessCodeAsks();
+    landUnlessUpdating();
     told?.();
   };
   function follow(answer: MenuAnswer): void {
@@ -185,7 +186,6 @@ function createMenuState(props: LoadedMenuProps) {
 
 function Provided(props: {
   readonly menu: LoadedMenuProps;
-  readonly opened: () => boolean;
   readonly ask: (what: MenuAsk) => void;
 }): JSX.Element {
   const theme = useTheme();
@@ -199,7 +199,6 @@ function Provided(props: {
   return (
     <MenuContext
       value={{
-        opened: () => props.opened(),
         ask: (what) => {
           if (what === "item-press") untrack(focusTheTarget);
           props.ask(what);
@@ -239,7 +238,7 @@ function LoadedMenu(props: LoadedMenuProps): JSX.Element {
       trapFocus={props.trapFocus && !props.keepMounted}
       onChange={(next) => ask(next ? "agent-open" : "dismissal")}
     >
-      <Provided menu={props} opened={opened} ask={ask} />
+      <Provided menu={props} ask={ask} />
     </Popover>
   );
 }

@@ -56,19 +56,19 @@ test("a press on a checkbox item changes it and leaves the menu open with the fo
   const log = logged();
   using _ = pageOf(() => (
     <>
-      <Menu.CheckboxItem defaultChecked onChange={(next) => log.said.push(`grid ${next}`)}>
-        Grid
+      <Menu.CheckboxItem defaultChecked onChange={(next) => log.said.push(`raster ${next}`)}>
+        Raster
       </Menu.CheckboxItem>
       <Menu.CheckboxItem closeMenuOnClick>Rulers</Menu.CheckboxItem>
     </>
   ));
   await atRest();
-  expect(checkedNow()).toEqual(["Grid"]);
-  await press("Grid");
+  expect(checkedNow()).toEqual(["Raster"]);
+  await press("Raster");
   expect(checkedNow()).toEqual([]);
-  await press("Grid");
-  expect(checkedNow()).toEqual(["Grid"]);
-  expect(log.said).toEqual(["grid false", "grid true"]);
+  await press("Raster");
+  expect(checkedNow()).toEqual(["Raster"]);
+  expect(log.said).toEqual(["raster false", "raster true"]);
   expect(isOpen()).toBe(true);
   await press("Rulers");
   expect(isOpen()).toBe(false);
@@ -77,7 +77,7 @@ test("a press on a checkbox item changes it and leaves the menu open with the fo
 test("Enter and Space press the focused item, and the arrow keys and letters go through both kinds", async () => {
   using _ = pageOf(() => (
     <>
-      <Menu.CheckboxItem>Grid</Menu.CheckboxItem>
+      <Menu.CheckboxItem>Rulers</Menu.CheckboxItem>
       <Menu.CheckboxItem disabled>Lines</Menu.CheckboxItem>
       <Menu.RadioGroup defaultValue="s">
         <Menu.RadioItem value="s">Small</Menu.RadioItem>
@@ -88,14 +88,14 @@ test("Enter and Space press the focused item, and the arrow keys and letters go 
   await atRest();
   await userEvent.keyboard("{ArrowDown}{Enter}");
   await atRest();
-  expect(checkedNow()).toEqual(["Grid", "Small"]);
+  expect(checkedNow()).toEqual(["Rulers", "Small"]);
   await userEvent.keyboard("{ArrowDown}");
   expect(document.activeElement?.textContent).toBe("Small");
   await userEvent.keyboard("l");
   expect(document.activeElement?.textContent).toBe("Large");
   await userEvent.keyboard(" ");
   await atRest();
-  expect(checkedNow()).toEqual(["Grid", "Large"]);
+  expect(checkedNow()).toEqual(["Rulers", "Large"]);
   expect(isOpen()).toBe(true);
 });
 

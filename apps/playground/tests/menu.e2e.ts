@@ -169,4 +169,37 @@ describe("Menu in a freshly hydrated page", () => {
     expect(await state()).toBe("rulers large wrapped");
     expect(await dropdown.isVisible()).toBe(true);
   });
+
+  test("a menu keeps what its items check, and an item with closeMenuOnClick closes it", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "menu", name);
+    const page = playwrightPage(hydrated);
+    const card = inSection(page, "menu").getByTestId("menu-sort");
+    const dropdown = card.getByTestId("menu-sort-dropdown");
+    const row = (label: string) => dropdown.locator("[data-menu-item]", { hasText: label });
+    const isChecked = (label: string) => row(label).getAttribute("aria-checked");
+    const opens = async () => {
+      await card.getByRole("button", { name: "Sort the list", exact: true }).click();
+      await dropdown.waitFor();
+      await settled(page);
+    };
+
+    await opens();
+    await caption(browser, name, "Open: dots for the menu, and a tick of its own for Size.");
+    await row("Oldest first").click();
+    await row("Deleted files").click();
+    await caption(browser, name, "Oldest first is checked, and Deleted files is not.");
+    expect(await isChecked("Newest first")).toBe("false");
+    expect(await isChecked("Deleted files")).toBe("false");
+    expect(await card.getByTestId("menu-sort-state").textContent()).toBe("oldest");
+
+    await row("My files").click();
+    await dropdown.waitFor({ state: "hidden" });
+    await opens();
+    await caption(browser, name, "It closed, and opens again with My files checked.");
+    expect(await isChecked("My files")).toBe("true");
+    expect(await isChecked("Every file")).toBe("false");
+  });
 });

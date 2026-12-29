@@ -11,7 +11,6 @@ packages/carousel/src/Carousel.tsx: const moved = go(answer.move, { reason: "lis
 packages/carousel/src/Carousel.tsx: const slides = [...(containerElement?.children ?? [])]; | [] => ["Stryker was here"]
 packages/carousel/src/Carousel.tsx: const slides = [...(containerElement?.children ?? [])]; | containerElement?.children => containerElement.children
 packages/carousel/src/Carousel.tsx: equals: (before, after) => | (before, after) => … => () => undefined
-packages/carousel/src/Carousel.tsx: follow(); | follow(); => ;
 packages/carousel/src/Carousel.tsx: go(step, { reason: `${step}-press`, event }); | `${step}-press` => ``
 packages/carousel/src/Carousel.tsx: go(step, { reason: `${step}-press`, event }); | { reason: `${step}-press`, event } => {}
 packages/carousel/src/Carousel.tsx: go({ to: index }, { reason: "item-press", event }); | "item-press" => ""
@@ -22,12 +21,7 @@ packages/carousel/src/Carousel.tsx: if (!isElement(root) || !isElement(target) |
 packages/carousel/src/Carousel.tsx: if (indicator instanceof HTMLElement) indicator.focus(); | indicator instanceof HTMLElement => true
 packages/carousel/src/Carousel.tsx: if (position().count === 0) return false; | false => true
 packages/carousel/src/Carousel.tsx: leave(); | leave(); => ;
-packages/carousel/src/Carousel.tsx: ours: ["aria-disabled"], | "aria-disabled" => ""
-packages/carousel/src/Carousel.tsx: ours: ["aria-disabled"], | ["aria-disabled"] => []
 packages/carousel/src/Carousel.tsx: previous: landingOf("previous", place) !== place.index, | "previous" => ""
-packages/carousel/src/Carousel.tsx: props: () => ({ page: index + 1, id: String(index) }), | index + 1 => index - 1
-packages/carousel/src/Carousel.tsx: type: "media", | "media" => ""
-packages/carousel/src/Carousel.tsx: widget === undefined || widget === indicatorsElement | widget === indicatorsElement => false
 packages/carousel/src/Carousel.variables.ts: "carousel-control-size": { kind: "length", responsive: false }, | false => true
 packages/carousel/src/Carousel.variables.ts: "carousel-controls-offset": { kind: "length", scale: "spacing", responsive: false }, | false => true
 packages/carousel/src/Carousel.variables.ts: "carousel-height": { kind: "length", responsive: false }, | false => true
@@ -55,6 +49,9 @@ packages/carousel/src/internal-carousel-autoplay.ts: { defer: true }, | { defer:
 packages/carousel/src/internal-carousel-autoplay.ts: { defer: true }, | { defer: true } => {} (2 of 2)
 packages/carousel/src/internal-carousel-jump.ts: if (!tellsOfTheEnd && Math.abs(to - from) < leftForTheSpring) return; | !tellsOfTheEnd && Math.abs(to - from) < leftForTheSpring => false
 packages/carousel/src/internal-carousel-jump.ts: if (!tellsOfTheEnd && Math.abs(to - from) < leftForTheSpring) return; | !tellsOfTheEnd => tellsOfTheEnd
+packages/carousel/src/internal-carousel-jump.ts: if (!tellsOfTheEnd && Math.abs(to - from) < leftForTheSpring) return; | Math.abs(to - from) < leftForTheSpring => Math.abs(to - from) <= leftForTheSpring
+packages/carousel/src/internal-carousel-jump.ts: if (!tellsOfTheEnd && Math.abs(to - from) < leftForTheSpring) return; | to - from => to + from
+packages/carousel/src/internal-carousel-jump.ts: if (!tellsOfTheEnd) viewport.style.scrollSnapType = "none"; | "none" => ""
 packages/carousel/src/internal-carousel-jump.ts: if (next !== undefined) scrollToRest(viewport, restOf(next, viewport, axis), axis); | next !== undefined => true
 packages/carousel/src/internal-carousel-jump.ts: parent !== null && parent !== viewport && "offsetParent" in parent; | parent !== null => true
 packages/carousel/src/internal-carousel-keys.ts: return from === null || from === viewport | from === null => false
@@ -66,6 +63,5 @@ packages/carousel/src/internal-carousel-states.ts: return key === "End" ? { to: 
 packages/carousel/src/internal-element.ts: target !== null && "closest" in target; | target !== null && "closest" in target => target !== null || "closest" in target
 packages/carousel/src/internal-element.ts: target !== null && "closest" in target; | target !== null && "closest" in target => true
 packages/carousel/src/internal-element.ts: target !== null && "closest" in target; | target !== null => true
-packages/carousel/src/internal-slide-size.ts: const [, share] = /^\s*(\d*\.?\d+)%\s*$/.exec(size) ?? []; | /^\s*(\d*\.?\d+)%\s*$/ => /\s*(\d*\.?\d+)%\s*$/
 packages/carousel/src/internal-slide-size.ts: const [, share] = /^\s*(\d*\.?\d+)%\s*$/.exec(size) ?? []; | /^\s*(\d*\.?\d+)%\s*$/ => /^\s*(\d*\.?\d+)%\s*/
 packages/carousel/src/internal-slide-size.ts: const [, share] = /^\s*(\d*\.?\d+)%\s*$/.exec(size) ?? []; | [] => ["Stryker was here"]

@@ -65,6 +65,8 @@ test("a plain grid has a border, lines between its rows only, no stripes, small 
   expect(look(cell).borderInlineEndWidth).toBe("0px");
   expect(look(cell).textOverflow).toBe("ellipsis");
   expect(look("table").tableLayout).toBe("fixed");
+  expect(all("table")[0]?.dataset.layout).toBe("fixed");
+  expect(all(root)[0]?.dataset.textOverflow).toBe("ellipsis");
   expect(all("[data-striped]")).toHaveLength(0);
   expect(all(root)[0]).toHaveAttribute("data-size", "sm");
   expect(all(".osechi-ScrollArea-viewport")).toHaveLength(1);
@@ -334,6 +336,26 @@ test("each place of a split group keeps its header while the last column is hidd
   flush();
   expect(texts(all("th"))).not.toContain("Again");
   expect(all("th button")).toEqual(folds);
+});
+
+test("the first place of a split group keeps its header when the group is whole again", () => {
+  let store: ReturnType<typeof createDataGrid<Person>> | undefined;
+  const { all } = drawn(() => {
+    store ??= createDataGrid<Person>({
+      data: people,
+      columns: column.columns([
+        column.accessor("id", { header: "Id" }),
+        column.group({ id: "person", header: () => <input aria-label="Person" />, columns }),
+      ]),
+      tableOptions: { initialState: { columnPinning: { start: ["name"], end: [] } } },
+    });
+    return { store };
+  });
+  const [first, second] = all("th input");
+  expect(second).toBeDefined();
+  store?.table.getColumn("name")?.pin(false);
+  flush();
+  expect(all("th input")).toEqual([first]);
 });
 
 test("a header tells its column, a group that it is one, and an empty place that it is one", () => {

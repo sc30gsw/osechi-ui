@@ -232,11 +232,12 @@ test("two slides of 50% fill the carousel, gap included", async () => {
 });
 
 test("a plain carousel has two controls, no indicators and no play control", async () => {
-  const { all } = await mounted();
+  const { all, part } = await mounted();
   expect(all("button[aria-label]").map((button) => button.getAttribute("aria-label"))).toEqual([
     "Previous slide",
     "Next slide",
   ]);
+  expect(part("viewport").dataset.type).toBe("media");
 });
 
 test("an app puts its own icons in the controls and its own props on every control", async () => {
@@ -246,7 +247,7 @@ test("an app puts its own icons in the controls and its own props on every contr
     previousControlIcon: <b>back</b>,
     nextControlIcon: <b>on</b>,
     previousControlProps: { title: "Back" },
-    nextControlProps: { title: "On" },
+    nextControlProps: { title: "On", "aria-disabled": "false" },
     getIndicatorProps: (index) => ({ title: `Dot ${index}` }),
     getPlayControlProps: (isPlaying) => ({ title: isPlaying ? "Playing" : "Still" }),
   });
@@ -255,6 +256,9 @@ test("an app puts its own icons in the controls and its own props on every contr
     "on",
   ]);
   expect(all(".osechi-Carousel-control").map((control) => control.title)).toEqual(["Back", "On"]);
+  all(".osechi-Carousel-indicator")[2]?.click();
+  await vi.waitFor(() => expect(part("control", 1).dataset.inactive).toBe(""));
+  expect(part("control", 1).ariaDisabled).toBe("false");
   expect(all(".osechi-Carousel-indicator").map((dot) => dot.title)).toEqual([
     "Dot 0",
     "Dot 1",
@@ -348,6 +352,10 @@ test("the slides are no live region of their own, and the indicators are a group
     "Go to slide 3",
   ]);
   expect(dots.map((dot) => dot.dataset.active)).toEqual(["", undefined, undefined]);
+  expect(dots.map((dot) => "selected" in dot.dataset)).toEqual([true, false, false]);
+  expect(dots.map((dot) => dot.getAttribute("aria-controls"))).toEqual(
+    all(".osechi-Carousel-slide").map(({ id }) => id),
+  );
   dots[2]?.click();
   await vi.waitFor(() => {
     expect(dots.map((dot) => dot.dataset.active)).toEqual([undefined, undefined, ""]);

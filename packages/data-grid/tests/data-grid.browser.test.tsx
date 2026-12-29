@@ -257,12 +257,14 @@ test("a press calls the cell's handler, then the row's own, then the grid's", ()
   expect(onRowDoubleClick.mock.calls[0]?.[0].original.id).toBe("b");
 });
 
-test("a grid without records shows its empty state, and one without columns no header", () => {
-  const withoutRecords = drawn(() => ({ columns, emptyState: "Nobody" }));
-  expect(texts(withoutRecords.all("tbody td"))).toEqual(["Nobody"]);
-  leave?.();
-  const withoutColumns = drawn(() => ({ data: people }));
-  expect(withoutColumns.all("th")).toHaveLength(0);
+test("a grid given no data shows its empty state", () => {
+  const { all } = drawn(() => ({ columns, emptyState: "Nobody" }));
+  expect(texts(all("tbody td"))).toEqual(["Nobody"]);
+});
+
+test("a grid given no columns draws no header", () => {
+  const { all } = drawn(() => ({ data: people }));
+  expect(all("th")).toHaveLength(0);
 });
 
 test("a grid with no rows shows its empty state in one cell over every column", () => {

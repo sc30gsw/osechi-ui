@@ -11,8 +11,6 @@ packages/data-grid/src/DataGrid.tsx: "store", | "store" => ""
 packages/data-grid/src/DataGrid.tsx: "stripedColor", | "stripedColor" => ""
 packages/data-grid/src/DataGrid.tsx: <For each={table().getHeaderGroups()} keyed={(group) => group.id}> | (group) => group.id => () => undefined
 packages/data-grid/src/DataGrid.tsx: <div {...part("scrollContainer")} data-native={props.withScrollArea ? undefined : ""}> | "" => "Stryker was here!"
-packages/data-grid/src/DataGrid.tsx: tableLayout: "fixed", | "fixed" => ""
-packages/data-grid/src/DataGrid.tsx: textOverflow: "ellipsis", | "ellipsis" => "" (2 of 2)
 packages/data-grid/src/DataGrid.tsx: {...omit(given(), "class", "style")} | "class" => ""
 packages/data-grid/src/DataGrid.tsx: {...omit(given(), "class", "style")} | "style" => ""
 packages/data-grid/src/DataGrid.variables.ts: "data-grid-border-color": { kind: "raw", scale: "color", responsive: false }, | "raw" => ""
@@ -24,19 +22,10 @@ packages/data-grid/src/DataGrid.variables.ts: "data-grid-min-height": { kind: "l
 packages/data-grid/src/DataGrid.variables.ts: "data-grid-radius": { kind: "length", scale: "radius", responsive: false }, | false => true
 packages/data-grid/src/DataGrid.variables.ts: "data-grid-striped-color": { kind: "raw", scale: "color", responsive: false }, | "raw" => ""
 packages/data-grid/src/DataGrid.variables.ts: "data-grid-striped-color": { kind: "raw", scale: "color", responsive: false }, | false => true
-packages/data-grid/src/create-data-grid.ts: const getSubRows = createMemo(() => options.tableOptions?.getSubRows); | () => options.tableOptions?.getSubRows => () => undefined
-packages/data-grid/src/create-data-grid.ts: get getSubRows() { | { … => {}
-packages/data-grid/src/create-data-grid.ts: return shared === undefined ? written : [...written]; | shared === undefined => false
 packages/data-grid/src/internal-grid-columns.tsx: <For each={props.columns} keyed={(column) => column.id}> | (column) => column.id => () => undefined
-packages/data-grid/src/internal-header.ts: const places = header.headerGroup?.headers.filter(({ column }) => column.id === header.column.id); | ({ column }) => column.id === header.column.id => () => undefined
-packages/data-grid/src/internal-header.ts: const places = header.headerGroup?.headers.filter(({ column }) => column.id === header.column.id); | column.id === header.column.id => column.id !== header.column.id
-packages/data-grid/src/internal-header.ts: const places = header.headerGroup?.headers.filter(({ column }) => column.id === header.column.id); | column.id === header.column.id => false
 packages/data-grid/src/internal-header.ts: const places = header.headerGroup?.headers.filter(({ column }) => column.id === header.column.id); | header.headerGroup?.headers => header.headerGroup.headers
 packages/data-grid/src/internal-header.ts: return `${places?.indexOf(header)}_${header.column.id}`; | places?.indexOf => places.indexOf
-packages/data-grid/src/internal-reactivity.ts: else observer.next?.(value); | observer.next?.(value) => observer.next(value)
-packages/data-grid/src/internal-reactivity.ts: if ((options?.compare ?? Object.is)(staged.value, value)) return; | (options?.compare ?? Object.is)(staged.value, value) => false
 packages/data-grid/src/internal-reactivity.ts: if ((options?.compare ?? Object.is)(staged.value, value)) return; | options?.compare => options.compare
-packages/data-grid/src/internal-reactivity.ts: typeof update === "function" ? (update as (before: Value) => Value)(staged.value) : update; | typeof update === "function" => true
 packages/data-grid/src/internal-records.ts: return typeof value === "object" && value !== null && $PROXY in value; | typeof value === "object" && value !== null => true
 packages/data-grid/src/internal-records.ts: return typeof value === "object" && value !== null && $PROXY in value; | typeof value === "object" && value !== null => typeof value === "object" || value !== null
 packages/data-grid/src/internal-records.ts: return typeof value === "object" && value !== null && $PROXY in value; | typeof value === "object" => true

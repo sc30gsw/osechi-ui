@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { Repeat } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 import type { CarouselProps } from "#/src/Carousel.tsx";
 import { builtStylesheetLoaded } from "#/tests/support/built-stylesheet.ts";
 import { drawn } from "#/tests/support/drawn.ts";
@@ -97,6 +97,18 @@ test.each([
     expect(isKeptFromTheBrowser(element, key)).toBe(kept);
   },
 );
+
+test("an indicator keeps its arrow keys though an app gives their group a role that takes them", async () => {
+  const host = mounted(
+    { withIndicators: true, attributes: { indicators: { role: "toolbar" } } },
+    () => null,
+  );
+  const status = () => host.querySelector('[role="status"]')?.textContent;
+  await vi.waitFor(() => expect(status()).toBe("Slide 1 of 3"));
+  const first = host.querySelector('[aria-label="Go to slide 1"]');
+  expect(isKeptFromTheBrowser(first, "ArrowRight")).toBe(true);
+  await vi.waitFor(() => expect(status()).toBe("Slide 2 of 3"));
+});
 
 test("with the keys off a letter in a slide and an arrow key on a control are left to the browser", () => {
   const host = mounted({ withKeyboardEvents: false }, () => <button>Inside</button>);

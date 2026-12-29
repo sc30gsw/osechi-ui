@@ -35,6 +35,7 @@ const withOneSlide = (
 test.each([
   { slideSize: "50%", includeGapInSize: true, width: 190 },
   { slideSize: " 50% ", includeGapInSize: true, width: 190 },
+  { slideSize: "+50%", includeGapInSize: true, width: 180 },
   { slideSize: "5%", includeGapInSize: true, width: 1 },
   { slideSize: "12.25%", includeGapInSize: true, width: 31.45 },
   { slideSize: "calc(25% + 100px)", includeGapInSize: true, width: 180 },

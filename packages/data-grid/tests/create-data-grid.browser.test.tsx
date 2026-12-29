@@ -260,6 +260,51 @@ test("a row that goes deeper with the row above it takes its new depth, though i
   expect(depths()).toEqual(["x 0", "a 1", "b 2"]);
 });
 
+test("a row keeps its object while columns and sub-rows are read again and give the same", () => {
+  const [width, setWidth] = createSignal(900);
+  const grid = mount(() =>
+    createDataGrid<Person>({
+      data: people(),
+      columns: () => (width() > 800 ? columns : columns.slice(1)),
+      getRowId: idOf,
+      get tableOptions() {
+        return { getSubRows: () => undefined };
+      },
+    }),
+  );
+  const before = grid.table.getRowModel();
+  const row = grid.table.getRow("a");
+  setWidth(901);
+  flush();
+  expect(grid.table.options.columns).toBe(columns);
+  expect(grid.table.getRow("a")).toBe(row);
+  expect(grid.table.getRowModel()).toBe(before);
+});
+
+test("reset takes the selection away", () => {
+  const { grid } = peopleGrid();
+  grid.table.getRow("a").toggleSelected(true);
+  flush();
+  expect(grid.table.atoms.rowSelection.get()).toEqual({ a: true });
+  grid.table.reset();
+  flush();
+  expect(grid.table.atoms.rowSelection.get()).toEqual({});
+});
+
+test("a subscriber may leave out next, and hears nothing when a change gives the same", () => {
+  const { grid } = peopleGrid();
+  const heard = vi.fn();
+  grid.table.atoms.rowSelection.subscribe({ complete: () => {} });
+  grid.table.baseAtoms.rowSelection.subscribe(heard);
+  heard.mockClear();
+  grid.table.setRowSelection((selected) => selected);
+  flush();
+  expect(heard).not.toHaveBeenCalled();
+  grid.table.getRow("b").toggleSelected(true);
+  flush();
+  expect(heard).toHaveBeenCalledOnce();
+});
+
 test("a row is found by its id after its record changed", () => {
   const { grid, setData } = peopleGrid();
   grid.table.getRowModel();

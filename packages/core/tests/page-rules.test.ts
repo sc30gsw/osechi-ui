@@ -1,5 +1,6 @@
 import postcss from "postcss";
 import { expect, test } from "vite-plus/test";
+import { noPartCondition } from "#/src/stable-class.ts";
 import { typographyClass } from "#/src/typography-class.ts";
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
 
@@ -26,8 +27,9 @@ const flagged = [
   ":root{font-family:var(--osechi-font-family) !important}",
   ":root{font-family:var(--osechi-font-family)}",
   `h1.${typographyClass}{margin:0}`,
+  `.${typographyClass} h1{margin:0}`,
   `.a:not(.${typographyClass}) h1{margin:0}`,
-  `.a h1,.${typographyClass} h1{margin:0}`,
+  `.a h1,.${typographyClass} h1${noPartCondition}{margin:0}`,
   "::selection{color:red}",
   ":not(.a){margin:0}",
   ":has(.a){margin:0}",
@@ -48,8 +50,8 @@ const passed = [
   '[data-osechi-color-scheme="dark"]{color-scheme:dark;--a:1}',
   ".a{margin:0}",
   ".a>*{margin:0}",
-  `.${typographyClass} h1{margin:0}`,
-  `.${typographyClass} :where(ul)>:where(li+li){margin:0}`,
+  `.${typographyClass} h1${noPartCondition}{margin:0}`,
+  `.${typographyClass} :where(ul)>:where(li+li)${noPartCondition}::before{margin:0}`,
   "body .a{margin:0}",
   ".a:not(body){margin:0}",
   ".a:has(>img){margin:0}",

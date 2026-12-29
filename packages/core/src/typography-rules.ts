@@ -8,11 +8,16 @@ const spacing = (size: "xs" | "sm" | "md" | "lg" | "xl") => `var(--osechi-spacin
 const separator = "0.0625rem solid var(--osechi-color-separator)";
 const noTaskList = ':not([data-type="taskList"])';
 const lists = `:where(ul,ol):where(${noTaskList})`;
+const nestedLists = `:where(li)>:where(ul,ol)${noTaskList}`;
 const headingLevels = ["h1", "h2", "h3", "h4", "h5", "h6"] as const;
 const headings = `:where(${headingLevels.join(",")})`;
 const headingSpace = { h1: 1.75, h2: 1.5, h3: 1.25, h4: 1.25, h5: 1.25, h6: 1.25 };
 
-const everyElement: readonly (readonly [selector: string, declarations: Declarations])[] = [
+export const typographyStyles: readonly (readonly [
+  selector: string,
+  declarations: Declarations,
+  pseudoElement?: "::before" | "::-webkit-details-marker",
+])[] = [
   [":first-child", { "margin-top": "0" }],
   [":last-child", { "margin-bottom": "0" }],
   [
@@ -123,7 +128,7 @@ const everyElement: readonly (readonly [selector: string, declarations: Declarat
     },
   ],
   [`${lists}>:where(li+li)`, { "margin-top": "0.5rem" }],
-  [`:where(li)>:where(ul,ol)${noTaskList}`, { "margin-bottom": "0", "margin-top": "0.5rem" }],
+  [nestedLists, { "margin-bottom": "0", "margin-top": "0.5rem" }],
   [
     ":where(table)",
     {
@@ -165,15 +170,16 @@ const everyElement: readonly (readonly [selector: string, declarations: Declarat
       padding: `${spacing("sm")} ${spacing("md")}`,
     },
   ],
-  [":where(summary)::-webkit-details-marker", { display: "none" }],
+  [":where(summary)", { display: "none" }, "::-webkit-details-marker"],
   [
-    ":where(summary)::before",
+    ":where(summary)",
     {
       "border-block": "0.3125rem solid transparent",
       "border-inline-start": "0.375rem solid currentColor",
       content: '""',
       "flex-shrink": "0",
     },
+    "::before",
   ],
   [":where(summary:active)", { "background-color": "var(--osechi-color-default)" }],
   [
@@ -181,12 +187,13 @@ const everyElement: readonly (readonly [selector: string, declarations: Declarat
     { outline: "0.125rem solid var(--osechi-color-primary-6)", "outline-offset": "0.125rem" },
   ],
   [
-    ":where(details[open])>:where(summary)::before",
+    ":where(details[open])>:where(summary)",
     {
       "border-block-end": "0",
       "border-block-start": "0.375rem solid currentColor",
       "border-inline": "0.3125rem solid transparent",
     },
+    "::before",
   ],
   [
     ":where(blockquote)",
@@ -212,12 +219,10 @@ const everyElement: readonly (readonly [selector: string, declarations: Declarat
 ];
 
 export function typographyRules(): string {
-  return everyElement
-    .map(([selector, declarations]) => {
+  return typographyStyles
+    .map(([selector, declarations, pseudoElement = ""]) => {
       const body = Object.entries(declarations).map(([property, value]) => `${property}:${value}`);
-      const [element, pseudoElement] = selector.split("::");
-      const drawn = pseudoElement === undefined ? "" : `::${pseudoElement}`;
-      return `.${typographyClass} ${element}${noPartCondition}${drawn}{${body.join(";")}}`;
+      return `.${typographyClass} ${selector}${noPartCondition}${pseudoElement}{${body.join(";")}}`;
     })
     .join("\n");
 }

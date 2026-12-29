@@ -6,6 +6,7 @@ import postcss from "postcss";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
 import type { collapseVariables } from "#/src/Collapse.variables.ts";
+import { colorClassPrefix } from "#/src/color-table.ts";
 import type { MovingPanel } from "#/src/panel-motion.ts";
 import type * as Library from "#/src/index.ts";
 import type { ElementProps, OwnOnly, PartsOptions, PolymorphicProps } from "#/src/parts.ts";
@@ -271,6 +272,9 @@ function writesItsVariable(component: string, className: string): boolean {
   );
 }
 
+const namesAColour = (className: string) =>
+  className === colorClassPrefix || className.startsWith(`${colorClassPrefix}-`);
+
 function writtenByItsCarrier(component: string, className: string): boolean {
   const carrier = fixtureOf(component)?.carrier;
   const carried: unknown =
@@ -286,7 +290,11 @@ function expectCompiledClassesFirst(name: string, part: string, element: Element
   const classes = classesOf(element).filter(
     (found) =>
       (drawer === undefined ||
-        !(writesItsVariable(drawer, found) || stylePropClasses.has(found))) &&
+        !(
+          writesItsVariable(drawer, found) ||
+          stylePropClasses.has(found) ||
+          namesAColour(found)
+        )) &&
       (wrapped === undefined ||
         !(writesItsVariable(wrapped, found) || writtenByItsCarrier(wrapped, found))),
   );

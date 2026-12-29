@@ -25,12 +25,12 @@ function linkOf(view: () => JSX.Element): Element {
 const link = { component: "a", href: "#elsewhere", "aria-label": "Elsewhere" } as const;
 
 test.for([
-  ["Button", () => <Button {...link}>Elsewhere</Button>, true],
+  ["working Button", () => <Button {...link}>Elsewhere</Button>, true],
   ["disabled Button", () => <Button {...link} disabled children="Elsewhere" />, false],
   ["loading Button", () => <Button {...link} loading children="Elsewhere" />, false],
   ["disabled IconButton", () => <IconButton {...link} disabled />, false],
   ["disabled CloseButton", () => <CloseButton {...link} disabled />, false],
-  ["Toggle", () => <Toggle {...link}>Elsewhere</Toggle>, true],
+  ["working Toggle", () => <Toggle {...link}>Elsewhere</Toggle>, true],
   ["disabled Toggle", () => <Toggle {...link} disabled children="Elsewhere" />, false],
 ] as const)(
   "a middle click on a %s drawn as a link opens its page unless it is refused",

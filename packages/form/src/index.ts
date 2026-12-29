@@ -2,6 +2,7 @@ export { emailRegexp, FORM_INDEX, formRootRule } from "#/src/constants.ts";
 export { createField } from "#/src/create-field.ts";
 export { createFormActions } from "#/src/create-form-actions.ts";
 export { createFormContext } from "#/src/create-form-context.ts";
+export { createFormField } from "#/src/create-form-field.ts";
 export { createForm } from "#/src/create-form.ts";
 export { hasLength } from "#/src/has-length.ts";
 export { isEmail } from "#/src/is-email.ts";
@@ -19,6 +20,8 @@ export {
   type CreateContextForm,
   type CreateFieldInput,
   type CreateFieldReturn,
+  type CreateFormFieldOptions,
+  type CreateFormFieldReturn,
   type CreateFormInput,
   type CreateFormOptions,
   type CreateFormReturn,

@@ -3,7 +3,13 @@ import { expect, test } from "vite-plus/test";
 import { assertProperty } from "../../../tests/support/properties.ts";
 import { refusalOf } from "#/src/entries.ts";
 import { kindOf } from "#/src/kind-of.ts";
-import { controlValue, plainKey, readsItsValueAsAFunction } from "#/tests/support/values.ts";
+import {
+  controlValue,
+  plainKey,
+  readsItsValueAsAFunction,
+  selectsAnyElement,
+  valuesOf,
+} from "#/tests/support/values.ts";
 import { specsOfEachComponent } from "../../../scripts/story-controls.ts";
 
 test(
@@ -34,6 +40,23 @@ test(
       }),
       { numRuns: 10_000, seed: 1 },
     );
+  },
+);
+
+test(
+  "a target generated for a component is no selector that takes any element of the page",
+  { tags: ["rule:code-configurator-prints-renders"] },
+  async (context) => {
+    const targets = specsOfEachComponent().Tooltip.filter(({ name }) => name === "target");
+    expect(targets).toHaveLength(1);
+    await assertProperty(
+      context,
+      fc.property(valuesOf(targets), ({ target }) => {
+        expect(target ?? "").not.toMatch(selectsAnyElement);
+      }),
+      { numRuns: 10_000, seed: 1 },
+    );
+    for (const selector of ["&", "*", ":root"]) expect(selector).toMatch(selectsAnyElement);
   },
 );
 

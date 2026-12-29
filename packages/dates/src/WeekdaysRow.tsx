@@ -112,7 +112,14 @@ export function WeekdaysRow(rawProps: WeekdaysRowProps): JSX.Element {
       format: props.weekdayFormat,
     });
   const cell = (content: () => JSX.Element) => (
-    <Show when={props.cellComponent === "td"} fallback={<th {...part("weekday")}>{content()}</th>}>
+    <Show
+      when={props.cellComponent === "td"}
+      fallback={
+        <th scope="col" {...part("weekday")}>
+          {content()}
+        </th>
+      }
+    >
       <td {...part("weekday")}>{content()}</td>
     </Show>
   );

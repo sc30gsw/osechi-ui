@@ -12,7 +12,6 @@ import {
 import { callHandler } from "#/src/call-handler.ts";
 import type { ParsedComboboxData } from "#/src/combobox-data.ts";
 import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
-import { noOption } from "#/src/combobox-states.ts";
 import type { ComboboxStore } from "#/src/combobox-store.ts";
 import { ComboboxTarget } from "#/src/combobox-targets.tsx";
 import { Combobox, type ComboboxProps } from "#/src/combobox.tsx";
@@ -28,6 +27,7 @@ import {
 import type { InputBaseProps } from "#/src/InputBase.tsx";
 import { madeInInput } from "#/src/input-context.ts";
 import type { InputBaseOwnProps } from "#/src/input-field-props.ts";
+import { createMarkOnceChanged, createMarkOnOpening } from "#/src/option-marks.ts";
 import { type OptionLook, OptionsDropdown } from "#/src/options-dropdown.tsx";
 import { compiledClass } from "#/src/part-sources.ts";
 import { given, rendersSomething } from "#/src/renders-something.ts";
@@ -196,21 +196,10 @@ type OptionField = {
 
 export function createOptionField(setup: OptionFieldSetup): OptionField {
   const { of, store } = setup;
-  createEffect(store.dropdownOpened, (opened) => {
-    if (!opened) {
-      const resetting = setTimeout(() => store.resetSelectedOption());
-      return () => clearTimeout(resetting);
-    }
-    if (!untrack(() => of.selectFirstOptionOnDropdownOpen)) {
-      if (untrack(setup.isSearching)) return undefined;
-      store.updateSelectedOptionIndex("active", { scrollIntoView: true, skipIfPending: true });
-      return undefined;
-    }
-    const selecting = setTimeout(() => {
-      const selected = store.getSelectedOptionId();
-      if (selected === null) store.selectFirstOption();
-    });
-    return () => clearTimeout(selecting);
+  createMarkOnOpening({
+    store,
+    selectsFirstOnOpen: () => of.selectFirstOptionOnDropdownOpen,
+    isSearching: setup.isSearching,
   });
   const [edits, setEdits] = createSignal(0);
   createEffect(
@@ -354,17 +343,7 @@ export function WithOptions<Value extends ComboboxOptionValue>(
 ): JSX.Element {
   const { setup, canInteract, isLeaving, labelId } = untrack(() => props.field);
   const { of, store } = setup;
-  createEffect(
-    () => props.data,
-    () => {
-      if (!store.isDropdownOpened() || store.getSelectedOptionIndex() === noOption) return;
-      const marked = store.getSelectedOptionId();
-      if (marked !== null) store.updateSelectedOptionIndex("selected");
-      else if (untrack(setup.isSearching)) store.resetSelectedOption();
-      else store.updateSelectedOptionIndex("active", { skipIfPending: true });
-    },
-    { defer: true },
-  );
+  createMarkOnceChanged(() => props.data, { store, isSearching: setup.isSearching });
   const inTheDropdown = <Look,>(lookOf: (name: DropdownPart) => Look) =>
     Object.fromEntries(dropdownParts.map((name) => [name, lookOf(name)]));
   return (

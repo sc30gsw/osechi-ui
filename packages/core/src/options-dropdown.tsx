@@ -15,7 +15,6 @@ import { ComboboxEmpty } from "#/src/ComboboxEmpty.tsx";
 import { ComboboxGroup } from "#/src/ComboboxGroup.tsx";
 import { ComboboxOption } from "#/src/ComboboxOption.tsx";
 import { ComboboxOptions } from "#/src/ComboboxOptions.tsx";
-import { keepsTheFocus } from "#/src/keeps-the-focus.ts";
 import { itemsOf } from "#/src/options-filter.ts";
 import { compiledClass } from "#/src/part-sources.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
@@ -62,6 +61,9 @@ type OptionsDropdownProps<Value extends ComboboxOptionValue> = {
   readonly look: OptionLook<Value>;
   readonly isChecked?: (value: Value) => boolean;
   readonly hidden: boolean;
+  readonly multiple?: boolean;
+  readonly staysWhenEmpty?: boolean;
+  readonly beforeTheList?: JSX.Element;
   readonly nothingFoundMessage: JSX.Element;
   readonly labelledBy: string | undefined;
   readonly label: string | undefined;
@@ -167,7 +169,11 @@ export function OptionsDropdown<Value extends ComboboxOptionValue>(
   );
   const list = () => (
     <>
-      <ComboboxOptions labelledBy={props.labelledBy} aria-label={props.label}>
+      <ComboboxOptions
+        labelledBy={props.labelledBy}
+        aria-label={props.label}
+        aria-multiselectable={props.multiple ? "true" : undefined}
+      >
         {options()}
       </ComboboxOptions>
       <Show when={isEmpty() && rendersSomething(message())}>
@@ -177,9 +183,12 @@ export function OptionsDropdown<Value extends ComboboxOptionValue>(
   );
   return (
     <ComboboxDropdown
-      hidden={props.hidden || (isEmpty() && !rendersSomething(message()))}
-      onMouseDown={keepsTheFocus(() => undefined)}
+      hidden={props.hidden || (isEmpty() && !props.staysWhenEmpty && !rendersSomething(message()))}
+      onMouseDown={(event) => {
+        if (event.target !== combobox.store.searchInput()) event.preventDefault();
+      }}
     >
+      {props.beforeTheList}
       <Show when={props.withScrollArea} fallback={list()}>
         <ScrollArea.Autosize
           mah={

@@ -37,6 +37,7 @@ export function ComboboxPopoverSection() {
   return (
     <section id={comboboxPopoverSectionId} aria-label="ComboboxPopover">
       <h2>ComboboxPopover</h2>
+      <ToggleButtons names={comboboxPopoverToggles} has={has} flip={flip} />
       <form style={{ "max-width": "24rem", "padding-bottom": "18rem" }}>
         <Stack>
           <Group>
@@ -142,7 +143,6 @@ export function ComboboxPopoverSection() {
         </Stack>
       </form>
       <form id={roomsForm} />
-      <ToggleButtons names={comboboxPopoverToggles} has={has} flip={flip} />
     </section>
   );
 }

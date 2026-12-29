@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { createMemo, For, untrack } from "solid-js";
+import { Repeat, untrack } from "solid-js";
 import { createCopies } from "#/src/marquee-copies.ts";
 import { marqueeVariables } from "#/src/Marquee.variables.ts";
 import {
@@ -98,6 +98,7 @@ const styles = stylex.create({
     animationTimingFunction: "linear",
     display: "flex",
     flexDirection: "var(--marquee-direction)",
+    flexShrink: 0,
     gap: "var(--marquee-gap)",
   },
   group: {
@@ -151,7 +152,6 @@ export function Marquee(rawProps: MarqueeProps) {
     repeat: () => props.repeat,
     root: () => marquee,
   });
-  const copies = createMemo(() => Array.from({ length: count() }, (_, index) => index));
   const { root, part } = createParts(marqueeVariables, styles, props, {
     keep: [
       "children",
@@ -181,13 +181,13 @@ export function Marquee(rawProps: MarqueeProps) {
   return (
     <div {...root} ref={[untrack(() => root.ref) ?? [], (element) => (marquee = element)]}>
       <div {...part("content")} ref={contentRef}>
-        <For each={copies()}>
+        <Repeat count={count()}>
           {(copy) => (
             <div {...part("group")} aria-hidden={copy > 0 ? "true" : undefined}>
               {props.children}
             </div>
           )}
-        </For>
+        </Repeat>
       </div>
     </div>
   );

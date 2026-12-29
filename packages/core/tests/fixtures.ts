@@ -55,8 +55,7 @@ type Fixture<Component> = {
   rendersWith?: readonly (keyof PropsOf<Component>)[];
   drawings?: readonly PropsOf<Component>[];
   hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
-  /** How often each prop is read in one render, for a component that draws it several times. Once unless given. */
-  copies?: { readonly [Key in keyof PropsOf<Component>]?: number };
+  readsInOneRender?: { readonly [Key in keyof PropsOf<Component>]?: number };
   standalone?: true;
   ringDrawnBy?: ComponentName;
   within?: ComponentName;

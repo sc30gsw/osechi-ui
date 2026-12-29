@@ -9,7 +9,7 @@ export const marqueeFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Tea" },
-    copies: { children: 4 },
+    readsInOneRender: { children: 4 },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

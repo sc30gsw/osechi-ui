@@ -12,7 +12,8 @@ const test = base.extend(showsOnly("../src/sections/MarqueeSection.tsx"));
 describe("a row of teas that moves", () => {
   test("moves, stops and turns with its settings", async ({ browser, hydrated }) => {
     await focusOn(browser, "marquee", component);
-    const section = inSection(playwrightPage(hydrated), "marquee");
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, "marquee");
     const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
     const content = section.locator('[class*="Marquee-content"]');
     const styleOf = (property: string) =>
@@ -27,8 +28,10 @@ describe("a row of teas that moves", () => {
     await caption(browser, component, "Paused: after (on). They stand still.");
     await expect.poll(() => styleOf("animation-play-state")).toBe("paused");
     const still = await place();
+    await page.waitForTimeout(300);
     expect(await place()).toBe(still);
     await press("Paused");
+    await expect.poll(() => styleOf("animation-play-state")).toBe("running");
 
     await press("Reversed");
     await caption(browser, component, "Reversed: after (on). They move to the right.");
@@ -36,9 +39,16 @@ describe("a row of teas that moves", () => {
 
     await press("Without fades");
     await caption(browser, component, "Without fades: after (on). The edges are sharp.");
+    await expect
+      .poll(() =>
+        section
+          .locator('[class*="Marquee-root"]')
+          .evaluate((root) => getComputedStyle(root, "::before").content),
+      )
+      .toBe("none");
 
-    await press("Vertical");
-    await caption(browser, component, "Vertical: after (on). They move up and down.");
+    await press("Up and down");
+    await caption(browser, component, "Up and down: after (on). They move up.");
     await expect.poll(() => styleOf("flex-direction")).toBe("column");
 
     const first = section.getByRole("button", { name: "Order", exact: true });

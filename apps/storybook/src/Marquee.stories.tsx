@@ -1,5 +1,5 @@
-import { Badge, Marquee, type MarqueeProps } from "@osechi/core";
-import { expect } from "storybook/test";
+import { Badge, Button, Marquee, type MarqueeProps } from "@osechi/core";
+import { expect, userEvent } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
@@ -28,12 +28,60 @@ const contentOf = (root: Element) => {
   return getComputedStyle(content);
 };
 
+const rootOf = (canvasElement: Element) => {
+  const root = canvasElement.querySelector('[class*="Marquee-root"]');
+  if (root === null) throw new Error("the story shows no Marquee");
+  return root;
+};
+
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
+  args: { playing: true, reverse: false },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getAllByText("Sencha").length).toBeGreaterThan(3);
     await expect(contentOf(canvasElement).animationPlayState).toBe("running");
+    await expect(contentOf(canvasElement).animationDirection).toBe("normal");
+  },
+};
+
+export const TheOtherWay: Story = {
+  args: { reverse: true },
+  play: async ({ canvasElement }) => {
+    await expect(contentOf(canvasElement).animationDirection).toBe("reverse");
+  },
+};
+
+const withButtons = (args: MarqueeProps) => (
+  <Marquee {...args}>
+    <Button>Buy Sencha</Button>
+    <Button>Buy Matcha</Button>
+  </Marquee>
+);
+
+export const StopsWhileInUse: Story = {
+  args: { pauseOnHover: true },
+  render: withButtons,
+  play: async ({ canvasElement }) => {
+    await expect(contentOf(canvasElement).animationPlayState).toBe("running");
+    await userEvent.tab();
+    await expect(contentOf(canvasElement).animationPlayState).toBe("paused");
+  },
+};
+
+export const KeepsMoving: Story = {
+  args: { pauseOnHover: false },
+  render: withButtons,
+  play: async ({ canvasElement }) => {
+    await userEvent.tab();
+    await expect(contentOf(canvasElement).animationPlayState).toBe("running");
+  },
+};
+
+export const FadesOfItsOwn: Story = {
+  args: { fadeEdges: true, fadeEdgeColor: "gray.1", fadeEdgeSize: 80, gap: "xl", repeat: 6 },
+  play: async ({ canvasElement }) => {
+    await expect(getComputedStyle(rootOf(canvasElement), "::before").width).toBe("80px");
   },
 };
 
@@ -47,8 +95,7 @@ export const Paused: Story = {
 export const WithoutFades: Story = {
   args: { fadeEdges: false },
   play: async ({ canvasElement }) => {
-    const root = canvasElement.querySelector('[class*="Marquee-root"]');
-    await expect(root === null || getComputedStyle(root, "::before").content).toBe("none");
+    await expect(getComputedStyle(rootOf(canvasElement), "::before").content).toBe("none");
   },
 };
 

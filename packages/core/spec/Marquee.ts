@@ -97,6 +97,55 @@ const entries: readonly Entry[] = [
     status: "holds",
   },
   {
+    id: "Marquee.copies.limited",
+    says: "a marquee that only a limit holds is filled too, and so is one that is an item of a row",
+    about: "prop repeat",
+    fixture: marquee({ w: undefined, orientation: "vertical", mah: 100 }),
+    assert: async ({ all, root, update }) => {
+      await expect.poll(() => all(group).length, { message: "100 pixels high" }).toBe(5);
+      const parent = root.parentElement;
+      if (parent === null) throw new Error("the marquee stands nowhere");
+      parent.style.cssText = "display: flex; width: 480px";
+      update({ mah: undefined, orientation: "horizontal" });
+      await expect.poll(() => all(group).length, { message: "in a row" }).toBe(6);
+    },
+    status: "holds",
+  },
+  {
+    id: "Marquee.copies.follow-gap",
+    says: "a smaller gap draws the copies that it then needs",
+    about: "prop gap",
+    fixture: marquee({ gap: 100, w: 390 }),
+    assert: async ({ all, update }) => {
+      await expect.poll(() => all(group).length).toBe(4);
+      update({ gap: 0 });
+      await expect.poll(() => all(group).length).toBe(6);
+    },
+    status: "holds",
+  },
+  {
+    id: "Marquee.copies.scaled",
+    says: "a transform around it does not change how many copies are drawn",
+    about: "prop repeat",
+    fixture: marquee({ w: 390, style: { transform: "scale(0)" } }),
+    assert: async ({ all }) => {
+      await expect.poll(() => all(group).length).toBe(5);
+    },
+    status: "holds",
+  },
+  {
+    id: "Marquee.motion.long-text",
+    says: "a text that is wider than the marquee moves by its whole length",
+    about: "every part",
+    fixture: unbuilt("Marquee", { gap: 10, w: 200 }, "Free shipping on all orders this week"),
+    assert: (rendered) => {
+      const [first] = rendered.all(group);
+      const length = Number.parseFloat(computed(first ?? rendered.root, "width"));
+      expect(movedBy(rendered)).toEqual([-Math.round(length + 10), 0]);
+    },
+    status: "holds",
+  },
+  {
     id: "Marquee.repeat.least",
     says: "repeat sets the fewest copies, a whole number of at least 1",
     about: "prop repeat",

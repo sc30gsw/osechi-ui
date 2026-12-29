@@ -3,7 +3,7 @@ import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
-const settings = ["Paused", "Reversed", "Vertical", "Without fades"] as const;
+const settings = ["Paused", "Reversed", "Up and down", "Without fades"] as const;
 
 export function MarqueeSection() {
   const { has, flip } = createToggles<(typeof settings)[number]>([]);
@@ -15,10 +15,13 @@ export function MarqueeSection() {
           <Marquee
             ref={refOf("Marquee")}
             duration={12_000}
+            repeat={2}
+            gap="lg"
             fadeEdgeColor="var(--osechi-color-surface)"
+            fadeEdgeSize="15%"
             fadeEdges={!has("Without fades")}
-            mah={has("Vertical") ? 120 : undefined}
-            orientation={has("Vertical") ? "vertical" : "horizontal"}
+            mah={has("Up and down") ? 120 : undefined}
+            orientation={has("Up and down") ? "vertical" : "horizontal"}
             pauseOnHover
             playing={!has("Paused")}
             reverse={has("Reversed")}

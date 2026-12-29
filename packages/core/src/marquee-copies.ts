@@ -17,20 +17,26 @@ export function copiesToFill(available: number, step: number): number {
 }
 
 function lengthOf(element: HTMLElement, isVertical: boolean): number {
-  const { height, width } = element.getBoundingClientRect();
-  return isVertical ? height : width;
+  const { height, width } = getComputedStyle(element);
+  return Number.parseFloat(isVertical ? height : width) || 0;
 }
 
-function roomIn(root: HTMLElement, content: HTMLElement, isVertical: boolean): number {
-  const position = content.style.getPropertyValue("position");
-  content.style.setProperty("position", "absolute");
+function roomIn(root: HTMLElement, isVertical: boolean): number {
   const style = getComputedStyle(root);
   const [length, before, after] = isVertical
     ? [root.clientHeight, style.paddingTop, style.paddingBottom]
     : [root.clientWidth, style.paddingLeft, style.paddingRight];
-  const room = length - Number.parseFloat(before) - Number.parseFloat(after);
-  content.style.setProperty("position", position);
-  return room;
+  return length - Number.parseFloat(before) - Number.parseFloat(after);
+}
+
+function roomToFill(root: HTMLElement, strip: HTMLElement, isVertical: boolean): number {
+  const room = roomIn(root, isVertical);
+  if (lengthOf(strip, isVertical) > room) return room;
+  const position = strip.style.getPropertyValue("position");
+  strip.style.setProperty("position", "absolute");
+  const roomOfItsOwn = roomIn(root, isVertical);
+  strip.style.setProperty("position", position);
+  return roomOfItsOwn;
 }
 
 export function createCopies(props: {
@@ -52,16 +58,26 @@ export function createCopies(props: {
     ) {
       return undefined;
     }
-    const sizes = new ResizeObserver(() => {
+    const measure = () => {
       const { columnGap, rowGap } = getComputedStyle(strip);
       const gap = Number.parseFloat(isVertical ? rowGap : columnGap) || 0;
       const length = lengthOf(group, isVertical);
       const step = length === 0 ? 0 : length + gap;
-      setToFill(copiesToFill(roomIn(root, strip, isVertical), step));
+      setToFill(copiesToFill(roomToFill(root, strip, isVertical), step));
+    };
+    let nextFrame: number | undefined;
+    const sizes = new ResizeObserver((changed) => {
+      if (changed.some(({ target }) => target === root)) return measure();
+      nextFrame ??= requestAnimationFrame(() => {
+        nextFrame = undefined;
+        measure();
+      });
     });
-    sizes.observe(root);
-    sizes.observe(group);
-    return () => sizes.disconnect();
+    for (const each of [root, strip, group]) sizes.observe(each);
+    return () => {
+      if (nextFrame !== undefined) cancelAnimationFrame(nextFrame);
+      sizes.disconnect();
+    };
   });
   const leaveTheTabOrder = () => {
     for (const element of content?.querySelectorAll(":scope > [aria-hidden]") ?? []) {

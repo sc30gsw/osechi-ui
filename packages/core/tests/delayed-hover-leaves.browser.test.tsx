@@ -1,6 +1,6 @@
 import { render } from "@solidjs/web";
-import { createSignal, flush, Show } from "solid-js";
-import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { createRoot, createSignal, flush, Show } from "solid-js";
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import {
   openSolidDiagnosticsGate,
@@ -70,4 +70,26 @@ test("a focused target whose delays leave the page with it calls nothing and rep
     host.remove();
     window.removeEventListener("error", failed);
   }
+});
+
+test("a delay that throws still drops the call that waits", () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  onTestFinished(() => void vi.useRealTimers());
+  const called: string[] = [];
+  const { hover, dispose } = createRoot((dispose) => ({
+    dispose,
+    hover: createDelayedHover({
+      open: () => called.push("open"),
+      close: () => called.push("close"),
+      openDelay: 100,
+      closeDelay: () => {
+        throw new Error("no delay");
+      },
+    }),
+  }));
+  onTestFinished(dispose);
+  hover.openDropdown();
+  expect(hover.closeDropdown).toThrow("no delay");
+  vi.advanceTimersByTime(100);
+  expect(called).toEqual([]);
 });

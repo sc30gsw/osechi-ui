@@ -74,7 +74,7 @@ type MenuOwnProps = Omit<
   /** Which items leave room for a check mark before their label, so that the labels line up: every item with `all`, the checkbox and radio items with `with-indicators`, and only a checked item with `none`. */
   alignItemsLabels?: MenuLabelAlignment;
   /** Drawn in every checked item in place of the tick or the dot, unless the item has a `checkIcon`: text, a number, or a function called for each item. `null` and `false` draw nothing. */
-  checkIcon?: string | number | boolean | null | (() => JSX.Element);
+  checkIcon?: string | number | false | null | (() => JSX.Element);
 };
 
 /** @public */

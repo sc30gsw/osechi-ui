@@ -19,6 +19,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { createOnceLoaded } from "#/src/options-once-loaded.ts";
 import { createShownValue } from "#/src/shown-value.ts";
 import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
@@ -46,6 +47,15 @@ const defaults = defaultsOf<MenuCheckboxItemProps>("MenuCheckboxItem")({});
 
 export function MenuCheckboxItem(rawProps: MenuCheckboxItemProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
+  const loaded = createOnceLoaded(() => props.defaultChecked);
+  return (
+    <Show when={loaded()}>
+      <LoadedItem {...props} />
+    </Show>
+  );
+}
+
+function LoadedItem(props: MenuCheckboxItemProps): JSX.Element {
   const menu = useMenu("Menu.CheckboxItem");
   const group = useMenuCheckboxGroup();
   const inGroup = () => (props.value === undefined ? null : group);

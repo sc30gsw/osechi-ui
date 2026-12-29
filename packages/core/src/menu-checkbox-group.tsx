@@ -1,6 +1,8 @@
 import type { JSX } from "@solidjs/web";
+import { Show } from "solid-js";
 import { createGroupValues } from "#/src/group-values.ts";
 import { MenuCheckboxGroupContext } from "#/src/menu-context.ts";
+import { createOnceLoaded } from "#/src/options-once-loaded.ts";
 
 /** @public */
 export type MenuCheckboxGroupProps = {
@@ -16,6 +18,15 @@ export type MenuCheckboxGroupProps = {
 
 /** @public */
 export function MenuCheckboxGroup(props: MenuCheckboxGroupProps): JSX.Element {
+  const loaded = createOnceLoaded(() => props.defaultValue);
+  return (
+    <Show when={loaded()}>
+      <LoadedGroup {...props} />
+    </Show>
+  );
+}
+
+function LoadedGroup(props: MenuCheckboxGroupProps): JSX.Element {
   const { has, press } = createGroupValues<string>(props);
   return (
     <MenuCheckboxGroupContext value={{ has, press }}>{props.children}</MenuCheckboxGroupContext>

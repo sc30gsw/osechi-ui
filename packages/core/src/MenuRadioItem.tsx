@@ -47,7 +47,8 @@ export function MenuRadioItem(rawProps: MenuRadioItemProps): JSX.Element {
   const checked = createMemo(() => props.checked ?? group?.has(props.value) ?? false);
   const select = () =>
     untrack(() => {
-      if (latest(checked)) return;
+      const answersForItself = props.checked !== undefined || props.onChange !== undefined;
+      if (answersForItself && latest(checked)) return;
       if (props.onChange === undefined) group?.press(props.value);
       else props.onChange(props.value);
     });

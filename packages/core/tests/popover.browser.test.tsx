@@ -373,6 +373,36 @@ test("a press right after the page scrolled to its target shows the dropdown at 
   await expect.poll(() => document.activeElement?.textContent).toBe("Inside");
 });
 
+test("a dropdown that the app opens while its target is out of view stays hidden and leaves the focus where it was", async () => {
+  const [opened, setOpened] = createSignal(false);
+  using page = shown(() => (
+    <>
+      <button data-testid="far" type="button" onClick={() => setOpened(true)}>
+        Far
+      </button>
+      <div data-testid="scroller" style={{ height: "300px", overflow: "auto" }}>
+        <div style={{ height: "900px" }} />
+        <Popover opened={opened()} trapFocus withinPortal={false} transitionProps={{ duration: 0 }}>
+          <Popover.Target>
+            <button type="button">Open</button>
+          </Popover.Target>
+          <Popover.Dropdown data-testid="dropdown">
+            <button type="button">Inside</button>
+          </Popover.Dropdown>
+        </Popover>
+      </div>
+    </>
+  ));
+  await framesDrawn(3);
+  page.get("far").focus();
+  page.get("far").click();
+  await framesDrawn(5);
+  expect(document.activeElement?.textContent).toBe("Far");
+  expect(getComputedStyle(page.get("dropdown")).display).toBe("none");
+  page.get("scroller").scrollTop = 900;
+  await expect.poll(() => getComputedStyle(page.get("dropdown")).display).not.toBe("none");
+});
+
 test("the overlay covers the page under the dropdown, takes its props, and fades with the Popover", async () => {
   using page = basic({
     defaultOpened: true,

@@ -90,7 +90,7 @@ export function MenuCheckItemContent(props: MenuCheckItemContentProps): JSX.Elem
   return (
     <>
       <Show when={hasRoom()}>
-        <div {...props.part("indicator")}>
+        <div {...props.part("indicator")} aria-hidden="true">
           <Show when={props.checked}>{mark()}</Show>
         </div>
       </Show>

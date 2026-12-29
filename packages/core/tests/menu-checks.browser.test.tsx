@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { createMemo, createSignal, Loading } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { page as screen, userEvent } from "vite-plus/test/browser";
 import type { MenuProps } from "#/src/index.ts";
@@ -70,6 +70,7 @@ test("a press on a checkbox item changes it and leaves the menu open with the fo
   expect(checkedNow()).toEqual(["Raster"]);
   expect(log.said).toEqual(["raster false", "raster true"]);
   expect(isOpen()).toBe(true);
+  expect(document.activeElement).toBe(document.querySelector("[role=menu]"));
   await press("Rulers");
   expect(isOpen()).toBe(false);
 });
@@ -133,6 +134,21 @@ test("two presses before the page updates both count in a group", async () => {
   await atRest();
   expect(checkedNow()).toEqual(["Name", "Email"]);
   expect(log.said).toEqual(["name", "name,email"]);
+});
+
+test("two presses before the page updates both count in a radio group, also back to the item checked at first", async () => {
+  const log = logged();
+  using _ = pageOf(() => (
+    <Menu.RadioGroup defaultValue="s" onChange={(value) => log.said.push(value)}>
+      <Menu.RadioItem value="s">Small</Menu.RadioItem>
+      <Menu.RadioItem value="l">Large</Menu.RadioItem>
+    </Menu.RadioGroup>
+  ));
+  await atRest();
+  for (const item of items().reverse()) item.click();
+  await atRest();
+  expect(checkedNow()).toEqual(["Small"]);
+  expect(log.said).toEqual(["l", "s"]);
 });
 
 test("an item's own checked and onChange come before its group", async () => {
@@ -210,4 +226,60 @@ test("a press on an item that is off changes nothing", async () => {
   await atRest();
   expect(checkedNow()).toEqual([]);
   expect(log.said).toEqual([]);
+});
+
+test("a first state that loads lands in the item and in both groups, and is asked for once", async () => {
+  const log = logged();
+  const answer = Promise.withResolvers<undefined>();
+  const loads = <T,>(name: string, value: T) =>
+    createMemo(async () => {
+      log.said.push(name);
+      await answer.promise;
+      return value;
+    });
+  const Item = () => {
+    const first = loads("item", true);
+    return <Menu.CheckboxItem defaultChecked={first()}>Rulers</Menu.CheckboxItem>;
+  };
+  const Checks = () => {
+    const first = loads("checks", ["b"]);
+    return (
+      <Menu.CheckboxGroup defaultValue={first()}>
+        <Menu.CheckboxItem value="a">A</Menu.CheckboxItem>
+        <Menu.CheckboxItem value="b">B</Menu.CheckboxItem>
+      </Menu.CheckboxGroup>
+    );
+  };
+  const Radios = () => {
+    const first = loads("radios", "d");
+    return (
+      <Menu.RadioGroup defaultValue={first()}>
+        <Menu.RadioItem value="c">C</Menu.RadioItem>
+        <Menu.RadioItem value="d">D</Menu.RadioItem>
+      </Menu.RadioGroup>
+    );
+  };
+  using _ = pageOf(() => (
+    <Loading fallback="Loading">
+      <Item />
+      <Checks />
+      <Radios />
+    </Loading>
+  ));
+  await atRest();
+  answer.resolve(undefined);
+  await expect.poll(checkedNow).toEqual(["Rulers", "B", "D"]);
+  expect(log.said).toEqual(["item", "checks", "radios"]);
+});
+
+test("a mark of text is not read as part of the item's name", async () => {
+  using _ = pageOf(() => (
+    <Menu.CheckboxItem checked checkIcon="Yes">
+      Rulers
+    </Menu.CheckboxItem>
+  ));
+  await atRest();
+  await expect
+    .element(screen.getByRole("menuitemcheckbox", { name: "Rulers", exact: true }))
+    .toBeInTheDocument();
 });

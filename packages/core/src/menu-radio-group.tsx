@@ -1,7 +1,8 @@
 import type { JSX } from "@solidjs/web";
-import { untrack } from "solid-js";
+import { Show, untrack } from "solid-js";
 import { createAskedValue } from "#/src/asked-value.ts";
 import { MenuRadioGroupContext } from "#/src/menu-context.ts";
+import { createOnceLoaded } from "#/src/options-once-loaded.ts";
 import { createShownValue } from "#/src/shown-value.ts";
 
 /** @public */
@@ -18,6 +19,15 @@ export type MenuRadioGroupProps = {
 
 /** @public */
 export function MenuRadioGroup(props: MenuRadioGroupProps): JSX.Element {
+  const loaded = createOnceLoaded(() => props.defaultValue);
+  return (
+    <Show when={loaded()}>
+      <LoadedGroup {...props} />
+    </Show>
+  );
+}
+
+function LoadedGroup(props: MenuRadioGroupProps): JSX.Element {
   const [value, setValue] = createShownValue<string | null>({
     value: () => props.value,
     defaultValue: () => props.defaultValue,

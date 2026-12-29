@@ -199,7 +199,7 @@ describe("Menu in a freshly hydrated page", () => {
     await settled(page);
     const ticks = {
       image: "tick",
-      parts: [row("Show the rulers"), row("Show the grid")],
+      parts: [row("Show the grid"), row("Show the rulers")],
     };
     const dots = { image: "dot", parts: [row("Small"), row("Large")] };
     await caption(browser, name, "押す前：grid に印があり、rulers にはない。", ticks);

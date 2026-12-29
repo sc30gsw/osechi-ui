@@ -15,13 +15,14 @@ import { showsOnly } from "#/tests/support/shows-only.ts";
 const test = base.extend(showsOnly("../src/sections/SelectSection.tsx"));
 
 const component = "Select";
+const portals = Object.values(selectPortals).map((id) => `#${id}`);
 
 describe("the selects of the playground", () => {
   test("a press on an option reaches the app and stays only when the app takes it, and each setting changes the field", async ({
     browser,
     hydrated,
   }) => {
-    await focusOn(browser, selectSectionId, component);
+    await focusOn(browser, selectSectionId, component, portals);
     const page = playwrightPage(hydrated);
     const section = inSection(page, selectSectionId);
     const field = section.getByRole("combobox", { name: selectNames.live, exact: true });
@@ -118,7 +119,7 @@ describe("the selects of the playground", () => {
     browser,
     hydrated,
   }) => {
-    await focusOn(browser, selectSectionId, component);
+    await focusOn(browser, selectSectionId, component, portals);
     const page = playwrightPage(hydrated);
     const section = inSection(page, selectSectionId);
     const field = section.getByRole("combobox", { name: selectNames.search, exact: true });
@@ -154,7 +155,7 @@ describe("the selects of the playground", () => {
     browser,
     hydrated,
   }) => {
-    await focusOn(browser, selectSectionId, component);
+    await focusOn(browser, selectSectionId, component, portals);
     const page = playwrightPage(hydrated);
     const section = inSection(page, selectSectionId);
     const field = section.getByRole("combobox", { name: selectNames.form, exact: true });

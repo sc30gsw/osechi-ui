@@ -227,6 +227,25 @@ const canOpen = (grower: Index, giver: Index, givers: readonly Index[], shuts: b
   return sumOf(lenders.map(roomToGive)) >= min;
 };
 
+const givesItsSpaceTo = (
+  grower: Index,
+  giver: Index,
+  asked: number,
+  was: Triple<Size>,
+  wasShut: Triple<boolean>,
+) => {
+  const isGiverShut = sizes[giver] === 0 && was[giver] > 0;
+  demand(
+    sizes[grower] - was[grower] <= (isGiverShut ? Math.max(asked, was[giver]) : asked),
+    "aHandleMovesNoFartherThanItIsAsked",
+  );
+  if (!isGiverShut) return;
+  demand(
+    theNearestTakesFirst(inOrder([grower], giver), was, wasShut),
+    "aPaneThatShutsGivesItsSpaceToTheHandlesOtherPaneFirst",
+  );
+};
+
 export const resize = (handle: Handle, delta: Delta) => {
   const giver = indexes[delta > 0 ? handle : handle - 1];
   const grower = indexes[delta > 0 ? handle - 1 : handle];
@@ -249,17 +268,7 @@ export const resize = (handle: Handle, delta: Delta) => {
   if (shuts) demand(sizes[giver] === 0, "aPaneAskedForAllItsSpaceShuts");
   if (opens) demand(sizes[grower] > 0, "aShutPaneAskedForEnoughOpens");
   if (left > 0 && left >= threshold) demand(sizes[giver] > 0, "aPaneShutsOnlyUnderItsThreshold");
-  const isGiverShut = sizes[giver] === 0 && was[giver] > 0;
-  demand(
-    sizes[grower] - was[grower] <= (isGiverShut ? Math.max(asked, was[giver]) : asked),
-    "aHandleMovesNoFartherThanItIsAsked",
-  );
-  if (isGiverShut) {
-    demand(
-      theNearestTakesFirst(inOrder([grower], giver), was, wasShut),
-      "aPaneThatShutsGivesItsSpaceToTheHandlesOtherPaneFirst",
-    );
-  }
+  givesItsSpaceTo(grower, giver, asked, was, wasShut);
 };
 
 export const toEnd = (handle: Handle, end: End) => {

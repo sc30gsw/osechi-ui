@@ -114,6 +114,13 @@ export default skillChecks({
       "anOwnedLinkMovesOnlyWithItsApp",
     ),
     modelBreak(
+      "the model's owned link opens by itself and asks nobody",
+      "The rule must fail too when no request shows that the press reached an owned link.",
+      'if (owned) asked = latest() ? "closed" : "open";\n  else opened',
+      "opened",
+      "anOwnedLinkMovesOnlyWithItsApp",
+    ),
+    modelBreak(
       "the model asks an app that does not own the state",
       "The model's rule that only an owner is asked must fail when every press asks.",
       "if (owned) asked",

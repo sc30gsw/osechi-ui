@@ -43,7 +43,9 @@ const press = (kind: NavLinkPress, prevented: boolean, repeated: boolean) => {
   stopped = stops;
   if (!toggles) return;
   const was = latest();
+  const openedBefore = opened;
   turn();
+  if (owned && opened !== openedBefore) throw new Error("anOwnedLinkMovesOnlyWithItsApp");
   if (latest() === was) throw new Error("eachPressTurnsTheLatestState");
 };
 
@@ -84,7 +86,3 @@ export const switchDisabled = () => {
 export const onlyAnAppThatOwnsItIsAsked = () => asked === "none" || owned;
 
 export const aClickThatIsHeardIsNeverFollowed = () => heard !== "onClick" || stopped;
-
-/** @always */
-export const anOwnedLinkMovesOnlyWithItsApp = (before: { opened: boolean }) =>
-  !owned || opened === before.opened || asked === "none";

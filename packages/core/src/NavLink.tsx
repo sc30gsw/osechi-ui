@@ -263,7 +263,7 @@ export type NavLinkProps<T extends ValidComponent = "a"> = PolymorphicProps<
     onChange?: (opened: boolean) => void;
     /** Keeps the right section still while the nested links are open. */
     disableRightSectionRotation?: boolean;
-    /** The indent of the nested links, a key of the `spacing` scale or a length. Unless given, it follows `size`: at a named size, their labels line up with this one's when `leftSection` is an icon of that size, 1rem at `sm`. */
+    /** The indent of the nested links, a key of the `spacing` scale or a length. Unless given, it follows `size`: at a named size, their labels line up with this one's when `leftSection` is an icon of that size, 1rem at `sm` times the theme's `scale`. */
     childrenOffset?: Spacing;
     /** Draws a line along the start of the nested links. */
     withGuideline?: boolean;

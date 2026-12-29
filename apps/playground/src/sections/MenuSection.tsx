@@ -138,11 +138,7 @@ function ViewMenu() {
         </Menu.Target>
         <Menu.Dropdown data-testid="menu-view-dropdown">
           <Menu.Item>Reload</Menu.Item>
-          <Menu.CheckboxItem
-            ref={refOf("MenuCheckboxItem")}
-            checked={wraps()}
-            onChange={(next) => setWraps(next)}
-          >
+          <Menu.CheckboxItem checked={wraps()} onChange={(next) => setWraps(next)}>
             Wrap the lines
           </Menu.CheckboxItem>
           <Menu.Divider />
@@ -154,9 +150,7 @@ function ViewMenu() {
           </Menu.CheckboxGroup>
           <Menu.Divider />
           <Menu.RadioGroup value={size()} onChange={(next) => setSize(next)}>
-            <Menu.RadioItem ref={refOf("MenuRadioItem")} value="small">
-              Small
-            </Menu.RadioItem>
+            <Menu.RadioItem value="small">Small</Menu.RadioItem>
             <Menu.RadioItem value="large">Large</Menu.RadioItem>
           </Menu.RadioGroup>
         </Menu.Dropdown>
@@ -178,6 +172,7 @@ function SortMenu() {
         </Menu.Target>
         <Menu.Dropdown data-testid="menu-sort-dropdown">
           <Menu.RadioItem
+            ref={refOf("MenuRadioItem")}
             value="newest"
             checked={newestFirst()}
             onChange={() => setNewestFirst(true)}
@@ -207,7 +202,7 @@ function SortMenu() {
               Owner
             </Menu.CheckboxItem>
           </Menu.CheckboxGroup>
-          <Menu.CheckboxItem defaultChecked color="red">
+          <Menu.CheckboxItem ref={refOf("MenuCheckboxItem")} defaultChecked color="red">
             Deleted files
           </Menu.CheckboxItem>
         </Menu.Dropdown>

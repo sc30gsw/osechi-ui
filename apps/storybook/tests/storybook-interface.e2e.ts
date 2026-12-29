@@ -21,7 +21,7 @@ const storyWithATextArg = "button--default";
 const textArg = "children";
 const typedArg = "Saved again";
 const namingArg = "value";
-const componentsThatDrawNoValue = ["ComboboxOption", "CopyButton"];
+const componentsThatDrawNoValue = ["ComboboxOption", "CopyButton", "MenuRadioItem"];
 const typedNamingArg = "elsewhere";
 const typedInTheFormOfTheFirst: readonly (readonly [form: RegExp, typed: string])[] = [
   [/^\d{4}-\d{2}-\d{2}$/, "2031-07-09"],

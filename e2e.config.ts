@@ -7,6 +7,7 @@ import { playgroundEngines } from "#/apps/playground/e2e-engines.ts";
 function servedPlayground(engine: string) {
   return {
     url: "http://127.0.0.1:0",
+    readyUrl: "http://127.0.0.1:{port}/?section=SpaceSection",
     command: {
       executable: process.execPath,
       args: ["dist/server/node.js"],

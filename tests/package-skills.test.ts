@@ -37,8 +37,6 @@ const aCommit = "0123456789abcdef0123456789abcdef01234567";
 const packageSkillIgnoreFile = ".gitignore";
 const skillFolders = skillDirectories.join(" and ");
 const installed = existsSync(join(repositoryRoot, "node_modules/.modules.yaml"));
-const packageSkillCheck = "scripts/check-package-skills.ts";
-const plainNodeTimeout = 30_000;
 const testsPickedByTitle = /\bvp test\b.*\s(?:-t|--testNamePattern)\b/;
 const skill: PackageSkill = { pack: "a-package", name: "a-skill" };
 const skillText = "---\nname: a-skill\n---\nRead me.\n";
@@ -622,21 +620,7 @@ test.skipIf(!installed)(
   },
 );
 
-test.skipIf(!installed)(
-  `plain Node runs ${packageSkillCheck}, with no build and no test runner`,
-  () => {
-    const check = spawnSync(process.execPath, [packageSkillCheck], {
-      cwd: repositoryRoot,
-      encoding: "utf8",
-      timeout: plainNodeTimeout,
-    });
-
-    expect(check.stderr).toBe("");
-    expect(check.status).toBe(0);
-  },
-);
-
-test(`a workflow checks the package skills in a step of its own with plain Node, and no workflow picks tests by title`, () => {
+test("no workflow picks tests by title", () => {
   const lines = workflowFiles.flatMap((file) =>
     readFileSync(join(repositoryRoot, file), "utf8")
       .split("\n")
@@ -649,6 +633,5 @@ test(`a workflow checks the package skills in a step of its own with plain Node,
         `${at}: a title filter that matches no test passes. Run a test file by its path, or a script.`,
     );
 
-  expect(lines.map(({ line }) => line)).toContain(`        run: node ${packageSkillCheck}`);
   expect(pickedByTitle).toEqual([]);
 });

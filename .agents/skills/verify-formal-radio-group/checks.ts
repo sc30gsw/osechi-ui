@@ -159,7 +159,7 @@ export default skillChecks({
     ruleBreak(
       "the model chooses a card when Tab reaches it",
       "The model's rule that Tab chooses nothing must fail when it chooses.",
-      { file: radioCards, replace: "  focus = place;\n", with: "  focus = place;\n  value = place;\n" },
+      { file: radioCards, replace: "  focus = stopNow();\n", with: "  focus = stopNow();\n  value = focus;\n" },
       radioCards,
       "aPassOfTheFocusChoosesNothing",
     ),

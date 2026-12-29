@@ -41,7 +41,6 @@ type SetUpStep = {
   action: string;
   with: Record<string, unknown>;
   mayAlsoSet?: Record<string, unknown>;
-  mayDiffer?: readonly string[];
 };
 const setUpVpAction = "voidzero-dev/setup-vp";
 
@@ -100,11 +99,12 @@ function describedStep(step: SetUpStep): string {
   return `${step.action} with ${JSON.stringify(step.with)}${also}`;
 }
 
+type RunBefore = string | { readonly run: string; readonly env: Record<string, unknown> };
+
 type GateJobOptions = {
-  setsUpJava?: true;
   checkoutWith?: Record<string, unknown>;
   env?: Record<string, unknown>;
-  runsBeforeTheGate?: readonly string[];
+  runsBeforeTheGate?: readonly RunBefore[];
   stepsAfterTheGate?: number;
   matrixProblems?: (matrix: unknown) => string[];
   skippedBy?: DecisionStep;
@@ -139,12 +139,6 @@ function validateGateOptions(options?: GateJobOptions): void {
   }
 }
 
-const javaStep: SetUpStep = {
-  action: "actions/setup-java",
-  with: { distribution: "temurin", "java-version": "" },
-  mayDiffer: ["java-version"],
-};
-
 function setUpStepsWith(pinned: string, options?: GateJobOptions): readonly SetUpStep[] {
   const checkout = options?.checkoutWith
     ? { ...checkoutStep, with: { ...checkoutStep.with, ...options.checkoutWith } }
@@ -155,7 +149,6 @@ function setUpStepsWith(pinned: string, options?: GateJobOptions): readonly SetU
       action: setUpVpAction,
       with: { "node-version-file": "package.json", cache: true, version: pinned },
     },
-    ...(options?.setsUpJava ? [javaStep] : []),
   ];
 }
 
@@ -165,7 +158,13 @@ function gateStepsFor(
   options?: GateJobOptions,
 ): string {
   const withEnv = options?.env ? ` with env ${JSON.stringify(options.env)}` : "";
-  const runsBefore = (options?.runsBeforeTheGate ?? []).map((run) => `run ${run}, `).join("");
+  const runsBefore = (options?.runsBeforeTheGate ?? [])
+    .map((before) =>
+      typeof before === "string"
+        ? `run ${before}, `
+        : `run ${before.run} with env ${JSON.stringify(before.env)}, `,
+    )
+    .join("");
   const after = options?.stepsAfterTheGate ? `, and ${options.stepsAfterTheGate} more` : "";
   return `${steps.map(describedStep).join(", ")}, then ${runsBefore}run ${command}${withEnv}, each setting nothing else but a name${after}`;
 }
@@ -188,12 +187,7 @@ function setUpStepProblem(step: Step, expected: SetUpStep): string | undefined {
   }
   const given = step.with ?? {};
   const compared =
-    expected.action === setUpVpAction
-      ? { ...given, version: expected.with.version }
-      : {
-          ...given,
-          ...Object.fromEntries((expected.mayDiffer ?? []).map((key) => [key, expected.with[key]])),
-        };
+    expected.action === setUpVpAction ? { ...given, version: expected.with.version } : given;
   if (withMatches(compared, expected)) return undefined;
   return `has with ${JSON.stringify(given)}, not ${JSON.stringify(expected.with)}`;
 }
@@ -281,7 +275,9 @@ function stepProblems(
       expected !== undefined
         ? setUpStepProblem(step, expected)
         : runBefore !== undefined
-          ? gateStepProblem(step, runBefore)
+          ? typeof runBefore === "string"
+            ? gateStepProblem(step, runBefore)
+            : gateStepProblem(step, runBefore.run, runBefore.env)
           : gateStepProblem(step, command, options?.env);
     return problem === undefined
       ? []

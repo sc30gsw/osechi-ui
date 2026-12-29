@@ -13,7 +13,7 @@ export const textInputLook: LookSpec = [
   looks(textInput({ disabled: true }), "opacity", statuses.disabledOpacity, undefined, {
     at: { part: "input" },
   }),
-  looks(textInput({ error: "Required" }), "border-top-width", "2px", undefined, {
+  looks(textInput({ error: "Required" }), "outline-width", "1px", undefined, {
     at: { part: "input" },
   }),
   looks(textInput({ description: "Hint" }), "font-size", "12px", undefined, {

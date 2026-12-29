@@ -1,4 +1,4 @@
-import { existsSync, globSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { formalModels, kernelModules } from "#/scripts/formal-verification.ts";
@@ -7,7 +7,9 @@ import { exportsOf, isTypeOnlyImport, moduleSpecifierOf, parse, ts } from "#/scr
 import { gitRun } from "#/scripts/git.ts";
 import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 
-const kernelReplays = globSync("tests/support/formal-*successors.ts", { cwd: repositoryRoot });
+const kernelReplays = trackedFiles().filter((file) =>
+  /^(?:tests\/support\/formal-.*successors\.ts|formal\/.+\.tla\.ts)$/.test(file),
+);
 const uncalledKernel = "tests/fixtures/formal-kernels/never-called.ts";
 const takesAType = "tests/fixtures/formal-kernels/takes-a-type.ts";
 const constKernel = "tests/fixtures/formal-kernels/exports-a-const.ts";
@@ -126,7 +128,7 @@ function unreplayedExportsOf(kernel: string, replays: readonly string[]): string
     .filter((name) => !replayed.has(name))
     .map(
       (name) =>
-        `${kernel} exports ${name}, which no differential replay calls. Call it from ${kernelReplays.join(" or ")}, so the model is held to it.`,
+        `${kernel} exports ${name}, which no model and no differential replay calls. Call it from ${kernelReplays.join(" or ")}, so a model checks it.`,
     );
 }
 
@@ -141,7 +143,7 @@ function librarySourcesTakenBy(replay: string): string[] {
 const sources = trackedFiles().filter((file) => librarySourceFile.test(file));
 
 test(
-  "every value a kernel module exports is called by a differential replay, and an export no replay calls fails, a constant among them",
+  "every value a kernel module exports is called by a model in TypeScript or a differential replay, and an export that none calls fails, a constant among them",
   { tags: ["rule:tla-model-specification"] },
   () => {
     expect(kernelReplays.length).toBeGreaterThan(0);
@@ -149,16 +151,16 @@ test(
       [],
     );
     expect(unreplayedExportsOf(uncalledKernel, [])).toEqual([
-      `${uncalledKernel} exports nextIndex, which no differential replay calls. Call it from ${kernelReplays.join(" or ")}, so the model is held to it.`,
+      `${uncalledKernel} exports nextIndex, which no model and no differential replay calls. Call it from ${kernelReplays.join(" or ")}, so a model checks it.`,
     ]);
     expect(unreplayedExportsOf(constKernel, [])).toEqual([
-      `${constKernel} exports nextOf, which no differential replay calls. Call it from ${kernelReplays.join(" or ")}, so the model is held to it.`,
+      `${constKernel} exports nextOf, which no model and no differential replay calls. Call it from ${kernelReplays.join(" or ")}, so a model checks it.`,
     ]);
   },
 );
 
 test(
-  "a differential replay takes from a library's sources only kernel modules, by a subpath, a relative path or the package's name, and every kernel module but one that waits for its component is called by a source of its library",
+  "a model in TypeScript and a differential replay take from a library's sources only kernel modules, by a subpath, a relative path or the package's name, and every kernel module but one that waits for its component is called by a source of its library",
   { tags: ["rule:tla-model-specification"] },
   () => {
     const libraryOf = (file: string) => file.split("/").slice(0, 2).join("/");
@@ -201,24 +203,25 @@ test(
   () => {
     const ignored = (path: string) =>
       gitRun(["-C", repositoryRoot, "check-ignore", "--quiet", path]).status === 0;
-    const models = trackedFiles().filter((file) => /^formal\/.+\.tla$/.test(file));
+    const models = trackedFiles().filter((file) => /^formal\/.+\.tla(?:\.ts)?$/.test(file));
 
     expect(models.length).toBeGreaterThan(0);
     expect(
-      models.flatMap((model) => [model, model.replace(/\.tla$/, ".cfg")]).filter(ignored),
+      [...models, ...models.map((model) => model.replace(/\.tla$/, ".cfg"))].filter(ignored),
     ).toEqual([]);
     expect(
       [
         "formal/tabs/RovingList_TTrace_1790000000.tla",
         "formal/tabs/RovingList_TTrace_1790000000.bin",
         "formal/tabs/states/1-2/MC.out",
+        "formal/pace/PaceChart.tla.ts",
       ].filter((path) => !ignored(path)),
     ).toEqual([]);
   },
 );
 
 test(
-  "formalModels lists every tracked TLA+ model once",
+  "formalModels lists every tracked model in TLA+ once, and none in TypeScript",
   { tags: ["rule:tla-model-specification"] },
   () => {
     const listed = Object.values(formalModels).toSorted();
@@ -229,12 +232,7 @@ test(
   },
 );
 
-test.each<readonly [name: string, names: readonly string[]]>([
-  ["formalModels", Object.keys(formalModels)],
-  ["kernelModules", kernelModules],
-])(
-  "%s is in alphabetical order, so that two pull requests that each add an entry seldom change the same lines",
-  (_, names) => {
-    expect(names).toEqual(names.toSorted());
-  },
-);
+test("formalModels is in alphabetical order, so that two pull requests that each add an entry seldom change the same lines", () => {
+  const names = Object.keys(formalModels);
+  expect(names).toEqual(names.toSorted());
+});

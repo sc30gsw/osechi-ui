@@ -78,21 +78,27 @@ describe("the fallow audit check", () => {
     });
   });
 
-  test(
-    "fails on an unresolved import, which fallow warns about unless the rules of .fallowrc.json make it an error",
+  test.for([
+    {
+      finding: "an unresolved import",
+      file: "src/used.ts",
+      source: 'import "./gone.ts";\n\nexport const used = 1;\n',
+    },
+    {
+      finding: "a file that nothing imports",
+      file: "src/orphan.ts",
+      source: "export const orphan = 1;\n",
+    },
+  ])(
+    "fails on $finding, which fallow warns about unless the rules of .fallowrc.json make it an error",
     { tags: ["rule:pull-request-brings-error"] },
-    async () => {
+    async ({ file, source }) => {
       const { rules }: { rules: object } = JSON.parse(
         readFileSync(join(repositoryRoot, ".fallowrc.json"), "utf8"),
       );
       const auditedUnder = (config: object) =>
         inTemporaryTree({ ...project, ".fallowrc.json": JSON.stringify(config) }, (root) => {
-          onABranch(root, (at) =>
-            writeFileSync(
-              join(at, "src/used.ts"),
-              'import "./gone.ts";\n\nexport const used = 1;\n',
-            ),
-          );
+          onABranch(root, (at) => writeFileSync(join(at, file), source));
           return audited(root, "main").status;
         });
 

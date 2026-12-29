@@ -9,7 +9,7 @@ import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import type * as PartProps from "#/src/part-props.ts";
 import type * as PanelMotion from "#/src/panel-motion.ts";
 import type * as Parts from "#/src/parts.ts";
-import type * as QueryContainer from "#/src/query-container.ts";
+import type * as QueryWidths from "#/src/query-width.ts";
 import { sharedLookCall } from "../../../tests/support/shared-look-call.ts";
 import type * as StableClass from "#/src/stable-class.ts";
 import type * as StyleProps from "#/src/style-props.ts";
@@ -108,9 +108,7 @@ export const { stableClass: builtStableClass } = (await import(
   join(dist, "stable-class.js")
 )) as typeof StableClass;
 
-export const builtQueryContainer = (await import(
-  join(dist, "query-container.js")
-)) as typeof QueryContainer;
+export const builtQueryWidth = (await import(join(dist, "query-width.js"))) as typeof QueryWidths;
 
 export const { resolveVariables: builtResolveVariables } = (await import(
   join(dist, "style-props.js")

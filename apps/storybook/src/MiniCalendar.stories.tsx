@@ -148,9 +148,10 @@ export const MarkedDays: Story = {
 
 export const Weekends: Story = {
   args: {
+    styles: { dayMonth: { opacity: 1 } },
     getDayProps: (date) =>
       ["2026-01-17", "2026-01-18"].includes(date)
-        ? { style: { color: "var(--osechi-color-red-9)", "--mini-calendar-month-opacity": 1 } }
+        ? { style: { color: "var(--osechi-color-red-9)" } }
         : undefined,
   },
   play: async ({ canvas }) => {

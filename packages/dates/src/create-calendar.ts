@@ -1,5 +1,6 @@
 import { type Accessor, createSignal, untrack } from "solid-js";
-import { clampLevel, type Turn, turnedDate } from "#/src/internal-pages.ts";
+import { clampLevel } from "#/src/internal-calendar.ts";
+import { type Turn, turnedDate } from "#/src/internal-pages.ts";
 import { createStagedValue } from "#/src/internal-staged-value.ts";
 import { toDateString } from "#/src/to-date-string.ts";
 import type { CalendarLevel, DateStringValue, DateValue } from "#/src/types.ts";
@@ -103,20 +104,14 @@ export function createCalendar(options: CreateCalendarOptions = {}): CalendarCon
   const clamped = (wanted: CalendarLevel) =>
     clampLevel(wanted, calendar()?.minLevel, calendar()?.maxLevel);
   const step = (to: Turn, period: CalendarLevel) => {
-    const drawn = untrack(calendar);
-    const from = date.latest() || drawn?.fallbackDate;
-    if (from)
-      date.ask(
-        turnedDate(
-          to,
-          {
-            date: from,
-            numberOfColumns: drawn?.numberOfColumns,
-            columnsToScroll: drawn?.columnsToScroll,
-          },
-          period,
-        ),
-      );
+    const landed = untrack(() => {
+      const drawn = calendar();
+      const from = date.latest() || drawn?.fallbackDate;
+      if (!from) return undefined;
+      const { numberOfColumns, columnsToScroll } = drawn ?? {};
+      return turnedDate(to, { date: from, numberOfColumns, columnsToScroll }, period);
+    });
+    if (landed !== undefined) date.ask(landed);
   };
   const turn = (to: Turn) =>
     step(

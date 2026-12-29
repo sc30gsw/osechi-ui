@@ -1,8 +1,10 @@
-import { Button, Popover, TextInput } from "@osechi/core";
-import { createSignal } from "solid-js";
+import { Button, type FloatingPosition, Mark, Popover, TextInput } from "@osechi/core";
+import { createDisclosure } from "@osechi/primitives";
+import { createSignal, Show } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
-import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
+import { popoverAnswers, popoverLooks } from "#/src/sections/popover-setups.ts";
+import { createToggles, namesOf, propsOf, ToggleButtons } from "#/src/toggles.tsx";
 
 const toggles = ["To the right", "With arrow", "With overlay", "Keep mounted"] as const;
 
@@ -94,6 +96,87 @@ function SearchPopovers() {
   );
 }
 
+function FilterPopover() {
+  const looks = createToggles<keyof typeof popoverLooks>([]);
+  const answers = createToggles<keyof typeof popoverAnswers>([]);
+  const [side, setSide] = createSignal<FloatingPosition>("bottom");
+  const [entered, setEntered] = createSignal(0);
+  const [exited, setExited] = createSignal(0);
+  return (
+    <div data-testid="popover-filter" style={{ padding: "1rem 1rem 14rem 10rem" }}>
+      <ToggleButtons names={namesOf(popoverLooks)} has={looks.has} flip={looks.flip} />
+      <ToggleButtons names={namesOf(popoverAnswers)} has={answers.has} flip={answers.flip} />
+      <Popover
+        width={240}
+        withinPortal={false}
+        zIndex={400}
+        {...propsOf(popoverLooks, looks.has)}
+        {...propsOf(popoverAnswers, answers.has)}
+        onPositionChange={(side) => setSide(side)}
+        onEnterTransitionEnd={() => setEntered((count) => count + 1)}
+        onExitTransitionEnd={() => setExited((count) => count + 1)}
+      >
+        <Popover.Target>
+          <Button>Filter the files</Button>
+        </Popover.Target>
+        <Popover.Dropdown data-testid="popover-filter-dropdown">
+          <TextInput label="Owner" name="popover-owner" />
+        </Popover.Dropdown>
+      </Popover>
+      <p>
+        The dropdown is at <output data-testid="popover-filter-side">{side()}</output>. It finished
+        opening {entered()} times and closing {exited()} times.
+      </p>
+    </div>
+  );
+}
+
+function WordPopover() {
+  const { has, flip } = createToggles<"Beside one line">([]);
+  return (
+    <div data-testid="popover-word" style={{ padding: "1rem 1rem 6rem", width: "24rem" }}>
+      <ToggleButtons names={["Beside one line"]} has={has} flip={flip} />
+      <p>
+        Osechi is{" "}
+        <Popover
+          position="top"
+          withinPortal={false}
+          middlewares={{ inline: has("Beside one line") }}
+        >
+          <Popover.Target>
+            <Mark role="button" tabindex={0}>
+              a very long name of a dish that is served at the start of the year
+            </Mark>
+          </Popover.Target>
+          <Popover.Dropdown data-testid="popover-word-dropdown">Osechi</Popover.Dropdown>
+        </Popover>
+        .
+      </p>
+    </div>
+  );
+}
+
+function TipPopover() {
+  const [shown, { toggle }] = createDisclosure(false);
+  return (
+    <div data-testid="popover-tip" style={{ padding: "1rem 1rem 6rem" }}>
+      <Button aria-pressed={shown() ? "true" : "false"} onClick={toggle}>
+        Show the new feature
+      </Button>
+      <Show when={shown()}>
+        <Popover defaultOpened position="bottom-start" withinPortal={false}>
+          <Popover.Target class="outlined">
+            <Button>Share</Button>
+          </Popover.Target>
+          <Popover.Dropdown data-testid="popover-tip-dropdown">
+            You can share a file from here.
+          </Popover.Dropdown>
+        </Popover>
+      </Show>
+    </div>
+  );
+}
+
 export function PopoverSection() {
   return (
     <section id="popover" aria-label="Popover">
@@ -101,6 +184,9 @@ export function PopoverSection() {
       <RenamePopover />
       <ConfirmPopover />
       <SearchPopovers />
+      <FilterPopover />
+      <WordPopover />
+      <TipPopover />
     </section>
   );
 }

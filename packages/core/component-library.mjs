@@ -14,13 +14,14 @@ import {
   extensionStylex,
   tailwindEntry,
 } from "#/build-pipeline.mjs";
+import { shortClassNames, withShortNames, writeShortNames } from "#/short-class-names.mjs";
 
 const stylesheet = "styles.css";
 const coreRoot = dirname(fileURLToPath(import.meta.url));
 
 export async function buildComponentLibrary(
   buildScriptUrl,
-  { stylex, partTypeFrom, stylesheetOf },
+  { stylex, partTypeFrom, stylesheetOf, splitStylesheet = async () => {} },
 ) {
   const buildScript = fileURLToPath(buildScriptUrl);
   const packageRoot = dirname(buildScript);
@@ -33,10 +34,12 @@ export async function buildComponentLibrary(
       return compiled.code;
     });
     await writeFile(join(layout.outputDirectory, "tailwind.css"), tailwindEntry(stylesheet));
-    await writeFile(
-      join(layout.outputDirectory, stylesheet),
-      await stylesheetOf(rules, layout.outputDirectory),
-    );
+    const css = await stylesheetOf(rules, layout.outputDirectory);
+    const names = shortClassNames(stylex.classNamePrefix, rules, css);
+    const shortened = withShortNames(css, names);
+    await writeFile(join(layout.outputDirectory, stylesheet), shortened);
+    await writeShortNames(layout.outputDirectory, names);
+    await splitStylesheet(layout.outputDirectory, shortened, new Set(names.values()));
     buildDeclarations(packageRoot, partTypeFrom);
   });
 }

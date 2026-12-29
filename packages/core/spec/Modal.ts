@@ -7,6 +7,7 @@ import {
   fixture,
   modal,
   unbuilt,
+  pixelsInRem,
 } from "#/spec/fixtures.ts";
 import type { FunctionSpec } from "#/spec/format.ts";
 import { modalBehaviour } from "#/spec/modal-behaviour.ts";
@@ -292,6 +293,20 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.header.forced-colors",
+      says: "with forced colours, which would draw a transparent border, Modal.Header has no border and leaves the same room for a focus ring in its margin",
+      about: "export ModalHeader",
+      fixture: compoundModal({}),
+      media: { forcedColors: true },
+      assert: ({ at }) => {
+        const header = at(member.header);
+        expect(header.offsetHeight - header.clientHeight, "the border").toBe(0);
+        expect(computed(header, "padding-bottom"), "the space it paints").toBe("8px");
+        expect(computed(header, "margin-bottom"), "the space it leaves").toBe("4px");
+      },
+      status: "holds",
+    },
+    {
       id: "Modal.title.attributes-id",
       says: "attributes cannot move Modal.Title's id, which the dialog's aria-labelledby names",
       about: "export ModalTitle",
@@ -413,7 +428,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       about: "prop size",
       fixture: modal({ size: 300 }),
       assert: ({ root, at, update }) => {
-        expect(computed(root, "--modal-size"), "--modal-size of 300").toBe("18.75rem");
+        expect(computed(root, "--modal-size"), "--modal-size of 300").toBe(pixelsInRem(300));
         expect(box(at({ part: "content" })).width, "the width of 300").toBe(300);
         update({ size: "15rem" });
         expect(box(at({ part: "content" })).width, "the width of 15rem").toBe(240);
@@ -464,7 +479,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       about: "prop radius",
       fixture: modal({ radius: 12 }),
       assert: ({ root, at, update }) => {
-        expect(computed(root, "--modal-radius"), "--modal-radius of 12").toBe("0.75rem");
+        expect(computed(root, "--modal-radius"), "--modal-radius of 12").toBe(pixelsInRem(12));
         expect(computed(at({ part: "content" }), "border-top-left-radius"), "the corner").toBe(
           "12px",
         );
@@ -491,7 +506,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       about: "prop padding",
       fixture: modal({ padding: 10 }),
       assert: ({ root, at }) => {
-        expect(computed(root, "--mb-padding"), "--mb-padding of 10").toBe("0.625rem");
+        expect(computed(root, "--mb-padding"), "--mb-padding of 10").toBe(pixelsInRem(10));
         const header = at({ part: "header" });
         const body = at({ part: "body" });
         expect(computed(header, "padding-top"), "the header's top").toBe("10px");
@@ -676,7 +691,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       about: "prop yOffset",
       fixture: modal({ yOffset: 40 }),
       assert: ({ root, at }) => {
-        expect(computed(root, "--modal-y-offset"), "--modal-y-offset of 40").toBe("2.5rem");
+        expect(computed(root, "--modal-y-offset"), "--modal-y-offset of 40").toBe(pixelsInRem(40));
         expect(box(at({ part: "content" })).top, "the content's top").toBe(40);
       },
       status: "holds",
@@ -697,7 +712,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       about: "prop xOffset",
       fixture: modal({ xOffset: 30, size: 100_000 }),
       assert: ({ root, at }) => {
-        expect(computed(root, "--modal-x-offset"), "--modal-x-offset of 30").toBe("1.875rem");
+        expect(computed(root, "--modal-x-offset"), "--modal-x-offset of 30").toBe(pixelsInRem(30));
         expect(box(at({ part: "content" })).left, "the content's left").toBe(30);
       },
       status: "holds",
@@ -750,16 +765,14 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       fixture: closed({ transitionProps: { duration: 60_000 } }),
       assert: async ({ at, update }) => {
         update({ opened: true });
-        await vi.waitFor(() =>
-          expect(endsOfTheMove(at({ part: "content" })), "entering").toEqual([
-            "scale(1.05)",
-            "none",
-          ]),
+        const content = at({ part: "content" });
+        await drawnUntil(
+          () => !content.hasAttribute("data-starting-style"),
+          "the content still stands where it starts",
         );
+        expect(endsOfTheMove(content), "entering").toEqual(["scale(1.05)", "none"]);
         update({ opened: false });
-        await vi.waitFor(() =>
-          expect(endsOfTheMove(at({ part: "content" }))[1], "leaving").toBe("scale(0.95)"),
-        );
+        await vi.waitFor(() => expect(endsOfTheMove(content)[1], "leaving").toBe("scale(0.95)"));
       },
       status: "holds",
     },

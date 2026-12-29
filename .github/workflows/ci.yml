@@ -51,10 +51,6 @@ jobs:
           version: "1.12.0"
           node-version-file: package.json
           cache: true
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "25"
       - run: vp exec playwright install --with-deps chromium firefox webkit
       - run: vp run build:packages
       - run: OSECHI_PACKAGES_BUILT=production vp test --shard=${{ matrix.shard }}/6
@@ -82,11 +78,6 @@ jobs:
         env:
           OSECHI_CHANGED_SINCE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
       - if: ${{ steps.affected.outputs.run == 'true' }}
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "25"
-      - if: ${{ steps.affected.outputs.run == 'true' }}
         run: vp exec playwright install --with-deps chromium
       - if: ${{ steps.affected.outputs.run == 'true' }}
         run: vp run build:packages
@@ -110,10 +101,6 @@ jobs:
           version: "1.12.0"
           node-version-file: package.json
           cache: true
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "25"
       - run: vp exec playwright install --with-deps firefox
       - run: vp run build:packages
       - run: OSECHI_PACKAGES_BUILT=production vp test --project 'stories*'
@@ -129,7 +116,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -139,13 +126,9 @@ jobs:
           version: "1.12.0"
           node-version-file: package.json
           cache: true
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "25"
       - run: vp exec playwright install --with-deps webkit
       - run: vp run build:packages
-      - run: OSECHI_PACKAGES_BUILT=production vp test --project 'stories*' --shard=${{ matrix.shard }}/4
+      - run: OSECHI_PACKAGES_BUILT=production vp test --project 'stories*' --shard=${{ matrix.shard }}/6
         env:
           OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
           OSECHI_ENGINES: webkit
@@ -189,10 +172,6 @@ jobs:
           version: "1.12.0"
           node-version-file: package.json
           cache: true
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "25"
       - run: vp exec playwright install --with-deps ${{ matrix.engines }}
       - run: vp run build:packages
       - run: vp run ${{ matrix.script }} ${{ matrix.arguments }}
@@ -258,10 +237,6 @@ jobs:
           version: "1.12.0"
           node-version-file: package.json
           cache: true
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "25"
       - run: vp exec playwright install --with-deps ${{ matrix.engines }}
       - run: vp run build:packages
       - run: vp run ${{ matrix.script }} ${{ matrix.arguments }}

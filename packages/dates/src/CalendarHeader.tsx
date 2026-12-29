@@ -21,7 +21,7 @@ import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import { writingDirection } from "@osechi/core/authoring/writing-direction.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { children, For, Show } from "solid-js";
-import { calendarHeaderLook } from "#/src/internal-arrow-look.ts";
+import { calendarHeaderLook } from "#/src/internal-arrow-look.tsx";
 import { calendarHeaderVariables } from "#/src/CalendarHeader.variables.ts";
 import { useLevelCarrier } from "#/src/internal-carrier-contexts.tsx";
 import { createLevelSelects } from "#/src/internal-level-select.ts";

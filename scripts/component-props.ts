@@ -337,16 +337,20 @@ function componentsAssignedBy(program: Program, declaration: ts.Node): ts.Node[]
   return part ? declarationsOfSymbol(part).filter(ts.isFunctionDeclaration) : [];
 }
 
+const writtenAsAComponent = /^[A-Z]/;
+
 function staticPartMembers(program: Program, component: ts.Identifier) {
   const symbol = symbolOf(program, component);
   const type = symbol && program.checker.getTypeOfSymbol(symbol);
   if (!type) return [];
   return program.checker
     .getPropertiesOfType(type)
-    .filter((member) =>
-      declarationsOfSymbol(member).some(
-        (declaration) => componentsAssignedBy(program, declaration).length > 0,
-      ),
+    .filter(
+      (member) =>
+        writtenAsAComponent.test(member.name) &&
+        declarationsOfSymbol(member).some(
+          (declaration) => componentsAssignedBy(program, declaration).length > 0,
+        ),
     );
 }
 

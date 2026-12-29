@@ -42,7 +42,8 @@ export function createCalendarFocus(
   const focusGrid = () => {
     const stop =
       calendar?.querySelector<HTMLElement>('table [tabindex="0"]:not(:disabled)') ??
-      calendar?.querySelector<HTMLElement>("button[data-direction]:not(:disabled)");
+      calendar?.querySelector<HTMLElement>("button[data-direction]:not(:disabled)") ??
+      labels().at(0);
     stop?.focus({ preventScroll: true });
   };
   const enter = () => {

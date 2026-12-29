@@ -145,6 +145,16 @@ export function isUnstyled(
   return props.unstyled || carriedUnstyled(carrier);
 }
 
+export function staticPartClasses(
+  { component, carried, staticClasses }: PartStyling,
+  name: string,
+): JSX.ClassValue {
+  return staticClassesOf(staticClasses(), [
+    [component, name],
+    ...carriersOf(carried(), name).map((as) => [as.component, as.as] as const),
+  ]);
+}
+
 export function libraryClass(
   { compiled, props, theme, carried, ring }: PartStyling,
   name: string,
@@ -163,13 +173,9 @@ export function partClass(
   name: string,
   isPressable?: Interaction["isPressable"],
 ): JSX.ClassValue {
-  const { component, carried, staticClasses } = styling;
   return [
     libraryClass(styling, name, isPressable),
-    staticClassesOf(staticClasses(), [
-      [component, name],
-      ...carriersOf(carried(), name).map((as) => [as.component, as.as] as const),
-    ]),
+    staticPartClasses(styling, name),
     sourceClasses(styling, name),
   ];
 }

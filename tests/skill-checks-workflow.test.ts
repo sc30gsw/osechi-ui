@@ -13,8 +13,8 @@ import { legsOf, machinesOf, mergedReceipts, type Leg } from "#/scripts/skill-ch
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 import { catalogVitePlus, workflowAt } from "#/tests/support/workflows.ts";
+import { firesEveryDay } from "#/tests/support/daily-workflow.ts";
 import { verifyChain } from "#/tests/support/verify-jobs.ts";
-import { firesEveryDay } from "#/tests/support/weekly-workflow.ts";
 
 const file = ".github/workflows/skill-checks.yml";
 
@@ -144,7 +144,6 @@ test(
     const [
       firstCheckout,
       firstSetUp,
-      java,
       install,
       keptPackages,
       aptReadsThem,
@@ -160,7 +159,6 @@ test(
       with: { "fetch-depth": 0, ref: "${{ needs.plan.outputs.sha }}" },
     });
     expect(firstSetUp).toEqual(setUp());
-    expect(java?.uses).toMatch(/^actions\/setup-java@/);
     expect(install?.run).toBe("vp install");
     const packages = {
       path: "/tmp/browser-packages/*.deb",

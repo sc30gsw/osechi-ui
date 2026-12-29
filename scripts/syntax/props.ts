@@ -142,8 +142,28 @@ const memberOf = oncePerType((program, type): Member[] => {
   const callables = propertiesCallable(program, part);
   return callables.some(Boolean)
     ? [{ kind: "function", allCallable: callables.every(Boolean) }]
-    : [{ kind: "object" }];
+    : [
+        holdsFunctions(program, part)
+          ? { kind: "function", allCallable: false }
+          : { kind: "object" },
+      ];
 });
+
+function holdsFunctions(program: Program, type: Type): boolean {
+  const required = program.checker
+    .getPropertiesOfType(type)
+    .filter(({ flags }) => (flags & SymbolFlags.Optional) === 0);
+  if (required.length === 0) return false;
+  return program.checker
+    .getTypeOfSymbol(required)
+    .some(
+      (held) =>
+        held !== undefined &&
+        (held.flags & TypeFlags.Object) !== 0 &&
+        !program.checker.isArrayType(held) &&
+        propertiesCallable(program, held).some(Boolean),
+    );
+}
 
 function isRegExp(type: Type): boolean {
   const symbol = type.getSymbol();
@@ -208,6 +228,7 @@ function returnedNoOp(program: Program, type: Type, depth: number): NoOp | undef
     return resolves === undefined ? undefined : { resolves };
   }
   if (program.checker.isArrayType(type)) return { gives: [] };
+  if ((type.flags & TypeFlags.Number) !== 0) return { gives: 0 };
   const gives = firstLiteralOf(type);
   return gives === undefined ? callbackNoOp(program, type, depth) : { gives };
 }

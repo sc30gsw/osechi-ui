@@ -1,7 +1,7 @@
 import { isRecord } from "#/src/box-mod.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import type { StyleProps } from "#/src/style-props.ts";
-import type { StylesApiProps } from "#/src/part-props.ts";
+import type { PartAttributes, StylesApiProps } from "#/src/part-props.ts";
 
 type PropsEveryFunctionAccepts = never;
 
@@ -15,6 +15,7 @@ export type WrappedTheme = {
   readonly styles?: unknown;
   readonly vars?: unknown;
   readonly rootStyleProps?: () => readonly StyleProps[];
+  readonly rootAttributes?: PartAttributes;
 };
 
 export type CarriedStyling<OwnPart extends string = string, OuterPart extends string = string> = {
@@ -28,6 +29,19 @@ export type CarriedStyling<OwnPart extends string = string, OuterPart extends st
 
 export function isWrapped(props: object): props is { readonly wrappedTheme: unknown } {
   return "wrappedTheme" in props;
+}
+
+export function handingOnStyleProps(
+  styleProps: () => StyleProps,
+  root: () => object,
+): {
+  readonly wrappedTheme: WrappedTheme;
+} {
+  return {
+    get wrappedTheme() {
+      return { ...wrappedThemeOf(root()), rootStyleProps: () => [styleProps()] };
+    },
+  };
 }
 
 export function wrappedThemeOf(from: object): WrappedTheme | undefined {

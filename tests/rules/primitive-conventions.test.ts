@@ -318,6 +318,7 @@ const forbiddenFindings: Record<PrimitiveRuleName, string[]> = {
     forbiddenAt("src/create-forbidden.ts", "const made"),
     forbiddenAt("src/create-forbidden.ts", "const table"),
     forbiddenAt("src/create-forbidden.ts", "const pattern"),
+    forbiddenAt("src/create-forbidden.ts", "const sticking"),
     forbiddenAt("src/create-forbidden.ts", "const list"),
     forbiddenAt("src/create-forbidden.ts", "const Seeded"),
     forbiddenAt("src/create-forbidden.ts", "static entries"),

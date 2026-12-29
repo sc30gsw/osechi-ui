@@ -7,18 +7,17 @@ import {
   reachedFrom,
   varsOf,
 } from "../../primitives/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import { stringIn, type TlaValue, type Vars } from "../../../scripts/formal/tla-value.ts";
 import { library } from "#/tests/popover-pages.tsx";
 
 const { TableOfContents } = library;
 
-const model = formalModels.tableOfContents;
 const headings = ["a", "b"];
 const apart = 300;
 
 const listIn = (value: TlaValue) =>
-  Array.isArray(value) ? value.map((heading) => stringIn(heading, "TableOfContents")) : [];
+  headings.filter((heading) => stringIn(value, "TableOfContents").includes(heading));
+const listed = (shown: readonly (string | null)[]) => shown.join("") || "none";
 
 const givenAtFirst: Readonly<Record<string, { depth: number; value: string; id?: string }[]>> = {
   named: headings.map((id) => ({ depth: 2, value: id, id })),
@@ -107,8 +106,8 @@ function mountedIn(vars: Vars) {
     read: () => {
       const shown = controls();
       return {
-        page,
-        shown: shown.map((control) => control.textContent),
+        page: listed(page),
+        shown: listed(shown.map((control) => control.textContent)),
         top,
         active: shown.findIndex((control) => control.ariaCurrent === "location") + 1,
         focus: focusNow(shown),
@@ -127,7 +126,7 @@ test(
   "a TableOfContents takes every step of its model from every state: the controls it shows, the heading at the top of the page, the active control and the one that has the focus",
   { tags: ["rule:restated-model-table-of-contents-tied"], timeout: 120_000 },
   async () => {
-    const graph = await modelGraph(model);
+    const graph = await modelGraph("formal/table-of-contents/TableOfContents.tla.ts");
     const reached = new Map(
       graph.initial.map((start) => [start.id, new Set(reachedFrom(graph, start.id))]),
     );

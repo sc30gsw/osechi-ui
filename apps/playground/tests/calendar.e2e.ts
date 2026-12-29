@@ -258,7 +258,7 @@ describe("the calendar section in a freshly hydrated page", () => {
     expected,
   }) => {
     await focusOn(browser, calendarSectionId, component);
-    const { group } = calendarOf(browser, "own");
+    const { group } = calendarOf(browser, "today");
     await caption(browser, component, "The app gave the calendar a red background and padding.");
     expect(
       await group.locator(":scope > div").evaluate((root) => {

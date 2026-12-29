@@ -103,6 +103,23 @@ test("a picture that fails while imageProps is still loading gives way to the in
   await expect.poll(page.shown).toBe("AL");
 });
 
+test("a picture that is gone and fails late leaves the one shown after it, and tells onError nothing", () => {
+  const [src, setSrc] = createSignal<string | undefined>("data:image/png;base64,slow");
+  let failures = 0;
+  using page = mounted(() => (
+    <Avatar name="Ada Lovelace" src={src()} imageProps={{ onError: () => (failures += 1) }} />
+  ));
+  const gone = page.host.querySelector("img");
+  setSrc(undefined);
+  flush();
+  setSrc(photo);
+  flush();
+  gone?.dispatchEvent(new Event("error"));
+  flush();
+  expect(page.shown()).toBe(photo);
+  expect(failures).toBe(0);
+});
+
 test("an address given again as a new object after it failed keeps the initials", async () => {
   const [given, setGiven] = createSignal({ address: broken });
   let failures = 0;

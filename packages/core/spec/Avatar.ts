@@ -941,6 +941,20 @@ const groupEntries: AvatarEntry[] = [
     status: "holds",
   },
   {
+    id: "Avatar.group.focused-on-top",
+    says: "an Avatar of a group that is a link lies over the next one while it shows its focus ring, so the ring is seen whole",
+    about: "part root",
+    fixture: group([avatar({ component: "a", href: "#test-link" }), avatar()]),
+    assert: ({ all }) => {
+      const link = all(avatars)[0];
+      if (link === undefined) throw new Error("The group is empty.");
+      expect(computed(link, "z-index"), "at rest").toBe("auto");
+      link.focus({ focusVisible: true });
+      expect(computed(link, "z-index"), "with the ring").toBe("1");
+    },
+    status: "holds",
+  },
+  {
     id: "Avatar.group.overlaps",
     says: "each Avatar of a group lies over the end of the one before it, 8 pixels unless spacing says otherwise, and the first starts where the group does",
     about: "export Avatar.Group",

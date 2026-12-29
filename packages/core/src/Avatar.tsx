@@ -8,6 +8,7 @@ import { type AvatarSize, avatarSizeLengths } from "#/src/avatar-size.ts";
 import { avatarVariables } from "#/src/Avatar.variables.ts";
 import { AvatarGroup } from "#/src/AvatarGroup.tsx";
 import { sizeMod } from "#/src/box-mod.ts";
+import { disabledMark } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ColorOption, OsechiColor } from "#/src/colors.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
@@ -19,6 +20,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { reloadIfFailedBeforeHydration } from "#/src/reload-if-failed-before-hydration.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -82,6 +84,7 @@ const styles = stylex.create({
     transitionTimingFunction: tokens["--osechi-ease-out"],
     userSelect: "none",
     width: "var(--avatar-size)",
+    zIndex: { default: null, "[data-within-group]:focus-visible": 1 },
   },
   image: {
     backgroundColor: tokens["--osechi-color-default"],
@@ -122,11 +125,11 @@ export type AvatarProps<T extends ValidComponent = "div"> = PolymorphicProps<
     src?: string | null;
     /** The `alt` of the picture, and the `title` of the placeholder. Unset, the picture is one that assistive technology skips, and the `title` is `name`. */
     alt?: string;
-    /** The props of the picture's `img`. The `src` of the Avatar wins over its own, and so does an `alt`. */
+    /** The props of the picture's `img`. Its `src` is ignored, and an `alt` of the Avatar wins over its own. */
     imageProps?: ComponentProps<"img">;
     /** Whose picture it is. The placeholder shows the initials, and with `color="initials"` its colour comes from the name too. */
     name?: string;
-    /** The colours `color="initials"` picks from: each palette but `dark`, `gray` and `yellow` when unset. */
+    /** The colours `color="initials"` picks from: each of the library's palettes but `dark`, `gray` and `yellow` when unset. */
     allowedInitialsColors?: readonly OsechiColor[];
     /** What the placeholder shows in place of the initials of `name`. With neither, it shows an icon of a person. */
     children?: JSX.Element;
@@ -134,12 +137,6 @@ export type AvatarProps<T extends ValidComponent = "div"> = PolymorphicProps<
 >;
 
 const defaults = defaultsOf<AvatarProps>(avatarVariables)({ component: "div" });
-
-function reloadIfFailedBeforeHydration(image: HTMLImageElement | undefined) {
-  if (image === undefined || !image.complete || image.naturalWidth > 0) return;
-  const src = image.getAttribute("src");
-  if (src !== null) image.setAttribute("src", src);
-}
 
 export function Avatar<T extends ValidComponent = "div">(props: AvatarProps<T>): JSX.Element;
 export function Avatar(props: AvatarProps): JSX.Element;
@@ -164,6 +161,8 @@ export function Avatar(rawProps: AvatarProps) {
       "avatar-radius": "radius",
       "avatar-size": () => avatarSizeLengths(props.size).size,
     },
+    isPressable: () =>
+      (props.component !== "div" || props.renderRoot !== undefined) && !disabledMark(props),
     mod: () => [sizeMod(props.size), { withinGroup }],
     color: {
       variants: variantsOfAvatar,
@@ -193,6 +192,7 @@ export function Avatar(rawProps: AvatarProps) {
           src={src() ?? undefined}
           alt={props.alt ?? props.imageProps?.alt ?? ""}
           onError={(event: Event) => {
+            if (event.currentTarget !== image) return;
             setFailed(true);
             callHandler(props.imageProps?.onError, event);
           }}

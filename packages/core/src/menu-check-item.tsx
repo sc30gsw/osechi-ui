@@ -12,7 +12,7 @@ export type MenuCheckItemOwnProps = {
   closeMenuOnClick?: boolean;
   /** The arrow keys pass over a disabled item, and a press on it does nothing. */
   disabled?: boolean;
-  /** Drawn while the item is checked, in place of the Menu's `checkIcon`. */
+  /** Drawn while the item is checked, in place of the Menu's `checkIcon`. `null` and `false` draw nothing. */
   checkIcon?: JSX.Element;
   rightSection?: JSX.Element;
   /** The label. */
@@ -80,14 +80,18 @@ type MenuCheckItemContentProps = {
 export function MenuCheckItemContent(props: MenuCheckItemContentProps): JSX.Element {
   const right = children(() => props.given.rightSection);
   const label = children(() => props.given.children);
+  const mark = () => {
+    const own = props.given.checkIcon;
+    if (own !== undefined) return own;
+    const ofTheMenu = props.menu.checkIcon();
+    return ofTheMenu === undefined ? props.icon : ofTheMenu;
+  };
   const hasRoom = () => props.menu.alignItemsLabels() !== "none" || props.checked;
   return (
     <>
       <Show when={hasRoom()}>
         <div {...props.part("indicator")}>
-          <Show when={props.checked}>
-            {props.given.checkIcon ?? props.menu.checkIcon() ?? props.icon}
-          </Show>
+          <Show when={props.checked}>{mark()}</Show>
         </div>
       </Show>
       <Show when={rendersSomething(label())}>

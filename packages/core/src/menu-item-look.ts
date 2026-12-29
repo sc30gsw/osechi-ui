@@ -26,10 +26,10 @@ export const menuItemLook = stylex.create({
     },
     "--menu-item-indicator-color": {
       default: tokens["--osechi-color-muted"],
-      "[data-with-color]": "currentColor",
-      [`${filled}:hover`]: { default: null, [mouse]: "currentColor" },
-      [`${filled}:focus`]: "currentColor",
-      [`${filled}:active`]: "currentColor",
+      "[data-with-color]": "var(--menu-item-color)",
+      [`${enabled}:hover`]: { default: null, [mouse]: "var(--menu-item-hover-color)" },
+      [`${enabled}:focus`]: "var(--menu-item-hover-color)",
+      [`${enabled}:active`]: "var(--menu-item-hover-color)",
     },
     "--menu-item-hover": {
       default: tokens["--osechi-color-default"],

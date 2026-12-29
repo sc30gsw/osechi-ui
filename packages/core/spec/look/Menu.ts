@@ -26,6 +26,10 @@ const oneLine = everyPart({ MenuItem: { description: undefined } });
 const disabled = everyPart({ MenuItem: { disabled: true } });
 const coloured = everyPart({ MenuItem: { color: salmon } });
 const filled = everyPart({ MenuItem: { color: navy } }, { variant: "filled" });
+const filledAndOff = everyPart(
+  { MenuCheckboxItem: { disabled: true }, MenuRadioItem: { disabled: true } },
+  { variant: "filled" },
+);
 const clear = "rgba(0, 0, 0, 0)";
 const separator = {
   light: "oklch(92% 0.004 286.32)",
@@ -43,6 +47,16 @@ const colours = schemes.flatMap((scheme) => {
     at(resting, "MenuCheckboxItem", "color", foreground, { scheme }),
     at(resting, "MenuCheckboxItem", "color", muted, { scheme, part: "indicator" }),
     at(resting, "MenuRadioItem", "color", muted, { scheme, part: "indicator" }),
+    at(filledAndOff, "MenuCheckboxItem", "color", muted, {
+      scheme,
+      part: "indicator",
+      state: "hover",
+    }),
+    at(filledAndOff, "MenuRadioItem", "color", muted, {
+      scheme,
+      part: "indicator",
+      state: "hover",
+    }),
     at(resting, "MenuCheckboxItem", "background-color", neutral, { scheme, state: "hover" }),
     at(resting, "MenuItem", "background-color", neutral, { scheme, state: "hover" }),
     at(resting, "MenuItem", "background-color", neutral, { scheme, state: "pressed" }),

@@ -8,6 +8,10 @@ import {
 
 const mutedText = [
   rootOf("MenuLabel"),
+  ...["MenuItem", "MenuCheckboxItem", "MenuRadioItem"].flatMap((item) => [
+    componentPart(item, "indicator", "default"),
+    componentPart(item, "indicator", '[data-variant="filled"]'),
+  ]),
   componentPart("MenuItem", "description", "default"),
   componentPart("MenuItem", "description", '[data-variant="filled"]'),
   componentPart("MenuItem", "description", '[data-variant="subtle"][data-with-color]'),
@@ -19,5 +23,13 @@ export const menuContrast: PartContrast = {
       excused("text", "--osechi-color-muted", "--osechi-color-body", ["light"], part),
     )
     .map((exception) => ({ ...exception, checkedByAxe: true as const })),
-  labelsWhenFilled: [stableClass("MenuItem", "label"), stableClass("MenuItem", "description")],
+  labelsWhenFilled: [
+    stableClass("MenuItem", "label"),
+    stableClass("MenuItem", "description"),
+    stableClass("MenuItem", "indicator"),
+    stableClass("MenuCheckboxItem", "label"),
+    stableClass("MenuCheckboxItem", "indicator"),
+    stableClass("MenuRadioItem", "label"),
+    stableClass("MenuRadioItem", "indicator"),
+  ],
 };

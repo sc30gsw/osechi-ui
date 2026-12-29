@@ -188,11 +188,17 @@ const attributes: Entry = {
     const area = areaOf(field);
     expect(computed(area, "font-family"), "the font").toContain("monospace");
     expect(
-      ["spellcheck", "autocorrect", "autocapitalize", "autocomplete", "data-gramm"].map((name) =>
+      ["spellcheck", "autocorrect", "autocapitalize", "autocomplete"].map((name) =>
         area.getAttribute(name),
       ),
       "the attributes, one of them given",
-    ).toEqual(["false", "off", "words", "off", "false"]);
+    ).toEqual(["false", "off", "words", "off"]);
+    expect(
+      ["data-gramm", "data-gramm_editor", "data-enable-grammarly", "data-lt-active"].map((name) =>
+        area.getAttribute(name),
+      ),
+      "the switches of writing tools",
+    ).toEqual(["false", "false", "false", "false"]);
   },
   status: "holds",
 };

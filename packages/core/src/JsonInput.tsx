@@ -50,7 +50,7 @@ export type JsonInputProps = ElementProps<
     onChange?: (value: string) => void;
     /** Lays the text out again when the focus leaves a field that holds valid JSON and is not `readonly`. */
     formatOnBlur?: boolean;
-    /** The error shown, in place of `error`, while the text is not valid JSON and the field has no focus. Without it the field only takes the look of an error. */
+    /** The error shown, in place of `error`, while `deserialize` refuses the text and the field has no focus. Without it the field takes the look of an error and shows no message, not even `error`. A blank text is no error. */
     validationError?: JSX.Element;
     /** Writes the value as the text that `formatOnBlur` shows, called as `serialize(value, null, indentSpaces)`. `JSON.stringify` unless given. */
     serialize?: Serialize;
@@ -93,13 +93,14 @@ export function JsonInput(rawProps: JsonInputProps) {
     if (!props.formatOnBlur || props.readonly) return;
     const laidOut = json.laidOut(
       field.value,
-      props.serialize ?? JSON.stringify,
+      () => props.serialize ?? JSON.stringify,
       props.indentSpaces,
     );
     if (laidOut === undefined) return;
     if (props.value === undefined) {
       field.value = laidOut;
       field.dispatchEvent(new Event(textPutBack));
+      json.readEdit(field);
     }
     props.onChange?.(laidOut);
   };
@@ -128,18 +129,27 @@ export function JsonInput(rawProps: JsonInputProps) {
       variant={props.variant}
       error={shownError()}
       onInput={(event) => {
-        callHandler(props.onInput, event);
-        props.onChange?.(event.currentTarget.value);
+        const field = event.currentTarget;
+        try {
+          callHandler(props.onInput, event);
+        } finally {
+          json.readEdit(field);
+        }
+        props.onChange?.(field.value);
       }}
       onFocus={(event) => {
+        json.setFocused(true);
         callHandler(props.onFocus, event);
-        json.enter();
       }}
       onBlur={(event) => {
         const field = event.currentTarget;
-        callHandler(props.onBlur, event);
-        format(field);
-        json.leave(field);
+        json.setFocused(false);
+        try {
+          callHandler(props.onBlur, event);
+          format(field);
+        } finally {
+          json.readAtRest(field);
+        }
       }}
     />
   );

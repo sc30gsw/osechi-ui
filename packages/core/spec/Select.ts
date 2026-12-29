@@ -220,6 +220,19 @@ const valueEntries: readonly Entry[] = [
     },
   }),
   holds({
+    id: "Select.value.change",
+    says: "onChange asks for each choice, and a value the app holds stays until the app takes it",
+    about: "prop onChange",
+    fixture: opened({ value: "Tokyo", onChange: hears("change") }),
+    assert: async (rendered) => {
+      heard.length = 0;
+      await shows(rendered);
+      optionAt(rendered, 1).click();
+      expect(heard, "told").toEqual([["change", "Osaka", { value: "Osaka", label: "Osaka" }]]);
+      await soon(() => expect(fieldOf(rendered).value, "not taken").toBe("Tokyo"));
+    },
+  }),
+  holds({
     id: "Select.value.deselect",
     says: "a press on the chosen option leaves nothing chosen, and changes nothing with allowDeselect={false}",
     about: "prop allowDeselect",
@@ -599,6 +612,34 @@ const sectionEntries: readonly Entry[] = [
       rendered.update({ rightSection: "R" });
       expect(chevronOf(rendered), "replaced").toEqual([]);
       expect(rendered.at({ part: "section" }).textContent, "by it").toBe("R");
+    },
+  }),
+  holds({
+    id: "Select.section.replaced",
+    says: "a rightSection takes the place of the chevron, and the clear button stays beside it",
+    about: "prop rightSection",
+    fixture: select({ rightSection: "R", clearable: true, defaultValue: "Tokyo" }),
+    assert: (rendered) => {
+      expect(chevronOf(rendered), "the chevron").toEqual([]);
+      expect(clearOf(rendered), "the clear button").toBeDefined();
+      expect(rendered.at({ part: "section" }).textContent).toBe("R");
+    },
+  }),
+  holds({
+    id: "Select.section.size",
+    says: "size is the size of the field and of the text of its options",
+    about: "prop size",
+    fixture: opened({ size: "xs" }),
+    assert: async (rendered) => {
+      await shows(rendered);
+      const sizes = () => ({
+        field: fieldOf(rendered).offsetHeight,
+        option: Number.parseFloat(computed(optionAt(rendered, 0), "font-size")),
+      });
+      const small = sizes();
+      rendered.update({ size: "xl" });
+      expect(sizes().field, "the field").toBeGreaterThan(small.field);
+      expect(sizes().option, "an option").toBeGreaterThan(small.option);
     },
   }),
   holds({

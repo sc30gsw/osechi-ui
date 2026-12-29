@@ -4,6 +4,7 @@ import { children, createEffect, createUniqueId, Show, untrack } from "solid-js"
 import { callHandler } from "#/src/call-handler.ts";
 import type { ParsedComboboxData } from "#/src/combobox-data.ts";
 import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
+import { noOption } from "#/src/combobox-states.ts";
 import type { ComboboxStore } from "#/src/combobox-store.ts";
 import { ComboboxTarget } from "#/src/combobox-targets.tsx";
 import { Combobox, type ComboboxProps } from "#/src/combobox.tsx";
@@ -205,9 +206,8 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
   createEffect(
     setup.text,
     () => {
-      if (untrack(() => of.selectFirstOptionOnChange) && store.isDropdownOpened()) {
-        store.selectFirstOption();
-      }
+      if (!untrack(() => of.selectFirstOptionOnChange) || !store.isDropdownOpened()) return;
+      if (untrack(setup.isSearching)) store.selectFirstOption();
     },
     { defer: true },
   );
@@ -343,11 +343,22 @@ export function WithOptions<Value extends ComboboxOptionValue>(
   props: WithOptionsProps<Value>,
 ): JSX.Element {
   const { setup, canInteract, isLeaving, labelId } = untrack(() => props.field);
-  const { of } = setup;
+  const { of, store } = setup;
+  createEffect(
+    () => props.data,
+    () => {
+      if (!store.isDropdownOpened() || store.getSelectedOptionIndex() === noOption) return;
+      const marked = store.getSelectedOptionId();
+      if (marked !== null) store.updateSelectedOptionIndex("selected");
+      else if (untrack(setup.isSearching)) store.resetSelectedOption();
+      else store.updateSelectedOptionIndex("active", { skipIfPending: true });
+    },
+    { defer: true },
+  );
   const inTheDropdown = <Look,>(lookOf: (name: DropdownPart) => Look) =>
     Object.fromEntries(dropdownParts.map((name) => [name, lookOf(name)]));
   return (
-    <>
+    <Show when={props.data}>
       <Combobox
         size={of.size ?? undefined}
         classes={inTheDropdown((name) => props.part(name).class)}
@@ -357,7 +368,7 @@ export function WithOptions<Value extends ComboboxOptionValue>(
         floatingHeight={of.floatingHeight}
         transitionProps={setup.takesText() ? { ...opensQuickly, exitDuration: 0 } : opensQuickly}
         {...of.comboboxProps}
-        store={setup.store}
+        store={store}
         readOnly={of.readOnly}
         onOptionSubmit={(value, option) => {
           props.onSubmitted(value as Value, isLeaving());
@@ -370,23 +381,21 @@ export function WithOptions<Value extends ComboboxOptionValue>(
         >
           {props.children}
         </ComboboxTarget>
-        <Show when={props.data}>
-          <OptionsDropdown
-            data={props.data}
-            look={props.look}
-            isChecked={props.isChecked}
-            hidden={!canInteract()}
-            nothingFoundMessage={props.nothingFoundMessage}
-            labelledBy={labelId()}
-            label={textId(of["aria-label"])}
-            unstyled={of.unstyled}
-            withScrollArea={of.withScrollArea}
-            maxDropdownHeight={of.maxDropdownHeight}
-            scrollAreaProps={of.scrollAreaProps}
-          />
-        </Show>
+        <OptionsDropdown
+          data={props.data}
+          look={props.look}
+          isChecked={props.isChecked}
+          hidden={!canInteract()}
+          nothingFoundMessage={props.nothingFoundMessage}
+          labelledBy={labelId()}
+          label={textId(of["aria-label"])}
+          unstyled={of.unstyled}
+          withScrollArea={of.withScrollArea}
+          maxDropdownHeight={of.maxDropdownHeight}
+          scrollAreaProps={of.scrollAreaProps}
+        />
       </Combobox>
       {props.hiddenInput}
-    </>
+    </Show>
   );
 }

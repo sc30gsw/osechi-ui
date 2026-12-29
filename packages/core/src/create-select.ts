@@ -1,4 +1,5 @@
 import { createUncontrolled } from "@osechi/primitives";
+import { isServer } from "@solidjs/web";
 import { type Accessor, createEffect, createMemo, createSignal, latest, untrack } from "solid-js";
 import { access, type MaybeAccessor } from "#/src/access.ts";
 import { createAskedValue } from "#/src/asked-value.ts";
@@ -28,7 +29,7 @@ export type SelectStoreOptions<Value extends ComboboxOptionValue = string> =
     searchValue?: MaybeAccessor<string | undefined>;
     /** The text the field starts with when no `searchValue` is given, until the user leaves the field or chooses. */
     defaultSearchValue?: string;
-    /** Called with the text the field is to show: what the user types, and the label of the value when it takes the place of that text, at the start included. */
+    /** Called with the text the field is to show, each time it changes: what the user types, or else the label of the value, empty for none. A label shown from the start is told too. */
     onSearchChange?: (value: string) => void;
   };
 
@@ -109,10 +110,10 @@ export function createSelect<Value extends ComboboxOptionValue = string>(
     ),
   );
   const givenSearch = () => access(options.searchValue);
-  const search = createMemo(
-    () => givenSearch() ?? shownText({ ...latest(text), label: valueOption()?.label }),
-    { lazy: true },
-  );
+  const searchNow = () =>
+    givenSearch() ?? shownText({ ...latest(text), label: valueOption()?.label });
+  const searchOnceChanged = createMemo(searchNow, { lazy: true });
+  const search = isServer ? searchNow : searchOnceChanged;
   const writeText = (typed: string | undefined) => {
     setText({ typed, ...untrack(() => latest(chosen)) });
   };

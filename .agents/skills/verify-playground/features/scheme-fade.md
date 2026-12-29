@@ -7,7 +7,7 @@ A user changes the colour scheme and the page switches at once, with no fade bet
 - `scheme-fade-off` turns the page's transitions off for the moment the browser takes to apply a change, so a box with a 3 second transition on its colour shows the other colour at once.
 - `scheme-fade-keep` keeps the transitions on while `Keep transitions` is checked, so the box is part way between the two colours a little after the press, and reaches the other after 3 seconds.
 - `scheme-fade-probe` lets go of what a component holds when the probe leaves the page, and turns nothing off for a probe that is gone.
-- `scheme-fade-model` agrees with `formal/transition-stop/TransitionStop.tla` at every step from every state it reaches.
+- `scheme-fade-model` agrees with `formal/transition-stop/TransitionStop.tla.ts` at every step from every state it reaches.
 
 ## How to get to it (user POV)
 

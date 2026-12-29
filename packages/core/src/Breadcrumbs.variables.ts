@@ -15,7 +15,7 @@ export const breadcrumbsVariables = defineVariables("Breadcrumbs", {
         set: (own) => ({
           "align-content": "center",
           "min-height": own,
-          "min-width": "calc(1.5rem * var(--osechi-scale))",
+          "min-width": `calc(${own} * 24 / 44)`,
           "text-align": "center",
         }),
       },

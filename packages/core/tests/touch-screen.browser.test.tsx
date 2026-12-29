@@ -79,6 +79,20 @@ test("on a touch screen, each link of a wrapped path is at least 44 pixels high 
   expect(Math.min(...targets.map(({ width }) => width))).toBeGreaterThanOrEqual(24);
 });
 
+test("on a touch screen, the least size of a link in a path follows the theme's scale once", async () => {
+  const host = mounted(() => (
+    <Breadcrumbs>
+      <a href="#path">X</a>
+    </Breadcrumbs>
+  ));
+  const [target] = await commands.targetsOnATouchScreen(
+    `${pageOf(host)}<style>:root{--osechi-scale:2!important}</style>`,
+    "a",
+  );
+
+  expect([target.width, target.height]).toEqual([48, 88]);
+});
+
 test("on a touch screen, a drawn button in a path keeps the size it has elsewhere", async () => {
   const button = () => (
     <IconButton aria-label="Home" component="a" href="#home">

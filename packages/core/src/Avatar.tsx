@@ -108,7 +108,7 @@ const styles = stylex.create({
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--avatar-placeholder-fz)",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     height: "100%",
     justifyContent: "center",
     userSelect: "none",
@@ -191,7 +191,11 @@ export function Avatar(rawProps: AvatarProps) {
       painted: () => paintedAvatar(props),
     } satisfies ColorOption,
   });
-  const picture = part("image", () => props.imageProps);
+  const picture = part("image", () => ({
+    ...props.imageProps,
+    alt: props.alt ?? props.imageProps?.alt ?? "",
+  }));
+  const placeholder = part("placeholder", () => ({ title: props.alt ?? props.name }));
   let image: HTMLImageElement | undefined;
   onSettled(() => reloadIfFailedBeforeHydration(image));
   const Root = dynamic(() => props.renderRoot ?? props.component);
@@ -200,7 +204,7 @@ export function Avatar(rawProps: AvatarProps) {
       <Show
         when={!failed()}
         fallback={
-          <span {...part("placeholder")} title={props.alt ?? props.name}>
+          <span {...placeholder}>
             <AvatarPlaceholder name={props.name}>{props.children}</AvatarPlaceholder>
           </span>
         }
@@ -212,7 +216,6 @@ export function Avatar(rawProps: AvatarProps) {
             untrack(() => props.imageProps?.ref) ?? [],
           ]}
           src={src() ?? undefined}
-          alt={props.alt ?? props.imageProps?.alt ?? ""}
           onError={(event: Event) => {
             const isOfAReplacedPicture = event.currentTarget !== image;
             if (isOfAReplacedPicture) return;

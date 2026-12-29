@@ -50,7 +50,9 @@ const specNodeModules = [
   "commands",
   "look/reference",
 ].map((module) => `packages/core/spec/${module}.ts`);
-const sharedLookModule = "packages/core/spec/look/button-family.ts";
+const sharedLookModules = ["button-family", "inline-card"].map(
+  (module) => `packages/core/spec/look/${module}.ts`,
+);
 const specRunnerModuleNames = ["spec/runner.ts", "spec/computed.ts"];
 const specRunnerModules = specRunnerModuleNames.map((name) => `packages/core/${name}`);
 const specRunnerImporters = [
@@ -110,6 +112,7 @@ const lookSpecDocumentImports = [
   ...functionSpecDocumentImports,
   "\\#/spec/look/reference.ts",
   "\\#/spec/look/button-family.ts",
+  "\\#/spec/look/inline-card.ts",
 ];
 const specBrowserModules = [
   "@solidjs/web",
@@ -259,7 +262,7 @@ export const settings: LintSettings = {
       },
     },
     {
-      files: [sharedLookModule],
+      files: sharedLookModules,
       rules: {
         "no-restricted-imports": restrictedImports({
           patterns: [sourceValues, runnerOnlyInItsTests, noBrowserModule],

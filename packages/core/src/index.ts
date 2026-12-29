@@ -56,6 +56,7 @@ export { Flex, type FlexProps } from "#/src/Flex.tsx";
 export { Grid, type GridProps } from "#/src/Grid.tsx";
 export { GridCol, type GridColProps } from "#/src/GridCol.tsx";
 export { Group, type GroupProps } from "#/src/Group.tsx";
+export { Highlight, type HighlightProps } from "#/src/Highlight.tsx";
 export { IconButton, type IconButtonProps } from "#/src/IconButton.tsx";
 export { IconButtonGroup, type IconButtonGroupProps } from "#/src/IconButtonGroup.tsx";
 export {
@@ -92,6 +93,8 @@ export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { Paper, type PaperProps } from "#/src/Paper.tsx";
 export { Pill, type PillProps } from "#/src/Pill.tsx";
 export { PillGroup, type PillGroupProps } from "#/src/PillGroup.tsx";
+export { PillsInput, type PillsInputProps } from "#/src/PillsInput.tsx";
+export { PillsInputField, type PillsInputFieldProps } from "#/src/PillsInputField.tsx";
 export { PinInput, type PinInputProps } from "#/src/PinInput.tsx";
 export { PopoverDropdown, type PopoverDropdownProps } from "#/src/PopoverDropdown.tsx";
 export { Progress, type ProgressProps } from "#/src/Progress.tsx";
@@ -102,11 +105,13 @@ export { Radio, type RadioProps } from "#/src/Radio.tsx";
 export { RadioCard, type RadioCardProps } from "#/src/RadioCard.tsx";
 export { RadioGroup, type RadioGroupProps } from "#/src/RadioGroup.tsx";
 export { RadioIndicator, type RadioIndicatorProps } from "#/src/RadioIndicator.tsx";
+export { RollingNumber, type RollingNumberProps } from "#/src/RollingNumber.tsx";
 export { ScrollArea, type ScrollAreaProps } from "#/src/ScrollArea.tsx";
 export { ScrollAreaAutosize, type ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
 export { SemiCircleProgress, type SemiCircleProgressProps } from "#/src/SemiCircleProgress.tsx";
 export { SimpleGrid, type SimpleGridProps } from "#/src/SimpleGrid.tsx";
 export { Skeleton, type SkeletonProps } from "#/src/Skeleton.tsx";
+export { Slider, type SliderProps } from "#/src/Slider.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";
 export { Stack, type StackProps } from "#/src/Stack.tsx";
 export { Switch, type SwitchProps } from "#/src/Switch.tsx";
@@ -241,6 +246,13 @@ export {
 export { createTimer, type TimerController, type TimerOptions } from "#/src/create-timer.ts";
 export { createTree } from "#/src/create-tree.ts";
 export {
+  createVirtualRows,
+  type VirtualRow,
+  type VirtualRows,
+  type VirtualRowsOptions,
+  type VirtualSpace,
+} from "#/src/create-virtual-rows.ts";
+export {
   createVirtualizedCombobox,
   type VirtualizedComboboxStoreOptions,
 } from "#/src/create-virtualized-combobox.ts";
@@ -248,12 +260,19 @@ export {
   type OsechiCssVariables,
   type OsechiCssVariablesResolver,
 } from "#/src/css-variables-resolver.ts";
+export { defaultTheme, type OsechiDefaultTheme } from "#/src/default-theme.ts";
 export {
   createDirection,
   type Direction,
   DirectionProvider,
   type DirectionProviderProps,
 } from "#/src/direction.tsx";
+export {
+  DownloadTrigger,
+  type DownloadTriggerData,
+  type DownloadTriggerPayload,
+  type DownloadTriggerProps,
+} from "#/src/download-trigger.tsx";
 export { type EditablePlaceholder } from "#/src/editable-context.ts";
 export {
   type EditableActivationMode,
@@ -279,7 +298,9 @@ export {
   type FocusTrapProps,
 } from "#/src/focus-trap.tsx";
 export { formatBytes, type FormatBytesOptions } from "#/src/format-bytes.ts";
+export { type HighlightTerm } from "#/src/highlight-pieces.ts";
 export { osechiHtmlProps } from "#/src/html-props.ts";
+export { em, px, rem } from "#/src/length-units.ts";
 export {
   type BuiltInLoader,
   type LoaderComponent,
@@ -288,6 +309,7 @@ export {
   type LoaderType,
 } from "#/src/loader-types.ts";
 export { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
+export { mergeThemes } from "#/src/merge-themes.ts";
 export { ModalStack, type ModalStackProps } from "#/src/modal-stack-provider.tsx";
 export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.tsx";
 export { OsechiProvider, type OsechiProviderProps } from "#/src/osechi-provider.tsx";
@@ -309,6 +331,7 @@ export {
   type RadioVariant,
 } from "#/src/radio-types.ts";
 export { type ScrollAreaAxis, type ScrollAreaPosition } from "#/src/scroll-area-props.ts";
+export { type SliderMark } from "#/src/slider-marks.tsx";
 export { type OsechiBreakpoints } from "#/src/style-prop-table.ts";
 export { type SwitchSize, type SwitchValue, type SwitchVariant } from "#/src/switch-types.ts";
 export {
@@ -317,6 +340,7 @@ export {
   type TableDataRendererProps,
 } from "#/src/table-data-renderer.tsx";
 export { type TabsChangeDetails, type TabsChangeReason } from "#/src/tabs-change.ts";
+export { useTheme } from "#/src/theme-context.ts";
 export {
   isVirtualColor,
   type OsechiColorsTuple,

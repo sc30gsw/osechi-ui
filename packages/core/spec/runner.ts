@@ -36,6 +36,7 @@ import {
   copyInEffect,
   describeLook,
   directionReader,
+  downloadControl,
   type Fixture,
   type FunctionEntry,
   type FunctionSpec,
@@ -79,6 +80,8 @@ export type Scope = { readonly defer: (cleanup: Cleanup) => void };
 type Component = (props: Props) => JSX.Element;
 
 type CopyPayload = Parameters<ComponentProps<LibraryExports["CopyButton"]>["children"]>[0];
+
+type DownloadPayload = Parameters<ComponentProps<LibraryExports["DownloadTrigger"]>["children"]>[0];
 
 type ChildFunction = (given: never) => JSX.Element;
 
@@ -194,6 +197,18 @@ function renderCopyInEffect({ copy }: CopyPayload): HTMLElement {
   return document.createElement("output");
 }
 
+function renderDownloadControl({
+  download,
+  loading,
+  ...others
+}: DownloadPayload): HTMLButtonElement {
+  const control = document.createElement("button");
+  spread(control, others);
+  control.addEventListener("click", download);
+  insert(control, () => (loading() ? "Loading" : "Download"));
+  return control;
+}
+
 function renderDirectionReader(): JSX.Element {
   const { dir, setDirection, toggleDirection } = library.createDirection();
   const shown = document.createElement("output");
@@ -216,6 +231,7 @@ const childFunctions = {
   [styledChild]: renderStyledChild,
   [copyControl]: renderCopyControl,
   [copyInEffect]: renderCopyInEffect,
+  [downloadControl]: renderDownloadControl,
   [directionReader]: renderDirectionReader,
 } satisfies Record<Extract<Children, symbol>, ChildFunction>;
 

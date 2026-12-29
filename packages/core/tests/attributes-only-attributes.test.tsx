@@ -115,3 +115,60 @@ test.each([...partsDrawnByAComponent, tableScroller])(
     }
   },
 );
+
+const wrappers = components.flatMap(([name, { wraps, carrier }]) =>
+  wraps === undefined || carrier !== undefined ? [] : [{ name, drawer: wraps }],
+);
+const themeGiving = (drawer: string) => ({
+  components: { [drawer]: { defaultProps: { attributes: { root: { "data-theme": "v" } } } } },
+});
+
+test.each(wrappers)(
+  "the attributes the theme gives $drawer reach the $name that is drawn by it",
+  ({ name, drawer }) => {
+    const html = renderBuiltUnder(themeGiving(drawer), name, propsOf(name), undefined);
+    expect(html).toContain('data-theme="v"');
+  },
+);
+
+const givenBesideTheTheme = (name: string, drawer: string) =>
+  renderBuiltUnder(
+    themeGiving(drawer),
+    name,
+    { ...propsOf(name), attributes: { root: { "data-own": "v" } } },
+    undefined,
+  );
+
+test.each(wrappers)(
+  "attributes given to a $name are written beside a theme's for $drawer",
+  ({ name, drawer }) => {
+    expect(givenBesideTheTheme(name, drawer)).toContain('data-own="v"');
+  },
+);
+
+test("the attributes of a Burger, a Card or a clear button leave those the theme gives what draws its root", () => {
+  expect(givenBesideTheTheme("Burger", "UnstyledButton")).toContain('data-theme="v"');
+  expect(givenBesideTheTheme("Card", "Paper")).toContain('data-theme="v"');
+  expect(givenBesideTheTheme("InputClearButton", "CloseButton")).toContain('data-theme="v"');
+  expect(givenBesideTheTheme("ComboboxClearButton", "CloseButton")).toContain('data-theme="v"');
+});
+
+test("the attributes of a TextInput, a Modal or a Link take the place of those the theme gives what draws it", () => {
+  expect(givenBesideTheTheme("TextInput", "InputBase")).not.toContain("data-theme");
+  expect(givenBesideTheTheme("Modal", "ModalRoot")).not.toContain("data-theme");
+  expect(givenBesideTheTheme("Link", "Text")).not.toContain("data-theme");
+});
+
+test.each([
+  ["close", "CloseButton"],
+  ["overlay", "Overlay"],
+])(
+  "the data attributes a Modal gives its %s stay beside those the theme gives %s",
+  (part, drawer) => {
+    const given = { ...propsOf("Modal"), attributes: { [part]: { "data-own": "v" } } };
+    const html = renderBuiltUnder(themeGiving(drawer), "Modal", given, undefined);
+    const drawn = elementsOf(html).filter((element) => valuesOf(element, "data-own").length > 0);
+    expect(drawn).toHaveLength(1);
+    expect(drawn.flatMap((element) => valuesOf(element, "data-theme"))).toEqual(["v"]);
+  },
+);

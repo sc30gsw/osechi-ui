@@ -307,6 +307,21 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Fieldset.legendPlacement.grows",
+      says: "a root that grows fills a flex row with a legend in either place",
+      about: "prop legendPlacement",
+      fixture: fieldset(),
+      assert: ({ root, container, update }) => {
+        Object.assign(container.style, { display: "flex", inlineSize: "900px" });
+        Object.assign(root.style, { flex: "1", margin: "0" });
+        for (const legendPlacement of ["inside", "border"]) {
+          update({ legendPlacement });
+          expect(root.offsetWidth, legendPlacement).toBe(900);
+        }
+      },
+      status: "holds",
+    },
+    {
       id: "Fieldset.legendPlacement.unstyled",
       says: "the unstyled variant has no line, so its legend stands inside with either value",
       about: "prop legendPlacement",

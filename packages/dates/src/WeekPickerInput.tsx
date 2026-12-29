@@ -9,7 +9,6 @@ import {
   withProps,
 } from "@osechi/core/authoring";
 import * as stylex from "@stylexjs/stylex";
-import { createWeekPickerInput } from "#/src/create-week-picker-input.ts";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { WeekPicker } from "#/src/WeekPicker.tsx";
 import {
@@ -66,7 +65,7 @@ export function WeekPickerInput<Type extends DatePickerType = "default">(
       root={root}
       settings={props as PickerInputRootSettings}
       picker={WeekPicker}
-      create={createWeekPickerInput}
+      firstLevel="month"
       formatter={(input) => weeksText(input, context.getFirstDayOfWeek(props.firstDayOfWeek))}
     />
   );

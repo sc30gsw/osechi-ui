@@ -9,6 +9,7 @@ import {
   givenUnder,
   given,
   inputFamily,
+  rendersSomething,
   stableClass,
   stableClassesLike,
   withDefaults,
@@ -122,9 +123,11 @@ export function PickerInputBase(rawProps: PickerInputBaseProps): JSX.Element {
   const isOff = () => Boolean(props.disabled || props.readOnly);
   const isPopover = () => props.dropdownType === "popover";
   const modalId = () => props.modalProps?.id ?? `${id()}-modal`;
+  const modalLabel = children(() => props.modalProps?.label);
   const nameOfTheModal = () => {
     const attributes = props.modalProps?.attributes?.content;
-    const isNamed = props.modalProps?.label || givenUnder(attributes, "aria-label") !== undefined;
+    const isNamed =
+      rendersSomething(modalLabel()) || givenUnder(attributes, "aria-label") !== undefined;
     return isNamed ? {} : { "aria-labelledby": id() };
   };
   const isOpen = () => props.dropdownOpened && !isOff();
@@ -272,6 +275,7 @@ export function PickerInputBase(rawProps: PickerInputBaseProps): JSX.Element {
           withCloseButton={false}
           {...props.modalProps}
           id={modalId()}
+          label={modalLabel()}
           attributes={{
             ...props.modalProps?.attributes,
             content: { ...nameOfTheModal(), ...props.modalProps?.attributes?.content },

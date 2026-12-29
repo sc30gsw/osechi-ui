@@ -9,7 +9,6 @@ import {
   withProps,
 } from "@osechi/core/authoring";
 import * as stylex from "@stylexjs/stylex";
-import { createDatePickerInput } from "#/src/create-date-picker-input.ts";
 import { DatePicker } from "#/src/DatePicker.tsx";
 import type { CalendarSettings } from "#/src/internal-calendar-settings.ts";
 import {
@@ -64,7 +63,7 @@ export function DatePickerInput<Type extends DatePickerType = "default">(
       root={root}
       settings={props as PickerInputRootSettings}
       picker={DatePicker}
-      create={createDatePickerInput}
+      firstLevel="month"
     />
   );
 }

@@ -9,7 +9,6 @@ import {
   withProps,
 } from "@osechi/core/authoring";
 import * as stylex from "@stylexjs/stylex";
-import { createQuarterPickerInput } from "#/src/create-quarter-picker-input.ts";
 import { QuarterPicker } from "#/src/QuarterPicker.tsx";
 import {
   keptOffTheInput,
@@ -63,7 +62,7 @@ export function QuarterPickerInput<Type extends DatePickerType = "default">(
       root={root}
       settings={props as PickerInputRootSettings}
       picker={QuarterPicker}
-      create={createQuarterPickerInput}
+      firstLevel="year"
     />
   );
 }

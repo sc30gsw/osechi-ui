@@ -177,6 +177,9 @@ test("a modal is named by its input unless the app names it, and the open input 
   setModalProps({ label: "Choose days" });
   flush();
   expect(names()).toEqual([null, "Choose days"]);
+  setModalProps({ label: true });
+  flush();
+  expect(names()).toEqual([null, "Pick a day"]);
   setModalProps({ attributes: { content: { "aria-label": "Your days" } } });
   flush();
   expect(names()).toEqual(["Your days"]);
@@ -225,6 +228,24 @@ test("an opening goes to the first level within the limits, and tells no level b
   await shown.closed();
   await shown.open();
   expect(told).toEqual(["month", "year"]);
+});
+
+test("an input of no first level opens at the lowest one it allows, and tells that level", async () => {
+  const told: string[] = [];
+  using shown = mounted(() => (
+    <DatePickerInput
+      label="Visit"
+      minLevel="year"
+      defaultDate="2026-03-14"
+      onLevelChange={(level) => told.push(level)}
+    />
+  ));
+  await shown.open();
+  await shown.pick("2026");
+  await userEvent.keyboard("{Escape}");
+  await shown.closed();
+  await shown.open();
+  expect(told).toEqual(["decade", "year"]);
 });
 
 test("a calendar of the full width stays within the window", async () => {

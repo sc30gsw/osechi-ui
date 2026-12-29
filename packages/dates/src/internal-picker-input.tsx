@@ -2,10 +2,10 @@ import type { JSX, ValidComponent } from "@solidjs/web";
 import { dynamic } from "@solidjs/web";
 import { pickProps, stableClassesLike } from "@osechi/core/authoring";
 import { createRenderEffect, merge, omit, untrack } from "solid-js";
-import type {
-  CreatePickerInputOptions,
-  PickerInputController,
-  RegisteredPickerInput,
+import {
+  createPickerInput,
+  type PickerInputController,
+  type RegisteredPickerInput,
 } from "#/src/internal-picker-input-controller.ts";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { getDefaultClampedDate } from "#/src/get-default-clamped-date.ts";
@@ -25,7 +25,7 @@ import { datesOf } from "#/src/internal-selected-dates.ts";
 import type { PickerInputSharedProps } from "#/src/internal-picker-input-shared.ts";
 import { PickerInputBase, type PickerInputBaseProps } from "#/src/PickerInputBase.tsx";
 import { toDateString } from "#/src/to-date-string.ts";
-import type { DateFormatter, DatePickerType, DatePickerValue } from "#/src/types.ts";
+import type { CalendarLevel, DateFormatter, DatePickerType, DatePickerValue } from "#/src/types.ts";
 
 export type PickerInputSettings = PickerInputSharedProps & {
   /** Holds the dropdown, the date and the level outside. The input then ignores `date`, `defaultDate`, `onDateChange`, `level`, `defaultLevel`, `onLevelChange` and the `opened` and `onChange` of `popoverProps`. */
@@ -104,7 +104,7 @@ type PickerInputRootProps = {
   >;
   settings: PickerInputRootSettings;
   picker: ValidComponent;
-  create: (options: CreatePickerInputOptions) => PickerInputController;
+  firstLevel: CalendarLevel;
   formatter?: DateFormatter;
 };
 
@@ -112,32 +112,38 @@ const firstOf = (value: DatePickerValue<DatePickerType> | undefined) =>
   toDateString(Array.isArray(value) ? value[0] : value);
 
 function createOwnController(props: PickerInputRootProps): PickerInputController {
-  return props.create({
-    date: () => props.settings.date,
-    get defaultDate() {
-      const given =
-        props.settings.value === undefined ? props.settings.defaultValue : props.settings.value;
-      return firstOf(given) ?? props.settings.defaultDate;
+  return createPickerInput(
+    {
+      date: () => props.settings.date,
+      get defaultDate() {
+        const given =
+          props.settings.value === undefined ? props.settings.defaultValue : props.settings.value;
+        return firstOf(given) ?? props.settings.defaultDate;
+      },
+      get onDateChange() {
+        return props.settings.onDateChange;
+      },
+      level: () => props.settings.level,
+      get defaultLevel() {
+        return clampLevel(
+          props.settings.defaultLevel ?? props.firstLevel,
+          props.settings.minLevel,
+          props.settings.maxLevel,
+        );
+      },
+      get onLevelChange() {
+        return props.settings.onLevelChange;
+      },
+      dropdownOpened: () => props.settings.popoverProps?.opened,
+      get defaultDropdownOpened() {
+        return props.settings.popoverProps?.defaultOpened;
+      },
+      get onDropdownOpenedChange() {
+        return props.settings.popoverProps?.onChange;
+      },
     },
-    get onDateChange() {
-      return props.settings.onDateChange;
-    },
-    level: () => props.settings.level,
-    get defaultLevel() {
-      const wanted = props.settings.defaultLevel;
-      return wanted && clampLevel(wanted, props.settings.minLevel, props.settings.maxLevel);
-    },
-    get onLevelChange() {
-      return props.settings.onLevelChange;
-    },
-    dropdownOpened: () => props.settings.popoverProps?.opened,
-    get defaultDropdownOpened() {
-      return props.settings.popoverProps?.defaultOpened;
-    },
-    get onDropdownOpenedChange() {
-      return props.settings.popoverProps?.onChange;
-    },
-  });
+    props.firstLevel,
+  );
 }
 
 export function PickerInputRoot(props: PickerInputRootProps): JSX.Element {

@@ -47,7 +47,7 @@ const styles = stylex.create({
       "[data-active]:active:not([data-disabled])": paginationLook.activePressed,
     },
     borderStyle: { default: null, "[data-active]": { default: null, [forcedColors]: "solid" } },
-    borderWidth: { default: null, [forcedColors]: 2 },
+    borderWidth: { default: null, [forcedColors]: "0.125rem" },
     borderColor: { default: null, [forcedColors]: "Highlight" },
     borderRadius: `var(--pagination-control-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`,
     color: {
@@ -86,7 +86,7 @@ const styles = stylex.create({
       },
       insetInline: {
         default: null,
-        [paginationLook.onATouchScreen]: `min(-2px, ${halfTheGapTo(targetSize.minimum)})`,
+        [paginationLook.onATouchScreen]: `min(-0.125rem, ${halfTheGapTo(targetSize.minimum)})`,
       },
       position: "absolute",
     },

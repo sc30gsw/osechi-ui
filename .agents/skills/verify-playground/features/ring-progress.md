@@ -7,7 +7,7 @@ A `RingProgress` fills a ring with sections, or cuts it into segments.
 - `ring-progress-sections`: each section fills its share, and moves when its value changes.
 - `ring-progress-tooltip`: a section's tooltip shows beside the pointer.
 - `ring-progress-segments`: `segments` cuts the ring, and the ring reads as one value.
-- `ring-progress-look`: `roundCaps`, `sectionGap` and `startAngle` change the drawing.
+- `ring-progress-look`: `roundCaps`, `sectionGap`, `startAngle` and `thickness` change the drawing.
 
 ## How to get to it (user POV)
 

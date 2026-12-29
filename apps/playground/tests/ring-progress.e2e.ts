@@ -51,5 +51,8 @@ describe("a ring of what is in stock", () => {
         ring.evaluate((read) => getComputedStyle(read).getPropertyValue("--rp-start-angle")),
       )
       .toBe("90deg");
+
+    await press("Thin");
+    await expect.poll(() => ring.locator("circle").first().getAttribute("stroke-width")).toBe("6");
   });
 });

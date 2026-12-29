@@ -68,12 +68,17 @@ test.each([
   },
 );
 
+test("the sections stand in their own order where no end is round, whatever is drawn", () => {
+  const { sections } = layoutOf({ values: [0, 20, 10, 5] });
+  expect(sections.map(({ index }) => index)).toEqual([0, 1, 2, 3]);
+});
+
 test("a gap is taken from the end of each section, and no section is less than nothing", () => {
   expect(drawn(layoutOf({ values: [5, 30], sectionGap: 36 }))).toEqual({
     track: [[35, 65]],
     sections: [
-      [1, [5, 20]],
       [0, [0, 0]],
+      [1, [5, 20]],
     ],
   });
 });

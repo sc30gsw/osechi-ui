@@ -101,6 +101,16 @@ const entries: readonly Entry[] = [
       rendered.update({ sections: [{ ...documents, value: 80 }, photos] });
       expect(curvesOf(rendered), "the same elements").toEqual(before);
       expect(covers(before[1], 78), "at the new share").toBe(true);
+      const named = (name: string) =>
+        curvesOf(rendered).find((curve) => curve.getAttribute("aria-label") === name);
+      const music = { "aria-label": "Music", color: "rgb(7, 8, 9)", value: 0 };
+      rendered.update({ sections: [music, documents, photos] });
+      const added = named("Music");
+      expect(named("Photos"), "after one that came before it").toBeDefined();
+      rendered.update({ sections: [{ ...music, value: 5 }, documents, photos] });
+      expect(named("Music"), "one that grows from nothing").toBe(added);
+      rendered.update({ sections: [{ ...music, value: 5 }, documents] });
+      expect(named("Music"), "after another went").toBe(added);
     },
     status: "holds",
   },
@@ -140,6 +150,9 @@ const entries: readonly Entry[] = [
       ]);
       rendered.update({ withAria: false });
       expect(barsIn(rendered), "withAria={false}").toEqual([]);
+      rendered.update({ sections: [{ ...documents, role: "img" }] });
+      const [, picture] = curvesOf(rendered);
+      expect(picture.getAttribute("aria-label"), "the name of a role of its own").toBe("Documents");
     },
     status: "holds",
   },

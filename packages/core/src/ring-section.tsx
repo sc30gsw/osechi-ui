@@ -72,7 +72,9 @@ export function RingSection(props: RingSectionProps) {
     .part("curve");
   const given = createMemo(() => {
     const own = omit(props.section, "color", "tooltip", "value");
-    return props.withAria ? own : omit(own, "aria-label", "aria-labelledby");
+    return props.withAria || own.role !== undefined
+      ? own
+      : omit(own, "aria-label", "aria-labelledby");
   });
   const arcs = () => (
     <g>

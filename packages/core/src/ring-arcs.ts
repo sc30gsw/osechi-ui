@@ -63,10 +63,13 @@ function wholeRing({ values, gap, cap }: Ring): RingLayout {
     filled,
     isSegmented: false,
     track: [{ start: filled, length: whole - filled, round: false }],
-    sections: [
-      ...drawn.filter((section) => ends.has(section)),
-      ...drawn.filter((section) => !ends.has(section)),
-    ].map((section) => ({
+    sections: (cap > 0
+      ? [
+          ...drawn.filter((section) => ends.has(section)),
+          ...drawn.filter((section) => !ends.has(section)),
+        ]
+      : drawn
+    ).map((section) => ({
       index: section.index,
       arcs: [
         {

@@ -1,8 +1,8 @@
-import type { Accessor } from "solid-js";
+import { type Accessor, untrack } from "solid-js";
 import { access, type MaybeAccessor } from "#/src/access.ts";
 import { createPinBoard, type PinBoard } from "#/src/create-pin-board.ts";
 import { cellAfter, cellBefore } from "#/src/pin-focus-states.ts";
-import { isFilled, type PinCells, pinCells, type PinStep } from "#/src/pin-input-states.ts";
+import { isFilled, pinCells, type PinStep } from "#/src/pin-input-states.ts";
 
 /** @public */
 export type PinInputOptions = {
@@ -87,11 +87,13 @@ export function createPinInput(options: PinInputOptions = {}): PinInputControlle
     onChange: (value) => options.onChange?.(value),
     onComplete: (value) => options.onComplete?.(value),
   });
-  const ask = (stepFrom: (cells: PinCells) => PinStep) => {
-    board.readEarly();
-    board.ask(stepFrom(board.newest()));
-  };
-  const setValue = (value: string) => ask(({ length }) => ({ cells: pinCells(length, value) }));
+  const ask = (step: () => PinStep) =>
+    untrack(() => {
+      board.readEarly();
+      board.ask(step());
+    });
+  const setValue = (value: string) =>
+    ask(() => ({ cells: pinCells(board.newest().length, value) }));
   const controller: PinInputController = {
     length: () => board.cells().length,
     value: board.code,
@@ -101,16 +103,17 @@ export function createPinInput(options: PinInputOptions = {}): PinInputControlle
     setValue,
     setFieldValue: (index, value) => {
       const [character = ""] = pinCells(1, value);
-      ask((cells) =>
-        cells[index] === undefined
+      ask(() => {
+        const cells = board.newest();
+        return cells[index] === undefined
           ? {}
-          : { cells: cells.map((cell, at) => (at === index ? character : cell)) },
-      );
+          : { cells: cells.map((cell, at) => (at === index ? character : cell)) };
+      });
     },
     clear: () => setValue(""),
     focus: (index) => ask(() => ({ focus: index })),
     focusNext: () => ask(() => ({ focus: cellAfter(board.focus()) })),
-    focusPrevious: () => ask(({ length }) => ({ focus: cellBefore(board.focus(), length) })),
+    focusPrevious: () => ask(() => ({ focus: cellBefore(board.focus(), board.inputs().length) })),
     getInputNode: (index) => board.inputs()[index] ?? null,
   };
   boards.set(controller, board);

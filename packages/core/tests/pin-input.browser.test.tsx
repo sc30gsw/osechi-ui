@@ -126,6 +126,75 @@ test("an effect and onSettled of the app that run before the PinInput's own fill
   expect([shown(), focused()]).toEqual(["12__", 2]);
 });
 
+test("a command shows the code the app makes of it, not the one it asked for", async () => {
+  const made: { code?: ReturnType<typeof createPinInput> } = {};
+  const { shown } = mounted(() => {
+    const [value, setValue] = createSignal("12");
+    const code = createPinInput({
+      value,
+      onChange: (next) => setValue(next === "0000" ? "" : next.toUpperCase()),
+    });
+    made.code = code;
+    return <PinInput controller={code} />;
+  });
+  made.code?.setValue("ab");
+  flush();
+  await settled();
+  expect(shown(), "upper case").toBe("AB__");
+  made.code?.setValue("0000");
+  flush();
+  await settled();
+  expect(shown(), "dropped").toBe("____");
+});
+
+test("a code that the app clears as it hears of it leaves the cells empty and is not complete", async () => {
+  const completed: string[] = [];
+  const made: { code?: ReturnType<typeof createPinInput> } = {};
+  const { cells, shown } = mounted(() => {
+    const code = createPinInput({
+      defaultValue: "12",
+      onChange: (next) => {
+        if (next.startsWith("0000")) code.clear();
+      },
+      onComplete: (next) => completed.push(next),
+    });
+    made.code = code;
+    return <PinInput controller={code} />;
+  });
+  made.code?.setValue("0000");
+  flush();
+  await settled();
+  expect([shown(), made.code?.value()], "by a command").toEqual(["____", ""]);
+  await click(cells()[0]);
+  await keyboard("0000");
+  await settled();
+  expect([shown(), made.code?.value()], "by keys").toEqual(["____", ""]);
+  expect(completed).toEqual([]);
+  made.code?.setValue("1234");
+  flush();
+  await settled();
+  expect(completed, "the next whole code").toEqual(["1234"]);
+});
+
+test("a command that only moves the focus works while the code still loads", () => {
+  const made: { code?: ReturnType<typeof createPinInput> } = {};
+  mounted(() => {
+    const value = createMemo(() => new Promise<string>(() => {}));
+    const code = createPinInput({ value });
+    made.code = code;
+    return (
+      <Loading fallback="Loading">
+        <PinInput controller={code} />
+      </Loading>
+    );
+  });
+  expect(() => {
+    made.code?.focus(0);
+    made.code?.focusNext();
+    made.code?.focusPrevious();
+  }).not.toThrow();
+});
+
 test("a PinInput takes the props of a form's field, and shows its error", async () => {
   const made: { form?: ReturnType<typeof codeForm> } = {};
   const codeForm = () =>

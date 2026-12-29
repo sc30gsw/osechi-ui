@@ -25,6 +25,7 @@ export type PinInputs = readonly (HTMLInputElement | undefined)[];
 export type PinBoard = {
   readonly cells: Accessor<PinCells>;
   readonly newest: () => PinCells;
+  readonly taken: () => PinCells;
   readonly code: Accessor<string>;
   readonly focusedIndex: Accessor<number>;
   readonly focus: () => PinFocus;
@@ -47,6 +48,7 @@ export function createPinBoard(code: PinCode): PinBoard {
   let announced = false;
   let tellComplete: (() => void) | undefined;
   let asked: PinCells | undefined;
+  let before: PinCells = [];
   let inputs = noInputs;
   let readEarly = () => {};
   let focus = neverFocused;
@@ -58,17 +60,21 @@ export function createPinBoard(code: PinCode): PinBoard {
     finalValue: [],
     onChange: (next) => {
       const onComplete = code.onComplete;
-      const shown = newest();
       const text = pinText(next);
-      code.onChange?.(text);
-      const completed = completes(announced, shown, next) || tellComplete !== undefined;
+      const completed = completes(announced, before, next) || tellComplete !== undefined;
       announced = isFilled(next);
       tellComplete = completed && announced ? () => onComplete?.(text) : undefined;
+      code.onChange?.(text);
     },
   });
   const cells = createMemo(() => ofLength(wholeLength(), value()));
   const taken = (): PinCells => newestOf(cells, cells) ?? cells();
   const newest = () => asked ?? taken();
+  const askFor = (next: PinCells) => {
+    before = untrack(newest);
+    asked = next;
+    setValue(next);
+  };
   const hold = (next: PinFocus) => {
     focus = next;
     showFocused(next.now);
@@ -86,6 +92,7 @@ export function createPinBoard(code: PinCode): PinBoard {
   return {
     cells,
     newest,
+    taken,
     code: createMemo(() => pinText(taken())),
     focusedIndex: () => latest(focusedIndex),
     focus: () => focus,
@@ -110,7 +117,7 @@ export function createPinBoard(code: PinCode): PinBoard {
     shortened: (length) => hold(focusWithin(focus, length)),
     take: ({ cells: next, focus: to }, beforeComplete) => {
       const changed = next !== undefined && next !== untrack(newest);
-      if (changed) setValue(next);
+      if (changed) askFor(next);
       if (to !== undefined) inputs[to]?.focus();
       if (changed || asked !== undefined) {
         flush();
@@ -119,10 +126,7 @@ export function createPinBoard(code: PinCode): PinBoard {
       settle(beforeComplete);
     },
     ask: ({ cells: next, focus: to }, beforeComplete) => {
-      if (next !== undefined) {
-        setValue(next);
-        asked = next;
-      }
+      if (next !== undefined) askFor(next);
       if (to !== undefined) inputs[to]?.focus();
       onFlush(() => {
         asked = undefined;

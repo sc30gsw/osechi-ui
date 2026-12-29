@@ -40,7 +40,7 @@ export function createPinFields(props: PinFieldsProps, code: PinFieldsCode) {
     clearTimeout(owed);
     owed = undefined;
     if (left) return;
-    const cells = code.board().newest();
+    const cells = code.board().taken();
     for (const [index, element] of inputs.entries()) {
       const cell = cells[index];
       if (cell === undefined || index === composed?.index) continue;

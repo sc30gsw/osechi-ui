@@ -1,5 +1,6 @@
 import { createComponent, renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
+import { Dropzone } from "#/dist/index.js";
 import { createDropzone } from "#/src/internal-dropzone.ts";
 
 test("a dropzone renders on the server idle, with the accept of its input, and reads no browser resource", () => {
@@ -23,4 +24,13 @@ test("a dropzone renders on the server idle, with the accept of its input, and r
     }, {}),
   );
   expect(html).toBe("idle .png function");
+});
+
+test("the server gives openRef no function, since no file dialog can open there", () => {
+  const given: unknown[] = [];
+  const html = renderToString(() =>
+    createComponent(Dropzone, { onDrop: () => {}, openRef: (open) => given.push(open) }),
+  );
+  expect(html).toContain("osechi-Dropzone-root");
+  expect(given).toEqual([]);
 });

@@ -34,13 +34,7 @@ import { fontSmoothing, fontSmoothingOfTheBrowser } from "#/src/font-smoothing.t
 import { isScale, scaleToken } from "#/src/scale.ts";
 import type { Breakpoint } from "#/src/style-prop-table.ts";
 import type { QueryWidth } from "#/src/query-width.ts";
-import { writableBreakpointsOf } from "#/src/theme-breakpoints.ts";
-import {
-  scaleDeclarationsOf,
-  scaleOfThemeKey,
-  type ThemeKey,
-  writableScalesOf,
-} from "#/src/theme-scales.ts";
+import { scaleDeclarationsOf, scaleOfThemeKey, type ThemeKey } from "#/src/theme-scales.ts";
 import type { TextWrap } from "#/src/text-wrap.ts";
 import { tokenDefaults } from "#/src/token-defaults.ts";
 import type { ElementValued } from "#/src/element-valued.ts";
@@ -51,6 +45,7 @@ import { shown, warnInTheBrowserDuringDevelopment } from "#/src/development-warn
 import { isWritable, isWritableValue } from "#/src/css-syntax.ts";
 import { cssValue, type ScaleKey, type ScaleValue } from "#/src/style-props.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { settled } from "#/src/merge-themes.ts";
 import { isRecord } from "#/src/box-mod.ts";
 import { isGiven } from "#/src/is-given.ts";
 import type { ValidComponent } from "@solidjs/web";
@@ -109,6 +104,12 @@ export const themeTokens = [
     path: "cursorType",
     token: "--osechi-cursor-type",
     of: (theme: OsechiTheme) => theme.cursorType,
+  },
+  {
+    path: "disabledOpacity",
+    token: "--osechi-disabled-opacity",
+    of: (theme: OsechiTheme) =>
+      Number.isFinite(theme.disabledOpacity) ? String(theme.disabledOpacity) : undefined,
   },
   {
     path: "headings.fontFamily",
@@ -228,9 +229,11 @@ export type OsechiTheme = {
   scale?: number | null;
   /** The cursor over an element that a press acts on: `pointer` unless given. A `Dropzone` keeps `pointer`. */
   cursorType?: "default" | "pointer" | null;
+  /** The opacity of a disabled part, from 0 to 1: 0.5 unless given. A disabled `Dropzone` does not fade. */
+  disabledOpacity?: number | null;
   /** When a part that takes focus shows its ring: `auto`, unless given, at the keyboard's focus, `always` at every focus, a press included, and `never` at none. A field for text and a `ScrollArea` keep their own. Give `never` only with another mark of the focus, or a user of the keyboard cannot see where they are. */
   focusRing?: FocusRing | null;
-  /** A class of the app's own for each part that has the ring, in place of the ring and of `focusRing`. The part holds it at all times, a `Text` or a `Paper` that an app may make focusable too, so write its rules under `:focus-visible` or `:focus`. A field for text and a `ScrollArea` keep the library's ring, and an empty string changes nothing. */
+  /** A class of the app's own for each part that has the ring, in place of the ring and of `focusRing`. The part holds it at all times, a `Text` or a `Paper` that an app may make focusable too, so write its rules under `:focus-visible` or `:focus`. A field for text and a `ScrollArea` keep the library's ring. An empty string drops the class of an outer theme, so `focusRing` applies again. */
   focusClassName?: string | null;
   /** A class of the app's own for each `Button`, `IconButton`, `CloseButton`, `Burger`, `Toggle`, `NavLink` and `Day`, in place of the movement a press gives it. Each holds it unless it is disabled, loading or static, so write its rules under `:active`. An empty string leaves the movement out and adds no class. */
   activeClassName?: string | null;
@@ -630,44 +633,4 @@ export function themeStyleSheet(
 /** @public */
 export function createTheme(theme: OsechiTheme): OsechiTheme {
   return theme;
-}
-
-function settled(theme: OsechiTheme): OsechiTheme {
-  const { primaryShade, defaultRadius: radius, ...rest } = theme;
-  const { fontFamily, headings } = theme;
-  const ofTheHeadings = isWritableValue(headings?.fontFamily) ? headings.fontFamily : fontFamily;
-  return {
-    ...rest,
-    ...writableScalesOf(theme),
-    ...writableBreakpointsOf(theme),
-    ...(isWritableValue(radius) || Number.isFinite(radius) ? { defaultRadius: radius } : {}),
-    ...(shadePairOf(primaryShade) === undefined ? {} : { primaryShade }),
-    ...(isGiven(ofTheHeadings) ? { headings: { ...headings, fontFamily: ofTheHeadings } } : {}),
-  };
-}
-
-export function mergeThemes(outer: OsechiTheme, given: OsechiTheme | undefined): OsechiTheme {
-  if (!isRecord(given)) return outer;
-  const inner = settled(given);
-  const merged: OsechiTheme = { ...outer };
-  for (const [key, value] of Object.entries(inner).filter(([, each]) => isGiven(each))) {
-    const isKept = key === "other" ? (each: unknown) => each !== undefined : isGiven;
-    const before = Object.hasOwn(outer, key) ? Reflect.get(outer, key) : undefined;
-    const kept = isRecord(value)
-      ? Object.fromEntries(Object.entries(value).filter(([, each]) => isKept(each)))
-      : value;
-    Reflect.defineProperty(merged, key, {
-      value: isRecord(before) && isRecord(kept) ? { ...before, ...kept } : kept,
-      enumerable: true,
-      writable: true,
-      configurable: true,
-    });
-  }
-  return isGiven(inner.primaryColor) && !namesPrimary(merged)
-    ? { ...merged, primaryColor: outer.primaryColor }
-    : merged;
-}
-
-function namesPrimary(theme: OsechiTheme): boolean {
-  return primaryPaletteOf(theme.primaryColor, isPaletteOf(theme)) !== undefined;
 }

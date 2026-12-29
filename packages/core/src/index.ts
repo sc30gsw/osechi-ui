@@ -256,6 +256,7 @@ export {
   type OsechiCssVariables,
   type OsechiCssVariablesResolver,
 } from "#/src/css-variables-resolver.ts";
+export { defaultTheme, type OsechiDefaultTheme } from "#/src/default-theme.ts";
 export {
   createDirection,
   type Direction,
@@ -289,6 +290,7 @@ export {
 export { formatBytes, type FormatBytesOptions } from "#/src/format-bytes.ts";
 export { type HighlightTerm } from "#/src/highlight-pieces.ts";
 export { osechiHtmlProps } from "#/src/html-props.ts";
+export { em, px, rem } from "#/src/length-units.ts";
 export {
   type BuiltInLoader,
   type LoaderComponent,
@@ -297,6 +299,7 @@ export {
   type LoaderType,
 } from "#/src/loader-types.ts";
 export { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
+export { mergeThemes } from "#/src/merge-themes.ts";
 export { ModalStack, type ModalStackProps } from "#/src/modal-stack-provider.tsx";
 export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.tsx";
 export { OsechiProvider, type OsechiProviderProps } from "#/src/osechi-provider.tsx";
@@ -326,6 +329,7 @@ export {
   type TableDataRendererProps,
 } from "#/src/table-data-renderer.tsx";
 export { type TabsChangeDetails, type TabsChangeReason } from "#/src/tabs-change.ts";
+export { useTheme } from "#/src/theme-context.ts";
 export {
   isVirtualColor,
   type OsechiColorsTuple,

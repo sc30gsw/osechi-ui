@@ -9,9 +9,11 @@ The package exports each component below with its props type, such as `Accordion
 - `Accordion`, with `AccordionProps`, carries `Accordion.Item`, `Accordion.Control`, `Accordion.Panel`, `Accordion.Chevron`
 - `Affix`, with `AffixProps`
 - `Alert`, with `AlertProps`
+- `AspectRatio`, with `AspectRatioProps`
 - `Avatar`, with `AvatarProps`, carries `Avatar.Group`
 - `BackgroundImage`, with `BackgroundImageProps`
 - `Badge`, with `BadgeProps`
+- `Blockquote`, with `BlockquoteProps`
 - `Box`, with `BoxProps`
 - `Burger`, with `BurgerProps`
 - `Button`, with `ButtonProps`, carries `Button.Group`, `Button.GroupSection`
@@ -44,6 +46,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Image`, with `ImageProps`
 - `Input`, with `InputProps`, carries `Input.Wrapper`, `Input.ClearButton`, `Input.Label`, `Input.Description`, `Input.Error`, `Input.Success`, `Input.Placeholder`
 - `InputBase`, with `InputBaseProps`
+- `Kbd`, with `KbdProps`
 - `Link`, with `LinkProps`
 - `List`, with `ListProps`, carries `List.Item`
 - `Loader`, with `LoaderProps`

@@ -60,6 +60,7 @@ The package exports each component below with its props type, such as `CalendarH
 
 - `CalendarHeader`, with `CalendarHeaderProps`
 - `Day`, with `DayProps`
+- `MiniCalendar`, with `MiniCalendarProps`
 - `Month`, with `MonthProps`
 - `MonthsList`, with `MonthsListProps`
 - `PickerControl`, with `PickerControlProps`

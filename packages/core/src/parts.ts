@@ -236,9 +236,6 @@ function forwardedPartOf(
   return forwarded() as Part;
 }
 
-const givenUnderRoot = (attributes: unknown) =>
-  isRecord(attributes) ? attributes["root"] : undefined;
-
 function withFallback(
   given: Part,
   fallback: readonly [string, () => unknown][],
@@ -320,7 +317,25 @@ export function createParts(
   const wrapsAComponent = () => wraps !== undefined || rootIsGivenAFunction();
   const handsOnStylesApi = () =>
     wraps !== undefined || (options?.handsOnStylesApi === true && rootIsGivenAFunction());
+  const givenOf = (name: string): PartAttributes => {
+    const given = isRecord(props.attributes) ? props.attributes[name] : undefined;
+    return isRecord(given) ? given : {};
+  };
   const wrappedParts = () => (wraps ?? []).filter((name) => name !== rootPart);
+  const handsOnAttributes = () => wraps?.length !== 0 && isRecord(props.attributes);
+  const attributesHandedOn = (): Readonly<Record<string, unknown>> => ({
+    ...(handsOnAttributes() ? props.attributes : {}),
+    ...Object.fromEntries(
+      wrappedParts().map((name) => [
+        name,
+        { ...carriedAttributes(options?.carried, name, nothingRefused), ...givenOf(name) },
+      ]),
+    ),
+    [rootPart]: {
+      ...carriedAttributes(options?.carried, rootPart, ownership.owned),
+      ...givenOf(rootPart),
+    },
+  });
   const stylesApi = merge(
     omit(rest, (key) => !isPassedToAComponentRoot(key)),
     wraps === undefined
@@ -363,25 +378,11 @@ export function createParts(
               ),
               rootStyleProps,
               rootAttributes: outerAttributes(),
+              attributes: handsOnAttributes() ? undefined : attributesHandedOn(),
             };
           },
           get attributes() {
-            const given = isRecord(props.attributes) ? props.attributes : {};
-            const carried = wrappedParts().flatMap((name) => {
-              const attributes = carriedAttributes(options?.carried, name, nothingRefused);
-              const own = isRecord(given[name]) ? given[name] : {};
-              return Object.keys(attributes).length === 0
-                ? []
-                : [[name, { ...attributes, ...own }] as const];
-            });
-            return {
-              ...given,
-              ...Object.fromEntries(carried),
-              root: {
-                ...carriedAttributes(options?.carried, rootPart, ownership.owned),
-                ...(isRecord(given.root) ? given.root : {}),
-              },
-            };
+            return handsOnAttributes() ? attributesHandedOn() : undefined;
           },
           get mod() {
             return mods();
@@ -410,7 +411,7 @@ export function createParts(
   const fallenBackOn = (name: string, given: Part): Part => {
     if (name !== (control ?? rootPart)) return given;
     const holder = withFallback(given, fallback, () =>
-      wraps === undefined ? undefined : givenUnderRoot(Reflect.get(stylesApi, "attributes")),
+      wraps === undefined ? undefined : attributesHandedOn()[rootPart],
     );
     return wraps === undefined && forwards === undefined ? focusOnceAdded(rest, holder) : holder;
   };

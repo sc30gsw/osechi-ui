@@ -24,6 +24,8 @@ export { requiredContext } from "#/src/parent-context.ts";
 export { containerKeysOf, createQueryContainer, themeWidthsOf } from "#/src/query-container.ts";
 export { rendersSomething } from "#/src/renders-something.ts";
 export { pixelsInRem } from "#/src/scale.ts";
+export { createShownValue } from "#/src/shown-value.ts";
+export { withSharedLook } from "#/src/shared-look.ts";
 export { stableClass, stableClassesLike } from "#/src/stable-class.ts";
 export {
   type ContainerProp,

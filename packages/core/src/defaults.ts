@@ -1,7 +1,9 @@
 import { createProjection, merge } from "solid-js";
 import { createComponent, type JSX } from "@solidjs/web";
-import { isWrapped } from "#/src/carried-styling.ts";
+import { isRecord } from "#/src/box-mod.ts";
+import { isWrapped, type WrappedTheme, wrappedThemeOf } from "#/src/carried-styling.ts";
 import type { ThemeComponent } from "#/src/create-theme.ts";
+import { joinedAttributes } from "#/src/part-attributes.ts";
 import { isGiven } from "#/src/is-given.ts";
 import { themeEntryOf } from "#/src/theme-entry.ts";
 import type { ControlledProps } from "#/src/part-props.ts";
@@ -35,6 +37,7 @@ export type ElementKey =
   | "bottomSection"
   | "children"
   | "chevron"
+  | "cite"
   | "description"
   | "error"
   | "icon"
@@ -59,6 +62,7 @@ const unfilled = {
   avatar: true,
   bottomSection: true,
   children: true,
+  cite: "text",
   description: true,
   error: true,
   icon: true,
@@ -75,15 +79,19 @@ const unfilled = {
   tertiaryText: true,
   thumbChildren: true,
   thumbIcon: true,
-  title: true,
-} satisfies Record<ControlledKey | ElementKey, true>;
+  title: "text",
+} as const satisfies Record<ControlledKey | ElementKey, true | "text">;
 
-const isPlainTitle = (key: string, value: unknown) =>
-  key === "title" && (typeof value === "string" || value === false);
+type TextKey = {
+  [K in keyof typeof unfilled]: (typeof unfilled)[K] extends "text" ? K : never;
+}[keyof typeof unfilled];
+
+const isPlainText = (key: string, value: unknown) =>
+  Reflect.get(unfilled, key) === "text" && (typeof value === "string" || value === false);
 
 const fillable = (key: string, value: unknown, fillChevron: boolean) =>
   key !== "__proto__" &&
-  (!Object.hasOwn(unfilled, key) || (fillChevron && key === "chevron") || isPlainTitle(key, value));
+  (!Object.hasOwn(unfilled, key) || (fillChevron && key === "chevron") || isPlainText(key, value));
 
 const fillsChevronMark = Symbol("fillsChevron");
 
@@ -101,14 +109,14 @@ type TextChevron<P> = "chevron" extends keyof P
       : { readonly chevron?: P["chevron"] }
   : unknown;
 
-type PlainTitle<P> = "title" extends keyof P
-  ? { readonly title?: Extract<P["title"], string | false | undefined> }
-  : unknown;
+type PlainText<P> = {
+  readonly [K in Extract<keyof P, TextKey>]?: Extract<P[K], string | false | undefined>;
+};
 
 export type Fixed<P> = {
   readonly [K in Exclude<keyof P, ControlledKey | ElementKey>]?: P[K];
 } & TextChevron<P> &
-  PlainTitle<P>;
+  PlainText<P>;
 
 type RefusedKey<P> = "defaultValue" extends keyof P
   ? ControlledKey
@@ -175,6 +183,10 @@ function filled(props: object, keys: ReadonlySet<string>, layers: () => readonly
   );
 }
 
+function beside(own: unknown, outer: WrappedTheme["attributes"]): unknown {
+  return isRecord(own) && outer !== undefined ? joinedAttributes(own, outer) : (own ?? outer);
+}
+
 export function withDefaults<P extends object, D extends LiteralValues<D>>(
   defaults: Defaults<unknown, D>,
   props: P,
@@ -198,16 +210,23 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
     entryOf(component),
     ...(isWrapped(props) ? [] : family.map(familyEntryOf)),
   ];
+  const outerAttributes = () => wrappedThemeOf(props)?.attributes;
   const themed = () => {
     const given = createProjection(() =>
       Object.fromEntries(
-        entries().flatMap((entry) => [...givenKeys(entry, fillChevron)].map((key) => [key, true])),
+        [...entries(), { attributes: outerAttributes() }].flatMap((entry) =>
+          [...givenKeys(entry, fillChevron)].map((key) => [key, true]),
+        ),
       ),
     );
     const themedKey = (key: string | symbol): key is string =>
       typeof key === "string" && key in given;
-    const read = (key: string) =>
-      [props, ...entries(), values].map((layer) => Reflect.get(layer, key)).find(isGiven);
+    const read = (key: string) => {
+      const given = [props, ...entries(), values]
+        .map((layer): unknown => Reflect.get(layer, key))
+        .find(isGiven);
+      return key === "attributes" ? beside(given, outerAttributes()) : given;
+    };
     return new Proxy(
       {},
       {
@@ -229,7 +248,7 @@ export type FixedComponent<P> = ((props: P) => JSX.Element) & {
   withProps: (fixed: Fixed<P>) => FixedComponent<P>;
 };
 
-/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `title` only as text or `false`. */
+/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `cite` or a `title` only as text or `false`. */
 export function withProps<P extends object>(
   component: (props: P) => JSX.Element,
 ): (fixed: Fixed<P>) => FixedComponent<P> {

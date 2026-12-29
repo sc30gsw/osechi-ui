@@ -9,7 +9,6 @@ import {
   varsOf,
 } from "../../primitives/tests/support/model-graph.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import { booleanIn, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
 import {
   openSolidDiagnosticsGate,
@@ -19,7 +18,7 @@ import {
 const { DirectionProvider } = (await import("#/dist/index.js")) as typeof Library;
 
 const html = document.documentElement;
-const graph = await modelGraph(formalModels.direction);
+const graph = await modelGraph("formal/direction/Direction.tla.ts");
 const where = "the direction replay";
 
 let gate: SolidDiagnosticsGate;
@@ -58,7 +57,7 @@ function modelledProvider(start: Vars) {
     await new Promise((resolve) => setTimeout(resolve));
     flush();
   };
-  const steps: Readonly<Record<string, () => void>> = {
+  const steps: Readonly<Record<string, (value: string) => void>> = {
     mount: () => {
       page.shown = mounted(() => (
         <DirectionProvider {...props}>
@@ -66,22 +65,22 @@ function modelledProvider(start: Vars) {
         </DirectionProvider>
       ));
     },
-    write_none: () => writePage("none"),
-    write_ltr: () => writePage("ltr"),
-    write_rtl: () => writePage("rtl"),
-    write_auto: () => writePage("auto"),
-    set_ltr: () => controls().setDirection("ltr"),
-    set_rtl: () => controls().setDirection("rtl"),
+    write: (value) => writePage(value),
+    set: (value) => {
+      if (value !== "ltr" && value !== "rtl") throw new Error(`${value} is no direction.`);
+      controls().setDirection(value);
+    },
     toggle: () => controls().toggleDirection(),
     detectOn: () => detect(true),
     detectOff: () => detect(false),
   };
   return {
-    take: ({ label }: GraphEdge) => {
-      if (label === "look") return look();
-      const step = steps[label];
+    take: ({ action, label, parameters }: GraphEdge) => {
+      if (action === "look") return look();
+      const step = steps[action];
       if (step === undefined) throw new Error(`the page takes no step ${label}.`);
-      step();
+      const [value = ""] = parameters;
+      step(stringIn(value, where));
       flush();
       return undefined;
     },

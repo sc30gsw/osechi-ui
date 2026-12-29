@@ -1,3 +1,4 @@
+import { afterFormReset } from "#/src/after-form-reset.ts";
 import { createEffect, createMemo, onCleanup, untrack } from "solid-js";
 import { textPutBack } from "#/src/create-held-text.ts";
 import { floatOf, plainDigits } from "#/src/number-digits.ts";
@@ -99,6 +100,7 @@ export function createNumberField(props: NumberFieldProps) {
   let input: HTMLInputElement | undefined;
   let onScreen: string | undefined;
   let told: string | undefined;
+  let refused: { readonly text: string; readonly kept: NumberValue } | undefined;
   let askedInThisTick: NumberValue | undefined;
   const gone = new AbortController();
   onCleanup(() => gone.abort());
@@ -168,12 +170,14 @@ export function createNumberField(props: NumberFieldProps) {
         event !== undefined && "inputType" in event && String(event.inputType).endsWith("Forward"),
     };
     const next = editedNumber(from, made, now);
+    refused = event && { text: made.text, kept: untrack(value) };
     if (next.digits !== from && !untrack(() => isTaken(next.digits))) {
       show(field, from, caretBefore(from, made, now));
       return;
     }
     show(field, next.digits, next.caret);
     if (next.digits !== from) {
+      refused = undefined;
       tell(next.digits, valueOf(next.digits, now), { source: "event", event });
     }
   };
@@ -235,14 +239,25 @@ export function createNumberField(props: NumberFieldProps) {
     if (inside !== at) field.setSelectionRange(inside, inside);
   };
 
-  const readAfterTheReset = ({ target }: Event) => {
-    if (target !== input?.form) return;
-    setTimeout(() => {
-      if (input === undefined || gone.signal.aborted) return;
+  afterFormReset(
+    () => input,
+    () => input?.form,
+    () => {
+      if (input === undefined) return;
       if (!untrack(controlled)) setValue(untrack(() => props.defaultValue) ?? "");
       show(input, untrack(newestDigits), 0);
-    });
-  };
+    },
+  );
+
+  createEffect(
+    () => props.value,
+    (current) => {
+      if (refused === undefined || current !== refused.text) return;
+      const { kept } = refused;
+      refused = undefined;
+      props.onChange?.(kept as never);
+    },
+  );
 
   createEffect(digits, (next) => {
     const isNews = told !== undefined && told !== next;
@@ -264,7 +279,6 @@ export function createNumberField(props: NumberFieldProps) {
         { signal },
       );
       document.addEventListener("selectionchange", keepTheCaretInside, { signal });
-      document.addEventListener("reset", readAfterTheReset, { capture: true, signal });
     },
     text: () => textOf(digits(), rules()),
     number: () => floatOf(digits()),

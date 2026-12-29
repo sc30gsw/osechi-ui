@@ -277,6 +277,63 @@ test("a reset of the form brings defaultValue back", async () => {
   expect(input().value).toBe("$6");
 });
 
+test("a reset that the app cancels keeps the number", async () => {
+  const { host, input } = mounted(() => (
+    <form onReset={(event) => event.preventDefault()}>
+      <NumberInput aria-label="Price" defaultValue={5} />
+    </form>
+  ));
+  await userEvent.click(input());
+  await userEvent.keyboard("{End}6");
+  host.querySelector("form")?.reset();
+  await nextTask();
+  expect(input().value).toBe("56");
+});
+
+test("a reset of a form in a shadow root is followed by the next step", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = host.attachShadow({ mode: "open" });
+  const dispose = render(
+    () => (
+      <form>
+        <NumberInput aria-label="Price" defaultValue={5} />
+      </form>
+    ),
+    root,
+  );
+  cleanups.push(() => {
+    dispose();
+    host.remove();
+  });
+  flush();
+  const input = root.querySelector("input") as HTMLInputElement;
+  input.focus();
+  await userEvent.keyboard("{ArrowUp}");
+  expect(input.value).toBe("6");
+  root.querySelector("form")?.reset();
+  await nextTask();
+  await userEvent.keyboard("{ArrowUp}");
+  expect(input.value).toBe("6");
+});
+
+test("an app that stores the text of each input event keeps the number", async () => {
+  const [value, setValue] = createSignal<number | string>(5);
+  const { input } = mounted(() => (
+    <NumberInput
+      aria-label="Price"
+      prefix="$"
+      value={value()}
+      onChange={(next: number | string) => setValue(next)}
+      onInput={(event) => setValue(event.currentTarget.value)}
+    />
+  ));
+  await userEvent.click(input());
+  await userEvent.keyboard("{End}6");
+  expect([value(), input().value]).toEqual([56, "$56"]);
+  await userEvent.keyboard("x");
+  expect([value(), input().value]).toEqual([56, "$56"]);
+});
+
 test("handlersRef gives the app the steps, and readonly leaves only them", async () => {
   let handlers: Library.NumberInputHandlers | undefined;
   const { input, control } = alone({

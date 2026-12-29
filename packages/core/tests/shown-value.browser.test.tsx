@@ -30,6 +30,7 @@ const {
   PinInput,
   PillsInput,
   Popover,
+  Chip,
   Radio,
   Slider,
   Switch,
@@ -401,6 +402,39 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         ? press(target)
         : userEvent.click(document.body, { position: { x: 1, y: 300 } }),
     ),
+  },
+  Chip: {
+    alone: {
+      view: holding(false, ({ given, changed }) => (
+        <Chip checked={given()} data-testid="target" onChange={(next) => changed(next)}>
+          Tea
+        </Chip>
+      )),
+      act: press,
+      state: (target) => (target as HTMLInputElement).checked,
+    },
+  },
+  ChipGroup: {
+    "of one": {
+      view: holding<string | number | boolean | null>(null, ({ given, changed }) => (
+        <Chip.Group data-testid="target" value={given()} onChange={(next) => changed(next)}>
+          <Chip value="a">A</Chip>
+          <Chip value="b">B</Chip>
+        </Chip.Group>
+      )),
+      ...chosenOf(":checked"),
+    },
+    "of several": {
+      view: holding<string[]>([], ({ given, changed }) => (
+        <Chip.Group multiple value={given()} onChange={(next) => changed(next)}>
+          <Chip data-testid="target" value="a">
+            A
+          </Chip>
+        </Chip.Group>
+      )),
+      act: press,
+      state: (target) => (target as HTMLInputElement).checked,
+    },
   },
   Radio: {
     "two of one name": {

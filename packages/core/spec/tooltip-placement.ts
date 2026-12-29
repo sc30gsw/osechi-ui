@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { atRest, computed, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, computed, testColours, unbuilt, systemColor } from "#/spec/fixtures.ts";
 import type { Rendered } from "#/spec/format.ts";
 import {
   boxOf,
@@ -256,6 +256,23 @@ export const tooltipPlacement: readonly TooltipEntry[] = [
       const white = computed(root, "color");
       update({ color: "rgb(250, 250, 200)" });
       expect(computed(root, "color")).toBe(white);
+    },
+  }),
+  holds({
+    id: "Tooltip.look.forced-colors",
+    says: "with forced colours, which drop the shadow and give the page's own background, a line of the system's text colour goes round the tooltip, and its arrow takes that colour",
+    about: "part root",
+    fixture: shownTooltip({ withArrow: true }),
+    media: { forcedColors: true },
+    assert: (rendered) => {
+      const text = systemColor("CanvasText");
+      const edge = rendered.root;
+      expect([computed(edge, "outline-style"), computed(edge, "outline-width")]).toEqual([
+        "solid",
+        "1px",
+      ]);
+      expect(computed(edge, "outline-color")).toBe(text);
+      expect(computed(arrowOf(rendered), "background-color"), "the arrow").toBe(text);
     },
   }),
   holds({

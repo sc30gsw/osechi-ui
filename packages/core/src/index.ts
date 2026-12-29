@@ -23,6 +23,8 @@ export { Checkbox, type CheckboxProps } from "#/src/Checkbox.tsx";
 export { CheckboxCard, type CheckboxCardProps } from "#/src/CheckboxCard.tsx";
 export { CheckboxGroup, type CheckboxGroupProps } from "#/src/CheckboxGroup.tsx";
 export { CheckboxIndicator, type CheckboxIndicatorProps } from "#/src/CheckboxIndicator.tsx";
+export { Chip, type ChipProps } from "#/src/Chip.tsx";
+export { ChipGroup, type ChipGroupProps } from "#/src/ChipGroup.tsx";
 export { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
 export { Code, type CodeProps } from "#/src/Code.tsx";
 export { Collapse, type CollapseProps } from "#/src/Collapse.tsx";
@@ -56,6 +58,7 @@ export {
 export { EditableTextarea, type EditableTextareaProps } from "#/src/EditableTextarea.tsx";
 export { Fieldset, type FieldsetProps } from "#/src/Fieldset.tsx";
 export { Flex, type FlexProps } from "#/src/Flex.tsx";
+export { FloatingIndicator, type FloatingIndicatorProps } from "#/src/FloatingIndicator.tsx";
 export { Grid, type GridProps } from "#/src/Grid.tsx";
 export { GridCol, type GridColProps } from "#/src/GridCol.tsx";
 export { Group, type GroupProps } from "#/src/Group.tsx";
@@ -163,6 +166,7 @@ export {
   type CheckboxValue,
   type CheckboxVariant,
 } from "#/src/checkbox-types.ts";
+export { type ChipSize, type ChipValue, type ChipVariant } from "#/src/chip-types.ts";
 export { CloseIcon, type CloseIconProps } from "#/src/close-icon.tsx";
 export {
   alpha,

@@ -52,12 +52,29 @@ export function pickerInputStories({ name, periods: [first, second], range }: Wo
         await expect(args.onDropdownClose).toHaveBeenCalledOnce();
       },
     },
+    Held: {
+      args: { value: first.date, onChange: fn() },
+      play: async ({
+        args,
+        canvas,
+      }: CanvasContext & { readonly args: { readonly onChange?: unknown } }) => {
+        await open(canvas);
+        await pressed(second.control);
+        await closed();
+        await expect(args.onChange).toHaveBeenCalledWith(second.date);
+        await expect(input(canvas)).toHaveTextContent(first.text);
+      },
+    },
     StaysOpen: {
-      args: { closeOnChange: false, popoverProps: { shadow: "md" } },
-      play: async ({ canvas }: CanvasContext) => {
+      args: { closeOnChange: false, popoverProps: { shadow: "md" }, onDropdownClose: fn() },
+      play: async ({
+        args,
+        canvas,
+      }: CanvasContext & { readonly args: { readonly onDropdownClose?: unknown } }) => {
         await open(canvas);
         await pressed(first.control);
         await expect(input(canvas)).toHaveTextContent(first.text);
+        await expect(args.onDropdownClose).not.toHaveBeenCalled();
         await dropdown();
         await userEvent.keyboard("{Escape}");
         await closed();

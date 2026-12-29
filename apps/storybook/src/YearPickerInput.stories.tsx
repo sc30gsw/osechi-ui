@@ -1,9 +1,13 @@
 import { createYearPickerInput, YearPickerInput } from "@osechi/dates";
+import { Button } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
+import { yearsStoriesOf } from "#/calendar-stories.tsx";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { fieldStoriesOf, inputStories, pointerEventsOf } from "#/input-plays.ts";
 import { pickerInputStories } from "#/picker-input-plays.ts";
+import { openedAs, openedPicker, playOf } from "#/opened-picker.ts";
+import * as picked from "#/src/YearPicker.stories.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const name = "When";
@@ -27,6 +31,8 @@ const picker = pickerInputStories({
   range: "2026 – 2028",
 });
 
+const pages = yearsStoriesOf((props) => <YearPickerInput {...openedPicker} {...props} />);
+
 const input = inputStories({ error: "Too early", success: "Looks good", role: null, name });
 
 const fieldStories = fieldStoriesOf(null, { label: "Arrival", error: "Too early" });
@@ -36,6 +42,8 @@ export const Configurator: Story = configuratorOf(meta);
 export const Default: Story = {};
 
 export const Picked: Story = { ...picker.Picked, play: picker.Picked.play };
+
+export const Held: Story = { ...picker.Held, play: picker.Held.play };
 
 export const StaysOpen: Story = { ...picker.StaysOpen, play: picker.StaysOpen.play };
 
@@ -81,9 +89,7 @@ export const OpenedByTheApp: Story = {
     const controller = createYearPickerInput({ defaultDate: "2026-03-14" });
     return (
       <>
-        <button type="button" onClick={() => controller.openDropdown()}>
-          Open it
-        </button>
+        <Button onClick={() => controller.openDropdown()}>Open it</Button>
         <YearPickerInput {...args} controller={controller} />
       </>
     );
@@ -370,4 +376,82 @@ export const RightSectionVisiblePainted: Story = {
 export const RightSectionVisibleStroke: Story = {
   ...pointerEventsOf("right", "visibleStroke", name),
   play: pointerEventsOf("right", "visibleStroke", name).play,
+};
+
+export const Deselects: Story = { ...openedAs(picked.Deselects), play: playOf(picked.Deselects) };
+
+export const SeveralYears: Story = {
+  ...openedAs(picked.SeveralYears),
+  play: playOf(picked.SeveralYears),
+};
+
+export const Range: Story = { ...openedAs(picked.Range), play: playOf(picked.Range) };
+
+export const RangeOfOne: Story = {
+  ...openedAs(picked.RangeOfOne),
+  play: playOf(picked.RangeOfOne),
+};
+
+export const Presets: Story = { ...openedAs(picked.Presets), play: playOf(picked.Presets) };
+
+export const Limits: Story = { ...openedAs(picked.Limits), play: playOf(picked.Limits) };
+
+export const ColumnsOfYears: Story = {
+  ...openedAs(picked.ColumnsOfYears),
+  play: playOf(picked.ColumnsOfYears),
+};
+
+export const FormattedPicker: Story = {
+  ...openedAs(picked.Formatted),
+  play: playOf(picked.Formatted),
+};
+
+export const DefaultPages: Story = { ...openedAs(pages.defaults), play: pages.defaults.play };
+
+export const NoYearKeys: Story = { ...openedAs(pages.noYearKeys), play: pages.noYearKeys.play };
+
+export const Japanese: Story = { ...openedAs(pages.japanese), play: pages.japanese.play };
+
+export const RangeNotOfOne: Story = {
+  ...openedAs(picked.RangeNotOfOne),
+  play: playOf(picked.RangeNotOfOne),
+};
+
+export const FullWidth: Story = {
+  args: {
+    ...openedPicker,
+    fullWidth: true,
+    popoverProps: { ...openedPicker.popoverProps, width: "target" },
+  },
+  play: async ({ canvas }) => {
+    const { width } = canvas.getByLabelText(name).getBoundingClientRect();
+    await waitFor(() =>
+      expect(canvas.getByRole("grid").getBoundingClientRect().width).toBeGreaterThan(width / 2),
+    );
+  },
+};
+
+export const NoCellSpacing: Story = {
+  ...openedAs(pages.noCellSpacing),
+  play: pages.noCellSpacing.play,
+};
+
+export const NamedArrows: Story = { ...openedAs(pages.namedArrows), play: pages.namedArrows.play };
+
+export const Large: Story = { ...openedAs(pages.large), play: pages.large.play };
+
+export const TurnsThePage: Story = {
+  ...openedAs(pages.turnsThePage),
+  play: pages.turnsThePage.play,
+};
+
+export const Picks: Story = { ...openedAs(pages.picks), play: pages.picks.play };
+
+export const HeldPage: Story = { ...pages.heldPage, play: pages.heldPage.play };
+
+export const TwoDecades: Story = { ...openedAs(pages.twoDecades), play: pages.twoDecades.play };
+
+export const KeepsThePressedOne: Story = {
+  ...openedAs(picked.Default),
+  play: playOf(picked.Default),
 };

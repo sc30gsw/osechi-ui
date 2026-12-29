@@ -73,7 +73,15 @@ export function createPinBoard(code: PinCode): PinBoard {
   const askFor = (next: PinCells) => {
     before = untrack(newest);
     asked = next;
-    setValue(next);
+    const wasAnnounced = announced;
+    try {
+      setValue(next);
+    } catch (error) {
+      asked = undefined;
+      announced = wasAnnounced;
+      tellComplete = undefined;
+      throw error;
+    }
   };
   const hold = (next: PinFocus) => {
     focus = next;

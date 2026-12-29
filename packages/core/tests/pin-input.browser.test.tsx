@@ -176,6 +176,33 @@ test("a code that the app clears as it hears of it leaves the cells empty and is
   expect(completed, "the next whole code").toEqual(["1234"]);
 });
 
+test("a code whose onChange throws is forgotten", async () => {
+  const heard: string[] = [];
+  const made: { code?: ReturnType<typeof createPinInput>; set?: (value: string) => void } = {};
+  mounted(() => {
+    const [value, setValue] = createSignal("1");
+    const code = createPinInput({
+      length: 2,
+      value,
+      onChange: (next) => {
+        if (next === "12") throw new Error("refused");
+        heard.push(next);
+        setValue(next);
+      },
+      onComplete: (next) => heard.push(`complete ${next}`),
+    });
+    Object.assign(made, { code, set: setValue });
+    return <PinInput controller={code} />;
+  });
+  expect(() => made.code?.setValue("12")).toThrow("refused");
+  made.set?.("");
+  flush();
+  made.code?.setFieldValue(0, "5");
+  flush();
+  await settled();
+  expect(heard).toEqual(["5"]);
+});
+
 test("a command that only moves the focus works while the code still loads", () => {
   const made: { code?: ReturnType<typeof createPinInput> } = {};
   mounted(() => {

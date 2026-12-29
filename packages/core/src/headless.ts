@@ -52,7 +52,15 @@ export { carousel } from "@ui-sdk/core/carousel";
 export { collapsible, createCollapsibleController } from "@ui-sdk/core/collapsible";
 export { dialog } from "@ui-sdk/core/dialog";
 export { input, textarea } from "@ui-sdk/core/input";
-export { createChange, createVirtualizer, definePrimitive, isRTL } from "@ui-sdk/core";
+export {
+  createChange,
+  createRovingFocus,
+  createVirtualizer,
+  definePrimitive,
+  isRTL,
+  selects,
+} from "@ui-sdk/core";
+export { usePrimitive };
 export { popover } from "@ui-sdk/core/popover";
 export { scrollArea } from "@ui-sdk/core/scroll-area";
 export { separator } from "@ui-sdk/core/separator";
@@ -233,15 +241,9 @@ export function bindSlot(
     dispatchers.set(name, dispatch);
     return dispatch;
   };
-  let named = "";
-  let dispatching: Record<string, (event: Handled) => void> = {};
   const handlers = () => {
     const names = inOrder.flatMap((props) => Object.keys(props)).filter(isHandlerProp);
-    if (names.join() !== named) {
-      named = names.join();
-      dispatching = Object.fromEntries(names.map((name) => [name, dispatcherOf(name)]));
-    }
-    return dispatching;
+    return Object.fromEntries(names.map((name) => [name, dispatcherOf(name)]));
   };
   return merge(behaviour, oursAlone(ours, attributes), handlers, {
     ref: untrack(() =>

@@ -23,14 +23,14 @@ describe("an agent on the development playground", () => {
     const { live, multiple } = nativeSelectNames;
     const shown = () => section.getByRole("combobox", { name: live, exact: true }).inputValue();
 
-    await caption(browser, "NativeSelect", "Before: the app holds Osaka.");
+    await caption(browser, "NativeSelect", "エージェントが選ぶ前：アプリの値は Osaka。");
     expect(await asks(page, live, "Kyoto")).toEqual({ ok: true, value: "Kyoto" });
-    await caption(browser, "NativeSelect", "After: an agent chose Kyoto, and the app took it.");
+    await caption(browser, "NativeSelect", "エージェントが Kyoto を選んだ後：アプリが受け取った。");
     expect(await shown()).toBe("Kyoto");
     expect(await section.locator("output").first().textContent()).toBe("Kyoto");
 
     expect((await asks(page, live, "Nara")).ok).toBe(false);
-    await caption(browser, "NativeSelect", "After: the agent cannot choose Nara, which is closed.");
+    await caption(browser, "NativeSelect", "Nara を選ぼうとした後：選べない項目なので変わらない。");
     expect(await shown()).toBe("Kyoto");
 
     await section.getByRole("button", { name: "Refuse the choice", exact: true }).click();
@@ -38,12 +38,16 @@ describe("an agent on the development playground", () => {
     await caption(
       browser,
       "NativeSelect",
-      "After: the app refused Tokyo, and the agent sees Kyoto.",
+      "アプリが Tokyo を断った後：エージェントには Kyoto が見える。",
     );
     expect(await shown()).toBe("Kyoto");
 
     const cities = ["Sapporo", "Sendai"];
     expect(await asks(page, multiple, cities)).toEqual({ ok: true, value: cities });
-    await caption(browser, "NativeSelect", "After: the agent chose two values at once.");
+    await caption(
+      browser,
+      "NativeSelect",
+      "エージェントが 2 つ同時に選んだ後：両方が選ばれている。",
+    );
   });
 });

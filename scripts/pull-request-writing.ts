@@ -1,14 +1,12 @@
 import { jargon } from "#/scripts/pull-request-jargon.ts";
-import { type Markdown, outsideCodeSpans, parseMarkdown } from "#/scripts/markdown.ts";
+import { shownCasesOf, imagesEnd, imagesStart } from "#/scripts/pull-request-cases.ts";
 import {
-  evidenceMarker,
-  hasProse,
-  imagesBlockOf,
-  imagesEnd,
-  imagesStart,
-  isChart,
+  type Markdown,
+  outsideCodeSpans,
+  parseMarkdown,
   sectionNamed,
-} from "#/scripts/pull-request-text.ts";
+} from "#/scripts/markdown.ts";
+import { evidenceMarker, hasProse, imagesBlockOf, isChart } from "#/scripts/pull-request-text.ts";
 
 type PullRequestText = { title: string; body: string };
 
@@ -117,11 +115,15 @@ function lengthProblems(markdown: Markdown): string[] {
   );
   const block = imagesBlockOf(markdown);
   const imageLines = Math.min(block.lines, block.images * linesPerImage);
-  const counted = lines.length - uncounted - evidenceLines(lines) - imageLines;
+  const caseLines = shownCasesOf(markdown).reduce(
+    (sum, { evidenceLines: held }) => sum + Math.min(held, linesPerImage),
+    0,
+  );
+  const counted = lines.length - uncounted - evidenceLines(lines) - imageLines - caseLines;
   return counted < lineLimit
     ? []
     : [
-        `The body has ${counted} lines, not counting up to ${chartLineCap} lines of each mermaid chart and ${chartLinesCap} of all of them, the evidence-video marker, up to ${evidenceBlocksCap} blocks of ${evidenceBlockLines} lines in the shape the owner's bot writes, or up to ${linesPerImage} lines for each image between ${imagesStart} and ${imagesEnd}. Keep it a one-minute briefing under ${lineLimit} lines, and keep the history of each review round in the coordinator's private notes.`,
+        `The body has ${counted} lines, not counting up to ${chartLineCap} lines of each mermaid chart and ${chartLinesCap} of all of them, the evidence-video marker, up to ${evidenceBlocksCap} blocks of ${evidenceBlockLines} lines in the shape the owner's bot writes, or up to ${linesPerImage} lines for each image between ${imagesStart} and ${imagesEnd} and for the images and explanations under each case line. Keep it a one-minute briefing under ${lineLimit} lines, and keep the history of each review round in the coordinator's private notes.`,
       ];
 }
 

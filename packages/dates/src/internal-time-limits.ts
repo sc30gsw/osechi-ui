@@ -56,10 +56,13 @@ type PickerLimits = {
   readonly withSeconds: boolean;
 };
 
+function filledTime(start: readonly number[], rest: number): readonly number[] {
+  return [start[0] ?? 0, start[1] ?? rest, start[2] ?? rest];
+}
+
 export function isTimeOutside(start: readonly number[], limits: PickerLimits): boolean {
-  const [hours = 0, minutes, seconds] = start;
-  const first = secondsOfTime(clockText([hours, minutes ?? 0, seconds ?? 0]));
-  const last = secondsOfTime(clockText([hours, minutes ?? 59, seconds ?? 59]));
+  const first = secondsOfTime(clockText(filledTime(start, 0)));
+  const last = secondsOfTime(clockText(filledTime(start, 59)));
   const isPastTheLast = limits.max ? first > secondsOfTime(limits.max) : false;
   if (!limits.min || isPastTheLast) return isPastTheLast;
   const lastShown = limits.withSeconds ? last : Math.floor(last / 60) * 60;

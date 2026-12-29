@@ -1,5 +1,6 @@
 import { clampTime, onTwelveHours } from "#/src/internal-time.ts";
 import {
+  changedFields,
   noFields,
   pastedTime,
   readTimeFields,
@@ -25,7 +26,7 @@ export function fieldsStep(
   change: Partial<TimeFields>,
   settings: TimeSettings,
 ): TimeStep {
-  const fields = { ...before, ...change };
+  const fields = changedFields(before, change);
   const tells = writeTimeFields(fields, settings);
   const isStillNoTime = tells === "" && writeTimeFields(before, settings) === "";
   return isStillNoTime ? { fields } : { fields, tells };
@@ -39,13 +40,17 @@ export function numberInTheField(
   return Math.trunc(Math.min(Math.max(value, 0), last));
 }
 
+function hoursOnTheClock(hours: number | null, settings: TimeSettings): number | null {
+  const isPastTheClock = settings.format === "12h" && hours !== null && hours > 12;
+  return isPastTheClock ? onTwelveHours(hours) : hours;
+}
+
 export function hoursStep(
   before: TimeFields,
   hours: number | null,
   settings: TimeSettings,
 ): TimeStep {
-  const isPastTheClock = settings.format === "12h" && hours !== null && hours > 12;
-  const onTheClock = isPastTheClock ? onTwelveHours(hours) : hours;
+  const onTheClock = hoursOnTheClock(hours, settings);
   const last = settings.type === "duration" ? undefined : 23;
   return fieldsStep(before, { hours: numberInTheField(onTheClock, last) }, settings);
 }

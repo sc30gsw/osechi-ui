@@ -706,6 +706,7 @@ const withNoError = ":not(:user-invalid, [data-error]";
 const focusesOfAField = {
   ":focus-visible": `:focus-visible${withNoError}`,
   "[focusedDatetime]": `[\`\${focusedDatetime}${withNoError}`,
+  "[holdsTheFocus]": `[\`\${holdsTheFocus}${withNoError}`,
 } as const;
 const statesOfAField = [":user-invalid", "[data-error]", "[data-success]"];
 const errorStates = [":user-invalid", "[data-error]"];
@@ -803,15 +804,6 @@ type OtherOutline = {
 };
 
 const otherwiseOutlined: readonly OtherOutline[] = [
-  {
-    file: "packages/core/src/Input.tsx",
-    property: "outlineStyle",
-    value:
-      '{default:"none",[focusedDatetime]:"solid",":focus-visible":"solid",":has(:focus)":"solid"}',
-    alone: false,
-    reason:
-      "the frame of an input that is split into fields draws the ring while a field has focus",
-  },
   {
     file: "packages/core/src/PopoverDropdown.tsx",
     property: "outline",
@@ -928,6 +920,13 @@ const theDateFieldLine = `outlineColor: {
     ":is([data-error], [data-success])": { default: "0.0625rem", ":focus-visible": focusRing.width, [focusedDatetime]: focusRing.width },
   }`;
 
+const theFrameLine = theDateFieldLine
+  .replace(
+    "[`${focusedDatetime}:not(:user-invalid, [data-error])`]: focusRing.color,",
+    "$&\n    [`${holdsTheFocus}:not(:user-invalid, [data-error])`]: focusRing.color,",
+  )
+  .replaceAll("[focusedDatetime]: focusRing.width", "$&, [holdsTheFocus]: focusRing.width");
+
 test.each([
   ["the line of a field", theFieldLine, 0],
   [
@@ -990,6 +989,15 @@ test.each([
     "a field's line that is clear on the focus of a date input alone",
     theDateFieldLine.replace(
       "[`${focusedDatetime}:not(:user-invalid, [data-error])`]: focusRing.color,",
+      "",
+    ),
+    1,
+  ],
+  ["the line of a field that holds smaller fields", theFrameLine, 0],
+  [
+    "a field's line that is clear on the focus of a smaller field in it",
+    theFrameLine.replace(
+      "[`${holdsTheFocus}:not(:user-invalid, [data-error])`]: focusRing.color,",
       "",
     ),
     1,

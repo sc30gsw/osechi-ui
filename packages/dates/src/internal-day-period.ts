@@ -39,7 +39,7 @@ export function dayPeriodAtTheEnd(
 
 export type DayPeriodStep = FieldStep<DayPeriod | null> & { readonly typed: string };
 
-const latinKeys: Readonly<Record<string, DayPeriod>> = { a: "am", p: "pm" };
+const latinKeys: Readonly<Record<string, DayPeriod>> = Object.freeze({ a: "am", p: "pm" });
 
 function typedStep(
   character: string,
@@ -62,20 +62,21 @@ export function dayPeriodKeyStep(
   field: { readonly value: DayPeriod | null; readonly typed: string },
   labels: TimePickerAmPmLabels,
 ): DayPeriodStep | undefined {
-  const { value, typed } = field;
   if (isEraser(key)) {
-    const onlyDropsTheTyped = typed !== "" && value === null;
-    return { ...(onlyDropsTheTyped ? {} : eraseStep(value)), typed: "" };
+    const onlyDropsTheTyped = field.typed !== "" && field.value === null;
+    return { ...(onlyDropsTheTyped ? {} : eraseStep(field.value)), typed: "" };
   }
   if (isShortcut(key)) return undefined;
   if (key.key === "ArrowLeft") return { moves: "previous", typed: "" };
   if (key.key === "Home") return { value: "am", typed: "" };
   if (key.key === "End") return { value: "pm", typed: "" };
   if (key.key === "ArrowUp" || key.key === "ArrowDown") {
-    return { value: value === "am" ? "pm" : "am", typed: "" };
+    return { value: field.value === "am" ? "pm" : "am", typed: "" };
   }
   const isCharacter = Array.from(key.key).length === 1 && key.key !== " ";
-  return isCharacter ? (typedStep(key.key, typed, labels) ?? { typed }) : undefined;
+  return isCharacter
+    ? (typedStep(key.key, field.typed, labels) ?? { typed: field.typed })
+    : undefined;
 }
 
 export function dayPeriodTextStep(

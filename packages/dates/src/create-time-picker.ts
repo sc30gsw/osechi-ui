@@ -28,11 +28,13 @@ import type {
   TimePickerType,
 } from "#/src/types.ts";
 
+type ReadOnce<Value> = Value;
+
 export type CreateTimePickerOptions = {
   /** While it reads anything but `undefined`, the app holds the time, written `HH:mm`, or `HH:mm:ss` with `withSeconds`, and `""` for none. */
   value?: Accessor<string | undefined>;
   /** The time at first while `value` is not given or is `""`. */
-  defaultValue?: string;
+  defaultValue?: ReadOnce<string>;
   /** Called with the time once every field has a value, and with `""` when a whole time loses one, on `clear`, and when `setValue` is given no time. */
   onChange?: (value: string) => void;
   /** `duration` holds a length of time: the hours pass 24 and `format` is not read. */

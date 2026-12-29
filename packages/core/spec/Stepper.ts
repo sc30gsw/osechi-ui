@@ -589,6 +589,17 @@ const entries: readonly StepperEntry[] = [
     status: "holds",
   },
   {
+    id: "Stepper.controller.null",
+    says: "null for controller is as none: active holds the step, and without a handler the steps take no press",
+    about: "prop controller",
+    fixture: three({ controller: null, active: 2 }),
+    assert: (drawn) => {
+      expect(activeOf(drawn), "active").toBe(2);
+      expect(pressable(drawn), "pressable").toEqual([false, false, false]);
+    },
+    status: "holds",
+  },
+  {
     id: "Stepper.controller.registers",
     says: "a Stepper tells its controller how many steps it has, and lets go of them when it gets another controller",
     about: "prop controller",

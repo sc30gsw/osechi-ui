@@ -50,9 +50,21 @@ const lookOf = (element: Element) => getComputedStyle(element);
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
+  args: {
+    allowNextStepsSelect: true,
+    iconPosition: "left",
+    keepMounted: false,
+    labelPosition: "right",
+    orientation: "horizontal",
+  },
   play: async ({ args, canvas, userEvent }) => {
     await expect(step(canvas, /Address/)).toHaveAttribute("aria-current", "step");
     await expect(canvas.getByText("Write your address.")).toBeVisible();
+    const icon = iconOf(canvas, /Address/).getBoundingClientRect();
+    const label = canvas.getByText("Address").getBoundingClientRect();
+    await expect(label.left).toBeGreaterThan(icon.right);
+    await expect(label.top).toBeLessThan(icon.bottom);
+    await expect(iconOf(canvas, /Payment/).getBoundingClientRect().top).toBe(icon.top);
     await userEvent.click(step(canvas, /Payment/));
     await expect(await canvas.findByText("Write the number of your card.")).toBeVisible();
     await expect(canvas.queryByText("Write your address.")).toBeNull();
@@ -102,13 +114,22 @@ export const IconOnTheRight: Story = {
 };
 
 export const Narrow: Story = {
-  args: { w: 320 },
+  args: { w: 320, wrap: true },
   play: async ({ canvas }) => {
     const [account, payment] = [/Account/, /Payment/].map((name) =>
       step(canvas, name).getBoundingClientRect(),
     );
     await expect(payment.top).toBeGreaterThanOrEqual(account.bottom);
     await expect(payment.right).toBeLessThanOrEqual(account.left + 320);
+  },
+};
+
+export const OnOneLine: Story = {
+  args: { w: 320, wrap: false },
+  play: async ({ canvas }) => {
+    await expect(step(canvas, /Payment/).getBoundingClientRect().top).toBeLessThan(
+      step(canvas, /Account/).getBoundingClientRect().bottom,
+    );
   },
 };
 
@@ -155,6 +176,13 @@ export const WhiteTick: Story = {
   args: { color: "rgb(0, 100, 0)", autoContrast: false },
   play: async ({ canvas }) => {
     await expect(lookOf(iconOf(canvas, /Account/)).color).toBe("rgb(255, 255, 255)");
+  },
+};
+
+export const ContrastingTick: Story = {
+  args: { color: "rgb(255, 255, 0)", autoContrast: true },
+  play: async ({ canvas }) => {
+    await expect(lookOf(iconOf(canvas, /Account/)).color).not.toBe("rgb(255, 255, 255)");
   },
 };
 

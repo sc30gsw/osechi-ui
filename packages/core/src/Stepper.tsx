@@ -107,7 +107,7 @@ export type StepperProps = ElementProps<
     /** `Stepper.Step`s and one `Stepper.Completed`, also from `For`, `Show`, a context or a component of yours, but not inside an element. Any other element takes the place of a step with no content. Put a `Loading` or an `Errored` around the `Stepper` or inside the content or the label of a step, and never around a step, which the `Stepper` then does not see. */
     children?: JSX.Element;
     /** What `createStepper` returns. It then holds the active step, and `active`, `defaultActive` and `onActiveChange` are ignored. */
-    controller?: StepperController;
+    controller?: StepperController | null;
     /** The index of the active step. The app then holds it. Without `onActiveChange` or `onStepClick` the steps take no press. */
     active?: number;
     /** The first active step while the app does not hold it, `0` unless given. */
@@ -229,7 +229,7 @@ export function Stepper(rawProps: StepperProps) {
             props.onStepClick?.(step);
           },
           takesPresses: () =>
-            props.controller !== undefined ||
+            Boolean(props.controller) ||
             props.active === undefined ||
             typeof props.onActiveChange === "function" ||
             typeof props.onStepClick === "function",

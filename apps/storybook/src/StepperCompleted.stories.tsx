@@ -12,7 +12,7 @@ const meta = {
     <Stepper defaultActive={2}>
       <Stepper.Step label="Account">Choose a name.</Stepper.Step>
       <Stepper.Step label="Address">Write your address.</Stepper.Step>
-      <Stepper.Completed>{args.children}</Stepper.Completed>
+      <Stepper.Completed {...args} />
     </Stepper>
   ),
 } satisfies ComponentMeta<typeof Stepper.Completed>;

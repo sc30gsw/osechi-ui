@@ -1,9 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
-import { isServer, type JSX } from "@solidjs/web";
-import { children, createSignal, isHydrating, onSettled, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { children, Show } from "solid-js";
 import { AvatarGroupContext } from "#/src/avatar-group-context.ts";
 import { Avatar } from "#/src/Avatar.tsx";
 import { avatarGroupVariables } from "#/src/AvatarGroup.variables.ts";
+import { KeptUntilHydrated } from "#/src/kept-until-hydrated.tsx";
 import {
   createParts,
   defaultsOf,
@@ -52,10 +53,6 @@ function ShownAvatars(props: AvatarGroupProps) {
   const shown = () => avatars().slice(0, props.max);
   const beyond = () => avatars().slice(shown().length);
   const hidden = () => (props.total ?? avatars().length) - shown().length;
-  const [awaitsHydration, setAwaitsHydration] = createSignal(isServer || isHydrating());
-  onSettled(() => {
-    setAwaitsHydration(false);
-  });
   return (
     <>
       {shown()}
@@ -67,8 +64,8 @@ function ShownAvatars(props: AvatarGroupProps) {
           {props.renderOverflow?.(hidden())}
         </Show>
       </Show>
-      <Show when={awaitsHydration() && beyond().length > 0}>
-        <span hidden>{beyond()}</span>
+      <Show when={beyond().length > 0}>
+        <KeptUntilHydrated>{beyond()}</KeptUntilHydrated>
       </Show>
     </>
   );

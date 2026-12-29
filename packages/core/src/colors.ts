@@ -67,7 +67,7 @@ export type ColorProps<
 export type ColorOption<Variant extends ColorVariant = ColorVariant> = {
   readonly variants: readonly Variant[];
   readonly default: NoInfer<Variant>;
-  readonly painted?: () => Readonly<Record<string, unknown>>;
+  readonly painted?: () => Readonly<Partial<Record<ColorPropKey, unknown>>>;
 };
 
 export type FilledColorOption = {

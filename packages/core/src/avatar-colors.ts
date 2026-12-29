@@ -1,4 +1,4 @@
-import type { ColorProps, OsechiColor } from "#/src/colors.ts";
+import type { ColorPropKey, ColorProps, OsechiColor } from "#/src/colors.ts";
 
 export const variantsOfAvatar = [
   "filled",
@@ -51,7 +51,7 @@ export function paintedAvatar(given: {
   readonly gradient?: object;
   readonly name?: string;
   readonly allowedInitialsColors?: readonly string[];
-}): Readonly<Record<string, unknown>> {
+}): Readonly<Partial<Record<ColorPropKey, unknown>>> {
   const { color, variant, autoContrast, gradient, name, allowedInitialsColors } = given;
   const picked = color === "initials" ? colorOfName(name, allowedInitialsColors) : color;
   if (!picked && !variant) return { color: "gray", variant: "filled", autoContrast: true };

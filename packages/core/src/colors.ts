@@ -48,15 +48,13 @@ export type OsechiGradient = {
   deg?: number;
 };
 
-type ColorOrAKeyword<Keyword extends string> = [Keyword] extends [never]
-  ? { color?: OsechiColor }
-  : { color?: Palette | Keyword | (string & {}) };
-
 /** @public */
 export type ColorProps<
   Variant extends ColorVariant = ColorVariant,
   Keyword extends string = never,
-> = ColorOrAKeyword<Keyword> & {
+> = ([Keyword] extends [never]
+  ? { color?: OsechiColor }
+  : { color?: Palette | Keyword | (string & {}) }) & {
   variant?: Variant;
   /** The theme's `autoContrast` unless given. On, the text on a solid colour is the one that meets its contrast: a palette's own text, or black or white for a shade or any other colour. `false` makes it the theme's white. */
   autoContrast?: boolean;

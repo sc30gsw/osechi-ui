@@ -52,7 +52,7 @@ export function takeOfferedProps(own: () => AnyProps): OfferedProps {
     field = element;
     if (untrack(held)) giveRef(given.ref, element);
   };
-  const ownRef = ownFieldRef(own());
+  const ownRef = createMemo(ownFieldRef(own()));
   const ref = createMemo(() => [ownRef(), reached]);
   createEffect(held, (holds, heldBefore) => {
     if (holds && heldBefore === false && field !== undefined) giveRef(given.ref, field);

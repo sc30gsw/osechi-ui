@@ -123,6 +123,18 @@ test("the ref of a field in a target is called once, however often the dropdown 
   expect(refs).toEqual([field]);
 });
 
+test("a field in a target keeps its ref when other props of its spread change", () => {
+  const ref = vi.fn();
+  const [title, setTitle] = createSignal("first");
+  const rest = () => ({ title: title() });
+  using shows = page(() => <TextInput data-testid="field" {...rest()} ref={ref} />);
+  const field = shows.get("field");
+  setTitle("second");
+  flush();
+  expect(field.title).toBe("second");
+  expect(ref.mock.calls).toEqual([[field]]);
+});
+
 test("a field drawn as a select becomes the target, starts at its default, and calls its ref once", async () => {
   const ref = vi.fn();
   using shows = page(() => (

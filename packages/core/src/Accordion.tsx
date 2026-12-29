@@ -132,7 +132,7 @@ function openListOf(value: OpenValue): string[] {
   return typeof value === "string" ? [value] : [...value];
 }
 
-function pressedInNewest(
+function changedInNewest(
   shown: readonly string[],
   newest: readonly string[],
   next: readonly string[],
@@ -179,17 +179,16 @@ export function Accordion(rawProps: AccordionProps) {
     multiple: multiple(),
     collapsible: !props.disableCollapse,
     keepMounted: true,
-    onValueChange: (next: string[], sdk: { reason: string; cancel: () => void }) => {
+    onValueChange: (next: string[], sdk: { cancel: () => void }) => {
       if (pushing) return;
       if (!acceptsTheRequest(openListOf(value()), next, multiple(), props.disableCollapse)) {
         sdk.cancel();
         return;
       }
       const controlled = props.value !== undefined;
-      const open =
-        controlled && sdk.reason === "trigger-press"
-          ? pressedInNewest(openListOf(value()), openListOf(latest(value)), next)
-          : next;
+      const open = controlled
+        ? changedInNewest(openListOf(value()), openListOf(latest(value)), next)
+        : next;
       const request = () => setValue(multiple() ? open : (next[0] ?? null));
       if (!controlled && onceSettled !== undefined && isUserPress()) {
         onceSettled.push(() => {

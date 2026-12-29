@@ -16,6 +16,7 @@ import { atRest, ended, endsByHand, heldPartway } from "#/tests/moments.ts";
 import { openSolidDiagnosticsGate } from "../../../tests/support/solid-diagnostics.ts";
 import { holdBackStartedTransitions } from "#/tests/unstarted-transition.ts";
 
+const { createAgent } = await import("#/dist/headless.js");
 const { Accordion } = (await import("#/dist/index.js")) as typeof Library;
 
 const stylesheet = document.createElement("link");
@@ -869,6 +870,24 @@ test("a controlled accordion opens an item pressed again after the app took back
   expect({ calls: accordion.calls, expanded: accordion.expanded() }).toEqual({
     calls: ["a", "a"],
     expanded: ["a"],
+  });
+});
+
+test("a controlled accordion with multiple keeps an item pressed open when an agent opens another while their page is loading", async () => {
+  using accordion = controlledBesideAFetch({ multiple: true }, ["c"]);
+  await accordion.lands('Page ["c"]');
+  accordion.press("a");
+  expect(accordion.page(), "the fetch holds the page").toBe('Page ["c"]');
+  const agent = await createAgent();
+  const { ref } = agent.snapshot().find((each) => each.component === "accordion") ?? { ref: "" };
+  await agent.act({ steps: [{ ref, action: "open", args: ["b"] }] });
+  await accordion.lands('Page ["c","a","b"]');
+  expect({ calls: accordion.calls, expanded: accordion.expanded() }).toEqual({
+    calls: [
+      ["c", "a"],
+      ["c", "a", "b"],
+    ],
+    expanded: ["a", "b", "c"],
   });
 });
 

@@ -234,15 +234,9 @@ export function bindSlot(
     dispatchers.set(name, dispatch);
     return dispatch;
   };
-  let named = "";
-  let dispatching: Record<string, (event: Handled) => void> = {};
   const handlers = () => {
     const names = inOrder.flatMap((props) => Object.keys(props)).filter(isHandlerProp);
-    if (names.join() !== named) {
-      named = names.join();
-      dispatching = Object.fromEntries(names.map((name) => [name, dispatcherOf(name)]));
-    }
-    return dispatching;
+    return Object.fromEntries(names.map((name) => [name, dispatcherOf(name)]));
   };
   return merge(behaviour, oursAlone(ours, attributes), handlers, {
     ref: untrack(() =>

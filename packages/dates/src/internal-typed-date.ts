@@ -28,12 +28,12 @@ function hasTheNumbersOf(dateTime: Temporal.PlainDateTime, text: string): boolea
   return dateTime.month === Number(month) && dateTime.day === Number(day);
 }
 
-const threeNumbers = /\d[-/. ]\d{1,2}[-/. ]\d/;
+const numbersInARow = /\d\s*[-/.]\s*\d|\d\s+\d{1,2}\s+\d/;
 
 function dayWrittenIn(text: string): number | undefined {
   const withoutTimes = text.replaceAll(/\d+:[\d:.]+/g, " ");
   const numbers = (withoutTimes.match(/\d+/g) ?? []).map(Number);
-  if (!threeNumbers.test(withoutTimes)) return numbers.find((number) => number <= 31);
+  if (!numbersInARow.test(withoutTimes)) return numbers.find((number) => number <= 31);
   return numbers[0] > 31 ? numbers[2] : numbers[1];
 }
 

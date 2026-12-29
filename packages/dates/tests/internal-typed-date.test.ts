@@ -58,6 +58,8 @@ test("a text that names no date gives none", () => {
     "2026.02.30",
     "Sat, 02/30/2026",
     "2/30/03",
+    "2/30",
+    "02 / 30 / 2026",
     "February 30, 02",
   ];
   expect(texts.map((text) => typedDate(text, options))).toEqual(texts.map(() => null));

@@ -134,13 +134,16 @@ export function Select<Value extends ComboboxOptionValue = string>(rawProps: Sel
     const options = parsedComboboxData(props.data);
     return { options, lookup: lookupOf(options) };
   });
-  const { hearEdit } = createSearchedChoice({ store, lookup: () => data().lookup, of: props });
+  const { isEdited, empty, hearEdit } = createSearchedChoice({
+    store,
+    lookup: () => data().lookup,
+    of: props,
+  });
 
-  const isFiltered = () => props.searchable && store.valueOption()?.label !== store.search();
   const shown = createMemo(() =>
     (props.filter ?? filteredByLabel)({
       options: data().options,
-      search: isFiltered() ? store.search() : "",
+      search: isEdited() ? store.search() : "",
       limit: props.limit ?? Infinity,
     }),
   );
@@ -149,7 +152,7 @@ export function Select<Value extends ComboboxOptionValue = string>(rawProps: Sel
     const held = store.getValue();
     if (isLeaving && value === held) return;
     props.onOptionSubmit?.(value);
-    const next = valueOnceSubmitted(held, value, props.allowDeselect && !isFiltered());
+    const next = valueOnceSubmitted(held, value, props.allowDeselect && !isEdited());
     if (next !== held) store.setValue(next);
     store.resetSearch();
     closeApartFromTheChoice(store);
@@ -159,14 +162,11 @@ export function Select<Value extends ComboboxOptionValue = string>(rawProps: Sel
     store,
     text: () => store.search(),
     takesText: () => props.searchable,
-    isSearching: isFiltered,
+    isSearching: isEdited,
     withChevron: true,
     hasValue: () => isChosen(store.value()),
     onEdited: hearEdit,
-    onEmptied: () => {
-      store.setValue(null);
-      store.resetSearch();
-    },
+    onEmptied: empty,
     onLeft: store.resetSearch,
   });
 

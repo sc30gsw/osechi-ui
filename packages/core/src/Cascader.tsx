@@ -1,12 +1,14 @@
 import * as stylex from "@stylexjs/stylex";
-import type { JSX } from "@solidjs/web";
-import { children, createMemo, For, latest, merge, Show, untrack } from "solid-js";
-import { CascaderColumns } from "#/src/cascader-columns.tsx";
+import { isServer, type JSX } from "@solidjs/web";
+import { children, createMemo, For, latest, Show, untrack } from "solid-js";
+import { cascaderColumnClasses, CascaderColumns } from "#/src/cascader-columns.tsx";
 import {
+  type CascaderFormatValueInput,
   type CascaderNode,
   type CascaderOption,
   flatNodes,
   isLastLevel,
+  isText,
   keyOf,
   nodesAlong,
   optionsOf,
@@ -21,7 +23,7 @@ import type { ComboboxItem } from "#/src/combobox-data.ts";
 import { ComboboxHiddenInput } from "#/src/combobox-hidden-input.tsx";
 import { closeApartFromTheChoice } from "#/src/combobox-store.ts";
 import { createCascaderStore } from "#/src/create-cascader.ts";
-import { createSelect } from "#/src/create-select.ts";
+import { createSelectStore } from "#/src/create-select.ts";
 import { createDirection } from "#/src/direction.tsx";
 import { ifLoaded } from "#/src/if-loaded.ts";
 import { isGiven } from "#/src/is-given.ts";
@@ -48,7 +50,7 @@ import {
 import { rendersSomething } from "#/src/renders-something.ts";
 import { createSearchedChoice } from "#/src/searched-choice.ts";
 import { valueOnceSubmitted } from "#/src/select-states.ts";
-import { stableClass, stableClassesLike } from "#/src/stable-class.ts";
+import { stableClassesLike } from "#/src/stable-class.ts";
 import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { writingDirection } from "#/src/writing-direction.stylex.ts";
@@ -146,14 +148,6 @@ const styles = stylex.create({
   },
 });
 
-/** @public */
-export type CascaderFormatValueInput = {
-  /** The values from the first column to the chosen option. */
-  readonly value: readonly string[];
-  /** The options of those values. */
-  readonly options: readonly CascaderOption[];
-};
-
 type OfTheOptionField = Omit<
   OptionFieldOwnProps,
   | "autoSelectOnBlur"
@@ -177,11 +171,11 @@ export type CascaderProps = ElementProps<
     value?: readonly string[] | null;
     /** The path it starts with when no `value` is given, `null` for none. */
     defaultValue?: readonly string[] | null;
-    /** Called with the new path and its options, `null` and none when nothing is chosen any more. */
+    /** Called with the new path and its options, `null` and an empty list when nothing is chosen any more. */
     onChange?: (value: string[] | null, options: readonly CascaderOption[]) => void;
     /** An option with a next column can be chosen too. */
     changeOnSelect?: boolean;
-    /** Closes the dropdown after a choice. Unless given, it closes when `allowDeselect` is `false`. */
+    /** Closes the dropdown after a choice, but not after one in a column that opens the next. Unless given, it closes when `allowDeselect` is `false`. */
     closeOnSelect?: boolean;
     /** Choosing the chosen option again leaves nothing chosen, but not while the text in the field differs from its path. */
     allowDeselect?: boolean;
@@ -201,13 +195,13 @@ export type CascaderProps = ElementProps<
     searchValue?: string;
     /** The text the field starts with when no `searchValue` is given, until the user leaves the field or chooses. */
     defaultSearchValue?: string;
-    /** Called with the text of the field each time it changes: what the user types, or the path of the value, empty for none. */
+    /** Called with the text of the field each time it changes, with `searchable` only: what the user types, or the path of the value, empty for none. Also called for a path shown from the start. */
     onSearchChange?: (value: string) => void;
     /** Says whether an option is shown for the text, given the options from the first column to it. Without it, those whose path has the text, whatever its case. */
     filter?: (query: string, options: readonly CascaderOption[]) => boolean;
-    /** Renders the content of an option in the list of paths. */
+    /** Renders the content of an option in the list of paths. `query` is the text in the field, which is that of the chosen path until the user types. */
     renderSearchOption?: (query: string, options: readonly CascaderOption[]) => JSX.Element;
-    /** Gives the text of the field for the chosen path. A result that is not a text or a number is left out. */
+    /** Gives the text of the field for a path. For a result that is not a text or a number, the field shows the labels of the path. */
     formatValue?: (input: CascaderFormatValueInput) => JSX.Element;
     /** Renders the label of an option in a column. `level` is `0` in the first one. */
     renderOption?: (option: CascaderOption, level: number) => JSX.Element;
@@ -217,9 +211,9 @@ export type CascaderProps = ElementProps<
     columnWidth?: number | string;
     /** The most columns side by side; deeper ones take the place of the first. `0` for no limit. */
     maxDisplayedLevels?: number;
-    /** Names the control that shows the columns hidden before the first one. */
+    /** Names the control that shows the columns hidden before the first shown one. */
     previousLevelsControlLabel?: string;
-    /** Names the control that shows the columns hidden after the last one. */
+    /** Names the control that shows the columns hidden after the last shown one. */
     nextLevelsControlLabel?: string;
     /** Shown in the dropdown while it has no option. Without it, a dropdown with no option is not shown. */
     nothingFoundMessage?: JSX.Element;
@@ -305,8 +299,10 @@ const ownKeys = [
   "withColumns",
 ] as const;
 
-const isText = (given: unknown): given is string | number =>
-  typeof given === "string" || typeof given === "number";
+function copyOf(label: JSX.Element): JSX.Element {
+  if (Array.isArray(label)) return label.map(copyOf);
+  return !isServer && label instanceof Node ? (label.cloneNode(true) as JSX.Element) : label;
+}
 
 export function Cascader(rawProps: CascaderProps) {
   const props = withDefaults(defaults, rawProps);
@@ -331,39 +327,43 @@ export function Cascader(rawProps: CascaderProps) {
     return isText(formatted) ? String(formatted) : pathText(node);
   };
 
-  const select = createSelect({
-    value: () => keyOf(props.value),
-    get defaultValue() {
-      return keyOf(props.defaultValue);
+  const select = createSelectStore<string>(
+    {
+      value: () => keyOf(props.value),
+      get defaultValue() {
+        return keyOf(props.defaultValue);
+      },
+      onChange: (key) => {
+        const path = pathOfKey(key);
+        const along = path === null ? [] : nodesAlong(nodesNow(), path);
+        props.onChange?.(
+          path,
+          along.map(({ option }) => option),
+        );
+      },
+      searchValue: () => props.searchValue,
+      get defaultSearchValue() {
+        return props.defaultSearchValue;
+      },
+      get onSearchChange() {
+        return props.searchable ? props.onSearchChange : undefined;
+      },
+      dropdownOpened: () => props.dropdownOpened,
+      get defaultDropdownOpened() {
+        return props.defaultDropdownOpened;
+      },
+      get onDropdownOpen() {
+        return props.onDropdownOpen;
+      },
+      get onDropdownClose() {
+        return props.onDropdownClose;
+      },
     },
-    onChange: (key) => {
-      const path = pathOfKey(key);
-      const along = path === null ? [] : nodesAlong(nodesNow(), path);
-      props.onChange?.(
-        path,
-        along.map(({ option }) => option),
-      );
-    },
-    searchValue: () => props.searchValue,
-    get defaultSearchValue() {
-      return props.defaultSearchValue;
-    },
-    get onSearchChange() {
-      return props.searchable ? props.onSearchChange : undefined;
-    },
-    dropdownOpened: () => props.dropdownOpened,
-    get defaultDropdownOpened() {
-      return props.defaultDropdownOpened;
-    },
-    get onDropdownOpen() {
-      return props.onDropdownOpen;
-    },
-    get onDropdownClose() {
-      return props.onDropdownClose;
-    },
-  });
+    { keepsTypedWhileOpen: true },
+  );
 
   const flat = createMemo(() => flatNodes(nodes()));
+  const isChoosable = (node: CascaderNode) => props.changeOnSelect || isLastLevel(node);
   const byKey = createMemo(() => new Map(flat().map((node) => [node.key, node])));
   const itemOf = (node: CascaderNode, value = node.key): ComboboxItem => ({
     value,
@@ -379,9 +379,21 @@ export function Cascader(rawProps: CascaderProps) {
     const known = nodesAlong(nodes(), pathOfKey(key) ?? []).at(-1);
     return known === undefined ? items : items.set(key, itemOf(known, key));
   });
-  const { hearEdit } = createSearchedChoice({ store: select, lookup, of: props });
+  const choosable = createMemo(
+    () =>
+      new Map(
+        flat()
+          .filter(isChoosable)
+          .map((node) => [node.key, itemOf(node)]),
+      ),
+  );
+  const { isEdited, empty, hearEdit } = createSearchedChoice({
+    store: select,
+    lookup,
+    choosable,
+    of: props,
+  });
 
-  const isEdited = () => props.searchable && select.valueOption()?.label !== select.search();
   const isSearching = () => isEdited() && plainText(select.search()).length > 0;
   const isFlat = createMemo(() => !props.withColumns || isSearching());
 
@@ -392,7 +404,7 @@ export function Cascader(rawProps: CascaderProps) {
   };
   const shown = createMemo(() =>
     flat()
-      .filter((node) => props.changeOnSelect || isLastLevel(node))
+      .filter(isChoosable)
       .filter((node) => !isSearching() || matches(node))
       .map((node) => itemOf(node)),
   );
@@ -416,7 +428,7 @@ export function Cascader(rawProps: CascaderProps) {
   });
 
   const field = createOptionField({
-    of: merge(props, { withScrollArea: true }),
+    of: props,
     store: store.field,
     text: () => select.search(),
     takesText: () => props.searchable,
@@ -425,13 +437,12 @@ export function Cascader(rawProps: CascaderProps) {
     hasValue: () => isGiven(select.value()),
     onEdited: hearEdit,
     onEmptied: () => {
-      select.setValue(null);
-      select.resetSearch();
+      empty();
       store.followTheValue();
     },
     onLeft: select.resetSearch,
     onKeyDown: (event) => {
-      if (untrack(field.canInteract)) store.answerSideways(event, untrack(direction) === "rtl");
+      if (untrack(field.canInteract)) store.hearKey(event, untrack(direction) === "rtl");
     },
   });
 
@@ -451,7 +462,7 @@ export function Cascader(rawProps: CascaderProps) {
               {hasSeparatorElement() ? props.separator : between()}
             </span>{" "}
           </Show>
-          {each.option.label ?? each.value}
+          {copyOf(each.option.label) ?? each.value}
         </>
       )}
     </For>
@@ -482,29 +493,33 @@ export function Cascader(rawProps: CascaderProps) {
         const node = ifLoaded(byKey)?.get(key);
         if (node !== undefined) store.choose(node);
       }}
-      columns={
+      layout={{ position: "bottom-start", width: isFlat() ? "target" : "max-content" }}
+      body={
         isFlat()
           ? undefined
-          : (nothingFoundMessage) => (
-              <CascaderColumns
-                store={store}
-                part={part}
-                check={check}
-                isChosen={isChosen}
-                expandTrigger={props.expandTrigger}
-                safeAreaPolygon={props.safeAreaPolygon}
-                renderOption={props.renderOption}
-                columnWidth={props.columnWidth === undefined ? undefined : rem(props.columnWidth)}
-                previousLevelsControlLabel={props.previousLevelsControlLabel}
-                nextLevelsControlLabel={props.nextLevelsControlLabel}
-                maxDropdownHeight={props.maxDropdownHeight}
-                scrollAreaProps={props.scrollAreaProps}
-                nothingFoundMessage={nothingFoundMessage()}
-                labelledBy={field.labelId()}
-                label={textId(props["aria-label"])}
-                unstyled={props.unstyled}
-              />
-            )
+          : {
+              padding: 0,
+              render: (nothingFoundMessage) => (
+                <CascaderColumns
+                  store={store}
+                  part={part}
+                  check={check}
+                  isChosen={isChosen}
+                  expandTrigger={props.expandTrigger}
+                  safeAreaPolygon={props.safeAreaPolygon}
+                  renderOption={props.renderOption}
+                  columnWidth={props.columnWidth === undefined ? undefined : rem(props.columnWidth)}
+                  previousLevelsControlLabel={props.previousLevelsControlLabel}
+                  nextLevelsControlLabel={props.nextLevelsControlLabel}
+                  maxDropdownHeight={props.maxDropdownHeight}
+                  scrollAreaProps={props.scrollAreaProps}
+                  nothingFoundMessage={nothingFoundMessage()}
+                  labelledBy={field.labelId()}
+                  label={textId(props["aria-label"])}
+                  unstyled={props.unstyled}
+                />
+              ),
+            }
       }
       hiddenInput={
         <ComboboxHiddenInput
@@ -524,16 +539,7 @@ export function Cascader(rawProps: CascaderProps) {
 Cascader.classes = {
   ...stableClassesLike("Cascader", InputBase.classes),
   ...dropdownClasses("Cascader"),
-  columnsList: stableClass("Cascader", "columnsList"),
-  columnsOverflow: stableClass("Cascader", "columnsOverflow"),
-  column: stableClass("Cascader", "column"),
-  columnScroll: stableClass("Cascader", "columnScroll"),
-  columnOption: stableClass("Cascader", "columnOption"),
-  columnOptionLabel: stableClass("Cascader", "columnOptionLabel"),
-  columnOptionIcon: stableClass("Cascader", "columnOptionIcon"),
-  columnOptionCheck: stableClass("Cascader", "columnOptionCheck"),
-  columnEmpty: stableClass("Cascader", "columnEmpty"),
-  flatOption: stableClass("Cascader", "flatOption"),
+  ...cascaderColumnClasses,
 };
 Cascader.extend = extend<CascaderProps>;
 Cascader.withProps = withProps(Cascader);

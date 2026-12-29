@@ -156,7 +156,7 @@ export {
   type AccordionHeadingOrder,
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
-export { type CascaderOption } from "#/src/cascader-data.ts";
+export { type CascaderFormatValueInput, type CascaderOption } from "#/src/cascader-data.ts";
 export { type CascaderSafeAreaPolygonOptions } from "#/src/cascader-hover.ts";
 export { CheckIcon, type CheckIconProps } from "#/src/check-icon.tsx";
 export {

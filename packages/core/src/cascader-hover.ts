@@ -4,9 +4,9 @@ type Rect = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
 
 /** @public */
 export type CascaderSafeAreaPolygonOptions = {
-  /** How far around the area the pointer may stray, in pixels. */
+  /** How far around the area the pointer may stray, in pixels. `8` unless given. */
   buffer?: number;
-  /** The next column also gives way when the pointer stops in the area or turns back. */
+  /** The next column also gives way when the pointer stops in the area or turns back. On unless `false`. */
   requireIntent?: boolean;
 };
 
@@ -16,10 +16,14 @@ const restFor = 100;
 const sideOf = (point: Point, from: Point, to: Point) =>
   (point.x - to.x) * (from.y - to.y) - (from.x - to.x) * (point.y - to.y);
 
+const isAfter = (apex: Point, column: Rect, buffer: number) => column.left >= apex.x - buffer;
+
+const nearEdgeOf = (apex: Point, column: Rect, buffer: number) =>
+  isAfter(apex, column, buffer) ? column.left : column.right;
+
 export function isInTheSafeArea(point: Point, apex: Point, column: Rect, buffer: number): boolean {
-  const isAfter = column.left >= apex.x - buffer;
-  const near = isAfter ? column.left : column.right;
-  const start = { x: apex.x + (isAfter ? -buffer : buffer), y: apex.y };
+  const near = nearEdgeOf(apex, column, buffer);
+  const start = { x: apex.x + (isAfter(apex, column, buffer) ? -buffer : buffer), y: apex.y };
   const top = { x: near, y: column.top - buffer };
   const bottom = { x: near, y: column.bottom + buffer };
   const sides = [
@@ -37,6 +41,14 @@ const isSame = (one: Point | undefined, other: Point) =>
 
 type Hovered = { readonly key: string; readonly level: number };
 
+type Heading<Item> = {
+  readonly apex: Point;
+  readonly column: HTMLElement;
+  readonly level: number;
+  held?: Item | undefined;
+  resting?: ReturnType<typeof setTimeout>;
+};
+
 type HoverSetup<Item extends Hovered> = {
   readonly onHover: (item: Item) => void;
   readonly safeArea: () => boolean | CascaderSafeAreaPolygonOptions;
@@ -46,17 +58,12 @@ export function createCascaderHover<Item extends Hovered>({ onHover, safeArea }:
   let last: Point | undefined;
   let rested: Point | "anywhere" | undefined;
   let unmoved: Item | undefined;
-  let towards:
-    | { readonly apex: Point; readonly column: HTMLElement; readonly level: number }
-    | undefined;
-  let held: Item | undefined;
-  let resting: ReturnType<typeof setTimeout> | undefined;
+  let towards: Heading<Item> | undefined;
 
   const leaveTheArea = () => {
-    clearTimeout(resting);
+    const item = towards?.held;
+    clearTimeout(towards?.resting);
     towards = undefined;
-    const item = held;
-    held = undefined;
     return item;
   };
   const giveWay = () => {
@@ -65,7 +72,7 @@ export function createCascaderHover<Item extends Hovered>({ onHover, safeArea }:
   };
   const hover = (item: Item) => {
     if (towards !== undefined && item.level <= towards.level) {
-      held = item;
+      towards.held = item;
       return;
     }
     leaveTheArea();
@@ -73,18 +80,19 @@ export function createCascaderHover<Item extends Hovered>({ onHover, safeArea }:
   };
   const followTheArea = (point: Point, before: Point | undefined) => {
     if (towards === undefined) return;
-    const { buffer = defaultBuffer, requireIntent = true } = Object(safeArea());
+    const area = safeArea();
+    const { buffer = defaultBuffer, requireIntent = true } = typeof area === "object" ? area : {};
     const { apex, column } = towards;
     const rect = column.getBoundingClientRect();
-    const near = rect.left >= apex.x - buffer ? rect.left : rect.right;
+    const near = nearEdgeOf(apex, rect, buffer);
     const turnsBack =
       before !== undefined && Math.abs(near - point.x) > Math.abs(near - before.x) + 1;
-    clearTimeout(resting);
+    clearTimeout(towards.resting);
     if (!isInTheSafeArea(point, apex, rect, buffer) || (requireIntent && turnsBack)) {
       giveWay();
       return;
     }
-    if (requireIntent) resting = setTimeout(giveWay, restFor);
+    if (requireIntent) towards.resting = setTimeout(giveWay, restFor);
   };
 
   return {
@@ -112,7 +120,7 @@ export function createCascaderHover<Item extends Hovered>({ onHover, safeArea }:
     },
     left: (item: Item, event: MouseEvent, next: HTMLElement | undefined) => {
       if (unmoved?.key === item.key) unmoved = undefined;
-      if (held?.key === item.key) held = undefined;
+      if (towards?.held?.key === item.key) towards.held = undefined;
       if (next === undefined || safeArea() === false) return;
       leaveTheArea();
       towards = { apex: pointOf(event), column: next, level: item.level };

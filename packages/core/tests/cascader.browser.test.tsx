@@ -5,7 +5,7 @@ import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import type { CascaderOption } from "#/src/index.ts";
 import { atRest } from "#/tests/moments.ts";
-import { found, optionFieldPage } from "#/tests/option-field-page.tsx";
+import { found, optionFieldPage, write } from "#/tests/option-field-page.tsx";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const { Cascader, DirectionProvider } = (await import("#/dist/index.js")) as typeof Library;
@@ -255,18 +255,19 @@ test("Space opens the next column, and chooses an option without one", async () 
 
 test("a pointer that rests over columns the keys opened leaves the option the keys are on", async () => {
   const page = cascaderPage(() => <Cascader data={places} />);
-  page.field().focus();
-  await userEvent.keyboard("{ArrowDown}");
-  await atRest();
-  const moveTo = async (clientX: number) => {
-    page
-      .at("Moon")
-      .dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX, clientY: 700 }));
+  const pointAt = async (y: number) => {
+    await userEvent.hover(document.documentElement, { position: { x: 60, y }, force: true });
     await atRest();
   };
-  await moveTo(700);
+  page.field().focus();
+  const under = page.field().getBoundingClientRect().bottom + 70;
+  await pointAt(under);
+  await userEvent.keyboard("{ArrowDown}");
+  await atRest();
+  expect(document.elementFromPoint(60, under)?.closest('[role="option"]')).not.toBe(null);
   expect(page.current()).toBe("Asia");
-  await moveTo(701);
+  await pointAt(under + 2);
+  await pointAt(under + 4);
   expect(page.current()).toBe(undefined);
 });
 
@@ -523,4 +524,108 @@ test("options that arrive late give the value its text", async () => {
   arrive();
   await atRest();
   expect(page.field().value).toBe("Asia / Japan / Tokyo");
+});
+
+test("a choice from the list of whole paths closes the dropdown where closeOnSelect says so, with a next column or without", async () => {
+  const page = cascaderPage(() => (
+    <Cascader changeOnSelect closeOnSelect withColumns={false} data={places} />
+  ));
+  await userEvent.click(page.field());
+  await userEvent.click(page.at("Asia"));
+  await atRest();
+  expect(page.field().value).toBe("Asia");
+  expect(page.isOpen()).toBe(false);
+});
+
+test("an option chosen from the search is the last one of its columns", async () => {
+  const page = cascaderPage(() => (
+    <Cascader searchable changeOnSelect closeOnSelect={false} data={places} />
+  ));
+  await userEvent.type(page.field(), "asia");
+  await userEvent.click(page.at("Asia"));
+  await atRest();
+  expect(page.columns()).toEqual([["Asia", "Europe", "Moon"]]);
+});
+
+test("a text the browser fills in chooses only an option that a press could choose", async () => {
+  const onChange = vi.fn();
+  const page = cascaderPage(() => <Cascader searchable data={places} onChange={onChange} />);
+  await write(page.field(), "Asia");
+  expect(onChange).not.toHaveBeenCalled();
+  await write(page.field(), "Asia / Japan / Tokyo");
+  expect(onChange.mock.lastCall?.[0]).toEqual(tokyo);
+});
+
+test("typing asks formatValue for no path but that of the value", async () => {
+  const formatValue = vi.fn(({ value }: Library.CascaderFormatValueInput) => value.join("-"));
+  const page = cascaderPage(() => (
+    <Cascader searchable data={places} defaultValue={tokyo} formatValue={formatValue} />
+  ));
+  await userEvent.fill(page.field(), "se");
+  await atRest();
+  expect(page.columns()).toEqual([["Asia / South Korea / Seoul"]]);
+  expect(formatValue.mock.calls.filter(([{ value }]) => value.join() !== tokyo.join())).toEqual([]);
+});
+
+test("a label that is an element shows in each path it is in", async () => {
+  const page = cascaderPage(() => {
+    const data = [
+      { value: "asia", label: <b>Asia</b>, children: [{ value: "Japan" }, { value: "India" }] },
+    ];
+    return <Cascader data={data} withColumns={false} />;
+  });
+  await userEvent.click(page.field());
+  expect(page.columns()).toEqual([["Asia / Japan", "Asia / India"]]);
+  expect(document.querySelectorAll('[role="option"] b')).toHaveLength(2);
+});
+
+test("the typed text stays while the text of the value changes under an open dropdown", async () => {
+  const [separator, setSeparator] = createSignal("/");
+  const page = cascaderPage(() => (
+    <Cascader searchable data={places} defaultValue={tokyo} separator={separator()} />
+  ));
+  await userEvent.fill(page.field(), "seo");
+  await atRest();
+  setSeparator(">");
+  await atRest();
+  expect(page.field().value).toBe("seo");
+  expect(page.columns()).toEqual([["Asia > South Korea > Seoul"]]);
+  page.field().blur();
+  await atRest();
+  expect(page.field().value).toBe("Asia > Japan > Tokyo");
+});
+
+test("letters find an option by its label, whatever it renders and whichever columns are shown", async () => {
+  const page = cascaderPage(() => (
+    <Cascader
+      data={places}
+      defaultValue={tokyo}
+      maxDisplayedLevels={1}
+      renderOption={({ label }) => <>A place: {label}</>}
+    />
+  ));
+  await userEvent.click(page.field());
+  await userEvent.click(found(document.querySelector('[aria-label="Show previous levels"]')));
+  await atRest();
+  await userEvent.keyboard("o");
+  await atRest();
+  expect(page.current()).toBe("A place: Osaka");
+});
+
+test("floatingHeight viewport keeps a column in the room the page has", async () => {
+  const many = Array.from({ length: 60 }, (_, index) => ({ value: `Room ${index + 1}` }));
+  const page = cascaderPage(() => (
+    <Cascader
+      data={many}
+      comboboxProps={{ floatingHeight: "viewport" }}
+      wrapperProps={{ style: { position: "fixed", bottom: "160px" } }}
+    />
+  ));
+  await userEvent.click(page.field());
+  await atRest();
+  const area = found(document.querySelector(".osechi-Cascader-columnScroll"));
+  const dropdown = found(document.querySelector(".osechi-Cascader-dropdown"));
+  expect(area.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    dropdown.getBoundingClientRect().bottom,
+  );
 });

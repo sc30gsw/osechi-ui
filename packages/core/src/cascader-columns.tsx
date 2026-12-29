@@ -10,22 +10,30 @@ import { ComboboxOption } from "#/src/ComboboxOption.tsx";
 import type { CascaderStore } from "#/src/create-cascader.ts";
 import { compiledClass } from "#/src/part-sources.ts";
 import type { GivenToPart } from "#/src/parts.ts";
-import { ScrollArea } from "#/src/ScrollArea.tsx";
+import { OptionsScrollArea } from "#/src/options-scroll-area.tsx";
 import type { ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
 import type { Style } from "#/src/styles-api.ts";
+import { stableClass } from "#/src/stable-class.ts";
 import { UnstyledButton } from "#/src/UnstyledButton.tsx";
 
-export type CascaderColumnPart =
-  | "columnsList"
-  | "columnsOverflow"
-  | "column"
-  | "columnScroll"
-  | "columnOption"
-  | "columnOptionLabel"
-  | "columnOptionIcon"
-  | "columnOptionCheck"
-  | "columnEmpty"
-  | "flatOption";
+const columnParts = [
+  "columnsList",
+  "columnsOverflow",
+  "column",
+  "columnScroll",
+  "columnOption",
+  "columnOptionLabel",
+  "columnOptionIcon",
+  "columnOptionCheck",
+  "columnEmpty",
+  "flatOption",
+] as const;
+
+export type CascaderColumnPart = (typeof columnParts)[number];
+
+export const cascaderColumnClasses = Object.fromEntries(
+  columnParts.map((part) => [part, stableClass("Cascader", part)]),
+) as { readonly [Part in CascaderColumnPart]: string };
 
 export type CascaderPartOf = (
   name: CascaderColumnPart,
@@ -65,7 +73,7 @@ export function CascaderColumns(props: CascaderColumnsProps): JSX.Element {
   let around: HTMLDivElement | undefined;
   const opensOnHover = () => untrack(() => props.expandTrigger) === "hover";
 
-  const hover = createCascaderHover<CascaderNode & { readonly level: number }>({
+  const hover = createCascaderHover<CascaderNode>({
     onHover: (node) => {
       if (opensOnHover()) store.hoverOver(pathInto(node));
       else store.usePointer();
@@ -90,11 +98,8 @@ export function CascaderColumns(props: CascaderColumnsProps): JSX.Element {
     const { start, end } = store.window();
     return Array.from({ length: end - start }, (_, index) => start + index);
   };
-  const hovered = (node: CascaderNode, level: number) => Object.assign({ level }, node);
-  const isOnThePath = (node: CascaderNode, level: number) => store.path()[level] === node.value;
+  const isOnThePath = ({ level, value }: CascaderNode) => store.path()[level] === value;
   const isCurrent = (node: CascaderNode) => store.isByKeys() && store.current()?.key === node.key;
-  const parentOf = (level: number) =>
-    store.columns()[level - 1]?.find((node) => isOnThePath(node, level - 1));
 
   const control = (side: "start" | "end") => {
     const label = () =>
@@ -115,7 +120,7 @@ export function CascaderColumns(props: CascaderColumnsProps): JSX.Element {
     );
   };
 
-  const option = (node: () => CascaderNode, level: number) => (
+  const option = (node: () => CascaderNode) => (
     <ComboboxOption
       {...props.part("columnOption")}
       id={store.idOf(node())}
@@ -124,18 +129,18 @@ export function CascaderColumns(props: CascaderColumnsProps): JSX.Element {
       disabled={node().disabled}
       selected={isCurrent(node())}
       unstyled={props.unstyled}
-      mod={{ inPath: isOnThePath(node(), level) && level < store.path().length - 1 }}
+      mod={{ inPath: isOnThePath(node()) && node().level < store.path().length - 1 }}
       onMouseEnter={(event) => {
-        if (!node().disabled) hover.entered(hovered(node(), level), event);
+        if (!node().disabled) hover.entered(node(), event);
       }}
       onMouseLeave={(event) => {
-        const next = isOnThePath(node(), level) ? columns.get(level + 1) : undefined;
-        hover.left(hovered(node(), level), event, next);
+        const next = isOnThePath(node()) ? columns.get(node().level + 1) : undefined;
+        hover.left(node(), event, next);
       }}
     >
       {props.check(node(), "left")}
       <span {...props.part("columnOptionLabel")}>
-        {props.renderOption?.(node().option, level) ?? node().option.label ?? node().value}
+        {props.renderOption?.(node().option, node().level) ?? node().option.label ?? node().value}
       </span>
       {props.check(node(), "right")}
       <Show when={node().children.length > 0}>
@@ -158,7 +163,7 @@ export function CascaderColumns(props: CascaderColumnsProps): JSX.Element {
         if (opensOnHover() && !hover.isHeldByTheKeys()) store.followTheValue();
       }}
     >
-      <Show when={store.window().before > 0}>{control("start")}</Show>
+      <Show when={store.window().start > 0}>{control("start")}</Show>
       <For each={levels()} keyed={(level) => level}>
         {(shownLevel) => {
           const level = untrack(shownLevel);
@@ -172,11 +177,8 @@ export function CascaderColumns(props: CascaderColumnsProps): JSX.Element {
               ref={(element) => columns.set(level, element)}
               data-last={level === store.columns().length - 1 ? "true" : undefined}
             >
-              <ScrollArea.Autosize
-                mah={props.maxDropdownHeight}
-                type="scroll"
-                scrollbarSize="var(--combobox-padding)"
-                offsetScrollbars="y"
+              <OptionsScrollArea
+                maxDropdownHeight={props.maxDropdownHeight}
                 unstyled={props.unstyled}
                 {...props.scrollAreaProps}
                 {...props.part("columnScroll")}
@@ -187,17 +189,17 @@ export function CascaderColumns(props: CascaderColumnsProps): JSX.Element {
                   tabindex={-1}
                   class={props.unstyled ? undefined : compiledClass(styles.list)}
                   aria-labelledby={level === 0 ? props.labelledBy : undefined}
-                  aria-label={level === 0 ? props.label : parentOf(level)?.text}
+                  aria-label={level === 0 ? props.label : store.along()[level - 1]?.text}
                 >
                   <For
                     each={nodes()}
                     keyed={(node) => node.key}
                     fallback={<div {...props.part("columnEmpty")}>{props.nothingFoundMessage}</div>}
                   >
-                    {(node) => option(node, level)}
+                    {option}
                   </For>
                 </div>
-              </ScrollArea.Autosize>
+              </OptionsScrollArea>
             </div>
           );
         }}

@@ -11,7 +11,7 @@ A `Cascader` is a field that chooses one path through options in levels, one col
 
 ## How to get to it (user POV)
 
-- Open the playground root page `/` and scroll to the `Cascader` section beside the `ComboboxPopover` section.
+- Open the playground root page `/` and scroll to the `Cascader` section.
 
 ## Driving it with the playground's tests
 

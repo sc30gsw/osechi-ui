@@ -5,12 +5,20 @@ import type { ListedOptions } from "#/src/combobox-states.ts";
 export type CascaderOption = {
   /** The value of the option, unlike that of the options beside it. */
   readonly value: string;
-  /** What the option shows, its `value` unless given. */
+  /** What the option shows, its `value` unless given. Where only a text fits, as in the field and the search, `value` takes the place of a label that is not a text or a number. In the list of whole paths an element is copied for each path. */
   readonly label?: JSX.Element;
   /** The options of the next column. */
   readonly children?: readonly CascaderOption[] | undefined;
   /** The option cannot be chosen or opened, and nor can those below it. */
   readonly disabled?: boolean | undefined;
+};
+
+/** @public */
+export type CascaderFormatValueInput = {
+  /** The values from the first column to the option. */
+  readonly value: readonly string[];
+  /** The options of those values. */
+  readonly options: readonly CascaderOption[];
 };
 
 export type CascaderPath = readonly string[];
@@ -21,6 +29,7 @@ export type CascaderNode = {
   readonly text: string;
   readonly disabled: boolean;
   readonly key: string;
+  readonly level: number;
   readonly chain: readonly CascaderNode[];
   readonly place: readonly number[];
   readonly children: readonly CascaderNode[];
@@ -43,8 +52,10 @@ export const pathOf = (node: CascaderNode): CascaderPath => node.chain.map(({ va
 export const optionsOf = (node: CascaderNode): readonly CascaderOption[] =>
   node.chain.map(({ option }) => option);
 
-const textOf = ({ label, value }: CascaderOption) =>
-  typeof label === "string" || typeof label === "number" ? String(label) : value;
+export const isText = (given: unknown): given is string | number =>
+  typeof given === "string" || typeof given === "number";
+
+const textOf = ({ label, value }: CascaderOption) => (isText(label) ? String(label) : value);
 
 export function parsedCascaderData(
   data: readonly CascaderOption[] | null | undefined,
@@ -67,6 +78,7 @@ export function parsedCascaderData(
       text: textOf(option),
       disabled: option.disabled === true || parent?.disabled === true,
       key: keyOfPath([...above.map((each) => each.value), value]),
+      level: above.length,
       chain,
       place: [...(parent?.place ?? []), index],
       children: [] as readonly CascaderNode[],

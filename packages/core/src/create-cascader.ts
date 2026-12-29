@@ -1,5 +1,11 @@
 import { createEffect, createMemo, createUniqueId, untrack } from "solid-js";
-import { type CascaderNode, type CascaderPath, pathOf, pathOfKey } from "#/src/cascader-data.ts";
+import {
+  type CascaderNode,
+  type CascaderPath,
+  listedNodes,
+  pathOf,
+  pathOfKey,
+} from "#/src/cascader-data.ts";
 import {
   answerToChoice,
   type CascaderMove,
@@ -10,6 +16,7 @@ import {
 } from "#/src/cascader-states.ts";
 import { noOption } from "#/src/combobox-states.ts";
 import { type ComboboxStore, createKept } from "#/src/combobox-store.ts";
+import { typesThrough } from "#/src/combobox-typed.ts";
 import type { SelectStore } from "#/src/create-select.ts";
 
 type Steps = {
@@ -30,6 +37,7 @@ type CascaderSetup = {
 export type CascaderStore = {
   readonly field: ComboboxStore;
   readonly columns: () => readonly (readonly CascaderNode[])[];
+  readonly along: () => readonly CascaderNode[];
   readonly path: () => CascaderPath;
   readonly current: () => CascaderNode | undefined;
   readonly isByKeys: () => boolean;
@@ -42,7 +50,7 @@ export type CascaderStore = {
   readonly hoverOver: (path: CascaderPath) => void;
   readonly usePointer: () => void;
   readonly followTheValue: () => void;
-  readonly answerSideways: (event: KeyboardEvent, isRightToLeft: boolean) => void;
+  readonly hearKey: (event: KeyboardEvent, isRightToLeft: boolean) => void;
 };
 
 export function createCascaderStore(setup: CascaderSetup): CascaderStore {
@@ -73,6 +81,11 @@ export function createCascaderStore(setup: CascaderSetup): CascaderStore {
   };
   const choose = (node: CascaderNode, byKeys: boolean) => {
     if (node.disabled) return;
+    if (isFlatNow()) {
+      steps.keep({ path: pathOf(node), byKeys });
+      submit(node, false);
+      return;
+    }
     const answer = answerToChoice(node, untrack(setup.changeOnSelect));
     steps.keep({ path: answer.path, byKeys });
     if (answer.submits) submit(node, answer.staysOpen);
@@ -104,52 +117,60 @@ export function createCascaderStore(setup: CascaderSetup): CascaderStore {
     (...args: Args) =>
       isFlatNow() ? inTheList(...args) : inTheColumns(...args);
 
-  const field: ComboboxStore = {
-    ...select,
-    openDropdown,
-    toggleDropdown: (eventSource) => {
-      if (!select.isDropdownOpened()) openDropdown(eventSource);
-      else if (eventSource === "keyboard" && !isFlatNow()) chooseCurrent();
-      else select.closeDropdown(eventSource);
+  const field = typesThrough(
+    {
+      ...select,
+      openDropdown,
+      toggleDropdown: (eventSource) => {
+        if (!select.isDropdownOpened()) openDropdown(eventSource);
+        else if (eventSource === "keyboard" && !isFlatNow()) chooseCurrent();
+        else select.closeDropdown(eventSource);
+      },
+      listId: () => {
+        if (isFlat()) return select.listId();
+        const { start, end } = window();
+        return Array.from({ length: end - start }, (_, index) => columnId(start + index)).join(" ");
+      },
+      getListId: either(select.getListId, () => columnId(placeNow().level)),
+      selectedOptionIndex: () =>
+        isFlat() ? select.selectedOptionIndex() : steps.shown().byKeys ? place().index : noOption,
+      getSelectedOptionIndex: either(select.getSelectedOptionIndex, () => placeNow().index),
+      selectedOptionId: () => {
+        if (isFlat()) return select.selectedOptionId();
+        const node = current();
+        return steps.shown().byKeys && node !== undefined ? idOf(node) : null;
+      },
+      getSelectedOptionId: either(select.getSelectedOptionId, () => {
+        const node = placeNow().current;
+        return steps.now().byKeys && node !== undefined ? idOf(node) : null;
+      }),
+      selectOption: either(select.selectOption, (index) => {
+        const node = placeNow().column[index];
+        if (node === undefined || node.disabled) return null;
+        steps.keep({ path: pathOf(node), byKeys: true });
+        return idOf(node);
+      }),
+      selectActiveOption: either(select.selectActiveOption, () =>
+        pathNow().length === 0 ? goBy(opensFrom) : null,
+      ),
+      selectFirstOption: either(select.selectFirstOption, () => goBy("first")),
+      selectLastOption: either(select.selectLastOption, () => goBy("last")),
+      selectNextOption: either(select.selectNextOption, () => goBy("next")),
+      selectPreviousOption: either(select.selectPreviousOption, () => goBy("previous")),
+      clickSelectedOption: either(select.clickSelectedOption, chooseCurrent),
+      updateSelectedOptionIndex: either(select.updateSelectedOptionIndex, () => undefined),
     },
-    listId: () => {
-      if (isFlat()) return select.listId();
-      const { start, end } = window();
-      return Array.from({ length: end - start }, (_, index) => columnId(start + index)).join(" ");
+    () => {
+      if (isFlatNow()) return undefined;
+      const { column } = placeNow();
+      return { ...listedNodes(column), textOf: (index) => column[index]?.text ?? "" };
     },
-    getListId: either(select.getListId, () => columnId(placeNow().level)),
-    selectedOptionIndex: () =>
-      isFlat() ? select.selectedOptionIndex() : steps.shown().byKeys ? place().index : noOption,
-    getSelectedOptionIndex: either(select.getSelectedOptionIndex, () => placeNow().index),
-    selectedOptionId: () => {
-      if (isFlat()) return select.selectedOptionId();
-      const node = current();
-      return steps.shown().byKeys && node !== undefined ? idOf(node) : null;
-    },
-    getSelectedOptionId: either(select.getSelectedOptionId, () => {
-      const node = placeNow().current;
-      return steps.now().byKeys && node !== undefined ? idOf(node) : null;
-    }),
-    selectOption: either(select.selectOption, (index) => {
-      const node = placeNow().column[index];
-      if (node === undefined || node.disabled) return null;
-      steps.keep({ path: pathOf(node), byKeys: true });
-      return idOf(node);
-    }),
-    selectActiveOption: either(select.selectActiveOption, () =>
-      pathNow().length === 0 ? goBy(opensFrom) : null,
-    ),
-    selectFirstOption: either(select.selectFirstOption, () => goBy("first")),
-    selectLastOption: either(select.selectLastOption, () => goBy("last")),
-    selectNextOption: either(select.selectNextOption, () => goBy("next")),
-    selectPreviousOption: either(select.selectPreviousOption, () => goBy("previous")),
-    clickSelectedOption: either(select.clickSelectedOption, chooseCurrent),
-    updateSelectedOptionIndex: either(select.updateSelectedOptionIndex, () => undefined),
-  };
+  );
 
   return {
     field,
     columns: () => place().columns,
+    along: () => place().along,
     path,
     current,
     isByKeys: () => steps.shown().byKeys,
@@ -169,7 +190,7 @@ export function createCascaderStore(setup: CascaderSetup): CascaderStore {
       if (steps.now().byKeys) steps.keep({ ...steps.now(), byKeys: false });
     },
     followTheValue: () => steps.keep({ byKeys: false }),
-    answerSideways: (event, isRightToLeft) => {
+    hearKey: (event, isRightToLeft) => {
       opensFrom = event.key === "ArrowUp" ? "last" : "first";
       if (event.isComposing || isFlatNow()) return;
       const isForward = event.key === (isRightToLeft ? "ArrowLeft" : "ArrowRight");

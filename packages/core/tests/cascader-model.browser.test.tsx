@@ -35,6 +35,16 @@ const valuesIn = (path: TlaValue) => {
   return written === "none" ? [] : written.split("/");
 };
 
+const columnsAlong = (
+  values: readonly string[],
+  options: readonly CascaderOption[] = data,
+): string[][] => {
+  const [value, ...rest] = values;
+  const next = options.find((option) => option.value === value)?.children;
+  const own = options.map((option) => option.value);
+  return rest.length === 0 || next === undefined ? [own] : [own, ...columnsAlong(rest, next)];
+};
+
 function mountedIn(start: Vars) {
   const held = valuesIn(start.held);
   const [value, setValue] = createSignal<string[] | null>(held.length === 0 ? null : held);
@@ -103,7 +113,9 @@ function mountedIn(start: Vars) {
       const current = field.getAttribute("aria-activedescendant");
       return {
         opened: field.getAttribute("aria-expanded"),
-        columns: document.querySelectorAll('[role="listbox"]').length,
+        columns: [...document.querySelectorAll('[role="listbox"]')].map((list) =>
+          [...list.querySelectorAll('[role="option"]')].map(({ textContent }) => textContent),
+        ),
         trail: [...document.querySelectorAll("[data-in-path]")].map(
           ({ textContent }) => textContent,
         ),
@@ -135,7 +147,7 @@ for (const start of graph.initial) {
         const taken = await cascader.take(edge);
         expect(taken, trail.slice(-12).join(", ")).toEqual({
           opened: "true",
-          columns: Math.max(1, values.length),
+          columns: columnsAlong(values),
           trail: values.slice(0, -1),
           current: cascader.isByKeys() ? (values.at(-1) ?? null) : null,
           sends: valuesIn(held).join(","),

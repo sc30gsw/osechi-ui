@@ -17,6 +17,7 @@ import {
 export type CascaderMove = "next" | "previous" | "first" | "last" | "into" | "back";
 
 export type CascaderPlace = {
+  readonly along: readonly CascaderNode[];
   readonly columns: readonly (readonly CascaderNode[])[];
   readonly level: number;
   readonly column: readonly CascaderNode[];
@@ -31,6 +32,7 @@ export function placeOf(nodes: readonly CascaderNode[], path: CascaderPath): Cas
   const column = columns[level] ?? nodes;
   const current = along[level];
   return {
+    along,
     columns,
     level,
     column,
@@ -91,7 +93,6 @@ export function answerToChoice(
 export type ColumnWindow = {
   readonly start: number;
   readonly end: number;
-  readonly before: number;
   readonly after: number;
 };
 
@@ -100,5 +101,5 @@ export function columnWindow(total: number, most: number, back: number): ColumnW
   const latestStart = Math.max(0, total - shown);
   const start = Math.max(0, latestStart - Math.max(0, back));
   const end = Math.min(total, start + shown);
-  return { start, end, before: start, after: total - end };
+  return { start, end, after: total - end };
 }

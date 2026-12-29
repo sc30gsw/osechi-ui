@@ -200,6 +200,7 @@ export const StaysShutOnFocus: Story = {
   args: { searchable: true, openOnFocus: false },
   play: async () => {
     field().focus();
+    await new Promise(requestAnimationFrame);
     await expect(field()).toHaveAttribute("aria-expanded", "false");
   },
 };

@@ -93,7 +93,7 @@ export type SelectProps<Value extends ComboboxOptionValue = string> = ElementPro
     /** The props of the hidden input that a form sends, without `prop:` keys. */
     hiddenInputProps?: Omit<HiddenInputProps, "type" | "value">;
     /** The store of `createSelect`. It keeps the value, the text and the dropdown, in place of the props that give them or hear of them. It is read once. */
-    store?: SelectStore<Value>;
+    store?: SelectStore<Value> | null;
   },
   InputWrapperPart | InputFieldPart
 >;

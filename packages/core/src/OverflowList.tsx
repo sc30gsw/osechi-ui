@@ -1,9 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, createSignal, flush, For, Show, untrack } from "solid-js";
+import { children, createMemo, For, Show, untrack } from "solid-js";
+import { createOverflowFit } from "#/src/create-overflow-fit.ts";
 import { overflowListVariables } from "#/src/OverflowList.variables.ts";
-import { type FitSizes, fittingCount, sameSizes } from "#/src/overflow-list-fit.ts";
-import { readSizes } from "#/src/overflow-list-sizes.ts";
 import {
   createParts,
   defaultsOf,
@@ -26,8 +25,6 @@ const styles = stylex.create({
   },
 });
 
-const overflowStyle = { display: "contents" } as const;
-
 export type OverflowListProps<Item = unknown> = ElementProps<
   "div",
   typeof styles,
@@ -48,8 +45,8 @@ export type OverflowListProps<Item = unknown> = ElementProps<
     gap?: VariableProp<typeof overflowListVariables, "ol-gap">;
     /** The end from which items are taken away: `end` hides the last ones, and `start` the first. */
     collapseFrom?: "start" | "end";
-    /** A key that names an item. Give it when `data` is written anew with equal items, so the list measures only when a key or its place changes. The items themselves are compared unless given. */
-    getItemKey?(item: Item, index: number): string | number;
+    /** A key that names an item. Give it when `data` is written anew with equal items, so the list measures only when a key or its place changes. The items themselves are compared unless given, and an item it gives no key for. */
+    getItemKey?(item: Item, index: number): string | number | undefined;
     children?: never;
   }
 >;
@@ -65,28 +62,42 @@ const sameEntries = (one: readonly unknown[], other: readonly unknown[]) =>
   one.length === other.length && one.every((entry, index) => Object.is(entry, other[index]));
 
 function Rest(props: { children: JSX.Element; ref: (element: HTMLDivElement) => void }) {
+  const drawn = children(() => props.children);
+  const isOneElement = () => {
+    const nodes = drawn.toArray();
+    return nodes.length < 2 && !["string", "number"].includes(typeof nodes[0]);
+  };
   return (
-    <div ref={props.ref} style={overflowStyle}>
-      {props.children}
+    <div ref={props.ref} style={{ display: isOneElement() ? "contents" : "block" }}>
+      {drawn()}
     </div>
   );
 }
 
 export function OverflowList<Item>(rawProps: OverflowListProps<Item>) {
   const props = withDefaults(defaults, rawProps);
-  let list: HTMLDivElement | undefined;
-  let overflow: HTMLDivElement | undefined;
-  const standing = () => (overflow?.isConnected ? overflow : undefined);
   const total = () => props.data.length;
   const most = () =>
-    props.maxVisibleItems === undefined || props.maxVisibleItems === Number.POSITIVE_INFINITY
-      ? total()
-      : Math.min(total(), wholeItems(props.maxVisibleItems));
+    Number.isFinite(props.maxVisibleItems)
+      ? Math.min(total(), wholeItems(props.maxVisibleItems))
+      : total();
   const fewest = () => Math.min(most(), wholeItems(props.minVisibleItems));
-  const [fitting, setFitting] = createSignal(Number.POSITIVE_INFINITY);
-  const [measuring, setMeasuring] = createSignal(false);
-  const shown = () => Math.min(fitting(), most());
   const fromStart = () => props.collapseFrom === "start";
+  const keys = createMemo(
+    () => props.data.map((item, index) => props.getItemKey?.(item, index) ?? item),
+    {
+      equals: sameEntries,
+    },
+  );
+  const { listRef, measuring, overflowRef, shown } = createOverflowFit({
+    changes: createMemo(
+      () => [keys(), most(), fewest(), props.maxRows, props.collapseFrom, props.gap],
+      { equals: sameEntries },
+    ),
+    fewest,
+    most,
+    rules: () => ({ collapseFrom: props.collapseFrom, maxRows: props.maxRows, total: total() }),
+  });
   const drawn = createMemo(
     () => {
       const count = measuring() ? most() : shown();
@@ -97,12 +108,6 @@ export function OverflowList<Item>(rawProps: OverflowListProps<Item>) {
   const left = createMemo(
     () => (fromStart() ? props.data.slice(0, total() - shown()) : props.data.slice(shown())),
     { equals: sameEntries },
-  );
-  const keys = createMemo(
-    () => props.data.map((item, index) => props.getItemKey?.(item, index) ?? item),
-    {
-      equals: sameEntries,
-    },
   );
   const { root } = createParts(overflowListVariables, styles, props, {
     keep: [
@@ -117,65 +122,13 @@ export function OverflowList<Item>(rawProps: OverflowListProps<Item>) {
     ],
     variables: { "ol-gap": "gap" },
   });
-  const fit = (element: HTMLElement) => {
-    setMeasuring(true);
-    flush();
-    const { available, gap, items } = readSizes(element, standing());
-    const countWith = (overflowWidth: number | undefined) =>
-      untrack(() =>
-        Math.max(
-          fewest(),
-          fittingCount(
-            { available, gap, items, overflow: overflowWidth },
-            { collapseFrom: props.collapseFrom, maxRows: props.maxRows, total: total() },
-          ),
-        ),
-      );
-    const settle = (count: number): void => {
-      setFitting(count);
-      flush();
-      const next = countWith(readSizes(element, standing()).overflow);
-      if (next < count) settle(next);
-    };
-    setMeasuring(false);
-    settle(countWith(undefined));
-  };
-  const fitsAnewWith = createMemo(
-    () => [keys(), most(), fewest(), props.maxRows, props.collapseFrom, props.gap],
-    { equals: sameEntries },
-  );
-  createEffect(fitsAnewWith, () => {
-    const element = list;
-    if (element === undefined || typeof ResizeObserver === "undefined") return undefined;
-    let settled: FitSizes | undefined;
-    const sizes = new ResizeObserver(() => {
-      if (settled !== undefined && sameSizes(settled, readSizes(element, standing()))) return;
-      fit(element);
-      settled = readSizes(element, standing());
-    });
-    const watchChildren = () => {
-      for (const child of [...element.children, ...(standing()?.children ?? [])]) {
-        sizes.observe(child);
-      }
-    };
-    const children = new MutationObserver((changes) => {
-      if (changes.some(({ target }) => target === element || target === overflow)) watchChildren();
-    });
-    children.observe(element, { childList: true, subtree: true });
-    sizes.observe(element);
-    watchChildren();
-    return () => {
-      children.disconnect();
-      sizes.disconnect();
-    };
-  });
   const rest = () => (
     <Show when={left().length > 0}>
-      <Rest ref={(element) => (overflow = element)}>{props.renderOverflow(left())}</Rest>
+      <Rest ref={overflowRef}>{props.renderOverflow(left())}</Rest>
     </Show>
   );
   return (
-    <div {...root} ref={[untrack(() => root.ref) ?? [], (element) => (list = element)]}>
+    <div {...root} ref={[untrack(() => root.ref) ?? [], listRef]}>
       <Show when={fromStart()}>{rest()}</Show>
       <For each={drawn()}>
         {(item, index) => {

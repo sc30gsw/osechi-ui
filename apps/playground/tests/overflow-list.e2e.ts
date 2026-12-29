@@ -13,7 +13,7 @@ const teas = ["Sencha", "Matcha", "Hojicha", "Genmaicha", "Gyokuro", "Bancha", "
 
 describe("teas that do not fit in one row", () => {
   test("shows those that fit, and the rest behind a button", async ({ browser, hydrated }) => {
-    await focusOn(browser, "overflow-list", component);
+    await focusOn(browser, "overflow-list", component, ["[data-osechi-shared-portal-node]"]);
     const page = playwrightPage(hydrated);
     const section = inSection(page, "overflow-list");
     const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
@@ -49,5 +49,9 @@ describe("teas that do not fit in one row", () => {
     await caption(browser, component, "From the start: after (on). The last teas stay.");
     await expect.poll(shown).toContain("Kukicha");
     expect(await shown()).not.toContain("Sencha");
+
+    await press("Three at most");
+    await caption(browser, component, "Three at most: after (on). Three teas, though more fit.");
+    await expect.poll(async () => (await shown()).length).toBe(3);
   });
 });

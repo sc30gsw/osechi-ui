@@ -22,5 +22,5 @@ Preconditions:
 
 ## Gotchas
 
-- The server shows every item, since it knows no width. The list measures before the browser paints the first frame after the page runs.
+- The server shows every item, or the `maxVisibleItems` first ones, since it knows no width. The list measures before the browser paints the first frame after the page runs.
 - `verify-component-spec` holds the counts in three engines. This drive proves them on the hydrated page.

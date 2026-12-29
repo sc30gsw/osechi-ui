@@ -399,6 +399,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",
   },
   {
+    file: "packages/core/src/overflow-list-sizes.ts",
+    reason:
+      "it reads the width of the list and of each item when a resize or a change of the items asks how many fit",
+  },
+  {
     file: "packages/core/src/place-over-tab.ts",
     reason:
       "it reads where the tab that was selected stands as the selection leaves it, so that the mark starts to slide from there",

@@ -1,5 +1,5 @@
 import { Badge, OverflowList, type OverflowListProps } from "@osechi/core";
-import { expect } from "storybook/test";
+import { expect, fn } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
@@ -39,6 +39,39 @@ export const MaxRows: Story = {
   },
 };
 
+export const AtLeastThree: Story = {
+  args: { gap: "md", minVisibleItems: 3, w: 40 },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("+4 more")).toBeVisible();
+    await expect(canvas.getByText("Hojicha")).toBeVisible();
+  },
+};
+
+export const FromTheStart: Story = {
+  args: { collapseFrom: "start", maxVisibleItems: 3, w: "100%" },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("+4 more")).toBeVisible();
+    await expect(canvas.getByText("Kukicha")).toBeVisible();
+    await expect(canvas.queryByText("Sencha")).toBeNull();
+  },
+};
+
+export const FromTheEnd: Story = {
+  args: { collapseFrom: "end", maxVisibleItems: 3, w: "100%" },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("+4 more")).toBeVisible();
+    await expect(canvas.getByText("Sencha")).toBeVisible();
+    await expect(canvas.queryByText("Kukicha")).toBeNull();
+  },
+};
+
+export const NamedItems: Story = {
+  args: { getItemKey: fn((item: unknown) => String(item)) },
+  play: async ({ args }) => {
+    await expect(args.getItemKey).toHaveBeenCalledWith("Sencha", 0);
+  },
+};
+
 export const MaxVisibleItems: Story = {
   args: { maxVisibleItems: 2, w: "100%" },
   play: async ({ canvas }) => {
@@ -47,6 +80,7 @@ export const MaxVisibleItems: Story = {
 };
 
 const everyCollapse = everyValueOf(meta, "collapseFrom", {
+  args: { maxVisibleItems: 3 },
   observe: {
     name: "the first and the last text of the list",
     of: (container) => {

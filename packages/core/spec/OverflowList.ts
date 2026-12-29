@@ -68,7 +68,7 @@ const drawnTimes = { e: 0 };
 const entries: readonly Entry[] = [
   {
     id: "OverflowList.fit.one-row",
-    says: "it shows the items that fit in one row beside the one that stands for the rest, before the page is painted",
+    says: "it shows the items that fit in one row beside the one that stands for the rest",
     about: "prop data",
     fixture: list(),
     assert: async ({ root }) => {
@@ -117,6 +117,9 @@ const entries: readonly Entry[] = [
       restWidth.now = 60;
       rest.style.width = "60px";
       await eventually(root, ["a", "+4"], "a wider indicator");
+      restWidth.now = 30;
+      first.style.width = "125px";
+      await eventually(root, ["+5"], "a wider item");
     },
     status: "holds",
   },
@@ -162,6 +165,10 @@ const entries: readonly Entry[] = [
       await eventually(root, ["+5"], "none");
       update({ maxVisibleItems: Number.POSITIVE_INFINITY });
       await eventually(root, ["a", "b", "c", "d", "e"], "no limit");
+      update({ maxVisibleItems: 1 });
+      await eventually(root, ["a", "+4"], "one");
+      update({ maxVisibleItems: Number.NaN });
+      await eventually(root, ["a", "b", "c", "d", "e"], "not a number");
     },
     status: "holds",
   },
@@ -213,6 +220,82 @@ const entries: readonly Entry[] = [
     }),
     assert: async ({ root }) => {
       await expect.poll(() => root.textContent).toBe("more than you see here");
+    },
+    status: "holds",
+  },
+  {
+    id: "OverflowList.render-overflow.parts",
+    says: "what stands for the rest may be texts beside elements, which stand in one box and take its width",
+    about: "prop renderOverflow",
+    fixture: list({
+      renderOverflow: () => [
+        box("", 40, { display: "inline-block" }),
+        "\u200b",
+        box("", 40, { display: "inline-block" }),
+      ],
+    }),
+    assert: async ({ root }) => {
+      await expect.poll(() => shownIn(root).filter(Boolean)).toEqual(["a"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "OverflowList.render-overflow.nothing",
+    says: "nothing for the rest takes no space and no gap",
+    about: "prop renderOverflow",
+    fixture: list({ renderOverflow: () => null, w: 140 }),
+    assert: async ({ root }) => {
+      await expect.poll(() => shownIn(root).filter(Boolean)).toEqual(["a", "b", "c"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "OverflowList.render-overflow.kept",
+    says: "what stands for the rest stays the same element while the same items are hidden, so an open dropdown stays open",
+    about: "prop renderOverflow",
+    fixture: list(),
+    assert: async ({ root, update }) => {
+      await eventually(root, ["a", "b", "+3"]);
+      const rest = root.lastElementChild?.firstElementChild;
+      update({ w: 155 });
+      await atRest();
+      expect(shownIn(root)).toEqual(["a", "b", "+3"]);
+      expect(root.lastElementChild?.firstElementChild).toBe(rest);
+    },
+    status: "holds",
+  },
+  {
+    id: "OverflowList.fit.no-loop",
+    says: "measuring raises no error of the window",
+    about: "prop data",
+    fixture: list({ w: 600 }),
+    assert: async ({ root, update }) => {
+      await eventually(root, ["a", "b", "c", "d", "e"]);
+      const errors: string[] = [];
+      const heard = ({ message }: ErrorEvent) => errors.push(message);
+      window.addEventListener("error", heard);
+      update({ w: 90 });
+      await eventually(root, ["a", "+4"]);
+      await atRest();
+      window.removeEventListener("error", heard);
+      expect(errors).toEqual([]);
+    },
+    status: "holds",
+  },
+  {
+    id: "OverflowList.render-item.svg",
+    says: "an item may be an svg",
+    about: "prop renderItem",
+    fixture: list({
+      renderItem: ([, width]: Item) => {
+        const drawing = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        drawing.style.cssText = `flex: none; height: 10px; width: ${width}px`;
+        return drawing;
+      },
+    }),
+    assert: async ({ root }) => {
+      await eventually(root, ["+3"]);
+      await expect.poll(() => root.querySelectorAll("svg").length).toBe(2);
     },
     status: "holds",
   },
@@ -293,6 +376,8 @@ const entries: readonly Entry[] = [
       expect(shownIn(root), "the same items").toEqual(["a", "b", "+3"]);
       expect(drawnTimes.e, "with keys").toBe(0);
       update({ getItemKey: undefined });
+      await atRest();
+      drawnTimes.e = 0;
       update({ data: anew() });
       await expect.poll(() => drawnTimes.e, { message: "without" }).toBeGreaterThan(0);
     },

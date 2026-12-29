@@ -8,7 +8,6 @@ export function Demo(props: Partial<OverflowListProps>) {
       data={teas}
       renderItem={(item) => <Badge>{String(item)}</Badge>}
       renderOverflow={(items) => <Badge>+{items.length} more</Badge>}
-      w="100%"
       {...props}
     />
   );

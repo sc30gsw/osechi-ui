@@ -4,7 +4,7 @@ import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
-const settings = ["Narrow", "Two rows", "From the start"] as const;
+const settings = ["Narrow", "Two rows", "From the start", "Three at most"] as const;
 const teas = ["Sencha", "Matcha", "Hojicha", "Genmaicha", "Gyokuro", "Bancha", "Kukicha"];
 
 export function OverflowListSection() {
@@ -13,10 +13,14 @@ export function OverflowListSection() {
     <section id="overflow-list" aria-label="OverflowList">
       <h2>OverflowList</h2>
       <Stack>
-        <Card w={has("Narrow") ? 260 : 340} maw="100%">
+        <Card w={has("Narrow") ? 260 : 440} maw="100%">
           <OverflowList
             ref={refOf("OverflowList")}
             data={teas}
+            gap="xs"
+            getItemKey={(tea) => tea}
+            minVisibleItems={1}
+            maxVisibleItems={has("Three at most") ? 3 : undefined}
             maxRows={has("Two rows") ? 2 : 1}
             collapseFrom={has("From the start") ? "start" : "end"}
             renderItem={(tea) => <Badge size="lg">{tea}</Badge>}

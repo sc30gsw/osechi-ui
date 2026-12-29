@@ -72,7 +72,7 @@ export type QRCodeProps = ElementProps<
     color?: OsechiColor;
     /** The empty border a scanner needs, counted in modules, `4` unless given. */
     margin?: number;
-    /** Covers the middle of the code, such as with an image. Give `errorCorrectionLevel="H"` with it, since a scanner has to do without what it covers. A code of a very short value, 14 bytes or fewer, can fail even then: make the logo smaller through `styles`, and try it with a scanner. */
+    /** Covers the middle of the code, such as with an image. Give `errorCorrectionLevel="H"` with it, since a scanner has to do without what it covers. A code with few modules, as a short value draws, or one with a wide `margin` can fail even then: make the logo smaller through `styles`, and try it with a scanner. */
     logo?: JSX.Element;
     /** The accessible name of the code, `value` unless given. */
     "aria-label"?: ComponentProps<"div">["aria-label"];

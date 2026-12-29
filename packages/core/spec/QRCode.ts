@@ -36,7 +36,7 @@ const square = (side: number) => `0 0 ${side} ${side}`;
 
 const tallPicture = () =>
   Object.assign(document.createElement("img"), {
-    src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='600'/%3E",
+    src: "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='300'%20height='600'/%3E",
   });
 
 const tooLong = "a".repeat(3000);
@@ -140,13 +140,29 @@ const entries: readonly Entry[] = [
     says: "an image in the logo shows whole inside its place, whatever its size",
     about: "prop logo",
     fixture: code(),
-    assert: ({ at, update }) => {
-      update({ logo: tallPicture() });
-      const place = at(logo);
-      const image = place.querySelector("img");
-      expect(image && computed(image, "object-fit"), "its shape is kept").toBe("contain");
-      expect(place.scrollWidth, "wide").toBe(place.clientWidth);
-      expect(place.scrollHeight, "high").toBe(place.clientHeight);
+    assert: async ({ at, update }) => {
+      const inPicture = document.createElement("picture");
+      const other = document.createElement("source");
+      other.srcset = `${tallPicture().src} 1x`;
+      inPicture.append(other, tallPicture());
+      const bySet = document.createElement("img");
+      bySet.srcset = other.srcset;
+      for (const [where, drawing] of [
+        ["on its own", tallPicture()],
+        ["in a picture", inPicture],
+        ["by its srcset alone", bySet],
+      ] as const) {
+        update({ logo: drawing });
+        const place = at(logo);
+        const image = place.querySelector("img");
+        if (image === null) throw new Error("the logo has no image");
+        await image.decode();
+        expect(computed(image, "object-fit"), `its shape is kept ${where}`).toBe("contain");
+        const [room, taken] = [place.getBoundingClientRect(), image.getBoundingClientRect()];
+        expect(taken.width, `wide ${where}`).toBeLessThanOrEqual(room.width);
+        expect(taken.height, `high ${where}`).toBeLessThanOrEqual(room.height);
+        expect(taken.height, `it has a size ${where}`).toBeGreaterThan(0);
+      }
     },
     status: "holds",
   },

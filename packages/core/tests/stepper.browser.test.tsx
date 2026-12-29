@@ -286,7 +286,7 @@ test.for([
         </Stepper.Step>
       </Stepper>
     ),
-    ["1a", "2b"],
+    ["a", "2b"],
   ],
 ] as const)(
   "an Errored %s catches content that throws once its step is selected, and the page goes on",

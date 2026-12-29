@@ -61,11 +61,16 @@ describe("numbers of a shop", () => {
       .poll(() => countdown.evaluate((value) => getComputedStyle(value).fontSize))
       .toBe("44px");
 
-    expect(await countdown.textContent()).toBe("00:00");
+    expect(await countdown.textContent()).toBe("in00:00min");
     expect(await ended()).toBe("0");
     await press("Start a sale of 3 seconds");
     await caption(browser, component, "The sale of 3 seconds counts down, and ends once.");
     await expect.poll(ended).toBe("1");
-    expect(await countdown.textContent()).toBe("00:00");
+    expect(await countdown.textContent()).toBe("in00:00min");
+    expect(
+      Number(
+        await section.getByRole("status", { name: "Ticks of the sale", exact: true }).textContent(),
+      ),
+    ).toBeGreaterThan(1);
   });
 });

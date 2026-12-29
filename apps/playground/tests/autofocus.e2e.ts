@@ -76,7 +76,7 @@ describe("a control with autofocus", () => {
     await opened(page, playgroundUrl(app, withParameter(pagePath, replyParameter)), "commit");
     await text.waitFor();
     await subject.click();
-    await page.keyboard.type("Visit");
+    await page.keyboard.type("Lunch");
     release();
     await expect
       .poll(() =>

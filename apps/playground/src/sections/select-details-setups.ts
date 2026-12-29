@@ -1,7 +1,7 @@
 import type { OptionsFilter } from "@osechi/core";
 import type { JSX } from "@solidjs/web";
 
-export const selectDetailsSectionId = "select-details";
+export const selectDetailsSectionId = "selects-in-detail";
 
 export const selectDetailsNames = {
   text: "Kind of tea",

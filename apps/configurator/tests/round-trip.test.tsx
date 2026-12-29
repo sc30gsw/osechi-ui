@@ -28,7 +28,6 @@ const takesParts = (name: string) =>
 const directory = join(import.meta.dirname, "..", snippetDirectory, "server");
 let count = 0;
 const written = new Map<string, string>();
-const generatedFiles = new Map<string, readonly string[]>();
 const componentsPerProgram = 20;
 const typeCheckedTogether = Array.from(
   { length: Math.ceil(playedComponents.length / componentsPerProgram) },
@@ -69,7 +68,6 @@ function writeSnippet(name: string, code: string): string {
 
 async function compiled(name: string, code: string): Promise<Component> {
   const file = writeSnippet(name, code);
-  generatedFiles.set(name, [...(generatedFiles.get(name) ?? []), file]);
   const module: { Demo?: Component } = await import(file);
   if (module.Demo === undefined) throw new Error(`${file} exports no Demo:\n${code}`);
   return module.Demo;
@@ -127,8 +125,6 @@ function errorsOf(files: readonly string[], kept: (code: number) => boolean): st
 }
 
 async function printedModulesOf(name: string, context: TestContext): Promise<readonly string[]> {
-  const compiledBefore = generatedFiles.get(name);
-  if (compiledBefore !== undefined) return compiledBefore;
   const files: string[] = [];
   const input = inputOf(name);
   await assertProperty(

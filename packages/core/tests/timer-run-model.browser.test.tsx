@@ -2,9 +2,9 @@ import { createRoot, createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { type ClockByHand, clockByHand } from "../../primitives/tests/support/clock.ts";
-import { modelGraph, varsOf } from "../../primitives/tests/support/model-graph.ts";
+import { modelGraph, shortestRoutes, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import { formalModels } from "../../../scripts/formal-models.ts";
-import type { GraphEdge, GraphState } from "../../../scripts/formal/state-graph.ts";
+import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import {
   booleanIn,
   keyOf,
@@ -108,21 +108,7 @@ function modelledTimer(start: Vars, clock: ClockByHand) {
   };
 }
 
-type Route = { start: GraphState; path: readonly GraphEdge[] };
-
-function shortestRoutes(): ReadonlyMap<string, Route> {
-  const routes = new Map<string, Route>(
-    graph.initial.map((start) => [start.id, { start, path: [] }]),
-  );
-  for (const [id, { start, path }] of routes) {
-    for (const edge of graph.out.get(id) ?? []) {
-      if (!routes.has(edge.to)) routes.set(edge.to, { start, path: [...path, edge] });
-    }
-  }
-  return routes;
-}
-
-const routes = shortestRoutes();
+const routes = shortestRoutes(graph);
 
 test("the timer replay reaches every state of the model", () => {
   expect(graph.states.size).toBeGreaterThan(0);

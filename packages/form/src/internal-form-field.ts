@@ -1,4 +1,3 @@
-import { untrack } from "solid-js";
 import { isAtOrUnder } from "#/src/internal-paths.ts";
 
 type Listener = (value: unknown) => void;
@@ -29,7 +28,7 @@ export function createFieldWrites(
       form,
       path,
       value: () => valueAt(path),
-      newest: () => untrack(() => newestAt(path)),
+      newest: () => newestAt(path),
       onWrite: (listener) => {
         listeners.set(listener, path);
         return () => {
@@ -39,11 +38,9 @@ export function createFieldWrites(
     }),
     tell: (written) => {
       for (const [listener, path] of Array.from(listeners)) {
-        if (!listeners.has(listener)) continue;
+        if (listeners.get(listener) !== path) continue;
         if (written === undefined || isAtOrUnder(path, written) || isAtOrUnder(written, path)) {
-          untrack(() => {
-            listener(newestAt(path));
-          });
+          listener(newestAt(path));
         }
       }
     },

@@ -31,7 +31,7 @@ export function createFormField<Value = unknown>(
 ): CreateFormFieldReturn<Value> {
   const field = createMemo(() => formFieldOf(onChange()), { equals: isSameField });
   const tell = (value: unknown) => {
-    options.onExternalWrite?.(value as Value);
+    untrack(() => options.onExternalWrite?.(value as Value));
   };
   const follow = (next: FormField | undefined) => ({ field: next, stop: next?.onWrite(tell) });
   let bound = follow(untrack(field));

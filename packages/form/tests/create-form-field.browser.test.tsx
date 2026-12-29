@@ -111,6 +111,26 @@ describe("createFormField", () => {
     expect(heard).toEqual([2]);
   });
 
+  test("a listener may read a prop, and an input that a listener bound to another field hears that one alone", () => {
+    const form = mountForm({ initialValues: { a: 1, b: 2 } });
+    const [decimals] = createSignal(1);
+    const [path, setPath] = createSignal<"a" | "b">("a");
+    const heard: string[] = [];
+    mount(() => {
+      createFormField(() => form.getInputProps("a").onChange, {
+        onExternalWrite: () => {
+          setPath("b");
+          flush();
+        },
+      });
+      createFormField<number>(() => form.getInputProps(path()).onChange, {
+        onExternalWrite: (value) => heard.push(value.toFixed(decimals())),
+      });
+    });
+    form.setFieldValue("a", 9);
+    expect(heard).toEqual(["2.0"]);
+  });
+
   test("a field of createField tells setValue and reset, and not what the input reports", () => {
     const made = mount(() => createField<number>({ initialValue: 1 }));
     const props = made.getInputProps();

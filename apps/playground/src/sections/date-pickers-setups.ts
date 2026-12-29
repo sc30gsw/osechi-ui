@@ -8,6 +8,7 @@ export const pickerNames = {
   stay: "A picker of a stay, with ready ranges",
   held: "A picker whose day the app holds",
   month: "A picker of months from and to",
+  monthOfAnyYear: "A picker of a month that shows the years first",
   year: "A picker of one year",
   own: "A picker with the look of the app",
 } as const;
@@ -18,6 +19,7 @@ export const pickedNames = {
   stay: "The stay picked",
   held: "What the held picker asked for",
   month: "The months picked",
+  monthOfAnyYear: "The month picked, from the years",
   year: "The year picked",
   own: "The day picked in the look of the app",
 } as const satisfies Readonly<Record<keyof typeof pickerNames, string>>;

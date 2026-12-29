@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import type { CalendarProps } from "@osechi/dates";
+import type { CalendarLevel, CalendarProps } from "@osechi/dates";
 import { createSignal, For } from "solid-js";
 import { expect, fn, type userEvent, type within } from "storybook/test";
 import { headerNames } from "#/header-names.ts";
@@ -33,15 +33,11 @@ type YearsArgs = Pick<
   | "decadeLabelFormat"
 >;
 
-type MonthsArgs = YearsArgs &
+type PagesArgs = YearsArgs &
   Pick<
     CalendarProps,
-    | "defaultLevel"
     | "getMonthControlProps"
-    | "level"
-    | "maxLevel"
     | "monthsListFormat"
-    | "onLevelChange"
     | "onMonthMouseEnter"
     | "onMonthSelect"
     | "onNextYear"
@@ -51,7 +47,17 @@ type MonthsArgs = YearsArgs &
     | "yearsSelectRange"
   >;
 
-type CalendarArgs = MonthsArgs &
+type LevelArgs<Level extends CalendarLevel> = {
+  defaultLevel?: Level;
+  level?: Level;
+  maxLevel?: Level;
+  onLevelChange?: (level: Level) => void;
+};
+
+type MonthsArgs = PagesArgs & LevelArgs<Exclude<CalendarLevel, "month">>;
+
+type CalendarArgs = PagesArgs &
+  LevelArgs<CalendarLevel> &
   Pick<
     CalendarProps,
     | "excludeDate"
@@ -79,10 +85,18 @@ type StoryOf<Args> = {
 
 const told = fn();
 
-export function focusedElement(): HTMLElement {
+function focusedElement(): HTMLElement {
   const { activeElement } = document;
   if (!(activeElement instanceof HTMLElement)) throw new Error("Nothing has the focus.");
   return activeElement;
+}
+
+async function expectPlainPage(canvas: Played["canvas"]): Promise<void> {
+  await expect(canvas.getByRole("button", { name: "Previous" })).toBeEnabled();
+  await expect(canvas.getByRole("button", { name: "Next" })).toBeEnabled();
+  await expect(canvas.queryByRole("combobox")).toBeNull();
+  await expect(canvas.getByRole("grid").getBoundingClientRect().width).toBeLessThan(300);
+  await expect(canvas.getAllByRole("cell")[0]).toHaveStyle({ padding: "0.5px" });
 }
 
 function pagesStoriesOf(Shown: (props: YearsArgs) => JSX.Element) {
@@ -129,9 +143,10 @@ function pagesStoriesOf(Shown: (props: YearsArgs) => JSX.Element) {
   } satisfies Readonly<Record<string, StoryOf<YearsArgs>>>;
 }
 
-function yearsAndMonthsStoriesOf(Shown: (props: MonthsArgs) => JSX.Element) {
+function turnsStoriesOf(
+  Shown: (props: PagesArgs & Required<Pick<MonthsArgs, "defaultLevel">>) => JSX.Element,
+) {
   return {
-    ...pagesStoriesOf(Shown),
     everyTurn: {
       args: {
         onNextYear: (date) => told(`next year ${date}`),
@@ -158,12 +173,13 @@ function yearsAndMonthsStoriesOf(Shown: (props: MonthsArgs) => JSX.Element) {
         ]);
       },
     },
-  } satisfies Readonly<Record<string, StoryOf<MonthsArgs>>>;
+  } satisfies Readonly<Record<string, StoryOf<PagesArgs>>>;
 }
 
 export function monthsStoriesOf(Shown: (props: MonthsArgs) => JSX.Element) {
   return {
-    ...yearsAndMonthsStoriesOf(Shown),
+    ...pagesStoriesOf(Shown),
+    ...turnsStoriesOf(Shown),
     picks: {
       args: {
         defaultLevel: "decade",
@@ -187,7 +203,7 @@ export function monthsStoriesOf(Shown: (props: MonthsArgs) => JSX.Element) {
     },
     heldPage: {
       render: (args) => {
-        const [level, setLevel] = createSignal<CalendarProps["level"]>("year");
+        const [level, setLevel] = createSignal<MonthsArgs["level"]>("year");
         const [date, setDate] = createSignal("2026-03-14");
         return (
           <>
@@ -212,13 +228,39 @@ export function monthsStoriesOf(Shown: (props: MonthsArgs) => JSX.Element) {
     },
     everyLevel: {
       render: (args) => (
-        <For each={["month", "year", "decade"] as const}>
-          {(level) => <Shown {...args} level={level} />}
-        </For>
+        <For each={["year", "decade"] as const}>{(level) => <Shown {...args} level={level} />}</For>
       ),
       play: async ({ canvas }) => {
-        await expect(canvas.getAllByRole("button", { name: "2026" })).toHaveLength(3);
+        await expect(canvas.getAllByRole("button", { name: "2026" })).toHaveLength(2);
         await expect(canvas.getAllByText("2020 – 2029")).toHaveLength(1);
+      },
+    },
+    defaults: {
+      args: {
+        defaultLevel: "year",
+        maxLevel: "decade",
+        fullWidth: false,
+        withCellSpacing: true,
+        withNativeLevelSelect: false,
+        enableKeyboardNavigation: true,
+      },
+      play: async ({ canvas, userEvent }) => {
+        await expectPlainPage(canvas);
+        canvas.getByRole("button", { name: "Mar" }).focus();
+        await userEvent.keyboard("{Control>}{ArrowDown}{/Control}");
+        await expect(canvas.getByRole("button", { name: "Mar" })).toBeVisible();
+        await userEvent.click(canvas.getByRole("button", { name: "2027" }));
+        await expect(canvas.getByText("2020 – 2029")).toBeVisible();
+      },
+    },
+    noYearKeys: {
+      args: { enableKeyboardNavigation: false },
+      play: async ({ canvas, userEvent }) => {
+        canvas.getByRole("button", { name: "Mar" }).focus();
+        await userEvent.keyboard("{Control>}{ArrowDown}{/Control}");
+        await expect(canvas.getByRole("button", { name: "2026" })).toBeVisible();
+        await userEvent.keyboard("{ArrowRight}");
+        await expect(focusedElement()).toHaveTextContent("Apr");
       },
     },
     highest: {
@@ -274,6 +316,31 @@ export function monthsStoriesOf(Shown: (props: MonthsArgs) => JSX.Element) {
 export function yearsStoriesOf(Shown: (props: YearsArgs) => JSX.Element) {
   return {
     ...pagesStoriesOf(Shown),
+    defaults: {
+      args: { fullWidth: false, withCellSpacing: true, enableKeyboardNavigation: true },
+      play: async ({ canvas, userEvent }) => {
+        await expectPlainPage(canvas);
+        canvas.getByRole("button", { name: "2026" }).focus();
+        await userEvent.keyboard("{Control>}{Shift>}{ArrowDown}{/Shift}{/Control}");
+        await expect(canvas.getByText("2030 – 2039")).toBeVisible();
+      },
+    },
+    noYearKeys: {
+      args: { enableKeyboardNavigation: false },
+      play: async ({ canvas, userEvent }) => {
+        canvas.getByRole("button", { name: "2026" }).focus();
+        await userEvent.keyboard("{Control>}{Shift>}{ArrowDown}{/Shift}{/Control}");
+        await expect(canvas.getByText("2020 – 2029")).toBeVisible();
+        await userEvent.keyboard("{ArrowRight}");
+        await expect(focusedElement()).toHaveTextContent("2027");
+      },
+    },
+    japanese: {
+      args: { locale: "ja", yearsListFormat: "MMM YYYY" },
+      play: async ({ canvas }) => {
+        await expect(canvas.getByRole("button", { name: "1月 2026" })).toBeVisible();
+      },
+    },
     turnsThePage: {
       args: {
         onNextDecade: (date) => told(`next ${date}`),
@@ -337,7 +404,47 @@ export function yearsStoriesOf(Shown: (props: YearsArgs) => JSX.Element) {
 
 export function calendarStoriesOf(Shown: (props: CalendarArgs) => JSX.Element) {
   return {
-    ...yearsAndMonthsStoriesOf(Shown),
+    ...pagesStoriesOf(Shown),
+    ...turnsStoriesOf(Shown),
+    defaults: {
+      args: {
+        defaultLevel: "month",
+        minLevel: "month",
+        maxLevel: "decade",
+        numberOfColumns: 1,
+        columnsToScroll: 1,
+        enableKeyboardNavigation: true,
+        withNativeLevelSelect: false,
+        withCellSpacing: true,
+        fullWidth: false,
+        size: "sm",
+        hideOutsideDates: false,
+        hideWeekdays: false,
+        highlightToday: false,
+        withWeekNumbers: false,
+      },
+      play: async ({ canvas, userEvent }) => {
+        const button = (name: string) => canvas.getByRole("button", { name });
+        await expectPlainPage(canvas);
+        await expect(headerNames(canvas)).toEqual(["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]);
+        await userEvent.click(button("March 2026"));
+        await expect(focusedElement()).toBe(button("2026"));
+        await userEvent.click(button("2026"));
+        await expect(canvas.getByText("2020 – 2029")).toBeVisible();
+        await userEvent.click(button("2024"));
+        await userEvent.click(button("Feb"));
+        await expect(button("February 2024")).toBeVisible();
+        await expect(focusedElement().closest("table")).toBe(canvas.getByRole("grid"));
+      },
+    },
+    lowestYear: {
+      args: { minLevel: "year" },
+      play: async ({ canvas, userEvent }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Jun" }));
+        await expect(canvas.getByRole("button", { name: "Jun" })).toBeVisible();
+        await expect(canvas.getByRole("button", { name: "2026" })).toBeVisible();
+      },
+    },
     picks: {
       args: {
         defaultLevel: "decade",
@@ -385,7 +492,7 @@ export function calendarStoriesOf(Shown: (props: CalendarArgs) => JSX.Element) {
     },
     heldPage: {
       render: (args) => {
-        const [level, setLevel] = createSignal<NonNullable<CalendarProps["level"]>>("year");
+        const [level, setLevel] = createSignal<CalendarLevel>("year");
         const [date, setDate] = createSignal("2026-03-14");
         return (
           <>

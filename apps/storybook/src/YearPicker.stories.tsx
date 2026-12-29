@@ -58,6 +58,8 @@ export const SeveralYears: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "2027" }));
     await expect(pressed(canvas)).toEqual(["2023", "2027"]);
+    await userEvent.click(canvas.getByRole("button", { name: "2028" }));
+    await expect(pressed(canvas)).toEqual(["2023", "2027", "2028"]);
   },
 };
 
@@ -141,21 +143,35 @@ export const Formatted: Story = {
   },
 };
 
-export const FullWidth: Story = stories.fullWidth;
+export const DefaultPages: Story = { ...stories.defaults, play: stories.defaults.play };
 
-export const NoCellSpacing: Story = stories.noCellSpacing;
+export const NoYearKeys: Story = { ...stories.noYearKeys, play: stories.noYearKeys.play };
 
-export const NamedArrows: Story = stories.namedArrows;
+export const Japanese: Story = { ...stories.japanese, play: stories.japanese.play };
 
-export const Large: Story = stories.large;
+export const RangeNotOfOne: Story = {
+  args: { type: "range", allowSingleDateInRange: false, defaultValue: ["2024-01-01", null] },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "2024" }));
+    await expect(pressed(canvas)).toEqual([]);
+  },
+};
 
-export const TurnsThePage: Story = stories.turnsThePage;
+export const FullWidth: Story = { ...stories.fullWidth, play: stories.fullWidth.play };
 
-export const Picks: Story = stories.picks;
+export const NoCellSpacing: Story = { ...stories.noCellSpacing, play: stories.noCellSpacing.play };
 
-export const HeldPage: Story = stories.heldPage;
+export const NamedArrows: Story = { ...stories.namedArrows, play: stories.namedArrows.play };
 
-export const TwoDecades: Story = stories.twoDecades;
+export const Large: Story = { ...stories.large, play: stories.large.play };
+
+export const TurnsThePage: Story = { ...stories.turnsThePage, play: stories.turnsThePage.play };
+
+export const Picks: Story = { ...stories.picks, play: stories.picks.play };
+
+export const HeldPage: Story = { ...stories.heldPage, play: stories.heldPage.play };
+
+export const TwoDecades: Story = { ...stories.twoDecades, play: stories.twoDecades.play };
 
 export const ControlledFromOutside: Story = {
   args: { defaultDate: undefined },

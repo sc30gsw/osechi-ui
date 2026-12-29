@@ -22,10 +22,12 @@ export function DatePickersSection() {
     stay: "",
     held: "",
     month: "",
+    monthOfAnyYear: "",
     year: "",
     own: "",
   });
   const [held, setHeld] = createSignal<DateStringValue | null>("2026-03-12");
+  const [monthsLevel, setMonthsLevel] = createSignal<"year" | "decade">("decade");
   const [takesBack, setTakesBack] = createSignal(false);
   const [isOneDayEnough, setOneDayEnough] = createSignal(false);
   const tell = (picker: Picker) => (value: string | null | readonly (string | null)[]) =>
@@ -98,9 +100,23 @@ export function DatePickersSection() {
           ref={refOf("MonthPicker")}
           {...pickersFrom}
           type="range"
+          defaultLevel="year"
           onChange={tell("month")}
         />
         <Told of="month" />
+      </div>
+      <div role="group" aria-label={pickerNames.monthOfAnyYear}>
+        <MonthPicker
+          {...pickersFrom}
+          level={monthsLevel()}
+          maxLevel="decade"
+          onLevelChange={(level) => setMonthsLevel(level)}
+          onChange={(month) => {
+            tell("monthOfAnyYear")(month);
+            setMonthsLevel("decade");
+          }}
+        />
+        <Told of="monthOfAnyYear" />
       </div>
       <div role="group" aria-label={pickerNames.year}>
         <YearPicker ref={refOf("YearPicker")} {...pickersFrom} onChange={tell("year")} />

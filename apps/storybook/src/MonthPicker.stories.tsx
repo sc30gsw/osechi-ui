@@ -58,6 +58,8 @@ export const SeveralMonths: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Jun" }));
     await expect(pressed(canvas)).toEqual(["Feb", "Jun"]);
+    await userEvent.click(canvas.getByRole("button", { name: "Aug" }));
+    await expect(pressed(canvas)).toEqual(["Feb", "Jun", "Aug"]);
   },
 };
 
@@ -148,36 +150,51 @@ export const FromTheYears: Story = {
   },
 };
 
-export const FullWidth: Story = stories.fullWidth;
+export const DefaultPages: Story = { ...stories.defaults, play: stories.defaults.play };
 
-export const NoCellSpacing: Story = stories.noCellSpacing;
+export const NoYearKeys: Story = { ...stories.noYearKeys, play: stories.noYearKeys.play };
 
-export const NamedArrows: Story = stories.namedArrows;
+export const RangeNotOfOne: Story = {
+  args: { type: "range", allowSingleDateInRange: false, defaultValue: ["2026-02-01", null] },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Feb" }));
+    await expect(pressed(canvas)).toEqual([]);
+  },
+};
 
-export const Large: Story = stories.large;
+export const FullWidth: Story = { ...stories.fullWidth, play: stories.fullWidth.play };
 
-export const EveryTurn: Story = stories.everyTurn;
+export const NoCellSpacing: Story = { ...stories.noCellSpacing, play: stories.noCellSpacing.play };
 
-export const Picks: Story = stories.picks;
+export const NamedArrows: Story = { ...stories.namedArrows, play: stories.namedArrows.play };
 
-export const HeldPage: Story = stories.heldPage;
+export const Large: Story = { ...stories.large, play: stories.large.play };
 
-export const EveryLevel: Story = stories.everyLevel;
+export const EveryTurn: Story = { ...stories.everyTurn, play: stories.everyTurn.play };
 
-export const Highest: Story = stories.highest;
+export const Picks: Story = { ...stories.picks, play: stories.picks.play };
 
-export const TwoYears: Story = stories.twoYears;
+export const HeldPage: Story = { ...stories.heldPage, play: stories.heldPage.play };
 
-export const NativeSelects: Story = stories.nativeSelects;
+export const EveryLevel: Story = { ...stories.everyLevel, play: stories.everyLevel.play };
 
-export const CustomControls: Story = stories.customControls;
+export const Highest: Story = { ...stories.highest, play: stories.highest.play };
 
-export const Japanese: Story = stories.japanese;
+export const TwoYears: Story = { ...stories.twoYears, play: stories.twoYears.play };
+
+export const NativeSelects: Story = { ...stories.nativeSelects, play: stories.nativeSelects.play };
+
+export const CustomControls: Story = {
+  ...stories.customControls,
+  play: stories.customControls.play,
+};
+
+export const Japanese: Story = { ...stories.japanese, play: stories.japanese.play };
 
 export const ControlledFromOutside: Story = {
   args: { defaultDate: undefined },
   render: (args) => {
-    const calendar = createCalendar({ defaultDate: "2026-03-14" });
+    const calendar = createCalendar({ defaultDate: "2031-03-14" });
     return (
       <>
         <Button onClick={calendar.nextYear}>Onward</Button>
@@ -187,6 +204,6 @@ export const ControlledFromOutside: Story = {
   },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Onward" }));
-    await expect(canvas.getByRole("button", { name: "2027" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "2032" })).toBeVisible();
   },
 };

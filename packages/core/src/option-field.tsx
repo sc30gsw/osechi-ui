@@ -23,6 +23,7 @@ import { type OptionLook, OptionsDropdown } from "#/src/options-dropdown.tsx";
 import { compiledClass } from "#/src/part-sources.ts";
 import { given, rendersSomething } from "#/src/renders-something.ts";
 import type { ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
+import { scaled } from "#/src/scale.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { textId } from "#/src/text-id.ts";
 
@@ -225,7 +226,9 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
   const rightSectionWidth = () => {
     if (of.rightSectionWidth !== undefined) return of.rightSectionWidth;
     if (!clears() || of.clearSectionMode !== "both") return undefined;
-    return `calc(var(--input-height) + ${roomForTheClearButton[String(of.size)] ?? "1rem"})`;
+    return scaled(
+      `calc(var(--input-height) + ${roomForTheClearButton[String(of.size)] ?? "1rem"})`,
+    );
   };
   let isLeaving = false;
   const input: Partial<InputBaseProps> = {

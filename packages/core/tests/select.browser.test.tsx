@@ -15,7 +15,8 @@ import type * as Library from "#/src/index.ts";
 import type { SelectStore } from "#/src/index.ts";
 import { atRest } from "#/tests/moments.ts";
 
-const { createSelect, Select } = (await import("#/dist/index.js")) as typeof Library;
+const { createSelect, OsechiProvider, Select } =
+  (await import("#/dist/index.js")) as typeof Library;
 
 const cleanups: (() => void)[] = [];
 const stylesheet = document.createElement("link");
@@ -818,4 +819,18 @@ test("a Select with a store tells nothing to the props that the store takes the 
   setValue("Banana");
   await atRest();
   expect(heard).not.toHaveBeenCalled();
+});
+
+test("the room for the clear button beside the arrow follows the theme's scale", async () => {
+  const [scale, setScale] = createSignal(1);
+  const page = mounted(() => (
+    <OsechiProvider theme={{ scale: scale() }}>
+      <Select clearable defaultValue="Apple" data={fruit} />
+    </OsechiProvider>
+  ));
+  const room = () => Number.parseFloat(getComputedStyle(page.field()).paddingInlineEnd);
+  const before = room();
+  setScale(2);
+  await atRest();
+  expect(room()).toBeCloseTo(before * 2, 1);
 });

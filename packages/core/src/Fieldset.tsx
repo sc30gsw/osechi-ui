@@ -69,8 +69,8 @@ const styles = stylex.create({
     },
     borderWidth: {
       default: null,
-      [onTheCard]: "1px",
-      [filled]: "1px",
+      [onTheCard]: "0.0625rem",
+      [filled]: "0.0625rem",
       [unstyled]: 0,
     },
     boxShadow: {

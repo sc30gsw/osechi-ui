@@ -16,7 +16,7 @@ const styles = stylex.create({
   root: {
     borderBottomColor: tokens["--osechi-color-separator"],
     borderBottomStyle: "solid",
-    borderBottomWidth: "1px",
+    borderBottomWidth: "0.0625rem",
     fontSize: `var(--combobox-option-fz, ${tokens["--osechi-font-size-sm"]})`,
     marginTop: "calc(var(--combobox-padding) * -1)",
     marginBottom: "var(--combobox-padding)",

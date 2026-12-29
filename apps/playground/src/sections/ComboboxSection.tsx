@@ -94,7 +94,7 @@ function SearchableSelect() {
         <Combobox.Dropdown ref={refOf("ComboboxDropdown")} data-testid="combobox-select-dropdown">
           <Combobox.Header ref={refOf("ComboboxHeader")}>Fruits in season</Combobox.Header>
           <Combobox.Search
-            ref={refOf("ComboboxSearch")}
+            rootRef={refOf("ComboboxSearch")}
             aria-label="Search fruits"
             placeholder="Search"
             value={text()}

@@ -29,12 +29,15 @@ type Story = ComponentStory<typeof meta>;
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
+  args: { withDivider: false },
   play: async ({ canvas }) => {
     await expect(canvas.getAllByRole("term").map((term) => term.textContent)).toEqual([
       "Status",
       "Order",
     ]);
     await expect(canvas.getAllByRole("definition")[0]).toHaveTextContent("Paid");
+    const second = canvas.getByText("Order").parentElement;
+    await expect(second && getComputedStyle(second).borderTopWidth).toBe("0px");
   },
 };
 

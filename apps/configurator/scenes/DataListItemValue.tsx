@@ -5,7 +5,7 @@ export function Demo(props: DataListItemValueProps) {
     <DataList w="100%">
       <DataList.Item>
         <DataList.ItemLabel>Status</DataList.ItemLabel>
-        <DataList.ItemValue {...props} />
+        <DataList.ItemValue {...props}>Paid</DataList.ItemValue>
       </DataList.Item>
     </DataList>
   );

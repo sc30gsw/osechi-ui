@@ -15,7 +15,7 @@ import { createMemo, createSignal, createUniqueId, For, Show, untrack } from "so
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { drawnIn } from "#/popover-plays.ts";
+import { calledIn, drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const fruits = ["Apple", "Banana", "Cherry", "Lemon", "Yuzu"] as const;
@@ -232,10 +232,10 @@ export const Enabled: Story = {
   play: async ({ args }) => {
     await userEvent.click(target());
     await shown();
-    await waitFor(() => expect(args.onEnterTransitionEnd).toHaveBeenCalledOnce());
+    await calledIn(args.onEnterTransitionEnd);
     await userEvent.click(target());
     await isClosed();
-    await waitFor(() => expect(args.onExitTransitionEnd).toHaveBeenCalledOnce());
+    await calledIn(args.onExitTransitionEnd);
   },
 };
 

@@ -52,7 +52,7 @@ export type MaskInputProps = ElementProps<
       value?: string;
       /** The characters in the slots at the start, when no `value` is given. A reset of the form brings them back. */
       defaultValue?: string;
-      /** Called with the characters in the slots each time the user, `autoClear` or the function of `resetRef` changes them. */
+      /** Called with the characters in the slots each time the user, `autoClear` or the function of `resetRef` changes them, and again when the app stores the text of an `input` event as the value. */
       onChange?: (value: string) => void;
       /** Called with the characters in the slots and with the text of the field each time the user, `autoClear` or the function of `resetRef` changes the characters. */
       onChangeRaw?: (rawValue: string, maskedValue: string) => void;

@@ -52,22 +52,26 @@ export function createMaskedText(props: MaskedTextProps) {
     onChangeRaw: (raw, text) => {
       known = raw;
       answersAnEdit = true;
-      props.onChangeRaw?.(raw, text);
-      props.onChange?.(raw);
-      queueMicrotask(() => {
-        if (!gone.signal.aborted) put(untrack(held));
-        answersAnEdit = false;
-      });
+      try {
+        props.onChangeRaw?.(raw, text);
+        props.onChange?.(raw);
+      } finally {
+        queueMicrotask(() => {
+          if (!gone.signal.aborted) put(untrack(held));
+          answersAnEdit = false;
+        });
+      }
     },
     onComplete: (text, raw) => props.onComplete?.(text, raw),
   });
   const put = (raw: string | undefined) => {
     if (raw === undefined || raw === known) return;
-    known = raw;
+    const keepsTheCaret =
+      answersAnEdit && raw.length === known?.length && input?.matches(":focus") === true;
     const caret = input?.selectionStart ?? 0;
+    known = raw;
     mask.setValue(raw);
-    const end = input?.selectionStart ?? 0;
-    if (answersAnEdit && caret < end) input?.setSelectionRange(caret, caret);
+    if (keepsTheCaret) input?.setSelectionRange(caret, caret);
   };
   createEffect(
     () => props.value ?? undefined,
@@ -93,6 +97,9 @@ export function createMaskedText(props: MaskedTextProps) {
     },
     hearText: () => {
       textHeard = input?.value;
+      queueMicrotask(() => {
+        textHeard = undefined;
+      });
     },
     reset: mask.reset,
     textAtTheStart,

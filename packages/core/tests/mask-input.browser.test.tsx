@@ -1,5 +1,5 @@
 import { type JSX, render } from "@solidjs/web";
-import { createMemo, createSignal, flush, Loading } from "solid-js";
+import { createMemo, createSignal, flush, Loading, Show } from "solid-js";
 import { afterEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -206,11 +206,14 @@ test("an app that rewrites an edit in the middle leaves the caret after it", asy
   input().focus();
   await new Promise(requestAnimationFrame);
   input().setSelectionRange(2, 2);
-  await userEvent.keyboard("cd");
+  await userEvent.keyboard("c");
+  await expect.poll(() => input().value).toBe("ABCEF_");
+  expect(input().selectionStart).toBe(3);
+  await userEvent.keyboard("d");
   await expect.poll(() => input().value).toBe("ABCDEF");
-  setValue("XY");
+  setValue("UVWXYZ");
   flush();
-  expect(input().selectionStart).toBe(2);
+  expect(input().selectionStart).toBe(6);
 });
 
 test("an app that stores the text of each input event is given the characters after it", () => {
@@ -259,4 +262,62 @@ test("a defaultValue that still loads is written when it is there", async () => 
   expect(host.textContent).toBe("Loading");
   answer.resolve("123");
   await expect.poll(() => input()?.value).toBe("1-23");
+});
+
+test("an app that adds a character to an edit has the caret at the end", async () => {
+  const [value, setValue] = createSignal("");
+  const { input } = mounted(() => (
+    <MaskInput
+      aria-label="Date"
+      mask="99/99"
+      value={value()}
+      onChange={(raw) => setValue(raw === "9" ? "09" : raw)}
+    />
+  ));
+  await userEvent.click(input());
+  await userEvent.keyboard("9");
+  await expect.poll(() => input().value).toBe("09/__");
+  await userEvent.keyboard("1");
+  await expect.poll(() => value()).toBe("091");
+});
+
+test("a value of the app that equals the text of an earlier input event is written", async () => {
+  const [value, setValue] = createSignal("");
+  const { input } = mounted(() => (
+    <MaskInput
+      aria-label="Postcode"
+      mask="99999"
+      value={value()}
+      onChange={(raw) => setValue(raw)}
+    />
+  ));
+  input().focus();
+  document.execCommand("insertText", false, "12345");
+  await nextTask();
+  expect(value()).toBe("12345");
+  setValue("99999");
+  flush();
+  setValue("12345");
+  flush();
+  expect([value(), input().value]).toEqual(["12345", "12345"]);
+});
+
+test("a field that is made before its form follows the reset of the form", async () => {
+  const [open, setOpen] = createSignal(false);
+  const { host, input } = mounted(() => {
+    const field = <MaskInput aria-label="Phone" mask={phone} defaultValue="123" />;
+    return (
+      <Show when={open()}>
+        <form>{field}</form>
+      </Show>
+    );
+  });
+  setOpen(true);
+  flush();
+  await userEvent.click(input());
+  await userEvent.keyboard("4");
+  host.querySelector("form")?.reset();
+  await nextTask();
+  await userEvent.keyboard("5");
+  expect(input().value).toBe("(123) 5__-____");
 });

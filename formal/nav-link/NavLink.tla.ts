@@ -19,34 +19,53 @@ const turn = () => {
   else opened = !opened;
 };
 
-const press = (kind: NavLinkPress, prevented: boolean, repeated: boolean) => {
-  const isClick = kind === "click";
-  const pressed = { nested: true, button, disabled, prevented, repeated };
-  const { hears, prevents, toggles } = navLinkOutcome(kind, pressed);
-  const stops = prevented || prevents;
-  if (disabled && toggles) throw new Error("aDisabledLinkIgnoresEveryPress");
-  if (hears !== !(isClick && disabled)) throw new Error("onlyAClickOnADisabledLinkIsNotHeard");
-  if (prevented && toggles) throw new Error("aPreventedPressMovesNothing");
-  if (repeated && toggles) throw new Error("aHeldSpaceTurnsNothing");
-  if (isClick && disabled && !stops) throw new Error("aDisabledLinkIsNeverFollowed");
-  if (!isClick && button && (toggles || (prevents && !prevented))) {
-    throw new Error("aButtonLeavesSpaceToItsClick");
-  }
-  if (!isClick && !button && !disabled && !stops) {
-    throw new Error("aSpaceThatALinkTakesNeverScrolls");
-  }
-  if (!isClick && disabled && prevents) throw new Error("aDisabledLinkLeavesSpaceToThePage");
-  if (!disabled && !prevented && !repeated && (isClick || !button) && !toggles) {
-    throw new Error("everyOtherPressTurnsTheLink");
-  }
-  heard = !hears ? "nothing" : isClick ? "onClick" : "onKeyDown";
-  stopped = stops;
-  if (!toggles) return;
+type Press = { prevented: boolean; repeated: boolean };
+type Outcome = ReturnType<typeof navLinkOutcome>;
+
+const checkClick = ({ hears, prevents, toggles }: Outcome, { prevented }: Press) => {
+  if (hears === disabled) throw new Error("onlyAClickOnADisabledLinkIsNotHeard");
+  if (disabled && !prevented && !prevents) throw new Error("aDisabledLinkIsNeverFollowed");
+  if (!disabled && !prevented && !toggles) throw new Error("everyOtherPressTurnsTheLink");
+};
+
+const checkSpaceOfALink = ({ prevents, toggles }: Outcome, { prevented, repeated }: Press) => {
+  if (prevented) return;
+  if (!prevents) throw new Error("aSpaceThatALinkTakesNeverScrolls");
+  if (!repeated && !toggles) throw new Error("everyOtherPressTurnsTheLink");
+};
+
+const checkSpace = (outcome: Outcome, given: Press) => {
+  if (!outcome.hears) throw new Error("onlyAClickOnADisabledLinkIsNotHeard");
+  const changesNothing = !outcome.toggles && (given.prevented || !outcome.prevents);
+  if (button && !changesNothing) throw new Error("aButtonLeavesSpaceToItsClick");
+  if (disabled && outcome.prevents) throw new Error("aDisabledLinkLeavesSpaceToThePage");
+  if (!button && !disabled) checkSpaceOfALink(outcome, given);
+};
+
+const checkWhatTurns = (given: Press) => {
+  if (disabled) throw new Error("aDisabledLinkIgnoresEveryPress");
+  if (given.prevented) throw new Error("aPreventedPressMovesNothing");
+  if (given.repeated) throw new Error("aHeldSpaceTurnsNothing");
+};
+
+const turnOnce = () => {
   const was = latest();
   const openedBefore = opened;
   turn();
   if (owned && opened !== openedBefore) throw new Error("anOwnedLinkMovesOnlyWithItsApp");
   if (latest() === was) throw new Error("eachPressTurnsTheLatestState");
+};
+
+const press = (kind: NavLinkPress, prevented: boolean, repeated: boolean) => {
+  const given = { prevented, repeated };
+  const outcome = navLinkOutcome(kind, { nested: true, button, disabled, prevented, repeated });
+  if (outcome.toggles) checkWhatTurns(given);
+  if (kind === "click") checkClick(outcome, given);
+  else checkSpace(outcome, given);
+  const heardBy = kind === "click" ? "onClick" : "onKeyDown";
+  heard = outcome.hears ? heardBy : "nothing";
+  stopped = prevented || outcome.prevents;
+  if (outcome.toggles) turnOnce();
 };
 
 export const click = () => press("click", false, false);

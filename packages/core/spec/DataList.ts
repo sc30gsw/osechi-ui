@@ -87,7 +87,7 @@ const entries: readonly Entry[] = [
     assert: ({ all, root, update }) => {
       const boxes = boxesOf({ all });
       expect(root.dataset.orientation, "horizontal unless given").toBe("horizontal");
-      expect(boxes(value)[0]?.left, "beside").toBeCloseTo((boxes(label)[0]?.right ?? 0) + 10, 0);
+      expect(boxes(value)[0]?.left, "beside").toBeCloseTo((boxes(label)[0]?.right ?? 0) + 8, 0);
       update({ orientation: "vertical" });
       expect(boxes(value)[0]?.top, "above").toBeCloseTo(boxes(label)[0]?.bottom ?? 0, 0);
       expect(boxes(label)[0]?.width, "its width").toBeCloseTo(400, 0);
@@ -161,7 +161,7 @@ const entries: readonly Entry[] = [
     fixture: listOf({ size: "lg" }),
     assert: ({ root, update }) => {
       expect(computed(root, "font-size"), "lg").toBe("18px");
-      expect(computed(root, "line-height"), "its lines").toBe("28.8px");
+      expect(computed(root, "line-height"), "its lines").toBe("28px");
       update({ size: 20 });
       expect(computed(root, "font-size"), "20").toBe("20px");
     },
@@ -260,7 +260,7 @@ const memberSuites = members.flatMap((name): MemberEntry[] => [
     component: name,
     id: (area) => `DataList.${partOf[name]}-${area}` as ContractId,
     reference: memberReference,
-    fixture: (props) => listOf({}, { [name]: props }),
+    fixture: (props) => listOf({ orientation: "vertical" }, { [name]: props }),
     statuses: memberStatuses,
   }).map((entry) => onMember(name, members, entry)),
   outsideItsRoot(

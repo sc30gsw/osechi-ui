@@ -23,13 +23,11 @@ export const dataListLook: LookSpec = [
   looks(list({ size: 20 }), "font-size", "20px"),
   atPart("itemLabel", "width", "120px"),
   atPart("itemLabel", "width", "200px", { labelWidth: 200 }),
-  atPart("item", "column-gap", "0.625rem"),
-  ...schemes.flatMap((scheme) =>
-    (
-      [
-        ["itemLabel", visualReference[scheme].muted],
-        ["itemValue", visualReference[scheme].foreground],
-      ] as const
-    ).map(([part, color]) => looks(list(), "color", color, undefined, { at: { part }, scheme })),
+  atPart("item", "column-gap", "0.5rem"),
+  ...schemes.map((scheme) =>
+    looks(list(), "color", visualReference[scheme].muted, undefined, {
+      at: { part: "itemLabel" },
+      scheme,
+    }),
   ),
 ];

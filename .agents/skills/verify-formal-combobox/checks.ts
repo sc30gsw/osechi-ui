@@ -2,6 +2,7 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const model = "formal/combobox/Combobox.tla.ts";
 const kernel = "packages/core/src/combobox-states.ts";
+const hook = "packages/core/src/create-combobox.ts";
 const page = "packages/core/tests/combobox-model.browser.test.tsx";
 const pageReplay = (target: string, loop: string) =>
   `a Combobox on a target of type ${target}, ${loop} a loop, takes every step of its model from every state: whether it is open, the option its store counts from, the one with the mark, the one the target names and the one Enter clicks`;
@@ -36,7 +37,7 @@ export default skillChecks({
           with: "    if (!isDisabled(index) || by === 1) return index;",
         },
       ],
-      steps: [modelRun("theFirstIsTheFirstEnabledOption"), pageRun(field, button)],
+      steps: [modelRun("theFirstIsTheFirstEnabledOption")],
     },
     {
       name: "a list without a loop goes round",
@@ -48,7 +49,7 @@ export default skillChecks({
           with: "  const around = firstIndex(options);",
         },
       ],
-      steps: [modelRun("downGoesToTheNextOption"), pageRun(button)],
+      steps: [modelRun("downGoesToTheNextOption")],
     },
     {
       name: "Enter opens the list of a field",
@@ -60,7 +61,7 @@ export default skillChecks({
           with: '      return "open";',
         },
       ],
-      steps: [modelRun("enterClicksTheSelectedOptionOrOpensAButton"), pageRun(field)],
+      steps: [modelRun("enterClicksTheSelectedOptionOrOpensAButton")],
     },
     {
       name: "End goes to the first option",
@@ -72,7 +73,25 @@ export default skillChecks({
           with: '  if (key === "End") return "select-first";',
         },
       ],
-      steps: [modelRun("homeAndEndSelectTheEndsOfAnOpenButton"), pageRun(button)],
+      steps: [modelRun("homeAndEndSelectTheEndsOfAnOpenButton")],
+    },
+    {
+      name: "a selected option gets no mark",
+      why: "The option that the keys reach is the one with the mark, which the target names.",
+      edits: [{ file: hook, replace: "    moveMark(listed, option);\n", with: "" }],
+      steps: [pageRun(field, button)],
+    },
+    {
+      name: "the hook ignores that its list has no loop",
+      why: "The hook must hand the app's loop to the kernel.",
+      edits: [
+        {
+          file: hook,
+          replace: "untrack(() => access(options.loop)) ?? true;",
+          with: "options.loop !== undefined || true;",
+        },
+      ],
+      steps: [pageRun(button)],
     },
     {
       name: "the model selects a disabled option",

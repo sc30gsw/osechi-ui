@@ -79,7 +79,7 @@ const styles = stylex.create({
       "[data-last]": "transparent",
     },
     borderInlineEndStyle: "solid",
-    borderInlineEndWidth: "1px",
+    borderInlineEndWidth: "0.0625rem",
     boxSizing: "content-box",
     display: "flex",
     flexDirection: "column",
@@ -110,7 +110,7 @@ const styles = stylex.create({
       '[data-position="start"]': tokens["--osechi-color-separator"],
     },
     borderInlineEndStyle: { default: null, '[data-position="start"]': "solid" },
-    borderInlineEndWidth: { default: null, '[data-position="start"]': "1px" },
+    borderInlineEndWidth: { default: null, '[data-position="start"]': "0.0625rem" },
     color: {
       default: "inherit",
       "[data-position]": tokens["--osechi-color-muted"],

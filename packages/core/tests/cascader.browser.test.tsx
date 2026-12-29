@@ -8,7 +8,8 @@ import { atRest } from "#/tests/moments.ts";
 import { found, optionFieldPage, write } from "#/tests/option-field-page.tsx";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
-const { Cascader, DirectionProvider } = (await import("#/dist/index.js")) as typeof Library;
+const { Cascader, DirectionProvider, OsechiProvider } =
+  (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -700,4 +701,20 @@ test("floatingHeight viewport keeps a column in the room the page has", async ()
   expect(area.getBoundingClientRect().bottom).toBeLessThanOrEqual(
     dropdown.getBoundingClientRect().bottom,
   );
+});
+
+test("the line between two columns follows the theme's scale", async () => {
+  const [scale, setScale] = createSignal(1);
+  cascaderPage(() => (
+    <OsechiProvider theme={{ scale: scale() }}>
+      <Cascader data={places} defaultDropdownOpened />
+    </OsechiProvider>
+  ));
+  await atRest();
+  const line = () =>
+    getComputedStyle(found(document.querySelector(".osechi-Cascader-column"))).borderInlineEndWidth;
+  const before = line();
+  setScale(2);
+  await atRest();
+  expect([before, line()]).toEqual(["1px", "2px"]);
 });

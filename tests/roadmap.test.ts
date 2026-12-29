@@ -3,7 +3,7 @@ import { expect, inject, test } from "vite-plus/test";
 import { componentExports, library } from "#/packages/core/tests/built-library.ts";
 import { primitivesLibrary } from "#/packages/primitives/tests/built-library.ts";
 import { exportsReturningAJsxElement, openLibraryProgram } from "#/scripts/component-props.ts";
-import { composedPackages } from "#/scripts/libraries.ts";
+import { composedPackages, logicPackages, type NamedLibrary } from "#/scripts/libraries.ts";
 import {
   type Built,
   carriersIn,
@@ -17,12 +17,16 @@ import {
   roadmapProblems,
 } from "#/scripts/roadmap.ts";
 
-const composedLibrary: Record<string, unknown> = Object.assign(
-  {},
-  ...(await Promise.all(
-    composedPackages.map(({ directory }) => import(join(directory, "dist/index.js"))),
-  )),
-);
+const builtTogether = async (packages: readonly NamedLibrary[]): Promise<Record<string, unknown>> =>
+  Object.assign(
+    {},
+    ...(await Promise.all(
+      packages.map(({ directory }) => import(join(directory, "dist/index.js"))),
+    )),
+  );
+
+const composedLibrary = await builtTogether(composedPackages);
+const logicLibrary = await builtTogether(logicPackages);
 
 const builtByName: Record<string, unknown> = { ...library, ...composedLibrary };
 
@@ -74,7 +78,7 @@ test(`${roadmapFile} places every component of the built library once, in a step
   const built: Built = {
     components,
     carriedBy: carriersIn(builtByName, components),
-    hooks: [...Object.keys(builtByName), ...Object.keys(primitivesLibrary)],
+    hooks: [builtByName, logicLibrary, primitivesLibrary].flatMap(Object.keys),
   };
 
   expect(roadmap.steps.length).toBeGreaterThan(0);
@@ -83,6 +87,7 @@ test(`${roadmapFile} places every component of the built library once, in a step
   expect(built.components).toContain("ModalsProvider");
   expect(built.hooks).toContain("createDirection");
   expect(built.hooks).toContain("createModals");
+  expect(built.hooks).toContain("createFormField");
   expect(roadmapProblems(roadmap, built)).toEqual([]);
 });
 

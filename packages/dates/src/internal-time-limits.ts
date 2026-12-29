@@ -50,6 +50,34 @@ export function passedTimeLimit(time: string, limits: TimeInputLimits): string |
   return undefined;
 }
 
+function areCrossed(limits: TimeInputLimits): boolean {
+  if (!limits.minTime || !limits.maxTime) return false;
+  return isEarlier(limits.maxTime, limits.minTime, limits.withSeconds);
+}
+
+export function hasOddSeconds(time: string): boolean {
+  return hasSeconds(time) && secondsOfTime(time) % 60 !== 0;
+}
+
+function minuteWritten(time: string): string {
+  return time.split(":").slice(0, 2).join(":");
+}
+
+export function nativeTimeLimits(
+  limits: TimeInputLimits,
+  countsSeconds: boolean,
+): { min?: string; max?: string } {
+  if (areCrossed(limits)) return {};
+  const written = (limit: string | undefined, lastSecond = "") => {
+    if (!limit) return undefined;
+    return limits.withSeconds && hasSeconds(limit) ? limit : minuteWritten(limit) + lastSecond;
+  };
+  return {
+    min: written(limits.minTime),
+    max: written(limits.maxTime, countsSeconds ? ":59" : ""),
+  };
+}
+
 type PickerLimits = {
   readonly min: string | undefined;
   readonly max: string | undefined;

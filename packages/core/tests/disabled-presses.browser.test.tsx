@@ -9,7 +9,7 @@ import {
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const { Button, CloseButton, IconButton, NativeSelect, PinInput, Textarea, TextInput } =
+const { Button, CloseButton, IconButton, JsonInput, NativeSelect, PinInput, Textarea, TextInput } =
   await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
@@ -43,6 +43,7 @@ const press = (element: HTMLElement) => userEvent.click(element, { force: true }
 
 test.each<[string, () => JSX.Element, string]>([
   ["TextInput", () => <TextInput label="Name" disabled />, "input"],
+  ["JsonInput", () => <JsonInput label="Settings" disabled />, "textarea"],
   ["Textarea", () => <Textarea label="Note" disabled />, "textarea"],
   ["NativeSelect", () => <NativeSelect label="Size" data={["S"]} disabled />, "select"],
   ["PinInput", () => <PinInput aria-label="Code" disabled />, "input"],

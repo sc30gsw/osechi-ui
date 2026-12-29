@@ -33,27 +33,25 @@ describe("the ratings of the playground", () => {
     hydrated,
   }) => {
     await focusOn(browser, ratingSectionId, component);
-    const { radio, filled, said } = partsOf(playwrightPage(hydrated));
+    const { group, radio, filled, said } = partsOf(playwrightPage(hydrated));
     const { tea } = ratingNames;
     expect(await filled(tea)()).toBe(2);
-    await caption(browser, component, "Before the mouse comes, the two stars of the value show.");
+    const still = { image: "mouse-and-press", parts: [group(tea)] };
+    await caption(browser, component, "マウスを乗せる前：値の星が 2 つ見える。", still);
 
     await radio(tea, "4").hover();
     await expect.poll(filled(tea)).toBe(4);
     await expect.poll(said(ratingTexts.hovered)).toBe("4");
     expect(await said(ratingTexts.asked)()).toBe("0");
-    await caption(browser, component, "The mouse is on the fourth star. The app is not asked yet.");
+    await caption(browser, component, "4 つ目の星に乗せた時：4 つ光る。値はまだ 2。", still);
 
     await radio(tea, "4").click();
     await expect.poll(said(ratingTexts.asked)).toBe("4");
+    await caption(browser, component, "4 つ目を押した後：値は 4。", still);
     await radio(tea, "4").click();
     await expect.poll(said(ratingTexts.asked)).toBe("0");
     await expect.poll(filled(tea)).toBe(0);
-    await caption(
-      browser,
-      component,
-      "After a second press with allowClear: a press on the same star empties them at once.",
-    );
+    await caption(browser, component, "同じ星をもう一度押した後：allowClear で空になった。", still);
   });
 
   test("the arrow keys show the next half star, and Space asks for it", async ({
@@ -62,18 +60,24 @@ describe("the ratings of the playground", () => {
   }) => {
     await focusOn(browser, ratingSectionId, component);
     const page = playwrightPage(hydrated);
-    const { radio, filled } = partsOf(page);
+    const { group, radio, filled } = partsOf(page);
     const { service } = ratingNames;
     await radio(service, "2.5").focus();
-    await caption(browser, component, "Before the arrow keys: 2.5.");
+    const still = { image: "arrow-keys", parts: [group(service)] };
+    await caption(browser, component, "矢印キーの前：2.5。", still);
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowRight");
     await expect.poll(filled(service)).toBe(4);
     await expect.poll(() => radio(service, "2.5").isChecked()).toBe(true);
-    await caption(browser, component, "Two arrow keys show 3.5. The rating is still 2.5.");
+    await caption(
+      browser,
+      component,
+      "矢印キーを 2 回押した時：3.5 が見える。値はまだ 2.5。",
+      still,
+    );
     await page.keyboard.press("Space");
     await expect.poll(() => radio(service, "3.5").isChecked()).toBe(true);
-    await caption(browser, component, "After Space: the rating is 3.5.");
+    await caption(browser, component, "Space の後：値が 3.5 になった。", still);
   });
 
   test("own symbols, an average that only shows, and a form that sends the rating and takes it back", async ({
@@ -90,9 +94,10 @@ describe("the ratings of the playground", () => {
     await radio(review, "5").click();
     await button(ratingTexts.send).click();
     await expect.poll(said(ratingTexts.sent)).toBe("5");
-    await caption(browser, component, "Before the reset: the form sent 5.");
+    const still = { image: "form-reset", parts: [group(review)] };
+    await caption(browser, component, "リセットの前：フォームは 5 を送った。", still);
     await button(ratingTexts.back).click();
     await expect.poll(filled(review)).toBe(1);
-    await caption(browser, component, "After the reset: it brings back the first rating.");
+    await caption(browser, component, "リセットの後：最初の評価 1 に戻った。", still);
   });
 });

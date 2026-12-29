@@ -15,10 +15,14 @@ import {
 } from "#/src/sections/color-scheme-setups.ts";
 import { brandPrimaryColor } from "#/src/sections/theme-setups.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { openHydrated, test as base } from "#/tests/support/e2e-playground.ts";
 import { hydrationTimeout } from "#/tests/support/readiness.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { styleThroughTheNumber } from "#/tests/support/targets.ts";
 
+const test = base.extend(
+  showsOnly("../src/sections/ColorSchemeSection.tsx", "../src/sections/ButtonSection.tsx"),
+);
 const schemes = ["light", "dark"] as const;
 type Scheme = (typeof schemes)[number];
 const tokens = tokenValues();
@@ -131,10 +135,11 @@ async function expectTheScheme(browser: Browser, screen: Screen, scheme: Scheme)
   expect(await styleThroughTheNumber(browser, input, "color"), "a component's text").toBe(
     await colourOf(browser, written("--osechi-color-text", scheme)),
   );
-  expect(
-    await styleThroughTheNumber(browser, input, "border-top-color"),
-    "a component's border",
-  ).toBe(await colourOf(browser, written("--osechi-color-border", scheme)));
+  await expect
+    .poll(() => styleThroughTheNumber(browser, input, "background-color"), {
+      message: "a component's surface",
+    })
+    .toBe(await colourOf(browser, written("--osechi-color-surface", scheme)));
   expect(
     await styleThroughTheNumber(browser, input, "color-scheme"),
     "a native control follows",
@@ -391,17 +396,13 @@ describe("the colour scheme", { tags: ["ported"] }, () => {
       test(
         "a scheme set, cleared, or cleared with the whole storage on another page of the same origin reaches this one through the storage event, and a change of another key does not",
         { tags: ["rule:colour-scheme-manager-gives"] },
-        async ({ hydrated, screen, app }) => {
-          if (app.baseUrl === undefined) throw new Error("the playground target has no baseUrl");
+        async ({ hydrated, screen, app, pagePath }) => {
           await prepareSystem(hydrated, system);
           const firstTab = hydrated.tabs()[0];
           if (firstTab === undefined) throw new Error("the hydrated page is not a tab");
           const secondTab = await hydrated.newTab();
 
-          await hydrated.goto(`${app.baseUrl}/`, { waitUntil: "load" });
-          await hydrated
-            .locator(`html[${hydratedMark}]`)
-            .waitFor({ state: "attached", timeout: hydrationTimeout });
+          await openHydrated(app, hydrated, pagePath);
           await settledOn(hydrated, system);
 
           await firstTab.activate();
@@ -517,9 +518,9 @@ describe("the colour scheme", { tags: ["ported"] }, () => {
             "lightHidden follows the section's dark scheme, not the page's, and keeps its display",
           ).toBe("flex");
           expect(await forced.getByText(schemeTexts.forcedShownInLight).isVisible()).toBe(false);
-          expect(await styleThroughTheNumber(hydrated, input, "background-color")).toBe(
-            await colourOf(hydrated, written("--osechi-color-body", "dark")),
-          );
+          await expect
+            .poll(() => styleThroughTheNumber(hydrated, input, "background-color"))
+            .toBe(await colourOf(hydrated, written("--osechi-color-surface", "dark")));
           expect(await attributeOf(hydrated)).toBe(other);
 
           const before = await hydrated.evaluate(storageEntriesProbe);

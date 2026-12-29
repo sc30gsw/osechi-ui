@@ -6,6 +6,12 @@ import { repositoryRoot } from "#/scripts/repository-root.ts";
 export { repositoryRoot };
 export const installedVp = join(repositoryRoot, "node_modules/.bin/vp");
 export const keptStoryRecords = "OSECHI_STORY_RECORDS";
+export const unreachedComponentsVariable = "OSECHI_UNREACHED_COMPONENTS";
+export const playedStoriesVariable = "OSECHI_PLAYED_STORIES";
+
+export function onlyTheStories(files: readonly string[]): string {
+  return files.length === 0 ? "none" : files.join(" ");
+}
 
 export function recordsOfStoryFile(directory: string, file: string): string {
   return join(directory, encodeURIComponent(file));
@@ -13,7 +19,13 @@ export function recordsOfStoryFile(directory: string, file: string): string {
 
 export const packageManagerAnswerTimeout = 30_000;
 
-const generatedOrInstalled = new Set(["node_modules", "dist", ".git", ".stryker-tmp"]);
+const generatedOrInstalled = new Set([
+  "node_modules",
+  "dist",
+  ".git",
+  ".stryker-tmp",
+  ".round-trip",
+]);
 
 export function outsideGeneratedOrInstalled(entry: string | Dirent): boolean {
   return (typeof entry === "string" ? entry : entry.name)

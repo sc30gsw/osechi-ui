@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { repositoryRoot } from "../../../scripts/repository.ts";
-import { libraryComponentProps } from "../../../scripts/component-props.ts";
+import { specsOfEachComponent } from "../../../scripts/story-controls.ts";
 import { analyseTheLibraryFirst } from "../../../tests/support/every-component.ts";
 import { breakpointNames, breakpointsAlikeAt, separatingWidths } from "#/every-breakpoint.ts";
 import {
@@ -22,6 +22,8 @@ beforeAll(async () => {
 }, indexTimeout);
 
 analyseTheLibraryFirst();
+
+const isAnotherNamedType = (type: string) => /^\w+$/.test(type) && !type.endsWith("Breakpoint");
 
 const byText = (a: string, b: string) => a.localeCompare(b);
 
@@ -82,8 +84,15 @@ test("the widths that separate the breakpoints lie between each two neighbours, 
 
 test("every prop that takes a breakpoint has an everyValueOf story at each width that separates two breakpoints, and none at another width or at none", async () => {
   const breakpointProps = new Set(
-    Object.values(libraryComponentProps()).flatMap((props) =>
-      props.flatMap(({ name, breakpoint }) => (breakpoint ? [name] : [])),
+    Object.values(specsOfEachComponent()).flatMap((specs) =>
+      specs.flatMap(({ name, options, scale, type }) =>
+        scale === undefined &&
+        !isAnotherNamedType(type) &&
+        JSON.stringify((options ?? []).map(String).sort(byText)) ===
+          JSON.stringify([...breakpointNames].sort(byText))
+          ? [name]
+          : [],
+      ),
     ),
   );
   const gaps = [...breakpointProps].flatMap((prop) => {

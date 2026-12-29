@@ -12,7 +12,7 @@ const quickFiles = [
   "apps/storybook/tests/story-controls.test.ts",
   "apps/storybook/tests/story-coverage.test.ts",
   "apps/storybook/tests/storybook-interface.test.ts",
-  "packages/core/tests/component-exports.test.ts",
+  "packages/core/tests/spec-registry.test.ts",
   "tests/rules/workspace-rules.test.ts",
 ];
 const brokenFile = "apps/storybook/tests/broken-stories.test.ts";
@@ -20,7 +20,6 @@ const scanFile = "apps/storybook/tests/dependency-scan.test.ts";
 const controlsFile = "apps/storybook/tests/story-controls.test.ts";
 const coverageFile = "apps/storybook/tests/story-coverage.test.ts";
 const judgeFile = "apps/storybook/tests/every-value-judge.test.ts";
-const interfaceFile = "apps/storybook/tests/storybook-interface.test.ts";
 const interfaceE2eFile = "apps/storybook/tests/storybook-interface.e2e.ts";
 const sourceDigestFile = "tests/source-digest.test.ts";
 const buttonStories = "apps/storybook/src/Button.stories.tsx";
@@ -205,13 +204,13 @@ export default skillChecks({
       ],
     },
     {
-      name: "a prop whose values are named like the breakpoints counts as a breakpoint",
-      why: "A prop whose values share the breakpoints' names, as the Modal's shadow and the size of a Stepper do, takes no breakpoint, so it needs no story at each width.",
+      name: "a scale named like the breakpoints counts as a breakpoint",
+      why: "A prop that takes a key of a scale whose keys share the breakpoints' names, as the Modal's shadow does, takes no breakpoint, so it needs no story at each width.",
       edits: [
         {
           file: "apps/storybook/tests/every-value-stories.test.ts",
-          replace: "({ name, breakpoint }) => (breakpoint ? [name] : [])",
-          with: "({ name, literals }) => (breakpointNames.every((each) => literals.includes(each)) ? [name] : [])",
+          replace: "        scale === undefined &&\n",
+          with: "",
         },
       ],
       steps: [

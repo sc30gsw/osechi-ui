@@ -59,6 +59,7 @@ The peers are `@osechi/core`, at the same version as this package, `solid-js` an
 The package exports each component below with its props type, such as `DayProps`.
 
 - `Day`, with `DayProps`
+- `Month`, with `MonthProps`
 - `MonthsList`, with `MonthsListProps`
 - `PickerControl`, with `PickerControlProps`
 - `QuartersList`, with `QuartersListProps`
@@ -68,7 +69,7 @@ The package exports each component below with its props type, such as `DayProps`
 
 ## Settings
 
-`DatesProvider` gives every component of the package below it one locale and one first day of the week. A prop of a component wins over it.
+`DatesProvider` gives every component of the package below it one locale and one first day of the week. `Month` also takes `weekendDays` and `consistentWeeks` from it. With `consistentWeeks: true` a month always has six weeks. A prop of a component wins over the provider, but `consistentWeeks` has no prop.
 
 ```tsx
 import { DatesProvider, WeekdaysRow } from "@osechi/dates";
@@ -83,6 +84,22 @@ import { DatesProvider, WeekdaysRow } from "@osechi/dates";
 ```
 
 A component of your own reads the same settings with `useDatesContext`. Read each one from the object it returns, such as `dates.locale`: a setting taken out of the object misses later changes.
+
+## Sending dates with a form
+
+`HiddenDatesInput` puts picked dates into the data of a form, under its `name`. `type` says how much is picked, and `withTime` sends the time too.
+
+```tsx
+import { HiddenDatesInput } from "@osechi/dates";
+
+<form>
+  <HiddenDatesInput type="range" value={["2026-03-14", "2026-03-20"]} name="stay" />
+</form>;
+```
+
+The form sends `2026-03-14 – 2026-03-20` as `stay`. Several dates are separated by `, `. A range that has no end yet sends `2026-03-14 –`. No date, and a range without a start, send an empty text.
+
+Give strings here when the server renders the form. A `Date` gives the day of the zone it is read in, and the browser keeps the text the server wrote until the value changes.
 
 ## Temporal
 

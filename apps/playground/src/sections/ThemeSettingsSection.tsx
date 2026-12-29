@@ -1,7 +1,24 @@
-import { Box, Button, createTheme, Group, OsechiProvider, Stack, Text, Title } from "@osechi/core";
+import {
+  Box,
+  Button,
+  createTheme,
+  defaultTheme,
+  Group,
+  mergeThemes,
+  OsechiProvider,
+  px,
+  SimpleGrid,
+  Stack,
+  Text,
+  Title,
+  useTheme,
+} from "@osechi/core";
 import { createSignal, For } from "solid-js";
 import {
+  themeSettingsBreakpoints,
   themeSettingsClasses,
+  themeSettingsDisabledOpacity,
+  themeSettingsDishes,
   themeSettingsFont,
   themeSettingsHeading,
   themeSettingsHero,
@@ -10,6 +27,7 @@ import {
   themeSettingsOwnSize,
   themeSettingsPalette,
   themeSettingsPrefix,
+  themeSettingsScale,
   themeSettingsScope,
   themeSettingsSection,
   themeSettingsSwitches,
@@ -23,6 +41,9 @@ declare module "@osechi/core" {
   interface OsechiPalettes {
     lacquer: true;
   }
+  interface OsechiBreakpoints {
+    banquet: true;
+  }
 }
 
 type Setting = keyof typeof themeSettingsSwitches;
@@ -31,6 +52,16 @@ const settings = Object.keys(themeSettingsSwitches) as Setting[];
 
 function isPartName(name: string): boolean {
   return name.startsWith("osechi-") || name.startsWith(`${themeSettingsPrefix}-`);
+}
+
+function ThemeReadout() {
+  const theme = useTheme();
+  const filled = () => mergeThemes(defaultTheme, theme());
+  return (
+    <output aria-label={themeSettingsNames.readout}>
+      {`The hero is ${theme().other?.heroHeight} tall. The medium space of the page is ${px(filled().spacing.md)}px, and the library's large one is ${px(filled().spacing.lg)}px.`}
+    </output>
+  );
 }
 
 export function ThemeSettingsSection() {
@@ -52,8 +83,11 @@ export function ThemeSettingsSection() {
   };
   const theme = () =>
     createTheme({
+      scale: isOn("scale") ? themeSettingsScale : undefined,
+      breakpoints: isOn("breakpoints") ? themeSettingsBreakpoints : undefined,
       fontWeights: isOn("fontWeights") ? { regular: "300", medium: "800" } : undefined,
       cursorType: isOn("cursorType") ? "default" : "pointer",
+      disabledOpacity: isOn("disabledOpacity") ? themeSettingsDisabledOpacity : undefined,
       fontSmoothing: isOn("fontSmoothing") ? true : undefined,
       colors: { lacquer: themeSettingsPalette },
       fontFamily: isOn("fontFamily") ? themeSettingsFont : undefined,
@@ -109,9 +143,24 @@ export function ThemeSettingsSection() {
           >
             {themeSettingsNames.heading}
           </Title>
+          <SimpleGrid
+            role="group"
+            aria-label={themeSettingsNames.dishes}
+            cols={{ base: 1, banquet: 2, md: 3 }}
+          >
+            <For each={themeSettingsDishes}>
+              {(dish) => (
+                <Box bg="gray.1" p="md">
+                  {dish}
+                </Box>
+              )}
+            </For>
+          </SimpleGrid>
+          <Button disabled>{themeSettingsNames.soldOut}</Button>
           <Button color="lacquer.11">{themeSettingsNames.shade}</Button>
           <Button onClick={readPartNames}>{themeSettingsNames.read}</Button>
           <output aria-label={themeSettingsNames.partNames}>{partNames()}</output>
+          <ThemeReadout />
         </Stack>
       </OsechiProvider>
     </section>

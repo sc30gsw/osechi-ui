@@ -5,17 +5,21 @@ import {
   themeSettingsClasses,
   themeSettingsFont,
   themeSettingsHero,
+  themeSettingsDisabledOpacity,
   themeSettingsId,
   themeSettingsNames,
   themeSettingsOwnSize,
   themeSettingsPrefix,
+  themeSettingsScale,
   themeSettingsSwitches,
 } from "#/src/sections/theme-settings-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 
+const test = base.extend(showsOnly("../src/sections/ThemeSettingsSection.tsx"));
 const component = "OsechiProvider theme settings";
 
 type Setting = keyof typeof themeSettingsSwitches;
@@ -250,5 +254,115 @@ describe("the names, the shades and the font of the Theme settings section", () 
     await caption(browser, component, "Step 3. The theme's font reaches the heading.");
     await press(page, "fontFamily", false);
     expect(await look()).toEqual(before);
+  });
+
+  test("a component reads the theme of its provider, over the page's theme and the library's own sizes", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, themeSettingsId, component);
+    const page = playwrightPage(hydrated);
+    const readout = () =>
+      inSection(page, themeSettingsId)
+        .getByRole("status", { name: themeSettingsNames.readout })
+        .textContent();
+    const text = (hero: string) =>
+      `The hero is ${hero} tall. The medium space of the page is 36px, and the library's large one is 20px.`;
+    expect(await readout()).toBe(text(themeSettingsHero.off));
+    await caption(browser, component, "Step 1. Before: the last line reads the theme.");
+
+    await press(page, "other", true);
+    expect(await readout()).toBe(text(themeSettingsHero.on));
+    await caption(browser, component, "Step 2. The hero grows, and the line reads its new height.");
+    await press(page, "other", false);
+    expect(await readout()).toBe(text(themeSettingsHero.off));
+  });
+
+  test("breakpoints give a name of the library's another width and add one of the app's own", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, themeSettingsId, component);
+    const page = playwrightPage(hydrated);
+    const columns = () =>
+      inSection(page, themeSettingsId)
+        .getByRole("group", { name: themeSettingsNames.dishes })
+        .evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
+    expect(await columns()).toBe(3);
+    await caption(browser, component, "Step 1. Before: three columns from the library's md, 62em.");
+
+    await press(page, "breakpoints", true);
+    expect(await columns()).toBe(2);
+    await caption(
+      browser,
+      component,
+      "Step 2. md now starts at 120em, so the page is at the app's own banquet: two columns.",
+    );
+
+    await press(page, "breakpoints", false);
+    expect(await columns()).toBe(3);
+    await caption(browser, component, "Step 3. The three columns are back.");
+  });
+
+  test("scale draws the button and the text half as large again, and leaves the app's own length", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, themeSettingsId, component);
+    const page = playwrightPage(hydrated);
+    const sizes = async () => {
+      const button = await buttonOf(page, themeSettingsNames.button).evaluate((element) => {
+        const { fontSize, height, paddingLeft } = getComputedStyle(element);
+        return [fontSize, height, paddingLeft].map((size) => Number.parseFloat(size));
+      });
+      const hero = await inSection(page, themeSettingsId)
+        .getByRole("group", { name: themeSettingsNames.hero })
+        .evaluate((element) => getComputedStyle(element).minHeight);
+      return { button, hero };
+    };
+    const before = await sizes();
+    await caption(browser, component, "Step 1. Before: the library's own sizes.");
+
+    await press(page, "scale", true);
+    expect(await sizes()).toEqual({
+      button: before.button.map((size) => size * themeSettingsScale),
+      hero: before.hero,
+    });
+    await caption(browser, component, "Step 2. The button and the text are half as large again.");
+
+    await press(page, "scale", false);
+    expect(await sizes()).toEqual(before);
+    await caption(browser, component, "Step 3. The sizes are back.");
+  });
+  test("disabledOpacity draws the disabled button fainter, and leaves the others opaque", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, themeSettingsId, component);
+    const page = playwrightPage(hydrated);
+    const opacities = async () =>
+      Promise.all(
+        [themeSettingsNames.soldOut, themeSettingsNames.button].map(async (name) =>
+          buttonOf(page, name).evaluate((element) => getComputedStyle(element).opacity),
+        ),
+      );
+    expect(await opacities()).toEqual(["0.5", "1"]);
+    await caption(
+      browser,
+      component,
+      "Step 1. Before: the disabled button is at the library's 0.5.",
+    );
+
+    await press(page, "disabledOpacity", true);
+    expect(await opacities()).toEqual([String(themeSettingsDisabledOpacity), "1"]);
+    await caption(
+      browser,
+      component,
+      "Step 2. The disabled button is at 0.25, and the others stay.",
+    );
+
+    await press(page, "disabledOpacity", false);
+    expect(await opacities()).toEqual(["0.5", "1"]);
+    await caption(browser, component, "Step 3. The library's 0.5 is back.");
   });
 });

@@ -10,6 +10,7 @@ const toggles = [
   "Only once scrolled",
   "Halfway down on the left",
   "Under the notice",
+  "Clear of the notch",
   "Across the card",
 ] as const;
 
@@ -61,6 +62,7 @@ export function AffixSection() {
           position={
             has("Halfway down on the left") ? { top: "50%", left: "md" } : { bottom: 20, right: 20 }
           }
+          withSafeArea={has("Clear of the notch")}
           zIndex={has("Under the notice") ? 1 : undefined}
         >
           <Transition transition="slide-up" mounted={!has("Only once scrolled") || scroll().y > 0}>

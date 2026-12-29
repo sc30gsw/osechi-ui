@@ -1,6 +1,6 @@
 ---
 name: verify-formal-stepper
-description: Model-checks with TLC, on a hand-written TLA+ model, which step one Stepper shows as active and which content it shows, as its user presses a step, a control asks for the next, the previous, the first or the last step or to complete, its app takes, refuses or writes the step, and steps and Stepper.Completed come and go, and replays every step of the model's state graph against the kernel in packages/core/src/stepper-states.ts that Stepper calls and against the built Stepper in the browser. Use when a change edits Stepper, Stepper.Step, Stepper.Completed, createStepper, packages/core/src/Stepper.tsx, packages/core/src/StepperStep.tsx, packages/core/src/stepper-*.ts, packages/core/src/stepper-*.tsx, packages/core/src/create-stepper.ts, formal/stepper, tests/formal-stepper-differential.test.ts, tests/support/formal-stepper-successors.ts or packages/core/tests/stepper-model.browser.test.tsx.
+description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/core/src/stepper-states.ts, which step one Stepper shows as active and which content it shows, as its user presses a step, a control asks for the next, the previous, the first or the last step or to complete, its app takes, refuses or writes the step, and steps and Stepper.Completed come and go, and replays every step of the model's state graph against the built Stepper in the browser project. Use when a change edits Stepper, Stepper.Step, Stepper.Completed, createStepper, packages/core/src/Stepper.tsx, packages/core/src/StepperStep.tsx, packages/core/src/stepper-*.ts, packages/core/src/stepper-*.tsx, packages/core/src/create-stepper.ts, formal/stepper, packages/core/tests/stepper-model.browser.test.tsx, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
 ---
 
 # Verify formal stepper
@@ -11,7 +11,7 @@ A press on a step makes it active where the `Stepper` holds its step; where the 
 
 When this breaks, a user skips a step of a checkout that must be done in order, or lands on a page with no content.
 
-`formal/stepper/Stepper.tla` is the hand-written TLA+ specification of that behaviour: who holds the step, whether later steps are open, the active index, how many steps there are, and whether there is a `Stepper.Completed`. TLC checks every rule of `Stepper.cfg`. `tests/formal-stepper-differential.test.ts` ties the model to the kernel: from each of the 160 states TLC reaches, the steps the kernel gives are the ones the model takes. `packages/core/tests/stepper-model.browser.test.tsx` ties the model to the page: it takes every step from every state on the built `Stepper` with a `createStepper`.
+`formal/stepper/Stepper.tla.ts` is the model of that behaviour: who holds the step, whether later steps are open, the active index, how many steps there are, and whether there is a `Stepper.Completed`. It calls the kernel in `packages/core/src/stepper-states.ts`, through which `Stepper` and `createStepper` decide what a press and a request do, so tla-ts checks the model's rules on the code that ships. `packages/core/tests/stepper-model.browser.test.tsx` ties the model to the page: it takes every step from every state on the built `Stepper` with a `createStepper`.
 
 ## Covered code
 
@@ -20,9 +20,9 @@ When this breaks, a user skips a step of a checkout that must be done in order, 
 | `packages/core/src/stepper-states.ts`: `indexAskedBy`, `stateOfStep`, `isStepSelectable`, `showsContent` | The pure kernel: the index each control asks for, the state of a step, whether it takes a press, and whose content shows. |
 | `packages/core/src/create-stepper.ts`: `createStepper` | It holds the step or follows the app's, and the count of steps. Only the browser replay covers it. |
 | `packages/core/src/stepper-steps.tsx`, `packages/core/src/StepperStep.tsx`, `packages/core/src/stepper-drawn-step.tsx` | They tell the controller the steps, and draw the state and the content. Only the browser replay covers them. |
-| `formal/stepper` | The model `Stepper.tla` with its `.cfg`, its chart setup `Stepper.chart.ts` and its view `Stepper.view.ts`. |
-| `tests/formal-stepper-differential.test.ts`, `tests/support/formal-stepper-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 160. |
-| `packages/core/tests/stepper-model.browser.test.tsx` | The browser replay: every step of the graph from every state, against the built library. |
+| `formal/stepper` | The model `Stepper.tla.ts`, its chart setup and its view. |
+| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts and the states its `.chart.ts` gives. |
+| `packages/core/tests/stepper-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay: every step of the graph from every state, against the built library. |
 
 ## Run it
 
@@ -30,11 +30,13 @@ When this breaks, a user skips a step of a checkout that must be done in order, 
 node scripts/run-skill-checks.ts verify-formal-stepper
 ```
 
-A break that TLC reports is a rule of the model: read its path with pstack `/statechart`. A break of the first replay is a kernel and a model that differ. A break of the browser replay names the last steps taken: take them by hand before you call the model wrong.
+When the kernel or the model changes, run `node scripts/check-model-guards.ts formal/stepper/Stepper.tla.ts` too. It breaks the kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
+
+A break of the browser replay names the last steps taken: take them by hand before you call the model wrong.
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Up to three steps, which are added and removed at the end, and an active index from 0 to 4.
 - One request in a tick. The `Stepper` entries of `verify-component-spec` check several.
 

@@ -4,7 +4,7 @@ A `Fieldset` groups fields under a `legend`, with the variants `default`, `fille
 
 ## Sub-features
 
-- `fieldset-live`: the group of a small delivery form. Each switch, `Disabled`, `Filled`, `Unstyled`, `Round corners` and `Legend`, changes one prop of it.
+- `fieldset-live`: the group of a small delivery form. Each switch, `Disabled`, `Filled`, `Unstyled`, `Small corners` and `Legend`, changes one prop of it.
 
 ## How to get to it (user POV)
 

@@ -38,7 +38,6 @@ export type LibraryProp = ComponentProp & {
   readonly shared: boolean;
   readonly scale?: string;
   readonly color?: ColorFacts;
-  readonly breakpoint?: true;
 };
 
 export type LibraryComponent = {
@@ -84,12 +83,6 @@ const scaleDeclarations = {
   props: join(librarySource, "style-props.ts"),
   value: "ScaleValue",
   rowScale: "scale",
-} as const;
-const breakpointDeclarations = {
-  file: join(librarySource, "style-prop-table.ts"),
-  alias: "Breakpoint",
-  table: "visibilityTable",
-  rowField: "query",
 } as const;
 type VariableArguments = {
   readonly variables: number;
@@ -344,16 +337,20 @@ function componentsAssignedBy(program: Program, declaration: ts.Node): ts.Node[]
   return part ? declarationsOfSymbol(part).filter(ts.isFunctionDeclaration) : [];
 }
 
+const writtenAsAComponent = /^[A-Z]/;
+
 function staticPartMembers(program: Program, component: ts.Identifier) {
   const symbol = symbolOf(program, component);
   const type = symbol && program.checker.getTypeOfSymbol(symbol);
   if (!type) return [];
   return program.checker
     .getPropertiesOfType(type)
-    .filter((member) =>
-      declarationsOfSymbol(member).some(
-        (declaration) => componentsAssignedBy(program, declaration).length > 0,
-      ),
+    .filter(
+      (member) =>
+        writtenAsAComponent.test(member.name) &&
+        declarationsOfSymbol(member).some(
+          (declaration) => componentsAssignedBy(program, declaration).length > 0,
+        ),
     );
 }
 
@@ -460,26 +457,6 @@ function aliasOf(program: Program, type: ts.TypeNode | undefined, file: string) 
     : undefined;
 }
 
-function isARowAtABreakpoint(declaration: ts.Node): boolean {
-  if (!ts.isPropertyAssignment(declaration)) return false;
-  const table = findAncestor(declaration, ts.isVariableDeclaration);
-  return (
-    table !== undefined &&
-    fileOf(table) === breakpointDeclarations.file &&
-    nameOf(table) === breakpointDeclarations.table &&
-    ts.isObjectLiteralExpression(declaration.initializer) &&
-    declaration.initializer.properties.some(
-      (field) => staticPropertyName(field) === breakpointDeclarations.rowField,
-    )
-  );
-}
-
-function takesABreakpoint(program: Program, declaration: ts.Node): boolean {
-  if (isARowAtABreakpoint(declaration)) return true;
-  const type = ts.isPropertySignatureDeclaration(declaration) ? declaration.type : undefined;
-  return aliasOf(program, type, breakpointDeclarations.file)?.name === breakpointDeclarations.alias;
-}
-
 function literalTextOf(type: ts.TypeNode | undefined): string | undefined {
   return type !== undefined && ts.isLiteralTypeNode(type) && ts.isStringLiteral(type.literal)
     ? type.literal.text
@@ -540,9 +517,6 @@ function withFacts(program: Program, prop: ComponentProp, facts: Facts): Library
       palettes.some((palette) => taken.has(`${palette}.${shade}`)),
     );
     return { ...prop, declaredBy, shared, color: { palettes, shades } };
-  }
-  if (prop.declarations.some((declaration) => takesABreakpoint(program, declaration))) {
-    return { ...prop, declaredBy, shared, breakpoint: true };
   }
   const scale =
     scaleOfAliases(prop) ??

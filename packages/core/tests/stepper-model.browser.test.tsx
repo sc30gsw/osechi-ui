@@ -4,13 +4,12 @@ import { expect, test } from "vite-plus/test";
 import { server } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { modelGraph, takeEveryStep, varsOf } from "../../primitives/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { numberIn, type Vars } from "../../../scripts/formal/tla-value.ts";
 
 const { createStepper, Stepper } = (await import("#/dist/index.js")) as typeof Library;
 
-const model = formalModels.stepper;
+const model = "formal/stepper/Stepper.tla.ts";
 
 const upTo = (count: number) => Array.from({ length: count }, (_, index) => index);
 
@@ -67,13 +66,15 @@ function mountedIn(vars: Vars) {
       const others: Record<string, () => void> = {
         press,
         take: press,
-        refuse: typeof given === "string" && given in moves ? moves[given] : press,
-        set: () => asked().setActive(Number(given)),
+        refuse: press,
+        refuseNext: moves.next,
+        refusePrevious: moves.previous,
+        setActive: () => asked().setActive(Number(given)),
         add: () => setCount((held) => held + 1),
         remove: () => setCount((held) => held - 1),
-        switch: () => setWithCompleted((held) => !held),
+        switchCompleted: () => setWithCompleted((held) => !held),
       };
-      takes = action !== "refuse";
+      takes = !action.startsWith("refuse");
       (moves[action] ?? others[action])();
       flush();
     },

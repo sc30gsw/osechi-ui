@@ -1,4 +1,5 @@
 export { Day, type DayProps } from "#/src/Day.tsx";
+export { Month, type MonthProps } from "#/src/Month.tsx";
 export { MonthsList, type MonthsListProps } from "#/src/MonthsList.tsx";
 export { PickerControl, type PickerControlProps } from "#/src/PickerControl.tsx";
 export { QuartersList, type QuartersListProps } from "#/src/QuartersList.tsx";
@@ -21,6 +22,7 @@ export { getMonthDays } from "#/src/get-month-days.ts";
 export { getQuarterStart } from "#/src/get-quarter-start.ts";
 export { getStartOfWeek } from "#/src/get-start-of-week.ts";
 export { getTimeRange } from "#/src/get-time-range.ts";
+export { HiddenDatesInput, type HiddenDatesInputProps } from "#/src/hidden-dates-input.tsx";
 export { isSameMonth } from "#/src/is-same-month.ts";
 export { isTimeAfter } from "#/src/is-time-after.ts";
 export { isTimeBefore } from "#/src/is-time-before.ts";

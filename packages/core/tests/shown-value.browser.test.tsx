@@ -26,6 +26,7 @@ const {
   createVirtualizedCombobox,
   Input,
   InputBase,
+  JsonInput,
   NativeSelect,
   PinInput,
   PillsInput,
@@ -532,6 +533,11 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
     "with every panel kept": tabsOf({}),
     "with the panels not shown out of the layout": tabsOf({ keepMountedMode: "display-none" }),
     "with only the shown panel on the page": tabsOf({ keepMounted: false }),
+  },
+  JsonInput: {
+    alone: typed(({ given, changed }) => (
+      <JsonInput aria-label="JsonInput" data-testid="target" value={given()} onChange={changed} />
+    )),
   },
   Textarea: {
     alone: typed(({ given, changed }) => (

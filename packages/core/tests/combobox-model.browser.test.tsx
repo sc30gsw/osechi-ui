@@ -2,7 +2,13 @@ import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { library, shown } from "#/tests/popover-pages.tsx";
 import { modelGraph, takeEveryStep, varsOf } from "../../primitives/tests/support/model-graph.ts";
-import { booleanIn, numberIn, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
+import {
+  booleanIn,
+  booleansIn,
+  numberIn,
+  stringIn,
+  type Vars,
+} from "../../../scripts/formal/tla-value.ts";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
@@ -37,7 +43,7 @@ const codes: Readonly<Record<string, { readonly code: string; readonly key: stri
 
 function modelledCombobox(start: Vars) {
   const targetType = stringIn(start.target, where) === "button" ? "button" : "input";
-  const disabled = start.disabled as readonly boolean[];
+  const disabled = booleansIn(start.disabled, where);
   const active = numberIn(start.active, where);
   const places = Array.from({ length: numberIn(start.total, where) }, (_, place) => place);
   let clicked = none;

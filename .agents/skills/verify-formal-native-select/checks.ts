@@ -79,5 +79,17 @@ export default skillChecks({
       edits: [{ file: model, replace: '  page = "left";\n  owed = false;', with: '  page = "left";' }],
       steps: [modelRun("aSelectThatLeftOwesNothing")],
     },
+    {
+      name: "the model's refused choice owes no look",
+      why: "The model's rule that a held value shows must fail when a choice owes no look.",
+      edits: [
+        {
+          file: model,
+          replace: "  owed = true;\n  if (isTaken)",
+          with: "  owed = isTaken;\n  if (isTaken)",
+        },
+      ],
+      steps: [modelRun("aHeldValueShowsAfterEverySettledStepButAReset")],
+    },
   ],
 });

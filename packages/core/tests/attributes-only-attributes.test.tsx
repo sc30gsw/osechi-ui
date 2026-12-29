@@ -119,8 +119,8 @@ test.each([...partsDrawnByAComponent, tableScroller])(
 const wrappers = components.flatMap(([name, { wraps, carrier }]) =>
   wraps === undefined || carrier !== undefined ? [] : [{ name, drawer: wraps }],
 );
-const themeGiving = (drawer: string) => ({
-  components: { [drawer]: { defaultProps: { attributes: { root: { "data-theme": "v" } } } } },
+const themeGiving = (drawer: string, root: object = { "data-theme": "v" }) => ({
+  components: { [drawer]: { defaultProps: { attributes: { root } } } },
 });
 
 test.each(wrappers)(
@@ -208,9 +208,7 @@ test("an attribute given as nothing leaves the one the theme gives", () => {
 });
 
 test("an attribute given in another case takes the place of the one the theme gives", () => {
-  const theme = {
-    components: { UnstyledButton: { defaultProps: { attributes: { root: { tabindex: 0 } } } } },
-  };
+  const theme = themeGiving("UnstyledButton", { tabindex: 0 });
   const given = { ...propsOf("Burger"), attributes: { root: { tabIndex: -1 } } };
   const html = renderBuiltUnder(theme, "Burger", given, undefined);
   expect(html.match(/tabindex="[^"]*"/gi)?.map((each) => each.toLowerCase())).toEqual([

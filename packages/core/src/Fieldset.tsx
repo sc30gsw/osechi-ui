@@ -22,7 +22,7 @@ const onTheCard = '[data-variant="default"]';
 const filled = '[data-variant="filled"]';
 const unstyled = '[data-variant="unstyled"]';
 const legendOnTheBorder = '[data-legend-placement="border"]';
-const asNoneThatWebKitMeasures = "calc-size(fit-content, infinity * 1px)";
+const asNoneThatWebKitMeasures = "calc-size(fit-content, infinity * 1rem)";
 
 const styles = stylex.create({
   root: {

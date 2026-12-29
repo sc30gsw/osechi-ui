@@ -36,26 +36,48 @@ describe("Menu in a freshly hydrated page", () => {
     const flip = (setting: string) =>
       card.getByRole("button", { name: setting, exact: true }).click();
 
-    await caption(browser, name, "Before: closed. The target says it opens a menu.");
+    await caption(browser, name, "押す前：一覧は閉じている。", {
+      image: "press-and-pick",
+      parts: [target],
+    });
     expect(await target.getAttribute("aria-haspopup")).toBe("menu");
     expect(await dropdown.count()).toBe(0);
 
     await opens();
-    await caption(browser, name, "After a press: open, under the target.");
+    await caption(browser, name, "押した後：ボタンの下に一覧が開いた。", {
+      image: "press-and-pick",
+      parts: [target, dropdown],
+    });
     await pressKey(page, "ArrowDown");
     expect(await focused()).toContain("Rename");
     await pressKey(page, "ArrowDown");
-    await caption(browser, name, "Two arrows down: the disabled item is passed over.");
+    await caption(
+      browser,
+      name,
+      "下矢印を2回押した後：無効な Move を飛ばし、Duplicate に移った。",
+      {
+        image: "press-and-pick",
+        parts: [target, dropdown, dropdown.getByRole("menuitem", { name: /Duplicate/ })],
+      },
+    );
     expect(await focused()).toContain("Duplicate");
     await pressKey(page, "End");
     await pressKey(page, "ArrowDown");
     expect(await focused()).toContain("Rename");
     await page.keyboard.type("de");
-    await caption(browser, name, "Typing d, e: focus goes to Delete.");
+    await caption(browser, name, "d、e と打った後：Delete に移った。");
     expect(await focused()).toBe("Delete");
     await pressKey(page, "Enter");
     await closes();
-    await caption(browser, name, "Enter: picked, closed, and focus is back on the target.");
+    await caption(
+      browser,
+      name,
+      "Enter を押した後：Delete が選ばれ、一覧が閉じ、ボタンに戻った。",
+      {
+        image: "press-and-pick",
+        parts: [target],
+      },
+    );
     expect(await picked()).toBe("Delete");
     expect(await target.evaluate((element) => element === document.activeElement)).toBe(true);
     expect(await card.getByTestId("menu-file-calls").textContent()).toBe("open close");
@@ -64,7 +86,11 @@ describe("Menu in a freshly hydrated page", () => {
     await opens();
     await pressKey(page, "End");
     await pressKey(page, "ArrowDown");
-    await caption(browser, name, "Ends stop: after (on). The last item keeps the focus.");
+    await caption(
+      browser,
+      name,
+      "Ends stop をオンにした後：最後の項目で下矢印を押しても動かない。",
+    );
     expect(await focused()).toBe("Delete");
     await pressKey(page, "Escape");
     await closes();
@@ -74,7 +100,11 @@ describe("Menu in a freshly hydrated page", () => {
     await opens();
     await dropdown.getByRole("menuitem", { name: /Duplicate/ }).click();
     await settled(page);
-    await caption(browser, name, "Stays open on a press, Filled: after (on).");
+    await caption(
+      browser,
+      name,
+      "Stays open on a press と Filled をオンにした後：押しても開いたまま、項目が塗られる。",
+    );
     expect(await picked()).toBe("Duplicate");
     expect(await dropdown.isVisible()).toBe(true);
     await target.click();
@@ -89,20 +119,35 @@ describe("Menu in a freshly hydrated page", () => {
     const page = playwrightPage(hydrated);
     const section = inSection(page, "menu");
     const byHover = section.getByTestId("menu-hover-dropdown");
-    await section.getByRole("button", { name: "Open on hover", exact: true }).hover();
+    const hovered = section.getByRole("button", { name: "Open on hover", exact: true });
+    await caption(browser, name, "乗せる前：一覧は閉じている。", {
+      image: "hover",
+      parts: [hovered],
+    });
+    await hovered.hover();
     await byHover.waitFor();
     await byHover.getByRole("menuitem", { name: "Week", exact: true }).hover();
-    await caption(browser, name, "Hover: open, and it stays while the pointer is on an item.");
+    await caption(browser, name, "乗せた後：一覧が開き、項目へ移っても開いたまま。", {
+      image: "hover",
+      parts: [hovered, byHover],
+    });
     expect(await byHover.isVisible()).toBe(true);
     await section.getByRole("heading", { name, exact: true }).hover();
     await byHover.waitFor({ state: "hidden" });
 
     const either = section.getByRole("button", { name: "Open on hover or press", exact: true });
     const kept = section.getByTestId("menu-click-hover-dropdown");
+    await caption(browser, name, "押す前：一覧は閉じている。", {
+      image: "pinned",
+      parts: [either],
+    });
     await either.click();
     await kept.waitFor();
     await section.getByRole("heading", { name, exact: true }).hover();
-    await caption(browser, name, "Pressed: it stays once the pointer has left.");
+    await caption(browser, name, "押した後：ポインターが離れても開いたまま。", {
+      image: "pinned",
+      parts: [either, kept],
+    });
     expect(await kept.isVisible()).toBe(true);
     await section.getByRole("heading", { name, exact: true }).click();
     await kept.waitFor({ state: "hidden" });
@@ -121,9 +166,17 @@ describe("Menu in a freshly hydrated page", () => {
     const dropdown = card.getByTestId("menu-account-dropdown");
     await card.getByRole("button", { name: "Hana Sato", exact: true }).click();
     await dropdown.waitFor();
+    await settled(page);
+    await caption(browser, name, "押す前：音はオンで、項目は Turn sound off。", {
+      image: "stays-open",
+      parts: [dropdown.getByRole("menuitem", { name: "Turn sound off", exact: true })],
+    });
     await dropdown.getByRole("menuitem", { name: "Turn sound off", exact: true }).click();
     await dropdown.getByRole("menuitem", { name: "Turn sound on", exact: true }).waitFor();
-    await caption(browser, name, "An item with closeMenuOnClick false leaves it open.");
+    await caption(browser, name, "押した後：項目が Turn sound on に変わり、一覧は開いたまま。", {
+      image: "stays-open",
+      parts: [dropdown.getByRole("menuitem", { name: "Turn sound on", exact: true })],
+    });
     expect(await card.getByTestId("menu-account-state").textContent()).toBe("open");
     await dropdown.getByRole("menuitem", { name: "Sign out", exact: true }).click();
     await dropdown.waitFor({ state: "hidden" });
@@ -144,28 +197,37 @@ describe("Menu in a freshly hydrated page", () => {
     await card.getByRole("button", { name: "Change the view", exact: true }).click();
     await dropdown.waitFor();
     await settled(page);
-    await caption(
-      browser,
-      name,
-      "Open: the grid is ticked, Small has the dot, and labels line up.",
-    );
+    const ticks = {
+      image: "tick",
+      parts: [row("Show the rulers"), row("Show the grid")],
+    };
+    const dots = { image: "dot", parts: [row("Small"), row("Large")] };
+    await caption(browser, name, "押す前：grid に印があり、rulers にはない。", ticks);
     expect(await row("Show the grid").getAttribute("aria-checked")).toBe("true");
     expect(await state()).toBe("grid small not wrapped");
 
     await row("Show the rulers").click();
     await row("Show the grid").click();
-    await caption(browser, name, "Rulers ticked, grid not: the menu stays open.");
+    await caption(
+      browser,
+      name,
+      "両方を押した後：rulers に印が付き、grid の印が消えた。一覧は開いたまま。",
+      ticks,
+    );
     expect(await state()).toBe("rulers small not wrapped");
 
+    await caption(browser, name, "押す前：Small に丸印がある。", dots);
     await row("Large").click();
-    await caption(browser, name, "Large has the dot, and Small lost it.");
+    await caption(browser, name, "Large を押した後：丸印が Small から Large に移った。", dots);
     expect(await row("Small").getAttribute("aria-checked")).toBe("false");
     expect(await state()).toBe("rulers large not wrapped");
 
     await pressKey(page, "Home");
     await pressKey(page, "ArrowDown");
+    const wrapped = { image: "space", parts: [row("Wrap the lines")] };
+    await caption(browser, name, "Space を押す前：Wrap the lines に印はない。", wrapped);
     await pressKey(page, "Space");
-    await caption(browser, name, "By the keyboard: Space ticks Wrap the lines.");
+    await caption(browser, name, "Space を押した後：Wrap the lines に印が付いた。", wrapped);
     expect(await state()).toBe("rulers large wrapped");
     expect(await dropdown.isVisible()).toBe(true);
   });
@@ -186,19 +248,36 @@ describe("Menu in a freshly hydrated page", () => {
       await settled(page);
     };
 
+    const held = {
+      image: "held-by-the-app",
+      parts: [row("Newest first"), row("Oldest first"), row("Deleted files")],
+    };
+    const kept = { image: "closes-and-keeps", parts: [row("Every file"), row("My files")] };
+
     await opens();
-    await caption(browser, name, "Open: dots for the menu, and a tick of its own for Size.");
+    await caption(browser, name, "押す前：Newest first と Deleted files に印がある。", held);
     await row("Oldest first").click();
     await row("Deleted files").click();
-    await caption(browser, name, "Oldest first is checked, and Deleted files is not.");
+    await caption(
+      browser,
+      name,
+      "両方を押した後：Oldest first に印が移り、Deleted files の印は消えた。",
+      held,
+    );
     expect(await isChecked("Newest first")).toBe("false");
     expect(await isChecked("Deleted files")).toBe("false");
     expect(await card.getByTestId("menu-sort-state").textContent()).toBe("oldest");
 
+    await caption(browser, name, "押す前：Every file に印がある。", kept);
     await row("My files").click();
     await dropdown.waitFor({ state: "hidden" });
     await opens();
-    await caption(browser, name, "It closed, and opens again with My files checked.");
+    await caption(
+      browser,
+      name,
+      "My files を押して閉じ、開き直した後：印が My files に残っている。",
+      kept,
+    );
     expect(await isChecked("My files")).toBe("true");
     expect(await isChecked("Every file")).toBe("false");
   });

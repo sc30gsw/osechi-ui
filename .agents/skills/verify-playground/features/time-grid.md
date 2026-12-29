@@ -30,5 +30,5 @@ Preconditions:
 
 ## Gotchas
 
-- The second grid starts from `11:30:00`, which chooses the time written `11:30` in its data.
+- The second grid starts from `11:30:00`, which chooses the button that shows `11:30`.
 - `verify-component-spec` and `verify-visual-spec` hold the props, attributes and look of `TimeGrid`.

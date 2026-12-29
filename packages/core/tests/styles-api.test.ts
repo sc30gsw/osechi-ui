@@ -5,7 +5,7 @@ import type * as StylesApi from "#/src/styles-api.ts";
 import { dist } from "#/tests/built-library.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
-const { classesOf, partsOf, styleOf, stylesOf, varsOf } = (await import(
+const { classesOf, mergedStyle, objectStyleOf, partsOf, styleOf, stylesOf, varsOf } = (await import(
   join(dist, "styles-api.js")
 )) as typeof StylesApi;
 
@@ -35,6 +35,8 @@ test("a part's classes keep each class value, and drop a value that is not one",
       () => ({
         root: ["a", { b: true, c: undefined }, [false, 0]],
         label: { d: "yes" },
+        input: { e: true, f: "yes" },
+        body: ["g", () => "h"],
         inner: () => "e",
         section: null,
       }),
@@ -110,6 +112,25 @@ test("no style, an empty list and a value that is none of the forms write nothin
   for (const given of [undefined, null, [], 5, true, () => 5, [null, 7]]) {
     expect(styleOf(given, theme)).toBeUndefined();
   }
+});
+
+test("styles merge with no piece for one left undefined, and drop a value that is", () => {
+  expect(mergedStyle([undefined, "color:red"])).toBe("color:red");
+  expect(mergedStyle(["color:red", undefined])).toBe("color:red");
+  expect(mergedStyle([{ color: "red" }, undefined, { margin: 0 }])).toStrictEqual({
+    color: "red",
+    margin: 0,
+  });
+  expect(mergedStyle([{ color: undefined }, "margin:0"])).toBe("margin:0");
+  expect(mergedStyle([undefined, undefined])).toBeUndefined();
+});
+
+test("a string read as an object keeps an empty custom property, and drops any other property with no value", () => {
+  expect(objectStyleOf("--a:; COLOR:; Margin: 1px; --B: 2")).toStrictEqual({
+    "--a": " ",
+    margin: "1px",
+    "--B": "2",
+  });
 });
 
 test("no value of any shape throws", async (context) => {

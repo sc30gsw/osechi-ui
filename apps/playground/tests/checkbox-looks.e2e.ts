@@ -52,7 +52,8 @@ describe("the looks of the checkboxes of the playground", () => {
     const width = async () => (await gift.boundingBox())?.width ?? 0;
     const label = section.getByText(checkboxLooksNames.wrap, { exact: true });
     const atRest = await width();
-    await caption(browser, component, "Press: before. The box has its full size.");
+    const still = { image: "press-held", parts: [gift] };
+    await caption(browser, component, "Press: before. The box has its full size.", still);
 
     for (const [part, name] of [
       [gift, "box"],
@@ -63,12 +64,13 @@ describe("the looks of the checkboxes of the playground", () => {
       await page.mouse.down();
       await expect.poll(async () => (await width()) / atRest).toBeCloseTo(0.95, 3);
       expect(await gift.isChecked()).toBe(ticked);
-      await caption(browser, component, `Press: held on the ${name}, the box is a little smaller.`);
+      const held = `Press: held on the ${name}, the box is a little smaller.`;
+      await caption(browser, component, held, still);
       await page.mouse.up();
       await expect.poll(width).toBeCloseTo(atRest, 3);
       expect(await gift.isChecked()).toBe(!ticked);
     }
-    await caption(browser, component, "Press: after. The box is back at its full size.");
+    await caption(browser, component, "Press: after. The box is back at its full size.", still);
   });
 
   test("a checkbox and a mark alone take each setting of their looks", async ({
@@ -164,12 +166,16 @@ describe("the looks of the checkboxes of the playground", () => {
     expect(await state()).toBe("mixed");
     const drawn = () => every.locator("svg path").first().getAttribute("d");
     const dash = await drawn();
-    await caption(browser, component, "One topping is ticked, so the card shows a dash.");
+    const still = {
+      image: "card-ticks-all",
+      parts: [every, ...checkboxToppings.map(box)],
+    };
+    await caption(browser, component, "One topping is ticked, so the card shows a dash.", still);
     await every.click();
     await expect.poll(() => ticked(checkboxToppings)).toEqual([...checkboxToppings]);
     expect(await state()).toBe("true");
     expect(await drawn()).not.toBe(dash);
-    await caption(browser, component, "A press on the card ticked all three.");
+    await caption(browser, component, "A press on the card ticked all three.", still);
     await box("Olives").click();
     await expect.poll(state).toBe("mixed");
     await box("Olives").click();

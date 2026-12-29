@@ -1,9 +1,11 @@
 import type { Browser } from "@e2e-dev/web";
+import { type CaseStill, clearFrames, takeStill } from "#/tests/support/case-still.ts";
 import { isRecording, tellWorkersOfRecording } from "#/tests/support/recording.ts";
 
 tellWorkersOfRecording();
 
 const bannerId = "recording-caption";
+const readingTime = 1600;
 const bannerInset = { top: "0 0 auto 0", bottom: "auto 0 0 0" } as const;
 const bannerStyle =
   "position:fixed;width:auto;height:auto;margin:0;border:0;overflow:visible;pointer-events:none;z-index:2147483647;padding:12px 16px;background:#111;color:#fff;font:600 18px/1.35 system-ui,sans-serif;border-bottom:4px solid #f5c542;white-space:pre-line";
@@ -54,17 +56,31 @@ export async function focusOn(
   );
 }
 
-export async function caption(browser: Browser, component: string, check: string, pauseMs = 1600) {
+export async function caption(
+  browser: Browser,
+  component: string,
+  check: string,
+  shown: number | CaseStill = readingTime,
+) {
+  const still = typeof shown === "number" ? undefined : shown;
+  const pauseMs = typeof shown === "number" ? shown : readingTime;
   await browser.evaluate(
-    ([name, text, banner, ms]) => {
-      const box = document.getElementById(banner as string);
+    ([name, text, banner]) => {
+      const box = document.getElementById(banner);
       if (box !== null) {
         box.textContent = `${name}\n${text}`;
         box.hidePopover();
         box.showPopover();
       }
-      return new Promise<null>((done) => setTimeout(() => done(null), ms as number));
+      return null;
     },
-    [component, check, bannerId, isRecording() ? pauseMs : 0],
+    [component, check, bannerId] as const,
   );
+  if (!isRecording()) return;
+  if (still !== undefined) await takeStill(browser, bannerId, still);
+  await browser.evaluate(
+    (ms) => new Promise<null>((done) => setTimeout(() => done(null), ms)),
+    pauseMs,
+  );
+  if (still !== undefined) await clearFrames(browser);
 }

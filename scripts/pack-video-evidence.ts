@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
+import { caseImageOf } from "#/scripts/case-stills.ts";
 
 type Artifact = { kind: string; path?: string; startedAt?: string };
 type Attempt = { index: number; startedAt: string; artifacts?: readonly Artifact[] };
@@ -16,7 +17,8 @@ type E2eReport = {
 };
 
 type Clip = { file: string; title: string };
-type TargetPlan = { target: string; clips: Clip[] };
+type CaseImage = { name: string; title: string; stills: string[] };
+type TargetPlan = { target: string; clips: Clip[]; cases: CaseImage[] };
 
 const usage = "usage: pack-video-evidence.ts <the directory given to e2e run --output>";
 const encoding = [
@@ -34,6 +36,44 @@ const encoding = [
   "+faststart",
   "-an",
 ];
+
+const imageGap = 16;
+const imagesPerRow = 2;
+
+function casesOf(report: E2eReport, output: string, target: string): CaseImage[] {
+  return [...report.run.results, ...report.run.serialGroups]
+    .filter(({ targetId }) => targetId === target)
+    .flatMap(({ titlePath, attempts = [] }) => {
+      const stills = (attempts.at(-1)?.artifacts ?? []).flatMap(({ kind, path }) => {
+        const name = kind === "screenshot" && path !== undefined ? caseImageOf(path) : undefined;
+        return name === undefined || path === undefined ? [] : [{ name, path }];
+      });
+      return [...Map.groupBy(stills, ({ name }) => name)].map(([name, taken]) => ({
+        name,
+        title: titlePath.join(" > "),
+        stills: taken
+          .map(({ path }) => join(output, "results", path))
+          .toSorted((one, other) => one.localeCompare(other)),
+      }));
+    });
+}
+
+function caseProblems({ cases }: TargetPlan): string[] {
+  return [
+    ...cases
+      .filter(({ stills }) => stills.length < 2)
+      .map(
+        ({ name, title }) =>
+          `The case "${name}" of "${title}" has one still. Give its still to a caption before the action and to one after it.`,
+      ),
+    ...cases
+      .filter(({ name }, at) => cases.findIndex((other) => other.name === name) !== at)
+      .map(
+        ({ name, title }) =>
+          `"${title}" names the case "${name}", which another test names too. Give each case an image name of its own.`,
+      ),
+  ];
+}
 
 function planOf(report: E2eReport, output: string): TargetPlan[] {
   const clips = [...report.run.results, ...report.run.serialGroups].flatMap(
@@ -59,7 +99,11 @@ function planOf(report: E2eReport, output: string): TargetPlan[] {
   )) {
     plans.set(target, [...(plans.get(target) ?? []), { file, title }]);
   }
-  return [...plans].map(([target, targetClips]) => ({ target, clips: targetClips }));
+  return [...plans].map(([target, targetClips]) => ({
+    target,
+    clips: targetClips,
+    cases: casesOf(report, output, target),
+  }));
 }
 
 function offset(seconds: number): string {
@@ -132,9 +176,12 @@ function problemsBefore(
         `${tool} is not on PATH. Install a full ffmpeg: the one Playwright bundles has no concat demuxer and no fps filter.`,
     );
   const missing = plan
-    .flatMap(({ clips }) => clips)
-    .filter(({ file }) => !existsSync(file))
-    .map(({ file }) => `${report} lists ${file}, which is not there.`);
+    .flatMap(({ clips, cases }) => [
+      ...clips.map(({ file }) => file),
+      ...cases.flatMap(({ stills }) => stills),
+    ])
+    .filter((file) => !existsSync(file))
+    .map((file) => `${report} lists ${file}, which is not there.`);
   return [
     ...(plan.length === 0
       ? [
@@ -142,6 +189,7 @@ function problemsBefore(
         ]
       : []),
     ...missing,
+    ...plan.flatMap(caseProblems),
     ...(commit === undefined
       ? [
           `${report} names no commit or records uncommitted changes, so the recording does not show a commit. Commit the changes and record the drive again.`,
@@ -151,10 +199,51 @@ function problemsBefore(
   ];
 }
 
+function sizeOf(file: string): { width: number; height: number } {
+  const written = run("ffprobe", [
+    "-v",
+    "error",
+    "-show_entries",
+    "stream=width,height",
+    "-of",
+    "csv=p=0",
+    file,
+  ]).trim();
+  const [width = Number.NaN, height = Number.NaN] = written.split(",").map(Number);
+  if (Number.isNaN(width) || Number.isNaN(height)) {
+    throw new Error(`ffprobe gives no size for ${file}: "${written}".`);
+  }
+  return { width, height };
+}
+
+function sideBySide(stills: readonly string[], image: string): void {
+  const sizes = stills.map(sizeOf);
+  const width = Math.max(...sizes.map((size) => size.width)) + imageGap;
+  const height = Math.max(...sizes.map((size) => size.height)) + imageGap;
+  const cells = stills.map(
+    (_, at) => `[${at}]pad=${width}:${height}:${imageGap / 2}:${imageGap / 2}:gray[s${at}]`,
+  );
+  const places = stills.map(
+    (_, at) => `${(at % imagesPerRow) * width}_${Math.floor(at / imagesPerRow) * height}`,
+  );
+  const stacked = `${stills.map((_, at) => `[s${at}]`).join("")}xstack=inputs=${stills.length}:layout=${places.join("|")}:fill=gray`;
+  run("ffmpeg", [
+    "-y",
+    "-v",
+    "error",
+    ...stills.flatMap((still) => ["-i", still]),
+    "-filter_complex",
+    [...cells, stacked].join(";"),
+    "-frames:v",
+    "1",
+    image,
+  ]);
+}
+
 function packed(plan: readonly TargetPlan[], evidence: string): string[] {
   const scratch = mkdtempSync(join(tmpdir(), "video-evidence-"));
   try {
-    return plan.flatMap(({ target, clips }) => {
+    return plan.flatMap(({ target, clips, cases }) => {
       const durations = clips.map(({ file }) => durationOf(file));
       const list = join(scratch, `${target}.txt`);
       writeFileSync(list, listOf(clips, durations));
@@ -165,7 +254,12 @@ function packed(plan: readonly TargetPlan[], evidence: string): string[] {
         ["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", list].concat(encoding, [video]),
       );
       writeFileSync(index, indexOf(clips, durations));
-      return [video, index];
+      const images = cases.map(({ name, stills }) => {
+        const image = join(evidence, `${target}-${name}.png`);
+        sideBySide(stills, image);
+        return image;
+      });
+      return [video, index, ...images];
     });
   } finally {
     rmSync(scratch, { recursive: true, force: true });

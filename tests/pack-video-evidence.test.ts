@@ -12,9 +12,10 @@ const standIns = {
   "bin/ffmpeg": [
     "#!/bin/sh",
     '[ "$1" = -version ] && exit 0',
+    "for last; do :; done",
+    'case "$last" in *.png) printf "%s\\n" "$@" > "$last"; exit 0 ;; esac',
     'while [ "$1" != -i ]; do shift; done',
     "list=$2",
-    "for last; do :; done",
     'while IFS= read -r line; do printf "%s\\n" "$line"; done < "$list" > "$last"',
     "",
   ].join("\n"),
@@ -272,3 +273,63 @@ test.each([
     });
   },
 );
+
+const shot = (path: string) => ({ kind: "screenshot", path });
+const withStills = (...stills: string[]) => ({
+  ...reportWith({
+    serialGroups: [],
+    results: [result("chromium", "first", [video("a/video.webm", "01.000"), ...stills.map(shot)])],
+  }),
+  ...Object.fromEntries(stills.map((path) => [`proof/results/${path}`, "640,300"])),
+});
+
+test("the packer puts the stills of each case side by side in one image, in the order they were taken, and leaves a failure's screenshot out", async () => {
+  const stills = ["a/002-case-press.png", "a/001-case-press.png", "a/003-case-press.png"];
+  await inTemporaryTree(
+    {
+      ...tree,
+      ...withStills(...stills, "a/004-case-undo.png", "a/005-case-undo.png", "a/failed.png"),
+    },
+    (root) => {
+      const packed = pack(root);
+      const inputsOf = (image: string) =>
+        readFileSync(join(root, "proof/evidence", image), "utf8")
+          .split("\n")
+          .filter((line) => line.startsWith(join(root, "proof/results")));
+      const inResults = (path: string) => join(root, "proof/results", path);
+
+      expect([packed.status, packed.stderr]).toEqual([0, ""]);
+      expect(inputsOf("chromium-press.png")).toEqual(stills.toSorted().map(inResults));
+      expect(inputsOf("chromium-undo.png")).toEqual(
+        ["a/004-case-undo.png", "a/005-case-undo.png"].map(inResults),
+      );
+      expect(readdirSync(join(root, "proof/evidence")).sort()).toEqual([
+        "chromium-press.png",
+        "chromium-undo.png",
+        "chromium.mp4",
+        "chromium.txt",
+      ]);
+    },
+  );
+});
+
+test("the packer refuses a case with one still, which shows no before and after, and a case that two tests name", async () => {
+  await inTemporaryTree({ ...tree, ...withStills("a/001-case-press.png") }, (root) => {
+    expect(pack(root).stderr).toContain('The case "press" of "suite > first" has one still');
+  });
+  const taken = (test: string) => [1, 2].map((at) => `${test}/00${at}-case-press.png`);
+  const twice = reportWith({
+    serialGroups: [],
+    results: ["a", "b"].map((name) =>
+      result("chromium", name, [video(`${name}/video.webm`, "01.000"), ...taken(name).map(shot)]),
+    ),
+  });
+  const files = Object.fromEntries(
+    ["a", "b"].flatMap(taken).map((path) => [`proof/results/${path}`, "640,300"]),
+  );
+  await inTemporaryTree({ ...tree, ...twice, ...files }, (root) => {
+    expect(pack(root).stderr).toContain(
+      '"suite > b" names the case "press", which another test names too',
+    );
+  });
+});

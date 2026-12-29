@@ -44,7 +44,7 @@ The work comes in this order. Each step has a status: not started, in progress o
 20. **Dropzone** (merged): Dropzone.
 21. **Data grid** (in progress): DataGrid.
     - Hooks: `createDataGrid`, `createDataGridColumnFilter` and `createDataGridState`.
-22. **The remaining functions** (not started).
+22. **The remaining functions** (in progress).
 23. **Agent skills and text files for agents** (not started).
 24. **Reference coverage and look match** (not started).
 25. **Final audit** (not started).

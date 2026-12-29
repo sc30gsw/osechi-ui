@@ -64,6 +64,16 @@ test.each([...partsDrawnByAComponent, ...rootsDrawnByAComponent])(
   },
 );
 
+test.each(partsDrawnByAComponent)(
+  "an attributes entry named like a style prop changes no style, on the $name part $part",
+  ({ name, part }) => {
+    const plain = renderBuilt(name, propsOf(name));
+    const given = renderBuilt(name, { ...propsOf(name), attributes: { [part]: { p: "5" } } });
+    expect(given).toContain(' p="5"');
+    expect(given.replaceAll(' p="5"', "")).toBe(plain);
+  },
+);
+
 test("an attributes entry named like a prop leaves the attributes that the props of the part give", () => {
   const html = renderBuilt("TableScrollContainer", {
     minWidth: 300,

@@ -36,6 +36,7 @@ export type ElementKey =
   | "bottomSection"
   | "children"
   | "completedIcon"
+  | "progressIcon"
   | "chevron"
   | "cite"
   | "description"
@@ -46,7 +47,6 @@ export type ElementKey =
   | "legend"
   | "offLabel"
   | "onLabel"
-  | "progressIcon"
   | "rightSection"
   | "success"
   | "thumbChildren"
@@ -60,6 +60,7 @@ const unfilled = {
   bottomSection: true,
   children: true,
   completedIcon: true,
+  progressIcon: true,
   cite: "text",
   description: true,
   error: true,
@@ -69,7 +70,6 @@ const unfilled = {
   legend: true,
   offLabel: true,
   onLabel: true,
-  progressIcon: true,
   rightSection: true,
   chevron: true,
   success: true,

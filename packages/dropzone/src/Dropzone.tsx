@@ -1,4 +1,4 @@
-import { LoadingOverlay, type OsechiColor, Progress, VisuallyHidden } from "@osechi/core";
+import { LoadingOverlay, Progress, VisuallyHidden } from "@osechi/core";
 import {
   bindSlot,
   createParts,
@@ -144,10 +144,10 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
     color: {
       variants: ["filled", "light"],
       default: "light",
-      color: (): OsechiColor | undefined => {
-        if (shown() === "reject") return props.rejectColor;
-        return props.acceptColor;
-      },
+      painted: () =>
+        shown() === "reject"
+          ? { color: props.rejectColor, variant: props.variant }
+          : { color: props.acceptColor, variant: props.variant },
     },
     carried: useContext(DropzoneCarrier) ?? undefined,
     keep: [...dropzoneOwnKeys, "autoFocus", "variant", "children"],

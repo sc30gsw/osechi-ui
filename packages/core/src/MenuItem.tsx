@@ -8,6 +8,7 @@ import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { isGiven } from "#/src/is-given.ts";
 import { keepsTheFocus } from "#/src/keeps-the-focus.ts";
 import { useMenu } from "#/src/menu-context.ts";
+import { createOptionsOnceLoaded } from "#/src/options-once-loaded.ts";
 import {
   createParts,
   defaultsOf,
@@ -179,6 +180,11 @@ export function MenuItem(rawProps: MenuItemProps) {
     callHandler(props.onClick, event);
     if (untrack(() => props.closeMenuOnClick ?? menu.closeOnItemClick())) menu.ask("item-press");
   };
+  const closingOnceLoaded = createOptionsOnceLoaded({
+    get closeMenuOnClick() {
+      return props.closeMenuOnClick;
+    },
+  });
   const Root = dynamic(() => props.renderRoot ?? props.component);
   const Label = () => (
     <Show when={rendersSomething(label())}>
@@ -188,32 +194,34 @@ export function MenuItem(rawProps: MenuItemProps) {
     </Show>
   );
   return (
-    <Root
-      {...root}
-      {...buttonAttributes(props, buttonType(props), { disabled: props.disabled })}
-      data-menu-item=""
-      role="menuitem"
-      tabindex={menu.itemTabIndex()}
-      onClick={pressed}
-      onMouseDown={keepsTheFocus(() => props.onMouseDown)}
-    >
-      <Show when={rendersSomething(left())}>
-        <div {...part("section")} data-position="left">
-          {left()}
-        </div>
-      </Show>
-      <Show when={rendersSomething(description())} fallback={<Label />}>
-        <div {...part("body")}>
-          <Label />
-          <div {...part("description")}>{description()}</div>
-        </div>
-      </Show>
-      <Show when={rendersSomething(right())}>
-        <div {...part("section")} data-position="right">
-          {right()}
-        </div>
-      </Show>
-    </Root>
+    <Show when={closingOnceLoaded()}>
+      <Root
+        {...root}
+        {...buttonAttributes(props, buttonType(props), { disabled: props.disabled })}
+        data-menu-item=""
+        role="menuitem"
+        tabindex={menu.itemTabIndex()}
+        onClick={pressed}
+        onMouseDown={keepsTheFocus(() => props.onMouseDown)}
+      >
+        <Show when={rendersSomething(left())}>
+          <div {...part("section")} data-position="left">
+            {left()}
+          </div>
+        </Show>
+        <Show when={rendersSomething(description())} fallback={<Label />}>
+          <div {...part("body")}>
+            <Label />
+            <div {...part("description")}>{description()}</div>
+          </div>
+        </Show>
+        <Show when={rendersSomething(right())}>
+          <div {...part("section")} data-position="right">
+            {right()}
+          </div>
+        </Show>
+      </Root>
+    </Show>
   );
 }
 

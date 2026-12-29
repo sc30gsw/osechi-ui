@@ -67,6 +67,38 @@ test.for(names)("a Menu whose %s is loading waits for it, then opens and closes"
   if (name === "onClose") expect(log.said).toEqual(["close"]);
 });
 
+test("an item whose closeMenuOnClick is loading waits for it, then closes the menu", async () => {
+  const load = Promise.withResolvers<boolean>();
+  const Late = () => {
+    const closes = createMemo(() => load.promise);
+    return (
+      <Menu.Item data-testid="item" closeMenuOnClick={closes()}>
+        Rename
+      </Menu.Item>
+    );
+  };
+  using page = shown(() => (
+    <Menu transitionProps={{ duration: 0 }} closeOnItemClick={false} defaultOpened>
+      <Menu.Target>
+        <button type="button">Target</button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Loading fallback={<i data-testid="waiting" />}>
+          <Late />
+        </Loading>
+      </Menu.Dropdown>
+    </Menu>
+  ));
+  await expect.poll(isOpen).toBe(true);
+  expect(page.find("waiting")).not.toBeNull();
+  expect(page.find("item")).toBeNull();
+  load.resolve(true);
+  await expect.poll(() => page.find("item")).not.toBeNull();
+  await atRest();
+  await userEvent.click(page.get("item"));
+  await expect.poll(isOpen).toBe(false);
+});
+
 const startsTheLoad = ["the onClick of the item", "onClose of the Menu"] as const;
 
 for (const controlled of [true, false]) {

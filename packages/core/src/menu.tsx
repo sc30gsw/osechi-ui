@@ -56,7 +56,7 @@ type MenuOwnProps = Omit<
   withInitialFocusPlaceholder?: boolean;
   /** Moves focus into the open dropdown and keeps Tab inside, unless `keepMounted` is on. */
   trapFocus?: boolean;
-  /** Gives focus back when the dropdown closes: to the target after a press on an item, unless its `onClick` has moved the focus, and otherwise to where it was. */
+  /** Gives focus back when the dropdown closes, if it is still inside or on nothing: to the target after a press on an item, and otherwise to where it was. */
   returnFocus?: boolean;
   /** The events that count as a press outside, `mousedown`, `touchstart` and `keydown` unless given. */
   clickOutsideEvents?: readonly (keyof DocumentEventMap)[];
@@ -116,8 +116,10 @@ const ownKeys = [
 
 type LoadedMenuProps = WithDefaults<MenuProps, typeof menuDefaults>;
 
-function landUnlessScripted(): void {
-  if (window.event?.isTrusted !== false) flush();
+const isMadeByCode = ({ isTrusted, type }: Event) => !isTrusted || /^(?:focus|blur)/.test(type);
+
+function landUnlessCodeAsks(): void {
+  if (window.event === undefined || !isMadeByCode(window.event)) flush();
 }
 
 function createMenuState(props: LoadedMenuProps) {
@@ -147,10 +149,10 @@ function createMenuState(props: LoadedMenuProps) {
       asks: props.onChange,
       told: next ? props.onOpen : props.onClose,
     }));
-    landUnlessScripted();
+    landUnlessCodeAsks();
     if (disposed) asks?.(next);
     else setOpened(next);
-    landUnlessScripted();
+    landUnlessCodeAsks();
     told?.();
   };
   function follow(answer: MenuAnswer): void {

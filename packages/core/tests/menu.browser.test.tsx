@@ -401,3 +401,35 @@ for (const [where, runs] of Object.entries(scripts)) {
     await expect.poll(isOpen).toBe(true);
   });
 }
+
+test("a panel that focuses its field as it appears closes a menu that takes focusin as a press outside", async () => {
+  const [panel, setPanel] = createSignal(false);
+  const Panel = () => {
+    let field: HTMLInputElement | undefined;
+    onSettled(() => field?.focus());
+    return <input ref={(element) => (field = element)} aria-label="Field" />;
+  };
+  using _ = shown(() => (
+    <>
+      <Menu
+        transitionProps={still}
+        defaultOpened
+        trapFocus={false}
+        clickOutsideEvents={["focusin"]}
+      >
+        <Menu.Target>
+          <button type="button">Fruit</button>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Item>Apple</Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+      <Show when={panel()}>
+        <Panel />
+      </Show>
+    </>
+  ));
+  await expect.poll(isOpen).toBe(true);
+  setPanel(true);
+  await expect.poll(isOpen).toBe(false);
+});

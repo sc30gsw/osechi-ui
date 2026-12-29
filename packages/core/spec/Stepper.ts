@@ -855,6 +855,20 @@ const entries: readonly StepperEntry[] = [
     status: "holds",
   },
   {
+    id: "Stepper.icons.loader-attributes",
+    says: "an attribute given to the loader of a step is an attribute, also when it is named like a prop of the Loader",
+    about: "part stepLoader",
+    fixture: three(
+      {},
+      { loading: true, attributes: { stepLoader: { p: "5", "data-given": "v" } } },
+    ),
+    assert: ({ at }) => {
+      const drawn = at(ofAStep("stepLoader"));
+      expect([drawn.getAttribute("p"), drawn.getAttribute("data-given")]).toEqual(["5", "v"]);
+    },
+    status: "holds",
+  },
+  {
     id: "Stepper.icons.loading",
     says: "loading draws a Loader in place of the icon, half its size, in the colour of the step, and in the colour of the tick once completed",
     about: "part stepLoader",

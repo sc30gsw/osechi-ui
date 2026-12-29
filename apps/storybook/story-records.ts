@@ -1,4 +1,4 @@
-import { $PROXY, children, createRoot, untrack } from "solid-js";
+import { $PROXY, children, createRoot, getOwner, onCleanup, untrack } from "solid-js";
 import type { NoOp, Substitute } from "../../scripts/component-props.ts";
 
 type RecordedValue = string | number | boolean | null;
@@ -52,7 +52,7 @@ type Live = {
   readonly props: Props;
   readonly readByIt: ReadonlyMap<string, ReadonlySet<RecordedValue>>;
   readonly returned: unknown;
-  readonly readLater: () => boolean;
+  readonly drawnLater: () => boolean;
 };
 
 const recording: {
@@ -120,9 +120,15 @@ function recordingOf(component: string, real: Component): Component {
         ? substitution
         : undefined;
     let hasReturned = false;
-    let readLater = false;
+    let drawnLater = false;
+    const owner = getOwner();
+    if (owner !== null) {
+      onCleanup(() => {
+        drawnLater = false;
+      });
+    }
     const seen = seeingWhatItReads(props, readByIt, substituting, () => {
-      readLater ||= hasReturned;
+      drawnLater ||= hasReturned;
     });
     const returned = real(seen);
     hasReturned = true;
@@ -132,7 +138,7 @@ function recordingOf(component: string, real: Component): Component {
       props,
       readByIt,
       returned,
-      readLater: () => readLater,
+      drawnLater: () => drawnLater,
     });
     return returned;
   }
@@ -228,8 +234,8 @@ function writes(canvas: Element, text: string): boolean {
   return false;
 }
 
-function isDrawnByItsParent(node: unknown, { readLater }: Live): boolean {
-  return node instanceof Comment && node.parentNode === null && readLater();
+function isDrawnByItsParent(node: unknown, { drawnLater }: Live): boolean {
+  return node instanceof Comment && node.parentNode === null && drawnLater();
 }
 
 function shownIn(canvas: Element, live: Live): boolean {

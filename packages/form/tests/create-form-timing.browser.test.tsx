@@ -277,6 +277,88 @@ describe("validateDebounce", () => {
     expect(form.errors).toStrictEqual({ name: "short" });
   });
 
+  test("a change clears the error of its field and shows it as validating while it waits", () => {
+    vi.useFakeTimers();
+    const form = mountForm({
+      initialValues: { name: "", other: "" },
+      initialErrors: { name: "old", other: "kept" },
+      validateInputOnChange: true,
+      validateDebounce: 100,
+      validate: { name: atLeastTwo("short") },
+    });
+
+    form.setFieldValue("name", "a");
+    flush();
+    expect(form.errors).toStrictEqual({ other: "kept" });
+    expect(form.isValidating("name")).toBe(true);
+    expect(form.isValidating("other")).toBe(false);
+    expect(form.validating).toBe(true);
+
+    vi.advanceTimersByTime(100);
+    flush();
+    expect(form.errors).toStrictEqual({ name: "short", other: "kept" });
+    expect(form.validating).toBe(false);
+  });
+
+  test("an error set while a field waits goes when its asynchronous validation starts", () => {
+    vi.useFakeTimers();
+    const form = mountForm({
+      initialValues: { name: "" },
+      validateInputOnChange: true,
+      validateDebounce: 100,
+      validate: { name: () => new Promise<string>(() => {}) },
+    });
+
+    form.setFieldValue("name", "a");
+    form.setFieldError("name", "set meanwhile");
+    flush();
+    expect(form.errors).toStrictEqual({ name: "set meanwhile" });
+
+    vi.advanceTimersByTime(100);
+    flush();
+    expect(form.errors).toStrictEqual({});
+  });
+
+  test("a change that waits aborts the validation in flight of its field, whose late result writes nothing", async () => {
+    vi.useFakeTimers();
+    const gates: { signal: AbortSignal; open: (error: string) => void }[] = [];
+    const form = mountForm({
+      initialValues: { name: "" },
+      validateInputOnChange: true,
+      validateDebounce: 100,
+      validate: {
+        name: (_value: string, _values: unknown, _path: string, signal: AbortSignal) =>
+          new Promise<string>((open) => gates.push({ signal, open })),
+      },
+    });
+
+    const direct = form.validateField("name");
+    form.setFieldValue("name", "a");
+    expect(gates[0]?.signal.aborted).toBe(true);
+    gates[0]?.open("late");
+
+    await expect(direct).resolves.toMatchObject({ superseded: true });
+    flush();
+    expect(form.errors).toStrictEqual({});
+  });
+
+  test("an asynchronous validation on change clears the error of its field while it runs, and a direct validateField keeps it", () => {
+    const form = mountForm({
+      initialValues: { name: "" },
+      initialErrors: { name: "old" },
+      validateInputOnChange: true,
+      validate: { name: () => new Promise<string>(() => {}) },
+    });
+
+    void form.validateField("name");
+    flush();
+    expect(form.errors).toStrictEqual({ name: "old" });
+
+    form.setFieldValue("name", "a");
+    flush();
+    expect(form.errors).toStrictEqual({});
+  });
+
   test("reset and a direct validateField drop a pending debounce", () => {
     vi.useFakeTimers();
     const rule = vi.fn(atLeastTwo("short"));

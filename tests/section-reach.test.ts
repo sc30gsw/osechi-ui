@@ -28,12 +28,15 @@ const files: Record<string, string> = {
     name: "@x/web",
     dependencies: { "@x/lib": "workspace:*" },
   }),
-  "apps/web/src/App.tsx": 'import { createTheme } from "@x/lib";\nimport "@x/lib/styles.css";',
+  "apps/web/src/App.tsx":
+    'import { createTheme } from "@x/lib";\nimport "@x/lib/styles.css";\nimport.meta.glob("./sections/*Section.tsx");',
   "apps/web/src/sections/RiceSection.tsx": 'import { Rice, type RiceProps } from "@x/lib";',
   "apps/web/src/sections/SoupSection.tsx":
     'import { Soup } from "@x/lib";\nimport { bowls } from "#/src/sections/soup-setups.ts";',
   "apps/web/src/sections/soup-setups.ts": "export const bowls = 2;",
-  "apps/web/tests/rice.e2e.ts": 'base.extend(showsOnly("../src/sections/RiceSection.tsx"));',
+  "apps/web/tests/rice.e2e.ts":
+    'base.extend(showsOnly("../src/sections/RiceSection.tsx"));\nglobSync("tests/support/rows/*.ts", { cwd: repositoryRoot });',
+  "tests/support/rows/gone.ts": "export {};",
   "apps/web/tests/soup.e2e.ts": 'base.extend(showsOnly("../src/sections/SoupSection.tsx"));',
   "apps/web/tests/misnamed.e2e.ts": 'base.extend(showsOnly("../src/sections/GoneSection.tsx"));',
   [byConstant]: 'base.extend(showsOnly("../src/sections/RiceSection.tsx", soupSection));',
@@ -119,6 +122,11 @@ test.for<[what: string, edits: Edits, kept: string[]]>([
       "packages/lib/src/Bread.tsx": "export {};",
     },
     wholePage,
+  ],
+  [
+    "a deleted file that one test takes in by a pattern",
+    { "tests/support/rows/gone.ts": undefined },
+    [rice],
   ],
   [
     "a section",

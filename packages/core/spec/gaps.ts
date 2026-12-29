@@ -11,8 +11,11 @@ export type ComponentName = {
 
 export const hookSections = [
   "createDelayedHover",
+  "createEditable",
   "createHovered",
   "createMatches",
+  "createTimer",
+  "createVirtualRows",
 ] as const satisfies readonly (keyof LibraryExports)[];
 
 export type Section = "foundations" | "ColorTheme" | (typeof hookSections)[number] | ComponentName;

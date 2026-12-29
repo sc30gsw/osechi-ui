@@ -35,7 +35,7 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Two option texts and six lists, with one option disabled at most. A value whose option is not in the list stands for every value that no option has.
 - A look is one step. In the code it is a task of its own after a `change` event, so that every listener of the event hears the choice first, or the call of the `MutationObserver`.
 - What a browser shows after its options are made again, and after a reset of a page rendered in the browser, is the HTML standard's: the first enabled option.

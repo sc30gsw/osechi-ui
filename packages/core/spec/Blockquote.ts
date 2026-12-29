@@ -7,7 +7,13 @@ import { rootPromises } from "#/spec/system-props.ts";
 const reference = {
   props: ["icon", "iconPosition", "iconSize", "color", "cite", "textWrap"],
   parts: ["root", "icon", "cite"],
-  variables: ["--bq-bd", "--bq-icon-color", "--bq-icon-size", "--bq-text-wrap"],
+  variables: [
+    "--bq-bd",
+    "--bq-icon-color",
+    "--bq-icon-contrast",
+    "--bq-icon-size",
+    "--bq-text-wrap",
+  ],
   exports: [],
   polymorphic: false,
 } as const satisfies Reference;
@@ -69,7 +75,7 @@ export const blockquoteSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Blockquote.icon-position.line",
-      says: "iconPosition line puts the icon in a circle on the middle of the line, where it adds no height, and reaches neither past the start of the box around the quote nor over the text, whatever its size and the writing direction",
+      says: "iconPosition line puts the icon in a circle on the middle of the line, where it adds no height unless its circle is higher than the text, and reaches neither past the start of the box around the quote nor over the text, whatever its size and the writing direction",
       about: "prop iconPosition",
       fixture: fixture("Box", { w: 320 }, [full({ "data-quote": "", iconPosition: "line" })]),
       assert: ({ container }) => {
@@ -299,7 +305,7 @@ export const blockquoteSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Blockquote.color.css",
-      says: "a CSS colour paints the line and the circle of the icon, gives the icon black or white, and leaves the quote and the source as they are",
+      says: "a CSS colour paints the line and the circle of the icon, gives the icon black on a light one, and leaves the quote and the source as they are",
       about: "prop color",
       fixture: full({ color: salmon, iconPosition: "line" }),
       assert: ({ root, at, update }) => {
@@ -325,6 +331,21 @@ export const blockquoteSpec: FunctionSpec<typeof reference> = {
       assert: ({ root, at }) => {
         expect(lineOf(root), "line").toBe(salmon);
         expect(fillOf(at(iconPart)), "icon").toBe(olive);
+      },
+      status: "holds",
+    },
+    {
+      id: "Blockquote.color.contrast",
+      says: "on the circle of a light colour the icon is white where the theme's autoContrast is off, and the colour of --bq-icon-contrast given through vars",
+      about: "variable --bq-icon-contrast",
+      fixture: {
+        ...full({ color: salmon, iconPosition: "line" }),
+        provider: { props: { theme: { autoContrast: false } } },
+      },
+      assert: ({ at, update }) => {
+        expect(inkOf(at(iconPart)), "autoContrast off").toBe("rgb(255, 255, 255)");
+        update({ vars: () => ({ root: { "--bq-icon-contrast": olive } }) });
+        expect(inkOf(at(iconPart)), "through vars").toBe(olive);
       },
       status: "holds",
     },

@@ -99,9 +99,11 @@ test("a slide is named, tells its orientation and takes the name an app gives it
   expect(withOneSlide({}, { "aria-label": "Sea" }).slide().getAttribute("aria-label")).toBe("Sea");
 });
 
+const themedSlide = "CarouselSlide";
+
 test("a theme gives every slide its default props", () => {
   const { slide } = shown(() => (
-    <OsechiProvider theme={{ components: { CarouselSlide: { defaultProps: { title: "Photo" } } } }}>
+    <OsechiProvider theme={{ components: { [themedSlide]: { defaultProps: { title: "Photo" } } } }}>
       <Carousel aria-label="Photos">
         <Carousel.Slide>Alone</Carousel.Slide>
       </Carousel>

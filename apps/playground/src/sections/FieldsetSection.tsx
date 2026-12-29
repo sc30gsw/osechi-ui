@@ -12,6 +12,7 @@ const toggles = [
   "Legend",
   "Legend on the border",
   "Two columns",
+  "Error on City",
 ] as const;
 
 type Toggle = (typeof toggles)[number];
@@ -51,7 +52,13 @@ export function FieldsetSection() {
           {...(has("Two columns") ? twoColumns : {})}
         >
           <TextInput label="Street" name="street" defaultValue="1 Main Street" />
-          <TextInput label="City" name="city" defaultValue="Kyoto" mt={spaceAbove()} />
+          <TextInput
+            label="City"
+            name="city"
+            defaultValue="Kyoto"
+            error={has("Error on City") ? "We do not deliver to this city yet" : undefined}
+            mt={spaceAbove()}
+          />
           <Button
             type="button"
             mt={spaceAbove()}

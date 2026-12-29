@@ -122,6 +122,19 @@ describe("Fieldset in a freshly hydrated page", () => {
       "Fieldset",
       "Two columns: after (on). City is beside Street, on the same line.",
     );
+    await press("Error on City");
+    await expect
+      .poll(() =>
+        section.getByText("We do not deliver to this city yet", { exact: true }).isVisible(),
+      )
+      .toBe(true);
+    expect(await edgesOf(city)).toEqual(await edgesOf(street));
+    await caption(
+      browser,
+      "Fieldset",
+      "Error on City: after (on). City is taller, and both fields stay on the same line.",
+    );
+    await press("Error on City");
     await press("Two columns");
     await press("Legend on the border");
     await expect.poll(() => styleOf("display")).toBe("block");

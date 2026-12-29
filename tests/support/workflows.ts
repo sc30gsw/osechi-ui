@@ -99,10 +99,12 @@ function describedStep(step: SetUpStep): string {
   return `${step.action} with ${JSON.stringify(step.with)}${also}`;
 }
 
+type RunBefore = string | { readonly run: string; readonly env: Record<string, unknown> };
+
 type GateJobOptions = {
   checkoutWith?: Record<string, unknown>;
   env?: Record<string, unknown>;
-  runsBeforeTheGate?: readonly string[];
+  runsBeforeTheGate?: readonly RunBefore[];
   stepsAfterTheGate?: number;
   matrixProblems?: (matrix: unknown) => string[];
   skippedBy?: DecisionStep;
@@ -156,7 +158,13 @@ function gateStepsFor(
   options?: GateJobOptions,
 ): string {
   const withEnv = options?.env ? ` with env ${JSON.stringify(options.env)}` : "";
-  const runsBefore = (options?.runsBeforeTheGate ?? []).map((run) => `run ${run}, `).join("");
+  const runsBefore = (options?.runsBeforeTheGate ?? [])
+    .map((before) =>
+      typeof before === "string"
+        ? `run ${before}, `
+        : `run ${before.run} with env ${JSON.stringify(before.env)}, `,
+    )
+    .join("");
   const after = options?.stepsAfterTheGate ? `, and ${options.stepsAfterTheGate} more` : "";
   return `${steps.map(describedStep).join(", ")}, then ${runsBefore}run ${command}${withEnv}, each setting nothing else but a name${after}`;
 }
@@ -267,7 +275,9 @@ function stepProblems(
       expected !== undefined
         ? setUpStepProblem(step, expected)
         : runBefore !== undefined
-          ? gateStepProblem(step, runBefore)
+          ? typeof runBefore === "string"
+            ? gateStepProblem(step, runBefore)
+            : gateStepProblem(step, runBefore.run, runBefore.env)
           : gateStepProblem(step, command, options?.env);
     return problem === undefined
       ? []

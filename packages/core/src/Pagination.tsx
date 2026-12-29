@@ -45,7 +45,7 @@ export type PaginationProps = ElementProps<
     /** Shows the pages, or in the `responsive` layout the pages and the label. */
     withPages?: boolean;
     /** Props for the first, previous, next and last controls. They go over the ones each has, `onClick` among them. */
-    getControlProps?: (control: PaginationEdge) => Readonly<Record<string, unknown>>;
+    getControlProps?: (control: PaginationEdge) => Readonly<Record<string, unknown>> | undefined;
     firstIcon?: JSX.Element;
     previousIcon?: JSX.Element;
     nextIcon?: JSX.Element;

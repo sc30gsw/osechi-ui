@@ -46,5 +46,44 @@ export const Icon: Story = {
   },
 };
 
+export const AsALink: Story = {
+  render: () => (
+    <Pagination.Root total={10} defaultValue={5} aria-label="Results">
+      <Pagination.Next component="a" href="#page" />
+    </Pagination.Root>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("link", { name: "Next page" })).toHaveAttribute("href", "#page");
+  },
+};
+
+export const RenderedAsALink: Story = {
+  render: () => (
+    <Pagination.Root total={10} defaultValue={5} aria-label="Results">
+      <Pagination.Next renderRoot={(root) => <a {...root} href="#rendered" />} />
+    </Pagination.Root>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("link", { name: "Next page" })).toHaveAttribute(
+      "href",
+      "#rendered",
+    );
+  },
+};
+
+export const Disabled: Story = {
+  args: { disabled: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId("target")).toBeDisabled();
+  },
+};
+
+export const Enabled: Story = {
+  args: { disabled: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId("target")).toBeEnabled();
+  },
+};
+
 const everyDisabled = everyValueOf(meta, "disabled");
 export const EveryDisabled: Story = { ...everyDisabled, play: everyDisabled.play };

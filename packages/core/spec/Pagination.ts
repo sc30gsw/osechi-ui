@@ -548,6 +548,17 @@ const entries: readonly PaginationEntry[] = [
     status: "holds",
   },
   {
+    id: "Pagination.controller.null",
+    says: "null for controller is as none: total and defaultValue give the pages",
+    about: "prop controller",
+    fixture: pagination({ controller: null, total: 3, defaultValue: 2 }),
+    assert: (drawn) => {
+      expect(said(drawn), "active").toEqual(["2"]);
+      expect(edgeOf(drawn, "next").hasAttribute("disabled"), "next").toBe(false);
+    },
+    status: "holds",
+  },
+  {
     id: "Pagination.controller.total",
     says: "a controller with no page renders nothing, and one with a single page hides with hideWithOnePage",
     about: "prop controller",
@@ -808,6 +819,24 @@ const entries: readonly PaginationEntry[] = [
         ["Page 2", "two"],
         ["Page 3", "3"],
       ]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Pagination.items.some",
+    says: "a page or an edge for which getItemProps or getControlProps returns nothing keeps the props it has, and a formatLabel that returns nothing leaves the default text",
+    about: "prop getItemProps",
+    fixture: pagination({
+      total: 3,
+      layout: "responsive",
+      getItemProps: (page: number) => (page === 2 ? { children: "two" } : undefined),
+      getControlProps: () => undefined,
+      formatLabel: () => undefined,
+    }),
+    assert: (drawn) => {
+      expect(drawnIn(drawn), "pages").toEqual(["Previous page", "1", "two", "3", "Next page"]);
+      expect(edgeOf(drawn, "next").localName, "next").toBe("button");
+      expect(drawn.at(label).textContent, "label").toBe("Page 1 of 3");
     },
     status: "holds",
   },

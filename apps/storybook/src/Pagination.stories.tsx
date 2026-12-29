@@ -1,5 +1,6 @@
-import { Pagination, type PaginationProps } from "@osechi/core";
+import { Button, Pagination, type PaginationProps } from "@osechi/core";
 import { createPagination } from "@osechi/primitives";
+import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -33,8 +34,10 @@ const still = { style: { "--osechi-duration-fast": "0s" } } as const;
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
+  args: { disabled: false, withControls: true, withEdges: false, withPages: true },
   play: async ({ args, canvas, userEvent }) => {
     await expect(page(canvas, "Previous page")).toBeDisabled();
+    await expect(canvas.queryByRole("button", { name: "First page" })).toBeNull();
     await userEvent.click(page(canvas, "2"));
     await expect(page(canvas, "2")).toHaveAttribute("aria-current", "page");
     await expect(args.onChange).toHaveBeenCalledWith(2);
@@ -182,6 +185,57 @@ export const Narrow: Story = {
   },
 };
 
+export const EdgeCallbacks: Story = {
+  args: {
+    withEdges: true,
+    defaultValue: 5,
+    onFirstPage: fn(),
+    onPreviousPage: fn(),
+    onNextPage: fn(),
+    onLastPage: fn(),
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(page(canvas, "Next page"));
+    await expect(args.onNextPage).toHaveBeenCalledOnce();
+    await userEvent.click(page(canvas, "Previous page"));
+    await expect(args.onPreviousPage).toHaveBeenCalledOnce();
+    await userEvent.click(page(canvas, "Last page"));
+    await expect(args.onLastPage).toHaveBeenCalledOnce();
+    await userEvent.click(page(canvas, "First page"));
+    await expect(args.onFirstPage).toHaveBeenCalledOnce();
+  },
+};
+
+export const HeldPage: Story = {
+  args: { value: 3 },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(page(canvas, "4"));
+    await expect(args.onChange).toHaveBeenCalledWith(4);
+    await expect(page(canvas, "3")).toHaveAttribute("aria-current", "page");
+  },
+};
+
+export const Disabled: Story = {
+  args: { disabled: true },
+  play: async ({ canvas }) => {
+    await expect(page(canvas, "2")).toBeDisabled();
+  },
+};
+
+export const ContrastingText: Story = {
+  args: { color: "rgb(255, 255, 0)", autoContrast: true },
+  play: async ({ canvas }) => {
+    await expect(lookOf(page(canvas, "1")).color).not.toBe("rgb(255, 255, 255)");
+  },
+};
+
+export const Wide: Story = {
+  args: { layout: "default", w: 320 },
+  play: async ({ canvas }) => {
+    await expect(page(canvas, "2")).toBeVisible();
+  },
+};
+
 export const Links: Story = {
   args: {
     getItemProps: (number) => ({ component: "a", href: `#page-${number}` }),
@@ -196,10 +250,28 @@ export const Links: Story = {
   },
 };
 
-export const OnePage: Story = {
-  args: { total: 1, hideWithOnePage: true },
-  play: async ({ canvas }) => {
+export const HiddenWhileOnePage: Story = {
+  args: { hideWithOnePage: true },
+  render: (args: PaginationProps) => {
+    const [total, setTotal] = createSignal(1);
+    return (
+      <>
+        <Button onClick={() => setTotal(3)}>Load more</Button>
+        <Pagination {...args} total={total()} />
+      </>
+    );
+  },
+  play: async ({ canvas, userEvent }) => {
     await expect(canvas.queryByRole("navigation")).toBeNull();
+    await userEvent.click(page(canvas, "Load more"));
+    await expect(await canvas.findByRole("navigation")).toBeVisible();
+  },
+};
+
+export const OnePageShown: Story = {
+  args: { total: 1, hideWithOnePage: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("navigation")).toBeVisible();
   },
 };
 

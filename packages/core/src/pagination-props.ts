@@ -25,7 +25,7 @@ export type PaginationController = {
 export type PaginationFormatLabel = (input: {
   readonly page: number;
   readonly totalPages: number;
-}) => string;
+}) => string | undefined;
 
 export type PaginationDotsIcon = string | number | (() => JSX.Element);
 
@@ -37,7 +37,7 @@ export type PaginationRootOwnProps = {
     NamedSize | `input-${ScaleKey<"control-height">}` | number | (string & {})
   >;
   /** What `createPagination` returns. It then holds the state, and `total`, `value`, `defaultValue`, `onChange`, `siblings`, `boundaries` and `startValue` are ignored. */
-  controller?: PaginationController;
+  controller?: PaginationController | null;
   /** The last page. Needed unless `controller` is given. */
   total?: number;
   /** The active page. Giving it makes the pagination controlled. */
@@ -67,7 +67,7 @@ export type PaginationRootOwnProps = {
   /** Called before the page moves when the last control is pressed. */
   onLastPage?: () => void;
   /** Props for the control of each page. They go over the ones it has, `onClick` among them, and `children` takes the place of the number. */
-  getItemProps?: (page: number) => Readonly<Record<string, unknown>>;
+  getItemProps?: (page: number) => Readonly<Record<string, unknown>> | undefined;
   /** The first page, 1 unless given. */
   startValue?: number;
   /** `responsive` shows `Pagination.Label` in place of the pages while the pagination is at most 400 pixels wide. It measures the root, whose content then gives it no width, so in a `Group` or another flex row give the root one, such as `w="100%"` or `flex={1}`. */

@@ -37,7 +37,7 @@ export type PaginationLabelProps = ElementProps<
 
 const defaults = defaultsOf<PaginationLabelProps>("PaginationLabel")({});
 
-const pageOfTotal: PaginationFormatLabel = ({ page, totalPages }) =>
+const pageOfTotal = ({ page, totalPages }: Parameters<PaginationFormatLabel>[0]) =>
   `Page ${page} of ${totalPages}`;
 
 export function PaginationLabel(rawProps: PaginationLabelProps) {
@@ -49,7 +49,8 @@ export function PaginationLabel(rawProps: PaginationLabelProps) {
   });
   const text = () => {
     const { active, last } = context.position();
-    return (props.formatLabel ?? pageOfTotal)({ page: active, totalPages: last });
+    const shown = { page: active, totalPages: last };
+    return props.formatLabel?.(shown) ?? pageOfTotal(shown);
   };
   return <div {...root}>{text()}</div>;
 }

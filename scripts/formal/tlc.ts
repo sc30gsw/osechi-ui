@@ -36,6 +36,7 @@ type TlcRun = {
   distinct: number;
   output: string;
   graph: StateGraph | undefined;
+  idle: readonly string[];
 };
 
 type RunOptions = {
@@ -51,6 +52,7 @@ type Collected = { stdout: string; stderr: string };
 const checkOptions = ["-workers", "1", "-noTE"];
 const dumpOptions = ["-dump", "dot,actionlabels"];
 const throwsBreak = "-strictThrows";
+const typeScriptOptions = ["-coverage", "1", throwsBreak];
 const givenConfigName = "check.cfg";
 const stagedFile = /\.(?:tla|cfg)$/;
 const passed = "Model checking completed. No error has been found.";
@@ -62,7 +64,8 @@ const engineThrows = /^"(tla-ts can't read the message that Node writes for an e
 const brokenTemporal = /^Error: Temporal propert(?:y|ies) (\w+)\b.* (?:was|were) violated\./m;
 const leadsToRule =
   /\/\*\*(?:(?!\*\/)[^])*?@leadsTo\b(?:(?!\*\/)[^])*?\*\/\s*export (?=const |function )/g;
-const neverTaken = /^tla-ts calls no \w+: every call of it throws$/m;
+const neverCalled = /^tla-ts calls no .+$/m;
+const coveredAction = /^<(\w+) line [^>]+>: \d+:\d+$/gm;
 const deadlocked = /^Error: Deadlock reached\./m;
 const errorLine = /^Error: .*$/m;
 
@@ -127,6 +130,12 @@ function countsIn(stdout: string): { generated: number; distinct: number } {
   return { generated: numberOf(ranCounts?.[1] ?? "0"), distinct: numberOf(ranCounts?.[2] ?? "0") };
 }
 
+function idleActionsOf(output: string, { edges }: StateGraph): string[] {
+  const taken = new Set(edges.map(({ action }) => action));
+  const actions = new Set([...output.matchAll(coveredAction)].map(([, name = ""]) => name));
+  return [...actions].filter((name) => name !== "Init" && !taken.has(name));
+}
+
 type CheckerRun = { input: readonly string[]; dumpFile: string; cwd: string };
 
 function isTypeScriptModel(spec: string): boolean {
@@ -150,7 +159,7 @@ function typeScriptRunOf(spec: string, options: RunOptions): CheckerRun {
     );
   }
   const cwd = options.root ?? repositoryRoot;
-  return { input: [throwsBreak, spec], dumpFile: typeScriptDumpFileOf(cwd, spec), cwd };
+  return { input: [...typeScriptOptions, spec], dumpFile: typeScriptDumpFileOf(cwd, spec), cwd };
 }
 
 export function treeWith(root: string, file: string, source: string): string {
@@ -211,20 +220,25 @@ export async function runTlc(spec: string, options: RunOptions = {}): Promise<Tl
     const { stdout, stderr } = await collectedRun(spec, run, scratch, graphFile, options);
     const output = `${stdout}${stderr}`.replaceAll(scratch, "<scratch>");
     const rule = brokenRuleIn(stdout);
-    const untaken = neverTaken.exec(output)?.[0];
-    if (rule === undefined && (untaken !== undefined || !stdout.includes(passed))) {
-      const message = untaken ?? errorLine.exec(stdout)?.[0] ?? "tla-ts did not finish";
+    const uncalled = neverCalled.exec(output)?.[0];
+    if (rule === undefined && (uncalled !== undefined || !stdout.includes(passed))) {
+      const message = uncalled ?? errorLine.exec(stdout)?.[0] ?? "tla-ts did not finish";
       throw new Error(`tla-ts could not check ${spec}: ${message}\n${output}`);
     }
     const graph =
       options.keepGraph && rule === undefined && existsSync(graphFile)
         ? parseStateGraph(readFileSync(graphFile, "utf8"))
         : undefined;
-    if (graph?.states.size === countsIn(stdout).distinct && graph.states.size > 0) {
+    const idle = graph === undefined ? [] : idleActionsOf(stdout, graph);
+    if (
+      graph?.states.size === countsIn(stdout).distinct &&
+      graph.states.size > 0 &&
+      idle.length === 0
+    ) {
       mkdirSync(dirname(run.dumpFile), { recursive: true });
       renameSync(graphFile, run.dumpFile);
     }
-    return { spec, rule, ...countsIn(stdout), output, graph };
+    return { spec, rule, ...countsIn(stdout), output, graph, idle };
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
@@ -236,7 +250,7 @@ function dumpFileFor(module: string, files: readonly (readonly [string, string])
       JSON.stringify([
         checkerPackage.version,
         checkOptions,
-        throwsBreak,
+        typeScriptOptions,
         dumpOptions,
         module,
         files,
@@ -277,6 +291,11 @@ export async function checkedGraph(
   }
   if (run.graph === undefined || run.graph.states.size === 0) {
     throw new Error(`tla-ts passed ${spec} but dumped no state graph to replay.`);
+  }
+  if (run.idle.length > 0) {
+    throw new Error(
+      `${spec} never takes ${run.idle.join(" or ")}, so no rule checks it. Give it a state in which it changes a variable, or delete it.`,
+    );
   }
   return run.graph;
 }

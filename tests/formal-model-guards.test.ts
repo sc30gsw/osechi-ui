@@ -85,6 +85,24 @@ test("a TypeScript model with a step that throws at every call is refused, becau
   });
 });
 
+test("a TypeScript model with a step that tla-ts cannot call is refused, because tla-ts leaves the step out and passes", async () => {
+  const mixes = "export const mixes = (wait: 0 | 5 | '') => { waited = wait === ''; };";
+  await inTemporaryTree(treeOf(mixes), async (root) => {
+    await expect(runTlc(model, { root })).rejects.toThrow(
+      "tla-ts calls no mixes: its parameter wait is a union of string and number",
+    );
+  });
+});
+
+test("a TypeScript model with a step that no state allows has no state graph to replay", async () => {
+  const idles = 'export const idles = () => { if (String(light) === "blue") waited = true; };';
+  await inTemporaryTree(treeOf(idles), async (root) => {
+    const refused = "never takes idles, so no rule checks it";
+    await expect(checkedGraph(model, { root })).rejects.toThrow(refused);
+    await expect(checkedGraph(model, { root })).rejects.toThrow(refused);
+  });
+});
+
 test("an error that the engine throws in a step breaks the model, rather than leaving the step out", async () => {
   const reads = 'if (light === "green") throw new TypeError("no light to read");';
   await inTemporaryTree(treeOf(jump(reads)), async (root) => {

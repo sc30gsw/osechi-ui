@@ -1,5 +1,14 @@
 import { type JSX, render } from "@solidjs/web";
-import { createSignal, Errored, flush } from "solid-js";
+import {
+  action,
+  createMemo,
+  createSignal,
+  Errored,
+  flush,
+  Loading,
+  onSettled,
+  Show,
+} from "solid-js";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -426,4 +435,132 @@ test("an app can offer the text itself as a new option", async () => {
   page.field().blur();
   await atRest();
   expect([page.field().value, items()]).toEqual(["Lime", ["Apple", "Lime"]]);
+});
+
+for (const heldByTheApp of [true, false]) {
+  test(`a Select that a choice removes tells that it closes, and comes back closed, ${heldByTheApp ? "held by the app" : "uncontrolled"}`, async () => {
+    const said: string[] = [];
+    const [opened, setOpened] = createSignal(false);
+    const first = {
+      chosen: (value: string | null) => {
+        said.push(`change ${value}`);
+        setRow(undefined);
+      },
+      opens: () => {
+        said.push("open");
+        setOpened(true);
+      },
+      closes: () => {
+        said.push("close");
+        setOpened(false);
+      },
+    };
+    const [row, setRow] = createSignal<typeof first | undefined>(first);
+    const page = mounted(() => (
+      <Show when={row()}>
+        {(shown) => (
+          <Select
+            data={fruit}
+            dropdownOpened={heldByTheApp ? opened() : undefined}
+            onChange={shown().chosen}
+            onDropdownOpen={shown().opens}
+            onDropdownClose={shown().closes}
+          />
+        )}
+      </Show>
+    ));
+    await userEvent.click(page.field());
+    await atRest();
+    await userEvent.click(page.option("Banana"));
+    await atRest();
+    expect(page.host.querySelector('[role="combobox"]')).toBeNull();
+    expect(said).toEqual(["open", "change Banana", "close"]);
+    setRow(first);
+    await atRest();
+    expect(page.isOpen()).toBe(false);
+  });
+}
+
+const scripts: Record<string, (run: () => void) => void> = {
+  onSettled: (run) => onSettled(run),
+  "an action": (run) => {
+    const act = action(function* () {
+      run();
+      yield Promise.resolve();
+    });
+    onSettled(() => {
+      setTimeout(() => void act());
+    });
+  },
+};
+
+const openings: Record<string, (store: SelectStore, field: () => HTMLElement) => void> = {
+  "a click that code makes": (_, field) => field().click(),
+  "a call of openDropdown": (store) => store.openDropdown(),
+};
+
+for (const [where, runs] of Object.entries(scripts)) {
+  for (const [how, opens] of Object.entries(openings)) {
+    test(`${how} in ${where} opens the dropdown`, async () => {
+      const page = mounted(() => {
+        const store = createSelect();
+        runs(() =>
+          opens(store, () => found(document.querySelector<HTMLElement>('[role="combobox"]'))),
+        );
+        return <Select store={store} data={fruit} />;
+      });
+      await expect.poll(page.isOpen).toBe(true);
+    });
+  }
+}
+
+test("a choice that brings another Select to the page opens it from its onSettled", async () => {
+  const [city, setCity] = createSignal(false);
+  const City = () => {
+    const store = createSelect();
+    onSettled(() => store.openDropdown());
+    return <Select store={store} data={["Osaka"]} data-testid="city" />;
+  };
+  const page = mounted(() => (
+    <>
+      <Select data={fruit} onChange={() => setCity(true)} />
+      <Show when={city()}>
+        <City />
+      </Show>
+    </>
+  ));
+  await userEvent.click(page.field());
+  await userEvent.click(page.option("Banana"));
+  await atRest();
+  expect(page.isOpen()).toBe(false);
+  expect(found(page.host.querySelector("[data-testid=city]")).getAttribute("aria-expanded")).toBe(
+    "true",
+  );
+});
+
+test("a choice made with Enter closes the dropdown, which opens again while the load that onChange started goes on", async () => {
+  const load = Promise.withResolvers<string>();
+  const [asked, setAsked] = createSignal(false);
+  const Page = () => {
+    const data = createMemo(() => (asked() ? load.promise : "before"));
+    return (
+      <>
+        <Select data={fruit} onChange={() => setAsked(true)} />
+        <Loading fallback="...">
+          <output>{data()}</output>
+        </Loading>
+      </>
+    );
+  };
+  const page = mounted(() => <Page />);
+  await userEvent.click(page.field());
+  await userEvent.keyboard("{ArrowDown}{Enter}");
+  await atRest();
+  expect(page.field().value).toBe("Apple");
+  expect(page.isOpen()).toBe(false);
+  await userEvent.click(page.field());
+  await atRest();
+  await expect.element(page.option("Banana")).toBeVisible();
+  load.resolve("after");
+  await expect.poll(() => page.host.querySelector("output")?.textContent).toBe("after");
 });

@@ -21,8 +21,12 @@ export function createDropdownStore(options: DropdownStoreOptions): ComboboxStor
     get defaultOpened() {
       return options.defaultDropdownOpened;
     },
-    onDropdownOpen: (eventSource) => options.onDropdownOpen?.(eventSource),
-    onDropdownClose: (eventSource) => options.onDropdownClose?.(eventSource),
+    get onDropdownOpen() {
+      return options.onDropdownOpen;
+    },
+    get onDropdownClose() {
+      return options.onDropdownClose;
+    },
     scrollBehavior: () => access(options.scrollBehavior),
   });
 }

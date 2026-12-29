@@ -4,6 +4,7 @@ import { createEffect, createMemo, latest, untrack } from "solid-js";
 import { parsedComboboxData, type ComboboxData } from "#/src/combobox-data.ts";
 import { ComboboxHiddenInput } from "#/src/combobox-hidden-input.tsx";
 import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
+import { closeApartFromTheChoice } from "#/src/combobox-store.ts";
 import { createSelect, type SelectStore, type SelectStoreOptions } from "#/src/create-select.ts";
 import type { OsechiColor } from "#/src/colors.ts";
 import { editOf } from "#/src/field-edit.ts";
@@ -150,8 +151,12 @@ export function Select<Value extends ComboboxOptionValue = string>(rawProps: Sel
     get defaultDropdownOpened() {
       return props.defaultDropdownOpened;
     },
-    onDropdownOpen: (eventSource) => props.onDropdownOpen?.(eventSource),
-    onDropdownClose: (eventSource) => props.onDropdownClose?.(eventSource),
+    get onDropdownOpen() {
+      return props.onDropdownOpen;
+    },
+    get onDropdownClose() {
+      return props.onDropdownClose;
+    },
     scrollBehavior: () => props.scrollBehavior,
   });
   const store = untrack(() => props.store) ?? ownStore;
@@ -179,7 +184,7 @@ export function Select<Value extends ComboboxOptionValue = string>(rawProps: Sel
     const next = valueOnceSubmitted(store.getValue(), value, props.allowDeselect);
     if (next !== store.getValue()) store.setValue(next);
     store.resetSearch();
-    store.closeDropdown();
+    closeApartFromTheChoice(store);
   };
   const hearEdit = (event: InputEvent & { readonly currentTarget: HTMLInputElement }) => {
     const { value: text } = event.currentTarget;

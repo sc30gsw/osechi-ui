@@ -8,7 +8,7 @@ import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 const meta = {
   component: Combobox.Option,
   argTypes: argTypesOf(Combobox.Option),
-  args: { value: "Lemon", children: "Lemon" },
+  args: { value: "lemon", children: "Lemon" },
   render: (args) => (
     <ComboboxScene
       options={

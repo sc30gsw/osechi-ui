@@ -426,6 +426,12 @@ const waitForAPageThatNeverHydrates = 1_000;
 const waitForAPageThatRaisesBeforeHydrating = 5_000;
 const streamedAfterTheMark = "streamed after the page was marked hydrated";
 const streamsAfterItsMark = 1_000;
+const answersAfter = waitForAPageThatNeverHydrates + 500;
+const answersLateAndNeverHydrates = [
+  'require("node:http").createServer((_, response) => {',
+  `  setTimeout(() => response.end("<!doctype html><p>A page no script hydrates</p>"), ${answersAfter});`,
+  '}).listen(0, "127.0.0.1", function () { console.log(`Listening on http://127.0.0.1:${this.address().port}`); });',
+].join("\n");
 const marksItselfThenStreams = [
   'require("node:http").createServer((_, response) => {',
   `  response.write(${JSON.stringify(`<!doctype html><html><head><meta charset="utf-8"></head><body><p>${"A shell long enough that every engine paints it before the rest arrives. ".repeat(20)}</p><script>document.documentElement.setAttribute("${hydratedMark}", "")</script>`)});`,
@@ -560,6 +566,27 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
       expect(hydrationTimeout).toBeLessThan(neverHydratesTestTimeout);
     },
   );
+
+  test("a server that takes longer to answer than the wait for hydration takes nothing from that wait, so the drive still says that the page did not become ready", async ({
+    app,
+    browser,
+    pagePath,
+  }) => {
+    const page = await livePage(app, browser, pagePath);
+
+    const server = await startServer({
+      directory: import.meta.dirname,
+      command: [process.execPath, "-e", answersLateAndNeverHydrates],
+    });
+    try {
+      const failure = await rejectionText(
+        opened(page, server.url, "hydrated", { timeout: waitForAPageThatNeverHydrates }),
+      );
+      expect(failure).toContain(pageDidNotBecomeReady);
+    } finally {
+      await server.stop();
+    }
+  });
 
   test("on a page that streams the rest of its document after its client script has marked it hydrated, the drive acts only once the document has arrived, so no late chunk moves the page under a click", async ({
     app,

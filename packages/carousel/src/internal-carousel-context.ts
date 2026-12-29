@@ -1,5 +1,10 @@
-import type { Behaviour, Carrier, carousel } from "@osechi/core/authoring";
-import { createContext, useContext } from "solid-js";
+import {
+  type Behaviour,
+  type Carrier,
+  type carousel,
+  requiredContext,
+} from "@osechi/core/authoring";
+import { createContext } from "solid-js";
 import type { CarouselOrientation } from "#/src/internal-carousel-states.ts";
 
 type CarouselContextValue = {
@@ -10,8 +15,6 @@ type CarouselContextValue = {
 
 export const CarouselContext = createContext<CarouselContextValue | null>(null);
 
-export function useCarousel(): CarouselContextValue {
-  const context = useContext(CarouselContext);
-  if (context === null) throw new Error("Carousel.Slide must be rendered inside Carousel.");
-  return context;
+export function useCarousel(part: string): CarouselContextValue {
+  return requiredContext(CarouselContext, "Carousel")(part);
 }

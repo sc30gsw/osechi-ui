@@ -101,7 +101,13 @@ export const tabsReference = {
   pillsPadding: "0.25rem",
   pillRadius: "1.5rem",
   radius: "0.5rem",
-  transition: { property: "color, background-color, box-shadow, opacity", duration: "150ms" },
+  cardRadius: "0.75rem",
+  insetHeight: "2.5rem",
+  insetLine: "3px",
+  compact: { height: "1.625rem", paddingInline: "0.75rem" },
+  transition: { property: "color, opacity", duration: "150ms" },
+  outlineTransition: "color, opacity, background-color",
+  slide: { duration: "250ms", ease: "cubic-bezier(0.32, 0.72, 0, 1)" },
 } as const;
 
 export const separatorReference = {

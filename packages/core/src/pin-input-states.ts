@@ -23,10 +23,10 @@ function accepts(type: PinType, text: string): boolean {
   return pattern !== undefined && text.search(pattern) !== -1;
 }
 
+const withoutSpace = (text: string): string => text.replace(/\s/g, "");
+
 export function pinCells(length: number, text = ""): PinCells {
-  return Array.from({ length: Math.max(0, length) }, (_, index) =>
-    (text[index] ?? "").replace(" ", ""),
-  );
+  return Array.from({ length: Math.max(0, length) }, (_, index) => withoutSpace(text[index] ?? ""));
 }
 
 export function pinText(cells: PinCells): string {
@@ -64,8 +64,8 @@ export function typedStep(
   if (text === "") return { cells: putIn(cells, index, "") };
   if (text.length > 2) {
     if (!accepts(rules.type, text)) return composing ? undefined : {};
-    const filled = pinCells(cells.length, text);
-    return { cells: filled, ...movedTo(cells, text.length, rules) };
+    const code = withoutSpace(text);
+    return { cells: pinCells(cells.length, code), ...movedTo(cells, code.length, rules) };
   }
   const character = text.length === 2 ? characterAdded(cells[index], text) : text;
   if (accepts(rules.type, character)) {
@@ -107,7 +107,7 @@ export function keyStep(
 }
 
 export function pasteStep(cells: PinCells, pasted: string, rules: PinRules): PinStep {
-  const text = pasted.replace(/\s/g, "");
+  const text = withoutSpace(pasted);
   if (rules.readOnly || !accepts(rules.type, text)) return {};
   const filled = pinCells(cells.length, text);
   return { cells: filled, focus: firstFreeOrLast(filled) };

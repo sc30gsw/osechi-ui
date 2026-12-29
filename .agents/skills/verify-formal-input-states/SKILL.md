@@ -41,7 +41,7 @@ node scripts/run-skill-checks.ts verify-formal-input-states
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Two Inputs stand for any number: the claim only compares the first mounted Input with the rest.
 - Both Inputs take the same props, and the label and the description are always given, so the count of states stays one a reader can check by hand.
 - The look is modelled for an Input's own error with `withErrorStyles` on. An Input's own `success`, `withSuccessStyles` and `withErrorStyles={false}` are not modelled: `inputLook` is replayed for the error and the rest look only.

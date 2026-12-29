@@ -1,1 +1,1 @@
-export const ComboboxOption = { value: "Lemon", children: "Lemon" };
+export const ComboboxOption = { value: "lemon", children: "Lemon" };

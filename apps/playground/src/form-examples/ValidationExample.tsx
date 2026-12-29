@@ -1,5 +1,13 @@
 import { Button, Checkbox, Group, Input, Loader, PinInput, Stack, TextInput } from "@osechi/core";
-import { createForm, FORM_INDEX, formRootRule, hasLength, isEmail, isNotEmpty } from "@osechi/form";
+import {
+  createForm,
+  FORM_INDEX,
+  formRootRule,
+  hasLength,
+  isEmail,
+  isNotEmpty,
+  matches,
+} from "@osechi/form";
 import { createSignal, For, Show } from "solid-js";
 import { nameRefusal } from "#/src/form-examples/lookups.ts";
 import { Readout } from "#/src/Readout.tsx";
@@ -97,7 +105,7 @@ function TimedForm() {
       mail: isEmail("Not an address"),
       jobs: { place: hasLength({ min: 3 }, "Three letters or more") },
       days: isNotEmpty("Choose a day"),
-      code: hasLength(4, "Four characters"),
+      code: matches(/^\S{4}$/, "Four characters"),
     },
   });
 

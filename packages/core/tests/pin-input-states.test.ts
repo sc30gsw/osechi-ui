@@ -28,6 +28,7 @@ const key = (name: string, held: { ctrlKey?: boolean; metaKey?: boolean } = {}) 
 
 test("a code fills the cells in order, a space leaves one free, and the text of the cells keeps each free one but those at the end", () => {
   expect(pinCells(4, " 1 2 ")).toEqual(row("_1_2"));
+  expect(pinCells(4, "123\n")).toEqual(row("123_"));
   expect(pinCells(2, "123")).toEqual(row("12"));
   expect(pinCells(2)).toEqual(row("__"));
   expect(pinCells(-1, "1")).toEqual([]);
@@ -51,6 +52,14 @@ describe("text typed in one cell", () => {
     expect(typedStep(row("9____"), 0, "123", digits, false)).toEqual({
       cells: row("123__"),
       focus: 3,
+    });
+  });
+
+  test("loses its spaces when it fills the cells", () => {
+    const spaced = { ...digits, type: /[0-9]/ };
+    expect(typedStep(row("_____"), 0, " 12 34", spaced, false)).toEqual({
+      cells: row("1234_"),
+      focus: 4,
     });
   });
 

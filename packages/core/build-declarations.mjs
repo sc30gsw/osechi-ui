@@ -8,6 +8,7 @@ import { STYLEX_MODULE } from "#/stylex-module.mjs";
 const PARTS_MODULE = "parts";
 const PARTS_DECLARATION = `${PARTS_MODULE}.d.ts`;
 const PART_TYPE = "CompiledPart";
+const IMPORTS_PART_TYPE = /^import (?:type )?\{[^}]*\bCompiledPart\b(?!\s+as\b)[^}]*\} from /m;
 const DECLARATION_SUFFIX = ".d.ts";
 const LOCAL_SPECIFIER = /(\bfrom\s+|\bimport\()"(#\/[^"]+)"/g;
 const EXTENSIONLESS_RELATIVE_SPECIFIER = /(\bfrom\s+|\bimport\()"(\.{1,2}\/[^"]+?)(?<!\.js)"/g;
@@ -63,7 +64,7 @@ export function withoutStylexTypes(text, { partTypeFrom }) {
     .join("\n")
     .replace(/^import \* as stylex from "@stylexjs\/stylex";\n/m, "")
     .replace(/stylex\.VarGroup<(Readonly<\{[\s\S]*?\n\}>), symbol>;/g, "$1;");
-  return replaced && partTypeFrom !== undefined
+  return replaced && partTypeFrom !== undefined && !IMPORTS_PART_TYPE.test(unwrapped)
     ? `${partImport(partTypeFrom)}\n${unwrapped}`
     : unwrapped;
 }

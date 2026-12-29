@@ -41,7 +41,7 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Two radios and one card in the first model, three cards in the second, and one rule in force at a time.
 - The tab stop moves in a microtask after the cards change, before the page is drawn again, and the browser replay reads the cards after it. After a resize it moves in a later frame.
 - A look is one step. In the code it is a task of its own after a `change` event, so that every listener of the event reads the new state first.

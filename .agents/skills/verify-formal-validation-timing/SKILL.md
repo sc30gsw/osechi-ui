@@ -21,7 +21,7 @@ A form or a field holds only its newest validation. A result that a newer run or
 | `packages/form/src/internal-lists.ts`: `followRows`, `unjudgedRow`, `landedErrors`, `moveListKeys`, `changeListAt`, `slotsAfter` | Where a list change sends each value, each settled error and each path in flight, and which errors a form result keeps. |
 | `packages/form/src/create-form.ts`: `createForm`, `packages/form/src/create-field.ts`: `createField` | Each steps its validations through the kernel. No check of this skill runs them: `tests/formal-kernels.test.ts` holds only that a library source imports the kernel. |
 | `formal/validation-timing` | The model `ValidationTiming.tla.ts`, its chart setup `ValidationTiming.chart.ts` and its view `ValidationTiming.view.ts`. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts and the states its `.chart.ts` gives, 5468 states. |
+| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `formal/validation-moves` | The model `ValidationMoves.tla` with its `.cfg`, its chart setup `ValidationMoves.chart.ts` and its view `ValidationMoves.view.ts`. |
 | `tests/formal-moves-differential.test.ts`, `tests/support/formal-moves-successors.ts` | The replay of the moves model, and the number of states pinned, 19066. |
 

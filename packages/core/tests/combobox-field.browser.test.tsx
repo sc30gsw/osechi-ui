@@ -317,8 +317,9 @@ test("a virtualized store reads the index its app writes, in the turn of the cal
 });
 
 test("a class that a theme gives to the arrow of Combobox.Dropdown reaches the arrow", async () => {
+  const part = "ComboboxDropdown";
   using page = shown(() => (
-    <OsechiProvider theme={{ components: { ComboboxDropdown: { classes: { arrow: "pointer" } } } }}>
+    <OsechiProvider theme={{ components: { [part]: { classes: { arrow: "pointer" } } } }}>
       <Combobox store={createCombobox({ defaultOpened: true })} withinPortal={false} withArrow>
         <Combobox.Target>
           <button type="button">Fruit</button>
@@ -328,6 +329,6 @@ test("a class that a theme gives to the arrow of Combobox.Dropdown reaches the a
     </OsechiProvider>
   ));
   await expect
-    .poll(() => page.host.querySelector(".osechi-ComboboxDropdown-arrow")?.classList)
+    .poll(() => page.host.querySelector(`.osechi-${part}-arrow`)?.classList)
     .toContain("pointer");
 });

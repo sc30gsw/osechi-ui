@@ -12,10 +12,13 @@ import { disabledMark } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ColorOption, OsechiColor } from "#/src/colors.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
+import { noRing, type RingStyles, themeRings } from "#/src/interaction-classes.ts";
 import {
+  componentOf,
   createParts,
   defaultsOf,
   extend,
+  givenUnder,
   type PolymorphicProps,
   withDefaults,
   withProps,
@@ -113,6 +116,16 @@ const styles = stylex.create({
   },
 });
 
+const overTheNext = stylex.create({
+  focused: { zIndex: { default: null, "[data-within-group]:focus": 1 } },
+});
+
+const groupedRings: RingStyles = {
+  always: { ...themeRings.always, ...overTheNext.focused },
+  never: themeRings.never,
+  ownClass: { ...noRing, ...overTheNext.focused },
+};
+
 export type AvatarProps<T extends ValidComponent = "div"> = PolymorphicProps<
   T,
   typeof styles,
@@ -138,6 +151,13 @@ export type AvatarProps<T extends ValidComponent = "div"> = PolymorphicProps<
 
 const defaults = defaultsOf<AvatarProps>(avatarVariables)({ component: "div" });
 
+function isPressable(props: AvatarProps): boolean {
+  if (disabledMark(props) || String(givenUnder(props, "aria-disabled")) === "true") return false;
+  const component = componentOf(props);
+  if (component === "a") return givenUnder(props, "href") !== undefined;
+  return typeof component !== "string" || component === "button";
+}
+
 export function Avatar<T extends ValidComponent = "div">(props: AvatarProps<T>): JSX.Element;
 export function Avatar(props: AvatarProps): JSX.Element;
 export function Avatar(rawProps: AvatarProps) {
@@ -161,8 +181,8 @@ export function Avatar(rawProps: AvatarProps) {
       "avatar-radius": "radius",
       "avatar-size": () => avatarSizeLengths(props.size).size,
     },
-    isPressable: () =>
-      (props.component !== "div" || props.renderRoot !== undefined) && !disabledMark(props),
+    isPressable: () => isPressable(props),
+    ring: groupedRings,
     mod: () => [sizeMod(props.size), { withinGroup }],
     color: {
       variants: variantsOfAvatar,
@@ -192,7 +212,8 @@ export function Avatar(rawProps: AvatarProps) {
           src={src() ?? undefined}
           alt={props.alt ?? props.imageProps?.alt ?? ""}
           onError={(event: Event) => {
-            if (event.currentTarget !== image) return;
+            const isOfAReplacedPicture = event.currentTarget !== image;
+            if (isOfAReplacedPicture) return;
             setFailed(true);
             callHandler(props.imageProps?.onError, event);
           }}

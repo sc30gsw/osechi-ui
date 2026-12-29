@@ -5,3 +5,4 @@ export const setup = {
   value: 0,
   editing: false,
 };
+export const reached = { starts: 72, states: 442, steps: 3776 };

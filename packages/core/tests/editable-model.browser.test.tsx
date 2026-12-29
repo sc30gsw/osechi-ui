@@ -3,8 +3,7 @@ import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { modelGraph, varsOf } from "../../primitives/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
-import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
+import { type GraphEdge, parseAction } from "../../../scripts/formal/state-graph.ts";
 import {
   booleanIn,
   keyOf,
@@ -16,8 +15,8 @@ import {
 
 const { createEditable, Editable } = (await import("#/dist/index.js")) as typeof Library;
 
-const values = await modelGraph(formalModels.editableValue);
-const focuses = await modelGraph(formalModels.editableFocus);
+const values = await modelGraph("formal/editable/EditableValue.tla.ts");
+const focuses = await modelGraph("formal/editable/EditableFocus.tla.ts");
 const where = "the editable replay";
 const nothing = -1;
 
@@ -121,26 +120,28 @@ function valuePage(start: Vars): Page {
     if (editable === undefined) throw new Error("the page did not render.");
     return editable;
   };
-  const steps: Readonly<Record<string, (value: string, then?: string) => void>> = {
+  const steps: Readonly<Record<string, (value: string) => void>> = {
     edit: () => page().edit(),
     submit: () => page().submit(),
     cancel: () => page().cancel(),
-    lock: () => setLocked((held) => !held),
-    set: (next, then) => {
+    lockFlip: () => setLocked((held) => !held),
+    set: (next) => page().setValue(next),
+    setThenSubmit: (next) => {
       page().setValue(next);
-      if (then !== undefined) page().submit();
+      page().submit();
     },
     write: (next) => setValue(next),
-    app: (what) => setEditing(what === "opens"),
+    appOpens: () => setEditing(true),
+    appCloses: () => setEditing(false),
   };
   return {
     dispose,
     take: (label) => {
-      const [name = "", value = "", then] = label.split("_");
-      const step = steps[name];
+      const { action, parameters } = parseAction(label);
+      const step = steps[action];
       if (step === undefined) throw new Error(`the page takes no step ${label}.`);
       called = calledNothing();
-      step(value, then);
+      step(parameters.map(String).join());
       flush();
     },
     shows: () => [Number(page().value()), page().editing(), called],
@@ -217,19 +218,19 @@ function focusPage(start: Vars): Page {
       new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }),
     );
   const steps: Readonly<Record<string, () => void>> = {
-    tab_to_preview: () => part("preview").focus(),
-    click_preview: () => presses(part("preview")),
-    dblclick_preview: () =>
+    tabToPreview: () => part("preview").focus(),
+    clickPreview: () => presses(part("preview")),
+    dblclickPreview: () =>
       part("preview").dispatchEvent(new MouseEvent("dblclick", { bubbles: true })),
-    key_on_preview: () => key(part("preview"), "Enter"),
-    press_edit: () => presses(part("edit")),
-    tab_to_trigger: () => part("submit").focus(),
-    tab_to_field: () => part("field").focus(),
+    keyOnPreview: () => key(part("preview"), "Enter"),
+    pressEdit: () => presses(part("edit")),
+    tabToTrigger: () => part("submit").focus(),
+    tabToField: () => part("field").focus(),
     leave: () => outside?.focus(),
-    key_enter: () => key(part("field"), "Enter"),
-    key_escape: () => key(part("field"), "Escape"),
-    press_submit: () => presses(part("submit")),
-    press_cancel: () => presses(part("cancel")),
+    keyEnter: () => key(part("field"), "Enter"),
+    keyEscape: () => key(part("field"), "Escape"),
+    pressSubmit: () => presses(part("submit")),
+    pressCancel: () => presses(part("cancel")),
   };
   const placeOf = (focused: Element | null) => {
     if (focused === outside) return "outside";

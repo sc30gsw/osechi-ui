@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, computed, unbuilt } from "#/spec/fixtures.ts";
 import type { Fixture, FunctionEntry, FunctionSpec, Props, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 
@@ -61,6 +61,10 @@ const shownIn = (root: HTMLElement) =>
 const eventually = (root: HTMLElement, expected: readonly string[], says?: string) =>
   expect.poll(() => shownIn(root), { message: says }).toEqual(expected);
 
+const restWidth = { now: 30 };
+
+const drawnTimes = { e: 0 };
+
 const entries: readonly Entry[] = [
   {
     id: "OverflowList.fit.one-row",
@@ -100,13 +104,17 @@ const entries: readonly Entry[] = [
     id: "OverflowList.fit.follows-items",
     says: "it measures again when an item or what stands for the rest changes its width by itself",
     about: "prop renderItem",
-    fixture: list(),
+    fixture: list({
+      renderOverflow: (items: readonly Item[]) => box(`+${items.length}`, restWidth.now),
+    }),
     assert: async ({ root }) => {
+      restWidth.now = 30;
       await eventually(root, ["a", "b", "+3"]);
       const [first, , rest] = [...root.querySelectorAll<HTMLElement>("div")].filter(
         (element) => element.childElementCount === 0,
       );
       if (first === undefined || rest === undefined) throw new Error("the list shows no items");
+      restWidth.now = 60;
       rest.style.width = "60px";
       await eventually(root, ["a", "+4"], "a wider indicator");
     },
@@ -266,17 +274,27 @@ const entries: readonly Entry[] = [
   },
   {
     id: "OverflowList.get-item-key.kept",
-    says: "an item whose getItemKey stays the same keeps its element when data brings a new object for it",
+    says: "data written anew with the same keys is not measured again, so an item that does not fit is not drawn",
     about: "prop getItemKey",
-    fixture: list({ getItemKey: ([name]: Item) => name }),
+    fixture: list({
+      getItemKey: ([name]: Item) => name,
+      renderItem: ([name, width]: Item) => {
+        if (name === "e") drawnTimes.e += 1;
+        return box(name, width);
+      },
+    }),
     assert: async ({ root, update }) => {
       await eventually(root, ["a", "b", "+3"]);
-      const firstOf = () =>
-        [...root.querySelectorAll("div")].find((each) => each.textContent === "a");
-      const before = firstOf();
-      update({ data: five.map(([name, width]): Item => [name, width]) });
-      await eventually(root, ["a", "b", "+3"], "new objects");
-      expect(firstOf(), "the same element").toBe(before);
+      await atRest();
+      const anew = () => five.map(([name, width]): Item => [name, width]);
+      drawnTimes.e = 0;
+      update({ data: anew() });
+      await atRest();
+      expect(shownIn(root), "the same items").toEqual(["a", "b", "+3"]);
+      expect(drawnTimes.e, "with keys").toBe(0);
+      update({ getItemKey: undefined });
+      update({ data: anew() });
+      await expect.poll(() => drawnTimes.e, { message: "without" }).toBeGreaterThan(0);
     },
     status: "holds",
   },

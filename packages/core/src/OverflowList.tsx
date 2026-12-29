@@ -35,9 +35,9 @@ export type OverflowListProps<Item = unknown> = ElementProps<
     /** The items to show, in order. */
     data: readonly Item[];
     /** Draws an item as one element. Hidden and absolutely positioned elements beside it, such as a dropdown, take no space. */
-    renderItem: (item: Item, index: number) => JSX.Element;
+    renderItem(item: Item, index: number): JSX.Element;
     /** Draws what stands for the items that do not fit, such as their number. It is given those items, and is called again when they change. */
-    renderOverflow: (items: readonly Item[]) => JSX.Element;
+    renderOverflow(items: readonly Item[]): JSX.Element;
     /** How many rows the items may take, 1 unless given. */
     maxRows?: number;
     /** The most items shown, however many fit. */
@@ -49,7 +49,7 @@ export type OverflowListProps<Item = unknown> = ElementProps<
     /** The end from which items are taken away: `end` hides the last ones, and `start` the first. */
     collapseFrom?: "start" | "end";
     /** A key that names an item. Give it when `data` is written anew with equal items, so the list measures only when a key or its place changes. The items themselves are compared unless given. */
-    getItemKey?: (item: Item, index: number) => string | number;
+    getItemKey?(item: Item, index: number): string | number;
     children?: never;
   }
 >;
@@ -64,8 +64,15 @@ const wholeItems = (count: number | undefined) => Math.max(0, Math.floor(count ?
 const sameEntries = (one: readonly unknown[], other: readonly unknown[]) =>
   one.length === other.length && one.every((entry, index) => Object.is(entry, other[index]));
 
-export function OverflowList<Item>(rawProps: OverflowListProps<Item>): JSX.Element;
-export function OverflowList(rawProps: OverflowListProps) {
+function Rest(props: { children: JSX.Element; ref: (element: HTMLDivElement) => void }) {
+  return (
+    <div ref={props.ref} style={overflowStyle}>
+      {props.children}
+    </div>
+  );
+}
+
+export function OverflowList<Item>(rawProps: OverflowListProps<Item>) {
   const props = withDefaults(defaults, rawProps);
   let list: HTMLDivElement | undefined;
   let overflow: HTMLDivElement | undefined;
@@ -133,40 +140,38 @@ export function OverflowList(rawProps: OverflowListProps) {
     setMeasuring(false);
     settle(countWith(undefined));
   };
-  createEffect(
+  const fitsAnewWith = createMemo(
     () => [keys(), most(), fewest(), props.maxRows, props.collapseFrom, props.gap],
-    () => {
-      const element = list;
-      if (element === undefined || typeof ResizeObserver === "undefined") return undefined;
-      let settled: FitSizes | undefined;
-      const sizes = new ResizeObserver(() => {
-        if (settled !== undefined && sameSizes(settled, readSizes(element, standing()))) return;
-        fit(element);
-        settled = readSizes(element, standing());
-      });
-      const watchChildren = () => {
-        for (const child of [...element.children, ...(standing()?.children ?? [])]) {
-          sizes.observe(child);
-        }
-      };
-      const children = new MutationObserver((changes) => {
-        if (changes.some(({ target }) => target === element || target === overflow))
-          watchChildren();
-      });
-      children.observe(element, { childList: true, subtree: true });
-      sizes.observe(element);
-      watchChildren();
-      return () => {
-        children.disconnect();
-        sizes.disconnect();
-      };
-    },
+    { equals: sameEntries },
   );
+  createEffect(fitsAnewWith, () => {
+    const element = list;
+    if (element === undefined || typeof ResizeObserver === "undefined") return undefined;
+    let settled: FitSizes | undefined;
+    const sizes = new ResizeObserver(() => {
+      if (settled !== undefined && sameSizes(settled, readSizes(element, standing()))) return;
+      fit(element);
+      settled = readSizes(element, standing());
+    });
+    const watchChildren = () => {
+      for (const child of [...element.children, ...(standing()?.children ?? [])]) {
+        sizes.observe(child);
+      }
+    };
+    const children = new MutationObserver((changes) => {
+      if (changes.some(({ target }) => target === element || target === overflow)) watchChildren();
+    });
+    children.observe(element, { childList: true, subtree: true });
+    sizes.observe(element);
+    watchChildren();
+    return () => {
+      children.disconnect();
+      sizes.disconnect();
+    };
+  });
   const rest = () => (
     <Show when={left().length > 0}>
-      <div ref={(element) => (overflow = element)} style={overflowStyle}>
-        {props.renderOverflow(left())}
-      </div>
+      <Rest ref={(element) => (overflow = element)}>{props.renderOverflow(left())}</Rest>
     </Show>
   );
   return (
@@ -185,5 +190,4 @@ export function OverflowList(rawProps: OverflowListProps) {
 
 OverflowList.classes = { root: stableClass("OverflowList", "root") };
 OverflowList.extend = extend<OverflowListProps>;
-const generic: <Item>(props: OverflowListProps<Item>) => JSX.Element = OverflowList;
-OverflowList.withProps = withProps(generic);
+OverflowList.withProps = withProps(OverflowList);

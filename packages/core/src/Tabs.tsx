@@ -14,16 +14,19 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import type { VariableProp } from "#/src/style-props.ts";
-import type { TabsChangeDetails } from "#/src/tabs-change.ts";
+import type { TabsChangeDetails, TabsChangeReason } from "#/src/tabs-change.ts";
 import { stepOverDisabled } from "#/src/step-over-disabled.ts";
+import { followLink, isLink, leavesTheWindow } from "#/src/tab-link.ts";
 import { reachesTheApp, requestOfAKeyThatStays } from "#/src/tabs-request.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import {
   lookAttributes,
   type TabsCarriedPart,
   TabsContext,
+  type TabsMark,
   type TabsOrientation,
   type TabsPlacement,
+  type TabsSelectedTab,
   type TabsVariant,
 } from "#/src/tabs-context.ts";
 import { TabsIndicator } from "#/src/TabsIndicator.tsx";
@@ -88,6 +91,17 @@ const defaults = defaultsOf<TabsProps>(tabsVariables)({
   inverted: false,
 });
 
+function createMembers<Member>() {
+  const [members, setMembers] = createSignal<readonly Member[]>([]);
+  const join = (member: Member) => {
+    setMembers((all) => [...all, member]);
+    return () => setMembers((all) => all.filter((each) => each !== member));
+  };
+  return [members, join] as const;
+}
+
+type KeyReason = Extract<TabsChangeReason, "list-navigation" | "item-press">;
+
 export function Tabs(rawProps: TabsProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
@@ -97,8 +111,17 @@ export function Tabs(rawProps: TabsProps) {
     finalValue: null,
   });
   let requests = 0;
-  const [indicators, setIndicators] = createSignal(0);
-  const [selfMarkedTabs, setSelfMarkedTabs] = createSignal<readonly (() => boolean)[]>([]);
+  let keyReason: KeyReason | undefined;
+  const followByKey = (tab: HTMLElement, reason: KeyReason) => {
+    keyReason = reason;
+    try {
+      followLink(tab);
+    } finally {
+      keyReason = undefined;
+    }
+  };
+  const [marks, drawMark] = createMembers<TabsMark>();
+  const [tabMembers, registerTab] = createMembers<() => TabsSelectedTab | undefined>();
   const loop = () => props.loop;
   const activateTabWithKeyboard = () => props.activateTabWithKeyboard;
   const look = () => ({
@@ -115,7 +138,11 @@ export function Tabs(rawProps: TabsProps) {
         return;
       }
       const request = ++requests;
-      props.onChange?.(selected, changeDetailsOf(sdk));
+      const asked = changeDetailsOf(sdk);
+      const details = keyReason
+        ? { ...asked, reason: keyReason, source: "keyboard" as const }
+        : asked;
+      props.onChange?.(selected, details);
       if (props.value === undefined) landUserPress();
       if (!sdk.canceled && request === requests) setValue(selected);
     },
@@ -126,13 +153,19 @@ export function Tabs(rawProps: TabsProps) {
   const steps = stepOverDisabled({
     items: tab,
     loop,
-    activate: (reached: string, event, focusStays) => {
+    claims: (items) => (items.some(isLink) ? "everyMove" : "exceptPlainMoves"),
+    activate: (reached: string, event, focusStays, item) => {
       if (!activateTabWithKeyboard()) return;
       const { getValue, setValue } = behaviour.api;
       const request = focusStays
         ? requestOfAKeyThatStays(reached, getValue(), event.key, props.allowTabDeactivation)
         : reached;
-      setValue(request, { reason: "list-navigation", event });
+      const follows = request !== null && !(focusStays && request === getValue()) && isLink(item);
+      if (!follows) {
+        setValue(request, { reason: "list-navigation", event });
+        return;
+      }
+      if (!leavesTheWindow(item)) followByKey(item, "list-navigation");
     },
   });
   const { root } = behaviour.bind(
@@ -168,22 +201,23 @@ export function Tabs(rawProps: TabsProps) {
           selected: value,
           baseId: () => (typeof props.id === "string" ? props.id : undefined),
           steps,
+          pressedByAStep: () => keyReason === "list-navigation",
+          pressByKey: (tab) => followByKey(tab, "item-press"),
           allowTabDeactivation: () => props.allowTabDeactivation,
           keepMounted: () => props.keepMounted,
           keepMountedMode: () => props.keepMountedMode,
           look,
           autoContrast: () => props.autoContrast,
           carried: carrierOf("Tabs", props, theme, { passesUnstyled: true }),
-          indicated: () => indicators() > 0,
-          indicate: () => {
-            setIndicators((count) => count + 1);
-            return () => setIndicators((count) => count - 1);
-          },
-          selectedTabDrawsOwnMark: () => selfMarkedTabs().some((selfMarked) => selfMarked()),
-          registerSelfMarkedTab: (selfMarked) => {
-            setSelfMarkedTabs((tabs) => [...tabs, selfMarked]);
-            return () => setSelfMarkedTabs((tabs) => tabs.filter((tab) => tab !== selfMarked));
-          },
+          unstyled: () => props.unstyled,
+          indicated: () => marks().length > 0,
+          markDrawnBy: (source) => marks().some(({ drawnBy }) => drawnBy === source),
+          drawMark,
+          selectedTab: () =>
+            tabMembers()
+              .map((selectedTab) => selectedTab())
+              .find((selected) => selected !== undefined),
+          registerTab,
         }}
       >
         {props.children}

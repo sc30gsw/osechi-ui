@@ -38,7 +38,7 @@ node scripts/run-skill-checks.ts verify-formal-popover
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - An agent's step reaches the Popover within 50 milliseconds. The replay does not wait for the agent's report, which comes later when a step changes nothing.
 
 ## What this does not check

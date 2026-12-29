@@ -6,6 +6,8 @@ import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 import { createForm } from "../../form/src/index.ts";
 
+const { AgentFields } = await import("#/dist/agent.jsx");
+const { createAgent } = await import("#/dist/headless.js");
 const { TextInput, TimeInput } = await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
@@ -65,6 +67,35 @@ test("a page hears of the limit that replaces a typed time from an input in a sh
   input.blur();
   expect(input.value, "shown").toBe("18:00");
   expect(heard, "input events the page hears").toBe(1);
+});
+
+test("an agent fills a time by its label, held to the limit, and is told that no time came of other text", async () => {
+  const agent = await createAgent();
+  const heard: string[] = [];
+  const { input } = mounted(() => (
+    <AgentFields>
+      <TimeInput
+        label="Visit"
+        defaultValue="12:00"
+        maxTime="18:00"
+        onChange={(event) => heard.push(event.currentTarget.value)}
+      />
+    </AgentFields>
+  ));
+  const seen = () => agent.snapshot().find((entry) => entry.offPage !== true);
+  const fill = (time: string) =>
+    agent.act({ steps: [{ ref: "Visit", action: "setValue", args: [time] }] });
+  expect(seen()).toMatchObject({ component: "input", label: "Visit", value: "12:00" });
+
+  expect((await fill("09:30")).ok).toBe(true);
+  expect([input.value, seen()?.value]).toEqual(["09:30", "09:30"]);
+
+  await fill("19:30");
+  expect([input.value, seen()?.value]).toEqual(["18:00", "18:00"]);
+  expect(heard).toEqual(["09:30", "19:30", "18:00"]);
+
+  await fill("noon");
+  expect([input.value, seen()?.value]).toEqual(["", ""]);
 });
 
 function styleRulesIn(list: CSSRuleList): CSSStyleRule[] {
@@ -148,18 +179,20 @@ test("an empty time shows its placeholder in a touch Safari, which draws nothing
   expect(placeholderRulesOf(held), "with a time").toEqual([]);
 });
 
-test("a required time that a submit found missing keeps the border of an error while it has the focus, as a text does", async () => {
-  const borderOf = async (view: () => JSX.Element) => {
+test("a required time that a submit found missing keeps the line of an error while it has the focus, as a text does", async () => {
+  const lineOf = async (view: () => JSX.Element) => {
     const { host, input } = mounted(() => <form>{view()}</form>);
     host.querySelector("form")?.requestSubmit();
     await userEvent.click(document.body);
     await userEvent.click(input);
     expect(input.matches(":user-invalid:focus"), "the submit found it missing").toBe(true);
-    return getComputedStyle(input).borderTopColor;
+    input.style.transition = "none";
+    const { outlineColor, outlineWidth } = getComputedStyle(input);
+    return [outlineColor, outlineWidth];
   };
 
-  const text = await borderOf(() => <TextInput label="Name" required />);
-  expect(await borderOf(() => <TimeInput label="Visit" required />)).toBe(text);
+  const text = await lineOf(() => <TextInput label="Name" required />);
+  expect(await lineOf(() => <TimeInput label="Visit" required />)).toEqual(text);
 });
 
 test("data-empty follows a form's reset, to a first time and to none, also when the form keeps the event to itself", async () => {

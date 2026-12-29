@@ -3,13 +3,24 @@ import type { Push } from "#/scripts/git.ts";
 
 type Merge = { at: string; commit: string; head: string };
 
-export type PullRequest = { number: number; base: string; merged: Merge | null };
+export type PullRequest = {
+  number: number;
+  base: string;
+  merged: Merge | null;
+  closed: string | null;
+};
 
 export type Answer = { pullRequests: readonly PullRequest[] } | { unanswered: string };
 
 export type Contains = (commit: string, pushed: string) => boolean | undefined;
 
-type Retarget = { number: number; base: string };
+type Retarget = { number: number; base: string; reopen: boolean };
+
+function closedIn(entry: unknown, number: number): string | null {
+  const at = field(entry, "closed_at");
+  if (at === null || at === undefined) return null;
+  return textOf(at, `the closed_at of #${number}`);
+}
 
 const branchRef = "refs/heads/";
 
@@ -28,11 +39,11 @@ export function pullRequestsIn(answer: unknown): PullRequest[] {
   return answer.map((entry: unknown) => {
     const number = numberOf(field(entry, "number"), "a pull request's number");
     const base = textOf(field(field(entry, "base"), "ref"), `the base ref of #${number}`);
-    return { number, base, merged: mergeIn(entry, number) };
+    return { number, base, merged: mergeIn(entry, number), closed: closedIn(entry, number) };
   });
 }
 
-type Merged = { headRepository: string; head: string; base: string };
+type Merged = { headRepository: string; head: string; base: string; mergedAt: string };
 
 type Repository = { name: string; defaultBranch: string };
 
@@ -41,14 +52,17 @@ export function mayHaveChildren(merged: Merged, repository: Repository): boolean
 }
 
 export function retargets(
-  open: readonly PullRequest[],
+  targeting: readonly PullRequest[],
   merged: Merged,
   repository: Repository,
 ): Retarget[] {
   if (!mayHaveChildren(merged, repository)) return [];
-  return open
-    .filter(({ base }) => base === merged.head)
-    .map(({ number }) => ({ number, base: merged.base }));
+  return targeting.flatMap(({ number, base, merged: childMerged, closed }): Retarget[] => {
+    if (base !== merged.head || childMerged !== null) return [];
+    if (closed === null) return [{ number, base: merged.base, reopen: false }];
+    if (closed >= merged.mergedAt) return [{ number, base: merged.base, reopen: true }];
+    return [];
+  });
 }
 
 export function mergedBranchProblems(

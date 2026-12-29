@@ -2,7 +2,6 @@ import type { Page } from "playwright";
 import { inSection } from "#/tests/support/in-section.ts";
 import { afterEach, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import { formalModels } from "../../../scripts/formal-verification.ts";
 import { checkedGraph } from "../../../scripts/formal/tlc.ts";
 import { initialStateWhere, parseAction } from "../../../scripts/formal/state-graph.ts";
 import { stepTable } from "../../../scripts/formal/step-table.ts";
@@ -23,7 +22,7 @@ afterEach(() => {
   ).toEqual([]);
 });
 
-const model = formalModels.modal;
+const model = "formal/modal/Modal.tla.ts";
 const where = "the playground's Modal";
 const sectionId = "modal";
 

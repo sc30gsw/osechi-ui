@@ -17,12 +17,10 @@ const dialogWords: Record<string, string> = {
   closed: "Closed",
 };
 
-export function state(vars: ModalVars): Record<string, string> {
-  return {
-    Modal: dialogWords[stringIn(vars.dialog, "the Modal view")],
-    "Name field": vars.typed === true ? "holds text" : "empty",
-    "Keep mounted": vars.keepMounted === true ? "on" : "off",
-  };
+export function state(vars: ModalVars): string[] {
+  const dialog = dialogWords[stringIn(vars.dialog, "the Modal view")];
+  if (dialog === undefined) throw new Error("the Modal model holds a dialog the view lacks.");
+  return [dialog, vars.typed === true ? "The Name field holds text" : "The Name field is empty"];
 }
 
 export function step(action: string, from: ModalVars): string {

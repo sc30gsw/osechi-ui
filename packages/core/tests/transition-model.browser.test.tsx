@@ -3,13 +3,12 @@ import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { modelGraph, pathBetween, varsOf } from "../../primitives/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
 
 const { Transition } = (await import("#/dist/index.js")) as typeof Library;
 
-const model = formalModels.transition;
+const model = "formal/transition/Transition.tla.ts";
 const lengths = { enter: 100, exit: 60, enterDelay: 30, exitDelay: 40 } as const;
 
 type Waiting = { readonly length: number | "frame"; readonly run: () => void };

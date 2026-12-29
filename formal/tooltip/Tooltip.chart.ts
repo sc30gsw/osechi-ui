@@ -7,3 +7,4 @@ export const setup = {
   outsideCloses: false,
   disabled: false,
 };
+export const reached = { starts: 320, states: 2624, steps: 24960 };

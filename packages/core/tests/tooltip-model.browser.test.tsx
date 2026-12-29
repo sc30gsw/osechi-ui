@@ -3,9 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { library, pointerRestsAway, shown, stateOf, tooltipPage } from "#/tests/tooltip-pages.tsx";
 import { framesDrawn } from "#/tests/moments.ts";
 import { modelGraph, takeEveryStep, varsOf } from "../../primitives/tests/support/model-graph.ts";
-import { eventsNamed, groupMembers } from "../../../tests/support/formal-tooltip-successors.ts";
-import type { GraphState } from "../../../scripts/formal/state-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
+import type { GraphEdge, GraphState } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, recordIn, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
 import {
   openSolidDiagnosticsGate,
@@ -16,11 +14,20 @@ const { createAgent } = await import("#/dist/headless.js");
 const { Tooltip } = library;
 
 const [graph, groupGraph] = await Promise.all([
-  modelGraph(formalModels.tooltip),
-  modelGraph(formalModels.tooltipGroup),
+  modelGraph("formal/tooltip/Tooltip.tla.ts"),
+  modelGraph("formal/tooltip-group/TooltipGroup.tla.ts"),
 ]);
 const where = "the tooltip replay";
 const delay = 1000;
+const groupMembers = ["first", "second", "third"] as const;
+
+const eventSets: Readonly<Record<string, { hover?: boolean; focus?: boolean; click?: boolean }>> = {
+  "hover and focus": {},
+  hover: { focus: false },
+  focus: { hover: false },
+  click: { click: true, hover: true, focus: true },
+  none: { hover: false, focus: false },
+};
 
 let gate: SolidDiagnosticsGate;
 
@@ -66,7 +73,7 @@ function modelledTooltip(start: Vars) {
   let held = is(start, "opened");
   const page = tooltipPage({
     ...(controlled ? { opened: held } : { defaultOpened: held }),
-    events: eventsNamed(start.events),
+    events: eventSets[stringIn(start.events, where)],
     openDelay: is(start, "openDelays") ? delay : 0,
     closeDelay: is(start, "closeDelays") ? delay : 0,
     closeOnEscape: is(start, "escapeCloses"),
@@ -109,8 +116,8 @@ function modelledTooltip(start: Vars) {
     },
   };
   return {
-    take: async (label: string) => {
-      const step = steps[label];
+    take: async ({ action, label }: GraphEdge) => {
+      const step = steps[action];
       if (step === undefined) throw new Error(`the page takes no step ${label}.`);
       await step();
       flush();
@@ -146,7 +153,7 @@ test.each(replayed.map((start) => ({ start, given: settingsOf(start.vars) })))(
     using tooltip = modelledTooltip(start.vars);
     const taken: string[] = [];
     await takeEveryStep(graph, start, async (edge) => {
-      await tooltip.take(edge.label);
+      await tooltip.take(edge);
       taken.push(edge.label);
       const after = varsOf(graph, edge.to);
       expect(tooltip.isOpen(), taken.slice(-8).join(", ")).toBe(
@@ -194,10 +201,13 @@ function modelledGroup(start: Vars) {
     delayEnds: () => vi.advanceTimersByTime(delay),
   };
   return {
-    take: (label: string) => {
-      const [verb = "", member = ""] = label.split("_");
-      if (label === "groupRests") vi.advanceTimersByTime(0);
-      else steps[verb]?.(page.get(member));
+    take: ({ action, label, parameters }: GraphEdge) => {
+      if (action === "groupRests") vi.advanceTimersByTime(0);
+      else {
+        const step = steps[action];
+        if (step === undefined) throw new Error(`the page takes no step ${label}.`);
+        step(page.get(stringIn(parameters[0], where)));
+      }
       flush();
     },
     opened,
@@ -216,7 +226,7 @@ test(
       using group = modelledGroup(start.vars);
       const taken: string[] = [];
       await takeEveryStep(groupGraph, start, async (edge) => {
-        group.take(edge.label);
+        group.take(edge);
         taken.push(edge.label);
         const after = varsOf(groupGraph, edge.to);
         const current = stringIn(after.current, where);

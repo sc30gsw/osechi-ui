@@ -15,13 +15,10 @@ const loaderWords: Record<string, string> = {
   leaving: "Loader slides out",
 };
 
-export function state(vars: ButtonVars): Record<string, string> {
-  return {
-    Loader: loaderWords[String(vars.phase)],
-    Disabled: vars.disabled === true ? "disabled" : "enabled",
-    "Data disabled": vars.dataDisabled === true ? "data-disabled" : "not data-disabled",
-    Focus: vars.focused === true ? "has focus" : "no focus",
-  };
+export function state(vars: ButtonVars): string[] {
+  const loader = loaderWords[String(vars.phase)];
+  if (loader === undefined) throw new Error("the button model holds a phase the view lacks.");
+  return [loader, vars.disabled === true ? "Disabled" : "Enabled"];
 }
 
 export function step(action: string, from: ButtonVars, to: ButtonVars): string {

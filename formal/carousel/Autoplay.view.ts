@@ -1,16 +1,12 @@
 import type { TlaValue } from "#/scripts/formal/tla-value.ts";
 
-type Vars = { on: TlaValue; playing: TlaValue; resumes: TlaValue; down: TlaValue; over: TlaValue };
+type Vars = { on: TlaValue; playing: TlaValue; resumes: TlaValue; over: TlaValue };
 
 export const title = "What starts, holds and stops a carousel that plays by itself";
 
-export function state({ on, playing, resumes, down, over }: Vars): string {
+export function state({ on, playing, resumes, over }: Vars): string {
   if (on !== true) return "Autoplay is off";
-  if (resumes === true) {
-    return down === true
-      ? "The slides stand still while one is pressed"
-      : "The slides stand still while one has focus";
-  }
+  if (resumes === true) return "The slides stand still while one is pressed or has focus";
   if (playing !== true) return "The slides stand still";
   return over === true ? "The slides wait under the pointer" : "The slides move by themselves";
 }

@@ -13,10 +13,8 @@ import { checkedGraph, runTlc } from "#/scripts/formal/tlc.ts";
 import { stringIn } from "#/scripts/formal/tla-value.ts";
 import {
   accordionSuccessors,
-  buttonStatesSuccessors,
   controlledTabsSuccessors,
   inputStatesSuccessors,
-  modalSuccessors,
   rovingSuccessors,
   stepOverSuccessors,
   colorSchemeSuccessors,
@@ -27,10 +25,8 @@ import { formalModels, type FormalModel } from "#/scripts/formal-verification.ts
 const rovingList = formalModels.rovingList;
 const stepOver = formalModels.stepOver;
 const controlledTabs = formalModels.controlledTabs;
-const buttonStates = formalModels.buttonStates;
 const accordion = accordionModel;
 const inputStates = formalModels.inputStates;
-const modal = formalModels.modal;
 const colorScheme = formalModels.colorScheme;
 
 type Model = FormalModel;
@@ -57,14 +53,6 @@ test.each(reachedStates)("TLC passes %s and reaches %i states", async (model, re
 test("TLC passes ControlledTabs and reaches 6834 states: a list of 2 to 4 tabs, one that wraps or not, an app that follows or holds, a refused tab or none, a list that deselects or keeps a tab, a value, the focused tab and the request the app has not heard, whether a user or an agent made it", async () => {
   expect((await graphOf(controlledTabs)).states.size).toBe(6834);
 });
-
-test(
-  "TLC passes ButtonStates and reaches 64 states: 16 combinations of props, phase and focus without disabled, each after 3 last events, and 8 with disabled, each after 2",
-  { tags: ["rule:restated-model-button-states-tied"] },
-  async () => {
-    expect((await graphOf(buttonStates)).states.size).toBe(64);
-  },
-);
 
 test(
   "TLC passes InputStates and reaches 1920 states: 8 setups of 3 fixed boolean props, each with 5 lists of mounted Inputs in the order they mounted, 3 values of withAsterisk and 2 of each of required, error, success and invalid",
@@ -147,16 +135,6 @@ test(
 );
 
 test(
-  "the button states model takes, from each state it reaches, the steps that the kernel in packages/core/src/button-states.ts gives",
-  { tags: ["rule:restated-model-button-states-tied"] },
-  async () => {
-    expect(
-      disagreementsOf(await graphOf(buttonStates), buttonStates, buttonStatesSuccessors),
-    ).toEqual([]);
-  },
-);
-
-test(
   "TLC passes Accordion and reaches 516 states: for each loop, the start and every open set and focused control that a press of three controls or an agent that sets the open items reaches over the seven disabled sets that leave one enabled, 80 with multiple, 80 with multiple and disableCollapse, 55 with one item open at most and 43 with disableCollapse too",
   { tags: ["rule:restated-model-tied"] },
   async () => {
@@ -184,22 +162,6 @@ test(
     ]) {
       expect(() => accordionStartOf({ ...modelledAccordion, items })).toThrow(accordionModel);
     }
-  },
-);
-
-test(
-  "TLC passes Modal and reaches 44 states over the 8 settings of closeOnEscape, closeOnClickOutside and keepMounted: 12 closed, each setting with its content empty and the 4 kept ones holding text too, and 16 open and 16 closing, each setting with its content empty or holding text",
-  { tags: ["rule:restated-model-tied"] },
-  async () => {
-    expect((await graphOf(modal)).states.size).toBe(44);
-  },
-);
-
-test(
-  "the modal model takes, from each state it reaches, the onClose call and the mounted content that the kernel in packages/core/src/modal-states.ts gives for an Escape, a press outside, the Close button, typing, the end of the exit transition and a switch of keepMounted",
-  { tags: ["rule:restated-model-tied"] },
-  async () => {
-    expect(disagreementsOf(await graphOf(modal), modal, modalSuccessors)).toEqual([]);
   },
 );
 

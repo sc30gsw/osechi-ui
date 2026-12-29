@@ -2,12 +2,13 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fetchedTwice } from "#/scripts/fetched-twice.ts";
 
 type Archive = { readonly url: string; readonly sha256: string };
 
 const version = "3.2.0";
 const releases = `https://github.com/jdx/arbitre/releases/download/v${version}`;
-const fetchTimeoutMs = 60_000;
+const downloadTimeoutMs = 60_000;
 
 const digests: Readonly<Record<string, string>> = {
   "darwin-arm64": "0350a73ab4ee32768699dcdf3d0d89c098061762304cc693d5ae707a78a295d8",
@@ -28,9 +29,9 @@ export function archiveFor(platform: string, arch: string): Archive {
 }
 
 async function downloaded({ url, sha256 }: Archive): Promise<Uint8Array> {
-  const response = await fetch(url, { signal: AbortSignal.timeout(fetchTimeoutMs) });
-  if (!response.ok) throw new Error(`${url}: answered ${response.status}.`);
-  const bytes = new Uint8Array(await response.arrayBuffer());
+  const bytes = new Uint8Array(
+    await fetchedTwice(url, (response) => response.arrayBuffer(), downloadTimeoutMs),
+  );
   const found = createHash("sha256").update(bytes).digest("hex");
   if (found !== sha256) {
     throw new Error(`${url}: its SHA-256 is ${found}, not the pinned ${sha256}. Nothing ran.`);

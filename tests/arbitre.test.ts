@@ -11,6 +11,7 @@ let folder: string;
 let cache: string;
 let url: string;
 let requests: number;
+let refused: number;
 let bytes: Buffer;
 let stop: () => Promise<void>;
 
@@ -21,8 +22,10 @@ beforeEach(async () => {
   spawnSync("tar", ["-czf", "archive.tar.gz", "arbitre"], { cwd: folder });
   bytes = readFileSync(join(folder, "archive.tar.gz"));
   requests = 0;
+  refused = 0;
   const server = createServer((_, response) => {
     requests += 1;
+    response.statusCode = requests > refused ? 200 : 503;
     response.end(bytes);
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -51,6 +54,15 @@ test("an archive with the pinned digest is unpacked once and then taken from the
   expect(await installedArbitre(archive, cache)).toBe(program);
   expect(requests).toBe(1);
   expect(readdirSync(cache)).toEqual([archive.sha256]);
+});
+
+test("a download that fails once is asked for again", async () => {
+  refused = 1;
+
+  const program = await installedArbitre({ url, sha256: digestOf(bytes) }, cache);
+
+  expect(readFileSync(program, "utf8")).toBe("the program");
+  expect(requests).toBe(2);
 });
 
 test("an archive with another digest is refused before anything is written", async () => {

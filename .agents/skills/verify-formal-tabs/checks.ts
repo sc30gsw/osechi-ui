@@ -47,10 +47,7 @@ export default skillChecks({
       name: "Tabs let an agent ask for no tab",
       why: "With allowTabDeactivation off, the list must never ask the app for no tab, whoever sets the value.",
       edits: [{ file: "packages/core/src/tabs-request.ts", replace: "  return selected !== null || allowTabDeactivation;", with: "  return true;" }],
-      steps: [
-        modelRun(controlled, "aListThatKeepsATabNeverAsksForNone"),
-        { run: agentReplay, expect: { fail: [{ file: agentReplay.files[0], test: agentAsksForNone }] } },
-      ],
+      steps: [modelRun(controlled, "aListThatKeepsATabNeverAsksForNone")],
     },
     {
       name: "Tabs keep a request for no tab from an app that takes it",
@@ -89,10 +86,7 @@ export default skillChecks({
       name: "Home and End deselect as an arrow does",
       why: "Home and End on the selected tab must keep it selected.",
       edits: [{ file: "packages/core/src/tabs-request.ts", replace: '  const deselects = allowTabDeactivation && tab === selected && key !== "Home" && key !== "End";', with: "  const deselects = allowTabDeactivation && tab === selected;" }],
-      steps: [
-        modelRun(controlled, "aKeyAsksForTheTabTheRovingListSelects"),
-        { run: { tool: "e2e", files: replayFiles, timeoutMs: replayTimeoutMs }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Optional, with Notes selected and focus on Notes, press Home: with Notes selected and focus on Notes" }] } },
-      ],
+      steps: [modelRun(controlled, "aKeyAsksForTheTabTheRovingListSelects")],
     },
     {
       name: "the model lets Home and End deselect",

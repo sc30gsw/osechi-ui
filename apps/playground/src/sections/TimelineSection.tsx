@@ -1,4 +1,4 @@
-import { Button, Card, Group, Stack, Timeline } from "@osechi/core";
+import { Box, Button, Card, Group, Stack, Timeline } from "@osechi/core";
 import { createSignal, For, Show } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
@@ -25,6 +25,7 @@ export function TimelineSection() {
         <Card>
           <Timeline
             ref={refOf("Timeline")}
+            aria-label="Order"
             active={active()}
             align={has("Right") ? "right" : undefined}
             reverseActive={has("From the end")}
@@ -39,9 +40,11 @@ export function TimelineSection() {
               On the phone
             </Timeline.Item>
             <Show when={isPaid()}>
-              <Timeline.Item title="Paid" bullet={bullet("★")} opposite={timeOf("9:05")}>
-                By card
-              </Timeline.Item>
+              <Box>
+                <Timeline.Item title="Paid" bullet={bullet("★")} opposite={timeOf("9:05")}>
+                  By card
+                </Timeline.Item>
+              </Box>
             </Show>
             <For each={steps}>
               {({ title, time, text }, index) => (
@@ -63,6 +66,24 @@ export function TimelineSection() {
           <Button onClick={() => setPaid(true)}>Pay the order</Button>
         </Group>
         <ToggleButtons names={settings} has={has} flip={flip} />
+        <Card>
+          <Timeline
+            aria-label="Checks"
+            active={0}
+            color="yellow"
+            autoContrast
+            radius="sm"
+            lineWidth={2}
+            bulletSize={24}
+          >
+            <Timeline.Item index={0} title="Weighed" bullet="1" lineActive>
+              Two kilograms
+            </Timeline.Item>
+            <Timeline.Item index={1} title="Address" bullet="2" active color="red" radius="xl">
+              The street has no number
+            </Timeline.Item>
+          </Timeline>
+        </Card>
       </Stack>
     </section>
   );

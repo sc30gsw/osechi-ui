@@ -165,20 +165,25 @@ const entries: readonly Entry[] = [
   },
   {
     id: "Timeline.place.order",
-    says: "an item takes the place it stands in, also inside another element, a text is no item, and the places follow when the children change",
+    says: "an item takes the place it stands in among the items, also several inside one element, and nothing else is counted",
     about: "every part",
     fixture: unbuilt("Timeline", { active: 1 }, [
       itemOf(),
-      unbuilt("Box", {}, [itemOf()]),
+      unbuilt("Box", {}, "no item"),
+      unbuilt("Box", {}, [itemOf(), itemOf()]),
       itemOf(),
     ]),
     assert: (rendered) => {
       const { all } = rendered;
-      expect(marksOf(rendered, "active"), "active").toEqual([true, true, false]);
-      expect(marksOf(rendered, "first"), "first").toEqual([true, false, false]);
-      expect(marksOf(rendered, "last"), "last").toEqual([false, false, true]);
+      expect(marksOf(rendered, "active"), "active").toEqual([true, true, false, false]);
+      expect(marksOf(rendered, "first"), "first").toEqual([true, false, false, false]);
+      expect(marksOf(rendered, "last"), "last").toEqual([false, false, false, true]);
+      expect(
+        all(item).map((each) => each.getAttribute("aria-current")),
+        "one current step",
+      ).toEqual([null, "step", null, null]);
       expect(lineOf(all(item)[1]).display, "the line of the one inside").toBe("block");
-      expect(lineOf(all(item)[2]).display, "no line under the last").toBe("none");
+      expect(lineOf(all(item)[3]).display, "no line under the last").toBe("none");
     },
     status: "holds",
   },
@@ -382,7 +387,10 @@ const entries: readonly Entry[] = [
     id: "Timeline.variable.tl-contrast-color",
     says: "--tl-contrast-color is the colour of what stands in a reached bullet",
     about: "variable --tl-contrast-color",
-    fixture: three({ active: 0, style: { "--tl-contrast-color": "rgb(1, 2, 3)" } }),
+    fixture: three(
+      { active: 0, style: { "--tl-contrast-color": "rgb(1, 2, 3)" } },
+      { bullet: "1" },
+    ),
     assert: ({ all, root }) => {
       expect(computed(all(bullet)[0] ?? root, "color")).toBe("rgb(1, 2, 3)");
     },

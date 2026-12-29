@@ -33,6 +33,7 @@ const reachedIn = (canvas: Canvas) =>
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
+  args: { reverseActive: false },
   play: async ({ canvas }) => {
     await expect(reachedIn(canvas)).toEqual([true, true, false]);
     await expect(canvas.getByText("Packed").closest("[role=listitem]")).toHaveAttribute(
@@ -69,21 +70,23 @@ export const FromTheEnd: Story = {
   },
 };
 
+const withBullets = (args: TimelineProps) => (
+  <Timeline {...args}>
+    <Timeline.Item bullet="1" title="Ordered">
+      At nine
+    </Timeline.Item>
+    <Timeline.Item bullet="2" title="Packed">
+      At noon
+    </Timeline.Item>
+    <Timeline.Item bullet="3" title="Delivered">
+      Tomorrow
+    </Timeline.Item>
+  </Timeline>
+);
+
 export const Bullets: Story = {
   args: { bulletSize: 32, lineWidth: 2, radius: "md", color: "green" },
-  render: (args) => (
-    <Timeline {...args}>
-      <Timeline.Item bullet="1" title="Ordered">
-        At nine
-      </Timeline.Item>
-      <Timeline.Item bullet="2" title="Packed">
-        At noon
-      </Timeline.Item>
-      <Timeline.Item bullet="3" title="Delivered">
-        Tomorrow
-      </Timeline.Item>
-    </Timeline>
-  ),
+  render: withBullets,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("1").getBoundingClientRect().width).toBe(32);
   },
@@ -108,6 +111,22 @@ export const BothSides: Story = {
     await expect(leftOf("9:00")).toBeLessThan(leftOf("Ordered"));
     await expect(leftOf("12:00")).toBeGreaterThan(leftOf("Packed"));
   },
+};
+
+const everyAutoContrast = everyValueOf({ ...meta, render: withBullets }, "autoContrast", {
+  args: { bulletSize: 32, color: "yellow" },
+  observe: {
+    name: "the colour of the text in a reached bullet",
+    of: (container) => {
+      const bullet = container.querySelector("[data-with-child][data-active]");
+      return [[bullet === null ? "none" : getComputedStyle(bullet).color]];
+    },
+  },
+});
+
+export const EveryAutoContrast: Story = {
+  ...everyAutoContrast,
+  play: everyAutoContrast.play,
 };
 
 const everyAlign = everyValueOf(meta, "align", {

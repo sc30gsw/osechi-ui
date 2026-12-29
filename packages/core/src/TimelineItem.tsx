@@ -79,7 +79,7 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: {
       default: tokens["--osechi-color-text"],
-      "[data-active]": "var(--tl-contrast-color)",
+      "[data-with-child][data-active]": "var(--tl-contrast-color)",
     },
     display: "flex",
     gridColumn: "bullet",
@@ -146,9 +146,8 @@ const defaults = defaultsOf<TimelineItemProps>(timelineItemVariables)({
 export function TimelineItem(rawProps: TimelineItemProps) {
   const props = withDefaults(defaults, rawProps);
   const timeline = useTimeline("Timeline.Item");
-  const placeOf = timeline.place();
-  let element: Element | undefined;
-  const step = () => stepAt(props.index ?? placeOf(element), timeline.steps());
+  const joined = timeline.join();
+  const step = () => stepAt(props.index ?? joined.place(), timeline.steps());
   const isActive = () => props.active ?? step().active;
   const lineOf = () => {
     if (timeline.steps().count === undefined) return undefined;
@@ -202,7 +201,7 @@ export function TimelineItem(rawProps: TimelineItemProps) {
   const oppositeAt = (first: boolean) =>
     rendersSomething(opposite()) && isOppositeFirst() === first;
   return (
-    <div {...root} ref={[untrack(() => props.ref) ?? [], (item: Element) => (element = item)]}>
+    <div {...root} ref={[untrack(() => props.ref) ?? [], joined.ref]}>
       <Show when={oppositeAt(true)}>
         <div {...part("itemOpposite")} data-opposite="">
           {opposite()}

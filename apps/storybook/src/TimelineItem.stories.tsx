@@ -24,9 +24,28 @@ type Story = ComponentStory<typeof meta>;
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
+  args: { alternate: false },
   play: async ({ canvas }) => {
     await expect(canvas.getByTestId("item")).toHaveTextContent("OrderedAt nine");
     await expect(canvas.getByTestId("item")).toHaveAttribute("data-active");
+  },
+};
+
+export const ReachedAlone: Story = {
+  args: { active: true, lineActive: false, index: 5 },
+  play: async ({ canvas }) => {
+    const item = canvas.getByTestId("item");
+    await expect(item).toHaveAttribute("data-active");
+    await expect(item).not.toHaveAttribute("data-line-active");
+  },
+};
+
+export const LineAlone: Story = {
+  args: { active: false, lineActive: true },
+  play: async ({ canvas }) => {
+    const item = canvas.getByTestId("item");
+    await expect(item).not.toHaveAttribute("data-active");
+    await expect(item).toHaveAttribute("data-line-active");
   },
 };
 

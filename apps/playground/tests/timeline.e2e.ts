@@ -17,7 +17,7 @@ describe("the way of an order", () => {
     await focusOn(browser, "timeline", component);
     const section = inSection(playwrightPage(hydrated), "timeline");
     const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
-    const list = section.getByRole("list");
+    const list = section.getByRole("list", { name: "Order", exact: true });
     const marked = (attribute: string) =>
       list.evaluate(
         (root, name) =>
@@ -60,6 +60,10 @@ describe("the way of an order", () => {
         }),
       )
       .toBe("32px");
+
+    await press("Right");
+    await caption(browser, component, "Right: after (on). The line stands on the right.");
+    await expect.poll(() => list.evaluate((root) => root.getAttribute("data-align"))).toBe("right");
 
     await press("From the end");
     await caption(browser, component, "From the end: after (on). The last two are reached.");

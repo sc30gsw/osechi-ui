@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, createEffect, createSignal } from "solid-js";
+import { untrack } from "solid-js";
 import type { OsechiColor } from "#/src/colors.ts";
 import {
   carrierOf,
@@ -15,6 +15,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { TimelineContext, type TimelinePart } from "#/src/timeline-context.ts";
+import { createTimelinePlaces } from "#/src/timeline-places.ts";
 import { timelineVariables } from "#/src/Timeline.variables.ts";
 import { TimelineItem } from "#/src/TimelineItem.tsx";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -84,7 +85,7 @@ export type TimelineProps = ElementProps<
     bulletSize?: VariableProp<typeof timelineVariables, "tl-bullet-size">;
     /** The width of the line and of the bullets' borders: a number of pixels or any CSS length, 4 pixels unless given. */
     lineWidth?: VariableProp<typeof timelineVariables, "tl-line-width">;
-    /** `Timeline.Item`s, each in the place it stands in. */
+    /** `Timeline.Item`s, each in the place it stands in among the others, also inside other elements. Nothing else is counted. */
     children?: JSX.Element;
   },
   TimelinePart
@@ -95,23 +96,10 @@ const defaults = defaultsOf<TimelineProps>(timelineVariables)({
   align: "left",
 });
 
-function TimelineItems(props: {
-  children: JSX.Element;
-  onPlaced: (items: readonly Element[]) => void;
-}) {
-  const items = children(() => props.children);
-  createEffect(
-    () => items.toArray(),
-    (nodes) => props.onPlaced(nodes.filter((node) => node instanceof Element)),
-  );
-  return <>{items()}</>;
-}
-
 export function Timeline(rawProps: TimelineProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
-  const [placed, setPlaced] = createSignal<readonly Element[] | undefined>();
-  let made = 0;
+  const places = createTimelinePlaces();
   const { root } = createParts(timelineVariables, styles, props, {
     keep: ["active", "align", "autoContrast", "children", "color", "reverseActive"],
     own: { role: "list" },
@@ -127,31 +115,16 @@ export function Timeline(rawProps: TimelineProps) {
     align: () => props.align,
     autoContrast: () => props.autoContrast,
     carried: carrierOf("Timeline", props, theme, { passesUnstyled: true }),
-    place: () => {
-      const order = made;
-      made += 1;
-      return (item: Element | undefined) => {
-        const index = placed()?.findIndex((node) => item !== undefined && node.contains(item));
-        return index ?? order;
-      };
-    },
+    join: places.join,
     steps: () => ({
       active: props.active,
-      count: placed()?.length,
+      count: places.count(),
       reverseActive: props.reverseActive,
     }),
   };
   return (
-    <div {...root}>
-      <TimelineContext value={context}>
-        <TimelineItems
-          onPlaced={(items) => {
-            setPlaced(items);
-          }}
-        >
-          {props.children}
-        </TimelineItems>
-      </TimelineContext>
+    <div {...root} ref={[untrack(() => props.ref) ?? [], places.listRef]}>
+      <TimelineContext value={context}>{props.children}</TimelineContext>
     </div>
   );
 }

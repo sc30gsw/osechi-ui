@@ -148,14 +148,9 @@ test("a press on the chip that is on turns it off when its onClick says so", asy
 
 test("a space between the text of a chip and an element in it is kept", () => {
   const host = mounted(() => (
-    <>
-      <Chip>
-        Fly to <b>Kyoto</b>
-      </Chip>
-      <Chip>
-        <b>Fly to Kyoto</b>
-      </Chip>
-    </>
+    <Chip>
+      Fly to <b>Kyoto</b>
+    </Chip>
   ));
   const text = host.querySelector("b")?.previousSibling as Text;
   const range = document.createRange();

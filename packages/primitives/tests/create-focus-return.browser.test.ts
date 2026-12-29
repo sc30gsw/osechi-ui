@@ -6,7 +6,6 @@ import { expectNoAxeViolations } from "#/tests/support/accessibility.ts";
 import { flush, mount, unmount } from "#/tests/support/browser-harness.ts";
 import { attached, button, focusedId } from "#/tests/support/dom.ts";
 import { modelGraph, varsOf } from "#/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import { booleanIn, keyOf, stringIn } from "../../../scripts/formal/tla-value.ts";
 
 function surface() {
@@ -234,7 +233,7 @@ test("the page around a surface that returned focus has no WCAG 2.2 A or AA viol
   await expectNoAxeViolations(document.body);
 });
 
-const focusReturn = await modelGraph(formalModels.focusReturn);
+const focusReturn = await modelGraph("formal/focus/FocusReturn.tla.ts");
 const inFocusReturn = "the focus return replay";
 const toldPlaces: Readonly<Record<string, string>> = {
   body: "on the body",

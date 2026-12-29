@@ -71,22 +71,25 @@ export function StepperStepsAndContent(props: {
     <>
       <div {...props.part("steps")} role="list">
         <For each={inTheList()}>
-          {(step, index) => (
-            <>
-              <div role="listitem">
-                {placeOf(step)?.draw?.({ index, isLast: () => isLast(index()) }) ?? step}
-              </div>
-              <Show when={props.horizontal && !isLast(index())}>
-                <div
-                  {...props.part("separator")}
-                  data-label-position={props.labelPosition}
-                  data-orientation="horizontal"
-                  data-active={index() < props.controller.active() ? "" : undefined}
-                  aria-hidden="true"
-                />
-              </Show>
-            </>
-          )}
+          {(step, index) => {
+            const separator = props.part("separator");
+            return (
+              <>
+                <div role="listitem">
+                  {placeOf(step)?.draw?.({ index, isLast: () => isLast(index()) }) ?? step}
+                </div>
+                <Show when={props.horizontal && !isLast(index())}>
+                  <div
+                    {...separator}
+                    data-label-position={props.labelPosition}
+                    data-orientation="horizontal"
+                    data-active={index() < props.controller.active() ? "" : undefined}
+                    aria-hidden="true"
+                  />
+                </Show>
+              </>
+            );
+          }}
         </For>
       </div>
       <For each={inTheList()}>{(step, index) => placeOf(step)?.drawContent(contentOf(index))}</For>

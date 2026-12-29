@@ -13,6 +13,7 @@ import {
   OsechiProvider,
   type OsechiProviderProps,
   type OsechiTheme,
+  SimpleGrid,
   Text,
 } from "@osechi/core";
 import { createEffect, createSignal, For, Show } from "solid-js";
@@ -372,6 +373,59 @@ export const FontWeights: Story = {
     await expect(weightOf("Text of the page")).toBe("400");
     await expect(weightOf("Themed button")).toBe("800");
     await expect(weightOf("Themed text")).toBe("300");
+  },
+};
+
+export const Scale: Story = {
+  ...onItsOwnText(createTheme({ scale: 1.5 })),
+  play: async ({ canvas }) => {
+    const sizesOf = (name: string) => {
+      const { fontSize, height, paddingLeft } = getComputedStyle(
+        canvas.getByRole("button", { name }),
+      );
+      return [fontSize, height, paddingLeft].map((size) => Number.parseFloat(size));
+    };
+    await expect(sizesOf("Themed button")).toEqual(
+      sizesOf("Button of the page").map((size) => size * 1.5),
+    );
+  },
+};
+
+declare module "@osechi/core" {
+  interface OsechiBreakpoints {
+    banquet: true;
+  }
+}
+
+const dishes = ["Black beans", "Rolled omelette", "Herring roe"];
+
+export const Breakpoints: Story = {
+  args: { theme: createTheme({ breakpoints: { banquet: "10em", md: "400em" } }) },
+  render: (args) => (
+    <>
+      <SimpleGrid cols={{ base: 1, banquet: 2, xs: 3 }} aria-label="Grid of the page" role="group">
+        <For each={dishes}>{(dish) => <Box p="md">{dish}</Box>}</For>
+      </SimpleGrid>
+      <OnItsOwnElement {...args}>
+        <SimpleGrid
+          cols={{ base: 1, banquet: 2, md: 3 }}
+          aria-label="Grid under the theme"
+          role="group"
+        >
+          <For each={dishes}>{(dish) => <Box p="md">{dish}</Box>}</For>
+        </SimpleGrid>
+        <Text visibleFrom="md">Shown from the theme's md</Text>
+      </OnItsOwnElement>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    const columnsOf = (name: string) =>
+      getComputedStyle(canvas.getByRole("group", { name })).gridTemplateColumns.split(" ").length;
+    await expect(columnsOf("Grid of the page")).toBe(
+      matchMedia("(min-width: 36em)").matches ? 3 : 1,
+    );
+    await expect(columnsOf("Grid under the theme")).toBe(2);
+    await expect(canvas.getByText("Shown from the theme's md")).not.toBeVisible();
   },
 };
 

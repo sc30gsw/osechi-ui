@@ -25,6 +25,12 @@ export function landUserPress(): void {
   if (owner === null && isUserPress()) flush();
 }
 
+export function landUserFocus(): void {
+  if (window.event?.isTrusted === true && ["focus", "focusout"].includes(window.event.type)) {
+    flush();
+  }
+}
+
 export function createShownValue<T>(options: ShownValueOptions<T>): ShownValue<T> {
   const [value, setValue, controlled] = createUncontrolled<T>({
     ...options,

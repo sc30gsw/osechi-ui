@@ -39,7 +39,7 @@ const defaults = defaultsOf<CarouselSlideProps>("CarouselSlide")({});
 
 export function CarouselSlide(rawProps: CarouselSlideProps) {
   const props = withDefaults(defaults, rawProps);
-  const carousel = useCarousel();
+  const carousel = useCarousel("Carousel.Slide");
   const id = createUniqueId();
   const { root } = carousel.behaviour.bind(
     createParts("CarouselSlide", styles, props, {

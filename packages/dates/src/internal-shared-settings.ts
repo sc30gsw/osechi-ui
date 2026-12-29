@@ -64,7 +64,7 @@ export type MonthSettings = {
   hideWeekdays?: boolean;
   /** Names each day for assistive technology. A day it gives nothing or `""` for keeps its date as its name, such as `15 April 2022` in the month's language. */
   getDayAriaLabel?: (date: DateStringValue) => string | undefined;
-  /** Puts half a pixel around each day. */
+  /** Puts a little space around each day. */
   withCellSpacing?: boolean;
   /** Paints today, which the browser's clock and time zone decide after hydration and again at each midnight. */
   highlightToday?: boolean;

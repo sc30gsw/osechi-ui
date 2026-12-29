@@ -572,11 +572,13 @@ test("onPositionChange tells a position given while the dropdown was closed as i
   await expect.poll(() => log.said).toEqual(["right"]);
 });
 
+const longerThanTheTest = 60_000;
+
 test("a closing that cuts the enter transition short calls nothing for it, in a Popover and in a Modal", async () => {
   const log = logged();
   const [opened, setOpened] = createSignal(false);
   const transitionProps = {
-    duration: 600_000,
+    duration: longerThanTheTest,
     exitDuration: 30,
     onEntered: log.say("entered"),
     onExited: log.say("exited"),
@@ -623,7 +625,6 @@ const scaledDown = {
   out: { opacity: "0", transform: "scale(0.1)" },
   transitionProperty: "opacity, transform",
 } as const;
-const longerThanTheTest = 60_000;
 const movedPropertyCount = scaledDown.transitionProperty.split(",").length;
 const rounding = 0.01;
 
@@ -821,6 +822,14 @@ test("with a duration of 0 each transition end is told before onOpen and onClose
   await page.closes();
   await framesDrawn(6);
   expect(log.said.slice(3)).toEqual(["change:false", "exit end", "close"]);
+});
+
+test("with a duration of 0 the dropdown is visible before the browser draws its next frame", async () => {
+  using page = basic({ transitionProps: { duration: 0 } });
+  using _noFrames = vi.spyOn(window, "requestAnimationFrame").mockReturnValue(1);
+  page.get("target").click();
+  await page.opens();
+  expect(getComputedStyle(page.get("dropdown")).opacity).toBe("1");
 });
 
 const escapeHeard = {

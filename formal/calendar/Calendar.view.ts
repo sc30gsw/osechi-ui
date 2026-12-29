@@ -48,11 +48,11 @@ const steps: Readonly<Record<string, string>> = {
   decadeOn: "you press a decade key",
   yearsKey: "you press Y",
   enter: "you tab into the grid",
-  leave: "you leave the calendar",
+  leave: "you tab out of the calendar",
 };
 
 export function step(action: string): string {
-  const said = steps[action.split("_")[0]];
+  const said = steps[action.split(/[_(]/)[0]];
   if (said === undefined) throw new Error(`${action} is no action the Calendar view draws.`);
   return said;
 }

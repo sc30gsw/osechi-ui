@@ -7,11 +7,11 @@ type SizeLengths = {
 };
 
 const badgeSizes = {
-  xs: { height: "1rem", paddingX: "0.25rem", fontSize: "0.625rem" },
-  sm: { height: "1.25rem", paddingX: "0.25rem", fontSize: "xs" },
-  md: { height: "1.5rem", paddingX: "0.5rem", fontSize: "xs" },
-  lg: { height: "1.75rem", paddingX: "0.75rem", fontSize: "sm" },
-  xl: { height: "2rem", paddingX: "1rem", fontSize: "md" },
+  xs: { height: 16, paddingX: 4, fontSize: 10 },
+  sm: { height: 20, paddingX: 4, fontSize: "xs" },
+  md: { height: 24, paddingX: 8, fontSize: "xs" },
+  lg: { height: 28, paddingX: 12, fontSize: "sm" },
+  xl: { height: 32, paddingX: 16, fontSize: "md" },
 } as const satisfies Record<string, SizeLengths>;
 
 type NamedSize = keyof typeof badgeSizes;

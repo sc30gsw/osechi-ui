@@ -16,6 +16,7 @@ export type InputCarriers = {
 };
 
 export type ClaimingInput = {
+  readonly idFromItsTarget?: () => string | undefined;
   readonly id: () => string | undefined;
   readonly required: () => boolean;
   readonly withAria: () => boolean;

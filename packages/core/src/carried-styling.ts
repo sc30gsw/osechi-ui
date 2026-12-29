@@ -30,6 +30,12 @@ export function isWrapped(props: object): props is { readonly wrappedTheme: unkn
   return "wrappedTheme" in props;
 }
 
+export function handingOnStyleProps(styleProps: () => StyleProps): {
+  readonly wrappedTheme: WrappedTheme;
+} {
+  return { wrappedTheme: { rootStyleProps: () => [styleProps()] } };
+}
+
 export function wrappedThemeOf(from: object): WrappedTheme | undefined {
   if (!isWrapped(from)) return undefined;
   const given = from.wrappedTheme;

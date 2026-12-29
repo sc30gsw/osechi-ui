@@ -23,6 +23,7 @@ import {
   type CalendarEvent,
   type CalendarRequest,
   hasLevelAbove,
+  clampLevel,
 } from "#/src/internal-calendar.ts";
 import { createCalendarFocus } from "#/src/internal-calendar-focus.ts";
 import { type CalendarLink, CalendarLinkContext } from "#/src/internal-calendar-link.tsx";
@@ -37,7 +38,6 @@ import {
   LevelCarrierContext,
   type MonthPart,
 } from "#/src/internal-carrier-contexts.tsx";
-import { clampLevel } from "#/src/internal-pages.ts";
 import { createFirstToday } from "#/src/internal-today.ts";
 import { toDateString } from "#/src/to-date-string.ts";
 import type { CalendarLevel, DateStringValue, DateValue } from "#/src/types.ts";

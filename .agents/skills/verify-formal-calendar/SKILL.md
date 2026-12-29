@@ -1,6 +1,6 @@
 ---
 name: verify-formal-calendar
-description: Model-checks with TLC, on a hand-written TLA+ model, the level, the date and the focus of a Calendar as a label, an arrow, a month or a year is pressed, the year keys and y are used, the focus comes and goes, and an app that holds the level and the date accepts a request or gives another level, for every lowest and highest level, and replays every step of the model's state graph against the kernel in packages/dates/src/internal-calendar.ts that Calendar calls. Use when a change edits Calendar, packages/dates/src/internal-calendar.ts, packages/dates/src/internal-pages.ts, formal/calendar, tests/formal-calendar-differential.test.ts or tests/support/formal-calendar-successors.ts.
+description: Model-checks with tla-ts, on a model in TypeScript, the level, the date and the focus of a Calendar as a label, an arrow, a month or a year is pressed, the year keys and y are used, the focus comes and goes, and an app that holds the level and the date accepts a request or gives another level, for every lowest and highest level, and replays every step of the model's state graph against the kernel in packages/dates/src/internal-calendar.ts that Calendar calls. Use when a change edits Calendar, packages/dates/src/internal-calendar.ts, packages/dates/src/internal-pages.ts, formal/calendar, tests/formal-calendar-differential.test.ts or tests/support/formal-calendar-successors.ts.
 ---
 
 # Verify formal calendar
@@ -9,16 +9,17 @@ description: Model-checks with TLC, on a hand-written TLA+ model, the level, the
 
 A calendar shows a level between `minLevel` and `maxLevel`. A label goes one level up and keeps the date. A month or a year goes one level down, unless it is the lowest one, where the pages stay. An arrow or a year key keeps the level, and a year key never leaves the bounds. What the app holds changes only when the app gives it. The label that was pressed hands the focus to the label of its column, or to the grid when that is no button. The calendar never takes the focus from elsewhere.
 
-`formal/calendar/Calendar.tla` is the hand-written TLA+ specification of that behaviour, for two columns that turn one page at a time and four months of bounds. TLC checks every rule of `Calendar.cfg`. The model restates the kernel in `packages/dates/src/internal-calendar.ts`. `tests/formal-calendar-differential.test.ts` ties the two: from every state TLC reaches, the steps the kernel gives are the steps the model takes.
+`formal/calendar/Calendar.tla.ts` is the model of that behaviour, for two columns that turn one page at a time and four months of bounds. It calls the kernel for the levels and for the focus after a level change. It counts the dates in months and restates the turns, because tla-ts takes minutes to read the kernel's dates. `tests/formal-calendar-differential.test.ts` ties that part to `calendarAfter`: from every state the model reaches, the steps the kernel gives are the steps the model takes.
 
 ## Covered code
 
 | Covered code | What this skill checks |
 | --- | --- |
-| `packages/dates/src/internal-calendar.ts`: `calendarAfter`, `hasLevelAbove`, `focusAfterLevel` | The pure kernel: the level and the date that an event asks for, whether a label leads up, and where the focus goes after a level change. |
-| `packages/dates/src/internal-pages.ts`: `clampLevel`, `turnedDate`, `jumpedDate` | The level within its limits, and the date a turn or a year key asks for. The kernel calls all three. |
-| `formal/calendar` | The model `Calendar.tla` with its `.cfg`, its chart setup `Calendar.chart.ts` and its view `Calendar.view.ts`. |
-| `tests/formal-calendar-differential.test.ts`, `tests/support/formal-calendar-successors.ts` | The kernel replay, and the number of states pinned, 8881. |
+| `packages/dates/src/internal-calendar.ts`: `calendarAfter`, `clampLevel`, `hasLevelAbove`, `focusAfterLevel` | The pure kernel: the level and the date that an event asks for, whether a label leads up, and where the focus goes after a level change. |
+| `packages/dates/src/internal-pages.ts`: `turnedDate`, `jumpedDate` | The date a turn or a year key asks for. The kernel calls both. |
+| `formal/calendar` | The model `Calendar.tla.ts`, its chart setup `Calendar.chart.ts` and its view `Calendar.view.ts`. |
+| `tests/formal-calendar-differential.test.ts`, `tests/support/formal-calendar-successors.ts` | The kernel replay. |
+| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts and the states its `.chart.ts` gives, 10060 states. |
 
 ## Run it
 
@@ -36,7 +37,7 @@ node scripts/run-skill-checks.ts verify-formal-calendar
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The replay restates by hand what the component does around the kernel: that a request is written back when the calendar holds its own page, and that a disabled arrow hands the focus to the grid.
 
 ## What this does not check

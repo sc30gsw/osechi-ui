@@ -1,7 +1,7 @@
 import { flush } from "solid-js";
 import * as fc from "fast-check";
-import { expect, test, vi } from "vite-plus/test";
-import { createForm } from "#/src/index.ts";
+import { describe, expect, test, vi } from "vite-plus/test";
+import { createForm, formRootRule } from "#/src/index.ts";
 import { mount, settleMicrotasks, unmount } from "#/tests/support/harness.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
@@ -85,7 +85,11 @@ function listEdited(model: Model, taken: ListStep): Model {
       const replaced = rows[taken.at];
       return replaced === undefined
         ? model
-        : { rows: rows.with(taken.at, { ...replaced, id: next }), runs, next: next + 1 };
+        : {
+            rows: rows.with(taken.at, { key: next, id: next, error: undefined }),
+            runs: superseding(runs, "field", replaced.key),
+            next: next + 1,
+          };
     }
   }
 }
@@ -240,7 +244,7 @@ test(
 );
 
 test(
-  "a replaced row is the same row, so its validation in flight still lands on it",
+  "a replaced row is a new row, so the validation in flight of the one before resolves superseded and writes nothing",
   { tags: ["rule:form-list-result-follows-row"] },
   async () => {
     const { form, started, settle } = rowsForm(2);
@@ -250,10 +254,166 @@ test(
     form.replaceListItem("items", 0, { id: 7 });
     await settle(0);
 
-    await expect(validating).resolves.toStrictEqual({ hasError: true, error: "bad:0" });
-    expect({ ...form.errors }).toStrictEqual({ "items.0.id": "bad:0" });
+    await expect(validating).resolves.toMatchObject({ superseded: true });
+    expect({ ...form.errors }).toStrictEqual({});
   },
 );
+
+test(
+  "a form result says nothing of a row replaced while it ran, and keeps the error the new row got since",
+  { tags: ["rule:form-list-result-follows-row"] },
+  async () => {
+    const { form, started, settle } = rowsForm(2);
+
+    started(() => form.validate());
+    form.replaceListItem("items", 0, { id: 7 });
+    form.setFieldError("items.0.id", "mine");
+    await settle(0);
+
+    expect({ ...form.errors }).toStrictEqual({ "items.0.id": "mine", "items.1.id": "bad:1" });
+  },
+);
+
+describe("the rule of the list itself", () => {
+  const listForm = (options: {
+    validateInputOnChange?: boolean | string[];
+    validateDebounce?: number;
+    clearInputErrorOnChange?: boolean;
+  }) =>
+    mount(() =>
+      createForm({
+        initialValues: { jobs: [{ title: "" }, { title: "" }] },
+        initialErrors: { jobs: "old", "jobs.0.title": "row", name: "beside" },
+        validate: {
+          jobs: {
+            [formRootRule]: (jobs: unknown[]) => (jobs.length === 0 ? "Add a job" : null),
+            title: () => "row",
+          },
+        },
+        ...options,
+      }),
+    );
+  const row = { "jobs.0.title": "row", name: "beside" };
+
+  test.for(["insert", "remove", "reorder", "replace"] as const)(
+    "%s clears the error of the list, and none beside it",
+    (command) => {
+      const form = listForm({});
+
+      if (command === "insert") form.insertListItem("jobs", { title: "" });
+      if (command === "remove") form.removeListItem("jobs", 1);
+      if (command === "reorder") form.reorderListItem("jobs", { from: 0, to: 0 });
+      if (command === "replace") form.replaceListItem("jobs", 1, { title: "" });
+      flush();
+
+      expect({ ...form.errors }).toStrictEqual(row);
+    },
+  );
+
+  test("a command keeps the error of the list when clearInputErrorOnChange is false", () => {
+    const form = listForm({ clearInputErrorOnChange: false });
+
+    form.insertListItem("jobs", { title: "" });
+    flush();
+
+    expect({ ...form.errors }).toStrictEqual({ jobs: "old", ...row });
+  });
+
+  test("a command runs the rule of a list that validateInputOnChange names, and not those of its rows", () => {
+    const form = listForm({ validateInputOnChange: ["jobs"] });
+
+    form.removeListItem("jobs", 0);
+    form.removeListItem("jobs", 0);
+    flush();
+    expect({ ...form.errors }).toStrictEqual({ jobs: "Add a job", name: "beside" });
+
+    form.insertListItem("jobs", { title: "" });
+    flush();
+    expect({ ...form.errors }).toStrictEqual({ name: "beside" });
+  });
+
+  test("a command waits for validateDebounce before it runs the rule of the list", () => {
+    vi.useFakeTimers();
+    const form = listForm({ validateInputOnChange: ["jobs"], validateDebounce: 100 });
+
+    form.removeListItem("jobs", 0);
+    form.removeListItem("jobs", 0);
+    flush();
+    expect({ ...form.errors }).toStrictEqual({ name: "beside" });
+    expect(form.isValidating("jobs")).toBe(true);
+
+    vi.advanceTimersByTime(100);
+    flush();
+    expect({ ...form.errors }).toStrictEqual({ jobs: "Add a job", name: "beside" });
+    expect(form.isValidating("jobs")).toBe(false);
+    vi.useRealTimers();
+  });
+
+  test("a command leaves the wait of what holds the list, whose rule then reads the changed list", () => {
+    vi.useFakeTimers();
+    const judged: unknown[] = [];
+    const form = mount(() =>
+      createForm({
+        initialValues: { team: { jobs: [1] } },
+        validateInputOnChange: ["team"],
+        validateDebounce: 100,
+        validate: {
+          team: {
+            [formRootRule]: (team: unknown) => {
+              judged.push(team);
+              return "refused";
+            },
+          },
+        },
+      }),
+    );
+
+    form.setFieldValue("team", { jobs: [2] });
+    form.insertListItem("team.jobs", 3);
+    vi.advanceTimersByTime(100);
+    flush();
+
+    expect(judged).toStrictEqual([{ jobs: [2, 3] }]);
+    expect({ ...form.errors }).toStrictEqual({ team: "refused" });
+    vi.useRealTimers();
+  });
+
+  test("a list with no rule of its own is not validated by a command", () => {
+    const form = mount(() =>
+      createForm({
+        initialValues: { jobs: [] as { title: string }[] },
+        validateInputOnChange: true,
+        validate: { jobs: { title: () => "row" } },
+      }),
+    );
+
+    form.insertListItem("jobs", { title: "" });
+    flush();
+
+    expect({ ...form.errors }).toStrictEqual({});
+  });
+
+  test("a command drops a validation in flight of the list and of what holds it", async () => {
+    const gates: (() => void)[] = [];
+    const late = () => new Promise<string>((resolve) => gates.push(() => resolve("late")));
+    const form = mount(() =>
+      createForm({
+        initialValues: { team: { jobs: [1] } },
+        validate: { team: { [formRootRule]: late, jobs: late } },
+      }),
+    );
+
+    const list = form.validateField("team.jobs");
+    const team = form.validateField("team");
+    form.insertListItem("team.jobs", 2);
+    for (const open of gates) open();
+    flush();
+
+    await expect(list).resolves.toMatchObject({ superseded: true });
+    await expect(team).resolves.toMatchObject({ superseded: true });
+    expect({ ...form.errors }).toStrictEqual({});
+  });
+});
 
 test(
   "validate() resolves with the errors at the paths it judged, and a form result keeps the error of a row inserted after it started",
@@ -483,7 +643,7 @@ test(
 );
 
 test(
-  "a debounced validation of a removed row is cancelled and leaves the next row its own time, and one of a replaced row still runs",
+  "a debounced validation of a removed row is cancelled and leaves the next row its own time, and so is one of a replaced row",
   { tags: ["rule:form-list-result-follows-row"] },
   () => {
     vi.useFakeTimers();
@@ -520,14 +680,14 @@ test(
     form.replaceListItem("items", 0, { name: "replaced" });
     vi.advanceTimersByTime(100);
 
-    expect(judged).toStrictEqual(["second", "replaced"]);
+    expect(judged).toStrictEqual(["second"]);
 
     form.setFieldValue("items.0.name", "moved");
     form.insertListItem("items", { name: "new" }, 0);
     form.reorderListItem("items", { from: 1, to: 0 });
     vi.advanceTimersByTime(100);
 
-    expect(judged).toStrictEqual(["second", "replaced", "moved"]);
+    expect(judged).toStrictEqual(["second", "moved"]);
     vi.useRealTimers();
   },
 );

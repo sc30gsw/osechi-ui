@@ -106,11 +106,13 @@ export { RadioGroup, type RadioGroupProps } from "#/src/RadioGroup.tsx";
 export { RadioIndicator, type RadioIndicatorProps } from "#/src/RadioIndicator.tsx";
 export { RingProgress, type RingProgressProps } from "#/src/RingProgress.tsx";
 export type { RingProgressSection } from "#/src/ring-section.tsx";
+export { RollingNumber, type RollingNumberProps } from "#/src/RollingNumber.tsx";
 export { ScrollArea, type ScrollAreaProps } from "#/src/ScrollArea.tsx";
 export { ScrollAreaAutosize, type ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
 export { SemiCircleProgress, type SemiCircleProgressProps } from "#/src/SemiCircleProgress.tsx";
 export { SimpleGrid, type SimpleGridProps } from "#/src/SimpleGrid.tsx";
 export { Skeleton, type SkeletonProps } from "#/src/Skeleton.tsx";
+export { Slider, type SliderProps } from "#/src/Slider.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";
 export { Stack, type StackProps } from "#/src/Stack.tsx";
 export { Switch, type SwitchProps } from "#/src/Switch.tsx";
@@ -264,6 +266,12 @@ export {
   DirectionProvider,
   type DirectionProviderProps,
 } from "#/src/direction.tsx";
+export {
+  DownloadTrigger,
+  type DownloadTriggerData,
+  type DownloadTriggerPayload,
+  type DownloadTriggerProps,
+} from "#/src/download-trigger.tsx";
 export { type EditablePlaceholder } from "#/src/editable-context.ts";
 export {
   type EditableActivationMode,
@@ -322,6 +330,7 @@ export {
   type RadioVariant,
 } from "#/src/radio-types.ts";
 export { type ScrollAreaAxis, type ScrollAreaPosition } from "#/src/scroll-area-props.ts";
+export { type SliderMark } from "#/src/slider-marks.tsx";
 export { type OsechiBreakpoints } from "#/src/style-prop-table.ts";
 export { type SwitchSize, type SwitchValue, type SwitchVariant } from "#/src/switch-types.ts";
 export {

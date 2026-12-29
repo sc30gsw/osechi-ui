@@ -1140,6 +1140,32 @@ test(
   },
 );
 
+function childlessPartsMadeInline(source: ts.SourceFile): string[] {
+  return descendants(source)
+    .filter(ts.isJsxSpreadAttribute)
+    .filter(
+      (spread) =>
+        ts.isCallExpression(spread.expression) &&
+        ts.isPropertyAccessExpression(spread.expression.expression) &&
+        spread.expression.expression.name.text === partBinding &&
+        isChildless(elementUnder(spread)),
+    )
+    .map(
+      (spread) =>
+        `${relativePath(source.fileName)}:${lineOf(spread)}: make ${spread.expression.getText()} a constant in the function that draws the element, and spread the constant: the browser reads the spread of an element with no children twice and the server once, so an inline call shifts the hydration ids of all that follows.`,
+    );
+}
+
+test(
+  "a module that a component hands its part to makes the part of a childless element once, as the component itself does",
+  { tags: ["rule:childless-part-is-made-once"] },
+  () => {
+    expect(
+      librarySourceFiles.flatMap((file) => childlessPartsMadeInline(typedSource(file))),
+    ).toEqual([]);
+  },
+);
+
 const rootSources = {
   polymorphic: dynamicRootSource,
   shorthand: rootWithSpanShorthand("p"),

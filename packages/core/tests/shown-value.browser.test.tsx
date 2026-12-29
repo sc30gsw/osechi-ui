@@ -27,6 +27,7 @@ const {
   NativeSelect,
   NavLink,
   PinInput,
+  PillsInput,
   Popover,
   Radio,
   Switch,
@@ -369,6 +370,16 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       act: press,
       state: attribute("aria-expanded"),
     },
+  },
+  PillsInputField: {
+    alone: typed(({ given, changed }) => (
+      <PillsInput.Field
+        aria-label="PillsInputField"
+        data-testid="target"
+        value={given()}
+        onInput={(event) => changed(event.currentTarget.value)}
+      />
+    )),
   },
   PinInput: {
     alone: {

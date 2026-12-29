@@ -3,6 +3,7 @@ import { nodesAlong, parsedCascaderData } from "#/packages/core/src/cascader-nod
 import {
   answerToChoice,
   type CascaderMove,
+  pathInto,
   pathOnceMoved,
   placeOf,
 } from "#/packages/core/src/cascader-states.ts";
@@ -57,6 +58,7 @@ const choose = (at: Path) => {
   const { path: next, submits } = answerToChoice(node, changeOnSelect);
   path = written(next);
   if (path !== firstBelow(at)) throw new Error("aChoiceGoesToTheFirstOptionOfTheNextColumn");
+  if (path !== written(pathInto(node))) throw new Error("aChoiceAndThePointerOpenTheSameColumn");
   if (submits !== (isLeaf(at) || changeOnSelect)) {
     throw new Error("onlyAnOptionWithoutANextColumnIsChosenUnlessAsked");
   }

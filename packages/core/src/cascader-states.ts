@@ -3,7 +3,6 @@ import {
   type CascaderPath,
   isLastLevel,
   listedNodes,
-  pathInto,
   pathOf,
 } from "#/src/cascader-data.ts";
 import { nodesAlong } from "#/src/cascader-nodes.ts";
@@ -40,6 +39,11 @@ export function placeOf(nodes: readonly CascaderNode[], path: CascaderPath): Cas
     current,
     index: current === undefined ? noOption : column.indexOf(current),
   };
+}
+
+export function pathInto(node: CascaderNode): CascaderPath {
+  const first = node.children[firstIndex(listedNodes(node.children))];
+  return pathOf(first ?? node);
 }
 
 function indexOnceMoved(

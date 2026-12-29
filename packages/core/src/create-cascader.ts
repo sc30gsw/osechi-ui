@@ -1,4 +1,3 @@
-import { type ColumnWindow, columnWindow } from "#/src/cascader-window.ts";
 import { createEffect, createMemo, createUniqueId, untrack } from "solid-js";
 import {
   type CascaderNode,
@@ -13,6 +12,7 @@ import {
   pathOnceMoved,
   placeOf,
 } from "#/src/cascader-states.ts";
+import { type ColumnWindow, columnWindow } from "#/src/cascader-window.ts";
 import { noOption } from "#/src/combobox-states.ts";
 import { type ComboboxStore, createKept } from "#/src/combobox-store.ts";
 import { typesThrough } from "#/src/combobox-typed.ts";

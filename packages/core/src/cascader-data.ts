@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { firstIndex, type ListedOptions } from "#/src/combobox-states.ts";
+import type { ListedOptions } from "#/src/combobox-states.ts";
 
 /** @public */
 export type CascaderOption = {
@@ -63,8 +63,3 @@ export const listedNodes = (nodes: readonly CascaderNode[]): ListedOptions => ({
   total: nodes.length,
   isDisabled: (index) => nodes[index]?.disabled === true,
 });
-
-export function pathInto(node: CascaderNode): CascaderPath {
-  const first = node.children[firstIndex(listedNodes(node.children))];
-  return pathOf(first ?? node);
-}

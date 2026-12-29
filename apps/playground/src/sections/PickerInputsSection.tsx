@@ -81,7 +81,7 @@ export function PickerInputsSection() {
     <section id={pickerInputsSectionId} aria-label="Picker inputs">
       <h2>DatePickerInput, WeekPickerInput, MonthPickerInput and the others</h2>
       <DatePickerInput
-        ref={refOf("DatePickerInput")}
+        rootRef={refOf("DatePickerInput")}
         controller={visit}
         label={pickerInputNames.visit}
         popoverProps={{ portalProps }}
@@ -151,7 +151,7 @@ export function PickerInputsSection() {
       <Setting of="waits" />
       <Setting of="sorts" />
       <WeekPickerInput
-        ref={refOf("WeekPickerInput")}
+        rootRef={refOf("WeekPickerInput")}
         controller={week}
         label={pickerInputNames.week}
         popoverProps={{ portalProps }}
@@ -163,7 +163,7 @@ export function PickerInputsSection() {
         {pickerInputActions.openWeek}
       </button>
       <MonthPickerInput
-        ref={refOf("MonthPickerInput")}
+        rootRef={refOf("MonthPickerInput")}
         controller={month}
         label={pickerInputNames.month}
         popoverProps={{ portalProps, closeOnClickOutside: false }}
@@ -173,7 +173,7 @@ export function PickerInputsSection() {
         {pickerInputActions.toggleMonth}
       </button>
       <QuarterPickerInput
-        ref={refOf("QuarterPickerInput")}
+        rootRef={refOf("QuarterPickerInput")}
         controller={quarter}
         label={pickerInputNames.quarter}
         popoverProps={{ portalProps }}
@@ -183,7 +183,7 @@ export function PickerInputsSection() {
         {pickerInputActions.openQuarter}
       </button>
       <YearPickerInput
-        ref={refOf("YearPickerInput")}
+        rootRef={refOf("YearPickerInput")}
         controller={year}
         label={pickerInputNames.year}
         popoverProps={{ portalProps }}
@@ -199,7 +199,7 @@ export function PickerInputsSection() {
         {pickerInputActions.nextYears}
       </button>
       <PickerInputBase
-        ref={refOf("PickerInputBase")}
+        rootRef={refOf("PickerInputBase")}
         label={pickerInputNames.delivery}
         popoverProps={{ portalProps }}
         modalProps={{ portalProps }}

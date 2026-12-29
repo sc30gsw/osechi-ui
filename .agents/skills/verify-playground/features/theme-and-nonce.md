@@ -27,7 +27,7 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 
 - **Nonce per response.** Fetch the page twice. `apps/playground/tests/style-nonce.test.ts` drives "the server gives each page a nonce of its own, and every <style> in its markup carries it".
-- **Development markup.** Fetch the development page. `apps/playground/tests/dev/server-markup.e2e.ts` drives "the development server's SSR markup carries Tabs and the style nonce before hydration".
+- **Development markup.** Fetch the Tabs section of the development page. `apps/playground/tests/dev/server-markup.e2e.ts` drives "the development server's SSR markup carries Tabs and the style nonce before hydration".
 - **Every style on the page.** Open the page with scripts off, hydrated, and hydrated with the nonce's `<meta>` taken out of its head. `apps/playground/tests/style-nonce.e2e.ts` drives "every <style> on it carries the page's nonce, the policy refuses none, and the theme stays under its selector, where it sets a Box's padding".
 - **Animation-sync hash.** Open the development page, inject `body {}` with no nonce, and read `securitypolicyviolation`. `apps/playground/tests/dev/csp.e2e.ts` drives "the policy accepts the animation-sync stylesheet a screenshot injects, and a hydrated page reports no refusal".
 - **Page font and theme font.** Open the page with scripts on and off and read the font families. `apps/playground/tests/font-family.e2e.ts` drives the scripts-on case, and `apps/playground/tests/font-family.test.ts` keeps the scripts-off case.

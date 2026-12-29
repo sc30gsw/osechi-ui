@@ -115,6 +115,7 @@ export { Switch, type SwitchProps } from "#/src/Switch.tsx";
 export { SwitchGroup, type SwitchGroupProps } from "#/src/SwitchGroup.tsx";
 export { Table, type TableProps } from "#/src/Table.tsx";
 export { TableCaption, type TableCaptionProps } from "#/src/TableCaption.tsx";
+export { TableOfContents, type TableOfContentsProps } from "#/src/TableOfContents.tsx";
 export {
   TableScrollContainer,
   type TableScrollContainerProps,
@@ -125,7 +126,6 @@ export { TableTfoot, type TableTfootProps } from "#/src/TableTfoot.tsx";
 export { TableTh, type TableThProps } from "#/src/TableTh.tsx";
 export { TableThead, type TableTheadProps } from "#/src/TableThead.tsx";
 export { TableTr, type TableTrProps } from "#/src/TableTr.tsx";
-export { TableOfContents, type TableOfContentsProps } from "#/src/TableOfContents.tsx";
 export { Tabs, type TabsProps } from "#/src/Tabs.tsx";
 export { TabsIndicator, type TabsIndicatorProps } from "#/src/TabsIndicator.tsx";
 export { TabsList, type TabsListProps } from "#/src/TabsList.tsx";
@@ -324,16 +324,16 @@ export { type ScrollAreaAxis, type ScrollAreaPosition } from "#/src/scroll-area-
 export { type OsechiBreakpoints } from "#/src/style-prop-table.ts";
 export { type SwitchSize, type SwitchValue, type SwitchVariant } from "#/src/switch-types.ts";
 export {
+  type TableData,
+  TableDataRenderer,
+  type TableDataRendererProps,
+} from "#/src/table-data-renderer.tsx";
+export {
   type InitialTableOfContentsData,
   type TableOfContentsControlProps,
   type TableOfContentsGetControlPropsPayload,
   type TableOfContentsScrollSpyOptions,
 } from "#/src/table-of-contents-types.ts";
-export {
-  type TableData,
-  TableDataRenderer,
-  type TableDataRendererProps,
-} from "#/src/table-data-renderer.tsx";
 export { type TabsChangeDetails, type TabsChangeReason } from "#/src/tabs-change.ts";
 export { useTheme } from "#/src/theme-context.ts";
 export {

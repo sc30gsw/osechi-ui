@@ -160,6 +160,14 @@ const neutral = {
   "--osechic-variant-image": "none",
 } as const;
 
+const plain = {
+  "--osechic-variant-background": "transparent",
+  "--osechic-variant-hover": "transparent",
+  "--osechic-variant-color": "--osechi-color-text",
+  "--osechic-variant-border": "transparent",
+  "--osechic-variant-image": "none",
+} as const;
+
 const outlinedSurface = {
   "--osechic-variant-background": "--osechi-color-surface",
   "--osechic-variant-hover": "--osechi-color-surface",
@@ -172,14 +180,6 @@ const neutralFill = {
   ...neutral,
   "--osechic-variant-background": "--osechi-color-default",
   "--osechic-variant-hover": "--osechi-color-default-hover",
-} as const;
-
-const plain = {
-  "--osechic-variant-background": "transparent",
-  "--osechic-variant-hover": "transparent",
-  "--osechic-variant-color": "--osechi-color-text",
-  "--osechic-variant-border": "transparent",
-  "--osechic-variant-image": "none",
 } as const;
 
 const onTheSurface = {
@@ -222,6 +222,7 @@ export const colorVariantTable = {
       "--osechic-variant-image": "none",
     },
   },
+  none: { palette: plain, color: plain },
   outline: {
     palette: {
       "--osechic-variant-background": "transparent",
@@ -238,7 +239,6 @@ export const colorVariantTable = {
       "--osechic-variant-image": "none",
     },
   },
-  none: { palette: plain, color: plain },
   rail: { palette: neutralFill, color: neutralFill },
   subtle: {
     palette: {

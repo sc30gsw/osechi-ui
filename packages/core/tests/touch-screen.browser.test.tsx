@@ -10,7 +10,7 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Day, TableOfContents } = library;
+const { Day } = library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -61,39 +61,6 @@ test.for(casesOf("look"))(
   },
 );
 
-test.for(["xs", "sm", "md", "lg", "xl"] as const)(
-  "on a touch screen, a control of a TableOfContents of size %s is at least 44 pixels high",
-  async (size) => {
-    const host = mounted(() => <TableOfContents size={size} scrollSpyOptions={thisPage} />);
-    const { atRest } = await commands.looksOnATouchScreen(
-      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
-      "button",
-      "button",
-    );
-
-    expect(atRest.height).toBeGreaterThanOrEqual(44);
-  },
-);
-
-test("on a touch screen, a control whose text takes three lines keeps its height in a TableOfContents that scrolls", async () => {
-  const lines = { ...thisPage, getValue: () => "A heading of the page that is long" };
-  const heightIn = async (mah?: number) => {
-    const host = mounted(() => (
-      <TableOfContents w={120} mah={mah} style={{ overflow: "auto" }} scrollSpyOptions={lines} />
-    ));
-    const { atRest } = await commands.looksOnATouchScreen(
-      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
-      "button",
-      "button",
-    );
-    return atRest.height;
-  };
-
-  const whole = await heightIn();
-  expect(whole).toBeGreaterThan(60);
-  expect(await heightIn(40)).toBe(whole);
-});
-
 test.for(casesOf("tap"))(
   "a %s has no tap highlight, and its text is not selected, by the prefixed property that Safari reads too",
   async ([, { view, pressable = "button" }]) => {
@@ -125,4 +92,39 @@ test("the text of a static day can be selected, by the prefixed property too", a
   expect(
     [...root.classList].map((name) => `.${name}[data-static]{-webkit-user-select:auto}`),
   ).toSatisfy((rules: string[]) => rules.some((rule) => css.includes(rule)));
+});
+
+const { TableOfContents } = library;
+
+test.for(["xs", "sm", "md", "lg", "xl"] as const)(
+  "on a touch screen, a control of a TableOfContents of size %s is at least 44 pixels high",
+  async (size) => {
+    const host = mounted(() => <TableOfContents size={size} scrollSpyOptions={thisPage} />);
+    const { atRest } = await commands.looksOnATouchScreen(
+      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
+      "button",
+      "button",
+    );
+
+    expect(atRest.height).toBeGreaterThanOrEqual(44);
+  },
+);
+
+test("on a touch screen, a control whose text takes three lines keeps its height in a TableOfContents that scrolls", async () => {
+  const lines = { ...thisPage, getValue: () => "A heading of the page that is long" };
+  const heightIn = async (mah?: number) => {
+    const host = mounted(() => (
+      <TableOfContents w={120} mah={mah} style={{ overflow: "auto" }} scrollSpyOptions={lines} />
+    ));
+    const { atRest } = await commands.looksOnATouchScreen(
+      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
+      "button",
+      "button",
+    );
+    return atRest.height;
+  };
+
+  const whole = await heightIn();
+  expect(whole).toBeGreaterThan(60);
+  expect(await heightIn(40)).toBe(whole);
 });

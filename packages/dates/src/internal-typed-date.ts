@@ -28,10 +28,9 @@ function hasTheNumbersOf(dateTime: Temporal.PlainDateTime, text: string): boolea
   return dateTime.month === Number(month) && dateTime.day === Number(day);
 }
 
-const timesOfDay = /\d+:[\d:.]+/g;
-
 function isPastTheEndOfAMonth(dateTime: Temporal.PlainDateTime, text: string): boolean {
-  const numbers = (text.replaceAll(timesOfDay, " ").match(/\d+/g) ?? []).map(Number);
+  const withoutTimes = text.replaceAll(/\d+:[\d:.]+/g, " ");
+  const numbers = (withoutTimes.match(/\d+/g) ?? []).map(Number);
   const namesTheDay = numbers.includes(dateTime.month) && numbers.includes(dateTime.day);
   const monthBefore = dateTime.subtract({ months: 1 });
   return !namesTheDay && numbers.includes(monthBefore.daysInMonth + dateTime.day);

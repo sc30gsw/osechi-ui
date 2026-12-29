@@ -7,9 +7,9 @@ type GivenRoot = Styling & { readonly wrappedTheme?: Styling };
 
 const stylingIn = (root: object): GivenRoot => root;
 
-const renamed = (name: string, { presetsRoot, ...parts }: PerPart = {}) => ({
-  ...parts,
-  [name]: presetsRoot,
+const renamed = (name: string, given: PerPart = {}) => ({
+  ...omit(given, "presetsRoot"),
+  [name]: given.presetsRoot,
 });
 
 export function presetsRootAs(name: string, root: object): object {

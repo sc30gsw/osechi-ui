@@ -2,6 +2,7 @@ import { Breadcrumbs, Button, Link, Text } from "@osechi/core";
 import { createSignal, For } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
+import { slashSeparator } from "#/src/sections/breadcrumbs-setups.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
 const folders = ["Home", "Library", "Data", "2026"] as const;
@@ -24,7 +25,7 @@ export function BreadcrumbsSection() {
   const parents = () => folders.slice(0, depth() - 1);
   const separator = () => {
     if (has("Dots")) return () => <Dot />;
-    return has("Slashes") ? "/" : undefined;
+    return has("Slashes") ? slashSeparator : undefined;
   };
   return (
     <section id="breadcrumbs" aria-label="Breadcrumbs">

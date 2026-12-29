@@ -1,9 +1,13 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
+import { slashSeparator } from "#/src/sections/breadcrumbs-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
+
+const test = base.extend(showsOnly("../src/sections/BreadcrumbsSection.tsx"));
 
 const component = "Breadcrumbs";
 
@@ -59,7 +63,7 @@ describe("Breadcrumbs in a freshly hydrated page", () => {
     expect(await eachSeparator()).toEqual([chevron, chevron]);
     await press("Slashes");
     await caption(browser, component, "Slashes: after (on). A slash stands there.");
-    const slash = { text: "/", icon: 0, margins: ["4px", "6px"] };
+    const slash = { text: slashSeparator, icon: 0, margins: ["4px", "6px"] };
     expect(await eachSeparator()).toEqual([slash, slash]);
     await press("Slashes");
 

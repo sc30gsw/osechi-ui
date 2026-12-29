@@ -34,10 +34,12 @@ import {
 } from "#/src/parts.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass, stableClassesLike } from "#/src/stable-class.ts";
+import { scaled } from "#/src/scale.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const finger = "@media (pointer: coarse)";
+const bothControls = scaled("calc(var(--ni-control-width) * 2 + 0.0625rem)");
 const innerRadius = "calc(var(--input-radius) - var(--input-border-width, 0.0625rem))";
 
 const styles = stylex.create({
@@ -55,11 +57,11 @@ const styles = stylex.create({
     },
     "--ni-control-width": {
       default: "1.75rem",
-      '[data-size="xs"]': "1.5rem",
-      '[data-size="md"]': "2rem",
-      '[data-size="lg"]': "2.25rem",
-      '[data-size="xl"]': "2.5rem",
       [finger]: "2.5rem",
+      '[data-size="xs"]': { default: "1.5rem", [finger]: "2.5rem" },
+      '[data-size="md"]': { default: "2rem", [finger]: "2.5rem" },
+      '[data-size="lg"]': { default: "2.25rem", [finger]: "2.5rem" },
+      '[data-size="xl"]': "2.5rem",
     },
   },
   input: {
@@ -367,8 +369,7 @@ export function NumberInput<T extends NumberBound = NumberBound>(rawProps: Numbe
       }
       rightSectionPointerEvents={props.rightSectionPointerEvents ?? pressable()}
       rightSectionWidth={
-        props.rightSectionWidth ??
-        (onSides() ? "var(--input-height)" : "calc(var(--ni-control-width) * 2 + 0.0625rem)")
+        props.rightSectionWidth ?? (onSides() ? "var(--input-height)" : bothControls)
       }
       renderRoot={(given) => {
         const native = given as JSX.InputHTMLAttributes<HTMLInputElement>;

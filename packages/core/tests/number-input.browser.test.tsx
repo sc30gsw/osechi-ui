@@ -349,3 +349,26 @@ test("a control is as high as its field and at least 24 pixels wide", () => {
     }
   }
 });
+
+const mediaRulesIn = (rules: CSSRuleList): CSSMediaRule[] =>
+  [...rules].flatMap((rule) => [
+    ...(rule instanceof CSSMediaRule ? [rule] : []),
+    ...("cssRules" in rule ? mediaRulesIn(rule.cssRules as CSSRuleList) : []),
+  ]);
+
+test.each(["xs", "sm", "md", "lg", "xl"] as const)(
+  "a control of size %s is 40px wide under a finger",
+  (size) => {
+    const forFingers = [...document.styleSheets]
+      .flatMap((sheet) => mediaRulesIn(sheet.cssRules))
+      .filter(({ media }) => media.mediaText === "(pointer: coarse)");
+    expect(forFingers.length).toBeGreaterThan(0);
+    const { control } = alone({ size });
+    for (const { media } of forFingers) media.mediaText = "all";
+    cleanups.push(() => {
+      for (const { media } of forFingers) media.mediaText = "(pointer: coarse)";
+    });
+
+    expect(control("up").getBoundingClientRect().width).toBe(40);
+  },
+);

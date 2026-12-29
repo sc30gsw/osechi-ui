@@ -131,6 +131,69 @@ test("without loop the arrow keys stop at the ends", async () => {
   expect(focused()).toBe("Apple");
 });
 
+for (const [how, hidden] of Object.entries({
+  "display none": { display: "none" },
+  hidden: { hidden: true },
+} as const)) {
+  test(`the keys pass over an item hidden by ${how}`, async () => {
+    using _ = shown(() => (
+      <Menu transitionProps={still} defaultOpened>
+        <Menu.Target>
+          <button type="button">Fruit</button>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Item {...hidden}>Ackee</Menu.Item>
+          <Menu.Item>Apple</Menu.Item>
+          <Menu.Item {...hidden}>Banana</Menu.Item>
+          <Menu.Item>Cherry</Menu.Item>
+          <Menu.Item {...hidden}>Date</Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+    ));
+    await atRest();
+    const reached: (string | null | undefined)[] = [];
+    for (const key of ["{ArrowDown}", "{ArrowDown}", "{ArrowDown}", "{End}", "{Home}", "b"]) {
+      await press(key);
+      reached.push(focused());
+    }
+    expect(reached).toEqual(["Apple", "Cherry", "Apple", "Cherry", "Apple", "Apple"]);
+  });
+}
+
+test("Home, End and letters stay in a text field of the dropdown, and an arrow leaves it", async () => {
+  using page = shown(() => (
+    <Menu transitionProps={still} defaultOpened>
+      <Menu.Target>
+        <button type="button">Fruit</button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <input aria-label="Filter" data-testid="field" />
+        <Menu.Item>Apple</Menu.Item>
+        <Menu.Item>Banana</Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
+  ));
+  await atRest();
+  const field = page.get("field") as HTMLInputElement;
+  await userEvent.click(field);
+  await press("ab{Home}{End}");
+  expect(document.activeElement).toBe(field);
+  expect(field.value).toBe("ab");
+  await press("{ArrowDown}");
+  expect(focused()).toBe("Apple");
+});
+
+test("Tab stays inside an open menu whose items it reaches", async () => {
+  const { page } = fruits({ menuItemTabIndex: 0 });
+  using _ = page;
+  await userEvent.click(target());
+  await atRest();
+  for (let presses = 0; presses < 8; presses += 1) {
+    await userEvent.tab();
+    expect(page.get("dropdown").contains(document.activeElement)).toBe(true);
+  }
+});
+
 test("letters find an item by its label: one letter steps through the items, several start again from the first", async () => {
   const { page } = fruits();
   using _ = page;

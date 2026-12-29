@@ -1,6 +1,6 @@
 import { createTypeahead, isTypeaheadKey } from "#/src/headless.ts";
 import { holdsAModifier } from "#/src/modifier-keys.ts";
-import { stepOverDisabled } from "#/src/step-over-disabled.ts";
+import { isShown, stepOverDisabled } from "#/src/step-over-disabled.ts";
 
 const dropdownMark = "[data-menu-dropdown]";
 const itemMark = "[data-menu-item]";
@@ -8,11 +8,12 @@ const passedByTheArrows = ":disabled, [disabled]";
 const passedByLetters = "[data-disabled]";
 const takesText = "input, textarea, select, [contenteditable]:not([contenteditable=false])";
 
-const entersAt: Readonly<Record<string, number>> = { ArrowDown: 0, ArrowUp: 0, Home: 0, End: -1 };
+const arrowEntersAt: Readonly<Record<string, number>> = { ArrowDown: 0, ArrowUp: 0 };
+const entersAt: Readonly<Record<string, number>> = { ...arrowEntersAt, Home: 0, End: -1 };
 
 function itemsOf(dropdown: HTMLElement): HTMLElement[] {
   return [...dropdown.querySelectorAll<HTMLElement>(itemMark)].filter(
-    (item) => item.closest(dropdownMark) === dropdown,
+    (item) => item.closest(dropdownMark) === dropdown && isShown(item),
   );
 }
 
@@ -56,7 +57,7 @@ export function createMenuKeys(loop: () => boolean): MenuKeys {
       list.onKeyDown(event);
       findByLetters(event, dropdown);
       if (event.defaultPrevented || holdsAModifier(event)) return;
-      const at = entersAt[event.key];
+      const at = (event.target === dropdown ? entersAt : arrowEntersAt)[event.key];
       if (at === undefined) return;
       event.preventDefault();
       itemsOf(dropdown)

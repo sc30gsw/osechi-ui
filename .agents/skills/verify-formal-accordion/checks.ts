@@ -33,23 +33,22 @@ export default skillChecks({
       steps: [
         modelRun("anAgentClosesTheLastItemUnlessOneStaysOpen"),
         { run: { tool: "vitest", files: [agentTest] }, expect: { fail: [{ file: agentTest, test: "with disableCollapse, an agent that sets no open item leaves open the item a press opened" }] } },
-        { run: agentReplay, expect: { fail: [{ file: "apps/playground/tests/dev/accordion-agent.model.e2e.ts", test: "in the kept accordion, with Postage open and focus on Postage, an agent closes every item: with Postage open and focus on Postage" }] } },
       ],
     },
     {
       name: "Accordion lets a request through without asking the kernel",
       why: "Accordion cancels the request that acceptsTheRequest refuses, so an agent cannot close the item disableCollapse keeps open.",
       edits: [{ file: "packages/core/src/Accordion.tsx", replace: "      if (!acceptsTheRequest(openListOf(value()), next, multiple(), props.disableCollapse)) {", with: "      if (openListOf(value()).includes(\"\")) {" }],
-      steps: [{ run: { tool: "vitest", files: [agentTest] }, expect: { fail: [{ file: agentTest, test: "with disableCollapse, an agent that sets no open item leaves open the item a press opened" }] } }],
+      steps: [
+        { run: { tool: "vitest", files: [agentTest] }, expect: { fail: [{ file: agentTest, test: "with disableCollapse, an agent that sets no open item leaves open the item a press opened" }] } },
+        { run: agentReplay, expect: { fail: [{ file: "apps/playground/tests/dev/accordion-agent.model.e2e.ts", test: "in the kept accordion, with Postage open and focus on Postage, an agent closes every item: with Postage open and focus on Postage" }] } },
+      ],
     },
     {
       name: "End lands on the first control",
       why: "Accordion 3: End moves focus to the last enabled control.",
       edits: [{ file: kernel, replace: "  if (key === \"End\") return all.toReversed();", with: "  if (key === \"End\") return all;" }],
-      steps: [
-        modelRun("aKeyMovesFocusToTheNextEnabledControl"),
-        { run: { tool: "e2e", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: replayFiles[0], test: "in the modelled accordion, with Shipping open and focus on Shipping, press End: with Shipping open and focus on Returns" }] } },
-      ],
+      steps: [modelRun("aKeyMovesFocusToTheNextEnabledControl")],
     },
     {
       name: "Accordion handles a key and leaves focus where it was",

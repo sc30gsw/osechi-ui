@@ -19,6 +19,10 @@ export function stylesAddedToThePage(page: Page): Promise<string[]> {
   );
 }
 
+export async function theSdkHidesParts(page: Page): Promise<boolean> {
+  return (await page.locator("style#ui-sdk-hidden").count()) > 0;
+}
+
 type PageStyleRule = {
   addedAtRunTime: boolean;
   fromTheLibrary: boolean;

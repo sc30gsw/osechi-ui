@@ -98,9 +98,12 @@ test("a part outside the window or behind the caption is refused, since its fram
   expect(() => stillLayout([null, below], page)).toThrow(
     "Part 2 of the still is outside the window",
   );
-  expect(() => stillLayout([{ x: 20, y: 20, width: 60, height: 30 }], page)).toThrow(
-    "behind the caption",
-  );
+  for (const behind of [
+    { x: 20, y: 20, width: 60, height: 30 },
+    { x: 20, y: -10, width: 200, height: 40 },
+  ]) {
+    expect(() => stillLayout([behind], page)).toThrow("behind the caption");
+  }
 });
 
 test("an arrow points at its part from a side where it covers no text or control of the page, and gives way to the number alone when every side is full", () => {

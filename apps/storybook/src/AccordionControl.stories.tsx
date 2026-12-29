@@ -1,6 +1,7 @@
 import { Accordion } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent } from "storybook/test";
+import { drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -31,7 +32,7 @@ export const Configurator: Story = configuratorOf(meta);
 export const OpensItsItem: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Returns" }));
-    await waitFor(() => expect(canvas.getByText("Returns panel")).toBeVisible());
+    await drawnIn(await canvas.findByText("Returns panel"));
   },
 };
 

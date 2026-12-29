@@ -2,6 +2,7 @@ import { Button, LoadingOverlay, type LoadingOverlayProps, Paper, TextInput } fr
 import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
@@ -91,7 +92,7 @@ export const LeavesAndEntersCallingItsHandlers: Story = {
     await userEvent.click(toggle);
     await waitFor(() => expect(args.onEntered).toHaveBeenCalledOnce());
     await expect(args.onEnter).toHaveBeenCalledOnce();
-    await waitFor(() => expect(canvas.getByTestId("loading-overlay")).toBeVisible());
+    await drawnIn(await canvas.findByTestId("loading-overlay"));
   },
 };
 

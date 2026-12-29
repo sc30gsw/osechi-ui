@@ -3,6 +3,7 @@ import { createWindowScroll } from "@osechi/primitives";
 import { argTypesOf } from "virtual:story-controls";
 import type { within } from "storybook/test";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
+import { drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -133,7 +134,7 @@ export const ComesInOnceThePageIsScrolled: Story = {
     const button = () => screen.queryByRole("button", { name: "Scroll to top" });
     await expect(button()).toBeNull();
     window.scrollTo({ top: 200 });
-    await waitFor(() => expect(button()).toBeVisible());
+    await drawnIn(await screen.findByRole("button", { name: "Scroll to top" }));
     await userEvent.click(screen.getByRole("button", { name: "Scroll to top" }));
     await waitFor(() => expect(window.scrollY).toBe(0));
     await waitFor(() => expect(button()).toBeNull());

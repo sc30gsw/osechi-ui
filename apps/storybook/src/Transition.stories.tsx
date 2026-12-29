@@ -3,6 +3,7 @@ import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
+import { drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -60,7 +61,7 @@ export const ExitsAndEntersCallingItsHandlers: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Toggle" }));
     await waitFor(() => expect(args.onEntered).toHaveBeenCalledOnce());
     await expect(args.onEnter).toHaveBeenCalledOnce();
-    await waitFor(() => expect(canvas.getByText(content)).toBeVisible());
+    await drawnIn(await canvas.findByText(content));
   },
 };
 

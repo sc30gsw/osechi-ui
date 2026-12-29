@@ -2,6 +2,7 @@ import { Modal } from "@osechi/core";
 import { merge } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { dialogAfterOpening, onPage } from "#/modal-plays.ts";
@@ -37,7 +38,7 @@ export const Disabled: Story = {
   play: async ({ canvas }) => {
     const close = await closeButtonOf(canvas);
     await expect(close).toBeDisabled();
-    await waitFor(() => expect(onPage().getByRole("dialog", { name: "Settings" })).toBeVisible());
+    await drawnIn(await onPage().findByRole("dialog", { name: "Settings" }));
   },
 };
 

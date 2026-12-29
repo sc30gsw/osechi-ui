@@ -149,5 +149,19 @@ export default skillChecks({
       radioCards,
       "anArrowChoosesTheCardItFocuses",
     ),
+    ruleBreak(
+      "the model lets a radio of a disabled group be pressed",
+      "The model's rule on a disabled group must fail when its radios take a press.",
+      { file: radioGroup, replace: '(rule !== "disabled" && ticked !== item)', with: "ticked !== item" },
+      radioGroup,
+      "aDisabledGroupTakesNoPressOfARadio",
+    ),
+    ruleBreak(
+      "the model chooses a card when Tab reaches it",
+      "The model's rule that Tab chooses nothing must fail when it chooses.",
+      { file: radioCards, replace: "  focus = place;\n", with: "  focus = place;\n  value = place;\n" },
+      radioCards,
+      "aPassOfTheFocusChoosesNothing",
+    ),
   ],
 });

@@ -57,14 +57,20 @@ export const switchCard = (card: Card) => {
   off = switched(card);
 };
 
+const passTo = (place: Choice) => {
+  const before = value;
+  focus = place;
+  if (value !== before) throw new Error("aPassOfTheFocusChoosesNothing");
+};
+
 export const tab = () => {
   if (focus !== "none" || stopNow() === "none") return;
-  focus = stopNow();
+  passTo(stopNow());
 };
 
 export const leave = () => {
   if (focus === "none") return;
-  focus = "none";
+  passTo("none");
 };
 
 export const take = (way: "next" | "previous") => {

@@ -24,7 +24,7 @@ const listNamed = (name: Name): List | ["none"] => {
 
 const appHolds = () => app[0] !== "none";
 
-const valueNow = (): readonly Item[] => (appHolds() ? (app as List) : own);
+const valueNow = (): readonly Item[] => (app[0] === "none" ? own : app);
 
 const has = (list: readonly Item[], item: Item) => list.includes(item);
 

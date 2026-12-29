@@ -16,14 +16,22 @@ const content = "Content";
 
 const kbd = (props: Props = {}) => unbuilt("Kbd", props, content);
 
+const pixels = (root: HTMLElement, property: string) =>
+  Number.parseFloat(computed(root, property)).toFixed(1);
+
 const measured = (root: HTMLElement) => ({
-  fontSize: computed(root, "font-size"),
-  height: computed(root, "height"),
-  padding: computed(root, "padding-inline-start"),
+  fontSize: pixels(root, "font-size"),
+  height: pixels(root, "height"),
+  padding: pixels(root, "padding-inline-start"),
 });
 
-const fontSizes = { xs: "12px", sm: "14px", md: "16px", lg: "18px", xl: "20px" };
-const small = { fontSize: "14px", height: "24px", padding: "8px" };
+const fontSizes = { xs: "10px", sm: "12px", md: "14px", lg: "16px", xl: "20px" };
+const drawnAt = (fontSize: number) => ({
+  fontSize: fontSize.toFixed(1),
+  height: (1.925 * fontSize + 1).toFixed(1),
+  padding: (0.3 * fontSize).toFixed(1),
+});
+const small = drawnAt(12);
 
 export const kbdSpec: FunctionSpec<typeof reference> = {
   reference,
@@ -44,7 +52,7 @@ export const kbdSpec: FunctionSpec<typeof reference> = {
         const key = container.querySelector<HTMLElement>("[data-key]");
         if (key === null) throw new Error("the fixture renders no Kbd");
         expect(key.localName, "element").toBe("kbd");
-        expect(key.getBoundingClientRect().height, "height").toBe(24);
+        expect(key.getBoundingClientRect().height, "height").toBeCloseTo(24.1, 1);
         expect(key.scrollWidth, "the text overflows").toBeLessThanOrEqual(key.clientWidth);
       },
       status: "holds",
@@ -75,7 +83,7 @@ export const kbdSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Kbd.size.steps",
-      says: "size gives the font size of each step of the font-size scale, and the height and the padding grow with it",
+      says: "size gives the font size of each named step, and the height and the padding grow with it",
       about: "prop size",
       fixture: fixture("Kbd", {}, content),
       assert: ({ root, update }) => {
@@ -102,13 +110,9 @@ export const kbdSpec: FunctionSpec<typeof reference> = {
       about: "prop size",
       fixture: fixture("Kbd", { size: 28 }, content),
       assert: ({ root, update }) => {
-        expect(measured(root), "28").toEqual({ fontSize: "28px", height: "48px", padding: "16px" });
+        expect(measured(root), "28").toEqual(drawnAt(28));
         update({ size: "3.5rem" });
-        expect(measured(root), "3.5rem").toEqual({
-          fontSize: "56px",
-          height: "96px",
-          padding: "32px",
-        });
+        expect(measured(root), "3.5rem").toEqual(drawnAt(56));
         update({ size: 28 });
         const page = document.documentElement;
         const before = page.style.fontSize;
@@ -125,11 +129,7 @@ export const kbdSpec: FunctionSpec<typeof reference> = {
       about: "variable --kbd-fz",
       fixture: fixture("Kbd", { style: { "--kbd-fz": "28px" } }, content),
       assert: ({ root }) => {
-        expect(measured(root), "--kbd-fz").toEqual({
-          fontSize: "28px",
-          height: "48px",
-          padding: "16px",
-        });
+        expect(measured(root), "--kbd-fz").toEqual(drawnAt(28));
       },
       status: "holds",
     },

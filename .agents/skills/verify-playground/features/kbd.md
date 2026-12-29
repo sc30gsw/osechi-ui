@@ -17,7 +17,7 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Size and unstyled.** Press `Show the largest size` and read a key's height before and after, then press `Unstyle the keys` and read its corners. `apps/playground/tests/kbd.e2e.ts` drives "grow with their size, and lose their key look when they are unstyled".
+- **Size and unstyled.** Press `Show the largest size` and read a key's height before and after, then press `Unstyle the keys` and read its edges. `apps/playground/tests/kbd.e2e.ts` drives "grow with their size, and lose their key look when they are unstyled".
 
 ## Gotchas
 

@@ -20,7 +20,7 @@ export const Default: Story = {
   play: async ({ canvas }) => {
     const key = canvas.getByText("Shift");
     await expect(key.localName).toBe("kbd");
-    await expect(getComputedStyle(key).height).toBe("24px");
+    await expect(getComputedStyle(key).fontSize).toBe("12px");
   },
 };
 

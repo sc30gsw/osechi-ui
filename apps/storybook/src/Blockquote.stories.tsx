@@ -34,6 +34,23 @@ export const WithAnIcon: Story = {
   },
 };
 
+export const IconPositions: Story = {
+  render: (args) => (
+    <Stack>
+      <Blockquote {...args} icon="❝" iconPosition="start" />
+      <Blockquote {...args} icon="❝" iconPosition="line" />
+      <Blockquote {...args} icon="❝" iconPosition="top" />
+    </Stack>
+  ),
+  play: async ({ canvas }) => {
+    const [start, line, top] = canvas
+      .getAllByText(quote)
+      .map((quoted) => quoted.getBoundingClientRect().height);
+    await expect(line).toBe(start);
+    await expect(top).toBeGreaterThan(Number(start));
+  },
+};
+
 export const IconSizes: Story = {
   render: (args) => (
     <Stack>

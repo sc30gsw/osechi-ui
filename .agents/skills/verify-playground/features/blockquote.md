@@ -1,11 +1,12 @@
 # Blockquote
 
-A `Blockquote` sets a quote beside a line in a colour, with a decoration above it and its source under it.
+A `Blockquote` sets a quote beside a line in a colour, or beside its icon, with its source under it.
 
 ## Sub-features
 
 - `blockquote-icon`: `Icon` gives and takes the decoration, and `Large icon` sets `iconSize`.
-- `blockquote-color`: `Red` changes the line and the icon.
+- `blockquote-icon-position`: `Icon on the line` and `Icon on top` set `iconPosition` to `line` and `top`, over the `start` it has unless given.
+- `blockquote-color`: `Red` changes the colour of the icon and the side line.
 - `blockquote-cite`: `Source` gives and takes the source.
 - `blockquote-text-wrap`: `Balanced lines` sets `textWrap`.
 - `blockquote-unstyled`: `Unstyled` leaves the browser's own look of a `<blockquote>` element.
@@ -20,7 +21,7 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Each switch off, then on.** Read the text, the line and the icon's font size on both sides of each switch. `apps/playground/tests/blockquote.e2e.ts` drives "changes its icon and its line, drops the parts that hold nothing, and loses its line when it is unstyled".
+- **Each switch off, then on.** Read the text, the line and the icon's font size on both sides of each switch. `apps/playground/tests/blockquote.e2e.ts` drives "moves its icon, drops the parts that hold nothing, and loses its line when it is unstyled".
 
 ## Gotchas
 

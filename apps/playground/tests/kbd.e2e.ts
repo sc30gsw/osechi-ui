@@ -21,12 +21,16 @@ describe("the keys of a shortcut", () => {
     const key = section.getByText("Page Down", { exact: true });
     const drawn = () =>
       key.evaluate((node) => {
-        const { height, borderRadius } = getComputedStyle(node);
-        return { tag: node.localName, height: Number.parseFloat(height), borderRadius };
+        const { height, boxShadow } = getComputedStyle(node);
+        return {
+          tag: node.localName,
+          height: Math.round(Number.parseFloat(height)),
+          edged: boxShadow !== "none",
+        };
       });
 
     await caption(browser, component, "Before: size is not given, so each key is 24px high.");
-    expect(await drawn()).toEqual({ tag: "kbd", height: 24, borderRadius: "8px" });
+    expect(await drawn()).toEqual({ tag: "kbd", height: 24, edged: true });
 
     await section.getByRole("button", { name: "Show the largest size", exact: true }).click();
     await caption(
@@ -45,8 +49,8 @@ describe("the keys of a shortcut", () => {
     await caption(
       browser,
       component,
-      "After: unstyled is on. The background and the round corners are gone, and the browser's own text for a key is left.",
+      "After: unstyled is on. The background and the edges are gone, and the browser's own text for a key is left.",
     );
-    expect((await drawn()).borderRadius).toBe("0px");
+    expect((await drawn()).edged).toBe(false);
   });
 });

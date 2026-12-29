@@ -17,6 +17,7 @@ export function BlockquoteSection() {
         maw={320}
         mb="md"
         icon={has("Icon") ? "❝" : undefined}
+        iconPosition={has("Icon on top") ? "top" : has("Icon on the line") ? "line" : undefined}
         iconSize={has("Large icon") ? 48 : undefined}
         color={has("Red") ? "red" : undefined}
         cite={has("Source") ? "A cook in Kyoto" : undefined}

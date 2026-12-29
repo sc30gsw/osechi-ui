@@ -16,7 +16,7 @@ const test = base.extend(showsOnly("../src/sections/BlockquoteSection.tsx"));
 const component = "Blockquote";
 
 describe("a quote with an icon and a source", () => {
-  test("changes its icon and its line, drops the parts that hold nothing, and loses its line when it is unstyled", async ({
+  test("moves its icon, drops the parts that hold nothing, and loses its line when it is unstyled", async ({
     browser,
     hydrated,
   }) => {
@@ -32,9 +32,10 @@ describe("a quote with an icon and a source", () => {
           text: quote.textContent,
           line: style.borderInlineStartWidth,
           wrap: style.textWrap,
-          colour: style.borderInlineStartColor,
           icon: icon === null ? undefined : Number.parseFloat(getComputedStyle(icon).fontSize),
           iconColour: icon === null ? undefined : getComputedStyle(icon).color,
+          circle: icon === null ? undefined : getComputedStyle(icon).backgroundColor,
+          height: Math.round(quote.getBoundingClientRect().height),
         };
       });
 
@@ -42,7 +43,7 @@ describe("a quote with an icon and a source", () => {
     const first = await drawn();
     expect(first).toMatchObject({
       text: `❝${blockquoteText}A cook in Kyoto`,
-      line: "4px",
+      line: "0px",
       icon: 24,
     });
 
@@ -51,10 +52,25 @@ describe("a quote with an icon and a source", () => {
     expect((await drawn()).icon).toBe(48);
 
     await flip("Red");
-    await caption(browser, component, "After: color is red. The line and the icon take it.");
+    await caption(browser, component, "After: color is red. The icon takes it.");
     const red = await drawn();
-    expect(red.colour).not.toBe(first.colour);
     expect(red.iconColour).not.toBe(first.iconColour);
+
+    await flip("Icon on the line");
+    await caption(
+      browser,
+      component,
+      "After: iconPosition is line. The icon is in a circle on the middle of the side line.",
+    );
+    const onTheLine = await drawn();
+    expect(onTheLine).toMatchObject({ line: "4px" });
+    expect(onTheLine.circle).not.toBe(red.circle);
+
+    await flip("Icon on top");
+    await caption(browser, component, "After: iconPosition is top. The icon is above the quote.");
+    const onTop = await drawn();
+    expect(onTop).toMatchObject({ line: "4px", circle: red.circle });
+    expect(onTop.height).toBeGreaterThan(red.height);
 
     await flip("Balanced lines");
     await caption(
@@ -70,9 +86,9 @@ describe("a quote with an icon and a source", () => {
     await caption(
       browser,
       component,
-      "After: no icon and no source are given, so only the quote is left.",
+      "After: no icon and no source are given, so the quote is left beside its side line.",
     );
-    expect(await drawn()).toMatchObject({ text: blockquoteText, icon: undefined });
+    expect(await drawn()).toMatchObject({ text: blockquoteText, icon: undefined, line: "4px" });
 
     await flip("Unstyled");
     await caption(browser, component, "After: the quote is unstyled, so its line is gone.");

@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
 import { kbdVariables } from "#/src/Kbd.variables.ts";
+import { isNamedSize } from "#/src/named-size.ts";
 import {
   createParts,
   defaultsOf,
@@ -15,21 +16,25 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    "--kbd-fz": tokens["--osechi-font-size-sm"],
-    alignItems: "center",
-    backgroundColor: tokens["--osechi-color-default"],
-    borderRadius: tokens["--osechi-radius-lg"],
+    "--kbd-fz": {
+      default: "0.75rem",
+      '[data-size="xs"]': "0.625rem",
+      '[data-size="md"]': "0.875rem",
+      '[data-size="lg"]': "1rem",
+      '[data-size="xl"]': "1.25rem",
+    },
+    backgroundImage: `linear-gradient(${tokens["--osechi-color-key-start"]}, ${tokens["--osechi-color-key-end"]})`,
+    borderRadius: "0.25em",
+    boxShadow: tokens["--osechi-shadow-key"],
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
-    columnGap: "calc(0.125em / 0.875)",
-    display: "inline-flex",
-    fontFamily: tokens["--osechi-font-family"],
+    display: "inline-block",
+    fontFamily: tokens["--osechi-font-family-monospace"],
     fontSize: "var(--kbd-fz)",
-    fontWeight: tokens["--osechi-font-weight-medium"],
-    height: "calc(1.5em / 0.875)",
-    justifyContent: "center",
-    lineHeight: "calc(1.25 / 0.875)",
-    paddingInline: "calc(0.5em / 0.875)",
+    lineHeight: 1.5,
+    paddingBlockEnd: "0.275em",
+    paddingBlockStart: "calc(0.15em + 0.0625rem)",
+    paddingInline: "0.3em",
     textAlign: "center",
     whiteSpace: "nowrap",
   },
@@ -39,8 +44,12 @@ export type KbdProps = ElementProps<
   "kbd",
   typeof styles,
   {
-    /** Font size of the key, which its height and padding follow: a key of the `font-size` scale (`xs` to `xl`), a number of pixels or any CSS length. */
-    size?: VariableProp<typeof kbdVariables, "kbd-fz">;
+    /** Font size of the key, which its height, padding and corners follow, `sm` unless given: `xs` to `xl`, a number of pixels or any CSS length. */
+    size?: VariableProp<
+      typeof kbdVariables,
+      "kbd-fz",
+      "xs" | "sm" | "md" | "lg" | "xl" | number | (string & {})
+    >;
   }
 >;
 
@@ -49,7 +58,7 @@ const defaults = defaultsOf<KbdProps>(kbdVariables)({});
 export function Kbd(rawProps: KbdProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(kbdVariables, styles, props, {
-    variables: { "kbd-fz": "size" },
+    variables: { "kbd-fz": () => (isNamedSize(props.size) ? undefined : props.size) },
     mod: () => sizeMod(props.size),
   });
   return <kbd {...root} />;

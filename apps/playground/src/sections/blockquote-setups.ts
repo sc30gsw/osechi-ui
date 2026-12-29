@@ -3,6 +3,8 @@ export const blockquoteText = "A meal shared in a new year is a wish for the who
 export const blockquoteToggles = [
   "Icon",
   "Large icon",
+  "Icon on the line",
+  "Icon on top",
   "Red",
   "Source",
   "Balanced lines",

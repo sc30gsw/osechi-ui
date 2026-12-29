@@ -11,8 +11,8 @@ export function transitionsOf(
   const animations = element.getAnimations?.() ?? [];
   return animations.filter(
     (animation): animation is CSSTransition =>
-      animation instanceof CSSTransition &&
-      (properties?.includes(animation.transitionProperty) ?? true),
+      "transitionProperty" in animation &&
+      (properties?.includes(String(animation.transitionProperty)) ?? true),
   );
 }
 

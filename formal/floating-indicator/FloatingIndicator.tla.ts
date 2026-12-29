@@ -166,6 +166,10 @@ export const aSlideThatStopsOnATargetEnds = (before: Before) =>
   !before.sliding || sliding || place === "gone" || heard === "end";
 
 /** @always */
+export const aTargetThatVanishesReportsNoEnd = (before: Before) =>
+  place !== "gone" || heard !== "end" || before.heard === "end";
+
+/** @always */
 export const anEndComesOnlyFromTheSlideUnderWay = (before: Before) =>
   heard !== "end" || before.heard === "end" || (before.sliding && !sliding);
 

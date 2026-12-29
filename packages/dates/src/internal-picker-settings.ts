@@ -1,6 +1,11 @@
 import type { JSX } from "@solidjs/web";
 import type { CalendarSettings } from "#/src/internal-calendar-settings.ts";
-import type { DatePickerType, DatePickerValue, DateStringValue } from "#/src/types.ts";
+import type {
+  CalendarLevel,
+  DatePickerType,
+  DatePickerValue,
+  DateStringValue,
+} from "#/src/types.ts";
 
 /** A value that one press picks, shown beside a picker of the same type. */
 export type PickerPreset<Type extends DatePickerType = "default"> = {
@@ -26,6 +31,8 @@ export type PickerSettings<Type extends DatePickerType> = {
   presets?: readonly PickerPreset<Type>[];
 };
 
+type LevelOfMonths = Exclude<CalendarLevel, "month">;
+
 export type MonthsSettings = Omit<
   CalendarSettings,
   | "excludeDate"
@@ -44,7 +51,20 @@ export type MonthsSettings = Omit<
   | "monthLabelFormat"
   | "onNextMonth"
   | "onPreviousMonth"
->;
+  | "level"
+  | "defaultLevel"
+  | "maxLevel"
+  | "onLevelChange"
+> & {
+  /** What to show: the months of a year or the years of a decade. Giving it makes the level controlled: a press then only calls `onLevelChange`. */
+  level?: LevelOfMonths;
+  /** What to show at first while `level` is not given, `year` unless given. */
+  defaultLevel?: LevelOfMonths;
+  /** The highest level a press reaches. At `year` the label is no button. */
+  maxLevel?: LevelOfMonths;
+  /** Called with the level to show when the label or a year is pressed. */
+  onLevelChange?: (level: LevelOfMonths) => void;
+};
 
 export type YearsSettings = Omit<
   MonthsSettings,
@@ -58,7 +78,9 @@ export type YearsSettings = Omit<
   | "onMonthSelect"
   | "onNextYear"
   | "onPreviousYear"
+  | "withNativeLevelSelect"
   | "yearLabelFormat"
+  | "yearsSelectRange"
 >;
 
 export type PickerPresetPart = "presetsList" | "presetButton";

@@ -53,7 +53,7 @@ export function createDelayedHover(options: DelayedHoverOptions): DelayedHoverHa
   const clearTimeouts = () => clearTimeout(waiting.timer);
   onCleanup(() => {
     owner.live = false;
-    clearTimeout(waiting.timer);
+    clearTimeouts();
   });
   return {
     openDropdown: () => ask("open", () => access(options.openDelay)),

@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { latest, omit, untrack } from "solid-js";
+import { flush, latest, omit, Show, untrack } from "solid-js";
 import { carrierOf } from "#/src/carried-styling.ts";
 import { createDelayedHover } from "#/src/create-delayed-hover.ts";
 import { isGiven } from "#/src/is-given.ts";
@@ -16,6 +16,7 @@ import { MenuDivider } from "#/src/MenuDivider.tsx";
 import { MenuDropdown } from "#/src/MenuDropdown.tsx";
 import { MenuItem } from "#/src/MenuItem.tsx";
 import { MenuLabel } from "#/src/MenuLabel.tsx";
+import { createOptionsOnceLoaded } from "#/src/options-once-loaded.ts";
 import { givenPartStyles } from "#/src/part-sources.ts";
 import type { StylesApiProps } from "#/src/part-props.ts";
 import { defaultsOf, extend, type WithDefaults, withDefaults, withProps } from "#/src/parts.ts";
@@ -41,7 +42,7 @@ type MenuOwnProps = Omit<
   onClose?: () => void;
   /** What opens the dropdown. With `click-hover` the pointer opens it, and a press on the target keeps it open when the pointer leaves the target. The keyboard cannot open one with `hover`. */
   trigger?: MenuTrigger;
-  /** Milliseconds the pointer waits on the target before the dropdown opens, with a `trigger` that hovers. */
+  /** Milliseconds the pointer waits on the target before the dropdown opens, with a `trigger` that hovers. With `click-hover` a press waits as long. */
   openDelay?: number;
   /** Milliseconds the dropdown stays once the pointer has left, with a `trigger` that hovers. */
   closeDelay?: number;
@@ -55,11 +56,11 @@ type MenuOwnProps = Omit<
   withInitialFocusPlaceholder?: boolean;
   /** Moves focus into the open dropdown and keeps Tab inside, unless `keepMounted` is on. */
   trapFocus?: boolean;
-  /** Gives focus back to where it was when the dropdown closes, unless an item's `onClick` has moved it. */
+  /** Gives focus back when the dropdown closes: to the target after a press on an item, unless its `onClick` has moved the focus, and otherwise to where it was. */
   returnFocus?: boolean;
   /** The events that count as a press outside, `mousedown`, `touchstart` and `keydown` unless given. */
   clickOutsideEvents?: readonly (keyof DocumentEventMap)[];
-  /** The ground of the item under the pointer or with the focus: grey with `default`, the item's `color` or the primary one with `filled`. */
+  /** The ground of the item under the pointer or with the focus: with `default` grey, or a tint of the item's `color`, and with `filled` that `color` or the primary one. */
   variant?: MenuVariant;
 };
 
@@ -134,7 +135,9 @@ function createMenuState(props: LoadedMenuProps) {
   const turn = (next: boolean) => {
     hover.clearTimeouts();
     if (untrack(() => latest(opened)) === next) return;
+    flush();
     setOpened(next);
+    flush();
     untrack(() => (next ? props.onOpen : props.onClose))?.();
   };
   function follow(answer: MenuAnswer): void {
@@ -184,9 +187,7 @@ function Provided(props: {
   );
 }
 
-/** @public */
-export function Menu(rawProps: MenuProps): JSX.Element {
-  const props = withDefaults(defaults, rawProps);
+function LoadedMenu(props: LoadedMenuProps): JSX.Element {
   const theme = useTheme();
   const { opened, ask } = createMenuState(props);
   return (
@@ -204,6 +205,17 @@ export function Menu(rawProps: MenuProps): JSX.Element {
     >
       <Provided menu={props} opened={opened} ask={ask} />
     </Popover>
+  );
+}
+
+/** @public */
+export function Menu(rawProps: MenuProps): JSX.Element {
+  const props = withDefaults(defaults, rawProps);
+  const optionsOnceLoaded = createOptionsOnceLoaded(props);
+  return (
+    <Show when={optionsOnceLoaded()}>
+      <LoadedMenu {...props} />
+    </Show>
   );
 }
 

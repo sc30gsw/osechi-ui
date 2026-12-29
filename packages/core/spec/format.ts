@@ -162,6 +162,7 @@ export type FunctionSpec<R extends Reference = Reference> = {
 };
 
 export const lookProperties = {
+  "align-self": "text",
   "animation-duration": "text",
   "animation-name": "text",
   "animation-timing-function": "text",
@@ -182,6 +183,7 @@ export const lookProperties = {
   "border-top-width": "text",
   "border-top-left-radius": "text",
   "box-shadow": "shadow",
+  "box-sizing": "text",
   color: "colour",
   "column-gap": "text",
   cursor: "text",
@@ -192,6 +194,7 @@ export const lookProperties = {
   "justify-content": "text",
   "letter-spacing": "text",
   "line-height": "text",
+  "margin-bottom": "text",
   opacity: "text",
   "outline-color": "colour",
   "outline-offset": "text",

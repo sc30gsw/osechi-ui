@@ -223,6 +223,7 @@ test("the grid's own row attributes and a row's own ones stand together", () => 
   const { all } = drawn(() =>
     given({
       striped: "even",
+      styles: { tr: { "font-weight": "700" } },
       getRowProps: (row) => ({
         class: "mine",
         style: { color: "rgb(1, 2, 3)" },
@@ -233,7 +234,7 @@ test("the grid's own row attributes and a row's own ones stand together", () => 
   );
   const [first, second] = all("tbody tr");
   expect(first).toHaveClass("mine", "osechi-DataGrid-tr");
-  expect(first).toHaveStyle({ color: "rgb(1, 2, 3)" });
+  expect(first).toHaveStyle({ color: "rgb(1, 2, 3)", fontWeight: "700" });
   expect(first).toHaveAttribute("data-row-id", "0");
   expect(first).toHaveAttribute("data-age", "36");
   expect(first).not.toHaveAttribute("data-striped");

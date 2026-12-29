@@ -19,7 +19,6 @@ packages/data-grid/src/DataGrid.variables.ts: "data-grid-min-height": { kind: "l
 packages/data-grid/src/DataGrid.variables.ts: "data-grid-radius": { kind: "length", scale: "radius", responsive: false }, | false => true
 packages/data-grid/src/DataGrid.variables.ts: "data-grid-striped-color": { kind: "raw", scale: "color", responsive: false }, | "raw" => ""
 packages/data-grid/src/DataGrid.variables.ts: "data-grid-striped-color": { kind: "raw", scale: "color", responsive: false }, | false => true
-packages/data-grid/src/internal-attributes.ts: attributes: joined(() => omit(given(), "class", "style"), parts), | "style" => ""
 packages/data-grid/src/internal-attributes.ts: const parts = features.flatMap((feature) => feature.row?.(row) ?? []); | [] => ["Stryker was here"]
 packages/data-grid/src/internal-attributes.ts: const parts = features.flatMap((feature) => feature.row?.(row) ?? []); | feature.row?.(row) => feature.row(row)
 packages/data-grid/src/internal-grid-columns.tsx: <For each={props.columns} keyed={(column) => column.id}> | (column) => column.id => () => undefined

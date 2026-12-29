@@ -349,6 +349,30 @@ test("the open dropdown is hidden while its target is out of view", async () => 
   await expect.poll(seen).toBe(true);
 });
 
+test("a press right after the page scrolled to its target shows the dropdown at once and moves focus in", async () => {
+  using page = shown(() => (
+    <div data-testid="scroller" style={{ height: "300px", overflow: "auto" }}>
+      <div style={{ height: "900px" }} />
+      <Popover trapFocus withinPortal={false} transitionProps={{ duration: 0 }}>
+        <Popover.Target>
+          <button data-testid="target" type="button">
+            Open
+          </button>
+        </Popover.Target>
+        <Popover.Dropdown data-testid="dropdown">
+          <button data-testid="inside" type="button">
+            Inside
+          </button>
+        </Popover.Dropdown>
+      </Popover>
+    </div>
+  ));
+  await framesDrawn(3);
+  page.get("scroller").scrollTop = 900;
+  page.get("target").click();
+  await expect.poll(() => document.activeElement?.textContent).toBe("Inside");
+});
+
 test("the overlay covers the page under the dropdown, takes its props, and fades with the Popover", async () => {
   using page = basic({
     defaultOpened: true,

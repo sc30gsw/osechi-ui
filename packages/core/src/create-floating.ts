@@ -1,4 +1,3 @@
-import { createIntersection } from "@osechi/primitives";
 import { createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
 import { callEach } from "#/src/call-each.ts";
 import {
@@ -115,7 +114,7 @@ export function createFloating(input: FloatingInput): Floating {
     ownedWrite: true,
   });
   const [moved, setMoved] = createSignal<Placed | undefined>(undefined, { ownedWrite: true });
-  const intersection = createIntersection();
+  const [outOfView, setOutOfView] = createSignal(false, { ownedWrite: true });
   const wanted = createMemo(() => {
     const { flip, shift, inline = false, size } = input.middlewares() ?? {};
     const arrow = input.arrow();
@@ -251,25 +250,34 @@ export function createFloating(input: FloatingInput): Floating {
     kept = undefined;
   });
 
-  const setTarget = (element: HTMLElement) => {
-    setTargetElement(element);
-    intersection.ref(element);
-  };
+  createEffect(
+    () => (input.opened() && input.hidesDetached() ? target() : undefined),
+    (element) => {
+      if (element === undefined || typeof IntersectionObserver === "undefined") return;
+      const observer = new IntersectionObserver((entries) => {
+        setOutOfView(entries.at(-1)?.isIntersecting === false);
+      });
+      observer.observe(element);
+      return () => {
+        observer.disconnect();
+        setOutOfView(false);
+      };
+    },
+  );
 
   return {
     target,
     dropdown,
-    setTarget,
+    setTarget: setTargetElement,
     setTargetWithoutTrigger: (element) => {
-      setTarget(element);
+      setTargetElement(element);
       setAnchor(element);
     },
     setDropdown,
     position: () => placed().position,
     room: () => placed().room,
     rightToLeft: () => placed().rightToLeft,
-    detached: () =>
-      input.opened() && input.hidesDetached() && intersection.entry()?.isIntersecting === false,
+    detached: outOfView,
     contentProps: () => ({
       get anchor() {
         return anchor();

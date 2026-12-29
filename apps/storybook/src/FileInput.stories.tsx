@@ -37,8 +37,11 @@ const rice = new File(["b"], "rice.png", { type: "image/png" });
 
 const field = (canvas: Canvas) => canvas.getByRole("button", { name: /^Receipt/ });
 
+const hiddenIn = (canvasElement: HTMLElement) =>
+  canvasElement.querySelector('input[type="file"]') as HTMLInputElement;
+
 const picked = (canvasElement: HTMLElement, files: File | File[]) =>
-  userEvent.upload(canvasElement.querySelector('input[type="file"]') as HTMLElement, files);
+  userEvent.upload(hiddenIn(canvasElement), files);
 
 export const Picked: Story = {
   args: { onChange: fn(), accept: "image/png", capture: "environment", name: "receipt" },
@@ -62,8 +65,79 @@ export const SeveralFiles: Story = {
 export const OneFile: Story = {
   args: { multiple: false, defaultValue: tea },
   play: async ({ canvas, canvasElement }) => {
+    await expect(hiddenIn(canvasElement)).not.toHaveAttribute("multiple");
     await picked(canvasElement, rice);
     await waitFor(() => expect(field(canvas)).toHaveTextContent("rice.png"));
+  },
+};
+
+export const CameraAtTheBack: Story = {
+  args: { capture: "environment" },
+  play: async ({ canvasElement }) => {
+    await expect(hiddenIn(canvasElement)).toHaveAttribute("capture", "environment");
+  },
+};
+
+export const CameraAtTheFront: Story = {
+  args: { capture: "user" },
+  play: async ({ canvasElement }) => {
+    await expect(hiddenIn(canvasElement)).toHaveAttribute("capture", "user");
+  },
+};
+
+export const NoCamera: Story = {
+  args: { capture: false },
+  play: async ({ canvasElement }) => {
+    await expect(hiddenIn(canvasElement)).not.toHaveAttribute("capture");
+  },
+};
+
+export const InAFormElsewhere: Story = {
+  args: { form: "order", name: "receipt", fileInputProps: { title: "The hidden input" } },
+  render: (args) => (
+    <>
+      <form id="order" aria-label="Order" />
+      <FileInput {...args} />
+    </>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const form = canvas.getByRole<HTMLFormElement>("form", { name: "Order" });
+    await expect(form.elements.namedItem("receipt")).toBe(hiddenIn(canvasElement));
+    await expect(hiddenIn(canvasElement)).toHaveAttribute("title", "The hidden input");
+  },
+};
+
+export const EmptiedByTheApp: Story = {
+  args: { resetRef: fn() },
+  play: async ({ args, canvasElement }) => {
+    await picked(canvasElement, tea);
+    await expect(hiddenIn(canvasElement).files).toHaveLength(1);
+    const [reset] = (args.resetRef as ReturnType<typeof fn>).mock.lastCall as [() => void];
+    reset();
+    await expect(hiddenIn(canvasElement).files).toHaveLength(0);
+  },
+};
+
+export const AsALink: Story = {
+  render: () => (
+    <FileInput
+      component="a"
+      attributes={{ input: { href: "#files" } }}
+      label={name}
+      placeholder="Pick a file"
+    />
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("link", { name: /^Receipt/ })).toHaveTextContent("Pick a file");
+  },
+};
+
+export const RenderRootAsAButton: Story = {
+  args: {
+    renderRoot: (control) => <button {...control} type="button" title="Drawn by the app" />,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTitle("Drawn by the app")).toHaveTextContent("Pick a file");
   },
 };
 

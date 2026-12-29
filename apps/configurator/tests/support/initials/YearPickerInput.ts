@@ -1,1 +1,1 @@
-export const YearPickerInput = { "aria-label": "Start", defaultValue: "2026-01-01" };
+export const YearPickerInput = { "aria-label": "When", defaultDate: "2026-03-14" };

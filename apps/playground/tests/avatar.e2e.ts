@@ -196,6 +196,25 @@ describe("Avatar in a freshly hydrated page", () => {
     await caption(browser, "Avatar.Group", "Own counter: after (on). The app draws a teal one.");
   });
 
+  test("the colour of a name comes from the colours the app allows", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "avatar", "Avatar");
+    const section = inSection(playwrightPage(hydrated), "avatar");
+    const coloursIn = (id: string) =>
+      section.getByTestId(id).evaluate((root) => {
+        const colours = Array.from(root.children, ({ firstElementChild: shown }) =>
+          shown === null ? "" : getComputedStyle(shown).backgroundColor,
+        );
+        return new Set(colours).size;
+      });
+    await caption(browser, "Avatar", "Five names: each takes one of all the colours.");
+    expect(await coloursIn("avatar-names")).toBeGreaterThan(2);
+    await caption(browser, "Avatar", "The same names with teal and grape allowed: two colours.");
+    expect(await coloursIn("avatar-chosen-colours")).toBe(2);
+  });
+
   test("a picture that failed before the page was hydrated gives way to the initials", async ({
     app,
     browser,

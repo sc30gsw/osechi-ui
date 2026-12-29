@@ -136,7 +136,7 @@ export type AvatarProps<T extends ValidComponent = "div"> = PolymorphicProps<
     radius?: VariableProp<typeof avatarVariables, "avatar-radius">;
     /** The address of the picture. Without one, and once it fails to load, the placeholder shows. */
     src?: string | null;
-    /** The `alt` of the picture, and the `title` of the placeholder. Unset, the picture is one that assistive technology skips, and the `title` is `name`. */
+    /** The `alt` of the picture, and the `title` of the placeholder. Unset, and with no `alt` in `imageProps`, the picture is one that assistive technology skips, and the `title` is `name`. */
     alt?: string;
     /** The props of the picture's `img`. Its `src` is ignored, and an `alt` of the Avatar wins over its own. */
     imageProps?: ComponentProps<"img">;
@@ -152,9 +152,10 @@ export type AvatarProps<T extends ValidComponent = "div"> = PolymorphicProps<
 const defaults = defaultsOf<AvatarProps>(avatarVariables)({ component: "div" });
 
 function isPressable(props: AvatarProps): boolean {
-  if (disabledMark(props) || String(givenUnder(props, "aria-disabled")) === "true") return false;
+  const given = (key: string) => givenUnder(props, key) ?? givenUnder(props.attributes?.root, key);
+  if (disabledMark(props) || String(given("aria-disabled")) === "true") return false;
   const component = componentOf(props);
-  if (component === "a") return givenUnder(props, "href") !== undefined;
+  if (component === "a") return given("href") !== undefined;
   return typeof component !== "string" || component === "button";
 }
 

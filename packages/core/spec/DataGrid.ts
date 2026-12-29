@@ -399,6 +399,69 @@ const pressEntries: GridEntry[] = [
   },
 ];
 
+const press = (key: string) => {
+  const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+  document.activeElement?.dispatchEvent(event);
+  return event.defaultPrevented;
+};
+
+const focusedRow = () => (document.activeElement as HTMLElement | null)?.dataset.rowId;
+
+const keyEntries: GridEntry[] = [
+  {
+    id: "DataGrid.keys.tab-stop",
+    says: "one row is a tab stop, the first until another takes focus, and again when that one leaves",
+    about: "part tr",
+    fixture: grid({
+      attributes: { tr: { tabindex: 0 } },
+      getRowProps: () => ({ tabindex: 0 }),
+    }),
+    assert: async (rendered) => {
+      const stops = () => rowsOf(rendered).map(({ tabIndex }) => tabIndex);
+      expect(stops()).toEqual([0, -1, -1]);
+      rowsOf(rendered)[2]?.focus();
+      rendered.update({});
+      expect(stops()).toEqual([-1, -1, 0]);
+      rendered.update({ data: records.slice(1) });
+      await expect.poll(stops).toEqual([0, -1]);
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.keys.move",
+    says: "with focus on a row the arrow keys, Home and End move it over the rows with no scroll of the page, and Escape takes it away",
+    about: "part tr",
+    fixture: grid(),
+    assert: (rendered) => {
+      rowsOf(rendered)[0]?.focus();
+      const reached = ["ArrowDown", "End", "ArrowDown", "ArrowUp", "Home", "ArrowUp"].map((key) => {
+        expect(press(key), key).toBe(true);
+        return focusedRow();
+      });
+      expect(reached).toEqual(["1", "2", "2", "1", "0", "0"]);
+      expect(press("Escape")).toBe(false);
+      expect(focusedRow()).toBeUndefined();
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.keys.enter",
+    says: "Enter on a row runs onRowClick with it, after the onKeyDown that getRowProps gives it",
+    about: "prop onRowClick",
+    fixture: grid({
+      getRowProps: () => ({ onKeyDown: recorded("own") }),
+      onRowClick: (row, { type }) => calls.push(`row ${row.id} ${type}`),
+    }),
+    assert: (rendered) => {
+      calls.length = 0;
+      rowsOf(rendered)[1]?.focus();
+      press("Enter");
+      expect(calls).toEqual(["own", "row 1 keydown"]);
+    },
+    status: "holds",
+  },
+];
+
 const layoutEntries: GridEntry[] = [
   {
     id: "DataGrid.layout.fixed",
@@ -562,6 +625,7 @@ export const dataGridSpec: FunctionSpec<typeof reference> = {
     ...lineEntries,
     ...rowEntries,
     ...pressEntries,
+    ...keyEntries,
     ...layoutEntries,
   ],
 };

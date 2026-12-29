@@ -371,7 +371,7 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
     file: "packages/core/src/after-transitions.ts",
     reason:
-      "it reads the panel's style when the behaviour reports a change settled, so the engine has started the transition it then waits for",
+      "it reads the element's style when a change has settled, so the engine has started the transitions it then waits for or cancels",
   },
   {
     file: "packages/core/src/create-floating.ts",
@@ -397,6 +397,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/grow-to-content.ts",
     reason:
       "it reads the content's height as a panel opens, once Solid has mounted the content that the behaviour measured without",
+  },
+  {
+    file: "packages/core/src/floating-indicator-place.ts",
+    reason:
+      "it reads where the target of an indicator lies in its parent as it is chosen, as it or the parent is resized, and when the children or the direction of the page change or a transition around the parent ends",
   },
   {
     file: "packages/core/src/measured-style.ts",
@@ -816,6 +821,14 @@ type OtherOutline = {
 
 const otherwiseOutlined: readonly OtherOutline[] = [
   {
+    file: "packages/core/src/Chip.tsx",
+    property: "outlineStyle",
+    value: '"var(--chip-outline)"',
+    alone: false,
+    reason:
+      "its input lies unseen over the label, so the label takes the ring while the input has the focus of the keyboard",
+  },
+  {
     file: "packages/core/src/PillsInputField.tsx",
     property: "outlineStyle",
     value: '"none"',
@@ -825,10 +838,10 @@ const otherwiseOutlined: readonly OtherOutline[] = [
   {
     file: "packages/core/src/PopoverDropdown.tsx",
     property: "outline",
-    value: '{default:null,":focus":"none"}',
+    value: '{default:null,":focus":{default:"none",[forcedColors]:edge},[forcedColors]:edge}',
     alone: true,
     reason:
-      "a dropdown is no control and no tab stop: a script moves focus to it when nothing inside takes it, and a ring around the whole surface would point at nothing a user can press",
+      "a dropdown is no control and no tab stop: a script moves focus to it when nothing inside takes it, and a ring around the whole surface would point at nothing a user can press. Forced colours drop its shadow, so a line of the text colour is its only edge there",
   },
   {
     file: "packages/core/src/ScrollArea.tsx",
@@ -920,6 +933,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     value: '{default:"none",[dropInside]:"solid"}',
     alone: true,
     reason: "a theme shows no ring, but the node that a drop goes into keeps its mark",
+  },
+  {
+    file: "packages/core/src/tooltip-look.ts",
+    property: "outline",
+    value: '{default:null,[forcedColors]:"1pxsolidCanvasText"}',
+    alone: true,
+    reason:
+      "a tooltip takes no focus, and forced colours drop its shadow, so a line of the text colour is its only edge there",
   },
   {
     file: "packages/dates/src/TimePicker.tsx",

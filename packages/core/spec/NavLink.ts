@@ -767,6 +767,25 @@ const pressEntries: NavLinkEntry[] = [
     },
     status: "holds",
   },
+  {
+    id: "NavLink.theme.active-class",
+    says: "a theme's activeClassName is on a link in place of the movement of a press, and not on a disabled one, and an empty one leaves the movement out",
+    about: "part root",
+    fixture: unbuilt("OsechiProvider", { theme: { activeClassName: "own-active" } }, [
+      unbuilt("Box", {}, [
+        leaf({ href: "#reports", label: "Reports" }),
+        leaf({ href: "#orders", label: "Orders", disabled: true }),
+      ]),
+    ]),
+    assert: ({ container, update }) => {
+      const held = () =>
+        [...container.querySelectorAll(".own-active")].map((element) => element.textContent);
+      expect(held()).toEqual(["Reports"]);
+      update({ theme: { activeClassName: "" } });
+      expect(held(), "an empty class").toEqual([]);
+    },
+    status: "holds",
+  },
 ];
 
 const offsetSteps = { xs: "8px", sm: "12px", md: "16px", lg: "20px", xl: "32px" } as const;

@@ -1,4 +1,4 @@
-import { createSignal, flush } from "solid-js";
+import { createMemo, createSignal, flush, Loading, Show } from "solid-js";
 import { type JSX, render } from "@solidjs/web";
 import { beforeAll, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
@@ -258,18 +258,185 @@ test("the text of the target names the target and the list", async () => {
   expect(page.list().getAttribute("aria-labelledby")).toBe(page.button().id);
 });
 
-test("a target with an id keeps it", async () => {
-  const page = pageOf(() => (
-    <ComboboxPopover data={fruit}>
+const named = (page: ReturnType<typeof pageOf>) => [
+  page.button().id,
+  page.button().getAttribute("aria-labelledby"),
+  page.list().getAttribute("aria-labelledby"),
+];
+
+const withId = (id: string) => (
+  <button type="button" id={id}>
+    Pick
+  </button>
+);
+
+for (const [where, targetWith] of [
+  [
+    "on its button",
+    (id: () => string) => (
       <ComboboxPopover.Target>
-        <button type="button" id="mine">
+        <button type="button" id={id()}>
           Pick
         </button>
+      </ComboboxPopover.Target>
+    ),
+  ],
+  [
+    "on the part",
+    (id: () => string) => (
+      <ComboboxPopover.Target id={id()}>
+        <button type="button">Pick</button>
+      </ComboboxPopover.Target>
+    ),
+  ],
+  [
+    "in a function",
+    (id: () => string) => (
+      <ComboboxPopover.Target>
+        {(given) => (
+          <button {...given} type="button" id={id()}>
+            Pick
+          </button>
+        )}
+      </ComboboxPopover.Target>
+    ),
+  ],
+] as const) {
+  test(`an id ${where} stays and names the target and the list, also once it is another`, async () => {
+    const [id, setId] = createSignal("one");
+    const page = pageOf(() => <ComboboxPopover data={fruit}>{targetWith(id)}</ComboboxPopover>);
+    await atRest();
+    expect(named(page)).toEqual(["one", "one", "one"]);
+    setId("two");
+    await atRest();
+    await userEvent.click(page.button());
+    await atRest();
+    expect(named(page)).toEqual(["two", "two", "two"]);
+  });
+}
+
+test("a part whose id is undefined gives its target one", async () => {
+  const page = pageOf(() => (
+    <ComboboxPopover data={fruit}>
+      <ComboboxPopover.Target id={undefined}>
+        <button type="button">Pick</button>
       </ComboboxPopover.Target>
     </ComboboxPopover>
   ));
   await atRest();
-  expect([page.button().id, page.list().getAttribute("aria-labelledby")]).toEqual(["mine", "mine"]);
+  expect(page.button().id).not.toBe("");
+  expect(new Set(named(page)).size).toBe(1);
+});
+
+test("a button that takes the place of another keeps its own id", async () => {
+  const [isFirst, setFirst] = createSignal(true);
+  const page = pageOf(() => (
+    <ComboboxPopover data={fruit}>
+      <ComboboxPopover.Target>
+        <Show when={isFirst()} fallback={withId("second")}>
+          {withId("first")}
+        </Show>
+      </ComboboxPopover.Target>
+    </ComboboxPopover>
+  ));
+  await atRest();
+  setFirst(false);
+  await atRest();
+  expect(named(page)).toEqual(["second", "second", "second"]);
+});
+
+test("options that load later under Loading show once they are there", async () => {
+  const load = Promise.withResolvers<string[]>();
+  const Page = () => {
+    const data = createMemo(() => load.promise);
+    return (
+      <Loading fallback="wait">
+        <ComboboxPopover data={data()}>{target()}</ComboboxPopover>
+      </Loading>
+    );
+  };
+  const page = pageOf(() => <Page />);
+  expect(page.host.textContent).toBe("wait");
+  load.resolve(fruit);
+  await expect.poll(() => page.host.querySelector('[role="combobox"]')).not.toBeNull();
+  await userEvent.click(page.button());
+  expect(page.labels()).toEqual(fruit);
+});
+
+test("a choice with multiple and searchable leaves the keys at the chosen option", async () => {
+  const page = pageOf(() => (
+    <ComboboxPopover multiple searchable data={fruit}>
+      {target()}
+    </ComboboxPopover>
+  ));
+  await userEvent.click(page.button());
+  await expect.poll(() => document.activeElement).toBe(page.search());
+  await userEvent.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+  await atRest();
+  expect([page.checked(), page.marked()]).toEqual([["Banana"], "Banana"]);
+  await userEvent.keyboard("ch");
+  await atRest();
+  await userEvent.keyboard("{ArrowDown}{Enter}");
+  await atRest();
+  expect([page.search().value, page.marked()]).toEqual(["", "Cherry"]);
+  await userEvent.keyboard("{ArrowUp}");
+  expect(page.marked()).toBe("Banana");
+});
+
+test("an app that takes the component away on a choice hears the empty search", async () => {
+  const [isThere, setThere] = createSignal(true);
+  const [text, setText] = createSignal("");
+  const page = pageOf(() => (
+    <Show when={isThere()}>
+      <ComboboxPopover
+        searchable
+        data={fruit}
+        searchValue={text()}
+        onSearchChange={(next) => setText(next)}
+        onChange={() => setThere(false)}
+      >
+        {target()}
+      </ComboboxPopover>
+    </Show>
+  ));
+  await userEvent.click(page.button());
+  await userEvent.type(page.search(), "b");
+  await userEvent.click(page.option("Banana"));
+  await atRest();
+  expect(page.host.childElementCount).toBe(0);
+  expect(text()).toBe("");
+});
+
+test("a list that starts open leaves the focus where it is", async () => {
+  const page = pageOf(() => (
+    <ComboboxPopover searchable defaultDropdownOpened data={fruit}>
+      {target()}
+    </ComboboxPopover>
+  ));
+  await atRest();
+  expect(page.isOpen()).toBe(true);
+  expect(document.activeElement).toBe(document.body);
+});
+
+test("a list as high as the viewport shows its last option under the search", async () => {
+  const many = Array.from({ length: 80 }, (_, index) => `Option ${index}`);
+  const page = pageOf(() => (
+    <ComboboxPopover searchable data={many} comboboxProps={{ floatingHeight: "viewport" }}>
+      {target()}
+    </ComboboxPopover>
+  ));
+  await userEvent.click(page.button());
+  await atRest();
+  const last = page.option("Option 79");
+  last.scrollIntoView({ block: "end" });
+  await atRest();
+  const dropdown = found(last.closest<HTMLElement>('[data-floating-height="viewport"]'));
+  expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    dropdown.getBoundingClientRect().bottom,
+  );
+  expect(page.search().getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    dropdown.getBoundingClientRect().top,
+  );
 });
 
 test("an aria-label names the target and the list in place of the text", async () => {

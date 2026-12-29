@@ -1,5 +1,7 @@
 export const comboboxPopoverSectionId = "combobox-popovers";
 
+export const roomsButtonId = "book-the-rooms";
+
 export const comboboxPopoverNames = {
   labels: "Issue labels",
   plan: "Billing plan",

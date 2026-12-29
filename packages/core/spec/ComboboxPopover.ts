@@ -367,12 +367,14 @@ const optionEntries: readonly Entry[] = [
   }),
   holds({
     id: "ComboboxPopover.data.limit",
-    says: "limit is the most options shown",
+    says: "with searchable limit is the most options shown, and without it all are",
     about: "prop limit",
-    fixture: openComboboxPopover({ limit: 2 }),
+    fixture: openComboboxPopover({ searchable: true, limit: 2 }),
     assert: async (rendered) => {
       await shows(rendered);
-      expect(labelsOf(rendered)).toEqual(["Tokyo", "Osaka"]);
+      expect(labelsOf(rendered), "with").toEqual(["Tokyo", "Osaka"]);
+      rendered.update({ searchable: false });
+      expect(labelsOf(rendered), "without").toEqual(["Tokyo", "Osaka", "Kyoto"]);
     },
   }),
   holds({

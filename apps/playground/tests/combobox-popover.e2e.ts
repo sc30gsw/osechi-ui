@@ -7,6 +7,7 @@ import {
   type comboboxPopoverToggles,
   issueLabels,
   rooms,
+  roomsButtonId,
 } from "#/src/sections/combobox-popover-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
@@ -160,6 +161,7 @@ describe("the combobox popovers of the playground", () => {
 
     await caption(browser, component, "Rooms: before. The app gave the search the text Room 2.");
     await target.click();
+    expect(await target.getAttribute("id")).toBe(roomsButtonId);
     await expect.poll(names).toEqual(rooms.filter((room) => room.startsWith("Room 2")).slice(0, 8));
     await caption(browser, component, "Rooms: its own filter shows 8 of the 11 at most.");
     expect(await ticks()).toBe(0);

@@ -8,6 +8,7 @@ import {
   comboboxPopoverToggles,
   issueLabels,
   rooms,
+  roomsButtonId,
 } from "#/src/sections/combobox-popover-setups.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
@@ -117,7 +118,9 @@ export function ComboboxPopoverSection() {
             comboboxProps={inThePortal(comboboxPopoverPortals.rooms)}
           >
             <ComboboxPopover.Target>
-              <Button type="button">Book the rooms</Button>
+              <Button type="button" id={roomsButtonId}>
+                Book the rooms
+              </Button>
             </ComboboxPopover.Target>
           </ComboboxPopover>
           <p>

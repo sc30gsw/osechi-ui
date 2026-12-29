@@ -5,6 +5,7 @@ import { ComboboxTarget, type ComboboxTargetProps } from "#/src/combobox-targets
 import { callHandler } from "#/src/call-handler.ts";
 import { useComboboxPopover } from "#/src/combobox-popover-context.ts";
 import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
+import { textId } from "#/src/text-id.ts";
 
 /** @public */
 export type ComboboxPopoverTargetProps = Omit<
@@ -27,12 +28,13 @@ export function ComboboxPopoverTarget(rawProps: ComboboxPopoverTargetProps): JSX
   const props = withDefaults(defaults, rawProps);
   const { store } = useCombobox("ComboboxPopover.Target");
   const popover = useComboboxPopover("ComboboxPopover.Target");
+  const id = () => textId(props.id) ?? popover.targetId();
   return (
     <ComboboxTarget
-      id={popover.targetId()}
       aria-label={popover.label()}
-      aria-labelledby={popover.labelledBy()}
-      {...omit(props, "children", "onClick")}
+      aria-labelledby={popover.label() ? undefined : id()}
+      {...omit(props, "children", "id", "onClick")}
+      id={id()}
       targetType="button"
       onClick={(event: MouseEvent) => {
         store.toggleDropdown("mouse");

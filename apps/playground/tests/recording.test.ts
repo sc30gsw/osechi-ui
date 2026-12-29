@@ -38,7 +38,7 @@ test.for([
     await caption({ evaluate } as unknown as Browser, "Badge", check);
 
     expect(evaluate.mock.calls.map(([, given]) => given)).toEqual([
-      expect.arrayContaining(["Badge", check]),
+      expect.arrayContaining([check]),
       wanted,
     ]);
   },

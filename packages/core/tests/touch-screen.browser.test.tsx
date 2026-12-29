@@ -48,8 +48,9 @@ test.for(casesOf("look"))(
   "on a touch screen, a %s that keeps :hover after a tap looks as at rest, and it changes while it is pressed",
   async ([, { view, drawn = "button", pressable = "button" }]) => {
     const host = mounted(view);
+    const drawnAlone = drawn === pressable ? host.querySelector(drawn)?.outerHTML : undefined;
     const { atRest, hovered, pressed } = await commands.looksOnATouchScreen(
-      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
+      `<!doctype html><style>${stylesOfThePage()}</style>${drawnAlone ?? host.innerHTML}`,
       drawn,
       pressable,
     );

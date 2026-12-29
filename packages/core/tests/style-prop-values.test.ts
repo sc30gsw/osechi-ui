@@ -1,5 +1,9 @@
+import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import type { BoxProps } from "#/src/index.ts";
+import type * as StyleProps from "#/src/style-props.ts";
+import type { VariableRow } from "#/src/variables.ts";
+import { builtResolveVariables, dist } from "#/tests/built-library.ts";
 import { render, renderUnderTheme } from "#/tests/fixture-markup.ts";
 import { inRem } from "#/tests/in-rem.ts";
 import { declarationsIn, partElementOf, rootElementOf, valuesOf } from "#/tests/markup.ts";
@@ -76,6 +80,7 @@ test.each([
     "1px solid error",
     `${inRem(0.0625)} solid var(--osechi-color-error)`,
   ],
+  ["a palette is read with no width", "solid red", "solid var(--osechi-color-red-6)"],
   ["a colour is read with no width", "solid red.6", "solid var(--osechi-color-red-6)"],
   [
     "the parts come in any order",
@@ -137,11 +142,77 @@ test.each([
   ["thin solid medium", "thin solid var(--osechi-color-medium-6)"],
   ["1px solid solid", `${inRem(0.0625)} solid var(--osechi-color-solid-6)`],
   ["solid medium", "solid medium"],
+  ["-1px solid medium", `${inRem(-0.0625)} solid var(--osechi-color-medium-6)`],
+  ["solid medium +.5px", `solid var(--osechi-color-medium-6) ${inRem(0.03125)}`],
 ])(
   "bd=%s reads a palette named after a keyword as the colour once that place is taken",
   (bd, value) => {
     const colors = { solid: brand, medium: brand };
     expect(writtenUnder({ colors }, { bd })).toEqual({ "--sx-bd": value });
+  },
+);
+
+test.each([
+  "none",
+  "hidden",
+  "dotted",
+  "dashed",
+  "solid",
+  "double",
+  "groove",
+  "ridge",
+  "inset",
+  "outset",
+  "thin",
+  "medium",
+  "thick",
+])("bd=%s stays the line's style or width when the theme names a palette after it", (word) => {
+  expect(writtenUnder({ colors: { [word]: brand } }, { bd: word })).toEqual({ "--sx-bd": word });
+});
+
+test("bd reads a palette whose name has a digit after its first letter as the colour", () => {
+  expect(writtenUnder({ colors: { b2b: brand } }, { bd: "solid b2b" })).toEqual({
+    "--sx-bd": "solid var(--osechi-color-b2b-6)",
+  });
+});
+
+test.each(["", " "])("a blank length, %j, is not read as zero", async (blank) => {
+  const { cssValue } = (await import(join(dist, "style-props.js"))) as typeof StyleProps;
+  expect(cssValue({ kind: "length" }, blank)).toBe(blank);
+});
+
+function variable(row: Pick<VariableRow, "kind" | "scale">, value: unknown): unknown {
+  const rows = { probe: { ...row, responsive: false } };
+  const leaveOut = () => false;
+  return builtResolveVariables(
+    { component: "Probe", rows },
+    { probe: value },
+    undefined,
+    leaveOut,
+    {},
+  ).properties;
+}
+
+test.each([
+  [{ kind: "length" }, "16", inRem(1)],
+  [{ kind: "length" }, " 16 ", inRem(1)],
+  [{ kind: "length" }, 16, inRem(1)],
+  [{ kind: "length" }, "16px", inRem(1)],
+  [{ kind: "length" }, "auto", "auto"],
+  [{ kind: "raw" }, "16", "16"],
+  [{ kind: "raw" }, "1e1", "1e1"],
+  [{ kind: "raw" }, 16, "16"],
+  [{ kind: "raw", scale: "color" }, 16, "16"],
+  [{ kind: "raw", scale: "color" }, "dimmed", "var(--osechi-color-muted)"],
+  [{ kind: "raw" }, "dimmed", "dimmed"],
+] as const)("a component's variable %o given %j is written as %s", (row, value, written) => {
+  expect(variable(row, value)).toEqual({ "--sx-probe": written });
+});
+
+test.each([undefined, null, true, false, "", () => 16])(
+  "a component's variable given %o, which is no value of a variable, is not written",
+  (value) => {
+    expect(variable({ kind: "length" }, value)).toEqual({});
   },
 );
 
@@ -155,6 +226,8 @@ test.each([
   ["m", "-md", "calc(var(--osechi-spacing-md) * -1)"],
   ["w", "-xs", "calc(var(--osechi-spacing-xs) * -1)"],
   ["m", "-2xl", "-2xl"],
+  ["m", "xmd", "xmd"],
+  ["bdrs", "-md", "-md"],
 ])("%s=%s, a spacing key after a minus, writes %s", (prop, value, expected) => {
   expect(written({ [prop]: value })).toEqual({ [`--sx-${prop}`]: expected });
 });
@@ -224,4 +297,42 @@ test.each([
 ])("%j is left out, as it would end its declaration", (value) => {
   const root = rootElementOf(render("Box", { bg: value, p: value, bd: value }));
   expect(root).not.toContain("--sx-");
+});
+
+test.each([
+  [{ lightHidden: true }, "var(--sx-light-hidden,flex)"],
+  [{ darkHidden: true }, "var(--sx-dark-hidden,flex)"],
+  [{ hiddenFrom: "md" }, "var(--sx-hidden,flex)"],
+  [{ hiddenFrom: "md", visibleFrom: "xs" }, "var(--sx-hidden,flex)"],
+  [{ lightHidden: false }, "flex"],
+] satisfies [BoxProps, string][])(
+  "%j hides over the display a style gives, as an object or as text",
+  (props, display) => {
+    expect(written({ ...props, style: { display: "flex", color: "red" } })).toEqual({
+      display,
+      color: "red",
+    });
+    expect(written({ ...props, style: "color: red; display: flex" })).toEqual({
+      display,
+      color: "red",
+    });
+  },
+);
+
+test("a style whose display is blank stays as it is beside a prop that hides", () => {
+  expect(written({ lightHidden: true, style: { display: " ", color: "red" } }).color).toBe("red");
+  expect(render("Box", { lightHidden: true, style: { display: " " } })).not.toContain("var(");
+  expect(render("Box", { lightHidden: true, style: { display: "" } })).not.toContain("var(");
+  expect(render("Box", { lightHidden: true, style: { color: "red" } })).not.toContain("var(");
+});
+
+test("a breakpoint of a Grid.Col that is given nothing writes nothing", () => {
+  const style = (span: object) =>
+    Object.fromEntries(
+      declarationsIn(
+        valuesOf(partElementOf(render("GridCol", { span }), "osechi-GridCol-root"), "style")[0],
+      ),
+    );
+  expect(style({ base: 6, md: undefined })).toEqual(style({ base: 6 }));
+  expect(style({ base: 6, md: 3 })).not.toEqual(style({ base: 6 }));
 });

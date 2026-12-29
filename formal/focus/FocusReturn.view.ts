@@ -1,6 +1,6 @@
 import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 
-export const title = "A surface closes with its element given: where focus goes";
+export const title = "Where focus goes when a surface closes with its element given";
 
 const places: Readonly<Record<string, string>> = {
   nothing: "on nothing",

@@ -1,5 +1,5 @@
 export const title =
-  "A colour-scheme provider: unread, then the computed scheme, with force refusing the controls";
+  "A colour-scheme provider, unread, then the computed scheme, with force refusing the controls";
 
 type SchemeVars = {
   read: unknown;

@@ -9,8 +9,8 @@ type OnlyItsLook = {
 
 type AButton = {
   readonly checksOnly?: "tap";
-  readonly drawn?: never;
-  readonly pressable?: never;
+  readonly drawn?: string;
+  readonly pressable?: string;
 };
 
 export type TouchCase = View & (OnlyItsLook | AButton);

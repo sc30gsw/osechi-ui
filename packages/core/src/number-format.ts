@@ -85,7 +85,7 @@ function read(value: number | string, layout: NumberLayout): Decimal | undefined
   return parsedDecimal(text) ?? readFrom(text, layout);
 }
 
-export function scaled(
+export function withinScale(
   decimal: Decimal,
   { decimalScale = Infinity, fixedDecimalScale }: DecimalLayout,
 ): Decimal {
@@ -119,7 +119,7 @@ export function decimalOf(value: number, layout: DecimalLayout): Decimal {
   const decimal = parsedDecimal(String(value));
   return decimal === undefined
     ? { negative: false, integer: "0", fraction: undefined }
-    : scaled(decimal, layout);
+    : withinScale(decimal, layout);
 }
 
 export function writtenDecimal(decimal: Decimal, layout: NumberLayout): string {
@@ -131,5 +131,5 @@ export function writtenDecimal(decimal: Decimal, layout: NumberLayout): string {
 
 export function formatNumber(value: number | string | undefined, layout: NumberLayout): string {
   const decimal = value === undefined ? undefined : read(value, layout);
-  return decimal === undefined ? "" : writtenDecimal(scaled(decimal, layout), layout);
+  return decimal === undefined ? "" : writtenDecimal(withinScale(decimal, layout), layout);
 }

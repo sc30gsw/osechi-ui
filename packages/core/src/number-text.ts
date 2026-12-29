@@ -3,7 +3,7 @@ import {
   type NumberLayout,
   parsedDecimal,
   readFrom,
-  scaled,
+  withinScale,
   writtenDecimal,
 } from "#/src/number-format.ts";
 import { decimalIn, digitsOf, plainDigits } from "#/src/number-digits.ts";
@@ -33,7 +33,7 @@ const allowsMinus = ({ allowNegative, prefix }: NumberRules) =>
 
 function settled(decimal: Decimal, rules: NumberRules): string {
   return digitsOf({
-    ...scaled(decimal, rules),
+    ...withinScale(decimal, rules),
     negative: decimal.negative && allowsMinus(rules),
   });
 }

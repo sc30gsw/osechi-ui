@@ -602,8 +602,12 @@ const activeEntries: TableOfContentsEntry[] = [
       const held = () =>
         [...container.querySelectorAll(".own-active")].map((element) => element.textContent);
       expect(held()).toEqual(["body"]);
+      const pressed = container.querySelector(".own-active") ?? container;
       update({ theme: { activeClassName: "" } });
       expect(held(), "an empty class").toEqual([]);
+      const still = pressed.classList.length;
+      update({ theme: {} });
+      expect(pressed.classList.length, "the movement adds a class").toBeGreaterThan(still);
     },
     status: "holds",
   },

@@ -3,7 +3,7 @@ import type { TouchCases } from "#/tests/touch-screen.ts";
 
 const { Breadcrumbs, Link } = library;
 
-const link = { drawn: "a", pressable: "a", checksOnly: "look" } as const;
+const linkInItsPath = { drawn: "a", pressable: "nav a", checksOnly: "look" } as const;
 
 export const breadcrumbsTouch: TouchCases = {
   "Link in Breadcrumbs": {
@@ -12,7 +12,7 @@ export const breadcrumbsTouch: TouchCases = {
         <Link href="#home">Home</Link>
       </Breadcrumbs>
     ),
-    ...link,
+    ...linkInItsPath,
   },
   "plain link in Breadcrumbs": {
     view: () => (
@@ -20,6 +20,6 @@ export const breadcrumbsTouch: TouchCases = {
         <a href="#home">Home</a>
       </Breadcrumbs>
     ),
-    ...link,
+    ...linkInItsPath,
   },
 };
